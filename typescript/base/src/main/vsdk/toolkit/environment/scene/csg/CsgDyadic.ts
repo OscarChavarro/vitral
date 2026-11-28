@@ -1,3 +1,4 @@
+import { CsgExactArithmetic } from "./CsgExactArithmetic.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
@@ -78,7 +79,7 @@ export class CsgDyadic {
         const candidate = new CsgDyadic();
         if (value !== 0) {
             const absolute = JavaMath.abs(value);
-            const exp = JavaMath.getExponent(absolute);
+            const exp = CsgExactArithmetic.cppGetExponent(absolute);
             const significand = JavaMath.scalb(JavaMath.scalb(absolute, -exp), 52);
             if (!Double.isFinite(significand) || significand < 4503599627370496.0 || significand >= 9007199254740992.0)
                 return false;
@@ -217,5 +218,12 @@ export class CsgDyadic {
 
     public negate(): void {
         this.sign = -this.sign;
+    }
+
+    /** Array of `count` zero-valued numbers (cpp array of default-constructed values). */
+    public static newArray(count: number): CsgDyadic[] {
+        const result: CsgDyadic[] = new Array<CsgDyadic>(count);
+        for (let i = 0; i < count; i++) result[i] = new CsgDyadic();
+        return result;
     }
 }

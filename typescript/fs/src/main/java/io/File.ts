@@ -18,33 +18,77 @@ export class File {
     private readonly path: JavaString;
 
     public constructor(path?: string | JavaString) {
-        this.path = path instanceof JavaString ? new JavaString(path) : new JavaString(path ?? "");
+        const text = path instanceof JavaString ? path.toCString() : (path ?? "");
+        this.path = new JavaString(File.normalize(text));
     }
 
+    /**
+    Java's `FileSystem.normalize`, applied by the constructor. On Unix
+    (`UnixFileSystem`): duplicate separators collapse and a trailing separator
+    is removed, except for the root. On Windows (`WinNTFileSystem`, simplified):
+    '/' becomes '\\', duplicate separators collapse except a leading UNC pair,
+    and a trailing separator is removed except after a drive root.
+    */
+    private static normalize(text: string): string {
+        if (File.separator === "/") {
+            let normalized = text.replace(/\/{2,}/g, "/");
+            if (normalized.length > 1 && normalized.endsWith("/")) normalized = normalized.slice(0, -1);
+            return normalized;
+        }
+        const unc = /^[\\/]{2}[^\\/]/.test(text);
+        let normalized = text.replace(/\//g, "\\").replace(/\\{2,}/g, "\\");
+        if (unc) normalized = "\\" + normalized;
+        if (normalized.length > 1 && normalized.endsWith("\\") && !/^[A-Za-z]:\\$/.test(normalized)) {
+            normalized = normalized.slice(0, -1);
+        }
+        return normalized;
+    }
+
+    /** Java's `getName`: the text after the last separator. */
     public getName(): JavaString {
-        return new JavaString(pathModule.basename(this.path.toCString()));
+        const text = this.path.toCString();
+        const index = text.lastIndexOf(File.separator);
+        const prefixLength = File.prefixLength(text);
+        return new JavaString(index < prefixLength ? text.substring(prefixLength) : text.substring(index + 1));
     }
     public getPath(): JavaString {
         return new JavaString(this.path);
     }
+    /**
+    Java's `getAbsolutePath`: a relative path is appended to `user.dir`
+    (the current directory) without resolving `.` and `..` segments.
+    */
     public getAbsolutePath(): JavaString {
-        return new JavaString(pathModule.resolve(this.path.toCString()));
+        const text = this.path.toCString();
+        if (pathModule.isAbsolute(text)) return new JavaString(text);
+        const base = process.cwd();
+        if (text.length === 0) return new JavaString(base);
+        return new JavaString(base.endsWith(File.separator) ? base + text : base + File.separator + text);
     }
     public getAbsoluteFile(): File {
         return new File(this.getAbsolutePath());
     }
     /**
-    Java returns null when the pathname names no parent directory. Node's
-    `dirname` answers the path itself at the filesystem root and "." for a
-    bare name, so both of those are mapped back to Java's null.
+    Java's `getParentFile`: the text before the last separator, the root for
+    a single absolute segment, and null when the pathname names no parent.
     */
     public getParentFile(): File | null {
-        const here = this.path.toCString();
-        const parent = pathModule.dirname(here);
-        if (parent === here || (parent === "." && !here.startsWith("."))) {
+        const text = this.path.toCString();
+        const prefixLength = File.prefixLength(text);
+        const index = text.lastIndexOf(File.separator);
+        if (index < prefixLength) {
+            if (prefixLength > 0 && text.length > prefixLength) return new File(text.substring(0, prefixLength));
             return null;
         }
-        return new File(parent);
+        return new File(text.substring(0, index));
+    }
+    /** Java's `FileSystem.prefixLength` for a normalized pathname. */
+    private static prefixLength(text: string): number {
+        if (File.separator === "/") return text.startsWith("/") ? 1 : 0;
+        if (text.startsWith("\\\\")) return 2;
+        if (/^[A-Za-z]:\\/.test(text)) return 3;
+        if (/^[A-Za-z]:/.test(text)) return 2;
+        return text.startsWith("\\") ? 1 : 0;
     }
     public toString(): string {
         return this.path.toCString();

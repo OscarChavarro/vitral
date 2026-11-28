@@ -1,3 +1,4 @@
+import { CLONEABLE, type Cloneable } from "../../../../../java/lang/Cloneable.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import type { Image } from "../../../media/Image.js";
 import type { SimpleMaterial } from "../../material/SimpleMaterial.js";
@@ -67,7 +68,10 @@ the triangles the acceleration structure or the brute force loop return.
       (rename methods and attributes)
 \todo  Extend the model to allow dangling edges
 */
-export class TriangleMesh extends Surface<Ray, RayHit> {
+export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
+    // Java `implements Cloneable`, as a run-time marker
+    public static readonly [CLONEABLE] = true;
+
     //= Class attributes ========================================================
 
     // Basic mesh data model

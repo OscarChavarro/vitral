@@ -30,10 +30,15 @@ export class CsgDyadicTransform {
             forward.get(3, 3) !== 1
         )
             return false;
-        const matrix = CsgDyadicTransform.square(3);
-        const translation = CsgDyadicTransform.vector(3);
-        const cofactors = CsgDyadicTransform.square(3);
-        const candidate = CsgDyadicTransform.square(4);
+        const matrix: CsgDyadic[][] = [CsgDyadic.newArray(3), CsgDyadic.newArray(3), CsgDyadic.newArray(3)];
+        const translation: CsgDyadic[] = CsgDyadic.newArray(3);
+        const cofactors: CsgDyadic[][] = [CsgDyadic.newArray(3), CsgDyadic.newArray(3), CsgDyadic.newArray(3)];
+        const candidate: CsgDyadic[][] = [
+            CsgDyadic.newArray(4),
+            CsgDyadic.newArray(4),
+            CsgDyadic.newArray(4),
+            CsgDyadic.newArray(4),
+        ];
         for (let i = 0; i < 3; ++i) {
             if (!CsgDyadic.fromDouble(-forward.get(i, 3), translation[i]!)) return false;
             for (let j = 0; j < 3; ++j) if (!CsgDyadic.fromDouble(forward.get(i, j), matrix[i]![j]!)) return false;
@@ -63,15 +68,5 @@ export class CsgDyadicTransform {
         candidate[3]![3]!.assign(determinant);
         for (let i = 0; i < 4; ++i) for (let j = 0; j < 4; ++j) result[i]![j]!.assign(candidate[i]![j]!);
         return true;
-    }
-
-    /** Storage for a C++ `CsgDyadic name[n]` array. */
-    public static vector(n: number): CsgDyadic[] {
-        return Array.from({ length: n }, () => new CsgDyadic());
-    }
-
-    /** Storage for a C++ `CsgDyadic name[n][n]` array. */
-    public static square(n: number): CsgDyadic[][] {
-        return Array.from({ length: n }, () => CsgDyadicTransform.vector(n));
     }
 }

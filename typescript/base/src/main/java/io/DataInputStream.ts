@@ -1,10 +1,20 @@
+import { EOFException } from "./EOFException.js";
 import { InputStream } from "./InputStream.js";
 export class DataInputStream {
     public constructor(private readonly input: InputStream) {}
     public readUnsignedByte(): number {
         const value = this.input.read();
-        if (value < 0) throw new RangeError("Unexpected end of stream");
+        if (value < 0) throw new EOFException();
         return value;
+    }
+    /** `FilterInputStream.read()`: the next unsigned byte, or -1 at the end of the stream. */
+    public read(): number {
+        return this.input.read();
+    }
+    public readShort(): number {
+        const high = this.readUnsignedByte();
+        const low = this.readUnsignedByte();
+        return ((high << 24) | (low << 16)) >> 16;
     }
     public readByte(): number {
         const value = this.readUnsignedByte();
@@ -30,7 +40,7 @@ export class DataInputStream {
         let offset = 0;
         while (offset < target.length) {
             const count = this.input.readBytes(target, offset);
-            if (count < 0) throw new RangeError("Unexpected end of stream");
+            if (count < 0) throw new EOFException();
             offset += count;
         }
     }

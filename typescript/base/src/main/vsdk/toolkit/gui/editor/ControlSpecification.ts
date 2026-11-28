@@ -1,4 +1,5 @@
 import { Double } from "../../../../java/lang/Double.js";
+import { Pattern } from "../../../../java/util/regex/Pattern.js";
 import { VSDK } from "../../common/VSDK.js";
 import { Logger } from "../../common/logging/Logger.js";
 
@@ -38,7 +39,7 @@ export class ControlSpecification {
         }
 
         // Java's `String.split` drops the trailing empty strings
-        const parts: string[] = ControlSpecification.javaSplit(specification, ";");
+        const parts: string[] = Pattern.compile(";").split(specification);
         if (parts.length < 2 || parts.length > 3) {
             ControlSpecification.reportMalformed(specification, 'expected "type;name" or "type;name;interval"');
             return null;
@@ -74,7 +75,7 @@ export class ControlSpecification {
             return null;
         }
 
-        const limits: string[] = ControlSpecification.javaSplit(interval.substring(1, interval.length - 1), ",");
+        const limits: string[] = Pattern.compile(",").split(interval.substring(1, interval.length - 1));
         if (limits.length !== 2) {
             ControlSpecification.reportMalformed(specification, "interval must have two limits separated by ','");
             return null;
@@ -95,16 +96,6 @@ export class ControlSpecification {
         }
 
         return new ControlSpecification(type, name, interval, lower, upper, open === "[", close === "]");
-    }
-
-    /** Java's `String.split(regex)` for a literal one character separator. */
-    private static javaSplit(text: string, separator: string): string[] {
-        const parts: string[] = text.split(separator);
-
-        while (parts.length > 1 && parts[parts.length - 1] === "") {
-            parts.pop();
-        }
-        return parts;
     }
 
     private static parseLimit(limit: string): number {

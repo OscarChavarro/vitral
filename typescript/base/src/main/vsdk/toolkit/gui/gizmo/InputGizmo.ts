@@ -1,4 +1,5 @@
 import { Double } from "../../../../java/lang/Double.js";
+import { Pattern } from "../../../../java/util/regex/Pattern.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { KeyEvent } from "../KeyEvent.js";
 import { Gizmo } from "./Gizmo.js";
@@ -165,7 +166,7 @@ export class InputGizmo extends Gizmo {
     public static format(value: number, decimals: number = InputGizmo.DECIMALS): string {
         const text: string = value.toFixed(decimals);
 
-        if (text.startsWith("-") && /^0*\.?0*$/.test(text.substring(1))) {
+        if (text.startsWith("-") && Pattern.matches("0*\\.?0*", text.substring(1))) {
             // A tiny negative value must not show as a "negative zero"
             return text.substring(1);
         }

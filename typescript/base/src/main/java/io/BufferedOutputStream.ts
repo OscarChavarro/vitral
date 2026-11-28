@@ -1,3 +1,4 @@
+import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { OutputStream } from "./OutputStream.js";
 export class BufferedOutputStream extends OutputStream {
     private readonly buffer: number[] = [];
@@ -6,7 +7,7 @@ export class BufferedOutputStream extends OutputStream {
         private readonly capacity = 8192,
     ) {
         super();
-        if (capacity <= 0) throw new RangeError("Buffer size must be positive");
+        if (capacity <= 0) throw new IllegalArgumentException("Buffer size <= 0");
     }
     public override write(value: number): void {
         this.buffer.push(value & 0xff);

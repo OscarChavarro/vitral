@@ -1,5 +1,6 @@
 import { WebSocket, type Listener as WebSocketListener } from "../../../../java/net/http/WebSocket.js";
 import { Double } from "../../../../java/lang/Double.js";
+import { Pattern } from "../../../../java/util/regex/Pattern.js";
 import { Quaterniond } from "../../common/linealAlgebra/Quaterniond.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { TangibleInterfaceEvent } from "./TangibleInterfaceEvent.js";
@@ -36,10 +37,10 @@ export class FrameListener implements Partial<WebSocketListener> {
 
 /** Browser WebSocket client for marker-tracking pose streams. */
 export class TangibleInterfaceNetworkClient {
-    private static readonly GROUP_PATTERN = /\{[^{}]*\}/g;
-    private static readonly LABEL_PATTERN = /"label"[ \t\n\v\f\r]*:[ \t\n\v\f\r]*"([^"]*)"/;
-    private static readonly POSITION_PATTERN = /"position"[ \t\n\v\f\r]*:[ \t\n\v\f\r]*\[([^\]]*)\]/;
-    private static readonly QUATERNION_PATTERN = /"quaternion"[ \t\n\v\f\r]*:[ \t\n\v\f\r]*\[([^\]]*)\]/;
+    private static readonly GROUP_PATTERN = Pattern.compile("\\{[^{}]*\\}");
+    private static readonly LABEL_PATTERN = Pattern.compile('"label"\\s*:\\s*"([^"]*)"');
+    private static readonly POSITION_PATTERN = Pattern.compile('"position"\\s*:\\s*\\[([^\\]]*)\\]');
+    private static readonly QUATERNION_PATTERN = Pattern.compile('"quaternion"\\s*:\\s*\\[([^\\]]*)\\]');
     public static readonly FrameListener = FrameListener;
     private readonly listeners: TangibleInterfaceListener[] = [];
     private webSocket: WebSocket | null = null;
@@ -121,9 +122,13 @@ export class TangibleInterfaceNetworkClient {
     }
 
     private processMessage(message: string): void {
-        for (const group of message.matchAll(TangibleInterfaceNetworkClient.GROUP_PATTERN)) {
-            const event = this.parseEvent(group[0]);
-            if (event !== null) this.notifyListeners(event);
+        const groupMatcher = TangibleInterfaceNetworkClient.GROUP_PATTERN.matcher(message);
+
+        while (groupMatcher.find()) {
+            const event = this.parseEvent(groupMatcher.group()!);
+            if (event !== null) {
+                this.notifyListeners(event);
+            }
         }
     }
     private parseEvent(group: string): TangibleInterfaceEvent | null {
@@ -138,18 +143,36 @@ export class TangibleInterfaceNetworkClient {
         );
     }
 
-    private extractString(pattern: RegExp, group: string): string | null {
-        return pattern.exec(group)?.[1] ?? null;
+    private extractString(pattern: Pattern, text: string): string | null {
+        const matcher = pattern.matcher(text);
+
+        if (!matcher.find()) {
+            return null;
+        }
+
+        return matcher.group(1);
     }
 
-    private extractNumbers(pattern: RegExp, group: string, count: number): number[] | null {
-        const matched = this.extractString(pattern, group);
-        if (matched === null) return null;
-        const fields = matched.split(",");
-        // Java String.split drops trailing empty fields.
-        while (fields.length > 1 && fields.at(-1) === "") fields.pop();
-        if (fields.length !== count) return null;
-        return fields.map((value) => Double.parseDouble(value));
+    private extractNumbers(pattern: Pattern, text: string, count: number): number[] | null {
+        const matcher = pattern.matcher(text);
+
+        if (!matcher.find()) {
+            return null;
+        }
+
+        // Java's String.split(",")
+        const tokens: string[] = Pattern.compile(",").split(matcher.group(1)!);
+        if (tokens.length !== count) {
+            return null;
+        }
+
+        const values: number[] = new Array<number>(count);
+        for (let i = 0; i < count; i++) {
+            // Double.parseDouble applies Java's String.trim
+            values[i] = Double.parseDouble(tokens[i]!);
+        }
+
+        return values;
     }
     private notifyListeners(event: TangibleInterfaceEvent): void {
         for (const listener of [...this.listeners]) listener.tangibleInterfaceEventReceived(event);

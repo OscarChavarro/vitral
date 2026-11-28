@@ -10,6 +10,20 @@ C++ `unsigned long long` values are `bigint` reduced with `BigInt.asUintN(64)`
 and the limb arrays are `BigUint64Array`, so wrap-around matches the C++ code.
 */
 export class CsgExactArithmetic {
+    /**
+    The cpp `java::Math::getExponent` is `std::ilogb`, which gives the true
+    binary exponent of a subnormal value (-1074 for Double.MIN_VALUE), while
+    `java.lang.Math.getExponent` gives Double.MIN_EXPONENT-1 for every
+    subnormal. The exact arithmetic depends on the cpp result, so it is
+    reproduced here for finite nonzero values.
+    (Package-private in Java; public here, as TypeScript has no package scope.)
+    */
+    public static cppGetExponent(magnitude: number): number {
+        const exponent = JavaMath.getExponent(magnitude);
+        if (exponent >= Double.MIN_EXPONENT) return exponent;
+        return JavaMath.getExponent(magnitude * 18014398509481984.0) - 54; // 0x1p54
+    }
+
     private static decompose(value: number, significand: bigint[], exponent: number[]): boolean {
         if (!Double.isFinite(value)) return false;
         if (value === 0) {
@@ -18,7 +32,7 @@ export class CsgExactArithmetic {
             return true;
         }
         const magnitude = JavaMath.abs(value);
-        exponent[0] = JavaMath.getExponent(magnitude);
+        exponent[0] = CsgExactArithmetic.cppGetExponent(magnitude);
         const normalized = JavaMath.scalb(magnitude, -exponent[0]);
         const integer = JavaMath.scalb(normalized, 52);
         if (!Double.isFinite(integer) || integer < 4503599627370496.0 || integer >= 9007199254740992.0) return false;

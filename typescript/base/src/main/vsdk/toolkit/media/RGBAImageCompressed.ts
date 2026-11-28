@@ -1,3 +1,4 @@
+import { CLONEABLE, type Cloneable } from "../../../java/lang/Cloneable.js";
 import { Entity } from "../common/Entity.js";
 import { VSDK } from "../common/VSDK.js";
 import { Logger } from "../common/logging/Logger.js";
@@ -14,7 +15,10 @@ Here the direct copy is a `Uint8Array`. Java's `getRawImageDirectBuffer()`
 fails with a `NullPointerException` after `dettach()`; this one returns null,
 which the WebGL renderer checks.
 */
-export class RGBAImageCompressed extends Image {
+export class RGBAImageCompressed extends Image implements Cloneable {
+    // Java `implements Cloneable`, as a run-time marker
+    public static readonly [CLONEABLE] = true;
+
     public static readonly COMPRESSION_UNKNOWN = 0;
     public static readonly COMPRESSION_DXT1 = 1;
     public static readonly COMPRESSION_DXT3 = 3;

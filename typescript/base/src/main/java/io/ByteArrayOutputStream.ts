@@ -1,3 +1,4 @@
+import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { OutputStream } from "./OutputStream.js";
 
 export class ByteArrayOutputStream extends OutputStream {
@@ -7,7 +8,7 @@ export class ByteArrayOutputStream extends OutputStream {
     public constructor(initialSize = 32) {
         super();
         if (!Number.isInteger(initialSize) || initialSize < 0)
-            throw new RangeError("Initial size must not be negative");
+            throw new IllegalArgumentException("Negative initial size: " + initialSize);
         this.bytes = new Uint8Array(initialSize);
     }
 

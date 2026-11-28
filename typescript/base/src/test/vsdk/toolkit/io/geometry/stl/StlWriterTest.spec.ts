@@ -1,0 +1,252 @@
+import { describe, expect, it } from "vitest";
+import { ByteArrayInputStream } from "java/io/ByteArrayInputStream.js";
+import { ByteArrayOutputStream } from "java/io/ByteArrayOutputStream.js";
+import { Float } from "java/lang/Float.js";
+import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
+import { IllegalStateException } from "java/lang/IllegalStateException.js";
+import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
+import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
+import { PersistenceElement } from "vsdk/toolkit/io/PersistenceElement.js";
+import { StlWriter } from "vsdk/toolkit/io/geometry/stl/StlWriter.js";
+import { PolyhedralBoundedSolidTestFixtures } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTestFixtures.js";
+
+/**
+Translation of `java/base/src/test/vsdk/toolkit/io/geometry/stl/StlWriterTest.java`.
+AssertJ's `isCloseTo(e, offset(t))` is |a - e| <= t, and
+`assertThatThrownBy(...).isInstanceOf(C).hasMessageContaining(s)` checks the
+class and that the message contains `s`.
+*/
+describe("StlWriterTest", () => {
+    const EPSILON = 1.0e-5;
+
+    interface Facet {
+        normal: Vector3Dd;
+        vertex0: Vector3Dd;
+        vertex1: Vector3Dd;
+        vertex2: Vector3Dd;
+        attributeByteCount: number;
+    }
+
+    interface ParsedStl {
+        header: string;
+        triangleCount: number;
+        facets: Facet[];
+    }
+
+    function readVector(input: ByteArrayInputStream): Vector3Dd {
+        return new Vector3Dd(
+            PersistenceElement.readFloatLE(input),
+            PersistenceElement.readFloatLE(input),
+            PersistenceElement.readFloatLE(input),
+        );
+    }
+
+    function parseBinaryStl(bytes: Uint8Array): ParsedStl {
+        const input = new ByteArrayInputStream(bytes);
+        const headerBytes = new Uint8Array(80);
+        PersistenceElement.readBytes(input, headerBytes);
+        const triangleCount = PersistenceElement.readLongLE(input);
+        const facets: Facet[] = [];
+
+        let i: number;
+        for (i = 0; i < triangleCount; i++) {
+            const normal = readVector(input);
+            const a = readVector(input);
+            const b = readVector(input);
+            const c = readVector(input);
+            const attributeByteCount = PersistenceElement.readSignedShortLE(input);
+            facets.push({ normal, vertex0: a, vertex1: b, vertex2: c, attributeByteCount });
+        }
+
+        // new String(headerBytes).trim(): Java's trim removes the code points up to U+0020
+        let header = "";
+        for (const byte of headerBytes) header += String.fromCharCode(byte);
+        // eslint-disable-next-line no-control-regex
+        header = header.replace(/^[\u0000- ]+|[\u0000- ]+$/g, "");
+        return { header, triangleCount, facets };
+    }
+
+    function assertVectorClose(actual: Vector3Dd, expected: Vector3Dd, epsilon: number): void {
+        expect(actual.epsilonEquals(expected, epsilon)).toBe(true);
+    }
+
+    function asFloatKey(vector: Vector3Dd): string {
+        return (
+            Float.floatToIntBits(Math.fround(vector.x())) +
+            "," +
+            Float.floatToIntBits(Math.fround(vector.y())) +
+            "," +
+            Float.floatToIntBits(Math.fround(vector.z()))
+        );
+    }
+
+    function edgeKey(a: Vector3Dd, b: Vector3Dd): string {
+        const aKey = asFloatKey(a);
+        const bKey = asFloatKey(b);
+        // String.compareTo on these ASCII keys is the UTF-16 order of `<`
+        if (aKey <= bKey) {
+            return aKey + "|" + bKey;
+        }
+        return bKey + "|" + aKey;
+    }
+
+    function increment(counts: Map<string, number>, key: string): void {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    function countBoundaryEdges(stl: ParsedStl): number {
+        const edgeCounts = new Map<string, number>();
+        let i: number;
+        for (i = 0; i < stl.facets.length; i++) {
+            const facet = stl.facets[i]!;
+            increment(edgeCounts, edgeKey(facet.vertex0, facet.vertex1));
+            increment(edgeCounts, edgeKey(facet.vertex1, facet.vertex2));
+            increment(edgeCounts, edgeKey(facet.vertex2, facet.vertex0));
+        }
+
+        let boundaryEdges = 0;
+        for (const count of edgeCounts.values()) {
+            if (count === 1) {
+                boundaryEdges++;
+            }
+        }
+        return boundaryEdges;
+    }
+
+    function expectThrown(
+        action: () => void,
+        type: abstract new (...args: never[]) => Error,
+        ...fragments: string[]
+    ): void {
+        let thrown: unknown = null;
+        try {
+            action();
+        } catch (error) {
+            thrown = error;
+        }
+        expect(thrown).toBeInstanceOf(type);
+        for (const fragment of fragments) expect((thrown as Error).message).toContain(fragment);
+    }
+
+    it("given_boxSolid_when_exporting_then_writesBinaryStlWithTwelveFacets", () => {
+        // Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        const output = new ByteArrayOutputStream();
+
+        // Action
+        StlWriter.exportSolid(solid, output);
+
+        // Assert
+        const bytes = output.toByteArray();
+        expect(bytes.length).toBe(84 + 12 * 50);
+
+        const stl = parseBinaryStl(bytes);
+        expect(stl.triangleCount).toBe(12);
+        expect(stl.facets).toHaveLength(12);
+        expect(stl.header).toContain("Vitral");
+
+        let i: number;
+        for (i = 0; i < stl.facets.length; i++) {
+            const facet = stl.facets[i]!;
+            expect(facet.attributeByteCount).toBe(0);
+            expect(Math.abs(facet.normal.length() - 1.0)).toBeLessThanOrEqual(1.0e-4);
+
+            const cross = facet.vertex1.subtract(facet.vertex0).crossProduct(facet.vertex2.subtract(facet.vertex0));
+            expect(cross.length()).toBeGreaterThan(0.0);
+            expect(cross.normalized().dotProduct(facet.normal)).toBeGreaterThan(0.999);
+        }
+    });
+
+    it("given_sameSolid_when_exportingWithScaleFactor_then_verticesScaleAndNormalsStayEqual", () => {
+        // Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        const unscaledOutput = new ByteArrayOutputStream();
+        const scaledOutput = new ByteArrayOutputStream();
+
+        // Action
+        StlWriter.exportSolid(solid, unscaledOutput, 1.0);
+        StlWriter.exportSolid(solid, scaledOutput, 1000.0);
+
+        // Assert
+        const unscaled = parseBinaryStl(unscaledOutput.toByteArray());
+        const scaled = parseBinaryStl(scaledOutput.toByteArray());
+
+        expect(scaled.triangleCount).toBe(unscaled.triangleCount);
+        let i: number;
+        for (i = 0; i < unscaled.facets.length; i++) {
+            const a = unscaled.facets[i]!;
+            const b = scaled.facets[i]!;
+            assertVectorClose(b.normal, a.normal, EPSILON);
+            assertVectorClose(b.vertex0, a.vertex0.multiply(1000.0), 1.0e-3);
+            assertVectorClose(b.vertex1, a.vertex1.multiply(1000.0), 1.0e-3);
+            assertVectorClose(b.vertex2, a.vertex2.multiply(1000.0), 1.0e-3);
+        }
+    });
+
+    it("given_rotatedSolid_when_exporting_then_preservesOriginalVertexPositionsAndClosedEdges", () => {
+        // Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        let rotation = new Matrix4x4d();
+        rotation = rotation.eulerAnglesRotation(0.37, 0.41, 0.19);
+        PolyhedralBoundedSolidModeler.applyTransformation(solid, rotation);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+
+        const output = new ByteArrayOutputStream();
+
+        // Action
+        StlWriter.exportSolid(solid, output);
+
+        // Assert
+        const stl = parseBinaryStl(output.toByteArray());
+        const expectedVertices: string[] = [];
+        let i: number;
+        for (i = 0; i < solid.getVerticesList().size(); i++) {
+            expectedVertices.push(asFloatKey(solid.getVerticesList().get(i).position));
+        }
+
+        for (i = 0; i < stl.facets.length; i++) {
+            const facet = stl.facets[i]!;
+            expect(expectedVertices).toContain(asFloatKey(facet.vertex0));
+            expect(expectedVertices).toContain(asFloatKey(facet.vertex1));
+            expect(expectedVertices).toContain(asFloatKey(facet.vertex2));
+        }
+        expect(countBoundaryEdges(stl)).toBe(0);
+    });
+
+    it("given_invalidScaleFactor_when_exporting_then_rejectsArgument", () => {
+        // Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        const output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        expectThrown(() => StlWriter.exportSolid(solid, output, 0.0), IllegalArgumentException, "scaleFactor");
+    });
+
+    it("given_solidWithCollapsedEdge_when_exporting_then_reportsDegenerateEdge", () => {
+        // Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        const edge = solid.getEdgesList().get(0);
+        const start = edge.rightHalf!.startingVertex;
+        const end = edge.leftHalf!.startingVertex;
+        end.position = start.position;
+        const output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        expectThrown(() => StlWriter.exportSolid(solid, output), IllegalStateException, "edge", "degenerate");
+    });
+
+    it("given_solidWithNonPlanarFace_when_exporting_then_reportsFaceCoplanarityFailure", () => {
+        // Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        const face = solid.getPolygonsList().get(0);
+        const halfEdge = face.boundariesList.get(0).boundaryStartHalfEdge!;
+        const vertex = halfEdge.startingVertex;
+        vertex.position = vertex.position.withZ(vertex.position.z() + 0.25);
+        const output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        expectThrown(() => StlWriter.exportSolid(solid, output), IllegalStateException, "not coplanar");
+    });
+});

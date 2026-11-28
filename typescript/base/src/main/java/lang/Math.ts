@@ -433,26 +433,16 @@ export class Math {
     }
 
     /**
-    Unbiased binary exponent, as the C++ emulation (`std::ilogb`) computes it:
-    subnormal values report their true exponent (`-1074` for `MIN_VALUE`).
-    Zero, infinities and NaN keep the historical result `0` of this port.
+    `Math.getExponent(double)`: the unbiased binary exponent of the value.
+    As in Java, NaN and infinities give `Double.MAX_EXPONENT + 1` (1024), and
+    zero and every subnormal give `Double.MIN_EXPONENT - 1` (-1023). The C++
+    port's `std::ilogb` result for subnormals is
+    `CsgExactArithmetic.cppGetExponent`.
     */
     public static getExponent(a: number): number {
-        if (a === 0 || !globalThis.Number.isFinite(a)) {
-            return 0;
-        }
         conversionFloat[0] = a;
         const high = conversionWords[highWord]!;
-        const biased = (high >>> 20) & 0x7ff;
-        if (biased !== 0) {
-            return biased - 1023;
-        }
-        // Subnormal: the exponent of the leading fraction bit.
-        const highFraction = high & 0xfffff;
-        if (highFraction !== 0) {
-            return -1011 - globalThis.Math.clz32(highFraction);
-        }
-        return -1043 - globalThis.Math.clz32(conversionWords[lowWord]!);
+        return ((high >>> 20) & 0x7ff) - 1023;
     }
 
     /** `Math.scalb(double, int)`: `a * 2^scaleFactor` with a single rounding (`std::ldexp`). */

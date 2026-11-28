@@ -34,3 +34,29 @@ export function platformPrintln(text: string): void {
     }
     console.log(text);
 }
+
+function standardError(): WritableStandardOutput | null {
+    const runtime = globalThis as { process?: { stderr?: WritableStandardOutput } };
+    const stderr = runtime.process?.stderr;
+    return stderr !== undefined && typeof stderr.write === "function" ? stderr : null;
+}
+
+/** `System.err.print(text)`. */
+export function platformErrorPrint(text: string): void {
+    const stderr = standardError();
+    if (stderr !== null) {
+        stderr.write(text);
+        return;
+    }
+    console.error(text);
+}
+
+/** `System.err.println(text)`. */
+export function platformErrorPrintln(text: string): void {
+    const stderr = standardError();
+    if (stderr !== null) {
+        stderr.write(text + "\n");
+        return;
+    }
+    console.error(text);
+}
