@@ -103,6 +103,7 @@ export class HtmlFileChooser {
     private readonly filters: HtmlFileFilter[] = [];
     private currentDirectory: string;
     private readonly rootPath: string;
+    private acceptAllFileFilterUsed: boolean = true;
 
     /**
     @param currentDirectory folder shown first, as a path under `rootPath`
@@ -124,6 +125,15 @@ export class HtmlFileChooser {
     */
     public addChoosableFileFilter(filter: HtmlFileFilter): void {
         this.filters.push(filter);
+    }
+
+    /**
+    Swing's `setAcceptAllFileFilterUsed`: whether the chooser offers the "All
+    files" filter (removing Swing's default filter with
+    `removeChoosableFileFilter(getFileFilter())` is `false` here).
+    */
+    public setAcceptAllFileFilterUsed(used: boolean): void {
+        this.acceptAllFileFilterUsed = used;
     }
 
     /**
@@ -246,7 +256,9 @@ export class HtmlFileChooser {
                 option.textContent = this.filters[i]!.description + " (*." + this.filters[i]!.suffix + ")";
                 filterSelect.appendChild(option);
             }
-            filterSelect.appendChild(allOption);
+            if (this.acceptAllFileFilterUsed || this.filters.length === 0) {
+                filterSelect.appendChild(allOption);
+            }
             filterRow.appendChild(filterLabel);
             filterRow.appendChild(filterSelect);
 

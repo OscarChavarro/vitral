@@ -1,4 +1,11 @@
-import { DialogSession, Logger, VSDK } from '@vitral/base';
+import {
+  DialogSession,
+  IllegalArgumentException,
+  Logger,
+  VSDK,
+  type WidgetDialog,
+  type WidgetDialogElement,
+} from '@vitral/base';
 import { HtmlFileChooser, HtmlFileFilter, HtmlWindow, type HtmlChosenFile } from '@vitral/webgl';
 import { HtmlImageControlWindow } from '../gui/html/html-image-control-window';
 import type { HtmlCommandExecutor } from '../gui/html/html-command-executor';
@@ -74,16 +81,10 @@ export class HtmlWebGLGuiEventExecutor implements HtmlCommandExecutor {
     } else if (label === 'IDC_FILE_QUIT') {
       this.parent.closeApplication();
     } else if (label === 'IDC_IMPORT_OBJECTS_FROM_FILE') {
-      const jfc: HtmlFileChooser = new HtmlFileChooser(this.guiState().getReadFolder());
-      jfc.addChoosableFileFilter(
-        new HtmlFileFilter('3ds', '3ds Kinetix/Discreet 3DStudio/3DStudioMax binary scene file'),
+      const jfc: HtmlFileChooser = HtmlWebGLGuiEventExecutor.fileChooser(
+        this.parent.getApplicationModel().getI18nContext()!.getDialogById('scene.import'),
+        this.guiState().getReadFolder(),
       );
-      jfc.addChoosableFileFilter(
-        new HtmlFileFilter('vtk', 'vtk Kitware vtk legacy binary file (mesh only)'),
-      );
-      jfc.addChoosableFileFilter(new HtmlFileFilter('gts', 'gts Gts mesh ASCII file'));
-      jfc.addChoosableFileFilter(new HtmlFileFilter('obj', 'obj Alias/Wavefront text mesh'));
-      jfc.addChoosableFileFilter(new HtmlFileFilter('ply', 'ply Ply mesh'));
 
       const file: HtmlChosenFile | null = await jfc.showOpenDialog();
       if (file !== null) {
@@ -165,60 +166,109 @@ export class HtmlWebGLGuiEventExecutor implements HtmlCommandExecutor {
     return true;
   }
 
-  /** HTML counterpart of SwingDialogHost.form for the shared tangible.connect definition. */
+  /**
+   * HTML counterpart of `SwingDialogHost.fileChooser`: a chooser with one
+   * filter per `fileFilter` child of the `fileChooser` elements of the
+   * definition (its binding is the suffix and its label the description).
+   */
+  private static fileChooser(definition: WidgetDialog | null, folder: string): HtmlFileChooser {
+    if (definition === null) throw new TypeError('Missing dialog definition');
+    const chooser: HtmlFileChooser = new HtmlFileChooser(folder);
+    chooser.setAcceptAllFileFilterUsed(false);
+    for (const element of definition.getElements()) {
+      if (element.kind !== 'fileChooser') continue;
+      for (const filter of element.children) {
+        if (filter.kind !== 'fileFilter') continue;
+        // HtmlFileFilter applies the suffix policy of DialogFileFilter
+        chooser.addChoosableFileFilter(
+          new HtmlFileFilter(filter.binding!.toLowerCase(), filter.labelKey!),
+        );
+      }
+    }
+    return chooser;
+  }
+
+  /**
+   * HTML counterpart of `SwingDialogHost.form` and of Java's
+   * `showTangibleInterfaceDialog` for the shared `tangible.connect`
+   * definition: a text field per `textInput` element (labelled by its
+   * `labelKey`) and a button per `button` element, whose action is handled as
+   * in Java. Closing the window closes the dialog session.
+   */
   private showTangibleInterfaceDialog(): void {
     const messages = this.parent.getApplicationModel().getI18nContext()!;
-    const definition = messages.getDialogById('tangible.connect');
-    if (definition === null) throw new Error('Missing tangible.connect dialog');
-    const session = new DialogSession(definition);
-    const dialog = new HtmlWindow(
-      messages.getMessage(definition.getTitleKey() ?? definition.getId() ?? 'Connect'),
-    );
-    const form = document.createElement('form');
-    form.className = 'scene-editor-tangible-dialog';
-    const label = document.createElement('label');
-    label.textContent = messages.getMessage(
-      definition.getElements()[0]?.labelKey ?? 'IDM_TANGIBLE_INTERFACE_SERVER_PROMPT',
-    );
-    const input = document.createElement('input');
-    input.type = 'url';
-    input.required = true;
-    input.value = this.parent.getTangibleServiceUrl();
-    label.appendChild(input);
-    const buttons = document.createElement('div');
-    for (const element of definition.getElements().flatMap((entry) => entry.children)) {
-      if (element.kind !== 'button' || element.action === null) continue;
-      const button = document.createElement('button');
-      button.type = element.action === 'connect' ? 'submit' : 'button';
-      button.textContent = messages.getMessage(element.labelKey ?? element.action);
-      if (element.action === 'cancel')
-        button.onclick = () => {
-          session.close();
-          dialog.dispose();
-        };
-      buttons.appendChild(button);
-    }
-    form.append(label, buttons);
-    dialog.content.appendChild(form);
-    dialog.setVisible(true);
-    form.onsubmit = (event): void => {
-      event.preventDefault();
-      const endpoint = input.value.trim();
-      session.setDraft('serviceUrl', endpoint);
-      const request = session.beginAction();
-      if (request < 0 || endpoint === '') return;
-      const connect = buttons.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-      connect.disabled = true;
-      this.parent.connectTangibleInterface(endpoint, (connected): void => {
+    const definition: WidgetDialog | null = messages.getDialogById('tangible.connect');
+    const session = new DialogSession(definition!);
+    const dialog = new HtmlWindow(messages.getMessage(definition!.getTitleKey()!));
+    dialog.element.dataset['name'] = definition!.getId() ?? '';
+    const content = document.createElement('div');
+    content.className = 'scene-editor-tangible-dialog';
+    const buttonsPanel = document.createElement('div');
+    const fields = new Map<string, HTMLInputElement>();
+    const actions = new Map<string, HTMLButtonElement>();
+    const onAction = (action: string): void => {
+      if (action === 'cancel') {
+        dialog.dispose();
+        return;
+      }
+      if (action !== 'connect') return;
+      const serviceUrl: string = fields.get('serviceUrl')!.value.trim();
+      session.setDraft('serviceUrl', serviceUrl);
+      if (serviceUrl === '') return;
+      const request: number = session.beginAction();
+      if (request < 0) return;
+      const button: HTMLButtonElement = actions.get('connect')!;
+      button.style.background = '';
+      button.textContent = messages.getMessage('IDM_TANGIBLE_INTERFACE_CONNECT');
+      this.parent.connectTangibleInterface(serviceUrl, (connected): void => {
         if (!session.completeAction(request)) return;
         if (connected) {
           dialog.dispose();
-          return;
+        } else {
+          button.style.background = 'red';
+          button.textContent = messages.getMessage(
+            'IDM_TANGIBLE_INTERFACE_COULD_NOT_CONNECT_RETRY',
+          );
         }
-        connect.disabled = false;
-        connect.textContent = messages.getMessage('IDM_TANGIBLE_INTERFACE_COULD_NOT_CONNECT_RETRY');
       });
     };
+    const addElement = (element: WidgetDialogElement): void => {
+      switch (element.kind) {
+        case 'textInput': {
+          const label = document.createElement('label');
+          label.textContent = messages.getMessage(element.labelKey!);
+          const field = document.createElement('input');
+          field.type = 'text';
+          field.size = 36;
+          field.name = element.binding!;
+          fields.set(element.binding!, field);
+          label.appendChild(field);
+          content.appendChild(label);
+          break;
+        }
+        case 'button': {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = messages.getMessage(element.labelKey!);
+          button.name = element.action!;
+          actions.set(element.action!, button);
+          button.onclick = (): void => onAction(element.action!);
+          buttonsPanel.appendChild(button);
+          break;
+        }
+        case 'row':
+        case 'column':
+          for (const child of element.children) addElement(child);
+          break;
+        default:
+          throw new IllegalArgumentException('Unsupported form element: ' + element.kind);
+      }
+    };
+    for (const element of definition!.getElements()) addElement(element);
+    dialog.content.append(content, buttonsPanel);
+    dialog.addCloseListener((): void => session.close());
+    fields.get('serviceUrl')!.value = this.parent.getTangibleServiceUrl();
+    dialog.setVisible(true);
   }
 
   private async exportObjects(format: ExportFormat): Promise<boolean> {

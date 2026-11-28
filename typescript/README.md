@@ -77,5 +77,5 @@ mind:
 - As the port is literal, nullable Java references became non-null
   assertions (`!`) in many places; see [doc/BUGS.txt](../doc/BUGS.txt).
 
-See also [doc/typescriptPortPlan.md](../doc/typescriptPortPlan.md) and
-[doc/typescriptParityAudit.md](../doc/typescriptParityAudit.md).
+See also [doc/portAspectsPlan.md](../doc/portAspectsPlan.md), the aspects every
+port of the Java reference covers.

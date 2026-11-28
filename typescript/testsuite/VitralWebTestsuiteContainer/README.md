@@ -18,8 +18,8 @@ Los recursos de `etc/` (shaders GLSL, imágenes, texturas) se publican en
 de archivo relativa el módulo usa una URL. Todo el dibujo pasa por las clases
 `vsdk.toolkit.render.webgl` de `@vitral/webgl`; un cuadro nunca debe esperar una
 lectura de red, por lo que los recursos de GPU se preparan antes con
-`prepare(gl)`. La estrategia completa está documentada en
-`doc/typescriptPortPlan.md`, sección «WebGL Example Programs».
+`prepare(gl)`. Los aspectos que estos programas verifican están en
+`doc/portAspectsPlan.md` (aspecto 41 y sección «Reference programs»).
 
 Módulos migrados:
 

@@ -21,8 +21,7 @@ import { PersistenceElement } from "../PersistenceElement.js";
 Reads the images the commands of a GUI definition name (their icons and
 transparency masks). Java opens them as `java.io.File`s through
 `ImagePersistence`; every runtime supplies its own reader here (i.e. over
-`fetch` in a browser, see `WebGuiPersistence` in `@vitral/webgl`), so this class
-stays platform neutral.
+`fetch` in a browser), so this class stays platform neutral.
 */
 export interface GuiPersistenceImageReader {
     /**
@@ -53,8 +52,16 @@ function path(node: JsonNode, fieldName: string): JsonNode {
     return isObject(node) ? node[fieldName] : undefined;
 }
 
-/** Jackson's `JsonNode.asText()` for the scalar nodes a GUI definition holds. */
+/**
+Jackson's `JsonNode.asText()`: the text of a scalar, "null" for a JSON null and
+an empty string for objects and arrays. Jackson writes a floating point number
+read as such with a decimal part ("1.0"); `JSON.parse` keeps no such
+distinction, so a number prints as in JavaScript.
+*/
 function asText(node: JsonNode): string {
+    if (node === null) {
+        return "null";
+    }
     if (typeof node === "string") {
         return node;
     }
@@ -62,6 +69,35 @@ function asText(node: JsonNode): string {
         return String(node);
     }
     return "";
+}
+
+/**
+Java's `String.equalsIgnoreCase`: same length, and each pair of UTF-16 units
+equal, equal in upper case or equal in lower case.
+*/
+function equalsIgnoreCase(a: string, b: string): boolean {
+    if (a.length !== b.length) {
+        return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+        const x = a.charAt(i);
+        const y = b.charAt(i);
+        if (x === y) {
+            continue;
+        }
+        const ux = x.toUpperCase();
+        const uy = y.toUpperCase();
+        if (ux.length === 1 && uy.length === 1 && ux === uy) {
+            continue;
+        }
+        const lx = (ux.length === 1 ? ux : x).toLowerCase();
+        const ly = (uy.length === 1 ? uy : y).toLowerCase();
+        if (lx.length === 1 && ly.length === 1 && lx === ly) {
+            continue;
+        }
+        return false;
+    }
+    return true;
 }
 
 export class GuiPersistence extends PersistenceElement {
@@ -87,7 +123,8 @@ export class GuiPersistence extends PersistenceElement {
         globalDataPath: string,
         imageReader: GuiPersistenceImageReader,
     ): Promise<Widget> {
-        const root: JsonNode = JSON.parse(source) as JsonNode;
+        // Jackson reads an empty (or blank) source as a missing node
+        const root: JsonNode = source.trim() === "" ? undefined : (JSON.parse(source) as JsonNode);
         const context = new Widget();
 
         await GuiPersistence.importCommands(path(root, "commands"), context, globalDataPath, imageReader);
@@ -118,7 +155,8 @@ export class GuiPersistence extends PersistenceElement {
             command.setBrief(GuiPersistence.text(commandNode, "brief"));
 
             const help: JsonNode = isObject(commandNode) ? commandNode["help"] : undefined;
-            if (help !== undefined && help !== null) {
+            // Jackson's get gives a NullNode (whose text is "null") for a JSON null
+            if (help !== undefined) {
                 if (Array.isArray(help)) {
                     for (const line of help as JsonNode[]) {
                         command.appendToHelp(asText(line));
@@ -226,20 +264,18 @@ export class GuiPersistence extends PersistenceElement {
         const type: string | null = GuiPersistence.text(variableNode, "type");
         const range: string | null = GuiPersistence.text(variableNode, "range");
         const initialValue: string | null = GuiPersistence.text(variableNode, "initialValue");
-        const lowerType: string | null = type === null ? null : type.toLowerCase();
-
         let variable: WidgetVariable | null = null;
-        if (lowerType === "double") {
+        if (type !== null && equalsIgnoreCase(type, "double")) {
             variable = new WidgetDoubleVariable();
-        } else if (lowerType === "vector3d" || lowerType === "vector3dd") {
+        } else if (type !== null && (equalsIgnoreCase(type, "Vector3D") || equalsIgnoreCase(type, "Vector3Dd"))) {
             variable = new WidgetVector3DVariable();
-        } else if (lowerType === "colorrgb") {
+        } else if (type !== null && equalsIgnoreCase(type, "ColorRgb")) {
             variable = new WidgetColorRgbVariable();
-        } else if (lowerType === "integer") {
+        } else if (type !== null && equalsIgnoreCase(type, "Integer")) {
             variable = new WidgetIntegerVariable();
-        } else if (lowerType === "boolean") {
+        } else if (type !== null && equalsIgnoreCase(type, "boolean")) {
             variable = new WidgetBooleanVariable();
-        } else if (lowerType === "string") {
+        } else if (type !== null && equalsIgnoreCase(type, "String")) {
             variable = new WidgetStringVariable();
         }
 

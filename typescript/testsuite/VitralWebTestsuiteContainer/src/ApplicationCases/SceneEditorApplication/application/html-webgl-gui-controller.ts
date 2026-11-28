@@ -134,23 +134,30 @@ export class HtmlWebGLGuiController {
     return container;
   }
 
+  /**
+   * As in Java, any failure (a missing file, a malformed or invalid
+   * definition) is reported as "Fatal error: can not open GUI file"; Java then
+   * ends the program (System.exit), here the error is thrown to the caller.
+   */
   private async loadGuiDefinition(): Promise<void> {
-    const response: Response = await fetch(this.guiState().getLanguageGuiFile());
-    if (!response.ok) {
-      // Java ends the program (System.exit) when the GUI file can not be read
-      throw new Error('Fatal error: can not open GUI file ' + this.guiState().getLanguageGuiFile());
+    try {
+      const response: Response = await fetch(this.guiState().getLanguageGuiFile());
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const files = ImageFiles.get();
+      // The presentation of the viewport sets follows the language
+      const definitions = await GuiPersistence.importAquynzaGui(await response.text(), '.', {
+        importRGBA: (path: string): Promise<RGBAImageUncompressed> => files.importRGBA(path),
+        importRGB: async (path: string): Promise<RGBImageUncompressed> =>
+          (await files.importRGB(path)) as RGBImageUncompressed,
+      });
+      const dialogs: Response = await fetch('./etc/gui/dialogs.json');
+      if (!dialogs.ok) throw new Error('HTTP ' + dialogs.status);
+      DialogPersistence.importDialogs(await dialogs.text(), definitions);
+      this.parent.getApplicationModel().setI18nContext(definitions);
+    } catch (e) {
+      console.error('Fatal error: can not open GUI file');
+      throw e;
     }
-    const files = ImageFiles.get();
-    // The presentation of the viewport sets follows the language
-    const context = await GuiPersistence.importAquynzaGui(await response.text(), '.', {
-      importRGBA: (path: string): Promise<RGBAImageUncompressed> => files.importRGBA(path),
-      importRGB: async (path: string): Promise<RGBImageUncompressed> =>
-        (await files.importRGB(path)) as RGBImageUncompressed,
-    });
-    const dialogsResponse = await fetch('./etc/gui/dialogs.json');
-    if (!dialogsResponse.ok) throw new Error('Fatal error: can not open GUI dialog definitions');
-    DialogPersistence.importDialogs(await dialogsResponse.text(), context);
-    this.parent.getApplicationModel().setI18nContext(context);
   }
 
   private async createGUIFullScreen(): Promise<void> {

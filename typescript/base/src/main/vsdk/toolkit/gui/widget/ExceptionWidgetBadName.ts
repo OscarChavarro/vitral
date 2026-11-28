@@ -4,7 +4,7 @@ export class ExceptionWidgetBadName extends Exception {
     public static readonly serialVersionUID = 20140314;
 
     public constructor() {
-        super("Bad name");
+        super();
         this.name = "ExceptionWidgetBadName";
     }
 
