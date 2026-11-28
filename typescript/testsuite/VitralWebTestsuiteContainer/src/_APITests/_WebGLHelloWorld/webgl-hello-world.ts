@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { WebGLShaderPreprocessor, type WebGLShaderKind } from '@vitral/webgl';
+import { attachWebGLContextRecovery } from '../../WebGLExamples/_shared/webgl-context-recovery';
 
 const SHADER_BASE_URL = '/etc/glslShaders';
 
@@ -22,6 +23,8 @@ export class WebGLHelloWorld implements AfterViewInit, OnDestroy {
   private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
 
   protected readonly statusMessage = signal<string | null>(null);
+
+  private detachContextRecovery: (() => void) | null = null;
 
   private gl: WebGL2RenderingContext | null = null;
   private shaderProgram: WebGLProgram | null = null;
@@ -41,6 +44,8 @@ export class WebGLHelloWorld implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.detachContextRecovery?.();
+    this.detachContextRecovery = null;
     this.disposed = true;
     this.resizeObserver?.disconnect();
     this.releaseResources();
@@ -54,6 +59,21 @@ export class WebGLHelloWorld implements AfterViewInit, OnDestroy {
     }
 
     this.gl = gl;
+    this.detachContextRecovery = attachWebGLContextRecovery(
+      canvas,
+      async () => {
+        this.shaderProgram = await this.createShaderProgram(gl);
+        this.createGeometry(gl);
+        gl.useProgram(this.shaderProgram);
+        this.setShaderUniforms(gl, this.shaderProgram);
+        gl.useProgram(null);
+      },
+      () => this.draw(),
+      (error: unknown) =>
+        this.statusMessage.set(
+          error instanceof Error ? error.message : 'WebGL context recovery failed',
+        ),
+    );
     this.shaderProgram = await this.createShaderProgram(gl);
     if (this.disposed) {
       return;
@@ -172,7 +192,7 @@ export class WebGLHelloWorld implements AfterViewInit, OnDestroy {
   }
 
   private draw(): void {
-    if (!this.gl || !this.shaderProgram || !this.vertexArray) {
+    if (!this.gl || this.gl.isContextLost() || !this.shaderProgram || !this.vertexArray) {
       return;
     }
 

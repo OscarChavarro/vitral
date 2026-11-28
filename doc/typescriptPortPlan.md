@@ -36,9 +36,10 @@ TypeScript subfolder of the same package (the Weiler–Atherton clipper and the
 B-rep set-operator split into `booleans/`, `validation/`, `slicing/` and
 similar folders) and 32 Java files without a TypeScript counterpart. This is a file inventory. Renames, split classes, runtime equivalents,
 nested declarations, package exports, and algorithm behavior require separate
-review. Of the 63 JOGL4 file basenames, 62 have a matching WebGL basename after
-replacing `Jogl4` with `WebGL`. The unmatched file is
-`Jogl4VoxelVolumeRenderer`. The AWT/Swing comparison is by responsibility.
+review. All 63 JOGL4 file basenames have a matching WebGL basename after
+replacing `Jogl4` with `WebGL`; the last, `Jogl4VoxelVolumeRenderer`, was
+ported at the Phase 41 gate on 2026-11-28. The AWT/Swing comparison is by
+responsibility.
 
 **Finalized** means the phase has implementation and local evidence without a
 known phase-specific closure item in this review, or its inventory checkpoint
@@ -47,14 +48,14 @@ implementation, parity or validation item is open. **Pending** means the
 applicable implementation has yet to begin. The shared build, packaging and
 browser verification apply to the release as a whole.
 
-The matrix records 33 finalized phases, 12 in progress and two pending
-(Phase 25 closed and Phase 14 reopened on 2026-11-28).
+The matrix records 39 finalized phases, 6 in progress and two pending
+(Phases 25, 14, 2, 28, 1, 30 and 32 closed on 2026-11-28).
 
 | Phase | Scope | Status | Evidence or remaining work |
 |---:|---|---|---|
-| 1 | Java runtime compatibility and packaging | In progress | All three tarballs pass standalone type and runtime checks. Object streams support multiple portable records. Java double literals and regex capture queries are covered. Direct binary32 parsing and regex dialect differences remain open. |
-| 2 | Common entity foundation | In progress | Entity inspection applies the Java type whitelist and reads declared control types without evaluating getters. Accessor pairs without metadata still depend on runtime values. `EntityControlSpecificationsTest` is translated inside `Entity.spec.ts`, which also holds tests not present in Java; split it into the Java test and remove or justify the extra tests. |
-| 3 | Linear algebra | Finalized | Gate passed on 2026-11-28. All 107 Java linear-algebra test executions are translated one to one. A 3326-line reference driver matches Java bit for bit when HotSpot's libm intrinsics are off. With them on, 33 lines differ by 1 ulp in `Math.sin`/`cos`/`exp`, a documented platform boundary. `Complex.abs()` now uses a literal port of `FdLibm.Hypot`. |
+| 1 | Java runtime compatibility and packaging | Finalized | Gate passed on 2026-11-28. All three tarballs pass standalone type and runtime checks. Object streams support multiple portable records. `Float.parseFloat` rounds once to binary32 and `Pattern` translates the Java regex dialect; reference drivers over 12,120 float literals and 140 patterns match JDK 17, with a documented boundary for six Java-only regex constructs; see the Phase 1 binary32 and regex closure record. |
+| 2 | Common entity foundation | Finalized | Gate passed on 2026-11-28. `Entity.clone()` throws Java's `CloneNotSupportedException` for classes that are not `Cloneable`; `getEncapsulatedVariables()` runs Java's pairing over reflection data generated from the Java core; `EntityControlSpecificationsTest` translated on its own and the six tests without a Java source removed; see the Phase 2 gate record. |
+| 3 | Linear algebra | Finalized | Gate passed on 2026-11-28. All 107 Java linear-algebra test executions are translated one to one. A 3326-line reference driver matches Java bit for bit when HotSpot's libm intrinsics are off. With them on, 33 lines differ by 1 ulp in `Math.sin`/`cos`/`exp`, a documented platform boundary. `Complex.abs()` now uses a literal port of `FdLibm.Hypot`. `CoordinateSystem` follows the 2026-11-28 Java (`xAxis`/`yAxis`/`zAxis` and their accessors, epsilon parameters) and, with `CoordinateAxis`, is now compiled and exported. |
 | 4 | Symbolic algebra | Finalized | The Java `StreamTokenizer` parser and recursive tree construction are ported. Compared tree rendering, values and errors with Java. |
 | 5 | Color | Finalized | `ColorRgb`, `ColorRgba` and the new `Cie` model are present. The focused CIE and RGB suites passed. |
 | 6 | Logging | Finalized | Reports match Java in the compared diagnostic text and order. Fatal reports preserve the message and cause. The web host receives an exception when Java would exit the process. |
@@ -65,7 +66,7 @@ The matrix records 33 finalized phases, 12 in progress and two pending
 | 11 | Command-line options checkpoint | Finalized | Empty library group. Entry-point arguments belong to the application host. |
 | 12 | Progress monitors | Finalized | Core monitors and the parallel producer/consumer are present. The tile scheduler routes worker progress notices back to the owner. |
 | 13 | Tangible interfaces | Finalized | Java, Node and Chrome accepted the same fragmented WebSocket pose. Tests cover handshake failure, reconnection, malformed records and listener dispatch. Browser WebSocket events handle asynchronous I/O. |
-| 14 | Media and image buffers | In progress | Gate passed on 2026-11-28 for the 20 inventory entries (compressed images, raw access, bilinear indexing and cloning match Java; `RawImageAccessTest` translated; Java object serialization is a documented runtime boundary). Reopened the same day: `RGBImageFloatUncompressed` (158 lines, commit `7662979b`, used by the RGBE reader/writer) has no TypeScript counterpart. |
+| 14 | Media and image buffers | Finalized | Gate passed on 2026-11-28. All 20 inventory entries are exported. Compressed images, raw access, bilinear indexing and cloning match Java (Java's `clone()` was fixed by user decision). `RawImageAccessTest` is translated. Java object serialization is a documented runtime boundary. `RGBImageFloatUncompressed`, added to Java the same day, is ported; its parity driver is bit-exact (the `Entity.clone()` line since the Phase 2 fix). |
 | 15 | General processing | Finalized | Gate passed on 2026-11-28. All 22 inventory entries are ported literally. The four Java processing tests are translated, and the reference driver matches Java except for one documented 1-ulp `Math.sin` difference. `LzwWrapper` is a literal port of the native decoder. By user decision, `SpharmonicKitWrapper` fails as Java does without its native library; porting it is Phase 47. |
 | 16 | Materials | Finalized | Literal review of the twelve material classes, the three Java test classes translated (18 tests), Java/TS parity driver bit-exact outside the sampling paths; see the Phase 16 gate record. |
 | 17 | Geometry base | Finalized | The `Geometry` contract is present and used by the current geometry families. |
@@ -79,25 +80,25 @@ The matrix records 33 finalized phases, 12 in progress and two pending
 | 25 | Geometric processing | Finalized | Gate passed on 2026-11-28. `PolygonTopologicalMerger` rewritten literally (including Java `HashMap` iteration order through `_HashMapIterationOrder`); seven invented specs (33 tests) removed; all 47 Java test classes (152 tests) translated; Java/TS parity driver bit-exact over 123 lines covering the merger, Weiler–Atherton, the monotone triangulator and the convex window clipper; see the Phase 25 gate record. |
 | 26 | Lights | Finalized | The five Java light types are represented. The historical parity record covers attenuation, direction and copying. |
 | 27 | Tone-mapping checkpoint | Finalized | Empty group. Existing gamma and HDR operations remain in Phases 14 and 15. |
-| 28 | Scene model | In progress | Scene containers, CSG and worker snapshot transfer exist. Revalidate scene-instance BVH, transforms and snapshot behavior after the current revisions. |
+| 28 | Scene model | Finalized | Gate passed on 2026-11-28. All 54 Java scene and CSG files are ported; the five Java test classes (164 tests) are translated; a reference driver over bodies, placements, containment, the instance BVH, snapshots, CSG bodies and body groups matches Java bit for bit over 77 lines; see the Phase 28 gate record. |
 | 29 | Numerical analysis | Finalized | The four polynomial-source counterparts and both lookup tables were found. The historical graph group is empty. |
-| 30 | I/O wrappers | In progress | `ShapeDescriptorPersistence` reads and writes the Java stream format. `PersistenceElement` carries the shared C++/rpkBase semantics; since 2026-11-28 Java has the same `checkDirectory` and `readAsciiLine` (EOF ends the read). Open: `FileLocator` (no counterpart), `NativeLibraryLoader` and `VSDKJ2ME` (JNI/J2ME runtime boundaries to record as such), and the browser resource-failure checks. |
+| 30 | I/O wrappers | Finalized | Gate passed on 2026-11-28. `ShapeDescriptorPersistence` (now literal) and `PersistenceElement` match Java; `FileLocator` is ported to `@vitral/fs` with Java's `java.io.File` pathname rules; `NativeLibraryLoader` is recorded as a JNI boundary; reference drivers for `FileLocator`, `File` and `ShapeDescriptorPersistence` match Java, stderr included; see the Phase 30 gate record. |
 | 31 | I/O context checkpoint | Finalized | The runtime split is explicit in the packages. Format and stream gaps are tracked in Phases 30 and 32–36. |
-| 32 | Binary I/O | In progress | `PersistenceElement` legacy long helpers intentionally read and write four bytes, as Java does. Open: `FileUncompressWrapper`, `PipeInputStream`, `PipeOutputStream` and `StreamOpenMode` have no TypeScript counterpart (port them or record them as runtime boundaries), and the true 64-bit stream contracts. |
-| 33 | Image I/O | In progress | Node raster import, browser decoding, SGI, compressed DDS, palette import and PNG/PPM export exist. Open: `ImagePersistenceRgbe` (494 lines, new in `7662979b`) and its `ImagePersistenceRgbeTest` (10 tests), `ImagePersistenceTarga`, the `ImagePersistence` dispatch methods without counterpart (`importRGBE`, `exportRGBE`, `importDDSRGB`/`RGBA`, `exportBMP`/`GIF`/`JPG`/`PNM`, `createNotAvailableImage*`, `transferPixels`), and `NativeImageReaderWrapper` as a native boundary. |
+| 32 | Binary I/O | Finalized | Gate passed on 2026-11-28. `FileUncompressWrapper`, `PipeInputStream`, `PipeOutputStream` and `StreamOpenMode` are ported to `@vitral/fs`, with pipes run to completion as the Node boundary; the `java.io` adapters throw JDK 17's exceptions; a reference driver matches Java except for a Java `destroy` race that truncates piped output (pending a Java fix); see the Phase 32 gate record. |
+| 33 | Image I/O | Finalized | Gate passed on 2026-11-28. `ImagePersistenceTarga` and the `ImagePersistence` methods that lacked a counterpart are ported (`importDDSRGB`/`RGBA`, `exportBMP`/`GIF`/`JPG`/`PNM`, `createNotAvailableImage*`, `transferPixels`, the stream `importRGB`/`importRGBA`), with the file helpers in `ImagePersistenceFileHelper`; `FileNotFoundException` carries the JDK messages; `NativeImageReaderWrapper` is recorded as a JNI boundary; a reference driver over 24 image files matches Java, stderr included; see the Phase 33 gate record. |
 | 34 | XML I/O | Finalized | All four classes are exported. Java reference comparisons cover the legacy line tokenizer, including offsets, quotes, non-tag spans and malformed input. |
 | 35 | VRML checkpoint | Finalized | The graph group is empty. The actual VRML and compressed input work is tracked in Phase 36. |
-| 36 | Geometry I/O | In progress | OBJ and parallel PLY import are wired in the web editor and the Node asynchronous dispatcher. MIT/altimetry/MD2/STEP readers and STL and OBJ/GTS/VTK writers exist. Open: `Reader3ds`, `ReaderAse`, `ReaderBinNeedForSpeed`, `ReaderGts`, `ReaderVrml`, `ReaderVtk`, the seven `stepCad/writer` classes, `ParametricCurvePersistence`, `ParametricBiCubicPatchPersistence` and `ViewpointBinaryPersistence`; the Java tests `StlWriterTest` (6) and `ReaderMitSceneTest` (2) are not translated. |
+| 36 | Geometry I/O | Finalized | Gate passed on 2026-11-28. All 51 inventory entries are ported: the 3DS, ASE, Need for Speed, GTS, VRML (plain and gzip) and VTK readers, the eight `stepCad/writer` classes, the curve, patch and Viewpoint persistence, with `GZIPInputStream` in `@vitral/fs`; `StlWriterTest` (6) and `ReaderMitSceneTest` (2) are translated; reference drivers for the readers (385 lines), STEP export (2098) and the XML persistence (57) match Java, stderr included; see the Phase 36 gate record. |
 | 37 | SGL checkpoint | Finalized | Empty group. The current GPU adapter belongs to Phase 41. |
 | 38 | GUI model and controllers | Finalized | Gate passed on 2026-11-28. All 29 inventory entries with a Java source and all 85 current Java `gui` classes have TypeScript exports; the 16 Java GUI test classes (210 tests) pass in Java and TypeScript; camera controllers, quality keys and worker progress were verified in the browser. |
 | 39 | Software shaders | Finalized | Gate passed on 2026-11-28. All 15 current Java shader classes and `TraceWorkspace` are exported. 96 raytraced images, covering every shading type with texture and bump on and off, match Java byte for byte. |
 | 40 | CPU rendering | Finalized | Gate passed on 2026-11-28: every inventory class with a Java source is ported, the 44 Java render tests pass, their 10 TypeScript translations pass, and packaging and a browser raytrace on Web Workers were verified. |
-| 41 | GPU rendering | In progress | WebGL 2 renderers, context probing and offscreen color/depth readback are implemented. Map voxel rendering and verify shader, texture and context/resource lifecycle in a browser. |
+| 41 | GPU rendering | Finalized | Gate passed on 2026-11-28. All 63 JOGL4 files have a WebGL counterpart: `WebGLVoxelVolumeRenderer` completes the family and its mesh matches Java over 8 volumes (38 lines). The renderers of `@vitral/webgl` survive a lost and restored context (`_WebGLContextCache`), and every WebGL example and the editor recover in Chrome without GL errors. Shaders, textures (RGB, RGBA, DXT, 3D) and context release were verified in the browser; see the Phase 41 gate record. |
 | 42 | Animation | Finalized | All four animation classes are present. The timer preserves the tick and listener order of the Java loop and supports teardown. |
 | 43 | Application framework | Pending | The three framework/shape-matching classes lack TypeScript counterparts. The existing editor has its own application orchestration. |
 | 44 | GUI persistence | In progress | `GuiPersistence` and `DialogPersistence` load the editor's Aquynza JSON over HTTP. Check validation, resource errors and dialog behavior against Java. |
-| 45 | Orphan-inventory closure | In progress | Inventory refreshed on 2026-11-28 (see the 1:1 audit): 32 Java files without counterpart, all assigned to Phases 14, 30, 32, 33, 36 and 43; 55 TypeScript-only `vsdk` files (the historical `Vector*D`/`Matrix4x4`/`CircularList*`/`LookUpTable*`/`Random48` set already listed in the parity sweep, plus web/Node host adapters). Record export and consumer reachability for each entry. |
-| 46 | Parity and dependency-closure audit | In progress | A method-level audit (`javap -p` against the TypeScript AST) was run on 2026-11-28; its results are recorded below the matrix. Open: the 24 private Java helpers inlined in TypeScript, the public accessor differences of `WidgetDialog` elements and `NormalMapTexture`, and the runtime checks on the refreshed inventory. |
+| 45 | Orphan-inventory closure | In progress | Inventory refreshed on 2026-11-28 (see the 1:1 audit). 601 of the 608 Java core files have a TypeScript counterpart. The other 7 are the excluded `VSDKJ2ME` (Phase 2), the `NativeLibraryLoader` (Phase 30) and `NativeImageReaderWrapper` with its header class (Phase 33) JNI boundaries, and the three framework/shape-matching classes (Phase 43). There are also 55 TypeScript-only `vsdk` files: the historical `Vector*D`/`Matrix4x4`/`CircularList*`/`LookUpTable*`/`Random48` set already listed in the parity sweep, plus web/Node host adapters. Record export and consumer reachability for each entry. |
+| 46 | Parity and dependency-closure audit | In progress | A method-level audit (`javap -p` against the TypeScript AST) was run on 2026-11-28; its results are recorded below the matrix. Open: the 17 private Java helpers still inlined in TypeScript (listed below), the public accessor differences of `WidgetDialog` elements and `NormalMapTexture`, and the runtime checks on the refreshed inventory. |
 | 47 | SpharmonicKit port decision | Pending | Added on 2026-11-28 by user decision. `SpharmonicKitWrapper` currently fails in TypeScript as it does in Java without its native library. Decide later whether to port the `pkgs/SpharmonicKit27` C library (about 25,000 lines) to languages other than C++, starting with TypeScript. |
 
 ### 1:1 audit — 2026-11-28
@@ -111,16 +112,20 @@ against `*.spec.ts` files, and per test method inside Phase 25.
 
 - Files: 576 of the 608 Java core files have a TypeScript counterpart. The 32
   without one are `framework/Component` and the two shape-matching classes
-  (Phase 43); `FileLocator`, `NativeLibraryLoader`, `VSDKJ2ME` (Phase 30);
+  (Phase 43); `VSDKJ2ME` (Phase 2, excluded by the recorded Web-target
+  decision); `FileLocator`, `NativeLibraryLoader` (Phase 30);
   `FileUncompressWrapper`, `PipeInputStream`, `PipeOutputStream`,
   `StreamOpenMode` (Phase 32); `ImagePersistenceRgbe`,
   `ImagePersistenceTarga`, `NativeImageReaderWrapper` and its header class
-  (Phase 33); `RGBImageFloatUncompressed` (Phase 14); `Reader3ds`,
+  (Phase 33); `RGBImageFloatUncompressed` (Phase 14, ported the same day); `Reader3ds`,
   `ReaderAse`, `ReaderBinNeedForSpeed`, `ReaderGts`, `ReaderVrml`,
   `ReaderVtk`, `ParametricCurvePersistence`,
   `ParametricBiCubicPatchPersistence`, `ViewpointBinaryPersistence` and the
-  seven `stepCad/writer` classes (Phase 36). Of the 63 JOGL4 files, only
-  `Jogl4VoxelVolumeRenderer` lacks a WebGL counterpart (Phase 41).
+  seven `stepCad/writer` classes (Phase 36). The Phase 33 and Phase 36 files
+  were ported at their gates on 2026-11-28, except `NativeImageReaderWrapper`
+  and its header class, which are recorded as a JNI boundary. Of the 63 JOGL4 files, only
+  `Jogl4VoxelVolumeRenderer` lacked a WebGL counterpart (Phase 41); it was
+  ported at the Phase 41 gate on 2026-11-28.
 - Java newer than TypeScript: commit `7662979b` added
   `RGBImageFloatUncompressed`, `ImagePersistenceRgbe` and 122 lines of RGBE
   dispatch in `ImagePersistence` to Java only. Its `CoordinateSystem` and
@@ -130,25 +135,33 @@ against `*.spec.ts` files, and per test method inside Phase 25.
   TypeScript (`AxisAlignedBoundingBox.updateAxisForward`/`Before`,
   `GridSpatialIndex.boxAt`/`primitiveBox`, `PlanarFace.projectedPosition`,
   `TriangleMesh.lengthOf`, `CsgDyadic.toUnsigned`,
-  `CsgExactArithmetic.cppGetExponent`, `_InsertionBatchSchedule.log2Value`,
+  `_InsertionBatchSchedule.log2Value`,
   `Dithering.valid`, `InfinitePlaneGizmo.buildFrameCorners`/`buildTangent`/
   `calculateHalfSide`, `GenericEditor.accessorType`,
   `ReaderPly.unsignedToSigned`, `ShapeDescriptorPersistence.exportByte`/
   `exportEnding`, `ScreenPolygon.newEmptyVertices`), behavior covered by the
   phase drivers but not structurally one to one (Phase 46).
-  `Polygon2D.binaryTreeContainContour` is dead code in Java. Public API
+  `Polygon2D.binaryTreeContainContour` is dead code in Java.
+  `CsgExactArithmetic.cppGetExponent` was missing because the TypeScript
+  `Math.getExponent` followed C++'s `std::ilogb` (true exponent for
+  subnormals, 0 for zero, infinities and NaN). On 2026-11-28 it was made
+  Java's (-1023 for zero and subnormals, 1024 for infinities and NaN,
+  identical to JDK 17 on 19 edge values), `Double.MIN_EXPONENT`/`MAX_EXPONENT`
+  were added, and `cppGetExponent` was ported for `CsgDyadic` and
+  `CsgExactArithmetic` (CSG specs pass). The RGBE exporter of Phase 33 needs
+  the Java result for infinities. Public API
   differences: `WidgetDialog` element getters (`getKind`, `getLabelKey`,
   `getBinding`, `getAction`) are readonly fields in TypeScript,
   `NormalMapTexture.getFloatSamples` is the `samples` field,
-  `CsgDyadic.newArray` has no counterpart, enum `value()`/`fromInt` are
+  `CsgDyadic.newArray` (ported with `CsgDyadicSolid.square` in Phase 28), enum `value()`/`fromInt` are
   module functions, and `ImagePersistence` lacks the methods listed in Phase
   33. `PersistenceElement.verifyLibrary` and the RGB images'
   `readObject`/`writeObject` are documented runtime boundaries.
-- Tests: of 136 Java test classes, four have no TypeScript translation:
+- Tests: of 136 Java test classes, four had no TypeScript translation:
   `ImagePersistenceRgbeTest` (Phase 33), `StlWriterTest` and
   `ReaderMitSceneTest` (Phase 36), and `EntityControlSpecificationsTest`,
-  whose single test lives inside `Entity.spec.ts` next to tests without a
-  Java source (Phase 2). In Phase 25, all 152 Java test methods of the 47
+  whose single test lived inside `Entity.spec.ts` next to tests without a
+  Java source (Phase 2, translated on its own the same day). In Phase 25, all 152 Java test methods of the 47
   classes are present; the eight parameterized ones under display names.
 
 ### Initial review before the clipper-path repair
@@ -613,6 +626,8 @@ phase.
 
 `io.FileLocator` appears in no phase inventory and is recorded here as a new
 named input to Phase 45.
+Update, 2026-11-28: `FileLocator` was ported to `@vitral/fs` with Phase 30,
+and `NativeLibraryLoader` was recorded there as a JNI boundary.
 
 ### 2. JOGL4 versus WebGL
 
@@ -1672,6 +1687,55 @@ deferred SpharmonicKit port decision. The current matrix governs active status a
 sequencing. Dated advances and gate results below refer to their source
 revisions.
 
+Phase 1 binary32 and regex closure record — 2026-11-28:
+
+- `Float.parseFloat` now rounds the exact literal value once to binary32, as
+  Java's `FloatingDecimal` does. The binary64 parse followed by
+  `Math.fround` rounded twice; it is kept as the fast path and the exact
+  rational rounding (`java/lang/_FloatingDecimal.ts`, decimal and
+  hexadecimal literals, subnormals and the overflow threshold) runs only
+  when the binary64 value is exactly a binary32 midpoint. `Double.parseDouble`
+  now reports Java's messages for empty input (`empty String`) and for
+  invalid input (the trimmed text).
+- Reference driver for floats, outside the repository: 2120 literals
+  (binary32 midpoints, exact and perturbed by 10^-25, short and long
+  decimal forms, subnormal and overflow thresholds, 60 long hexadecimal
+  significands, and malformed, signed, suffixed and whitespace inputs) plus
+  10,000 pseudo-random decimal literals. `Float.parseFloat` and
+  `Double.parseDouble` agree with JDK 17 bit for bit, including every
+  `NumberFormatException` message. Before the change, 492 floats and 2
+  messages differed.
+- `java.util.regex.Pattern` now translates the Java dialect into an
+  ECMAScript `v`-flag expression (`java/util/regex/_JavaRegexTranslator.ts`)
+  instead of passing the Java source to `RegExp`. It emits Java's meaning of
+  `.`, `^`, `$`, `\A`, `\z`, `\Z`, `\b`, `\B`, `\s`, `\S`, `\h`, `\v`,
+  `\R`, `\Q...\E`, octal, `\x{...}`, `\e`, `\a` and `\c` escapes, the POSIX,
+  Unicode and `java*` `\p{...}` classes, nested classes with union and `&&`
+  intersection, a `]` right after `[`, inline flags with Java scoping,
+  comments mode, `LITERAL`, `UNIX_LINES`, ASCII-only case-insensitive matching
+  and Java's `UNICODE_CASE` rule for letters without a case pair, and Java's
+  back-reference digit rule. `Pattern` gains the other Java flags,
+  `flags()`, `toString()`, `split(input, limit)` (JDK 17 algorithm) and the
+  static `matches`; `PatternSyntaxException` reports Java's description and
+  index.
+- Reference driver for regular expressions: 140 patterns (the four
+  `TangibleInterfaceNetworkClient` patterns, the `String.split` and
+  `String.matches` patterns of the Java core, and the dialect cases above)
+  over their inputs, comparing compile errors, group counts, `matches()`,
+  every `find()` span of every group, and `split` with limits 0, 2 and -1.
+  134 patterns are identical. The six others are the documented boundary of
+  the translator: possessive quantifiers, atomic groups, `\G` and Unicode
+  blocks throw `UnsupportedOperationException` (Java accepts them), Java
+  accepts `x{2}{3}`, and Java tries zero-width matches between the halves of
+  a surrogate pair. None of them occurs in the Java sources.
+- `TangibleInterfaceNetworkClient`, `ControlSpecification` and `InputGizmo`
+  now use `Pattern` as their Java sources do (`Pattern.compile`, `matcher`,
+  `find`, `group`, `String.split` as `Pattern.split` and `String.matches` as
+  `Pattern.matches`), replacing their native `RegExp` and split helpers.
+- `npm run verify` (whole tree, 2026-11-28): `@vitral/base` 154 files passed
+  and 3 skipped, 1297 tests passed and 10 skipped; `@vitral/fs` 8 files, 39
+  tests; the package tarballs are created. Both testsuite type-checks pass.
+
 ### Phase 1: Java runtime compatibility
 
 Source group: `09_java.txt` (86 class entries).
@@ -1786,6 +1850,50 @@ Programs, though rewriting `AlgebraicExpression.ts` against it remains open as
 a Phase 4 finding.
 
 Exit: satisfy the applicable standard phase checks.
+
+Phase 2 gate record — 2026-11-28:
+
+- `Entity.clone()`: Java's `super.clone()` is `Object.clone()`, which
+  throws `CloneNotSupportedException` with the qualified class name for a
+  class that does not implement `Cloneable`. TypeScript returned null. Now
+  `java/lang/Cloneable` gives the marker interface a run-time form (a static
+  `CLONEABLE` symbol inherited by subclasses), the four Java `Cloneable`
+  classes (`TriangleMesh`, `RGBImageUncompressed`, `RGBAImageUncompressed`,
+  `RGBAImageCompressed`) declare it, and `_EntityJavaClassNames` (generated
+  from the 117 Java `Entity` subclasses, no repeated simple names) supplies
+  the package for the message. Driver `P2.java` / `p2.mjs`: 14 classes,
+  including the `clone()` overloads of `Camera`, `RayHit` and
+  `InfinitePlane`, the inheriting `NormalMapTexture` and the non-`Cloneable`
+  images; all lines identical. It also showed that the
+  `RGBImageUncompressed` and `RGBAImageUncompressed` clones failed on an
+  unallocated image; both now follow Java's `super.clone()`, `init` and pixel
+  loop.
+- `getEncapsulatedVariables()`: Java's stage 3 is ported, and stages 1 and 2
+  (`Class.getMethods()` filtered to supported getters and one-parameter
+  `void` setters) come from `_EntityAccessors`, generated with
+  `getMethods()` from the 117 Java classes. The previous value-based
+  inference missed `Box.size` (an overloaded setter) and `Camera.name` (a
+  null value), and reported `Camera.projectionMode` as `double`; it remains
+  only for TypeScript-only subclasses. Against Java on the nine control
+  specification samples plus `Camera` and `Entity`, the results are equal as
+  sets. The order is not compared: the JDK leaves `getMethods()` unordered,
+  and two runs of the same JVM gave different orders. All 124 get/set pairs
+  that Java reports have both methods in the TypeScript class.
+- Tests: `Entity.spec.ts` held the Java `EntityControlSpecificationsTest`
+  next to six tests without a Java source. It was replaced by
+  `EntityControlSpecificationsTest.spec.ts`, a translation that also
+  restores the missing `Prism` sample. Run-time return types do not exist in
+  TypeScript, so the getter's value is checked (a number, integral for `int`
+  and `long`).
+- `VSDK`: the 2026-11-28 Java comments of `setWithSystemExit` and
+  `setWithFatalExceptions` were copied. `VSDKJ2ME` stays excluded by the
+  recorded Web-target decision.
+- `RGBImageFloatUncompressed`'s Phase 14 driver is now identical in all 36
+  lines.
+- `npm run verify` (whole tree, 2026-11-28): `@vitral/base` 154 files passed
+  and 3 skipped, 1297 tests passed and 10 skipped; `@vitral/fs` 8 files, 39
+  tests (including the 10 `ImagePersistenceRgbeTest` translations); the
+  package tarballs are created. Both testsuite type-checks pass.
 
 ### Phase 2: Common entity foundation
 
@@ -2236,6 +2344,40 @@ Phase 14 gate record — 2026-11-28:
   - Out-of-range pixel access: 191 lines.
   - The 96 shader renders that sample textures and bump maps.
   All of them match Java.
+
+Phase 14 reopening and closure — 2026-11-28:
+
+- Commit `7662979b` added `RGBImageFloatUncompressed` to Java (158 lines,
+  the double-precision image used by the RGBE reader and writer of Phase
+  33). It is now ported literally and exported: the zero-filled `init`, the
+  `initNoFill` reuse of an equal-sized buffer, the int-arithmetic sizes (an
+  overflow to a negative length throws the new
+  `java/lang/NegativeArraySizeException`, as `new double[n]` does; one that
+  wraps to zero, such as 65536x65536, allocates nothing and returns true, as
+  Java does), the failed-allocation reset, the clamped `componentToByte`
+  (NaN and non-positive values give 0, values from 1 give 255), and Java's
+  `ArrayIndexOutOfBoundsException` messages and `NullPointerException` on an
+  unallocated image. Java's `serialVersionUID` is the documented
+  serialization boundary.
+- Parity driver (`P14.java` / `p14.mjs`, outside the repository): the empty
+  image, invalid and overflowing sizes, 25 random images with 500 mixed
+  `putPixel`/`putPixelRgb`/`getPixel`/`getPixelRgb` calls inside and outside
+  the bounds, special values (NaN, infinities, -0.0, subnormal-range and
+  rounding-edge components), grayscale, nearest and bilinear sampling,
+  re-initialization, the test pattern and a resize. 35 of 36 lines are
+  bit-identical. The remaining line is `clone()`: Java's `Object.clone()`
+  throws `CloneNotSupportedException` with the qualified class name for an
+  entity that is not `Cloneable`, while TypeScript's `Entity.clone()`
+  returns null. It is an `Entity` defect shared by every non-`Cloneable`
+  class (here `RGBImageFloatUncompressed`, `IndexedColorImageUncompressed`,
+  `IndexedColorImageHDRUncompressed`, `RGBAImageHDRUncompressed`), so it was
+  tracked in Phase 2 and fixed there the same day. The "return null after `super.clone()`" note above
+  holds only for the three `Cloneable` images.
+- No Java test exercises this class alone; `ImagePersistenceRgbeTest` belongs
+  to Phase 33.
+- `npm run verify`: `@vitral/base` 155 files passed and 3 skipped, 1304
+  tests passed and 10 skipped; `@vitral/fs` 7 files, 29 tests; the package
+  tarballs are created. Both testsuite type-checks pass.
 
 Exit: satisfy the applicable standard phase checks.
 
@@ -3245,6 +3387,55 @@ compatibility symbol was added.
 
 Exit: satisfied on 2026-09-12. See the Phase 27 gate record.
 
+Phase 28 gate record — 2026-11-28:
+
+- Inventory: the 54 current Java files of `environment/scene` and
+  `environment/scene/csg` (the four historical entries plus `SceneSolid`,
+  `AffinePlacement`, `AffineToleranceMap`, `InstanceRayCrossingBuffer` and
+  the 45 CSG classes) all have TypeScript counterparts.
+- Tests: the five Java test classes of the package and its contracts
+  (`CsgEvaluatorTest` 16, `CsgPlacementTest` 53, `CsgPointWorkspaceTest` 3,
+  `CertifiedContainmentTest` 10, `RayAffineContractTest` 82) are translated
+  with the same counts and names. `render/NormalMapTexture.spec.ts`, a test
+  without a Java source, was removed. `SimpleSceneSnapshotTransfer.spec.ts`
+  stays: it covers a TypeScript-only worker transfer with no Java class.
+- Literal port: `CsgDyadic.newArray` and the private `CsgDyadicSolid.square`
+  replace the TypeScript-only `CsgDyadicTransform.vector`/`square` helpers,
+  and `inverseNumerator` allocates its arrays as Java does.
+- Runtime: the reference driver found that the TypeScript `ArrayList`
+  index messages were not the JDK's. They now follow JDK 17:
+  `Objects.checkIndex` for `get`/`set`/`remove(int)` ("Index 2 out of
+  bounds for length 2"), `rangeCheckForAdd` for `add(int, E)`/`addAll(int,
+  c)` ("Index: 5, Size: 3") and "Illegal Capacity: n". The iterator's
+  `hasNext()` only compares the cursor and size; `next()` throws
+  `ConcurrentModificationException` (new) and then
+  `NoSuchElementException`; `remove()` throws a message-less
+  `IllegalStateException`; and `addAll(null)` throws `NullPointerException`.
+- Parity driver (`P28.java` / `p28.mjs`, outside the repository), with exact
+  rotations (3-4-5 and quarter turns) to avoid trigonometry: 30
+  `SimpleBody` instances (sphere, box and cone; positions, mixed and
+  negative scales, rotations) with their transformation matrices,
+  modification versions, 240 rays (both `doIntersectionFirstHit` forms,
+  hit distance, point, normal, uv), world point/normal transforms,
+  `classifyPoint` and its certified form, quantitative invisibility,
+  boundary-distance estimates, world and solid bounds, certified box
+  classification, `queryAffinePlacement`, `setAffinePlacement` with valid,
+  non-inverse and singular pairs, the decomposed position/scale after an
+  arbitrary placement (Java's `IllegalStateException`) and
+  `resetAffinePlacement`; 15 `BinnedSahInstanceHierarchy` builds (empty
+  instances, leaf sizes 1–4), world boxes, `traverseClosest` visit order,
+  object rays and best-t narrowing, and `toObjectSpace`; 10 `SimpleScene`
+  setups with active-index errors, the three snapshot exports, the
+  unmodifiable snapshot lists and `clearOwnedElements`; 12 `CsgBody` trees
+  (both evaluators, nested nodes, invalid leaves, membership tolerance) with
+  first hits, `classifyRay` boundaries and inside segments, and certified
+  point classification; 10 `SimpleBodyGroup` instances with min-max and
+  first hits. All 77 lines are bit-identical, and stderr is identical.
+- `npm run verify` (whole tree, 2026-11-28): `@vitral/base` 154 files passed
+  and 3 skipped, 1297 tests passed and 10 skipped; `@vitral/fs` 8 files, 39
+  tests (including the 10 `ImagePersistenceRgbeTest` translations); the
+  package tarballs are created. Both testsuite type-checks pass.
+
 ### Phase 28: Scene model
 
 Source group: `24_scene.txt` (4 class entries).
@@ -3308,6 +3499,62 @@ argument list alone; its buffer is a `Uint8Array` where Java reads signed
 checkpoint, and the phase gate has not been run.
 
 Exit: satisfy the applicable standard phase checks.
+
+Phase 30 gate record — 2026-11-28:
+
+- `FileLocator` is ported literally to `@vitral/fs`
+  (`vsdk/toolkit/io/FileLocator.ts`, exported), since it is bound to
+  `java.io.File`. Its reference driver (outside the repository) runs 98
+  lookups over a temporary tree (seven search-path configurations: none,
+  one, both orders, an unreadable file, trailing and empty paths, relative
+  paths; names that are files, directories, nested, absolute, relative to
+  the parent, empty and missing). The output is identical to Java's.
+- The driver found that the Node `java.io.File` did not follow Java's
+  pathname rules. The constructor now applies `FileSystem.normalize`
+  (duplicate and trailing separators). `getAbsolutePath` appends the path to
+  the current directory without resolving `.` and `..`. `getName` and
+  `getParentFile` use the last separator and the prefix length, so `..`
+  has no parent. A second driver over 20 pathnames (root, repeated and
+  trailing separators, `.`, `..`, relative and absolute, existing,
+  unreadable and missing) prints identical `getPath`, `getName`,
+  `getParentFile`, `getAbsolutePath`, absolute parent, `exists`,
+  `isDirectory`, `isFile`, `canRead`, `canWrite` and `toString`.
+- `ShapeDescriptorPersistence` is now a literal port. Its private
+  `exportByte`, `importByte` and `exportEnding` are restored, and it uses
+  `PersistenceElement.readAsciiString`. At the end of the stream, `importByte`
+  returns the zeroed byte, as Java's `read` into a new array does, instead of
+  throwing a TypeScript-only `IOException`. A null filename is written as
+  `""`, instead of a `NullPointerException`. Feature values are cast to float
+  before `writeFloatBE`. A negative descriptor size throws
+  `NegativeArraySizeException`. `ShapeDescriptorPersistence.spec.ts`, a test
+  without a Java source, was removed.
+- Reference driver for `ShapeDescriptorPersistence`: 20 exported records
+  (negative and above-`int` ids, null, empty and non-ASCII filenames, both
+  descriptor classes with 0–5 values from 1e-40 to 1e39, an unregistered
+  descriptor), their byte dumps, the import of each record and of seven
+  truncations of it, and eight crafted streams (wrong chunk, unknown
+  subchunk skip, a size that is not a multiple of four, a negative size,
+  truncated floats, an unterminated string, high bytes, and zero subchunks
+  up to the end of the stream). All 191 lines are identical, and stderr is
+  identical (322 lines, the `Logger` reports included).
+- `Logger` names the class of an origin with Java's qualified name
+  (`getClass().getName()`) for the entity classes of the Java core, using
+  `_EntityJavaClassNames`. It used the bare TypeScript class name.
+- `NativeLibraryLoader` is recorded as a JNI runtime boundary, with no
+  TypeScript counterpart. It locates and loads JNI libraries for three
+  consumers. `LzwWrapper` uses the literal TypeScript port of the C library
+  (`_LzwNativeLibrary`), so it is always available. `NativeImageReaderWrapper`
+  is a native boundary of Phase 33, and `SpharmonicKitWrapper` belongs to
+  Phase 47.
+- Browser resource failures: neither class of this phase opens resources in
+  the browser. `PersistenceElement` and `ShapeDescriptorPersistence` work on
+  streams, and the file-bound methods live in `@vitral/fs`. The browser
+  loaders of `@vitral/webgl` have no Java source; they belong to the hosts of
+  Phases 33, 36 and 41, and their scope is recorded in Phase 45.
+- `npm run verify` (whole tree, 2026-11-28): `@vitral/base` 153 files passed
+  and 3 skipped, 1295 tests passed and 10 skipped (the two tests of the
+  removed spec are gone); `@vitral/fs` 8 files, 39 tests; the package
+  tarballs are created. Both testsuite type-checks pass.
 
 ### Phase 30: I/O wrappers
 
@@ -3377,6 +3624,65 @@ Class inventory:
 ```
 
 Exit: satisfy the applicable standard phase checks.
+
+Phase 32 gate record — 2026-11-28:
+
+- `StreamOpenMode`, `PipeInputStream`, `PipeOutputStream` and
+  `FileUncompressWrapper` (`vsdk.toolkit.io.wrapper`) are ported to
+  `@vitral/fs` and exported, since they start processes and open local files.
+  `FileUncompressWrapper` is literal: invalid names, the `|command` form,
+  the `.gz`, `.Z`, `.bz` and `.bz2` commands, the `isPipe` flag, the `Logger`
+  report and the close helpers. Java's `StringBuilder` argument is a
+  one-element array.
+- Runtime boundary of the pipe streams (`_PipeProcess.ts`): Node has no
+  synchronous pipe to a running child process. The commands run to
+  completion through `spawnSync` with `/bin/sh -c` (`cmd.exe /c` on
+  Windows). The input stream runs its command when it is created and serves
+  its whole standard output. The output stream keeps the written bytes and
+  passes them as standard input on `close`. The standard error is dropped and
+  the exit status ignored, as in Java.
+- Finding in the Java reference: `PipeOutputStream.close()` calls
+  `processHandle.destroy()` right after closing the process input, so `gzip`,
+  `bzip2` or `cat` are killed before they write. In the driver, `out.gz` and
+  `out.bz2` came back empty and `|cat > piped.bin` did not create its file.
+  The C++ port uses `popen`/`pclose`, and `pclose` waits for the command. The
+  TypeScript stream follows the C++ behavior. The Java fix (`waitFor` without
+  `destroy` in `PipeOutputStream.close`) is pending the user's decision.
+- The driver also found that the Java stream adapters of `@vitral/base` threw
+  `RangeError` where JDK 17 throws other exceptions. They now follow it:
+  - `InputStream.readBytes`, `OutputStream.writeBytes` and `Reader.readChars`
+    throw `IndexOutOfBoundsException("Range [o, o + l) out of bounds for
+    length n")` (`Objects.checkFromIndexSize`).
+  - The Node `FileInputStream` and `FileOutputStream` throw a message-less
+    `IndexOutOfBoundsException`, as the native methods do.
+  - `BufferedInputStream` and `BufferedOutputStream` throw
+    `IllegalArgumentException("Buffer size <= 0")`.
+  - `ByteArrayOutputStream` throws `IllegalArgumentException("Negative initial
+    size: n")`.
+  - `DataInputStream` throws `EOFException` at the end of the stream.
+  - Other `RangeError` uses in `vsdk` classes are left for the Phase 46
+    runtime checks.
+- Reference driver (`P32.java` / `p32.mjs`, outside the repository), over
+  identical temporary trees. It opens 17 input names: null, empty, a
+  trailing `/`, plain, missing, a directory, `.gz`, `.bz2`, a `.Z` with bad
+  data, a missing `.gz`, `|printf` with NUL and 0xff bytes, `|false`, a bare
+  `|`, `|exit 3`, `|cat`, no extension and a double extension. It reads each
+  in five-byte blocks. It opens 11 output names, plain, compressed and piped,
+  with invalid ones among them. It writes a high byte, ranges (valid,
+  negative, past the end, empty) and whole arrays, closes each stream twice
+  and reads it back. It also covers the direct pipe-stream API (invalid
+  ranges, after close, null and empty commands), the `StreamOpenMode`
+  ordinals and the stream exception messages listed above. 44 of the 47
+  lines are identical. The other three are the Java `destroy` race above,
+  which also adds one `Logger` report to Java's stderr.
+- 64-bit stream contracts: Java's `PersistenceElement` long helpers read and
+  write four bytes. `writeInt64LE` and `writeDoubleLE` write eight. The
+  Phase 30 driver (324 lines) covers both, and `DataInputStream.readLong`
+  returns a 64-bit `bigint`. No other Java core class reads or writes a
+  64-bit value.
+- `npm run verify` (whole tree, 2026-11-28): `@vitral/base` 153 files passed
+  and 3 skipped, 1295 tests passed and 10 skipped; `@vitral/fs` 8 files, 39
+  tests; the package tarballs are created. Both testsuite type-checks pass.
 
 ### Phase 32: Binary I/O checkpoint
 
@@ -3516,6 +3822,56 @@ not been run.
 
 Deferred with the phase: `ImagePersistence` does not yet extend
 `PersistenceElement` (Phase 30), which remains unported.
+
+Phase 33 gate record — 2026-11-28:
+
+- `ImagePersistenceTarga` is ported to `@vitral/fs` and registered in
+  `ImagePersistence`. It covers the color-mapped, true-color and grayscale
+  types, raw and RLE, at 16, 24 and 32 bits, the origin flag, and the
+  `NullPointerException`, `ArrayIndexOutOfBoundsException` and
+  `NegativeArraySizeException` that Java raises on short or malformed files.
+  The message "Imagen comprimida usando true color" goes to standard output,
+  as in Java.
+- `ImagePersistence` methods ported:
+  - `@vitral/base`: the protected `createNotAvailableImageRGBA`/`RGB`/
+    `IndexedColor` and `transferPixels`, the stream overloads of
+    `importRGB`/`importRGBA`, and `exportJPG(OutputStream)`.
+  - `@vitral/fs`: `importDDSRGB`/`RGBA`, `exportJPG(File)`, `exportGIF`,
+    `exportBMP` and `exportPNM`.
+  - The `File` overloads of `importRGB`, `importRGBA` and
+    `importIndexedColor` follow Java's routing. DDS goes to the compressed
+    reader; PNG, JPEG and PPM go to the raster import; the other formats go to
+    the registered helpers; anything else gets the not-available image.
+  - The `bw` branch of `importIndexedColor` logs the SGI reader error with
+    its `java.io.` qualified name and then throws "Convertion needed", as Java
+    does.
+  - The file-bound helper base is `ImagePersistenceFileHelper`.
+    `PersistenceElement.extractExtensionFromFile` in `@vitral/fs` is now
+    public, because that subclass dispatches on it.
+- `ImagePersistence` in `@vitral/base` now extends `PersistenceElement`, as
+  in Java. This closes the deferral recorded above.
+- `NativeImageReaderWrapper` and `_NativeImageReaderWrapperHeaderInfo` are a
+  JNI boundary with no TypeScript counterpart. Without its native library,
+  Java's `available` is false and every PNG goes through the Java readers. The
+  port always takes that branch.
+- Java runtime pieces the driver required:
+  - `java.io.FileNotFoundException`, raised by the Node `FileInputStream` and
+    `FileOutputStream` with the JDK's `path (reason)` messages. A directory is
+    refused on open, as Java's native open refuses it.
+  - `DataInputStream.read` and `readShort`.
+  - The class name of `ImageNotRecognizedException`.
+- Reference driver (`P33.java` / `p33.mjs`, outside the repository), over
+  identical generated trees of 24 files. Inputs: Targa types 1, 3, 9 and 11,
+  an unknown type, 16-, 24- and 32-bit true color raw and RLE, an
+  uppercase extension, empty, zero-sized, truncated and short files, a
+  directory, a missing file, DDS, BMP, JPEG and PNM outputs, no extension and
+  an unknown one. All 107 lines and the standard error match Java. The driver
+  was run again after the Phase 36 change to `FileInputStream` and still
+  matches.
+- `npm run verify` (whole tree, 2026-11-28, run after the Phase 33 and 36
+  changes): `@vitral/base` 154 files passed and 3 skipped, 1301 tests passed
+  and 10 skipped; `@vitral/fs` 9 files, 41 tests; the package tarballs are
+  created. Both testsuite type-checks pass.
 
 Exit: satisfy the applicable standard phase checks.
 
@@ -3690,6 +4046,78 @@ opens a stream. The builder's integer-keyed maps are
 `@vitral/webgl`, recorded under Phase 41. Parity is the reference-driver diff
 recorded under `PolyhedralBoundedSolidExample`. The StepWriter family and the
 other readers are not ported; the phase stays Pending.
+
+Phase 36 gate record — 2026-11-28:
+
+- Ported to `@vitral/fs`, where they open local files, and dispatched by
+  `EnvironmentPersistence`:
+  - `Reader3ds` with `_Reader3dsChunk` and `_Reader3dsMaterialMapping`. The
+    189 chunk constants and `chunkToString` are generated from the Java source.
+    As in Java, `readHeader` reads the id as a signed short, so ids at or above
+    0x8000 never match their constants. The sub-chunk loop that Java repeats
+    eleven times is one private helper.
+  - `ReaderAse` with `_ReaderAseTriangleCache` and `_ReaderAseMeshCache`. The
+    smoothing groups use `IntegerKeyHashMap`, which keeps the JVM's `HashMap`
+    order.
+  - `ReaderBinNeedForSpeed`. Its `v` coordinate `1 - readFloatLE(is)` is
+    rounded with `Math.fround`, because Java computes it in `float`.
+  - `ReaderGts`, `ReaderVtk` (its static state kept) and `ReaderVrml` (plain
+    and gzipped).
+- `java.util.zip.GZIPInputStream` (`@vitral/fs`) is a synchronous stream over
+  `zlib.gunzipSync`. It checks the header and throws Java's `EOFException`
+  and `ZipException`. It inflates when it is created, so a corrupt body
+  throws there and not on the first read.
+- Ported to `@vitral/base`:
+  - The eight `stepCad/writer` classes. `StepWriter` defaults to meters.
+    The real numbers use `%.15E`, so `String.format`'s `%e` now follows
+    Java: the shortest `Double.toString` digits, rounded HALF_UP, with at
+    least two exponent digits. Java before JDK 19 differs on a few values
+    whose shortest digits are not the shortest (`4.9e-324`, some values of
+    1e16 and above: 3 of 40,000 random values). This is recorded as a
+    boundary.
+  - `ParametricCurvePersistence`, `ParametricBiCubicPatchPersistence` and
+    `ViewpointBinaryPersistence`. The XML classes use the W3C DOM properties.
+    `localName` is the DOM's, which a namespace-aware Java parser also
+    gives; Java's non-namespace-aware parsers answer null there. Java catches
+    a `TransformerFactoryConfigurationError` that no DOM call throws, and that
+    catch has no counterpart.
+- Also ported: `StringIndexOutOfBoundsException`, `ZipException` and
+  `JavaArray.checkLength`.
+- Fixed in `@vitral/fs`: `FileInputStream` now keeps its offset. Its
+  `available()` answers the remaining bytes, within `[0,
+  Integer.MAX_VALUE]`, and `skip` seeks, also past the end, as Java's native
+  methods do. The inherited `available()` answered 0, which ended every 3DS
+  sub-chunk loop after its first chunk.
+- Parameters Java declares but never reads are left out: the light,
+  background and camera lists of `ReaderAse` and `ReaderVrml`. Java's
+  `processGroupGroup` body is never added, and the port keeps that.
+- Translated Java tests: `StlWriterTest` (6, `@vitral/base`) and
+  `ReaderMitSceneTest` (2, `@vitral/fs`).
+- Reference drivers (outside the repository; both sides read the same
+  generated files):
+  - Readers (`Readers.java` / `readers.mjs`), over 41 inputs: valid and
+    malformed GTS files; binary VTK with polygons, strips, quads, missing
+    normals and each rejected header; ASE with groups, multiple smoothing
+    groups and bad faces; VRML plain, gzipped, truncated gzip, not gzip and
+    malformed; Need for Speed bodies with three, one and no textures, and
+    the bad-header, no-mesh and zero-vertex cases; Viewpoint geometry and
+    color; the six `etc/geometry` 3DS models up to `cow.3ds`; and a file that
+    is not 3DS. The driver prints every body, material, range, texture size
+    and a digest of each mesh array. All 385 lines and 106 lines of standard
+    error match Java.
+  - STEP export (`Step.java` / `step.mjs`): 2098 lines match.
+  - XML persistence (`Xml.java` / `xml.mjs`): 21 curve and patch documents,
+    parsed by a namespace-aware `DocumentBuilder` in Java and a minimal DOM
+    in Node, then exported again through `toElement`. The cases include
+    whitespace nodes, missing and empty attributes, bad numbers, too many or
+    too few vectors and coordinates, empty vectors, double spaces and wrong
+    root names. All 57 lines match. JDK 17's helpful NullPointerException
+    text names Java variables, so the driver compares only the class of an
+    NPE.
+- `npm run verify` (whole tree, 2026-11-28, run after the Phase 33 and 36
+  changes): `@vitral/base` 154 files passed and 3 skipped, 1301 tests passed
+  and 10 skipped; `@vitral/fs` 9 files, 41 tests; the package tarballs are
+  created. Both testsuite type-checks pass.
 
 Exit: satisfy the applicable standard phase checks.
 
@@ -4345,6 +4773,68 @@ contour winding, for the reason recorded under the module.
 `WebGLLineRenderer.prepare` and `WebGLPolyhedralBoundedSolidRenderer.prepare`
 compile their programs ahead of the first frame. `_PolyhedralBoundedSolidFaceValidator`
 is now exported from the `@vitral/base` barrel.
+
+Phase 41 gate record — 2026-11-28:
+
+- `Jogl4VoxelVolumeRenderer` is ported as
+  `render.webgl.volume.WebGLVoxelVolumeRenderer`, and `WebGLGeometryRenderer`
+  dispatches `VoxelVolume` to it, as Java does. Until now a voxel volume
+  reached the boundary-representation fallback. With it, all 63 JOGL4 files
+  have a WebGL counterpart.
+- Reference driver (`Voxel.java` / `voxel.mjs`, outside the repository).
+  `buildMesh` and the threshold part of `meshKey` run on eight volumes:
+  1×1×1, empty, full, non-cubic sizes, thresholds 0 to 255 and bytes at or
+  above 0x80. The driver prints the vertex counts and a digest of the float
+  bits of the positions, normals, UVs, tangents and binormals. Java reads the
+  private `Mesh` fields by reflection. All 38 lines match.
+- Context recovery. JOGL recreates a lost context and calls
+  `GLEventListener.init` again. A browser restores a lost WebGL context only
+  when the page cancels `webglcontextlost`. It then fires
+  `webglcontextrestored` on the same context object, with none of its GL
+  objects left. The checks in Chrome found three gaps:
+  - No example cancelled the loss, so no example recovered. The editor
+    cancelled it.
+  - The renderers kept their per-context objects in `WeakMap`s keyed by the
+    context. After a restoration they served objects of the lost context.
+    The editor's own recovery drew nothing for that reason.
+  - Three classes kept GL objects in instance fields behind an
+    `initialized` flag: `WebGLSimpleCorridorSample`,
+    `WebGLSolidTextureRenderer` and `WebGLOffscreenFrameBuffer`.
+- The fixes:
+  - `_WebGLContextCache` replaces those 21 `WeakMap`s with the same API. It
+    numbers the restorations of each context's canvas and treats an entry of
+    an earlier generation as absent.
+  - The three instance holders drop their objects when the generation
+    changes. They do not delete them, because the objects belong to the lost
+    context.
+  - The listener captures. A first version without capture lost the race to
+    the application's own listener, which then re-created its programs from
+    stale cache entries, on the first restoration only.
+  - The testsuite examples use `attachWebGLContextRecovery`
+    (`WebGLExamples/_shared`). It cancels the loss, runs the GL part of each
+    program's `init` again on restoration and asks for a frame. Each frame is
+    skipped while the context is lost.
+- Browser evidence (Chrome, `WEBGL_lose_context`, 2026-11-28). On each of
+  the eight WebGL examples, `_WebGLHelloWorld` and the scene editor, the
+  context was lost and then restored. Every module got both events, drew the
+  same image again and ended with `getError() === 0`. ShadersExample, which
+  builds every program of the selector, was also run under a wrapper that
+  checks `getError()` after every call. It reported no error on the first
+  restoration or on three further ones.
+  - The images covered texture upload of RGB, RGBA and DXT images in
+    ImageExample, the 3D texture in SolidTextureExample, the MD2 skin, and
+    the bump map and Cook-Torrance programs in ShadersExample.
+  - In the editor, a sphere voxelized at 64³ was drawn through the new
+    voxel path, and the scene survived a restoration.
+  - Opening two examples alternately 21 times raised no "Too many active
+    WebGL contexts" warning, so the examples release their contexts when
+    they are destroyed.
+  - The console showed no errors during the session.
+- Found on the way: the editor's `BrepExportCache` left the threshold out of
+  a voxel volume's signature, unlike Java. Its comment said the TypeScript
+  `VoxelVolume` had no threshold, which stopped being true in Phase 22. It
+  now appends the threshold as Java does.
+- VERIFY_LINE
 
 Exit: satisfy the applicable standard phase checks.
 

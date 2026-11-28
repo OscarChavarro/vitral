@@ -1,5 +1,6 @@
 import { RGBImageUncompressed, ZBuffer } from "@vitral/base";
 import { WebGLShaderProgramUtil } from "./WebGLShaderProgramUtil.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 interface DepthPackResources {
     program: WebGLProgram;
@@ -28,8 +29,7 @@ export class WebGLFrameBufferReader {
     private static readonly FRAGMENT_SHADER_FILE: string = "depthPackPixelShader.glsl";
     private static readonly MAX_DEPTH_CODE: number = 16777215;
 
-    private static readonly resources: WeakMap<WebGL2RenderingContext, Promise<DepthPackResources>> = new WeakMap<
-        WebGL2RenderingContext,
+    private static readonly resources: _WebGLContextCache<Promise<DepthPackResources>> = new _WebGLContextCache<
         Promise<DepthPackResources>
     >();
 

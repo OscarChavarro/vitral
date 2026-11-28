@@ -15,6 +15,7 @@ import {
 } from "@vitral/base";
 import { WebGLCameraRenderer } from "./WebGLCameraRenderer.js";
 import { WebGLShaderProgramUtil } from "./WebGLShaderProgramUtil.js";
+import { _webGLContextGeneration } from "./_WebGLContextCache.js";
 
 interface SolidTextureMeshFrame {
     readonly positions: Float32Array;
@@ -78,11 +79,14 @@ export class WebGLSolidTextureRenderer {
     private solidTexture: WebGLTexture | null = null;
     private uploadedTextureRevision = Number.NEGATIVE_INFINITY;
     private uploadedTextureSize = 0;
+    /** Context generation of the GL objects above (see `_WebGLContextCache`). */
+    private generation = -1;
 
     /**
     Compiles the program without drawing; see the class documentation.
     */
     public async prepare(gl: WebGL2RenderingContext): Promise<void> {
+        this.forgetIfRestored(gl);
         await this.ensureProgram(gl);
     }
 
@@ -110,6 +114,7 @@ export class WebGLSolidTextureRenderer {
         if (scene === null || camera === null || lights === null) {
             return;
         }
+        this.forgetIfRestored(gl);
         this.ensureBuffers(gl);
         const program: WebGLProgram = await this.ensureProgram(gl);
         this.ensureSolidTexture(gl, solidTextureVolumeRgb8, solidTextureSize, solidTextureRevision);
@@ -156,6 +161,29 @@ export class WebGLSolidTextureRenderer {
         gl.depthFunc(gl.LESS);
         gl.bindTexture(gl.TEXTURE_3D, null);
         gl.useProgram(null);
+    }
+
+    /**
+    A restored context has lost the objects of this renderer: they are dropped
+    (not deleted, as they belong to the lost context) so the next draw creates
+    them again, as JOGL's `init` does on a new context.
+    */
+    private forgetIfRestored(gl: WebGL2RenderingContext): void {
+        const generation = _webGLContextGeneration(gl);
+        if (this.generation === generation) return;
+        this.generation = generation;
+        this.vertexArray = null;
+        this.positionBuffer = null;
+        this.normalBuffer = null;
+        this.vertexCount = 0;
+        this.wireVertexArray = null;
+        this.wirePositionBuffer = null;
+        this.wireNormalBuffer = null;
+        this.wireVertexCount = 0;
+        this.program = null;
+        this.solidTexture = null;
+        this.uploadedTextureRevision = Number.NEGATIVE_INFINITY;
+        this.uploadedTextureSize = 0;
     }
 
     public dispose(gl: WebGL2RenderingContext): void {

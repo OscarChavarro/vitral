@@ -1,5 +1,6 @@
 import { RGBAImageUncompressed } from "@vitral/base";
 import { WebGLImageRenderer } from "./WebGLImageRenderer.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.Jogl4RGBAImageUncompressedRenderer`. The
@@ -7,10 +8,7 @@ identity map and the texture-object sentinel follow the same two runtime
 boundaries documented in {@link WebGLRGBImageUncompressedRenderer}.
 */
 export class WebGLRGBAImageUncompressedRenderer {
-    private static readonly compiledImages = new WeakMap<
-        WebGL2RenderingContext,
-        WeakMap<RGBAImageUncompressed, WebGLTexture>
-    >();
+    private static readonly compiledImages = new _WebGLContextCache<WeakMap<RGBAImageUncompressed, WebGLTexture>>();
 
     public static activate(gl: WebGL2RenderingContext, img: RGBAImageUncompressed | null): WebGLTexture | null {
         if (img === null) {

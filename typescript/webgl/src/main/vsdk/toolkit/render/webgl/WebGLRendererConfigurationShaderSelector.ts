@@ -1,5 +1,6 @@
 import { Matrix4x4d, RendererConfiguration } from "@vitral/base";
 import { WebGLShaderProgramUtil } from "./WebGLShaderProgramUtil.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 /**
 The nine shader programs `Jogl4RendererConfigurationShaderSelector` keeps in
@@ -43,7 +44,7 @@ activation sequence are the Java ones. Three runtime boundaries are crossed:
     `!== null` guard here.
 */
 export class WebGLRendererConfigurationShaderSelector {
-    private static readonly programs = new WeakMap<WebGL2RenderingContext, Map<ShaderProgramName, WebGLProgram>>();
+    private static readonly programs = new _WebGLContextCache<Map<ShaderProgramName, WebGLProgram>>();
 
     public static async selectShaderProgram(
         gl: WebGL2RenderingContext,

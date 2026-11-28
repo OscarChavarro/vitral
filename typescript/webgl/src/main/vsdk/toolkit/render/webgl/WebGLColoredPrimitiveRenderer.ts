@@ -1,5 +1,6 @@
 import type { Matrix4x4d } from "@vitral/base";
 import { WebGLShaderProgramUtil } from "./WebGLShaderProgramUtil.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 interface ColoredPrimitiveResources {
     program: WebGLProgram;
@@ -33,7 +34,7 @@ export class WebGLColoredPrimitiveRenderer {
     private static readonly VERTEX_SHADER_FILE = "coloredPrimitiveVertexShader.glsl";
     private static readonly FRAGMENT_SHADER_FILE = "coloredPrimitivePixelShader.glsl";
 
-    private static readonly resources = new WeakMap<WebGL2RenderingContext, Promise<ColoredPrimitiveResources>>();
+    private static readonly resources = new _WebGLContextCache<Promise<ColoredPrimitiveResources>>();
 
     private constructor() {}
 

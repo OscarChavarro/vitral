@@ -11,6 +11,7 @@ import {
 } from "@vitral/base";
 import { WebGLImageRenderer } from "../WebGLImageRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../WebGLRendererConfigurationShaderSelector.js";
+import { _WebGLContextCache } from "../_WebGLContextCache.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.surface.Jogl4Md2MeshRenderer`.
@@ -51,7 +52,7 @@ export class WebGLMd2MeshRenderer {
     private static readonly SURFACE_POLYGON_OFFSET_FACTOR = 1.0;
     private static readonly SURFACE_POLYGON_OFFSET_UNITS = 1.0;
 
-    private static readonly state = new WeakMap<WebGL2RenderingContext, _Md2RendererState>();
+    private static readonly state = new _WebGLContextCache<_Md2RendererState>();
 
     public static initGL(gl: WebGL2RenderingContext, _md2Mesh: Md2Mesh | null): void {
         if (WebGLMd2MeshRenderer.state.has(gl)) {

@@ -10,6 +10,7 @@ import { WebGLRendererConfigurationShaderSelector } from "./WebGLRendererConfigu
 import { WebGLRGBAImageCompressedRenderer } from "./WebGLRGBAImageCompressedRenderer.js";
 import { WebGLRGBAImageUncompressedRenderer } from "./WebGLRGBAImageUncompressedRenderer.js";
 import { WebGLRGBImageUncompressedRenderer } from "./WebGLRGBImageUncompressedRenderer.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 export enum TextureFilterMode {
     LINEAR = "LINEAR",
@@ -51,7 +52,7 @@ export class WebGLImageRenderer {
     private static readonly TEXTURE_QUALITY = WebGLImageRenderer.createTextureQuality();
     private static textureFilterMode: TextureFilterMode = TextureFilterMode.LINEAR;
 
-    private static readonly quadResources = new WeakMap<WebGL2RenderingContext, QuadResources>();
+    private static readonly quadResources = new _WebGLContextCache<QuadResources>();
 
     private static createTextureQuality(): RendererConfiguration {
         const textureQuality = new RendererConfiguration();

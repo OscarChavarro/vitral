@@ -1,5 +1,6 @@
 import { Matrix4x4d, Vector4Dd } from "@vitral/base";
 import { WebGLShaderProgramUtil } from "./WebGLShaderProgramUtil.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 interface LineRendererResources {
     program: WebGLProgram;
@@ -50,7 +51,7 @@ export class WebGLLineRenderer {
         [0.0, 0.0, -1.0, 1.0],
     ];
 
-    private static readonly resources = new WeakMap<WebGL2RenderingContext, LineRendererResources>();
+    private static readonly resources = new _WebGLContextCache<LineRendererResources>();
 
     private constructor() {}
 

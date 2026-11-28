@@ -1,5 +1,6 @@
 import { Logger, RGBAImageCompressed, VSDK } from "@vitral/base";
 import { WebGLImageRenderer } from "./WebGLImageRenderer.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 /**
 The subset of `WEBGL_compressed_texture_s3tc` this renderer needs. The
@@ -41,10 +42,7 @@ Runtime boundaries:
     which reproduces the Java arithmetic exactly.
 */
 export class WebGLRGBAImageCompressedRenderer {
-    private static readonly compiledImages = new WeakMap<
-        WebGL2RenderingContext,
-        WeakMap<RGBAImageCompressed, WebGLTexture>
-    >();
+    private static readonly compiledImages = new _WebGLContextCache<WeakMap<RGBAImageCompressed, WebGLTexture>>();
 
     public static activate(gl: WebGL2RenderingContext, img: RGBAImageCompressed | null): WebGLTexture | null {
         if (img === null) {

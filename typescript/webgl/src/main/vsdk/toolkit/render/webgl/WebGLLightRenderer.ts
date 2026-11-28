@@ -10,6 +10,7 @@ import {
     type Calligraphic2DBuffer,
 } from "@vitral/base";
 import { WebGLLineRenderer } from "./WebGLLineRenderer.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.Jogl4LightRenderer`.
@@ -36,7 +37,7 @@ before narrowing has no counterpart: WebGL2 is the only context this package
 draws into, so `WebGL2RenderingContext` is already the narrowed type.
 */
 export class WebGLLightRenderer {
-    private static readonly activeLights = new WeakMap<WebGL2RenderingContext, Map<number, Light>>();
+    private static readonly activeLights = new _WebGLContextCache<Map<number, Light>>();
     private static readonly SELECTED_COLOR: ColorRgb = new ColorRgb(1, 1, 0);
     private static readonly LINE_WIDTH: number = 2.0;
     private static readonly SELECTED_LINE_WIDTH: number = 4.0;

@@ -1,3 +1,5 @@
+import { _webGLContextGeneration } from "./_WebGLContextCache.js";
+
 /**
 A frame buffer object with a color attachment and a depth texture, of the
 size of a canvas, that a WebGL application draws into and then presents on
@@ -18,6 +20,8 @@ export class WebGLOffscreenFrameBuffer {
     private depthTexture: WebGLTexture | null = null;
     private width: number = 0;
     private height: number = 0;
+    /** Context generation of the GL objects above (see `_WebGLContextCache`). */
+    private generation: number = -1;
 
     /**
     @param gl context the frame buffer belongs to
@@ -38,6 +42,14 @@ export class WebGLOffscreenFrameBuffer {
         const w: number = Math.max(1, Math.floor(width));
         const h: number = Math.max(1, Math.floor(height));
 
+        const generation: number = _webGLContextGeneration(gl);
+        if (this.generation !== generation) {
+            // A restored context has lost the attachments; they are dropped, not deleted
+            this.frameBuffer = null;
+            this.colorBuffer = null;
+            this.depthTexture = null;
+            this.generation = generation;
+        }
         if (this.frameBuffer === null || w !== this.width || h !== this.height) {
             this.release();
             this.create(w, h);

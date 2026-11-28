@@ -38,7 +38,6 @@ class BrepExportCacheEntry {
  * representation each time, as it is fast.
  *
  * Java's `WeakHashMap` is a `WeakMap` (keys are compared by identity in both).
- * The TypeScript `VoxelVolume` has no threshold yet, so its signature has none.
  */
 export class BrepExportCache {
   private readonly entries: WeakMap<Geometry, BrepExportCacheEntry> = new WeakMap<
@@ -141,6 +140,8 @@ export class BrepExportCache {
         voxels.getYSize() +
         'x' +
         voxels.getZSize() +
+        ' ' +
+        voxels.getThreshold() +
         ' ' +
         hash;
     } else {

@@ -18,6 +18,7 @@ import { WebGLArrowRenderer } from "./volume/WebGLArrowRenderer.js";
 import { WebGLCameraRenderer } from "./WebGLCameraRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "./WebGLRendererConfigurationShaderSelector.js";
 import { WebGLSphereRenderer } from "./volume/WebGLSphereRenderer.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 interface IndicatorResources {
     vertexArray: WebGLVertexArrayObject;
@@ -62,7 +63,7 @@ since a page can own several contexts; a GLSL source arrives over `fetch`, so
 because WebGL rasterizes filled polygons and nothing else.
 */
 export class WebGLRayGizmoRenderer {
-    private static readonly resources = new WeakMap<WebGL2RenderingContext, IndicatorResources>();
+    private static readonly resources = new _WebGLContextCache<IndicatorResources>();
 
     private constructor() {}
 

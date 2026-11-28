@@ -22,6 +22,7 @@ import {
     TriangleMeshGroup,
     TriangleStripMesh,
     Volume,
+    VoxelVolume,
     VSDK,
     type Camera,
     type Geometry,
@@ -54,6 +55,7 @@ import { WebGLSphereRenderer } from "./volume/WebGLSphereRenderer.js";
 import { WebGLTorusRenderer } from "./volume/WebGLTorusRenderer.js";
 import { WebGLTubeRenderer } from "./volume/WebGLTubeRenderer.js";
 import { WebGLVolumeRenderer } from "./volume/WebGLVolumeRenderer.js";
+import { WebGLVoxelVolumeRenderer } from "./volume/WebGLVoxelVolumeRenderer.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.Jogl4GeometryRenderer`.
@@ -76,11 +78,6 @@ here, taken by the kind of the `lights` argument (see
 arrives over `fetch`. A `PolyhedralBoundedSolid` and the volumes drawn by
 their boundary representation need a camera, which Java dereferences without
 a check; it is narrowed the same way here.
-
-Java also dispatches `VoxelVolume` to `Jogl4VoxelVolumeRenderer`; that
-renderer, and the `VoxelVolume` interface it relies on (Java commit
-402415f4), have not been ported, so a voxel volume reaches the boundary
-representation fallback instead.
 */
 export class WebGLGeometryRenderer {
     private static readonly MAX_CACHED_MESHES: number = 256;
@@ -330,6 +327,9 @@ export class WebGLGeometryRenderer {
         if (geometry instanceof InfinitePlane) {
             return WebGLInfinitePlaneRenderer.meshKey(geometry);
         }
+        if (geometry instanceof VoxelVolume) {
+            return WebGLVoxelVolumeRenderer.meshKey(geometry);
+        }
         if (geometry instanceof QuadricSurface) {
             return WebGLQuadricSurfaceRenderer.meshKey(geometry);
         }
@@ -385,6 +385,9 @@ export class WebGLGeometryRenderer {
         }
         if (geometry instanceof InfinitePlane) {
             return WebGLInfinitePlaneRenderer.buildMesh(geometry);
+        }
+        if (geometry instanceof VoxelVolume) {
+            return WebGLVoxelVolumeRenderer.buildMesh(geometry);
         }
         if (geometry instanceof QuadricSurface) {
             return WebGLQuadricSurfaceRenderer.buildMesh(geometry);

@@ -17,6 +17,7 @@ import {
   WebSystem,
 } from '@vitral/webgl';
 import { ExampleCameraInteraction } from '../_shared/example-camera-interaction';
+import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
 
 @Component({
   selector: 'app-camera-example',
@@ -32,6 +33,8 @@ export class CameraExample implements AfterViewInit, OnDestroy {
   readonly deactivate = new EventEmitter<void>();
 
   protected readonly statusMessage = signal<string | null>(null);
+
+  private detachContextRecovery: (() => void) | null = null;
 
   private readonly camera = new Camera();
   private readonly cameraController = new ExampleCameraInteraction(
@@ -57,6 +60,8 @@ export class CameraExample implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.detachContextRecovery?.();
+    this.detachContextRecovery = null;
     this.resizeObserver?.disconnect();
     if (this.gl) {
       this.corridor.dispose(this.gl);
@@ -125,6 +130,15 @@ export class CameraExample implements AfterViewInit, OnDestroy {
     }
 
     this.gl = gl;
+    this.detachContextRecovery = attachWebGLContextRecovery(
+      canvas,
+      () => this.prepareGlResources(),
+      () => this.draw(),
+      (error: unknown) =>
+        this.statusMessage.set(
+          error instanceof Error ? error.message : 'WebGL context recovery failed',
+        ),
+    );
     this.configureModel();
     this.resizeObserver = new ResizeObserver(() => this.draw());
     this.resizeObserver.observe(canvas);
@@ -172,7 +186,7 @@ export class CameraExample implements AfterViewInit, OnDestroy {
   }
 
   private async drawFrame(): Promise<void> {
-    if (!this.gl) return;
+    if (!this.gl || this.gl.isContextLost()) return;
 
     const canvas = this.canvasRef.nativeElement;
     const width = Math.max(1, Math.floor(canvas.clientWidth * window.devicePixelRatio));

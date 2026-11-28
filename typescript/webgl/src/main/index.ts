@@ -51,6 +51,7 @@ export { WebGLTriangleStripMeshRenderer } from "./vsdk/toolkit/render/webgl/surf
 export { WebGLBoxRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLBoxRenderer.js";
 export { WebGLConeRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLConeRenderer.js";
 export { WebGLHeightFieldSolidRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLHeightFieldSolidRenderer.js";
+export { WebGLVoxelVolumeRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLVoxelVolumeRenderer.js";
 export { WebGLImplicitSolidRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLImplicitSolidRenderer.js";
 export { WebGLPlanarHalfSpaceRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLPlanarHalfSpaceRenderer.js";
 export { WebGLQuadricSurfaceRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLQuadricSurfaceRenderer.js";

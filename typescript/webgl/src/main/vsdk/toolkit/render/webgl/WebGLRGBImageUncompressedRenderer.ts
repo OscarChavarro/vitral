@@ -1,5 +1,6 @@
 import { RGBImageUncompressed, NormalMapTexture } from "@vitral/base";
 import { WebGLImageRenderer } from "./WebGLImageRenderer.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.Jogl4RGBImageUncompressedRenderer`.
@@ -12,10 +13,7 @@ object rather than an int, so Java's `textureId <= 0` failure sentinel is
 `null`.
 */
 export class WebGLRGBImageUncompressedRenderer {
-    private static readonly compiledImages = new WeakMap<
-        WebGL2RenderingContext,
-        WeakMap<RGBImageUncompressed, WebGLTexture>
-    >();
+    private static readonly compiledImages = new _WebGLContextCache<WeakMap<RGBImageUncompressed, WebGLTexture>>();
 
     public static activate(gl: WebGL2RenderingContext, img: RGBImageUncompressed | null): WebGLTexture | null {
         if (img === null) {

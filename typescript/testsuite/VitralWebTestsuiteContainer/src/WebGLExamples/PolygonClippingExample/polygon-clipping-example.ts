@@ -20,6 +20,7 @@ import { PolygonClippingReader } from './io/polygon-clipping-reader';
 import { PolygonClippingDebuggerModel } from './model/polygon-clipping-debugger-model';
 import { PolygonClippingModelingTools } from './model/polygon-clipping-modeling-tools';
 import { WebGLPolygonClippingRenderer } from './render/webgl-polygon-clipping-renderer';
+import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
 
 /**
  * TypeScript/WebGL port of `java/testsuite/Jogl4Examples/PolygonClippingExample`.
@@ -79,6 +80,8 @@ export class PolygonClippingExample implements OnChanges, OnDestroy {
 
   protected readonly statusMessage = signal<string | null>(null);
 
+  private detachContextRecovery: (() => void) | null = null;
+
   private readonly model = new PolygonClippingDebuggerModel();
   private readonly cameraController = new ExampleCameraInteraction(
     new CameraControllerOrbiter(this.model.getCamera()),
@@ -130,6 +133,8 @@ export class PolygonClippingExample implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.detachContextRecovery?.();
+    this.detachContextRecovery = null;
     this.resizeObserver?.disconnect();
     if (this.gl !== null) {
       this.renderer.dispose(this.gl);
@@ -322,6 +327,15 @@ export class PolygonClippingExample implements OnChanges, OnDestroy {
     }
 
     this.gl = gl;
+    this.detachContextRecovery = attachWebGLContextRecovery(
+      canvas,
+      () => this.renderer.init(gl, canvas.width, canvas.height),
+      () => this.draw(),
+      (error: unknown) =>
+        this.statusMessage.set(
+          error instanceof Error ? error.message : 'WebGL context recovery failed',
+        ),
+    );
     await this.renderer.init(gl, canvas.width, canvas.height);
     this.resizeObserver = new ResizeObserver(() => this.draw());
     this.resizeObserver.observe(canvas);
@@ -353,7 +367,7 @@ export class PolygonClippingExample implements OnChanges, OnDestroy {
   /** Java's `reshape` followed by its `display`, driven by the canvas size. */
   private async drawFrame(): Promise<void> {
     const gl = this.gl;
-    if (gl === null) return;
+    if (gl === null || gl.isContextLost()) return;
 
     const canvas = this.canvasRef.nativeElement;
     const width = Math.max(1, Math.floor(canvas.clientWidth * window.devicePixelRatio));

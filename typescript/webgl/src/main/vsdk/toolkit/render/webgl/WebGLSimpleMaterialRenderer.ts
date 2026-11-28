@@ -1,4 +1,5 @@
 import { SimpleMaterial } from "@vitral/base";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.Jogl4SimpleMaterialRenderer`.
@@ -18,7 +19,7 @@ as Java's static initializer does.
 */
 export class WebGLSimpleMaterialRenderer {
     private static readonly DEFAULT_MATERIAL = new SimpleMaterial();
-    private static readonly activeMaterials = new WeakMap<WebGL2RenderingContext, SimpleMaterial>();
+    private static readonly activeMaterials = new _WebGLContextCache<SimpleMaterial>();
 
     private constructor() {}
 

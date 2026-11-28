@@ -28,6 +28,7 @@ import { SolidTextureMouseInteractionTechniques } from './gui/solid-texture-mous
 import { TangibleInterfaceInteractionTechniques } from './gui/tangible-interface-interaction-techniques';
 import { SolidTextureModel } from './model/solid-texture-model';
 import { WebGLDebuggerRenderer } from './render/webgl-debugger-renderer';
+import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
 
 /**
  * TypeScript/WebGL port of `java/testsuite/Jogl4Examples/SolidTextureExample`.
@@ -91,6 +92,8 @@ export class SolidTextureExample implements OnChanges, OnDestroy {
 
   protected readonly statusMessage = signal<string | null>(null);
 
+  private detachContextRecovery: (() => void) | null = null;
+
   private readonly model = new SolidTextureModel();
   private readonly cameraController = new ExampleCameraInteraction(
     new CameraControllerOrbiter(this.model.getCamera()),
@@ -149,6 +152,8 @@ export class SolidTextureExample implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.detachContextRecovery?.();
+    this.detachContextRecovery = null;
     this.animationController.stop();
     this.disconnectTangibleInterfaceClient();
     this.resizeObserver?.disconnect();
@@ -327,6 +332,15 @@ export class SolidTextureExample implements OnChanges, OnDestroy {
     }
 
     this.gl = gl;
+    this.detachContextRecovery = attachWebGLContextRecovery(
+      canvas,
+      () => this.renderer.init(gl),
+      () => this.draw(),
+      (error: unknown) =>
+        this.statusMessage.set(
+          error instanceof Error ? error.message : 'WebGL context recovery failed',
+        ),
+    );
     await this.renderer.init(gl);
     // Overlay texts (input gizmo boxes) follow the screen resolution, in
     // physical pixels as the canvas is sized
@@ -367,7 +381,7 @@ export class SolidTextureExample implements OnChanges, OnDestroy {
 
   private async drawFrame(): Promise<void> {
     const gl = this.gl;
-    if (gl === null) return;
+    if (gl === null || gl.isContextLost()) return;
 
     const canvas = this.canvasRef.nativeElement;
     const width = Math.max(1, Math.floor(canvas.clientWidth * window.devicePixelRatio));

@@ -1,5 +1,6 @@
 import { Matrix4x4d } from "@vitral/base";
 import { WebGLShaderPreprocessor } from "../render/webgl/WebGLShaderPreprocessor.js";
+import { _webGLContextGeneration } from "../render/webgl/_WebGLContextCache.js";
 
 const SHADER_BASE_URL = "/etc/glslShaders";
 
@@ -13,6 +14,8 @@ export class WebGLSimpleCorridorSample {
     private readonly interSpace = 0.05;
 
     private initialized = false;
+    /** Context generation of the GL objects below (see `_WebGLContextCache`). */
+    private generation = -1;
     private shaderProgram: WebGLProgram | null = null;
     private vertexArray: WebGLVertexArrayObject | null = null;
     private positionBuffer: WebGLBuffer | null = null;
@@ -37,12 +40,14 @@ export class WebGLSimpleCorridorSample {
     network read.
     */
     public async prepare(gl: WebGL2RenderingContext): Promise<void> {
+        this.forgetIfRestored(gl);
         if (!this.initialized) {
             await this.initialize(gl);
         }
     }
 
     public async drawGL(gl: WebGL2RenderingContext, modelViewProjection: Matrix4x4d): Promise<void> {
+        this.forgetIfRestored(gl);
         if (!this.initialized) {
             await this.initialize(gl);
         }
@@ -97,6 +102,22 @@ export class WebGLSimpleCorridorSample {
         this.withTextureLoc = null;
         this.withVertexColorsLoc = null;
         this.diffuseColorLoc = null;
+    }
+
+    /**
+    A restored context has lost the objects of this sample: they are dropped
+    (not deleted, as they belong to the lost context) so the next use creates
+    them again, as JOGL's `init` does on a new context.
+    */
+    private forgetIfRestored(gl: WebGL2RenderingContext): void {
+        const generation = _webGLContextGeneration(gl);
+        if (this.generation === generation) return;
+        this.generation = generation;
+        this.initialized = false;
+        this.shaderProgram = null;
+        this.vertexArray = null;
+        this.positionBuffer = null;
+        this.colorBuffer = null;
     }
 
     private async initialize(gl: WebGL2RenderingContext): Promise<void> {

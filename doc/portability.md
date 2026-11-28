@@ -31,7 +31,7 @@ to which a port is copied, compiled and tested.
 | ➖ | Vitral minimalistic kernel, 16-bit CPUs (`run16.sh`) | 8086/8088/80186, 80286 | `cpp/x86_64_smp_kernel` | none | — | Not implemented: the boot loader detects the CPU and prints a `CPU ERROR`; use the DOS 8086 port |
 | ✅ | Linux i386 (legacy) | i386 and later | Debian 1.1 "Buzz" up to Ubuntu 7.04 and similar distributions (verified on Debian 1.1, see [Example: Debian 1.1 node](#example-debian-11-node)) | `turboc`, `cpp` (where the compiler allows it) | gcc 2.7.2.1 to gcc 4.1.2, Makefiles / CMake 2.4 | X11R6, Xt, Athena, Motif/LessTif, Mesa 2.2 to 6.5, GLUT, SVGALIB |
 |  | OSF/1 | MIPS | OSF/1 | `turboc` | vendor C++ compiler / gcc | X11, Motif |
-|  | Tru64 Unix | DEC Alpha (64-bit) | Tru64 Unix (Digital Unix) | `turboc`, `cpp` | Compaq C++ / gcc | X11, Motif, OpenGL |
+| ✅ | Tru64 Unix | DEC Alpha (64-bit) | Tru64 Unix (Digital Unix) (`turboc` verified on Tru64 V5.1 in the es40 emulator, see [Example: Tru64 node](#example-tru64-node)) | `turboc`, `cpp` | Compaq C++ / gcc | X11, Motif, OpenGL (Mesa 3.0 on 8-bit PseudoColor) |
 |  | IRIX | MIPS (SGI) | IRIX | `turboc`, `cpp` | MIPSpro / gcc | X11, Motif, OpenGL (SGI hardware) |
 |  | Solaris | SPARC | Solaris | `turboc`, `cpp` | Sun Studio / gcc | X11, Motif, OpenGL |
 | ✅ | Linux x86_64 (modern) | x86_64 | Ubuntu 16.04 up to Ubuntu 26.04 (`cpp` verified on Ubuntu 22.04 and Ubuntu 26.04, see [Example: Ubuntu 22.04 node](#example-ubuntu-2204-node) and [Example: boobies node](#example-boobies-node-ubuntu-2604)) | `cpp`, `java`, `typescript`, `turboc` | gcc / clang, CMake, Java 17+, Node.js | X11, GLFW, GLUT, GTK4, OpenGL 4.x, JOGL, WebGL |
@@ -206,10 +206,13 @@ pthreads (`VITRAL_WITHOUT_PTHREADS`).
 
 - **Transfer**: FTP (paths relative to the user's home). Send one
   `tar --format=gnu` archive (`curl -T`) and extract it with
-  `gzip -dc file.tgz | tar xf -`. GNU tar 1.11 mishandles members whose
-  path is exactly 100 characters long: check for them before packing. The
-  guest clock may be ahead of the host's: `touch` the extracted files so
-  that make rebuilds them.
+  `gzip -dc file.tgz | tar xf -`. GNU tar 1.11.8 mishandles members whose
+  path is 99 or 100 characters long: it extracts them under a name cut to
+  98 or 99 characters (i.e. `XlibDrawingAreaRenderer.cp`) and leaves the
+  old copy of the real file in place, so the build compiles a stale
+  source. Send those files in a second archive made from `turboc/` (shorter
+  paths), and remove the truncated names. The guest clock may be ahead of
+  the host's: `touch` the extracted files so that make rebuilds them.
 - **Session**: telnet. Run long jobs with `nohup ... &` and poll their logs
   (FTP downloads of the log avoid opening new sessions). Graphical programs
   use `DISPLAY=:0`; the screen is visible through the VirtualBox VRDE
@@ -240,6 +243,71 @@ Results of 2026-11-18:
 - Scene editor: passes. The MCP session built 3 bodies and a light and
   exported the OpenGL, wireframe, APPEL and raytracing views, and the
   320x240 raytraced PNG.
+
+Results of 2026-11-28 (commit `ace00725` plus the `KDTree` fix below):
+
+- Build: passes after two fixes. `KDTree<T>::KD_MAX_RADIUS` was a static
+  data member of a template, which gcc 2.7.2 does not implement ("sorry,
+  not implemented: static data member templates"); it is now a file scope
+  constant of `KDTree.h`. The scene editor first failed on a stale
+  `XlibDrawingAreaRenderer.cpp` left by the tar truncation described above.
+- Raytracer: passes, the 31 MIT scenes rendered (about 6 minutes, single
+  threaded).
+- Scene editor: passes in both variants, `xaw_opengl1` and `xm_opengl1`
+  (Mesa 3.0, OpenGL 1.2). The MCP session built a sphere, a cone, a
+  cylinder and a light and exported the OpenGL, CPU, APPEL and raytracing
+  views, and the 320x240 raytraced PNG, with identical images in both
+  variants. Known problem, also on the development host, so not specific
+  to this node: the cone is missing from the CPU and raytraced views.
+
+### Example: Tru64 node
+
+The `tru64-alpha` node (`vmtru64`) is the `es40` AlphaServer emulator
+(EV68, 1 CPU, 1 GB) running Compaq Tru64 UNIX V5.1 (Rev. 732), with gcc
+3.4.6 (`/usr/local/gcc346`), Motif, CDE on `:0` (dtlogin) and Mesa 3.0
+built statically in `~/mesa` (the X server has no GLX). It tests the
+`turboc` port with its Makefiles, as on Debian 1.1, with
+`parallelTests: false`.
+
+- **Transfer**: FTP. Pack with `tar --format=ustar`: GNU's default format
+  writes `@LongLink` entries for paths longer than 100 characters, and
+  Tru64 `tar` silently skips them (missing files, failed build). Tru64
+  `cksum` uses another algorithm than GNU; its `sum` equals GNU `sum -r`,
+  so compare `sum` and size to find changed files.
+- **Session**: telnet. The tty cuts long command lines: upload a script by
+  FTP and run it with `sh`. There is no `pkill`, `grep` has no `-A`/`-B`
+  and `find` has no `-path`. Background jobs need
+  `nohup ... < /dev/null &`.
+- **Disk**: the root file system has only 384 MB; `/var` (about 840 MB
+  free) holds `/var/tmp/vitral/test-build` (linked from
+  `turboc/base/src/test/build`). Compile with `TMPDIR=/var/tmp`.
+- **Speed**: the emulator is slow (base library about 4 h 15 min, scene
+  editor alone about 1 h 20 min) and emulated floating point traps are
+  very expensive (`-mieee` code that hits denormals spends most of its
+  time in `sys`). Its clock runs about 13 % slow; root's crontab runs
+  `ntpdate` hourly (by IP, the node has no DNS).
+- **Display**: one 8-bit PseudoColor visual with at most one installed
+  colormap. Under CDE, Motif takes its widget pixels from the default
+  colormap, so the editor uses the default colormap when the GL visual is
+  the default visual (`SceneEditorApplication::colormapFor()`), and the
+  Xlib renderers draw through `XlibColorPalette` (a color cube shared with
+  Mesa's dithering, with a nearest color fallback).
+- **Build**: `cd turboc && sh scripts/compileWithMake.sh` with
+  `GL_DIR=$HOME/mesa`; Tru64 `ar` prints many harmless "ignoring second
+  definition" notices for template instantiations.
+- **Tests**: the same raytracer (`runAll.sh`, serially) and scene editor
+  (`runXmOpenGL1.sh`, `runXawOpenGL1.sh`, MCP on `vmtru64:1234`) tests as
+  on Debian 1.1.
+
+Results of 2026-11-28:
+
+- Build: passes. `RaytracingOfflineExample` built, and both scene editor
+  variants (`xaw_opengl1`, `xm_opengl1`) were rebuilt over the built base
+  library with the colormap and palette changes (`BUILD_EXIT 0`).
+- Scene editor: passes in both variants. They show the CDE colors,
+  readable texts and color icons on `:0` (8-bit PseudoColor).
+- Raytracer: no outputs of the run remain on the node (no `.ppm` in
+  `RaytracingOfflineExample`), so its result is not recorded here.
 
 ### Example: Ubuntu 22.04 node
 

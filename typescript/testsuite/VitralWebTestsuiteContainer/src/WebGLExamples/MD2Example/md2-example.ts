@@ -20,6 +20,7 @@ import { MouseInteractionTechniques } from './gui/mouse-interaction-techniques';
 import { DebuggerReader } from './io/debugger-reader';
 import { DebuggerModel } from './model/debugger-model';
 import { WebGLDebuggerRenderer } from './render/webgl-debugger-renderer';
+import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
 
 /**
  * TypeScript/WebGL port of `java/testsuite/Jogl4Examples/MD2Example`
@@ -76,6 +77,8 @@ export class MD2Example implements OnChanges, OnDestroy {
 
   protected readonly statusMessage = signal<string | null>(null);
 
+  private detachContextRecovery: (() => void) | null = null;
+
   private readonly model = new DebuggerModel();
   private readonly cameraController = new ExampleCameraInteraction(
     MD2Example.createCameraController(this.model.getCamera()),
@@ -130,6 +133,8 @@ export class MD2Example implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.detachContextRecovery?.();
+    this.detachContextRecovery = null;
     this.animationController.stop();
     this.resizeObserver?.disconnect();
     if (this.gl !== null) {
@@ -253,6 +258,15 @@ export class MD2Example implements OnChanges, OnDestroy {
     }
 
     this.gl = gl;
+    this.detachContextRecovery = attachWebGLContextRecovery(
+      canvas,
+      () => this.renderer.init(gl),
+      () => this.draw(),
+      (error: unknown) =>
+        this.statusMessage.set(
+          error instanceof Error ? error.message : 'WebGL context recovery failed',
+        ),
+    );
     await this.renderer.init(gl);
     this.resizeObserver = new ResizeObserver(() => this.draw());
     this.resizeObserver.observe(canvas);
@@ -283,7 +297,7 @@ export class MD2Example implements OnChanges, OnDestroy {
 
   private async drawFrame(): Promise<void> {
     const gl = this.gl;
-    if (gl === null) return;
+    if (gl === null || gl.isContextLost()) return;
 
     const canvas = this.canvasRef.nativeElement;
     const width = Math.max(1, Math.floor(canvas.clientWidth * window.devicePixelRatio));

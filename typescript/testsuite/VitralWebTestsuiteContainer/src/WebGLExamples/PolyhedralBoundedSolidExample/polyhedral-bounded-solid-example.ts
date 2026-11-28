@@ -30,6 +30,7 @@ import type { GeneralModelsResources } from './models/general-models-builder';
 import type { SolidModelNames } from './models/solid-model-names';
 import { PolyhedralBoundedSolidModelingTools } from './polyhedral-bounded-solid-modeling-tools';
 import { WebGLDebuggerRenderer } from './render/webgl-debugger-renderer';
+import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
 
 /**
  * TypeScript/WebGL port of `java/testsuite/Jogl4Examples/PolyhedralBoundedSolidExample`:
@@ -107,6 +108,8 @@ export class PolyhedralBoundedSolidExample implements OnChanges, OnDestroy {
 
   protected readonly statusMessage = signal<string | null>(null);
 
+  private detachContextRecovery: (() => void) | null = null;
+
   private readonly model = new DebuggerModel();
   private readonly keyboardInteractionTechniques = new DebuggerKeyboardInteractionTechniques();
   private readonly mouseInteractionTechniques = new DebuggerMouseInteractionTechniques();
@@ -147,6 +150,8 @@ export class PolyhedralBoundedSolidExample implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.detachContextRecovery?.();
+    this.detachContextRecovery = null;
     this.solidAnimationController.stop();
     this.resizeObserver?.disconnect();
     if (this.gl !== null) {
@@ -424,6 +429,15 @@ export class PolyhedralBoundedSolidExample implements OnChanges, OnDestroy {
     }
 
     this.gl = gl;
+    this.detachContextRecovery = attachWebGLContextRecovery(
+      canvas,
+      () => this.joglDebuggerRenderer.init(gl, canvas.width, canvas.height),
+      () => this.repaintCanvas(),
+      (error: unknown) =>
+        this.statusMessage.set(
+          error instanceof Error ? error.message : 'WebGL context recovery failed',
+        ),
+    );
     this.model.setCanvas(canvas);
     await this.joglDebuggerRenderer.init(gl, canvas.width, canvas.height);
     this.resizeObserver = new ResizeObserver(() => this.repaintCanvas());
@@ -462,7 +476,7 @@ export class PolyhedralBoundedSolidExample implements OnChanges, OnDestroy {
   /** Java's `reshape` followed by its `display`, driven by the canvas size. */
   private async drawFrame(): Promise<void> {
     const gl = this.gl;
-    if (gl === null) return;
+    if (gl === null || gl.isContextLost()) return;
 
     const canvas = this.canvasRef.nativeElement;
     const width = Math.max(1, Math.floor(canvas.clientWidth * window.devicePixelRatio));

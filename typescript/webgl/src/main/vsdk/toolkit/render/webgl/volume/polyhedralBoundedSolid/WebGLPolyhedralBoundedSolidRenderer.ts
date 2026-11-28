@@ -23,6 +23,7 @@ import { WebGLSelectionCornersRenderer } from "../../WebGLSelectionCornersRender
 import { WebGLShaderProgramUtil } from "../../WebGLShaderProgramUtil.js";
 import { WebGLSimpleMaterialRenderer } from "../../WebGLSimpleMaterialRenderer.js";
 import { WebGLPolyhedralBoundedSolidDebugRenderer } from "./WebGLPolyhedralBoundedSolidDebugRenderer.js";
+import { _WebGLContextCache } from "../../_WebGLContextCache.js";
 
 interface PolyhedralBoundedSolidRendererResources {
     meshVaoId: WebGLVertexArrayObject;
@@ -83,7 +84,7 @@ export class WebGLPolyhedralBoundedSolidRenderer {
     private static readonly SURFACE_POLYGON_OFFSET_UNITS = 2.0;
     private static readonly VERTEX_KEY_QUANTIZATION = 1.0e6;
 
-    private static readonly resources = new WeakMap<WebGL2RenderingContext, PolyhedralBoundedSolidRendererResources>();
+    private static readonly resources = new _WebGLContextCache<PolyhedralBoundedSolidRendererResources>();
 
     private constructor() {}
 

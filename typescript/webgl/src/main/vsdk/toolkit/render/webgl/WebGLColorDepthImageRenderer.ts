@@ -1,6 +1,7 @@
 import { RGBImageUncompressed, ZBuffer } from "@vitral/base";
 import { WebGLImageRenderer } from "./WebGLImageRenderer.js";
 import { WebGLShaderProgramUtil } from "./WebGLShaderProgramUtil.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 interface ColorDepthResources {
     program: WebGLProgram;
@@ -43,7 +44,7 @@ export class WebGLColorDepthImageRenderer {
     private static readonly VERTEX_SHADER_FILE = "colorDepthImageVertexShader.glsl";
     private static readonly FRAGMENT_SHADER_FILE = "colorDepthImagePixelShader.glsl";
 
-    private static readonly resources = new WeakMap<WebGL2RenderingContext, Promise<ColorDepthResources>>();
+    private static readonly resources = new _WebGLContextCache<Promise<ColorDepthResources>>();
 
     /**
     Compiles the shader program and creates the resources of this renderer

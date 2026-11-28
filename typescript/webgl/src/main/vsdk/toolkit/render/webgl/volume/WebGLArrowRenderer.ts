@@ -11,6 +11,7 @@ import {
 import { WebGLMeshBuilder } from "../WebGLMeshBuilder.js";
 import type { WebGLMesh } from "../WebGLMeshRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../WebGLRendererConfigurationShaderSelector.js";
+import { _WebGLContextCache } from "../_WebGLContextCache.js";
 
 interface ArrowMesh {
     positions: Float32Array;
@@ -61,7 +62,7 @@ export class WebGLArrowRenderer {
     private static readonly SURFACE_POLYGON_OFFSET_FACTOR = 1.0;
     private static readonly SURFACE_POLYGON_OFFSET_UNITS = 1.0;
 
-    private static readonly resources = new WeakMap<WebGL2RenderingContext, ArrowResources>();
+    private static readonly resources = new _WebGLContextCache<ArrowResources>();
 
     private constructor() {}
 

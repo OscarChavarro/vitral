@@ -1,4 +1,5 @@
 import { Camera, Matrix4x4d } from "@vitral/base";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 interface LineRendererResources {
     program: WebGLProgram;
@@ -11,7 +12,7 @@ interface LineRendererResources {
 export class WebGLCameraRenderer {
     private static readonly CAMERA_ORIGIN_COLOR = [1.0, 0.5, 0.5] as const;
     private static readonly FRUSTUM_COLOR = [0.0, 1.0, 1.0] as const;
-    private static readonly resources = new WeakMap<WebGL2RenderingContext, LineRendererResources>();
+    private static readonly resources = new _WebGLContextCache<LineRendererResources>();
 
     public static activate(_gl: WebGL2RenderingContext, camera: Camera): Matrix4x4d {
         return camera.calculateProjectionMatrix();

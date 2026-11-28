@@ -18,6 +18,7 @@ import { WebGLLineRenderer } from "./WebGLLineRenderer.js";
 import { WebGLMinMaxRenderer } from "./WebGLMinMaxRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "./WebGLRendererConfigurationShaderSelector.js";
 import { WebGLSelectionCornersRenderer } from "./WebGLSelectionCornersRenderer.js";
+import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 interface MeshGpuResources {
     vertexArray: WebGLVertexArrayObject;
@@ -45,7 +46,7 @@ export class WebGLMesh {
     public readonly characteristicSize: number;
 
     /** @internal */
-    public readonly gpu = new WeakMap<WebGL2RenderingContext, MeshGpuResources>();
+    public readonly gpu = new _WebGLContextCache<MeshGpuResources>();
 
     /** @internal */
     public vertexNormalLinePositions: Float32Array | null = null;
@@ -143,7 +144,7 @@ export class WebGLMeshRenderer {
     // 0, and the shader does not sample it then). A 1x1 white texture is
     // bound to unit 0 instead, whenever the material has none, so nothing is
     // ever unbound while such a shader is active.
-    private static readonly dummyTextures = new WeakMap<WebGL2RenderingContext, WebGLTexture>();
+    private static readonly dummyTextures = new _WebGLContextCache<WebGLTexture>();
 
     private constructor() {}
 
