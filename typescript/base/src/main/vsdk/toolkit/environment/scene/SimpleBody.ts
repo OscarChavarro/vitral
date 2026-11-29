@@ -12,6 +12,7 @@ import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
 import type { NormalMap } from "../../media/NormalMap.js";
 import { SimpleMaterial } from "../material/SimpleMaterial.js";
 import { RayCrossingQuery } from "../geometry/element/RayCrossingQuery.js";
+import type { RayQueryWorkspace } from "../geometry/RayQueryWorkspace.js";
 import { RayHit } from "../geometry/element/RayHit.js";
 import { SurfaceRayIntersection } from "../geometry/geometricProcessing/SurfaceRayIntersection.js";
 import { Sphere } from "../geometry/volume/Sphere.js";
@@ -370,8 +371,15 @@ export class SimpleBody extends SceneSolid {
     }
 
     public doIntersectionFirstHit(inRay: Ray): Ray | null;
-    public doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit | null): boolean;
-    public doIntersectionFirstHit(inOutRay: Ray, outHitArgument?: RayHit | null): boolean | Ray | null {
+    /** Java overloads `doIntersectionFirstHit(Ray, RayHit)` and the same with
+    the scratch of the calling thread (see `Geometry.doIntersectionFirstHit`)
+    @param workspace scratch of the calling thread, or null (or omitted) */
+    public doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit | null, workspace?: RayQueryWorkspace | null): boolean;
+    public doIntersectionFirstHit(
+        inOutRay: Ray,
+        outHitArgument?: RayHit | null,
+        workspaceArgument?: RayQueryWorkspace | null,
+    ): boolean | Ray | null {
         if (arguments.length === 1) {
             const firstHit = new RayHit();
             if (!this.doIntersectionFirstHit(inOutRay, firstHit) || firstHit.getRay() === null) {
@@ -380,10 +388,11 @@ export class SimpleBody extends SceneSolid {
             return new Ray(firstHit.getRay()!);
         }
         const outHit: RayHit | null = outHitArgument ?? null;
+        const workspace: RayQueryWorkspace | null = workspaceArgument ?? null;
         if (this.geometry === null || (!this.explicitAffinePlacement && !this.hasInvertibleScale)) {
             return false;
         }
-        if (this.explicitAffinePlacement) return this.doIntersectionWithAffinePlacement(inOutRay, outHit);
+        if (this.explicitAffinePlacement) return this.doIntersectionWithAffinePlacement(inOutRay, outHit, workspace);
 
         const requestedDetailMask = outHit !== null ? outHit.getRequiredDetailMask() : RayHit.DETAIL_NONE;
 
@@ -396,11 +405,11 @@ export class SimpleBody extends SceneSolid {
         }
 
         if (this.hasIdentityTransform) {
-            return SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, inOutRay, outHit as RayHit);
+            return SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, inOutRay, outHit as RayHit, workspace);
         }
 
         if (this.hasTranslationOnlyTransform) {
-            return this.doIntersectionWithTranslationOnly(inOutRay, outHit, requestedDetailMask);
+            return this.doIntersectionWithTranslationOnly(inOutRay, outHit, requestedDetailMask, workspace);
         }
 
         const translatedOrigin = inOutRay.getOrigin().subtract(this.position);
@@ -436,7 +445,7 @@ export class SimpleBody extends SceneSolid {
         if (outHit !== null) {
             outHit.setStoreRay(false);
             outHit.resetForDistanceOnly();
-            if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, outHit)) {
+            if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, outHit, workspace)) {
                 outHit.setStoreRay(requestedStoreRay);
                 outHit.setRequiredDetailMask(requestedDetailMask);
                 return false;
@@ -445,7 +454,7 @@ export class SimpleBody extends SceneSolid {
             const localHitStorage = new RayHit();
             localHitStorage.setStoreRay(false);
             localHitStorage.resetForDistanceOnly();
-            if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, localHitStorage)) {
+            if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, localHitStorage, workspace)) {
                 return false;
             }
         }
@@ -504,7 +513,11 @@ export class SimpleBody extends SceneSolid {
         return true;
     }
 
-    private doIntersectionWithAffinePlacement(ray: Ray, outHit: RayHit | null): boolean {
+    private doIntersectionWithAffinePlacement(
+        ray: Ray,
+        outHit: RayHit | null,
+        workspace: RayQueryWorkspace | null,
+    ): boolean {
         const inverse = this.affinePlacement.getInverse();
         const origin = inverse.multiply(ray.getOrigin());
         const direction = inverse.withoutTranslation().multiply(ray.getDirection());
@@ -515,7 +528,7 @@ export class SimpleBody extends SceneSolid {
         else localT *= length;
         const localRay = new Ray(origin, direction, localT);
         const localHit = new RayHit(RayHit.DETAIL_NONE, false);
-        if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, localHit)) return false;
+        if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, localHit, workspace)) return false;
         const distance = localHit.getRay() ? localHit.getRay()!.getT() : localHit.getHitDistance();
         if (!localHit.getRay() && !localHit.hasHitDistance()) return false;
         const worldT = distance / length;
@@ -561,6 +574,7 @@ export class SimpleBody extends SceneSolid {
         inOutRay: Ray,
         outHit: RayHit | null,
         requiredDetailMask: number,
+        workspace: RayQueryWorkspace | null,
     ): boolean {
         const localRay = inOutRay.withOrigin(inOutRay.getOrigin().subtract(this.position));
 
@@ -573,7 +587,7 @@ export class SimpleBody extends SceneSolid {
             hit.reset(requiredDetailMask);
         }
 
-        if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, hit)) {
+        if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, hit, workspace)) {
             return false;
         }
 

@@ -2,6 +2,8 @@ import { Double } from "../../../../../java/lang/Double.js";
 import { IllegalStateException } from "../../../../../java/lang/IllegalStateException.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
+import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
 import { Collections } from "../../../../../java/util/Collections.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
@@ -53,7 +55,9 @@ export class HeightFieldSolid extends Solid {
 
     private rows: number;
 
-    private readonly heights: ArrayList<number> = new ArrayList<number>();
+    private heights: Float32Array;
+    // Allocates `heights` (null: the heap)
+    private arrayAllocator: ArrayAllocator | null = null;
 
     private minimum: Vector3Dd;
 
@@ -84,7 +88,7 @@ export class HeightFieldSolid extends Solid {
     }
 
     private heightAt(x: number, z: number): number {
-        return this.heights.get(z * this.columns + x)!;
+        return this.heights[z * this.columns + x]!;
     }
 
     private blockAt(x: number, z: number): HeightFieldBlock | null {
@@ -890,7 +894,8 @@ export class HeightFieldSolid extends Solid {
             const other = columnCountOrOther;
             this.columns = other.columns;
             this.rows = other.rows;
-            this.heights.addAll(other.heights);
+            this.arrayAllocator = other.arrayAllocator;
+            this.heights = HeightFieldSolid.copyOf(this.getArrayAllocator(), other.heights);
             this.minimum = other.minimum;
             this.maximum = other.maximum;
             this.blockSize = other.blockSize;
@@ -911,7 +916,7 @@ export class HeightFieldSolid extends Solid {
         this.blockColumns = 0;
         this.blockRows = 0;
         this.blocksValid = false;
-        for (let i = 0; i < this.columns * this.rows; i++) this.heights.add(0.0);
+        this.heights = this.getArrayAllocator().allocateFloat32(this.columns * this.rows);
     }
 
     /** cpp copy assignment. */
@@ -919,8 +924,8 @@ export class HeightFieldSolid extends Solid {
         if (this !== other) {
             this.columns = other.columns;
             this.rows = other.rows;
-            this.heights.clear();
-            this.heights.addAll(other.heights);
+            this.arrayAllocator = other.arrayAllocator;
+            this.heights = HeightFieldSolid.copyOf(this.getArrayAllocator(), other.heights);
             this.minimum = other.minimum;
             this.maximum = other.maximum;
             this.blockSize = other.blockSize;
@@ -934,6 +939,44 @@ export class HeightFieldSolid extends Solid {
         return this;
     }
 
+    /**
+    The allocator of the heights: they move to an array of the given
+    allocator now (the constructors allocate them, with the heap), and copies
+    of this field use it too.
+    */
+    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
+        this.arrayAllocator = inArrayAllocator;
+        this.heights = HeightFieldSolid.copyOf(this.getArrayAllocator(), this.heights);
+    }
+
+    /** @return the allocator of the heights, `HeapArrayAllocator` by default */
+    public getArrayAllocator(): ArrayAllocator {
+        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    /**
+    Bytes of the height field: its heights, its traversal blocks and its
+    fixed fields
+    @return size in bytes
+    */
+    public override getSizeInBytes(): number {
+        return (
+            this.heights.length * HeightFieldSolid.FLOAT_SIZE_IN_BYTES +
+            this.blocks.size() * (2 * HeightFieldSolid.DOUBLE_SIZE_IN_BYTES + HeightFieldSolid.POINTER_SIZE_IN_BYTES) +
+            4 * HeightFieldSolid.LONG_SIZE_IN_BYTES +
+            2 * HeightFieldSolid.DOUBLE_SIZE_IN_BYTES +
+            2 * HeightFieldSolid.VECTOR3D_SIZE_IN_BYTES +
+            3 * HeightFieldSolid.POINTER_SIZE_IN_BYTES +
+            HeightFieldSolid.BYTE_SIZE_IN_BYTES
+        );
+    }
+
+    private static copyOf(allocator: ArrayAllocator, values: Float32Array): Float32Array {
+        const copy = allocator.allocateFloat32(values.length);
+        copy.set(values);
+        return copy;
+    }
+
     public getColumnCount(): number {
         return this.columns;
     }
@@ -943,11 +986,11 @@ export class HeightFieldSolid extends Solid {
     }
 
     public getHeight(x: number, z: number): number {
-        return this.heights.get(Math.trunc(z * this.columns + x));
+        return this.heights[Math.trunc(z * this.columns + x)]!;
     }
 
     public setHeight(x: number, z: number, height: number): void {
-        this.heights.set(Math.trunc(z * this.columns + x), Math.fround(height));
+        this.heights[Math.trunc(z * this.columns + x)] = height;
         this.blocksValid = false;
     }
 

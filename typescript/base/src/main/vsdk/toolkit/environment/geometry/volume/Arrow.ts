@@ -19,7 +19,6 @@ export class Arrow extends Solid {
 
     private baseCylinder: Cone;
     private headCone: Cone;
-    private lastElement: Cone;
 
     private static readonly DEFAULT_CIRCUMFERENCE_DIVISIONS = Math.trunc(36 / 4);
     private static readonly DEFAULT_HEIGHT_DIVISIONS = 1;
@@ -34,7 +33,6 @@ export class Arrow extends Solid {
         this.headRadius = headRadius;
         this.baseCylinder = new Cone(baseRadius, baseRadius, baseLength);
         this.headCone = new Cone(headRadius, 0, headLength);
-        this.lastElement = this.baseCylinder;
         this.getControlSpecifications().push("double;baseLength;(0, INFINITE)");
         this.getControlSpecifications().push("double;headLength;(0, INFINITE)");
         this.getControlSpecifications().push("double;baseRadius;(0, INFINITE)");
@@ -150,13 +148,11 @@ export class Arrow extends Solid {
                 (baseHit !== null && headHit === null) ||
                 (baseHit !== null && headHit !== null && baseHit.getT() < headHit.getT())
             ) {
-                this.lastElement = this.baseCylinder;
                 return inOutRay.withT(baseHit.getT());
             } else if (
                 (baseHit === null && headHit !== null) ||
                 (baseHit !== null && headHit !== null && headHit.getT() < baseHit.getT())
             ) {
-                this.lastElement = this.headCone;
                 return inOutRay.withT(headHit.getT());
             }
 

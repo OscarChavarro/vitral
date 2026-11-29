@@ -11,6 +11,14 @@ import type { SimpleBody } from "./SimpleBody.js";
 
 /**
 Immutable scene container used by the raytracer for a consistent render pass.
+
+Frozen once prepared: `SimpleRaytracer.prepareAccelerationStructures` builds
+the acceleration structures of its bodies (`ParallelRaytracer` calls it
+before starting its threads), and from then on the snapshot and everything
+it references are only read, by any number of threads, until the render
+pass ends. Changing a body, its geometry or a light during the pass is not
+allowed; a later pass takes a new snapshot, or prepares this one again
+before tracing.
 */
 export class SimpleSceneSnapshot extends Entity {
     private readonly simpleBodies: List<SimpleBody>;

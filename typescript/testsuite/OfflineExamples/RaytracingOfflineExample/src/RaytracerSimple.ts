@@ -19,6 +19,12 @@ import { TriangleMeshAccelerationMethodUtil } from "@vitral/base";
 import type { TriangleMeshAccelerationMethod } from "@vitral/base";
 import { ParallelRaytracer } from "@vitral/base";
 import type { ParallelRaytracerTileRequest, ParallelRaytracerTileResult } from "@vitral/base";
+import { SharedMemorySupport } from "@vitral/base";
+import { SharedArrayAllocator } from "@vitral/base";
+import { SharedRegion } from "@vitral/base";
+import { allocateSimpleSceneSnapshotIn } from "@vitral/base";
+import { encodeSimpleSceneSnapshot } from "@vitral/base";
+import type { WorkerTransferValue } from "@vitral/base";
 import { NodeWorkerExecutor } from "@vitral/fs";
 import { ReaderMitScene } from "@vitral/fs";
 
@@ -31,6 +37,8 @@ export class RaytracerSimple {
     private static readonly EXIT_CODE_READ_ERROR = -1;
     private static readonly EXIT_CODE_IMAGE_ERROR = 1;
     private static readonly EXIT_CODE_ARGUMENT_ERROR = 2;
+    /** Strict mode of the scene transfer: arrays from this size must be shared */
+    private static readonly SHARED_ARRAYS_FROM_BYTES = 64 * 1024;
 
     private readonly scene: SimpleScene;
 
@@ -115,6 +123,15 @@ export class RaytracerSimple {
             this.scene.getActiveBackground(),
         );
 
+        // In parallel, the workers share the scene of this thread: its bulk
+        // arrays, and those of the acceleration structures built next, go to
+        // shared memory, and each worker decodes the snapshot instead of
+        // reading the file and building the structures again
+        const sharedScene: boolean = parallel && SharedMemorySupport.isAvailable();
+        if (sharedScene) {
+            allocateSimpleSceneSnapshotIn(sceneSnapshot, new SharedArrayAllocator(new SharedRegion()));
+        }
+
         // Acceleration structures are built here so their time is reported
         // apart; the raytracers find them built and do not rebuild them.
         const buildClock: StopWatch = new StopWatch();
@@ -133,14 +150,18 @@ export class RaytracerSimple {
 
         clock.start();
         if (parallel) {
-            // Each worker rebuilds the scene from its file (see RaytracerTileWorker)
+            // The snapshot itself with shared memory; otherwise each worker
+            // rebuilds the scene from its file (see RaytracerTileWorker)
+            const sceneDescriptor: WorkerTransferValue = sharedScene
+                ? RaytracerSimple.encodeSharedScene(sceneSnapshot)
+                : fileName;
             const parallelRaytracer: ParallelRaytracer = new ParallelRaytracer(
                 () =>
                     new NodeWorkerExecutor<ParallelRaytracerTileRequest, ParallelRaytracerTileResult>(
                         new URL("./RaytracerTileWorker.js", import.meta.url),
                     ),
             );
-            await parallelRaytracer.execute(resultingImage, rendererConfiguration, fileName, true);
+            await parallelRaytracer.execute(resultingImage, rendererConfiguration, sceneDescriptor, true);
             parallelRaytracer.dispose();
         } else {
             visualizationEngine.execute(resultingImage, rendererConfiguration, sceneSnapshot, reporter, null);
@@ -163,6 +184,19 @@ export class RaytracerSimple {
                 console.error("Error saving output image!");
                 process.exit(RaytracerSimple.EXIT_CODE_IMAGE_ERROR);
             }
+        }
+    }
+
+    /**
+    Encodes the snapshot for the workers, checking that its large arrays are
+    shared (strict mode); if one is not, it warns and carries a copy of it
+    */
+    private static encodeSharedScene(sceneSnapshot: SimpleSceneSnapshot): WorkerTransferValue {
+        try {
+            return encodeSimpleSceneSnapshot(sceneSnapshot, RaytracerSimple.SHARED_ARRAYS_FROM_BYTES);
+        } catch (e) {
+            console.error("Warning: " + (e instanceof Error ? e.message : String(e)) + "; copying it to each worker");
+            return encodeSimpleSceneSnapshot(sceneSnapshot);
         }
     }
 

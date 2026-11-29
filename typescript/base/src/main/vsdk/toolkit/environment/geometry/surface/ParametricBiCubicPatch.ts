@@ -47,9 +47,9 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     private static readonly INITIAL_APPROXIMATION_STEPS = 12;
     private approximationSteps: number;
 
-    // Lazily built ray intersection structures, discarded each time the
-    // patch matrices are rebuilt (Java `transient volatile`: the scene
-    // snapshot transfer to the workers skips it).
+    // Ray intersection structures, built with the patch matrices (never by a
+    // query: queries only read the patch). Transient as in Java: the scene
+    // snapshot transfer to the workers skips it, and `readObject` rebuilds it.
     private rayIntersector: _ParametricBiCubicPatchIntersector | null = null;
 
     public constructor() {
@@ -119,35 +119,35 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         this.tParameterMatrix = new Matrix4x4d();
         this.sDerivativeParameterMatrix = new Matrix4x4d();
         this.tDerivativeParameterMatrix = new Matrix4x4d();
-        this.rayIntersector = null;
+        this.rayIntersector = new _ParametricBiCubicPatchIntersector(
+            this.coefficientMatrixX,
+            this.coefficientMatrixY,
+            this.coefficientMatrixZ,
+        );
     }
 
     /**
-    Returns the ray intersection structures for current patch, building them
-    on first use.
+    Returns the ray intersection structures of the patch, built with its
+    matrices.
     @return intersector, or null if the patch has not been built yet
     */
     private getRayIntersector(): _ParametricBiCubicPatchIntersector | null {
-        const intersector = this.rayIntersector;
-        if (intersector !== null) {
-            return intersector;
-        }
-        // Java synchronizes here; a JavaScript realm runs one thread.
-        if (this.rayIntersector === null) {
-            if (
-                this.coefficientMatrixX === null ||
-                this.coefficientMatrixY === null ||
-                this.coefficientMatrixZ === null
-            ) {
-                return null;
-            }
+        return this.rayIntersector;
+    }
+
+    /**
+    As Java's `readObject`: the intersector is not carried to the workers
+    (transient); `ObjectGraphTransfer.decode` calls this to rebuild it, as
+    the patch matrices would build it. Not meant for other callers.
+    */
+    public readObject(): void {
+        if (this.coefficientMatrixX !== null && this.coefficientMatrixY !== null && this.coefficientMatrixZ !== null) {
             this.rayIntersector = new _ParametricBiCubicPatchIntersector(
                 this.coefficientMatrixX,
                 this.coefficientMatrixY,
                 this.coefficientMatrixZ,
             );
         }
-        return this.rayIntersector;
     }
 
     /**

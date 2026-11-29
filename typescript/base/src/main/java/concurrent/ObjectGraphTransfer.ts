@@ -26,10 +26,19 @@ What is carried, and how:
     with their identity: an object reached from two places is rebuilt once,
     and cycles are kept.
   - Primitive values (and `undefined`, and `bigint`s); typed arrays, array
-    buffers and data views, copied.
+    buffers and data views, copied, except those over a `SharedArrayBuffer`:
+    the structured clone shares their memory, so every realm that decodes
+    the graph reads (and writes) the same bytes. `encode` can require it
+    (its strict mode): a typed array of at least a given size that is not
+    over shared memory then fails the encoding, naming it, so a regression to
+    copying the bulk data of a graph is caught.
   - Fields named in `transientFields` are left out and rebuilt as `null`,
     as Java deserializes its `transient` fields (i.e. the
     listeners of an `Entity`, which point to objects of the GUI).
+  - An object of a listed class whose prototype defines `readObject()` gets
+    it called once the whole graph is restored, as Java calls the
+    `readObject` of a deserialized object: it rebuilds what its transient
+    fields held.
 An object of a class that is not listed, or a function, can not be carried:
 encoding fails naming it, so the list can be completed.
 */
@@ -53,9 +62,13 @@ export class ObjectGraphTransfer {
 
     /**
     @param root object to carry
+    @param requireSharedFromBytes strict mode: when given, every typed array,
+    array buffer or data view of at least this many bytes must be over a
+    `SharedArrayBuffer`, or encoding fails naming it; null carries any
+    (copying those that are not shared)
     @return a structured-clone value that `decode` rebuilds
     */
-    public encode(root: unknown): WorkerTransferValue {
+    public encode(root: unknown, requireSharedFromBytes: number | null = null): WorkerTransferValue {
         const nodes: EncodedValue[] = [];
         const ids: Map<object, number> = new Map<object, number>();
         const pending: object[] = [];
@@ -100,7 +113,7 @@ export class ObjectGraphTransfer {
             const object: object = pending[next]!;
             const id: number = ids.get(object)!;
             const path: string = nodePaths.get(object)!;
-            nodes[id] = this.encodeNode(object, path, encodeValue);
+            nodes[id] = this.encodeNode(object, path, encodeValue, requireSharedFromBytes);
         }
         return { root: rootValue, nodes };
     }
@@ -109,9 +122,25 @@ export class ObjectGraphTransfer {
         object: object,
         path: string,
         encodeValue: (value: unknown, path: string) => EncodedValue,
+        requireSharedFromBytes: number | null,
     ): EncodedValue {
-        if (ArrayBuffer.isView(object) || object instanceof ArrayBuffer) {
-            return { t: object as ArrayBufferView | ArrayBuffer };
+        if (ArrayBuffer.isView(object) || ObjectGraphTransfer.isBuffer(object)) {
+            const data = object as ArrayBufferView | ArrayBufferLike;
+            if (requireSharedFromBytes !== null && data.byteLength >= requireSharedFromBytes) {
+                const buffer: ArrayBufferLike = ArrayBuffer.isView(data) ? data.buffer : data;
+                if (!ObjectGraphTransfer.isShared(buffer)) {
+                    throw new Error(
+                        "ObjectGraphTransfer: " +
+                            String(data.byteLength) +
+                            " bytes at " +
+                            path +
+                            " are not in shared memory (strict mode, from " +
+                            String(requireSharedFromBytes) +
+                            " bytes): allocate them with a SharedArrayAllocator",
+                    );
+                }
+            }
+            return { t: data };
         }
         if (Array.isArray(object)) {
             return {
@@ -157,6 +186,14 @@ export class ObjectGraphTransfer {
             );
         }
         return { c: index, f: fields };
+    }
+
+    private static isShared(buffer: ArrayBufferLike): boolean {
+        return typeof SharedArrayBuffer !== "undefined" && buffer instanceof SharedArrayBuffer;
+    }
+
+    private static isBuffer(object: object): boolean {
+        return object instanceof ArrayBuffer || ObjectGraphTransfer.isShared(object as ArrayBufferLike);
     }
 
     /**
@@ -239,6 +276,17 @@ export class ObjectGraphTransfer {
             const object = target as Record<string, unknown>;
             for (const key of Object.keys(fields)) {
                 object[key] = decodeValue(fields[key]!);
+            }
+        });
+
+        // Third pass: the `readObject` of the objects that define one
+        nodes.forEach((node: EncodedValue, i: number): void => {
+            if (!("c" in (node as Record<string, unknown>))) {
+                return;
+            }
+            const readObject: unknown = (objects[i] as { readObject?: unknown }).readObject;
+            if (typeof readObject === "function") {
+                (readObject as () => void).call(objects[i]);
             }
         });
 

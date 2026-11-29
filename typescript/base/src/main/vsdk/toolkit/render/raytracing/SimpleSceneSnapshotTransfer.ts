@@ -1,5 +1,7 @@
 import { ObjectGraphTransfer, type TransferableClass } from "../../../../java/concurrent/ObjectGraphTransfer.js";
 import type { WorkerTransferValue } from "../../../../java/concurrent/WorkerProtocol.js";
+import type { ArrayAllocator } from "../../common/memoryManagement/ArrayAllocator.js";
+import type { Geometry } from "../../environment/geometry/Geometry.js";
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { Collections } from "../../../../java/util/Collections.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
@@ -20,7 +22,6 @@ import { ParametricBiCubicPatch } from "../../environment/geometry/surface/Param
 import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
 import { TriangleMeshGroup } from "../../environment/geometry/surface/TriangleMeshGroup.js";
 import { BinnedSahHierarchy } from "../../environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.js";
-import { BinnedSahHierarchyNode } from "../../environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchyNode.js";
 import { BinnedSahTriangleHierarchy } from "../../environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.js";
 import { GridTriangleHierarchy } from "../../environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.js";
 import { GridSpatialIndex } from "../../environment/geometry/spatialIndex/GridSpatialIndex.js";
@@ -86,6 +87,30 @@ materials, images, lights, backgrounds and the camera snapshot. Both sides
 build the same list from this module, so the indexes agree. The listeners of
 an `Entity` (a Java `transient` field, pointing to objects of the GUI) are not
 carried.
+
+Shared bulk data (main step 5 of the shared memory plan of RenderPark): the
+arrays an object allocates through its `ArrayAllocator` are shared with the
+workers, not copied, when the owner built the scene with a
+`SharedArrayAllocator`; the rest of the graph is copied. Expected to be
+shared:
+  - `TriangleMesh`: vertex positions, normals, binormals, tangents, colors and
+    texture coordinates, triangle indexes and triangle normals.
+  - Acceleration structures: `BinnedSahHierarchy` nodes (`nodeBounds`,
+    `nodeLinks`) and `primitiveOrder`, `BinnedSahTriangleHierarchy`
+    `leafVertices`, and the frozen arrays of `GridSpatialIndex`.
+  - Images (`RGBImageUncompressed`, `RGBAImageUncompressed`,
+    `IndexedColorImageUncompressed`, `RGBImageFloatUncompressed`),
+    `ZBuffer`, `NormalMap`, the heights of `HeightFieldSolid` and the slices
+    of `VoxelVolume`.
+Copied, as they are small or not typed arrays: the vertex selections of a
+`TriangleMesh`, the fixed boxes of the structures (`vertexBounds`,
+`preparedBounds`), the triangle boxes of `GridTriangleHierarchy`, the
+half-edge graph of `PolyhedralBoundedSolid`,
+the matrices, materials, lights and the camera. `encodeSimpleSceneSnapshot`
+with `requireSharedFromBytes` fails if an array of at least that size is not
+shared (the strict mode of `ObjectGraphTransfer`). A worker reads the shared
+arrays and must not write them: the snapshot is frozen once prepared (see
+`SimpleSceneSnapshot`).
 */
 let transfer: ObjectGraphTransfer | null = null;
 
@@ -149,7 +174,6 @@ function sceneTransfer(): ObjectGraphTransfer {
             GridTriangleHierarchy,
             GridSpatialIndex,
             BinnedSahHierarchy,
-            BinnedSahHierarchyNode,
             PlanarHalfSpace,
             QuadricSurface,
             PolynomialSurface,
@@ -176,17 +200,29 @@ function sceneTransfer(): ObjectGraphTransfer {
             AlgebraicExpression,
             Quaterniond,
         ];
-        transfer = new ObjectGraphTransfer(classes, new Set<string>(["entityListeners", "rayIntersector"]));
+        // Not model data: the listeners (GUI objects), the editor control
+        // specifications (rebuilt empty on first use), the ray intersector, and
+        // the array allocators (a worker allocates through its own; null falls
+        // back to `HeapArrayAllocator`, as the Java transient fields)
+        transfer = new ObjectGraphTransfer(
+            classes,
+            new Set<string>(["entityListeners", "controlSpecifications", "rayIntersector", "arrayAllocator"]),
+        );
     }
     return transfer;
 }
 
 /**
 @param snapshot scene to carry to a worker
+@param requireSharedFromBytes strict mode: when given, every typed array of at
+least this many bytes must be in shared memory, or encoding fails naming it
 @return the scene descriptor of a `ParallelRaytracer.execute`
 */
-export function encodeSimpleSceneSnapshot(snapshot: SimpleSceneSnapshot): WorkerTransferValue {
-    return sceneTransfer().encode(snapshot);
+export function encodeSimpleSceneSnapshot(
+    snapshot: SimpleSceneSnapshot,
+    requireSharedFromBytes: number | null = null,
+): WorkerTransferValue {
+    return sceneTransfer().encode(snapshot, requireSharedFromBytes);
 }
 
 /**
@@ -199,4 +235,58 @@ export function decodeSimpleSceneSnapshot(descriptor: WorkerTransferValue): Simp
         throw new Error("The scene descriptor does not hold a SimpleSceneSnapshot");
     }
     return snapshot;
+}
+
+/**
+Moves the bulk arrays of a snapshot to an allocator, i.e. a
+`SharedArrayAllocator`, so the workers that decode the snapshot share them
+instead of copying them: the geometries of the bodies (triangle meshes, also
+inside groups, height fields and voxel volumes), their textures and normal
+maps, and the images of the background (`setArrayAllocator` of each object
+moves what it holds). Objects that already use the allocator are left as
+they are, so a scene kept between frames moves only what is new. Call it
+before preparing the acceleration structures, which then build their arrays
+with the same allocator. CSG operands keep their arrays.
+@param snapshot scene whose arrays are moved
+@param allocator where they go
+*/
+export function allocateSimpleSceneSnapshotIn(snapshot: SimpleSceneSnapshot, allocator: ArrayAllocator): void {
+    const bodies = snapshot.getSimpleBodies();
+    for (let i = 0; i < bodies.size(); i++) {
+        const body: SimpleBody = bodies.get(i);
+        allocateGeometryIn(body.getGeometry(), allocator);
+        moveIn(body.getTexture(), allocator);
+        moveIn(body.getNormalMap(), allocator);
+        moveIn(body.getNormalMapRgb(), allocator);
+    }
+    const background = snapshot.getBackground();
+    if (background instanceof FixedBackground) {
+        moveIn(background.getImage(), allocator);
+    } else if (background instanceof CubemapBackground) {
+        for (const image of background.getImages()) {
+            moveIn(image, allocator);
+        }
+    }
+}
+
+interface AllocatedObject {
+    getArrayAllocator(): ArrayAllocator;
+    setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void;
+}
+
+function moveIn(object: AllocatedObject | null, allocator: ArrayAllocator): void {
+    if (object !== null && object.getArrayAllocator() !== allocator) {
+        object.setArrayAllocator(allocator);
+    }
+}
+
+function allocateGeometryIn(geometry: Geometry | null, allocator: ArrayAllocator): void {
+    if (geometry instanceof TriangleMesh || geometry instanceof HeightFieldSolid || geometry instanceof VoxelVolume) {
+        moveIn(geometry, allocator);
+    } else if (geometry instanceof TriangleMeshGroup) {
+        moveIn(geometry, allocator);
+        for (const mesh of geometry.getMeshes()) {
+            moveIn(mesh, allocator);
+        }
+    }
 }

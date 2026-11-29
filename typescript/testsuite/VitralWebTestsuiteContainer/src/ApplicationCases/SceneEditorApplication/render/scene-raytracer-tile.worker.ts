@@ -23,7 +23,10 @@ import { decodeSimpleSceneSnapshot } from '@vitral/base/vsdk/toolkit/render/rayt
  * shares no heap, so the snapshot travels encoded (see
  * `SimpleSceneSnapshotTransfer`), and this module rebuilds it, once per frame,
  * for the `ParallelRaytracerTileRenderer` that renders its bands. The snapshot
- * already carries the camera exported for the size of the image.
+ * already carries the camera exported for the size of the image. When the page
+ * is cross-origin isolated, its arrays (and the built acceleration structures)
+ * are views of the page's shared memory, so only the small rest of the graph
+ * is rebuilt here.
  */
 const renderer = new ParallelRaytracerTileRenderer(
   (sceneDescriptor: WorkerTransferValue, _width: number, _height: number): SimpleSceneSnapshot =>

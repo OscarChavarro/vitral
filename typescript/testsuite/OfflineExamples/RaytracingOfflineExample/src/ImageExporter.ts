@@ -3,7 +3,8 @@ import type { RGBImageUncompressed } from "@vitral/base";
 import { File, ImagePersistence } from "@vitral/fs";
 
 export class ImageExporter {
-    public export(outputFileName: string, image: RGBImageUncompressed): boolean {
+    public export(requestedFileName: string, image: RGBImageUncompressed): boolean {
+        const outputFileName: string = ImageExporter.withAvailableFormat(requestedFileName);
         const outputFile: File = new File(outputFileName);
 
         platformPrint('Exporting result image to file "' + outputFileName + '": ');
@@ -12,6 +13,20 @@ export class ImageExporter {
             platformPrintln(" OK!");
         }
         return exported;
+    }
+
+    /**
+    PNG is used when an exporter is available; otherwise a .png name becomes
+    a .ppm one, the built-in PPM writer being the fallback.
+    */
+    private static withAvailableFormat(outputFileName: string): string {
+        const lowerName: string = outputFileName.toLowerCase();
+        if (!lowerName.endsWith(".png") || ImagePersistence.isPngExportAvailable()) {
+            return outputFileName;
+        }
+        const ppmName: string = outputFileName.substring(0, outputFileName.length - 4) + ".ppm";
+        platformPrintln('PNG export is not available, using PPM: "' + ppmName + '"');
+        return ppmName;
     }
 
     /**

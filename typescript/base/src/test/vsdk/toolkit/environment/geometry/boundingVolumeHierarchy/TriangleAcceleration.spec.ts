@@ -174,8 +174,8 @@ describe("BinnedSahTriangleHierarchy", () => {
         expect(b.getNodeCount()).toBe(a.getNodeCount());
         const orderA = a.getHierarchy().getPrimitiveOrder();
         const orderB = b.getHierarchy().getPrimitiveOrder();
-        for (let i = 0; i < orderA.size(); i++) {
-            expect(orderB.get(i)).toBe(orderA.get(i));
+        for (let i = 0; i < orderA.length; i++) {
+            expect(orderB[i]).toBe(orderA[i]);
         }
         expect(a.getDepth()).toBeLessThanOrEqual(BinnedSahHierarchy.MAXIMUM_DEPTH);
         expect(a.getNodeCount()).toBeLessThanOrEqual(2 * 2000 - 1);
@@ -183,10 +183,10 @@ describe("BinnedSahTriangleHierarchy", () => {
         // Every triangle appears exactly once in the leaves.
         const seen: number[] = [];
         for (let i = 0; i < 2000; i++) seen.push(0);
-        const nodes = a.getHierarchy().getNodes();
-        for (let i = 0; i < nodes.size(); i++) {
-            for (let k = 0; k < nodes.get(i).count; k++) {
-                seen[orderA.get(nodes.get(i).leftOrFirst + k)]!++;
+        const hierarchyA = a.getHierarchy();
+        for (let i = 0; i < hierarchyA.getNodeCount(); i++) {
+            for (let k = 0; k < hierarchyA.getCount(i); k++) {
+                seen[orderA[hierarchyA.getLeftOrFirst(i) + k]!]!++;
             }
         }
         for (let i = 0; i < 2000; i++) expect(seen[i], String(i)).toBe(1);
@@ -587,10 +587,9 @@ describe("BinnedSahHierarchy", () => {
         for (let leafSize = 1; leafSize <= 8; leafSize *= 2) {
             const hierarchy = new BinnedSahHierarchy();
             hierarchy.build(boxes, leafSize);
-            const nodes = hierarchy.getNodes();
             let largest = 0;
-            for (let i = 0; i < nodes.size(); i++) {
-                if (nodes.get(i).count > largest) largest = nodes.get(i).count;
+            for (let i = 0; i < hierarchy.getNodeCount(); i++) {
+                if (hierarchy.getCount(i) > largest) largest = hierarchy.getCount(i);
             }
             expect(largest, String(leafSize)).toBeLessThanOrEqual(2 * leafSize);
             if (leafSize === 1) {

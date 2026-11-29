@@ -36,6 +36,7 @@ import type { Light } from "../../environment/light/Light.js";
 import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import type { Background } from "../../environment/background/Background.js";
 import { RayHit } from "../../environment/geometry/element/RayHit.js";
+import type { RayQueryWorkspace } from "../../environment/geometry/RayQueryWorkspace.js";
 import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
 import { TriangleMeshGroup } from "../../environment/geometry/surface/TriangleMeshGroup.js";
 import type { TriangleMeshAccelerationMethod } from "../../environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.js";
@@ -340,7 +341,7 @@ export class SimpleRaytracer extends RenderingElement {
                     info.point.y() + VSDK.EPSILON * reflectY,
                     info.point.z() + VSDK.EPSILON * reflectZ,
                 );
-                RaytraceStatistics.recordReflectionRay();
+                workspace.rayQuery.getStatistics().recordReflectionRay();
                 const reflected_ray: Ray = new Ray(poffset, reflect);
 
                 //delete reflect;
@@ -407,6 +408,7 @@ export class SimpleRaytracer extends RenderingElement {
             objects,
             secondaryHit,
             workspace.traversalCandidateHit,
+            workspace.rayQuery,
         );
         if (nearestObjectIndex < 0) {
             // `Background.colorInDireccion` is declared to return a
@@ -556,6 +558,7 @@ export class SimpleRaytracer extends RenderingElement {
         inSimpleBodiesArray: List<SimpleBody>,
         outHit: RayHit | null,
         candidateHit: RayHit,
+        rayQuery: RayQueryWorkspace,
     ): number {
         let i: number;
         let nearestObjectIndex: number;
@@ -566,12 +569,12 @@ export class SimpleRaytracer extends RenderingElement {
         nearestDistance = Double.MAX_VALUE;
         nearestObjectIndex = -1;
         candidateHit.setStoreRay(false);
-        RaytraceStatistics.recordSceneTraversal();
+        rayQuery.getStatistics().recordSceneTraversal();
         for (i = 0; i < inSimpleBodiesArray.size(); i++) {
             const gi: SimpleBody = inSimpleBodiesArray.get(i);
             candidateHit.resetForDistanceOnly();
-            RaytraceStatistics.recordObjectIntersectionTest();
-            if (gi.doIntersectionFirstHit(inRay, candidateHit)) {
+            rayQuery.getStatistics().recordObjectIntersectionTest();
+            if (gi.doIntersectionFirstHit(inRay, candidateHit, rayQuery)) {
                 const hitDistance: number = candidateHit.getHitDistance();
                 if (hitDistance < nearestDistance && hitDistance > VSDK.EPSILON) {
                     nearestDistance = hitDistance;
@@ -614,6 +617,7 @@ export class SimpleRaytracer extends RenderingElement {
             inSimpleBodiesArray,
             hitInfo,
             workspace.traversalCandidateHit,
+            workspace.rayQuery,
         );
         if (nearestObjectIndex >= 0) {
             //------------------------------------------------------------
@@ -858,7 +862,7 @@ export class SimpleRaytracer extends RenderingElement {
                 }
                 for (x = tileX0; x < tileX1; x++) {
                     //- Trazado individual de un rayo --------------------------
-                    RaytraceStatistics.recordPrimaryRay();
+                    workspace.rayQuery.getStatistics().recordPrimaryRay();
                     rayo = SimpleRaytracer.generateRay(cameraSnapshot, x, y);
                     color = this.followRayPath(
                         rayo,
@@ -892,6 +896,8 @@ export class SimpleRaytracer extends RenderingElement {
         }
         //delete color;
         //delete ray;
+        // The counts of this thread reach the totals once per call
+        RaytraceStatistics.merge(workspace.rayQuery.getStatistics());
 
         if (liveReport !== null) {
             liveReport.end();

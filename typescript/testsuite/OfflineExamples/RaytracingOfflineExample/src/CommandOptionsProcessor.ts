@@ -6,7 +6,7 @@ the class is exported and simply not part of any published package surface.
 */
 export class CommandOptionsProcessor {
     private static readonly DEFAULT_SCENE_FILE = "../../../../etc/geometry/mitscenes/balls.ray";
-    private static readonly DEFAULT_OUTPUT_FILE_NAME = "./output.ppm";
+    private static readonly DEFAULT_OUTPUT_FILE_NAME = "./output.png";
 
     private sceneFile: string = CommandOptionsProcessor.DEFAULT_SCENE_FILE;
     private outputFile: string = CommandOptionsProcessor.DEFAULT_OUTPUT_FILE_NAME;
@@ -99,7 +99,8 @@ export class CommandOptionsProcessor {
         console.log("Usage: RaytracerSimple [options] [scene_file]");
         console.log("Options:");
         console.log("  --scene, -s <file>     MIT scene file (.ray)");
-        console.log("  --output, -o <file>    Output image file (.ppm/.png/.jpg)");
+        console.log("  --output, -o <file>    Output image file (.png/.ppm/.jpg); a .png name is written");
+        console.log("                         as .ppm when PNG export is not available");
         console.log("  --nosave, -n           Render only, no image file");
         console.log("  -parallel, --parallel  Render tiles in parallel");
         console.log("  --mesh-acceleration, -m <method>");

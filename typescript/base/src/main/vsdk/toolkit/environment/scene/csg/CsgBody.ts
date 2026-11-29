@@ -8,6 +8,7 @@ import { GeometryContainment } from "../../geometry/element/GeometryContainment.
 import { Ray } from "../../geometry/element/Ray.js";
 import { RayBoundary } from "../../geometry/element/RayBoundary.js";
 import { RayCrossingQuery } from "../../geometry/element/RayCrossingQuery.js";
+import type { RayQueryWorkspace } from "../../geometry/RayQueryWorkspace.js";
 import { RayHit } from "../../geometry/element/RayHit.js";
 import { RayInstanceStep } from "../../geometry/element/RayInstanceStep.js";
 import type { RaySolidClassification } from "../../geometry/element/RaySolidClassification.js";
@@ -251,7 +252,18 @@ export class CsgBody extends SimpleBody {
 
     public override doIntersectionFirstHit(inRay: Ray): Ray | null;
     public override doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inOutRay: Ray, outHitArgument?: RayHit | null): boolean | Ray | null {
+    /** The boundary search of a CSG body takes no scratch from the workspace
+    (Java overload with a `RayQueryWorkspace`) */
+    public override doIntersectionFirstHit(
+        inOutRay: Ray,
+        outHit: RayHit | null,
+        workspace?: RayQueryWorkspace | null,
+    ): boolean;
+    public override doIntersectionFirstHit(
+        inOutRay: Ray,
+        outHitArgument?: RayHit | null,
+        _workspace?: RayQueryWorkspace | null,
+    ): boolean | Ray | null {
         if (arguments.length === 1) {
             const firstHit = new RayHit();
             if (!this.doIntersectionFirstHit(inOutRay, firstHit) || firstHit.getRay() === null) {

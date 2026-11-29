@@ -15,6 +15,10 @@ fi
 # before Angular bootstraps.
 rm -rf "$SCRIPT_DIR/.angular/cache"
 
+# Cross-origin isolation (COOP + COEP): it gives the page SharedArrayBuffer,
+# so the raytracer workers share the scene and the image instead of copying
+# them (SharedMemorySupport.isAvailable() decides at run time). Every resource
+# the page loads is same-origin; CORP lets other isolated pages load ours.
 exec npm start -- \
     --host 0.0.0.0 \
     --allowed-hosts true \
@@ -22,4 +26,7 @@ exec npm start -- \
     --headers "Access-Control-Allow-Methods=GET, POST, PUT, PATCH, DELETE, OPTIONS" \
     --headers "Access-Control-Allow-Headers=*" \
     --headers "Referrer-Policy=unsafe-url" \
+    --headers "Cross-Origin-Opener-Policy=same-origin" \
+    --headers "Cross-Origin-Embedder-Policy=require-corp" \
+    --headers "Cross-Origin-Resource-Policy=cross-origin" \
     "$@"

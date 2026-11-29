@@ -1,6 +1,5 @@
 import type { List } from "../../../../java/util/List.js";
 import { VSDK } from "../../common/VSDK.js";
-import { RaytraceStatistics } from "../../common/statistics/RaytraceStatistics.js";
 import type { Ray } from "../../environment/geometry/element/Ray.js";
 import type { RayHit } from "../../environment/geometry/element/RayHit.js";
 import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
@@ -34,9 +33,12 @@ export class ShadowTransmittance {
             const candidateObject: SimpleBody | null = objects.get(i);
             shadowCandidateHit.resetForDistanceOnly();
             if (recordStatistics) {
-                RaytraceStatistics.recordShadowRay();
+                workspace.rayQuery.getStatistics().recordShadowRay();
             }
-            if (candidateObject === null || !candidateObject.doIntersectionFirstHit(shadowRay, shadowCandidateHit)) {
+            if (
+                candidateObject === null ||
+                !candidateObject.doIntersectionFirstHit(shadowRay, shadowCandidateHit, workspace.rayQuery)
+            ) {
                 continue;
             }
             const hitDistance: number = shadowCandidateHit.getHitDistance();

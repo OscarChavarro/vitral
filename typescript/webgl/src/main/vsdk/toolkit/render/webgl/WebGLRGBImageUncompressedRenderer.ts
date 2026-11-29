@@ -89,7 +89,7 @@ export class WebGLRGBImageUncompressedRenderer {
             0,
             gl.RGB,
             img instanceof NormalMapTexture ? gl.FLOAT : gl.UNSIGNED_BYTE,
-            img instanceof NormalMapTexture ? img.samples : img.getRawImageDirectBuffer(),
+            img instanceof NormalMapTexture ? img.getFloatSamples() : img.getRawImageDirectBuffer(),
         );
         if (!(img instanceof NormalMapTexture)) gl.generateMipmap(gl.TEXTURE_2D);
 

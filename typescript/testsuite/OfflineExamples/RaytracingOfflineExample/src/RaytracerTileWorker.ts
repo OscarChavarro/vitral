@@ -9,6 +9,7 @@ import { installNodeWorkerRuntime } from "@vitral/fs/java/concurrent/NodeWorkerR
 import { ReaderMitScene } from "@vitral/fs/vsdk/toolkit/io/geometry/ReaderMitScene";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import { ParallelRaytracerTileRenderer } from "@vitral/base/vsdk/toolkit/render/raytracing/ParallelRaytracerTileRenderer";
+import { decodeSimpleSceneSnapshot } from "@vitral/base/vsdk/toolkit/render/raytracing/SimpleSceneSnapshotTransfer";
 import type { SimpleSceneSnapshot } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleSceneSnapshot";
 import type { WorkerTransferValue } from "@vitral/base/java/concurrent/WorkerProtocol";
 import type {
@@ -22,12 +23,19 @@ import type {
 Worker entry module of the `ParallelRaytracer` used by `RaytracerSimple`.
 
 Java's workers are threads that share the already-parsed scene snapshot. A
-Node worker has its own heap, so the scene descriptor `RaytracerSimple` sends
-is the scene file name, and each worker reads that file once (the
-`ParallelRaytracerTileRenderer` caches it), which is both cheaper than cloning
-the object graph and bit-for-bit deterministic.
+Node worker has its own heap. With shared memory, `RaytracerSimple` sends the
+encoded snapshot, whose bulk arrays (meshes, images, acceleration structures)
+are views of the owner's shared memory: the worker decodes the small rest of
+the graph and finds the structures built. Without it, the descriptor is the
+scene file name, and each worker reads that file once (the
+`ParallelRaytracerTileRenderer` caches it).
 */
 function loadScene(sceneDescriptor: WorkerTransferValue, xSize: number, ySize: number): SimpleSceneSnapshot {
+    // With shared memory, the owner's snapshot: its arrays are the owner's,
+    // and its acceleration structures come built
+    if (typeof sceneDescriptor !== "string") {
+        return decodeSimpleSceneSnapshot(sceneDescriptor);
+    }
     const scene: SimpleScene = new SimpleScene();
     // The file name entry point, as RaytracerSimple: resources resolve from
     // the scene directory.

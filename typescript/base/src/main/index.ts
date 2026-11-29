@@ -95,7 +95,30 @@ export type { NamedNodeMap } from "./org/w3c/dom/NamedNodeMap.js";
 export { BrowserWorkerExecutor } from "./java/concurrent/BrowserWorkerExecutor.js";
 export { CooperativeFiberScheduler, type CooperativeFiber } from "./java/concurrent/CooperativeFiberScheduler.js";
 export { Entity } from "./vsdk/toolkit/common/Entity.js";
+export type { ArrayAllocator } from "./vsdk/toolkit/common/memoryManagement/ArrayAllocator.js";
+export { HeapArrayAllocator } from "./vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.js";
 export { MemoryPool } from "./vsdk/toolkit/common/memoryManagement/MemoryPool.js";
+export { SharedArrayAllocator } from "./vsdk/toolkit/common/memoryManagement/SharedArrayAllocator.js";
+export {
+    SharedRegion,
+    type SharedRegionDescriptor,
+    type SharedRegionRange,
+} from "./vsdk/toolkit/common/memoryManagement/SharedRegion.js";
+export { SharedKindRegistry, type SharedKindClass } from "./vsdk/toolkit/common/memoryManagement/SharedKindRegistry.js";
+export {
+    SharedStringTable,
+    SharedStringTableHeader,
+    type SharedStringTableDescriptor,
+} from "./vsdk/toolkit/common/memoryManagement/SharedStringTable.js";
+export {
+    SharedTable,
+    SharedTableHeader,
+    type SharedColumn,
+    type SharedColumnSpecification,
+    type SharedColumnType,
+    type SharedTableDescriptor,
+} from "./vsdk/toolkit/common/memoryManagement/SharedTable.js";
+export { SharedTableHandles } from "./vsdk/toolkit/common/memoryManagement/SharedTableHandles.js";
 export { EntityEvent, EntityEventType } from "./vsdk/toolkit/common/EntityEvent.js";
 export type { EntityListener } from "./vsdk/toolkit/common/EntityListener.js";
 export { FundamentalEntity } from "./vsdk/toolkit/common/FundamentalEntity.js";
@@ -159,6 +182,7 @@ export { NAryTree } from "./vsdk/toolkit/common/dataStructures/NAryTree.js";
 export { NAryTreeTraverser } from "./vsdk/toolkit/common/dataStructures/NAryTreeTraverser.js";
 export { GeometryStatistics } from "./vsdk/toolkit/common/statistics/GeometryStatistics.js";
 export { PolyhedralBoundedSolidStatistics } from "./vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.js";
+export { RaytraceCounters } from "./vsdk/toolkit/common/statistics/RaytraceCounters.js";
 export { RaytraceStatistics } from "./vsdk/toolkit/common/statistics/RaytraceStatistics.js";
 export { RenderingStatistics } from "./vsdk/toolkit/common/statistics/RenderingStatistics.js";
 export { SolidTextureStatistics } from "./vsdk/toolkit/common/statistics/SolidTextureStatistics.js";
@@ -293,6 +317,7 @@ export { ParametricCurve } from "./vsdk/toolkit/environment/geometry/curve/Param
 export { Intersection } from "./vsdk/toolkit/environment/geometry/element/Intersection.js";
 export { Ray } from "./vsdk/toolkit/environment/geometry/element/Ray.js";
 export { RayHit } from "./vsdk/toolkit/environment/geometry/element/RayHit.js";
+export { RayQueryWorkspace } from "./vsdk/toolkit/environment/geometry/RayQueryWorkspace.js";
 export { RayCrossing } from "./vsdk/toolkit/environment/geometry/element/RayCrossing.js";
 export { RayCrossingKind } from "./vsdk/toolkit/environment/geometry/element/RayCrossingKind.js";
 export { GeometryBounds } from "./vsdk/toolkit/environment/geometry/element/GeometryBounds.js";
@@ -358,7 +383,6 @@ export { BoundingVolumeHierarchy } from "./vsdk/toolkit/environment/geometry/bou
 export { PreRayHitElement } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/PreRayHitElement.js";
 export { RaySlabReciprocals } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.js";
 export { BinnedSahHierarchy } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.js";
-export { BinnedSahHierarchyNode } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchyNode.js";
 export type { BinnedSahLeafVisitor } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahLeafVisitor.js";
 export { BinnedSahTriangleHierarchy } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.js";
 export { BinnedSahInstanceHierarchy } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.js";
@@ -367,10 +391,9 @@ export { TriangleAccelerationStructure } from "./vsdk/toolkit/environment/geomet
 export { TriangleMeshAccelerationMethod } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.js";
 export { TriangleMeshAccelerationMethodUtil } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodUtil.js";
 export type { BinnedSahStoppingLeafVisitor } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahStoppingLeafVisitor.js";
-export {
-    GridTriangleHierarchy,
-    GridTriangleRayTest,
-} from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.js";
+export { GridTriangleHierarchy } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.js";
+export { BinnedSahTraversalWorkspace } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.js";
+export { GridTraversalWorkspace } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.js";
 export { SpatialIndex } from "./vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex.js";
 export type { PrimitiveRayTest } from "./vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.js";
 export { SpatialIndexWorkspace } from "./vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.js";
@@ -419,6 +442,7 @@ export { PolyhedralBoundedSolidPredicates } from "./vsdk/toolkit/environment/geo
 export { TriangleStripMesh } from "./vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.js";
 export { _AnimationInfo } from "./vsdk/toolkit/environment/geometry/surface/_AnimationInfo.js";
 export { TriangleMeshGroup } from "./vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.js";
+export { TriangleMeshGroupClosestHit } from "./vsdk/toolkit/environment/geometry/surface/TriangleMeshGroupClosestHit.js";
 export { _Polygon2DContour } from "./vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.js";
 export { Polygon2D } from "./vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.js";
 export { Light } from "./vsdk/toolkit/environment/light/Light.js";
@@ -547,6 +571,13 @@ export type {
 } from "./vsdk/toolkit/render/raytracing/ParallelRaytracer.js";
 export { ParallelRaytracerTileRenderer } from "./vsdk/toolkit/render/raytracing/ParallelRaytracerTileRenderer.js";
 export type { ParallelRaytracerSceneLoader } from "./vsdk/toolkit/render/raytracing/ParallelRaytracerTileRenderer.js";
+export {
+    decodeParallelRaytracerSharedOutput,
+    encodeParallelRaytracerSharedOutput,
+    PARALLEL_RAYTRACER_BAND_FIELDS,
+    ParallelRaytracerBandControl,
+    type ParallelRaytracerSharedOutput,
+} from "./vsdk/toolkit/render/raytracing/ParallelRaytracerSharedOutput.js";
 export { SimpleRaytracer } from "./vsdk/toolkit/render/raytracing/SimpleRaytracer.js";
 export { SnellRefraction } from "./vsdk/toolkit/render/raytracing/SnellRefraction.js";
 export { PersistenceElement } from "./vsdk/toolkit/io/PersistenceElement.js";
@@ -680,6 +711,7 @@ export { SharedCounter } from "./java/concurrent/SharedCounter.js";
 export { SharedLock } from "./java/concurrent/SharedLock.js";
 export { SharedMemorySupport } from "./java/concurrent/SharedMemorySupport.js";
 export {
+    allocateSimpleSceneSnapshotIn,
     decodeSimpleSceneSnapshot,
     encodeSimpleSceneSnapshot,
 } from "./vsdk/toolkit/render/raytracing/SimpleSceneSnapshotTransfer.js";

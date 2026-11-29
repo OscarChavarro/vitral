@@ -65,6 +65,22 @@ export class ImagePersistence extends PersistenceElement {
     }
 
     /**
+    Tells whether `exportPNG` can write PNG images: true when a helper
+    supports PNG export (`pngExportSupported`), false when `exportPNG` would
+    only report that no helper is available.
+    @return true if PNG export is available
+    */
+    public static isPngExportAvailable(): boolean {
+        const helpers = ImagePersistence.getHelpers();
+        for (let i = 0; i < helpers.length; i++) {
+            if (helpers[i]!.pngExportSupported()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
     Java's private `createNotAvailableImageRGBA`; protected here because the
     `@vitral/fs` subclass holds the file importers that use it.
     */

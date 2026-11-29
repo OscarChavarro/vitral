@@ -1,5 +1,6 @@
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../Geometry.js";
+import type { RayQueryWorkspace } from "../RayQueryWorkspace.js";
 import { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";
 import { FunctionalExplicitSurface } from "../surface/FunctionalExplicitSurface.js";
@@ -8,7 +9,18 @@ import { TriangleMeshGroup } from "../surface/TriangleMeshGroup.js";
 import { Box } from "../volume/Box.js";
 
 export class SurfaceRayIntersection {
-    public static doIntersectionFirstHit(geometry: Geometry | null, ray: Ray, out: RayHit): boolean {
+    /**
+    Java overloads `doIntersectionFirstHit(Geometry, Ray, RayHit)` and the
+    same with the scratch of the calling thread (see
+    `Geometry.doIntersectionFirstHit`).
+    @param workspace scratch of the calling thread, or null (or omitted)
+    */
+    public static doIntersectionFirstHit(
+        geometry: Geometry | null,
+        ray: Ray,
+        out: RayHit,
+        workspace: RayQueryWorkspace | null = null,
+    ): boolean {
         if (geometry === null) return false;
         if (
             (geometry instanceof TriangleMesh ||
@@ -17,7 +29,7 @@ export class SurfaceRayIntersection {
             !this.rayIntersectsGeometryBounds(geometry, ray)
         )
             return false;
-        return (geometry as Geometry).doIntersectionFirstHit(ray, out);
+        return (geometry as Geometry).doIntersectionFirstHit(ray, out, workspace);
     }
     private static rayIntersectsGeometryBounds(geometry: Geometry, ray: Ray): boolean {
         // Meshes with a prepared acceleration structure keep their bounds;

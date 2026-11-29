@@ -1,6 +1,7 @@
 import { ArrayList } from "../../../java/util/ArrayList.js";
 import { ColorRgb } from "../common/color/ColorRgb.js";
 import { RayHit } from "../environment/geometry/element/RayHit.js";
+import { RayQueryWorkspace } from "../environment/geometry/RayQueryWorkspace.js";
 
 export class TraceWorkspace {
     public static readonly DEFAULT_MAX_RECURSION_LEVEL = 8;
@@ -14,6 +15,8 @@ export class TraceWorkspace {
     /** Indices of refraction of the transmissive solids that contain the
     current ray, innermost last; empty means the ray travels in vacuum. */
     public readonly mediumIndices: ArrayList<number>;
+    /** Scratch of the ray queries (traversal stacks and visitors) */
+    public readonly rayQuery: RayQueryWorkspace;
 
     public constructor(maxRecursionLevel: number = TraceWorkspace.DEFAULT_MAX_RECURSION_LEVEL) {
         this.traversalCandidateHit = new RayHit(RayHit.DETAIL_NONE, false);
@@ -25,6 +28,7 @@ export class TraceWorkspace {
         this.shadingHits = new Array<RayHit>(levels);
         this.reflectionColors = new Array<ColorRgb>(levels);
         this.mediumIndices = new ArrayList<number>(levels);
+        this.rayQuery = new RayQueryWorkspace();
         for (let i = 0; i < levels; i++) {
             this.reflectionHits[i] = new RayHit(RayHit.DETAIL_NONE, false);
             this.shadingHits[i] = new RayHit();

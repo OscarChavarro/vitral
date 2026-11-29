@@ -1,16 +1,18 @@
+import { Entity } from "../../../common/Entity.js";
 //= References:                                                             =
 //= [WALD2007] Wald, Ingo. "On fast Construction of SAH-based Bounding      =
 //=     Volume Hierarchies". Proceedings of the 2007 IEEE Symposium on      =
 //=     Interactive Ray Tracing, 2007, pp. 33-40.                           =
 
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { Ray } from "../element/Ray.js";
 import { BinnedSahHierarchy } from "./BinnedSahHierarchy.js";
 import type { BinnedSahInstanceVisitor } from "./BinnedSahInstanceVisitor.js";
 import { TriangleAccelerationStructure } from "./TriangleAccelerationStructure.js";
-import { _BinnedSahInstanceAdapter } from "./_BinnedSahInstanceAdapter.js";
+import { BinnedSahTraversalWorkspace } from "./BinnedSahTraversalWorkspace.js";
 
 /**
 Top level of a two level acceleration structure: a `BinnedSahHierarchy`
@@ -44,6 +46,29 @@ export class BinnedSahInstanceHierarchy {
     private readonly worldBoxes: ArrayList<number> = new ArrayList<number>();
 
     public constructor() {}
+
+    /** The allocator of the arrays of the hierarchy built by the next `build` */
+    public setArrayAllocator(inArrayAllocator: ArrayAllocator): void {
+        this.hierarchy.setArrayAllocator(inArrayAllocator);
+    }
+
+    public getArrayAllocator(): ArrayAllocator {
+        return this.hierarchy.getArrayAllocator();
+    }
+
+    /**
+    Bytes of the hierarchy, for memory accounting (`Entity.getSizeInBytes`):
+    the inner hierarchy, two matrices and a box per instance
+    @return size in bytes
+    */
+    public getSizeInBytes(): number {
+        return (
+            this.hierarchy.getSizeInBytes() +
+            2 * this.objectToWorldMatrices.size() * (16 * Entity.DOUBLE_SIZE_IN_BYTES + Entity.POINTER_SIZE_IN_BYTES) +
+            this.worldBoxes.size() * Entity.DOUBLE_SIZE_IN_BYTES +
+            4 * Entity.POINTER_SIZE_IN_BYTES
+        );
+    }
 
     /** `m * (p, 1)`, upper 3x4 part */
     public static transformPoint(m: Matrix4x4d, p: Vector3Dd): Vector3Dd {
@@ -149,11 +174,23 @@ export class BinnedSahInstanceHierarchy {
     first, with the ray in object space. Never misses an instance: when the
     traversal stack would overflow (not reachable, see
     `BinnedSahHierarchy.traverseClosest`) every instance is visited.
+    Java overloads without workspace and with the stacks of the instance
+    level of a caller-owned workspace (a temporary one when it is null); the
+    visitor queries the meshes of the instances with the deeper levels of
+    the same workspace.
     @param inOutBestT one-element input/output holder
+    @param workspace scratch of the calling thread, or null (or omitted)
     */
-    public traverseClosest(worldRay: Ray, visitor: BinnedSahInstanceVisitor, inOutBestT: number[]): void {
-        const adapter = new _BinnedSahInstanceAdapter(this, worldRay, visitor);
-        if (!this.hierarchy.traverseClosest(worldRay, adapter, inOutBestT)) {
+    public traverseClosest(
+        worldRay: Ray,
+        visitor: BinnedSahInstanceVisitor,
+        inOutBestT: number[],
+        workspace: BinnedSahTraversalWorkspace | null = null,
+    ): void {
+        const level = BinnedSahTraversalWorkspace.INSTANCE_LEVEL;
+        const scratch = workspace ?? new BinnedSahTraversalWorkspace();
+        const adapter = scratch.instanceAdapter(level, this, worldRay, visitor);
+        if (!this.hierarchy.traverseClosest(worldRay, adapter, inOutBestT, scratch, level)) {
             // Stack overflow: visiting every instance still gives the closest
             // hit (the visitor only lowers inOutBestT).
             for (let i = 0; i < this.getInstanceCount(); i++) {

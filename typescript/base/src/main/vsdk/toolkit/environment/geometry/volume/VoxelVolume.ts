@@ -8,6 +8,8 @@
 //=     Containing Surface Tessellations", SIGGRAPH '87, p. 119-128, 1987.  =
 
 import { VSDK } from "../../../common/VSDK.js";
+import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
+import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
 import type { Ray } from "../element/Ray.js";
 import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
@@ -37,9 +39,11 @@ class _VoxelFaceHit {
     public t(): number {
         return this.tValue;
     }
+
     public axis(): number {
         return this.axisValue;
     }
+
     public side(): number {
         return this.sideValue;
     }
@@ -73,6 +77,8 @@ export class VoxelVolume extends Solid {
 
     private data: IndexedColorImageUncompressed[] | null;
     private threshold: number;
+    // Allocates the voxels of the slices (null: the heap)
+    private arrayAllocator: ArrayAllocator | null = null;
 
     public constructor() {
         super();
@@ -124,6 +130,38 @@ export class VoxelVolume extends Solid {
         return this.getVoxel(x, y, z) >= this.threshold;
     }
 
+    /**
+    The allocator of the slices: the slices the volume holds move their
+    voxels to it now, and the slices of the next `init` use it too
+    */
+    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
+        this.arrayAllocator = inArrayAllocator;
+        if (this.data !== null) {
+            for (let i = 0; i < this.data.length; i++) {
+                this.data[i]!.setArrayAllocator(this.getArrayAllocator());
+            }
+        }
+    }
+
+    /** @return the allocator of the volume, `HeapArrayAllocator` by default */
+    public getArrayAllocator(): ArrayAllocator {
+        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    /**
+    Bytes of the volume: its slices and its fixed fields
+    @return size in bytes
+    */
+    public override getSizeInBytes(): number {
+        let size = VoxelVolume.INT_SIZE_IN_BYTES + 2 * VoxelVolume.POINTER_SIZE_IN_BYTES;
+        if (this.data !== null) {
+            for (let i = 0; i < this.data.length; i++) {
+                size += VoxelVolume.POINTER_SIZE_IN_BYTES + this.data[i]!.getSizeInBytes();
+            }
+        }
+        return size;
+    }
+
     public init(xSize: number, ySize: number, zSize: number): boolean {
         let z: number;
         let slice: IndexedColorImageUncompressed;
@@ -132,6 +170,7 @@ export class VoxelVolume extends Solid {
 
         for (z = 0; z < zSize; z++) {
             slice = new IndexedColorImageUncompressed();
+            slice.setArrayAllocator(this.getArrayAllocator());
             if (!slice.init(xSize, ySize)) {
                 return false;
             }
