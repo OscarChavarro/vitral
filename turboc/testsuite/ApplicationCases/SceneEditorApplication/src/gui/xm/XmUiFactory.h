@@ -27,6 +27,7 @@ public:
                                 const String& folder,
                                 const ArrayList<FileSuffixFilter>& filters,
                                 String& outPath);
+    virtual BOOLEAN chooseFileInOpenDialog(const String& path);
 };
 
 #endif

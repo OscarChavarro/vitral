@@ -198,6 +198,9 @@ String XtOpenGL1VitralEditorMCPProtocol::executeTool(
     if ( tool.equals("gui.import_scene_dialog") ) {
         return applicationTools.showImportDialog();
     }
+    if ( tool.equals("gui.dialog.choose_file") ) {
+        return applicationTools.chooseImportFile(request);
+    }
     if ( tool.equals("gui.dialog.state") ) {
         return applicationTools.dialogState();
     }
@@ -259,6 +262,7 @@ String XtOpenGL1VitralEditorMCPProtocol::toolsJson()
         + "," + MCPJson::tool("gui.mouse", "Send a mouse event to the drawing area. Arguments: type (move|press|drag|release), x, y (logical pixels of the drawing area, as given by viewport.project), button (1 left, 2 middle, 3 right; default 1). Returns the scene state.")
         + "," + MCPJson::tool("gui.key", "Send a key press to the drawing area. Arguments: key (a single character, or tab|enter|backspace|delete|escape|left|right|up|down|pageup|pagedown|num0..num9|num/|num*|num-|num+|num.|numenter), shift (default false), ctrl (default false; i.e. key z with ctrl is undo, y with ctrl is redo, and with shift too they work over the view of the selected viewport). Returns the scene state.")
         + "," + MCPJson::tool("gui.import_scene_dialog", "Open the native File > Import scene chooser. The call returns after the user selects a file or cancels it.")
+        + "," + MCPJson::tool("gui.dialog.choose_file", "Choose a path in the open import dialog, or cancel with an empty path. Arguments: path.")
         + "," + MCPJson::tool("gui.dialog.state", "Describe open widget dialogs and tangible connection form state.")
         + "," + MCPJson::tool("gui.selector.open", "Open or refresh the scene hierarchy dialog.")
         + "," + MCPJson::tool("gui.selector.select_body", "Select a geometry body through the open hierarchy dialog. Arguments: index, or -1 to clear.")

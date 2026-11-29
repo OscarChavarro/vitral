@@ -29,3 +29,8 @@ BOOLEAN XawUiFactory::showFileDialog(XtApplicationHost* host,
 {
     return XawFileDialog::showDialog(host, title, folder, filters, outPath);
 }
+
+BOOLEAN XawUiFactory::chooseFileInOpenDialog(const String& path)
+{
+    return XawFileDialog::chooseInOpenDialog(path);
+}

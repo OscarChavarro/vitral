@@ -49,6 +49,13 @@ public:
                                 const String& folder,
                                 const ArrayList<FileSuffixFilter>& filters,
                                 String& outPath) = 0;
+
+    /**
+    Closes the file dialog being shown, as the automation service asks.
+    @param path the file to approve, or empty to cancel
+    @return false if no file dialog is open
+    */
+    virtual BOOLEAN chooseFileInOpenDialog(const String& path) = 0;
 };
 
 /**

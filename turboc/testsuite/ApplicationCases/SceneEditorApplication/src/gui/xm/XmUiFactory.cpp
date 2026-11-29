@@ -26,3 +26,8 @@ BOOLEAN XmUiFactory::showFileDialog(XtApplicationHost* host,
 {
     return XmFileDialog::showDialog(host, title, folder, filters, outPath);
 }
+
+BOOLEAN XmUiFactory::chooseFileInOpenDialog(const String& path)
+{
+    return XmFileDialog::chooseInOpenDialog(path);
+}

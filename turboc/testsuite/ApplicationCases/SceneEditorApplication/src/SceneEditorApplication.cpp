@@ -1830,6 +1830,11 @@ private:
             executor->executeCommand("IDC_IMPORT_OBJECTS_FROM_FILE");
     }
 
+    BOOLEAN chooseFileInOpenDialog(const String& path)
+    {
+        return uiFactory->chooseFileInOpenDialog(path);
+    }
+
     void openSelectorDialog()
     {
         selectorDialogRequested();

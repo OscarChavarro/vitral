@@ -119,6 +119,15 @@ String XtOpenGL1MCPApplicationTools::showImportDialog()
     return parent->showImportSceneDialog() ? "{\"ok\":true}" : "{\"ok\":false}";
 }
 
+String XtOpenGL1MCPApplicationTools::chooseImportFile(const String& request)
+{
+    String path = MCPJson::stringProperty(request, "path", "");
+    if ( !parent->chooseFileInOpenDialog(path.trim()) ) {
+        throw IllegalStateException("Import chooser is not open");
+    }
+    return "{\"ok\":true}";
+}
+
 String XtOpenGL1MCPApplicationTools::projectSelectedBody(
     const String& request)
 {

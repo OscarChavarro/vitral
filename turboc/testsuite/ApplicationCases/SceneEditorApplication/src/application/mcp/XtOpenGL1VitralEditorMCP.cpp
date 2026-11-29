@@ -65,6 +65,13 @@ protocol, its messages and its answers are the same.
 /**
 One connection served from the event loop: buffers what arrives and answers
 each complete line. Destroyed when the client closes it.
+
+A tool can run the Xt events while it is answered (i.e. the modal loop of
+`gui.import_scene_dialog`), so `readable` may run again for the same
+connection before its answer is sent: then it only buffers the bytes, which
+the running `answerLines` answers afterwards, and a client that closes the
+connection meanwhile is destroyed once that answer ends (the buffer and the
+connection are still in use).
 */
 class EventLoopConnection {
 private:
@@ -74,6 +81,8 @@ private:
     char* pending;
     int pendingBytes;
     int pendingCapacity;
+    BOOLEAN answering;
+    BOOLEAN closed;
 
     void append(const char* bytes, int count)
     {
@@ -108,6 +117,7 @@ private:
     /** Answers the complete lines of the buffer: false when the client is gone */
     BOOLEAN answerLines()
     {
+        answering = TRUE;
         int start = 0;
         int i;
         for ( i = 0; i < pendingBytes; i++ ) {
@@ -120,15 +130,26 @@ private:
             }
             pending[end] = '\0';
             String answer = protocol->handle(String(pending + start));
-            if ( !writeAll(answer.c_str(), answer.length()) ||
+            if ( closed || !writeAll(answer.c_str(), answer.length()) ||
                  !writeAll("\n", 1) ) {
+                answering = FALSE;
                 return FALSE;
             }
             start = i + 1;
         }
         memmove(pending, pending + start, pendingBytes - start);
         pendingBytes -= start;
+        answering = FALSE;
         return TRUE;
+    }
+
+    /** Stops watching the socket, which stays readable once closed */
+    void stopReading()
+    {
+        if ( input != 0 ) {
+            XtRemoveInput(input);
+            input = 0;
+        }
     }
 
     static void readable(XtPointer data, int* /*fd*/, XtInputId* /*id*/)
@@ -140,10 +161,19 @@ private:
             return;
         }
         if ( count <= 0 ) {
-            delete connection;
+            if ( connection->answering ) {
+                connection->closed = TRUE;
+                connection->stopReading();
+            }
+            else {
+                delete connection;
+            }
             return;
         }
         connection->append(bytes, count);
+        if ( connection->answering ) {
+            return;
+        }
         if ( !connection->answerLines() ) {
             delete connection;
         }
@@ -155,7 +185,7 @@ public:
         : socket(socket),
           protocol(new XtOpenGL1VitralEditorMCPProtocol(parent, socket)),
           pending((char*)malloc(4096)), pendingBytes(0),
-          pendingCapacity(4096)
+          pendingCapacity(4096), answering(FALSE), closed(FALSE)
     {
         input = XtAppAddInput(XtEventQueue::getApplicationContext(),
             socket->fd(), ((XtPointer)(XtInputReadMask)),
@@ -164,7 +194,7 @@ public:
 
     ~EventLoopConnection()
     {
-        XtRemoveInput(input);
+        stopReading();
         delete protocol;
         delete socket;
         free(pending);

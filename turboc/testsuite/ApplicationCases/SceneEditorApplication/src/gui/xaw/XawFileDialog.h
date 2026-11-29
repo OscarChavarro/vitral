@@ -43,7 +43,17 @@ public:
                            const ArrayList<FileSuffixFilter>& filters,
                            String& outPath);
 
+    /**
+    Closes the open dialog as the automation service asks (tool
+    `gui.dialog.choose_file`): approving a path, or cancelling it.
+    @param path the file to approve, or empty to cancel
+    @return false if no dialog is open
+    */
+    static BOOLEAN chooseInOpenDialog(const String& path);
+
 private:
+    /// The dialog being shown, or null
+    static XawFileDialog* openDialog;
     XtApplicationHost* host;
     XtPanelWidgets* widgets;
     ArrayList<FileSuffixFilter> filters;

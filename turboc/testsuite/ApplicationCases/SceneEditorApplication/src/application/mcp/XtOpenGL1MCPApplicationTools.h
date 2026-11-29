@@ -56,6 +56,16 @@ public:
     String showImportDialog();
 
     /**
+    Chooses a path in the open file dialog (i.e. the one of
+    `gui.import_scene_dialog`), or cancels it with an empty path (tool
+    `gui.dialog.choose_file`).
+    @param request request with the argument path
+    @return the answer of the tool as JSON
+    @throws IllegalStateException if no file dialog is open
+    */
+    String chooseImportFile(const String& request);
+
+    /**
     @param request request with the argument viewport (index, default 0)
     @return the drawing area pixels of the origin of the first selected body
     and of its unit axis tips, as JSON (tool `viewport.project`)

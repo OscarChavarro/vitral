@@ -64,6 +64,14 @@ public:
     virtual BOOLEAN showImportSceneDialog() = 0;
 
     /**
+    Closes the open file dialog (i.e. the one of `showImportSceneDialog`),
+    approving a path or cancelling it (tool `gui.dialog.choose_file`).
+    @param path the file to approve, or empty to cancel
+    @return false if no file dialog is open
+    */
+    virtual BOOLEAN chooseFileInOpenDialog(const String& path) = 0;
+
+    /**
     Opens the tangible interface connection dialog, as its GUI command does
     (`IDC_TOOLS_TANGIBLE_INTERFACE_CLIENT`).
     */

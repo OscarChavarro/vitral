@@ -342,12 +342,23 @@ void Scene::importMitScene(const File& file)
     // Do not replace `scene`: OpenGL renderers own a reference to this
     // instance for their complete lifetime.  Transfer the imported elements
     // instead, carefully detaching them from the temporary owner.
+    // The backgrounds of this editor that activateSelectedBackground put in
+    // the list are owned here, not by `scene`: take them out first.
+    long i;
+    ArrayList<Background*>& current = scene->getBackgrounds();
+    for ( i = current.size() - 1; i >= 0; i-- ) {
+        Background* background = current.get(i);
+        if ( background == simpleBackground ||
+             background == cubemapBackground ||
+             background == fixedBackground ) {
+            current.remove(i);
+        }
+    }
     scene->clearOwnedElements();
     ArrayList<SimpleBody*>& bodies = imported.getSimpleBodies();
     ArrayList<Light*>& lights = imported.getLights();
     ArrayList<Background*>& backgrounds = imported.getBackgrounds();
     ArrayList<Camera*>& cameras = imported.getCameras();
-    long i;
     for ( i = 0; i < bodies.size(); i++ ) scene->getSimpleBodies().add(bodies.get(i));
     for ( i = 0; i < lights.size(); i++ ) scene->getLights().add(lights.get(i));
     for ( i = 0; i < backgrounds.size(); i++ ) scene->getBackgrounds().add(backgrounds.get(i));
@@ -358,7 +369,9 @@ void Scene::importMitScene(const File& file)
     hiddenBodies.clear();
 
     activeCamera = scene->getActiveCamera();
+    delete cubemapBackground;
     cubemapBackground = NULL;
+    delete fixedBackground;
     fixedBackground = NULL;
     importedMitScene = TRUE;
     importedSceneBackground = scene->getBackgrounds().size() > 0;

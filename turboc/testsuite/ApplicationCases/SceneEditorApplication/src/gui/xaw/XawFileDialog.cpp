@@ -7,6 +7,7 @@
 #include <X11/StringDefs.h>
 #include <X11/Shell.h>
 #include <X11/Xaw/XawInit.h>
+#include <X11/Xaw/Form.h>
 #include <X11/Xaw/List.h>
 #include <X11/Xaw/Viewport.h>
 #undef Object
@@ -39,6 +40,20 @@ XawFileDialog::~XawFileDialog()
     }
 }
 
+XawFileDialog* XawFileDialog::openDialog = NULL;
+
+BOOLEAN XawFileDialog::chooseInOpenDialog(const String& chosen)
+{
+    if ( openDialog == NULL ) {
+        return FALSE;
+    }
+    if ( !chosen.isEmpty() ) {
+        openDialog->widgets->setText(openDialog->pathField, chosen);
+    }
+    openDialog->close(!chosen.isEmpty());
+    return TRUE;
+}
+
 BOOLEAN XawFileDialog::showDialog(XtApplicationHost* host,
                                const String& title,
                                const String& folder,
@@ -54,9 +69,12 @@ BOOLEAN XawFileDialog::showDialog(XtApplicationHost* host,
     XtSetKeyboardFocus(dialog.shell, dialog.pathField);
 
     XtAppContext appContext = XtWidgetToApplicationContext(dialog.shell);
+    XawFileDialog* previous = openDialog;
+    openDialog = &dialog;
     while ( !dialog.done ) {
         XtAppProcessEvent(appContext, XtIMAll);
     }
+    openDialog = previous;
     XtPopdown(dialog.shell);
 
     if ( dialog.approved ) {
@@ -86,15 +104,31 @@ void XawFileDialog::create(const String& title)
     folderLabel = widgets->createLabel(form, "", fontSet,
         XtPanelWidgets::LEFT, 8, 8, DIALOG_WIDTH - 16, 24);
 
-    Arg viewArgs[6]; Cardinal viewN = 0;
-    XtSetArg(viewArgs[viewN], XtNx, 8); ++viewN;
-    XtSetArg(viewArgs[viewN], XtNy, 36); ++viewN;
+    // The viewport first asks its parent to grow to the size of the list,
+    // and scrolls it only when refused. The panel has no geometry manager,
+    // an Xt error ("parent has no geometry manager") with the Xaw of Debian
+    // 1.1: the viewport lives in a Form that refuses to resize it.  The Form
+    // asks for the size of its children with their borders, so the border
+    // is its own and not the viewport's: it never asks the panel to grow
+    Arg holderArgs[6]; Cardinal holderN = 0;
+    XtSetArg(holderArgs[holderN], XtNx, 8); ++holderN;
+    XtSetArg(holderArgs[holderN], XtNy, 36); ++holderN;
+    XtSetArg(holderArgs[holderN], XtNwidth, DIALOG_WIDTH - 16); ++holderN;
+    XtSetArg(holderArgs[holderN], XtNheight, DIALOG_HEIGHT - 120); ++holderN;
+    XtSetArg(holderArgs[holderN], XtNborderWidth, 1); ++holderN;
+    XtSetArg(holderArgs[holderN], XtNdefaultDistance, 0); ++holderN;
+    Widget holder = XtCreateManagedWidget("fileDialogViewHolder",
+        formWidgetClass, form, holderArgs, holderN);
+
+    Arg viewArgs[7]; Cardinal viewN = 0;
+    XtSetArg(viewArgs[viewN], XtNborderWidth, 0); ++viewN;
     XtSetArg(viewArgs[viewN], XtNwidth, DIALOG_WIDTH - 16); ++viewN;
     XtSetArg(viewArgs[viewN], XtNheight, DIALOG_HEIGHT - 120); ++viewN;
     XtSetArg(viewArgs[viewN], XtNallowVert, True); ++viewN;
     XtSetArg(viewArgs[viewN], XtNforceBars, True); ++viewN;
+    XtSetArg(viewArgs[viewN], XtNresizable, False); ++viewN;
     Widget view = XtCreateManagedWidget("fileDialogView", viewportWidgetClass,
-                                        form, viewArgs, viewN);
+                                        holder, viewArgs, viewN);
 
     Arg listArgs[5]; Cardinal listN = 0;
     XtSetArg(listArgs[listN], XtNdefaultColumns, 1); ++listN;
