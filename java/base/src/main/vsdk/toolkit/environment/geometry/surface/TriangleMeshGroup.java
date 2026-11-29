@@ -16,9 +16,6 @@ public class TriangleMeshGroup extends Surface {
 
     private ArrayList<TriangleMesh> meshes;
 
-    private final ThreadLocal<int[]> intersectionInformation =
-        ThreadLocal.withInitial(() -> new int[] {-1, -1});
-
     // Top level ray acceleration over the meshes (the TLAS role of the
     // Vulkan raytracer), see prepareAccelerationStructures. Valid while
     // preparedMeshCount == meshes.size(); -1 when there is none.
@@ -263,16 +260,21 @@ public class TriangleMeshGroup extends Surface {
         if ( outData == null ) {
             return;
         }
+        // The mesh of the first-hit query, when outData carries it: only that
+        // mesh is asked (TriangleMesh.doExtraInformation then tests only the
+        // triangle), as the closest hit visitor would have filled it
+        int mesh = outData.getMeshIndex();
+        if ( mesh >= 0 && mesh < meshes.size() ) {
+            RayHit meshHit = new RayHit();
+            meshHit.setTriangleIndex(outData.getTriangleIndex());
+            meshes.get(mesh).doExtraInformation(inRay, inT, meshHit);
+            if ( meshHit.getRay() != null && meshHit.getTriangleIndex() >= 0 ) {
+                outData.clone(meshHit);
+                outData.setMeshIndex(mesh);
+                return;
+            }
+        }
         doIntersectionFirstHit(inRay.withT(inT), outData);
-    }
-
-    private void setIntersectionIndexes(int mesh, int triangle)
-    {
-        // Legacy last-hit state written by every ray: skip writes that change
-        // nothing.
-        int[] info = intersectionInformation.get();
-        if ( info[0] != mesh ) info[0] = mesh;
-        if ( info[1] != triangle ) info[1] = triangle;
     }
 
     @Override
@@ -292,23 +294,19 @@ public class TriangleMeshGroup extends Surface {
         }
 
         if ( !closest.hasBestHit ) {
-            setIntersectionIndexes(-1, -1);
+            if ( outHit != null ) {
+                outHit.setMeshIndex(-1);
+                outHit.setTriangleIndex(-1);
+            }
             return false;
         }
 
-        setIntersectionIndexes(closest.bestMesh, closest.bestTriangle);
-        RayHit bestHit = closest.bestHit;
-
         if ( outHit != null ) {
-            outHit.clone(bestHit);
+            outHit.clone(closest.bestHit);
+            outHit.setMeshIndex(closest.bestMesh);
+            outHit.setTriangleIndex(closest.bestTriangle);
         }
         return true;
-    }
-
-    public int[] doIntersectionInformation()
-    {
-        int[] info = intersectionInformation.get();
-        return new int[] {info[0], info[1]};
     }
 
     /**

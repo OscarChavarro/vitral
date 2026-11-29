@@ -505,6 +505,8 @@ public class SimpleBody extends SceneSolid {
         final double worldT = distance / length;
         if (!Double.isFinite(worldT)) return false;
         if (outHit != null) {
+            outHit.setMeshIndex(localHit.getMeshIndex());
+            outHit.setTriangleIndex(localHit.getTriangleIndex());
             if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
                 final Ray worldRay = ray.withT(worldT);
                 outHit.setRay(worldRay);

@@ -260,12 +260,17 @@ public class SimpleRaytracer extends RenderingElement {
         SimpleBody nearestObject,
         SceneObjectRenderData objectData,
         Ray hitRay,
+        RayHit firstHit,
         RayHit outHit)
     {
         int detailMask = objectData.detailMask;
 
         outHit.reset(detailMask);
         outHit.setRay(hitRay);
+        // The primitive of the first-hit query, so the geometry need not
+        // search it again
+        outHit.setMeshIndex(firstHit.getMeshIndex());
+        outHit.setTriangleIndex(firstHit.getTriangleIndex());
         if ( detailMask != RayHit.DETAIL_NONE ) {
             nearestObject.doExtraInformation(hitRay, hitRay.getT(), outHit);
             outHit.setRay(hitRay);
@@ -437,7 +442,7 @@ public class SimpleRaytracer extends RenderingElement {
             sceneRenderCache.objectData(nearestObjectIndex);
         RayHit subInfo = workspace.shadingHits[recursionLevel + 1];
         Ray hitRay = ray.withT(secondaryHit.getHitDistance());
-        prepareSurfaceHit(nearestObject, objectData, hitRay, subInfo);
+        prepareSurfaceHit(nearestObject, objectData, hitRay, secondaryHit, subInfo);
         return evaluateIlluminationModel(
             subInfo,
             -ray.getDirection().x(),
@@ -557,6 +562,8 @@ public class SimpleRaytracer extends RenderingElement {
         int i;
         int nearestObjectIndex;
         double nearestDistance;
+        int nearestMesh = -1;
+        int nearestTriangle = -1;
 
         nearestDistance = Double.MAX_VALUE;
         nearestObjectIndex = -1;
@@ -571,12 +578,16 @@ public class SimpleRaytracer extends RenderingElement {
                 if ( hitDistance < nearestDistance && hitDistance > VSDK.EPSILON ) {
                     nearestDistance = hitDistance;
                     nearestObjectIndex = i;
+                    nearestMesh = candidateHit.getMeshIndex();
+                    nearestTriangle = candidateHit.getTriangleIndex();
                 }
             }
         }
         if ( nearestObjectIndex >= 0 && outHit != null ) {
             outHit.resetForDistanceOnly();
             outHit.setHitDistance(nearestDistance);
+            outHit.setMeshIndex(nearestMesh);
+            outHit.setTriangleIndex(nearestTriangle);
         }
         return nearestObjectIndex;
     }
@@ -617,6 +628,7 @@ public class SimpleRaytracer extends RenderingElement {
                 nearestObject,
                 objectData,
                 primaryHitRay,
+                hitInfo,
                 shadingInfo);
 
             return evaluateIlluminationModel(
