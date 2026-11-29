@@ -20,7 +20,11 @@ One band of the image, as the owner asks a worker to render it (see
 `ParallelRaytracerTileRenderer`).
 */
 export interface ParallelRaytracerTileRequest {
-    /** Whatever the worker needs to rebuild the scene (i.e. a scene file name) */
+    /**
+    Whatever the worker needs to rebuild the scene (i.e. a scene file name),
+    sent only with the first band each worker takes in an `execute` call; null
+    in the following ones, since the worker keeps the scene of that version
+    */
     readonly sceneDescriptor: WorkerTransferValue;
     /** Changes on every `execute`: a worker rebuilds the scene when it changes */
     readonly sceneVersion: number;
@@ -85,7 +89,9 @@ shared heap and without a blocking join:
   - The scene snapshot can not be shared, so `execute` receives a
     `sceneDescriptor` from which each worker rebuilds the scene once per
     `execute` (and reuses it for all its bands) instead of the snapshot
-    itself.
+    itself. The descriptor travels once per worker and `execute`, with the
+    first band the worker takes: it may be a large encoded object graph (see
+    `SimpleSceneSnapshotTransfer`), and every message is a structured clone.
   - A worker can not poll the owner's queue nor write into the owner's image:
     the owner polls for it, and splices the bytes of each band the worker
     returns. Bands never overlap, so the image is the one Java builds in place.
@@ -383,6 +389,8 @@ export class ParallelRaytracer {
         progressReporter: ParallelProgressMonitorProducer | null,
     ): Promise<void> {
         let tile: RasterTileArea | undefined;
+        // The worker keeps the scene of this version after its first band
+        let sceneSent = false;
 
         while ((tile = pendingTiles.poll()) !== undefined) {
             if (tile.getStartX() !== 0 || tile.getWidth() !== resultingImage.getXSize()) {
@@ -393,7 +401,7 @@ export class ParallelRaytracer {
             }
             const result: ParallelRaytracerTileResult = await worker.execute(
                 {
-                    sceneDescriptor,
+                    sceneDescriptor: sceneSent ? null : sceneDescriptor,
                     sceneVersion: this.sceneVersion,
                     reportProgress: progressReporter !== null,
                     xSize: resultingImage.getXSize(),
@@ -412,6 +420,7 @@ export class ParallelRaytracer {
                 },
                 progressReporter === null ? undefined : { onNotice: () => progressReporter.update(0, 0, 0) },
             );
+            sceneSent = true;
             ParallelRaytracer.spliceBand(resultingImage, result);
             if (outDepth !== null && result.depth !== null) {
                 outDepth.getZBuffer().set(result.depth, result.startY * outDepth.getXSize());

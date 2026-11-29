@@ -613,12 +613,18 @@ export class GuiEventExecutor extends CommandListener {
   }
 
   /**
-   * Adds the objects of a file to the scene. Of a MD2 animated model, the
-   * first key frame is added, as a triangle mesh.
-   * @param file 3ds, vtk, gts, obj, ply or md2 file
+   * Adds the objects of a file to the scene, or replaces it with a complete
+   * MIT raytracing scene for `.ray` files. Of a MD2 animated model, the first
+   * key frame is added, as a triangle mesh.
+   * @param file 3ds, vtk, gts, obj, ply, md2 or MIT .ray file
    * @throws Error if the file can not be read
    */
   async importObjects(file: ChosenFile): Promise<void> {
+    if ('ray' === FileSuffixFilter.getSuffix(file.name)) {
+      await this.importMitScene(file);
+      return;
+    }
+
     const history: SceneHistory = this.model.getEditHistory().getSceneHistory();
 
     history.begin();
@@ -657,6 +663,16 @@ export class GuiEventExecutor extends CommandListener {
     body.setName(file.name);
     body.setGeometry(mesh);
     this.scene().scene.getSimpleBodies().add(body);
+  }
+
+  private async importMitScene(file: ChosenFile): Promise<void> {
+    await this.scene().importMitScene(file);
+    // A complete scene replaces cameras, backgrounds and every scene
+    // element, which are not all representable by the incremental undo
+    // records used for ordinary mesh imports.
+    this.model.getEditHistory().getSceneHistory().clear();
+    this.model.useImportedSceneCameraInViewports();
+    this.model.setWithVisualDebugRay(false);
   }
 
   /**

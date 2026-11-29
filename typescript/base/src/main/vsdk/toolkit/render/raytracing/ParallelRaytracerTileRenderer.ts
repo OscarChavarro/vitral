@@ -1,4 +1,5 @@
 import type { WorkerTransferValue } from "../../../../java/concurrent/WorkerProtocol.js";
+import { IllegalStateException } from "../../../../java/lang/IllegalStateException.js";
 import { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
 import type { TriangleMeshAccelerationMethod } from "../../environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.js";
 import type { SimpleSceneSnapshot } from "../../environment/scene/SimpleSceneSnapshot.js";
@@ -45,7 +46,8 @@ pixels are identical either way, because a band only reads the scene and only
 writes its own rows.
 
 The scene is rebuilt (through the loader) once per `ParallelRaytracer.execute`
-call, and reused for every band of that call.
+call, and reused for every band of that call: only the first band a worker
+takes in a call carries the scene descriptor.
 
 A worker module installs it with the runtime of its platform, i.e. in Node:
 `installNodeWorkerRuntime((request, _signal, notify) => renderer.renderTile(request, notify))`.
@@ -75,6 +77,11 @@ export class ParallelRaytracerTileRenderer {
         notify: (value: WorkerTransferValue) => void,
     ): ParallelRaytracerTileResult {
         if (this.sceneVersion !== request.sceneVersion || this.snapshot === null) {
+            if (request.sceneDescriptor === null) {
+                throw new IllegalStateException(
+                    "The first band of scene version " + request.sceneVersion + " carries no scene descriptor",
+                );
+            }
             this.snapshot = this.loadScene(request.sceneDescriptor, request.xSize, request.ySize);
             this.sceneVersion = request.sceneVersion;
         }

@@ -136,7 +136,6 @@
         "src/main/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.ts",
         "src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.ts",
         "src/main/vsdk/toolkit/environment/geometry/surface/TriangleMesh.ts",
-        "src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.ts",
         "src/main/vsdk/toolkit/environment/geometry/surface/BezierPatchSubdivision.ts",
         "src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatchNode.ts",
         "src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.ts",

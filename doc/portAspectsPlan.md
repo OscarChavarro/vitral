@@ -205,7 +205,9 @@ reference that a port in another language does not get by default.
 - `GZIPInputStream`, `ObjectInputStream` and `RandomAccessFile` keep their
   stream positions and failure behavior.
 - Process pipes (`PipeInputStream`, `PipeOutputStream`) give their
-  child process a lifetime, which closing the stream ends.
+  child process a lifetime, which closing the stream ends. Closing a
+  `PipeOutputStream` closes the child's standard input and then waits for the
+  child to exit; it never kills it, so the command consumes all the input.
 
 ### JSON (Jackson)
 

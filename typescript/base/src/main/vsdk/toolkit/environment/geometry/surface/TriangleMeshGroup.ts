@@ -13,13 +13,10 @@ import type { TriangleMesh } from "./TriangleMesh.js";
 
 /**
 Group of triangle meshes. Java's `ArrayList<TriangleMesh> meshes` is an
-array here; `getMeshAt` checks the index as `ArrayList.get` does. Java keeps
-the last-hit indexes in a `ThreadLocal`; JavaScript workers do not share
-this object, so it is a plain field.
+array here; `getMeshAt` checks the index as `ArrayList.get` does.
 */
 export class TriangleMeshGroup extends Surface<Ray, RayHit> {
     private meshes: TriangleMesh[];
-    private readonly intersectionInformation: number[] = [-1, -1];
 
     // Top level ray acceleration over the meshes (the TLAS role of the
     // Vulkan raytracer), see prepareAccelerationStructures. Valid while
@@ -269,15 +266,17 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
         }
 
         if (!closest.hasBestHit) {
-            this.setIntersectionIndexes(-1, -1);
+            if (outHit !== null) {
+                outHit.setMeshIndex(-1);
+                outHit.setTriangleIndex(-1);
+            }
             return false;
         }
 
-        this.setIntersectionIndexes(closest.bestMesh, closest.bestTriangle);
-        const bestHit: RayHit = closest.bestHit!;
-
         if (outHit !== null) {
-            outHit.clone(bestHit);
+            outHit.clone(closest.bestHit!);
+            outHit.setMeshIndex(closest.bestMesh);
+            outHit.setTriangleIndex(closest.bestTriangle);
         }
         return true;
     }
@@ -290,20 +289,21 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
         if ((outData as RayHit | null) === null) {
             return;
         }
+        // The mesh of the first-hit query, when outData carries it: only that
+        // mesh is asked (TriangleMesh.doExtraInformation then tests only the
+        // triangle), as the closest hit visitor would have filled it
+        const mesh = outData.getMeshIndex();
+        if (mesh >= 0 && mesh < this.meshes.length) {
+            const meshHit = new RayHit();
+            meshHit.setTriangleIndex(outData.getTriangleIndex());
+            this.meshes[mesh]!.doExtraInformation(inRay, inT, meshHit);
+            if (meshHit.getRay() !== null && meshHit.getTriangleIndex() >= 0) {
+                outData.clone(meshHit);
+                outData.setMeshIndex(mesh);
+                return;
+            }
+        }
         this.doIntersectionFirstHit(inRay.withT(inT), outData);
-    }
-
-    private setIntersectionIndexes(mesh: number, triangle: number): void {
-        // Legacy last-hit state written by every ray: skip writes that change
-        // nothing.
-        const info = this.intersectionInformation;
-        if (info[0] !== mesh) info[0] = mesh;
-        if (info[1] !== triangle) info[1] = triangle;
-    }
-
-    public doIntersectionInformation(): number[] {
-        const info = this.intersectionInformation;
-        return [info[0]!, info[1]!];
     }
 
     /**

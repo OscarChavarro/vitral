@@ -95,6 +95,19 @@ export class WebEnvironmentPersistence extends PersistenceElement {
     }
 
     /**
+    Fetches an `.obj` resource and the material libraries it names, so that a
+    synchronous caller (such as `WebReaderMitScene`) can later parse it with
+    `ReaderObj.importEnvironment(objUrl, scene, provider)`.
+
+    @param objUrl URL of the `.obj` resource
+    @return the provider that replays the fetched texts; throws when the
+    `.obj` resource can not be fetched
+    */
+    public static async fetchObjResources(objUrl: string): Promise<ObjResourceProvider> {
+        return WebFetchedObjResourceProvider.forObjUrl(objUrl);
+    }
+
+    /**
     The counterpart of Java's `extractExtensionFromFile`, which asks a `File`
     for its name. A URL can carry a query string and a fragment, and neither is
     part of the resource name, so both are dropped before the last dot is

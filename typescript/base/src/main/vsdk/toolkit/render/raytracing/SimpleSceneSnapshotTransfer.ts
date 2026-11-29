@@ -29,6 +29,9 @@ import { Box } from "../../environment/geometry/volume/Box.js";
 import { Cone } from "../../environment/geometry/volume/Cone.js";
 import { Sphere } from "../../environment/geometry/volume/Sphere.js";
 import { Torus } from "../../environment/geometry/volume/Torus.js";
+import { Prism } from "../../environment/geometry/volume/Prism.js";
+import { QuadMesh } from "../../environment/geometry/surface/QuadMesh.js";
+import { Vector2Dd } from "../../common/linealAlgebra/Vector2Dd.js";
 import { VoxelVolume } from "../../environment/geometry/volume/VoxelVolume.js";
 import { PolyhedralBoundedSolid } from "../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { _PolyhedralBoundedSolidEdge } from "../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
@@ -44,7 +47,6 @@ import { MicroFacetedMaterial } from "../../environment/material/MicroFacetedMat
 import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import { AffinePlacement } from "../../environment/scene/AffinePlacement.js";
-import { TriangleMeshIntersectionIndex } from "../../environment/geometry/surface/TriangleMeshIntersectionIndex.js";
 import { PlanarHalfSpace } from "../../environment/geometry/volume/PlanarHalfSpace.js";
 import { QuadricSurface } from "../../environment/geometry/volume/QuadricSurface.js";
 import { PolynomialSurface } from "../../environment/geometry/volume/PolynomialSurface.js";
@@ -106,6 +108,7 @@ function sceneTransfer(): ObjectGraphTransfer {
             CameraSnapshot,
             Camera,
             // Linear algebra and colors
+            Vector2Dd,
             Vector3Dd,
             Matrix4x4d,
             ColorRgb,
@@ -132,14 +135,15 @@ function sceneTransfer(): ObjectGraphTransfer {
             Arrow,
             Box,
             Torus,
+            Prism,
             VoxelVolume,
             InfinitePlane,
             FunctionalExplicitSurface,
             ParametricBiCubicPatch,
             ParametricCurve,
             TriangleMesh,
-            TriangleMeshIntersectionIndex,
             TriangleMeshGroup,
+            QuadMesh,
             // Ray acceleration structures prepared on meshes and groups
             BinnedSahTriangleHierarchy,
             GridTriangleHierarchy,

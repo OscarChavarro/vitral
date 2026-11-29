@@ -306,8 +306,16 @@ Results of 2026-11-28:
   library with the colormap and palette changes (`BUILD_EXIT 0`).
 - Scene editor: passes in both variants. They show the CDE colors,
   readable texts and color icons on `:0` (8-bit PseudoColor).
-- Raytracer: no outputs of the run remain on the node (no `.ppm` in
-  `RaytracingOfflineExample`), so its result is not recorded here.
+- Raytracer: passes, the 31 MIT scenes rendered with the binary built
+  that afternoon (about 4 h 16 min, single threaded; the slowest scene,
+  `balls_featured_object`, took 39 min). `run.sh` was not used, because it
+  first runs `compileWithMake.sh`: the loop of `runAll.sh` called
+  `./build/RaytracingOfflineExample` directly. Compared with the Debian 1.1
+  images of the same day, 28 are bit identical; the other 3 differ only by
+  floating point rounding (Alpha IEEE doubles against the x87 extended
+  precision of i386): `cubemap` by at most 1 level in 3219 pixels,
+  `heightfield_terrain` in 64 pixels of grazing rays along the edges of the
+  terrain, and `test` in a single pixel.
 
 ### Example: Ubuntu 22.04 node
 

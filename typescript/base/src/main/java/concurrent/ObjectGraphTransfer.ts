@@ -94,8 +94,10 @@ export class ObjectGraphTransfer {
         const nodePaths: Map<object, string> = new Map<object, string>();
 
         const rootValue: EncodedValue = encodeValue(root, "root");
-        while (pending.length > 0) {
-            const object: object = pending.shift()!;
+        // A read index, not `shift()`: a graph can hold millions of nodes
+        // (a normal map holds one vector per texel), and `shift()` is linear.
+        for (let next = 0; next < pending.length; next++) {
+            const object: object = pending[next]!;
             const id: number = ids.get(object)!;
             const path: string = nodePaths.get(object)!;
             nodes[id] = this.encodeNode(object, path, encodeValue);

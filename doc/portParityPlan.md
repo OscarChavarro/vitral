@@ -5,6 +5,11 @@ the Java reference implementation (review of 2026-11-22), and plan to close
 the gaps with the equivalent technology of each port (OpenGL instead of
 JOGL; Xt / Motif / Athena / GTK 4 / Xlib or HTML instead of AWT / Swing).
 
+Update of 2026-11-29: `TriangleMeshIntersectionIndex` was removed from all
+four ports (the identity of a ray hit now travels in `RayHit`), so its rows
+are gone from section 3.3 and the counts of section 2 no longer include it.
+The rest of the figures are those of the 2026-11-22 review.
+
 ## 1. How the comparison was made
 
 - Production code only (`src/main` and the applications); tests are not
@@ -28,15 +33,15 @@ work, not a proof: each item is confirmed when it is taken.
 
 ## 2. Summary
 
-### Core (`base`), against the 558 classes of `java/base`
+### Core (`base`), against the 557 classes of `java/base`
 
 | | cpp | turboc | typescript |
 |---|---|---|---|
 | Java classes without a file of their own | 91 | 104 | 53 |
 | ... of which the type exists in another file (merged) | 17 | 17 | 1 |
 | ... absent | 74 | 87 | 52 |
-| Public methods missing in the classes present | 124 of 3175 (3.9%) | 142 of 3160 (4.5%) | 39 of 3229 (1.2%) |
-| Classes with at least one missing method | 59 | 66 | 22 |
+| Public methods missing in the classes present | 123 of 3172 (3.9%) | 141 of 3157 (4.5%) | 39 of 3226 (1.2%) |
+| Classes with at least one missing method | 58 | 65 | 22 |
 
 Everything `cpp` lacks, `turboc` lacks too; `turboc` lacks 13 more classes.
 
@@ -263,7 +268,6 @@ port (then they are mechanical moves).
 | `ShadingType` | 1 / 3 | `getCode` |
 | `SimpleBody` | 1 / 30 | `transformPointToWorld` |
 | `SubdividedBezierPatch` | 1 / 20 | `assign` |
-| `TriangleMeshIntersectionIndex` | 1 / 3 | `assign` |
 | `_Construct` | 1 / 17 | `setSegmentInserted` |
 
 #### turboc
@@ -333,7 +337,6 @@ port (then they are mechanical moves).
 | `ShadingType` | 1 / 3 | `getCode` |
 | `SimpleBody` | 1 / 30 | `transformPointToWorld` |
 | `SubdividedBezierPatch` | 1 / 20 | `assign` |
-| `TriangleMeshIntersectionIndex` | 1 / 3 | `assign` |
 | `Vector3Dd` | 1 / 22 | `distance` |
 | `_Construct` | 1 / 17 | `setSegmentInserted` |
 

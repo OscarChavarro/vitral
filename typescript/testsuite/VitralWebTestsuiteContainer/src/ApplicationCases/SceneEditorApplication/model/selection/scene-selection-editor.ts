@@ -179,8 +179,10 @@ export class SceneSelectionEditor {
       msg += 'All things are UNSELECTED';
     } else if (n === 1) {
       const f: number = this.scene.selectedThings.firstSelected();
-      const geometry: Geometry = this.scene.scene.getSimpleBodies().get(f).getGeometry()!;
-      msg = 'Thing [' + f + '] selected, which is a [' + javaClassName(geometry) + ']';
+      const body: SimpleBody = this.scene.scene.getSimpleBodies().get(f);
+      // A CSG body (of an imported .ray scene) has no geometry
+      const described: object = body.getGeometry() ?? body;
+      msg = 'Thing [' + f + '] selected, which is a [' + javaClassName(described) + ']';
     } else {
       msg += '' + n + ' things selected';
     }

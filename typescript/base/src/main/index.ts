@@ -321,7 +321,6 @@ export { InfinitePlane } from "./vsdk/toolkit/environment/geometry/surface/Infin
 export { ParametricBiCubicPatch } from "./vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.js";
 export { QuadMesh } from "./vsdk/toolkit/environment/geometry/surface/QuadMesh.js";
 export { TriangleMesh } from "./vsdk/toolkit/environment/geometry/surface/TriangleMesh.js";
-export { TriangleMeshIntersectionIndex } from "./vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.js";
 export { FunctionalExplicitSurface } from "./vsdk/toolkit/environment/geometry/surface/FunctionalExplicitSurface.js";
 export { Md2Mesh } from "./vsdk/toolkit/environment/geometry/surface/Md2Mesh.js";
 export { Volume } from "./vsdk/toolkit/environment/geometry/volume/Volume.js";
@@ -590,6 +589,8 @@ export { ReaderAltimetry } from "./vsdk/toolkit/io/geometry/ReaderAltimetry.js";
 export { ReaderMitQuadGroup } from "./vsdk/toolkit/io/geometry/ReaderMitQuadGroup.js";
 export { ReaderMitTriangleGroup } from "./vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.js";
 export type { ObjResourceProvider } from "./vsdk/toolkit/io/geometry/ObjResourceProvider.js";
+export { ReaderMitScene } from "./vsdk/toolkit/io/geometry/ReaderMitScene.js";
+export type { MitSceneResourceProvider } from "./vsdk/toolkit/io/geometry/MitSceneResourceProvider.js";
 export { Md2Persistence, _Md2ByteCursor } from "./vsdk/toolkit/io/geometry/Md2Persistence.js";
 export { AnimationEvent } from "./vsdk/toolkit/animation/AnimationEvent.js";
 export { AnimationListener } from "./vsdk/toolkit/animation/AnimationListener.js";
@@ -673,6 +674,11 @@ export { WriterGts } from "./vsdk/toolkit/io/geometry/WriterGts.js";
 export { WriterVtk } from "./vsdk/toolkit/io/geometry/WriterVtk.js";
 export { EnvironmentPersistence } from "./vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
 export { ObjectGraphTransfer, type TransferableClass } from "./java/concurrent/ObjectGraphTransfer.js";
+export { SharedBarrier } from "./java/concurrent/SharedBarrier.js";
+export { SharedCondition } from "./java/concurrent/SharedCondition.js";
+export { SharedCounter } from "./java/concurrent/SharedCounter.js";
+export { SharedLock } from "./java/concurrent/SharedLock.js";
+export { SharedMemorySupport } from "./java/concurrent/SharedMemorySupport.js";
 export {
     decodeSimpleSceneSnapshot,
     encodeSimpleSceneSnapshot,

@@ -24,7 +24,10 @@ import {
   type SimpleSceneSnapshot,
   type ZBuffer,
 } from '@vitral/base';
+import { WebReaderMitScene } from '@vitral/webgl';
+import type { ChosenFile } from '../io/chosen-file';
 import { ImageFiles, type ImageFileAccess } from '../io/image-files';
+import { javaClassName } from './java-class-name';
 import { SelectionSet } from './selection/selection-set';
 
 /**
@@ -92,6 +95,10 @@ export class Scene {
 
   // Others
   qualityTemplate: RendererConfiguration;
+  /** True when this scene was read from a MIT .ray file. */
+  private importedMitScene: boolean;
+  /** True while the background was supplied by an imported MIT .ray scene. */
+  private importedSceneBackground: boolean;
   private acumObject = 1;
   /// Size factor of light gizmos, shared by rendering and picking
   private lightGizmoScale = 1.0;
@@ -141,6 +148,8 @@ export class Scene {
     this.qualityTemplate = new RendererConfiguration();
     this.qualityTemplate.setSurfaces(true);
     this.qualityTemplate.setWires(false);
+    this.importedMitScene = false;
+    this.importedSceneBackground = false;
   }
 
   /**
@@ -279,6 +288,8 @@ export class Scene {
    * Selects the next background, cycling over the three available ones.
    */
   rotateBackground(): void {
+    // An explicit background choice takes precedence over the .ray one.
+    this.importedSceneBackground = false;
     this.selectedBackground++;
     if (this.selectedBackground > 2) {
       this.selectedBackground = 0;
@@ -286,6 +297,10 @@ export class Scene {
   }
 
   async activateSelectedBackground(): Promise<void> {
+    if (this.importedSceneBackground && !this.scene.getBackgrounds().isEmpty()) {
+      return;
+    }
+
     let currentBackground: Background = this.simpleBackground;
     switch (this.selectedBackground) {
       case 2:
@@ -317,6 +332,78 @@ export class Scene {
     this.scene.setActiveBackgroundIndex(0);
   }
 
+  /**
+   * Replaces the contents of this editor scene with the complete scene
+   * described by a MIT raytracing file.  It deliberately keeps this `Scene`
+   * instance: renderers and selection editors retain a reference to it, so
+   * CPU and GPU always use exactly the same scene.
+   *
+   * Unlike the mesh importers, this preserves the camera, lights, materials
+   * and background, which are all part of a .ray scene.
+   *
+   * Java reads a `File`; here a server file is read by its URL and a file of
+   * the user's computer from its contents (see `WebReaderMitScene`).
+   * @param file MIT scene description file
+   * @throws Error if the scene cannot be read
+   */
+  async importMitScene(file: ChosenFile): Promise<void> {
+    const imported: SimpleScene = new SimpleScene();
+    if (file.path !== null) {
+      await WebReaderMitScene.importEnvironment(file.path, imported);
+    } else {
+      await WebReaderMitScene.importEnvironmentFromBytes(await file.readBytes(), imported);
+    }
+
+    // Do not assign `scene = imported`: the renderer owns this Scene
+    // instance for its lifetime.  Replacing it makes CPU rendering use the
+    // new scene while GPU rendering continues to draw the old (now empty)
+    // one.
+    this.scene.getSimpleBodies().clear();
+    this.scene.getSimpleBodies().addAll(imported.getSimpleBodies());
+    this.scene.getLights().clear();
+    this.scene.getLights().addAll(imported.getLights());
+    this.scene.getBackgrounds().clear();
+    this.scene.getBackgrounds().addAll(imported.getBackgrounds());
+    this.scene.getCameras().clear();
+    this.scene.getCameras().addAll(imported.getCameras());
+    this.scene.setActiveCameraIndex(imported.getActiveCameraIndex());
+    this.scene.setActiveBackgroundIndex(imported.getActiveBackgroundIndex());
+    this.hiddenBodies.clear();
+
+    this.camera = this.scene.getActiveCamera();
+    this.activeCamera = this.camera;
+    this.cubemapBackground = null;
+    this.fixedBackground = null;
+    this.importedMitScene = true;
+    this.importedSceneBackground = !imported.getBackgrounds().isEmpty();
+    this.selectedBackground = 0;
+    this.debugThingGroups.clear();
+    this.selectedThings.sync();
+    this.selectedThings.unselectAll();
+    this.selectedLights.sync();
+    this.selectedLights.unselectAll();
+    this.selectedDebugThingGroups.sync();
+    this.selectedDebugThingGroups.unselectAll();
+    this.acumObject = this.scene.getSimpleBodies().size() + 1;
+    this.optimizeRendererConfigurationForImportedScene();
+  }
+
+  /** Enables the material features that the offline MIT example enables. */
+  private optimizeRendererConfigurationForImportedScene(): void {
+    let hasTextures = false;
+    let hasNormalMaps = false;
+
+    for (const body of this.scene.getSimpleBodies()) {
+      hasTextures ||= body.getTexture() !== null;
+      hasNormalMaps ||= body.getNormalMap() !== null;
+      if (hasTextures && hasNormalMaps) {
+        break;
+      }
+    }
+    this.qualityTemplate.setTexture(hasTextures);
+    this.qualityTemplate.setBumpMap(hasNormalMaps);
+  }
+
   print(): void {
     const things = this.scene.getSimpleBodies();
 
@@ -324,10 +411,9 @@ export class Scene {
     console.log('Current camera:\n' + this.activeCamera);
     console.log('Things in scene: ' + things.size());
     for (let i = 0; i < things.size(); i++) {
-      const geometry: Geometry | null = things.get(i).getGeometry();
-      console.log(
-        '  - Thing[' + i + ']: ' + (geometry !== null ? geometry.constructor.name : 'null'),
-      );
+      // A CSG body (of an imported .ray scene) has no geometry
+      const described: object = things.get(i).getGeometry() ?? things.get(i);
+      console.log('  - Thing[' + i + ']: ' + javaClassName(described));
     }
     console.log('= END OF REPORT ===========================================================');
   }
@@ -375,6 +461,11 @@ export class Scene {
     }
     const originalWidth: number = Math.trunc(this.activeCamera.getViewportXSize());
     const originalHeight: number = Math.trunc(this.activeCamera.getViewportYSize());
+    if (this.importedMitScene) {
+      // Match the offline MIT example: materials in a .ray file decide
+      // whether texturing and normal maps participate in raytracing.
+      this.optimizeRendererConfigurationForImportedScene();
+    }
     const cameraSnapshot: CameraSnapshot = this.activeCamera.exportToCameraSnapshot(
       outViewport.getXSize(),
       outViewport.getYSize(),
@@ -383,26 +474,29 @@ export class Scene {
     //-----------------------------------------------------------------
 
     let activeBackground: Background;
-    switch (this.selectedBackground) {
-      case 2:
-        if (this.cubemapBackground === null) {
-          await this.buildCubemap();
-        }
-        activeBackground =
-          this.cubemapBackground !== null ? this.cubemapBackground : this.simpleBackground;
-        break;
-      case 1:
-        if (this.fixedBackground === null) {
-          await this.buildFixedmap();
-        }
-        activeBackground =
-          this.fixedBackground !== null ? this.fixedBackground : this.simpleBackground;
-        break;
-      case 0:
-      default:
-        activeBackground = this.simpleBackground;
-        break;
-    }
+    if (this.importedSceneBackground && !this.scene.getBackgrounds().isEmpty()) {
+      activeBackground = this.scene.getActiveBackground();
+    } else
+      switch (this.selectedBackground) {
+        case 2:
+          if (this.cubemapBackground === null) {
+            await this.buildCubemap();
+          }
+          activeBackground =
+            this.cubemapBackground !== null ? this.cubemapBackground : this.simpleBackground;
+          break;
+        case 1:
+          if (this.fixedBackground === null) {
+            await this.buildFixedmap();
+          }
+          activeBackground =
+            this.fixedBackground !== null ? this.fixedBackground : this.simpleBackground;
+          break;
+        case 0:
+        default:
+          activeBackground = this.simpleBackground;
+          break;
+      }
 
     const sceneSnapshot: SimpleSceneSnapshot = this.scene.exportToSimpleSceneSnapshot(
       cameraSnapshot,

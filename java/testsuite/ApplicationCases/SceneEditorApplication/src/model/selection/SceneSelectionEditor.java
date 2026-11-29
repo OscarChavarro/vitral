@@ -199,9 +199,11 @@ public class SceneSelectionEditor
         }
         else if ( n == 1 ) {
             int f = scene.selectedThings.firstSelected();
+            SimpleBody body = (SimpleBody)(scene.scene.getSimpleBodies().get(f));
+            // A CSG body (of an imported .ray scene) has no geometry
+            Object described = body.getGeometry() != null ? body.getGeometry() : body;
             msg = "Thing [" + f + "] selected, which is a [" +
-                ((SimpleBody)(scene.scene.getSimpleBodies().get(f))).getGeometry().getClass().getName()
-                + "]";
+                described.getClass().getName() + "]";
         }
         else {
             msg += "" + n + " things selected";

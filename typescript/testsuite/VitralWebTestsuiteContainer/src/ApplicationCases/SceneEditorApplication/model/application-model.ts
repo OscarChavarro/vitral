@@ -139,6 +139,23 @@ export class ApplicationModel {
     this.editHistory.getSceneHistory().clear();
   }
 
+  useImportedSceneCameraInViewports(): void {
+    const importedCamera: Camera = this.getScene().activeCamera;
+    for (const viewportSet of this.viewportSets) {
+      for (const viewport of viewportSet.getViewports()) {
+        const perspectiveCamera: Camera = viewport.getPerspectiveCamera();
+        perspectiveCamera.clone(importedCamera);
+        perspectiveCamera.setName('Perspective');
+
+        const width: number = viewport.getPixelSizeX();
+        const height: number = viewport.getPixelSizeY();
+        if (width > 0 && height > 0) {
+          perspectiveCamera.updateViewportResize(width, height);
+        }
+      }
+    }
+  }
+
   /**
    * @return undo/redo history of the scene and of the views of the viewports
    */

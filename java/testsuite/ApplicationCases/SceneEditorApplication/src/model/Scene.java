@@ -399,7 +399,10 @@ public class Scene
         System.out.println("Current camera:\n" +  activeCamera);
         System.out.println("Things in scene: " + things.size());
         for ( i = 0; i < things.size(); i++ ) {
-            System.out.println("  - Thing[" + i + "]: " + things.get(i).getGeometry().getClass().getName());
+            // A CSG body (of an imported .ray scene) has no geometry
+            Object described = things.get(i).getGeometry() != null ?
+                things.get(i).getGeometry() : things.get(i);
+            System.out.println("  - Thing[" + i + "]: " + described.getClass().getName());
         }
         System.out.println("= END OF REPORT ===========================================================");
     }

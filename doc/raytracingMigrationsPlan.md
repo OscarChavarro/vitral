@@ -80,6 +80,12 @@ git diff $BASE $TARGET -- cpp/base/CMakeLists.txt    # authoritative list of new
   `RayInstanceStep`, `GeometryBounds`, `GeometryQueryWorkspace` (caller-owned
   scratch, one per worker), status enums. `Ray::fromAffine` preserves the
   direction magnitude; `RayHit` tracks which detail is actually available.
+  Since 2026-11-29 `RayHit` also carries the identity of the hit primitive
+  (`getMeshIndex` / `getTriangleIndex`, -1 when unknown), written by
+  `TriangleMesh` and `TriangleMeshGroup` instead of the last-hit state they
+  kept (`TriangleMeshIntersectionIndex`, `doIntersectionInformation`, now
+  removed from every port), and `doExtraInformation` uses it to test only
+  that triangle.
 - **Scene**: new abstract `SceneSolid` (geometry reference, authoritative
   affine placement with inverse, typed placed-solid queries). `SimpleBody`
   now derives from it and adds decomposed or explicit affine placement,
@@ -119,7 +125,7 @@ target; if an include says otherwise, follow the include.
 |---|---|
 | L0 Support | Java-like layer additions (`Double::NaN/isNaN/isFinite`, `Math::nextAfter`; reference-counted `Future` / regex `Pattern` state replacing `SharedPointer`), `FloatingInterval`, the `MicroFacetedMaterial` fix |
 | L1 Element contract | New `geometry/element` types and enums, `Ray`, `RayHit`, `RayCrossing*`, `Triangle`, new `Geometry` virtuals with their defaults |
-| L2 Existing primitives | `Sphere`, `Box`, `Cone`, `InfinitePlane`, `TriangleMesh` + `TriangleMeshIntersectionIndex`, ellipsoid distance family |
+| L2 Existing primitives | `Sphere`, `Box`, `Cone`, `InfinitePlane`, `TriangleMesh` (+ `TriangleMeshIntersectionIndex` at the target; removed on 2026-11-29, the hit identity now travels in `RayHit`), ellipsoid distance family |
 | L3 Scene | `AffinePlacement`, `AffineToleranceMap`, `InstanceRayCrossingBuffer`, `SceneSolid`, `SimpleBody`, `SimpleScene` resources |
 | L4 New solids | `PlanarHalfSpace`, `QuadricSurface` (+`QuadricRayExpansion`), `ImplicitSolid`, `PolynomialSurface`, `BlobSolid`, `HeightFieldSolid`, `SubdividedBezierPatch` |
 | L5 CSG | Expression model → exact arithmetic and equivalence → point classification → ray events → evaluators → `CsgBody` |

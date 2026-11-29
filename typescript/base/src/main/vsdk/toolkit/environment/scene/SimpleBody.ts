@@ -521,6 +521,8 @@ export class SimpleBody extends SceneSolid {
         const worldT = distance / length;
         if (!Double.isFinite(worldT)) return false;
         if (outHit) {
+            outHit.setMeshIndex(localHit.getMeshIndex());
+            outHit.setTriangleIndex(localHit.getTriangleIndex());
             if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
                 const worldRay = ray.withT(worldT);
                 outHit.setRay(worldRay);

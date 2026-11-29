@@ -849,7 +849,7 @@ export class HtmlWebGLVitralEditorMCPProtocol {
         sb += ',';
       }
       const body: SimpleBody = bodies.get(i);
-      const geometry: Geometry = body.getGeometry()!;
+      const geometry: Geometry | null = body.getGeometry();
       const position: Vector3Dd = body.getPosition();
       const scale: Vector3Dd = body.getScale();
       sb +=
@@ -859,7 +859,7 @@ export class HtmlWebGLVitralEditorMCPProtocol {
         P.escape(body.getName()) +
         '"' +
         ',"geometry":"' +
-        javaSimpleClassName(geometry) +
+        (geometry === null ? 'null' : javaSimpleClassName(geometry)) +
         '"' +
         ',"position":' +
         P.vector(position) +

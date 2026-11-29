@@ -8,7 +8,6 @@ import { Triangle } from "../element/Triangle.js";
 import type { Vertex } from "../element/Vertex.js";
 import { Intersection } from "../element/Intersection.js";
 import { Surface } from "./Surface.js";
-import { TriangleMeshIntersectionIndex } from "./TriangleMeshIntersectionIndex.js";
 import { RayBoundary } from "../element/RayBoundary.js";
 import { RayCrossing } from "../element/RayCrossing.js";
 import { RayCrossingKind } from "../element/RayCrossingKind.js";
@@ -140,7 +139,6 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
 
     // Auxiliary data structures for storage of parcial results and
     // preprocessing
-    private readonly intersectionTriangleIndex: TriangleMeshIntersectionIndex = new TriangleMeshIntersectionIndex();
     // Optional ray acceleration structure, see prepareAccelerationStructure
     private accelerationStructure: TriangleAccelerationStructure | null = null;
 
@@ -1060,16 +1058,6 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     }
 
     /**
-    This method is supposed to be a friend of TriangleMesh related objects.
-    The method is used to query the last intersected triangle, after a
-    positive called to the doIntersectionFirstHit method.
-    @return selected triangle
-    */
-    public doIntersectionInformation(): number {
-        return this.intersectionTriangleIndex.get();
-    }
-
-    /**
     Makes `doIntersectionFirstHit` use the given method: builds its
     acceleration structure (single threaded) unless one of the same method
     is already built for the current sizes; `BRUTE_FORCE` releases it. Call
@@ -1239,58 +1227,66 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             );
         }
         const bestTriangle = bestTri[0]!;
-        let bestHit: Intersection | null = null;
-        if (found) {
-            // Same point and geometric normal of
-            // Triangle.doIntersectionWithTriangle, used before by this loop.
-            const p = vertexPositions!;
-            const t = triangleIndexes!;
-            const v0 = new Vector3Dd(
-                p[3 * t[3 * bestTriangle + 0]! + 0]!,
-                p[3 * t[3 * bestTriangle + 0]! + 1]!,
-                p[3 * t[3 * bestTriangle + 0]! + 2]!,
-            );
-            const v1 = new Vector3Dd(
-                p[3 * t[3 * bestTriangle + 1]! + 0]!,
-                p[3 * t[3 * bestTriangle + 1]! + 1]!,
-                p[3 * t[3 * bestTriangle + 1]! + 2]!,
-            );
-            const v2 = new Vector3Dd(
-                p[3 * t[3 * bestTriangle + 2]! + 0]!,
-                p[3 * t[3 * bestTriangle + 2]! + 1]!,
-                p[3 * t[3 * bestTriangle + 2]! + 2]!,
-            );
-            bestHit = new Intersection(
-                bestT[0]!,
-                ray.getOrigin().add(ray.getDirection().multiply(bestT[0]!)),
-                v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized(),
-            );
-        }
 
-        if (bestHit === null) {
-            this.intersectionTriangleIndex.set(-1);
+        if (!found) {
+            if (outHit !== null) {
+                outHit.setTriangleIndex(-1);
+            }
             if (outTriangleIndex !== null && outTriangleIndex.length > 0) {
                 outTriangleIndex[0] = -1;
             }
             return false;
         }
-        this.intersectionTriangleIndex.set(bestTriangle);
         if (outTriangleIndex !== null && outTriangleIndex.length > 0) {
             outTriangleIndex[0] = bestTriangle;
         }
-
         if (outHit !== null) {
-            outHit.setRay(inRay.withT(bestHit.getT()));
-            outHit.point = new Vector3Dd(bestHit.getPoint());
-            outHit.normal = new Vector3Dd(bestHit.getNormal()).normalized();
-            outHit.tangent = new Vector3Dd();
-            outHit.u = 0;
-            outHit.v = 0;
-
-            this.interpolateTriangleData(bestTriangle, outHit, inRay.getDirection());
-            this.fillMaterialAndTexture(bestTriangle, outHit);
+            this.fillTriangleHit(inRay, ray, bestTriangle, bestT[0]!, outHit);
         }
         return true;
+    }
+
+    /**
+    Surface data of a hit on a known triangle, at distance t along inRay.
+    @param inRay ray of the query
+    @param ray copy of inRay used by the triangle test
+    */
+    private fillTriangleHit(inRay: Ray, ray: Ray, triangle: number, t: number, outHit: RayHit): void {
+        // Same point and geometric normal of
+        // Triangle.doIntersectionWithTriangle, used before by this loop.
+        const p = this.vertexPositions!;
+        const x = this.triangleIndexes!;
+        const v0 = new Vector3Dd(
+            p[3 * x[3 * triangle + 0]! + 0]!,
+            p[3 * x[3 * triangle + 0]! + 1]!,
+            p[3 * x[3 * triangle + 0]! + 2]!,
+        );
+        const v1 = new Vector3Dd(
+            p[3 * x[3 * triangle + 1]! + 0]!,
+            p[3 * x[3 * triangle + 1]! + 1]!,
+            p[3 * x[3 * triangle + 1]! + 2]!,
+        );
+        const v2 = new Vector3Dd(
+            p[3 * x[3 * triangle + 2]! + 0]!,
+            p[3 * x[3 * triangle + 2]! + 1]!,
+            p[3 * x[3 * triangle + 2]! + 2]!,
+        );
+        const hit = new Intersection(
+            t,
+            ray.getOrigin().add(ray.getDirection().multiply(t)),
+            v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized(),
+        );
+
+        outHit.setTriangleIndex(triangle);
+        outHit.setRay(inRay.withT(hit.getT()));
+        outHit.point = new Vector3Dd(hit.getPoint());
+        outHit.normal = new Vector3Dd(hit.getNormal()).normalized();
+        outHit.tangent = new Vector3Dd();
+        outHit.u = 0;
+        outHit.v = 0;
+
+        this.interpolateTriangleData(triangle, outHit, inRay.getDirection());
+        this.fillMaterialAndTexture(triangle, outHit);
     }
 
     private interpolateTriangleData(triangleIndex: number, outHit: RayHit, rayDirection: Vector3Dd): void {
@@ -1386,6 +1382,32 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             return;
         }
         const queryRay = inRay.withT(inT);
+        // When outData carries the triangle of the first-hit query
+        // (RayHit.getTriangleIndex) only that triangle is tested; otherwise,
+        // or if the ray misses it, the first-hit query runs again. The
+        // triangle test is the one of every acceleration structure
+        // (Triangle.intersectRay), so both ways give the same data.
+        const triangle = outData.getTriangleIndex();
+        if (triangle >= 0 && triangle < this.getNumTriangles()) {
+            const ray = new Ray(queryRay);
+            const t: number[] = [0];
+            const u: number[] = [0];
+            const v: number[] = [0];
+            if (
+                TriangleAccelerationStructure.testTriangle(
+                    ray,
+                    TriangleMesh.nonNull(this.vertexPositions),
+                    TriangleMesh.nonNull(this.triangleIndexes),
+                    triangle,
+                    t,
+                    u,
+                    v,
+                )
+            ) {
+                this.fillTriangleHit(queryRay, ray, triangle, t[0]!, outData);
+                return;
+            }
+        }
         this.doIntersectionFirstHit(queryRay, outData);
     }
 

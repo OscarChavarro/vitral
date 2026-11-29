@@ -56,6 +56,8 @@ function createSnapshot(width: number, height: number): SimpleSceneSnapshot {
 /** A worker that runs in this thread: the test does not depend on a platform. */
 class InProcessWorker implements WorkerExecutor<ParallelRaytracerTileRequest, ParallelRaytracerTileResult> {
     public terminated = false;
+    public bands = 0;
+    public descriptors = 0;
     private readonly renderer: ParallelRaytracerTileRenderer = new ParallelRaytracerTileRenderer(
         (_descriptor: WorkerTransferValue, xSize: number, ySize: number) => createSnapshot(xSize, ySize),
     );
@@ -64,6 +66,10 @@ class InProcessWorker implements WorkerExecutor<ParallelRaytracerTileRequest, Pa
         input: ParallelRaytracerTileRequest,
         options?: WorkerExecutionOptions,
     ): Promise<ParallelRaytracerTileResult> {
+        this.bands++;
+        if (input.sceneDescriptor !== null) {
+            this.descriptors++;
+        }
         return Promise.resolve(this.renderer.renderTile(input, (value) => options?.onNotice?.(value)));
     }
 
@@ -120,6 +126,62 @@ describe("ParallelRaytracer", () => {
         expect(differentPixels).toBe(0);
         expect(workers).toHaveLength(4);
         expect(workers.every((worker) => worker.terminated)).toBe(true);
+    });
+
+    it("given several bands per worker when raytracing then each worker receives the scene once per image", async () => {
+        // Arrange
+        const quality: RendererConfiguration = new RendererConfiguration();
+        const image: RGBImageUncompressed = new RGBImageUncompressed();
+        const workers: InProcessWorker[] = [];
+        const parallelRaytracer: ParallelRaytracer = new ParallelRaytracer(() => {
+            const worker: InProcessWorker = new InProcessWorker();
+            workers.push(worker);
+            return worker;
+        }, 3);
+        image.init(40, 48);
+
+        // Action
+        await parallelRaytracer.execute(image, quality, "test scene", false);
+        await parallelRaytracer.execute(image, quality, "test scene", false);
+        parallelRaytracer.dispose();
+
+        // Assert
+        const bands: number = workers.reduce((sum, worker) => sum + worker.bands, 0);
+        const descriptors: number = workers.reduce((sum, worker) => sum + worker.descriptors, 0);
+        expect(bands).toBeGreaterThan(descriptors);
+        // At most one descriptor per worker and image
+        expect(descriptors).toBeLessThanOrEqual(2 * workers.length);
+        for (const worker of workers) {
+            expect(worker.descriptors).toBeLessThanOrEqual(2);
+        }
+    });
+
+    it("given a new scene version without descriptor when rendering a band then it fails", () => {
+        // Arrange
+        const renderer: ParallelRaytracerTileRenderer = new ParallelRaytracerTileRenderer(
+            (_descriptor: WorkerTransferValue, xSize: number, ySize: number) => createSnapshot(xSize, ySize),
+        );
+        const request = {
+            sceneDescriptor: null,
+            sceneVersion: 1,
+            reportProgress: false,
+            xSize: 8,
+            ySize: 8,
+            shadingType: new RendererConfiguration().getShadingType(),
+            texture: false,
+            bumpMap: false,
+            meshAccelerationMethod: new RendererConfiguration().getMeshAccelerationMethod(),
+            startX: 0,
+            startY: 0,
+            width: 8,
+            height: 8,
+            depthMode: "NONE",
+            openGlDepthRangeNear: 0,
+            openGlDepthRangeFar: 1,
+        } as unknown as ParallelRaytracerTileRequest;
+
+        // Action / Assert
+        expect(() => renderer.renderTile(request, () => {})).toThrow();
     });
 
     it("given default constructor when created then uses one thread per processor", () => {

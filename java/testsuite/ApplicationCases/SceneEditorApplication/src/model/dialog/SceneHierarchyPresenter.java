@@ -59,8 +59,10 @@ public final class SceneHierarchyPresenter {
             case GIZMO -> ((SimpleBodyGroup)element).getName();
         };
         if (name != null && !name.isBlank()) return name;
-        String type = kind == Kind.BODY ? ((SimpleBody)element).getGeometry().getClass().getSimpleName()
-            : element.getClass().getSimpleName();
+        // A CSG body (of an imported .ray scene) has no geometry: its own class names it
+        Object typed = kind == Kind.BODY && ((SimpleBody)element).getGeometry() != null ?
+            ((SimpleBody)element).getGeometry() : element;
+        String type = typed.getClass().getSimpleName();
         return type + " " + unnamed.merge(type, 1, Integer::sum);
     }
     public boolean isSelected(DialogTreeNode node) {

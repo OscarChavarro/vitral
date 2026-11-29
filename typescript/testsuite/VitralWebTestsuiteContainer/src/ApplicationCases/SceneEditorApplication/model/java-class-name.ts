@@ -1,19 +1,28 @@
 import {
   Arrow,
+  BlobSolid,
   Box,
   Cone,
+  CsgBody,
   Curve,
   FunctionalExplicitSurface,
   Geometry,
   HalfSpace,
+  HeightFieldSolid,
   InfinitePlane,
   ParametricBiCubicPatch,
   ParametricCurve,
+  PlanarHalfSpace,
   Polygon2D,
   PolyhedralBoundedSolid,
+  PolynomialSurface,
+  Prism,
   QuadMesh,
+  QuadricSurface,
+  SimpleBody,
   Solid,
   Sphere,
+  SubdividedBezierPatch,
   Surface,
   Torus,
   Tube,
@@ -29,8 +38,8 @@ import {
 } from '@vitral/base';
 
 /**
- * Java's `object.getClass().getName()` for the geometries and lights of the
- * toolkit.
+ * Java's `object.getClass().getName()` for the geometries, lights and bodies
+ * of the toolkit.
  *
  * A production bundle renames classes, so `constructor.name` is not the Java
  * name. The geometry classes the editor reports (i.e. in the description of
@@ -42,6 +51,12 @@ const JAVA_CLASS_NAMES: readonly [abstract new (...args: never[]) => object, str
   [Arrow, 'vsdk.toolkit.environment.geometry.volume.Arrow'],
   [Box, 'vsdk.toolkit.environment.geometry.volume.Box'],
   [Cone, 'vsdk.toolkit.environment.geometry.volume.Cone'],
+  [Prism, 'vsdk.toolkit.environment.geometry.volume.Prism'],
+  [PlanarHalfSpace, 'vsdk.toolkit.environment.geometry.volume.PlanarHalfSpace'],
+  [QuadricSurface, 'vsdk.toolkit.environment.geometry.volume.QuadricSurface'],
+  [PolynomialSurface, 'vsdk.toolkit.environment.geometry.volume.PolynomialSurface'],
+  [BlobSolid, 'vsdk.toolkit.environment.geometry.volume.BlobSolid'],
+  [HeightFieldSolid, 'vsdk.toolkit.environment.geometry.volume.HeightFieldSolid'],
   [InfinitePlane, 'vsdk.toolkit.environment.geometry.surface.InfinitePlane'],
   [
     PolyhedralBoundedSolid,
@@ -60,6 +75,7 @@ const JAVA_CLASS_NAMES: readonly [abstract new (...args: never[]) => object, str
   [ParametricCurve, 'vsdk.toolkit.environment.geometry.curve.ParametricCurve'],
   [Polygon2D, 'vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D'],
   [QuadMesh, 'vsdk.toolkit.environment.geometry.surface.QuadMesh'],
+  [SubdividedBezierPatch, 'vsdk.toolkit.environment.geometry.surface.SubdividedBezierPatch'],
   [Solid, 'vsdk.toolkit.environment.geometry.volume.Solid'],
   [TriangleMesh, 'vsdk.toolkit.environment.geometry.surface.TriangleMesh'],
   [TriangleMeshGroup, 'vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup'],
@@ -72,6 +88,8 @@ const JAVA_CLASS_NAMES: readonly [abstract new (...args: never[]) => object, str
   [PointLight, 'vsdk.toolkit.environment.light.PointLight'],
   [DirectionalLight, 'vsdk.toolkit.environment.light.DirectionalLight'],
   [AmbientLight, 'vsdk.toolkit.environment.light.AmbientLight'],
+  [CsgBody, 'vsdk.toolkit.environment.scene.csg.CsgBody'],
+  [SimpleBody, 'vsdk.toolkit.environment.scene.SimpleBody'],
 ];
 
 /**

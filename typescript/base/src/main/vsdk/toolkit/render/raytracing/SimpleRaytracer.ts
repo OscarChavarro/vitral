@@ -239,12 +239,17 @@ export class SimpleRaytracer extends RenderingElement {
         nearestObject: SimpleBody,
         objectData: _SceneObjectRenderData,
         hitRay: Ray,
+        firstHit: RayHit,
         outHit: RayHit,
     ): void {
         const detailMask: number = objectData.detailMask;
 
         outHit.reset(detailMask);
         outHit.setRay(hitRay);
+        // The primitive of the first-hit query, so the geometry need not
+        // search it again
+        outHit.setMeshIndex(firstHit.getMeshIndex());
+        outHit.setTriangleIndex(firstHit.getTriangleIndex());
         if (detailMask !== RayHit.DETAIL_NONE) {
             nearestObject.doExtraInformation(hitRay, hitRay.getT(), outHit);
             outHit.setRay(hitRay);
@@ -413,7 +418,7 @@ export class SimpleRaytracer extends RenderingElement {
         const objectData: _SceneObjectRenderData = sceneRenderCache.objectData(nearestObjectIndex);
         const subInfo: RayHit = workspace.shadingHits[recursionLevel + 1]!;
         const hitRay: Ray = ray.withT(secondaryHit.getHitDistance());
-        this.prepareSurfaceHit(nearestObject, objectData, hitRay, subInfo);
+        this.prepareSurfaceHit(nearestObject, objectData, hitRay, secondaryHit, subInfo);
         return this.evaluateIlluminationModel(
             subInfo,
             -ray.getDirection().x(),
@@ -555,6 +560,8 @@ export class SimpleRaytracer extends RenderingElement {
         let i: number;
         let nearestObjectIndex: number;
         let nearestDistance: number;
+        let nearestMesh = -1;
+        let nearestTriangle = -1;
 
         nearestDistance = Double.MAX_VALUE;
         nearestObjectIndex = -1;
@@ -569,12 +576,16 @@ export class SimpleRaytracer extends RenderingElement {
                 if (hitDistance < nearestDistance && hitDistance > VSDK.EPSILON) {
                     nearestDistance = hitDistance;
                     nearestObjectIndex = i;
+                    nearestMesh = candidateHit.getMeshIndex();
+                    nearestTriangle = candidateHit.getTriangleIndex();
                 }
             }
         }
         if (nearestObjectIndex >= 0 && outHit !== null) {
             outHit.resetForDistanceOnly();
             outHit.setHitDistance(nearestDistance);
+            outHit.setMeshIndex(nearestMesh);
+            outHit.setTriangleIndex(nearestTriangle);
         }
         return nearestObjectIndex;
     }
@@ -610,7 +621,7 @@ export class SimpleRaytracer extends RenderingElement {
             const objectData: _SceneObjectRenderData = sceneRenderCache.objectData(nearestObjectIndex);
             const primaryHitRay: Ray = inRay.withT(hitInfo.getHitDistance());
             const shadingInfo: RayHit = workspace.shadingHits[0]!;
-            this.prepareSurfaceHit(nearestObject, objectData, primaryHitRay, shadingInfo);
+            this.prepareSurfaceHit(nearestObject, objectData, primaryHitRay, hitInfo, shadingInfo);
 
             return this.evaluateIlluminationModel(
                 shadingInfo,
