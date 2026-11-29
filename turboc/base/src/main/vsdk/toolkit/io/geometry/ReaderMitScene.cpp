@@ -1041,6 +1041,8 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
     if ( hasLookat ) {
         camera->setFocusedPositionMaintainingOrthogonality(lookat);
     }
+    // Java keeps `hasUp` for symmetry with the other view settings
+    (void)hasUp;
 
     if ( viewportXSize > 0 && viewportYSize > 0 ) {
         double aspect = ((double)viewportXSize) / ((double)viewportYSize);

@@ -14,9 +14,9 @@ public:
 
     virtual ~Curve() {}
 
-    virtual Ray* doIntersectionFirstHit(const Ray& r);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+    virtual Ray* doIntersectionFirstHit(const Ray& r) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
 
     /**
     Exports a line approximation of current curve, as the 3D segments of a

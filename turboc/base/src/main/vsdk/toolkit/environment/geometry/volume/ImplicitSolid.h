@@ -68,10 +68,10 @@ public:
         RayCrossingSink& sink) const;
     virtual RaySolidQueryStatus::Value classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit);
-    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit);
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit) const;
+    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit) const;
     virtual int doContainmentTest(const Vector3Dd& point, double tolerance);
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
 
     //= Boundary representation =========================================
 

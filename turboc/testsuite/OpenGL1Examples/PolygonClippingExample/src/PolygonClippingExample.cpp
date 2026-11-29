@@ -193,8 +193,10 @@ static void includePoly(Polygon2D* p, double& minX, double& minY, double& maxX, 
         for (long int j = 0; j < c->vertices.size(); ++j) {
             Vertex2D v = c->vertices[j];
             if (!init) { minX=maxX=v.x; minY=maxY=v.y; init=TRUE; }
-            if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
-            if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
+            if (v.x < minX) minX = v.x;
+            if (v.x > maxX) maxX = v.x;
+            if (v.y < minY) minY = v.y;
+            if (v.y > maxY) maxY = v.y;
         }
     }
 }
@@ -253,7 +255,10 @@ static void drawResultPolygon(App* a, const Matrix4x4d& mvp, Polygon2D* polygon,
 
 static String onOff(BOOLEAN v)
 {
-    return v ? String("ON") : String("OFF");
+    if (v) {
+        return String("ON");
+    }
+    return String("OFF");
 }
 
 static String operationName(Operation op)

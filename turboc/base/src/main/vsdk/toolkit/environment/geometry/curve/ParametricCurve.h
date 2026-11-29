@@ -54,7 +54,7 @@ public:
     BOOLEAN evaluate(int endingSegment, double t, Vector3Dd& outPoint) const;
     ArrayList<Vector3Dd> calculatePoints(int endingPointForSegment, BOOLEAN withBrokenRects) const;
 
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
 
     /**

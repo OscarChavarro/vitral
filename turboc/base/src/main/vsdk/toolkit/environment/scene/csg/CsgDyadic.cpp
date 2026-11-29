@@ -146,8 +146,11 @@ BOOLEAN CsgDyadic::multiply(const CsgDyadic& a, const CsgDyadic& b, CsgDyadic& r
     if ((b.exponent>0 && a.exponent>EXPONENT_MAX-b.exponent) ||
         (b.exponent<0 && a.exponent<EXPONENT_MIN-b.exponent)) return FALSE;
     candidate.exponent=a.exponent+b.exponent; candidate.sign=a.sign*b.sign;
-    candidate.length=a.length+b.length; if (candidate.length>CAPACITY) candidate.length=CAPACITY;
-    if (!candidate.normalize()) return FALSE; result=candidate; return TRUE;
+    candidate.length=a.length+b.length;
+    if (candidate.length>CAPACITY) candidate.length=CAPACITY;
+    if (!candidate.normalize()) return FALSE;
+    result=candidate;
+    return TRUE;
 }
 
 int CsgDyadic::getSign() const { return sign; }

@@ -1,10 +1,10 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
+#include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/render/TraceWorkspace.h"
 #include "vsdk/toolkit/render/shaders/ShadowTransmittance.h"
 
@@ -25,10 +25,11 @@ double ShadowTransmittance::evaluate(
         SimpleBody* candidateObject = objects.get(i);
         shadowCandidateHit->resetForDistanceOnly();
         if ( recordStatistics ) {
-            RaytraceStatistics::recordShadowRay();
+            workspace->rayQuery->getStatistics().recordShadowRay();
         }
         if ( candidateObject == 0 ||
-             !candidateObject->doIntersectionFirstHit(shadowRay, shadowCandidateHit) ) {
+             !candidateObject->doIntersectionFirstHit(shadowRay, shadowCandidateHit,
+                 workspace->rayQuery) ) {
             continue;
         }
         double hitDistance = shadowCandidateHit->getHitDistance();

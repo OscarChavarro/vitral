@@ -3,12 +3,12 @@
 #include "vsdk/toolkit/environment/geometry/curve/Curve.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
-Ray* Curve::doIntersectionFirstHit(const Ray&)
+Ray* Curve::doIntersectionFirstHit(const Ray&) const
 {
     return NULL;
 }
 
-BOOLEAN Curve::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+BOOLEAN Curve::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     Ray* hit = doIntersectionFirstHit(inRay);
     if ( hit == NULL ) {
@@ -22,7 +22,7 @@ BOOLEAN Curve::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
     return TRUE;
 }
 
-void Curve::doExtraInformation(const Ray&, double, RayHit*)
+void Curve::doExtraInformation(const Ray&, double, RayHit*) const
 {
 }
 

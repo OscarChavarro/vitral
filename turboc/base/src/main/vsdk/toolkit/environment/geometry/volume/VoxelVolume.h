@@ -3,6 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
+class ArrayAllocator;
 class IndexedColorImageUncompressed;
 class Ray;
 class RayHit;
@@ -25,6 +26,8 @@ private:
     int ySize;
     int zSize;
     int threshold;
+    // Allocates the voxels of the slices (not owned)
+    ArrayAllocator *arrayAllocator;
 
     /**
     Face of a voxel entered by a ray.
@@ -70,6 +73,19 @@ public:
     */
     BOOLEAN isFilled(int x, int y, int z) const;
 
+    /**
+    The allocator of the slices (not owned): the slices the volume holds move
+    their voxels to it now, and the slices of the next `init` use it too
+    */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the volume: its slices and its fixed fields
+    @return size in bytes
+    */
+    virtual int getSizeInBytes() const;
+
     BOOLEAN init(int xSize, int ySize, int zSize);
 
     void putVoxel(int x, int y, int z, char val);
@@ -85,10 +101,10 @@ public:
     void putVoxelAtPosition(double x, double y, double z, char val);
     void putVoxelAtPosition(const Vector3Dd& p, char val);
 
-    virtual double* getMinMax();
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+    virtual double* getMinMax() const;
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
 
     static Matrix4x4d getTransformFromVoxelFrameToMinMax(const double minmax[6]);
     virtual Vector3Dd doCenterOfMass();

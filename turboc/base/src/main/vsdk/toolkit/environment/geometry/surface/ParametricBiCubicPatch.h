@@ -47,12 +47,12 @@ private:
 
     int approximationSteps;
 
-    // Lazily built ray intersection structures, discarded each time the
-    // patch matrices are rebuilt. Shared by the copies of the patch, as it
-    // is immutable
+    // Ray intersection structures, built with the patch matrices (never by a
+    // query: queries only read the patch). Shared by the copies of the
+    // patch, as it is immutable
     SharedPointer<const _ParametricBiCubicPatchIntersector> rayIntersector;
 
-    SharedPointer<const _ParametricBiCubicPatchIntersector> getRayIntersector() const;
+    const _ParametricBiCubicPatchIntersector* getRayIntersector() const;
     static void fillHitInformation(
         const _ParametricBiCubicPatchIntersector& intersector,
         const _ParametricBiCubicPatchIntersector::PatchHit& hit,
@@ -91,10 +91,10 @@ public:
     Vector3Dd evaluateBinormal(double s, double t);
     Vector3Dd evaluateNormal(double s, double t);
 
-    Ray* doIntersectionFirstHit(const Ray& r);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double intT, RayHit* outData);
-    virtual double* getMinMax();
+    Ray* doIntersectionFirstHit(const Ray& r) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const;
+    virtual double* getMinMax() const;
 
     /**
     Exports an approximation of the patch as a mesh of quadrilaterals: the

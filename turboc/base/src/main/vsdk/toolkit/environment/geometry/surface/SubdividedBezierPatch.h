@@ -133,8 +133,8 @@ public:
         RayCrossingSink& sink) const;
     // Like PovRay, ignores hits nearer than POVRAY_MINIMUM_DEPTH: the
     // overlapping pieces of an adaptive subdivision would shadow themselves.
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit);
-    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit);
-    virtual double* getMinMax();
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit) const;
+    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit) const;
+    virtual double* getMinMax() const;
 };
 #endif

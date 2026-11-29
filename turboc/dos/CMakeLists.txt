@@ -1,4 +1,6 @@
-cmake_minimum_required(VERSION 2.4)
+# 2.4 is still the minimum (legacy toolchains); CMake 3.12 and later also
+# take the policies up to 3.5 (older versions ignore the "...3.5" part)
+cmake_minimum_required(VERSION 2.4...3.5)
 project(vitral_dos_turboc CXX)
 
 # IEEE 754 floating point everywhere: no fast-math (no reassociation, no

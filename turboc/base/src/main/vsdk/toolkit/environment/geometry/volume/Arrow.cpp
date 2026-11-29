@@ -17,7 +17,6 @@ Arrow::Arrow(double bl, double hl, double br, double hr)
     : baseLength(bl), headLength(hl), baseRadius(br), headRadius(hr) {
     baseCylinder = new Cone(baseRadius, baseRadius, baseLength);
     headCone = new Cone(headRadius, 0, headLength);
-    lastElement = baseCylinder;
     // Turbo C++ 3.0 crashes with the new of a template class as an argument
     MemberEntityControlAccessor<Arrow, double> *accessor;
     accessor = new MemberEntityControlAccessor<Arrow, double>(
@@ -48,7 +47,7 @@ void Arrow::setBaseRadius(double val) { baseRadius = val; baseCylinder->setBotto
 double Arrow::getHeadRadius() const { return headRadius; }
 void Arrow::setHeadRadius(double val) { headRadius = val; headCone->setBottomRadius(val); }
 
-Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) const {
     Vector3Dd tr(0,0,-baseLength);
     Ray headRay(inOutRay.getOrigin().add(tr), inOutRay.getDirection());
     Ray baseRay(inOutRay);
@@ -59,12 +58,10 @@ Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) {
     Ray* result = NULL;
     if ((baseHit != NULL && headHit == NULL) ||
         (baseHit != NULL && headHit != NULL && baseHit->getT() < headHit->getT())) {
-        lastElement = baseCylinder;
         result = new Ray(inOutRay.withT(baseHit->getT()));
     }
     else if ((baseHit == NULL && headHit != NULL) ||
              (baseHit != NULL && headHit != NULL && headHit->getT() < baseHit->getT())) {
-        lastElement = headCone;
         result = new Ray(inOutRay.withT(headHit->getT()));
     }
 
@@ -73,7 +70,7 @@ Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) {
     return result;
 }
 
-BOOLEAN Arrow::doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) {
+BOOLEAN Arrow::doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) const {
     Vector3Dd shiftedHeadOrigin(inRay.getOrigin().x(), inRay.getOrigin().y(), inRay.getOrigin().z() - baseLength);
     Ray shiftedHeadRay(shiftedHeadOrigin, inRay.getDirection(), inRay.getT());
 
@@ -101,7 +98,7 @@ BOOLEAN Arrow::doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) {
     return TRUE;
 }
 
-BOOLEAN Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+BOOLEAN Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     if (outHit == NULL || !outHit->needsAnySurfaceData()) {
         return doIntersectionDistanceOnly(inRay, outHit);
     }
@@ -132,13 +129,13 @@ BOOLEAN Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
     return TRUE;
 }
 
-void Arrow::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) {
+void Arrow::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
     if (outData == NULL) return;
     RayHit hit;
     if (doIntersectionFirstHit(inRay.withT(inT), &hit)) outData->clone(hit);
 }
 
-double* Arrow::getMinMax() {
+double* Arrow::getMinMax() const {
     double* m = new double[6];
     double r = baseRadius > headRadius ? baseRadius : headRadius;
     m[0]=-r; m[1]=-r; m[2]=0; m[3]=r; m[4]=r; m[5]=baseLength+headLength;

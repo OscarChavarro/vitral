@@ -1,3 +1,4 @@
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include <stdlib.h>
 #include <math.h>
@@ -27,22 +28,56 @@ newMinMax6(double x0, double y0, double z0, double x1, double y1, double z1)
     return minMax;
 }
 
+/** `values`, in a new array of the allocator */
+static void
+copyHeights(ArrayAllocator *allocator, const ArrayList<float> &values,
+    ArrayList<float> &outArray)
+{
+    ArrayList<float> copy;
+    allocator->allocateFloat32(copy, values.size());
+    for (long int i = 0; i < values.size(); i++) {
+        copy[i] = values[i];
+    }
+    outArray = copy;
+}
+
+void HeightFieldSolid::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+    copyHeights(arrayAllocator, heights, heights);
+}
+
+ArrayAllocator *HeightFieldSolid::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int HeightFieldSolid::getSizeInBytes() const
+{
+    return (int)heights.size() * FLOAT_SIZE_IN_BYTES +
+        (int)blocks.size() * (2 * DOUBLE_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES) +
+        4 * LONG_SIZE_IN_BYTES + 2 * DOUBLE_SIZE_IN_BYTES +
+        2 * VECTOR3D_SIZE_IN_BYTES + 3 * POINTER_SIZE_IN_BYTES + BYTE_SIZE_IN_BYTES;
+}
+
 HeightFieldSolid::HeightFieldSolid(long columnCount, long rowCount, const Vector3Dd& minimumCorner,
     const Vector3Dd& maximumCorner) :
     columns(columnCount < 2 ? 2 : columnCount), rows(rowCount < 2 ? 2 : rowCount), heights(),
+    arrayAllocator(HeapArrayAllocator::getInstance()),
     minimum(minimumCorner), maximum(maximumCorner), blockSize(0), inverseBlockSize(0),
     blockColumns(0), blockRows(0), blocks(), blocksValid(FALSE)
 {
-    heights.reserve(columns*rows);
-    for (long i = 0; i < columns*rows; i++) heights.add(0.0f);
+    arrayAllocator->allocateFloat32(heights, columns*rows);
 }
 
 HeightFieldSolid::HeightFieldSolid(const HeightFieldSolid& other) :
-    Solid(other), columns(other.columns), rows(other.rows), heights(other.heights),
+    Solid(other), columns(other.columns), rows(other.rows), heights(),
+    arrayAllocator(other.arrayAllocator),
     minimum(other.minimum), maximum(other.maximum), blockSize(other.blockSize),
     inverseBlockSize(other.inverseBlockSize), blockColumns(other.blockColumns),
     blockRows(other.blockRows), blocks(other.blocks), blocksValid(other.blocksValid)
 {
+    copyHeights(arrayAllocator, other.heights, heights);
 }
 
 HeightFieldSolid& HeightFieldSolid::operator=(const HeightFieldSolid& other)
@@ -51,7 +86,8 @@ HeightFieldSolid& HeightFieldSolid::operator=(const HeightFieldSolid& other)
         Solid::operator=(other);
         columns = other.columns;
         rows = other.rows;
-        heights = other.heights;
+        arrayAllocator = other.arrayAllocator;
+        copyHeights(arrayAllocator, other.heights, heights);
         minimum = other.minimum;
         maximum = other.maximum;
         blockSize = other.blockSize;
@@ -1087,13 +1123,13 @@ void HeightFieldSolid::getBounds(GeometryBounds& result) const
     if (!result.setFinite(minimum, Vector3Dd(maximum.x(), top, maximum.z()))) result.setIndeterminate();
 }
 
-BOOLEAN HeightFieldSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+BOOLEAN HeightFieldSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(1e-9, Double::POSITIVE_INFINITY), hit) ==
         RayFirstHitStatus::Hit;
 }
 
-void HeightFieldSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void HeightFieldSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     if (!hit) return;
     hit->beginDetailEvaluation();
@@ -1119,7 +1155,7 @@ int HeightFieldSolid::doContainmentTest(const Vector3Dd& point, double tolerance
     throw IllegalStateException("Height field containment cannot be represented by the legacy integer result");
 }
 
-double* HeightFieldSolid::getMinMax()
+double* HeightFieldSolid::getMinMax() const
 {
     GeometryBounds bounds;
     getBounds(bounds);

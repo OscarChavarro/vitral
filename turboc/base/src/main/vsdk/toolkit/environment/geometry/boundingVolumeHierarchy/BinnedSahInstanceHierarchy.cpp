@@ -3,9 +3,11 @@
 //=     Volume Hierarchies". Proceedings of the 2007 IEEE Symposium on      =
 //=     Interactive Ray Tracing, 2007, pp. 33-40.                           =
 
+#include "vsdk/toolkit/common/Entity.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 
 BinnedSahInstanceVisitor::~BinnedSahInstanceVisitor()
@@ -31,6 +33,26 @@ class _BinnedSahInstanceAdapter : public BinnedSahLeafVisitor {
 
 BinnedSahInstanceHierarchy::BinnedSahInstanceHierarchy()
 {
+}
+
+void
+BinnedSahInstanceHierarchy::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    hierarchy.setArrayAllocator(inArrayAllocator);
+}
+
+ArrayAllocator *
+BinnedSahInstanceHierarchy::getArrayAllocator() const
+{
+    return hierarchy.getArrayAllocator();
+}
+
+int
+BinnedSahInstanceHierarchy::getSizeInBytes() const
+{
+    return hierarchy.getSizeInBytes() +
+        2 * (int)objectToWorldMatrices.size() * (16 * Entity::DOUBLE_SIZE_IN_BYTES + Entity::POINTER_SIZE_IN_BYTES) +
+        (int)worldBoxes.size() * Entity::DOUBLE_SIZE_IN_BYTES + 4 * Entity::POINTER_SIZE_IN_BYTES;
 }
 
 Vector3Dd
@@ -122,8 +144,17 @@ void
 BinnedSahInstanceHierarchy::traverseClosest(const Ray &worldRay,
     BinnedSahInstanceVisitor &visitor, double &inOutBestT) const
 {
+    traverseClosest(worldRay, visitor, inOutBestT, (BinnedSahTraversalWorkspace *)NULL);
+}
+
+void
+BinnedSahInstanceHierarchy::traverseClosest(const Ray &worldRay,
+    BinnedSahInstanceVisitor &visitor, double &inOutBestT,
+    BinnedSahTraversalWorkspace *workspace) const
+{
     _BinnedSahInstanceAdapter adapter(*this, worldRay, visitor);
-    if (!hierarchy.traverseClosest(worldRay, adapter, inOutBestT)) {
+    if (!hierarchy.traverseClosest(worldRay, adapter, inOutBestT, workspace,
+            BinnedSahTraversalWorkspace::INSTANCE_LEVEL)) {
         // Stack overflow: visiting every instance still gives the closest
         // hit (the visitor only lowers inOutBestT).
         for (int i = 0; i < getInstanceCount(); i++) {

@@ -44,6 +44,12 @@ static BOOLEAN rayIntersectsGeometryBounds(Geometry* geometry, const Ray& inRay)
 
 BOOLEAN SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit)
 {
+    return doIntersectionFirstHit(geometry, inRay, outHit, (RayQueryWorkspace*)NULL);
+}
+
+BOOLEAN SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit,
+    RayQueryWorkspace* workspace)
+{
     if ( geometry == 0 ) {
         return FALSE;
     }
@@ -58,5 +64,5 @@ BOOLEAN SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const
     }
 #endif
 
-    return geometry->doIntersectionFirstHit(inRay, outHit);
+    return geometry->doIntersectionFirstHit(inRay, outHit, workspace);
 }

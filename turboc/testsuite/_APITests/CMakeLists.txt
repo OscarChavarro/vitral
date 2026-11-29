@@ -1,4 +1,6 @@
-cmake_minimum_required(VERSION 2.4)
+# 2.4 is still the minimum (legacy toolchains); CMake 3.12 and later also
+# take the policies up to 3.5 (older versions ignore the "...3.5" part)
+cmake_minimum_required(VERSION 2.4...3.5)
 # C is enabled because FindOpenGL/FindX11 run C checks in CMake 2.4
 project(vitral_api_tests C CXX)
 
@@ -16,6 +18,8 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++98 -Wall")
 
 set(VITRAL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 
+# The legacy libGL, as FindOpenGL chooses when its policy CMP0072 is not set
+set(OpenGL_GL_PREFERENCE LEGACY)
 find_package(OpenGL)
 if(NOT OPENGL_FOUND)
     message(FATAL_ERROR "OpenGL library not found")

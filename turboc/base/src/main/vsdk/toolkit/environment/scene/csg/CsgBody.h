@@ -57,6 +57,9 @@ public:
     const CsgExpression& getExpression() const;
 
     virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const;
+    // The boundary search of a CSG body takes no scratch from the workspace
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const;
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
     virtual RaySolidQueryStatus::Value classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const;

@@ -240,6 +240,10 @@ base/src/main/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngine.h
 base/src/main/vsdk/toolkit/common/linealAlgebra/processing/Strategies.h,BASE/SRC/MAIN/V/T/COMMON/LINEALGE/PROCESSI/STRATEGI.H,Strategies.h,STRATEGI.H
 base/src/main/vsdk/toolkit/common/logging/Logger.cpp,BASE/SRC/MAIN/V/T/COMMON/LOGGING/LOGGER.CPP,Logger.cpp,LOGGER.CPP
 base/src/main/vsdk/toolkit/common/logging/Logger.h,BASE/SRC/MAIN/V/T/COMMON/LOGGING/LOGGER.H,Logger.h,LOGGER.H
+base/src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.cpp,BASE/SRC/MAIN/V/T/COMMON/MEMOMANA/ARRAALLO.CPP,ArrayAllocator.cpp,ARRAALLO.CPP
+base/src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.h,BASE/SRC/MAIN/V/T/COMMON/MEMOMANA/ARRAALLO.H,ArrayAllocator.h,ARRAALLO.H
+base/src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.cpp,BASE/SRC/MAIN/V/T/COMMON/MEMOMANA/HEAPARAL.CPP,HeapArrayAllocator.cpp,HEAPARAL.CPP
+base/src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h,BASE/SRC/MAIN/V/T/COMMON/MEMOMANA/HEAPARAL.H,HeapArrayAllocator.h,HEAPARAL.H
 base/src/main/vsdk/toolkit/common/memoryManagement/MemoryPool.h,BASE/SRC/MAIN/V/T/COMMON/MEMOMANA/MEMOPOOL.H,MemoryPool.h,MEMOPOOL.H
 base/src/main/vsdk/toolkit/common/memoryManagement/MemoryPool.txx,BASE/SRC/MAIN/V/T/COMMON/MEMOMANA/MEMOPOOL.TXX,MemoryPool.txx,MEMOPOOL.TXX
 base/src/main/vsdk/toolkit/common/memoryManagement/SharedPointer.h,BASE/SRC/MAIN/V/T/COMMON/MEMOMANA/SHARPOIN.H,SharedPointer.h,SHARPOIN.H
@@ -247,6 +251,8 @@ base/src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp,BASE/SRC/MAI
 base/src/main/vsdk/toolkit/common/statistics/GeometryStatistics.h,BASE/SRC/MAIN/V/T/COMMON/STATISTI/GEOMSTAT.H,GeometryStatistics.h,GEOMSTAT.H
 base/src/main/vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.cpp,BASE/SRC/MAIN/V/T/COMMON/STATISTI/POBOSOST.CPP,PolyhedralBoundedSolidStatistics.cpp,POBOSOST.CPP
 base/src/main/vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.h,BASE/SRC/MAIN/V/T/COMMON/STATISTI/POBOSOST.H,PolyhedralBoundedSolidStatistics.h,POBOSOST.H
+base/src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RAYTCNTR.CPP,RaytraceCounters.cpp,RAYTCNTR.CPP
+base/src/main/vsdk/toolkit/common/statistics/RaytraceCounters.h,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RAYTCNTR.H,RaytraceCounters.h,RAYTCNTR.H
 base/src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RAYTSTAT.CPP,RaytraceStatistics.cpp,RAYTSTAT.CPP
 base/src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.h,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RAYTSTAT.H,RaytraceStatistics.h,RAYTSTAT.H
 base/src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp,BASE/SRC/MAIN/V/T/COMMON/STATISTI/SOLTEXST.CPP,SolidTextureStatistics.cpp,SOLTEXST.CPP
@@ -1699,6 +1705,8 @@ base/src/test/ray_crossing_tests.cpp,BASE/SRC/TEST/RAYCROTE.CPP,ray_crossing_tes
 base/src/test/reader_mit_scene_commands_tests.cpp,BASE/SRC/TEST/REMISCCO.CPP,reader_mit_scene_commands_tests.cpp,REMISCCO.CPP
 base/src/test/reader_mit_triangles_tests.cpp,BASE/SRC/TEST/REMITRTE.CPP,reader_mit_triangles_tests.cpp,REMITRTE.CPP
 base/src/test/refraction_tests.cpp,BASE/SRC/TEST/REFRTEST.CPP,refraction_tests.cpp,REFRTEST.CPP
+base/src/test/parallel_raytracer_stress_tests.cpp,BASE/SRC/TEST/PARAYSTR.CPP,parallel_raytracer_stress_tests.cpp,PARAYSTR.CPP
+base/src/test/parallel_raytracer_tests.cpp,BASE/SRC/TEST/PARAYTTE.CPP,parallel_raytracer_tests.cpp,PARAYTTE.CPP
 base/src/test/planar_face_tests.cpp,BASE/SRC/TEST/PLAFACTE.CPP,planar_face_tests.cpp,PLAFACTE.CPP
 base/src/test/solid_boundary_tessellator_tests.cpp,BASE/SRC/TEST/SOBOTETE.CPP,solid_boundary_tessellator_tests.cpp,SOBOTETE.CPP
 base/src/test/subdivided_bezier_patch_tests.cpp,BASE/SRC/TEST/SUBEPATE.CPP,subdivided_bezier_patch_tests.cpp,SUBEPATE.CPP
@@ -1800,6 +1808,12 @@ base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialQueryMode.h,
 base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialQueryResult.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/SPQURESU.H,SpatialQueryResult.h,SPQURESU.H
 base/src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/BVH/GRTRIHIE.CPP,GridTriangleHierarchy.cpp,GRTRIHIE.CPP
 base/src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/BVH/GRTRIHIE.H,GridTriangleHierarchy.h,GRTRIHIE.H
+base/src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/BVH/BINSAHTW.CPP,BinnedSahTraversalWorkspace.cpp,BINSAHTW.CPP
+base/src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/BVH/BINSAHTW.H,BinnedSahTraversalWorkspace.h,BINSAHTW.H
+base/src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/BVH/GRTRAVWO.CPP,GridTraversalWorkspace.cpp,GRTRAVWO.CPP
+base/src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/BVH/GRTRAVWO.H,GridTraversalWorkspace.h,GRTRAVWO.H
+base/src/main/vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/RAYQUEWO.CPP,RayQueryWorkspace.cpp,RAYQUEWO.CPP
+base/src/main/vsdk/toolkit/environment/geometry/RayQueryWorkspace.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/RAYQUEWO.H,RayQueryWorkspace.h,RAYQUEWO.H
 base/src/main/vsdk/toolkit/environment/material/PhongLobe.cpp,BASE/SRC/MAIN/V/T/ENVI/MATERIAL/PHONLOBE.CPP,PhongLobe.cpp,PHONLOBE.CPP
 base/src/main/vsdk/toolkit/environment/material/PhongLobe.h,BASE/SRC/MAIN/V/T/ENVI/MATERIAL/PHONLOBE.H,PhongLobe.h,PHONLOBE.H
 base/src/main/vsdk/toolkit/environment/material/PhongMaterial.cpp,BASE/SRC/MAIN/V/T/ENVI/MATERIAL/PHONMATE.CPP,PhongMaterial.cpp,PHONMATE.CPP

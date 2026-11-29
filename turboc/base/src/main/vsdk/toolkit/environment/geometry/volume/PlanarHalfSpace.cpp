@@ -100,7 +100,7 @@ PolyhedralBoundedSolid* PlanarHalfSpace::exportToPolyhedralBoundedSolid(
 }
 Geometry* PlanarHalfSpace::copyGeometry() const { return new PlanarHalfSpace(plane); }
 void PlanarHalfSpace::getBounds(GeometryBounds& result) const { plane.getBounds(result); }
-double* PlanarHalfSpace::getMinMax() { return plane.getMinMax(); }
+double* PlanarHalfSpace::getMinMax() const { return plane.getMinMax(); }
 
 GeometryContainment::Value PlanarHalfSpace::classifyBoxCertified(const Vector3Dd& center,
     const Vector3Dd& halfWidths) const
@@ -257,12 +257,12 @@ RaySolidQueryStatus::Value PlanarHalfSpace::classifyRay(const Ray& ray,
     return RaySolidQueryStatus::Supported;
 }
 
-BOOLEAN PlanarHalfSpace::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+BOOLEAN PlanarHalfSpace::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(0, Double::POSITIVE_INFINITY), hit) == RayFirstHitStatus::Hit;
 }
 
-void PlanarHalfSpace::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void PlanarHalfSpace::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     plane.doExtraInformation(ray, t, hit);
 }

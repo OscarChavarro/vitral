@@ -64,7 +64,7 @@ if [ -f /usr/include/png.h ] || [ -f /usr/local/include/png.h ]; then
     FEATURES="$FEATURES WITH_PNG=1"
 fi
 echo "=== Building with make: $TARGETS$FEATURES"
-make $TARGETS $FEATURES "$@"
+make -j $(nproc) $TARGETS $FEATURES "$@"
 
 if [ -f base/build/libvitral_base.a ]; then
     echo "=== Libraries:"

@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <math.h>
 
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
@@ -24,7 +25,9 @@
 const double VoxelVolume::PARALLEL_EPSILON = 1.0e-12;
 
 VoxelVolume::VoxelVolume()
-    : data(NULL), xSize(0), ySize(0), zSize(0), threshold(DEFAULT_THRESHOLD) {}
+    : data(NULL), xSize(0), ySize(0), zSize(0), threshold(DEFAULT_THRESHOLD),
+    arrayAllocator(HeapArrayAllocator::getInstance())
+{}
 
 VoxelVolume::~VoxelVolume() {
     if (data != NULL) {
@@ -58,6 +61,32 @@ BOOLEAN VoxelVolume::isFilled(int x, int y, int z) const
     return getVoxel(x, y, z) >= threshold;
 }
 
+void VoxelVolume::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+    if ( data != 0 ) {
+        for ( int z = 0; z < zSize; z++ ) {
+            data[z]->setArrayAllocator(arrayAllocator);
+        }
+    }
+}
+
+ArrayAllocator *VoxelVolume::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int VoxelVolume::getSizeInBytes() const
+{
+    int size = INT_SIZE_IN_BYTES + 2 * POINTER_SIZE_IN_BYTES;
+    if ( data != 0 ) {
+        for ( int z = 0; z < zSize; z++ ) {
+            size += POINTER_SIZE_IN_BYTES + data[z]->getSizeInBytes();
+        }
+    }
+    return size;
+}
+
 BOOLEAN VoxelVolume::init(int xs, int ys, int zs) {
     if (xs <= 0 || ys <= 0 || zs <= 0) return FALSE;
 
@@ -72,6 +101,7 @@ BOOLEAN VoxelVolume::init(int xs, int ys, int zs) {
 
     for (int z = 0; z < zSize; z++) {
         data[z] = new IndexedColorImageUncompressed();
+        data[z]->setArrayAllocator(arrayAllocator);
         if (!data[z]->init(xSize, ySize)) {
             for (int i = 0; i <= z; i++) delete data[i];
             delete[] data;
@@ -124,7 +154,7 @@ void VoxelVolume::putVoxelAtPosition(const Vector3Dd& p, char val) {
     putVoxelAtPosition(p.x(), p.y(), p.z(), val);
 }
 
-double* VoxelVolume::getMinMax() {
+double* VoxelVolume::getMinMax() const {
     double* m = new double[6];
     m[0]=-1; m[1]=-1; m[2]=-1; m[3]=1; m[4]=1; m[5]=1;
     return m;
@@ -137,7 +167,7 @@ Geometry.doIntersectionFirstHit.
 @return the ray with the distance to the first filled voxel hit, or null
 if no filled voxel is hit
 */
-Ray* VoxelVolume::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* VoxelVolume::doIntersectionFirstHit(const Ray& inOutRay) const {
     RayHit hit;
     if (doIntersectionFirstHit(inOutRay, &hit) && hit.getRay() != NULL) {
         return new Ray(*hit.getRay());
@@ -161,7 +191,7 @@ with the number of voxels of the volume.
 @param outHit receives the hit, or null if only the test is needed
 @return true if the ray hits a filled voxel
 */
-BOOLEAN VoxelVolume::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+BOOLEAN VoxelVolume::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     VoxelFaceHit hit;
 
@@ -193,7 +223,7 @@ Geometry.doExtraInformation.
 tangent of the hit
 */
 void VoxelVolume::doExtraInformation(const Ray& inRay, double /*inT*/,
-                                     RayHit* outData)
+                                     RayHit* outData) const
 {
     VoxelFaceHit hit;
 

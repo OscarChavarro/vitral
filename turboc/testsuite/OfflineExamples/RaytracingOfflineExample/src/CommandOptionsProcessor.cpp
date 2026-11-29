@@ -10,7 +10,7 @@ const char* CommandOptionsProcessor::DEFAULT_SCENE_FILE = "../../../../ETC/GEOME
 #else
 const char* CommandOptionsProcessor::DEFAULT_SCENE_FILE = "../../../../etc/geometry/mitscenes/balls.ray";
 #endif
-const char* CommandOptionsProcessor::DEFAULT_OUTPUT_FILE_NAME = "./output.ppm";
+const char* CommandOptionsProcessor::DEFAULT_OUTPUT_FILE_NAME = "./output.png";
 
 // turboc runs on less powerful machines, usually with a single thread, so
 // the scene viewport is replaced by a small resolution unless requested
@@ -141,7 +141,8 @@ void CommandOptionsProcessor::printUsage()
     printf("Usage: RaytracerSimple [options] [scene_file]\n");
     printf("Options:\n");
     printf("  --scene, -s <file>     MIT scene file (.ray)\n");
-    printf("  --output, -o <file>    Output image file (.ppm)\n");
+    printf("  --output, -o <file>    Output image file (.png/.ppm); a .png name is written\n");
+    printf("                         as .ppm when PNG export is not available\n");
     printf("  --resolution, -r <WxH> Image size (default %dx%d), or `scene`\n",
            DEFAULT_X_RESOLUTION, DEFAULT_Y_RESOLUTION);
     printf("                         to use the viewport of the scene file\n");

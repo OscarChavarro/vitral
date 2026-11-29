@@ -21,6 +21,9 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/editor/GenericEditor.cpp \
     src/main/vsdk/toolkit/common/logging/Logger.cpp \
     src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp \
+    src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp \
+    src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.cpp \
+    src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.cpp \
     src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp \
     src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp \
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp \
@@ -380,6 +383,9 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.cpp \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.cpp \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.cpp \
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.cpp \
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.cpp \
+    src/main/vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBoundingVolume.cpp \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.cpp \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BoundingVolumeHierarchy.cpp \

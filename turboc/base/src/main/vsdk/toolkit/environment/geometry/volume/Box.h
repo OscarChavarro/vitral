@@ -66,13 +66,13 @@ public:
         double parallelTolerance, BOOLEAN checkArithmetic, double& entry, double& exit,
         BOOLEAN& faceOverlap);
 
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
     // Java-parity legacy band: per-axis |p_i| within half_i +/- tolerance. It is
     // intentionally not the Euclidean band of classifyPoint.
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
     Vector3Dd getSize() const { return bounds[1].subtract(bounds[0]); }

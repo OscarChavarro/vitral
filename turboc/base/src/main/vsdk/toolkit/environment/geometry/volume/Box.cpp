@@ -275,7 +275,7 @@ RaySolidQueryStatus::Value Box::classifyRay(const Ray& ray, const RayCrossingQue
     return RaySolidQueryStatus::Supported;
 }
 
-Ray* Box::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* Box::doIntersectionFirstHit(const Ray& inOutRay) const {
     RayHit hit;
     if (doIntersectionFirstHit(inOutRay, &hit) && hit.getRay() != NULL) {
         return new Ray(*hit.getRay());
@@ -283,7 +283,7 @@ Ray* Box::doIntersectionFirstHit(const Ray& inOutRay) {
     return NULL;
 }
 
-BOOLEAN Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+BOOLEAN Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     double minT = 1e308;
     int hitPlane = 0;
     const Vector3Dd size = getSize();
@@ -361,7 +361,7 @@ BOOLEAN Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
     return TRUE;
 }
 
-void Box::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) {
+void Box::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
     if (outData == NULL) return;
     outData->beginDetailEvaluation();
     double hitX = inRay.getOrigin().x() + inRay.getDirection().x()*inT;
@@ -423,7 +423,7 @@ int Box::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
     return inside ? INSIDE : LIMIT;
 }
 
-double* Box::getMinMax() { double* m=new double[6]; m[0]=bounds[0].x(); m[1]=bounds[0].y(); m[2]=bounds[0].z(); m[3]=bounds[1].x(); m[4]=bounds[1].y(); m[5]=bounds[1].z(); return m; }
+double* Box::getMinMax() const { double* m=new double[6]; m[0]=bounds[0].x(); m[1]=bounds[0].y(); m[2]=bounds[0].z(); m[3]=bounds[1].x(); m[4]=bounds[1].y(); m[5]=bounds[1].z(); return m; }
 void Box::setSize(double dx,double dy,double dz){ setSize(Vector3Dd(dx,dy,dz)); }
 void Box::setSize(const Vector3Dd& s){
     const Vector3Dd center = getCenter();

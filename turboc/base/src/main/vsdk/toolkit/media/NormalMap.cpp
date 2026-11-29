@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
@@ -16,11 +17,13 @@ static int positiveMod(int value, int modulus) {
     return result;
 }
 
-NormalMap::NormalMap() : xSize(0), ySize(0), bumpMapScale(NULL) {
+NormalMap::NormalMap() : xSize(0), ySize(0), data(),
+    arrayAllocator(HeapArrayAllocator::getInstance()), bumpMapScale(NULL) {
     bumpMapScale = new Vector3Dd(1.0, 1.0, 1.0);
 }
 
-NormalMap::NormalMap(const NormalMap& other) : xSize(0), ySize(0), bumpMapScale(NULL)
+NormalMap::NormalMap(const NormalMap& other) : xSize(0), ySize(0), data(),
+    arrayAllocator(other.arrayAllocator), bumpMapScale(NULL)
 {
     bumpMapScale = new Vector3Dd(1.0, 1.0, 1.0);
     if (other.bumpMapScale != NULL) {
@@ -39,14 +42,6 @@ NormalMap::NormalMap(const NormalMap& other) : xSize(0), ySize(0), bumpMapScale(
 }
 
 NormalMap::~NormalMap() {
-    for (long int i = 0; i < data.size(); i++) {
-        if (data[i] != NULL) {
-            delete data[i];
-            data[i] = NULL;
-        }
-    }
-    data.clear();
-
     if (bumpMapScale != NULL) {
         delete bumpMapScale;
         bumpMapScale = NULL;
@@ -55,16 +50,11 @@ NormalMap::~NormalMap() {
 
 BOOLEAN NormalMap::init(int width, int height) {
     try {
-        long i;
-        for (i = 0; i < data.size(); i++) {
-            if (data[i] != NULL) {
-                delete data[i];
-            }
-        }
-        data.clear();
-
-        for (i = 0; i < width * height; i++) {
-            data.add(new Vector3Dd());
+        data = ArrayList<double>();
+        arrayAllocator->allocateFloat64(data, 3L * width * height);
+        if (data.size() < (long int)(3L * width * height)) {
+            // Not allocated (Turbo C++ new without exceptions)
+            return FALSE;
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -99,15 +89,36 @@ void NormalMap::setBumpMapScale(const Vector3Dd& scale) {
     bumpMapScale = new Vector3Dd(scale);
 }
 
+void NormalMap::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+    ArrayList<double> moved;
+    arrayAllocator->allocateFloat64(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
+}
+
+ArrayAllocator *NormalMap::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int NormalMap::getSizeInBytes() const
+{
+    return 3 * xSize * ySize * DOUBLE_SIZE_IN_BYTES + 2 * INT_SIZE_IN_BYTES +
+        2 * POINTER_SIZE_IN_BYTES + VECTOR3D_SIZE_IN_BYTES;
+}
+
 void NormalMap::putNormal(int i, int j, const Vector3Dd& n) {
     if (i < 0 || j < 0 || i >= xSize || j >= ySize) {
         return;
     }
     int index = j * xSize + i;
-    if (data[index] != NULL) {
-        delete data[index];
-    }
-    data[index] = new Vector3Dd(n);
+    data[3L * index] = n.x();
+    data[3L * index + 1] = n.y();
+    data[3L * index + 2] = n.z();
 }
 
 Vector3Dd* NormalMap::getNormal(int u, int v) const {
@@ -115,10 +126,7 @@ Vector3Dd* NormalMap::getNormal(int u, int v) const {
         return NULL;
     }
     int index = v * xSize + u;
-    if (data.get(index) != NULL) {
-        return new Vector3Dd(*data.get(index));
-    }
-    return NULL;
+    return new Vector3Dd(data[3L * index], data[3L * index + 1], data[3L * index + 2]);
 }
 
 Vector3Dd* NormalMap::getNormalBiLinear(double x, double y) const {

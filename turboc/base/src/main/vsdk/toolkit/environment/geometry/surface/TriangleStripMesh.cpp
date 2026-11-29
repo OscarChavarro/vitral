@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/common/Cpp98Support.h"
 TriangleStripMesh::TriangleStripMesh() : name("default") {}
 
-double* TriangleStripMesh::calculateMinMaxPositions()
+double* TriangleStripMesh::calculateMinMaxPositions() const
 {
     double* minMax = new double[6];
     double minX = 1e308, minY = 1e308, minZ = 1e308;
@@ -21,15 +21,19 @@ double* TriangleStripMesh::calculateMinMaxPositions()
         double x = vertexes[i].getPosition().x();
         double y = vertexes[i].getPosition().y();
         double z = vertexes[i].getPosition().z();
-        if (x < minX) minX = x; if (y < minY) minY = y; if (z < minZ) minZ = z;
-        if (x > maxX) maxX = x; if (y > maxY) maxY = y; if (z > maxZ) maxZ = z;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (z < minZ) minZ = z;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+        if (z > maxZ) maxZ = z;
     }
     minMax[0]=minX; minMax[1]=minY; minMax[2]=minZ;
     minMax[3]=maxX; minMax[4]=maxY; minMax[5]=maxZ;
     return minMax;
 }
 
-double* TriangleStripMesh::getMinMax() { return calculateMinMaxPositions(); }
+double* TriangleStripMesh::getMinMax() const { return calculateMinMaxPositions(); }
 
 const ArrayList<Vertex>& TriangleStripMesh::getVertexes() const { return vertexes; }
 Vertex TriangleStripMesh::getVertexAt(int index) const { return vertexes.get(index); }
@@ -56,7 +60,7 @@ static BOOLEAN intersectTriangle(const Ray& ray, const Vector3Dd& v0, const Vect
     return FALSE;
 }
 
-Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     RayHit hit;
     if (doIntersectionFirstHit(inOut_Ray, &hit) && hit.getRay() != NULL) {
@@ -65,14 +69,14 @@ Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
     return NULL;
 }
 
-BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     BOOLEAN found = FALSE;
     double bestT = 1e308;
     Vector3Dd bestN;
 
     for (long int s = 0; s < strips.size(); s++) {
-        ArrayList<int>& strip = strips[s];
+        const ArrayList<int>& strip = strips[s];
         if (strip.size() < 3) continue;
         for (long int i = 2; i < strip.size(); i++) {
             int i0 = strip[i-2], i1 = strip[i-1], i2 = strip[i];
@@ -103,7 +107,7 @@ BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outH
     return TRUE;
 }
 
-void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == NULL) return;
     outData->point = inRay.getOrigin().add(inRay.getDirection().multiply(inT));

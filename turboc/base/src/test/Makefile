@@ -63,6 +63,8 @@ TESTS = \
     lamina_policy_tests \
     microfaceted_material_csv_tests \
     near_degenerate_boolean_fuzz_gate_tests \
+    parallel_raytracer_stress_tests \
+    parallel_raytracer_tests \
     phong_material_tests \
     phong_scattering_tests \
     planar_face_tests \

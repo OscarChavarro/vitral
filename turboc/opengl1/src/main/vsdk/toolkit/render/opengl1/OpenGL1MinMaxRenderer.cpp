@@ -10,7 +10,8 @@ static void edge(ArrayList<float>& p, ArrayList<float>& c,
 }
 void OpenGL1MinMaxRenderer::draw(Geometry* g, Camera* c, const Matrix4x4d& m) { if(g) draw(g->getMinMax(),c,m); }
 void OpenGL1MinMaxRenderer::draw(const double* q, Camera* camera, const Matrix4x4d& m) {
-    if(!q||!camera)return; float x0=q[0],y0=q[1],z0=q[2],x1=q[3],y1=q[4],z1=q[5];
+    if(!q||!camera)return;
+    float x0=q[0],y0=q[1],z0=q[2],x1=q[3],y1=q[4],z1=q[5];
     ArrayList<float> p,c;
     edge(p,c,x0,y0,z0,x1,y0,z0);edge(p,c,x0,y0,z1,x1,y0,z1);edge(p,c,x0,y1,z0,x1,y1,z0);edge(p,c,x0,y1,z1,x1,y1,z1);
     edge(p,c,x0,y0,z0,x0,y1,z0);edge(p,c,x1,y0,z0,x1,y1,z0);edge(p,c,x0,y0,z1,x0,y1,z1);edge(p,c,x1,y0,z1,x1,y1,z1);

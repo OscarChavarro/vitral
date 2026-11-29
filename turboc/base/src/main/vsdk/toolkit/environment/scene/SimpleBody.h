@@ -74,12 +74,14 @@ private:
     QueryPlacementStatus::Value queryPlacementStatus() const;
     void updateTransformFlags();
     void updateDecomposedPlacement();
-    BOOLEAN doIntersectionWithAffinePlacement(const Ray& ray, RayHit* hit) const;
+    BOOLEAN doIntersectionWithAffinePlacement(const Ray& ray, RayHit* hit,
+        RayQueryWorkspace* workspace) const;
     void doExtraInformationWithAffinePlacement(const Ray& ray, double t, RayHit* hit) const;
     static BOOLEAN isIdentityRotation(const Matrix4x4d& matrix);
     static Vector3Dd scaleComponents(const Vector3Dd& value, const Vector3Dd& factors);
     static Vector3Dd normalizeIfPossible(const Vector3Dd& vector);
-    BOOLEAN doIntersectionWithTranslationOnly(const Ray& inOutRay, RayHit* outHit, int requiredDetailMask) const;
+    BOOLEAN doIntersectionWithTranslationOnly(const Ray& inOutRay, RayHit* outHit, int requiredDetailMask,
+        RayQueryWorkspace* workspace) const;
     BOOLEAN doIntersectionWithTranslationOnlySphereFastPath(const Ray& inOutRay, RayHit* outHit) const;
 
 public:
@@ -159,6 +161,8 @@ public:
 
     Ray* doIntersectionFirstHit(const Ray& inRay) const;
     virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const;
     int computeQuantitativeInvisibility(const Vector3Dd& origin, const Vector3Dd& p) const;
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
 };

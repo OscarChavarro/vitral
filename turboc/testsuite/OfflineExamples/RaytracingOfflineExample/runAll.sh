@@ -1,5 +1,6 @@
 #!/bin/sh
-# Renders every MIT scene (.ray) to a .ppm image on this folder, forwarding
+# Renders every MIT scene (.ray) to a .png image on this folder (.ppm when
+# PNG export is not available, e.g. without WITH_PNG), forwarding
 # extra options (e.g. --resolution scene) to the raytracer
 set -e
 
@@ -28,7 +29,7 @@ for scene_file in "$SCENE_DIR"/*.ray; do
     [ -f "$scene_file" ] || continue
     found=1
     base_name="$(basename "$scene_file" .ray)"
-    output_file="$OUTPUT_DIR/$base_name.ppm"
+    output_file="$OUTPUT_DIR/$base_name.png"
 
     echo "Rendering $scene_file -> $output_file"
     sh ./run.sh --scene "$scene_file" --output "$output_file" "$@"

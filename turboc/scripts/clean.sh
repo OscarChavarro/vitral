@@ -15,3 +15,12 @@ for dir in $(find "$ROOT_DIR" -type d -name 'build*' -prune | sort); do
 done
 
 find "$ROOT_DIR" -name '._*' -type f -exec rm -f {} \;
+
+# Images written by RaytracingOfflineExample (runAll.sh writes one .png per
+# scene in its folder, .ppm when PNG export is not available)
+rm -f "$ROOT_DIR"/testsuite/OfflineExamples/RaytracingOfflineExample/*.ppm \
+      "$ROOT_DIR"/testsuite/OfflineExamples/RaytracingOfflineExample/*.png
+
+# Images written by ImageOfflineExample and Rasterizer2DExample
+rm -f "$ROOT_DIR"/testsuite/OfflineExamples/ImageOfflineExample/output.ppm \
+      "$ROOT_DIR"/testsuite/OfflineExamples/Rasterizer2DExample/output1.ppm

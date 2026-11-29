@@ -298,13 +298,13 @@ GeometryContainment::Value ImplicitSolid::classifyPoint(const Vector3Dd& point, 
         GeometryContainment::Outside : GeometryContainment::Boundary;
 }
 
-BOOLEAN ImplicitSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+BOOLEAN ImplicitSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(1e-9, Double::POSITIVE_INFINITY), hit) ==
         RayFirstHitStatus::Hit;
 }
 
-void ImplicitSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void ImplicitSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     if (!hit) return;
     hit->beginDetailEvaluation();
@@ -330,7 +330,7 @@ int ImplicitSolid::doContainmentTest(const Vector3Dd& point, double tolerance)
     throw IllegalStateException("Implicit solid containment cannot be represented by the legacy integer result");
 }
 
-double* ImplicitSolid::getMinMax()
+double* ImplicitSolid::getMinMax() const
 {
     GeometryBounds bounds;
     getBounds(bounds);

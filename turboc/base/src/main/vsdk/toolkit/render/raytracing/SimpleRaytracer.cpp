@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitor.h"
 #include "vsdk/toolkit/media/Image.h"
 #include "vsdk/toolkit/media/NormalMap.h"
@@ -168,7 +169,8 @@ ColorRgb SimpleRaytracer::evaluateIlluminationModel(RayHit* info,double viewX,do
 ColorRgb SimpleRaytracer::shadeSecondaryRay(const Ray& ray,ArrayList<Light*>& lights,ArrayList<SimpleBody*>& objects,const SceneRenderCache& cache,Background* background,RenderContext& renderContext,int recursions,int recursionLevel)
 {
     RayHit* secondaryHit = &workspace.reflectionHits[recursionLevel];
-    int nearestObjectIndex = selectNearestThingInRayDirection(ray, objects, secondaryHit, &workspace.traversalCandidateHit);
+    int nearestObjectIndex = selectNearestThingInRayDirection(ray, objects, secondaryHit, &workspace.traversalCandidateHit,
+        workspace.rayQuery);
     if ( nearestObjectIndex < 0 ) return background->colorInDireccion(ray.getDirection());
     SimpleBody* nearestObject = objects.get(nearestObjectIndex);
     const SceneObjectRenderData& objectData = cache.objects.get(nearestObjectIndex);
@@ -229,15 +231,16 @@ ColorRgb SimpleRaytracer::shadeTransmission(RayHit* info,double viewX,double vie
     return color;
 }
 
-int SimpleRaytracer::selectNearestThingInRayDirection(const Ray& inRay,ArrayList<SimpleBody*>& bodies,RayHit* outHit,RayHit* candidateHit)
+int SimpleRaytracer::selectNearestThingInRayDirection(const Ray& inRay,ArrayList<SimpleBody*>& bodies,RayHit* outHit,RayHit* candidateHit,
+    RayQueryWorkspace* rayQuery)
 {
     double nearestDistance = 1e308; int nearestIndex = -1; int nearestMesh = -1; int nearestTriangle = -1;
     candidateHit->setStoreRay(FALSE);
-    RaytraceStatistics::recordSceneTraversal();
+    rayQuery->getStatistics().recordSceneTraversal();
     for ( long int i=0; i<bodies.size(); i++ ) {
         candidateHit->resetForDistanceOnly();
-        RaytraceStatistics::recordObjectIntersectionTest();
-        if ( bodies.get(i)->doIntersectionFirstHit(inRay, candidateHit) ) {
+        rayQuery->getStatistics().recordObjectIntersectionTest();
+        if ( bodies.get(i)->doIntersectionFirstHit(inRay, candidateHit, rayQuery) ) {
             double d = candidateHit->getHitDistance();
             if ( d < nearestDistance && d > VSDK::EPSILON ) { nearestDistance = d; nearestIndex = (int)i; nearestMesh = candidateHit->getMeshIndex(); nearestTriangle = candidateHit->getTriangleIndex(); }
         }
@@ -249,7 +252,8 @@ int SimpleRaytracer::selectNearestThingInRayDirection(const Ray& inRay,ArrayList
 ColorRgb SimpleRaytracer::followRayPath(const Ray& inRay,ArrayList<SimpleBody*>& bodies,ArrayList<Light*>& lights,Background* background,RenderContext& renderContext,const SceneRenderCache& cache)
 {
     RayHit* hitInfo = &workspace.nearestHit;
-    int nearestIndex = selectNearestThingInRayDirection(inRay, bodies, hitInfo, &workspace.traversalCandidateHit);
+    int nearestIndex = selectNearestThingInRayDirection(inRay, bodies, hitInfo, &workspace.traversalCandidateHit,
+        workspace.rayQuery);
     if ( nearestIndex >= 0 ) {
         SimpleBody* nearestObject = bodies.get(nearestIndex);
         const SceneObjectRenderData& objectData = cache.objects.get(nearestIndex);
@@ -336,7 +340,7 @@ void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const Renderer
             assertSceneUnmodifiedDuringRender(versions, bodies);
             if ( liveReport ) liveReport->update(0, inoutViewport->getYSize(), y);
             for ( int x = tile.getStartX(); x < tile.getEndX(); x++ ) {
-                RaytraceStatistics::recordPrimaryRay();
+                workspace.rayQuery->getStatistics().recordPrimaryRay();
                 Ray ray = generateRay(cameraSnapshot, x, y);
                 ColorRgb color = followRayPath(ray, bodies, lights, bg, renderContext, cache);
                 if ( outDepthmap ) outDepthmap->setDepth(x, y, depthEncoder->encode(ray.getOrigin(), ray.getDirection(), workspace.nearestHit.getHitDistance()));
@@ -345,6 +349,8 @@ void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const Renderer
             }
         }
     }
+    // The counts of this thread reach the totals once per call
+    RaytraceStatistics::merge(workspace.rayQuery->getStatistics());
     if ( liveReport ) liveReport->end();
     delete renderContext.localShader;
 }

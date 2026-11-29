@@ -36,6 +36,12 @@ SceneSolid::~SceneSolid()
 
 BOOLEAN SceneSolid::denotesPlacedGeometry() const { return FALSE; }
 
+BOOLEAN SceneSolid::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+    RayQueryWorkspace*) const
+{
+    return doIntersectionFirstHit(inOutRay, outHit);
+}
+
 BOOLEAN SceneSolid::isStructuralTraversalSafe() const { return denotesPlacedGeometry(); }
 
 BOOLEAN SceneSolid::queryDenotedSolid(const Geometry*& intrinsic, BOOLEAN& inverted) const

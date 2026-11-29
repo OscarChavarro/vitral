@@ -19,6 +19,7 @@ class GeometryBounds;
 class Material;
 class Ray;
 class RayHit;
+class RayQueryWorkspace;
 class RaySolidClassification;
 class Sphere;
 
@@ -139,6 +140,10 @@ public:
     virtual GeometryContainment::Value classifyWorldBoxCertified(const GeometryBounds& box) const;
 
     virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const = 0;
+    // doIntersectionFirstHit with the scratch of the calling thread (see
+    // Geometry::doIntersectionFirstHit); the default ignores the workspace.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const;
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const = 0;
     virtual RayCrossingSupport::Value emitRayCrossings(
         const Ray&, const RayCrossingQuery&, RayCrossingSink&) const;

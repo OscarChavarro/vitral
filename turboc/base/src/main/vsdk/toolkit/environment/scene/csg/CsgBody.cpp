@@ -163,6 +163,12 @@ const SimpleBody* CsgBody::findLeaf(const RayBoundary& boundary) const
     return NULL;
 }
 
+BOOLEAN CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+    RayQueryWorkspace*) const
+{
+    return doIntersectionFirstHit(inOutRay, outHit);
+}
+
 BOOLEAN CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
 {
     Ray localRay;

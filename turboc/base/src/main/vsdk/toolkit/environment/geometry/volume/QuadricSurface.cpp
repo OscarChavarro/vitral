@@ -349,10 +349,10 @@ RaySolidQueryStatus::Value QuadricSurface::classifyRay(const Ray& ray,
     }
     return RaySolidQueryStatus::Supported;
 }
-BOOLEAN QuadricSurface::doIntersectionFirstHit(const Ray& ray, RayHit* hit) {
+BOOLEAN QuadricSurface::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const {
     return queryFirstHit(ray,RayCrossingQuery(1e-9,Double::POSITIVE_INFINITY),hit)==RayFirstHitStatus::Hit;
 }
-void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hit) {
+void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hit) const {
     if (!hit) return;
     hit->beginDetailEvaluation();
     const Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
@@ -372,7 +372,7 @@ int QuadricSurface::doContainmentTest(const Vector3Dd& p, double tolerance) {
     if (result == GeometryContainment::Outside) return OUTSIDE;
     throw IllegalStateException("Quadric containment cannot be represented by the legacy integer result");
 }
-double* QuadricSurface::getMinMax() {
+double* QuadricSurface::getMinMax() const {
     GeometryBounds bounds;
     getBounds(bounds);
     if (bounds.getKind() == GeometryBounds::Kind::Finite)

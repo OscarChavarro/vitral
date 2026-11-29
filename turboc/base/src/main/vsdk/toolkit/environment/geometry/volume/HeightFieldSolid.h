@@ -20,6 +20,7 @@
 // traceFirstHit is the PovRay block traversal, which reports only the first
 // surface hit and never box faces. Edits invalidate the traversal blocks until
 // updateBlocks is called.
+class ArrayAllocator;
 class HeightFieldSolid : public Solid {
 public:
     static const Class CLASS;
@@ -32,6 +33,8 @@ private:
     long columns;
     long rows;
     ArrayList<float> heights;
+    // Allocates `heights` (not owned)
+    ArrayAllocator *arrayAllocator;
     Vector3Dd minimum;
     Vector3Dd maximum;
     double blockSize;
@@ -68,6 +71,19 @@ public:
     HeightFieldSolid(const HeightFieldSolid& other);
     HeightFieldSolid& operator=(const HeightFieldSolid& other);
     virtual ~HeightFieldSolid();
+    /** The allocator of the heights: they move to an array of the given
+    allocator now (the constructors allocate them, with the heap), and copies
+    of this field use it too (not owned) */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the height field: its heights, its traversal blocks and its
+    fixed fields
+    @return size in bytes
+    */
+    virtual int getSizeInBytes() const;
+
     long getColumnCount() const { return columns; }
     long getRowCount() const { return rows; }
     double getHeight(long x, long z) const;
@@ -108,10 +124,10 @@ public:
         RayHit* hit, RayBoundary* boundary = NULL) const;
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
         RayHit* hit) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit);
-    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit);
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit) const;
+    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit) const;
     virtual int doContainmentTest(const Vector3Dd& point, double tolerance);
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
 
     //= Boundary representation =========================================
 
