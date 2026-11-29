@@ -56,7 +56,7 @@ private:
     static void assertSceneUnmodifiedDuringRender(ArrayList<long long>& expectedBodyVersions,ArrayList<SimpleBody*>& bodies);
     static Ray generateRay(const CameraSnapshot* cameraSnapshot, int x, int y);
 
-    void prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, RayHit* outHit);
+    void prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, const RayHit& firstHit, RayHit* outHit);
     static SimpleMaterial* resolveMaterial(RayHit* hit, const SceneObjectRenderData& objectData);
     ColorRgb evaluateIlluminationModel(RayHit* info,double viewX,double viewY,double viewZ,ArrayList<Light*>& lights,ArrayList<SimpleBody*>& objects,const SceneRenderCache& sceneRenderCache,Background* background,SimpleMaterial* material,RenderContext& renderContext,int recursions,int recursionLevel);
     ColorRgb shadeSecondaryRay(const Ray& ray,ArrayList<Light*>& lights,ArrayList<SimpleBody*>& objects,const SceneRenderCache& sceneRenderCache,Background* background,RenderContext& renderContext,int recursions,int recursionLevel);

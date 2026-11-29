@@ -94,9 +94,28 @@ XmRenderTable XmWidgetSupport::createRenderTable(XtWidget widget,
             return fontLists[i];
         }
     }
+#ifdef LesstifVersion
+    // LessTif draws the texts of a font set entry, but measures them as 0x0
+    // (XmStringWidth/XmStringHeight), so the labels that compute their size
+    // (menus, cascades) collapse to their margins: it gets the first font of
+    // the font set instead (the font of the locale's charset, i.e. ISO
+    // 8859-1 for the C locale of Debian 1.1)
+    XFontStruct** fonts = NULL;
+    char** fontNames = NULL;
+    XmFontListEntry entry;
+    if ( XFontsOfFontSet(fontSet, &fonts, &fontNames) > 0 ) {
+        entry = XmFontListEntryCreate(((char*)(XmFONTLIST_DEFAULT_TAG)),
+            XmFONT_IS_FONT, ((XtPointer)(fonts[0])));
+    }
+    else {
+        entry = XmFontListEntryCreate(((char*)(XmFONTLIST_DEFAULT_TAG)),
+            XmFONT_IS_FONTSET, ((XtPointer)(fontSet)));
+    }
+#else
     XmFontListEntry entry = XmFontListEntryCreate(
         ((char*)(XmFONTLIST_DEFAULT_TAG)), XmFONT_IS_FONTSET,
         ((XtPointer)(fontSet)));
+#endif
     XmFontList list = XmFontListAppendEntry(NULL, entry);
     fontSets.add(fontSet);
     fontLists.add(list);

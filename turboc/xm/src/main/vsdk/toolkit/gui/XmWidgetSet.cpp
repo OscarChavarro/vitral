@@ -8,6 +8,7 @@
 #include <Xm/Xm.h>
 #include <Xm/DrawingA.h>
 #include <Xm/Protocols.h>
+#include <Xm/PushB.h>
 #include <Xm/RowColumn.h>
 #include <Xm/Separator.h>
 #include <Xm/ToggleB.h>
@@ -146,23 +147,43 @@ Widget XmWidgetSet::createChoiceMenu(Widget owner,
                                   NULL, 0);
             continue;
         }
+#ifdef LesstifVersion
+        // The toggle buttons of a LessTif popup menu are armed by the
+        // press, but the release unposts the menu before they see it: they
+        // never call their value changed callback.  Push buttons do call
+        // their activate callback, so they are used, with a text check mark
+        XmString label = XmWidgetSupport::createString(
+            String(items[i].checked ? "* " : "   ") + items[i].label);
+#else
         XmString label = XmWidgetSupport::createString(items[i].label);
+#endif
         Arg args[4]; Cardinal n = 0;
         XtSetArg(args[n], XmNlabelString, label); ++n;
+#ifndef LesstifVersion
         XtSetArg(args[n], XmNset, items[i].checked ? XmSET : XmUNSET); ++n;
         // Unchecked items show no check mark
         XtSetArg(args[n], XmNvisibleWhenOff, False); ++n;
+#endif
         if (fonts != NULL) {
             XtSetArg(args[n], XmNrenderTable, fonts); ++n;
         }
+#ifdef LesstifVersion
+        Widget item = XtCreateManagedWidget("choiceMenuItem",
+            xmPushButtonWidgetClass, menu, args, n);
+#else
         Widget item = XtCreateManagedWidget("choiceMenuItem",
             xmToggleButtonWidgetClass, menu, args, n);
+#endif
         XmStringFree(label);
         XmChoiceBinding* binding = new XmChoiceBinding;
         binding->choose = choose;
         binding->index = ((int)(i));
         binding->clientData = clientData;
+#ifdef LesstifVersion
+        XtAddCallback(item, XmNactivateCallback, itemChosen, binding);
+#else
         XtAddCallback(item, XmNvalueChangedCallback, itemChosen, binding);
+#endif
         XtAddCallback(item, XmNdestroyCallback, freeChoiceBinding, binding);
     }
     if (fonts != NULL) XmRenderTableFree(fonts);

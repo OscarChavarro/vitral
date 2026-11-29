@@ -361,7 +361,6 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/element/RayInstanceStep.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/GeometryBounds.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/GeometryQueryWorkspace.cpp \
-    src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.cpp \
     src/main/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistance.cpp \
     src/main/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBounds.cpp \
     src/main/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDualBound.cpp \

@@ -9,20 +9,17 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 TriangleMeshGroup::TriangleMeshGroup()
-    : intersectionMeshIndex(-1), intersectionTriangleIndex(-1), preparedMeshCount(-1)
+    : preparedMeshCount(-1)
 {
 }
 
 TriangleMeshGroup::TriangleMeshGroup(const ArrayList<TriangleMesh>& meshes)
-    : meshes(meshes), intersectionMeshIndex(-1), intersectionTriangleIndex(-1),
-      preparedMeshCount(-1)
+    : meshes(meshes), preparedMeshCount(-1)
 {
 }
 
 TriangleMeshGroup::TriangleMeshGroup(const TriangleMeshGroup& group)
     : meshes(group.meshes),
-      intersectionMeshIndex(group.intersectionMeshIndex),
-      intersectionTriangleIndex(group.intersectionTriangleIndex),
       meshHierarchy(group.meshHierarchy),
       preparedMeshCount(group.preparedMeshCount)
 {
@@ -246,14 +243,6 @@ class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
     }
 };
 
-void TriangleMeshGroup::setIntersectionIndexes(int mesh, int triangle)
-{
-    // Legacy last-hit state written by every ray: skip writes that change
-    // nothing, so tracing threads do not keep invalidating its cache line.
-    if (intersectionMeshIndex != mesh) intersectionMeshIndex = mesh;
-    if (intersectionTriangleIndex != triangle) intersectionTriangleIndex = triangle;
-}
-
 BOOLEAN TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
 {
     _TriangleMeshGroupClosestHit closest(meshes, inRay);
@@ -269,15 +258,17 @@ BOOLEAN TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outH
     }
 
     if (!closest.hasBestHit) {
-        setIntersectionIndexes(-1, -1);
+        if (outHit != 0) {
+            outHit->setMeshIndex(-1);
+            outHit->setTriangleIndex(-1);
+        }
         return FALSE;
     }
 
-    setIntersectionIndexes(closest.bestMesh, closest.bestTriangle);
-    RayHit& bestHit = closest.bestHit;
-
     if (outHit != 0) {
-        outHit->clone(bestHit);
+        outHit->clone(closest.bestHit);
+        outHit->setMeshIndex(closest.bestMesh);
+        outHit->setTriangleIndex(closest.bestTriangle);
     }
     return TRUE;
 }
@@ -294,15 +285,21 @@ void TriangleMeshGroup::doExtraInformation(const Ray& inRay, double inT, RayHit*
     if (outData == 0) {
         return;
     }
+    // The mesh of the first-hit query, when outData carries it: only that
+    // mesh is asked (TriangleMesh::doExtraInformation then tests only the
+    // triangle), as the closest hit visitor would have filled it
+    const int mesh = outData->getMeshIndex();
+    if (mesh >= 0 && mesh < meshes.size()) {
+        RayHit meshHit;
+        meshHit.setTriangleIndex(outData->getTriangleIndex());
+        meshes[mesh].doExtraInformation(inRay, inT, &meshHit);
+        if (meshHit.getRay() != 0 && meshHit.getTriangleIndex() >= 0) {
+            outData->clone(meshHit);
+            outData->setMeshIndex(mesh);
+            return;
+        }
+    }
     doIntersectionFirstHit(inRay.withT(inT), outData);
-}
-
-int* TriangleMeshGroup::doIntersectionInformation()
-{
-    int* info = new int[2];
-    info[0] = intersectionMeshIndex;
-    info[1] = intersectionTriangleIndex;
-    return info;
 }
 
 /*

@@ -13,6 +13,7 @@
 #include <X11/StringDefs.h>
 #include <X11/Shell.h>
 #include <X11/Composite.h>
+#include <X11/Xaw/XawInit.h>
 #include <X11/Xaw/AsciiText.h>
 #include <X11/Xaw/Command.h>
 #include <X11/Xaw/Label.h>
@@ -152,6 +153,22 @@ void XawPanelWidgets::setLabel(Widget label, const String& text)
                   XtNheight, height, NULL);
 }
 
+/**
+The string given to the XtNstring of a text field. The Xaw of X11R6.0
+(Debian 1.1, without XawVersion in XawInit.h) keeps the pointer that its
+international text source (MultiSrc) receives, and frees it later with
+XtFree: it gets a copy it owns, or it would free (twice) the text of the
+caller. Current Xaw copies the string, so there it is the text itself.
+*/
+static char* textFieldString(const String& localeText)
+{
+#if !defined(XawVersion)
+    return XtNewString(localeText.c_str());
+#else
+    return ((char*)(localeText.c_str()));
+#endif
+}
+
 Widget XawPanelWidgets::createTextField(Widget parent, const String& text,
                                         XFontSet fontSet,
                                         int x, int y, int width, int height,
@@ -161,7 +178,7 @@ Widget XawPanelWidgets::createTextField(Widget parent, const String& text,
     registerActions(XtWidgetToApplicationContext(parent));
     const String shownText = XtTextEncoding::toLocale(text);
     Arg args[11]; Cardinal n = 0;
-    XtSetArg(args[n], XtNstring, shownText.c_str()); ++n;
+    XtSetArg(args[n], XtNstring, textFieldString(shownText)); ++n;
     XtSetArg(args[n], XtNeditType, XawtextEdit); ++n;
     XtSetArg(args[n], XtNtype, XawAsciiString); ++n;
     XtSetArg(args[n], XtNuseStringInPlace, False); ++n;
@@ -197,7 +214,7 @@ String XawPanelWidgets::getText(Widget field)
 void XawPanelWidgets::setText(Widget field, const String& text)
 {
     const String shownText = XtTextEncoding::toLocale(text);
-    XtVaSetValues(field, XtNstring, shownText.c_str(), NULL);
+    XtVaSetValues(field, XtNstring, textFieldString(shownText), NULL);
     setInvalid(field, FALSE);
 }
 

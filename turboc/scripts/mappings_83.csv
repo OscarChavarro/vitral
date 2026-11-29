@@ -1516,8 +1516,6 @@ base/src/main/vsdk/toolkit/environment/geometry/surface/BezierPatchSubdivision.h
 base/src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/SUBBEZPA.CPP,SubdividedBezierPatch.cpp,SUBBEZPA.CPP
 base/src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/SUBBEZPA.H,SubdividedBezierPatch.h,SUBBEZPA.H
 base/src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatchNode.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/SUBEPANO.H,SubdividedBezierPatchNode.h,SUBEPANO.H
-base/src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/TRMEININ.CPP,TriangleMeshIntersectionIndex.cpp,TRMEININ.CPP
-base/src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/TRMEININ.H,TriangleMeshIntersectionIndex.h,TRMEININ.H
 base/src/main/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistance.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/VOLUM/AFFELLDI.CPP,AffineEllipsoidDistance.cpp,AFFELLDI.CPP
 base/src/main/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistance.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/VOLUM/AFFELLDI.H,AffineEllipsoidDistance.h,AFFELLDI.H
 base/src/main/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBounds.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/VOLUM/AFELDIBO.CPP,AffineEllipsoidDistanceBounds.cpp,AFELDIBO.CPP

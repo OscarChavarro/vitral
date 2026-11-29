@@ -13,8 +13,6 @@ class RayHit;
 class TriangleMeshGroup : public Surface {
 private:
     ArrayList<TriangleMesh> meshes;
-    int intersectionMeshIndex;
-    int intersectionTriangleIndex;
 
     // Top level ray acceleration over the meshes (the TLAS role of the
     // Vulkan raytracer), see prepareAccelerationStructures. Valid while
@@ -25,7 +23,6 @@ private:
 
     double* computeMinMaxPositions();
     void buildMeshHierarchy();
-    void setIntersectionIndexes(int mesh, int triangle);
 
 public:
     static const Class CLASS;
@@ -46,8 +43,6 @@ public:
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray);
     virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
-
-    int* doIntersectionInformation();
 
     /**
     `TriangleMesh::prepareAccelerationStructure` on every mesh and, unless

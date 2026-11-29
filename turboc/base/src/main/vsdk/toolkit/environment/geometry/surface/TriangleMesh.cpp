@@ -46,7 +46,7 @@ TriangleMesh::TriangleMesh(const TriangleMesh& o)
       vertexUvs(o.vertexUvs), incidentTrianglesPerVertexArray(o.incidentTrianglesPerVertexArray),
       triangleIndexes(o.triangleIndexes), triangleNormals(o.triangleNormals),
       materials(o.materials), textures(o.textures), textureRanges(o.textureRanges),
-      materialRanges(o.materialRanges), intersectionTriangleIndex(o.intersectionTriangleIndex),
+      materialRanges(o.materialRanges),
       ownsMaterials(FALSE), accelerationStructure(o.accelerationStructure)
 {
 }
@@ -503,8 +503,6 @@ RayCrossingSupport::Value TriangleMesh::emitRayCrossings(const Ray& ray, const R
     return RayCrossingSupport::Supported;
 }
 
-int TriangleMesh::doIntersectionInformation() const { return (int)intersectionTriangleIndex.get(); }
-
 void TriangleMesh::prepareAccelerationStructure(TriangleMeshAccelerationMethod::Value method)
 {
     // Done here, single threaded, instead of lazily from the tracing threads.
@@ -602,7 +600,7 @@ void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit)
 BOOLEAN TriangleMesh::doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex)
 {
     if (getNumTriangles() == 0) {
-        intersectionTriangleIndex.set(-1);
+        if (outHit != 0) outHit->setTriangleIndex(-1);
         if (outTriangleIndex != 0) *outTriangleIndex = -1;
         return FALSE;
     }
@@ -624,24 +622,30 @@ BOOLEAN TriangleMesh::doIntersectionInternal(const Ray& inRay, RayHit* outHit, i
     }
 
     if (!found) {
-        intersectionTriangleIndex.set(-1);
+        if (outHit != 0) outHit->setTriangleIndex(-1);
         if (outTriangleIndex != 0) *outTriangleIndex = -1;
         return FALSE;
     }
-    intersectionTriangleIndex.set(bestTri);
     if (outTriangleIndex != 0) *outTriangleIndex = bestTri;
-
-    if (outHit != 0) {
-        outHit->setRay(inRay.withT(bestT));
-        outHit->point = inRay.getOrigin().add(inRay.getDirection().multiply(bestT));
-        outHit->normal = Vector3Dd(triangleNormals[bestTri*3], triangleNormals[bestTri*3+1], triangleNormals[bestTri*3+2]).normalized();
-        outHit->tangent = Vector3Dd();
-        outHit->u = 0;
-        outHit->v = 0;
-        interpolateTriangleData(bestTri, bestU, bestV, outHit, inRay.getDirection());
-        fillMaterialAndTexture(bestTri, outHit);
-    }
+    if (outHit != 0) fillTriangleHit(inRay, bestTri, bestT, bestU, bestV, outHit);
     return TRUE;
+}
+
+/*
+Surface data of a hit on a known triangle, at distance t and barycentric
+coordinates (u, v) along inRay.
+*/
+void TriangleMesh::fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit)
+{
+    outHit->setTriangleIndex(triangle);
+    outHit->setRay(inRay.withT(t));
+    outHit->point = inRay.getOrigin().add(inRay.getDirection().multiply(t));
+    outHit->normal = Vector3Dd(triangleNormals[triangle*3], triangleNormals[triangle*3+1], triangleNormals[triangle*3+2]).normalized();
+    outHit->tangent = Vector3Dd();
+    outHit->u = 0;
+    outHit->v = 0;
+    interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
+    fillMaterialAndTexture(triangle, outHit);
 }
 
 BOOLEAN TriangleMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
@@ -654,11 +658,29 @@ BOOLEAN TriangleMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, i
     return doIntersectionInternal(inRay, outHit, outTriangleIndex);
 }
 
+/*
+Check the general interface contract in superclass method
+Geometry.doExtraInformation. When outData carries the triangle of the
+first-hit query (RayHit::getTriangleIndex) only that triangle is tested;
+otherwise, or if the ray misses it, the first-hit query runs again. The
+triangle test is the one of every acceleration structure
+(Triangle::intersectRay), so both ways give the same data.
+*/
 void TriangleMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
 {
     if (outData == 0) return;
+    const Ray ray = inRay.withT(inT);
     RayHit hit;
-    if (doIntersectionFirstHit(inRay.withT(inT), &hit)) outData->clone(hit);
+    const int triangle = outData->getTriangleIndex();
+    double t, u, v;
+    if (triangle >= 0 && triangle < getNumTriangles() &&
+        TriangleAccelerationStructure::testTriangle(ray, vertexPositions, triangleIndexes, triangle, t, u, v)) {
+        if ((int)triangleNormals.size() < getNumTriangles()*3) calculateNormals();
+        fillTriangleHit(ray, triangle, t, u, v, &hit);
+        outData->clone(hit);
+        return;
+    }
+    if (doIntersectionFirstHit(ray, &hit)) outData->clone(hit);
 }
 
 int TriangleMesh::doContainmentTest(const Vector3Dd& p, double distanceTolerance)

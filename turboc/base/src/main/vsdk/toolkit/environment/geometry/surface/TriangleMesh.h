@@ -4,7 +4,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 #include "vsdk/toolkit/environment/geometry/surface/Surface.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex.h"
@@ -39,7 +38,6 @@ private:
     ArrayList< ArrayList<int> > textureRanges;
     ArrayList< ArrayList<int> > materialRanges;
 
-    TriangleMeshIntersectionIndex intersectionTriangleIndex;
     BOOLEAN ownsMaterials;
     // Optional ray acceleration structure, see prepareAccelerationStructure
     TriangleAccelerationStructureSlot accelerationStructure;
@@ -47,6 +45,7 @@ private:
     void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection);
     void fillMaterialAndTexture(int triangleIndex, RayHit* outHit);
     BOOLEAN doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex);
+    void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit);
     BOOLEAN getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Vector3Dd& p2) const;
     void fillTypedDetail(const Ray& ray, double t, int face, double u, double v,
         const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2,
@@ -146,8 +145,6 @@ public:
 
     void calculateNormals();
     void reorientateNormals();
-
-    int doIntersectionInformation() const;
 
     /**
     Makes `doIntersectionFirstHit` use the given method: builds its

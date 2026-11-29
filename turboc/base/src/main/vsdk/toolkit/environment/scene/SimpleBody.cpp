@@ -419,6 +419,8 @@ BOOLEAN SimpleBody::doIntersectionWithAffinePlacement(const Ray& ray, RayHit* ou
     const double worldT = distance / length;
     if (!Double::isFinite(worldT)) return FALSE;
     if (outHit) {
+        outHit->setMeshIndex(localHit.getMeshIndex());
+        outHit->setTriangleIndex(localHit.getTriangleIndex());
         if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) {
             const Ray worldRay = ray.withT(worldT);
             outHit->setRay(worldRay);
