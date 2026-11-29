@@ -247,7 +247,6 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.cpp
-    src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.cpp

@@ -419,6 +419,8 @@ bool SimpleBody::doIntersectionWithAffinePlacement(const Ray& ray, RayHit* outHi
     const double worldT = distance / length;
     if (!java::Double::isFinite(worldT)) return false;
     if (outHit) {
+        outHit->setMeshIndex(localHit.getMeshIndex());
+        outHit->setTriangleIndex(localHit.getTriangleIndex());
         if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) {
             const Ray worldRay = ray.withT(worldT);
             outHit->setRay(worldRay);

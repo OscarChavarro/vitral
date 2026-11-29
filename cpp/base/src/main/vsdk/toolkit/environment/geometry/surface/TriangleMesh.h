@@ -3,7 +3,6 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 #include "vsdk/toolkit/environment/geometry/surface/Surface.h"
 class Vertex;
@@ -38,7 +37,6 @@ private:
     java::ArrayList< java::ArrayList<int> > textureRanges;
     java::ArrayList< java::ArrayList<int> > materialRanges;
 
-    TriangleMeshIntersectionIndex intersectionTriangleIndex;
     bool ownsMaterials;
     // Optional ray acceleration structure, see prepareAccelerationStructure
     TriangleAccelerationStructureSlot accelerationStructure;
@@ -46,6 +44,7 @@ private:
     void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection);
     void fillMaterialAndTexture(int triangleIndex, RayHit* outHit);
     bool doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex);
+    void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit);
     bool getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Vector3Dd& p2) const;
     void fillTypedDetail(const Ray& ray, double t, int face, double u, double v,
         const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2,
@@ -143,8 +142,6 @@ public:
 
     void calculateNormals();
     void reorientateNormals();
-
-    int doIntersectionInformation() const;
 
     /**
     Makes `doIntersectionFirstHit` use the given method: builds its

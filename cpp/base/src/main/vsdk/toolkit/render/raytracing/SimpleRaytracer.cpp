@@ -112,10 +112,13 @@ Ray SimpleRaytracer::generateRay(const CameraSnapshot* c, int x, int y)
     return Ray(c->getEyePosition(), direction);
 }
 
-void SimpleRaytracer::prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, RayHit* outHit)
+void SimpleRaytracer::prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, const RayHit& firstHit, RayHit* outHit)
 {
     outHit->reset(objectData.detailMask);
     outHit->setRay(hitRay);
+    // The primitive of the first-hit query, so the geometry need not search it again
+    outHit->setMeshIndex(firstHit.getMeshIndex());
+    outHit->setTriangleIndex(firstHit.getTriangleIndex());
     if ( objectData.detailMask != RayHit::DETAIL_NONE ) {
         nearestObject->doExtraInformation(hitRay, hitRay.getT(), outHit);
         outHit->setRay(hitRay);
@@ -168,7 +171,7 @@ ColorRgb SimpleRaytracer::shadeSecondaryRay(const Ray& ray,java::ArrayList<Light
     const SceneObjectRenderData& objectData = cache.objects.get(nearestObjectIndex);
     RayHit* subInfo = &workspace.shadingHits[recursionLevel + 1];
     Ray hitRay = ray.withT(secondaryHit->getHitDistance());
-    prepareSurfaceHit(nearestObject, objectData, hitRay, subInfo);
+    prepareSurfaceHit(nearestObject, objectData, hitRay, *secondaryHit, subInfo);
     return evaluateIlluminationModel(subInfo, -ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z(), lights, objects, cache, background, resolveMaterial(subInfo, objectData), renderContext, recursions - 1, recursionLevel + 1);
 }
 
@@ -225,7 +228,7 @@ ColorRgb SimpleRaytracer::shadeTransmission(RayHit* info,double viewX,double vie
 
 int SimpleRaytracer::selectNearestThingInRayDirection(const Ray& inRay,java::ArrayList<SimpleBody*>& bodies,RayHit* outHit,RayHit* candidateHit)
 {
-    double nearestDistance = 1e308; int nearestIndex = -1;
+    double nearestDistance = 1e308; int nearestIndex = -1; int nearestMesh = -1; int nearestTriangle = -1;
     candidateHit->setStoreRay(false);
     RaytraceStatistics::recordSceneTraversal();
     for ( long int i=0; i<bodies.size(); i++ ) {
@@ -233,10 +236,10 @@ int SimpleRaytracer::selectNearestThingInRayDirection(const Ray& inRay,java::Arr
         RaytraceStatistics::recordObjectIntersectionTest();
         if ( bodies.get(i)->doIntersectionFirstHit(inRay, candidateHit) ) {
             double d = candidateHit->getHitDistance();
-            if ( d < nearestDistance && d > VSDK::EPSILON ) { nearestDistance = d; nearestIndex = (int)i; }
+            if ( d < nearestDistance && d > VSDK::EPSILON ) { nearestDistance = d; nearestIndex = (int)i; nearestMesh = candidateHit->getMeshIndex(); nearestTriangle = candidateHit->getTriangleIndex(); }
         }
     }
-    if ( nearestIndex >= 0 && outHit != 0 ) { outHit->resetForDistanceOnly(); outHit->setHitDistance(nearestDistance); }
+    if ( nearestIndex >= 0 && outHit != 0 ) { outHit->resetForDistanceOnly(); outHit->setHitDistance(nearestDistance); outHit->setMeshIndex(nearestMesh); outHit->setTriangleIndex(nearestTriangle); }
     return nearestIndex;
 }
 
@@ -249,7 +252,7 @@ ColorRgb SimpleRaytracer::followRayPath(const Ray& inRay,java::ArrayList<SimpleB
         const SceneObjectRenderData& objectData = cache.objects.get(nearestIndex);
         Ray primaryHitRay = inRay.withT(hitInfo->getHitDistance());
         RayHit* shadingInfo = &workspace.shadingHits[0];
-        prepareSurfaceHit(nearestObject, objectData, primaryHitRay, shadingInfo);
+        prepareSurfaceHit(nearestObject, objectData, primaryHitRay, *hitInfo, shadingInfo);
         return evaluateIlluminationModel(shadingInfo, -inRay.getDirection().x(), -inRay.getDirection().y(), -inRay.getDirection().z(), lights, bodies, cache, background, resolveMaterial(shadingInfo, objectData), renderContext, MAX_RECURSION_LEVEL, 0);
     }
     // No hit: the primary distance is read to export depth buffers

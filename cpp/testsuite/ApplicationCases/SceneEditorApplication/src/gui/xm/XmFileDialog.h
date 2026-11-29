@@ -53,6 +53,8 @@ private:
     bool done;
     bool approved;
     java::String path;
+    /// The folder whose files the box lists (see `searchFiles`)
+    java::String listedFolder;
 
     explicit XmFileDialog(const java::ArrayList<FileSuffixFilter>& filters);
     ~XmFileDialog();

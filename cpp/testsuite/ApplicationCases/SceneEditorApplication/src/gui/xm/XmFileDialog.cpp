@@ -26,7 +26,7 @@ java::String withoutTrailingSlash(const java::String& folder)
 
 XmFileDialog::XmFileDialog(const java::ArrayList<FileSuffixFilter>& filters)
     : filters(filters), shell(nullptr), box(nullptr), done(false),
-      approved(false)
+      approved(false), listedFolder(".")
 {
 }
 
@@ -139,6 +139,9 @@ void XmFileDialog::searchFiles(Widget box, XtPointer callData)
 
     java::String folder = withoutTrailingSlash(
         XmWidgetSupport::toText(search->dir));
+    if ( self != nullptr ) {
+        self->listedFolder = folder;
+    }
     java::ArrayList<java::String> folders;
     java::ArrayList<java::String> files;
     FolderListing::list(folder, self != nullptr ? self->filters :
@@ -167,9 +170,11 @@ void XmFileDialog::approve(Widget, XtPointer clientData, XtPointer callData)
     if ( chosen.isEmpty() ) {
         return;
     }
+    // Relative to the folder being listed. Not to the dir of the callback
+    // data: LessTif (i.e. 0.76 on Debian 1.1) calls the OK callback with the
+    // data of a selection box, without the fields of a file selection box
     if ( chosen[0] != '/' ) {
-        chosen = withoutTrailingSlash(XmWidgetSupport::toText(selection->dir)) +
-            "/" + chosen;
+        chosen = self->listedFolder + "/" + chosen;
     }
     // A folder typed in the field is opened, as JFileChooser does
     if ( FolderListing::isFolder(chosen) ) {
