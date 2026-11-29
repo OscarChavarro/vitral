@@ -1,4 +1,6 @@
 package vsdk.toolkit.media;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import java.io.Serial;
 
 import vsdk.toolkit.common.VSDK;
@@ -19,6 +21,8 @@ public class ZBuffer extends MediaEntity {
     private float[] depth;
     private int xSize;
     private int ySize;
+    // Allocates the depth array (null: the heap)
+    private transient ArrayAllocator arrayAllocator;
 
     /**
     Consructs a Z buffer with the specified parameters; the depth data is
@@ -26,10 +30,36 @@ public class ZBuffer extends MediaEntity {
     @param width The width of the z buffer
     @param height The height of the z buffer
     */
+    /**
+    The allocator of the depth array: the depths move to an array of the
+    given allocator now (the constructors allocate them, with the heap), and
+    `setZBuffer` uses it too
+    */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        arrayAllocator = inArrayAllocator;
+        float[] moved = getArrayAllocator().allocateFloat32(depth.length);
+        System.arraycopy(depth, 0, moved, 0, depth.length);
+        depth = moved;
+    }
+
+    /** @return the allocator of the buffer, `HeapArrayAllocator` by default */
+    public ArrayAllocator getArrayAllocator()
+    {
+        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    @Override
+    public int getSizeInBytes()
+    {
+        return xSize * ySize * FLOAT_SIZE_IN_BYTES + 2 * INT_SIZE_IN_BYTES +
+            2 * POINTER_SIZE_IN_BYTES;
+    }
+
     public ZBuffer(int width, int height) {
         xSize = width;
         ySize = height;
-        depth=new float[xSize*ySize];
+        depth = getArrayAllocator().allocateFloat32(xSize*ySize);
     }
 
     /**
@@ -42,7 +72,7 @@ public class ZBuffer extends MediaEntity {
     public ZBuffer(float[] dep, int width, int height) {
         xSize = width;
         ySize = height;
-        depth = new float[width*height];
+        depth = getArrayAllocator().allocateFloat32(width*height);
 
         int pos = 0;
         for (int y = ySize - 1; y >= 0; y--) {
@@ -95,7 +125,7 @@ public class ZBuffer extends MediaEntity {
     @param dep The data to store in this z buffer
     */
     public void setZBuffer(float[] dep) {
-        depth = new float[dep.length];
+        depth = getArrayAllocator().allocateFloat32(dep.length);
 
         //System.arraycopy(dep, 0, depth, 0, dep.length);
         for (int i = 0; i < dep.length; i++) {

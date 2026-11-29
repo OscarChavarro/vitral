@@ -4,7 +4,7 @@ import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAcc
 final class CommandOptionsProcessor {
     private static final String DEFAULT_SCENE_FILE =
         "../../../../etc/geometry/mitscenes/balls.ray";
-    private static final String DEFAULT_OUTPUT_FILE_NAME = "./output.ppm";
+    private static final String DEFAULT_OUTPUT_FILE_NAME = "./output.png";
 
     private String sceneFile = DEFAULT_SCENE_FILE;
     private String outputFile = DEFAULT_OUTPUT_FILE_NAME;
@@ -104,7 +104,8 @@ final class CommandOptionsProcessor {
         System.out.println("Usage: RaytracerSimple [options] [scene_file]");
         System.out.println("Options:");
         System.out.println("  --scene, -s <file>     MIT scene file (.ray)");
-        System.out.println("  --output, -o <file>    Output image file (.ppm/.png/.jpg)");
+        System.out.println("  --output, -o <file>    Output image file (.png/.ppm/.jpg); a .png name is written");
+        System.out.println("                         as .ppm when PNG export is not available");
         System.out.println("  --nosave, -n           Render only, no image file");
         System.out.println("  -parallel, --parallel  Render tiles in parallel");
         System.out.println("  --mesh-acceleration, -m <method>");

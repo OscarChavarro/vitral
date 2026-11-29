@@ -2,6 +2,8 @@ package vsdk.toolkit.environment.geometry.volume;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.common.numerics.FloatingInterval;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
@@ -48,7 +50,9 @@ public class HeightFieldSolid extends Solid {
 
     private long rows;
 
-    private final ArrayList<Float> heights = new ArrayList<Float>();
+    private float[] heights;
+    // Allocates `heights` (null: the heap)
+    private transient ArrayAllocator arrayAllocator;
 
     private Vector3Dd minimum;
 
@@ -72,7 +76,7 @@ public class HeightFieldSolid extends Solid {
 
     private static int signOf(double x) { return (x > 0.0) ? 1 : ((x == 0.0) ? 0 : -1); }
 
-    private double heightAt(int x, int z) { return (double)heights.get((int)((long)z*columns + x)); }
+    private double heightAt(int x, int z) { return (double)heights[(int)((long)z*columns + x)]; }
 
     private HeightFieldBlock blockAt(int x, int z) {
     if (x < 0 || z < 0 || x >= blockColumns || z >= blockRows) return null;
@@ -709,15 +713,15 @@ public class HeightFieldSolid extends Solid {
         this.blockColumns = 0;
         this.blockRows = 0;
         this.blocksValid = false;
-    heights.ensureCapacity((int)(columns*rows));
-    for (long i = 0; i < columns*rows; i++) heights.add(0.0f);
+    heights = getArrayAllocator().allocateFloat32((int)(columns*rows));
 }
 
     public HeightFieldSolid(HeightFieldSolid other) {
         super();
         this.columns = other.columns;
         this.rows = other.rows;
-        heights.addAll(other.heights);
+        arrayAllocator = other.arrayAllocator;
+        heights = copyOf(getArrayAllocator(), other.heights);
         this.minimum = other.minimum;
         this.maximum = other.maximum;
         this.blockSize = other.blockSize;
@@ -733,7 +737,8 @@ public class HeightFieldSolid extends Solid {
     if (this != other) {
         columns = other.columns;
         rows = other.rows;
-        heights.clear(); heights.addAll(other.heights);
+        arrayAllocator = other.arrayAllocator;
+        heights = copyOf(getArrayAllocator(), other.heights);
         minimum = other.minimum;
         maximum = other.maximum;
         blockSize = other.blockSize;
@@ -747,16 +752,50 @@ public class HeightFieldSolid extends Solid {
     return this;
 }
 
+    /**
+    The allocator of the heights: they move to an array of the given
+    allocator now (the constructors allocate them, with the heap), and copies
+    of this field use it too.
+    */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator) {
+        arrayAllocator = inArrayAllocator;
+        heights = copyOf(getArrayAllocator(), heights);
+    }
+
+    /** @return the allocator of the heights, `HeapArrayAllocator` by default */
+    public ArrayAllocator getArrayAllocator() {
+        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    /**
+    Bytes of the height field: its heights, its traversal blocks and its
+    fixed fields
+    @return size in bytes
+    */
+    @Override
+    public int getSizeInBytes() {
+        return heights.length * FLOAT_SIZE_IN_BYTES +
+            blocks.size() * (2 * DOUBLE_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES) +
+            4 * LONG_SIZE_IN_BYTES + 2 * DOUBLE_SIZE_IN_BYTES +
+            2 * VECTOR3D_SIZE_IN_BYTES + 3 * POINTER_SIZE_IN_BYTES + BYTE_SIZE_IN_BYTES;
+    }
+
+    private static float[] copyOf(ArrayAllocator allocator, float[] values) {
+        float[] copy = allocator.allocateFloat32(values.length);
+        System.arraycopy(values, 0, copy, 0, values.length);
+        return copy;
+    }
+
     public long getColumnCount() { return columns; }
 
     public long getRowCount() { return rows; }
 
     public double getHeight(long x, long z) {
-    return (double)heights.get((int)(z*columns + x));
+    return (double)heights[(int)(z*columns + x)];
 }
 
     public void setHeight(long x, long z, double height) {
-    heights.set((int)(z*columns + x), (float)height);
+    heights[(int)(z*columns + x)] = (float)height;
     blocksValid = false;
 }
 

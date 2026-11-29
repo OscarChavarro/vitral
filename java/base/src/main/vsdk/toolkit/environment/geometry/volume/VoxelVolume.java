@@ -13,6 +13,8 @@ import java.io.Serial;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -51,6 +53,8 @@ public class VoxelVolume extends Solid {
 
     private ArrayList<IndexedColorImageUncompressed> data;
     private int threshold;
+    // Allocates the voxels of the slices (null: the heap)
+    private transient ArrayAllocator arrayAllocator;
 
     public VoxelVolume()
     {
@@ -109,6 +113,42 @@ public class VoxelVolume extends Solid {
         return getVoxel(x, y, z) >= threshold;
     }
 
+    /**
+    The allocator of the slices: the slices the volume holds move their
+    voxels to it now, and the slices of the next `init` use it too
+    */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        arrayAllocator = inArrayAllocator;
+        if ( data != null ) {
+            for ( int i = 0; i < data.size(); i++ ) {
+                data.get(i).setArrayAllocator(getArrayAllocator());
+            }
+        }
+    }
+
+    /** @return the allocator of the volume, `HeapArrayAllocator` by default */
+    public ArrayAllocator getArrayAllocator()
+    {
+        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    /**
+    Bytes of the volume: its slices and its fixed fields
+    @return size in bytes
+    */
+    @Override
+    public int getSizeInBytes()
+    {
+        int size = INT_SIZE_IN_BYTES + 2 * POINTER_SIZE_IN_BYTES;
+        if ( data != null ) {
+            for ( int i = 0; i < data.size(); i++ ) {
+                size += POINTER_SIZE_IN_BYTES + data.get(i).getSizeInBytes();
+            }
+        }
+        return size;
+    }
+
     public boolean init(int xSize, int ySize, int zSize)
     {
         int z;
@@ -119,6 +159,7 @@ public class VoxelVolume extends Solid {
 
         for ( z = 0; z < zSize; z++ ) {
             slice = new IndexedColorImageUncompressed();
+            slice.setArrayAllocator(getArrayAllocator());
             if ( !slice.init(xSize, ySize) ) {
                 return false;
             }

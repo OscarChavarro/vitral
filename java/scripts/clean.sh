@@ -83,3 +83,7 @@ rm -rf testsuite/OfflineExamples/PolyhedralBoundedSolidExpotImportExample/output
 rm -rf .gradle-home/
 # JaCoCo HTML report (base/build.gradle jacocoTestReport, jacocoAllTestsReport)
 rm -rf coverage/
+# Images written by RaytracingOfflineExample (runAll.sh writes one .png per
+# scene in its folder, .ppm when PNG export is not available)
+rm -f testsuite/OfflineExamples/RaytracingOfflineExample/*.ppm \
+      testsuite/OfflineExamples/RaytracingOfflineExample/*.png

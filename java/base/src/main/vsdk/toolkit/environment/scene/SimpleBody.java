@@ -8,6 +8,7 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Quaterniond;
+import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayCrossingQuery;
 import vsdk.toolkit.media.Image;
@@ -392,10 +393,17 @@ public class SimpleBody extends SceneSolid {
     @Override
     public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit)
     {
+        return doIntersectionFirstHit(inOutRay, outHit, null);
+    }
+
+    @Override
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit,
+        RayQueryWorkspace workspace)
+    {
         if ( geometry == null || (!explicitAffinePlacement && !hasInvertibleScale) ) {
             return false;
         }
-        if (explicitAffinePlacement) return doIntersectionWithAffinePlacement(inOutRay, outHit);
+        if (explicitAffinePlacement) return doIntersectionWithAffinePlacement(inOutRay, outHit, workspace);
 
         final int requestedDetailMask = outHit != null ? outHit.getRequiredDetailMask() : RayHit.DETAIL_NONE;
 
@@ -404,11 +412,11 @@ public class SimpleBody extends SceneSolid {
         }
 
         if ( hasIdentityTransform ) {
-            return SurfaceRayIntersection.doIntersectionFirstHit(geometry, inOutRay, outHit);
+            return SurfaceRayIntersection.doIntersectionFirstHit(geometry, inOutRay, outHit, workspace);
         }
 
         if ( hasTranslationOnlyTransform ) {
-            return doIntersectionWithTranslationOnly(inOutRay, outHit, requestedDetailMask);
+            return doIntersectionWithTranslationOnly(inOutRay, outHit, requestedDetailMask, workspace);
         }
 
         Vector3Dd translatedOrigin = inOutRay.getOrigin().subtract(position);
@@ -443,7 +451,7 @@ public class SimpleBody extends SceneSolid {
         if ( outHit != null ) {
             outHit.setStoreRay(false);
             outHit.resetForDistanceOnly();
-            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, outHit) ) {
+            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, outHit, workspace) ) {
                 outHit.setStoreRay(requestedStoreRay);
                 outHit.setRequiredDetailMask(requestedDetailMask);
                 return false;
@@ -453,7 +461,7 @@ public class SimpleBody extends SceneSolid {
             RayHit localHitStorage = new RayHit();
             localHitStorage.setStoreRay(false);
             localHitStorage.resetForDistanceOnly();
-            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, localHitStorage) ) {
+            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, localHitStorage, workspace) ) {
                 return false;
             }
         }
@@ -488,7 +496,8 @@ public class SimpleBody extends SceneSolid {
         return true;
     }
 
-    private boolean doIntersectionWithAffinePlacement(Ray ray, RayHit outHit)
+    private boolean doIntersectionWithAffinePlacement(Ray ray, RayHit outHit,
+        RayQueryWorkspace workspace)
     {
         final Matrix4x4d inverse = affinePlacement.getInverse();
         final Vector3Dd origin = inverse.multiply(ray.getOrigin());
@@ -499,7 +508,7 @@ public class SimpleBody extends SceneSolid {
         if (localT >= Double.MAX_VALUE / length) localT = Double.MAX_VALUE; else localT *= length;
         final Ray localRay = new Ray(origin, direction, localT);
         RayHit localHit = new RayHit(RayHit.DETAIL_NONE, false);
-        if (!SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, localHit)) return false;
+        if (!SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, localHit, workspace)) return false;
         final double distance = localHit.getRay() != null ? localHit.getRay().getT() : localHit.getHitDistance();
         if (localHit.getRay() == null && !localHit.hasHitDistance()) return false;
         final double worldT = distance / length;
@@ -542,7 +551,8 @@ public class SimpleBody extends SceneSolid {
     private boolean doIntersectionWithTranslationOnly(
         Ray inOutRay,
         RayHit outHit,
-        int requiredDetailMask)
+        int requiredDetailMask,
+        RayQueryWorkspace workspace)
     {
         Ray localRay = inOutRay.withOrigin(inOutRay.getOrigin().subtract(position));
 
@@ -556,7 +566,7 @@ public class SimpleBody extends SceneSolid {
             hit.reset(requiredDetailMask);
         }
 
-        if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, hit) ) {
+        if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, hit, workspace) ) {
             return false;
         }
 

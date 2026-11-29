@@ -7,13 +7,22 @@ package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 
 import vsdk.toolkit.environment.geometry.element.Ray;
 
-/** Leaf test of the inner hierarchy: takes the ray to object space */
+/** Leaf test of the inner hierarchy: takes the ray to object space (cpp:
+a local of the traversal) */
 class _BinnedSahInstanceAdapter implements BinnedSahLeafVisitor {
-    final BinnedSahInstanceHierarchy owner;
-    final Ray worldRay;
-    final BinnedSahInstanceVisitor visitor;
+    private BinnedSahInstanceHierarchy owner;
+    private Ray worldRay;
+    private BinnedSahInstanceVisitor visitor;
 
-    _BinnedSahInstanceAdapter(BinnedSahInstanceHierarchy inOwner,
+    /** Reused through a `BinnedSahTraversalWorkspace`: see `set` */
+    _BinnedSahInstanceAdapter()
+    {
+        owner = null;
+        worldRay = null;
+        visitor = null;
+    }
+
+    void set(BinnedSahInstanceHierarchy inOwner,
         Ray inWorldRay, BinnedSahInstanceVisitor inVisitor)
     {
         owner = inOwner;

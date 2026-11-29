@@ -35,6 +35,7 @@ import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.background.Background;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.Geometry;
+import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethod;
@@ -369,7 +370,7 @@ public class SimpleRaytracer extends RenderingElement {
                     info.point.x() + VSDK.EPSILON*reflectX,
                     info.point.y() + VSDK.EPSILON*reflectY,
                     info.point.z() + VSDK.EPSILON*reflectZ);
-                RaytraceStatistics.recordReflectionRay();
+                workspace.rayQuery.getStatistics().recordReflectionRay();
                 Ray reflected_ray = new Ray(poffset, reflect);
 
                 //delete reflect;
@@ -433,7 +434,8 @@ public class SimpleRaytracer extends RenderingElement {
     {
         RayHit secondaryHit = workspace.reflectionHits[recursionLevel];
         int nearestObjectIndex = selectNearestThingInRayDirection(
-            ray, objects, secondaryHit, workspace.traversalCandidateHit);
+            ray, objects, secondaryHit, workspace.traversalCandidateHit,
+            workspace.rayQuery);
         if ( nearestObjectIndex < 0 ) {
             return background.colorInDireccion(ray.getDirection());
         }
@@ -557,7 +559,8 @@ public class SimpleRaytracer extends RenderingElement {
         Ray inRay,
         List<SimpleBody> inSimpleBodiesArray,
         RayHit outHit,
-        RayHit candidateHit)
+        RayHit candidateHit,
+        RayQueryWorkspace rayQuery)
     {
         int i;
         int nearestObjectIndex;
@@ -568,12 +571,12 @@ public class SimpleRaytracer extends RenderingElement {
         nearestDistance = Double.MAX_VALUE;
         nearestObjectIndex = -1;
         candidateHit.setStoreRay(false);
-        RaytraceStatistics.recordSceneTraversal();
+        rayQuery.getStatistics().recordSceneTraversal();
         for ( i = 0; i < inSimpleBodiesArray.size(); i++ ) {
             SimpleBody gi = inSimpleBodiesArray.get(i);
             candidateHit.resetForDistanceOnly();
-            RaytraceStatistics.recordObjectIntersectionTest();
-            if ( gi.doIntersectionFirstHit(inRay, candidateHit) ) {
+            rayQuery.getStatistics().recordObjectIntersectionTest();
+            if ( gi.doIntersectionFirstHit(inRay, candidateHit, rayQuery) ) {
                 double hitDistance = candidateHit.getHitDistance();
                 if ( hitDistance < nearestDistance && hitDistance > VSDK.EPSILON ) {
                     nearestDistance = hitDistance;
@@ -615,7 +618,8 @@ public class SimpleRaytracer extends RenderingElement {
                 inRay,
                 inSimpleBodiesArray,
                 hitInfo,
-                workspace.traversalCandidateHit);
+                workspace.traversalCandidateHit,
+                workspace.rayQuery);
         if ( nearestObjectIndex >= 0 ) {
             //------------------------------------------------------------
             SimpleBody nearestObject =
@@ -884,7 +888,7 @@ public class SimpleRaytracer extends RenderingElement {
                 }
                 for ( x = tileX0; x < tileX1; x++ ) {
                     //- Trazado individual de un rayo --------------------------
-                    RaytraceStatistics.recordPrimaryRay();
+                    workspace.rayQuery.getStatistics().recordPrimaryRay();
                     rayo = generateRay(cameraSnapshot, x, y);
                     color = followRayPath(rayo, inSimpleBodiesArray,
                                           inLightsArray, inBackground,
@@ -904,6 +908,8 @@ public class SimpleRaytracer extends RenderingElement {
         }
         //delete color;
         //delete ray;
+        // The counts of this thread reach the totals once per call
+        RaytraceStatistics.merge(workspace.rayQuery.getStatistics());
 
         if ( liveReport != null ) {
             liveReport.end();

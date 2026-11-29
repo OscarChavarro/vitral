@@ -46,9 +46,10 @@ public class ParametricBiCubicPatch extends Surface {
     private static final int INITIAL_APPROXIMATION_STEPS = 12;
     private int approximationSteps;
 
-    // Lazily built ray intersection structures, discarded each time the
-    // patch matrices are rebuilt
-    private transient volatile _ParametricBiCubicPatchIntersector rayIntersector;
+    // Ray intersection structures, built with the patch matrices (never by a
+    // query: queries only read the patch). Java only: rebuilt after
+    // deserialization (readObject)
+    private transient _ParametricBiCubicPatchIntersector rayIntersector;
 
     public ParametricBiCubicPatch() {
         approximationSteps = INITIAL_APPROXIMATION_STEPS;
@@ -119,30 +120,33 @@ public class ParametricBiCubicPatch extends Surface {
         tParameterMatrix = new Matrix4x4d();
         sDerivativeParameterMatrix = new Matrix4x4d();
         tDerivativeParameterMatrix = new Matrix4x4d();
-        rayIntersector = null;
+        rayIntersector = new _ParametricBiCubicPatchIntersector(
+            coefficientMatrixX, coefficientMatrixY, coefficientMatrixZ);
     }
 
     /**
-    Returns the ray intersection structures for current patch, building them
-    on first use.
+    Returns the ray intersection structures of the patch, built with its
+    matrices.
     @return intersector, or null if the patch has not been built yet
     */
     private _ParametricBiCubicPatchIntersector getRayIntersector()
     {
-        _ParametricBiCubicPatchIntersector intersector = rayIntersector;
-        if ( intersector != null ) {
-            return intersector;
-        }
-        synchronized ( this ) {
-            if ( rayIntersector == null ) {
-                if ( coefficientMatrixX == null || coefficientMatrixY == null ||
-                     coefficientMatrixZ == null ) {
-                    return null;
-                }
-                rayIntersector = new _ParametricBiCubicPatchIntersector(
-                    coefficientMatrixX, coefficientMatrixY, coefficientMatrixZ);
-            }
-            return rayIntersector;
+        return rayIntersector;
+    }
+
+    /**
+    Java only: the intersector is not serialized; it is rebuilt here, as the
+    patch matrices would build it.
+    */
+    @Serial
+    private void readObject(java.io.ObjectInputStream in)
+        throws java.io.IOException, ClassNotFoundException
+    {
+        in.defaultReadObject();
+        if ( coefficientMatrixX != null && coefficientMatrixY != null &&
+             coefficientMatrixZ != null ) {
+            rayIntersector = new _ParametricBiCubicPatchIntersector(
+                coefficientMatrixX, coefficientMatrixY, coefficientMatrixZ);
         }
     }
 

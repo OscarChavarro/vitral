@@ -5,8 +5,10 @@
 
 package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 
+import vsdk.toolkit.common.Entity;
 import java.util.ArrayList;
 
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Ray;
@@ -44,6 +46,29 @@ public class BinnedSahInstanceHierarchy {
 
     public BinnedSahInstanceHierarchy()
     {
+    }
+
+    /** The allocator of the arrays of the hierarchy built by the next `build` */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        hierarchy.setArrayAllocator(inArrayAllocator);
+    }
+
+    public ArrayAllocator getArrayAllocator()
+    {
+        return hierarchy.getArrayAllocator();
+    }
+
+    /**
+    Bytes of the hierarchy, for memory accounting (`Entity.getSizeInBytes`):
+    the inner hierarchy, two matrices and a box per instance
+    @return size in bytes
+    */
+    public int getSizeInBytes()
+    {
+        return hierarchy.getSizeInBytes() +
+            2 * objectToWorldMatrices.size() * (16 * Entity.DOUBLE_SIZE_IN_BYTES + Entity.POINTER_SIZE_IN_BYTES) +
+            worldBoxes.size() * Entity.DOUBLE_SIZE_IN_BYTES + 4 * Entity.POINTER_SIZE_IN_BYTES;
     }
 
     /** `m * (p, 1)`, upper 3x4 part */
@@ -170,9 +195,25 @@ public class BinnedSahInstanceHierarchy {
     public void traverseClosest(Ray worldRay, BinnedSahInstanceVisitor visitor,
         double[] inOutBestT)
     {
+        traverseClosest(worldRay, visitor, inOutBestT, null);
+    }
+
+    /**
+    `traverseClosest` with the stacks of the instance level of a caller-owned
+    workspace (a temporary one when it is null); the visitor queries the
+    meshes of the instances with the deeper levels of the same workspace.
+    @param inOutBestT one-element input/output holder
+    @param workspace scratch of the calling thread, or null
+    */
+    public void traverseClosest(Ray worldRay, BinnedSahInstanceVisitor visitor,
+        double[] inOutBestT, BinnedSahTraversalWorkspace workspace)
+    {
+        final int level = BinnedSahTraversalWorkspace.INSTANCE_LEVEL;
+        final BinnedSahTraversalWorkspace scratch =
+            workspace != null ? workspace : new BinnedSahTraversalWorkspace();
         final _BinnedSahInstanceAdapter adapter =
-            new _BinnedSahInstanceAdapter(this, worldRay, visitor);
-        if ( !hierarchy.traverseClosest(worldRay, adapter, inOutBestT) ) {
+            scratch.instanceAdapter(level, this, worldRay, visitor);
+        if ( !hierarchy.traverseClosest(worldRay, adapter, inOutBestT, scratch, level) ) {
             // Stack overflow: visiting every instance still gives the closest
             // hit (the visitor only lowers inOutBestT).
             for ( int i = 0; i < getInstanceCount(); i++ ) {

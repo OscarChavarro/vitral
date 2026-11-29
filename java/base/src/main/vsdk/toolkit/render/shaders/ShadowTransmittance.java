@@ -2,7 +2,6 @@ package vsdk.toolkit.render.shaders;
 
 import java.util.List;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.statistics.RaytraceStatistics;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.material.SimpleMaterial;
@@ -21,10 +20,11 @@ public class ShadowTransmittance {
         SimpleBody candidateObject = objects.get((int)i);
         shadowCandidateHit.resetForDistanceOnly();
         if ( recordStatistics ) {
-            RaytraceStatistics.recordShadowRay();
+            workspace.rayQuery.getStatistics().recordShadowRay();
         }
         if ( candidateObject == null ||
-             !candidateObject.doIntersectionFirstHit(shadowRay, shadowCandidateHit) ) {
+             !candidateObject.doIntersectionFirstHit(shadowRay, shadowCandidateHit,
+                 workspace.rayQuery) ) {
             continue;
         }
         double hitDistance = shadowCandidateHit.getHitDistance();

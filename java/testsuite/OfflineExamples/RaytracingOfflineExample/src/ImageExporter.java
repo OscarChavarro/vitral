@@ -5,8 +5,9 @@ import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.RGBImageUncompressed;
 
 final class ImageExporter {
-    boolean export(String outputFileName, RGBImageUncompressed image)
+    boolean export(String requestedFileName, RGBImageUncompressed image)
     {
+        String outputFileName = withAvailableFormat(requestedFileName);
         File outputFile = new File(outputFileName);
 
         System.out.print("Exporting result image to file \"" + outputFileName + "\": ");
@@ -15,6 +16,21 @@ final class ImageExporter {
             System.out.println(" OK!");
         }
         return exported;
+    }
+
+    /**
+    PNG is used when an exporter is available; otherwise a .png name becomes
+    a .ppm one, the built-in PPM writer being the fallback.
+    */
+    private static String withAvailableFormat(String outputFileName)
+    {
+        String lowerName = outputFileName.toLowerCase(Locale.ROOT);
+        if ( !lowerName.endsWith(".png") || ImagePersistence.isPngExportAvailable() ) {
+            return outputFileName;
+        }
+        String ppmName = outputFileName.substring(0, outputFileName.length() - 4) + ".ppm";
+        System.out.println("PNG export is not available, using PPM: \"" + ppmName + "\"");
+        return ppmName;
     }
 
     private boolean export(File outputFile, RGBImageUncompressed image)

@@ -1,5 +1,6 @@
 package vsdk.toolkit.environment.scene.csg;
 
+import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import java.util.ArrayList;
 import vsdk.toolkit.common.Entity;
 import vsdk.toolkit.common.VSDK;
@@ -160,6 +161,13 @@ public class CsgBody extends SimpleBody {
     public SimpleBody getLeaf(long index) { return index < 0 || index >= leaves.size() ? null : leaves.get((int)(index)); }
 
     public CsgExpression getExpression() { return nodes.get((int)(0)); }
+
+    /** The boundary search of a CSG body takes no scratch from the workspace */
+    @Override
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit,
+        RayQueryWorkspace workspace) {
+    return doIntersectionFirstHit(inOutRay, outHit);
+}
 
     @Override
     public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit) {

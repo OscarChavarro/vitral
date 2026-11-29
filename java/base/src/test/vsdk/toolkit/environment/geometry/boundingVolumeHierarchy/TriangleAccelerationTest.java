@@ -197,10 +197,10 @@ class TriangleAccelerationTest
         a.build(positions, indexes);
         b.build(positions, indexes);
         assertThat(b.getNodeCount()).isEqualTo(a.getNodeCount());
-        final ArrayList<Integer> orderA = a.getHierarchy().getPrimitiveOrder();
-        final ArrayList<Integer> orderB = b.getHierarchy().getPrimitiveOrder();
-        for ( int i = 0; i < orderA.size(); i++ ) {
-            expectEq(orderA.get(i), orderB.get(i));
+        final int[] orderA = a.getHierarchy().getPrimitiveOrder();
+        final int[] orderB = b.getHierarchy().getPrimitiveOrder();
+        for ( int i = 0; i < orderA.length; i++ ) {
+            expectEq(orderA[i], orderB[i]);
         }
         expectLe(a.getDepth(), BinnedSahHierarchy.MAXIMUM_DEPTH);
         expectLe(a.getNodeCount(), 2L * 2000 - 1);
@@ -208,10 +208,10 @@ class TriangleAccelerationTest
         // Every triangle appears exactly once in the leaves.
         ArrayList<Integer> seen = new ArrayList<>();
         for ( int i = 0; i < 2000; i++ ) seen.add(0);
-        final ArrayList<BinnedSahHierarchyNode> nodes = a.getHierarchy().getNodes();
-        for ( int i = 0; i < nodes.size(); i++ ) {
-            for ( int k = 0; k < nodes.get(i).count; k++ ) {
-                final int p = orderA.get(nodes.get(i).leftOrFirst + k);
+        final BinnedSahHierarchy hierarchyA = a.getHierarchy();
+        for ( int i = 0; i < hierarchyA.getNodeCount(); i++ ) {
+            for ( int k = 0; k < hierarchyA.getCount(i); k++ ) {
+                final int p = orderA[hierarchyA.getLeftOrFirst(i) + k];
                 seen.set(p, seen.get(p) + 1);
             }
         }
@@ -580,10 +580,9 @@ class TriangleAccelerationTest
         for ( int leafSize = 1; leafSize <= 8; leafSize *= 2 ) {
             BinnedSahHierarchy hierarchy = new BinnedSahHierarchy();
             hierarchy.build(boxes, leafSize);
-            final ArrayList<BinnedSahHierarchyNode> nodes = hierarchy.getNodes();
             int largest = 0;
-            for ( int i = 0; i < nodes.size(); i++ ) {
-                if ( nodes.get(i).count > largest ) largest = nodes.get(i).count;
+            for ( int i = 0; i < hierarchy.getNodeCount(); i++ ) {
+                if ( hierarchy.getCount(i) > largest ) largest = hierarchy.getCount(i);
             }
             expectLe(largest, 2 * leafSize, "" + leafSize);
             if ( leafSize == 1 ) {

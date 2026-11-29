@@ -2,6 +2,7 @@ package vsdk.toolkit.environment.geometry.geometricProcessing;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.Geometry;
+import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.surface.FunctionalExplicitSurface;
@@ -11,6 +12,17 @@ import vsdk.toolkit.environment.geometry.volume.Box;
 
 public class SurfaceRayIntersection {
     public static boolean doIntersectionFirstHit(Geometry geometry, Ray inRay, RayHit outHit)
+    {
+        return doIntersectionFirstHit(geometry, inRay, outHit, null);
+    }
+
+    /**
+    The query with the scratch of the calling thread (see
+    `Geometry.doIntersectionFirstHit(Ray, RayHit, RayQueryWorkspace)`).
+    @param workspace scratch of the calling thread, or null
+    */
+    public static boolean doIntersectionFirstHit(Geometry geometry, Ray inRay,
+        RayHit outHit, RayQueryWorkspace workspace)
     {
         if ( geometry == null ) {
             return false;
@@ -24,7 +36,7 @@ public class SurfaceRayIntersection {
             }
         }
 
-        return geometry.doIntersectionFirstHit(inRay, outHit);
+        return geometry.doIntersectionFirstHit(inRay, outHit, workspace);
     }
 
     private static boolean rayIntersectsGeometryBounds(Geometry geometry, Ray inRay)
