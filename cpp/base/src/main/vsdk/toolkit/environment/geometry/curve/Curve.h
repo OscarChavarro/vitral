@@ -10,9 +10,9 @@ class Curve : public Geometry {
 public:
     virtual ~Curve() override {}
 
-    virtual Ray* doIntersectionFirstHit(const Ray& r);
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) override;
+    virtual Ray* doIntersectionFirstHit(const Ray& r) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
 
     /**
     Exports a line approximation of current curve, as the 3D segments of a

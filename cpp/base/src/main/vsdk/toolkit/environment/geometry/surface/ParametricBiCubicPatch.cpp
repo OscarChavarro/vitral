@@ -7,7 +7,6 @@
 //=            ples and practice" - second edition, Addison Wesley, 1992.   =
 
 #include <cstdio>
-#include "java/util/concurrent/locks/ReentrantLock.h"
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
@@ -18,9 +17,6 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 
-namespace {
-java::ReentrantLock& rayIntersectorAccess();
-}
 ParametricBiCubicPatch::ParametricBiCubicPatch()
     : contourCurve(nullptr), hasControlMeshPoints(false),
       hasCoefficientMatrices(false), approximationSteps(INITIAL_APPROXIMATION_STEPS), type(ParametricCurve::HERMITE)
@@ -72,51 +68,28 @@ void ParametricBiCubicPatch::calculateMatrices()
     sDerivativeParameterMatrix = Matrix4x4d();
     tDerivativeParameterMatrix = Matrix4x4d();
     hasCoefficientMatrices = true;
-    {
-        java::ReentrantLockGuard guard(rayIntersectorAccess());
-        rayIntersector.reset();
-    }
-}
-
-namespace {
-/**
-Serializes the lazy creation (and the reads) of the intersectors of the
-patches, as the synchronized block of the Java version.
-*/
-java::ReentrantLock& rayIntersectorAccess()
-{
-    static java::ReentrantLock lock;
-    return lock;
-}
+    rayIntersector = SharedPointer<const _ParametricBiCubicPatchIntersector>(
+        new _ParametricBiCubicPatchIntersector(
+            coefficientMatrixX, coefficientMatrixY, coefficientMatrixZ));
 }
 
 /**
-Returns the ray intersection structures for current patch, building them
-on first use.
+Returns the ray intersection structures of the patch, built with its
+matrices.
 @return intersector, or null if the patch has not been built yet
 */
-SharedPointer<const _ParametricBiCubicPatchIntersector>
+const _ParametricBiCubicPatchIntersector*
 ParametricBiCubicPatch::getRayIntersector() const
 {
-    java::ReentrantLockGuard guard(rayIntersectorAccess());
-    SharedPointer<const _ParametricBiCubicPatchIntersector> intersector =
-        rayIntersector;
-    if ( !intersector ) {
-        if ( !hasCoefficientMatrices ) {
-            return intersector;
-        }
-        intersector = SharedPointer<const _ParametricBiCubicPatchIntersector>(
-            new _ParametricBiCubicPatchIntersector(
-                coefficientMatrixX, coefficientMatrixY, coefficientMatrixZ));
-        rayIntersector = intersector;
-    }
-    return intersector;
+    // A plain pointer, not a copy of the shared pointer: a query writes no
+    // reference count shared with the other threads
+    return rayIntersector.get();
 }
 
 bool ParametricBiCubicPatch::getBezierControlPoint(int i, int j,
                                                    Vector3Dd& outPoint) const
 {
-    SharedPointer<const _ParametricBiCubicPatchIntersector> intersector =
+    const _ParametricBiCubicPatchIntersector* intersector =
         getRayIntersector();
     if ( !intersector ) {
         return false;
@@ -293,9 +266,9 @@ refined with Newton iterations over the exact surface.
 @return a new copy of given ray with its t set at the nearest intersection,
 or null if the ray misses the patch
 */
-Ray* ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& r)
+Ray* ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& r) const
 {
-    SharedPointer<const _ParametricBiCubicPatchIntersector> intersector =
+    const _ParametricBiCubicPatchIntersector* intersector =
         getRayIntersector();
     _ParametricBiCubicPatchIntersector::PatchHit hit;
     if ( !intersector || !intersector->intersect(r, hit) ) {
@@ -305,9 +278,9 @@ Ray* ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& r)
 }
 
 bool ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& inRay,
-                                                    RayHit* outHit)
+                                                    RayHit* outHit) const
 {
-    SharedPointer<const _ParametricBiCubicPatchIntersector> intersector =
+    const _ParametricBiCubicPatchIntersector* intersector =
         getRayIntersector();
     _ParametricBiCubicPatchIntersector::PatchHit hit;
     if ( !intersector || !intersector->intersect(inRay, hit) ) {
@@ -341,9 +314,9 @@ information reported is the one for the nearest hit.
 @param outData receives the intersection details
 */
 void ParametricBiCubicPatch::doExtraInformation(const Ray& inRay, double intT,
-                                                RayHit* outData)
+                                                RayHit* outData) const
 {
-    SharedPointer<const _ParametricBiCubicPatchIntersector> intersector =
+    const _ParametricBiCubicPatchIntersector* intersector =
         getRayIntersector();
     if ( outData == nullptr || !intersector ) {
         return;
@@ -418,9 +391,9 @@ contains the whole patch by the convex hull property.
 @return a new 6 valued double array containing the coordinates of a min-max
 bounding box for current geometry.
 */
-double* ParametricBiCubicPatch::getMinMax()
+double* ParametricBiCubicPatch::getMinMax() const
 {
-    SharedPointer<const _ParametricBiCubicPatchIntersector> intersector =
+    const _ParametricBiCubicPatchIntersector* intersector =
         getRayIntersector();
     if ( intersector ) {
         double* minMax = new double[6];

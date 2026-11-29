@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/render/raster/Rasterizer2D.h"
 Calligraphic2DBuffer::Calligraphic2DBuffer() {
 }
 
@@ -76,6 +77,7 @@ void Calligraphic2DBuffer::exportRgbImage(RGBImageUncompressed* inOutRasterViewp
         y0 = (int)((yt - 1) * (1.0 - ((e0->y() + 1.0) / 2.0)));
         x1 = (int)((xt - 1) * ((e1->x() + 1.0) / 2.0));
         y1 = (int)((yt - 1) * (1.0 - ((e1->y() + 1.0) / 2.0)));
+        Rasterizer2D::drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
 
         delete e0;
         delete e1;

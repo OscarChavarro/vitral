@@ -71,10 +71,10 @@ public:
         RayCrossingSink& sink) const override;
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) override;
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
+    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
     int doContainmentTest(const Vector3Dd& point, double tolerance) override;
-    double* getMinMax() override;
+    double* getMinMax() const override;
 
     //= Boundary representation =============================================
 

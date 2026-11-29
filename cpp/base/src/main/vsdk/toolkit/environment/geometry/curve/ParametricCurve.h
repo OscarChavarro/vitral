@@ -48,7 +48,7 @@ public:
     bool evaluate(int endingSegment, double t, Vector3Dd& outPoint) const;
     java::ArrayList<Vector3Dd> calculatePoints(int endingPointForSegment, bool withBrokenRects) const;
 
-    virtual double* getMinMax() override;
+    virtual double* getMinMax() const override;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
 
     /**

@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 TriangleStripMesh::TriangleStripMesh() : name("default") {}
 
-double* TriangleStripMesh::calculateMinMaxPositions()
+double* TriangleStripMesh::calculateMinMaxPositions() const
 {
     double* minMax = new double[6];
     double minX = 1e308, minY = 1e308, minZ = 1e308;
@@ -27,7 +27,7 @@ double* TriangleStripMesh::calculateMinMaxPositions()
     return minMax;
 }
 
-double* TriangleStripMesh::getMinMax() { return calculateMinMaxPositions(); }
+double* TriangleStripMesh::getMinMax() const { return calculateMinMaxPositions(); }
 
 const java::ArrayList<Vertex>& TriangleStripMesh::getVertexes() const { return vertexes; }
 Vertex TriangleStripMesh::getVertexAt(int index) const { return vertexes.get(index); }
@@ -54,7 +54,7 @@ static bool intersectTriangle(const Ray& ray, const Vector3Dd& v0, const Vector3
     return false;
 }
 
-Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     RayHit hit;
     if (doIntersectionFirstHit(inOut_Ray, &hit) && hit.getRay() != nullptr) {
@@ -63,14 +63,14 @@ Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
     return nullptr;
 }
 
-bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     bool found = false;
     double bestT = 1e308;
     Vector3Dd bestN;
 
     for (long int s = 0; s < strips.size(); s++) {
-        java::ArrayList<int>& strip = strips[s];
+        const java::ArrayList<int>& strip = strips[s];
         if (strip.size() < 3) continue;
         for (long int i = 2; i < strip.size(); i++) {
             int i0 = strip[i-2], i1 = strip[i-1], i2 = strip[i];
@@ -101,7 +101,7 @@ bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
     return true;
 }
 
-void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == nullptr) return;
     outData->point = inRay.getOrigin().add(inRay.getDirection().multiply(inT));

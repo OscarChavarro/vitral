@@ -2,27 +2,52 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
+#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 TriangleMeshGroup::TriangleMeshGroup()
-    : preparedMeshCount(-1)
+    : arrayAllocator(HeapArrayAllocator::getInstance()), preparedMeshCount(-1)
 {
 }
 
 TriangleMeshGroup::TriangleMeshGroup(const java::ArrayList<TriangleMesh>& meshes)
-    : meshes(meshes), preparedMeshCount(-1)
+    : meshes(meshes), arrayAllocator(HeapArrayAllocator::getInstance()),
+      preparedMeshCount(-1)
 {
 }
 
 TriangleMeshGroup::TriangleMeshGroup(const TriangleMeshGroup& group)
     : meshes(group.meshes),
       meshHierarchy(group.meshHierarchy),
+      arrayAllocator(group.arrayAllocator),
       preparedMeshCount(group.preparedMeshCount)
 {
     for (int i = 0; i < 6; i++) preparedBounds[i] = group.preparedBounds[i];
+}
+
+void TriangleMeshGroup::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+}
+
+ArrayAllocator *TriangleMeshGroup::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int TriangleMeshGroup::getSizeInBytes() const
+{
+    int size = meshHierarchy.getSizeInBytes() + LONG_SIZE_IN_BYTES +
+        6 * DOUBLE_SIZE_IN_BYTES + 4 * POINTER_SIZE_IN_BYTES;
+    for ( long int i = 0; i < meshes.size(); i++ ) {
+        size += POINTER_SIZE_IN_BYTES + meshes[i].getSizeInBytes();
+    }
+    return size;
 }
 
 java::ArrayList<TriangleMesh>& TriangleMeshGroup::getMeshes()
@@ -60,6 +85,7 @@ void TriangleMeshGroup::buildMeshHierarchy()
         TriangleAccelerationStructure::padBox(mm, mm + 3);
         for (int k = 0; k < 6; k++) boxes.add(mm[k]);
     }
+    meshHierarchy.setArrayAllocator(arrayAllocator);
     meshHierarchy.build(boxes);
     for (int k = 0; k < 6; k++) preparedBounds[k] = bounds[k];
     preparedMeshCount = meshes.size();
@@ -119,7 +145,7 @@ TriangleMesh& TriangleMeshGroup::getMeshAt(int index)
 @return a new 6 valued double array containing the coordinates of a min-max
 bounding box for current geometry.
 */
-double* TriangleMeshGroup::computeMinMaxPositions()
+double* TriangleMeshGroup::computeMinMaxPositions() const
 {
     double* minMax = new double[6];
 
@@ -163,7 +189,7 @@ double* TriangleMeshGroup::computeMinMaxPositions()
     return minMax;
 }
 
-double* TriangleMeshGroup::getMinMax()
+double* TriangleMeshGroup::getMinMax() const
 {
     return computeMinMaxPositions();
 }
@@ -179,7 +205,7 @@ Note that for each position in this array:
     4 - max (y)
     5 - max (z)
 */
-void TriangleMeshGroup::calculateMinMaxPositions()
+void TriangleMeshGroup::calculateMinMaxPositions() const
 {
     double* mm = computeMinMaxPositions();
     delete [] mm;
@@ -192,7 +218,7 @@ Geometry.doIntersectionFirstHit.
 @param inOut_Ray
 @return true if given ray intersects current TriangleMeshGroup
 */
-Ray* TriangleMeshGroup::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* TriangleMeshGroup::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     RayHit hit(RayHit::DETAIL_NONE, true);
     if (doIntersectionFirstHit(inOut_Ray, &hit) && hit.getRay() != 0) {
@@ -208,15 +234,18 @@ first (lowest index) mesh among equal distances, as the linear loop does.
 */
 class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
   public:
-    java::ArrayList<TriangleMesh>& meshes;
+    const java::ArrayList<TriangleMesh>& meshes;
     const Ray& ray;
+    RayQueryWorkspace* workspace;
     RayHit bestHit;
     bool hasBestHit;
     int bestMesh;
     int bestTriangle;
 
-    _TriangleMeshGroupClosestHit(java::ArrayList<TriangleMesh>& inMeshes, const Ray& inRay)
-        : meshes(inMeshes), ray(inRay), hasBestHit(false), bestMesh(-1), bestTriangle(-1) {}
+    _TriangleMeshGroupClosestHit(const java::ArrayList<TriangleMesh>& inMeshes, const Ray& inRay,
+        RayQueryWorkspace* inWorkspace)
+        : meshes(inMeshes), ray(inRay), workspace(inWorkspace), hasBestHit(false),
+          bestMesh(-1), bestTriangle(-1) {}
 
     void reset()
     {
@@ -229,7 +258,7 @@ class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
     {
         RayHit meshHit;
         int triangle = -1;
-        if (!meshes[mesh].doIntersectionFirstHit(ray, &meshHit, &triangle) || meshHit.getRay() == 0)
+        if (!meshes[mesh].doIntersectionFirstHit(ray, &meshHit, &triangle, workspace) || meshHit.getRay() == 0)
             return;
         const double t = meshHit.getRay()->getT();
         if (t < inOutBestT || (t == inOutBestT && hasBestHit && mesh < bestMesh)) {
@@ -242,18 +271,31 @@ class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
     }
 };
 
-bool TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
-    _TriangleMeshGroupClosestHit closest(meshes, inRay);
+    return doIntersectionFirstHit(inRay, outHit, nullptr);
+}
+
+bool TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
+    RayQueryWorkspace* workspace) const
+{
+    RayQueryWorkspace temporary;
+    RayQueryWorkspace* scratch = workspace != nullptr ? workspace : &temporary;
+    _TriangleMeshGroupClosestHit closest(meshes, inRay, scratch);
     double minT = 1e308;
     bool traversed = false;
     if (preparedMeshCount >= 0 && preparedMeshCount == meshes.size()) {
-        traversed = meshHierarchy.traverseClosest(inRay, closest, minT);
+        traversed = meshHierarchy.traverseClosest(inRay, closest, minT,
+            &scratch->getBinnedSah(), BinnedSahTraversalWorkspace::MESH_LEVEL);
         if (!traversed) closest.reset();  // stack overflow: linear loop below
     }
     if (!traversed) {
         minT = 1e308;
         for (long int i = 0; i < meshes.size(); i++) closest.visit((int)i, minT);
+    }
+    if (workspace == nullptr) {
+        // The counts of a temporary workspace reach the totals now
+        RaytraceStatistics::merge(temporary.getStatistics());
     }
 
     if (!closest.hasBestHit) {
@@ -279,7 +321,7 @@ Geometry.doExtraInformation.
 @param inT
 @param outData
 */
-void TriangleMeshGroup::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void TriangleMeshGroup::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == 0) {
         return;

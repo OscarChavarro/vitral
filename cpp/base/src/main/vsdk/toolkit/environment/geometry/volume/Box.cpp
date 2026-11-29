@@ -208,7 +208,7 @@ RayFirstHitStatus Box::queryFirstHit(const Ray& ray, const RayCrossingQuery& que
     if (result) {
         result->setHitDistance(t);
         if (result->shouldStoreRay()) result->setRay(ray.withT(t));
-        if (result->needsAnySurfaceData()) const_cast<Box*>(this)->doExtraInformation(ray, t, result);
+        if (result->needsAnySurfaceData()) doExtraInformation(ray, t, result);
     }
     return RayFirstHitStatus::Hit;
 }
@@ -223,7 +223,7 @@ RayFirstHitStatus Box::querySurfaceDetail(const Ray& ray, const RayBoundary& bou
     if (status != RayFirstHitStatus::Hit) return status;
     hit->setHitDistance(boundary.t);
     if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    const_cast<Box*>(this)->doExtraInformation(ray, boundary.t, hit);
+    doExtraInformation(ray, boundary.t, hit);
     if (boundary.normalReversed && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
         hit->normal = hit->normal.multiply(-1);
@@ -255,7 +255,7 @@ RaySolidQueryStatus Box::classifyRay(const Ray& ray, const RayCrossingQuery& que
     return RaySolidQueryStatus::Supported;
 }
 
-Ray* Box::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* Box::doIntersectionFirstHit(const Ray& inOutRay) const {
     RayHit hit;
     if (doIntersectionFirstHit(inOutRay, &hit) && hit.getRay() != nullptr) {
         return new Ray(*hit.getRay());
@@ -263,7 +263,7 @@ Ray* Box::doIntersectionFirstHit(const Ray& inOutRay) {
     return nullptr;
 }
 
-bool Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+bool Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     double minT = 1e308;
     int hitPlane = 0;
     const Vector3Dd size = getSize();
@@ -341,7 +341,7 @@ bool Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
     return true;
 }
 
-void Box::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) {
+void Box::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
     if (outData == nullptr) return;
     outData->beginDetailEvaluation();
     double hitX = inRay.getOrigin().x() + inRay.getDirection().x()*inT;
@@ -403,7 +403,7 @@ int Box::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
     return inside ? INSIDE : LIMIT;
 }
 
-double* Box::getMinMax() { return new double[6]{bounds[0].x(),bounds[0].y(),bounds[0].z(),bounds[1].x(),bounds[1].y(),bounds[1].z()}; }
+double* Box::getMinMax() const { return new double[6]{bounds[0].x(),bounds[0].y(),bounds[0].z(),bounds[1].x(),bounds[1].y(),bounds[1].z()}; }
 void Box::setSize(double dx,double dy,double dz){ setSize(Vector3Dd(dx,dy,dz)); }
 void Box::setSize(const Vector3Dd& s){
     const Vector3Dd center = getCenter();

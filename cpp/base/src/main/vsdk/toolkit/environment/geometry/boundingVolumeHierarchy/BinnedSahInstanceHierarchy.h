@@ -66,6 +66,17 @@ class BinnedSahInstanceHierarchy {
   public:
     BinnedSahInstanceHierarchy();
 
+    /** The allocator of the arrays of the hierarchy built by the next
+    `build` (not owned) */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the hierarchy, for memory accounting (`Entity::getSizeInBytes`):
+    the inner hierarchy, two matrices and a box per instance
+    @return size in bytes
+    */
+    int getSizeInBytes() const;
+
     /**
     @param objectBoxes six values per instance (lo x, y, z, hi x, y, z) in
     object space; lo > hi on an axis marks an empty instance
@@ -85,6 +96,15 @@ class BinnedSahInstanceHierarchy {
     */
     void traverseClosest(const Ray &worldRay, BinnedSahInstanceVisitor &visitor,
         double &inOutBestT) const;
+
+    /**
+    `traverseClosest` with the stacks of the instance level of a caller-owned
+    workspace (a temporary one when it is nullptr); the visitor queries the
+    meshes of the instances with the deeper levels of the same workspace.
+    @param workspace scratch of the calling thread, or nullptr
+    */
+    void traverseClosest(const Ray &worldRay, BinnedSahInstanceVisitor &visitor,
+        double &inOutBestT, BinnedSahTraversalWorkspace *workspace) const;
 
     /** The world ray in the object space of an instance (see the visitor) */
     Ray toObjectSpace(int instance, const Ray &worldRay) const;

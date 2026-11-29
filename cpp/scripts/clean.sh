@@ -29,3 +29,15 @@ while IFS= read -r dir; do
   fi
   COUNT=$((COUNT + 1))
 done < "$tmp_list"
+
+# Images written by RaytracingOfflineExample (runAll.sh writes one .png per
+# scene in its folder, .ppm when PNG export is not available)
+RAYTRACING_DIR="$ROOT_DIR/testsuite/OfflineExamples/RaytracingOfflineExample"
+for image in "$RAYTRACING_DIR"/*.ppm "$RAYTRACING_DIR"/*.png; do
+  [ -f "$image" ] || continue
+  if [[ "$DRY_RUN" == 1 ]]; then
+    echo "Would remove $image"
+  else
+    rm -f "$image"
+  fi
+done

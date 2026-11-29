@@ -168,7 +168,7 @@ RayFirstHitStatus ImplicitSolid::queryFirstHit(const Ray& ray, const RayCrossing
     if (hit) {
         hit->setHitDistance(t);
         if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
-        if (hit->needsAnySurfaceData()) const_cast<ImplicitSolid*>(this)->doExtraInformation(ray, t, hit);
+        if (hit->needsAnySurfaceData()) doExtraInformation(ray, t, hit);
     }
     return RayFirstHitStatus::Hit;
 }
@@ -182,7 +182,7 @@ RayFirstHitStatus ImplicitSolid::querySurfaceDetail(const Ray& ray,
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
     hit->setHitDistance(boundary.t);
     if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    const_cast<ImplicitSolid*>(this)->doExtraInformation(ray, boundary.t, hit);
+    doExtraInformation(ray, boundary.t, hit);
     if (boundary.normalReversed && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
         hit->normal = hit->normal.multiply(-1);
@@ -287,13 +287,13 @@ GeometryContainment ImplicitSolid::classifyPoint(const Vector3Dd& point, double 
         GeometryContainment::Outside : GeometryContainment::Boundary;
 }
 
-bool ImplicitSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+bool ImplicitSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(1e-9, java::Double::POSITIVE_INFINITY), hit) ==
         RayFirstHitStatus::Hit;
 }
 
-void ImplicitSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void ImplicitSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     if (!hit) return;
     hit->beginDetailEvaluation();
@@ -319,7 +319,7 @@ int ImplicitSolid::doContainmentTest(const Vector3Dd& point, double tolerance)
     throw java::IllegalStateException("Implicit solid containment cannot be represented by the legacy integer result");
 }
 
-double* ImplicitSolid::getMinMax()
+double* ImplicitSolid::getMinMax() const
 {
     GeometryBounds bounds;
     getBounds(bounds);

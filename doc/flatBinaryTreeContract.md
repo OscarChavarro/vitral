@@ -23,9 +23,8 @@ arrays, both indexed from 0:
 | `nodes` | node record (below) | `1` when `N == 0`, at most `2N - 1` otherwise |
 | `order` | entry index (`int`) | `N`, a permutation of `0 .. N - 1` |
 
-Node record (`BinnedSahHierarchyNode` in double precision on the CPU,
-`VulkanBvhNode` / GLSL `CasNode` in single precision on the GPU, 32 bytes,
-`std430`):
+Node record (`VulkanBvhNode` / GLSL `CasNode` in single precision on the
+GPU, 32 bytes, `std430`):
 
 ```
 struct Node {
@@ -42,6 +41,15 @@ struct Node {
 - **Leaf** (`count > 0`): its entries are
   `order[leftOrFirst] .. order[leftOrFirst + count - 1]`, one contiguous
   block of `order`.
+
+On the CPU, `BinnedSahHierarchy` stores the same records as primitive
+arrays in double precision, with no node objects: `getNodeBounds()` holds
+six values per node (`lo x, y, z, hi x, y, z`, from `6 * node`),
+`getNodeLinks()` two (`leftOrFirst, count`, from `2 * node`) and
+`getPrimitiveOrder()` the `order` array. The arrays have exactly
+`getNodeCount()` nodes; `getLeftOrFirst(node)` and `getCount(node)` read
+the links. `BinnedSahHierarchy::RaySlab::entry(bounds, node, tMax)` is the
+slab test of the CPU traversals over these arrays.
 
 ## 2. Invariants
 

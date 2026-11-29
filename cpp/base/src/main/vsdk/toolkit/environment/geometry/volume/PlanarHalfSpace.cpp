@@ -31,7 +31,7 @@ void PlanarHalfSpace::addControlSpecifications() {
 }
 Geometry* PlanarHalfSpace::copyGeometry() const { return new PlanarHalfSpace(plane); }
 void PlanarHalfSpace::getBounds(GeometryBounds& result) const { plane.getBounds(result); }
-double* PlanarHalfSpace::getMinMax() { return plane.getMinMax(); }
+double* PlanarHalfSpace::getMinMax() const { return plane.getMinMax(); }
 
 GeometryContainment PlanarHalfSpace::classifyBoxCertified(const Vector3Dd& center,
     const Vector3Dd& halfWidths) const
@@ -188,12 +188,12 @@ RaySolidQueryStatus PlanarHalfSpace::classifyRay(const Ray& ray,
     return RaySolidQueryStatus::Supported;
 }
 
-bool PlanarHalfSpace::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+bool PlanarHalfSpace::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), hit) == RayFirstHitStatus::Hit;
 }
 
-void PlanarHalfSpace::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void PlanarHalfSpace::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     plane.doExtraInformation(ray, t, hit);
 }

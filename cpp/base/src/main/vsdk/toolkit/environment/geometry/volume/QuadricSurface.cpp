@@ -221,7 +221,7 @@ RayFirstHitStatus QuadricSurface::queryFirstHit(const Ray& ray, const RayCrossin
     if (t<query.minT || t>query.maxT) return RayFirstHitStatus::Miss;
     if (boundary) *boundary=RayBoundary(t,this);
     if (hit) { hit->setHitDistance(t); if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
-        if (hit->needsAnySurfaceData()) const_cast<QuadricSurface*>(this)->doExtraInformation(ray,t,hit); }
+        if (hit->needsAnySurfaceData()) doExtraInformation(ray,t,hit); }
     return RayFirstHitStatus::Hit;
 }
 RayFirstHitStatus QuadricSurface::querySurfaceDetail(const Ray& ray,
@@ -236,7 +236,7 @@ RayFirstHitStatus QuadricSurface::querySurfaceDetail(const Ray& ray,
     if (status != RayFirstHitStatus::Hit) return status;
     hit->setHitDistance(boundary.t);
     if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    const_cast<QuadricSurface*>(this)->doExtraInformation(ray, boundary.t, hit);
+    doExtraInformation(ray, boundary.t, hit);
     if (boundary.normalReversed && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
         hit->normal = hit->normal.multiply(-1);
@@ -323,10 +323,10 @@ RaySolidQueryStatus QuadricSurface::classifyRay(const Ray& ray,
     }
     return RaySolidQueryStatus::Supported;
 }
-bool QuadricSurface::doIntersectionFirstHit(const Ray& ray, RayHit* hit) {
+bool QuadricSurface::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const {
     return queryFirstHit(ray,RayCrossingQuery(1e-9,java::Double::POSITIVE_INFINITY),hit)==RayFirstHitStatus::Hit;
 }
-void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hit) {
+void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hit) const {
     if (!hit) return;
     hit->beginDetailEvaluation();
     const Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
@@ -346,7 +346,7 @@ int QuadricSurface::doContainmentTest(const Vector3Dd& p, double tolerance) {
     if (result == GeometryContainment::Outside) return OUTSIDE;
     throw java::IllegalStateException("Quadric containment cannot be represented by the legacy integer result");
 }
-double* QuadricSurface::getMinMax() {
+double* QuadricSurface::getMinMax() const {
     GeometryBounds bounds;
     getBounds(bounds);
     if (bounds.getKind() == GeometryBounds::Kind::Finite)

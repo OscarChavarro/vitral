@@ -120,6 +120,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.cpp
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.cpp
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.cpp
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.cpp
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.cpp
     src/main/vsdk/toolkit/environment/geometry/element/GeometryQueryWorkspace.cpp
@@ -141,6 +143,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/editor/GenericEditor.cpp
     src/main/vsdk/toolkit/common/logging/Logger.cpp
     src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
+    src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp
+    src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.cpp
+    src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.cpp
     src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp
     src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp
@@ -236,6 +241,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/curve/Curve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp
     src/main/vsdk/toolkit/environment/geometry/Geometry.cpp
+    src/main/vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/Surface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/HalfSpace.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/InfinitePlane.cpp
@@ -637,6 +643,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/matrix4x4_tests.cpp
     src/test/matrix2x2_tests.cpp
     src/test/parallel_raytracer_tests.cpp
+    src/test/parallel_raytracer_stress_tests.cpp
     src/test/raytracer_depth_buffer_tests.cpp
     src/test/entity_tests.cpp
     src/test/generic_editor_tests.cpp

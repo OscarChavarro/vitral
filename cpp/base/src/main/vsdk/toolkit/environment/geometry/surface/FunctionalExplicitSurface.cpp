@@ -142,7 +142,7 @@ Geometry.getMinMax.
 @return a new 6 valued double array containing the coordinates of a min-max
 bounding box for current geometry.
 */
-double* FunctionalExplicitSurface::getMinMax() { return internalTriangleMesh ? internalTriangleMesh->getMinMax() : 0; }
+double* FunctionalExplicitSurface::getMinMax() const { return internalTriangleMesh ? internalTriangleMesh->getMinMax() : 0; }
 
 /*
 Check the general interface contract in superclass method
@@ -153,7 +153,7 @@ evaluate directly from algebraic function surface!
 @param inOut_Ray
 @return true if given ray intersects current FunctionalExplicitSurface
 */
-Ray* FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     if (internalTriangleMesh == 0) return 0;
     RayHit hit;
@@ -161,7 +161,7 @@ Ray* FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inOut_Ray)
     return 0;
 }
 
-bool FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     return internalTriangleMesh ? internalTriangleMesh->doIntersectionFirstHit(inRay, outHit) : false;
 }
@@ -173,7 +173,7 @@ Geometry.doExtraInformation.
 @param inT
 @param outData
 */
-void FunctionalExplicitSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void FunctionalExplicitSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (internalTriangleMesh == 0 || outData == 0) return;
     RayHit hit;

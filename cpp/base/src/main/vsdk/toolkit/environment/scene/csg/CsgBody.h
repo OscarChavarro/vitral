@@ -52,6 +52,9 @@ public:
     const CsgExpression& getExpression() const;
 
     bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const override;
+    // The boundary search of a CSG body takes no scratch from the workspace
+    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const override;
     void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;

@@ -1,8 +1,10 @@
 #ifndef __Z_BUFFER__
 #define __Z_BUFFER__
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/media/MediaEntity.h"
 
+class ArrayAllocator;
 class IndexedColorImageUncompressed;
 class RGBAImageUncompressed;
 class RGBColorPalette;
@@ -17,7 +19,9 @@ This class represents a depth map. A depth map can be used to:
 class ZBuffer : public MediaEntity {
 
 private:
-    float* depth;
+    java::ArrayList<float> depth;
+    // Allocates the depth array (not owned)
+    ArrayAllocator *arrayAllocator;
     int xSize;
     int ySize;
 
@@ -40,6 +44,16 @@ public:
     ZBuffer(float* dep, int width, int height);
 
     virtual ~ZBuffer();
+
+    /**
+    The allocator of the depth array: the depths move to an array of the
+    given allocator now (the constructors allocate them, with the heap; not
+    owned)
+    */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
+    virtual int getSizeInBytes() const override;
 
     /**
     Returns the width of this z buffer

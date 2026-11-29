@@ -129,8 +129,8 @@ public:
         RayCrossingSink& sink) const override;
     // Like PovRay, ignores hits nearer than POVRAY_MINIMUM_DEPTH: the
     // overlapping pieces of an adaptive subdivision would shadow themselves.
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) override;
-    double* getMinMax() override;
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
+    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
+    double* getMinMax() const override;
 };
 #endif

@@ -335,7 +335,7 @@ java::ArrayList<Vector3Dd> ParametricCurve::calculatePoints(int endingPointForSe
     return pol;
 }
 
-double* ParametricCurve::getMinMax()
+double* ParametricCurve::getMinMax() const
 {
     double* minmax = new double[6];
     minmax[0] = minmax[1] = minmax[2] = java::Double::MAX_VALUE;

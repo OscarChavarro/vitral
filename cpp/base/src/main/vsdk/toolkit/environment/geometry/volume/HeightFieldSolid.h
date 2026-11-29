@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldTraceResult.h"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldTraversal.h"
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
+class ArrayAllocator;
 class PolyhedralBoundedSolid;
 
 // Height field: heights h(x, z) on the integer grid 0 <= x < columns,
@@ -29,6 +30,8 @@ private:
     long columns;
     long rows;
     java::ArrayList<float> heights;
+    // Allocates `heights` (not owned)
+    ArrayAllocator *arrayAllocator;
     Vector3Dd minimum;
     Vector3Dd maximum;
     double blockSize;
@@ -78,6 +81,19 @@ public:
     HeightFieldSolid(const HeightFieldSolid& other);
     HeightFieldSolid& operator=(const HeightFieldSolid& other);
     ~HeightFieldSolid() override;
+    /** The allocator of the heights: they move to an array of the given
+    allocator now (the constructors allocate them, with the heap), and copies
+    of this field use it too (not owned) */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the height field: its heights, its traversal blocks and its
+    fixed fields
+    @return size in bytes
+    */
+    virtual int getSizeInBytes() const override;
+
     long getColumnCount() const { return columns; }
     long getRowCount() const { return rows; }
     double getHeight(long x, long z) const;
@@ -118,10 +134,10 @@ public:
         RayHit* hit, RayBoundary* boundary = nullptr) const override;
     RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
         RayHit* hit) const override;
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) override;
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
+    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
     int doContainmentTest(const Vector3Dd& point, double tolerance) override;
-    double* getMinMax() override;
+    double* getMinMax() const override;
 
     //= Boundary representation =============================================
 

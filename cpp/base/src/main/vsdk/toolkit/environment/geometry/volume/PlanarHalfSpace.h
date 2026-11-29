@@ -52,9 +52,9 @@ public:
         RayHit* hit, RayBoundary* boundary = nullptr) const override;
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) override;
-    double* getMinMax() override;
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
+    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
+    double* getMinMax() const override;
 
     //= Boundary representation =============================================
 

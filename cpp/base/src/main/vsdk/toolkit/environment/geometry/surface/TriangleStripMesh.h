@@ -16,12 +16,12 @@ private:
     java::ArrayList<Vertex> vertexes;
     java::ArrayList< java::ArrayList<int> > strips;
 
-    double* calculateMinMaxPositions();
+    double* calculateMinMaxPositions() const;
 
 public:
     TriangleStripMesh();
 
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
 
     const java::ArrayList<Vertex>& getVertexes() const;
     Vertex getVertexAt(int index) const;
@@ -41,9 +41,9 @@ public:
     */
     TriangleMesh* exportToTriangleMesh();
 
-    Ray* doIntersectionFirstHit(const Ray& inOut_Ray);
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+    Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
 };
 
 #endif

@@ -3,7 +3,7 @@
 #include "java/util/ArrayList.txx"
 #include "CommandOptionsProcessor.h"
 const char* CommandOptionsProcessor::DEFAULT_SCENE_FILE = "../../../../etc/geometry/mitscenes/balls.ray";
-const char* CommandOptionsProcessor::DEFAULT_OUTPUT_FILE_NAME = "./output.ppm";
+const char* CommandOptionsProcessor::DEFAULT_OUTPUT_FILE_NAME = "./output.png";
 
 CommandOptionsProcessor::CommandOptionsProcessor()
     : sceneFile(DEFAULT_SCENE_FILE), outputFile(DEFAULT_OUTPUT_FILE_NAME),
@@ -92,7 +92,8 @@ void CommandOptionsProcessor::printUsage()
     printf("Usage: RaytracerSimple [options] [scene_file]\n");
     printf("Options:\n");
     printf("  --scene, -s <file>     MIT scene file (.ray)\n");
-    printf("  --output, -o <file>    Output image file (.ppm/.png/.jpg)\n");
+    printf("  --output, -o <file>    Output image file (.png/.ppm/.jpg); a .png name is written\n");
+    printf("                         as .ppm when PNG export is not available\n");
     printf("  --nosave, -n           Render only, no image file\n");
     printf("  -parallel, --parallel  Render tiles in parallel\n");
     printf("  --mesh-acceleration, -m <method>\n");

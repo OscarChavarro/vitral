@@ -156,10 +156,10 @@ TEST(BinnedSahTriangleHierarchy, BuildIsDeterministicAndBounded) {
     // Every triangle appears exactly once in the leaves.
     java::ArrayList<int> seen;
     for (int i = 0; i < 2000; i++) seen.add(0);
-    const java::ArrayList<BinnedSahHierarchyNode> &nodes = a.getHierarchy().getNodes();
-    for (long int i = 0; i < nodes.size(); i++) {
-        for (int k = 0; k < nodes[i].count; k++) {
-            seen[orderA[nodes[i].leftOrFirst + k]]++;
+    const BinnedSahHierarchy &hierarchyA = a.getHierarchy();
+    for (long int i = 0; i < hierarchyA.getNodeCount(); i++) {
+        for (int k = 0; k < hierarchyA.getCount((int)i); k++) {
+            seen[orderA[hierarchyA.getLeftOrFirst((int)i) + k]]++;
         }
     }
     for (int i = 0; i < 2000; i++) EXPECT_EQ(1, seen[i]) << i;
@@ -503,10 +503,9 @@ TEST(BinnedSahHierarchy, MaximumLeafSizeIsHonored) {
     for (int leafSize = 1; leafSize <= 8; leafSize *= 2) {
         BinnedSahHierarchy hierarchy;
         hierarchy.build(boxes, leafSize);
-        const java::ArrayList<BinnedSahHierarchyNode> &nodes = hierarchy.getNodes();
         int largest = 0;
-        for (long int i = 0; i < nodes.size(); i++) {
-            if (nodes[i].count > largest) largest = nodes[i].count;
+        for (long int i = 0; i < hierarchy.getNodeCount(); i++) {
+            if (hierarchy.getCount((int)i) > largest) largest = hierarchy.getCount((int)i);
         }
         EXPECT_LE(largest, 2 * leafSize) << leafSize;
         if (leafSize == 1) {

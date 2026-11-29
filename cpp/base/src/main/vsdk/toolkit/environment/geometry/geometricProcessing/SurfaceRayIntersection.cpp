@@ -36,6 +36,12 @@ static bool rayIntersectsGeometryBounds(Geometry* geometry, const Ray& inRay)
 
 bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit)
 {
+    return doIntersectionFirstHit(geometry, inRay, outHit, nullptr);
+}
+
+bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit,
+    RayQueryWorkspace* workspace)
+{
     if ( geometry == 0 ) {
         return false;
     }
@@ -48,5 +54,5 @@ bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ra
         }
     }
 
-    return geometry->doIntersectionFirstHit(inRay, outHit);
+    return geometry->doIntersectionFirstHit(inRay, outHit, workspace);
 }

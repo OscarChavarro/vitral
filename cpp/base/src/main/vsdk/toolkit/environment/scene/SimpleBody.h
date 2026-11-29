@@ -68,10 +68,12 @@ private:
     QueryPlacementStatus queryPlacementStatus() const;
     void updateTransformFlags();
     void updateDecomposedPlacement();
-    bool doIntersectionWithAffinePlacement(const Ray& ray, RayHit* hit) const;
+    bool doIntersectionWithAffinePlacement(const Ray& ray, RayHit* hit,
+        RayQueryWorkspace* workspace) const;
     void doExtraInformationWithAffinePlacement(const Ray& ray, double t, RayHit* hit) const;
     static bool isIdentityRotation(const Matrix4x4d& matrix);
-    bool doIntersectionWithTranslationOnly(const Ray& inOutRay, RayHit* outHit, int requiredDetailMask) const;
+    bool doIntersectionWithTranslationOnly(const Ray& inOutRay, RayHit* outHit, int requiredDetailMask,
+        RayQueryWorkspace* workspace) const;
     bool doIntersectionWithTranslationOnlySphereFastPath(const Ray& inOutRay, RayHit* outHit) const;
     static Vector3Dd scaleComponents(const Vector3Dd& value, const Vector3Dd& factors);
     static Vector3Dd normalizeIfPossible(const Vector3Dd& vector);
@@ -151,6 +153,8 @@ public:
 
     Ray* doIntersectionFirstHit(const Ray& inRay) const;
     bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const override;
+    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const override;
     int computeQuantitativeInvisibility(const Vector3Dd& origin, const Vector3Dd& p) const;
     void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
 };
