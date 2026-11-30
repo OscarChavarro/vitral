@@ -649,7 +649,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/generic_editor_tests.cpp
     src/test/dialog_persistence_tests.cpp
     src/test/circular_array_list_tests.cpp
+    src/test/java_array_list_tests.cpp
     src/test/java_emulation_tests.cpp
+    src/test/java_hash_map_tests.cpp
     src/test/image_persistence_tests.cpp
     src/test/image_persistence_rgbe_tests.cpp
     src/test/GeometryWorkspaceTestWorker.cpp
