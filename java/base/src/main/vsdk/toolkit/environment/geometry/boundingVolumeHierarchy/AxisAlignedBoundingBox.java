@@ -8,8 +8,8 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 /**
 Axis aligned box `[min, max]`. Coordinates beyond `1e29` stand for an
 unbounded box. The ray tests are the slab method of Kay and Kajiya (1986);
-they and the point test are the hottest filters of a render.
-Instances are immutable.
+they, the point test and the operations that combine and measure boxes are
+the hottest filters of a render. Instances are immutable.
 */
 public final class AxisAlignedBoundingBox {
     private final Vector3Dd min;
@@ -96,6 +96,21 @@ public final class AxisAlignedBoundingBox {
                 max.z() > point.z() ? max.z() : point.z()));
     }
 
+    /** Copy of the box grown on each axis by `fraction` of its extent on
+    that axis, or by `minimumMargin` where that is larger. */
+    public AxisAlignedBoundingBox expandedByRelativeMargin(double fraction, double minimumMargin)
+    {
+        double dx = (max.x() - min.x()) * fraction;
+        double dy = (max.y() - min.y()) * fraction;
+        double dz = (max.z() - min.z()) * fraction;
+        if (dx < minimumMargin) dx = minimumMargin;
+        if (dy < minimumMargin) dy = minimumMargin;
+        if (dz < minimumMargin) dz = minimumMargin;
+        return new AxisAlignedBoundingBox(
+            new Vector3Dd(min.x() - dx, min.y() - dy, min.z() - dz),
+            new Vector3Dd(max.x() + dx, max.y() + dy, max.z() + dz));
+    }
+
     public Vector3Dd centroid()
     {
         return new Vector3Dd(
@@ -109,6 +124,53 @@ public final class AxisAlignedBoundingBox {
         if (axis == 0) return max.x() - min.x();
         if (axis == 1) return max.y() - min.y();
         return max.z() - min.z();
+    }
+
+    /** Largest of the three extents. */
+    public double maxExtent()
+    {
+        final double dx = max.x() - min.x();
+        final double dy = max.y() - min.y();
+        final double dz = max.z() - min.z();
+        return dx > dy ? (dx > dz ? dx : dz) : (dy > dz ? dy : dz);
+    }
+
+    /** The eight corners, x varying fastest, then y, then z:
+    `(min.x, min.y, min.z)`, `(max.x, min.y, min.z)`, `(min.x, max.y, min.z)`,
+    ..., `(max.x, max.y, max.z)`. `out` holds at least eight elements. */
+    public void corners(Vector3Dd[] out)
+    {
+        out[0] = new Vector3Dd(min.x(), min.y(), min.z());
+        out[1] = new Vector3Dd(max.x(), min.y(), min.z());
+        out[2] = new Vector3Dd(min.x(), max.y(), min.z());
+        out[3] = new Vector3Dd(max.x(), max.y(), min.z());
+        out[4] = new Vector3Dd(min.x(), min.y(), max.z());
+        out[5] = new Vector3Dd(max.x(), min.y(), max.z());
+        out[6] = new Vector3Dd(min.x(), max.y(), max.z());
+        out[7] = new Vector3Dd(max.x(), max.y(), max.z());
+    }
+
+    /** True if the boxes share no point; boxes that only touch are not
+    disjoint. */
+    public boolean isDisjointFrom(AxisAlignedBoundingBox other)
+    {
+        return
+            min.x() > other.max.x() || other.min.x() > max.x() ||
+            min.y() > other.max.y() || other.min.y() > max.y() ||
+            min.z() > other.max.z() || other.min.z() > max.z();
+    }
+
+    /** True if the whole box lies on the back side of the plane
+    `normal . p + distance = 0` (touching it counts as behind): the test of
+    the corner farthest along `normal`, after F. Tampieri, "Fast Vertex
+    Radiosity Update", Graphics Gems II, p 303. */
+    public boolean isBehindPlane(Vector3Dd normal, double distance)
+    {
+        final Vector3Dd farthest = new Vector3Dd(
+            normal.x() > 0.0 ? max.x() : min.x(),
+            normal.y() > 0.0 ? max.y() : min.y(),
+            normal.z() > 0.0 ? max.z() : min.z());
+        return normal.dotProduct(farthest) + distance <= 0.0;
     }
 
     /** World box around the eight corners of `[lo, hi]` transformed by
@@ -211,6 +273,76 @@ public final class AxisAlignedBoundingBox {
         tMin[0] = nearT > tMin[0] ? nearT : tMin[0];
         tMax[0] = farT < tMax[0] ? farT : tMax[0];
         return tMin[0] <= tMax[0];
+    }
+
+    /** `nearDistance` and `farDistance` are one-element in/out holders. */
+    private static boolean clipAxisSlab(
+        double minimumBound, double maximumBound,
+        double origin, double direction, double toleranceScale,
+        double[] nearDistance, double[] farDistance)
+    {
+        if (direction == 0.0) {
+            return !(origin < minimumBound || origin > maximumBound);
+        }
+        final double invDirection = 1.0 / direction;
+        double entryDistance = (minimumBound - origin) * invDirection;
+        double exitDistance = (maximumBound - origin) * invDirection;
+        if (entryDistance > exitDistance) {
+            final double tmp = entryDistance;
+            entryDistance = exitDistance;
+            exitDistance = tmp;
+        }
+        if (exitDistance < nearDistance[0]) {
+            return false;
+        }
+        if (entryDistance > nearDistance[0]) {
+            nearDistance[0] = entryDistance;
+        }
+        if (exitDistance < farDistance[0]) {
+            farDistance[0] = exitDistance;
+        }
+        return nearDistance[0] <= farDistance[0] * toleranceScale;
+    }
+
+    /** Clips the ray parameter interval `[tMin[0], tMax[0]]` against the
+    box, with the far end of each slab scaled by `1 + epsilon` as tolerance;
+    a direction component that is exactly zero tests the origin coordinate
+    against its slab instead. `tMin` and `tMax` are one-element in/out
+    holders (null gives false). When the ray crosses all three slabs,
+    `tMin[0]` and `tMax[0]` receive the clipped interval, and the result is
+    true if that interval starts at the given `tMin[0]` and ends before the
+    given `tMax[0]`, or starts after the given `tMin[0]` and before the given
+    `tMax[0]`. Otherwise the result is false; a box that contains the whole
+    interval gives false too, so callers use it for a segment whose start
+    lies outside the box. */
+    public boolean clipRaySegment(Ray ray, double[] tMin, double[] tMax, double epsilon)
+    {
+        if (tMin == null || tMax == null) {
+            return false;
+        }
+        final double minimumDistance = tMin[0];
+        final double maximumDistance = tMax[0];
+        final double[] nearDistance = {minimumDistance};
+        final double[] farDistance = {maximumDistance};
+        final double toleranceScale = 1.0 + epsilon;
+        final Vector3Dd origin = ray.getOrigin();
+        final Vector3Dd direction = ray.getDirection();
+
+        if (!clipAxisSlab(min.x(), max.x(), origin.x(), direction.x(), toleranceScale,
+                          nearDistance, farDistance) ||
+            !clipAxisSlab(min.y(), max.y(), origin.y(), direction.y(), toleranceScale,
+                          nearDistance, farDistance) ||
+            !clipAxisSlab(min.z(), max.z(), origin.z(), direction.z(), toleranceScale,
+                          nearDistance, farDistance)) {
+            return false;
+        }
+
+        tMin[0] = nearDistance[0];
+        tMax[0] = farDistance[0];
+        if (nearDistance[0] == minimumDistance) {
+            return farDistance[0] < maximumDistance;
+        }
+        return nearDistance[0] < maximumDistance;
     }
 
     public boolean containsPointWithTolerance(Vector3Dd point, double tolerance)

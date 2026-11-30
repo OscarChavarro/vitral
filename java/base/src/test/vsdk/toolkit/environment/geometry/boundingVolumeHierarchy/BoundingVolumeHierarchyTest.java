@@ -88,6 +88,66 @@ class BoundingVolumeHierarchyTest
     }
 
     @Test
+    void AxisAlignedBoundingBox_MeasuresMarginsCornersAndPlaneSides()
+    {
+        AxisAlignedBoundingBox b = new AxisAlignedBoundingBox(new Vector3Dd(1, -1, 1), new Vector3Dd(3, 1, 4));
+        expectDoubleEq(3.0, b.maxExtent());
+        expectDoubleEq(2.0, new AxisAlignedBoundingBox(new Vector3Dd(0, 0, 0), new Vector3Dd(2, 2, 1)).maxExtent());
+
+        // Extents (2, 2, 3) at half: margins 1.25 (the minimum), 1.25 and 1.5
+        AxisAlignedBoundingBox grown = b.expandedByRelativeMargin(0.5, 1.25);
+        assertThat(grown.getMin()).isEqualTo(new Vector3Dd(-0.25, -2.25, -0.5));
+        assertThat(grown.getMax()).isEqualTo(new Vector3Dd(4.25, 2.25, 5.5));
+
+        Vector3Dd[] c = new Vector3Dd[8];
+        b.corners(c);
+        assertThat(c[0]).isEqualTo(new Vector3Dd(1, -1, 1));
+        assertThat(c[1]).isEqualTo(new Vector3Dd(3, -1, 1));
+        assertThat(c[2]).isEqualTo(new Vector3Dd(1, 1, 1));
+        assertThat(c[7]).isEqualTo(new Vector3Dd(3, 1, 4));
+
+        AxisAlignedBoundingBox touching = new AxisAlignedBoundingBox(new Vector3Dd(3, 1, 4), new Vector3Dd(5, 5, 5));
+        AxisAlignedBoundingBox apart = new AxisAlignedBoundingBox(new Vector3Dd(3.5, 0, 0), new Vector3Dd(5, 5, 5));
+        assertThat(b.isDisjointFrom(touching)).isFalse();
+        assertThat(b.isDisjointFrom(apart)).isTrue();
+        assertThat(apart.isDisjointFrom(b)).isTrue();
+
+        // Plane x = 3: the box lies on its back side, touching it
+        assertThat(b.isBehindPlane(new Vector3Dd(1, 0, 0), -3.0)).isTrue();
+        assertThat(b.isBehindPlane(new Vector3Dd(1, 0, 0), -2.5)).isFalse();
+        assertThat(b.isBehindPlane(new Vector3Dd(-1, 0, 0), 0.5)).isTrue();
+    }
+
+    @Test
+    void AxisAlignedBoundingBox_ClipRaySegmentReturnsTheClippedInterval()
+    {
+        AxisAlignedBoundingBox box = new AxisAlignedBoundingBox(new Vector3Dd(2, -1, -1), new Vector3Dd(4, 1, 1));
+        Ray ray = new Ray(new Vector3Dd(0, 0, 0), new Vector3Dd(1, 0, 0));
+
+        double[] tMin = {0.0};
+        double[] tMax = {10.0};
+        assertThat(box.clipRaySegment(ray, tMin, tMax, 0.0)).isTrue();
+        expectDoubleEq(2.0, tMin[0]);
+        expectDoubleEq(4.0, tMax[0]);
+
+        tMin[0] = 0.0;
+        tMax[0] = 1.5;
+        assertThat(box.clipRaySegment(ray, tMin, tMax, 0.0)).isFalse();
+
+        // Inside the box the whole interval survives: not reported as a crossing
+        tMin[0] = 2.5;
+        tMax[0] = 3.0;
+        assertThat(box.clipRaySegment(ray, tMin, tMax, 0.0)).isFalse();
+
+        // A zero direction component tests the origin against that slab
+        Ray above = new Ray(new Vector3Dd(0, 2, 0), new Vector3Dd(1, 0, 0));
+        tMin[0] = 0.0;
+        tMax[0] = 10.0;
+        assertThat(box.clipRaySegment(above, tMin, tMax, 0.0)).isFalse();
+        assertThat(box.clipRaySegment(ray, null, tMax, 0.0)).isFalse();
+    }
+
+    @Test
     void AxisAlignedBoundingBox_TransformedCornersEncloseThePlacedBox()
     {
         Matrix4x4d translation = new Matrix4x4d();

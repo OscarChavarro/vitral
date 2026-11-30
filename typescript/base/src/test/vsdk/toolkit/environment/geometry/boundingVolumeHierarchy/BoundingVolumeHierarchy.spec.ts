@@ -93,6 +93,62 @@ describe("AxisAlignedBoundingBox", () => {
         expect(a.containsPointWithTolerance(new Vector3Dd(2.2, 1, 1), 0.1)).toBe(false);
     });
 
+    it("MeasuresMarginsCornersAndPlaneSides", () => {
+        const b = new AxisAlignedBoundingBox(new Vector3Dd(1, -1, 1), new Vector3Dd(3, 1, 4));
+        expect(b.maxExtent()).toBe(3.0);
+        expect(new AxisAlignedBoundingBox(new Vector3Dd(0, 0, 0), new Vector3Dd(2, 2, 1)).maxExtent()).toBe(2.0);
+
+        // Extents (2, 2, 3) at half: margins 1.25 (the minimum), 1.25 and 1.5
+        const grown = b.expandedByRelativeMargin(0.5, 1.25);
+        expectVectorEq(new Vector3Dd(-0.25, -2.25, -0.5), grown.getMin());
+        expectVectorEq(new Vector3Dd(4.25, 2.25, 5.5), grown.getMax());
+
+        const c: Vector3Dd[] = new Array<Vector3Dd>(8);
+        b.corners(c);
+        expectVectorEq(new Vector3Dd(1, -1, 1), c[0]!);
+        expectVectorEq(new Vector3Dd(3, -1, 1), c[1]!);
+        expectVectorEq(new Vector3Dd(1, 1, 1), c[2]!);
+        expectVectorEq(new Vector3Dd(3, 1, 4), c[7]!);
+
+        const touching = new AxisAlignedBoundingBox(new Vector3Dd(3, 1, 4), new Vector3Dd(5, 5, 5));
+        const apart = new AxisAlignedBoundingBox(new Vector3Dd(3.5, 0, 0), new Vector3Dd(5, 5, 5));
+        expect(b.isDisjointFrom(touching)).toBe(false);
+        expect(b.isDisjointFrom(apart)).toBe(true);
+        expect(apart.isDisjointFrom(b)).toBe(true);
+
+        // Plane x = 3: the box lies on its back side, touching it
+        expect(b.isBehindPlane(new Vector3Dd(1, 0, 0), -3.0)).toBe(true);
+        expect(b.isBehindPlane(new Vector3Dd(1, 0, 0), -2.5)).toBe(false);
+        expect(b.isBehindPlane(new Vector3Dd(-1, 0, 0), 0.5)).toBe(true);
+    });
+
+    it("ClipRaySegmentReturnsTheClippedInterval", () => {
+        const box = new AxisAlignedBoundingBox(new Vector3Dd(2, -1, -1), new Vector3Dd(4, 1, 1));
+        const ray = new Ray(new Vector3Dd(0, 0, 0), new Vector3Dd(1, 0, 0));
+
+        const tMin = [0.0];
+        const tMax = [10.0];
+        expect(box.clipRaySegment(ray, tMin, tMax, 0.0)).toBe(true);
+        expect(tMin[0]).toBe(2.0);
+        expect(tMax[0]).toBe(4.0);
+
+        tMin[0] = 0.0;
+        tMax[0] = 1.5;
+        expect(box.clipRaySegment(ray, tMin, tMax, 0.0)).toBe(false);
+
+        // Inside the box the whole interval survives: not reported as a crossing
+        tMin[0] = 2.5;
+        tMax[0] = 3.0;
+        expect(box.clipRaySegment(ray, tMin, tMax, 0.0)).toBe(false);
+
+        // A zero direction component tests the origin against that slab
+        const above = new Ray(new Vector3Dd(0, 2, 0), new Vector3Dd(1, 0, 0));
+        tMin[0] = 0.0;
+        tMax[0] = 10.0;
+        expect(box.clipRaySegment(above, tMin, tMax, 0.0)).toBe(false);
+        expect(box.clipRaySegment(ray, null, tMax, 0.0)).toBe(false);
+    });
+
     it("TransformedCornersEncloseThePlacedBox", () => {
         let translation = new Matrix4x4d();
         translation = translation.translation(10, 0, 0);

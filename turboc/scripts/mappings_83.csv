@@ -1846,3 +1846,5 @@ base/src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp,BASE/SRC/MAIN/V/T/I
 base/src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.h,BASE/SRC/MAIN/V/T/IO/IMAGE/IMAGPRGB.H,ImagePersistenceRgbe.h,IMAGPRGB.H
 base/src/main/vsdk/toolkit/media/RGBImageFloatUncompressed.cpp,BASE/SRC/MAIN/V/T/MEDIA/RGBIMFLU.CPP,RGBImageFloatUncompressed.cpp,RGBIMFLU.CPP
 base/src/main/vsdk/toolkit/media/RGBImageFloatUncompressed.h,BASE/SRC/MAIN/V/T/MEDIA/RGBIMFLU.H,RGBImageFloatUncompressed.h,RGBIMFLU.H
+base/src/test/java_array_list_tests.cpp,BASE/SRC/TEST/JAARLITE.CPP,java_array_list_tests.cpp,JAARLITE.CPP
+base/src/test/java_hash_map_tests.cpp,BASE/SRC/TEST/JAHAMATE.CPP,java_hash_map_tests.cpp,JAHAMATE.CPP

@@ -60,6 +60,8 @@ TESTS = \
     implicit_solid_tests \
     kd_tree_tests \
     interior_overlap_predicate_tests \
+    java_array_list_tests \
+    java_hash_map_tests \
     lamina_policy_tests \
     microfaceted_material_csv_tests \
     near_degenerate_boolean_fuzz_gate_tests \
