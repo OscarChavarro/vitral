@@ -337,7 +337,7 @@ int HeightFieldSolid::intersectSubBlock(const HeightFieldBlock* block, const Vec
             ix = (int)sx - 1;
         }
 
-        length = 0.5 + Math::abs(ex - sx);
+        length = (int)(0.5 + Math::abs(ex - sx));
 
         if (state.getIsdz() >= 0) {
             f = sz - Math::ceil(sz);
@@ -389,7 +389,7 @@ int HeightFieldSolid::intersectSubBlock(const HeightFieldBlock* block, const Vec
             iz = (int)sz - 1;
         }
 
-        length = 0.5 + Math::abs(ez - sz);
+        length = (int)(0.5 + Math::abs(ez - sz));
 
         if (state.getIsdx() >= 0) {
             f = sx - Math::ceil(sx);

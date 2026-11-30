@@ -7,9 +7,10 @@
 # build folder is moved with the folders they rename.
 set -e
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT_DIR=`dirname "$0"`
+ROOT_DIR=`cd "$ROOT_DIR/.." && pwd`
 
-for dir in $(find "$ROOT_DIR" -type d -name 'build*' -prune | sort); do
+for dir in `find "$ROOT_DIR" -type d -name 'build*' -prune | sort`; do
     echo "Removing $dir"
     rm -rf "$dir"
 done

@@ -23,10 +23,11 @@ fi
 VARIANT="$1"
 shift
 
-APP_DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT_DIR="$(cd "$APP_DIR/../../.." && pwd)"
+APP_DIR=`dirname "$0"`
+APP_DIR=`cd "$APP_DIR" && pwd`
+ROOT_DIR=`cd "$APP_DIR/../../.." && pwd`
 BUILD_DIR="$APP_DIR/buildtc/$VARIANT"
-JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)"
+JOBS=`getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1`
 
 case "$VARIANT" in
     xm_opengl1)  WIDGET_SET=xm ;;
@@ -46,7 +47,7 @@ if ! type cmake > /dev/null 2>&1; then
     if [ "$BUILD_ONLY" = 1 ]; then
         exit 0
     fi
-    GL_DIR="$(sh "$ROOT_DIR/scripts/findLegacyGlDir.sh")"
+    GL_DIR=`sh "$ROOT_DIR/scripts/findLegacyGlDir.sh"`
     if [ -n "$GL_DIR" ]; then
         LD_LIBRARY_PATH="$GL_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
         export LD_LIBRARY_PATH

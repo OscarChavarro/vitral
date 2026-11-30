@@ -18,12 +18,13 @@
 # Usage: compile.sh [extra cmake arguments, e.g. -DWITH_JPEG=ON]
 set -e
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT_DIR=`dirname "$0"`
+ROOT_DIR=`cd "$ROOT_DIR/.." && pwd`
 MODULES="base dos opengl1 glut xt xaw xm"
 TESTSUITE_GROUPS="testsuite/OpenGL1Examples testsuite/_APITests testsuite/OfflineExamples"
 SCENE_EDITOR_DIR="testsuite/ApplicationCases/SceneEditorApplication"
 SCENE_EDITOR_VARIANTS="xm_opengl1 xaw_opengl1"
-JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)"
+JOBS=`getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1`
 
 # Configures (once) and builds a CMake project
 # Usage: build <label> <source folder> <build folder> [cmake arguments]

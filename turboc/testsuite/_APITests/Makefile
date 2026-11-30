@@ -18,7 +18,7 @@ TOOLKIT_LIBRARIES = \
 LIBS = $(filter-out $(BASE_LIBRARY),$(TOOLKIT_LIBRARIES)) $(BASE_LINK) \
     $(GLUT_LIBS) $(GL_LIBS) $(SYSTEM_LIBS)
 
-CXXFLAGS = $(OPTIMIZATION) -Wall $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
+CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
     $(BASE_INCLUDES) -I$(VITRAL_DIR)/opengl1/src/main \
     -I$(VITRAL_DIR)/glut/src/main $(GL_INCLUDES) $(X11_INCLUDES) $(DEFINES)
 
@@ -34,20 +34,20 @@ all: $(PROGRAMS)
 _OpenGL1HelloWorld/build/_OpenGL1HelloWorld: \
     buildmk/_OpenGL1HelloWorld/src/HelloWorldOpenGL1.o $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 _OpenGL1PbufferExample/build/_OpenGL1PbufferExampleGlut: \
     buildmk/_OpenGL1PbufferExample/src/OpenGL1PbufferExample.o \
     $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 ifneq ($(OSMESA_LIBS),)
 _OpenGL1PbufferExample/build/_OpenGL1PbufferExample: \
     buildmk/_OpenGL1PbufferExample/osmesa/OpenGL1PbufferExample.o \
     $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(BASE_LINK) $(OSMESA_LIBS) $(SYSTEM_LIBS) \
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(BASE_LINK) $(OSMESA_LIBS) $(SYSTEM_LIBS) \
 	    $(EXTRA_LIBS)
 
 buildmk/_OpenGL1PbufferExample/osmesa/OpenGL1PbufferExample.o: \
@@ -59,7 +59,7 @@ _OpenGL1PbufferExample/build/_OpenGL1PbufferExample: \
     buildmk/_OpenGL1PbufferExample/src/OpenGL1PbufferExample.o \
     $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 endif
 
 buildmk/%.o: %.cpp

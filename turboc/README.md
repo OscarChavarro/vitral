@@ -61,7 +61,7 @@ The rules that came out of each step are listed below, in
 | DOS (8086/8088) | Borland Turbo C++ 3.0 | Turbo C++ | none: `base` and the offline examples only |
 | DOS (80286) | Borland Turbo C++ 3.0 | Turbo C++ | none: `base` and the offline examples only |
 | OSF/1 (MIPS) | — | — | — |
-| IRIX (MIPS) | — | — | — |
+| IRIX 6.5.30 (MIPS R10000) | gcc 3.4.6 and MIPSpro 7.4.4m, n32 and 64 ABIs | Makefiles (GNU make 3.81) | X11R6, Xt, Motif, OpenGL (IRIX) |
 
 DOS has none of SVGALIB, X11, Xt, Xaw, Motif nor OpenGL, so only the core
 library and the programs that need no window system are built there.
@@ -417,6 +417,35 @@ cd testsuite/ApplicationCases/SceneEditorApplication && ./runXawOpenGL1.sh
 
 The Makefiles do not track headers: after changing the OpenGL
 implementation, `./scripts/compileWithMake.sh clean` first.
+
+On IRIX (6.5.30, see the IRIX node of `doc/portability.md`) the same
+Makefiles build the port with four compiler and ABI pairs, chosen with the
+`CXX` and `IRIX_ABI` variables (environment or `make` arguments): gcc
+(`-mabi=n32`, the default, or `-mabi=64`) and MIPSpro `CC` (`-n32` or
+`-64`). `legacy.mk` links the libraries of the ABI (`/usr/lib32` or
+`/usr/lib64`; `/usr/lib` has the old o32 ones), lists the archives three
+times instead of `--start-group` and needs no `ranlib`. For MIPSpro it adds
+`-ptused` (templates instantiated in the objects that use them, so plain
+`ar` archives work), `-LANG:libc_in_namespace_std=off` (in their default
+namespace `std` mode the IRIX 6.5.30 headers fail when `<math.h>` comes
+before `<stdio.h>`, or `<stdio.h>` before `<stdarg.h>`) and replaces
+`-Wall` by its default warnings, without 1682 (a partially overridden
+overload set) and 1552 (a variable set but not used, for the
+`(void)variable;` that gcc accepts). `compileWithMake.sh` uses `gmake` when
+`make` is not GNU make, and cleans when the compiler or the ABI change
+(`buildmk.config`), so give them in the environment when running the
+programs too, as `run.sh` rebuilds through it:
+
+```sh
+CXX=CC IRIX_ABI=64 sh scripts/compileWithMake.sh
+cd testsuite/OfflineExamples/RaytracingOfflineExample
+CXX=CC IRIX_ABI=64 sh runAll.sh
+```
+
+The scripts of the legacy path (`compileWithMake.sh`,
+`runTestsuiteProgram.sh`, the `run*.sh` of the testsuite) use only Bourne
+shell syntax: `/bin/sh` of IRIX (and of Solaris) has no `$(...)` nor
+`$((...))`.
 
 Mesa 2.2 offers OpenGL 1.1 and GLU 1.1 (Mesa 3.0, OpenGL 1.2 and GLU 1.1):
 `OpenGL1Loader` accepts OpenGL 1.1 (the toolkit then avoids its few OpenGL

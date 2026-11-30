@@ -1,6 +1,7 @@
 #!/bin/sh
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR=`dirname "$0"`
+SCRIPT_DIR=`cd "$SCRIPT_DIR" && pwd`
 POLYGON_DIR="$SCRIPT_DIR/../../../../etc/polygons"
 status=0
 

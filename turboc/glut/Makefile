@@ -9,7 +9,7 @@ VITRAL_DIR = ..
 include $(VITRAL_DIR)/legacy.mk
 
 # As CMakeLists.txt with X11 found (it is, wherever the Makefiles are used)
-CXXFLAGS = $(OPTIMIZATION) -Wall $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
+CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
     -Isrc/main $(BASE_INCLUDES) $(GL_INCLUDES) $(X11_INCLUDES) \
     -DVITRAL_GLUT_WITH_X11 $(DEFINES)
 

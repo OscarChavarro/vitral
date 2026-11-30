@@ -884,6 +884,8 @@ private:
             ((XtPointer)(this)));
         widgetSet->setKeyboardFocus(shell, drawingCanvas);
         XtRealizeWidget(shell);
+        XtAddEventHandler(shell, StructureNotifyMask, False,
+            &SceneEditorApplication::shellEventHandler, ((XtPointer)(this)));
         window = XtWindow(drawingCanvas);
         widgetSet->setKeyboardFocus(shell, drawingCanvas);
         cpuShellMode = cpu;
@@ -989,7 +991,8 @@ private:
 #else
     XVisualInfo* chooseVisual()
     {
-        const int fbAttributes[] = {
+        // Not const: the GLX 1.3 headers of IRIX take an int*
+        int fbAttributes[] = {
             GLX_X_RENDERABLE, True,
             GLX_DRAWABLE_TYPE, GLX_WINDOW_BIT,
             GLX_RENDER_TYPE, GLX_RGBA_BIT,
@@ -1003,12 +1006,35 @@ private:
             None
         };
 
+        // Framebuffers without a double buffered 8 bit RGBA visual (i.e. the
+        // IMPACT of an Octane: 12 or 15 bit RGB when double buffered) take
+        // the best one with any RGB and depth sizes, as GLX 1.2 does
+        int minimalAttributes[] = {
+            GLX_DRAWABLE_TYPE, GLX_WINDOW_BIT,
+            GLX_RENDER_TYPE, GLX_RGBA_BIT,
+            GLX_X_VISUAL_TYPE, GLX_TRUE_COLOR,
+            GLX_RED_SIZE, 1,
+            GLX_GREEN_SIZE, 1,
+            GLX_BLUE_SIZE, 1,
+            GLX_DEPTH_SIZE, 1,
+            GLX_DOUBLEBUFFER, True,
+            None
+        };
+
         int count = 0;
         GLXFBConfig* configs = glXChooseFBConfig(
             display,
             DefaultScreen(display),
             fbAttributes,
             &count);
+        if (configs == NULL || count == 0) {
+            if (configs != NULL) {
+                XFree(configs);
+            }
+            count = 0;
+            configs = glXChooseFBConfig(display, DefaultScreen(display),
+                                        minimalAttributes, &count);
+        }
         if (configs == NULL || count == 0) {
             throw VSDKFatalException("No suitable GLX framebuffer config found");
         }
@@ -1641,18 +1667,102 @@ private:
             if (fullScreen) XtUnmanageChild(others[i]);
             else XtManageChild(others[i]);
         }
-        if (fullScreen) {
-            if (drawingCanvas != NULL)
-                XtConfigureWidget(drawingCanvas, 0, 0, width, height, 0);
-        }
-        else {
-            if (drawingCanvas != NULL)
-                XtConfigureWidget(drawingCanvas, 0, contentTop(),
-                                  width - SIDE_PANEL_WIDTH,
-                                  height - contentTop() - STATUS_BAR_HEIGHT, 0);
-        }
+        layoutCanvas();
         setWindowManagerFullScreen(fullScreen);
         widgetSet->setKeyboardFocus(shell, activeCanvas());
+    }
+
+    /**
+    Places the drawing canvas: the whole workspace in the full screen GUI
+    mode, else the space between the bars and the side panel
+    */
+    void layoutCanvas()
+    {
+        if (drawingCanvas == NULL) return;
+        if (sceneBridge != NULL &&
+            sceneBridge->getGuiState()->isFullScreenGuiMode()) {
+            placeWidget(drawingCanvas, 0, 0, width, height);
+        }
+        else {
+            placeWidget(drawingCanvas, 0, contentTop(),
+                        width - SIDE_PANEL_WIDTH,
+                        height - contentTop() - STATUS_BAR_HEIGHT);
+        }
+    }
+
+    /**
+    Gives a widget its position and size, keeping its border; sizes below
+    one pixel (an X error) become one
+    */
+    static void placeWidget(Widget widget, int x, int y, int w, int h)
+    {
+        if (widget == NULL) return;
+        Dimension border = 0;
+        XtVaGetValues(widget, XtNborderWidth, &border, NULL);
+        XtConfigureWidget(widget, ((Position)(x)), ((Position)(y)),
+                          ((Dimension)(w > 0 ? w : 1)),
+                          ((Dimension)(h > 0 ? h : 1)), border);
+    }
+
+    /**
+    Changes the width of a widget, keeping its position and height
+    */
+    static void setWidgetWidth(Widget widget, int w)
+    {
+        if (widget == NULL) return;
+        Position x = 0;
+        Position y = 0;
+        Dimension h = 0;
+        XtVaGetValues(widget, XtNx, &x, XtNy, &y, XtNheight, &h, NULL);
+        placeWidget(widget, x, y, w, h);
+    }
+
+    /**
+    Places the widgets of the workspace for its current size: the window
+    manager may give the shell another size than the one of the screen
+    asked for (i.e. 4Dwm keeps its frame inside the screen), and the user
+    may resize it. As the layout managers of the Java application, the bars
+    follow the width, the side panel the right border and the canvas takes
+    the rest.
+    */
+    void layoutWorkspace()
+    {
+        if (workspace == NULL) return;
+        placeWidget(workspace, 0, 0, width, height);
+        setWidgetWidth(menuBar, width);
+        setWidgetWidth(globalBar, width);
+        const int top = contentTop();
+        const int sideHeight = height - top - STATUS_BAR_HEIGHT;
+        placeWidget(rightPanel, width - SIDE_PANEL_WIDTH, top,
+                    SIDE_PANEL_WIDTH, sideHeight);
+        Widget pages[] = { creationPage, modifyPage, guiPage, othersPage, renderPage };
+        for (int i = 0; i < 5; ++i) {
+            placeWidget(pages[i], 0, SIDE_TAB_HEIGHT, SIDE_PANEL_WIDTH,
+                        sideHeight - SIDE_TAB_HEIGHT);
+        }
+        placeWidget(statusBar, 3, height - STATUS_BAR_HEIGHT + 1,
+                    width - 6, STATUS_BAR_HEIGHT - 2);
+        layoutCanvas();
+    }
+
+    /**
+    Follows the size of the shell: the layout is done again when it changes
+    */
+    static void shellEventHandler(
+        Widget,
+        XtPointer clientData,
+        XEvent* event,
+        Boolean*)
+    {
+        SceneEditorApplication* self =
+            ((SceneEditorApplication*)(clientData));
+        if (self == NULL || event->type != ConfigureNotify) return;
+        const int newWidth = event->xconfigure.width;
+        const int newHeight = event->xconfigure.height;
+        if (newWidth == self->width && newHeight == self->height) return;
+        self->width = newWidth;
+        self->height = newHeight;
+        self->layoutWorkspace();
     }
 
     /**

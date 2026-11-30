@@ -24,10 +24,11 @@ TARGET="$2"
 EXECUTABLE="$3"
 shift 3
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-GROUP_DIR="$(cd "$PROGRAM_DIR/.." && pwd)"
+ROOT_DIR=`dirname "$0"`
+ROOT_DIR=`cd "$ROOT_DIR/.." && pwd`
+GROUP_DIR=`cd "$PROGRAM_DIR/.." && pwd`
 BUILD_DIR="$GROUP_DIR/buildtc"
-JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)"
+JOBS=`getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1`
 LOG="${TMPDIR:-/tmp}/runTestsuiteProgram.$$.log"
 
 # Quiet: the build log is shown only when it fails
@@ -45,7 +46,7 @@ if ! type cmake > /dev/null 2>&1; then
         echo "Building with make (compileWithMake.sh), it takes a while..." >&2
     fi
     quiet sh "$ROOT_DIR/scripts/compileWithMake.sh"
-    GL_DIR="$(sh "$ROOT_DIR/scripts/findLegacyGlDir.sh")"
+    GL_DIR=`sh "$ROOT_DIR/scripts/findLegacyGlDir.sh"`
     if [ -n "$GL_DIR" ]; then
         LD_LIBRARY_PATH="$GL_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
         export LD_LIBRARY_PATH

@@ -13,7 +13,7 @@ include $(VITRAL_DIR)/legacy.mk
 
 LIBS = $(BASE_LINK) $(SYSTEM_LIBS)
 
-CXXFLAGS = $(OPTIMIZATION) -Wall $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
+CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
     $(BASE_INCLUDES) -I. $(DEFINES)
 
 # Helpers shared by the test programs (as the test sources of the
@@ -108,12 +108,12 @@ all: $(PROGRAMS)
 
 build/%: buildmk/%.o $(HELPER_OBJECTS) $(BASE_LIBRARY)
 	@mkdir -p build
-	$(CXX) -o $@ $< $(HELPER_OBJECTS) $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(HELPER_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 build/DitheringTest: buildmk/vsdk/toolkit/render/dithering/DitheringTest.o \
     $(BASE_LIBRARY)
 	@mkdir -p build
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 buildmk/%.o: %.cpp
 	@mkdir -p $(dir $@)

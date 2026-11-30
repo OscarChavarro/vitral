@@ -15,19 +15,19 @@ include $(VITRAL_DIR)/legacy.mk
 VARIANT = xaw_opengl1
 ifeq ($(VARIANT),xm_opengl1)
 WIDGET_SET = xm
-WIDGET_SET_LIBS = -L$(X11_DIR)/lib -lXm
+WIDGET_SET_LIBS = -L$(X11_LIBDIR) -lXm
 WIDGET_SET_SOURCES = \
     src/gui/xm/XmFileDialog.cpp \
     src/gui/xm/XmUiFactory.cpp
 else
 WIDGET_SET = xaw
-WIDGET_SET_LIBS = -L$(X11_DIR)/lib -lXaw -lXmu
+WIDGET_SET_LIBS = -L$(X11_LIBDIR) -lXaw -lXmu
 WIDGET_SET_SOURCES = \
     src/gui/xaw/XawFileDialog.cpp \
     src/gui/xaw/XawUiFactory.cpp
 endif
 
-CXXFLAGS = $(OPTIMIZATION) -Wall $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
+CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
     -Isrc $(BASE_INCLUDES) -I$(VITRAL_DIR)/opengl1/src/main \
     -I$(VITRAL_DIR)/xt/src/main -I$(VITRAL_DIR)/$(WIDGET_SET)/src/main \
     $(GL_INCLUDES) $(X11_INCLUDES) $(X11_DEFINES) $(DEFINES)
@@ -128,7 +128,7 @@ all: $(PROGRAM)
 
 $(PROGRAM): $(OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $(OBJECTS) $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 buildmk/$(VARIANT)/%.o: %.cpp
 	@mkdir -p $(dir $@)

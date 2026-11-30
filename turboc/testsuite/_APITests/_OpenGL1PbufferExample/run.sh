@@ -6,7 +6,8 @@
 #            display)
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR=`dirname "$0"`
+SCRIPT_DIR=`cd "$SCRIPT_DIR" && pwd`
 TARGET=_OpenGL1PbufferExample
 if [ "${1:-}" = "--glut" ]; then
     TARGET=_OpenGL1PbufferExampleGlut

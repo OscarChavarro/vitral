@@ -21,9 +21,13 @@ all:
 check: all
 	cd base/src/test && $(MAKE) check
 
-# Needs X11 (Xt, Xaw, Xmu) and OpenGL 1.1 or later
-scene-editor: all
+# The OpenGL 1 library, shared by the scene editor and the GLUT programs: a
+# target of its own, so that a parallel make (-j) builds it only once
+opengl1-library: all
 	cd opengl1 && $(MAKE)
+
+# Needs X11 (Xt, Xaw, Xmu) and OpenGL 1.1 or later
+scene-editor: opengl1-library
 	cd xt && $(MAKE)
 	cd xaw && $(MAKE)
 	cd testsuite/ApplicationCases/SceneEditorApplication && $(MAKE)
@@ -35,8 +39,7 @@ scene-editor-motif: scene-editor
 	    $(MAKE) VARIANT=xm_opengl1
 
 # Needs GLUT and OpenGL 1.1 or later
-glut-examples: all
-	cd opengl1 && $(MAKE)
+glut-examples: opengl1-library
 	cd glut && $(MAKE)
 	cd testsuite/OpenGL1Examples && $(MAKE)
 	cd testsuite/_APITests && $(MAKE)
@@ -55,4 +58,4 @@ clean:
 	cd testsuite/OpenGL1Examples && $(MAKE) clean
 	cd testsuite/_APITests && $(MAKE) clean
 
-.PHONY: all check scene-editor scene-editor-motif glut-examples clean
+.PHONY: all check opengl1-library scene-editor scene-editor-motif glut-examples clean

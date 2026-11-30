@@ -26,17 +26,41 @@
 #   GL_DIR=<prefix> (environment) OpenGL outside the system folders, i.e.
 #   GL_DIR=$HOME/mesa/usr for Mesa unpacked there; by default, the newest
 #   Mesa built in /usr/local/src (i.e. /usr/local/src/Mesa-3.0)
+#   CXX=<compiler> and, on IRIX, IRIX_ABI=n32|64 (environment or arguments)
+#   select the compiler and the ABI (see legacy.mk), i.e. on IRIX
+#   "CXX=CC IRIX_ABI=64 compileWithMake.sh" builds with MIPSpro for the 64 ABI
+#
+# The compiler and the ABI of the last build are kept in buildmk.config: when
+# they change, the build starts with a clean, so that the objects of
+# different compilers or ABIs are never mixed. Give them in the environment
+# when the programs are run with run.sh (which calls this script without
+# arguments), i.e. "CXX=CC IRIX_ABI=64 sh runAll.sh".
 set -e
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT_DIR=`dirname "$0"`
+ROOT_DIR=`cd "$ROOT_DIR/.." && pwd`
 cd "$ROOT_DIR"
 
+# GNU make: "make" on Linux, "gmake" where make is the system one (IRIX)
+MAKE_COMMAND=make
+if ! make --version 2>/dev/null | grep GNU > /dev/null; then
+    if type gmake > /dev/null 2>&1; then
+        MAKE_COMMAND=gmake
+    fi
+fi
+# One job per CPU (no nproc on IRIX and Tru64)
+JOBS=`nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || true`
+if [ -z "$JOBS" ]; then
+    JOBS=1
+fi
+
 if [ "$1" = "clean" ]; then
-    make "$@"
+    $MAKE_COMMAND "$@"
+    rm -f buildmk.config
     exit 0
 fi
 
-GL_DIR="$(sh "$ROOT_DIR/scripts/findLegacyGlDir.sh")"
+GL_DIR=`sh "$ROOT_DIR/scripts/findLegacyGlDir.sh"`
 export GL_DIR
 TARGETS=all
 if [ -n "$GL_DIR" ] || [ -f /usr/include/GL/gl.h ] || \
@@ -63,8 +87,26 @@ fi
 if [ -f /usr/include/png.h ] || [ -f /usr/local/include/png.h ]; then
     FEATURES="$FEATURES WITH_PNG=1"
 fi
-echo "=== Building with make: $TARGETS$FEATURES"
-make -j $(nproc) $TARGETS $FEATURES "$@"
+CONFIG_CXX="${CXX:-g++}"
+CONFIG_ABI="${IRIX_ABI:-}"
+for argument in "$@"; do
+    case "$argument" in
+        CXX=*) CONFIG_CXX=`echo "$argument" | sed 's/^CXX=//'` ;;
+        IRIX_ABI=*) CONFIG_ABI=`echo "$argument" | sed 's/^IRIX_ABI=//'` ;;
+    esac
+done
+CONFIG="CXX=$CONFIG_CXX IRIX_ABI=$CONFIG_ABI"
+LAST_CONFIG=
+if [ -f buildmk.config ]; then
+    LAST_CONFIG=`cat buildmk.config`
+fi
+if [ -n "$LAST_CONFIG" ] && [ "$LAST_CONFIG" != "$CONFIG" ]; then
+    echo "=== New configuration ($CONFIG), was ($LAST_CONFIG): clean"
+    $MAKE_COMMAND clean > /dev/null
+fi
+echo "$CONFIG" > buildmk.config
+echo "=== Building with $MAKE_COMMAND: $TARGETS$FEATURES $*"
+$MAKE_COMMAND -j "$JOBS" $TARGETS $FEATURES "$@"
 
 if [ -f base/build/libvitral_base.a ]; then
     echo "=== Libraries:"

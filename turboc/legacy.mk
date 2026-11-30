@@ -10,13 +10,22 @@
 #                     folders, i.e. GL_DIR=/usr/local/src/Mesa-3.0 (the
 #                     default of scripts/findLegacyGlDir.sh, used by
 #                     scripts/compileWithMake.sh)
+#   CXX=<compiler>    the C++ compiler, g++ by default (i.e. CXX=CC, the
+#                     MIPSpro compiler of IRIX)
+#   IRIX_ABI=<abi>    on IRIX, the ABI of the build: n32 (the default) or 64
 
+# g++ unless the command line or the environment give another compiler
+ifeq ($(origin CXX),default)
 CXX = g++
+endif
 AR = ar
 RANLIB = ranlib
 OPTIMIZATION = -O2
+WARNINGS = -Wall
 EXTRA_CXXFLAGS =
 EXTRA_LIBS =
+# Flags of every link command (i.e. the ABI on IRIX)
+LEGACY_LDFLAGS =
 
 # gcc 2.x needs exception handling to be enabled explicitly, and gcc 2.7.2
 # only catches an exception by a base class (i.e. `catch (const Exception&)`)
@@ -98,17 +107,72 @@ X11_DIR = /usr
 endif
 endif
 
+# IRIX (uname IRIX64 or IRIX): gcc or the MIPSpro compiler (CXX=CC), for the
+# n32 or the 64 ABI (IRIX_ABI). Its ld has no --start-group either, and has
+# no ranlib (ar writes the symbol table). The libraries of each ABI are in
+# /usr/lib32 (n32) or /usr/lib64 (/usr/lib holds the ones of the old o32 ABI)
+ifneq ($(filter IRIX IRIX64,$(shell uname -s)),)
+ifndef IRIX_ABI
+IRIX_ABI = n32
+endif
+ifeq ($(IRIX_ABI),64)
+IRIX_LIBDIR = /usr/lib64
+else
+IRIX_LIBDIR = /usr/lib32
+endif
+ifneq ($(shell $(CXX) -version 2>&1 | grep MIPSpro),)
+# MIPSpro: -n32 or -64. Templates are instantiated in each object that uses
+# them (-ptused, weak symbols), so that plain ar archives hold them (the
+# default prelinker instantiation needs CC -ar). The C library stays in the
+# global namespace, as the port uses it (in its default namespace std mode,
+# the IRIX 6.5.30 headers fail when <math.h> comes before <stdio.h>, or
+# <stdio.h> before <stdarg.h>). Its default warnings replace -Wall, which it
+# does not know, but for two that gcc -Wall does not give either: 1682 (an
+# overloaded virtual function only partially overridden, as the Java style
+# overload sets of the port do on purpose; Turbo C++ 3.0 has no using
+# declarations to bring the base overloads back) and 1552 (a variable set but
+# never used: MIPSpro ignores the "(void)variable;" that tells gcc a value is
+# computed only for parity with Java)
+IRIX_ABI_FLAGS = -$(IRIX_ABI)
+WARNINGS = -woff 1682,1552
+LEGACY_CXXFLAGS += -ptused -LANG:libc_in_namespace_std=off
+else
+IRIX_ABI_FLAGS = -mabi=$(IRIX_ABI)
+endif
+LEGACY_CXXFLAGS += $(IRIX_ABI_FLAGS)
+LEGACY_LDFLAGS += $(IRIX_ABI_FLAGS)
+RANLIB = true
+BASE_LINK = $(BASE_LIBRARY) $(BASE_LIBRARY) $(BASE_LIBRARY)
+SYSTEM_LIBS += -L$(IRIX_LIBDIR)
+# X11, Motif and OpenGL are in /usr/include and in the folder of the ABI
+ifndef X11_DIR
+X11_DIR = /usr
+endif
+ifndef X11_LIBDIR
+X11_LIBDIR = $(IRIX_LIBDIR)
+endif
+# Its Motif 1.2.4 XmStrDefs.h declares the SGI keypad strings with _XmConst
+# outside the XMSTRINGDEFINES conditional, while only the other branch
+# defines it: it is given empty here, as that branch does
+X11_PLATFORM_DEFINES = -D_XmConst=
+endif
+
 # X11 (the Xt layer, its Athena widget set and the scene editor). The `String`
-# type of Xt is renamed `XtString` around its headers (see XtIntrinsics.h)
+# type of Xt is renamed `XtString` around its headers (see XtIntrinsics.h).
+# X11_LIBDIR is the folder of its libraries, $(X11_DIR)/lib by default
 ifndef X11_DIR
 X11_DIR = /usr/X11R6
 endif
+ifndef X11_LIBDIR
+X11_LIBDIR = $(X11_DIR)/lib
+endif
 X11_INCLUDES = -I$(X11_DIR)/include
 X11_DEFINES = -DXTSTRINGDEFINES -DXMSTRINGDEFINES
-X11_LIBS = -L$(X11_DIR)/lib -lXt -lXext -lX11
+X11_DEFINES += $(X11_PLATFORM_DEFINES)
+X11_LIBS = -L$(X11_LIBDIR) -lXt -lXext -lX11
 # Xlib with its own locale implementation (X_LOCALE, i.e. XFree86 3.2 over
 # libc 5): the GUI selects its locale with _Xsetlocale (see XtTextEncoding)
-ifneq ($(shell grep -l _Xsetlocale $(X11_DIR)/lib/libX11.so 2>/dev/null),)
+ifneq ($(shell grep -l _Xsetlocale $(X11_LIBDIR)/libX11.so 2>/dev/null),)
 X11_DEFINES += -DVITRAL_X_LOCALE
 endif
 
@@ -122,7 +186,7 @@ GL_INCLUDES =
 GL_LDFLAGS =
 endif
 ifneq ($(wildcard $(GL_DIR)/lib/libMesaGL.so /usr/lib/libMesaGL.so \
-    /usr/local/lib/libMesaGL.so $(X11_DIR)/lib/libMesaGL.so \
+    /usr/local/lib/libMesaGL.so $(X11_LIBDIR)/libMesaGL.so \
     $(GL_DIR)/lib/libMesaGL.a),)
 GL_LIBS = $(GL_LDFLAGS) -lMesaGLU -lMesaGL
 else
@@ -131,7 +195,7 @@ endif
 
 # GLUT (OpenGL1Examples and _APITests); the GLUT of Mesa 3.0 does not name
 # the X libraries it needs
-GLUT_LIBS = $(GL_LDFLAGS) -lglut -L$(X11_DIR)/lib -lXmu -lXi -lXext -lX11
+GLUT_LIBS = $(GL_LDFLAGS) -lglut -L$(X11_LIBDIR) -lXmu -lXi -lXext -lX11
 
 # Mesa offscreen rendering (OSMesa, for _OpenGL1PbufferExample): part of
 # libMesaGL up to Mesa 3.0, libOSMesa in later versions. OSMESA_LIBS is
@@ -141,7 +205,7 @@ ifneq ($(wildcard $(GL_DIR)/include/GL/osmesa.h /usr/include/GL/osmesa.h \
     /usr/local/include/GL/osmesa.h),)
 ifneq ($(shell grep -l OSMesaCreateContext $(GL_DIR)/lib/libMesaGL.so \
     /usr/local/lib/libMesaGL.so /usr/lib/libMesaGL.so 2>/dev/null),)
-OSMESA_LIBS = $(GL_LIBS) -L$(X11_DIR)/lib -lXext -lX11
+OSMESA_LIBS = $(GL_LIBS) -L$(X11_LIBDIR) -lXext -lX11
 endif
 ifneq ($(wildcard $(GL_DIR)/lib/libOSMesa.so /usr/lib/libOSMesa.so \
     /usr/local/lib/libOSMesa.so /usr/lib/*/libOSMesa.so),)

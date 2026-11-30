@@ -1,5 +1,6 @@
 #!/bin/sh
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR=`dirname "$0"`
+SCRIPT_DIR=`cd "$SCRIPT_DIR" && pwd`
 exec sh "$SCRIPT_DIR/run.sh" smooth output3.ppm

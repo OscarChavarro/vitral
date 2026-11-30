@@ -17,7 +17,7 @@ TOOLKIT_LIBRARIES = \
 LIBS = $(filter-out $(BASE_LIBRARY),$(TOOLKIT_LIBRARIES)) $(BASE_LINK) \
     $(GLUT_LIBS) $(GL_LIBS) $(SYSTEM_LIBS)
 
-CXXFLAGS = $(OPTIMIZATION) -Wall $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
+CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
     $(BASE_INCLUDES) -I$(VITRAL_DIR)/opengl1/src/main \
     -I$(VITRAL_DIR)/glut/src/main $(GL_INCLUDES) $(X11_INCLUDES) $(DEFINES)
 
@@ -54,19 +54,19 @@ all: $(PROGRAMS)
 
 CameraExample/build/CameraExample: $(CAMERAEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $(CAMERAEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(CAMERAEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 ImageExample/build/ImageExample: $(IMAGEEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $(IMAGEEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(IMAGEEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 MeshExample/build/MeshExample: $(MESHEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $(MESHEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(MESHEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 PolygonClippingExample/build/PolygonClippingExample: $(POLYGONCLIPPINGEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $(POLYGONCLIPPINGEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(POLYGONCLIPPINGEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 # Each example includes its sources from its src/ folder
 buildmk/%.o: %.cpp

@@ -4,7 +4,8 @@
 # extra options (e.g. --resolution scene) to the raytracer
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR=`dirname "$0"`
+SCRIPT_DIR=`cd "$SCRIPT_DIR" && pwd`
 SCENE_DIR="../../../../etc/geometry/mitscenes"
 OUTPUT_DIR="."
 cd "$SCRIPT_DIR"
@@ -28,7 +29,7 @@ found=0
 for scene_file in "$SCENE_DIR"/*.ray; do
     [ -f "$scene_file" ] || continue
     found=1
-    base_name="$(basename "$scene_file" .ray)"
+    base_name=`basename "$scene_file" .ray`
     output_file="$OUTPUT_DIR/$base_name.png"
 
     echo "Rendering $scene_file -> $output_file"

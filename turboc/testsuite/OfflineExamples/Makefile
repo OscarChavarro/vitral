@@ -12,7 +12,7 @@ include $(VITRAL_DIR)/legacy.mk
 
 LIBS = $(BASE_LINK) $(SYSTEM_LIBS)
 
-CXXFLAGS = $(OPTIMIZATION) -Wall $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
+CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
     $(BASE_INCLUDES) $(DEFINES)
 
 PROGRAMS = \
@@ -34,33 +34,33 @@ AlgebraicExpressionExample/build/AlgebraicExpressionExample: \
     buildmk/AlgebraicExpressionExample/src/AlgebraicExpressionExample.o \
     $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 ImageOfflineExample/build/ImageOfflineExample: \
     buildmk/ImageOfflineExample/src/ImageOfflineExample.o $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 PolygonTriangulation/build/triangulatePolygon2D: \
     buildmk/PolygonTriangulation/src/triangulatePolygon2D.o $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 Rasterizer2DExample/build/Rasterizer2DExample: \
     buildmk/Rasterizer2DExample/src/Rasterizer2DExample.o $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 RaytracingOfflineExample/build/RaytracingOfflineExample: \
     $(RAYTRACING_OBJECTS) $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $(RAYTRACING_OBJECTS) $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(RAYTRACING_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 WireframeOfflineExample/build/WireframeOfflineExample: \
     buildmk/WireframeOfflineExample/src/WireframeOfflineExample.o \
     $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 buildmk/%.o: %.cpp
 	@mkdir -p $(dir $@)

@@ -18,6 +18,7 @@ typescript/**/tsconfig.tsbuildinfo
 build-*/
 **/build-*/
 **/buildmk/
+turboc/buildmk.config
 output*
 screenshot*
 

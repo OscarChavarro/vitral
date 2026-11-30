@@ -1,6 +1,7 @@
 #!/bin/sh
 # Configures and builds every variant of the application without running it
-APP_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_DIR=`dirname "$0"`
+APP_DIR=`cd "$APP_DIR" && pwd`
 FAILED=""
 
 for VARIANT in xaw_opengl1 xm_opengl1; do
