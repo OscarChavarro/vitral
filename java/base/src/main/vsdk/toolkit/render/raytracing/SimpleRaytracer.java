@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.color.ColorRgb;
@@ -71,6 +72,23 @@ public class SimpleRaytracer extends RenderingElement {
     public SimpleRaytracer()
     {
         // No mutable shared temporaries: keep method-level variables for reentrancy.
+    }
+
+    /**
+    Rays traced by the `execute` calls of this raytracer since it was
+    created or cleared: nearest-hit rays (camera and secondary), shadow rays
+    (one per light sample) and the reflected, refracted and transmitted
+    rays spawned at the surfaces. The counters live in the trace workspace
+    of the calling thread, as the rest of the per-call scratch.
+    */
+    public RenderRayStatistics getRayStatistics()
+    {
+        return traceWorkspace.get().rayStatistics;
+    }
+
+    public void clearRayStatistics()
+    {
+        traceWorkspace.get().rayStatistics.clear();
     }
 
     private static final class SceneObjectRenderData {
@@ -372,6 +390,7 @@ public class SimpleRaytracer extends RenderingElement {
                     info.point.z() + VSDK.EPSILON*reflectZ);
                 workspace.rayQuery.getStatistics().recordReflectionRay();
                 Ray reflected_ray = new Ray(poffset, reflect);
+                workspace.rayStatistics.recordReflectedRay();
 
                 //delete reflect;
                 //delete poffset;
@@ -435,7 +454,7 @@ public class SimpleRaytracer extends RenderingElement {
         RayHit secondaryHit = workspace.reflectionHits[recursionLevel];
         int nearestObjectIndex = selectNearestThingInRayDirection(
             ray, objects, secondaryHit, workspace.traversalCandidateHit,
-            workspace.rayQuery);
+            workspace.rayQuery, workspace.rayStatistics);
         if ( nearestObjectIndex < 0 ) {
             return background.colorInDireccion(ray.getDirection());
         }
@@ -510,6 +529,11 @@ public class SimpleRaytracer extends RenderingElement {
             !SnellRefraction.refract(towardViewer, normal, n1 / n2, direction);
         if ( totalInternalReflection ) {
             direction[0] = SnellRefraction.reflect(towardViewer, normal);
+            workspace.rayStatistics.recordReflectedRay();
+        } else if ( n1 != n2 ) {
+            workspace.rayStatistics.recordRefractedRay();
+        } else {
+            workspace.rayStatistics.recordTransmittedRay();
         }
         double dx = direction[0].x(), dy = direction[0].y(), dz = direction[0].z();
         Vector3Dd origin = new Vector3Dd(
@@ -560,7 +584,8 @@ public class SimpleRaytracer extends RenderingElement {
         List<SimpleBody> inSimpleBodiesArray,
         RayHit outHit,
         RayHit candidateHit,
-        RayQueryWorkspace rayQuery)
+        RayQueryWorkspace rayQuery,
+        RenderRayStatistics rayStatistics)
     {
         int i;
         int nearestObjectIndex;
@@ -571,6 +596,7 @@ public class SimpleRaytracer extends RenderingElement {
         nearestDistance = Double.MAX_VALUE;
         nearestObjectIndex = -1;
         candidateHit.setStoreRay(false);
+        rayStatistics.recordRay();
         rayQuery.getStatistics().recordSceneTraversal();
         for ( i = 0; i < inSimpleBodiesArray.size(); i++ ) {
             SimpleBody gi = inSimpleBodiesArray.get(i);
@@ -619,7 +645,8 @@ public class SimpleRaytracer extends RenderingElement {
                 inSimpleBodiesArray,
                 hitInfo,
                 workspace.traversalCandidateHit,
-                workspace.rayQuery);
+                workspace.rayQuery,
+                workspace.rayStatistics);
         if ( nearestObjectIndex >= 0 ) {
             //------------------------------------------------------------
             SimpleBody nearestObject =

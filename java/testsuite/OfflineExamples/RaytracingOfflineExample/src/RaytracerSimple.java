@@ -6,6 +6,7 @@ import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.processing.StopWatch;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethod;
@@ -31,6 +32,16 @@ public class RaytracerSimple {
     public RaytracerSimple()
     {
         scene = new SimpleScene();
+    }
+
+    private static void printRayStatistics(RenderRayStatistics statistics)
+    {
+        System.out.println("Ray statistics:");
+        System.out.println(String.format("  Nearest-hit rays: %12d", statistics.getRays()));
+        System.out.println(String.format("  Shadow rays:      %12d", statistics.getShadowRays()));
+        System.out.println(String.format("  Reflected rays:   %12d", statistics.getReflectedRays()));
+        System.out.println(String.format("  Refracted rays:   %12d", statistics.getRefractedRays()));
+        System.out.println(String.format("  Transmitted rays: %12d", statistics.getTransmittedRays()));
     }
 
     private void optimizeRendererConfigurationForScene(RendererConfiguration rendererConfiguration)
@@ -122,6 +133,8 @@ public class RaytracerSimple {
             " seconds.");
 
         StopWatch clock = new StopWatch();
+        RenderRayStatistics rayStatistics = new RenderRayStatistics();
+
         clock.start();
         if ( parallel ) {
             ParallelRaytracer parallelRaytracer = new ParallelRaytracer();
@@ -130,6 +143,7 @@ public class RaytracerSimple {
                 rendererConfiguration,
                 sceneSnapshot,
                 true);
+            rayStatistics.add(parallelRaytracer.getRayStatistics());
             parallelRaytracer.dispose();
         }
         else {
@@ -139,6 +153,7 @@ public class RaytracerSimple {
                 sceneSnapshot,
                 reporter,
                 null);
+            rayStatistics.add(visualizationEngine.getRayStatistics());
         }
         clock.stop();
 
@@ -158,6 +173,7 @@ public class RaytracerSimple {
                 System.exit(EXIT_CODE_IMAGE_ERROR);
             }
         }
+        printRayStatistics(rayStatistics);
     }
 
     public static void

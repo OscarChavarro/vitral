@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.camera.Camera;
@@ -27,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectFalse;
+import static vsdk.toolkit.GTestAssertions.expectGt;
 import static vsdk.toolkit.GTestAssertions.expectLt;
 import static vsdk.toolkit.GTestAssertions.expectNe;
 import static vsdk.toolkit.GTestAssertions.expectNear;
@@ -171,5 +173,51 @@ class RefractionTest
         raytracer.execute(image, quality, snapshot, null, null);
         image.getPixelRgb(width / 2, height / 2, center);
         expectNe(corner.getR(), center.getR());
+    }
+
+    @Test
+    void RefractionRender_given_clearAndGlassSpheres_when_raytracing_then_secondaryRaysAreCounted()
+    {
+        int width = 41;
+        int height = 41;
+        SimpleScene scene = new SimpleScene();
+        Camera camera = new Camera();
+        camera.setPosition(new Vector3Dd(-5, -5, 5));
+        camera.setRotation(new Matrix4x4d().eulerAnglesRotation(
+            Math.toRadians(45), Math.toRadians(-35), 0));
+        SimpleBackground background = new SimpleBackground();
+        background.setColor(0.2, 0.6, 0.4);
+        scene.addCamera(camera);
+        scene.addBackground(background);
+        scene.addLight(new AmbientLight(new ColorRgb(1, 1, 1)));
+        SimpleMaterial clear = new SimpleMaterial();
+        clear = clear.withRefractionCoefficient(1.0).withIndexOfRefraction(1.0);
+        scene.addBody(createSphere(new Vector3Dd(0, 0, 0), clear));
+        RendererConfiguration quality = new RendererConfiguration();
+        RGBImageUncompressed image = new RGBImageUncompressed();
+        image.init(width, height);
+
+        // Index of air: the rays cross the sphere without bending
+        SimpleSceneSnapshot snapshot = scene.exportToSimpleSceneSnapshot(width, height);
+        SimpleRaytracer raytracer = new SimpleRaytracer();
+        raytracer.execute(image, quality, snapshot, null, null);
+        RenderRayStatistics clearRays = new RenderRayStatistics();
+        clearRays.add(raytracer.getRayStatistics());
+        expectGt(clearRays.getTransmittedRays(), 0);
+        expectEq(clearRays.getRefractedRays(), 0);
+        expectEq(clearRays.getReflectedRays(), 0);
+        // Every secondary ray is traced for its nearest hit as the camera rays
+        expectEq(clearRays.getRays(), (long)width * height + clearRays.getTransmittedRays());
+
+        // Glass: the same paths are bent (and may be totally reflected inside)
+        raytracer.clearRayStatistics();
+        scene.getSimpleBodies().get(0).setMaterial(new SimpleMaterial(glass(1.0)));
+        snapshot = scene.exportToSimpleSceneSnapshot(width, height);
+        raytracer.execute(image, quality, snapshot, null, null);
+        RenderRayStatistics glassRays = raytracer.getRayStatistics();
+        expectGt(glassRays.getRefractedRays(), 0);
+        expectEq(glassRays.getTransmittedRays(), 0);
+        expectEq(glassRays.getRays(), (long)width * height + glassRays.getReflectedRays()
+            + glassRays.getRefractedRays() + glassRays.getTransmittedRays());
     }
 }

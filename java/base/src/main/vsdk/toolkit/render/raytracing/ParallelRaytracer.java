@@ -13,6 +13,7 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // VSDK classes
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
 import vsdk.toolkit.gui.feedback.ProgressMonitor;
@@ -56,6 +57,8 @@ public class ParallelRaytracer
     private double openGlDepthRangeFar;
     /// Depth buffer of the last `execute` call, reused while its size fits
     private ZBuffer depthBuffer;
+    /// Rays of the last `execute` call, summed over the threads
+    private final RenderRayStatistics rayStatistics;
 
     /**
     Creates a raytracer with one thread per available processor.
@@ -79,6 +82,7 @@ public class ParallelRaytracer
         this.openGlDepthRangeNear = 0.0;
         this.openGlDepthRangeFar = 1.0;
         this.depthBuffer = null;
+        this.rayStatistics = new RenderRayStatistics();
     }
 
     /**
@@ -145,6 +149,15 @@ public class ParallelRaytracer
     public int getNumberOfThreads()
     {
         return numberOfThreads;
+    }
+
+    /**
+    @return rays traced by the last `execute` call, summed over its threads
+    (see `SimpleRaytracer.getRayStatistics`)
+    */
+    public RenderRayStatistics getRayStatistics()
+    {
+        return rayStatistics;
     }
 
     private synchronized ExecutorService getExecutorService()
@@ -273,6 +286,12 @@ public class ParallelRaytracer
         SimpleRaytracer.prepareAccelerationStructures(
             sceneSnapshot.getSimpleBodies(), rendererConfiguration);
 
+        rayStatistics.clear();
+        List<RenderRayStatistics> workerRayStatistics = new ArrayList<>(numberOfThreads);
+        for ( int i = 0; i < numberOfThreads; i++ ) {
+            workerRayStatistics.add(new RenderRayStatistics());
+        }
+
         try {
             List<Future<Void>> futures = new ArrayList<>(numberOfThreads);
             for ( int i = 0; i < numberOfThreads; i++ ) {
@@ -283,10 +302,14 @@ public class ParallelRaytracer
                     depthEncoder,
                     rendererConfiguration,
                     sceneSnapshot,
-                    producer)));
+                    producer,
+                    workerRayStatistics.get(i))));
             }
             for ( Future<Void> future : futures ) {
                 future.get();
+            }
+            for ( int i = 0; i < numberOfThreads; i++ ) {
+                rayStatistics.add(workerRayStatistics.get(i));
             }
             if ( !pendingTiles.isEmpty() ) {
                 throw new IllegalStateException("Parallel raytracing finished with pending tiles");
@@ -340,7 +363,9 @@ public class ParallelRaytracer
         DepthBufferEncoder depthEncoder,
         RendererConfiguration rendererConfiguration,
         SimpleSceneSnapshot sceneSnapshot,
-        ProgressMonitor progressReporter)
+        ProgressMonitor progressReporter,
+        // This worker's slot (cleared), read after the join
+        RenderRayStatistics rayStatistics)
         implements Callable<Void> {
 
         @Override
@@ -362,6 +387,7 @@ public class ParallelRaytracer
                     tile.getEndX(),
                     tile.getEndY());
             }
+            rayStatistics.add(raytracer.getRayStatistics());
 
             return null;
         }

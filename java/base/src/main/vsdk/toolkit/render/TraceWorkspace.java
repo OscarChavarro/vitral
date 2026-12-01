@@ -2,6 +2,7 @@ package vsdk.toolkit.render;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 
@@ -19,6 +20,8 @@ public final class TraceWorkspace {
     public final ArrayList<Double> mediumIndices;
     /** Scratch of the ray queries (traversal stacks and visitors) */
     public final RayQueryWorkspace rayQuery;
+    /** Rays traced with this workspace, by purpose (always counted) */
+    public final RenderRayStatistics rayStatistics;
 
     public TraceWorkspace()
     {
@@ -37,6 +40,7 @@ public final class TraceWorkspace {
         reflectionColors = new ColorRgb[levels];
         mediumIndices = new ArrayList<Double>(levels);
         rayQuery = new RayQueryWorkspace();
+        rayStatistics = new RenderRayStatistics();
         for ( int i = 0; i < levels; i++ ) {
             reflectionHits[i] = new RayHit(RayHit.DETAIL_NONE, false);
             shadingHits[i] = new RayHit();

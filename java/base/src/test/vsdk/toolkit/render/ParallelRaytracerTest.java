@@ -3,6 +3,7 @@ package vsdk.toolkit.render;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.background.SimpleBackground;
@@ -109,5 +110,44 @@ class ParallelRaytracerTest
         // Assert
         assertThat(raytracer.getNumberOfThreads())
             .isEqualTo(Runtime.getRuntime().availableProcessors());
+    }
+
+    @Test
+    void given_scene_when_raytracingInParallel_then_rayStatisticsEqualSerial()
+    {
+        // Arrange
+        int width = 97;
+        int height = 61;
+        SimpleSceneSnapshot snapshot = createSnapshot(width, height);
+        RendererConfiguration quality = new RendererConfiguration();
+        RGBImageUncompressed image = new RGBImageUncompressed();
+        ParallelRaytracer parallelRaytracer = new ParallelRaytracer(4);
+        image.init(width, height);
+
+        // Action
+        SimpleRaytracer serialRaytracer = new SimpleRaytracer();
+        serialRaytracer.execute(image, quality, snapshot, null, null);
+        parallelRaytracer.execute(image, quality, snapshot, false);
+        // Each call reports its own rays, not the sum of the calls
+        parallelRaytracer.execute(image, quality, snapshot, false);
+        parallelRaytracer.dispose();
+
+        // Assert: diffuse bodies spawn no secondary rays, so there is one
+        // nearest-hit ray per pixel, plus shadow rays from the lit points
+        RenderRayStatistics serial = serialRaytracer.getRayStatistics();
+        RenderRayStatistics parallel = parallelRaytracer.getRayStatistics();
+        assertThat(serial.getRays()).isEqualTo((long)width * height);
+        assertThat(serial.getShadowRays()).isGreaterThan(0);
+        assertThat(serial.getReflectedRays()).isZero();
+        assertThat(serial.getRefractedRays()).isZero();
+        assertThat(serial.getTransmittedRays()).isZero();
+        assertThat(parallel.getRays()).isEqualTo(serial.getRays());
+        assertThat(parallel.getShadowRays()).isEqualTo(serial.getShadowRays());
+        assertThat(parallel.getReflectedRays()).isEqualTo(serial.getReflectedRays());
+        assertThat(parallel.getRefractedRays()).isEqualTo(serial.getRefractedRays());
+        assertThat(parallel.getTransmittedRays()).isEqualTo(serial.getTransmittedRays());
+
+        serialRaytracer.clearRayStatistics();
+        assertThat(serialRaytracer.getRayStatistics().getRays()).isZero();
     }
 }
