@@ -12,9 +12,12 @@ import java.util.Comparator;
 import java.util.List;
 
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
 import vsdk.toolkit.media.RGBPixel;
 import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 import vsdk.toolkit.render.RenderingElement;
@@ -120,6 +123,38 @@ public class Rasterizer2D extends RenderingElement
                 }
                 xx += dxdy;
             }
+        }
+    }
+
+    /**
+    Rasterizes all the lines of a calligraphic buffer into a raster image,
+    using white color. Line coordinates are expected in the range
+    <-1, -1> to <1, 1>, and are mapped to the full image viewport.
+    */
+    public static void exportRgbImage(Calligraphic2DBuffer lineSet,
+        RGBImageUncompressed inOutRasterViewport)
+    {
+        double xt = inOutRasterViewport.getXSize();
+        double yt = inOutRasterViewport.getYSize();
+
+        Vector3Dd e0;
+        Vector3Dd e1;
+        int x0, y0, x1, y1;
+        RGBPixel pixel = new RGBPixel();
+
+        pixel.r = (byte)255;
+        pixel.g = (byte)255;
+        pixel.b = (byte)255;
+
+        for ( int j = 0; j < lineSet.getNumLines(); j++ ) {
+            Vector3Dd[] segment = lineSet.get2DLine(j);
+            e0 = segment[0];
+            e1 = segment[1];
+            x0 = (int)((xt-1)*((e0.x()+1)/2));
+            y0 = (int)((yt-1)*(1-((e0.y()+1)/2)));
+            x1 = (int)((xt-1)*((e1.x()+1)/2));
+            y1 = (int)((yt-1)*(1-((e1.y()+1)/2)));
+            drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
         }
     }
 

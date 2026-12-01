@@ -3,7 +3,6 @@ import java.io.Serial;
 
 import vsdk.toolkit.common.dataStructures.ArrayListOfDoubles;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.render.raster.Rasterizer2D;
 
 /**
 The Calligraphic2DBuffer class represents a set of elements suitable for a
@@ -72,32 +71,6 @@ public class Calligraphic2DBuffer extends MediaEntity {
     public int getNumLines()
     {
         return lineData.size()/8;
-    }
-
-    public void exportRgbImage(RGBImageUncompressed inOutRasterViewport)
-    {
-        double xt = inOutRasterViewport.getXSize();
-        double yt = inOutRasterViewport.getYSize();
-
-        Vector3Dd e0;
-        Vector3Dd e1;
-        int x0, y0, x1, y1;
-        RGBPixel pixel = new RGBPixel();
-
-        pixel.r = (byte)255;
-        pixel.g = (byte)255;
-        pixel.b = (byte)255;
-
-        for ( int j = 0; j < getNumLines(); j++ ) {
-            Vector3Dd[] segment = get2DLine(j);
-            e0 = segment[0];
-            e1 = segment[1];
-            x0 = (int)((xt-1)*((e0.x()+1)/2));
-            y0 = (int)((yt-1)*(1-((e0.y()+1)/2)));
-            x1 = (int)((xt-1)*((e1.x()+1)/2));
-            y1 = (int)((yt-1)*(1-((e1.y()+1)/2)));
-            Rasterizer2D.drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
-        }
     }
 
 }

@@ -34,6 +34,7 @@ import vsdk.toolkit.gui.CameraControllerAquynza;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.io.geometry.EnvironmentPersistence; // Persistence elements
 import vsdk.toolkit.render.hiddenLine.WireframeRenderer;           // Processing elements
+import vsdk.toolkit.render.raster.Rasterizer2D;
 import vsdk.toolkit.render.jogl.Jogl2CameraRenderer;     // View elements
 import vsdk.toolkit.render.jogl.Jogl2Calligraphic2DBufferRenderer;
 import vsdk.toolkit.render.jogl.Jogl2RGBImageUncompressedRenderer;
@@ -212,7 +213,7 @@ public class WireframeExample extends JFrame implements
             //-----------------------------------------------------------------
             if ( drawImage ) {
                 img.init(img.getXSize(), img.getYSize());
-                lineSet.exportRgbImage(img);
+                Rasterizer2D.exportRgbImage(lineSet, img);
                 Jogl2RGBImageUncompressedRenderer.draw(gl, img);
             }
             else {

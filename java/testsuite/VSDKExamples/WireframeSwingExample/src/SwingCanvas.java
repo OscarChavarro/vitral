@@ -29,6 +29,7 @@ import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.render.awt.AwtRGBImageUncompressedRenderer;     // View elements
 import vsdk.toolkit.render.awt.AwtCalligraphic2DBufferRenderer;
 import vsdk.toolkit.render.hiddenLine.WireframeRenderer;           // Processing elements
+import vsdk.toolkit.render.raster.Rasterizer2D;
 import vsdk.toolkit.render.raytracing.SimpleRaytracer;
 import vsdk.toolkit.gui.AwtSystem;                      // Controller elements
 import vsdk.toolkit.gui.CameraController;
@@ -148,7 +149,7 @@ public class SwingCanvas extends JPanel implements
                 lineSet, scene.getSimpleBodies(), camera);
             img.init(width, height);
             img.createTestPattern();
-            lineSet.exportRgbImage(img);
+            Rasterizer2D.exportRgbImage(lineSet, img);
             AwtRGBImageUncompressedRenderer.draw(g, img, 0, 0);
         }
         else if ( renderingMode == 1 ) {

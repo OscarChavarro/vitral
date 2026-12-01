@@ -13,6 +13,7 @@ import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.io.geometry.EnvironmentPersistence; // Persistence elements
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.render.hiddenLine.WireframeRenderer;           // Processing elements
+import vsdk.toolkit.render.raster.Rasterizer2D;
 
 /**
 This example program is the most fundamental computer graphics example in
@@ -89,7 +90,7 @@ public class WireframeOfflineExample {
         outputImageRasterViewport = new RGBImageUncompressed();
         outputImageRasterViewport.init((int)xt, (int)yt);
 
-        lineSet.exportRgbImage(outputImageRasterViewport);
+        Rasterizer2D.exportRgbImage(lineSet, outputImageRasterViewport);
 
         lineSet.init(); // leaves buffer ready for next frame
 
