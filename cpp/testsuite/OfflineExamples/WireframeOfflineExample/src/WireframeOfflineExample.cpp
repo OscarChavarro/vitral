@@ -8,7 +8,6 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/environment/geometry/volume/Arrow.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
@@ -42,28 +41,7 @@ rasterOutput(Camera* camera, Calligraphic2DBuffer* lineSet, const java::String& 
     RGBImageUncompressed outputImage;
     outputImage.init((int)camera->getViewportXSize(), (int)camera->getViewportYSize());
 
-    RGBPixel white((char)255, (char)255, (char)255);
-    const double xt = outputImage.getXSize();
-    const double yt = outputImage.getYSize();
-
-    for (int j = 0; j < lineSet->getNumLines(); j++) {
-        Vector3Dd* e0 = lineSet->get2DLinePoint0(j);
-        Vector3Dd* e1 = lineSet->get2DLinePoint1(j);
-        if (e0 == 0 || e1 == 0) {
-            delete e0;
-            delete e1;
-            continue;
-        }
-
-        int x0 = (int)((xt - 1) * ((e0->x() + 1.0) / 2.0));
-        int y0 = (int)((yt - 1) * (1.0 - ((e0->y() + 1.0) / 2.0)));
-        int x1 = (int)((xt - 1) * ((e1->x() + 1.0) / 2.0));
-        int y1 = (int)((yt - 1) * (1.0 - ((e1->y() + 1.0) / 2.0)));
-        Rasterizer2D::drawLine(&outputImage, x0, y0, x1, y1, white);
-
-        delete e0;
-        delete e1;
-    }
+    Rasterizer2D::exportRgbImage(lineSet, &outputImage);
 
     ImagePersistence::exportPNG(java::File(outputFile.c_str()), &outputImage);
 }

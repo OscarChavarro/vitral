@@ -151,6 +151,13 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp
     src/main/vsdk/toolkit/common/color/Cie.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/ToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/ToneMappingContext.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/WardToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp
@@ -644,6 +651,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/matrix4x4_tests.cpp
     src/test/matrix2x2_tests.cpp
     src/test/render_ray_statistics_tests.cpp
+    src/test/tone_mapping_tests.cpp
     src/test/parallel_raytracer_tests.cpp
     src/test/parallel_raytracer_stress_tests.cpp
     src/test/raytracer_depth_buffer_tests.cpp
