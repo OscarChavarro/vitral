@@ -28,7 +28,8 @@ TraceWorkspace::TraceWorkspace(const TraceWorkspace& other)
       shadingHits(other.shadingHits),
       reflectionColors(other.reflectionColors),
       mediumIndices(other.mediumIndices),
-      rayQuery(new RayQueryWorkspace())
+      rayQuery(new RayQueryWorkspace()),
+      rayStatistics(other.rayStatistics)
 {
 }
 
@@ -42,6 +43,7 @@ TraceWorkspace& TraceWorkspace::operator=(const TraceWorkspace& other)
         shadingHits = other.shadingHits;
         reflectionColors = other.reflectionColors;
         mediumIndices = other.mediumIndices;
+        rayStatistics = other.rayStatistics;
         // The scratch is kept: it holds nothing worth copying
     }
     return *this;

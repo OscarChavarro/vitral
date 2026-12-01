@@ -44,6 +44,7 @@ class ParallelRaytracerTileWorker : public Callable<Void> {
     const RendererConfiguration* rendererConfiguration;
     SimpleSceneSnapshot* sceneSnapshot;
     ProgressMonitor* progressReporter;
+    RenderRayStatistics* rayStatistics; // This worker's slot, read after the join
 
   public:
     ParallelRaytracerTileWorker(ConcurrentLinkedQueue<RasterTileArea>* pendingTiles,
@@ -52,14 +53,16 @@ class ParallelRaytracerTileWorker : public Callable<Void> {
                const DepthBufferEncoder* depthEncoder,
                const RendererConfiguration* rendererConfiguration,
                SimpleSceneSnapshot* sceneSnapshot,
-               ProgressMonitor* progressReporter)
+               ProgressMonitor* progressReporter,
+               RenderRayStatistics* rayStatistics)
         : pendingTiles(pendingTiles),
           resultingImage(resultingImage),
           depthBuffer(depthBuffer),
           depthEncoder(depthEncoder),
           rendererConfiguration(rendererConfiguration),
           sceneSnapshot(sceneSnapshot),
-          progressReporter(progressReporter)
+          progressReporter(progressReporter),
+          rayStatistics(rayStatistics)
     {
     }
 
@@ -81,6 +84,7 @@ class ParallelRaytracerTileWorker : public Callable<Void> {
                               tile.getEndX(),
                               tile.getEndY());
         }
+        *rayStatistics = raytracer.getRayStatistics();
         // C++ port note: a named value, as Turbo C++ 3.0 with -vi- rejects
         // the temporary `Void()` of an empty struct ("Expression syntax")
         Void result;
@@ -94,7 +98,8 @@ ParallelRaytracer::ParallelRaytracer()
       depthBufferMode(DepthBufferMode::NONE),
       openGlDepthRangeNear(0.0),
       openGlDepthRangeFar(1.0),
-      depthBuffer(0)
+      depthBuffer(0),
+      rayStatistics()
 {
 }
 
@@ -104,7 +109,8 @@ ParallelRaytracer::ParallelRaytracer(int numberOfThreads)
       depthBufferMode(DepthBufferMode::NONE),
       openGlDepthRangeNear(0.0),
       openGlDepthRangeFar(1.0),
-      depthBuffer(0)
+      depthBuffer(0),
+      rayStatistics()
 {
     if ( numberOfThreads <= 0 ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "ParallelRaytracer",
@@ -168,6 +174,11 @@ int ParallelRaytracer::availableProcessors()
 int ParallelRaytracer::getNumberOfThreads() const
 {
     return numberOfThreads;
+}
+
+const RenderRayStatistics& ParallelRaytracer::getRayStatistics() const
+{
+    return rayStatistics;
 }
 
 ExecutorService* ParallelRaytracer::getExecutorService()
@@ -293,8 +304,14 @@ void ParallelRaytracer::executeWithEncoder(
     SimpleRaytracer::prepareAccelerationStructures(
         sceneSnapshot->getSimpleBodies(), rendererConfiguration);
 
-    ArrayList<Future<Void> > futures;
     long i;
+    rayStatistics.clear();
+    ArrayList<RenderRayStatistics> workerRayStatistics;
+    for ( i = 0; i < numberOfThreads; i++ ) {
+        workerRayStatistics.add(RenderRayStatistics());
+    }
+
+    ArrayList<Future<Void> > futures;
     for ( i = 0; i < numberOfThreads; i++ ) {
         futures.add(FutureTask<Void>::submit(getExecutorService(),
             new ParallelRaytracerTileWorker(
@@ -304,7 +321,8 @@ void ParallelRaytracer::executeWithEncoder(
             depthEncoder,
             rendererConfiguration,
             sceneSnapshot,
-            progressReporter)));
+            progressReporter,
+            &workerRayStatistics[i])));
     }
 
     BOOLEAN failed = FALSE;
@@ -321,6 +339,10 @@ void ParallelRaytracer::executeWithEncoder(
             }
         }
 #endif
+    }
+
+    for ( i = 0; i < numberOfThreads; i++ ) {
+        rayStatistics.add(workerRayStatistics[i]);
     }
 
     if ( reportProgress ) {

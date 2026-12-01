@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 class RayQueryWorkspace;
 class TraceWorkspace {
@@ -24,6 +25,8 @@ public:
     the traversal stacks off the stack (32 KB in the DOS programs); a copy
     of the workspace gets new scratch */
     RayQueryWorkspace* rayQuery;
+    /** Rays traced with this workspace, by purpose (always counted) */
+    RenderRayStatistics rayStatistics;
 
     TraceWorkspace();
     explicit TraceWorkspace(int maxRecursionLevel);

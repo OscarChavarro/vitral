@@ -3,6 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferMode.h"
 
@@ -49,6 +50,8 @@ class ParallelRaytracer {
     double openGlDepthRangeFar;
     /// Depth buffer of the last `execute` call, reused while its size fits
     ZBuffer* depthBuffer;
+    /// Rays of the last `execute` call, summed over the threads
+    RenderRayStatistics rayStatistics;
 
     void executeWithEncoder(
         RGBImageUncompressed* resultingImage,
@@ -85,6 +88,12 @@ class ParallelRaytracer {
     @return number of threads used to render
     */
     int getNumberOfThreads() const;
+
+    /**
+    @return rays traced by the last `execute` call, summed over its threads
+    (see `SimpleRaytracer::getRayStatistics`)
+    */
+    const RenderRayStatistics& getRayStatistics() const;
 
     /**
     Selects whether (and how) the next `execute` calls export a depth buffer.

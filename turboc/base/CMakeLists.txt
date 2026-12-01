@@ -65,6 +65,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/logging/Logger.cpp
     src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
     src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp
+    src/main/vsdk/toolkit/common/statistics/RenderRayStatistics.cpp
     src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.cpp
     src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.cpp
     src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp

@@ -255,6 +255,8 @@ base/src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp,BASE/SRC/MAIN/
 base/src/main/vsdk/toolkit/common/statistics/RaytraceCounters.h,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RAYTCNTR.H,RaytraceCounters.h,RAYTCNTR.H
 base/src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RAYTSTAT.CPP,RaytraceStatistics.cpp,RAYTSTAT.CPP
 base/src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.h,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RAYTSTAT.H,RaytraceStatistics.h,RAYTSTAT.H
+base/src/main/vsdk/toolkit/common/statistics/RenderRayStatistics.cpp,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RENRAYST.CPP,RenderRayStatistics.cpp,RENRAYST.CPP
+base/src/main/vsdk/toolkit/common/statistics/RenderRayStatistics.h,BASE/SRC/MAIN/V/T/COMMON/STATISTI/RENRAYST.H,RenderRayStatistics.h,RENRAYST.H
 base/src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp,BASE/SRC/MAIN/V/T/COMMON/STATISTI/SOLTEXST.CPP,SolidTextureStatistics.cpp,SOLTEXST.CPP
 base/src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.h,BASE/SRC/MAIN/V/T/COMMON/STATISTI/SOLTEXST.H,SolidTextureStatistics.h,SOLTEXST.H
 base/src/main/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.cpp,BASE/SRC/MAIN/V/T/COMMON/SYMBALGE/ALGEEXPR.CPP,AlgebraicExpression.cpp,ALGEEXPR.CPP
@@ -1707,6 +1709,7 @@ base/src/test/reader_mit_triangles_tests.cpp,BASE/SRC/TEST/REMITRTE.CPP,reader_m
 base/src/test/refraction_tests.cpp,BASE/SRC/TEST/REFRTEST.CPP,refraction_tests.cpp,REFRTEST.CPP
 base/src/test/parallel_raytracer_stress_tests.cpp,BASE/SRC/TEST/PARAYSTR.CPP,parallel_raytracer_stress_tests.cpp,PARAYSTR.CPP
 base/src/test/parallel_raytracer_tests.cpp,BASE/SRC/TEST/PARAYTTE.CPP,parallel_raytracer_tests.cpp,PARAYTTE.CPP
+base/src/test/render_ray_statistics_tests.cpp,BASE/SRC/TEST/RERASTTE.CPP,render_ray_statistics_tests.cpp,RERASTTE.CPP
 base/src/test/planar_face_tests.cpp,BASE/SRC/TEST/PLAFACTE.CPP,planar_face_tests.cpp,PLAFACTE.CPP
 base/src/test/solid_boundary_tessellator_tests.cpp,BASE/SRC/TEST/SOBOTETE.CPP,solid_boundary_tessellator_tests.cpp,SOBOTETE.CPP
 base/src/test/subdivided_bezier_patch_tests.cpp,BASE/SRC/TEST/SUBEPATE.CPP,subdivided_bezier_patch_tests.cpp,SUBEPATE.CPP

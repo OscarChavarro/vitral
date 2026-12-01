@@ -79,6 +79,7 @@ TESTS = \
     reader_mit_scene_commands_tests \
     reader_mit_triangles_tests \
     refraction_tests \
+    render_ray_statistics_tests \
     rigid_motion_invariance_gate_tests \
     set_op_connect_no_loose_invariant_tests \
     set_op_connect_ring_invariant_tests \

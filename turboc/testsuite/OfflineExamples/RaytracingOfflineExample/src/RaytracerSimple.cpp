@@ -7,6 +7,7 @@
 #include "ImageExporter.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #ifndef __TURBOC__
 #include "vsdk/toolkit/gui/feedback/ProgressMonitorConsole.h"
 #endif
@@ -39,6 +40,16 @@ static const int EXIT_CODE_ARGUMENT_ERROR = 2;
 // make the runtime reserve enough conventional memory for this program.
 unsigned _stklen = 32768U;
 #endif
+
+static void printRayStatistics(const RenderRayStatistics& statistics)
+{
+    printf("Ray statistics:\n");
+    printf("  Nearest-hit rays: %12lld\n", statistics.getRays());
+    printf("  Shadow rays:      %12lld\n", statistics.getShadowRays());
+    printf("  Reflected rays:   %12lld\n", statistics.getReflectedRays());
+    printf("  Refracted rays:   %12lld\n", statistics.getRefractedRays());
+    printf("  Transmitted rays: %12lld\n", statistics.getTransmittedRays());
+}
 
 static void optimizeRendererConfigurationForScene(SimpleScene* scene, RendererConfiguration* rendererConfiguration)
 {
@@ -134,6 +145,7 @@ static void offlineExecution(const String& fileName,
         VSDK::formatDouble(buildClock.getElapsedRealTime(), ELAPSED_TIME_DECIMALS).c_str());
 
     StopWatch clock;
+    RenderRayStatistics rayStatistics;
 
     clock.start();
 #ifdef __TURBOC__
@@ -154,6 +166,7 @@ static void offlineExecution(const String& fileName,
                                 (ProgressMonitor*)0,
                                 (ZBuffer*)0);
 #endif
+    rayStatistics = visualizationEngine.getRayStatistics();
 #else
     ProgressMonitorConsole reporter;
     if ( parallel ) {
@@ -162,6 +175,7 @@ static void offlineExecution(const String& fileName,
                                   &rendererConfiguration,
                                   sceneSnapshot,
                                   TRUE);
+        rayStatistics = parallelRaytracer.getRayStatistics();
         parallelRaytracer.dispose();
     }
     else {
@@ -170,6 +184,7 @@ static void offlineExecution(const String& fileName,
                                     sceneSnapshot,
                                     &reporter,
                                     (ZBuffer*)0);
+        rayStatistics = visualizationEngine.getRayStatistics();
     }
 #endif
     clock.stop();
@@ -189,6 +204,7 @@ static void offlineExecution(const String& fileName,
     }
 
     delete sceneSnapshot;
+    printRayStatistics(rayStatistics);
 }
 
 int main(int argc, char** argv)
