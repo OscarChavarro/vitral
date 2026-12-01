@@ -8,6 +8,7 @@
 #include "ImageExporter.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitorConsole.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/processing/StopWatch.h"
@@ -25,6 +26,16 @@ static const int ELAPSED_TIME_DECIMALS = 3;
 static const int EXIT_CODE_READ_ERROR = -1;
 static const int EXIT_CODE_IMAGE_ERROR = 1;
 static const int EXIT_CODE_ARGUMENT_ERROR = 2;
+
+static void printRayStatistics(const RenderRayStatistics& statistics)
+{
+    printf("Ray statistics:\n");
+    printf("  Nearest-hit rays: %12lld\n", statistics.getRays());
+    printf("  Shadow rays:      %12lld\n", statistics.getShadowRays());
+    printf("  Reflected rays:   %12lld\n", statistics.getReflectedRays());
+    printf("  Refracted rays:   %12lld\n", statistics.getRefractedRays());
+    printf("  Transmitted rays: %12lld\n", statistics.getTransmittedRays());
+}
 
 static void optimizeRendererConfigurationForScene(SimpleScene* scene, RendererConfiguration* rendererConfiguration)
 {
@@ -101,6 +112,7 @@ static void offlineExecution(const java::String& fileName,
         VSDK::formatDouble(buildClock.getElapsedRealTime(), ELAPSED_TIME_DECIMALS).c_str());
 
     StopWatch clock;
+    RenderRayStatistics rayStatistics;
 
     clock.start();
     if ( parallel ) {
@@ -109,6 +121,7 @@ static void offlineExecution(const java::String& fileName,
                                   &rendererConfiguration,
                                   sceneSnapshot,
                                   true);
+        rayStatistics = parallelRaytracer.getRayStatistics();
         parallelRaytracer.dispose();
     }
     else {
@@ -117,6 +130,7 @@ static void offlineExecution(const java::String& fileName,
                                     sceneSnapshot,
                                     &reporter,
                                     (ZBuffer*)0);
+        rayStatistics = visualizationEngine.getRayStatistics();
     }
     clock.stop();
 
@@ -135,6 +149,7 @@ static void offlineExecution(const java::String& fileName,
     }
 
     delete sceneSnapshot;
+    printRayStatistics(rayStatistics);
 }
 
 int main(int argc, char** argv)
