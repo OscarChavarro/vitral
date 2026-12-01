@@ -89,6 +89,7 @@
         "src/main/vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.ts",
         "src/main/vsdk/toolkit/common/statistics/RaytraceCounters.ts",
         "src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.ts",
+        "src/main/vsdk/toolkit/common/statistics/RenderRayStatistics.ts",
         "src/main/vsdk/toolkit/common/statistics/RenderingStatistics.ts",
         "src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.ts",
         "src/main/vsdk/toolkit/gui/feedback/ProgressMonitor.ts",

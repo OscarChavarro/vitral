@@ -5,6 +5,7 @@ import {
     expectDoubleEq,
     expectEq,
     expectFalse,
+    expectGt,
     expectLt,
     expectNe,
     expectNear,
@@ -141,4 +142,51 @@ test("RefractionRender_given_glassWithIndexOfAir_when_raytracing_then_sphereIsIn
     raytracer.execute(image, quality, snapshot, null, null);
     image.getPixelRgb(Math.trunc(width / 2), Math.trunc(height / 2), center);
     expectNe(corner.getR(), center.getR());
+});
+
+test("RefractionRender_given_clearAndGlassSpheres_when_raytracing_then_secondaryRaysAreCounted", () => {
+    const width = 41;
+    const height = 41;
+    const scene = new SimpleScene();
+    const camera = new Camera();
+    camera.setPosition(new Vector3Dd(-5, -5, 5));
+    camera.setRotation(new Matrix4x4d().eulerAnglesRotation(JavaMath.toRadians(45), JavaMath.toRadians(-35), 0));
+    const background = new SimpleBackground();
+    background.setColor(0.2, 0.6, 0.4);
+    scene.addCamera(camera);
+    scene.addBackground(background);
+    scene.addLight(new AmbientLight(new ColorRgb(1, 1, 1)));
+    let clear = new SimpleMaterial();
+    clear = clear.withRefractionCoefficient(1.0).withIndexOfRefraction(1.0);
+    scene.addBody(createSphere(new Vector3Dd(0, 0, 0), clear));
+    const quality = new RendererConfiguration();
+    const image = new RGBImageUncompressed();
+    image.init(width, height);
+
+    // Index of air: the rays cross the sphere without bending
+    let snapshot = scene.exportToSimpleSceneSnapshot(width, height);
+    const raytracer = new SimpleRaytracer();
+    raytracer.execute(image, quality, snapshot, null, null);
+    const clearRays = raytracer.getRayStatistics();
+    expectGt(clearRays.getTransmittedRays(), 0);
+    expectEq(0, clearRays.getRefractedRays());
+    expectEq(0, clearRays.getReflectedRays());
+    // Every secondary ray is traced for its nearest hit as the camera rays
+    expectEq(width * height + clearRays.getTransmittedRays(), clearRays.getRays());
+
+    // Glass: the same paths are bent (and may be totally reflected inside)
+    raytracer.clearRayStatistics();
+    scene
+        .getSimpleBodies()
+        .get(0)
+        .setMaterial(new SimpleMaterial(glass(1.0)));
+    snapshot = scene.exportToSimpleSceneSnapshot(width, height);
+    raytracer.execute(image, quality, snapshot, null, null);
+    const glassRays = raytracer.getRayStatistics();
+    expectGt(glassRays.getRefractedRays(), 0);
+    expectEq(0, glassRays.getTransmittedRays());
+    expectEq(
+        width * height + glassRays.getReflectedRays() + glassRays.getRefractedRays() + glassRays.getTransmittedRays(),
+        glassRays.getRays(),
+    );
 });

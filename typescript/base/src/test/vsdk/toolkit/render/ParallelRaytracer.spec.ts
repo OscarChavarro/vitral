@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WorkerExecutionOptions, WorkerExecutor, WorkerTransferValue } from "java/concurrent/WorkerProtocol.js";
 import { Math as JavaMath } from "java/lang/Math.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
+import type { RenderRayStatistics } from "vsdk/toolkit/common/statistics/RenderRayStatistics.js";
 import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { SimpleBackground } from "vsdk/toolkit/environment/background/SimpleBackground.js";
@@ -191,5 +192,42 @@ describe("ParallelRaytracer", () => {
         // Assert
         expect(raytracer.getNumberOfThreads()).toBe(ParallelRaytracer.availableProcessors());
         expect(raytracer.getNumberOfThreads()).toBe(navigator.hardwareConcurrency);
+    });
+
+    it("given scene when raytracing in parallel then ray statistics equal serial", async () => {
+        // Arrange
+        const width = 97;
+        const height = 61;
+        const snapshot: SimpleSceneSnapshot = createSnapshot(width, height);
+        const quality: RendererConfiguration = new RendererConfiguration();
+        const image: RGBImageUncompressed = new RGBImageUncompressed();
+        const parallelRaytracer: ParallelRaytracer = new ParallelRaytracer(() => new InProcessWorker(), 4);
+        image.init(width, height);
+
+        // Action
+        const serialRaytracer: SimpleRaytracer = new SimpleRaytracer();
+        serialRaytracer.execute(image, quality, snapshot, null);
+        await parallelRaytracer.execute(image, quality, "test scene", false);
+        // Each call reports its own rays, not the sum of the calls
+        await parallelRaytracer.execute(image, quality, "test scene", false);
+        parallelRaytracer.dispose();
+
+        // Assert: diffuse bodies spawn no secondary rays, so there is one
+        // nearest-hit ray per pixel, plus shadow rays from the lit points
+        const serial: RenderRayStatistics = serialRaytracer.getRayStatistics();
+        const parallel: RenderRayStatistics = parallelRaytracer.getRayStatistics();
+        expect(serial.getRays()).toBe(width * height);
+        expect(serial.getShadowRays()).toBeGreaterThan(0);
+        expect(serial.getReflectedRays()).toBe(0);
+        expect(serial.getRefractedRays()).toBe(0);
+        expect(serial.getTransmittedRays()).toBe(0);
+        expect(parallel.getRays()).toBe(serial.getRays());
+        expect(parallel.getShadowRays()).toBe(serial.getShadowRays());
+        expect(parallel.getReflectedRays()).toBe(serial.getReflectedRays());
+        expect(parallel.getRefractedRays()).toBe(serial.getRefractedRays());
+        expect(parallel.getTransmittedRays()).toBe(serial.getTransmittedRays());
+
+        serialRaytracer.clearRayStatistics();
+        expect(serialRaytracer.getRayStatistics().getRays()).toBe(0);
     });
 });

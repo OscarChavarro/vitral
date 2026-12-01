@@ -14,6 +14,10 @@ the fraction kt pass, so a glass body casts a tinted shadow instead of a
 black one, as in Whitted's model [WHIT1980], where shadow rays crossing
 transparent objects are attenuated by their transmission coefficient.
 The shadow ray is not bent at the interfaces (no caustics).
+
+Each evaluation is one shadow ray of `TraceWorkspace.rayStatistics`;
+`recordStatistics` only selects whether its object tests also reach the
+acceleration profiling counters (`RaytraceStatistics`).
 */
 export class ShadowTransmittance {
     public static evaluate(
@@ -27,6 +31,7 @@ export class ShadowTransmittance {
 
         const shadowCandidateHit: RayHit = workspace.shadowCandidateHit();
         shadowCandidateHit.setStoreRay(false);
+        workspace.rayStatistics.recordShadowRay();
 
         let factor: number = 1.0;
         for (let i = 0; i < objects.size(); i++) {

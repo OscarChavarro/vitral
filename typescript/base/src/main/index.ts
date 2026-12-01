@@ -184,6 +184,7 @@ export { GeometryStatistics } from "./vsdk/toolkit/common/statistics/GeometrySta
 export { PolyhedralBoundedSolidStatistics } from "./vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.js";
 export { RaytraceCounters } from "./vsdk/toolkit/common/statistics/RaytraceCounters.js";
 export { RaytraceStatistics } from "./vsdk/toolkit/common/statistics/RaytraceStatistics.js";
+export { RenderRayStatistics } from "./vsdk/toolkit/common/statistics/RenderRayStatistics.js";
 export { RenderingStatistics } from "./vsdk/toolkit/common/statistics/RenderingStatistics.js";
 export { SolidTextureStatistics } from "./vsdk/toolkit/common/statistics/SolidTextureStatistics.js";
 export { ProgressMonitor } from "./vsdk/toolkit/gui/feedback/ProgressMonitor.js";

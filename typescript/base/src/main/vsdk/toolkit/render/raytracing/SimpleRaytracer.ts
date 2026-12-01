@@ -18,6 +18,7 @@ import type { List } from "../../../../java/util/List.js";
 import { ThreadLocal } from "../../../../java/lang/ThreadLocal.js";
 
 import { RaytraceStatistics } from "../../common/statistics/RaytraceStatistics.js";
+import type { RenderRayStatistics } from "../../common/statistics/RenderRayStatistics.js";
 import { VSDK } from "../../common/VSDK.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
@@ -110,6 +111,20 @@ export class SimpleRaytracer extends RenderingElement {
     public constructor() {
         // No mutable shared temporaries: keep method-level variables for reentrancy.
         super();
+    }
+
+    /**
+    Rays traced by the `execute` calls of this raytracer since it was
+    created or cleared: nearest-hit rays (camera and secondary), shadow rays
+    (one per light sample) and the reflected, refracted and transmitted
+    rays spawned at the surfaces.
+    */
+    public getRayStatistics(): RenderRayStatistics {
+        return this.traceWorkspace.get()!.rayStatistics;
+    }
+
+    public clearRayStatistics(): void {
+        this.traceWorkspace.get()!.rayStatistics.clear();
     }
 
     private static hasNonAmbientLights(lights: List<Light>): boolean {
@@ -343,6 +358,7 @@ export class SimpleRaytracer extends RenderingElement {
                 );
                 workspace.rayQuery.getStatistics().recordReflectionRay();
                 const reflected_ray: Ray = new Ray(poffset, reflect);
+                workspace.rayStatistics.recordReflectedRay();
 
                 //delete reflect;
                 //delete poffset;
@@ -409,6 +425,7 @@ export class SimpleRaytracer extends RenderingElement {
             secondaryHit,
             workspace.traversalCandidateHit,
             workspace.rayQuery,
+            workspace.rayStatistics,
         );
         if (nearestObjectIndex < 0) {
             // `Background.colorInDireccion` is declared to return a
@@ -502,6 +519,11 @@ export class SimpleRaytracer extends RenderingElement {
         const totalInternalReflection: boolean = !SnellRefraction.refract(towardViewer, normal, n1 / n2, direction);
         if (totalInternalReflection) {
             direction[0] = SnellRefraction.reflect(towardViewer, normal);
+            workspace.rayStatistics.recordReflectedRay();
+        } else if (n1 !== n2) {
+            workspace.rayStatistics.recordRefractedRay();
+        } else {
+            workspace.rayStatistics.recordTransmittedRay();
         }
         const dx: number = direction[0]!.x(),
             dy: number = direction[0]!.y(),
@@ -559,6 +581,7 @@ export class SimpleRaytracer extends RenderingElement {
         outHit: RayHit | null,
         candidateHit: RayHit,
         rayQuery: RayQueryWorkspace,
+        rayStatistics: RenderRayStatistics,
     ): number {
         let i: number;
         let nearestObjectIndex: number;
@@ -569,6 +592,7 @@ export class SimpleRaytracer extends RenderingElement {
         nearestDistance = Double.MAX_VALUE;
         nearestObjectIndex = -1;
         candidateHit.setStoreRay(false);
+        rayStatistics.recordRay();
         rayQuery.getStatistics().recordSceneTraversal();
         for (i = 0; i < inSimpleBodiesArray.size(); i++) {
             const gi: SimpleBody = inSimpleBodiesArray.get(i);
@@ -618,6 +642,7 @@ export class SimpleRaytracer extends RenderingElement {
             hitInfo,
             workspace.traversalCandidateHit,
             workspace.rayQuery,
+            workspace.rayStatistics,
         );
         if (nearestObjectIndex >= 0) {
             //------------------------------------------------------------

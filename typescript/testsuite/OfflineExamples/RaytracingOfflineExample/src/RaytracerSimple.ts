@@ -7,6 +7,7 @@ import { RendererConfiguration } from "@vitral/base";
 import { StopWatch } from "@vitral/base";
 import { VSDK } from "@vitral/base";
 import { RaytraceStatistics } from "@vitral/base";
+import { RenderRayStatistics } from "@vitral/base";
 import { RGBImageUncompressed } from "@vitral/base";
 import type { Camera } from "@vitral/base";
 import type { CameraSnapshot } from "@vitral/base";
@@ -44,6 +45,16 @@ export class RaytracerSimple {
 
     public constructor() {
         this.scene = new SimpleScene();
+    }
+
+    private static printRayStatistics(statistics: RenderRayStatistics): void {
+        const counter = (value: number): string => String(value).padStart(12, " ");
+        platformPrintln("Ray statistics:");
+        platformPrintln("  Nearest-hit rays: " + counter(statistics.getRays()));
+        platformPrintln("  Shadow rays:      " + counter(statistics.getShadowRays()));
+        platformPrintln("  Reflected rays:   " + counter(statistics.getReflectedRays()));
+        platformPrintln("  Refracted rays:   " + counter(statistics.getRefractedRays()));
+        platformPrintln("  Transmitted rays: " + counter(statistics.getTransmittedRays()));
     }
 
     private optimizeRendererConfigurationForScene(rendererConfiguration: RendererConfiguration): void {
@@ -147,6 +158,7 @@ export class RaytracerSimple {
         );
 
         const clock: StopWatch = new StopWatch();
+        const rayStatistics: RenderRayStatistics = new RenderRayStatistics();
 
         clock.start();
         if (parallel) {
@@ -162,9 +174,11 @@ export class RaytracerSimple {
                     ),
             );
             await parallelRaytracer.execute(resultingImage, rendererConfiguration, sceneDescriptor, true);
+            rayStatistics.add(parallelRaytracer.getRayStatistics());
             parallelRaytracer.dispose();
         } else {
             visualizationEngine.execute(resultingImage, rendererConfiguration, sceneSnapshot, reporter, null);
+            rayStatistics.add(visualizationEngine.getRayStatistics());
         }
         clock.stop();
 
@@ -185,6 +199,8 @@ export class RaytracerSimple {
                 process.exit(RaytracerSimple.EXIT_CODE_IMAGE_ERROR);
             }
         }
+
+        RaytracerSimple.printRayStatistics(rayStatistics);
     }
 
     /**

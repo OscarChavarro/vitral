@@ -61,6 +61,8 @@ class SharedRowsProgressMonitor extends ProgressMonitor {
 }
 
 const NO_BYTES: Uint8Array = new Uint8Array(0);
+/** Placeholder of `render`, replaced by `renderTile` with the counters of the request */
+const NO_RAY_STATISTICS: Float64Array = new Float64Array(0);
 
 /**
 Worker-side half of `ParallelRaytracer`. Java has no counterpart: its
@@ -83,6 +85,10 @@ the rows done in the shared progress word. Then nothing is copied back.
 
 A worker module installs it with the runtime of its platform, i.e. in Node:
 `installNodeWorkerRuntime((request, _signal, notify) => renderer.renderTile(request, notify))`.
+
+Each result carries the rays its request traced (`rayStatistics`, the
+counters of the raytracer of this worker, cleared at each request), which the
+owner adds to the slot of the worker.
 Worker modules should import it by its deep specifier, not the barrel, to keep
 their start-up fast.
 */
@@ -115,15 +121,18 @@ export class ParallelRaytracerTileRenderer {
             RaytraceStatistics.setEnabled(true);
         }
         const before: Float64Array | null = request.statistics ? RaytraceStatistics.exportTotals() : null;
+        // The rays of this request alone: the raytracer is kept between requests
+        this.raytracer.clearRayStatistics();
         const result: ParallelRaytracerTileResult = this.render(request, notify);
+        const rayStatistics: Float64Array = this.raytracer.getRayStatistics().exportCounters();
         if (before === null) {
-            return result;
+            return { ...result, rayStatistics };
         }
         const totals: Float64Array = RaytraceStatistics.exportTotals();
         for (let i = 0; i < totals.length; i++) {
             totals[i] = totals[i]! - before[i]!;
         }
-        return { ...result, statistics: totals };
+        return { ...result, statistics: totals, rayStatistics };
     }
 
     private render(
@@ -203,6 +212,7 @@ export class ParallelRaytracerTileRenderer {
             bandsRendered: 1,
             statistics: null,
             statisticsRealm: RaytraceStatistics.getRealmId(),
+            rayStatistics: NO_RAY_STATISTICS,
         };
     }
 
@@ -285,6 +295,7 @@ export class ParallelRaytracerTileRenderer {
             bandsRendered: rendered,
             statistics: null,
             statisticsRealm: RaytraceStatistics.getRealmId(),
+            rayStatistics: NO_RAY_STATISTICS,
         };
     }
 }

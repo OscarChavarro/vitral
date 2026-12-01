@@ -6,6 +6,7 @@ import type { WorkerExecutor, WorkerTransferValue } from "../../../../java/concu
 import type { ArrayList } from "../../../../java/util/ArrayList.js";
 import { ConcurrentLinkedQueue } from "../../../../java/util/concurrent/ConcurrentLinkedQueue.js";
 import { RaytraceStatistics } from "../../common/statistics/RaytraceStatistics.js";
+import { RenderRayStatistics } from "../../common/statistics/RenderRayStatistics.js";
 import type { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
 import { ParallelProgressMonitorConsumer } from "../../gui/feedback/parallel/ParallelProgressMonitorConsumer.js";
 import { ParallelProgressMonitorEvent } from "../../gui/feedback/parallel/ParallelProgressMonitorEvent.js";
@@ -108,6 +109,11 @@ export interface ParallelRaytracerTileResult {
     readonly statistics: Float64Array | null;
     /** `RaytraceStatistics.getRealmId()` of the worker: counts of this realm are already here */
     readonly statisticsRealm: number;
+    /**
+    Rays the worker traced for the request (`RenderRayStatistics.exportCounters`
+    order), always counted: the owner adds them to the slot of the worker
+    */
+    readonly rayStatistics: Float64Array;
     readonly [key: string]: WorkerTransferValue;
 }
 
@@ -155,6 +161,9 @@ shared heap and without a blocking join:
     returns; progress arrives as notices. Bands never overlap, so in both
     modes the image is the one Java builds in place.
   - `execute` answers a promise where Java blocks.
+  - Each worker returns the rays it traced for a request with its result
+    (`ParallelRaytracerTileResult.rayStatistics`); the owner adds them to the
+    slot of the worker, as C++ threads write their own slot.
 
 Optionally (see `setDepthBufferMode`), each call also exports the depth of
 the primary ray of every pixel into a `ZBuffer` of the size of the image:
@@ -195,6 +204,8 @@ export class ParallelRaytracer {
     private sharedOutputDescriptor: WorkerTransferValue = null;
     private sharedOutputVersion = 0;
     private workerOutputVersions: number[] = [];
+    /** Rays of the last `execute` call, summed over the threads */
+    private readonly rayStatistics: RenderRayStatistics = new RenderRayStatistics();
 
     /**
     @param workerFactory creates each of the workers
@@ -223,6 +234,14 @@ export class ParallelRaytracer {
     /** @return number of workers used to render */
     public getNumberOfThreads(): number {
         return this.numberOfThreads;
+    }
+
+    /**
+    @return rays traced by the last `execute` call, summed over its threads
+    (see `SimpleRaytracer.getRayStatistics`)
+    */
+    public getRayStatistics(): RenderRayStatistics {
+        return this.rayStatistics;
     }
 
     /**
@@ -439,6 +458,12 @@ export class ParallelRaytracer {
             consumerThread = new ParallelProgressMonitorConsumer(progressEvents).run();
         }
 
+        this.rayStatistics.clear();
+        const workerRayStatistics: RenderRayStatistics[] = [];
+        for (let i = 0; i < this.numberOfThreads; i++) {
+            workerRayStatistics.push(new RenderRayStatistics());
+        }
+
         try {
             if (this.isSharedMemoryUsed()) {
                 await this.renderInSharedMemory(
@@ -449,6 +474,7 @@ export class ParallelRaytracer {
                     rendererConfiguration,
                     sceneDescriptor,
                     producer,
+                    workerRayStatistics,
                 );
                 return;
             }
@@ -464,6 +490,7 @@ export class ParallelRaytracer {
                         rendererConfiguration,
                         sceneDescriptor,
                         producer,
+                        workerRayStatistics[index]!,
                     ),
                 ),
             );
@@ -471,6 +498,9 @@ export class ParallelRaytracer {
                 throw new IllegalStateException("Parallel raytracing finished with pending tiles");
             }
         } finally {
+            for (let i = 0; i < this.numberOfThreads; i++) {
+                this.rayStatistics.add(workerRayStatistics[i]!);
+            }
             if (producer !== null && consumerThread !== null) {
                 producer.finish();
                 await consumerThread;
@@ -550,6 +580,7 @@ export class ParallelRaytracer {
         rendererConfiguration: RendererConfiguration,
         sceneDescriptor: WorkerTransferValue,
         progressReporter: ParallelProgressMonitorProducer | null,
+        workerRayStatistics: RenderRayStatistics[],
     ): Promise<void> {
         const image: RGBImageUncompressed = this.sharedImageFor(resultingImage);
         const depth: ZBuffer | null = outDepth === null ? null : this.sharedDepthFor(outDepth);
@@ -600,6 +631,7 @@ export class ParallelRaytracer {
                     this.workerSceneVersions[index] = this.sceneVersion;
                     this.workerOutputVersions[index] = this.sharedOutputVersion;
                     ParallelRaytracer.addStatistics(result);
+                    workerRayStatistics[index]!.addCounters(result.rayStatistics);
                     return result;
                 }),
             );
@@ -722,6 +754,7 @@ export class ParallelRaytracer {
         rendererConfiguration: RendererConfiguration,
         sceneDescriptor: WorkerTransferValue,
         progressReporter: ParallelProgressMonitorProducer | null,
+        rayStatistics: RenderRayStatistics,
     ): Promise<void> {
         let tile: RasterTileArea | undefined;
         // The worker keeps the scene of a version after its first band
@@ -752,6 +785,7 @@ export class ParallelRaytracer {
             sceneSent = true;
             this.workerSceneVersions[workerIndex] = this.sceneVersion;
             ParallelRaytracer.addStatistics(result);
+            rayStatistics.addCounters(result.rayStatistics);
             ParallelRaytracer.spliceBand(resultingImage, result);
             if (outDepth !== null && result.depth !== null) {
                 outDepth.getZBuffer().set(result.depth, result.startY * outDepth.getXSize());
