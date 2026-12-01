@@ -29,6 +29,13 @@ SOURCES = \
     src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp \
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp \
     src/main/vsdk/toolkit/common/color/Cie.cpp \
+    src/main/vsdk/toolkit/common/color/toneMapping/ToneMap.cpp \
+    src/main/vsdk/toolkit/common/color/toneMapping/ToneMappingContext.cpp \
+    src/main/vsdk/toolkit/common/color/toneMapping/WardToneMap.cpp \
+    src/main/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.cpp \
+    src/main/vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.cpp \
+    src/main/vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.cpp \
+    src/main/vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp \
     src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp \
     src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp \
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp \

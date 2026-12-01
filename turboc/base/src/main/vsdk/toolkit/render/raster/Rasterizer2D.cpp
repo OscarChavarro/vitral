@@ -5,7 +5,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
@@ -103,6 +106,36 @@ void Rasterizer2D::drawPolygon(Image* img, Polygon2D& p, const RGBPixel& color)
         va = vb;
         vb = contour->vertices[0];
         drawLine(img, (int)va.x, (int)va.y, (int)vb.x, (int)vb.y, color);
+    }
+}
+
+void Rasterizer2D::exportRgbImage(const Calligraphic2DBuffer* lineSet,
+    RGBImageUncompressed* inOutRasterViewport)
+{
+    double xt = inOutRasterViewport->getXSize();
+    double yt = inOutRasterViewport->getYSize();
+
+    Vector3Dd* e0;
+    Vector3Dd* e1;
+    int x0, y0, x1, y1;
+    RGBPixel pixel;
+
+    pixel.r = (char)255;
+    pixel.g = (char)255;
+    pixel.b = (char)255;
+
+    for (int j = 0; j < lineSet->getNumLines(); j++) {
+        e0 = lineSet->get2DLinePoint0(j);
+        e1 = lineSet->get2DLinePoint1(j);
+
+        x0 = (int)((xt - 1) * ((e0->x() + 1.0) / 2.0));
+        y0 = (int)((yt - 1) * (1.0 - ((e0->y() + 1.0) / 2.0)));
+        x1 = (int)((xt - 1) * ((e1->x() + 1.0) / 2.0));
+        y1 = (int)((yt - 1) * (1.0 - ((e1->y() + 1.0) / 2.0)));
+        drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
+
+        delete e0;
+        delete e1;
     }
 }
 

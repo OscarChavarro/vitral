@@ -95,6 +95,7 @@ TESTS = \
     splitter_general_plane_oracle_fuzz_tests \
     splitter_oracle_fuzz_tests \
     subdivided_bezier_patch_tests \
+    tone_mapping_tests \
     triangle_acceleration_tests \
     triangle_mesh_contract_tests \
     tube_tests \
