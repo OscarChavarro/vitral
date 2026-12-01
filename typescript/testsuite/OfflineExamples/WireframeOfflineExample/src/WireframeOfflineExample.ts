@@ -13,6 +13,7 @@ import { RGBImageUncompressed } from "@vitral/base";
 import { EnvironmentPersistence } from "@vitral/fs"; // Persistence elements
 import { ImagePersistence } from "@vitral/fs";
 import { WireframeRenderer } from "@vitral/base"; // Processing elements
+import { Rasterizer2D } from "@vitral/base";
 
 /**
 This example program is the most fundamental computer graphics example in
@@ -86,7 +87,7 @@ export class WireframeOfflineExample {
         outputImageRasterViewport = new RGBImageUncompressed();
         outputImageRasterViewport.init(Math.trunc(xt), Math.trunc(yt));
 
-        lineSet.exportRgbImage(outputImageRasterViewport);
+        Rasterizer2D.exportRgbImage(lineSet, outputImageRasterViewport);
 
         lineSet.init(); // leaves buffer ready for next frame
 

@@ -9,9 +9,12 @@ import type { Comparator } from "../../../../java/util/Comparator.js";
 import { Double } from "../../../../java/lang/Double.js";
 import { Integer } from "../../../../java/lang/Integer.js";
 import { VSDK } from "../../common/VSDK.js";
+import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { Vertex2D } from "../../environment/geometry/element/Vertex2D.js";
 import { RGBPixel } from "../../media/RGBPixel.js";
 import { Image } from "../../media/Image.js";
+import type { Calligraphic2DBuffer } from "../../media/Calligraphic2DBuffer.js";
+import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
 import { Polygon2D } from "../../environment/geometry/surface/polygon/Polygon2D.js";
 import { _Polygon2DContour } from "../../environment/geometry/surface/polygon/_Polygon2DContour.js";
 import { RenderingElement } from "../RenderingElement.js";
@@ -102,6 +105,36 @@ export class Rasterizer2D extends RenderingElement {
                 }
                 xx += dxdy;
             }
+        }
+    }
+
+    /**
+    Rasterizes all the lines of a calligraphic buffer into a raster image,
+    using white color. Line coordinates are expected in the range
+    <-1, -1> to <1, 1>, and are mapped to the full image viewport.
+    */
+    public static exportRgbImage(lineSet: Calligraphic2DBuffer, inOutRasterViewport: RGBImageUncompressed): void {
+        const xt: number = inOutRasterViewport.getXSize();
+        const yt: number = inOutRasterViewport.getYSize();
+
+        let e0: Vector3Dd;
+        let e1: Vector3Dd;
+        let x0: number, y0: number, x1: number, y1: number;
+        const pixel: RGBPixel = new RGBPixel();
+
+        pixel.r = -1;
+        pixel.g = -1;
+        pixel.b = -1;
+
+        for (let j = 0; j < lineSet.getNumLines(); j++) {
+            const segment: [Vector3Dd, Vector3Dd] = lineSet.get2DLine(j);
+            e0 = segment[0];
+            e1 = segment[1];
+            x0 = Math.trunc((xt - 1) * ((e0.x() + 1) / 2));
+            y0 = Math.trunc((yt - 1) * (1 - (e0.y() + 1) / 2));
+            x1 = Math.trunc((xt - 1) * ((e1.x() + 1) / 2));
+            y1 = Math.trunc((yt - 1) * (1 - (e1.y() + 1) / 2));
+            Rasterizer2D.drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
         }
     }
 

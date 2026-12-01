@@ -156,6 +156,14 @@ export { _AlgebraicExpressionUnaryOperatorNode } from "./vsdk/toolkit/common/sym
 export { Cie } from "./vsdk/toolkit/common/color/Cie.js";
 export { ColorRgb } from "./vsdk/toolkit/common/color/ColorRgb.js";
 export { ColorRgba } from "./vsdk/toolkit/common/color/ColorRgba.js";
+export { FerwerdaToneMap } from "./vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.js";
+export { LightnessToneMap } from "./vsdk/toolkit/common/color/toneMapping/LightnessToneMap.js";
+export { RevisedTumblinRushmeierToneMap } from "./vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.js";
+export { ToneMap } from "./vsdk/toolkit/common/color/toneMapping/ToneMap.js";
+export { ToneMapAdaptationMethod } from "./vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod.js";
+export { ToneMappingContext } from "./vsdk/toolkit/common/color/toneMapping/ToneMappingContext.js";
+export { TumblinRushmeierToneMap } from "./vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.js";
+export { WardToneMap } from "./vsdk/toolkit/common/color/toneMapping/WardToneMap.js";
 export { Background } from "./vsdk/toolkit/environment/background/Background.js";
 export { CubemapBackground } from "./vsdk/toolkit/environment/background/CubemapBackground.js";
 export { FixedBackground } from "./vsdk/toolkit/environment/background/FixedBackground.js";
