@@ -22,7 +22,7 @@ java::String readFile(const java::String& path)
     unsigned char buffer[4096];
     int count;
     while ( (count = input.read(buffer, 0, (int)sizeof(buffer))) > 0 ) {
-        text.append((const char *)buffer, count);
+        text.append((const char *)buffer, 0, count);
     }
     input.close();
     return text.toString();

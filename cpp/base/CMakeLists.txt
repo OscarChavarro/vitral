@@ -199,6 +199,7 @@ set(VITRAL_BASE_SOURCES
     src/main/java/io/InputStreamReader.cpp
     src/main/java/io/FileReader.cpp
     src/main/java/nio/file/Files.cpp
+    src/main/java/nio/file/Path.cpp
     src/main/java/io/StreamTokenizer.cpp
     src/main/java/net/ServerSocket.cpp
     src/main/java/net/_SocketInputStream.cpp
@@ -653,7 +654,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/PersistenceElementCheckedTests.cpp
     src/test/java/io/RandomAccessFileTests.cpp
     src/test/java/io/ByteArrayStreamsTests.cpp
+    src/test/java/nio/file/FilesTests.cpp
     src/test/java/lang/JdkLangApiTests.cpp
+    src/test/java/util/FormatterTests.cpp
     src/test/java/util/JdkCollectionsApiTests.cpp
     src/test/normal_map_texture_tests.cpp
     src/test/vector_tests.cpp

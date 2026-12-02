@@ -46,6 +46,7 @@ StringBuilder::StringBuilder():
 }
 
 StringBuilder::StringBuilder(const StringBuilder &other):
+    Appendable(),
     value(nullptr),
     lengthValue(0),
     capacity(0)
@@ -117,6 +118,14 @@ StringBuilder::append(const String &text) {
 }
 
 StringBuilder &
+StringBuilder::append(const String &text, int start, int end) {
+    if ( start < 0 || start > end || end > text.length() ) {
+        throw IndexOutOfBoundsException("StringBuilder::append: range not in the text");
+    }
+    return append(text.c_str(), start, end - start);
+}
+
+StringBuilder &
 StringBuilder::append(const char *text) {
     if ( text == nullptr ) {
         return *this;
@@ -134,12 +143,12 @@ StringBuilder::append(const char *text) {
 }
 
 StringBuilder &
-StringBuilder::append(const char *text, int textLength) {
+StringBuilder::append(const char *text, int offset, int textLength) {
     if ( text == nullptr || textLength <= 0 ) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
-    std::memcpy(value + lengthValue, text, static_cast<std::size_t>(textLength));
+    std::memcpy(value + lengthValue, text + offset, static_cast<std::size_t>(textLength));
     lengthValue += textLength;
     value[lengthValue] = '\0';
     return *this;

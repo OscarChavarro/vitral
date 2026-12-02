@@ -2,6 +2,7 @@
 #include "java/lang/String.h"
 #include "java/util/TreeMap.txx"
 #include <cstdio>
+#include "java/io/IOException.h"
 #include "java/nio/file/Files.h"
 
 #include "java/io/File.h"
@@ -175,7 +176,10 @@ Widget* GuiI18nContextBuilder::build(const java::String& json,
     // The dialogs, shared by every language and port
     java::String dialogsPath = globalDataPath + "/etc/gui/dialogs.json";
     java::String dialogsJson;
-    if ( !java::Files::readString(dialogsPath, dialogsJson) ) {
+    try {
+        dialogsJson = java::Files::readString(java::Path::of(dialogsPath));
+    }
+    catch ( const java::IOException& ) {
         delete context;
         throw VSDKFatalException(
             ("Could not open dialog definitions: " + dialogsPath).c_str());

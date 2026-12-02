@@ -31,7 +31,7 @@ java::String readShaderSource(const char* fileName)
         char buffer[4096];
         size_t count;
         while ( (count = fread(buffer, 1, sizeof(buffer), file)) > 0 ) {
-            text.append(buffer, (int)count);
+            text.append(buffer, 0, (int)count);
         }
         fclose(file);
         java::String source = text.toString();

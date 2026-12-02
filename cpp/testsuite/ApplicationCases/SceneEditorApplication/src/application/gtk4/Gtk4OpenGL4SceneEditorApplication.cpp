@@ -9,6 +9,7 @@
 #include <cstring>
 #include <cctype>
 #include <dlfcn.h>
+#include "java/io/IOException.h"
 #include "java/nio/file/Files.h"
 
 #include <gtk/gtk.h>
@@ -784,7 +785,10 @@ private:
     {
         java::String path = GuiState::languageFile(guiLanguage.c_str()).c_str();
         java::String json;
-        if ( !java::Files::readString(path, json) ) {
+        try {
+            json = java::Files::readString(java::Path::of(path));
+        }
+        catch ( const java::IOException& ) {
             throw VSDKFatalException(
                 java::String(("Could not open Java GUI definition: " + path).c_str()));
         }

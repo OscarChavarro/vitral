@@ -3,6 +3,7 @@
 #include "application/framebuffer/FramebufferSceneEditor.h"
 
 #include <cstdio>
+#include "java/io/IOException.h"
 #include "java/nio/file/Files.h"
 #include <unistd.h>
 
@@ -251,7 +252,10 @@ bool FramebufferSceneEditor::loadGuiDefinition(const java::String& language)
 {
     java::String path = GuiState::languageFile(language);
     java::String json;
-    if ( !java::Files::readString(path, json) ) {
+    try {
+        json = java::Files::readString(java::Path::of(path));
+    }
+    catch ( const java::IOException& ) {
         throw VSDKFatalException(
             java::String("Could not open GUI definition: ") + path);
     }

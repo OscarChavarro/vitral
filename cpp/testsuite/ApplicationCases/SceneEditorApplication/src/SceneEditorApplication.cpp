@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <clocale>
+#include "java/io/IOException.h"
 #include "java/nio/file/Files.h"
 #include <sys/time.h>
 
@@ -444,7 +445,10 @@ private:
     void loadGuiDefinition()
     {
         const java::String path = GuiState::languageFile(guiLanguage.c_str()).c_str();
-        if (!java::Files::readString(path, guiDefinition)) {
+        try {
+            guiDefinition = java::Files::readString(java::Path::of(path));
+        }
+        catch (const java::IOException&) {
             throw VSDKFatalException(
                 java::String(("Could not open Java GUI definition: " + path).c_str()));
         }

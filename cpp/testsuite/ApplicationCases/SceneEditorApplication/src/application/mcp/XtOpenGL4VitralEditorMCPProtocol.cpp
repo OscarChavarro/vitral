@@ -6,6 +6,7 @@
 #include <cstdio>
 
 #include "java/io/BufferedReader.h"
+#include "java/io/InputStreamReader.h"
 #include "java/io/PrintWriter.h"
 #include "java/net/Socket.h"
 #include "vsdk/toolkit/gui/XtEventQueue.h"
@@ -56,7 +57,8 @@ XtOpenGL4VitralEditorMCPProtocol::XtOpenGL4VitralEditorMCPProtocol(
 void XtOpenGL4VitralEditorMCPProtocol::run()
 {
     try {
-        java::BufferedReader in(socket->getInputStream());
+        java::InputStreamReader reader(*socket->getInputStream());
+        java::BufferedReader in(&reader);
         java::PrintWriter out(socket->getOutputStream(), true);
         java::String line;
 

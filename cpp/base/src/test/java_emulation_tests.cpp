@@ -5,14 +5,17 @@
 #include <cstring>
 
 #include "java/io/BufferedReader.h"
+#include "java/io/InputStreamReader.h"
 #include "java/io/InputStream.h"
 #include "java/io/OutputStream.h"
 #include "java/io/PrintWriter.h"
 #include "java/lang/Runnable.h"
 #include "java/lang/String.h"
 #include "java/lang/StringBuilder.h"
+#include "java/lang/System.h"
 #include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
+#include "java/util/concurrent/ConcurrentLinkedQueue.h"
 #include "java/util/concurrent/atomic/AtomicLong.h"
 #include "java/util/regex/Matcher.h"
 #include "java/util/regex/Pattern.h"
@@ -115,7 +118,8 @@ TEST(JavaEmulationTest, StringBuilderAppendsValuesAsJava)
 TEST(JavaEmulationTest, BufferedReaderReadsLinesOverChunks)
 {
     ChunkedInputStream in("first line\r\nsecond\n\nlast\rafter", 3);
-    java::BufferedReader reader(&in);
+    java::InputStreamReader characters(in);
+    java::BufferedReader reader(&characters);
     java::String line;
 
     ASSERT_TRUE(reader.readLine(line));
@@ -129,6 +133,50 @@ TEST(JavaEmulationTest, BufferedReaderReadsLinesOverChunks)
     ASSERT_TRUE(reader.readLine(line));
     EXPECT_STREQ("after", line.c_str());
     EXPECT_FALSE(reader.readLine(line));
+}
+
+TEST(JavaEmulationTest, BufferedReaderReadsCharacters)
+{
+    ChunkedInputStream in("one\r\ntwo\r\nthree", 4);
+    java::InputStreamReader characters(in);
+    java::BufferedReader reader(&characters);
+    java::String line;
+    char text[8];
+
+    ASSERT_TRUE(reader.readLine(line));
+    EXPECT_EQ('t', reader.read());
+    ASSERT_TRUE(reader.readLine(line));
+    EXPECT_STREQ("wo", line.c_str());
+    EXPECT_EQ(0, reader.read(text, 0, 0));
+    int count = 0;
+    int n;
+    while ( (n = reader.read(text, count, static_cast<int>(sizeof(text)) - count)) > 0 ) {
+        count += n;
+    }
+    text[count] = '\0';
+    EXPECT_STREQ("three", text);
+    EXPECT_EQ(-1, reader.read());
+}
+
+TEST(JavaEmulationTest, MembersReturnTheValuesOfJava)
+{
+    java::ArrayList<int> list;
+    java::ArrayList<int> other;
+    EXPECT_FALSE(list.addAll(other));
+    other.add(1);
+    EXPECT_TRUE(list.addAll(other));
+    EXPECT_TRUE(list.addAll(list));
+    EXPECT_EQ(2, list.size());
+
+    java::ConcurrentLinkedQueue<int> queue;
+    EXPECT_TRUE(queue.add(1));
+
+    EXPECT_STREQ("", java::System::setProperty("vitral.test.previous", "a").c_str());
+    EXPECT_STREQ("a", java::System::setProperty("vitral.test.previous", "b").c_str());
+    EXPECT_STREQ("b", java::System::getProperty("vitral.test.previous").c_str());
+
+    java::StringBuilder sb;
+    EXPECT_STREQ("cd", sb.append("abcdef", 2, 2).toString().c_str());
 }
 
 TEST(JavaEmulationTest, PrintWriterFlushesAndReportsErrors)

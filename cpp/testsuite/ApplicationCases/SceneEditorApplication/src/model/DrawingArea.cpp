@@ -21,8 +21,9 @@ DrawingArea::DrawingArea(ViewportSet* viewportSet)
       lastInteractionMode(InteractionMode::SELECT),
       colorCaptureRequested(false), depthCaptureRequested(false),
       contoursRequested(false), projectedViewsDebugRequested(false),
-      hasPendingViewportExport(false), pendingViewportExportJpg(false),
-      hasPendingWorkspaceExport(false), canvasWidth(0), canvasHeight(0),
+      hasPendingViewportExport(false), pendingViewportExportFile(""),
+      pendingViewportExportJpg(false), hasPendingWorkspaceExport(false),
+      pendingWorkspaceExportFile(""), canvasWidth(0), canvasHeight(0),
       contentGeneration(0), interactiveGestureInCourse(false)
 {
     setRenderTechnology(RenderTechnology::OPENGL);
