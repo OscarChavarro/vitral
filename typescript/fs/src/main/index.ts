@@ -7,6 +7,8 @@ export { FileInputStream } from "./java/io/FileInputStream.js";
 export { FileOutputStream } from "./java/io/FileOutputStream.js";
 export { FileReader } from "./java/io/FileReader.js";
 export { RandomAccessFile } from "./java/io/RandomAccessFile.js";
+export { Files } from "./java/nio/file/Files.js";
+export { Path } from "./java/nio/file/Path.js";
 export { Process } from "./java/lang/Process.js";
 export { ProcessBuilder } from "./java/lang/ProcessBuilder.js";
 export { NodeWorkerExecutor } from "./java/concurrent/NodeWorkerExecutor.js";

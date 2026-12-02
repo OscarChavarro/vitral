@@ -169,11 +169,11 @@ export class ReaderObj extends PersistenceElement {
 
         //- Geometry object processing from file / control -------------------
         let br: BufferedReader;
-        let lineOfText: string | undefined;
+        let lineOfText: string | null;
 
         br = new BufferedReader(provider.openReader(fileName));
 
-        while ((lineOfText = br.readLine()) !== undefined) {
+        while ((lineOfText = br.readLine()) !== null) {
             // Build material library
             if (lineOfText.startsWith("mtllib ")) {
                 materialsHashMap = ReaderObj.readMaterials(lineOfText, fileName, provider);
@@ -770,13 +770,13 @@ export class ReaderObj extends PersistenceElement {
 
         try {
             const inReader = new BufferedReader(provider.openReader(nomArc));
-            let lineOfText: string | undefined;
+            let lineOfText: string | null;
 
             let activeMaterial: SimpleMaterial = new SimpleMaterial();
             activeMaterial = activeMaterial.withDoubleSided(false);
             activeMaterial = activeMaterial.withName("default");
 
-            while ((lineOfText = inReader.readLine()) !== undefined) {
+            while ((lineOfText = inReader.readLine()) !== null) {
                 if (lineOfText.startsWith("Ns")) {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Ns

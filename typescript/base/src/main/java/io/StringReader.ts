@@ -1,3 +1,5 @@
+import { Objects } from "../util/Objects.js";
+import { IOException } from "./IOException.js";
 import { Reader } from "./Reader.js";
 export class StringReader extends Reader {
     private offset = 0;
@@ -10,6 +12,15 @@ export class StringReader extends Reader {
         this.requireOpen();
         if (this.offset >= this.text.length) return -1;
         return this.text.charCodeAt(this.offset++);
+    }
+    public override readChars(destination: string[], offset = 0, length = destination.length - offset): number {
+        this.requireOpen();
+        Objects.checkFromIndexSize(offset, length, destination.length);
+        if (length === 0) return 0;
+        if (this.offset >= this.text.length) return -1;
+        const count = globalThis.Math.min(length, this.text.length - this.offset);
+        for (let i = 0; i < count; i++) destination[offset + i] = this.text.charAt(this.offset++);
+        return count;
     }
     public skip(count: number): number {
         this.requireOpen();
@@ -29,6 +40,6 @@ export class StringReader extends Reader {
         this.closed = true;
     }
     private requireOpen(): void {
-        if (this.closed) throw new Error("Stream closed");
+        if (this.closed) throw new IOException("Stream closed");
     }
 }

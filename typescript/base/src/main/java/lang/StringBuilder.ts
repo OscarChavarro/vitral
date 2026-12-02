@@ -1,19 +1,12 @@
+import type { Appendable } from "./Appendable.js";
 import { IndexOutOfBoundsException } from "./IndexOutOfBoundsException.js";
-import { String } from "./String.js";
+import type { String } from "./String.js";
 
-export class StringBuilder {
+export class StringBuilder implements Appendable {
     private value: string;
 
-    public constructor(text?: StringBuilder | String) {
-        if (text instanceof StringBuilder) {
-            this.value = text.toString();
-            return;
-        }
-        if (text instanceof String) {
-            this.value = text.toString();
-            return;
-        }
-        this.value = "";
+    public constructor(text?: StringBuilder | String | string) {
+        this.value = text === undefined ? "" : text.toString();
     }
 
     public dispose(): void {
@@ -49,21 +42,37 @@ export class StringBuilder {
             newLength <= this.value.length ? this.value.substring(0, newLength) : this.value.padEnd(newLength, "\0");
     }
 
-    public append(text: String | string): StringBuilder;
-    public append(text: string, textLength: number): StringBuilder;
-    public append(text: String | string, textLength?: number): StringBuilder {
-        const raw = text instanceof String ? text.toString() : text;
-        if (!raw || raw.length === 0) {
+    /**
+    Java's `append(CharSequence)` and `append(char)`, its
+    `append(CharSequence, int, int)`, with the characters of the text from
+    `start` to `end` (not included), and its `append(char[], int, int)`, with
+    `length` characters from `offset`.
+    @throws IndexOutOfBoundsException when the characters are not in the text
+    */
+    public append(text: String | string | null): StringBuilder;
+    public append(text: String | string | null, start: number, end: number): StringBuilder;
+    public append(characters: string[], offset: number, length: number): StringBuilder;
+    public append(text: String | string | string[] | null, from?: number, to?: number): StringBuilder {
+        if (Array.isArray(text)) {
+            const end = from! + to!;
+            StringBuilder.checkRange(from!, end, text.length);
+            this.value += text.slice(from!, end).join("");
             return this;
         }
-        if (textLength === undefined) {
+        const raw = text === null ? "null" : text.toString();
+        if (from === undefined || to === undefined) {
             this.value += raw;
             return this;
         }
-        if (textLength > 0) {
-            this.value += raw.slice(0, textLength);
-        }
+        StringBuilder.checkRange(from, to, raw.length);
+        this.value += raw.substring(from, to);
         return this;
+    }
+
+    private static checkRange(start: number, end: number, length: number): void {
+        if (start < 0 || start > end || end > length) {
+            throw new IndexOutOfBoundsException(`start ${start}, end ${end}, length ${length}`);
+        }
     }
 
     public appendChar(ch: string): StringBuilder {

@@ -1,29 +1,22 @@
-import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
-/** Synchronous character reader. `read` returns a UTF-16 code unit or -1. */
-export abstract class Reader {
-    public abstract read(): number;
-    public readChars(destination: string[], offset = 0, length = destination.length - offset): number {
-        if (offset < 0 || length < 0 || offset > destination.length - length)
-            throw new IndexOutOfBoundsException(
-                "Range [" +
-                    offset +
-                    ", " +
-                    offset +
-                    " + " +
-                    length +
-                    ") out of bounds for length " +
-                    destination.length,
-            );
-        if (length === 0) return 0;
-        let count = 0;
-        while (count < length) {
-            const character = this.read();
-            if (character < 0) return count === 0 ? -1 : count;
-            destination[offset + count++] = globalThis.String.fromCharCode(character);
-        }
-        return count;
+import { CLOSEABLE, type Closeable } from "./Closeable.js";
+
+/** TypeScript port of `java.io.Reader`: a synchronous source of characters (UTF-16 code units). */
+export abstract class Reader implements Closeable {
+    // Java `implements Closeable`, as a run-time marker
+    public static readonly [CLOSEABLE] = true;
+
+    /** @return the next character, or -1 at the end of the stream */
+    public read(): number {
+        const character: string[] = [""];
+        return this.readChars(character, 0, 1) === -1 ? -1 : character[0]!.charCodeAt(0);
     }
-    public close(): void {
-        /* Java Reader close may be a no-op. */
-    }
+
+    /**
+    Java's `read(char[], int, int)`: reads up to `length` characters, waiting
+    only for the first one.
+    @return the characters read, or -1 at the end of the stream
+    */
+    public abstract readChars(destination: string[], offset?: number, length?: number): number;
+
+    public abstract close(): void;
 }

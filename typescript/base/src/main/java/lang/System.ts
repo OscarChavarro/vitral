@@ -1,34 +1,45 @@
-import { FileOutputStream } from "../io/FileOutputStream.js";
-import { IllegalArgumentException } from "./IllegalArgumentException.js";
+import { _ConsoleOutputStream } from "../io/_ConsoleOutputStream.js";
 import { PrintStream } from "../io/PrintStream.js";
+import { platformErrorPrint, platformPrint } from "./_PlatformConsole.js";
+import { platformGetProperty, platformSetProperty } from "./_PlatformProperties.js";
+import { UnsupportedOperationException } from "./UnsupportedOperationException.js";
+
+type HostProcess = { exit?(status: number): void };
 
 export class System {
-    private static readonly standardOutput = new FileOutputStream("/dev/stdout");
-    private static readonly standardError = new FileOutputStream("/dev/stderr");
+    public static readonly out = new PrintStream(new _ConsoleOutputStream(platformPrint), true);
+    public static readonly err = new PrintStream(new _ConsoleOutputStream(platformErrorPrint), true);
 
-    public static readonly out = new PrintStream(System.standardOutput);
-    public static readonly err = new PrintStream(System.standardError);
-
+    /** Ends the process. A browser has none to end. */
     public static exit(status: number): void {
-        process.exit(status);
+        const host = (globalThis as { process?: HostProcess }).process;
+        if (typeof host?.exit !== "function") {
+            throw new UnsupportedOperationException("System.exit");
+        }
+        host.exit(status);
     }
 
     /**
-    `System.getProperty(String)`. There is no JVM system-property table on
-    this runtime, so every property is reported as unset, consistently with
-    the `Boolean.getBoolean` port (which always answers `false`).
+    `System.getProperty(String)` and `System.getProperty(String, String)`. No
+    property is set when the program starts (see `_PlatformProperties`).
+    @return the value, or `defaultValue` when the property is not set
     */
-    public static getProperty(name: string): string | null {
-        if (name.length === 0) {
-            throw new IllegalArgumentException("Property name is empty");
-        }
-        return null;
+    public static getProperty(name: string): string | null;
+    public static getProperty(name: string, defaultValue: string): string;
+    public static getProperty(name: string, defaultValue: string | null = null): string | null {
+        return platformGetProperty(name) ?? defaultValue;
     }
 
+    /**
+    Sets a system property (as `-Dname=value` does in Java).
+    @return its previous value, or null if it was not set
+    */
+    public static setProperty(name: string, value: string): string | null {
+        return platformSetProperty(name, value);
+    }
+
+    /** A monotonic clock, in nanoseconds. */
     public static nanoTime(): number {
-        if (process?.hrtime?.bigint) {
-            return Number(process.hrtime.bigint());
-        }
-        return Date.now() * 1_000_000;
+        return performance.now() * 1_000_000;
     }
 }

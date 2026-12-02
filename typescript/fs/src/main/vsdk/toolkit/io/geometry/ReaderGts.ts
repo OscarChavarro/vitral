@@ -76,7 +76,7 @@ export class ReaderGts extends PersistenceElement {
         const newMatrix = (rows: number, columns: number): number[][] =>
             Array.from({ length: JavaArray.checkLength(rows) }, () => new Array<number>(columns).fill(0));
 
-        for (i = 0; (lineOfText = br.readLine() ?? null) !== null; i++) {
+        for (i = 0; (lineOfText = br.readLine()) !== null; i++) {
             if (i === 0) {
                 // Read file header
                 auxStringTokenizer = new StringTokenizer(lineOfText, " ");

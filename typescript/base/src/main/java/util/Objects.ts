@@ -1,8 +1,9 @@
+import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
 import { NullPointerException } from "../lang/NullPointerException.js";
 
 /**
 Subset of `java.util.Objects` needed by ported classes: the equality of the
-collections, and the null checks whose behavior and messages are part of a
+collections, and the null and range checks whose behavior and messages are part of a
 contract.
 */
 export class Objects {
@@ -36,5 +37,19 @@ export class Objects {
             throw new NullPointerException(message);
         }
         return obj;
+    }
+
+    /**
+    `Objects.checkFromIndexSize(int, int, int)`: checks that the range from
+    `fromIndex`, of `size` elements, is inside an array of `length` elements.
+    @return `fromIndex`
+    */
+    public static checkFromIndexSize(fromIndex: number, size: number, length: number): number {
+        if (fromIndex < 0 || size < 0 || fromIndex > length - size) {
+            throw new IndexOutOfBoundsException(
+                `Range [${fromIndex}, ${fromIndex} + ${size}) out of bounds for length ${length}`,
+            );
+        }
+        return fromIndex;
     }
 }

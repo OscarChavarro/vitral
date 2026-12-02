@@ -7,6 +7,7 @@ workers on a 72-core host).
 import * as fs from "node:fs";
 import * as pathModule from "node:path";
 import { String as JavaString } from "@vitral/base/java/lang/String";
+import { Path } from "../nio/file/Path.js";
 
 /** Node-only implementation of the local-filesystem subset of java.io.File. */
 export class File {
@@ -17,9 +18,8 @@ export class File {
 
     private readonly path: JavaString;
 
-    public constructor(path?: string | JavaString) {
-        const text = path instanceof JavaString ? path.toString() : (path ?? "");
-        this.path = new JavaString(File.normalize(text));
+    public constructor(path: string | JavaString) {
+        this.path = new JavaString(File.normalize(path.toString()));
     }
 
     /**
@@ -107,6 +107,23 @@ export class File {
     }
     public canWrite(): boolean {
         return this.canAccess(fs.constants.W_OK);
+    }
+
+    /**
+    Java's `renameTo`: an existing file `dest` is replaced, as Java does in
+    Unix.
+    @return true if the file was renamed
+    */
+    public renameTo(dest: File): boolean {
+        try {
+            fs.renameSync(this.path.toString(), dest.path.toString());
+            return true;
+        } catch {
+            return false;
+        }
+    }
+    public toPath(): Path {
+        return Path.of(this.path);
     }
 
     private statOrUndefined(): fs.Stats | undefined {

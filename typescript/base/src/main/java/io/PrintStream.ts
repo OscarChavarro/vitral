@@ -1,3 +1,6 @@
+import type { Appendable } from "../lang/Appendable.js";
+import type { String as JavaString } from "../lang/String.js";
+import { StringIndexOutOfBoundsException } from "../lang/StringIndexOutOfBoundsException.js";
 import { _CFormatter } from "../util/_CFormatter.js";
 import { IOException } from "./IOException.js";
 import { OutputStream } from "./OutputStream.js";
@@ -7,7 +10,7 @@ TypeScript port of `java.io.PrintStream`. As in Java, it never throws
 `IOException`: a failed write, flush or close of the wrapped stream is
 recorded, and `checkError` reports it.
 */
-export class PrintStream extends OutputStream {
+export class PrintStream extends OutputStream implements Appendable {
     private static readonly NEW_LINE = 10;
 
     private stream: OutputStream | null;
@@ -84,6 +87,27 @@ export class PrintStream extends OutputStream {
                 stream.flush();
             }
         });
+        return this;
+    }
+
+    /**
+    Java's `append(CharSequence)`, `append(char)` and
+    `append(CharSequence, int, int)`: prints the text, or its characters from
+    `start` to `end` (not included).
+    @throws IndexOutOfBoundsException when they are not in the text
+    */
+    public append(text: JavaString | string | null): PrintStream;
+    public append(text: JavaString | string | null, start: number, end: number): PrintStream;
+    public append(text: JavaString | string | null, start?: number, end?: number): PrintStream {
+        const raw = text === null ? "null" : text.toString();
+        if (start === undefined || end === undefined) {
+            this.print(raw);
+            return this;
+        }
+        if (start < 0 || start > end || end > raw.length) {
+            throw new StringIndexOutOfBoundsException(`begin ${start}, end ${end}, length ${raw.length}`);
+        }
+        this.print(raw.substring(start, end));
         return this;
     }
 

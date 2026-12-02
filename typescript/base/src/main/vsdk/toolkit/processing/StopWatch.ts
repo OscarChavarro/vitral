@@ -2,8 +2,7 @@ import { ProcessingElement } from "./ProcessingElement.js";
 
 /**
 `System.nanoTime()`: a monotonic clock in nanoseconds. `performance.now()`
-exists in browsers and in Node, unlike the `process.hrtime` that
-`java/lang/System.ts` uses.
+exists in browsers and in Node.
 */
 const nanoTime = (): number => performance.now() * 1_000_000;
 

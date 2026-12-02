@@ -1,11 +1,15 @@
 import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
+import { CLOSEABLE, type Closeable } from "./Closeable.js";
 import { IOException } from "./IOException.js";
 
 /**
  * Synchronous counterpart of Java's InputStream. Java byte streams return an
  * unsigned byte (0..255) or -1 at EOF.
  */
-export abstract class InputStream {
+export abstract class InputStream implements Closeable {
+    // Java `implements Closeable`, as a run-time marker
+    public static readonly [CLOSEABLE] = true;
+
     public abstract read(): number;
 
     public readBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): number {
