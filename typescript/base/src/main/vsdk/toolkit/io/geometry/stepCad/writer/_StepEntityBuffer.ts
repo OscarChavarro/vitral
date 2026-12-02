@@ -56,7 +56,7 @@ export class _StepEntityBuffer {
         if (value === 0.0) {
             return "0.0";
         }
-        return JavaString.vformat("%.15E", [value]);
+        return JavaString.format("%.15E", value).toString();
     }
 
     public static escape(text: string | null): string {

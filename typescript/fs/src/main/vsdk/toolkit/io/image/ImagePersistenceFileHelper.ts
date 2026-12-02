@@ -16,15 +16,15 @@ dispatches its file methods to the registered helpers of this kind.
 */
 export abstract class ImagePersistenceFileHelper extends ImagePersistenceHelper {
     public importRGBFromFile(fd: File): RGBImageUncompressed {
-        throw new ImageNotRecognizedException("Not implemented in helper", fd.getPath().toCString());
+        throw new ImageNotRecognizedException("Not implemented in helper", fd.getPath().toString());
     }
 
     public importRGBAFromFile(fd: File): RGBAImageUncompressed {
-        throw new ImageNotRecognizedException("Not implemented in helper", fd.getPath().toCString());
+        throw new ImageNotRecognizedException("Not implemented in helper", fd.getPath().toString());
     }
 
     public importIndexedColorFromFile(fd: File): IndexedColorImageUncompressed {
-        throw new ImageNotRecognizedException("Not implemented in helper", fd.getPath().toCString());
+        throw new ImageNotRecognizedException("Not implemented in helper", fd.getPath().toString());
     }
 
     public exportGIFToFile(_fd: File, _img: Image): boolean {

@@ -1,3 +1,4 @@
+import { IndexOutOfBoundsException } from "./IndexOutOfBoundsException.js";
 import { String } from "./String.js";
 
 export class StringBuilder {
@@ -9,7 +10,7 @@ export class StringBuilder {
             return;
         }
         if (text instanceof String) {
-            this.value = text.toCString();
+            this.value = text.toString();
             return;
         }
         this.value = "";
@@ -35,14 +36,23 @@ export class StringBuilder {
         return this.value.charAt(index);
     }
 
-    public clear(): void {
-        this.value = "";
+    /**
+    `StringBuilder.setLength(int)`: truncates the text, or extends it with
+    null characters.
+    @throws IndexOutOfBoundsException when `newLength` is negative
+    */
+    public setLength(newLength: number): void {
+        if (newLength < 0) {
+            throw new IndexOutOfBoundsException("StringBuilder::setLength: negative length");
+        }
+        this.value =
+            newLength <= this.value.length ? this.value.substring(0, newLength) : this.value.padEnd(newLength, "\0");
     }
 
     public append(text: String | string): StringBuilder;
     public append(text: string, textLength: number): StringBuilder;
     public append(text: String | string, textLength?: number): StringBuilder {
-        const raw = text instanceof String ? text.toCString() : text;
+        const raw = text instanceof String ? text.toString() : text;
         if (!raw || raw.length === 0) {
             return this;
         }
@@ -62,10 +72,6 @@ export class StringBuilder {
         }
         this.value += ch.charAt(0);
         return this;
-    }
-
-    public toStringObject(): String {
-        return new String(this.value);
     }
 
     public toString(): string {

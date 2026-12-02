@@ -102,12 +102,12 @@ export class ImagePersistence extends ImagePersistenceBase {
         if (type === "dds") {
             return ImagePersistenceBase.importDDSCompressed(
                 ImagePersistence.readAllBytes(inImageFd),
-                inImageFd.getPath().toCString(),
+                inImageFd.getPath().toString(),
             );
         }
 
         if (ImagePersistence.RASTER_TYPES.includes(type)) {
-            return ImagePersistenceRasterImport.importRGB(inImageFd.getPath().toCString());
+            return ImagePersistenceRasterImport.importRGB(inImageFd.getPath().toString());
         }
 
         //-----------------------------------------------------------------
@@ -140,7 +140,7 @@ export class ImagePersistence extends ImagePersistenceBase {
         const type = PersistenceElement.extractExtensionFromFile(inImageFd);
 
         if (ImagePersistence.RASTER_TYPES.includes(type)) {
-            return ImagePersistenceRasterImport.importRGBA(inImageFd.getPath().toCString());
+            return ImagePersistenceRasterImport.importRGBA(inImageFd.getPath().toString());
         }
 
         //-----------------------------------------------------------------
@@ -157,7 +157,7 @@ export class ImagePersistence extends ImagePersistenceBase {
             return ImagePersistence.importDDSRGBA(inImageFd);
         }
 
-        throw new ImageNotRecognizedException("Image not recognized", inImageFd.getPath().toCString());
+        throw new ImageNotRecognizedException("Image not recognized", inImageFd.getPath().toString());
     }
 
     private static importDDSRGBA(inImageFd: File): RGBAImageUncompressed {
@@ -230,17 +230,17 @@ export class ImagePersistence extends ImagePersistenceBase {
                     VSDK.ERROR,
                     "ImagePersistenceSGI.readImageSGI",
                     "Error reading image from " +
-                        inImageFd.getAbsolutePath().toCString() +
+                        inImageFd.getAbsolutePath().toString() +
                         "\n" +
                         // Java's Throwable.toString carries the qualified class name
                         (e instanceof FileNotFoundException ? "java.io." : "") +
                         String(e),
                 );
-                throw new ImageNotRecognizedException("Convertion needed", inImageFd.getPath().toCString());
+                throw new ImageNotRecognizedException("Convertion needed", inImageFd.getPath().toString());
             }
-            return ImagePersistenceBase.importIndexedColor(fileContent, inImageFd.getAbsolutePath().toCString());
+            return ImagePersistenceBase.importIndexedColor(fileContent, inImageFd.getAbsolutePath().toString());
         }
-        throw new ImageNotRecognizedException("Image not recognized", inImageFd.getPath().toCString());
+        throw new ImageNotRecognizedException("Image not recognized", inImageFd.getPath().toString());
     }
 
     /**

@@ -83,7 +83,7 @@ export class ReaderPly extends PersistenceElement {
         const tokens: string[] = [];
         const tokenizer = new StringTokenizer(line);
         while (tokenizer.hasMoreTokens()) {
-            tokens.push(tokenizer.nextToken().toCString());
+            tokens.push(tokenizer.nextToken().toString());
         }
         return tokens;
     }

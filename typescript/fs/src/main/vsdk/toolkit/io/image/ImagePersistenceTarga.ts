@@ -67,7 +67,7 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
         fis = new FileInputStream(srcFile);
         const bis = new BufferedInputStream(fis, 8192);
         const dis = new DataInputStream(bis);
-        const name = srcFile.getPath().toCString();
+        const name = srcFile.getPath().toString();
 
         this.idLength = (dis.read() << 16) >> 16;
         this.colorMapType = (dis.read() << 16) >> 16;
@@ -293,7 +293,7 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
             if (ioe instanceof IOException) {
                 throw new ImageNotRecognizedException(
                     "I/O Error while reading the image",
-                    inFileFd.getPath().toCString(),
+                    inFileFd.getPath().toString(),
                 );
             }
             throw ioe;

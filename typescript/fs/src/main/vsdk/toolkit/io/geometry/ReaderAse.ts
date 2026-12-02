@@ -323,7 +323,7 @@ export class ReaderAse extends PersistenceElement {
         const g = new Int32Array(count);
         let i: number;
         for (i = 0; i < count; i++) {
-            g[i] = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
+            g[i] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
         }
         return g;
     }
@@ -838,7 +838,7 @@ export class ReaderAse extends PersistenceElement {
             }
         } while (tokenType !== StreamTokenizer.TT_EOF);
 
-        platformPrint(inSceneFileFd.getAbsolutePath().toCString());
+        platformPrint(inSceneFileFd.getAbsolutePath().toString());
         if (level === 0) {
             platformPrintln(" OKOK!");
         } else {

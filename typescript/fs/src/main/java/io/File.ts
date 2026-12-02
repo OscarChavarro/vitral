@@ -18,7 +18,7 @@ export class File {
     private readonly path: JavaString;
 
     public constructor(path?: string | JavaString) {
-        const text = path instanceof JavaString ? path.toCString() : (path ?? "");
+        const text = path instanceof JavaString ? path.toString() : (path ?? "");
         this.path = new JavaString(File.normalize(text));
     }
 
@@ -46,7 +46,7 @@ export class File {
 
     /** Java's `getName`: the text after the last separator. */
     public getName(): JavaString {
-        const text = this.path.toCString();
+        const text = this.path.toString();
         const index = text.lastIndexOf(File.separator);
         const prefixLength = File.prefixLength(text);
         return new JavaString(index < prefixLength ? text.substring(prefixLength) : text.substring(index + 1));
@@ -59,7 +59,7 @@ export class File {
     (the current directory) without resolving `.` and `..` segments.
     */
     public getAbsolutePath(): JavaString {
-        const text = this.path.toCString();
+        const text = this.path.toString();
         if (pathModule.isAbsolute(text)) return new JavaString(text);
         const base = process.cwd();
         if (text.length === 0) return new JavaString(base);
@@ -73,7 +73,7 @@ export class File {
     a single absolute segment, and null when the pathname names no parent.
     */
     public getParentFile(): File | null {
-        const text = this.path.toCString();
+        const text = this.path.toString();
         const prefixLength = File.prefixLength(text);
         const index = text.lastIndexOf(File.separator);
         if (index < prefixLength) {
@@ -91,10 +91,10 @@ export class File {
         return text.startsWith("\\") ? 1 : 0;
     }
     public toString(): string {
-        return this.path.toCString();
+        return this.path.toString();
     }
     public exists(): boolean {
-        return this.path.toCString().length > 0 && fs.existsSync(this.path.toCString());
+        return this.path.toString().length > 0 && fs.existsSync(this.path.toString());
     }
     public isDirectory(): boolean {
         return this.statOrUndefined()?.isDirectory() ?? false;
@@ -111,7 +111,7 @@ export class File {
 
     private statOrUndefined(): fs.Stats | undefined {
         try {
-            return fs.statSync(this.path.toCString());
+            return fs.statSync(this.path.toString());
         } catch {
             return undefined;
         }
@@ -119,7 +119,7 @@ export class File {
 
     private canAccess(mode: number): boolean {
         try {
-            fs.accessSync(this.path.toCString(), mode);
+            fs.accessSync(this.path.toString(), mode);
             return true;
         } catch {
             return false;

@@ -53,7 +53,7 @@ export class ReaderVrml extends PersistenceElement {
                 return br;
             } catch {
                 platformPrintln(
-                    inSceneFileFd.getAbsolutePath().toCString() + "*** - ERROR: Wrong format (not a gzipped file)!",
+                    inSceneFileFd.getAbsolutePath().toString() + "*** - ERROR: Wrong format (not a gzipped file)!",
                 );
                 return null;
             }

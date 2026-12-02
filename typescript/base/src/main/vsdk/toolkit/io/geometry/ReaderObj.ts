@@ -185,7 +185,7 @@ export class ReaderObj extends PersistenceElement {
                 let auxStringTokenizer: StringTokenizer;
                 auxStringTokenizer = new StringTokenizer(lineOfText, " ");
                 auxStringTokenizer.nextToken();
-                auxMaterialName = auxStringTokenizer.nextToken().toCString();
+                auxMaterialName = auxStringTokenizer.nextToken().toString();
                 nextMaterialsArray.add(materialsHashMap.get(auxMaterialName) ?? null);
                 //
                 let auxMaterialRange: number[];
@@ -235,7 +235,7 @@ export class ReaderObj extends PersistenceElement {
                 let auxStringTokenizer: StringTokenizer;
                 auxStringTokenizer = new StringTokenizer(lineOfText, " ");
                 auxStringTokenizer.nextToken();
-                auxTextureName = auxStringTokenizer.nextToken().toCString();
+                auxTextureName = auxStringTokenizer.nextToken().toString();
                 if (!texturesHashMap.containsKey(auxTextureName)) {
                     let auxTexture: RGBAImageUncompressed | null;
                     auxTexture = ReaderObj.obtainTextureFromFile(lineOfText, fileName);
@@ -292,7 +292,7 @@ export class ReaderObj extends PersistenceElement {
                 let auxStringTokenizer: StringTokenizer;
                 auxStringTokenizer = new StringTokenizer(lineOfText, " ");
                 auxStringTokenizer.nextToken();
-                nextGeometricObjectName = auxStringTokenizer.nextToken().toCString();
+                nextGeometricObjectName = auxStringTokenizer.nextToken().toString();
 
                 // Clear accumulated states variables
                 if (vertexPositionsArray.size() > 0) {
@@ -600,7 +600,7 @@ export class ReaderObj extends PersistenceElement {
     private static obtainTextureFromFile(lineOfText: string, fileName: string): RGBAImageUncompressed | null {
         const st = new StringTokenizer(lineOfText, " ");
         st.nextToken(); //usemap
-        const nomImage = st.nextToken().toCString();
+        const nomImage = st.nextToken().toString();
         if (nomImage === "(null)") {
             return null;
         }
@@ -631,7 +631,7 @@ export class ReaderObj extends PersistenceElement {
 
         ret = new ArrayList<_ReaderObjVertex[]>();
         for (i = 0; i < numberOfTokens; i++) {
-            const token = st.nextToken().toCString();
+            const token = st.nextToken().toString();
             const indexes = ReaderObj.readFaceVertex(token);
 
             if (i === 0) {
@@ -683,12 +683,12 @@ export class ReaderObj extends PersistenceElement {
             if (lineOfText.endsWith("/")) {
                 // Has vertex and texture
                 try {
-                    ret.vertexPositionIndex = ReaderObj.readIndexInteger(st.nextToken().toCString());
+                    ret.vertexPositionIndex = ReaderObj.readIndexInteger(st.nextToken().toString());
                 } catch {
                     ret.vertexPositionIndex = -1;
                 }
                 try {
-                    ret.vertexTextureCoordinateIndex = ReaderObj.readIndexInteger(st.nextToken().toCString());
+                    ret.vertexTextureCoordinateIndex = ReaderObj.readIndexInteger(st.nextToken().toString());
                 } catch {
                     ret.vertexTextureCoordinateIndex = -1;
                 }
@@ -696,13 +696,13 @@ export class ReaderObj extends PersistenceElement {
             } else {
                 // Has vertex and normal
                 try {
-                    ret.vertexPositionIndex = ReaderObj.readIndexInteger(st.nextToken().toCString());
+                    ret.vertexPositionIndex = ReaderObj.readIndexInteger(st.nextToken().toString());
                 } catch {
                     ret.vertexPositionIndex = -1;
                 }
                 ret.vertexTextureCoordinateIndex = -1;
                 try {
-                    ret.vertexNormalIndex = ReaderObj.readIndexInteger(st.nextToken().toCString());
+                    ret.vertexNormalIndex = ReaderObj.readIndexInteger(st.nextToken().toString());
                 } catch {
                     ret.vertexNormalIndex = -1;
                 }
@@ -710,17 +710,17 @@ export class ReaderObj extends PersistenceElement {
         } else {
             // Has all
             try {
-                ret.vertexPositionIndex = ReaderObj.readIndexInteger(st.nextToken().toCString());
+                ret.vertexPositionIndex = ReaderObj.readIndexInteger(st.nextToken().toString());
             } catch {
                 ret.vertexPositionIndex = -1;
             }
             try {
-                ret.vertexTextureCoordinateIndex = ReaderObj.readIndexInteger(st.nextToken().toCString());
+                ret.vertexTextureCoordinateIndex = ReaderObj.readIndexInteger(st.nextToken().toString());
             } catch {
                 ret.vertexTextureCoordinateIndex = -1;
             }
             try {
-                ret.vertexNormalIndex = ReaderObj.readIndexInteger(st.nextToken().toCString());
+                ret.vertexNormalIndex = ReaderObj.readIndexInteger(st.nextToken().toString());
             } catch {
                 ret.vertexNormalIndex = -1;
             }
@@ -733,9 +733,9 @@ export class ReaderObj extends PersistenceElement {
         const st = new StringTokenizer(lineOfText);
         st.nextToken();
         vert = new Vector3Dd(
-            Double.parseDouble(st.nextToken().toCString()),
-            Double.parseDouble(st.nextToken().toCString()),
-            Double.parseDouble(st.nextToken().toCString()),
+            Double.parseDouble(st.nextToken().toString()),
+            Double.parseDouble(st.nextToken().toString()),
+            Double.parseDouble(st.nextToken().toString()),
         );
 
         return vert;
@@ -745,11 +745,11 @@ export class ReaderObj extends PersistenceElement {
         let vert: Vector3Dd;
         const st = new StringTokenizer(lineOfText);
         st.nextToken();
-        const x = Double.parseDouble(st.nextToken().toCString());
-        const y = Double.parseDouble(st.nextToken().toCString());
+        const x = Double.parseDouble(st.nextToken().toString());
+        const y = Double.parseDouble(st.nextToken().toString());
         let z = 0.0;
         try {
-            z = Double.parseDouble(st.nextToken().toCString());
+            z = Double.parseDouble(st.nextToken().toString());
         } catch {
             /* empty */
         }
@@ -766,7 +766,7 @@ export class ReaderObj extends PersistenceElement {
         const st = new StringTokenizer(material, " ");
         st.nextToken(); // "mtlib" token
         let nomArc: string;
-        nomArc = provider.resolveSibling(fileName, st.nextToken().toCString());
+        nomArc = provider.resolveSibling(fileName, st.nextToken().toString());
 
         try {
             const inReader = new BufferedReader(provider.openReader(nomArc));
@@ -780,25 +780,25 @@ export class ReaderObj extends PersistenceElement {
                 if (lineOfText.startsWith("Ns")) {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Ns
-                    activeMaterial = activeMaterial.withPhongExponent(Float.parseFloat(stMat.nextToken().toCString()));
+                    activeMaterial = activeMaterial.withPhongExponent(Float.parseFloat(stMat.nextToken().toString()));
                 }
                 if (lineOfText.startsWith("d ")) {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // d
-                    activeMaterial = activeMaterial.withOpacity(Float.parseFloat(stMat.nextToken().toCString()));
+                    activeMaterial = activeMaterial.withOpacity(Float.parseFloat(stMat.nextToken().toString()));
                 }
                 if (lineOfText.startsWith("Tr ")) {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Tr
-                    activeMaterial = activeMaterial.withOpacity(1.0 - Float.parseFloat(stMat.nextToken().toCString()));
+                    activeMaterial = activeMaterial.withOpacity(1.0 - Float.parseFloat(stMat.nextToken().toString()));
                 }
                 if (lineOfText.startsWith("Kd")) {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Kd
                     const color = new ColorRgb(
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
                     );
                     activeMaterial = activeMaterial.withDiffuse(color);
                 }
@@ -806,9 +806,9 @@ export class ReaderObj extends PersistenceElement {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Ka
                     const color = new ColorRgb(
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
                     );
                     activeMaterial = activeMaterial.withAmbient(color);
                 }
@@ -816,9 +816,9 @@ export class ReaderObj extends PersistenceElement {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Ks
                     const color = new ColorRgb(
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
                     );
                     activeMaterial = activeMaterial.withSpecular(color);
                 }
@@ -826,9 +826,9 @@ export class ReaderObj extends PersistenceElement {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Ke
                     const color = new ColorRgb(
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
                     );
                     activeMaterial = activeMaterial.withEmission(color);
                 }
@@ -836,9 +836,9 @@ export class ReaderObj extends PersistenceElement {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Kt/Tf
                     const color = new ColorRgb(
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
-                        Float.parseFloat(stMat.nextToken().toCString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
                     );
                     activeMaterial = activeMaterial.withTransmittance(color);
                 }
@@ -846,7 +846,7 @@ export class ReaderObj extends PersistenceElement {
                     const stMat = new StringTokenizer(lineOfText, " ");
                     stMat.nextToken(); // Ni
                     activeMaterial = activeMaterial.withIndexOfRefraction(
-                        Float.parseFloat(stMat.nextToken().toCString()),
+                        Float.parseFloat(stMat.nextToken().toString()),
                     );
                 }
                 if (lineOfText.startsWith("illum")) {
@@ -858,7 +858,7 @@ export class ReaderObj extends PersistenceElement {
                     ret.put(activeMaterial.getName(), activeMaterial);
                     activeMaterial = new SimpleMaterial();
                     activeMaterial = activeMaterial.withDoubleSided(false);
-                    activeMaterial = activeMaterial.withName(stMat.nextToken().toCString());
+                    activeMaterial = activeMaterial.withName(stMat.nextToken().toString());
                 }
             }
             inReader.close();

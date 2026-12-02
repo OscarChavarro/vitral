@@ -18,7 +18,7 @@ by identity hashes, which no port can reproduce.
 Only new keys are recorded: a `put` on a key already present does not change
 the table, and `remove` is not supported.
 */
-export class _HashMapIterationOrder {
+export class HashMapIterationOrder {
     private static readonly TREEIFY_THRESHOLD = 8;
     private static readonly MIN_TREEIFY_CAPACITY = 64;
 
@@ -41,8 +41,8 @@ export class _HashMapIterationOrder {
         const bin = this.table![spread & (this.table!.length - 1)]!;
         const nodesBefore = bin.length;
         bin.push(index);
-        if (nodesBefore >= _HashMapIterationOrder.TREEIFY_THRESHOLD) {
-            if (this.table!.length < _HashMapIterationOrder.MIN_TREEIFY_CAPACITY) this.resize();
+        if (nodesBefore >= HashMapIterationOrder.TREEIFY_THRESHOLD) {
+            if (this.table!.length < HashMapIterationOrder.MIN_TREEIFY_CAPACITY) this.resize();
             else this.treeBin = true;
         }
         if (++this.size > this.threshold) this.resize();

@@ -1,5 +1,6 @@
 import { OutputStream } from "../io/OutputStream.js";
 import { String as JavaString } from "../lang/String.js";
+import { _CFormatter } from "./_CFormatter.js";
 
 export class Formatter {
     private outputStream: OutputStream | null;
@@ -37,11 +38,11 @@ export class Formatter {
             return this;
         }
 
-        const text = Formatter.vformatString(formatText, args);
+        const text = _CFormatter.toString(formatText, args);
         this.content = Formatter.appendText(this.content, new JavaString(text));
 
         if (this.outputStream !== null && text.length > 0) {
-            const bytes = Buffer.from(text, "utf8");
+            const bytes = new TextEncoder().encode(text);
             this.outputStream.writeBytes(bytes, 0, bytes.length);
         }
         return this;
@@ -52,28 +53,13 @@ export class Formatter {
             return -1;
         }
 
-        const text = Formatter.vformatString(formatText, args);
-        const maxLength = bufferSize - 1;
-        buffer[0] = maxLength > 0 ? text.slice(0, maxLength) : "";
-        return text.length;
-    }
-
-    public static vformat(buffer: string[], bufferSize: number, formatText: string, args: unknown[]): number {
-        if (!Array.isArray(buffer) || bufferSize <= 0 || formatText === undefined || formatText === null) {
-            return -1;
-        }
-
-        const text = Formatter.vformatString(formatText, args);
+        const text = _CFormatter.toString(formatText, args);
         const maxLength = bufferSize - 1;
         buffer[0] = maxLength > 0 ? text.slice(0, maxLength) : "";
         return text.length;
     }
 
     private static appendText(left: JavaString, right: JavaString): JavaString {
-        return new JavaString(left.toCString() + right.toCString());
-    }
-
-    private static vformatString(formatText: string, args: unknown[]): string {
-        return JavaString.vformat(formatText, args);
+        return new JavaString(left.toString() + right.toString());
     }
 }

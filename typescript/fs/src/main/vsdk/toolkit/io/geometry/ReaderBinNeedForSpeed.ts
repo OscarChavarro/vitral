@@ -505,7 +505,7 @@ export class ReaderBinNeedForSpeed extends PersistenceElement {
         //-----------------------------------------------------------------
         const simpleBodiesArray = inoutSimpleScene.getSimpleBodies();
 
-        platformPrintln("Reading " + inSceneFileFd.getAbsolutePath().toCString());
+        platformPrintln("Reading " + inSceneFileFd.getAbsolutePath().toString());
 
         //-----------------------------------------------------------------
         const fis = new FileInputStream(inSceneFileFd);

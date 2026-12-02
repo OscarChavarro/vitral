@@ -22,7 +22,7 @@ export class ReaderObj {
 
     public static importEnvironment(inSceneFileFd: File, inoutSimpleScene: SimpleScene): void {
         ReaderObjParser.importEnvironment(
-            inSceneFileFd.getAbsolutePath().toCString(),
+            inSceneFileFd.getAbsolutePath().toString(),
             inoutSimpleScene,
             ReaderObj.provider,
         );

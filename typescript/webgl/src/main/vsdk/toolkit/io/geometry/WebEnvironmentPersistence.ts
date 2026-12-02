@@ -161,7 +161,7 @@ class WebFetchedObjResourceProvider implements ObjResourceProvider {
             if (!st.hasMoreTokens()) {
                 continue;
             }
-            const materialUrl = WebFetchedObjResourceProvider.resolve(objUrl, st.nextToken().toCString().trim());
+            const materialUrl = WebFetchedObjResourceProvider.resolve(objUrl, st.nextToken().toString().trim());
             if (texts.has(materialUrl)) {
                 continue;
             }

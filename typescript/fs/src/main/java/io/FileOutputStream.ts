@@ -7,45 +7,56 @@ workers on a 72-core host).
 import * as fs from "node:fs";
 import { OutputStream } from "@vitral/base/java/io/OutputStream";
 import { IndexOutOfBoundsException } from "@vitral/base/java/lang/IndexOutOfBoundsException";
+import type { FileDescriptor } from "@vitral/base/java/io/FileDescriptor";
 import { FileNotFoundException } from "@vitral/base/java/io/FileNotFoundException";
+import type { FileChannel } from "@vitral/base/java/nio/channels/FileChannel";
+import { _FileChannelImpl } from "../nio/channels/_FileChannelImpl.js";
 import { File } from "./File.js";
+import { _FileDescriptorImpl } from "./_FileDescriptorImpl.js";
 
-/** Node-only synchronous local-file output stream. */
+/**
+Node-only synchronous local-file output stream. The bytes go to the system in
+each write, so `flush` has nothing to do (as in Java).
+*/
 export class FileOutputStream extends OutputStream {
-    private descriptor: number | undefined;
+    private readonly fd = new _FileDescriptorImpl();
+    private readonly channel = new _FileChannelImpl(this.fd);
 
     public constructor(file: string | File, append = false) {
         super();
-        const path = typeof file === "string" ? file : file.getPath().toCString();
+        const path = typeof file === "string" ? file : file.getPath().toString();
+        let descriptor: number;
         try {
-            this.descriptor = fs.openSync(path, append ? "a" : "w");
+            descriptor = fs.openSync(path, append ? "a" : "w");
         } catch (error) {
             throw FileNotFoundException.forNodeError(path, error);
         }
+        this.fd.set(descriptor, append ? fs.fstatSync(descriptor).size : 0);
     }
 
     public override write(value: number): void {
-        const byte = new Uint8Array([value & 0xff]);
-        fs.writeSync(this.requireOpen(), byte, 0, 1, null);
+        this.fd.write(Uint8Array.of(value & 0xff), 0, 1);
     }
 
     public override writeBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): void {
         // Java's native FileInputStream/FileOutputStream range check has no message
         if (offset < 0 || length < 0 || offset > buffer.length - length) throw new IndexOutOfBoundsException();
-        if (length > 0) fs.writeSync(this.requireOpen(), buffer, offset, length, null);
+        if (length > 0) this.fd.write(buffer, offset, length);
     }
 
-    public override flush(): void {
-        fs.fsyncSync(this.requireOpen());
-    }
     public override close(): void {
-        if (this.descriptor === undefined) return;
-        fs.closeSync(this.descriptor);
-        this.descriptor = undefined;
+        this.fd.close();
     }
 
-    private requireOpen(): number {
-        if (this.descriptor === undefined) throw new Error("Stream closed");
-        return this.descriptor;
+    public getFD(): FileDescriptor {
+        return this.fd;
+    }
+
+    /**
+    The channel of this stream (owned by it), to know or change the position
+    and to know the size of the file.
+    */
+    public getChannel(): FileChannel {
+        return this.channel;
     }
 }

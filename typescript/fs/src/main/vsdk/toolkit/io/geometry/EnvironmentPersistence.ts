@@ -32,8 +32,8 @@ export class EnvironmentPersistence extends PersistenceElement {
             ReaderObj.importEnvironment(inSceneFileFd, inoutScene);
         } else if (type === "3ds") {
             const is = new FileInputStream(inSceneFileFd);
-            const pathname = inSceneFileFd.getParentFile()!.getAbsolutePath().toCString();
-            const sourcename = inSceneFileFd.getName().toCString();
+            const pathname = inSceneFileFd.getParentFile()!.getAbsolutePath().toString();
+            const sourcename = inSceneFileFd.getName().toString();
             Reader3ds.importEnvironment(is, pathname, sourcename, inoutScene);
         } else if (type === "gts") {
             ReaderGts.importEnvironment(inSceneFileFd, inoutScene);

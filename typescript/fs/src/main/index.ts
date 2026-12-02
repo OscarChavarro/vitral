@@ -7,6 +7,8 @@ export { FileInputStream } from "./java/io/FileInputStream.js";
 export { FileOutputStream } from "./java/io/FileOutputStream.js";
 export { FileReader } from "./java/io/FileReader.js";
 export { RandomAccessFile } from "./java/io/RandomAccessFile.js";
+export { Process } from "./java/lang/Process.js";
+export { ProcessBuilder } from "./java/lang/ProcessBuilder.js";
 export { NodeWorkerExecutor } from "./java/concurrent/NodeWorkerExecutor.js";
 export { installNodeWorkerRuntime } from "./java/concurrent/NodeWorkerRuntime.js";
 export { MicrofacetCsvLoader } from "./vsdk/toolkit/environment/material/MicrofacetCsvLoader.js";

@@ -72,7 +72,7 @@ export abstract class PersistenceElement extends PersistenceElementBase {
     // Public here (protected in Java): the `@vitral/fs` ImagePersistence, a
     // subclass of Java's PersistenceElement, extends the base ImagePersistence instead
     public static extractExtensionFromFile(fd: File): string {
-        const javaFilename = fd.getName().toCString();
+        const javaFilename = fd.getName().toString();
         if (javaFilename.length === 0) {
             return "";
         }

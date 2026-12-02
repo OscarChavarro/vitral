@@ -38,14 +38,14 @@ export class _StlSolidValidator {
             );
         }
 
-        msg.clear();
+        msg.setLength(0);
         if (!PolyhedralBoundedSolidGeometricValidator.validateLoopsStrict(solid, numericContext, msg)) {
             throw new IllegalStateException(
                 "STL export rejected: invalid face loop geometry detected:\n" + msg.toString(),
             );
         }
 
-        msg.clear();
+        msg.setLength(0);
         if (!PolyhedralBoundedSolidGeometricValidator.validateNoCoincidentVertices(solid, numericContext, msg)) {
             throw new IllegalStateException("STL export rejected: degenerate vertices detected:\n" + msg.toString());
         }

@@ -16,7 +16,7 @@ export class ReaderPly {
     }
 
     public static async importGeometry(file: File, signal?: AbortSignal): Promise<ReaderPlyResult> {
-        const stream = new BufferedInputStream(new FileInputStream(file.getPath().toCString()));
+        const stream = new BufferedInputStream(new FileInputStream(file.getPath().toString()));
         try {
             return await StreamReaderPly.importGeometry(stream, ReaderPly.createWorker, signal);
         } finally {
@@ -25,7 +25,7 @@ export class ReaderPly {
     }
 
     public static async importEnvironment(file: File, scene: SimpleScene, signal?: AbortSignal): Promise<void> {
-        const stream = new BufferedInputStream(new FileInputStream(file.getPath().toCString()));
+        const stream = new BufferedInputStream(new FileInputStream(file.getPath().toString()));
         try {
             await StreamReaderPly.importEnvironment(stream, scene, ReaderPly.createWorker, signal);
         } finally {

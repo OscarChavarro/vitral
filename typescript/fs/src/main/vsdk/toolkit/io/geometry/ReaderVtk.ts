@@ -50,8 +50,8 @@ export class ReaderVtk extends PersistenceElement {
             //System.out.print("Reading points... ");
             auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
             auxStringTokenizer.nextToken();
-            numElements = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
-            elementType = auxStringTokenizer.nextToken().toCString();
+            numElements = Integer.parseInt(auxStringTokenizer.nextToken().toString());
+            elementType = auxStringTokenizer.nextToken().toString();
             if (elementType.startsWith("float")) {
                 ReaderVtk.points = new Array<Vector3Dd | null>(JavaArray.checkLength(numElements)).fill(null);
                 for (i = 0; i < numElements; i++) {
@@ -75,8 +75,8 @@ export class ReaderVtk extends PersistenceElement {
             //System.out.print("Reading triangle strips... ");
             auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
             auxStringTokenizer.nextToken();
-            /*numElements = */ Integer.parseInt(auxStringTokenizer.nextToken().toCString());
-            numIndexesInStripSet = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
+            /*numElements = */ Integer.parseInt(auxStringTokenizer.nextToken().toString());
+            numIndexesInStripSet = Integer.parseInt(auxStringTokenizer.nextToken().toString());
             ReaderVtk.stripData = new Array<number>(JavaArray.checkLength(numIndexesInStripSet)).fill(0);
             for (i = 0; i < numIndexesInStripSet; i++) {
                 ReaderVtk.stripData[i] = PersistenceElement.readLongBE(fis);
@@ -88,8 +88,8 @@ export class ReaderVtk extends PersistenceElement {
 
             auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
             auxStringTokenizer.nextToken();
-            ReaderVtk.numPolygons = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
-            numIndexesInPolygonSet = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
+            ReaderVtk.numPolygons = Integer.parseInt(auxStringTokenizer.nextToken().toString());
+            numIndexesInPolygonSet = Integer.parseInt(auxStringTokenizer.nextToken().toString());
             ReaderVtk.polygonData = new Array<number>(JavaArray.checkLength(numIndexesInPolygonSet)).fill(0);
             for (i = 0; i < numIndexesInPolygonSet; i++) {
                 ReaderVtk.polygonData[i] = PersistenceElement.readLongBE(fis);
@@ -102,13 +102,13 @@ export class ReaderVtk extends PersistenceElement {
         } else if (vtkDataFragment !== null && vtkDataFragment.startsWith("POINT_DATA ")) {
             auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
             auxStringTokenizer.nextToken();
-            numElements = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
+            numElements = Integer.parseInt(auxStringTokenizer.nextToken().toString());
             vtkDataFragment = PersistenceElement.readAsciiLine(fis);
             if (vtkDataFragment !== null && vtkDataFragment.startsWith("NORMALS ")) {
                 auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
                 auxStringTokenizer.nextToken();
                 auxStringTokenizer.nextToken();
-                elementType = auxStringTokenizer.nextToken().toCString();
+                elementType = auxStringTokenizer.nextToken().toString();
                 if (elementType.startsWith("float")) {
                     //System.out.print("Reading normals... ");
                     ReaderVtk.normals = new Array<Vector3Dd | null>(JavaArray.checkLength(numElements)).fill(null);

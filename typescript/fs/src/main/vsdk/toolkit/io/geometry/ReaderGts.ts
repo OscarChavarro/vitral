@@ -80,9 +80,9 @@ export class ReaderGts extends PersistenceElement {
             if (i === 0) {
                 // Read file header
                 auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-                numPoints = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
-                numEdges = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
-                numTriangles = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
+                numPoints = Integer.parseInt(auxStringTokenizer.nextToken().toString());
+                numEdges = Integer.parseInt(auxStringTokenizer.nextToken().toString());
+                numTriangles = Integer.parseInt(auxStringTokenizer.nextToken().toString());
                 internalGeometry.initVertexPositionsArray(numPoints);
                 v = internalGeometry.getVertexPositions();
                 edges = newMatrix(numEdges, 2);
@@ -93,9 +93,9 @@ export class ReaderGts extends PersistenceElement {
                 let y: number;
                 let z: number;
                 auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-                x = Double.parseDouble(auxStringTokenizer.nextToken().toCString());
-                y = Double.parseDouble(auxStringTokenizer.nextToken().toCString());
-                z = Double.parseDouble(auxStringTokenizer.nextToken().toCString());
+                x = Double.parseDouble(auxStringTokenizer.nextToken().toString());
+                y = Double.parseDouble(auxStringTokenizer.nextToken().toString());
+                z = Double.parseDouble(auxStringTokenizer.nextToken().toString());
                 JavaArray.set(v, 3 * (i - 1) + 0, x);
                 JavaArray.set(v, 3 * (i - 1) + 1, y);
                 JavaArray.set(v, 3 * (i - 1) + 2, z);
@@ -103,15 +103,15 @@ export class ReaderGts extends PersistenceElement {
                 // Reading an edge
                 auxStringTokenizer = new StringTokenizer(lineOfText, " ");
                 const edge = JavaArray.get(edges, i - (1 + numPoints))!;
-                edge[0] = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
-                edge[1] = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
+                edge[0] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
+                edge[1] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
             } else if (i >= 1 + numPoints + numEdges && i < 1 + numPoints + numEdges + numTriangles) {
                 // Reading a triangle
                 auxStringTokenizer = new StringTokenizer(lineOfText, " ");
                 const triangle = JavaArray.get(triangles, i - (1 + numPoints + numEdges))!;
-                triangle[0] = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
-                triangle[1] = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
-                triangle[2] = Integer.parseInt(auxStringTokenizer.nextToken().toCString());
+                triangle[0] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
+                triangle[1] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
+                triangle[2] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
             }
         }
 

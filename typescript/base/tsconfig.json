@@ -81,6 +81,7 @@
         "src/main/vsdk/toolkit/common/dataStructures/ArrayListOfLongs.ts",
         "src/main/vsdk/toolkit/common/dataStructures/ArrayLinkable.ts",
         "src/main/vsdk/toolkit/common/dataStructures/CircularArrayList.ts",
+        "src/main/vsdk/toolkit/common/dataStructures/HashMapIterationOrder.ts",
         "src/main/vsdk/toolkit/common/dataStructures/KDTree.ts",
         "src/main/vsdk/toolkit/common/dataStructures/KDTreeNode.ts",
         "src/main/vsdk/toolkit/common/dataStructures/BalancedKDTreeNode.ts",
@@ -242,6 +243,7 @@
         "src/main/vsdk/toolkit/render/shaders/**/*.ts",
         "src/main/vsdk/toolkit/render/raytracing/**/*.ts",
         "src/main/vsdk/toolkit/io/PersistenceElement.ts",
+        "src/main/vsdk/toolkit/io/PersistenceStatus.ts",
         "src/main/vsdk/toolkit/io/XmlException.ts",
         "src/main/vsdk/toolkit/io/xml/**/*.ts",
         "src/main/vsdk/toolkit/io/image/**/*.ts",
@@ -249,10 +251,5 @@
         "src/main/vsdk/toolkit/io/geometry/**/*.ts",
         "src/main/vsdk/toolkit/animation/**/*.ts"
     ],
-    "exclude": [
-        "src/main/java/io/PrintStream.ts",
-        "src/main/java/lang/ProcessBuilder.ts",
-        "src/main/java/lang/System.ts",
-        "src/main/java/util/Formatter.ts"
-    ]
+    "exclude": ["src/main/java/lang/System.ts"]
 }

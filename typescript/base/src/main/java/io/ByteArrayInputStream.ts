@@ -1,48 +1,54 @@
 import { InputStream } from "./InputStream.js";
 
+/**
+TypeScript port of `java.io.ByteArrayInputStream`. As in Java, the stream
+reads the given array without copying it.
+*/
 export class ByteArrayInputStream extends InputStream {
-    private position: number;
-    private markPosition: number;
-    private readonly limit: number;
+    // The protected fields of Java's class: the bytes, the index of the next
+    // byte, one past the last byte that can be read, and the marked index
+    // (Java's `mark`, renamed because a class can not have a field and a
+    // method of the same name).
+    protected readonly buf: Uint8Array;
+    protected pos: number;
+    protected readonly count: number;
+    protected markedPosition: number;
 
-    public constructor(
-        private readonly bytes: Uint8Array,
-        offset = 0,
-        length = bytes.length - offset,
-    ) {
+    public constructor(buffer: Uint8Array, offset = 0, length = buffer.length - offset) {
         super();
-        InputStream.requireRange(bytes, offset, length);
-        this.position = offset;
-        this.markPosition = offset;
-        this.limit = offset + length;
+        InputStream.requireRange(buffer, offset, length);
+        this.buf = buffer;
+        this.pos = offset;
+        this.markedPosition = offset;
+        this.count = offset + length;
     }
 
     public override read(): number {
-        return this.position >= this.limit ? -1 : (this.bytes[this.position++] ?? -1);
+        return this.pos >= this.count ? -1 : (this.buf[this.pos++] ?? -1);
     }
     public override readBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): number {
         InputStream.requireRange(buffer, offset, length);
-        const available = this.limit - this.position;
+        const available = this.count - this.pos;
         if (available <= 0) return -1;
         const amount = globalThis.Math.min(length, available);
         if (amount === 0) return 0;
-        buffer.set(this.bytes.subarray(this.position, this.position + amount), offset);
-        this.position += amount;
+        buffer.set(this.buf.subarray(this.pos, this.pos + amount), offset);
+        this.pos += amount;
         return amount;
     }
     public override skip(count: number): number {
-        const amount = globalThis.Math.min(globalThis.Math.max(0, count), this.limit - this.position);
-        this.position += amount;
+        const amount = globalThis.Math.min(globalThis.Math.max(0, count), this.count - this.pos);
+        this.pos += amount;
         return amount;
     }
     public override available(): number {
-        return this.limit - this.position;
+        return this.count - this.pos;
     }
     public override mark(_readLimit: number): void {
-        this.markPosition = this.position;
+        this.markedPosition = this.pos;
     }
     public override reset(): void {
-        this.position = this.markPosition;
+        this.pos = this.markedPosition;
     }
     public override markSupported(): boolean {
         return true;

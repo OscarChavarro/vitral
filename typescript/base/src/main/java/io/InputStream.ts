@@ -1,4 +1,6 @@
 import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
+import { IOException } from "./IOException.js";
+
 /**
  * Synchronous counterpart of Java's InputStream. Java byte streams return an
  * unsigned byte (0..255) or -1 at EOF.
@@ -67,7 +69,7 @@ export abstract class InputStream {
         /* unsupported marks are ignored by Java. */
     }
     public reset(): void {
-        throw new Error("mark/reset not supported");
+        throw new IOException("mark/reset not supported");
     }
     public markSupported(): boolean {
         return false;

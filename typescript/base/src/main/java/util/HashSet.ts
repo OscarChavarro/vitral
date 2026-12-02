@@ -1,3 +1,5 @@
+import { Objects } from "./Objects.js";
+
 /** Insertion-preserving set with Java equality dispatch for common primitive values. */
 export class HashSet<T> implements Iterable<T> {
     protected readonly values: T[] = [];
@@ -10,13 +12,13 @@ export class HashSet<T> implements Iterable<T> {
         return true;
     }
     public remove(value: T): boolean {
-        const index = this.values.findIndex((current) => HashSet.equals(current, value));
+        const index = this.values.findIndex((current) => Objects.equals(current, value));
         if (index < 0) return false;
         this.values.splice(index, 1);
         return true;
     }
     public contains(value: T): boolean {
-        return this.values.some((current) => HashSet.equals(current, value));
+        return this.values.some((current) => Objects.equals(current, value));
     }
     public clear(): void {
         this.values.length = 0;
@@ -29,16 +31,5 @@ export class HashSet<T> implements Iterable<T> {
     }
     public *[Symbol.iterator](): IterableIterator<T> {
         yield* this.values.slice();
-    }
-    protected static equals(a: unknown, b: unknown): boolean {
-        if (a === b || (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b)))
-            return true;
-        return (
-            a !== null &&
-            typeof a === "object" &&
-            "equals" in a &&
-            typeof (a as { equals?: unknown }).equals === "function" &&
-            (a as { equals(other: unknown): boolean }).equals(b)
-        );
     }
 }

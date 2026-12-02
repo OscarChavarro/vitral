@@ -4,7 +4,7 @@ import type { _Polygon2DContour } from "../../surface/polygon/_Polygon2DContour.
 import { Double } from "../../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
 import { HashMap } from "../../../../../../java/util/HashMap.js";
-import { _HashMapIterationOrder } from "../../../../../../java/util/_HashMapIterationOrder.js";
+import { HashMapIterationOrder } from "../../../../common/dataStructures/HashMapIterationOrder.js";
 
 /**
  * Post-processes polygon boolean outputs to reduce topological redundancy.
@@ -542,7 +542,7 @@ the first vertex and the order of the merged contours.
 class _SignedUsageMap {
     private readonly map = new HashMap<_EdgeKey, number>();
     private readonly keys: _EdgeKey[] = [];
-    private readonly order = new _HashMapIterationOrder();
+    private readonly order = new HashMapIterationOrder();
 
     public get(key: _EdgeKey): number | undefined {
         return this.map.get(key);
