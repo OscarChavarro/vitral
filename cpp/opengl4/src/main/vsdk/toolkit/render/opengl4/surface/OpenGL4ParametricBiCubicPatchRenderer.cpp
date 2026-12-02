@@ -71,8 +71,8 @@ OpenGL4MeshRenderer::Mesh* OpenGL4ParametricBiCubicPatchRenderer::buildMesh(
         double s = (double)i / steps;
         for ( int j = 0; j < n; j++ ) {
             double t = (double)j / steps;
-            patch.evaluate(points[(size_t)i * n + j], s, t);
-            normals[(size_t)i * n + j] = patch.evaluateNormal(s, t);
+            patch.evaluate(points.get((size_t)i * n + j), s, t);
+            normals.get((size_t)i * n + j) = patch.evaluateNormal(s, t);
         }
     }
     double* minmax = patch.getMinMax();
@@ -98,18 +98,18 @@ void OpenGL4ParametricBiCubicPatchRenderer::addCell(
     const java::ArrayList<Vector3Dd>& normals, int i, int j, int steps)
 {
     size_t n = (size_t)steps + 1;
-    Vector3Dd p00 = points[i * n + j];
-    Vector3Dd p10 = points[(i + 1) * n + j];
-    Vector3Dd p11 = points[(i + 1) * n + j + 1];
-    Vector3Dd p01 = points[i * n + j + 1];
+    Vector3Dd p00 = points.get(i * n + j);
+    Vector3Dd p10 = points.get((i + 1) * n + j);
+    Vector3Dd p11 = points.get((i + 1) * n + j + 1);
+    Vector3Dd p01 = points.get(i * n + j + 1);
     Vector3Dd face = p11.subtract(p00).crossProduct(p01.subtract(p10));
     if ( !(face.length() > 1e-15) ) {
         return;
     }
-    Vector3Dd n00 = validNormal(normals[i * n + j], face);
-    Vector3Dd n10 = validNormal(normals[(i + 1) * n + j], face);
-    Vector3Dd n11 = validNormal(normals[(i + 1) * n + j + 1], face);
-    Vector3Dd n01 = validNormal(normals[i * n + j + 1], face);
+    Vector3Dd n00 = validNormal(normals.get(i * n + j), face);
+    Vector3Dd n10 = validNormal(normals.get((i + 1) * n + j), face);
+    Vector3Dd n11 = validNormal(normals.get((i + 1) * n + j + 1), face);
+    Vector3Dd n01 = validNormal(normals.get(i * n + j + 1), face);
     double u0 = (double)i / steps;
     double u1 = (double)(i + 1) / steps;
     double v0 = (double)j / steps;

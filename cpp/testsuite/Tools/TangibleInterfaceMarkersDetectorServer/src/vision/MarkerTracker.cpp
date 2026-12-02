@@ -48,7 +48,7 @@ double MarkerTracker::resolveTagSize(int markerId) const {
 }
 
 bool MarkerTracker::loadCalibration() {
-    if (cfg.calibFile.empty()) return false;
+    if (cfg.calibFile.isEmpty()) return false;
     cv::FileStorage fs(cfg.calibFile.c_str(), cv::FileStorage::READ);
     if (fs.isOpened()) {
         cv::Mat K, D;
@@ -62,7 +62,7 @@ bool MarkerTracker::loadCalibration() {
         dist.add(0.0);
     }
             for (int i = 0; i < (int)D.total() && i < 5; ++i)
-                dist[i] = D.at<double>(i);
+                dist.get(i) = D.at<double>(i);
             return true;
         }
     }
@@ -70,7 +70,7 @@ bool MarkerTracker::loadCalibration() {
     if (in) {
         double k1=0,k2=0,p1=0,p2=0,k3=0;
         if (std::fscanf(in, "%lf %lf %lf %lf %lf %lf %lf %lf %lf", &focalLengthX, &focalLengthY, &principalPointX, &principalPointY, &k1, &k2, &p1, &p2, &k3) == 9) {
-            dist[0]=k1; dist[1]=k2; dist[2]=p1; dist[3]=p2; dist[4]=k3;
+            dist.get(0)=k1; dist.get(1)=k2; dist.get(2)=p1; dist.get(3)=p2; dist.get(4)=k3;
             std::fclose(in);
             return true;
         }
@@ -427,7 +427,7 @@ void MarkerTracker::runPreviewLoop() {
             bool foundGroupColor = false;
             for (long j = 0; j < model->getMarkerGroups().size(); ++j) {
                 MarkerGroup g = model->getMarkerGroups().get(j);
-                if (g.label == gp.label) {
+                if (g.label.equals(gp.label)) {
                     group = g;
                     foundGroupColor = true;
                     break;

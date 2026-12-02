@@ -125,8 +125,8 @@ void JogHudRenderer::drawChar5x7(int x, int y, char c)
 void JogHudRenderer::drawText(int x, int y, const java::String& text)
 {
     int cx = x;
-    for (size_t i = 0; i < text.size(); i++) {
-        drawChar5x7(cx, y, text[i]);
+    for (size_t i = 0; i < text.length(); i++) {
+        drawChar5x7(cx, y, text.charAt(i));
         cx += CHAR_W;
     }
 }
@@ -175,11 +175,11 @@ void JogHudRenderer::draw(
     drawText(HUD_LEFT, HUD_BASELINE_1, line1);
     drawText(HUD_LEFT, HUD_BASELINE_2, line2);
 
-    int rightWidth = (int)line2Right.size() * CHAR_W;
+    int rightWidth = (int)line2Right.length() * CHAR_W;
     int rightX = java::Math::max(HUD_LEFT, hudWidth - rightWidth - HUD_LEFT);
     drawText(rightX, HUD_BASELINE_1, line2Right);
     if (!lineCookMaterial.isEmpty()) {
-        int materialWidth = (int)lineCookMaterial.size() * CHAR_W;
+        int materialWidth = (int)lineCookMaterial.length() * CHAR_W;
         int materialX = java::Math::max(HUD_LEFT, hudWidth - materialWidth - HUD_LEFT);
         drawText(materialX, HUD_BASELINE_2, lineCookMaterial);
     }

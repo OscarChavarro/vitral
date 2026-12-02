@@ -118,8 +118,8 @@ void PolygonClippingHudRenderer::drawChar5x7(int x, int y, char c)
 void PolygonClippingHudRenderer::drawText(int x, int y, const java::String& text)
 {
     int cx = x;
-    for (size_t i = 0; i < text.size(); i++) {
-        drawChar5x7(cx, y, text[i]);
+    for (size_t i = 0; i < text.length(); i++) {
+        drawChar5x7(cx, y, text.charAt(i));
         cx += CHAR_W;
     }
 }
@@ -140,9 +140,9 @@ void PolygonClippingHudRenderer::draw(
     drawText(16, 90, line4);
     drawText(16, 114, line5);
 
-    int right1x = hudWidth - 16 - (int)right1.size() * CHAR_W;
-    int right2x = hudWidth - 16 - (int)right2.size() * CHAR_W;
-    int right3x = hudWidth - 16 - (int)right3.size() * CHAR_W;
+    int right1x = hudWidth - 16 - (int)right1.length() * CHAR_W;
+    int right2x = hudWidth - 16 - (int)right2.length() * CHAR_W;
+    int right3x = hudWidth - 16 - (int)right3.length() * CHAR_W;
     if (right1x < 16) right1x = 16;
     if (right2x < 16) right2x = 16;
     if (right3x < 16) right3x = 16;

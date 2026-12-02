@@ -87,7 +87,7 @@ main(int argc, char** argv) {
 
     java::ExecutorService* executorService = java::Executors::newFixedThreadPool(1);
     CleanerConsumer* cleaner = new CleanerConsumer(&bus);
-    java::Future<java::Void> cleanerFuture = executorService->submit(cleaner);
+    java::Future<java::Void*> cleanerFuture = executorService->submit(cleaner);
 
     model->setMarkerTracker(&markerTracker);
 

@@ -2,7 +2,7 @@
 #define __GTK4_TREE_VIEW__
 
 #include "java/lang/Runnable.h"
-#include "java/util/function/_LambdaHolder.h"
+#include "java/util/function/BiConsumer.h"
 #include "java/util/ArrayList.h"
 #include "java/util/TreeSet.h"
 
@@ -30,34 +30,10 @@ public:
     typedef java::Runnable Listener;
 
     /**
-    Called for the right button, with the list widget and the position of
-    the pointer in it.
+    Called for the right button, with the position of the pointer in the
+    list of rows (`getList()`).
     */
-    class ContextMenuListener :
-        public java::_Lambda<void, GtkWidget*, double, double> {
-      public:
-        ContextMenuListener() {}
-        ContextMenuListener(decltype(nullptr)) {}
-        ContextMenuListener(const ContextMenuListener& other) :
-            java::_Lambda<void, GtkWidget*, double, double>(
-                static_cast<const java::_Lambda<void, GtkWidget*, double,
-                    double>&>(other)) {}
-
-        template <class F>
-        ContextMenuListener(const F& function) :
-            java::_Lambda<void, GtkWidget*, double, double>(function) {}
-
-        ContextMenuListener& operator=(const ContextMenuListener& other)
-        {
-            java::_Lambda<void, GtkWidget*, double, double>::operator=(other);
-            return *this;
-        }
-
-        void accept(GtkWidget* list, double x, double y) const
-        {
-            this->invoke(list, x, y);
-        }
-    };
+    typedef java::BiConsumer<double, double> ContextMenuListener;
 
     Gtk4TreeView();
 

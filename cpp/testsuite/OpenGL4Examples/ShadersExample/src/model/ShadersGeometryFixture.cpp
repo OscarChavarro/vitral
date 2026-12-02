@@ -33,7 +33,7 @@ ShadersGeometryFixture::ShadersGeometryFixture(ShadersGeometry inKind)
 ShadersGeometryFixture::~ShadersGeometryFixture()
 {
     delete drawableMesh;
-    for ( long int i = 0; i < geometries.size(); i++ ) delete geometries[i];
+    for ( long int i = 0; i < geometries.size(); i++ ) delete geometries.get(i);
 }
 
 ShadersGeometry ShadersGeometryFixture::getKind() const { return kind; }
@@ -129,14 +129,14 @@ SimpleBody* ShadersGeometryFixture::createBody(SimpleMaterial* material,
         const long int core = csg->addNode(0, CsgOperation::INTERSECTION);
         for ( long int i = 0; i < geometries.size(); i++ ) {
             SimpleBody* leaf = new SimpleBody();
-            leaf->setGeometryReference(geometries[i]);
+            leaf->setGeometryReference(geometries.get(i));
             csg->addLeaf(i < 2 ? core : 0, leaf);
         }
         body = csg;
     }
     else {
         body = new SimpleBody();
-        body->setGeometryReference(geometries[0]);
+        body->setGeometryReference(geometries.get(0));
     }
     if ( material != nullptr ) body->setMaterial(material);
     Matrix4x4d forward = Matrix4x4d::identityMatrix();
@@ -160,7 +160,7 @@ TriangleMesh* ShadersGeometryFixture::getDrawableMesh()
     if ( drawableMesh != nullptr ) return drawableMesh;
     if ( kind == ShadersGeometry::PATCH ) {
         drawableMesh = BezierPatchTessellator::tessellate(
-            *static_cast<SubdividedBezierPatch*>(geometries[0]), PATCH_STEPS, PATCH_STEPS);
+            *static_cast<SubdividedBezierPatch*>(geometries.get(0)), PATCH_STEPS, PATCH_STEPS);
         return drawableMesh;
     }
     SimpleBody* body = createBody(nullptr, Matrix4x4d::identityMatrix());
@@ -185,7 +185,7 @@ const char* ShadersGeometryFixture::nameOf(ShadersGeometry geometry)
 bool ShadersGeometryFixture::parse(const java::String& name, ShadersGeometry& result)
 {
     for ( ShadersGeometry g = ShadersGeometry::SPHERE; ; g = next(g) ) {
-        if ( name == nameOf(g) ) {
+        if ( name.equals(nameOf(g)) ) {
             result = g;
             return true;
         }

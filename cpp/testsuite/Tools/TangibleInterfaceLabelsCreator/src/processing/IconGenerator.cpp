@@ -32,13 +32,13 @@ IconGenerator::~IconGenerator() {
 }
 
 Calligraphic2DBuffer* IconGenerator::generate(const java::String& title) const {
-    if (title == "Ray") {
+    if (title.equals("Ray")) {
         return generateRayIcon();
     }
-    if (title == "Object") {
+    if (title.equals("Object")) {
         return generateObjectManipulatorIcon();
     }
-    if (title == "Omni\nLight" || title == "Camera") {
+    if (title.equals("Omni\nLight") || title.equals("Camera")) {
         return generateOmniLightIcon();
     }
     return nullptr;

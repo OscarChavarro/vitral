@@ -10,6 +10,7 @@
 #include <GL/gl.h>
 #endif
 #include "vsdk/toolkit/render/opengl4/OpenGL4LineRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 const double CLIP_PLANES[][4] = {
     { 1.0, 0.0, 0.0, 1.0 },
     { -1.0, 0.0, 0.0, 1.0 },
@@ -272,13 +273,13 @@ void OpenGL4LineRenderer::drawPrimitives(
 
     glBindBuffer(GL_ARRAY_BUFFER, positionVbo);
     glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float),
-        const_cast<java::ArrayList<float>&>(positions).data(), GL_STREAM_DRAW);
+        ArrayListStorage::data(const_cast<java::ArrayList<float>&>(positions)), GL_STREAM_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
     glEnableVertexAttribArray(0);
 
     glBindBuffer(GL_ARRAY_BUFFER, colorVbo);
     glBufferData(GL_ARRAY_BUFFER, colors.size() * sizeof(float),
-        const_cast<java::ArrayList<float>&>(colors).data(), GL_STREAM_DRAW);
+        ArrayListStorage::data(const_cast<java::ArrayList<float>&>(colors)), GL_STREAM_DRAW);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, 0);
     glEnableVertexAttribArray(1);
 

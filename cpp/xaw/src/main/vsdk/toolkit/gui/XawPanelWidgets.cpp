@@ -53,8 +53,8 @@ void textFieldDestroyed(Widget w, XtPointer, XtPointer)
 void registerActions(XtAppContext appContext)
 {
     static java::ArrayList<XtAppContext> registered;
-    for (size_t i = 0; i < registered.size(); ++i)
-        if (registered[i] == appContext) return;
+    for (long i = 0; i < registered.size(); ++i)
+        if (registered.get(i) == appContext) return;
     static XtActionsRec actions[] = {
         { const_cast<char*>("vitralTextFieldActivate"), activateAction },
         { const_cast<char*>("vitralTextFieldFocus"), focusAction }
@@ -254,9 +254,9 @@ Widget XawPanelWidgets::createOptionButton(
     }
     Widget menu = XtCreatePopupShell(menuName.c_str(), simpleMenuWidgetClass,
                                      button, menuArgs, menuN);
-    for (size_t i = 0; i < options.size(); ++i) {
+    for (long i = 0; i < options.size(); ++i) {
         Arg itemArgs[3]; Cardinal itemN = 0;
-        XtSetArg(itemArgs[itemN], XtNlabel, options[i].c_str()); ++itemN;
+        XtSetArg(itemArgs[itemN], XtNlabel, options.get(i).c_str()); ++itemN;
         if (fontSet != nullptr) {
             XtSetArg(itemArgs[itemN], XtNinternational, True); ++itemN;
             XtSetArg(itemArgs[itemN], XtNfontSet, fontSet); ++itemN;
@@ -265,7 +265,7 @@ Widget XawPanelWidgets::createOptionButton(
                                             menu, itemArgs, itemN);
         OptionBinding* binding = new OptionBinding;
         binding->button = button;
-        binding->label = options[i];
+        binding->label = options.get(i);
         binding->index = static_cast<int>(i);
         binding->choose = choose;
         binding->clientData = clientData;

@@ -477,7 +477,7 @@ void ProjectedLinesViewBuilder::addPoints(ProjectedLineLayer* layer,
     }
     java::ArrayList<TriangleMesh>& list = meshes.getMeshes();
     for ( long m = 0; m < list.size(); m++ ) {
-        TriangleMesh& mesh = list[m];
+        TriangleMesh& mesh = list.get(m);
         java::ArrayList<double>& v = mesh.getVertexPositions();
         for ( int i = 0; i < mesh.getNumVertices() && 3*i + 2 < v.size(); i++ ) {
             projector.addPoint(layer->getLines(), transform.multiply(
@@ -532,10 +532,10 @@ void ProjectedLinesViewBuilder::addAnnotations(
         java::ArrayList<RenderPrimitive> primitives =
             editor->buildEditFeedback();
         for ( long i = 0; i < primitives.size(); i++ ) {
-            Geometry* geometry = primitives[i].getGeometry();
+            Geometry* geometry = primitives.get(i).getGeometry();
             if ( geometry != nullptr ) {
                 addWireframe(feedback, projector, camera, geometry,
-                    brepCache.get(geometry), primitives[i].getTransform());
+                    brepCache.get(geometry), primitives.get(i).getTransform());
             }
         }
         addIfNotEmpty(layers, feedback);

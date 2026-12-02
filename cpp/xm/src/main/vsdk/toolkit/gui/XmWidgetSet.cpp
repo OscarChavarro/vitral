@@ -136,15 +136,15 @@ Widget XmWidgetSet::createChoiceMenu(Widget owner,
     Widget menu = XmWidgetSupport::createPopupMenu(owner, "choiceMenu");
     XmRenderTable fonts = XmWidgetSupport::createRenderTable(owner, fontSet);
     for (size_t i = 0; i < items.size(); ++i) {
-        if (items[i].separator) {
+        if (items.get(i).separator) {
             XtCreateManagedWidget("separator", xmSeparatorWidgetClass, menu,
                                   nullptr, 0);
             continue;
         }
-        XmString label = XmWidgetSupport::createString(items[i].label);
+        XmString label = XmWidgetSupport::createString(items.get(i).label);
         Arg args[4]; Cardinal n = 0;
         XtSetArg(args[n], XmNlabelString, label); ++n;
-        XtSetArg(args[n], XmNset, items[i].checked ? XmSET : XmUNSET); ++n;
+        XtSetArg(args[n], XmNset, items.get(i).checked ? XmSET : XmUNSET); ++n;
         // Unchecked items show no check mark
         XtSetArg(args[n], XmNvisibleWhenOff, False); ++n;
         if (fonts != nullptr) {

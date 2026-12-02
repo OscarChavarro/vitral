@@ -13,6 +13,7 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1MeshBuilder.h"
 #include "vsdk/toolkit/render/opengl1/volume/OpenGL1ArrowRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RendererConfigurationStateSelector.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 const int OpenGL1ArrowRenderer::SLICES = 16;
 unsigned int OpenGL1ArrowRenderer::displayListId = 0;
@@ -188,9 +189,9 @@ void OpenGL1ArrowRenderer::uploadMesh(const ArrowMesh& mesh)
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_NORMAL_ARRAY);
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, mesh.positions.data());
-    glNormalPointer(GL_FLOAT, 0, mesh.normals.data());
-    glTexCoordPointer(2, GL_FLOAT, 0, mesh.uvs.data());
+    glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage::data(mesh.positions));
+    glNormalPointer(GL_FLOAT, 0, ArrayListStorage::data(mesh.normals));
+    glTexCoordPointer(2, GL_FLOAT, 0, ArrayListStorage::data(mesh.uvs));
     glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
     glDisableClientState(GL_VERTEX_ARRAY);
     glDisableClientState(GL_NORMAL_ARRAY);

@@ -2,6 +2,7 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MatrixState.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ColoredPrimitiveRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 void OpenGL1ColoredPrimitiveRenderer::draw(
     const Matrix4x4d& mvp, unsigned int primitiveType,
@@ -14,8 +15,8 @@ void OpenGL1ColoredPrimitiveRenderer::draw(
     OpenGL1MatrixState::push(mvp);
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_COLOR_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, positions.data());
-    glColorPointer(4, GL_FLOAT, 0, colors.data());
+    glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage::data(positions));
+    glColorPointer(4, GL_FLOAT, 0, ArrayListStorage::data(colors));
     glDrawArrays(primitiveType, 0, (GLsizei)(positions.size()/3));
     glDisableClientState(GL_VERTEX_ARRAY);
     glDisableClientState(GL_COLOR_ARRAY);

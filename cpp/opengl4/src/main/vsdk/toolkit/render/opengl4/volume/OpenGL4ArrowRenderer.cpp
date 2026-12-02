@@ -14,6 +14,7 @@
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4MeshBuilder.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4ArrowRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 const int OpenGL4ArrowRenderer::SLICES = 16;
 unsigned int OpenGL4ArrowRenderer::vao = 0;
@@ -347,7 +348,7 @@ void OpenGL4ArrowRenderer::addUv(java::ArrayList<float>& buf, float u, float v)
 void OpenGL4ArrowRenderer::uploadBuffer(unsigned int bufferId, int attrib, int size, const java::ArrayList<float>& data)
 {
     glBindBuffer(GL_ARRAY_BUFFER, bufferId);
-    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(data.size() * sizeof(float)), data.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(data.size() * sizeof(float)), ArrayListStorage::data(data), GL_STATIC_DRAW);
     glEnableVertexAttribArray((GLuint)attrib);
     glVertexAttribPointer((GLuint)attrib, size, GL_FLOAT, GL_FALSE, 0, 0);
 }

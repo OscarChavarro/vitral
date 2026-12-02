@@ -38,17 +38,17 @@ ProjectedSurfacesViewBuilder::CachedView::~CachedView()
 {
     delete cameraState;
     for ( long i = 0; i < polygons.size(); i++ ) {
-        delete polygons[i];
+        delete polygons.get(i);
     }
 }
 
 ProjectedSurfacesViewBuilder::~ProjectedSurfacesViewBuilder()
 {
     for ( long i = 0; i < cache.size(); i++ ) {
-        delete cache[i];
+        delete cache.get(i);
     }
     for ( long i = 0; i < surrogates.size(); i++ ) {
-        delete surrogates[i];
+        delete surrogates.get(i);
     }
 }
 
@@ -62,8 +62,8 @@ const java::ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildVie
     long cachedIndex = -1;
 
     for ( long i = 0; i < cache.size(); i++ ) {
-        if ( cache[i]->viewport == viewport ) {
-            cached = cache[i];
+        if ( cache.get(i)->viewport == viewport ) {
+            cached = cache.get(i);
             cachedIndex = i;
             break;
         }
@@ -79,7 +79,7 @@ const java::ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildVie
     java::ArrayList<SimpleBody*> solids;
     java::ArrayList<SimpleBody*>& bodies = scene->scene->getSimpleBodies();
     for ( long i = 0; i < bodies.size(); i++ ) {
-        SimpleBody* body = bodies[i];
+        SimpleBody* body = bodies.get(i);
         if ( scene->isHidden(body) || body->getGeometry() == nullptr ) {
             continue;
         }
@@ -102,20 +102,20 @@ const java::ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildVie
         // lights reaching the polygon
         java::ArrayList<ColorEntry> colors;
         for ( long i = 0; i < visible.size(); i++ ) {
-            HiddenSurfaceRenderer::VisiblePolygon* polygon = visible[i];
+            HiddenSurfaceRenderer::VisiblePolygon* polygon = visible.get(i);
             java::ArrayList<const void*> key;
             key.add(polygon->face);
             key.add(polygon->body);
             if ( polygon->lights != nullptr ) {
                 for ( long l = 0; l < polygon->lights->size(); l++ ) {
-                    key.add((*polygon->lights)[l]);
+                    key.add((*polygon->lights).get(l));
                 }
             }
             ColorRgb color;
             bool found = false;
             for ( long c = 0; c < colors.size(); c++ ) {
-                if ( colors[c].key.equals(key) ) {
-                    color = colors[c].color;
+                if ( colors.get(c).key.equals(key) ) {
+                    color = colors.get(c).color;
                     found = true;
                     break;
                 }
@@ -131,14 +131,14 @@ const java::ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildVie
             polygons.add(new ProjectedPolygon(polygon->area, color));
         }
         for ( long i = 0; i < visible.size(); i++ ) {
-            delete visible[i];
+            delete visible.get(i);
         }
     }
 
     // C++ port: the boundary representations and their bodies were only for
     // this view
     for ( long i = 0; i < surrogates.size(); i++ ) {
-        delete surrogates[i];
+        delete surrogates.get(i);
     }
     surrogates.clear();
     brepCache.endFrame();

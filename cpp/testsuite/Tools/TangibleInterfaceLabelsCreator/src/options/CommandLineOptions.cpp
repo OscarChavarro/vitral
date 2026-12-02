@@ -11,7 +11,7 @@ CommandLineOptions::CommandLineOptions(int argc, char** argv)
             labelSizeMm = atof(argv[++i]);
         } else if (strcmp(argv[i], "-circleHoleRadius") == 0 && i + 1 < argc) {
             circleHoledRadiusMm = atof(argv[++i]);
-        } else if (outputPdfArgument.empty()) {
+        } else if (outputPdfArgument.isEmpty()) {
             outputPdfArgument = argv[i];
         }
     }
@@ -32,7 +32,7 @@ double CommandLineOptions::getCircleHoledRadiusMm() const {
 }
 
 const char* CommandLineOptions::getOutputPdf() const {
-    if (!outputPdfArgument.empty()) {
+    if (!outputPdfArgument.isEmpty()) {
         return outputPdfArgument.c_str();
     }
 

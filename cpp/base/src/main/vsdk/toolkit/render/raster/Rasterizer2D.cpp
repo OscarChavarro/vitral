@@ -13,59 +13,13 @@
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
 #include "vsdk/toolkit/render/raster/Rasterizer2D.h"
-static void quicksortDoubles(double* array, int left0, int right0)
-{
-    int left = left0;
-    int right = right0 + 1;
-    double pivot;
-    double temp;
-
-    pivot = array[left0];
-    do {
-        do {
-            left++;
-        } while (left <= right0 && array[left] < pivot);
-        do {
-            right--;
-            if (right < 0) {
-                Logger::reportMessage("Rasterizer2D", Logger::ERROR, "quicksortDoubles", "quicksort span underflow");
-                throw VSDKFatalException("quicksort span underflow");
-            }
-        } while (array[right] > pivot);
-        if (left < right) {
-            temp = array[left];
-            array[left] = array[right];
-            array[right] = temp;
-        }
-    } while (left <= right);
-
-    temp = array[left0];
-    array[left0] = array[right];
-    array[right] = temp;
-
-    if (left0 < right) {
-        quicksortDoubles(array, left0, right);
-    }
-    if (left < right0) {
-        quicksortDoubles(array, left, right0);
-    }
-}
-
-static void sortDoubles(java::ArrayList<double>& arr)
-{
-    if (arr.size() < 2) {
-        return;
-    }
-    quicksortDoubles(arr.data(), 0, static_cast<int>(arr.size()) - 1);
-}
-
 void Rasterizer2D::sortFillEdges(java::ArrayList<FillEdge>& edges)
 {
-    for (size_t i = 1; i < edges.size(); ++i) {
-        FillEdge key = edges[i];
+    for (size_t i = 1; i < static_cast<size_t>(edges.size()); ++i) {
+        FillEdge key = edges.get(i);
         size_t j = i;
         while (j > 0) {
-            const FillEdge& prev = edges[j - 1];
+            const FillEdge& prev = edges.get(j - 1);
             bool shouldMove =
                 prev.xAtCurrentY > key.xAtCurrentY ||
                 (prev.xAtCurrentY == key.xAtCurrentY &&
@@ -75,10 +29,10 @@ void Rasterizer2D::sortFillEdges(java::ArrayList<FillEdge>& edges)
             if (!shouldMove) {
                 break;
             }
-            edges[j] = prev;
+            edges.get(j) = prev;
             --j;
         }
-        edges[j] = key;
+        edges.get(j) = key;
     }
 }
 
@@ -140,16 +94,16 @@ void Rasterizer2D::drawPolygon(Image* img, Polygon2D& p, const RGBPixel& color)
 {
     if (img == 0) return;
     for (long int i = 0; i < p.loops.size(); i++) {
-        _Polygon2DContour* contour = p.loops[i];
+        _Polygon2DContour* contour = p.loops.get(i);
         if (contour->vertices.size() < 2) continue;
         Vertex2D va(0, 0), vb(0, 0);
         for (long int j = 0; j + 1 < contour->vertices.size(); j++) {
-            va = contour->vertices[j];
-            vb = contour->vertices[j + 1];
+            va = contour->vertices.get(j);
+            vb = contour->vertices.get(j + 1);
             drawLine(img, (int)va.x, (int)va.y, (int)vb.x, (int)vb.y, color);
         }
         va = vb;
-        vb = contour->vertices[0];
+        vb = contour->vertices.get(0);
         drawLine(img, (int)va.x, (int)va.y, (int)vb.x, (int)vb.y, color);
     }
 }
@@ -240,7 +194,7 @@ void Rasterizer2D::addFillEdge(java::ArrayList< java::ArrayList<FillEdge> >& buc
     edge.xAtCurrentY = top->x + (((double)clippedYMin) - top->y) * inverseSlope;
     edge.sortOrder = sortOrder;
 
-    buckets[clippedYMin].add(edge);
+    buckets.get(clippedYMin).add(edge);
     if (clippedYMin < yRange[0]) {
         yRange[0] = clippedYMin;
     }
@@ -267,15 +221,15 @@ void Rasterizer2D::rasterizePolygonSpans(Image* img, Polygon2D& polygon,
     int sortOrder = 0;
 
     for (long int i = 0; i < polygon.loops.size(); i++) {
-        _Polygon2DContour* contour = polygon.loops[i];
+        _Polygon2DContour* contour = polygon.loops.get(i);
         long int vertexCount = contour->vertices.size();
         if (vertexCount < 2) {
             continue;
         }
 
         for (long int j = 0; j < vertexCount; j++) {
-            const Vertex2D& a = contour->vertices[j];
-            const Vertex2D& b = contour->vertices[(j + 1) % vertexCount];
+            const Vertex2D& a = contour->vertices.get(j);
+            const Vertex2D& b = contour->vertices.get((j + 1) % vertexCount);
             addFillEdge(buckets, a, b, imageHeight, yRange, sortOrder);
             sortOrder++;
         }
@@ -288,29 +242,29 @@ void Rasterizer2D::rasterizePolygonSpans(Image* img, Polygon2D& polygon,
     java::ArrayList<FillEdge> activeEdges;
 
     for (int y = yRange[0]; y < yRange[1]; y++) {
-        java::ArrayList<FillEdge>& bucket = buckets[y];
+        java::ArrayList<FillEdge>& bucket = buckets.get(y);
         for (long int i = 0; i < bucket.size(); i++) {
-            activeEdges.add(bucket[i]);
+            activeEdges.add(bucket.get(i));
         }
 
         for (int i = (int)activeEdges.size() - 1; i >= 0; i--) {
-            if (y >= activeEdges[(size_t)i].yMaxExclusive) {
+            if (y >= activeEdges.get((size_t)i).yMaxExclusive) {
                 activeEdges.remove(i);
             }
         }
 
         if (activeEdges.size() < 2) {
-            for (size_t i = 0; i < activeEdges.size(); i++) {
-                activeEdges[i].xAtCurrentY += activeEdges[i].inverseSlope;
+            for (size_t i = 0; i < static_cast<size_t>(activeEdges.size()); i++) {
+                activeEdges.get(i).xAtCurrentY += activeEdges.get(i).inverseSlope;
             }
             continue;
         }
 
         sortFillEdges(activeEdges);
 
-        for (size_t i = 0; i + 1 < activeEdges.size(); i += 2) {
-            double xLeft = activeEdges[i].xAtCurrentY;
-            double xRight = activeEdges[i + 1].xAtCurrentY;
+        for (size_t i = 0; i + 1 < static_cast<size_t>(activeEdges.size()); i += 2) {
+            double xLeft = activeEdges.get(i).xAtCurrentY;
+            double xRight = activeEdges.get(i + 1).xAtCurrentY;
 
             if (xLeft > xRight) {
                 double tmp = xLeft;
@@ -333,8 +287,8 @@ void Rasterizer2D::rasterizePolygonSpans(Image* img, Polygon2D& polygon,
             }
         }
 
-        for (size_t i = 0; i < activeEdges.size(); i++) {
-            activeEdges[i].xAtCurrentY += activeEdges[i].inverseSlope;
+        for (size_t i = 0; i < static_cast<size_t>(activeEdges.size()); i++) {
+            activeEdges.get(i).xAtCurrentY += activeEdges.get(i).inverseSlope;
         }
     }
 }
@@ -371,8 +325,8 @@ void Rasterizer2D::fillSmoothPolygonCalculateColor(
     double totaldistance = 0.0;
 
     for (long int i = 0; i < p.loops.size(); i++) {
-        for (long int j = 0; j < p.loops[i]->vertices.size(); j++) {
-            const Vertex2D& va = p.loops[i]->vertices[j];
+        for (long int j = 0; j < p.loops.get(i)->vertices.size(); j++) {
+            const Vertex2D& va = p.loops.get(i)->vertices.get(j);
             double distance = 1.0 / (1.0 + std::sqrt((va.x - x) * (va.x - x) + (va.y - y) * (va.y - y)));
             totaldistance += distance;
             outR += va.color.r() * distance;

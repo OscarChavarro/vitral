@@ -29,8 +29,7 @@ void XtGenericEditor::beginBuild(const java::String& title)
     nextY = MARGIN;
 
     java::String upper(title.c_str());
-    for (size_t i = 0; i < upper.size(); ++i)
-        upper[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(upper[i])));
+    upper = upper.toUpperCase();
     widgets->createLabel(container, upper + " EDITOR", fontSet,
                          XtPanelWidgets::CENTER, MARGIN, nextY,
                          width - 2 * MARGIN, ROW_HEIGHT);
@@ -80,8 +79,8 @@ void XtGenericEditor::setControlValue(
     const ControlSpecification* specification, const java::String& value)
 {
     for (size_t i = 0; i < fields.size(); ++i) {
-        if (fields[i].specification == specification)
-            widgets->setText(fields[i].widget, value.c_str());
+        if (fields.get(i).specification == specification)
+            widgets->setText(fields.get(i).widget, value.c_str());
     }
 }
 
@@ -99,10 +98,10 @@ void XtGenericEditor::fieldActivated(Widget field, void* clientData)
 {
     XtGenericEditor* self = static_cast<XtGenericEditor*>(clientData);
     for (size_t i = 0; i < self->fields.size(); ++i) {
-        if (self->fields[i].widget != field) continue;
+        if (self->fields.get(i).widget != field) continue;
         // On success the entity emits UPDATED and `setControlValue`
         // refreshes the field
-        if (!self->updateValue(self->fields[i].specification,
+        if (!self->updateValue(self->fields.get(i).specification,
                                self->widgets->getText(field).c_str()))
             self->widgets->setInvalid(field, true);
         return;

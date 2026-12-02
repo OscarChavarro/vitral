@@ -11,14 +11,12 @@
 static java::String withAvailableFormat(const java::String& outputFileName)
 {
     java::String lower = outputFileName;
-    for (size_t i = 0; i < lower.size(); i++) {
-        lower[i] = std::tolower((unsigned char)lower[i]);
-    }
-    if ( lower.size() < 4 || lower.substr(lower.size()-4) != ".png" ||
+    lower = lower.toLowerCase();
+    if ( lower.length() < 4 || !lower.substring(lower.length()-4).equals(".png") ||
          ImagePersistence::isPngExportAvailable() ) {
         return outputFileName;
     }
-    java::String ppmName = outputFileName.substr(0, outputFileName.size()-4) + ".ppm";
+    java::String ppmName = outputFileName.substring(0, outputFileName.length()-4) + ".ppm";
     printf("PNG export is not available, using PPM: \"%s\"\n", ppmName.c_str());
     return ppmName;
 }
@@ -30,16 +28,14 @@ bool ImageExporter::exportImage(const java::String& requestedFileName, RGBImageU
     printf("Exporting result image to file \"%s\": ", outputFileName.c_str());
 
     java::String lower = outputFileName;
-    for (size_t i = 0; i < lower.size(); i++) {
-        lower[i] = std::tolower((unsigned char)lower[i]);
-    }
+    lower = lower.toLowerCase();
 
     bool ok = false;
-    if ( lower.size() >= 4 && lower.substr(lower.size()-4) == ".png" ) {
+    if ( lower.length() >= 4 && lower.substring(lower.length()-4).equals(".png") ) {
         ok = ImagePersistence::exportPNG(outFile, image);
     }
-    else if ( (lower.size() >= 4 && lower.substr(lower.size()-4) == ".jpg") ||
-              (lower.size() >= 5 && lower.substr(lower.size()-5) == ".jpeg") ) {
+    else if ( (lower.length() >= 4 && lower.substring(lower.length()-4).equals(".jpg")) ||
+              (lower.length() >= 5 && lower.substring(lower.length()-5).equals(".jpeg")) ) {
         ok = ImagePersistence::exportJPEG(outFile, image);
     }
     else {

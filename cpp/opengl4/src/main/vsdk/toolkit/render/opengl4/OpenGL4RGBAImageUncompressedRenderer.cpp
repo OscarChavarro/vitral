@@ -14,7 +14,10 @@ int OpenGL4RGBAImageUncompressedRenderer::activate(RGBAImageUncompressed* img) {
     }
 
     GLuint textureId = 0;
-    if (!compiledImages.tryGet(img, &textureId)) {
+    if (compiledImages.containsKey(img)) {
+        textureId = *compiledImages.get(img);
+    }
+    else {
         textureId = upload(img);
         if (textureId == 0) {
             return -1;
@@ -40,7 +43,10 @@ void OpenGL4RGBAImageUncompressedRenderer::unload(RGBAImageUncompressed* img) {
     }
 
     GLuint textureId = 0;
-    if (!compiledImages.tryGet(img, &textureId)) {
+    if (compiledImages.containsKey(img)) {
+        textureId = *compiledImages.get(img);
+    }
+    else {
         return;
     }
 

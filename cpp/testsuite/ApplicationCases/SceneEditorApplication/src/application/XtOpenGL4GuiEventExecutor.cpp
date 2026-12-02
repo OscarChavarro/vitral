@@ -17,11 +17,11 @@ namespace {
 
 java::String parentFolderOf(const java::String& path)
 {
-    size_t separator = path.rfind('/');
+    size_t separator = path.lastIndexOf('/');
     if ( separator == -1 ) {
         return ".";
     }
-    return separator == 0 ? "/" : path.substr(0, separator);
+    return separator == 0 ? "/" : path.substring(0, separator);
 }
 
 java::String currentFolder()
@@ -68,13 +68,13 @@ bool XtOpenGL4GuiEventExecutor::executeXtCommand(const java::String& label)
     java::String path;
 
     //- FILE ----------------------------------------------------------
-    if ( label == "IDC_TOOLS_TANGIBLE_INTERFACE_CLIENT" ) {
+    if ( label.equals("IDC_TOOLS_TANGIBLE_INTERFACE_CLIENT") ) {
         parent->showTangibleInterfaceDialog();
     }
-    else if ( label == "IDC_FILE_QUIT" ) {
+    else if ( label.equals("IDC_FILE_QUIT") ) {
         parent->closeApplication();
     }
-    else if ( label == "IDC_IMPORT_OBJECTS_FROM_FILE" ) {
+    else if ( label.equals("IDC_IMPORT_OBJECTS_FROM_FILE") ) {
         // The filters of the scene.import dialog of etc/gui/dialogs.json
         java::ArrayList<FileSuffixFilter> filters =
             FileSuffixFilter::fromDialog(bridge->getDialogById("scene.import"));
@@ -90,12 +90,12 @@ bool XtOpenGL4GuiEventExecutor::executeXtCommand(const java::String& label)
             guiState->setReadFolder(parentFolderOf(path).c_str());
         }
     }
-    else if ( label == "IDC_EXPORT_OBJECTS_TO_OBJ" ||
-              label == "IDC_EXPORT_OBJECTS_TO_GTS" ||
-              label == "IDC_EXPORT_OBJECTS_TO_VTK" ) {
+    else if ( label.equals("IDC_EXPORT_OBJECTS_TO_OBJ") ||
+              label.equals("IDC_EXPORT_OBJECTS_TO_GTS") ||
+              label.equals("IDC_EXPORT_OBJECTS_TO_VTK") ) {
         ExportFormat format =
-            label == "IDC_EXPORT_OBJECTS_TO_OBJ" ? ExportFormat::OBJ :
-            label == "IDC_EXPORT_OBJECTS_TO_GTS" ? ExportFormat::GTS :
+            label.equals("IDC_EXPORT_OBJECTS_TO_OBJ") ? ExportFormat::OBJ :
+            label.equals("IDC_EXPORT_OBJECTS_TO_GTS") ? ExportFormat::GTS :
             ExportFormat::VTK;
 
         if ( parent->getUiFactory()->showFileDialog(parent, "Save",
@@ -111,8 +111,8 @@ bool XtOpenGL4GuiEventExecutor::executeXtCommand(const java::String& label)
         }
     }
     //- RENDERING -----------------------------------------------------
-    else if ( label == "Select palette for depthmap display" ||
-              label == "IDC_RENDERING_SELECTPALETTEDEPTH" ) {
+    else if ( label.equals("Select palette for depthmap display") ||
+              label.equals("IDC_RENDERING_SELECTPALETTEDEPTH") ) {
         java::ArrayList<FileSuffixFilter> filters;
         filters.add(FileSuffixFilter("gpl", "gpl Gimp Palettes"));
         if ( parent->getUiFactory()->showFileDialog(parent, "Open",
@@ -125,16 +125,16 @@ bool XtOpenGL4GuiEventExecutor::executeXtCommand(const java::String& label)
             }
         }
     }
-    else if ( label == "IDC_RENDERING_RAYTRACING" ) {
+    else if ( label.equals("IDC_RENDERING_RAYTRACING") ) {
         parent->showStatusMessage(parent->getMessage("IDM_COMPUTING_RAYTRACING"));
         parent->doRaytracingImage();
         parent->showImage(bridge->getRaytracedImage());
     }
     //- CUSTOMIZE -----------------------------------------------------
-    else if ( label == "IDC_CUSTOMIZE_LAF_MOTIF" ||
-              label == "IDC_CUSTOMIZE_LAF_JAVA" ||
-              label == "IDC_CUSTOMIZE_LAF_GTK" ||
-              label == "IDC_CUSTOMIZE_LAF_WINDOWS" ) {
+    else if ( label.equals("IDC_CUSTOMIZE_LAF_MOTIF") ||
+              label.equals("IDC_CUSTOMIZE_LAF_JAVA") ||
+              label.equals("IDC_CUSTOMIZE_LAF_GTK") ||
+              label.equals("IDC_CUSTOMIZE_LAF_WINDOWS") ) {
         // Swing look and feels: the widget set of the Xt GUI (and so its
         // look) is chosen when building the application
         parent->showStatusMessage(
@@ -142,10 +142,10 @@ bool XtOpenGL4GuiEventExecutor::executeXtCommand(const java::String& label)
                         "is built with ") +
             parent->getUiFactory()->getWidgetSet()->getName());
     }
-    else if ( label == "IDC_CUSTOMIZE_LANGUAGE_ENGLISH" ) {
+    else if ( label.equals("IDC_CUSTOMIZE_LANGUAGE_ENGLISH") ) {
         parent->setGuiLanguage("english");
     }
-    else if ( label == "IDC_CUSTOMIZE_LANGUAGE_SPANISH" ) {
+    else if ( label.equals("IDC_CUSTOMIZE_LANGUAGE_SPANISH") ) {
         parent->setGuiLanguage("spanish");
     }
     return true;

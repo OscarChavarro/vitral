@@ -31,6 +31,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4SelectionCornersRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidDebugRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 #ifdef __APPLE__
 #define VITRAL_GLU_CALLBACK(f) reinterpret_cast<GLvoid (*)()>(f)
@@ -101,7 +102,7 @@ struct FaceTessellationCollector {
     ~FaceTessellationCollector()
     {
         for ( long i = 0; i < kept.size(); i++ ) {
-            delete[] kept[i];
+            delete[] kept.get(i);
         }
     }
 
@@ -134,21 +135,21 @@ struct FaceTessellationCollector {
     {
         if ( mode == GL_TRIANGLES ) {
             for ( size_t i = 0; i + 2 < pending.size(); i += 3 ) {
-                emitTriangle(pending[i], pending[i + 1], pending[i + 2]);
+                emitTriangle(pending.get(i), pending.get(i + 1), pending.get(i + 2));
             }
         }
         else if ( mode == GL_TRIANGLE_FAN ) {
             for ( size_t i = 1; i + 1 < pending.size(); i++ ) {
-                emitTriangle(pending[0], pending[i], pending[i + 1]);
+                emitTriangle(pending.get(0), pending.get(i), pending.get(i + 1));
             }
         }
         else if ( mode == GL_TRIANGLE_STRIP ) {
             for ( size_t i = 0; i + 2 < pending.size(); i++ ) {
                 if ( (i & 1) == 0 ) {
-                    emitTriangle(pending[i], pending[i + 1], pending[i + 2]);
+                    emitTriangle(pending.get(i), pending.get(i + 1), pending.get(i + 2));
                 }
                 else {
-                    emitTriangle(pending[i + 1], pending[i], pending[i + 2]);
+                    emitTriangle(pending.get(i + 1), pending.get(i), pending.get(i + 2));
                 }
             }
         }
@@ -300,7 +301,7 @@ Vector3Dd resolveVertexNormal(
     int count = 0;
 
     for ( size_t i = 0; i < incidentNormals.size(); i++ ) {
-        const Vector3Dd& candidate = incidentNormals[i];
+        const Vector3Dd& candidate = incidentNormals.get(i);
         if ( candidate.length() <= VSDK::EPSILON ) {
             continue;
         }
@@ -338,14 +339,14 @@ void appendFaceMesh(
     java::ArrayList<float> faceTriangles;
     tessellateFace(face, faceTriangles);
     for ( long i = 0; i + 3 < faceTriangles.size(); i += 4 ) {
-        float px = faceTriangles[i];
-        float py = faceTriangles[i + 1];
-        float pz = faceTriangles[i + 2];
+        float px = faceTriangles.get(i);
+        float py = faceTriangles.get(i + 1);
+        float pz = faceTriangles.get(i + 2);
         Vector3Dd vertexNormal = resolveVertexNormal(vertexNormals,
             px, py, pz, normal, smoothingThresholdDegrees);
-        positions.add(faceTriangles[i]);
-        positions.add(faceTriangles[i + 1]);
-        positions.add(faceTriangles[i + 2]);
+        positions.add(faceTriangles.get(i));
+        positions.add(faceTriangles.get(i + 1));
+        positions.add(faceTriangles.get(i + 2));
         positions.add(1.0f);
         normals.add((float)vertexNormal.x());
         normals.add((float)vertexNormal.y());
@@ -468,17 +469,17 @@ void buildFlatShadedSurfaceTriangles(
     for ( long pos = 0, normal = 0;
           pos + 11 < mesh.positions.size() && normal + 8 < mesh.normals.size();
           pos += 12, normal += 9 ) {
-        Vector3Dd p0(mesh.positions[pos], mesh.positions[pos + 1],
-            mesh.positions[pos + 2]);
-        Vector3Dd p1(mesh.positions[pos + 4], mesh.positions[pos + 5],
-            mesh.positions[pos + 6]);
-        Vector3Dd p2(mesh.positions[pos + 8], mesh.positions[pos + 9],
-            mesh.positions[pos + 10]);
+        Vector3Dd p0(mesh.positions.get(pos), mesh.positions.get(pos + 1),
+            mesh.positions.get(pos + 2));
+        Vector3Dd p1(mesh.positions.get(pos + 4), mesh.positions.get(pos + 5),
+            mesh.positions.get(pos + 6));
+        Vector3Dd p2(mesh.positions.get(pos + 8), mesh.positions.get(pos + 9),
+            mesh.positions.get(pos + 10));
 
         Vector3Dd centroidLocal = p0.add(p1).add(p2).multiply(1.0 / 3.0);
         Vector3Dd centroidGlobal = modelMatrix.multiply(centroidLocal);
-        Vector3Dd normalLocal = Vector3Dd(mesh.normals[normal],
-            mesh.normals[normal + 1], mesh.normals[normal + 2]).normalized();
+        Vector3Dd normalLocal = Vector3Dd(mesh.normals.get(normal),
+            mesh.normals.get(normal + 1), mesh.normals.get(normal + 2)).normalized();
         Vector4Dd normalGlobal4 = modelViewITLocal.multiply(
             Vector4Dd(normalLocal.x(), normalLocal.y(), normalLocal.z(), 0.0));
         Vector3Dd normalGlobal = Vector3Dd(normalGlobal4.x(),
@@ -496,7 +497,7 @@ void buildFlatShadedSurfaceTriangles(
 void upload(const java::ArrayList<float>& data)
 {
     glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(data.size() * sizeof(float)),
-                 data.data(), GL_STREAM_DRAW);
+                 ArrayListStorage::data(data), GL_STREAM_DRAW);
 }
 
 void setMatrix(unsigned int programId, const char* name,

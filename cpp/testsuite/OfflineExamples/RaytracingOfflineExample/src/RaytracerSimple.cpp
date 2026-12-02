@@ -44,7 +44,7 @@ static void optimizeRendererConfigurationForScene(SimpleScene* scene, RendererCo
     java::ArrayList<SimpleBody*>& bodies = scene->getSimpleBodies();
 
     for (long int i = 0; i < bodies.size(); i++) {
-        SimpleBody* body = bodies[i];
+        SimpleBody* body = bodies.get(i);
         if ( body->getTexture() != 0 ) hasTextures = true;
         if ( body->getNormalMap() != 0 ) hasNormalMaps = true;
         if ( hasTextures && hasNormalMaps ) break;

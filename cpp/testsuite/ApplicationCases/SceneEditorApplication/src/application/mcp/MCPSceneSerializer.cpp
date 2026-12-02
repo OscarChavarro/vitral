@@ -195,7 +195,7 @@ void MCPSceneSerializer::appendParameters(java::StringBuilder& sb,
             if ( i > 0 ) {
                 sb.append(',');
             }
-            sb.append('[').append(base[i].x).append(',').append(base[i].y)
+            sb.append('[').append(base.get(i).x).append(',').append(base.get(i).y)
                 .append(']');
         }
         sb.append("]}");
@@ -332,7 +332,7 @@ void MCPSceneSerializer::appendParameters(java::StringBuilder& sb,
             if ( i > 0 ) {
                 sb.append(',');
             }
-            appendMesh(sb, group->getMeshes()[i]);
+            appendMesh(sb, group->getMeshes().get(i));
         }
         sb.append("]}");
     }
@@ -364,7 +364,7 @@ void MCPSceneSerializer::appendCurve(java::StringBuilder& sb,
                 if ( j > 0 ) {
                     sb.append(',');
                 }
-                sb.append(MCPJson::vector(point[j]));
+                sb.append(MCPJson::vector(point.get(j)));
             }
             sb.append("]}");
         }
@@ -507,14 +507,14 @@ void MCPSceneSerializer::appendMesh(java::StringBuilder& sb, TriangleMesh& mesh)
             if ( i > 0 ) {
                 sb.append(',');
             }
-            sb.append(positions[i]);
+            sb.append(positions.get(i));
         }
         sb.append("],\"triangleIndexes\":[");
         for ( long i = 0; i < triangles.size() && i < 3L*mesh.getNumTriangles(); i++ ) {
             if ( i > 0 ) {
                 sb.append(',');
             }
-            sb.append(triangles[i]);
+            sb.append(triangles.get(i));
         }
         sb.append(']');
     }

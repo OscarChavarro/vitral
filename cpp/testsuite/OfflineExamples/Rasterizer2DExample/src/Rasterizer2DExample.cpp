@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/render/raster/Rasterizer2D.h"
 static java::String argOrDefault(int argc, char** argv, int idx, const java::String& fallback)
 {
-    if (argc > idx && argv[idx] != 0 && java::String(argv[idx]).size() > 0) return java::String(argv[idx]);
+    if (argc > idx && argv[idx] != 0 && java::String(argv[idx]).length() > 0) return java::String(argv[idx]);
     return fallback;
 }
 
@@ -101,9 +101,9 @@ int main(int argc, char** argv)
     int outputWidth = positiveIntOrDefault(argc, argv, 3, DEFAULT_OUTPUT_WIDTH);
     int outputHeight = positiveIntOrDefault(argc, argv, 4, DEFAULT_OUTPUT_HEIGHT);
 
-    if (mode == "line") return runLineTest(outputFileName, outputWidth, outputHeight);
-    if (mode == "polygon") return runPolygonTest(outputFileName, outputWidth, outputHeight);
-    if (mode == "smooth") return runSmoothPolygonTest(outputFileName, outputWidth, outputHeight);
+    if (mode.equals("line")) return runLineTest(outputFileName, outputWidth, outputHeight);
+    if (mode.equals("polygon")) return runPolygonTest(outputFileName, outputWidth, outputHeight);
+    if (mode.equals("smooth")) return runSmoothPolygonTest(outputFileName, outputWidth, outputHeight);
 
     std::fprintf(stderr, "Unknown mode: %s\n", mode.c_str());
     std::fprintf(stderr, "Usage: Rasterizer2DExample [line|polygon|smooth] [output.png] [width] [height]\n");

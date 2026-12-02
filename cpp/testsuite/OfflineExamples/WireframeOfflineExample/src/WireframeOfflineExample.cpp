@@ -51,7 +51,7 @@ main(int argc, char** argv)
 {
     java::String sceneFile = "../../../../etc/geometry/cow.obj";
     java::String outputFile = "output.png";
-    if (argc > 1 && argv[1] != 0 && java::String(argv[1]).size() > 0) {
+    if (argc > 1 && argv[1] != 0 && java::String(argv[1]).length() > 0) {
         outputFile = argv[1];
     }
 

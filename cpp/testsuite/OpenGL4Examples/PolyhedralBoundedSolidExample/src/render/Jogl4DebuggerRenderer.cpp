@@ -436,7 +436,7 @@ RGBImageUncompressed* Jogl4DebuggerRenderer::captureRgbImage(int width,
 void Jogl4DebuggerRenderer::ensureParentFolder(const java::String& outputFile)
 {
     // Java: `outputFile.getParentFile()`
-    int slash = outputFile.rfind('/');
+    int slash = outputFile.lastIndexOf('/');
     if ( slash <= 0 ) {
         return;
     }

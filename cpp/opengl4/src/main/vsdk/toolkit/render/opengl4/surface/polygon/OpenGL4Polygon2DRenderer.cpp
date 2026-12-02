@@ -36,33 +36,33 @@ void OpenGL4Polygon2DRenderer::tessEnd(void* userData)
     TessCollector* c = (TessCollector*)userData;
     if (c->mode == GL_TRIANGLES) {
         for (long int i = 0; i + 2 < c->pending.size(); i += 3) {
-            c->out->add(c->pending[i]);
-            c->out->add(c->pending[i + 1]);
-            c->out->add(c->pending[i + 2]);
+            c->out->add(c->pending.get(i));
+            c->out->add(c->pending.get(i + 1));
+            c->out->add(c->pending.get(i + 2));
         }
         return;
     }
     if (c->pending.size() < 9) return;
     if (c->mode == GL_TRIANGLE_FAN) {
-        float x0 = c->pending[0], y0 = c->pending[1], z0 = c->pending[2];
+        float x0 = c->pending.get(0), y0 = c->pending.get(1), z0 = c->pending.get(2);
         for (long int i = 3; i + 5 < c->pending.size(); i += 3) {
             c->out->add(x0); c->out->add(y0); c->out->add(z0);
-            c->out->add(c->pending[i]); c->out->add(c->pending[i+1]); c->out->add(c->pending[i+2]);
-            c->out->add(c->pending[i+3]); c->out->add(c->pending[i+4]); c->out->add(c->pending[i+5]);
+            c->out->add(c->pending.get(i)); c->out->add(c->pending.get(i+1)); c->out->add(c->pending.get(i+2));
+            c->out->add(c->pending.get(i+3)); c->out->add(c->pending.get(i+4)); c->out->add(c->pending.get(i+5));
         }
     }
     else if (c->mode == GL_TRIANGLE_STRIP) {
         for (long int i = 0; i + 8 < c->pending.size(); i += 3) {
             bool odd = ((i / 3) % 2) != 0;
             if (!odd) {
-                c->out->add(c->pending[i]); c->out->add(c->pending[i+1]); c->out->add(c->pending[i+2]);
-                c->out->add(c->pending[i+3]); c->out->add(c->pending[i+4]); c->out->add(c->pending[i+5]);
-                c->out->add(c->pending[i+6]); c->out->add(c->pending[i+7]); c->out->add(c->pending[i+8]);
+                c->out->add(c->pending.get(i)); c->out->add(c->pending.get(i+1)); c->out->add(c->pending.get(i+2));
+                c->out->add(c->pending.get(i+3)); c->out->add(c->pending.get(i+4)); c->out->add(c->pending.get(i+5));
+                c->out->add(c->pending.get(i+6)); c->out->add(c->pending.get(i+7)); c->out->add(c->pending.get(i+8));
             }
             else {
-                c->out->add(c->pending[i+3]); c->out->add(c->pending[i+4]); c->out->add(c->pending[i+5]);
-                c->out->add(c->pending[i]); c->out->add(c->pending[i+1]); c->out->add(c->pending[i+2]);
-                c->out->add(c->pending[i+6]); c->out->add(c->pending[i+7]); c->out->add(c->pending[i+8]);
+                c->out->add(c->pending.get(i+3)); c->out->add(c->pending.get(i+4)); c->out->add(c->pending.get(i+5));
+                c->out->add(c->pending.get(i)); c->out->add(c->pending.get(i+1)); c->out->add(c->pending.get(i+2));
+                c->out->add(c->pending.get(i+6)); c->out->add(c->pending.get(i+7)); c->out->add(c->pending.get(i+8));
             }
         }
     }
@@ -96,11 +96,11 @@ void OpenGL4Polygon2DRenderer::tessellatePolygonToTriangles(Polygon2D* polygon, 
     gluTessCallback(tess, GLU_TESS_ERROR_DATA, (void (*)())tessError);
     gluTessBeginPolygon(tess, &c);
     for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* contour = polygon->loops[i];
+        _Polygon2DContour* contour = polygon->loops.get(i);
         if (!contour || contour->vertices.size() < 3) continue;
         gluTessBeginContour(tess);
         for (long int j = 0; j < contour->vertices.size(); ++j) {
-            Vertex2D v = contour->vertices[j];
+            Vertex2D v = contour->vertices.get(j);
             double* p = new double[3];
             p[0] = v.x; p[1] = 0.0; p[2] = v.y;
             c.allocs.add(p);
@@ -110,7 +110,7 @@ void OpenGL4Polygon2DRenderer::tessellatePolygonToTriangles(Polygon2D* polygon, 
     }
     gluTessEndPolygon(tess);
     gluDeleteTess(tess);
-    for (long int i = 0; i < c.allocs.size(); ++i) delete[] c.allocs[i];
+    for (long int i = 0; i < c.allocs.size(); ++i) delete[] c.allocs.get(i);
 }
 
 void OpenGL4Polygon2DRenderer::draw(const Matrix4x4d& mvp, Polygon2D* polygon, RendererConfiguration* quality,
@@ -124,7 +124,7 @@ void OpenGL4Polygon2DRenderer::draw(const Matrix4x4d& mvp, Polygon2D* polygon, R
         if (tri3.size() >= 9) {
             java::ArrayList<float> tri4;
             for (long int i = 0; i + 2 < tri3.size(); i += 3) {
-                push4(tri4, tri3[i], tri3[i+1], tri3[i+2], 1.0f);
+                push4(tri4, tri3.get(i), tri3.get(i+1), tri3.get(i+2), 1.0f);
             }
             glUseProgram(constantProgramId);
             GLint mvpLoc2 = glGetUniformLocation(constantProgramId, "modelViewProjectionLocal");
@@ -141,7 +141,7 @@ void OpenGL4Polygon2DRenderer::draw(const Matrix4x4d& mvp, Polygon2D* polygon, R
             if (diffuseLoc >= 0) glUniform3f(diffuseLoc, fillR, fillG, fillB);
             glBindVertexArray(vaoId);
             glBindBuffer(GL_ARRAY_BUFFER, positionVboId);
-            glBufferData(GL_ARRAY_BUFFER, tri4.size() * sizeof(float), &tri4[0], GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, tri4.size() * sizeof(float), &tri4.get(0), GL_STREAM_DRAW);
             glEnableVertexAttribArray(0);
             glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, (void*)0);
             glDisableVertexAttribArray(1);
@@ -166,23 +166,23 @@ void OpenGL4Polygon2DRenderer::draw(const Matrix4x4d& mvp, Polygon2D* polygon, R
 
     glBindVertexArray(vaoId);
     for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* contour = polygon->loops[i];
+        _Polygon2DContour* contour = polygon->loops.get(i);
         if (contour->vertices.size() <= 0) continue;
         java::ArrayList<float> pos;
         java::ArrayList<float> col;
         for (long int j = 0; j < contour->vertices.size(); ++j) {
-            Vertex2D v = contour->vertices[j];
+            Vertex2D v = contour->vertices.get(j);
             push3(pos, (float)v.x, 0.0f, (float)v.y);
             push3(col, lineR, lineG, lineB);
         }
 
         glBindBuffer(GL_ARRAY_BUFFER, positionVboId);
-        glBufferData(GL_ARRAY_BUFFER, pos.size() * sizeof(float), &pos[0], GL_STREAM_DRAW);
+        glBufferData(GL_ARRAY_BUFFER, pos.size() * sizeof(float), &pos.get(0), GL_STREAM_DRAW);
         glEnableVertexAttribArray(0);
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
 
         glBindBuffer(GL_ARRAY_BUFFER, colorVboId);
-        glBufferData(GL_ARRAY_BUFFER, col.size() * sizeof(float), &col[0], GL_STREAM_DRAW);
+        glBufferData(GL_ARRAY_BUFFER, col.size() * sizeof(float), &col.get(0), GL_STREAM_DRAW);
         glEnableVertexAttribArray(1);
         glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
 

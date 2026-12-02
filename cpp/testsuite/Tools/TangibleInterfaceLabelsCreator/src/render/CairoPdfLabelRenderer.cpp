@@ -43,7 +43,7 @@ double CairoPdfLabelRenderer::calculateMaxFontSizeMm(
     double yMm,
     double labelSizeMm,
     double circleRadiusMm) const {
-    const java::ArrayList<java::String> lines = splitLines(title.toCString());
+    const java::ArrayList<java::String> lines = splitLines(title.c_str());
     const double marginMm = labelSizeMm * 0.08;
     const double contentTopMm = yMm + marginMm;
     const double circleTopMm = yMm + labelSizeMm * 0.5 - circleRadiusMm;
@@ -63,7 +63,7 @@ double CairoPdfLabelRenderer::calculateMaxFontSizeMm(
     double maxLineWidthMmAtOneMm = 0.0;
     for (size_t i = 0; i < lines.size(); ++i) {
         cairo_text_extents_t extents;
-        cairo_text_extents(cr, lines[i].c_str(), &extents);
+        cairo_text_extents(cr, lines.get(i).c_str(), &extents);
         const double lineWidthMm = extents.width * 25.4 / 72.0;
         maxLineWidthMmAtOneMm = java::Math::max(maxLineWidthMmAtOneMm, lineWidthMm);
     }
@@ -82,18 +82,18 @@ double CairoPdfLabelRenderer::calculateMaxFontSizeMm(
 }
 
 void CairoPdfLabelRenderer::renderTitle(cairo_t* cr, const java::String& title, const TextLayout& layout) const {
-    const java::ArrayList<java::String> lines = splitLines(title.toCString());
+    const java::ArrayList<java::String> lines = splitLines(title.c_str());
     cairo_select_font_face(cr, "Helvetica", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, mmToPt(layout.fontSizeMm));
     cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 
     for (size_t i = 0; i < lines.size(); ++i) {
         cairo_text_extents_t extents;
-        cairo_text_extents(cr, lines[i].c_str(), &extents);
+        cairo_text_extents(cr, lines.get(i).c_str(), &extents);
         const double centeredXmm = layout.centerXmm - (extents.width / 2.0 + extents.x_bearing) * 25.4 / 72.0;
         const double baselineYmm = layout.firstBaselineMm + layout.lineHeightMm * static_cast<double>(i);
         cairo_move_to(cr, mmToPt(centeredXmm), mmToPt(baselineYmm));
-        cairo_show_text(cr, lines[i].c_str());
+        cairo_show_text(cr, lines.get(i).c_str());
     }
 }
 
@@ -106,7 +106,7 @@ CairoPdfLabelRenderer::TextLayout CairoPdfLabelRenderer::calculateTextLayout(
     double labelSizeMm,
     double circleRadiusMm,
     double preferredFontSizeMm) const {
-    const java::ArrayList<java::String> lines = splitLines(title.toCString());
+    const java::ArrayList<java::String> lines = splitLines(title.c_str());
     const double marginMm = labelSizeMm * 0.08;
     const double contentTopMm = yMm + marginMm;
     const double circleTopMm = yMm + labelSizeMm * 0.5 - circleRadiusMm;

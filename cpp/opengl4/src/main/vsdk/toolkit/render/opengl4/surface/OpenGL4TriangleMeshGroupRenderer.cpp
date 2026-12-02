@@ -25,7 +25,7 @@ void OpenGL4TriangleMeshGroupRenderer::draw(TriangleMeshGroup* group,
     meshQuality.setBoundingVolume(false);
     meshQuality.setSelectionCorners(false);
     for ( long i = 0; i < group->getMeshes().size(); i++ ) {
-        OpenGL4GeometryRenderer::draw(&group->getMeshes()[i], camera, lights,
+        OpenGL4GeometryRenderer::draw(&group->getMeshes().get(i), camera, lights,
             material, &meshQuality, textureMap, normalMap, localTransform);
     }
     if ( quality->isBoundingVolumeSet() ) {

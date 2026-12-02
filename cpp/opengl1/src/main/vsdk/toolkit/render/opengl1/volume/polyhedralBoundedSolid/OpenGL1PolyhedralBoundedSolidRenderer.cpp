@@ -49,7 +49,7 @@ struct SolidTessellation {
     ~SolidTessellation()
     {
         for ( long i = 0; i < vertices.size(); i++ ) {
-            delete vertices[i];
+            delete vertices.get(i);
         }
     }
 };
@@ -69,7 +69,7 @@ void GLAPIENTRY tessCombine(GLdouble coords[3], void*[4], GLfloat[4],
 {
     SolidTessellation* t = (SolidTessellation*)data;
     t->vertices.add(new Vector3Dd(coords[0], coords[1], coords[2]));
-    *out = t->vertices[t->vertices.size() - 1];
+    *out = t->vertices.get(t->vertices.size() - 1);
 }
 
 /**
@@ -102,8 +102,8 @@ Vector3Dd resolveVertexNormal(
     double minimumCosine = std::cos(thresholdDegrees * M_PI / 180.0);
     Vector3Dd sum;
     for ( size_t i = 0; i < (*normals).size(); i++ ) {
-        if ( (*normals)[i].dotProduct(faceNormal) >= minimumCosine - 1e-9 ) {
-            sum = sum.add((*normals)[i]);
+        if ( (*normals).get(i).dotProduct(faceNormal) >= minimumCosine - 1e-9 ) {
+            sum = sum.add((*normals).get(i));
         }
     }
     return sum.length() > 1e-12 ? sum.normalized() : faceNormal;
@@ -127,7 +127,7 @@ OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
         if ( plane == nullptr || !(plane->getNormal().length() > 1e-12) ) {
             continue;
         }
-        faceNormals[(size_t)f] = plane->getNormal().normalized();
+        faceNormals.get((size_t)f) = plane->getNormal().normalized();
         if ( !smoothNormals ) {
             continue;
         }
@@ -141,7 +141,7 @@ OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
             do {
                 if ( he->startingVertex != nullptr ) {
                     incident.putIfAbsent(vertexKey(he->startingVertex->position), java::ArrayList<Vector3Dd>())
-                        .add(faceNormals[(size_t)f]);
+                        .add(faceNormals.get((size_t)f));
                 }
                 he = he->next();
             } while ( he != nullptr && he != start );
@@ -163,7 +163,7 @@ OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
     builder.setDoubleSided(doubleSided);
     for ( long f = 0; f < faces.size(); f++ ) {
         _PolyhedralBoundedSolidFace* face = faces.get((int)f);
-        const Vector3Dd& normal = faceNormals[(size_t)f];
+        const Vector3Dd& normal = faceNormals.get((size_t)f);
         if ( face == nullptr || !(normal.length() > 1e-12) ) {
             continue;
         }
@@ -197,12 +197,12 @@ OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
             Vector3Dd n[3];
             for ( int k = 0; k < 3; k++ ) {
                 n[k] = resolveVertexNormal(smoothNormals ? &incident : nullptr,
-                    t.triangles[i + k], normal,
+                    t.triangles.get(i + k), normal,
                     quality->getVertexNormalSmoothingThresholdDegrees());
             }
-            builder.addTriangle(t.triangles[i], n[0], 0, 0,
-                                t.triangles[i + 1], n[1], 0, 0,
-                                t.triangles[i + 2], n[2], 0, 0);
+            builder.addTriangle(t.triangles.get(i), n[0], 0, 0,
+                                t.triangles.get(i + 1), n[1], 0, 0,
+                                t.triangles.get(i + 2), n[2], 0, 0);
         }
     }
     gluDeleteTess(tess);

@@ -276,7 +276,7 @@ private:
         FILE* file = fopen(path.c_str(), "r");
         if (!file) {
             fprintf(stderr, "Shader not found: %s\n", shaderFileName.c_str());
-            Logger::reportMessage("HelloWorldOpenGL4", Logger::ERROR, "readShaderSource", java::String("Shader file not found: ").concat(shaderFileName).toCString());
+            Logger::reportMessage("HelloWorldOpenGL4", Logger::ERROR, "readShaderSource", java::String("Shader file not found: ").concat(shaderFileName).c_str());
             throw VSDKFatalException(java::String("Shader file not found: ").concat(shaderFileName));
         }
 

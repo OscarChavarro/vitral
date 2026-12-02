@@ -65,11 +65,11 @@ void XtTangibleInterfaceDialog::actionPerformed(const java::String& action)
     if ( form == nullptr ) {
         return;
     }
-    if ( action == CANCEL ) {
+    if ( action.equals(CANCEL) ) {
         form->close();
         return;
     }
-    if ( action != CONNECT ) {
+    if ( !action.equals(CONNECT) ) {
         return;
     }
     java::String serviceUrl = trim(form->getText(SERVICE_URL));
@@ -130,7 +130,7 @@ bool XtTangibleInterfaceDialog::performAction(const java::String& action,
     if ( !isVisible() || form->action(action) == nullptr ) {
         return false;
     }
-    if ( action == CONNECT && serviceUrl != nullptr ) {
+    if ( action.equals(CONNECT) && serviceUrl != nullptr ) {
         form->setText(SERVICE_URL, *serviceUrl);
     }
     actionPerformed(action);

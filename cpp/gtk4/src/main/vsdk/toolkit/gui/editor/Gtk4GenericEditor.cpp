@@ -103,10 +103,12 @@ void
 Gtk4GenericEditor::setControlValue(
     const ControlSpecification* specification, const java::String& value)
 {
-    for (long it = 0; it < fields.size(); it++) {
-        if ( fields.getValue(it) != specification ) continue;
-        gtk_editable_set_text(GTK_EDITABLE(fields.getKey(it)), value.c_str());
-        gtk_widget_remove_css_class(fields.getKey(it), "error");
+    java::ArrayList<GtkWidget* > fieldsKeys(fields.keySet());
+    java::ArrayList<const ControlSpecification* > fieldsValues = fields.values();
+    for (long it = 0; it < fieldsKeys.size(); it++) {
+        if ( fieldsValues.get(it) != specification ) continue;
+        gtk_editable_set_text(GTK_EDITABLE(fieldsKeys.get(it)), value.c_str());
+        gtk_widget_remove_css_class(fieldsKeys.get(it), "error");
         return;
     }
 }

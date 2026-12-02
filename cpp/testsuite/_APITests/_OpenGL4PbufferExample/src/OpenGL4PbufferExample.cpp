@@ -14,7 +14,7 @@ static java::String readShaderSource(const java::String& shaderFileName)
     java::String path = java::String("../../../../etc/glslShaders/").concat(shaderFileName);
     FILE* file = std::fopen(path.c_str(), "r");
     if (!file) {
-        Logger::reportMessage("OpenGL4PbufferExample", Logger::ERROR, "readShaderSource", java::String("Shader not found: ").concat(path).toCString());
+        Logger::reportMessage("OpenGL4PbufferExample", Logger::ERROR, "readShaderSource", java::String("Shader not found: ").concat(path).c_str());
         throw VSDKFatalException(java::String("Shader not found: ").concat(path));
     }
 
@@ -59,7 +59,7 @@ static GLuint compileShader(GLenum shaderType, const java::String& source)
 {
     GLuint shader = glCreateShader(shaderType);
     const char* src = source.c_str();
-    GLint length = (GLint)source.size();
+    GLint length = (GLint)source.length();
     glShaderSource(shader, 1, &src, &length);
     glCompileShader(shader);
 
@@ -68,7 +68,7 @@ static GLuint compileShader(GLenum shaderType, const java::String& source)
     if (status == GL_FALSE) {
         java::String log = getShaderInfoLog(shader);
         glDeleteShader(shader);
-        Logger::reportMessage("OpenGL4PbufferExample", Logger::ERROR, "compileShader", java::String("Shader compile error: ").concat(log).toCString());
+        Logger::reportMessage("OpenGL4PbufferExample", Logger::ERROR, "compileShader", java::String("Shader compile error: ").concat(log).c_str());
         throw VSDKFatalException(java::String("Shader compile error: ").concat(log));
     }
     return shader;
@@ -95,7 +95,7 @@ static GLuint createShaderProgram()
         glDeleteShader(vs);
         glDeleteShader(fs);
         glDeleteProgram(program);
-        Logger::reportMessage("OpenGL4PbufferExample", Logger::ERROR, "createShaderProgram", java::String("Program link error: ").concat(log).toCString());
+        Logger::reportMessage("OpenGL4PbufferExample", Logger::ERROR, "createShaderProgram", java::String("Program link error: ").concat(log).c_str());
         throw VSDKFatalException(java::String("Program link error: ").concat(log));
     }
 

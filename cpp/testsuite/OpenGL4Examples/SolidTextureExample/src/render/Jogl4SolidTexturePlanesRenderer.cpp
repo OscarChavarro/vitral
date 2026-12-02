@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4CameraRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "render/Jogl4SolidTexturePlanesRenderer.h"
 
 static void setMatrix(unsigned int programId, const char* name, const Matrix4x4d& matrix)
@@ -130,9 +131,9 @@ void Jogl4SolidTexturePlanesRenderer::buildPlaneFrame(
     int planeCount, java::ArrayList<float>& positions, java::ArrayList<float>& normals,
     java::ArrayList<float>& uvs)
 {
-    positions.reserve(planeCount * 12);
-    normals.reserve(planeCount * 12);
-    uvs.reserve(planeCount * 8);
+    positions.ensureCapacity(planeCount * 12);
+    normals.ensureCapacity(planeCount * 12);
+    uvs.ensureCapacity(planeCount * 8);
     for ( int i = 0; i < planeCount; i++ ) {
         float z = planeCount == 1 ? -1.0f :
             -1.0f + (2.0f * i) / (float)(planeCount - 1);
@@ -152,15 +153,15 @@ void Jogl4SolidTexturePlanesRenderer::uploadFrame(
 {
     glBindVertexArray(vaoId);
     glBindBuffer(GL_ARRAY_BUFFER, positionVboId);
-    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float), positions.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float), ArrayListStorage::data(positions), GL_STREAM_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
     glBindBuffer(GL_ARRAY_BUFFER, normalVboId);
-    glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(float), normals.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(float), ArrayListStorage::data(normals), GL_STREAM_DRAW);
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, 0);
     glBindBuffer(GL_ARRAY_BUFFER, uvVboId);
-    glBufferData(GL_ARRAY_BUFFER, uvs.size() * sizeof(float), uvs.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, uvs.size() * sizeof(float), ArrayListStorage::data(uvs), GL_STREAM_DRAW);
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 0, 0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);

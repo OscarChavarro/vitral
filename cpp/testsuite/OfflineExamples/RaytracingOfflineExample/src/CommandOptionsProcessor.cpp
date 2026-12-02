@@ -19,23 +19,23 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const java::ArrayList<j
 
     for (long int i = 0; i < args.size(); i++) {
         java::String arg = args.get(i);
-        if ( arg == "nosave" || arg == "--nosave" || arg == "-n" ) {
+        if ( arg.equals("nosave") || arg.equals("--nosave") || arg.equals("-n") ) {
             options.save = false;
             continue;
         }
-        if ( arg == "-parallel" || arg == "--parallel" ) {
+        if ( arg.equals("-parallel") || arg.equals("--parallel") ) {
             options.parallel = true;
             continue;
         }
-        if ( arg == "--stats" ) {
+        if ( arg.equals("--stats") ) {
             options.statistics = true;
             continue;
         }
-        if ( arg == "--help" || arg == "-h" ) {
+        if ( arg.equals("--help") || arg.equals("-h") ) {
             options.showHelp = true;
             continue;
         }
-        if ( arg == "--scene" || arg == "-s" ) {
+        if ( arg.equals("--scene") || arg.equals("-s") ) {
             if ( i + 1 >= args.size() ) {
                 fprintf(stderr, "Missing value for %s\n", arg.c_str());
                 options.showHelp = true;
@@ -44,7 +44,7 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const java::ArrayList<j
             options.sceneFile = args.get(++i);
             continue;
         }
-        if ( arg == "--mesh-acceleration" || arg == "-m" ) {
+        if ( arg.equals("--mesh-acceleration") || arg.equals("-m") ) {
             if ( i + 1 >= args.size() ) {
                 fprintf(stderr, "Missing value for %s\n", arg.c_str());
                 options.showHelp = true;
@@ -59,7 +59,7 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const java::ArrayList<j
             }
             continue;
         }
-        if ( arg == "--output" || arg == "-o" ) {
+        if ( arg.equals("--output") || arg.equals("-o") ) {
             if ( i + 1 >= args.size() ) {
                 fprintf(stderr, "Missing value for %s\n", arg.c_str());
                 options.showHelp = true;
@@ -68,7 +68,7 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const java::ArrayList<j
             options.outputFile = args.get(++i);
             continue;
         }
-        if ( !arg.empty() && arg[0] == '-' ) {
+        if ( !arg.isEmpty() && arg.charAt(0) == '-' ) {
             fprintf(stderr, "Unknown option: %s\n", arg.c_str());
             options.showHelp = true;
             return options;

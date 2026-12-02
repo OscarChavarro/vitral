@@ -15,7 +15,7 @@ void CommandLineOptions::processArguments(int argc, char** argv)
 
     for ( int i = 0; i < argc; i++ ) {
         java::String arg(argv[i]);
-        if ( arg == "-tangibleServer" && i + 1 < argc ) {
+        if ( arg.equals("-tangibleServer") && i + 1 < argc ) {
             model->setTangibleServiceUrl(java::String(argv[++i]));
         }
     }

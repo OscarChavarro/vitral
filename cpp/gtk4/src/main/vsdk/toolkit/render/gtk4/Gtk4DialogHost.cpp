@@ -29,7 +29,7 @@ void addElement(const WidgetDialogElement& element, GtkWidget* content,
                 GtkWidget** firstField)
 {
     java::String kind = element.getKind().c_str();
-    if ( kind == "textInput" ) {
+    if ( kind.equals("textInput") ) {
         GtkWidget* label = gtk_label_new(
             message(messages, element.getLabelKey()).c_str());
         gtk_label_set_wrap(GTK_LABEL(label), TRUE);
@@ -46,26 +46,26 @@ void addElement(const WidgetDialogElement& element, GtkWidget* content,
             *firstField = field;
         }
     }
-    else if ( kind == "tree" ) {
+    else if ( kind.equals("tree") ) {
         Gtk4TreeView* tree = new Gtk4TreeView();
         gtk_box_append(GTK_BOX(content), tree->getWidget());
         // Not focused when shown: a focused list selects its first row
         trees.put(element.getBinding().c_str(), tree);
     }
-    else if ( kind == "action" ) {
+    else if ( kind.equals("action") ) {
         // Offered by the application with keys or menus
     }
-    else if ( kind == "button" ) {
+    else if ( kind.equals("button") ) {
         GtkWidget* button = gtk_button_new_with_label(
             message(messages, element.getLabelKey()).c_str());
         gtk_widget_set_name(button, element.getAction().c_str());
         gtk_box_append(GTK_BOX(buttons), button);
         actions.put(element.getAction().c_str(), button);
     }
-    else if ( kind == "row" || kind == "column" ) {
+    else if ( kind.equals("row") || kind.equals("column") ) {
         const java::ArrayList<WidgetDialogElement>& children = element.getChildren();
         for ( size_t i = 0; i < children.size(); i++ ) {
-            addElement(children[i], content, buttons, messages, fields,
+            addElement(children.get(i), content, buttons, messages, fields,
                        actions, trees, firstField);
         }
     }
@@ -85,8 +85,9 @@ Gtk4DialogHost::Form::Form(const WidgetDialog* definition,
 
 Gtk4DialogHost::Form::~Form()
 {
-    for (long tree = 0; tree < trees.size(); tree++) {
-        delete trees.getValue(tree);
+    java::ArrayList<Gtk4TreeView* > treesValues = trees.values();
+    for (long tree = 0; tree < treesValues.size(); tree++) {
+        delete treesValues.get(tree);
     }
 }
 
@@ -100,7 +101,7 @@ Gtk4DialogHost::Form* Gtk4DialogHost::Form::build(GtkWindow* owner, Widget* mess
     gtk_widget_set_halign(buttons, GTK_ALIGN_CENTER);
     try {
         for ( size_t i = 0; i < definition->getElements().size(); i++ ) {
-            addElement(definition->getElements()[i], content, buttons,
+            addElement(definition->getElements().get(i), content, buttons,
                        messages, form->fields, form->actions, form->trees,
                        &form->firstField);
         }
@@ -139,8 +140,9 @@ Gtk4DialogHost::Form* Gtk4DialogHost::Form::build(GtkWindow* owner, Widget* mess
     gtk_box_append(GTK_BOX(root), buttons);
     gtk_window_set_child(GTK_WINDOW(form->window), root);
 
-    for ( long action = 0; action < form->actions.size(); action++ ) {
-        g_signal_connect(form->actions.getValue(action), "clicked",
+    java::ArrayList<GtkWidget* > actionsValues = form->actions.values();
+    for ( long action = 0; action < actionsValues.size(); action++ ) {
+        g_signal_connect(actionsValues.get(action), "clicked",
                          G_CALLBACK(&Form::buttonClicked), form);
     }
     g_signal_connect(form->window, "destroy", G_CALLBACK(&Form::destroyed),

@@ -1,6 +1,6 @@
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Collections.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "model/history/EntityTransformState.h"
 #include "model/history/SceneTransformationOperation.h"
 
@@ -81,7 +81,7 @@ bool SceneTransformationOperation::absorb(UndoableOperation* next)
     }
     // Takes the placements after the other operation; the old ones go to
     // the other operation, deleted by the caller
-    java::Collections::swap(after, other->after);
+    ArrayListStorage::swapContents(after, other->after);
     lastChangeTime = other->lastChangeTime;
     return true;
 }

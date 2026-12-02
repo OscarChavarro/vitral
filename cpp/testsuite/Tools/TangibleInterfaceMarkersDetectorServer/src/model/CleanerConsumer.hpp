@@ -2,10 +2,10 @@
 #define __CLEANER_CONSUMER__
 
 #include "java/util/concurrent/Callable.h"
-#include "java/util/concurrent/Void.h"
+#include "java/lang/Void.h"
 #include "model/MarkerEventBus.hpp"
 
-class CleanerConsumer : public java::Callable<java::Void> {
+class CleanerConsumer : public java::Callable<java::Void*> {
 private:
     MarkerEventBus* bus;
     volatile bool running;
@@ -13,7 +13,7 @@ private:
 public:
     explicit CleanerConsumer(MarkerEventBus* bus);
 
-    java::Void call() override;
+    java::Void* call() override;
 
     void stop();
 };

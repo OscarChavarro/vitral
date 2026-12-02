@@ -51,7 +51,7 @@ void SceneSelectionOperation::apply(SelectionSet* selection,
     selection->unselectAll();
     for ( int i = 0; i < static_cast<int>(state.size()) &&
                      i < selection->size(); i++ ) {
-        if ( state[i] ) {
+        if ( state.get(i) ) {
             selection->select(i);
         }
     }
@@ -62,7 +62,7 @@ java::ArrayList<bool> SceneSelectionOperation::capture(SelectionSet* selection)
     selection->sync();
     java::ArrayList<bool> result = java::Collections::nCopies<bool>(selection->size(), false);
     for ( int i = 0; i < static_cast<int>(result.size()); i++ ) {
-        result[i] = selection->isSelected(i);
+        result.get(i) = selection->isSelected(i);
     }
     return result;
 }

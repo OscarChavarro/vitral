@@ -12,7 +12,7 @@ CommandLineOptions::CommandLineOptions(int argc, char** argv)
         } else if (strcmp(argv[i], "-size") == 0 && i + 1 < argc) {
             // Accepts both "40" and "40mm" (atof stops at the unit suffix).
             markerSizeMm = atof(argv[++i]);
-        } else if (outputPdfArgument.empty()) {
+        } else if (outputPdfArgument.isEmpty()) {
             outputPdfArgument = argv[i];
         }
     }
@@ -30,7 +30,7 @@ double CommandLineOptions::getMarkerSizeMm() const {
 }
 
 const char* CommandLineOptions::getOutputPdf(int endId) const {
-    if (!outputPdfArgument.empty()) {
+    if (!outputPdfArgument.isEmpty()) {
         return outputPdfArgument.c_str();
     }
 

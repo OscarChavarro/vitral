@@ -24,9 +24,9 @@ void OpenGL4LightRenderer::activate(const Light* light)
         return;
     }
     for ( size_t i = 0; i < activeLights.size(); i++ ) {
-        if ( activeLights[i].id == light->getId() ) {
-            delete activeLights[i].light;
-            activeLights[i].light = light->copy();
+        if ( activeLights.get(i).id == light->getId() ) {
+            delete activeLights.get(i).light;
+            activeLights.get(i).light = light->copy();
             return;
         }
     }
@@ -36,7 +36,7 @@ void OpenGL4LightRenderer::activate(const Light* light)
 void OpenGL4LightRenderer::deactivateAll()
 {
     for ( size_t i = 0; i < activeLights.size(); i++ ) {
-        delete activeLights[i].light;
+        delete activeLights.get(i).light;
     }
     activeLights.clear();
 }
@@ -48,7 +48,7 @@ void OpenGL4LightRenderer::getActiveLights(java::ArrayList<Light*>& outLights)
         return;
     }
     for ( size_t i = 0; i < activeLights.size(); i++ ) {
-        outLights.add(activeLights[i].light->copy());
+        outLights.add(activeLights.get(i).light->copy());
     }
 }
 
@@ -236,7 +236,7 @@ void OpenGL4LightRenderer::drawCross(const Light* light, Camera* camera,
     float d = (float)halfAxisLength;
 
     java::ArrayList<float> positions;
-    positions.reserve(18);
+    positions.ensureCapacity(18);
     positions.add(px - d); positions.add(py); positions.add(pz);
     positions.add(px + d); positions.add(py); positions.add(pz);
     positions.add(px); positions.add(py - d); positions.add(pz);
@@ -245,7 +245,7 @@ void OpenGL4LightRenderer::drawCross(const Light* light, Camera* camera,
     positions.add(px); positions.add(py); positions.add(pz + d);
 
     java::ArrayList<float> colors;
-    colors.reserve(18);
+    colors.ensureCapacity(18);
     for (long int i = 0; i < positions.size() / 3; i++) {
         colors.add((float)c.r());
         colors.add((float)c.g());
@@ -284,7 +284,7 @@ void OpenGL4LightRenderer::drawOmniBillboard(const Light* light, Camera* camera,
     if (lineCount <= 0) return;
 
     java::ArrayList<float> positions;
-    positions.reserve((long int)lineCount * 2 * 3);
+    positions.ensureCapacity((long int)lineCount * 2 * 3);
 
     for (int i = 0; i < lineCount; i++) {
         Vector3Dd* p0Pattern = pattern.get2DLinePoint0(i);
@@ -310,7 +310,7 @@ void OpenGL4LightRenderer::drawOmniBillboard(const Light* light, Camera* camera,
 
     ColorRgb c = selected ? ColorRgb(1, 1, 0) : light->getEmission();
     java::ArrayList<float> colors;
-    colors.reserve(positions.size());
+    colors.ensureCapacity(positions.size());
     for (long int i = 0; i < positions.size() / 3; i++) {
         colors.add((float)c.r());
         colors.add((float)c.g());

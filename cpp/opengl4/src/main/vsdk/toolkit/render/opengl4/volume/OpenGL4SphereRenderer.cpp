@@ -18,6 +18,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/SpherePolyhedralCache.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 unsigned int OpenGL4SphereRenderer::vao = 0;
 unsigned int OpenGL4SphereRenderer::vboPositions = 0;
 unsigned int OpenGL4SphereRenderer::vboNormals = 0;
@@ -223,27 +224,27 @@ bool OpenGL4SphereRenderer::buildSphereMeshIfNeeded(int meridians, int parallels
     glBindVertexArray(vao);
 
     glBindBuffer(GL_ARRAY_BUFFER, vboPositions);
-    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float), positions.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float), ArrayListStorage::data(positions), GL_STATIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
     glEnableVertexAttribArray(0);
 
     glBindBuffer(GL_ARRAY_BUFFER, vboNormals);
-    glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(float), normals.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(float), ArrayListStorage::data(normals), GL_STATIC_DRAW);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
     glEnableVertexAttribArray(1);
 
     glBindBuffer(GL_ARRAY_BUFFER, vboUvs);
-    glBufferData(GL_ARRAY_BUFFER, uvs.size() * sizeof(float), uvs.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, uvs.size() * sizeof(float), ArrayListStorage::data(uvs), GL_STATIC_DRAW);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
     glEnableVertexAttribArray(2);
 
     glBindBuffer(GL_ARRAY_BUFFER, vboTangents);
-    glBufferData(GL_ARRAY_BUFFER, tangents.size() * sizeof(float), tangents.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, tangents.size() * sizeof(float), ArrayListStorage::data(tangents), GL_STATIC_DRAW);
     glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
     glEnableVertexAttribArray(3);
 
     glBindBuffer(GL_ARRAY_BUFFER, vboBinormals);
-    glBufferData(GL_ARRAY_BUFFER, binormals.size() * sizeof(float), binormals.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, binormals.size() * sizeof(float), ArrayListStorage::data(binormals), GL_STATIC_DRAW);
     glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
     glEnableVertexAttribArray(4);
 

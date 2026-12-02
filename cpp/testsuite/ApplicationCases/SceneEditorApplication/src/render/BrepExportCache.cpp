@@ -28,7 +28,7 @@ BrepExportCache::~BrepExportCache()
 {
     endFrame();
     for ( long i = 0; i < entries.size(); i++ ) {
-        delete entries[i].brep;
+        delete entries.get(i).brep;
     }
     entries.clear();
 }
@@ -54,14 +54,14 @@ PolyhedralBoundedSolid* BrepExportCache::get(Geometry* geometry)
     }
     long index = -1;
     for ( long i = 0; i < entries.size(); i++ ) {
-        if ( entries[i].geometry == geometry ) {
+        if ( entries.get(i).geometry == geometry ) {
             index = i;
             break;
         }
     }
-    if ( index < 0 || !entries[index].signature.equals(text) ) {
+    if ( index < 0 || !entries.get(index).signature.equals(text) ) {
         if ( index >= 0 ) {
-            delete entries[index].brep;
+            delete entries.get(index).brep;
             entries.remove(index);
         }
         Entry entry;
@@ -71,23 +71,23 @@ PolyhedralBoundedSolid* BrepExportCache::get(Geometry* geometry)
         entries.add(entry);
         index = entries.size() - 1;
     }
-    entries[index].used = true;
-    return entries[index].brep;
+    entries.get(index).used = true;
+    return entries.get(index).brep;
 }
 
 void BrepExportCache::endFrame()
 {
     for ( long i = 0; i < transientBreps.size(); i++ ) {
-        delete transientBreps[i];
+        delete transientBreps.get(i);
     }
     transientBreps.clear();
     for ( long i = 0; i < entries.size(); ) {
-        if ( !entries[i].used ) {
-            delete entries[i].brep;
+        if ( !entries.get(i).used ) {
+            delete entries.get(i).brep;
             entries.remove(i);
         }
         else {
-            entries[i].used = false;
+            entries.get(i).used = false;
             i++;
         }
     }

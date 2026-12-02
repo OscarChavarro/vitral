@@ -17,21 +17,21 @@ bool NonTangibleCube::parseMapping(const java::String& spec) {
 
     int pos = 0;
     while (pos < spec.length()) {
-        int colon = spec.find(':', pos);
-        if (colon == java::String::npos) break;
+        int colon = spec.indexOf(':', pos);
+        if (colon == -1) break;
 
-        java::String cubeIdStr = spec.substr(pos, colon - pos);
+        java::String cubeIdStr = spec.substring(pos, colon);
         int cubeId = std::atoi(cubeIdStr.c_str());
-        int semicolon = spec.find(';', colon);
-        if (semicolon == java::String::npos) semicolon = spec.length();
+        int semicolon = spec.indexOf(';', colon);
+        if (semicolon == -1) semicolon = spec.length();
 
-        java::String markerList = spec.substr(colon + 1, semicolon - colon - 1);
+        java::String markerList = spec.substring(colon + 1, semicolon);
         int mpos = 0;
         while (mpos < markerList.length()) {
-            int comma = markerList.find(',', mpos);
-            if (comma == java::String::npos) comma = markerList.length();
+            int comma = markerList.indexOf(',', mpos);
+            if (comma == -1) comma = markerList.length();
 
-            java::String markerIdStr = markerList.substr(mpos, comma - mpos);
+            java::String markerIdStr = markerList.substring(mpos, comma);
             int markerId = std::atoi(markerIdStr.c_str());
             mapMarker(markerId, cubeId);
             mpos = comma + 1;

@@ -26,10 +26,10 @@ RaytracerRenderer::optimizeRendererConfigurationForScene(SimpleScene *scene,
     bool hasNormalMaps = false;
     java::ArrayList<SimpleBody *> &bodies = scene->getSimpleBodies();
     for (long int i = 0; i < bodies.size(); i++) {
-        if (bodies[i]->getTexture() != 0) {
+        if (bodies.get(i)->getTexture() != 0) {
             hasTextures = true;
         }
-        if (bodies[i]->getNormalMap() != 0) {
+        if (bodies.get(i)->getNormalMap() != 0) {
             hasNormalMaps = true;
         }
     }

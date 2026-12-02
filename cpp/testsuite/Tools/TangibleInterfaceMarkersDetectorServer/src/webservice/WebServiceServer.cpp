@@ -20,7 +20,7 @@ bool WebServiceServer::start() {
     serverSocket_ = new java::net::ServerSocket(config.port);
     pthread_mutex_unlock(&serverSocketMutex);
 
-    if (!serverSocket_->isOpen()) {
+    if (serverSocket_->isClosed()) {
         std::fprintf(stderr, "[webservice] failed to bind port %d\n", config.port);
         pthread_mutex_lock(&serverSocketMutex);
         delete serverSocket_;
@@ -47,8 +47,7 @@ bool WebServiceServer::start() {
 
         ClientThreadArg* threadArg = new ClientThreadArg();
         threadArg->server = this;
-        threadArg->socketFd = clientSocket->releaseFd();
-        delete clientSocket;
+        threadArg->socket = clientSocket;
 
         pthread_t thread;
         if (pthread_create(&thread, NULL, &WebServiceServer::clientThreadEntry, threadArg) == 0) {
@@ -56,13 +55,14 @@ bool WebServiceServer::start() {
             clientThreads.add(thread);
             pthread_mutex_unlock(&clientThreadsMutex);
         } else {
+            delete threadArg->socket;
             delete threadArg;
         }
     }
 
     pthread_mutex_lock(&clientThreadsMutex);
-    for (size_t i = 0; i < clientThreads.size(); ++i) {
-        pthread_join(clientThreads[i], NULL);
+    for (long i = 0; i < clientThreads.size(); ++i) {
+        pthread_join(clientThreads.get(i), NULL);
     }
     clientThreads.clear();
     pthread_mutex_unlock(&clientThreadsMutex);
@@ -89,13 +89,13 @@ void WebServiceServer::requestStop() {
 void* WebServiceServer::clientThreadEntry(void* arg) {
     ClientThreadArg* threadArg = static_cast<ClientThreadArg*>(arg);
     try {
-        threadArg->server->handleClient(threadArg->socketFd);
+        threadArg->server->handleClient(threadArg->socket);
     } catch (...) {}
     delete threadArg;
     return NULL;
 }
 
-void WebServiceServer::handleClient(int fd) {
-    WebServiceClient client(fd, config, bus);
+void WebServiceServer::handleClient(java::net::Socket* socket) {
+    WebServiceClient client(socket, config, bus);
     client.serve();
 }

@@ -64,7 +64,7 @@ SceneHierarchyPresenter::~SceneHierarchyPresenter()
 void SceneHierarchyPresenter::clearEntries()
 {
     for ( long i = 0; i < entries.size(); i++ ) {
-        delete entries[i];
+        delete entries.get(i);
     }
     entries.clear();
 }
@@ -102,7 +102,7 @@ void SceneHierarchyPresenter::addEntries(DialogTreeNode& parent, Kind kind,
     Scene* scene = model->getScene();
     java::TreeMap<java::String, int> unnamed;
     for ( long i = 0; i < elements.size(); i++ ) {
-        Entity* element = elements[i];
+        Entity* element = elements.get(i);
         java::String name;
         switch ( kind ) {
           case BODY: name = static_cast<SimpleBody*>(element)->getName(); break;
@@ -137,8 +137,8 @@ const SceneHierarchyPresenter::Entry* SceneHierarchyPresenter::entryOf(
         return nullptr;
     }
     for ( long i = 0; i < entries.size(); i++ ) {
-        if ( entries[i] == node->getIdentity() ) {
-            return entries[i];
+        if ( entries.get(i) == node->getIdentity() ) {
+            return entries.get(i);
         }
     }
     return nullptr;
@@ -185,7 +185,7 @@ void SceneHierarchyPresenter::select(
     scene->selectedLights->unselectAll();
     scene->selectedDebugThingGroups->unselectAll();
     for ( long i = 0; i < nodes.size(); i++ ) {
-        const Entry* entry = entryOf(nodes[i]);
+        const Entry* entry = entryOf(nodes.get(i));
         if ( entry == nullptr ) continue;
         int index;
         switch ( entry->kind ) {
@@ -239,7 +239,7 @@ java::ArrayList<SimpleBody*> SceneHierarchyPresenter::selectedBodies(
 {
     java::ArrayList<SimpleBody*> result;
     for ( long i = 0; i < nodes.size(); i++ ) {
-        const Entry* entry = entryOf(nodes[i]);
+        const Entry* entry = entryOf(nodes.get(i));
         if ( entry != nullptr && entry->kind == BODY ) {
             result.add(static_cast<SimpleBody*>(entry->element));
         }
@@ -251,7 +251,7 @@ bool SceneHierarchyPresenter::anyHidden(
     const java::ArrayList<SimpleBody*>& bodies) const
 {
     for ( long i = 0; i < bodies.size(); i++ ) {
-        if ( model->getScene()->isHidden(bodies[i]) ) {
+        if ( model->getScene()->isHidden(bodies.get(i)) ) {
             return true;
         }
     }
@@ -262,7 +262,7 @@ void SceneHierarchyPresenter::setHidden(const java::ArrayList<SimpleBody*>& bodi
                                         bool hidden)
 {
     for ( long i = 0; i < bodies.size(); i++ ) {
-        model->getScene()->setHidden(bodies[i], hidden);
+        model->getScene()->setHidden(bodies.get(i), hidden);
     }
     if ( repaint ) repaint.run();
 }

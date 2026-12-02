@@ -34,7 +34,7 @@ void OpenCVMarkerGroupRenderer::drawGroupGizmos(cv::Mat& canvas,
         bool found = false;
         for (long j = 0; j < model->getMarkerGroups().size(); ++j) {
             MarkerGroup g = model->getMarkerGroups().get(j);
-            if (g.label == gp.label) {
+            if (g.label.equals(gp.label)) {
                 group = g;
                 found = true;
                 break;

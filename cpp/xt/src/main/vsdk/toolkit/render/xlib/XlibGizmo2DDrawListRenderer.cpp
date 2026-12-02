@@ -8,6 +8,7 @@
 #include "vsdk/toolkit/render/xlib/XlibGizmo2DDrawListRenderer.h"
 #include "vsdk/toolkit/gui/XFontSelection.h"
 #include "vsdk/toolkit/render/xlib/XlibColorPalette.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 namespace {
 
@@ -128,7 +129,7 @@ void XlibGizmo2DDrawListRenderer::draw(Drawable drawable, GC gc,
         list.getPrimitivesInDrawingOrder();
 
     for ( long i = 0; i < primitives.size(); i++ ) {
-        const Gizmo2DDrawList::Primitive& p = primitives[i];
+        const Gizmo2DDrawList::Primitive& p = primitives.get(i);
         const ColorRgb& c = p.getColor();
         unsigned long rgb = static_cast<unsigned long>(clampChannel(c.r())) << 16 |
             static_cast<unsigned long>(clampChannel(c.g())) << 8 |
@@ -141,7 +142,7 @@ void XlibGizmo2DDrawListRenderer::draw(Drawable drawable, GC gc,
           case Gizmo2DDrawList::Kind::POLYGON: {
             int n = p.getNumberOfVertices();
             java::ArrayList<XPoint> points;
-            points.reserve(n + 1);
+            points.ensureCapacity(n + 1);
             for ( int v = 0; v <= n; v++ ) {
                 XPoint point;
                 point.x = static_cast<short>(x0 + toPixel(p.getX(v % n)));
@@ -149,17 +150,17 @@ void XlibGizmo2DDrawListRenderer::draw(Drawable drawable, GC gc,
                 points.add(point);
             }
             if ( p.getOpacity() >= 1.0 ) {
-                XFillPolygon(display, drawable, gc, points.data(), n,
+                XFillPolygon(display, drawable, gc, ArrayListStorage::data(points), n,
                              Complex, CoordModeOrigin);
                 if ( !p.isOverlay() ) {
                     XSetLineAttributes(display, gc, 1, LineSolid, CapRound,
                                        JoinRound);
-                    XDrawLines(display, drawable, gc, points.data(), n + 1,
+                    XDrawLines(display, drawable, gc, ArrayListStorage::data(points), n + 1,
                                CoordModeOrigin);
                 }
             }
             else if ( p.getOpacity() > 0.0 ) {
-                fillTranslucentPolygon(drawable, gc, visual, points.data(),
+                fillTranslucentPolygon(drawable, gc, visual, ArrayListStorage::data(points),
                     n, rgb, p.getOpacity(), x0, y0, width, height);
             }
             break;
@@ -241,14 +242,14 @@ void XlibGizmo2DDrawListRenderer::fillTranslucentPolygon(Drawable drawable,
     XFillRectangle(display, mask, maskGc, 0, 0, w, h);
     XSetForeground(display, maskGc, 1);
     java::ArrayList<XPoint> shifted;
-    shifted.reserve(count);
+    shifted.ensureCapacity(count);
     for ( i = 0; i < count; i++ ) {
         XPoint point;
         point.x = static_cast<short>(points[i].x - minX);
         point.y = static_cast<short>(points[i].y - minY);
         shifted.add(point);
     }
-    XFillPolygon(display, mask, maskGc, shifted.data(), count, Complex,
+    XFillPolygon(display, mask, maskGc, ArrayListStorage::data(shifted), count, Complex,
                  CoordModeOrigin);
     XImage* coverage = XGetImage(display, mask, 0, 0, w, h, 1, XYPixmap);
     XFreeGC(display, maskGc);

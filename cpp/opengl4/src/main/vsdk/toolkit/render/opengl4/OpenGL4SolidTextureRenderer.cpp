@@ -19,6 +19,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4CameraRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4SolidTextureRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 const float OpenGL4SolidTextureRenderer::SURFACE_POLYGON_OFFSET_FACTOR = 1.0f;
 const float OpenGL4SolidTextureRenderer::SURFACE_POLYGON_OFFSET_UNITS = 1.0f;
@@ -161,7 +162,7 @@ void OpenGL4SolidTextureRenderer::drawBody(SimpleBody* body, Camera* camera,
         java::ArrayList<TriangleMesh>& meshes = group->getMeshes();
         for ( long i = 0; i < meshes.size(); i++ ) {
             java::ArrayList<float> p, n;
-            if ( buildFrame(&meshes[i], p, n) ) {
+            if ( buildFrame(&meshes.get(i), p, n) ) {
                 uploadFrame(p, n);
                 glBindVertexArray(vaoId);
                 drawMesh(quality);
@@ -224,8 +225,8 @@ bool OpenGL4SolidTextureRenderer::buildFrame(
     if ( indices.size() == 0 || vertices.size() == 0 ) return false;
     java::ArrayList<double>& vertexNormals = mesh->getVertexNormals();
     bool hasNormals = vertexNormals.size() >= vertices.size();
-    positions.reserve(indices.size() * 3);
-    normals.reserve(indices.size() * 3);
+    positions.ensureCapacity(indices.size() * 3);
+    normals.ensureCapacity(indices.size() * 3);
     for ( long i = 0; i < indices.size(); i++ ) {
         int idx = indices.get(i);
         int vp = idx * 3;
@@ -253,12 +254,12 @@ void OpenGL4SolidTextureRenderer::uploadFrame(
     glBindVertexArray(vaoId);
     glBindBuffer(GL_ARRAY_BUFFER, positionVboId);
     glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float),
-                 positions.data(), GL_STREAM_DRAW);
+                 ArrayListStorage::data(positions), GL_STREAM_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
     glBindBuffer(GL_ARRAY_BUFFER, normalVboId);
     glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(float),
-                 normals.data(), GL_STREAM_DRAW);
+                 ArrayListStorage::data(normals), GL_STREAM_DRAW);
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, 0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -300,7 +301,7 @@ void OpenGL4SolidTextureRenderer::ensureSolidTexture(
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
     glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB8, size, size, size, 0,
-                 GL_RGB, GL_UNSIGNED_BYTE, volume.data());
+                 GL_RGB, GL_UNSIGNED_BYTE, ArrayListStorage::data(volume));
     glBindTexture(GL_TEXTURE_3D, 0);
     uploadedTextureRevision = revision;
     uploadedTextureSize = size;
@@ -360,7 +361,7 @@ unsigned int OpenGL4SolidTextureRenderer::buildProgram(
     const java::String& shaderDirectory, const char* vsFile, const char* fsFile)
 {
     java::String prefix = shaderDirectory;
-    if ( !prefix.isEmpty() && prefix[prefix.length() - 1] != '/' ) {
+    if ( !prefix.isEmpty() && prefix.charAt(prefix.length() - 1) != '/' ) {
         prefix += "/";
     }
     java::String vsSource = readTextFile(prefix + vsFile);

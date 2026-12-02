@@ -72,10 +72,10 @@ java::ArrayList<GuiCommand> GuiJsonReader::readCommands()
         while (!consume('}')) {
             const java::String key = stringValue(); consume(':');
             whitespace();
-            if (key == "id") command.id = stringValue();
-            else if (key == "help" && position < text.size() && text[position] == '[') command.help = readStrings();
-            else if (key == "help") command.help.add(stringValue());
-            else if (position < text.size() && text[position] == '\"') command.properties.put(key, stringValue());
+            if (key.equals("id")) command.id = stringValue();
+            else if (key.equals("help") && position < text.length() && text.charAt(position) == '[') command.help = readStrings();
+            else if (key.equals("help")) command.help.add(stringValue());
+            else if (position < text.length() && text.charAt(position) == '\"') command.properties.put(key, stringValue());
             else skipValue();
             consume(',');
         }
@@ -98,13 +98,13 @@ java::ArrayList<GuiButtonGroup> GuiJsonReader::readButtonGroups()
         consume('{');
         while (!consume('}')) {
             const java::String key = stringValue(); consume(':');
-            if (key == "name") group.name = stringValue();
-            else if (key == "title") group.title = stringValue();
-            else if (key == "direction") group.horizontal = stringValue() == "horizontal";
-            else if (key == "showTitle") group.showTitle = booleanValue();
-            else if (key == "showIcons") group.showIcons = booleanValue();
-            else if (key == "showText") group.showText = booleanValue();
-            else if (key == "commands") group.commands = readStrings();
+            if (key.equals("name")) group.name = stringValue();
+            else if (key.equals("title")) group.title = stringValue();
+            else if (key.equals("direction")) group.horizontal = stringValue().equals("horizontal");
+            else if (key.equals("showTitle")) group.showTitle = booleanValue();
+            else if (key.equals("showIcons")) group.showIcons = booleanValue();
+            else if (key.equals("showText")) group.showText = booleanValue();
+            else if (key.equals("commands")) group.commands = readStrings();
             else skipValue();
             consume(',');
         }
@@ -128,17 +128,17 @@ GuiButtonGroup GuiJsonReader::readButtonGroup(const java::String& name)
         consume('{');
         while (!consume('}')) {
             const java::String key = stringValue(); consume(':');
-            if (key == "name") group.name = stringValue();
-            else if (key == "title") group.title = stringValue();
-            else if (key == "direction") group.horizontal = stringValue() == "horizontal";
-            else if (key == "showTitle") group.showTitle = booleanValue();
-            else if (key == "showIcons") group.showIcons = booleanValue();
-            else if (key == "showText") group.showText = booleanValue();
-            else if (key == "commands") group.commands = readStrings();
+            if (key.equals("name")) group.name = stringValue();
+            else if (key.equals("title")) group.title = stringValue();
+            else if (key.equals("direction")) group.horizontal = stringValue().equals("horizontal");
+            else if (key.equals("showTitle")) group.showTitle = booleanValue();
+            else if (key.equals("showIcons")) group.showIcons = booleanValue();
+            else if (key.equals("showText")) group.showText = booleanValue();
+            else if (key.equals("commands")) group.commands = readStrings();
             else skipValue();
             consume(',');
         }
-        if (group.name == name) {
+        if (group.name.equals(name)) {
             group.found = true;
             return group;
         }
@@ -158,32 +158,32 @@ bool GuiJsonReader::booleanValue()
 
 void GuiJsonReader::whitespace()
 {
-    while (position < text.size() && std::isspace(static_cast<unsigned char>(text[position]))) ++position;
+    while (position < text.length() && std::isspace(static_cast<unsigned char>(text.charAt(position)))) ++position;
 }
 
 bool GuiJsonReader::consume(char c)
 {
     whitespace();
-    if (position < text.size() && text[position] == c) { ++position; return true; }
+    if (position < text.length() && text.charAt(position) == c) { ++position; return true; }
     return false;
 }
 
 java::String GuiJsonReader::stringValue()
 {
     whitespace();
-    if (position >= text.size() || text[position++] != '\"') throw java::RuntimeException("Invalid GUI JSON string");
+    if (position >= text.length() || text.charAt(position++) != '\"') throw java::RuntimeException("Invalid GUI JSON string");
     java::String result;
-    while (position < text.size() && text[position] != '\"') {
-        char c = text[position++];
-        if (c == '\\' && position < text.size()) {
-            c = text[position++];
+    while (position < text.length() && text.charAt(position) != '\"') {
+        char c = text.charAt(position++);
+        if (c == '\\' && position < text.length()) {
+            c = text.charAt(position++);
             if (c == 'n') result += '\n';
             else if (c == 't') result += '\t';
             else result += c;
         }
         else result += c;
     }
-    if (position >= text.size()) throw java::RuntimeException("Unterminated GUI JSON string");
+    if (position >= text.length()) throw java::RuntimeException("Unterminated GUI JSON string");
     ++position;
     return result;
 }
@@ -192,10 +192,10 @@ void GuiJsonReader::skipValueStart()
 {
     whitespace();
     if (!consume('{')) throw java::RuntimeException("Invalid GUI JSON document");
-    while (position < text.size()) {
+    while (position < text.length()) {
         java::String key = stringValue();
         consume(':');
-        if (key == "menubar") return;
+        if (key.equals("menubar")) return;
         skipValue();
         if (!consume(',')) break;
     }
@@ -205,12 +205,12 @@ void GuiJsonReader::skipValueStart()
 void GuiJsonReader::skipValue()
 {
     whitespace();
-    if (position >= text.size()) return;
-    if (text[position] == '\"') { stringValue(); return; }
-    char open = text[position];
-    if (open != '{' && open != '[') { while (position < text.size() && text[position] != ',' && text[position] != '}' && text[position] != ']') ++position; return; }
+    if (position >= text.length()) return;
+    if (text.charAt(position) == '\"') { stringValue(); return; }
+    char open = text.charAt(position);
+    if (open != '{' && open != '[') { while (position < text.length() && text.charAt(position) != ',' && text.charAt(position) != '}' && text.charAt(position) != ']') ++position; return; }
     char close = open == '{' ? '}' : ']'; ++position;
-    while (position < text.size()) { whitespace(); if (text[position] == close) { ++position; return; } skipValue(); whitespace(); if (position < text.size() && text[position] == ',') ++position; }
+    while (position < text.length()) { whitespace(); if (text.charAt(position) == close) { ++position; return; } skipValue(); whitespace(); if (position < text.length() && text.charAt(position) == ',') ++position; }
 }
 
 java::ArrayList<java::String> GuiJsonReader::readStrings()
@@ -241,8 +241,8 @@ java::TreeMap<java::String, java::String> GuiJsonReader::readCommandArray(
         consume('{');
         while (!consume('}')) {
             const java::String key = stringValue(); consume(':');
-            if (key == "id") id = stringValue();
-            else if (key == property) { value = stringValue(); found = true; }
+            if (key.equals("id")) id = stringValue();
+            else if (key.equals(property)) { value = stringValue(); found = true; }
             else skipValue();
             consume(',');
         }
@@ -270,10 +270,10 @@ GuiNode GuiJsonReader::readNode()
     consume('{');
     while (!consume('}')) {
         java::String key = stringValue(); consume(':');
-        if (key == "type") node.type = stringValue();
-        else if (key == "name") node.name = stringValue();
-        else if (key == "modifiers") node.modifiers = readStrings();
-        else if (key == "children") node.children = readNodes();
+        if (key.equals("type")) node.type = stringValue();
+        else if (key.equals("name")) node.name = stringValue();
+        else if (key.equals("modifiers")) node.modifiers = readStrings();
+        else if (key.equals("children")) node.children = readNodes();
         else skipValue();
         consume(',');
     }

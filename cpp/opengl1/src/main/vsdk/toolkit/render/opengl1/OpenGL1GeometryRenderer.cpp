@@ -74,9 +74,10 @@ java::TreeSet<java::String> reportedUnsupported;
 
 void releaseMeshes()
 {
-    for ( long i = 0; i < meshes.size(); i++ ) {
-        OpenGL1MeshRenderer::release(meshes.getValue(i));
-        delete meshes.getValue(i);
+    java::ArrayList<OpenGL1MeshRenderer::Mesh* > meshesValues = meshes.values();
+    for ( long i = 0; i < meshesValues.size(); i++ ) {
+        OpenGL1MeshRenderer::release(meshesValues.get(i));
+        delete meshesValues.get(i);
     }
     meshes.clear();
 }
@@ -279,7 +280,7 @@ void OpenGL1GeometryRenderer::draw(Geometry* geometry, Camera* camera,
         // Java, without lights the scene is lit from the camera
         PointLight cameraLight(camera->getPosition(), ColorRgb(1, 1, 1));
         const Light* light = lights != nullptr && lights->size() > 0 ?
-            (*lights)[0] : &cameraLight;
+            (*lights).get(0) : &cameraLight;
         const SimpleMaterial defaultMaterial;
         OpenGL1SphereRenderer::draw(sphere, camera, light,
             material != nullptr ? material : &defaultMaterial, quality,

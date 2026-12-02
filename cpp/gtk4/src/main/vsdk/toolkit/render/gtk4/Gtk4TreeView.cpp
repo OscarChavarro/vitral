@@ -68,7 +68,7 @@ void Gtk4TreeView::setRoot(const DialogTreeNode* root)
         // As the Java selector, the children of the root start expanded
         expanded.add(root);
         for ( size_t i = 0; i < root->getChildren().size(); i++ ) {
-            expanded.add(&root->getChildren()[i]);
+            expanded.add(&root->getChildren().get(i));
         }
     }
     buildRows();
@@ -94,11 +94,11 @@ void Gtk4TreeView::buildRows()
     // The rows still shown keep their selection
     for ( size_t i = 0; i < rows.size(); i++ ) {
         const DialogTreeNode* node =
-            nodeOf(GTK_LIST_BOX_ROW(rows[i]));
+            nodeOf(GTK_LIST_BOX_ROW(rows.get(i)));
         for ( size_t j = 0; j < selected.size(); j++ ) {
-            if ( selected[j] == node ) {
+            if ( selected.get(j) == node ) {
                 gtk_list_box_select_row(GTK_LIST_BOX(list),
-                                        GTK_LIST_BOX_ROW(rows[i]));
+                                        GTK_LIST_BOX_ROW(rows.get(i)));
             }
         }
     }
@@ -109,7 +109,7 @@ void Gtk4TreeView::addRows(const DialogTreeNode* node, int depth)
 {
     const java::ArrayList<DialogTreeNode>& children = node->getChildren();
     for ( size_t i = 0; i < children.size(); i++ ) {
-        const DialogTreeNode* childNode = &children[i];
+        const DialogTreeNode* childNode = &children.get(i);
         GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
         gtk_widget_set_margin_start(box, depth * INDENT);
         // Expansion triangle (down when expanded), or a space of its size
@@ -154,11 +154,11 @@ void Gtk4TreeView::setSelection(const java::ArrayList<const DialogTreeNode*>& no
     updating = true;
     gtk_list_box_unselect_all(GTK_LIST_BOX(list));
     for ( size_t i = 0; i < rows.size(); i++ ) {
-        const DialogTreeNode* node = nodeOf(GTK_LIST_BOX_ROW(rows[i]));
+        const DialogTreeNode* node = nodeOf(GTK_LIST_BOX_ROW(rows.get(i)));
         for ( size_t j = 0; j < nodes.size(); j++ ) {
-            if ( nodes[j] == node ) {
+            if ( nodes.get(j) == node ) {
                 gtk_list_box_select_row(GTK_LIST_BOX(list),
-                                        GTK_LIST_BOX_ROW(rows[i]));
+                                        GTK_LIST_BOX_ROW(rows.get(i)));
             }
         }
     }
@@ -169,8 +169,8 @@ java::ArrayList<const DialogTreeNode*> Gtk4TreeView::getSelection() const
 {
     java::ArrayList<const DialogTreeNode*> result;
     for ( size_t i = 0; i < rows.size(); i++ ) {
-        if ( gtk_list_box_row_is_selected(GTK_LIST_BOX_ROW(rows[i])) ) {
-            result.add(nodeOf(GTK_LIST_BOX_ROW(rows[i])));
+        if ( gtk_list_box_row_is_selected(GTK_LIST_BOX_ROW(rows.get(i))) ) {
+            result.add(nodeOf(GTK_LIST_BOX_ROW(rows.get(i))));
         }
     }
     return result;
@@ -185,7 +185,7 @@ void Gtk4TreeView::selectOnly(const DialogTreeNode* node)
     setSelection(nodes);
     anchor = -1;
     for ( size_t i = 0; i < rows.size(); i++ ) {
-        if ( node != nullptr && nodeOf(GTK_LIST_BOX_ROW(rows[i])) == node ) {
+        if ( node != nullptr && nodeOf(GTK_LIST_BOX_ROW(rows.get(i))) == node ) {
             anchor = static_cast<int>(i);
         }
     }
@@ -203,7 +203,7 @@ void Gtk4TreeView::selectRows(int from, int to, bool keep)
         gtk_list_box_unselect_all(GTK_LIST_BOX(list));
     }
     for ( int i = java::Math::min(from, to); i <= java::Math::max(from, to); i++ ) {
-        gtk_list_box_select_row(GTK_LIST_BOX(list), GTK_LIST_BOX_ROW(rows[i]));
+        gtk_list_box_select_row(GTK_LIST_BOX(list), GTK_LIST_BOX_ROW(rows.get(i)));
     }
     updating = false;
     notifySelection();
@@ -333,6 +333,6 @@ void Gtk4TreeView::secondaryPressed(GtkGestureClick* gesture, gint, gdouble x,
     }
     if ( self->contextMenuListener ) {
         ContextMenuListener listener = self->contextMenuListener;
-        listener.accept(self->list, x, y);
+        listener.accept(x, y);
     }
 }

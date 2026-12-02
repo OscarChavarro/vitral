@@ -12,8 +12,9 @@ XlibLabelImageProvider::XlibLabelImageProvider(Display* display)
 
 XlibLabelImageProvider::~XlibLabelImageProvider()
 {
-    for ( long i = 0; i < cache.size(); i++ ) {
-        delete cache.getValue(i);
+    java::ArrayList<RGBAImageUncompressed* > cacheValues = cache.values();
+    for ( long i = 0; i < cacheValues.size(); i++ ) {
+        delete cacheValues.get(i);
     }
     XtSystem::releaseResources(display);
 }

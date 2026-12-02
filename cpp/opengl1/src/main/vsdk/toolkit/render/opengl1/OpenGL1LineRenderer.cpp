@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MatrixState.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1LineRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 const double CLIP_PLANES[][4] = {
     { 1.0, 0.0, 0.0, 1.0 },
     { -1.0, 0.0, 0.0, 1.0 },
@@ -144,8 +145,8 @@ void OpenGL1LineRenderer::drawPrimitives(
 
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_COLOR_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, positions.data());
-    glColorPointer(3, GL_FLOAT, 0, colors.data());
+    glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage::data(positions));
+    glColorPointer(3, GL_FLOAT, 0, ArrayListStorage::data(colors));
 
     if ( primitiveType == GL_LINES ) {
         glLineWidth(lineWidth);

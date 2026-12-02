@@ -34,14 +34,14 @@ public:
         : color(color)
     {
         for ( long i = 0; i < area.loops.size(); i++ ) {
-            delete area.loops[i];
+            delete area.loops.get(i);
         }
         area.loops.clear();
         for ( long l = 0; l < source->loops.size(); l++ ) {
-            const _Polygon2DContour* loop = source->loops[l];
+            const _Polygon2DContour* loop = source->loops.get(l);
             area.nextLoop();
             for ( long i = 0; i < loop->vertices.size(); i++ ) {
-                area.addVertex(loop->vertices[i].x, loop->vertices[i].y);
+                area.addVertex(loop->vertices.get(i).x, loop->vertices.get(i).y);
             }
         }
     }

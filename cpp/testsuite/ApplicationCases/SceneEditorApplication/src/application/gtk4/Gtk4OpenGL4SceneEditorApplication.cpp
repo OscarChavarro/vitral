@@ -45,6 +45,7 @@
 #include "vsdk/toolkit/render/gtk4/Gtk4DialogHost.h"
 #include "vsdk/toolkit/render/gtk4/Gtk4TreeView.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4Loader.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 namespace {
 
@@ -135,7 +136,7 @@ private:
         if ( editor == nullptr ) return;
         if ( index < 0 || index >= static_cast<int>(presets.size()) ) return;
         try {
-            if ( editor->applyPreset(presets[index].c_str()) ) {
+            if ( editor->applyPreset(presets.get(index).c_str()) ) {
                 refreshFields();
                 setMessage(nullptr);
                 host->repaintRequestedFromModifyPanel();
@@ -441,7 +442,7 @@ private:
     {
         if ( presenter.isSelected(node) ) selected.add(node);
         for ( size_t i = 0; i < node->getChildren().size(); i++ ) {
-            collectSelected(&node->getChildren()[i], selected);
+            collectSelected(&node->getChildren().get(i), selected);
         }
     }
 
@@ -527,8 +528,8 @@ public:
                          G_CALLBACK(windowDestroyedThunk), this);
         tree()->setSelectionListener([this]() { applyTreeSelection(); });
         tree()->setDeleteListener([this]() { performAction("deleteSelected"); });
-        tree()->setContextMenuListener([this](GtkWidget* list, double x, double y) {
-            showPopup(list, x, y);
+        tree()->setContextMenuListener([this](double x, double y) {
+            showPopup(tree()->getList(), x, y);
         });
         rebuild();
     }
@@ -574,7 +575,7 @@ public:
             return;
         }
         // The geometry objects are the third group, as in the Java selector
-        tree()->selectOnly(&hierarchy.getChildren()[2].getChildren()[index]);
+        tree()->selectOnly(&hierarchy.getChildren().get(2).getChildren().get(index));
     }
 
     void performAction(const java::String& action)
@@ -582,11 +583,11 @@ public:
         if ( form == nullptr || !form->hasAction(action) ) {
             throw java::IllegalArgumentException("Unknown selector action: " + action);
         }
-        if ( action == "deleteSelected" ) {
+        if ( action.equals("deleteSelected") ) {
             presenter.deleteSelected();
             rebuild();
         }
-        else if ( action == "toggleVisibility" ) {
+        else if ( action.equals("toggleVisibility") ) {
             java::ArrayList<SimpleBody*> bodies =
                 presenter.selectedBodies(tree()->getSelection());
             if ( !bodies.isEmpty() ) {
@@ -671,7 +672,7 @@ public:
           selectorDialog(nullptr)
     {
         tangibleConnection.processArguments(
-            static_cast<int>(editorArguments.size()), editorArguments.data());
+            static_cast<int>(editorArguments.size()), ArrayListStorage::data(editorArguments));
     }
 
     ~Gtk4SceneEditor()
@@ -1363,24 +1364,24 @@ private:
         java::ArrayList<XtOpenGL4SceneBridge::ViewportMenuItem> items =
             sceneBridge.getViewportMenuItems();
         for ( size_t i = 0; i < items.size(); i++ ) {
-            if ( items[i].separator ) {
+            if ( items.get(i).separator ) {
                 gtk_box_append(GTK_BOX(box), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
                 continue;
             }
             // As the menus of the other ports: flat entries, the projection
             // location and render modes in use checked
             GtkWidget* entry = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-            GtkWidget* mark = gtk_label_new(items[i].current ? "\u2713" : "");
+            GtkWidget* mark = gtk_label_new(items.get(i).current ? "\u2713" : "");
             gtk_widget_set_size_request(mark, 16, -1);
             gtk_box_append(GTK_BOX(entry), mark);
-            GtkWidget* label = gtk_label_new(items[i].label.c_str());
+            GtkWidget* label = gtk_label_new(items.get(i).label.c_str());
             gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
             gtk_box_append(GTK_BOX(entry), label);
             GtkWidget* button = gtk_button_new();
             gtk_button_set_child(GTK_BUTTON(button), entry);
             gtk_widget_add_css_class(button, "flat");
             g_object_set_data_full(G_OBJECT(button), "command",
-                g_strdup(items[i].command.c_str()), g_free);
+                g_strdup(items.get(i).command.c_str()), g_free);
             g_signal_connect(button, "clicked", G_CALLBACK(menuCommandThunk), this);
             gtk_box_append(GTK_BOX(box), button);
         }
@@ -1417,18 +1418,18 @@ private:
                 setStatus(command + " is not an available GUI language");
             }
         }
-        else if ( command == "IDC_FILE_QUIT" ) {
+        else if ( command.equals("IDC_FILE_QUIT") ) {
             closeRequested();
         }
-        else if ( command == "IDC_IMPORT_OBJECTS_FROM_FILE" ) {
+        else if ( command.equals("IDC_IMPORT_OBJECTS_FROM_FILE") ) {
             showImportDialog();
             return;
         }
-        else if ( command == "IDC_TOOLS_TANGIBLE_INTERFACE_CLIENT" ) {
+        else if ( command.equals("IDC_TOOLS_TANGIBLE_INTERFACE_CLIENT") ) {
             showTangibleInterfaceDialog();
             return;
         }
-        else if ( command == "IDC_RENDERING_RAYTRACING" ) {
+        else if ( command.equals("IDC_RENDERING_RAYTRACING") ) {
             raytracingRequested();
         }
         else {
@@ -1458,10 +1459,10 @@ private:
             context->getDialogById("scene.import") : nullptr;
         for ( size_t i = 0; definition != nullptr &&
                             i < definition->getElements().size(); i++ ) {
-            const WidgetDialogElement& chooserElement = definition->getElements()[i];
+            const WidgetDialogElement& chooserElement = definition->getElements().get(i);
             if ( !chooserElement.getKind().equals("fileChooser") ) continue;
             for ( size_t j = 0; j < chooserElement.getChildren().size(); j++ ) {
-                const WidgetDialogElement& element = chooserElement.getChildren()[j];
+                const WidgetDialogElement& element = chooserElement.getChildren().get(j);
                 if ( !element.getKind().equals("fileFilter") ) continue;
                 DialogFileFilter policy(element.getBinding(), element.getLabelKey());
                 GtkFileFilter* filter = gtk_file_filter_new();
@@ -1485,10 +1486,10 @@ private:
                         setStatus("Failed to read file");
                     }
                     else {
-                        size_t slash = java::String(path).rfind('/');
+                        int slash = java::String(path).lastIndexOf('/');
                         sceneBridge.getGuiState()->setReadFolder(
                             (slash == -1 ? "." :
-                             java::String(path).substr(0, slash)).c_str());
+                             java::String(path).substring(0, slash)).c_str());
                         repaintRequested();
                     }
                 }
@@ -1561,11 +1562,11 @@ private:
     {
         Gtk4DialogHost::Form* form = tangibleForm;
         if ( form == nullptr ) return;
-        if ( action == "cancel" ) {
+        if ( action.equals("cancel") ) {
             form->close();
             return;
         }
-        if ( action != "connect" ) return;
+        if ( !action.equals("connect") ) return;
         java::String serviceUrl = gtk_editable_get_text(
             GTK_EDITABLE(form->field("serviceUrl")));
         serviceUrl = serviceUrl.trim();
@@ -1649,7 +1650,7 @@ private:
 
     static java::String languageFromCommand(const java::String& command)
     {
-        return command.substr(strlen("IDC_CUSTOMIZE_LANGUAGE_")).toLowerCase();
+        return command.substring(strlen("IDC_CUSTOMIZE_LANGUAGE_")).toLowerCase();
     }
 
     bool isKnownLanguage(const java::String& language)
@@ -1664,7 +1665,7 @@ private:
 
     bool setGuiLanguage(const java::String& language)
     {
-        if ( language == guiLanguage ) return true;
+        if ( language.equals(guiLanguage) ) return true;
         if ( !isKnownLanguage(language) ) return false;
 
         guiLanguage = language;
@@ -2027,7 +2028,7 @@ int main(int argc, char** argv)
     }
     argc = static_cast<int>(gtkArguments.size());
     gtkArguments.add(nullptr);
-    argv = gtkArguments.data();
+    argv = ArrayListStorage::data(gtkArguments);
 
     // Without a display GTK would only warn when activating
     if ( !gtk_init_check() ) {

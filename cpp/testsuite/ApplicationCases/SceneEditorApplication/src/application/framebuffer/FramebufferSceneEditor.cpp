@@ -53,6 +53,7 @@
 #include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/media/ZBuffer.h"
 #include "vsdk/toolkit/processing/ImageProcessing.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 namespace {
 
@@ -66,7 +67,7 @@ const int SIDE_PANEL_COLUMNS = 22;
 
 java::String parentFolderOf(const java::String& path)
 {
-    int separator = path.rfind('/');
+    int separator = path.lastIndexOf('/');
     if ( separator < 0 ) {
         return ".";
     }
@@ -84,7 +85,7 @@ java::ArrayList<uint32_t> packedPixels(RGBImageUncompressed* image)
     int width = image->getXSize();
     int height = image->getYSize();
     java::ArrayList<uint32_t> pixels;
-    pixels.reserve(static_cast<long>(width) * height);
+    pixels.ensureCapacity(static_cast<long>(width) * height);
     RGBPixel p;
     for ( int row = 0; row < height; row++ ) {
         for ( int column = 0; column < width; column++ ) {
@@ -297,7 +298,7 @@ void FramebufferSceneEditor::buildToolBar()
         int width = icon != nullptr ? icon->getXSize() : 0;
         int height = icon != nullptr ? icon->getYSize() : 0;
         if ( width > 0 && height > 0 ) {
-            argb.reserve(static_cast<long>(width) * height);
+            argb.ensureCapacity(static_cast<long>(width) * height);
             RGBAPixel p;
             for ( int y = 0; y < height; y++ ) {
                 for ( int x = 0; x < width; x++ ) {
@@ -311,7 +312,7 @@ void FramebufferSceneEditor::buildToolBar()
             }
         }
         toolBar.add(command->getName(), width, height,
-                    argb.size() == 0 ? nullptr : argb.data());
+                    argb.size() == 0 ? nullptr : ArrayListStorage::data(argb));
         toolCommands.add(command);
     }
 }
@@ -768,11 +769,11 @@ void FramebufferSceneEditor::handleMouse(const FramebufferEvent& event)
     if ( !buttonDown && !fullScreen && toolBar.mouseEvent(event) ) {
         int index = toolBar.takeChosen();
         if ( index >= 0 && index < static_cast<int>(toolCommands.size()) ) {
-            executeCommand(toolCommands[index]->getId());
+            executeCommand(toolCommands.get(index)->getId());
         }
         else if ( event.type == FramebufferEvent::Type::MouseMoved &&
                   toolBar.getHovered() >= 0 ) {
-            WidgetCommand* command = toolCommands[toolBar.getHovered()];
+            WidgetCommand* command = toolCommands.get(toolBar.getHovered());
             java::String text = command->getBriefDescription();
             showStatus(text.isEmpty() ? command->getName() : text);
         }
@@ -934,7 +935,7 @@ bool FramebufferSceneEditor::isKnownViewport(Viewport* viewport) const
     const java::ArrayList<Viewport*>& viewports =
         model->getDrawingArea()->getViewportSet()->getViewports();
     for ( long i = 0; i < viewports.size(); i++ ) {
-        if ( viewports[i] == viewport ) {
+        if ( viewports.get(i) == viewport ) {
             return true;
         }
     }
@@ -964,12 +965,16 @@ bool FramebufferSceneEditor::chooseFile(const java::String& title, bool save,
     const WidgetDialog* definition = dialogId != nullptr ?
         model->getI18nContext()->getDialogById(dialogId) : nullptr;
     if ( definition != nullptr ) {
-        for ( const WidgetDialogElement& element : definition->getElements() ) {
+        const java::ArrayList<WidgetDialogElement>& elements = definition->getElements();
+        for ( long i = 0; i < elements.size(); i++ ) {
+            const WidgetDialogElement& element = elements.get(i);
             if ( !element.getKind().equals("fileChooser") ) {
                 continue;
             }
             // The label of a filter is its description, as in Java.
-            for ( const WidgetDialogElement& filter : element.getChildren() ) {
+            const java::ArrayList<WidgetDialogElement>& filters = element.getChildren();
+            for ( long j = 0; j < filters.size(); j++ ) {
+                const WidgetDialogElement& filter = filters.get(j);
                 if ( filter.getKind().equals("fileFilter") ) {
                     dialog.addFilter(DialogFileFilter(filter.getBinding(),
                                                       filter.getLabelKey()));
@@ -1009,7 +1014,7 @@ void FramebufferSceneEditor::showImage(const java::String& title,
     java::ArrayList<uint32_t> pixels = packedPixels(image);
     FramebufferDialog dialog(title);
     dialog.add(new FramebufferImageView(image->getXSize(), image->getYSize(),
-                                        pixels.data()));
+                                        ArrayListStorage::data(pixels)));
     dialog.addButton(new FramebufferButton("OK", "ok"), true, true);
     dialog.run(surface, input, theme, this);
 }

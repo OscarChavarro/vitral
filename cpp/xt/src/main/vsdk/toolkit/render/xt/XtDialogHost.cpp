@@ -29,10 +29,10 @@ const int BUTTON_PADDING = 28;
 int textWidth(XFontSet fontSet, const java::String& text)
 {
     if ( fontSet == nullptr ) {
-        return static_cast<int>(text.size()) * 8;
+        return static_cast<int>(text.length()) * 8;
     }
     return XmbTextEscapement(fontSet, text.c_str(),
-                             static_cast<int>(text.size()));
+                             static_cast<int>(text.length()));
 }
 
 /**
@@ -45,10 +45,10 @@ java::ArrayList<java::String> wrapText(XFontSet fontSet, const java::String& tex
     java::ArrayList<java::String> lines;
     java::String line;
     size_t start = 0;
-    while ( start < text.size() ) {
-        size_t end = text.find(' ', start);
-        if ( end == -1 ) end = text.size();
-        java::String word = text.substr(start, end - start);
+    while ( start < text.length() ) {
+        size_t end = text.indexOf(' ', start);
+        if ( end == -1 ) end = text.length();
+        java::String word = text.substring(start, start + (end - start));
         java::String candidate = line.isEmpty() ? word : line + " " + word;
         if ( !line.isEmpty() && textWidth(fontSet, candidate) > width ) {
             lines.add(line);
@@ -90,10 +90,11 @@ XtDialogHost::Form::Form(XtWidgetSet* widgetSet, XFontSet fontSet,
 XtDialogHost::Form::~Form()
 {
     for ( long i = 0; i < buttons.size(); i++ ) {
-        delete buttons[i];
+        delete buttons.get(i);
     }
-    for (long tree = 0; tree < trees.size(); tree++) {
-        delete trees.getValue(tree);
+    java::ArrayList<XtTreeView* > treesValues = trees.values();
+    for (long tree = 0; tree < treesValues.size(); tree++) {
+        delete treesValues.get(tree);
     }
     if ( shell != nullptr ) {
         XtDestroyWidget(shell);
@@ -117,30 +118,30 @@ XtDialogHost::Form* XtDialogHost::Form::build(XtWidget shell, XtWidgetSet* widge
         // Swing host does), and the buttons go to the bottom row
         java::ArrayList<const WidgetDialogElement*> pending;
         for ( size_t i = definition->getElements().size(); i > 0; i-- ) {
-            pending.add(&definition->getElements()[i - 1]);
+            pending.add(&definition->getElements().get(i - 1));
         }
         java::ArrayList<const WidgetDialogElement*> inputs;
         java::ArrayList<const WidgetDialogElement*> buttons;
         bool withTree = false;
         while ( !pending.isEmpty() ) {
-            const WidgetDialogElement* element = pending[pending.size() - 1];
+            const WidgetDialogElement* element = pending.get(pending.size() - 1);
             pending.remove(pending.size() - 1);
             java::String kind = element->getKind().c_str();
-            if ( kind == "textInput" || kind == "tree" ) {
+            if ( kind.equals("textInput") || kind.equals("tree") ) {
                 inputs.add(element);
-                withTree = withTree || kind == "tree";
+                withTree = withTree || kind.equals("tree");
             }
-            else if ( kind == "action" ) {
+            else if ( kind.equals("action") ) {
                 // Offered by the application with keys or menus
             }
-            else if ( kind == "button" ) {
+            else if ( kind.equals("button") ) {
                 buttons.add(element);
             }
-            else if ( kind == "row" || kind == "column" ) {
+            else if ( kind.equals("row") || kind.equals("column") ) {
                 const java::ArrayList<WidgetDialogElement>& children =
                     element->getChildren();
                 for ( size_t i = children.size(); i > 0; i-- ) {
-                    pending.add(&children[i - 1]);
+                    pending.add(&children.get(i - 1));
                 }
             }
             else {
@@ -155,12 +156,12 @@ XtDialogHost::Form* XtDialogHost::Form::build(XtWidget shell, XtWidgetSet* widge
         java::ArrayList<java::ArrayList<java::String> > prompts;
         int height = MARGIN;
         for ( size_t i = 0; i < inputs.size(); i++ ) {
-            java::String labelKey = inputs[i]->getLabelKey().c_str();
+            java::String labelKey = inputs.get(i)->getLabelKey().c_str();
             prompts.add(labelKey.isEmpty() ? java::ArrayList<java::String>() :
                 wrapText(fontSet, messages.apply(labelKey), form->width - 2 * MARGIN));
-            height += static_cast<int>(prompts[i].size()) * LINE_HEIGHT +
-                (prompts[i].isEmpty() ? 0 : 6) +
-                (inputs[i]->getKind().equals("tree") ? TREE_HEIGHT : FIELD_HEIGHT) +
+            height += static_cast<int>(prompts.get(i).size()) * LINE_HEIGHT +
+                (prompts.get(i).isEmpty() ? 0 : 6) +
+                (inputs.get(i)->getKind().equals("tree") ? TREE_HEIGHT : FIELD_HEIGHT) +
                 MARGIN;
         }
         form->buttonsY = height;
@@ -172,19 +173,19 @@ XtDialogHost::Form* XtDialogHost::Form::build(XtWidget shell, XtWidgetSet* widge
                                               form->width, height, true);
         int y = MARGIN;
         for ( size_t i = 0; i < inputs.size(); i++ ) {
-            for ( size_t line = 0; line < prompts[i].size(); line++ ) {
-                widgets->createLabel(frame, prompts[i][line], fontSet,
+            for ( size_t line = 0; line < prompts.get(i).size(); line++ ) {
+                widgets->createLabel(frame, prompts.get(i).get(line), fontSet,
                                      XtPanelWidgets::LEFT, MARGIN, y,
                                      form->width - 2 * MARGIN, LINE_HEIGHT);
                 y += LINE_HEIGHT;
             }
-            if ( !prompts[i].isEmpty() ) {
+            if ( !prompts.get(i).isEmpty() ) {
                 y += 6;
             }
-            if ( inputs[i]->getKind().equals("tree") ) {
+            if ( inputs.get(i)->getKind().equals("tree") ) {
                 XtTreeView* tree = new XtTreeView(frame, fontSet, MARGIN, y,
                     form->width - 2 * MARGIN, TREE_HEIGHT);
-                form->trees.put(inputs[i]->getBinding().c_str(), tree);
+                form->trees.put(inputs.get(i)->getBinding().c_str(), tree);
                 if ( form->firstField == nullptr ) {
                     form->firstField = tree->getWidget();
                 }
@@ -194,7 +195,7 @@ XtDialogHost::Form* XtDialogHost::Form::build(XtWidget shell, XtWidgetSet* widge
             XtWidget field = widgets->createTextField(frame, "", fontSet,
                 MARGIN, y, form->width - 2 * MARGIN, FIELD_HEIGHT,
                 ignoreActivation, nullptr);
-            form->fields.put(inputs[i]->getBinding().c_str(), field);
+            form->fields.put(inputs.get(i)->getBinding().c_str(), field);
             if ( form->firstField == nullptr ) {
                 form->firstField = field;
             }
@@ -203,8 +204,8 @@ XtDialogHost::Form* XtDialogHost::Form::build(XtWidget shell, XtWidgetSet* widge
         for ( size_t i = 0; i < buttons.size(); i++ ) {
             Form::Button* button = new Form::Button;
             button->form = form;
-            button->action = buttons[i]->getAction().c_str();
-            button->label = messages.apply(buttons[i]->getLabelKey().c_str());
+            button->action = buttons.get(i)->getAction().c_str();
+            button->label = messages.apply(buttons.get(i)->getLabelKey().c_str());
             button->widget = widgets->createPushButton(frame, button->label,
                 fontSet, 0, form->buttonsY, 1, BUTTON_HEIGHT,
                 &Form::buttonPressed, button);
@@ -236,15 +237,15 @@ void XtDialogHost::Form::layoutButtons()
     int rowWidth = 0;
     java::ArrayList<int> widths;
     for ( size_t i = 0; i < buttons.size(); i++ ) {
-        widths.add(textWidth(fontSet, buttons[i]->label) +
+        widths.add(textWidth(fontSet, buttons.get(i)->label) +
                          BUTTON_PADDING);
-        rowWidth += widths[i] + (i > 0 ? BUTTON_GAP : 0);
+        rowWidth += widths.get(i) + (i > 0 ? BUTTON_GAP : 0);
     }
     int x = java::Math::max(MARGIN, (width - rowWidth) / 2);
     for ( size_t i = 0; i < buttons.size(); i++ ) {
-        XtVaSetValues(buttons[i]->widget, XtNx, x, XtNy, buttonsY,
-                      XtNwidth, widths[i], XtNheight, BUTTON_HEIGHT, nullptr);
-        x += widths[i] + BUTTON_GAP;
+        XtVaSetValues(buttons.get(i)->widget, XtNx, x, XtNy, buttonsY,
+                      XtNwidth, widths.get(i), XtNheight, BUTTON_HEIGHT, nullptr);
+        x += widths.get(i) + BUTTON_GAP;
     }
 }
 
@@ -252,8 +253,8 @@ XtDialogHost::Form::Button* XtDialogHost::Form::findButton(
     const java::String& action) const
 {
     for ( size_t i = 0; i < buttons.size(); i++ ) {
-        if ( buttons[i]->action == action ) {
-            return buttons[i];
+        if ( buttons.get(i)->action.equals(action) ) {
+            return buttons.get(i);
         }
     }
     return nullptr;

@@ -14,7 +14,10 @@ int OpenGL1RGBImageUncompressedRenderer::activate(RGBImageUncompressed* img) {
     }
 
     GLuint textureId = 0;
-    if (!compiledImages.tryGet(img, &textureId)) {
+    if (compiledImages.containsKey(img)) {
+        textureId = *compiledImages.get(img);
+    }
+    else {
         textureId = upload(img);
         compiledImages.put(img, textureId);
         compiledTextureIds.add(textureId);
@@ -36,7 +39,10 @@ void OpenGL1RGBImageUncompressedRenderer::unload(RGBImageUncompressed* img) {
     }
 
     GLuint textureId = 0;
-    if (!compiledImages.tryGet(img, &textureId)) {
+    if (compiledImages.containsKey(img)) {
+        textureId = *compiledImages.get(img);
+    }
+    else {
         return;
     }
 

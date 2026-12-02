@@ -183,7 +183,7 @@ bool OpenGL4ColorDepthImageRenderer::ensureInitialized()
         basePath + "/colorDepthImageVertexShader.glsl");
     java::String fragmentSource = OpenGL4ImageRenderer::readShaderFile(
         basePath + "/colorDepthImagePixelShader.glsl");
-    if ( vertexSource.empty() || fragmentSource.empty() ) {
+    if ( vertexSource.isEmpty() || fragmentSource.isEmpty() ) {
         Logger::reportMessage("OpenGL4ColorDepthImageRenderer", Logger::ERROR,
             "ensureInitialized", "Can not read colorDepthImage shaders");
         return false;

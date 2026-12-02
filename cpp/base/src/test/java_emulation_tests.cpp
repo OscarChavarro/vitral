@@ -34,19 +34,19 @@ public:
 
     int read() override
     {
-        return position < text.size() ?
-            static_cast<unsigned char>(text[position++]) : -1;
+        return position < static_cast<size_t>(text.length()) ?
+            static_cast<unsigned char>(text.charAt(position++)) : -1;
     }
 
     int read(unsigned char *buffer, int offset, int length) override
     {
-        if ( position >= text.size() ) {
+        if ( position >= static_cast<size_t>(text.length()) ) {
             return -1;
         }
-        int n = static_cast<int>(text.size() - position);
+        int n = static_cast<int>(text.length() - position);
         if ( n > length ) n = length;
         if ( n > chunk ) n = chunk;
-        std::memcpy(buffer + offset, text.data() + position, n);
+        std::memcpy(buffer + offset, text.c_str() + position, n);
         position += n;
         return n;
     }

@@ -15,33 +15,33 @@ CommandLineOptions::CommandLineOptions(int argc, char** argv)
 void CommandLineOptions::parse(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         java::String arg = argv[i];
-        if (arg == "-h" || arg == "--help") {
+        if (arg.equals("-h") || arg.equals("--help")) {
             action = SHOW_HELP;
             showHelp(programName);
             return;
-        } else if (arg == "-list") {
+        } else if (arg.equals("-list")) {
             action = LIST_CAMERAS;
             listCameras();
             return;
-        } else if (arg == "-preview") {
+        } else if (arg.equals("-preview")) {
             previewMode = true;
-        } else if (arg == "--debug") {
+        } else if (arg.equals("--debug")) {
             debugMode = true;
-        } else if (arg == "-p" || arg == "--port") {
+        } else if (arg.equals("-p") || arg.equals("--port")) {
             if (i + 1 < argc) port = std::atoi(argv[++i]);
-        } else if (arg == "-cam" || arg == "--camera") {
+        } else if (arg.equals("-cam") || arg.equals("--camera")) {
             if (i + 1 < argc) cameraIndex = std::atoi(argv[++i]);
-        } else if (arg == "--marker-size") {
+        } else if (arg.equals("--marker-size")) {
             if (i + 1 < argc) markerSize = std::atof(argv[++i]);
-        } else if (arg == "--calib") {
+        } else if (arg.equals("--calib")) {
             if (i + 1 < argc) calibFile = argv[++i];
-        } else if (arg == "--margin") {
+        } else if (arg.equals("--margin")) {
             if (i + 1 < argc) decisionMarginThreshold = std::atof(argv[++i]);
-        } else if (arg == "--view-cos") {
+        } else if (arg.equals("--view-cos")) {
             if (i + 1 < argc) viewAngleCosThreshold = std::atof(argv[++i]);
-        } else if (arg == "--hz") {
+        } else if (arg.equals("--hz")) {
             if (i + 1 < argc) streamHz = std::atoi(argv[++i]);
-        } else if (arg == "--debug-dir") {
+        } else if (arg.equals("--debug-dir")) {
             if (i + 1 < argc) debugDir = argv[++i];
         }
     }

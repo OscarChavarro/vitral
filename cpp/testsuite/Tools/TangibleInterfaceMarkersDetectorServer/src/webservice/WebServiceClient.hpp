@@ -11,12 +11,17 @@ class MarkerEventBus;
 
 class WebServiceClient {
 public:
-    WebServiceClient(int socketFd, const WebServiceConfig& cfg, MarkerEventBus* bus);
+    // Takes the ownership of the accepted socket
+    WebServiceClient(java::net::Socket* clientSocket, const WebServiceConfig& cfg, MarkerEventBus* bus);
+    ~WebServiceClient();
 
     void serve();
 
 private:
-    java::net::Socket socket;
+    WebServiceClient(const WebServiceClient&);
+    WebServiceClient& operator=(const WebServiceClient&);
+
+    java::net::Socket* socket;
     WebSocketProtocol protocol;
     WebServiceConfig config;
     MarkerEventBus* bus;

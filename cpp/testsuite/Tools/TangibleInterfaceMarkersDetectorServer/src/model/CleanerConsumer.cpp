@@ -7,14 +7,14 @@
 CleanerConsumer::CleanerConsumer(MarkerEventBus* bus)
     : bus(bus), running(true) {}
 
-java::Void CleanerConsumer::call() {
+java::Void* CleanerConsumer::call() {
     while (running) {
         if (bus->getTotalSize() > 1000) {
             bus->drainAll();
         }
         usleep(50000);
     }
-    return java::Void();
+    return nullptr;
 }
 
 void CleanerConsumer::stop() {

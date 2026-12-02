@@ -59,7 +59,7 @@ void XtOpenGL4VitralEditorMCP::run()
     fflush(stdout);
 
     java::net::ServerSocket serverSocket(tcpPort);
-    if ( !serverSocket.isOpen() ) {
+    if ( serverSocket.isClosed() ) {
         fprintf(stderr, "Error in XtOpenGL4VitralEditorMCP communications!\n");
         fprintf(stderr, "Can not listen on TCP port %d\n", tcpPort);
         return;

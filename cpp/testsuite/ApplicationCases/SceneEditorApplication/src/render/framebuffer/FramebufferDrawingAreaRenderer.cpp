@@ -48,6 +48,7 @@
 #include "vsdk/toolkit/render/gizmo/ScaleGizmo2DPainter.h"
 #include "vsdk/toolkit/render/gizmo/TranslateGizmo2DPainter.h"
 #include "vsdk/toolkit/render/hiddenLine/WireframeRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 namespace {
 
@@ -73,16 +74,16 @@ public:
         result->init(width, height);
         java::ArrayList<uint32_t> pixels;
         long count = static_cast<long>(width) * height;
-        pixels.reserve(count);
+        pixels.ensureCapacity(count);
         for ( long i = 0; i < count; i++ ) {
             pixels.add(0);
         }
-        if ( !surface.readImage(x, y, width, height, pixels.data()) ) {
+        if ( !surface.readImage(x, y, width, height, ArrayListStorage::data(pixels)) ) {
             return result;
         }
         for ( int row = 0; row < height; row++ ) {
             for ( int column = 0; column < width; column++ ) {
-                uint32_t p = pixels[static_cast<long>(row) * width + column];
+                uint32_t p = pixels.get(static_cast<long>(row) * width + column);
                 result->putPixel(column, row, static_cast<char>(p >> 16),
                                  static_cast<char>(p >> 8),
                                  static_cast<char>(p));
@@ -306,7 +307,7 @@ void FramebufferDrawingAreaRenderer::drawHiddenSurfaces(Framebuffer& surface,
         return;
     }
     for ( long i = 0; i < polygons->size(); i++ ) {
-        const ProjectedPolygon* polygon = (*polygons)[i];
+        const ProjectedPolygon* polygon = (*polygons).get(i);
         FramebufferSpanSink sink(surface, packed(polygon->getColor()));
         ProjectedPolygonScanConverter::fill(*polygon, x, y, width, height,
                                             sink);
@@ -338,7 +339,7 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
         if ( image != nullptr && image->getXSize() == width &&
              image->getYSize() == height ) {
             java::ArrayList<uint32_t> pixels;
-            pixels.reserve(static_cast<long>(width) * height);
+            pixels.ensureCapacity(static_cast<long>(width) * height);
             RGBPixel p;
             for ( int row = 0; row < height; row++ ) {
                 for ( int column = 0; column < width; column++ ) {
@@ -355,7 +356,7 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
                 ? (uint8_t*)malloc(count * 3) : nullptr;
             if ( rgb != nullptr ) {
                 for ( size_t i = 0; i < count; i++ ) {
-                    uint32_t color = pixels.data()[i];
+                    uint32_t color = ArrayListStorage::data(pixels)[i];
                     rgb[i * 3] = (uint8_t)(color >> 16);
                     rgb[i * 3 + 1] = (uint8_t)(color >> 8);
                     rgb[i * 3 + 2] = (uint8_t)color;
@@ -416,12 +417,12 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
                     free(indices);
                 }
                 for ( size_t i = 0; i < count; i++ ) {
-                    pixels.data()[i] = (uint32_t)rgb[i * 3] << 16 |
+                    ArrayListStorage::data(pixels)[i] = (uint32_t)rgb[i * 3] << 16 |
                         (uint32_t)rgb[i * 3 + 1] << 8 | rgb[i * 3 + 2];
                 }
                 free(rgb);
             }
-            surface.putImage(x, y, width, height, pixels.data());
+            surface.putImage(x, y, width, height, ArrayListStorage::data(pixels));
         }
     }
     else if ( hiddenSurfaces ) {
@@ -444,7 +445,7 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
             scene->scene->getSimpleBodies();
         java::ArrayList<SimpleBody*> groups[2][2];
         for ( long i = 0; i < bodies.size(); i++ ) {
-            SimpleBody* body = bodies[i];
+            SimpleBody* body = bodies.get(i);
             if ( body == nullptr || body->getGeometry() == nullptr ||
                  scene->isHidden(body) ) {
                 continue;
@@ -578,7 +579,7 @@ void FramebufferDrawingAreaRenderer::display(Framebuffer& surface, int left,
         set->countActiveViewports() == 1;
     if ( !full ) {
         for ( long i = 0; i < viewports.size(); i++ ) {
-            Viewport* v = viewports[i];
+            Viewport* v = viewports.get(i);
             if ( !v->isActive() || v->getBorder() <= 0 ) {
                 continue;
             }
@@ -592,7 +593,7 @@ void FramebufferDrawingAreaRenderer::display(Framebuffer& surface, int left,
         }
     }
     for ( long i = 0; i < viewports.size(); i++ ) {
-        Viewport* v = viewports[i];
+        Viewport* v = viewports.get(i);
         if ( !v->isActive() || (full && !set->isSelected(v)) ) {
             continue;
         }

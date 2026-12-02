@@ -79,11 +79,11 @@ OpenGL4MeshRenderer::Mesh* OpenGL4FunctionalExplicitSurfaceRenderer::buildMesh(
     builder.setDoubleSided(true);
     for ( long t = 0; t + 2 < idx.size(); t += 3 ) {
         for ( int k = 0; k < 3; k++ ) {
-            long i = idx[t + k];
-            pos[k] = Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+            long i = idx.get(t + k);
+            pos[k] = Vector3Dd(p.get(3 * i), p.get(3 * i + 1), p.get(3 * i + 2));
             hasNormal[k] = n.size() >= 3 * i + 3;
             if ( hasNormal[k] ) {
-                nor[k] = Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2]);
+                nor[k] = Vector3Dd(n.get(3 * i), n.get(3 * i + 1), n.get(3 * i + 2));
             }
             u[k] = sizeX != 0 ? (pos[k].x() - surface.getMinXBound()) / sizeX : 0;
             v[k] = sizeY != 0 ? (pos[k].y() - surface.getMinYBound()) / sizeY : 0;

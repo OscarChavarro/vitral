@@ -48,19 +48,19 @@ OpenGL4MeshRenderer::Mesh* OpenGL4QuadMeshRenderer::buildMesh(QuadMesh& mesh)
         double v[4] = { 0, 0, 0, 0 };
         bool valid = true;
         for ( int k = 0; k < 4; k++ ) {
-            long i = idx[4 * q + k];
+            long i = idx.get(4 * q + k);
             if ( i < 0 || i >= numVertices ) {
                 valid = false;
                 break;
             }
-            pos[k] = Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+            pos[k] = Vector3Dd(p.get(3 * i), p.get(3 * i + 1), p.get(3 * i + 2));
             hasNormal[k] = n.size() >= 3 * i + 3;
             if ( hasNormal[k] ) {
-                nor[k] = Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2]);
+                nor[k] = Vector3Dd(n.get(3 * i), n.get(3 * i + 1), n.get(3 * i + 2));
             }
             if ( uv.size() >= 2 * i + 2 ) {
-                u[k] = uv[2 * i];
-                v[k] = uv[2 * i + 1];
+                u[k] = uv.get(2 * i);
+                v[k] = uv.get(2 * i + 1);
             }
         }
         if ( !valid ) {

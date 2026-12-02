@@ -74,8 +74,8 @@ void CairoPdfPageRenderer::renderPage(const char* outputPdf, java::ArrayList<Lab
 
             Label* label = labels->get(measureIdx);
             if (label != nullptr) {
-                icons[static_cast<size_t>(measureIdx)] = iconGenerator.generate(label->getTitle());
-                const bool hasIcon = icons[static_cast<size_t>(measureIdx)] != nullptr;
+                icons.get(static_cast<size_t>(measureIdx)) = iconGenerator.generate(label->getTitle());
+                const bool hasIcon = icons.get(static_cast<size_t>(measureIdx)) != nullptr;
                 const double maxFontSizeMm = labelRenderer.calculateMaxFontSizeMm(
                     cr, label->getTitle(), hasIcon, rxMm, ryMm, labelSizeMm, circleRadiusMm);
                 if (maxFontSizeMm > 0.0) {
@@ -119,7 +119,7 @@ void CairoPdfPageRenderer::renderPage(const char* outputPdf, java::ArrayList<Lab
 
             Label* label = labels->get(labelIdx);
             if (label != nullptr) {
-                Calligraphic2DBuffer* icon = icons[static_cast<size_t>(labelIdx)];
+                Calligraphic2DBuffer* icon = icons.get(static_cast<size_t>(labelIdx));
                 labelRenderer.renderContent(cr, *label, icon, rxMm, ryMm, labelSizeMm, circleRadiusMm, preferredFontSizeMm);
             }
 
@@ -128,7 +128,7 @@ void CairoPdfPageRenderer::renderPage(const char* outputPdf, java::ArrayList<Lab
     }
 
     for (size_t i = 0; i < icons.size(); ++i) {
-        delete icons[i];
+        delete icons.get(i);
     }
 
     cairo_show_page(cr);

@@ -70,17 +70,17 @@ void OpenGL1ParametricCurveRenderer::buildSegmentPositions(
         }
         java::ArrayList<Vector3Dd> polyline = curve.calculatePoints(i, false);
         for ( long j = 0; j + 1 < polyline.size(); j++ ) {
-            ends.add(polyline[j]);
-            ends.add(polyline[j + 1]);
+            ends.add(polyline.get(j));
+            ends.add(polyline.get(j + 1));
         }
         for ( long j = 0; j < polyline.size(); j++ ) {
-            vertices.add(polyline[j]);
+            vertices.add(polyline.get(j));
         }
     }
     for ( long k = 0; k < ends.size(); k++ ) {
-        outPositions.add((float)ends[k].x());
-        outPositions.add((float)ends[k].y());
-        outPositions.add((float)ends[k].z());
+        outPositions.add((float)ends.get(k).x());
+        outPositions.add((float)ends.get(k).y());
+        outPositions.add((float)ends.get(k).z());
     }
 }
 
@@ -94,9 +94,9 @@ void OpenGL1ParametricCurveRenderer::drawPoints(const Matrix4x4d& mvp,
     float h = (float)(std::max(size, 1e-6) * 0.01);
     java::ArrayList<float> positions;
     for ( long i = 0; i < vertices.size(); i++ ) {
-        float x = (float)vertices[i].x();
-        float y = (float)vertices[i].y();
-        float z = (float)vertices[i].z();
+        float x = (float)vertices.get(i).x();
+        float y = (float)vertices.get(i).y();
+        float z = (float)vertices.get(i).z();
         float axes[3][3] = { { h, 0, 0 }, { 0, h, 0 }, { 0, 0, h } };
         for ( int a = 0; a < 3; a++ ) {
             positions.add(x - axes[a][0]);
@@ -122,7 +122,7 @@ void OpenGL1ParametricCurveRenderer::boundsOf(
         outMinMax[k + 3] = -std::numeric_limits<double>::max();
     }
     for ( long i = 0; i < vertices.size(); i++ ) {
-        const Vector3Dd& v = vertices[i];
+        const Vector3Dd& v = vertices.get(i);
         outMinMax[0] = std::min(outMinMax[0], v.x());
         outMinMax[1] = std::min(outMinMax[1], v.y());
         outMinMax[2] = std::min(outMinMax[2], v.z());

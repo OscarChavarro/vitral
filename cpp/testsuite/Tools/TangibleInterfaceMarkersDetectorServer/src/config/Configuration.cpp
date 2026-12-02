@@ -43,8 +43,8 @@ bool Configuration::loadMarkerGroups(MarkersModel* model) const {
         dirent* entry = readdir(dir);
         if (!entry) break;
         java::String fileName(entry->d_name);
-        if (fileName == "." || fileName == "..") continue;
-        if (fileName.length() < 6 || fileName.rfind(".json") != fileName.length() - 5) continue;
+        if (fileName.equals(".") || fileName.equals("..")) continue;
+        if (fileName.length() < 6 || fileName.lastIndexOf(".json") != fileName.length() - 5) continue;
 
         java::String path = java::String("../../../../etc/markerGroups/") + fileName;
         MarkerGroup group;

@@ -138,7 +138,7 @@ static GLuint buildConstantProgram()
 static Polygon2D* buildPolygonFromEncoded(const char* loopsEncoded)
 {
     Polygon2D* p = new Polygon2D();
-    for (long int i = 0; i < p->loops.size(); ++i) delete p->loops[i];
+    for (long int i = 0; i < p->loops.size(); ++i) delete p->loops.get(i);
     p->loops.clear();
     if (!loopsEncoded || !(*loopsEncoded)) { p->nextLoop(); return p; }
 
@@ -187,8 +187,8 @@ static Polygon2D* buildPolygonFromEncoded(const char* loopsEncoded, double yOffs
 {
     Polygon2D* p = buildPolygonFromEncoded(loopsEncoded);
     for (long int i = 0; i < p->loops.size(); ++i) {
-        _Polygon2DContour* c = p->loops[i];
-        for (long int j = 0; j < c->vertices.size(); ++j) c->vertices[j].y += yOffset;
+        _Polygon2DContour* c = p->loops.get(i);
+        for (long int j = 0; j < c->vertices.size(); ++j) c->vertices.get(j).y += yOffset;
     }
     return p;
 }
@@ -212,7 +212,7 @@ static void rebuildScene(App* a)
     }
     else if (a->operation == UNION) {
         a->clipper->unionPolygons(a->clipPolygon, a->subjectPolygon, a->innerPolygon);
-        for (long int i = 0; i < a->outerPolygon->loops.size(); ++i) delete a->outerPolygon->loops[i];
+        for (long int i = 0; i < a->outerPolygon->loops.size(); ++i) delete a->outerPolygon->loops.get(i);
         a->outerPolygon->loops.clear();
         a->outerPolygon->nextLoop();
     }
@@ -230,9 +230,9 @@ static void includePoly(Polygon2D* p, double& minX, double& minY, double& maxX, 
 {
     if (!p) return;
     for (long int i = 0; i < p->loops.size(); ++i) {
-        _Polygon2DContour* c = p->loops[i];
+        _Polygon2DContour* c = p->loops.get(i);
         for (long int j = 0; j < c->vertices.size(); ++j) {
-            Vertex2D v = c->vertices[j];
+            Vertex2D v = c->vertices.get(j);
             if (!init) { minX=maxX=v.x; minY=maxY=v.y; init=true; }
             if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
             if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
@@ -271,7 +271,7 @@ static void focusCameraOnCurrentScene(App* a)
 static void drawReference(App* a, const Matrix4x4d& mvp)
 {
     Polygon2D axis;
-    for (long int i = 0; i < axis.loops.size(); ++i) delete axis.loops[i];
+    for (long int i = 0; i < axis.loops.size(); ++i) delete axis.loops.get(i);
     axis.loops.clear();
     axis.nextLoop(); axis.addVertex(0,0); axis.addVertex(3,0);
     OpenGL4Polygon2DRenderer::draw(mvp, &axis, &a->quality, 0.4f,0.1f,0.1f, 1.0f,0.2f,0.2f, a->lineProg, a->constantProg, a->vao, a->vboP, a->vboC);
@@ -406,11 +406,11 @@ static void drawPolygonWA(App* a, const Matrix4x4d& mvp, _Polygon2DWA* polygon,
         } while (cursor != head);
 
         glBindBuffer(GL_ARRAY_BUFFER, a->vboP);
-        glBufferData(GL_ARRAY_BUFFER, linePos.size() * sizeof(float), &linePos[0], GL_STREAM_DRAW);
+        glBufferData(GL_ARRAY_BUFFER, linePos.size() * sizeof(float), &linePos.get(0), GL_STREAM_DRAW);
         glEnableVertexAttribArray(0);
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
         glBindBuffer(GL_ARRAY_BUFFER, a->vboC);
-        glBufferData(GL_ARRAY_BUFFER, lineCol.size() * sizeof(float), &lineCol[0], GL_STREAM_DRAW);
+        glBufferData(GL_ARRAY_BUFFER, lineCol.size() * sizeof(float), &lineCol.get(0), GL_STREAM_DRAW);
         glEnableVertexAttribArray(1);
         glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
         glLineWidth(2.0f);
@@ -418,10 +418,10 @@ static void drawPolygonWA(App* a, const Matrix4x4d& mvp, _Polygon2DWA* polygon,
 
         if (a->showIntersections) {
             glBindBuffer(GL_ARRAY_BUFFER, a->vboP);
-            glBufferData(GL_ARRAY_BUFFER, pointPos.size() * sizeof(float), &pointPos[0], GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, pointPos.size() * sizeof(float), &pointPos.get(0), GL_STREAM_DRAW);
             glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
             glBindBuffer(GL_ARRAY_BUFFER, a->vboC);
-            glBufferData(GL_ARRAY_BUFFER, pointCol.size() * sizeof(float), &pointCol[0], GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, pointCol.size() * sizeof(float), &pointCol.get(0), GL_STREAM_DRAW);
             glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
             glPointSize(8.0f);
             glDrawArrays(GL_POINTS, 0, pointPos.size() / 3);

@@ -190,20 +190,20 @@ Widget XawWidgetSet::createChoiceMenu(Widget owner,
     XtAddCallback(menu, XtNdestroyCallback, freeBitmap,
                   reinterpret_cast<XtPointer>(checkMark));
 
-    for (size_t i = 0; i < items.size(); ++i) {
-        if (items[i].separator) {
+    for (long i = 0; i < items.size(); ++i) {
+        if (items.get(i).separator) {
             XtCreateManagedWidget("separator", smeLineObjectClass, menu,
                                   nullptr, 0);
             continue;
         }
         Arg args[6]; Cardinal n = 0;
-        XtSetArg(args[n], XtNlabel, items[i].label.c_str()); ++n;
+        XtSetArg(args[n], XtNlabel, items.get(i).label.c_str()); ++n;
         XtSetArg(args[n], XtNleftMargin, 16); ++n;
         if (fontSet != nullptr) {
             XtSetArg(args[n], XtNinternational, True); ++n;
             XtSetArg(args[n], XtNfontSet, fontSet); ++n;
         }
-        if (items[i].checked) {
+        if (items.get(i).checked) {
             XtSetArg(args[n], XtNleftBitmap, checkMark); ++n;
         }
         Widget item = XtCreateManagedWidget("choiceMenuItem",

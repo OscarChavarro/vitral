@@ -313,26 +313,26 @@ public:
             java::ArrayList<java::Thread*> workers;
             for (int w = 0; w < softwareThreadCount; w++) {
                 workers.add(new java::Thread(&work));
-                workers[w]->start();
+                workers.get(w)->start();
             }
             for (int i = 0; i < softwareThreadCount; i++) {
-                workers[i]->join();
-                delete workers[i];
+                workers.get(i)->join();
+                delete workers.get(i);
             }
             if (failed.get() != 0) throw java::RuntimeException(firstError);
         }
         catch (...) {
             if (snapshot != 0) delete snapshot;
             if (background != 0) delete background;
-            for (long int i = 0; i < lights.size(); i++) delete lights[i];
-            for (long int i = 0; i < bodies.size(); i++) delete bodies[i];
+            for (long int i = 0; i < lights.size(); i++) delete lights.get(i);
+            for (long int i = 0; i < bodies.size(); i++) delete bodies.get(i);
             throw;
         }
 
         delete snapshot;
         delete background;
-        for (long int i = 0; i < lights.size(); i++) delete lights[i];
-        for (long int i = 0; i < bodies.size(); i++) delete bodies[i];
+        for (long int i = 0; i < lights.size(); i++) delete lights.get(i);
+        for (long int i = 0; i < bodies.size(); i++) delete bodies.get(i);
 
         OpenGL4ImageRenderer::unload(softwareFrameImage);
         OpenGL4ImageRenderer::draw(softwareFrameImage);
@@ -483,15 +483,15 @@ public:
                     if (line.isEmpty()) continue;
                     java::ArrayList<java::String> cols;
                     int prev = 0;
-                    for (int i = 0; i <= (int)line.size(); i++) {
-                        if (i == (int)line.size() || line[i] == ',') {
-                            cols.add(line.substr(prev, i - prev));
+                    for (int i = 0; i <= (int)line.length(); i++) {
+                        if (i == (int)line.length() || line.charAt(i) == ',') {
+                            cols.add(line.substring(prev, prev + (i - prev)));
                             prev = i + 1;
                         }
                     }
-                    if (cols.size() == 0 || cols[0].isEmpty()) continue;
-                    cookTorranceMaterialNames.add(cols[0]);
-                    if (cols[0] == "Copper") cookTorranceMaterialIndex = (int)cookTorranceMaterialNames.size() - 1;
+                    if (cols.size() == 0 || cols.get(0).isEmpty()) continue;
+                    cookTorranceMaterialNames.add(cols.get(0));
+                    if (cols.get(0).equals("Copper")) cookTorranceMaterialIndex = (int)cookTorranceMaterialNames.size() - 1;
                 }
             }
             fclose(csv);

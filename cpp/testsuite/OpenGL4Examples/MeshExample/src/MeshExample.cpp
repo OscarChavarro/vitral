@@ -252,11 +252,11 @@ private:
 
         for ( int i = 1; i < argc; i++ ) {
             java::String arg(argv[i]);
-            if ( arg == "-tangibleServer" ) {
+            if ( arg.equals("-tangibleServer") ) {
                 i++;
                 continue;
             }
-            if ( arg.length() > 0 && arg[0] != '-' ) {
+            if ( arg.length() > 0 && arg.charAt(0) != '-' ) {
                 return argv[i];
             }
         }

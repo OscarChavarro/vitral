@@ -322,7 +322,7 @@ void OpenGL4ImageRenderer::initializeShaderProgram() {
     java::String vertexSource = readShaderFile(vertexPath);
     java::String fragmentSource = readShaderFile(fragmentPath);
 
-    if (vertexSource.empty() || fragmentSource.empty()) {
+    if (vertexSource.isEmpty() || fragmentSource.isEmpty()) {
         fprintf(stderr, "Error: Failed to read shader files\n");
         return;
     }
@@ -381,7 +381,7 @@ java::String OpenGL4ImageRenderer::readShaderFile(const java::String& filename) 
 
     // Try alternative paths (for when running from different directories)
     java::ArrayList<java::String> alternatePaths;
-    alternatePaths.reserve(4);
+    alternatePaths.ensureCapacity(4);
     alternatePaths.add(java::String("../").concat(filename));
     alternatePaths.add(java::String("../../").concat(filename));
     alternatePaths.add(java::String("../../../").concat(filename));

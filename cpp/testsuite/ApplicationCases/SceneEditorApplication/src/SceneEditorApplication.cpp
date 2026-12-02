@@ -271,8 +271,9 @@ public:
         executor = nullptr;
         clearSideBindings();
         if (display != nullptr) {
-            for (long it = 0; it < cursors.size(); it++)
-                XFreeCursor(display, cursors.getValue(it));
+            java::ArrayList<Cursor > cursorsValues = cursors.values();
+            for (long it = 0; it < cursorsValues.size(); it++)
+                XFreeCursor(display, cursorsValues.get(it));
             cursors.clear();
         }
         clearCreationSections();
@@ -299,7 +300,7 @@ public:
         // Before Xt takes its own options from the command line
         bool withAutomationService = false;
         for (int i = 1; i < argc; ++i)
-            if (java::String(argv[i]) == "-s") withAutomationService = true;
+            if (java::String(argv[i]).equals("-s")) withAutomationService = true;
         tangibleConnection.processArguments(argc, argv);
         try {
             createWindow(argc, argv);
@@ -457,7 +458,7 @@ private:
     void clearSideBindings()
     {
         for (size_t i = 0; i < tabBindings.size(); ++i)
-            delete tabBindings[i];
+            delete tabBindings.get(i);
         tabBindings.clear();
     }
 
@@ -616,7 +617,7 @@ private:
             reinterpret_cast<SceneEditorApplication*>(clientData);
         if (self == nullptr || self->creationSections.isEmpty()) return;
         XtCollapsibleSection::stack(
-            &self->creationSections[0],
+            &self->creationSections.get(0),
             static_cast<int>(self->creationSections.size()), 0);
     }
 
@@ -627,7 +628,7 @@ private:
     void clearCreationSections()
     {
         for (size_t i = 0; i < creationSections.size(); ++i)
-            delete creationSections[i];
+            delete creationSections.get(i);
         creationSections.clear();
     }
 
@@ -695,7 +696,7 @@ private:
 
     void scheduleMenuRebuild(const java::String& language)
     {
-        if (language == guiLanguage || guiRebuildQueued) return;
+        if (language.equals(guiLanguage) || guiRebuildQueued) return;
         pendingGuiLanguage = language;
         guiRebuildQueued = true;
         XtAppAddTimeOut(
@@ -705,7 +706,7 @@ private:
 
     void rebuildMenus(const java::String& language)
     {
-        if (language == guiLanguage || workspace == nullptr) return;
+        if (language.equals(guiLanguage) || workspace == nullptr) return;
         guiLanguage = language;
         if (menuBar != nullptr) {
             XtDestroyWidget(menuBar);
@@ -1575,7 +1576,7 @@ private:
         SceneEditorApplication* self = static_cast<SceneEditorApplication*>(clientData);
         if (self->sceneBridge == nullptr || index < 0 ||
             index >= static_cast<int>(self->viewportMenuCommands.size())) return;
-        self->sceneBridge->executeViewportCommand(self->viewportMenuCommands[index]);
+        self->sceneBridge->executeViewportCommand(self->viewportMenuCommands.get(index));
         self->requestRedraw();
     }
 
@@ -1605,11 +1606,11 @@ private:
         viewportMenuCommands.clear();
         for (size_t i = 0; i < items.size(); ++i) {
             XtWidgetSet::MenuChoice choice;
-            choice.label = items[i].label;
-            choice.checked = items[i].current;
-            choice.separator = items[i].separator;
+            choice.label = items.get(i).label;
+            choice.checked = items.get(i).current;
+            choice.separator = items.get(i).separator;
             choices.add(choice);
-            viewportMenuCommands.add(items[i].command);
+            viewportMenuCommands.add(items.get(i).command);
         }
         viewportMenu = widgetSet->createChoiceMenu(
             activeCanvas(), choices, menuFontSet,

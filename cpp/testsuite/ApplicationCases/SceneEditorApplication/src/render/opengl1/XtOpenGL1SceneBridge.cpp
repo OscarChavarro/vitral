@@ -170,7 +170,7 @@ public:
         const java::ArrayList<Viewport*>& viewports =
             model->getDrawingArea()->getViewportSet()->getViewports();
         for ( long i = 0; i < viewports.size(); i++ ) {
-            if ( viewports[i] == viewport ) {
+            if ( viewports.get(i) == viewport ) {
                 return true;
             }
         }

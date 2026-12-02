@@ -293,17 +293,16 @@ RGBAImageUncompressed* XtSystem::calculateLabelImage(
 
 void XtSystem::releaseResources(Display* display)
 {
-    long i = 0;
-    while ( i < fontSets().size() ) {
-        if ( fontSets().getKey(i).display == display ) {
-            if ( fontSets().getValue(i) != nullptr ) {
-                XFreeFontSet(display, fontSets().getValue(i));
+    const java::ArrayList<FontSetKey> keys(fontSets().keySet());
+    long i;
+    for ( i = 0; i < keys.size(); i++ ) {
+        const FontSetKey &key = keys.get(i);
+        if ( key.display == display ) {
+            XFontSet fontSet = *fontSets().get(key);
+            if ( fontSet != nullptr ) {
+                XFreeFontSet(display, fontSet);
             }
-            FontSetKey key = fontSets().getKey(i);
             fontSets().remove(key);
-        }
-        else {
-            i++;
         }
     }
 }

@@ -11,6 +11,7 @@
 #include "io/FolderListing.h"
 #include "vsdk/toolkit/gui/XtPanelWidgets.h"
 #include "vsdk/toolkit/gui/XtWidgetSet.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 namespace {
 const int DIALOG_WIDTH = 520;
@@ -74,7 +75,7 @@ bool XawFileDialog::showDialog(XtApplicationHost* host,
         if ( path.isEmpty() ) {
             return false;
         }
-        if ( path[0] != '/' ) {
+        if ( path.charAt(0) != '/' ) {
             path = dialog.folder + "/" + path;
         }
         outPath = path;
@@ -142,20 +143,20 @@ void XawFileDialog::showFolder(const java::String& newFolder)
 
     entries.clear();
     entries.add("../");
-    for ( size_t i = 0; i < folders.size(); i++ ) {
-        entries.add(folders[i] + "/");
+    for ( long i = 0; i < folders.size(); i++ ) {
+        entries.add(folders.get(i) + "/");
     }
     entries.addAll(files);
     entryTexts.clear();
-    for ( size_t i = 0; i < entries.size(); i++ ) {
-        entryTexts.add(entries[i].c_str());
+    for ( long i = 0; i < entries.size(); i++ ) {
+        entryTexts.add(entries.get(i).c_str());
     }
     // XQuartz's older Xaw declares String*, whereas current Xaw uses
     // const char**. XawListChange only reads the entries in either API.
 #ifdef __APPLE__
-    String* xawEntries = const_cast<String*>(entryTexts.data());
+    String* xawEntries = const_cast<String*>(ArrayListStorage::data(entryTexts));
 #else
-    const char** xawEntries = entryTexts.data();
+    const char** xawEntries = ArrayListStorage::data(entryTexts);
 #endif
     XawListChange(list, xawEntries,
                   static_cast<int>(entryTexts.size()), 0, True);
@@ -176,10 +177,10 @@ void XawFileDialog::entrySelected(Widget, XtPointer clientData,
          selected->list_index >= static_cast<int>(self->entries.size()) ) {
         return;
     }
-    java::String name = self->entries[selected->list_index];
-    if ( !name.isEmpty() && name[name.size() - 1] == '/' ) {
+    java::String name = self->entries.get(selected->list_index);
+    if ( !name.isEmpty() && name.charAt(name.length() - 1) == '/' ) {
         // Changing the list inside its own callback is allowed by Xaw
-        self->showFolder(self->folder + "/" + name.substr(0, name.size() - 1));
+        self->showFolder(self->folder + "/" + name.substring(0, name.length() - 1));
         self->widgets->setText(self->pathField, "");
     }
     else {
@@ -201,7 +202,7 @@ void XawFileDialog::pathActivated(Widget, void* clientData)
 {
     XawFileDialog* self = static_cast<XawFileDialog*>(clientData);
     java::String path = self->widgets->getText(self->pathField);
-    java::String full = !path.isEmpty() && path[0] == '/' ? path :
+    java::String full = !path.isEmpty() && path.charAt(0) == '/' ? path :
         self->folder + "/" + path;
     // A folder typed in the field is opened, as JFileChooser does
     if ( !path.isEmpty() && FolderListing::isFolder(full) ) {

@@ -1,6 +1,7 @@
 #include <cstring>
 
 #include "java/lang/Double.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/StringBuilder.h"
 namespace java {
 
@@ -17,7 +18,8 @@ StringBuilder::ensureCapacity(int requiredLength) {
     if ( value == nullptr ) {
         newValue[0] = '\0';
     } else {
-        std::strcpy(newValue, value);
+        // Not `strcpy`, as `setLength` may add null characters
+        std::memcpy(newValue, value, static_cast<std::size_t>(lengthValue) + 1);
         delete[] value;
     }
     value = newValue;
@@ -25,12 +27,13 @@ StringBuilder::ensureCapacity(int requiredLength) {
 }
 
 void
-StringBuilder::assignFromCString(const char *text) {
-    const char *source = text == nullptr ? "" : text;
-    const int sourceLength = static_cast<int>(std::strlen(source));
-    ensureCapacity(sourceLength);
-    std::strcpy(value, source);
-    lengthValue = sourceLength;
+StringBuilder::assignText(const char *text, int textLength) {
+    ensureCapacity(textLength);
+    if ( textLength > 0 ) {
+        std::memcpy(value, text, static_cast<std::size_t>(textLength));
+    }
+    value[textLength] = '\0';
+    lengthValue = textLength;
 }
 
 StringBuilder::StringBuilder():
@@ -47,7 +50,7 @@ StringBuilder::StringBuilder(const StringBuilder &other):
     lengthValue(0),
     capacity(0)
 {
-    assignFromCString(other.value);
+    assignText(other.value, other.lengthValue);
 }
 
 StringBuilder::StringBuilder(const String &text):
@@ -55,7 +58,7 @@ StringBuilder::StringBuilder(const String &text):
     lengthValue(0),
     capacity(0)
 {
-    assignFromCString(text.toCString());
+    assignText(text.c_str(), text.length());
 }
 
 StringBuilder::~StringBuilder() {
@@ -75,7 +78,7 @@ StringBuilder::dispose() {
 StringBuilder &
 StringBuilder::operator=(const StringBuilder &other) {
     if ( this != &other ) {
-        assignFromCString(other.value);
+        assignText(other.value, other.lengthValue);
     }
     return *this;
 }
@@ -94,16 +97,23 @@ StringBuilder::charAt(int index) const {
 }
 
 void
-StringBuilder::clear() {
-    lengthValue = 0;
-    if ( value != nullptr ) {
-        value[0] = '\0';
+StringBuilder::setLength(int newLength) {
+    if ( newLength < 0 ) {
+        throw IndexOutOfBoundsException("StringBuilder::setLength: negative length");
     }
+    if ( newLength > lengthValue ) {
+        ensureCapacity(newLength);
+        std::memset(value + lengthValue, 0, static_cast<std::size_t>(newLength - lengthValue + 1));
+    }
+    else if ( value != nullptr ) {
+        value[newLength] = '\0';
+    }
+    lengthValue = newLength;
 }
 
 StringBuilder &
 StringBuilder::append(const String &text) {
-    return append(text.toCString());
+    return append(text.c_str());
 }
 
 StringBuilder &

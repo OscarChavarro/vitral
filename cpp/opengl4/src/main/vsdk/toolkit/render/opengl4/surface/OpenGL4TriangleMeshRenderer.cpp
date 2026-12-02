@@ -67,14 +67,14 @@ void OpenGL4TriangleMeshRenderer::addTriangles(OpenGL4MeshBuilder& builder,
         double u[3] = { 0, 0, 0 };
         double v[3] = { 0, 0, 0 };
         for ( int k = 0; k < 3; k++ ) {
-            long i = idx[t + k];
-            pos[k] = Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+            long i = idx.get(t + k);
+            pos[k] = Vector3Dd(p.get(3 * i), p.get(3 * i + 1), p.get(3 * i + 2));
             nor[k] = n.size() >= 3 * i + 3 ?
-                Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2]) :
+                Vector3Dd(n.get(3 * i), n.get(3 * i + 1), n.get(3 * i + 2)) :
                 Vector3Dd(0, 0, 1);
             if ( uv.size() >= 2 * i + 2 ) {
-                u[k] = uv[2 * i];
-                v[k] = uv[2 * i + 1];
+                u[k] = uv.get(2 * i);
+                v[k] = uv.get(2 * i + 1);
             }
         }
         builder.addTriangle(pos[0], nor[0], u[0], v[0], pos[1], nor[1], u[1], v[1],

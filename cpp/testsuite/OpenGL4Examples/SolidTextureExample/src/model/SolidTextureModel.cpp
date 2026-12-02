@@ -413,9 +413,9 @@ void SolidTextureModel::putVolumeColor16As8(
     int side, int x, int y, int z, const ColorRgba& color)
 {
     size_t base = ((z * side * side) + (y * side) + x) * 3;
-    solidTextureVolumeRgb8[base] = channel16To8(color.getR());
-    solidTextureVolumeRgb8[base + 1] = channel16To8(color.getG());
-    solidTextureVolumeRgb8[base + 2] = channel16To8(color.getB());
+    solidTextureVolumeRgb8.get(base) = channel16To8(color.getR());
+    solidTextureVolumeRgb8.get(base + 1) = channel16To8(color.getG());
+    solidTextureVolumeRgb8.get(base + 2) = channel16To8(color.getB());
 }
 
 Intersection* SolidTextureModel::makeIntersectionCallback(const Ray& ray)

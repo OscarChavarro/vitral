@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "webservice/Protocol.hpp"
 #include "webservice/WebSocketProtocol.hpp"
 WebSocketProtocol::WebSocketProtocol() {}
@@ -135,7 +136,7 @@ void WebSocketProtocol::writeAll(java::OutputStream* out, const java::String& s)
 
 void WebSocketProtocol::writeAll(java::OutputStream* out, const java::ArrayList<uint8_t>& v) {
     if (v.size() > 0)
-        out->write(const_cast<java::ArrayList<uint8_t>&>(v).data(), 0, static_cast<int>(v.size()));
+        out->write(ArrayListStorage::data(const_cast<java::ArrayList<uint8_t>&>(v)), 0, static_cast<int>(v.size()));
 }
 
 bool WebSocketProtocol::performHandshake(java::InputStream* in, java::OutputStream* out,
@@ -149,17 +150,17 @@ bool WebSocketProtocol::performHandshake(java::InputStream* in, java::OutputStre
         return false;
     }
 
-    int sp = request.find(' ', 4);
-    if (sp == java::String::npos) {
+    int sp = request.indexOf(' ', 4);
+    if (sp == -1) {
         writeAll(out, java::String("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"));
         return false;
     }
-    java::String path = request.substr(4, sp - 4);
+    java::String path = request.substring(4, 4 + (sp - 4));
 
     if (requiredPath && requiredPath[0] != '\0') {
         bool matches = true;
         for (int i = 0; requiredPath[i] && i < path.length(); ++i) {
-            if (path[i] != requiredPath[i]) {
+            if (path.charAt(i) != requiredPath[i]) {
                 matches = false;
                 break;
             }
@@ -207,7 +208,7 @@ bool WebSocketProtocol::performHandshake(java::InputStream* in, java::OutputStre
         return false;
     }
 
-    java::String key = request.substr(keyPos, keyEnd - keyPos);
+    java::String key = request.substring(keyPos, keyPos + (keyEnd - keyPos));
     java::String magic = key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
     Sha1 sha;

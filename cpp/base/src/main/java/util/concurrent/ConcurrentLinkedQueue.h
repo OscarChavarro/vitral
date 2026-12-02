@@ -19,7 +19,7 @@ public:
     {
         pthread_mutex_init(&mutex_, 0);
         for (long int i = 0; i < (long int)initial.size(); ++i) {
-            data_.addLast(initial[i]);
+            data_.addLast(initial.get(i));
         }
     }
 

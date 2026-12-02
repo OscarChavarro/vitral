@@ -27,10 +27,10 @@ private:
 
         bool operator<(const Key& other) const
         {
-            if ( text < other.text ) {
+            if ( text.compareTo(other.text) < 0 ) {
                 return true;
             }
-            if ( other.text < text ) {
+            if ( other.text.compareTo(text) < 0 ) {
                 return false;
             }
             if ( fontSize != other.fontSize ) {

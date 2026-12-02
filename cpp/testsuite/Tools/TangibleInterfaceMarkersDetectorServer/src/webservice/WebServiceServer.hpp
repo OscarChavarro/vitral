@@ -27,11 +27,11 @@ public:
 private:
     struct ClientThreadArg {
         WebServiceServer* server;
-        int socketFd;
+        java::net::Socket* socket;
     };
 
     static void* clientThreadEntry(void* arg);
-    void handleClient(int fd);
+    void handleClient(java::net::Socket* socket);
 
     WebServiceConfig config;
     MarkerEventBus* bus;

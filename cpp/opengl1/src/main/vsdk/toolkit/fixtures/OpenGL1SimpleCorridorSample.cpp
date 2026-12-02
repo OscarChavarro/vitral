@@ -5,6 +5,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/fixtures/OpenGL1SimpleCorridorSample.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 OpenGL1SimpleCorridorSample::OpenGL1SimpleCorridorSample()
     : width(6), widthTiles(6), length(20), lengthTiles(20), height(4), heightTiles(4), interSpace(0.05),
       initialized(false), displayListId(0), vertexCount(0) {
@@ -35,8 +36,8 @@ void OpenGL1SimpleCorridorSample::initialize() {
     glNewList(displayListId, GL_COMPILE);
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_COLOR_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, positions.data());
-    glColorPointer(3, GL_FLOAT, 0, colors.data());
+    glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage::data(positions));
+    glColorPointer(3, GL_FLOAT, 0, ArrayListStorage::data(colors));
     glDrawArrays(GL_TRIANGLES, 0, vertexCount);
     glDisableClientState(GL_VERTEX_ARRAY);
     glDisableClientState(GL_COLOR_ARRAY);

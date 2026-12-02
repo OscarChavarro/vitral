@@ -2,6 +2,7 @@
 #include <glad/gl.h>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ColoredPrimitiveRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 unsigned int OpenGL4ColoredPrimitiveRenderer::vao = 0;
 unsigned int OpenGL4ColoredPrimitiveRenderer::positionVbo = 0;
@@ -56,10 +57,10 @@ void OpenGL4ColoredPrimitiveRenderer::draw(
     delete[] matrix;
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, positionVbo);
-    glBufferData(GL_ARRAY_BUFFER, positions.size()*sizeof(float), positions.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, positions.size()*sizeof(float), ArrayListStorage::data(positions), GL_STREAM_DRAW);
     glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
     glBindBuffer(GL_ARRAY_BUFFER, colorVbo);
-    glBufferData(GL_ARRAY_BUFFER, colors.size()*sizeof(float), colors.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, colors.size()*sizeof(float), ArrayListStorage::data(colors), GL_STREAM_DRAW);
     glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 0, 0);
     glDrawArrays(primitiveType, 0, (GLsizei)(positions.size()/3));
     glDisableVertexAttribArray(0); glDisableVertexAttribArray(1);

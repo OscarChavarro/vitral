@@ -4,12 +4,16 @@
 #include "model/MarkerEventBus.hpp"
 #include "webservice/WebServiceClient.hpp"
 #include <unistd.h>
-WebServiceClient::WebServiceClient(int socketFd, const WebServiceConfig& cfg, MarkerEventBus* bus)
-    : socket(socketFd), config(cfg), bus(bus) {}
+WebServiceClient::WebServiceClient(java::net::Socket* clientSocket, const WebServiceConfig& cfg, MarkerEventBus* bus)
+    : socket(clientSocket), config(cfg), bus(bus) {}
+
+WebServiceClient::~WebServiceClient() {
+    delete socket;
+}
 
 void WebServiceClient::serve() {
-    java::InputStream*  input  = socket.getInputStream();
-    java::OutputStream* output = socket.getOutputStream();
+    java::InputStream*  input  = socket->getInputStream();
+    java::OutputStream* output = socket->getOutputStream();
 
     if (!protocol.performHandshake(input, output, config.path)) return;
 
@@ -21,7 +25,7 @@ void WebServiceClient::serve() {
             usleep(10000);
             continue;
         }
-        if (groups.size() == 1 && groups.get(0).label == "exit") {
+        if (groups.size() == 1 && groups.get(0).label.equals("exit")) {
             break;
         }
         if (!protocol.sendJsonMessage(output, groups)) break;

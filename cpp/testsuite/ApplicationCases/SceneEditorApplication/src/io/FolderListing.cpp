@@ -30,7 +30,7 @@ bool FolderListing::accepts(const java::ArrayList<FileSuffixFilter>& filters,
     }
     java::File file(path.c_str());
     for ( size_t i = 0; i < filters.size(); i++ ) {
-        if ( filters[i].accept(file) ) {
+        if ( filters.get(i).accept(file) ) {
             return true;
         }
     }
@@ -51,7 +51,7 @@ void FolderListing::list(const java::String& folder,
     struct dirent* entry;
     while ( (entry = readdir(directory)) != nullptr ) {
         java::String name = entry->d_name;
-        if ( name.isEmpty() || name[0] == '.' ) {
+        if ( name.isEmpty() || name.charAt(0) == '.' ) {
             continue;
         }
         java::String path = folder + "/" + name;

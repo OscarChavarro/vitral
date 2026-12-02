@@ -119,7 +119,7 @@ java::ArrayList<java::String> GuiState::listLanguages()
     long j;
     for ( i = 1; i < languages.size(); i++ ) {
         java::String key = languages.get(i);
-        for ( j = i - 1; j >= 0 && key < languages.get(j); j-- ) {
+        for ( j = i - 1; j >= 0 && key.compareTo(languages.get(j)) < 0; j-- ) {
             languages.set(j + 1, languages.get(j));
         }
         languages.set(j + 1, key);

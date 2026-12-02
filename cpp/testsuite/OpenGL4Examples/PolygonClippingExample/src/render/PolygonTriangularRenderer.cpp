@@ -31,17 +31,17 @@ void PolygonTriangularRenderer::fillPolygonSurface(
     // Seidel 1-based indices: triangle.get(j) - 1 = 0-based flat index.
     int totalVertices = 0;
     for (long int i = 0; i < polygon->loops.size(); ++i)
-        totalVertices += (int)polygon->loops[i]->vertices.size();
+        totalVertices += (int)polygon->loops.get(i)->vertices.size();
     if (totalVertices <= 0) return;
 
     double* vx = new double[(size_t)totalVertices];
     double* vz = new double[(size_t)totalVertices];
     int vi = 0;
     for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* loop = polygon->loops[i];
+        _Polygon2DContour* loop = polygon->loops.get(i);
         for (long int j = 0; j < loop->vertices.size(); ++j) {
-            vx[vi] = loop->vertices[j].x;
-            vz[vi] = loop->vertices[j].y;
+            vx[vi] = loop->vertices.get(j).x;
+            vz[vi] = loop->vertices.get(j).y;
             vi++;
         }
     }
@@ -102,7 +102,7 @@ void PolygonTriangularRenderer::fillPolygonSurface(
 
             glBindVertexArray(vao);
             glBindBuffer(GL_ARRAY_BUFFER, vboP);
-            glBufferData(GL_ARRAY_BUFFER, pos.size() * sizeof(float), &pos[0], GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, pos.size() * sizeof(float), &pos.get(0), GL_STREAM_DRAW);
             glEnableVertexAttribArray(0);
             glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, (void*)0);
             glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(pos.size() / 4));
@@ -146,11 +146,11 @@ void PolygonTriangularRenderer::fillPolygonSurface(
 
             glBindVertexArray(vao);
             glBindBuffer(GL_ARRAY_BUFFER, vboP);
-            glBufferData(GL_ARRAY_BUFFER, wPos.size() * sizeof(float), &wPos[0], GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, wPos.size() * sizeof(float), &wPos.get(0), GL_STREAM_DRAW);
             glEnableVertexAttribArray(0);
             glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
             glBindBuffer(GL_ARRAY_BUFFER, vboC);
-            glBufferData(GL_ARRAY_BUFFER, wCol.size() * sizeof(float), &wCol[0], GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, wCol.size() * sizeof(float), &wCol.get(0), GL_STREAM_DRAW);
             glEnableVertexAttribArray(1);
             glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
             glLineWidth(1.0f);
@@ -181,11 +181,11 @@ void PolygonTriangularRenderer::fillPolygonSurface(
 
             glBindVertexArray(vao);
             glBindBuffer(GL_ARRAY_BUFFER, vboP);
-            glBufferData(GL_ARRAY_BUFFER, pPos.size() * sizeof(float), &pPos[0], GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, pPos.size() * sizeof(float), &pPos.get(0), GL_STREAM_DRAW);
             glEnableVertexAttribArray(0);
             glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
             glBindBuffer(GL_ARRAY_BUFFER, vboC);
-            glBufferData(GL_ARRAY_BUFFER, pCol.size() * sizeof(float), &pCol[0], GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, pCol.size() * sizeof(float), &pCol.get(0), GL_STREAM_DRAW);
             glEnableVertexAttribArray(1);
             glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
             glPointSize(8.0f);

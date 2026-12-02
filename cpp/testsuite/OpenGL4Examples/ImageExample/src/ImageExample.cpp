@@ -181,7 +181,7 @@ public:
         candidates.add(java::String("../../../../") + filename);
 
         for (long int i = 0; i < candidates.size(); i++) {
-            const java::String& candidate = candidates[i];
+            const java::String& candidate = candidates.get(i);
             java::File file(candidate.c_str());
             if (!file.exists() || !file.canRead()) {
                 continue;
@@ -189,7 +189,7 @@ public:
 
             Image* result = nullptr;
             const java::String& path = candidate;
-            if (path.size() >= 4 && path.substr(path.size() - 4) == ".dds") {
+            if (path.length() >= 4 && path.substring(path.length() - 4).equals(".dds")) {
                 result = ImagePersistence::importImage(file);
             }
             else {

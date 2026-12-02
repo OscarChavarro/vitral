@@ -53,7 +53,7 @@ static bool pointInPolygon(const Polygon2D* polygon, double x, double y)
 
 static void addVertexIfNeeded(java::ArrayList<GridPoint >& loop, long x, long y)
 {
-    if (loop.isEmpty() || loop[loop.size() - 1].x != x || loop[loop.size() - 1].y != y) {
+    if (loop.isEmpty() || loop.get(loop.size() - 1).x != x || loop.get(loop.size() - 1).y != y) {
         loop.add(GridPoint(x, y));
     }
 }
@@ -65,9 +65,11 @@ static java::ArrayList<GridPoint > traceLoop(
     GridPoint start;
     bool foundStart = false;
 
-    for (long it = 0; it < adjacency.size(); it++) {
-        if (!adjacency.getValue(it).isEmpty()) {
-            start = adjacency.getKey(it);
+    java::ArrayList<GridPoint > adjacencyKeys(adjacency.keySet());
+    java::ArrayList<java::ArrayList<GridPoint > > adjacencyValues = adjacency.values();
+    for (long it = 0; it < adjacencyKeys.size(); it++) {
+        if (!adjacencyValues.get(it).isEmpty()) {
+            start = adjacencyKeys.get(it);
             foundStart = true;
             break;
         }
@@ -82,14 +84,14 @@ static java::ArrayList<GridPoint > traceLoop(
         java::ArrayList<GridPoint >& nexts = adjacency.putIfAbsent(current, java::ArrayList<GridPoint >());
         if (nexts.isEmpty()) break;
 
-        GridPoint next = nexts[nexts.size() - 1];
+        GridPoint next = nexts.get(nexts.size() - 1);
         if (nexts.size() > 1 && next == prev) {
-            next = nexts[nexts.size() - 2];
+            next = nexts.get(nexts.size() - 2);
         }
 
         bool removed = false;
         for (long i = 0; i < (long)nexts.size(); ++i) {
-            if (nexts[i] == next) {
+            if (nexts.get(i) == next) {
                 nexts.remove(i);
                 removed = true;
                 break;
@@ -99,7 +101,7 @@ static java::ArrayList<GridPoint > traceLoop(
 
         java::ArrayList<GridPoint >& backList = adjacency.putIfAbsent(next, java::ArrayList<GridPoint >());
         for (long i = 0; i < (long)backList.size(); ++i) {
-            if (backList[i] == current) {
+            if (backList.get(i) == current) {
                 backList.remove(i);
                 break;
             }
@@ -148,18 +150,16 @@ Polygon2D ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2
         return out;
     }
 
-    java::ArrayList<double> xv;
-    java::ArrayList<double> yv;
-    for (long i = 0; i < xs.size(); ++i) xv.add(xs.get(i));
-    for (long i = 0; i < ys.size(); ++i) yv.add(ys.get(i));
+    java::ArrayList<double> xv(xs);
+    java::ArrayList<double> yv(ys);
     const long nx = (long)xv.size();
     const long ny = (long)yv.size();
 
     java::ArrayList<java::ArrayList<unsigned char> > filled = java::Collections::nCopies<java::ArrayList<unsigned char> >(nx - 1, java::Collections::nCopies<unsigned char>(ny - 1, (unsigned char)0));
     for (long ix = 0; ix < nx - 1; ++ix) {
         for (long iy = 0; iy < ny - 1; ++iy) {
-            const double cx = (xv[ix] + xv[ix + 1]) * 0.5;
-            const double cy = (yv[iy] + yv[iy + 1]) * 0.5;
+            const double cx = (xv.get(ix) + xv.get(ix + 1)) * 0.5;
+            const double cy = (yv.get(iy) + yv.get(iy + 1)) * 0.5;
             bool inAny = false;
             for (long p = 0; p < polygons->size(); ++p) {
                 if (pointInPolygon(polygons->get(p), cx, cy)) {
@@ -167,34 +167,34 @@ Polygon2D ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2
                     break;
                 }
             }
-            filled[ix][iy] = inAny ? 1 : 0;
+            filled.get(ix).get(iy) = inAny ? 1 : 0;
         }
     }
 
     java::TreeMap<GridPoint, java::ArrayList<GridPoint > > adjacency;
     for (long ix = 0; ix < nx - 1; ++ix) {
         for (long iy = 0; iy < ny - 1; ++iy) {
-            if (!filled[ix][iy]) continue;
+            if (!filled.get(ix).get(iy)) continue;
 
-            if (iy == 0 || !filled[ix][iy - 1]) {
+            if (iy == 0 || !filled.get(ix).get(iy - 1)) {
                 GridPoint a = GridPoint(ix, iy);
                 GridPoint b = GridPoint(ix + 1, iy);
                 adjacency.putIfAbsent(a, java::ArrayList<GridPoint >()).add(b);
                 adjacency.putIfAbsent(b, java::ArrayList<GridPoint >()).add(a);
             }
-            if (ix == nx - 2 || !filled[ix + 1][iy]) {
+            if (ix == nx - 2 || !filled.get(ix + 1).get(iy)) {
                 GridPoint a = GridPoint(ix + 1, iy);
                 GridPoint b = GridPoint(ix + 1, iy + 1);
                 adjacency.putIfAbsent(a, java::ArrayList<GridPoint >()).add(b);
                 adjacency.putIfAbsent(b, java::ArrayList<GridPoint >()).add(a);
             }
-            if (iy == ny - 2 || !filled[ix][iy + 1]) {
+            if (iy == ny - 2 || !filled.get(ix).get(iy + 1)) {
                 GridPoint a = GridPoint(ix + 1, iy + 1);
                 GridPoint b = GridPoint(ix, iy + 1);
                 adjacency.putIfAbsent(a, java::ArrayList<GridPoint >()).add(b);
                 adjacency.putIfAbsent(b, java::ArrayList<GridPoint >()).add(a);
             }
-            if (ix == 0 || !filled[ix - 1][iy]) {
+            if (ix == 0 || !filled.get(ix - 1).get(iy)) {
                 GridPoint a = GridPoint(ix, iy + 1);
                 GridPoint b = GridPoint(ix, iy);
                 adjacency.putIfAbsent(a, java::ArrayList<GridPoint >()).add(b);
@@ -211,9 +211,9 @@ Polygon2D ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2
         firstLoop = false;
 
         for (long i = 0; i < (long)loop.size() - 1; ++i) {
-            const long gx = loop[i].x;
-            const long gy = loop[i].y;
-            out.addVertex(xv[gx], yv[gy], 0.0, 0.0, 0.0);
+            const long gx = loop.get(i).x;
+            const long gy = loop.get(i).y;
+            out.addVertex(xv.get(gx), yv.get(gy), 0.0, 0.0, 0.0);
         }
     }
 

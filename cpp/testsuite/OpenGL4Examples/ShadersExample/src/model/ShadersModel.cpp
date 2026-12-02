@@ -58,17 +58,17 @@ ShadersModel::ShadersModel()
                 if ( line.isEmpty() ) continue;
                 java::ArrayList<java::String> cols;
                 int prev = 0;
-                for (int i = 0; i <= (int)line.size(); i++) {
-                    if (i == (int)line.size() || line[i] == ',') {
-                        cols.add(line.substr(prev, i - prev));
+                for (int i = 0; i <= (int)line.length(); i++) {
+                    if (i == (int)line.length() || line.charAt(i) == ',') {
+                        cols.add(line.substring(prev, prev + (i - prev)));
                         prev = i + 1;
                     }
                 }
                 if ( cols.size() < 16 ) continue;
-                const java::String& name = cols[0];
+                const java::String& name = cols.get(0);
                 if ( name.isEmpty() ) continue;
                 cookTorranceMaterialNames.add(name);
-                if ( name == "Copper" ) {
+                if ( name.equals("Copper") ) {
                     cookTorranceMaterialIndex = (int)cookTorranceMaterialNames.size() - 1;
                 }
             }

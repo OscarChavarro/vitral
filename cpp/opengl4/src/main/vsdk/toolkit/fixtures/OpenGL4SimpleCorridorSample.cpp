@@ -4,6 +4,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/fixtures/OpenGL4SimpleCorridorSample.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #ifdef __APPLE__
 #include <OpenGL/gl3.h>
 #else
@@ -150,13 +151,13 @@ void OpenGL4SimpleCorridorSample::initialize() {
 
     glGenBuffers(1, &positionBufferId);
     glBindBuffer(GL_ARRAY_BUFFER, positionBufferId);
-    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float), positions.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float), ArrayListStorage::data(positions), GL_STATIC_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
 
     glGenBuffers(1, &colorBufferId);
     glBindBuffer(GL_ARRAY_BUFFER, colorBufferId);
-    glBufferData(GL_ARRAY_BUFFER, colors.size() * sizeof(float), colors.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, colors.size() * sizeof(float), ArrayListStorage::data(colors), GL_STATIC_DRAW);
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
 

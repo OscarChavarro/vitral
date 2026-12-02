@@ -10,6 +10,7 @@
 #endif
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #ifdef __APPLE__
 #define GLFW_INCLUDE_GLCOREARB
 #endif
@@ -455,7 +456,7 @@ RGBAImageUncompressed* GlfwSystem::calculateLabelImage(
         // First pass measures the text, second one draws its glyphs
         int textWidth = 0;
         for ( size_t i = 0; i < codePoints.size(); i++ ) {
-            if ( FT_Load_Char(face, codePoints[i], FT_LOAD_DEFAULT) == 0 ) {
+            if ( FT_Load_Char(face, codePoints.get(i), FT_LOAD_DEFAULT) == 0 ) {
                 textWidth += static_cast<int>((face->glyph->advance.x + 63) >> 6);
             }
         }
@@ -466,7 +467,7 @@ RGBAImageUncompressed* GlfwSystem::calculateLabelImage(
         int penX = margin;
         const int baseline = margin + ascender;
         for ( size_t i = 0; i < codePoints.size(); i++ ) {
-            if ( FT_Load_Char(face, codePoints[i], FT_LOAD_RENDER) != 0 ) {
+            if ( FT_Load_Char(face, codePoints.get(i), FT_LOAD_RENDER) != 0 ) {
                 continue;
             }
             const FT_GlyphSlot glyph = face->glyph;
@@ -478,7 +479,7 @@ RGBAImageUncompressed* GlfwSystem::calculateLabelImage(
                     const int tx = penX + glyph->bitmap_left + x;
                     if ( tx < 0 || tx >= width ) continue;
                     unsigned char a = bitmap.buffer[y * bitmap.pitch + x];
-                    unsigned char& target = alpha[ty * width + tx];
+                    unsigned char& target = alpha.get(ty * width + tx);
                     target = java::Math::max(target, a);
                 }
             }
@@ -489,13 +490,13 @@ RGBAImageUncompressed* GlfwSystem::calculateLabelImage(
         for ( int y = 0; y < height; y++ ) {
             for ( int x = 0; x < width; x++ ) {
                 const int out = ((height - 1 - y) * width + x) * 4;
-                rgba[out + 0] = r;
-                rgba[out + 1] = g;
-                rgba[out + 2] = b;
-                rgba[out + 3] = static_cast<char>(alpha[y * width + x]);
+                rgba.get(out + 0) = r;
+                rgba.get(out + 1) = g;
+                rgba.get(out + 2) = b;
+                rgba.get(out + 3) = static_cast<char>(alpha.get(y * width + x));
             }
         }
-        image->setRawImage(width, height, rgba.data());
+        image->setRawImage(width, height, ArrayListStorage::data(rgba));
         return image;
     }
 #else

@@ -35,27 +35,25 @@ enum class OpCode {
 };
 
 java::String ToUpper(java::String value) {
-  for (size_t i = 0; i < value.size(); i++) {
-    value[i] = static_cast<char>(std::toupper((unsigned char)value[i]));
-  }
+  value = value.toUpperCase();
   return value;
 }
 
 bool ParseOpCode(const java::String& opcodeRaw, OpCode& out) {
   const java::String opcode = ToUpper(opcodeRaw);
-  if (opcode == "UNION") {
+  if (opcode.equals("UNION")) {
     out = OpCode::Union;
     return true;
   }
-  if (opcode == "A_MINUS_B") {
+  if (opcode.equals("A_MINUS_B")) {
     out = OpCode::AMinusB;
     return true;
   }
-  if (opcode == "B_MINUS_A") {
+  if (opcode.equals("B_MINUS_A")) {
     out = OpCode::BMinusA;
     return true;
   }
-  if (opcode == "INTERSECTION") {
+  if (opcode.equals("INTERSECTION")) {
     out = OpCode::Intersection;
     return true;
   }

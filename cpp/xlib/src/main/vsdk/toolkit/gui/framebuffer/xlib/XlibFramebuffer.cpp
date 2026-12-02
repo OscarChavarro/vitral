@@ -409,9 +409,11 @@ XlibFramebuffer::rgbOf(unsigned long value) const {
         }
         return rgb;
     }
-    for (long i = 0; i < allocated.size(); i++) {
-        if (allocated.getValue(i) == value) {
-            return allocated.getKey(i);
+    java::ArrayList<uint32_t > allocatedKeys(allocated.keySet());
+    java::ArrayList<unsigned long > allocatedValues = allocated.values();
+    for (long i = 0; i < allocatedKeys.size(); i++) {
+        if (allocatedValues.get(i) == value) {
+            return allocatedKeys.get(i);
         }
     }
     XColor cell;

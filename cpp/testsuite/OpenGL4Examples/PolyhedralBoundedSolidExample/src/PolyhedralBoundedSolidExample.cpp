@@ -32,6 +32,7 @@
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/common/SystemProperties.h"
 #include "InteractiveDebugger.h"
 #include "PolyhedralBoundedSolidModelingTools.h"
 #include "gui/CameraFaceFocusInteraction.h"
@@ -61,7 +62,7 @@ static java::String simpleNameOf(const std::type_info& type)
     }
     std::free(demangled);
 #endif
-    int scope = name.rfind("::");
+    int scope = name.lastIndexOf("::");
     if ( scope != -1 ) {
         name = name.substring(scope + 2);
     }
@@ -277,7 +278,7 @@ void PolyhedralBoundedSolidExample::runMotifSweep(DebuggerModel& model,
     int total = CsgKurlanderBowlFixture::getSingleMotifCount();
     int stars = CsgKurlanderBowlFixture::getSingleMotifStarCount();
     java::String prefix = outputPath;
-    int dotIndex = prefix.rfind('.');
+    int dotIndex = prefix.lastIndexOf('.');
     java::String stem = dotIndex < 0 ? prefix : prefix.substring(0, dotIndex);
     java::String ext = dotIndex < 0 ? java::String(".png") : prefix.substring(dotIndex);
     model.setSolidModelName(SolidModelNames::CSG_DIRECT);
@@ -300,12 +301,12 @@ void PolyhedralBoundedSolidExample::runMotifSweep(DebuggerModel& model,
             java::ArrayList<PolyhedralBoundedSolid*> preview =
                 CsgKurlanderBowlFixture::createBowlAndFirstStarOperands(
                     motif);
-            if ( preview.size() > 0 && preview[0] != nullptr ) {
-                originalBowlFaces = (int)preview[0]->getPolygonsList().size();
+            if ( preview.size() > 0 && preview.get(0) != nullptr ) {
+                originalBowlFaces = (int)preview.get(0)->getPolygonsList().size();
             }
             long int i;
             for ( i = 0; i < preview.size(); i++ ) {
-                delete preview[i];
+                delete preview.get(i);
             }
         }
         catch ( ... ) {
@@ -677,7 +678,7 @@ command line: they set system properties and are not program arguments.
 */
 int main(int argc, char** argv)
 {
-    java::System::setPropertiesFromArguments(argc, argv);
+    SystemProperties::setFromArguments(argc, argv);
     java::ArrayList<java::String> args;
     int i;
     for ( i = 1; i < argc; i++ ) {

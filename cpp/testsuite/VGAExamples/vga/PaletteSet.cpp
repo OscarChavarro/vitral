@@ -101,7 +101,7 @@ PaletteSet::scan() {
     java::File directory(PALETTE_DIR);
     java::ArrayList<java::String> names = directory.list();
     for (long i = 0; i < names.size() && count < MAX_FILES; i++) {
-        const char *name = names[i].toCString();
+        const char *name = names.get(i).c_str();
         if (!endsWithGpl(name) || strlen(name) >= FILE_NAME) {
             continue;
         }

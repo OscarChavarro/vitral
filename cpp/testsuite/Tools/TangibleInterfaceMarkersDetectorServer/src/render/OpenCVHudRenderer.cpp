@@ -12,7 +12,7 @@ void OpenCVHudRenderer::drawDetectedGroups(cv::Mat& canvas, const java::ArrayLis
         cv::Scalar color(84, 84, 84);
         for (long j = 0; j < model->getMarkerGroups().size(); ++j) {
             MarkerGroup g = model->getMarkerGroups().get(j);
-            if (g.label == gp.label) {
+            if (g.label.equals(gp.label)) {
                 color = cv::Scalar(
                     static_cast<int>(g.color.b() * 255.0),
                     static_cast<int>(g.color.g() * 255.0),

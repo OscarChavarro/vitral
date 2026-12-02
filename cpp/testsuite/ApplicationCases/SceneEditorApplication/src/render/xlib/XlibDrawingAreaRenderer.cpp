@@ -221,12 +221,12 @@ void drawContours(Display* display, Drawable frame, GC gc, Visual* visual,
         }
         const Polygon2D* area = polygon->getArea();
         for (long l = 0; l < area->loops.size(); l++) {
-            const _Polygon2DContour* loop = area->loops[l];
+            const _Polygon2DContour* loop = area->loops.get(l);
             path.clear();
             for (long v = 0; v < loop->vertices.size(); v++) {
                 path.push_back(toPoint(
-                    x0 + (loop->vertices[v].x + 1.0) / 2.0 * width,
-                    y0 + (1.0 - loop->vertices[v].y) / 2.0 * height));
+                    x0 + (loop->vertices.get(v).x + 1.0) / 2.0 * width,
+                    y0 + (1.0 - loop->vertices.get(v).y) / 2.0 * height));
             }
             if (!path.empty()) {
                 // Closes the contour
@@ -516,7 +516,7 @@ void XlibDrawingAreaRenderer::drawHiddenSurfaces(Display* display,
     else {
         XlibSpanSink sink(display, frame, gc);
         for (long i = 0; i < polygons->size(); i++) {
-            const ProjectedPolygon* polygon = (*polygons)[i];
+            const ProjectedPolygon* polygon = (*polygons).get(i);
             XSetForeground(display, gc, pixel(display, visual, polygon->getColor()));
             ProjectedPolygonScanConverter::fill(*polygon, x, y, width,
                                                 height, sink);
@@ -552,7 +552,7 @@ void XlibDrawingAreaRenderer::display(Display* display, Window window,
     bool full = host->isFullScreenGuiMode() && set->countActiveViewports() == 1;
     if (!full) {
         for (long i = 0; i < viewports.size(); ++i) {
-            Viewport* v = viewports[i];
+            Viewport* v = viewports.get(i);
             if (!v->isActive() || v->getBorder() <= 0) continue;
             int x = static_cast<int>(v->getStartXPercent() * width);
             int y = static_cast<int>((1-v->getStartYPercent()-v->getSizeYPercent()) * height);
@@ -564,7 +564,7 @@ void XlibDrawingAreaRenderer::display(Display* display, Window window,
         }
     }
     for (long i = 0; i < viewports.size(); ++i) {
-        Viewport* v = viewports[i];
+        Viewport* v = viewports.get(i);
         if (!v->isActive() || (full && !set->isSelected(v))) continue;
         v->updatePixelArea(width, height);
         int x = full ? 0 : v->getPixelStartX();

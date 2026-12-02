@@ -80,11 +80,12 @@ struct CommandLineOptions {
 
 java::String basenameOf(const java::String& path)
 {
-    const int slash = path.find_last_of("/\\");
-    if (slash == java::String::npos) {
+    const int slash = path.lastIndexOf('/') > path.lastIndexOf('\\') ?
+        path.lastIndexOf('/') : path.lastIndexOf('\\');
+    if (slash == -1) {
         return path;
     }
-    return path.substr(slash + 1);
+    return path.substring(slash + 1);
 }
 
 bool startsWith(const java::String& value, const java::String& prefix)
@@ -94,8 +95,8 @@ bool startsWith(const java::String& value, const java::String& prefix)
 
 bool endsWith(const java::String& value, const java::String& suffix)
 {
-    return value.size() >= suffix.size() &&
-        value.substr(value.size() - suffix.size()) == suffix;
+    return value.length() >= suffix.length() &&
+        value.substring(value.length() - suffix.length()).equals(suffix);
 }
 
 java::String deriveOutputFileName(const java::String& inputFileName)
@@ -105,12 +106,10 @@ java::String deriveOutputFileName(const java::String& inputFileName)
     const java::String suffix = ".polygon";
 
     if (startsWith(inputBaseName, prefix) && endsWith(inputBaseName, suffix)) {
-        const java::String number = inputBaseName.substr(
-            prefix.size(),
-            inputBaseName.size() - prefix.size() - suffix.size());
+        const java::String number = inputBaseName.substring(prefix.length(), (prefix.length()) + (inputBaseName.length() - prefix.length() - suffix.length()));
         bool allDigits = !number.isEmpty();
-        for (int i = 0; allDigits && i < number.size(); ++i) {
-            const char c = number[i];
+        for (int i = 0; allDigits && i < number.length(); ++i) {
+            const char c = number.charAt(i);
             if (c < '0' || c > '9') {
                 allDigits = false;
             }
@@ -174,34 +173,34 @@ CommandLineOptions parseCommandLineOptions(int argc, char* argv[])
     for (int i = 1; i < argc; ++i) {
         const java::String argument(argv[i]);
 
-        if (argument == "--help" || argument == "-h") {
+        if (argument.equals("--help") || argument.equals("-h")) {
             options.showHelp = true;
             continue;
         }
 
-        if (argument == "--input" || argument == "-i") {
+        if (argument.equals("--input") || argument.equals("-i")) {
             options.inputFileName = requireValue(argc, argv, ++i, argument);
             continue;
         }
 
-        if (argument == "--output" || argument == "-o") {
+        if (argument.equals("--output") || argument.equals("-o")) {
             options.outputFileName = requireValue(argc, argv, ++i, argument);
             continue;
         }
 
-        if (argument == "--zone-width") {
+        if (argument.equals("--zone-width")) {
             options.zoneWidth = parsePositiveInt(
                 requireValue(argc, argv, ++i, argument), argument);
             continue;
         }
 
-        if (argument == "--zone-height") {
+        if (argument.equals("--zone-height")) {
             options.zoneHeight = parsePositiveInt(
                 requireValue(argc, argv, ++i, argument), argument);
             continue;
         }
 
-        if (!argument.isEmpty() && argument[0] == '-') {
+        if (!argument.isEmpty() && argument.charAt(0) == '-') {
             fail("parseCommandLineOptions", java::String("Unknown option: ").concat(argument));
         }
 
@@ -228,7 +227,7 @@ CommandLineOptions parseCommandLineOptions(int argc, char* argv[])
 void clearPolygonLoops(Polygon2D& polygon)
 {
     for (long int i = 0; i < polygon.loops.size(); ++i) {
-        delete polygon.loops[i];
+        delete polygon.loops.get(i);
     }
     polygon.loops.clear();
 }
@@ -272,8 +271,8 @@ void readPolygon(const java::String& fileName, Polygon2D& polygon)
 
     fclose(input);
 
-    if (polygon.loops.size() > 0 && polygon.loops[0]->vertices.size() == 0) {
-        delete polygon.loops[0];
+    if (polygon.loops.size() > 0 && polygon.loops.get(0)->vertices.size() == 0) {
+        delete polygon.loops.get(0);
         polygon.loops.remove(0L);
     }
 }
@@ -313,7 +312,7 @@ RenderTransform computeRenderTransform(const Polygon2D& polygon,
     for (long int i = 0; i < polygon.loops.size(); ++i) {
         _Polygon2DContour* contour = polygon.loops.get(i);
         for (long int j = 0; j < contour->vertices.size(); ++j) {
-            const Vertex2D& vertex = contour->vertices[j];
+            const Vertex2D& vertex = contour->vertices.get(j);
             minX = minValue(minX, vertex.x);
             minY = minValue(minY, vertex.y);
             maxX = maxValue(maxX, vertex.x);
@@ -351,7 +350,7 @@ void projectPolygon(const Polygon2D& sourcePolygon, double minX, double minY,
         _Polygon2DContour* contour = sourcePolygon.loops.get(i);
         projectedPolygon.nextLoop();
         for (long int j = 0; j < contour->vertices.size(); ++j) {
-            const Vertex2D& vertex = contour->vertices[j];
+            const Vertex2D& vertex = contour->vertices.get(j);
             const double projectedX = offsetX + (vertex.x - minX) * scale;
             const double projectedY = offsetY + (vertex.y - minY) * scale;
             projectedPolygon.addVertex(projectedX, projectedY, 0.2, 0.6, 1.0);
@@ -392,7 +391,7 @@ java::ArrayList<Vertex2D> flattenVertices(const Polygon2D& polygon)
     for (long int i = 0; i < polygon.loops.size(); ++i) {
         _Polygon2DContour* contour = polygon.loops.get(i);
         for (long int j = 0; j < contour->vertices.size(); ++j) {
-            vertices.add(contour->vertices[j]);
+            vertices.add(contour->vertices.get(j));
         }
     }
     return vertices;
@@ -494,9 +493,9 @@ void renderTriangulatedPolygon(RGBImageUncompressed& image,
             continue;
         }
 
-        const Vertex2D& vertexA = polygonVertices[triangle.get(0)];
-        const Vertex2D& vertexB = polygonVertices[triangle.get(1)];
-        const Vertex2D& vertexC = polygonVertices[triangle.get(2)];
+        const Vertex2D& vertexA = polygonVertices.get(triangle.get(0));
+        const Vertex2D& vertexB = polygonVertices.get(triangle.get(1));
+        const Vertex2D& vertexC = polygonVertices.get(triangle.get(2));
 
         const int ax = projectCoordinate(vertexA.x, minX, scale, offsetX);
         const int ay = projectCoordinate(vertexA.y, minY, scale, offsetY);
@@ -540,7 +539,7 @@ void exportImage(RGBImageUncompressed& image, const java::String& outputFileName
     if (!ImagePersistence::exportPNG(java::File(outputFileName.c_str()), &image)) {
         fail("exportImage", java::String("failed writing PNG file: ").concat(outputFileName));
     }
-    std::printf("Image written to: %s\n", outputFileName.toCString());
+    std::printf("Image written to: %s\n", outputFileName.c_str());
 }
 
 int run(int argc, char* argv[])

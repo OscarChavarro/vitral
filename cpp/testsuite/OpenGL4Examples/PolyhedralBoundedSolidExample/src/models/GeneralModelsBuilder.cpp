@@ -49,8 +49,8 @@ static void deleteSolids(java::ArrayList<PolyhedralBoundedSolid*>& solids)
 {
     long int i;
     for ( i = 0; i < solids.size(); i++ ) {
-        delete solids[i];
-        solids[i] = nullptr;
+        delete solids.get(i);
+        solids.get(i) = nullptr;
     }
 }
 
@@ -136,8 +136,8 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::buildSolid(DebuggerModel& model)
       case SolidModelNames::CSG_MOON_BLOCK:
         csgPreviewOperands = createCsgHudPreviewOperands(
             CsgSampleNames::MOON_BLOCK);
-        model.setCsgPreviewOperandA(csgPreviewOperands[0]);
-        model.setCsgPreviewOperandB(csgPreviewOperands[1]);
+        model.setCsgPreviewOperandA(csgPreviewOperands.get(0));
+        model.setCsgPreviewOperandB(csgPreviewOperands.get(1));
         mySolid = csgTest(1, CsgOperationNames::DIFFERENCE_A_MINUS_B,
             CsgSampleNames::MOON_BLOCK, model.isDebugCsg());
         model.setDebugCsg(false);
@@ -188,8 +188,8 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::buildSolid(DebuggerModel& model)
         csgPreviewOperands = createCsgHudPreviewOperands(
             model.getCsgSample(),
             model.getKurlanderBowlSingleMotifIndex());
-        model.setCsgPreviewOperandA(csgPreviewOperands[0]);
-        model.setCsgPreviewOperandB(csgPreviewOperands[1]);
+        model.setCsgPreviewOperandA(csgPreviewOperands.get(0));
+        model.setCsgPreviewOperandB(csgPreviewOperands.get(1));
         mySolid = csgTest(1, model.getCsgOperation(),
             model.getCsgSample(), model.isDebugCsg(),
             model.getKurlanderBowlSingleMotifIndex());
@@ -200,8 +200,8 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::buildSolid(DebuggerModel& model)
         csgPreviewOperands = createCsgHudPreviewOperands(
             model.getCsgSample(),
             model.getKurlanderBowlSingleMotifIndex());
-        model.setCsgPreviewOperandA(csgPreviewOperands[0]);
-        model.setCsgPreviewOperandB(csgPreviewOperands[1]);
+        model.setCsgPreviewOperandA(csgPreviewOperands.get(0));
+        model.setCsgPreviewOperandB(csgPreviewOperands.get(1));
         mySolid = csgTest(2, model.getCsgOperation(),
             model.getCsgSample(), model.isDebugCsg(),
             model.getKurlanderBowlSingleMotifIndex());
@@ -212,8 +212,8 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::buildSolid(DebuggerModel& model)
         csgPreviewOperands = createCsgHudPreviewOperands(
             model.getCsgSample(),
             model.getKurlanderBowlSingleMotifIndex());
-        model.setCsgPreviewOperandA(csgPreviewOperands[0]);
-        model.setCsgPreviewOperandB(csgPreviewOperands[1]);
+        model.setCsgPreviewOperandA(csgPreviewOperands.get(0));
+        model.setCsgPreviewOperandB(csgPreviewOperands.get(1));
         mySolid = csgTest(3, model.getCsgOperation(),
             model.getCsgSample(), model.isDebugCsg(),
             model.getKurlanderBowlSingleMotifIndex());
@@ -990,11 +990,11 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::splitTest(int part)
     //-----------------------------------------------------------------
     if ( part == 3 ) {
         solid = solidsBelow.get(0);
-        solidsBelow[0] = nullptr;
+        solidsBelow.get(0) = nullptr;
     }
     else {
         solid = solidsAbove.get(0);
-        solidsAbove[0] = nullptr;
+        solidsAbove.get(0) = nullptr;
     }
     deleteSolids(solidsAbove);
     deleteSolids(solidsBelow);
@@ -1204,19 +1204,19 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::csgTest(int part,
     //-----------------------------------------------------------------
     try {
         if ( op == CsgOperationNames::UNION ) {
-            res = PolyhedralBoundedSolidModeler::setOp(operands[0], operands[1],
+            res = PolyhedralBoundedSolidModeler::setOp(operands.get(0), operands.get(1),
                 PolyhedralBoundedSolidModeler::UNION, withDebug);
         }
         else if ( op == CsgOperationNames::INTERSECTION ) {
-            res = PolyhedralBoundedSolidModeler::setOp(operands[0], operands[1],
+            res = PolyhedralBoundedSolidModeler::setOp(operands.get(0), operands.get(1),
                 PolyhedralBoundedSolidModeler::INTERSECTION, withDebug);
         }
         else if ( op == CsgOperationNames::DIFFERENCE_A_MINUS_B ) {
-            res = PolyhedralBoundedSolidModeler::setOp(operands[0], operands[1],
+            res = PolyhedralBoundedSolidModeler::setOp(operands.get(0), operands.get(1),
                 PolyhedralBoundedSolidModeler::SUBTRACT, withDebug);
         }
         else {
-            res = PolyhedralBoundedSolidModeler::setOp(operands[1], operands[0],
+            res = PolyhedralBoundedSolidModeler::setOp(operands.get(1), operands.get(0),
                 PolyhedralBoundedSolidModeler::SUBTRACT, withDebug);
         }
     }
@@ -1228,13 +1228,13 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::csgTest(int part,
     //-----------------------------------------------------------------
     PolyhedralBoundedSolid* selected;
     if ( part == 2 ) {
-        selected = operands[0];
-        operands[0] = nullptr;
+        selected = operands.get(0);
+        operands.get(0) = nullptr;
         delete res;
     }
     else if ( part == 3 ) {
-        selected = operands[1];
-        operands[1] = nullptr;
+        selected = operands.get(1);
+        operands.get(1) = nullptr;
         delete res;
     }
     else {

@@ -133,8 +133,8 @@ void SoftwareRaycaster::render(
 void SoftwareRaycaster::deleteSnapshot(SimpleSceneSnapshot* snapshot)
 {
     // The snapshot does not own its bodies, lights and background
-    for ( long int i = 0; i < snapshot->getSimpleBodies().size(); i++ ) delete snapshot->getSimpleBodies()[i];
-    for ( long int i = 0; i < snapshot->getLights().size(); i++ ) delete snapshot->getLights()[i];
+    for ( long int i = 0; i < snapshot->getSimpleBodies().size(); i++ ) delete snapshot->getSimpleBodies().get(i);
+    for ( long int i = 0; i < snapshot->getLights().size(); i++ ) delete snapshot->getLights().get(i);
     delete snapshot->getBackground();
     delete snapshot;
 }

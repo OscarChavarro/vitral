@@ -14,8 +14,9 @@ java::TreeMap<Volume*, PolyhedralBoundedSolid*> exportedSolids;
 
 void clearExportedSolids()
 {
-    for ( long i = 0; i < exportedSolids.size(); i++ ) {
-        delete exportedSolids.getValue(i);
+    java::ArrayList<PolyhedralBoundedSolid* > exportedSolidsValues = exportedSolids.values();
+    for ( long i = 0; i < exportedSolidsValues.size(); i++ ) {
+        delete exportedSolidsValues.get(i);
     }
     exportedSolids.clear();
 }

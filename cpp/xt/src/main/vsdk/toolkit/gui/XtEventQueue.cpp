@@ -10,6 +10,7 @@
 #include "java/util/ArrayDeque.h"
 #include "java/util/concurrent/locks/Condition.h"
 #include "java/util/concurrent/locks/ReentrantLock.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 #include "vsdk/toolkit/gui/XtEventQueue.h"
 
 namespace {
@@ -32,10 +33,10 @@ struct QueueState {
     pthread_t dispatchThread;
     bool hasDispatchThread;
     java::ReentrantLock mutex;
-    java::Condition finished;
+    java::Condition* finished;
     java::ArrayDeque<Task> tasks;
 
-    QueueState() : appContext(nullptr), hasDispatchThread(false), finished(mutex)
+    QueueState() : appContext(nullptr), hasDispatchThread(false), finished(mutex.newCondition())
     {
         pipeFds[0] = -1;
         pipeFds[1] = -1;
@@ -65,9 +66,9 @@ void finishTask(const Task& task)
     }
     if ( task.done != nullptr ) {
         QueueState* queue = state();
-        java::ReentrantLockGuard lock(queue->mutex);
+        ReentrantLockGuard lock(queue->mutex);
         *task.done = true;
-        queue->finished.signalAll();
+        queue->finished->signalAll();
     }
 }
 
@@ -91,7 +92,7 @@ void dispatchTasks(XtPointer, int* fd, XtInputId*)
     while ( true ) {
         Task task;
         {
-            java::ReentrantLockGuard lock(queue->mutex);
+            ReentrantLockGuard lock(queue->mutex);
             if ( queue->tasks.isEmpty() ) {
                 break;
             }
@@ -111,7 +112,7 @@ void post(const Task& task)
 {
     QueueState* queue = state();
     {
-        java::ReentrantLockGuard lock(queue->mutex);
+        ReentrantLockGuard lock(queue->mutex);
         queue->tasks.addLast(task);
     }
     char wakeUp = 1;
@@ -157,9 +158,9 @@ void XtEventQueue::invokeAndWait(java::Runnable* task)
     bool done = false;
     Task entry = { task, false, 0, &done };
     post(entry);
-    java::ReentrantLockGuard lock(queue->mutex);
+    ReentrantLockGuard lock(queue->mutex);
     while ( !done ) {
-        queue->finished.await();
+        queue->finished->await();
     }
 }
 

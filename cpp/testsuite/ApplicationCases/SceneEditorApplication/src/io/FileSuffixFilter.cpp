@@ -15,14 +15,10 @@ FileSuffixFilter::FileSuffixFilter(const java::String& suffix,
 java::String FileSuffixFilter::getSuffix(const java::String& path)
 {
     java::String suffix = "";
-    int i = path.rfind('.');
+    int i = path.lastIndexOf('.');
 
     if ( i > 0 && i < path.length() - 1 ) {
-        suffix = path.substring(i + 1);
-        int j;
-        for ( j = 0; j < suffix.length(); j++ ) {
-            suffix[j] = (char)std::tolower((unsigned char)suffix[j]);
-        }
+        suffix = path.substring(i + 1).toLowerCase();
     }
     return suffix;
 }
@@ -36,20 +32,20 @@ java::ArrayList<FileSuffixFilter> FileSuffixFilter::fromDialog(
     }
     const java::ArrayList<WidgetDialogElement>& elements = definition->getElements();
     for ( int i = 0; i < (int)elements.size(); i++ ) {
-        if ( !elements[i].getKind().equals("fileChooser") ) {
+        if ( !elements.get(i).getKind().equals("fileChooser") ) {
             continue;
         }
         const java::ArrayList<WidgetDialogElement>& children =
-            elements[i].getChildren();
+            elements.get(i).getChildren();
         for ( int j = 0; j < (int)children.size(); j++ ) {
-            if ( !children[j].getKind().equals("fileFilter") ) {
+            if ( !children.get(j).getKind().equals("fileFilter") ) {
                 continue;
             }
             // The label of a filter is its description, as in Java
-            DialogFileFilter policy(children[j].getBinding(),
-                                    children[j].getLabelKey());
+            DialogFileFilter policy(children.get(j).getBinding(),
+                                    children.get(j).getLabelKey());
             filters.add(FileSuffixFilter(policy.getSuffix(),
-                                               children[j].getLabelKey()));
+                                               children.get(j).getLabelKey()));
         }
     }
     return filters;

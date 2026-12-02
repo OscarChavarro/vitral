@@ -22,6 +22,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4LightRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ViewportWindow.h"
 #include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4RayGizmoRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "model/MeshModel.h"
 #include "render/Jogl4DebuggerRenderer.h"
 
@@ -269,7 +270,7 @@ void Jogl4DebuggerRenderer::drawSimpleBody(SimpleBody* body, Camera* camera, con
         if ( group == 0 ) return;
         java::ArrayList<TriangleMesh>& groupMeshes = group->getMeshes();
         for ( long i = 0; i < groupMeshes.size(); i++ ) {
-            meshes.add(&groupMeshes[i]);
+            meshes.add(&groupMeshes.get(i));
         }
     }
 
@@ -405,9 +406,9 @@ bool Jogl4DebuggerRenderer::buildFrame(TriangleMesh* mesh, java::ArrayList<float
     outPositions.clear();
     outNormals.clear();
     outUvs.clear();
-    outPositions.reserve(indices.size() * 3);
-    outNormals.reserve(indices.size() * 3);
-    outUvs.reserve(indices.size() * 2);
+    outPositions.ensureCapacity(indices.size() * 3);
+    outNormals.ensureCapacity(indices.size() * 3);
+    outUvs.ensureCapacity(indices.size() * 2);
 
     for ( long i = 0; i < indices.size(); i++ ) {
         int idx = indices.get(i);
@@ -448,17 +449,17 @@ void Jogl4DebuggerRenderer::uploadFrame(java::ArrayList<float>& positions, java:
     glBindVertexArray(vaoId);
 
     glBindBuffer(GL_ARRAY_BUFFER, positionVboId);
-    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float), positions.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float), ArrayListStorage::data(positions), GL_STREAM_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
 
     glBindBuffer(GL_ARRAY_BUFFER, normalVboId);
-    glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(float), normals.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(float), ArrayListStorage::data(normals), GL_STREAM_DRAW);
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, 0);
 
     glBindBuffer(GL_ARRAY_BUFFER, uvVboId);
-    glBufferData(GL_ARRAY_BUFFER, uvs.size() * sizeof(float), uvs.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, uvs.size() * sizeof(float), ArrayListStorage::data(uvs), GL_STREAM_DRAW);
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 0, 0);
 
