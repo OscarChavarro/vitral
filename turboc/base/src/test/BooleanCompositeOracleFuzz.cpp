@@ -120,7 +120,7 @@ BooleanCompositeOracleFuzz::runFamily(Family family)
             runPair(family, i, random, results);
         }
         for ( k = 0; k < results.size(); k++ ) {
-            const CaseResult& r = results[k];
+            const CaseResult& r = results.get(k);
             summary.total++;
             summary.byOutcome[(int)r.outcome]++;
             // Random rigid motions put the operands in general
@@ -197,7 +197,7 @@ void BooleanCompositeOracleFuzz::scaleBoxes(ArrayList<CompositeBox>& boxes,
 
     for ( i = 0; i < boxes.size(); i++ ) {
         for ( k = 0; k < 6; k++ ) {
-            boxes[i].v[k] *= scale;
+            boxes.get(i).v[k] *= scale;
         }
     }
 }
@@ -362,8 +362,8 @@ void BooleanCompositeOracleFuzz::runPair(Family family, int index,
 {
     double scale = scaleOf(family);
     ArrayList<Shape> shapes = pairShapes(family, random);
-    const Shape& a = shapes[0];
-    const Shape& b = shapes[1];
+    const Shape& a = shapes.get(0);
+    const Shape& b = shapes.get(1);
 
     String pairLabel = a.toString() + "/" + b.toString();
     String operandProblem = checkOperands(shapes);
@@ -392,8 +392,8 @@ void BooleanCompositeOracleFuzz::runChains(Family family, int index,
     Random& random, ArrayList<CaseResult>& results)
 {
     ArrayList<Shape> shapes = chainShapes(random);
-    String label = shapes[0].toString() + "/" + shapes[1].toString() + "/" +
-        shapes[2].toString() + " ";
+    String label = shapes.get(0).toString() + "/" + shapes.get(1).toString() + "/" +
+        shapes.get(2).toString() + " ";
     String operandProblem = checkOperands(shapes);
 
     results.add(evaluate(family, index, label + EXPRESSIONS[0],
@@ -439,7 +439,7 @@ String BooleanCompositeOracleFuzz::checkOperands(
     long i;
 
     for ( i = 0; i < shapes.size(); i++ ) {
-        const Shape& s = shapes[i];
+        const Shape& s = shapes.get(i);
         PolyhedralBoundedSolid* solid = NULL;
         String failureName;
         String failureMessage;
@@ -472,7 +472,7 @@ void BooleanCompositeOracleFuzz::build(const ArrayList<Shape>& shapes,
     long i;
 
     for ( i = 0; i < shapes.size(); i++ ) {
-        solids.add(shapes[i].toSolid());
+        solids.add(shapes.get(i).toSolid());
     }
 }
 
@@ -488,28 +488,28 @@ PolyhedralBoundedSolid* BooleanCompositeOracleFuzz::apply(
 
     switch ( code ) {
       case PAIR_UNION:
-        return setOp(ops[0], ops[1], Modeler::UNION);
+        return setOp(ops.get(0), ops.get(1), Modeler::UNION);
       case PAIR_INTERSECTION:
-        return setOp(ops[0], ops[1], Modeler::INTERSECTION);
+        return setOp(ops.get(0), ops.get(1), Modeler::INTERSECTION);
       case PAIR_A_MINUS_B:
-        return setOp(ops[0], ops[1], Modeler::SUBTRACT);
+        return setOp(ops.get(0), ops.get(1), Modeler::SUBTRACT);
       case PAIR_B_MINUS_A:
-        return setOp(ops[1], ops[0], Modeler::SUBTRACT);
+        return setOp(ops.get(1), ops.get(0), Modeler::SUBTRACT);
       case CHAIN_UNION_MINUS:
-        step = setOp(ops[0], ops[1], Modeler::UNION);
+        step = setOp(ops.get(0), ops.get(1), Modeler::UNION);
         garbage.add(step);
-        return setOp(step, ops[2], Modeler::SUBTRACT);
+        return setOp(step, ops.get(2), Modeler::SUBTRACT);
       case CHAIN_INTERSECTION_UNION:
-        step = setOp(ops[0], ops[1], Modeler::INTERSECTION);
+        step = setOp(ops.get(0), ops.get(1), Modeler::INTERSECTION);
         garbage.add(step);
-        return setOp(step, ops[2], Modeler::UNION);
+        return setOp(step, ops.get(2), Modeler::UNION);
       case CHAIN_MINUS_UNION:
       default:
         break;
     }
-    step = setOp(ops[1], ops[2], Modeler::UNION);
+    step = setOp(ops.get(1), ops.get(2), Modeler::UNION);
     garbage.add(step);
-    return setOp(ops[0], step, Modeler::SUBTRACT);
+    return setOp(ops.get(0), step, Modeler::SUBTRACT);
 }
 
 BooleanCompositeOracleFuzz::CaseResult BooleanCompositeOracleFuzz::evaluate(
@@ -599,13 +599,13 @@ BooleanCompositeOracleFuzz::commutativity(Family family, int index,
         garbage.addAll(ab);
         build(shapes, ba);
         garbage.addAll(ba);
-        PolyhedralBoundedSolid* firstResult = setOp(ab[0], ab[1], op);
+        PolyhedralBoundedSolid* firstResult = setOp(ab.get(0), ab.get(1), op);
         garbage.add(firstResult);
         String first = describe(firstResult);
-        PolyhedralBoundedSolid* secondResult = setOp(ba[1], ba[0], op);
+        PolyhedralBoundedSolid* secondResult = setOp(ba.get(1), ba.get(0), op);
         garbage.add(secondResult);
         String second = describe(secondResult);
-        r.outcome = first == second ? OK : NOT_COMMUTATIVE;
+        r.outcome = first.equals(second) ? OK : NOT_COMMUTATIVE;
         if ( r.outcome != OK ) {
             r.detail = first + " vs " + second;
         }

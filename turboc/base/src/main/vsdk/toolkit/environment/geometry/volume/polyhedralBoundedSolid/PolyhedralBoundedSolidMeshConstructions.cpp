@@ -141,15 +141,15 @@ void _PBSMeshBuilder::indexMesh()
     long i;
 
     for ( f = 0; f < faces.size(); f++ ) {
-        const ArrayList<int>& polygon = faces[f];
+        const ArrayList<int>& polygon = faces.get(f);
         if ( polygon.size() < 3 ) {
             throw IllegalArgumentException(
                 String("Face ") + String::valueOf(f) +
                 " has less than three vertices");
         }
         for ( i = 0; i < polygon.size(); i++ ) {
-            int from = polygon[i];
-            int to = polygon[(i + 1) % polygon.size()];
+            int from = polygon.get(i);
+            int to = polygon.get((i + 1) % polygon.size());
             if ( from < 0 || from >= numberOfVertices || from == to ) {
                 throw IllegalArgumentException(
                     String("Face ") + String::valueOf(f) +
@@ -165,10 +165,10 @@ void _PBSMeshBuilder::indexMesh()
         }
     }
     for ( f = 0; f < faces.size(); f++ ) {
-        const ArrayList<int>& polygon = faces[f];
+        const ArrayList<int>& polygon = faces.get(f);
         for ( i = 0; i < polygon.size(); i++ ) {
-            int from = polygon[i];
-            int to = polygon[(i + 1) % polygon.size()];
+            int from = polygon.get(i);
+            int to = polygon.get((i + 1) % polygon.size());
             if ( !faceOfDirectedEdge.containsKey(key(to, from)) ) {
                 throw IllegalArgumentException(
                     String("Edge ") + String::valueOf(from) + "-" +
@@ -199,7 +199,7 @@ void _PBSMeshBuilder::registerHalfEdge(
     int from = meshIndex(he->startingVertex);
     int to = meshIndex(he->mirrorHalfEdge()->startingVertex);
     halfEdges.put(key(from, to), he);
-    outgoing[from].add(he);
+    outgoing.get(from).add(he);
 }
 
 BOOLEAN _PBSMeshBuilder::isOpen(
@@ -231,11 +231,11 @@ PolyhedralBoundedSolid* _PBSMeshBuilder::build()
 
     // Each connected component of the mesh is a shell
     for ( first = 0; first < faces.size(); first++ ) {
-        if ( queued[first] ) {
+        if ( queued.get(first) ) {
             continue;
         }
-        buildFirstFace(faces[first]);
-        queued[first] = TRUE;
+        buildFirstFace(faces.get(first));
+        queued.get(first) = TRUE;
         enqueueNeighbors((int)first, queued, queue);
 
         while ( !queue.isEmpty() ) {
@@ -259,14 +259,14 @@ PolyhedralBoundedSolid* _PBSMeshBuilder::build()
 void _PBSMeshBuilder::enqueueNeighbors(
     int f, ArrayList<BOOLEAN>& queued, ArrayDeque<int>& queue)
 {
-    const ArrayList<int>& polygon = faces[f];
+    const ArrayList<int>& polygon = faces.get(f);
     long i;
     for ( i = 0; i < polygon.size(); i++ ) {
-        int from = polygon[i];
-        int to = polygon[(i + 1) % polygon.size()];
+        int from = polygon.get(i);
+        int to = polygon.get((i + 1) % polygon.size());
         int neighbor = *faceOfDirectedEdge.get(key(to, from));
-        if ( !queued[neighbor] ) {
-            queued[neighbor] = TRUE;
+        if ( !queued.get(neighbor) ) {
+            queued.get(neighbor) = TRUE;
             queue.addLast(neighbor);
         }
     }
@@ -285,15 +285,15 @@ void _PBSMeshBuilder::buildFirstFace(
     long i;
 
     PolyhedralBoundedSolidEulerOperators::mvfs(solid,
-        positions[polygon[0]], polygon[0] + 1, faceId);
-    vertexCreated[polygon[0]] = TRUE;
+        positions.get(polygon.get(0)), polygon.get(0) + 1, faceId);
+    vertexCreated.get(polygon.get(0)) = TRUE;
     for ( i = 1; i < n; i++ ) {
         PolyhedralBoundedSolidEulerOperators::smev(solid, faceId,
-            polygon[i - 1] + 1, polygon[i] + 1, positions[polygon[i]]);
-        vertexCreated[polygon[i]] = TRUE;
+            polygon.get(i - 1) + 1, polygon.get(i) + 1, positions.get(polygon.get(i)));
+        vertexCreated.get(polygon.get(i)) = TRUE;
     }
     PolyhedralBoundedSolidEulerOperators::smef(solid, faceId,
-        polygon[n - 1] + 1, polygon[0] + 1, faceId + 1);
+        polygon.get(n - 1) + 1, polygon.get(0) + 1, faceId + 1);
     registerNewEdges();
     finishFace(polygon);
 }
@@ -306,15 +306,15 @@ BOOLEAN _PBSMeshBuilder::edgeExists(
 
 void _PBSMeshBuilder::buildFace(int f)
 {
-    const ArrayList<int>& polygon = faces[f];
+    const ArrayList<int>& polygon = faces.get(f);
     long n = polygon.size();
     long start = -1;
     long i;
 
     // A run of new edges that starts right after an existing one
     for ( i = 0; i < n; i++ ) {
-        BOOLEAN previousExists = edgeExists(polygon[(i + n - 1) % n], polygon[i]);
-        BOOLEAN currentExists = edgeExists(polygon[i], polygon[(i + 1) % n]);
+        BOOLEAN previousExists = edgeExists(polygon.get((i + n - 1) % n), polygon.get(i));
+        BOOLEAN currentExists = edgeExists(polygon.get(i), polygon.get((i + 1) % n));
         if ( previousExists && !currentExists ) {
             start = i;
             break;
@@ -325,8 +325,8 @@ void _PBSMeshBuilder::buildFace(int f)
         long processed = 0;
         i = start;
         while ( processed < n ) {
-            int from = polygon[i];
-            int to = polygon[(i + 1) % n];
+            int from = polygon.get(i);
+            int to = polygon.get((i + 1) % n);
             if ( edgeExists(from, to) ) {
                 i = (i + 1) % n;
                 processed++;
@@ -337,13 +337,13 @@ void _PBSMeshBuilder::buildFace(int f)
             ArrayList<int> newVertices;
             long j = (i + 1) % n;
             long steps = 1;
-            while ( !vertexCreated[polygon[j]] ) {
-                newVertices.add(polygon[j]);
+            while ( !vertexCreated.get(polygon.get(j)) ) {
+                newVertices.add(polygon.get(j));
                 j = (j + 1) % n;
                 steps++;
             }
-            buildRun(f, polygon[(i + n - 1) % n], polygon[i], newVertices,
-                polygon[j], polygon[(j + 1) % n]);
+            buildRun(f, polygon.get((i + n - 1) % n), polygon.get(i), newVertices,
+                polygon.get(j), polygon.get((j + 1) % n));
             i = j;
             processed += steps;
         }
@@ -374,10 +374,10 @@ void _PBSMeshBuilder::buildRun(
     }
 
     for ( i = 0; i < newVertices.size(); i++ ) {
-        int w = newVertices[i];
+        int w = newVertices.get(i);
         PolyhedralBoundedSolidEulerOperators::lmev(solid, corner, corner,
-            w + 1, positions[w]);
-        vertexCreated[w] = TRUE;
+            w + 1, positions.get(w));
+        vertexCreated.get(w) = TRUE;
         registerNewEdges();
         // The strut is last -> w -> last, before the corner: the
         // corner at w is its returning half-edge
@@ -439,21 +439,21 @@ _PolyhedralBoundedSolidHalfEdge*
 _PBSMeshBuilder::findCorner(int x, int f)
 {
     ArrayList<_PolyhedralBoundedSolidHalfEdge*> candidates;
-    ArrayList<_PolyhedralBoundedSolidHalfEdge*>& fromX = outgoing[x];
+    ArrayList<_PolyhedralBoundedSolidHalfEdge*>& fromX = outgoing.get(x);
     long i;
     long steps;
 
     for ( i = 0; i < fromX.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* he = fromX[i];
+        _PolyhedralBoundedSolidHalfEdge* he = fromX.get(i);
         if ( isOpen(faceOf(he)) ) {
             candidates.add(he);
         }
     }
     if ( candidates.size() == 1 ) {
-        return candidates[0];
+        return candidates.get(0);
     }
     for ( i = 0; i < candidates.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* he = candidates[i];
+        _PolyhedralBoundedSolidHalfEdge* he = candidates.get(i);
         int incoming = meshIndex(he->previous()->startingVertex);
         int outgoingTo = meshIndex(he->mirrorHalfEdge()->startingVertex);
         int g = *faceOfDirectedEdge.get(key(incoming, x));
@@ -476,11 +476,11 @@ _PBSMeshBuilder::findCorner(int x, int f)
 int _PBSMeshBuilder::nextInFace(
     int f, int x) const
 {
-    const ArrayList<int>& polygon = faces[f];
+    const ArrayList<int>& polygon = faces.get(f);
     long i;
     for ( i = 0; i < polygon.size(); i++ ) {
-        if ( polygon[i] == x ) {
-            return polygon[(i + 1) % polygon.size()];
+        if ( polygon.get(i) == x ) {
+            return polygon.get((i + 1) % polygon.size());
         }
     }
     throw IllegalStateException(String("Vertex ") + String::valueOf(x) +
@@ -495,7 +495,7 @@ void _PBSMeshBuilder::finishFace(
     const ArrayList<int>& polygon)
 {
     _PolyhedralBoundedSolidHalfEdge* he =
-        *halfEdges.get(key(polygon[0], polygon[1]));
+        *halfEdges.get(key(polygon.get(0), polygon.get(1)));
     _PolyhedralBoundedSolidLoop* loop = he->parentLoop;
     _PolyhedralBoundedSolidFace* face = loop->parentFace;
 

@@ -80,7 +80,7 @@ SceneHierarchyPresenter::~SceneHierarchyPresenter()
 void SceneHierarchyPresenter::clearEntries()
 {
     for ( long i = 0; i < entries.size(); i++ ) {
-        delete entries[i];
+        delete entries.get(i);
     }
     entries.clear();
 }
@@ -118,7 +118,7 @@ void SceneHierarchyPresenter::addEntries(DialogTreeNode& parent, Kind kind,
     Scene* scene = model->getScene();
     TreeMap<String, int> unnamed;
     for ( long i = 0; i < elements.size(); i++ ) {
-        Entity* element = elements[i];
+        Entity* element = elements.get(i);
         String name;
         switch ( kind ) {
           case BODY: name = ((SimpleBody*)(element))->getName(); break;
@@ -154,8 +154,8 @@ const SceneHierarchyPresenter::Entry* SceneHierarchyPresenter::entryOf(
         return NULL;
     }
     for ( long i = 0; i < entries.size(); i++ ) {
-        if ( entries[i] == node->getIdentity() ) {
-            return entries[i];
+        if ( entries.get(i) == node->getIdentity() ) {
+            return entries.get(i);
         }
     }
     return NULL;
@@ -202,7 +202,7 @@ void SceneHierarchyPresenter::select(
     scene->selectedLights->unselectAll();
     scene->selectedDebugThingGroups->unselectAll();
     for ( long i = 0; i < nodes.size(); i++ ) {
-        const Entry* entry = entryOf(nodes[i]);
+        const Entry* entry = entryOf(nodes.get(i));
         if ( entry == NULL ) continue;
         int index;
         switch ( entry->kind ) {
@@ -256,7 +256,7 @@ ArrayList<SimpleBody*> SceneHierarchyPresenter::selectedBodies(
 {
     ArrayList<SimpleBody*> result;
     for ( long i = 0; i < nodes.size(); i++ ) {
-        const Entry* entry = entryOf(nodes[i]);
+        const Entry* entry = entryOf(nodes.get(i));
         if ( entry != NULL && entry->kind == BODY ) {
             result.add(((SimpleBody*)(entry->element)));
         }
@@ -268,7 +268,7 @@ BOOLEAN SceneHierarchyPresenter::anyHidden(
     const ArrayList<SimpleBody*>& bodies) const
 {
     for ( long i = 0; i < bodies.size(); i++ ) {
-        if ( model->getScene()->isHidden(bodies[i]) ) {
+        if ( model->getScene()->isHidden(bodies.get(i)) ) {
             return TRUE;
         }
     }
@@ -279,7 +279,7 @@ void SceneHierarchyPresenter::setHidden(const ArrayList<SimpleBody*>& bodies,
                                         BOOLEAN hidden)
 {
     for ( long i = 0; i < bodies.size(); i++ ) {
-        model->getScene()->setHidden(bodies[i], hidden);
+        model->getScene()->setHidden(bodies.get(i), hidden);
     }
     if ( repaint != NULL ) repaint->run();
 }

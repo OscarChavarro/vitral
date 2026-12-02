@@ -62,7 +62,7 @@ String SplitterOracleFuzz::check(PolyhedralBoundedSolid* base,
         ArrayList<PolyhedralBoundedSolid*>& pieces = side > 0 ? above : below;
         long p;
         for ( p = 0; p < pieces.size(); p++ ) {
-            PolyhedralBoundedSolid* piece = pieces[p];
+            PolyhedralBoundedSolid* piece = pieces.get(p);
             String message;
             if ( !PolyhedralBoundedSolidValidationEngine::validateStrict(
                      piece, &message) ) {

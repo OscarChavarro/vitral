@@ -255,7 +255,7 @@ assertVisibilityMatchesRayCasting(ArrayList<SimpleBody*>& bodies,
             Vector4Dd ndc;
             ArrayList<HiddenSurfaceRenderer::VisiblePolygon*> covering;
             for ( i = 0; i < bodies.size(); i++ ) {
-                SimpleBody* body = bodies[i];
+                SimpleBody* body = bodies.get(i);
                 RayHit hit(RayHit::DETAIL_POINT, TRUE);
                 if ( body->doIntersectionFirstHit(Ray(ray), &hit) &&
                      hit.getRay() != NULL &&
@@ -274,15 +274,15 @@ assertVisibilityMatchesRayCasting(ArrayList<SimpleBody*>& bodies,
                 continue;
             }
             for ( i = 0; i < visible.size(); i++ ) {
-                if ( contains(visible[i]->area, ndc.x(), ndc.y()) ) {
-                    covering.add(visible[i]);
+                if ( contains(visible.get(i)->area, ndc.x(), ndc.y()) ) {
+                    covering.add(visible.get(i));
                 }
             }
             checked++;
             if ( covering.size() > 1 ) {
                 overlaps++;
             }
-            if ( covering.size() != 1 || covering[0]->body != nearest ) {
+            if ( covering.size() != 1 || covering.get(0)->body != nearest ) {
                 mismatches++;
             }
         }
@@ -328,8 +328,8 @@ assertShadowsMatchRayCasting(ArrayList<SimpleBody*>& bodies, Camera* camera,
                 continue;
             }
             for ( i = 0; i < visible.size(); i++ ) {
-                if ( contains(visible[i]->area, ndc.x(), ndc.y()) ) {
-                    covering = visible[i];
+                if ( contains(visible.get(i)->area, ndc.x(), ndc.y()) ) {
+                    covering = visible.get(i);
                 }
             }
             // C++ port note: the failed assertion leaves the case after
@@ -341,7 +341,7 @@ assertShadowsMatchRayCasting(ArrayList<SimpleBody*>& bodies, Camera* camera,
             }
             checked++;
             for ( i = 0; i < lights.size(); i++ ) {
-                Light* light = lights[i];
+                Light* light = lights.get(i);
                 BOOLEAN expected = light->isAmbient() ||
                     !isInShadow(bodies, point, light);
                 if ( expected ) {
@@ -380,7 +380,7 @@ firstHit(ArrayList<SimpleBody*>& bodies, const Ray& ray,
 
     for ( i = 0; i < bodies.size(); i++ ) {
         RayHit hit(RayHit::DETAIL_POINT, TRUE);
-        if ( bodies[i]->doIntersectionFirstHit(Ray(ray), &hit) &&
+        if ( bodies.get(i)->doIntersectionFirstHit(Ray(ray), &hit) &&
              hit.getRay() != NULL && hit.getRay()->getT() < nearestT ) {
             nearestT = hit.getRay()->getT();
             nearestPoint = ray.getOrigin().add(
@@ -409,7 +409,7 @@ isInShadow(ArrayList<SimpleBody*>& bodies, const Vector3Dd& point,
     Ray shadowRay(point.add(direction.multiply(offset)), direction);
     for ( i = 0; i < bodies.size(); i++ ) {
         RayHit hit(RayHit::DETAIL_POINT, TRUE);
-        if ( bodies[i]->doIntersectionFirstHit(Ray(shadowRay), &hit) &&
+        if ( bodies.get(i)->doIntersectionFirstHit(Ray(shadowRay), &hit) &&
              hit.getRay() != NULL && hit.getRay()->getT() > 0.0 &&
              hit.getRay()->getT() < maxShadowDistance - offset ) {
             return TRUE;
@@ -465,11 +465,11 @@ contains(Polygon2D* polygon, double x, double y)
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         long int n = loop->vertices.size();
         for ( i = 0, j = n - 1; i < n; j = i++ ) {
-            const Vertex2D& a = loop->vertices[i];
-            const Vertex2D& b = loop->vertices[j];
+            const Vertex2D& a = loop->vertices.get(i);
+            const Vertex2D& b = loop->vertices.get(j);
             if ( (a.y > y) != (b.y > y) &&
                  x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ) {
                 inside = !inside;
@@ -488,13 +488,13 @@ isNearAnEdge(ArrayList<HiddenSurfaceRenderer::VisiblePolygon*>& visible,
     long int i;
 
     for ( p = 0; p < visible.size(); p++ ) {
-        Polygon2D* area = visible[p]->area;
+        Polygon2D* area = visible.get(p)->area;
         for ( k = 0; k < area->loops.size(); k++ ) {
-            _Polygon2DContour* loop = area->loops[k];
+            _Polygon2DContour* loop = area->loops.get(k);
             long int n = loop->vertices.size();
             for ( i = 0; i < n; i++ ) {
-                const Vertex2D& a = loop->vertices[i];
-                const Vertex2D& b = loop->vertices[(i + 1) % n];
+                const Vertex2D& a = loop->vertices.get(i);
+                const Vertex2D& b = loop->vertices.get((i + 1) % n);
                 if ( distanceToSegment(x, y, a, b) < EDGE_TOLERANCE ) {
                     return TRUE;
                 }
@@ -523,7 +523,7 @@ deleteBodies(ArrayList<SimpleBody*>& bodies)
     long int i;
 
     for ( i = 0; i < bodies.size(); i++ ) {
-        delete bodies[i];
+        delete bodies.get(i);
     }
     bodies.clear();
 }
@@ -534,7 +534,7 @@ deleteLights(ArrayList<Light*>& lights)
     long int i;
 
     for ( i = 0; i < lights.size(); i++ ) {
-        delete lights[i];
+        delete lights.get(i);
     }
     lights.clear();
 }
@@ -545,7 +545,7 @@ deleteVisible(ArrayList<HiddenSurfaceRenderer::VisiblePolygon*>& visible)
     long int i;
 
     for ( i = 0; i < visible.size(); i++ ) {
-        delete visible[i];
+        delete visible.get(i);
     }
     visible.clear();
 }

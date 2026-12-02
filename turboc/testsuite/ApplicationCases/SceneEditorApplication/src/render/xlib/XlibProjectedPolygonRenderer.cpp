@@ -70,18 +70,18 @@ static void toPath(ProjectedPolygon* polygon, int x0, int y0, int width,
     start.y = 0;
 
     for ( j = 0; j < area->loops.size(); j++ ) {
-        _Polygon2DContour* loop = area->loops[j];
+        _Polygon2DContour* loop = area->loops.get(j);
         if ( loop == NULL || loop->vertices.size() == 0 ) {
             continue;
         }
-        XPoint first = toPoint(loop->vertices[0], x0, y0, width, height);
+        XPoint first = toPoint(loop->vertices.get(0), x0, y0, width, height);
         if ( !started ) {
             start = first;
             started = TRUE;
         }
         loopStarts.add((int)path.size());
         for ( k = 0; k < loop->vertices.size(); k++ ) {
-            path.add(toPoint(loop->vertices[k], x0, y0, width, height));
+            path.add(toPoint(loop->vertices.get(k), x0, y0, width, height));
         }
         path.add(first);
         path.add(start);
@@ -104,12 +104,12 @@ void XlibProjectedPolygonRenderer::draw(Display* display, Drawable frame,
         ArrayList<XPoint> path;
         ArrayList<int> loopStarts;
 
-        toPath(polygons[i], x0, y0, width, height, path, loopStarts);
+        toPath(polygons.get(i), x0, y0, width, height, path, loopStarts);
         if ( path.size() < 3 ) {
             continue;
         }
-        XSetForeground(display, gc, toPixel(display, visual, polygons[i]->getColor()));
-        XFillPolygon(display, frame, gc, &path[0], (int)path.size(), Complex,
+        XSetForeground(display, gc, toPixel(display, visual, polygons.get(i)->getColor()));
+        XFillPolygon(display, frame, gc, &path.get(0), (int)path.size(), Complex,
                      CoordModeOrigin);
     }
 }
@@ -140,13 +140,13 @@ void XlibProjectedPolygonRenderer::drawContours(Display* display,
 
         if ( lineColor == NULL ) {
             XSetForeground(display, gc,
-                toPixel(display, visual, polygons[i]->getColor()));
+                toPixel(display, visual, polygons.get(i)->getColor()));
         }
-        toPath(polygons[i], x0, y0, width, height, path, loopStarts);
+        toPath(polygons.get(i), x0, y0, width, height, path, loopStarts);
         for ( j = 0; j + 1 < loopStarts.size(); j++ ) {
             // Without the bridge to the first vertex of the polygon
-            XDrawLines(display, frame, gc, &path[loopStarts[j]],
-                loopStarts[j + 1] - loopStarts[j] - 1, CoordModeOrigin);
+            XDrawLines(display, frame, gc, &path.get(loopStarts.get(j)),
+                loopStarts.get(j + 1) - loopStarts.get(j) - 1, CoordModeOrigin);
         }
     }
     XSetLineAttributes(display, gc, previousStroke.line_width,

@@ -51,16 +51,16 @@ TC_INLINE_SOURCES = {
 }
 OFFLINE_EXAMPLES = "testsuite/OfflineExamples"
 # Sources of base/Makefile that are not in the Turbo C++ library: DOS has no
-# sockets (java/net and the client of tangible interfaces) nor the POSIX
+# sockets (java/net and the clients that use it) nor the POSIX
 # regular expressions of java/util/regex
 TC_EXCLUDED_SOURCES = {
     "src/main/java/net/ServerSocket.cpp",
     "src/main/java/net/Socket.cpp",
-    "src/main/java/net/SocketInputStream.cpp",
-    "src/main/java/net/SocketOutputStream.cpp",
-    "src/main/java/net/WebSocket.cpp",
+    "src/main/java/net/_SocketInputStream.cpp",
+    "src/main/java/net/_SocketOutputStream.cpp",
     "src/main/java/util/regex/Pattern.cpp",
     "src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.cpp",
+    "src/main/vsdk/toolkit/io/network/WebSocketClient.cpp",
 }
 # Generated files that may already be in the tree, under any case, from a
 # previous run: base/base.bat and base/baselink.bat are kept in the repository

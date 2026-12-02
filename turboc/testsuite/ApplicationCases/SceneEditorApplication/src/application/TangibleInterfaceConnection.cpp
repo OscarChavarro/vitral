@@ -14,11 +14,11 @@ static String trim(const String& text)
 {
     const char* blanks = " \t\r\n";
     int start = 0;
-    int end = text.size();
-    while ( start < end && strchr(blanks, text[start]) != NULL ) {
+    int end = text.length();
+    while ( start < end && strchr(blanks, text.charAt(start)) != NULL ) {
         start++;
     }
-    while ( end > start && strchr(blanks, text[end - 1]) != NULL ) {
+    while ( end > start && strchr(blanks, text.charAt(end - 1)) != NULL ) {
         end--;
     }
     return text.substring(start, end);

@@ -11,4 +11,4 @@ double CsgRayEventGroup::getT() const { return t; }
 BOOLEAN CsgRayEventGroup::add(const CsgRayEventReference& reference) { return references.add(reference); }
 long int CsgRayEventGroup::size() const { return references.size(); }
 const CsgRayEventReference* CsgRayEventGroup::get(long int index) const
-{ return index>=0 && index<references.size() ? &references[index] : (const CsgRayEventReference*)NULL; }
+{ return index>=0 && index<references.size() ? &references.get(index) : (const CsgRayEventReference*)NULL; }

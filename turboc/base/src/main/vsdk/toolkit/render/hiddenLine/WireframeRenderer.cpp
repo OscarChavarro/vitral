@@ -122,17 +122,17 @@ static void processTriangleMeshGroup(TriangleMeshGroup* mg,
     Matrix4x4d M = body->getTransformationMatrix();
     ArrayList<TriangleMesh>& meshes = mg->getMeshes();
     for (long int j = 0; j < meshes.size(); j++) {
-        TriangleMesh& mesh = meshes[j];
+        TriangleMesh& mesh = meshes.get(j);
         ArrayList<double>& v = mesh.getVertexPositions();
         ArrayList<int>& tr = mesh.getTriangleIndexes();
         for (int t = 0; t < mesh.getNumTriangles(); t++) {
-            int p0 = tr[3*t];
-            int p1 = tr[3*t+1];
-            int p2 = tr[3*t+2];
+            int p0 = tr.get(3*t);
+            int p1 = tr.get(3*t+1);
+            int p2 = tr.get(3*t+2);
 
-            Vector3Dd a = M.multiply(Vector3Dd(v[3*p0], v[3*p0+1], v[3*p0+2]));
-            Vector3Dd b = M.multiply(Vector3Dd(v[3*p1], v[3*p1+1], v[3*p1+2]));
-            Vector3Dd c = M.multiply(Vector3Dd(v[3*p2], v[3*p2+1], v[3*p2+2]));
+            Vector3Dd a = M.multiply(Vector3Dd(v.get(3*p0), v.get(3*p0+1), v.get(3*p0+2)));
+            Vector3Dd b = M.multiply(Vector3Dd(v.get(3*p1), v.get(3*p1+1), v.get(3*p1+2)));
+            Vector3Dd c = M.multiply(Vector3Dd(v.get(3*p2), v.get(3*p2+1), v.get(3*p2+2)));
 
             Vector3Dd cp0, cp1;
             if ( clipLineCanonicVolume(a, b, camera, cp0, cp1) ) addLine(lineSet, cp0, cp1, proj);
@@ -177,7 +177,7 @@ void WireframeRenderer::execute(Calligraphic2DBuffer* outLineSet,
     proj = proj.canonicalPerspectiveProjection();
 
     for (long int i = 0; i < simpleBodies.size(); i++) {
-        SimpleBody* body = simpleBodies[i];
+        SimpleBody* body = simpleBodies.get(i);
         if ( body == 0 || body->getGeometry() == 0 ) continue;
         Geometry* g = body->getGeometry();
         if ( (g != NULL && g->instanceOf(Solid::CLASS)) ) {

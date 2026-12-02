@@ -162,7 +162,7 @@ void _PolyhedralBoundedSolidSetIntersector::addsovf(
     long i;
 
     for ( i = 0; i < sonv.size(); i++ ) {
-        if ( sonv[i].v == he->startingVertex && sonv[i].f == f ) {
+        if ( sonv.get(i).v == he->startingVertex && sonv.get(i).f == f ) {
             return;
         }
     }
@@ -184,7 +184,7 @@ void _PolyhedralBoundedSolidSetIntersector::addsovv(
     long i;
 
     for ( i = 0; i < sonvv.size(); i++ ) {
-        const _PolyhedralBoundedSolidSetOperatorVertexVertex& elem = sonvv[i];
+        const _PolyhedralBoundedSolidSetOperatorVertexVertex& elem = sonvv.get(i);
         if ( (BvsA == 0 && elem.va == a && elem.vb == b) ||
              (BvsA != 0 && elem.va == b && elem.vb == a) ) {
             return;
@@ -462,7 +462,7 @@ void _PolyhedralBoundedSolidSetIntersector::processEdge(
 
     for ( i = 0; i < faceSolid->getPolygonsList().size(); i++ ) {
         if ( i < faceBoxes.size() &&
-             faceBoxes[i]->segmentSeparatedFrom(
+             faceBoxes.get(i)->segmentSeparatedFrom(
                  e->rightHalf->startingVertex->position,
                  e->leftHalf->startingVertex->position, boxMargin) ) {
             continue;
@@ -496,7 +496,7 @@ double _PolyhedralBoundedSolidSetIntersector::generateBoxMargin(
     long i;
 
     for ( i = 0; i < faceBoxes.size(); i++ ) {
-        deviation = Math::max(deviation, faceBoxes[i]->getPlaneDeviation());
+        deviation = Math::max(deviation, faceBoxes.get(i)->getPlaneDeviation());
     }
     return 32.0 * numericContext.bigEpsilon() + 2.0 * deviation +
         numericContext.bigEpsilon() /

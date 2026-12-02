@@ -17,7 +17,7 @@ typedef _PolyhedralBoundedSolidSetNullEdgesConnector Connector;
 static ArrayList<PolyhedralBoundedSolid*>
 createPair(const String& name)
 {
-    if ( name == "STACKED_BLOCKS" ) {
+    if ( name.equals("STACKED_BLOCKS") ) {
         return CsgSampleCorpusFixtures::createPair(STACKED_BLOCKS);
     }
     return SimpleTestGeometryLibrary::createTestObjectPairMANT1988_15_1();
@@ -27,7 +27,7 @@ static void
 checkBaselinePair(const String& pairName, const String& opName, int op)
 {
     ArrayList<PolyhedralBoundedSolid*> pair = createPair(pairName);
-    PolyhedralBoundedSolid* result = Modeler::setOp(pair[0], pair[1], op,
+    PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op,
         FALSE);
 
     int looseA = Connector::getLastLooseACount();

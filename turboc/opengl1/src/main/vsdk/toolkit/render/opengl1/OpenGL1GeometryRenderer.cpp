@@ -85,9 +85,10 @@ static TreeSet<String> reportedUnsupported;
 
 static void releaseMeshes()
 {
-    for ( long i = 0; i < meshes.size(); i++ ) {
-        OpenGL1MeshRenderer::release(meshes.getValue(i));
-        delete meshes.getValue(i);
+    ArrayList<OpenGL1MeshRenderer::Mesh*> values = meshes.values();
+    for ( long i = 0; i < values.size(); i++ ) {
+        OpenGL1MeshRenderer::release(values.get(i));
+        delete values.get(i);
     }
     meshes.clear();
 }
@@ -246,7 +247,7 @@ static OpenGL1MeshRenderer::Mesh* buildTriangulatedGeometry(Geometry* geometry)
     }
     OpenGL1MeshBuilder builder(maxAbsExtent(geometry->getMinMax()));
     for ( long i = 0; i < group.getMeshes().size(); i++ ) {
-        OpenGL1TriangleMeshRenderer::addTriangles(builder, group.getMeshes()[i]);
+        OpenGL1TriangleMeshRenderer::addTriangles(builder, group.getMeshes().get(i));
     }
     return builder.build();
 }
@@ -286,11 +287,11 @@ static OpenGL1MeshRenderer::Mesh* buildFunctionalExplicitSurface(
         double v[3];
         int k;
         for ( k = 0; k < 3; k++ ) {
-            long i = idx[t + k];
-            pos[k] = Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+            long i = idx.get(t + k);
+            pos[k] = Vector3Dd(p.get(3 * i), p.get(3 * i + 1), p.get(3 * i + 2));
             hasNormal[k] = n.size() >= 3 * i + 3;
             if ( hasNormal[k] ) {
-                nor[k] = Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2]);
+                nor[k] = Vector3Dd(n.get(3 * i), n.get(3 * i + 1), n.get(3 * i + 2));
             }
             u[k] = sizeX != 0 ? (pos[k].x() - surface.getMinXBound()) / sizeX : 0;
             v[k] = sizeY != 0 ? (pos[k].y() - surface.getMinYBound()) / sizeY : 0;
@@ -343,8 +344,8 @@ static OpenGL1MeshRenderer::Mesh* buildBiCubicPatch(ParametricBiCubicPatch& patc
         double s = (double)i / steps;
         for ( int j = 0; j < n; j++ ) {
             double t = (double)j / steps;
-            patch.evaluate(points[(long)i * n + j], s, t);
-            normals[(long)i * n + j] = patch.evaluateNormal(s, t);
+            patch.evaluate(points.get((long)i * n + j), s, t);
+            normals.get((long)i * n + j) = patch.evaluateNormal(s, t);
         }
     }
 
@@ -352,18 +353,18 @@ static OpenGL1MeshRenderer::Mesh* buildBiCubicPatch(ParametricBiCubicPatch& patc
     builder.setDoubleSided(TRUE);
     for ( i = 0; i < steps; i++ ) {
         for ( int j = 0; j < steps; j++ ) {
-            const Vector3Dd& p00 = points[(long)i * n + j];
-            const Vector3Dd& p10 = points[(long)(i + 1) * n + j];
-            const Vector3Dd& p11 = points[(long)(i + 1) * n + j + 1];
-            const Vector3Dd& p01 = points[(long)i * n + j + 1];
+            const Vector3Dd& p00 = points.get((long)i * n + j);
+            const Vector3Dd& p10 = points.get((long)(i + 1) * n + j);
+            const Vector3Dd& p11 = points.get((long)(i + 1) * n + j + 1);
+            const Vector3Dd& p01 = points.get((long)i * n + j + 1);
             Vector3Dd face = p11.subtract(p00).crossProduct(p01.subtract(p10));
             if ( !(face.length() > 1e-15) ) {
                 continue;
             }
-            Vector3Dd n00 = validNormal(normals[(long)i * n + j], face);
-            Vector3Dd n10 = validNormal(normals[(long)(i + 1) * n + j], face);
-            Vector3Dd n11 = validNormal(normals[(long)(i + 1) * n + j + 1], face);
-            Vector3Dd n01 = validNormal(normals[(long)i * n + j + 1], face);
+            Vector3Dd n00 = validNormal(normals.get((long)i * n + j), face);
+            Vector3Dd n10 = validNormal(normals.get((long)(i + 1) * n + j), face);
+            Vector3Dd n11 = validNormal(normals.get((long)(i + 1) * n + j + 1), face);
+            Vector3Dd n01 = validNormal(normals.get((long)i * n + j + 1), face);
             double u0 = (double)i / steps, u1 = (double)(i + 1) / steps;
             double v0 = (double)j / steps, v1 = (double)(j + 1) / steps;
 
@@ -477,7 +478,7 @@ struct SolidTessellation {
     ~SolidTessellation()
     {
         for ( long i = 0; i < vertices.size(); i++ ) {
-            delete vertices[i];
+            delete vertices.get(i);
         }
     }
 
@@ -536,8 +537,8 @@ static Vector3Dd resolveVertexNormal(
     double minimumCosine = cos(thresholdDegrees * M_PI / 180.0);
     Vector3Dd sum;
     for ( long i = 0; i < normals->size(); i++ ) {
-        if ( (*normals)[i].dotProduct(faceNormal) >= minimumCosine - 1e-9 ) {
-            sum = sum.add((*normals)[i]);
+        if ( (*normals).get(i).dotProduct(faceNormal) >= minimumCosine - 1e-9 ) {
+            sum = sum.add((*normals).get(i));
         }
     }
     return sum.length() > 1e-12 ? sum.normalized() : faceNormal;
@@ -562,7 +563,7 @@ static OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
         if ( plane == NULL || !(plane->getNormal().length() > 1e-12) ) {
             continue;
         }
-        faceNormals[(long)f] = plane->getNormal().normalized();
+        faceNormals.get((long)f) = plane->getNormal().normalized();
         if ( !smoothNormals ) {
             continue;
         }
@@ -577,7 +578,7 @@ static OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
                 if ( he->startingVertex != NULL ) {
                     incident.putIfAbsent(
                         vertexKey(he->startingVertex->position),
-                        ArrayList<Vector3Dd>()).add(faceNormals[f]);
+                        ArrayList<Vector3Dd>()).add(faceNormals.get(f));
                 }
                 he = he->next();
             } while ( he != NULL && he != start );
@@ -597,7 +598,7 @@ static OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
     builder.setDoubleSided(doubleSided);
     for ( f = 0; f < faces.size(); f++ ) {
         _PolyhedralBoundedSolidFace* face = faces.get(f);
-        const Vector3Dd& normal = faceNormals[f];
+        const Vector3Dd& normal = faceNormals.get(f);
         if ( face == NULL || !(normal.length() > 1e-12) ) {
             continue;
         }
@@ -635,12 +636,12 @@ static OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
             Vector3Dd n[3];
             for ( int k = 0; k < 3; k++ ) {
                 n[k] = resolveVertexNormal(incidentNormals,
-                    t.triangles[i + k], normal,
+                    t.triangles.get(i + k), normal,
                     quality->getVertexNormalSmoothingThresholdDegrees());
             }
-            builder.addTriangle(t.triangles[i], n[0], 0, 0,
-                                t.triangles[i + 1], n[1], 0, 0,
-                                t.triangles[i + 2], n[2], 0, 0);
+            builder.addTriangle(t.triangles.get(i), n[0], 0, 0,
+                                t.triangles.get(i + 1), n[1], 0, 0,
+                                t.triangles.get(i + 2), n[2], 0, 0);
         }
     }
     gluDeleteTess(tess);
@@ -832,7 +833,7 @@ void OpenGL1GeometryRenderer::draw(Geometry* geometry, Camera* camera,
             }
             ArrayList<Vector3Dd> points = curve->calculatePoints(segment, FALSE);
             for ( long i = 0; i + 1 < points.size(); ++i ) {
-                const Vector3Dd ends[2] = {points[i], points[i + 1]};
+                const Vector3Dd ends[2] = {points.get(i), points.get(i + 1)};
                 for ( int j = 0; j < 2; ++j ) {
                     positions.add((float)ends[j].x()); positions.add((float)ends[j].y());
                     positions.add((float)ends[j].z()); colors.add((float)wire.r());
@@ -850,7 +851,7 @@ void OpenGL1GeometryRenderer::draw(Geometry* geometry, Camera* camera,
     if ( sphere != 0 ) {
         // As in Java, without lights the scene is lit from the camera
         PointLight cameraLight(camera->getPosition(), ColorRgb(1, 1, 1));
-        const Light* light = lights && lights->size() ? (*lights)[0] : &cameraLight;
+        const Light* light = lights && lights->size() ? (*lights).get(0) : &cameraLight;
         const SimpleMaterial defaultMaterial;
         OpenGL1SphereRenderer::draw(sphere, camera, light,
             material ? material : &defaultMaterial, quality,

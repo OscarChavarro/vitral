@@ -21,14 +21,14 @@ TEST(ReaderMitTriangles, CowImportsFacesMaterialsAndHasRealHits) { long i;
     ASSERT_EQ(6, bodies.size());
     int total = 0;
     for (i = 0; i < bodies.size(); ++i) {
-        TriangleMesh* mesh = vitralTestCast(bodies[i]->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
+        TriangleMesh* mesh = vitralTestCast(bodies.get(i)->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
         ASSERT_NE(NULL, mesh);
-        ASSERT_NE(NULL, bodies[i]->getMaterial());
+        ASSERT_NE(NULL, bodies.get(i)->getMaterial());
         EXPECT_GT(mesh->getNumTriangles(), 0);
         total += mesh->getNumTriangles();
     }
     EXPECT_EQ(3640, total);
-    TriangleMesh* ground = vitralTestCast(bodies[0]->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
+    TriangleMesh* ground = vitralTestCast(bodies.get(0)->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
     ASSERT_NE(NULL, ground);
     EXPECT_EQ(2, ground->getNumTriangles());
     GeometryBounds bounds;
@@ -42,16 +42,16 @@ TEST(ReaderMitTriangles, CowImportsFacesMaterialsAndHasRealHits) { long i;
         Ray::fromAffine(Vector3Dd(0,0,0), Vector3Dd(0,-1,0)), &groundHit));
     EXPECT_DOUBLE_EQ(-4, groundHit.point.y());
 
-    TriangleMesh* cow = vitralTestCast(bodies[1]->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
+    TriangleMesh* cow = vitralTestCast(bodies.get(1)->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
     ASSERT_NE(NULL, cow);
     ArrayList<int>& indices = cow->getTriangleIndexes();
     ArrayList<double>& positions = cow->getVertexPositions();
     BOOLEAN found = FALSE;
     for (i = 0; i < cow->getNumTriangles() && !found; ++i) {
-        const int a = indices[i*3], b = indices[i*3+1], c = indices[i*3+2];
-        const Vector3Dd p(positions[a*3], positions[a*3+1], positions[a*3+2]);
-        const Vector3Dd q(positions[b*3], positions[b*3+1], positions[b*3+2]);
-        const Vector3Dd r(positions[c*3], positions[c*3+1], positions[c*3+2]);
+        const int a = indices.get(i*3), b = indices.get(i*3+1), c = indices.get(i*3+2);
+        const Vector3Dd p(positions.get(a*3), positions.get(a*3+1), positions.get(a*3+2));
+        const Vector3Dd q(positions.get(b*3), positions.get(b*3+1), positions.get(b*3+2));
+        const Vector3Dd r(positions.get(c*3), positions.get(c*3+1), positions.get(c*3+2));
         const Vector3Dd cross = q.subtract(p).crossProduct(r.subtract(p));
         if (cross.dotProduct(cross) < 1e-8) continue;
         const Vector3Dd normal = cross.normalized();
@@ -77,17 +77,17 @@ TEST(ReaderMitSolids, BoxAndHalfSpaceProduceActualSolidIntervals) {
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/box_offsets.ray", &scene);
     ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(3,bodies.size());
-    ASSERT_NE(NULL,vitralTestCast(bodies[0]->getGeometry(), PlanarHalfSpace::CLASS, (PlanarHalfSpace*)0));
-    ASSERT_NE(NULL,vitralTestCast(bodies[1]->getGeometry(), Box::CLASS, (Box*)0));
+    ASSERT_NE(NULL,vitralTestCast(bodies.get(0)->getGeometry(), PlanarHalfSpace::CLASS, (PlanarHalfSpace*)0));
+    ASSERT_NE(NULL,vitralTestCast(bodies.get(1)->getGeometry(), Box::CLASS, (Box*)0));
     RaySolidClassification result;
     const Ray boxRay=Ray::fromAffine(Vector3Dd(-2,0,0.5),Vector3Dd(1,0,0));
-    ASSERT_EQ(RaySolidQueryStatus::Supported,bodies[1]->classifyRay(boxRay,RayCrossingQuery(0,10),result));
+    ASSERT_EQ(RaySolidQueryStatus::Supported,bodies.get(1)->classifyRay(boxRay,RayCrossingQuery(0,10),result));
     ASSERT_EQ(2,result.boundaries.size());
-    EXPECT_NEAR(0.8,result.boundaries[0].t,1e-12); EXPECT_NEAR(2.1,result.boundaries[1].t,1e-12);
+    EXPECT_NEAR(0.8,result.boundaries.get(0).t,1e-12); EXPECT_NEAR(2.1,result.boundaries.get(1).t,1e-12);
     const Ray groundRay=Ray::fromAffine(Vector3Dd(0,0,2),Vector3Dd(0,0,-1));
-    ASSERT_EQ(RaySolidQueryStatus::Supported,bodies[0]->classifyRay(groundRay,RayCrossingQuery(0,10),result));
+    ASSERT_EQ(RaySolidQueryStatus::Supported,bodies.get(0)->classifyRay(groundRay,RayCrossingQuery(0,10),result));
     ASSERT_EQ(1,result.boundaries.size()); ASSERT_EQ(2,result.insideSegments.size());
-    EXPECT_DOUBLE_EQ(2,result.boundaries[0].t); EXPECT_FALSE(result.insideSegments[0]); EXPECT_TRUE(result.insideSegments[1]);
+    EXPECT_DOUBLE_EQ(2,result.boundaries.get(0).t); EXPECT_FALSE(result.insideSegments.get(0)); EXPECT_TRUE(result.insideSegments.get(1));
 }
 
 #include <math.h>
@@ -103,7 +103,7 @@ TEST(ReaderMitCsg, SculptureBlocksBuildCsgBodiesWithTheirEvaluator) {
         reader.importEnvironment(files[i],&scene);
         ArrayList<SimpleBody*>& bodies=scene.getSimpleBodies();
         ASSERT_EQ(2,bodies.size());
-        CsgBody* csg=vitralTestCast(bodies[1], CsgBody::CLASS, (CsgBody*)0);
+        CsgBody* csg=vitralTestCast(bodies.get(1), CsgBody::CLASS, (CsgBody*)0);
         ASSERT_NE(NULL,csg);
         EXPECT_EQ(i==0 ? CsgBodyEvaluator::ROTH : CsgBodyEvaluator::CROSSING_MEMBERSHIP,csg->getEvaluator());
         EXPECT_EQ(3,csg->getNodeCount()); ASSERT_EQ(5,csg->getLeafCount());
@@ -145,19 +145,19 @@ TEST(ReaderMitPrimitives, PolySceneBuildsPlacedPolynomialBodies) {
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/poly_surfaces.ray", &scene);
     ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(3, bodies.size());
-    const PolynomialSurface* torus = vitralTestCast(bodies[1]->getGeometry(), PolynomialSurface::CLASS, (const PolynomialSurface*)0);
+    const PolynomialSurface* torus = vitralTestCast(bodies.get(1)->getGeometry(), PolynomialSurface::CLASS, (const PolynomialSurface*)0);
     ASSERT_NE(NULL, torus);
     EXPECT_EQ(4, torus->getOrder());
     EXPECT_TRUE(torus->usesSturmSequences());
     EXPECT_DOUBLE_EQ(-3.2, torus->getCoefficients()[PolynomialSurface::getTermIndex(4, 2, 0, 0)]);
-    EXPECT_DOUBLE_EQ(-1.7, bodies[1]->getAffinePlacement().get(0, 3));
+    EXPECT_DOUBLE_EQ(-1.7, bodies.get(1)->getAffinePlacement().get(0, 3));
     // The tilted torus is hit on its outer equator from -x.
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, FALSE);
-    ASSERT_TRUE(bodies[1]->doIntersectionFirstHit(
+    ASSERT_TRUE(bodies.get(1)->doIntersectionFirstHit(
         Ray::fromAffine(Vector3Dd(-6, 0, 0.5), Vector3Dd(1, 0, 0)), &hit));
     EXPECT_NEAR(6 - 1.7 - 1.6, hit.getHitDistance(), 1e-9);
     EXPECT_NEAR(-1, hit.normal.x(), 1e-9);
-    CsgBody* saddle = vitralTestCast(bodies[2], CsgBody::CLASS, (CsgBody*)0);
+    CsgBody* saddle = vitralTestCast(bodies.get(2), CsgBody::CLASS, (CsgBody*)0);
     ASSERT_NE(NULL, saddle);
     ASSERT_EQ(2, saddle->getLeafCount());
     EXPECT_NE(NULL, vitralTestCast(saddle->getLeaf(0)->getGeometry(), PolynomialSurface::CLASS, (const PolynomialSurface*)0));

@@ -33,7 +33,7 @@ BOOLEAN FolderListing::accepts(const ArrayList<FileSuffixFilter>& filters,
     }
     File file(path.c_str());
     for ( long i = 0; i < filters.size(); i++ ) {
-        if ( filters[i].accept(file) ) {
+        if ( filters.get(i).accept(file) ) {
             return TRUE;
         }
     }
@@ -54,7 +54,7 @@ void FolderListing::list(const String& folder,
     struct dirent* entry;
     while ( (entry = readdir(directory)) != NULL ) {
         String name = entry->d_name;
-        if ( name.isEmpty() || name[0] == '.' ) {
+        if ( name.isEmpty() || name.charAt(0) == '.' ) {
             continue;
         }
         String path = folder + "/" + name;
@@ -66,6 +66,6 @@ void FolderListing::list(const String& folder,
         }
     }
     closedir(directory);
-    folders.sort(NaturalOrderComparator<String>());
-    files.sort(NaturalOrderComparator<String>());
+    folders.sort(_NaturalOrderComparator<String>());
+    files.sort(_NaturalOrderComparator<String>());
 }

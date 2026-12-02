@@ -253,9 +253,9 @@ TEST(EulerOperatorSequenceFuzz, given_corpusSolids_when_randomOperatorsAreApplie
         CsgSampleCorpus sample = (CsgSampleCorpus)sampleIndex;
         ArrayList<PolyhedralBoundedSolid*> pair =
             CsgSampleCorpusFixtures::createPair(sample);
-        exercise(String(csgSampleCorpusName(sample)) + "/A", pair[0],
+        exercise(String(csgSampleCorpusName(sample)) + "/A", pair.get(0),
             random);
-        exercise(String(csgSampleCorpusName(sample)) + "/B", pair[1],
+        exercise(String(csgSampleCorpusName(sample)) + "/B", pair.get(1),
             random);
         PolyhedralBoundedSolidTestFixtures::dispose(pair);
     }

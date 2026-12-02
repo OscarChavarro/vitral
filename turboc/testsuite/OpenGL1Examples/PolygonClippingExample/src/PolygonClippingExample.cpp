@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Loader.h"
 #ifdef __APPLE__
@@ -97,7 +98,7 @@ struct App {
 static Polygon2D* buildPolygonFromEncoded(const char* loopsEncoded)
 {
     Polygon2D* p = new Polygon2D();
-    for (long int i = 0; i < p->loops.size(); ++i) delete p->loops[i];
+    for (long int i = 0; i < p->loops.size(); ++i) delete p->loops.get(i);
     p->loops.clear();
     if (!loopsEncoded || !(*loopsEncoded)) { p->nextLoop(); return p; }
 
@@ -146,8 +147,8 @@ static Polygon2D* buildPolygonFromEncoded(const char* loopsEncoded, double yOffs
 {
     Polygon2D* p = buildPolygonFromEncoded(loopsEncoded);
     for (long int i = 0; i < p->loops.size(); ++i) {
-        _Polygon2DContour* c = p->loops[i];
-        for (long int j = 0; j < c->vertices.size(); ++j) c->vertices[j].y += yOffset;
+        _Polygon2DContour* c = p->loops.get(i);
+        for (long int j = 0; j < c->vertices.size(); ++j) c->vertices.get(j).y += yOffset;
     }
     return p;
 }
@@ -171,7 +172,7 @@ static void rebuildScene(App* a)
     }
     else if (a->operation == UNION) {
         a->clipper->unionPolygons(a->clipPolygon, a->subjectPolygon, a->innerPolygon);
-        for (long int i = 0; i < a->outerPolygon->loops.size(); ++i) delete a->outerPolygon->loops[i];
+        for (long int i = 0; i < a->outerPolygon->loops.size(); ++i) delete a->outerPolygon->loops.get(i);
         a->outerPolygon->loops.clear();
         a->outerPolygon->nextLoop();
     }
@@ -189,9 +190,9 @@ static void includePoly(Polygon2D* p, double& minX, double& minY, double& maxX, 
 {
     if (!p) return;
     for (long int i = 0; i < p->loops.size(); ++i) {
-        _Polygon2DContour* c = p->loops[i];
+        _Polygon2DContour* c = p->loops.get(i);
         for (long int j = 0; j < c->vertices.size(); ++j) {
-            Vertex2D v = c->vertices[j];
+            Vertex2D v = c->vertices.get(j);
             if (!init) { minX=maxX=v.x; minY=maxY=v.y; init=TRUE; }
             if (v.x < minX) minX = v.x;
             if (v.x > maxX) maxX = v.x;
@@ -232,7 +233,7 @@ static void focusCameraOnCurrentScene(App* a)
 static void drawReference(App* a, const Matrix4x4d& mvp)
 {
     Polygon2D axis;
-    for (long int i = 0; i < axis.loops.size(); ++i) delete axis.loops[i];
+    for (long int i = 0; i < axis.loops.size(); ++i) delete axis.loops.get(i);
     axis.loops.clear();
     axis.nextLoop(); axis.addVertex(0,0); axis.addVertex(3,0);
     OpenGL1Polygon2DRenderer::draw(mvp, &axis, &a->quality, 0.4f,0.1f,0.1f, 1.0f,0.2f,0.2f);
@@ -361,13 +362,13 @@ static void drawPolygonWA(App* a, const Matrix4x4d& mvp, _Polygon2DWA* polygon,
 
         glLineWidth(2.0f);
         PolygonTriangularRenderer::drawColoredArrays(mvp, GL_LINES,
-            linePos.data(), lineCol.data(), (int)(linePos.size() / 3));
+            ArrayListStorage<float>::data(linePos), ArrayListStorage<float>::data(lineCol), (int)(linePos.size() / 3));
         glLineWidth(1.0f);
 
         if (a->showIntersections) {
             glPointSize(8.0f);
             PolygonTriangularRenderer::drawColoredArrays(mvp, GL_POINTS,
-                pointPos.data(), pointCol.data(), (int)(pointPos.size() / 3));
+                ArrayListStorage<float>::data(pointPos), ArrayListStorage<float>::data(pointCol), (int)(pointPos.size() / 3));
             glPointSize(1.0f);
         }
     }

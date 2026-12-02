@@ -12,6 +12,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/volume/Tube.h"
@@ -45,7 +46,7 @@ CameraControlGizmo2DPainter::~CameraControlGizmo2DPainter()
 void CameraControlGizmo2DPainter::clearBrepParts()
 {
     for ( long i = 0; i < brepParts.size(); i++ ) {
-        delete brepParts[i];
+        delete brepParts.get(i);
     }
     brepParts.clear();
 }
@@ -72,7 +73,7 @@ void CameraControlGizmo2DPainter::paint(Gizmo2DDrawList* list,
                 opacity);
         }
         else {
-            addBrepFaces(list, gizmo, brepParts[r], projection,
+            addBrepFaces(list, gizmo, brepParts.get(r), projection,
                 viewDirection, color, opacity);
         }
     }
@@ -88,7 +89,7 @@ void CameraControlGizmo2DPainter::paint(Gizmo2DDrawList* list,
         (int)BASE_LABEL_FONT_SIZE;
     ArrayList<int> faces = gizmo->getFaceRegions();
     for ( long i = 0; i < faces.size(); i++ ) {
-        int face = faces[i];
+        int face = faces.get(i);
         if ( gizmo->faceVisibility(face) < MIN_LABEL_VISIBILITY ) {
             continue;
         }
@@ -111,7 +112,7 @@ void CameraControlGizmo2DPainter::prepareBreps(const CameraControlGizmo* gizmo)
     hasCachedRotation = FALSE;
     clearBrepParts();
     for ( int p = 0; p < CameraControlGizmo::NUMBER_OF_PARTS; p++ ) {
-        SimpleBody* part = gizmo->getParts()[p];
+        SimpleBody* part = gizmo->getParts().get(p);
         PolyhedralBoundedSolid* brep = gizmo->exportPartToPolyhedralBoundedSolid(p);
         SimpleBody* body = new SimpleBody();
         body->setGeometry(brep);
@@ -221,7 +222,7 @@ void CameraControlGizmo2DPainter::addBrepFaces(Gizmo2DDrawList* list,
             he = he->next();
         } while ( he != start );
         addPolygon(list, gizmo, projection, viewDirection,
-            points.data(), (int)points.size(),
+            ArrayListStorage<Vector3Dd>::data(points), (int)points.size(),
             face->containingPlaneNormal(), color, opacity);
     }
 }
@@ -231,7 +232,7 @@ void CameraControlGizmo2DPainter::addCompassFaces(Gizmo2DDrawList* list,
     const Vector3Dd& viewDirection, const ColorRgb& color, double opacity)
 {
     const int slices = CameraControlGizmo::COMPASS_SLICES;
-    SimpleBody* part = gizmo->getParts()[CameraControlGizmo::COMPASS_REGION];
+    SimpleBody* part = gizmo->getParts().get(CameraControlGizmo::COMPASS_REGION);
     Tube* tube = (Tube*)part->getGeometry();
     double ri = tube->getInternalRadius();
     double re = tube->getExternalRadius();

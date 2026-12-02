@@ -81,7 +81,7 @@ fingerprint(CsgSampleCorpus sample, int op)
 {
     ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(sample);
-    String text = run(pair[0], pair[1], op);
+    String text = run(pair.get(0), pair.get(1), op);
 
     PolyhedralBoundedSolidTestFixtures::dispose(pair);
     return text;
@@ -122,7 +122,7 @@ TEST(SetOpDeterminism, given_referencePairs_when_eachOperationRunsTwice_then_res
             fingerprint((CsgSampleCorpus)(
                 (sampleIndex + 1) % CSG_SAMPLE_CORPUS_COUNT), Modeler::UNION);
             String second = fingerprint(sample, op);
-            if ( !(first == second) ) {
+            if ( !(first.equals(second)) ) {
                 differences.add(String(csgSampleCorpusName(sample)) + " " +
                     BooleanOracleFuzz::opName(op));
             }
@@ -131,7 +131,7 @@ TEST(SetOpDeterminism, given_referencePairs_when_eachOperationRunsTwice_then_res
 
     // operations whose result changed between two runs
     for ( i = 0; i < differences.size(); i++ ) {
-        printf("%s\n", differences[i].c_str());
+        printf("%s\n", differences.get(i).c_str());
     }
     EXPECT_TRUE(differences.isEmpty());
 }
@@ -146,13 +146,13 @@ TEST(SetOpDeterminism, given_starPrisms_when_eachOperationRunsTwice_then_results
         int op = BooleanOracleFuzz::OPERATIONS[k];
         String first = prismFingerprint(op);
         String second = prismFingerprint(op);
-        if ( !(first == second) ) {
+        if ( !(first.equals(second)) ) {
             differences.add(BooleanOracleFuzz::opName(op));
         }
     }
 
     for ( i = 0; i < differences.size(); i++ ) {
-        printf("%s\n", differences[i].c_str());
+        printf("%s\n", differences.get(i).c_str());
     }
     EXPECT_TRUE(differences.isEmpty());
 }

@@ -8,6 +8,7 @@
 #include "java/lang/String.h"
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
@@ -37,8 +38,9 @@ static TreeMap<String, SpherePolyhedralCache::Entry*>& entries()
 
 static void releaseAll(TreeMap<String, SpherePolyhedralCache::Entry*>& map)
 {
-    for (long i = 0; i < map.size(); i++) {
-        delete map.getValue(i);
+    ArrayList<SpherePolyhedralCache::Entry*> values = map.values();
+    for (long i = 0; i < values.size(); i++) {
+        delete values.get(i);
     }
     map.clear();
 }
@@ -116,9 +118,9 @@ static ArrayList<Vector3Dd> collectTriangles(PolyhedralBoundedSolid* solid)
         } while (he != start && he != NULL);
 
         for (long i = 1; i + 1 < polygon.size(); i++) {
-            const Vector3Dd& a = polygon[0];
-            const Vector3Dd& b = polygon[i];
-            const Vector3Dd& c = polygon[i + 1];
+            const Vector3Dd& a = polygon.get(0);
+            const Vector3Dd& b = polygon.get(i);
+            const Vector3Dd& c = polygon.get(i + 1);
             Vector3Dd normal = b.subtract(a).crossProduct(c.subtract(a));
             Vector3Dd center = a.add(b).add(c);
 
@@ -142,7 +144,7 @@ Sets the size of the array to `size` zeros.
 static void fill(ArrayList<float>& array, long size)
 {
     array.clear();
-    array.reserve(size);
+    array.ensureCapacity(size);
     for (long i = 0; i < size; i++) {
         array.add(0.0f);
     }
@@ -150,9 +152,9 @@ static void fill(ArrayList<float>& array, long size)
 
 static void put(ArrayList<float>& array, long index, const Vector3Dd& v)
 {
-    array[3 * index] = (float)v.x();
-    array[3 * index + 1] = (float)v.y();
-    array[3 * index + 2] = (float)v.z();
+    array.get(3 * index) = (float)v.x();
+    array.get(3 * index + 1) = (float)v.y();
+    array.get(3 * index + 2) = (float)v.z();
 }
 
 SpherePolyhedralCache::Entry::Entry(double radius, int meridians, int parallels,
@@ -238,7 +240,7 @@ SpherePolyhedralCache::Entry* SpherePolyhedralCache::build(
 
         int k;
         for (k = 0; k < 3; k++) {
-            const Vector3Dd& p = triangles[t + k];
+            const Vector3Dd& p = triangles.get(t + k);
             double z = radius > 0 ? p.z() / radius : 0;
 
             phi[k] = asin(Cpp98Support::fmax(-1.0, Cpp98Support::fmin(1.0, z)));
@@ -253,12 +255,12 @@ SpherePolyhedralCache::Entry* SpherePolyhedralCache::build(
         for (k = 0; k < 3; k++) {
             long i = t + k;
 
-            put(positions, i, triangles[i]);
+            put(positions, i, triangles.get(i));
             put(normals, i, parametric.sphereNormal(theta[k], phi[k]));
             put(tangents, i, parametric.sphereTangent(theta[k], phi[k]));
             put(biNormals, i, parametric.sphereBinormal(theta[k], phi[k]));
-            uvs[2 * i] = (float)(1.0 - theta[k] / (2 * M_PI));
-            uvs[2 * i + 1] = (float)((phi[k] + M_PI / 2) / M_PI);
+            uvs.get(2 * i) = (float)(1.0 - theta[k] / (2 * M_PI));
+            uvs.get(2 * i + 1) = (float)((phi[k] + M_PI / 2) / M_PI);
         }
     }
     return new Entry(radius, meridians, parallels, solid, positions, normals,

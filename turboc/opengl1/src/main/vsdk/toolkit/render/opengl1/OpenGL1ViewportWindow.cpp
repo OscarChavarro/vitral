@@ -64,7 +64,7 @@ void OpenGL1ViewportWindow::drawTitle()
     String text = set->getTitleFor(viewport);
     const ColorRgb& color = set->getTitleColorFor(viewport);
     int fontSize = set->getElementScaler()->scaleSize(14);
-    if (!titleImage || text != titleText || color.distance(titleColor) > 0 ||
+    if (!titleImage || !text.equals(titleText) || color.distance(titleColor) > 0 ||
         fontSize != titleFontSize) {
         if (titleImage) {
             OpenGL1ImageRenderer::unload(titleImage);
@@ -86,7 +86,7 @@ void OpenGL1ViewportWindow::drawTitle()
                                titleImage->getYSize() + 2 * borderY);
     }
 }
-void OpenGL1ViewportWindow::drawLabelsForTranslateGizmo(TranslateGizmo*g){if(!labels||!g)return;ArrayList<SimpleBody*>&b=g->getElements();for(int a=0;a<3&&a<b.size();a++){SimpleBody*body=b[a];if(!body||!body->getGeometry())continue;double z=1;Arrow*arrow=(body->getGeometry() != NULL && body->getGeometry()->instanceOf(Arrow::CLASS) ? (Arrow*)body->getGeometry() : NULL);if(arrow)z=(arrow->getHeadLength()+arrow->getBaseLength())*1.1;Vector3Dd world=body->getTransformationMatrix().multiply(Vector3Dd(0,0,z)),projected;if(!getCamera()->projectPointUsingRayMethod(world,&projected))continue;ColorRgb color=g->isAxisHighlighted(a)?ColorRgb(1,1,0):ColorRgb(a==0, a==1, a==2);const char*axis=a==0?"X":(a==1?"Y":"Z");RGBAImageUncompressed*i=labels->createLabelImage(axis,color,set->getElementScaler()->scaleSize(12));int wx=viewport->getPixelStartX()+(int)projected.x()-3;int wy=viewport->getPixelStartY()+viewport->getPixelSizeY()-(int)projected.y()-i->getYSize()+12;drawLabel(i,wx,wy);OpenGL1ImageRenderer::unload(i);delete i;}}
+void OpenGL1ViewportWindow::drawLabelsForTranslateGizmo(TranslateGizmo*g){if(!labels||!g)return;ArrayList<SimpleBody*>&b=g->getElements();for(int a=0;a<3&&a<b.size();a++){SimpleBody*body=b.get(a);if(!body||!body->getGeometry())continue;double z=1;Arrow*arrow=(body->getGeometry() != NULL && body->getGeometry()->instanceOf(Arrow::CLASS) ? (Arrow*)body->getGeometry() : NULL);if(arrow)z=(arrow->getHeadLength()+arrow->getBaseLength())*1.1;Vector3Dd world=body->getTransformationMatrix().multiply(Vector3Dd(0,0,z)),projected;if(!getCamera()->projectPointUsingRayMethod(world,&projected))continue;ColorRgb color=g->isAxisHighlighted(a)?ColorRgb(1,1,0):ColorRgb(a==0, a==1, a==2);const char*axis=a==0?"X":(a==1?"Y":"Z");RGBAImageUncompressed*i=labels->createLabelImage(axis,color,set->getElementScaler()->scaleSize(12));int wx=viewport->getPixelStartX()+(int)projected.x()-3;int wy=viewport->getPixelStartY()+viewport->getPixelSizeY()-(int)projected.y()-i->getYSize()+12;drawLabel(i,wx,wy);OpenGL1ImageRenderer::unload(i);delete i;}}
 void OpenGL1ViewportWindow::drawLabelForRotateGizmoArc(RotateGizmo*g){if(!labels||!g)return;Vector3Dd anchor,projected;if(!g->getArcLabelPosition(&anchor)||!getCamera()->projectPointUsingRayMethod(anchor,&projected))return;char text[64];snprintf(text,sizeof(text),"%.*f deg",RotateGizmo::ANGLE_DECIMALS,g->getArcSweepInDegrees());RGBAImageUncompressed*i=labels->createLabelImage(text,g->getArcColor(),set->getElementScaler()->scaleSize(16));int wx=viewport->getPixelStartX()+(int)projected.x()-i->getXSize()/2;int wy=viewport->getPixelStartY()+viewport->getPixelSizeY()-(int)projected.y()-i->getYSize()/2;drawLabel(i,wx,wy);OpenGL1ImageRenderer::unload(i);delete i;}
 void OpenGL1ViewportWindow::drawInputGizmo(InputGizmo*g){if(inputGizmoRenderer)inputGizmoRenderer->draw(g);}
 
@@ -119,8 +119,8 @@ void OpenGL1ViewportWindow::drawCameraControlGizmoLabel(
     long i;
 
     for ( i = 0; i < cameraControlGizmoLabelTexts.size(); i++ ) {
-        if ( cameraControlGizmoLabelTexts[i] == label ) {
-            image = cameraControlGizmoLabelImages[i];
+        if ( cameraControlGizmoLabelTexts.get(i).equals(label) ) {
+            image = cameraControlGizmoLabelImages.get(i);
             break;
         }
     }
@@ -145,8 +145,8 @@ void OpenGL1ViewportWindow::drawCameraControlGizmoLabel(
 void OpenGL1ViewportWindow::discardCameraControlGizmoLabels()
 {
     for ( long i = 0; i < cameraControlGizmoLabelImages.size(); i++ ) {
-        OpenGL1ImageRenderer::unload(cameraControlGizmoLabelImages[i]);
-        delete cameraControlGizmoLabelImages[i];
+        OpenGL1ImageRenderer::unload(cameraControlGizmoLabelImages.get(i));
+        delete cameraControlGizmoLabelImages.get(i);
     }
     cameraControlGizmoLabelImages.clear();
     cameraControlGizmoLabelTexts.clear();

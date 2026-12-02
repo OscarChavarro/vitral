@@ -21,7 +21,7 @@ prefixes of other alternatives may select a longer text than Java.
 class Pattern {
   private:
     String patternText;
-    SharedPointer<CompiledExpression> expression;
+    SharedPointer<_CompiledExpression> expression;
 
     explicit Pattern(const String &regex);
 

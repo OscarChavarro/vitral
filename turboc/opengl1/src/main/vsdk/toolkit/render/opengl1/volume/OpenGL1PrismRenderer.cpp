@@ -32,7 +32,7 @@ String OpenGL1PrismRenderer::meshKey(const Prism& prism)
     sprintf(buffer, "prism/%.17g/%ld", prism.getHeight(), (long)base.size());
     String key(buffer);
     for ( i = 0; i < base.size(); i++ ) {
-        sprintf(buffer, "/%.17g/%.17g", base[i].x, base[i].y);
+        sprintf(buffer, "/%.17g/%.17g", base.get(i).x, base.get(i).y);
         key = key + buffer;
     }
     return key;
@@ -54,23 +54,23 @@ OpenGL1MeshRenderer::Mesh* OpenGL1PrismRenderer::buildMesh(const Prism& prism)
 
     // Texture coordinates as `Prism::doExtraInformation`: the caps are
     // mapped from the box of the base, the walls around the perimeter
-    double minX = base[0].x;
-    double minY = base[0].y;
+    double minX = base.get(0).x;
+    double minY = base.get(0).y;
     double maxX = minX;
     double maxY = minY;
     for ( i = 1; i < n; i++ ) {
-        minX = Math::min(minX, base[i].x);
-        minY = Math::min(minY, base[i].y);
-        maxX = Math::max(maxX, base[i].x);
-        maxY = Math::max(maxY, base[i].y);
+        minX = Math::min(minX, base.get(i).x);
+        minY = Math::min(minY, base.get(i).y);
+        maxX = Math::max(maxX, base.get(i).x);
+        maxY = Math::max(maxY, base.get(i).y);
     }
     double width = maxX - minX;
     double depth = maxY - minY;
 
     //- Walls: the base is counterclockwise, the exterior on the right -
     for ( i = 0; i < n; i++ ) {
-        const Vector2Dd& a = base[i];
-        const Vector2Dd& b = base[(i + 1) % n];
+        const Vector2Dd& a = base.get(i);
+        const Vector2Dd& b = base.get((i + 1) % n);
         double ex = b.x - a.x;
         double ey = b.y - a.y;
         double length = Math::sqrt(ex * ex + ey * ey);
@@ -88,9 +88,9 @@ OpenGL1MeshRenderer::Mesh* OpenGL1PrismRenderer::buildMesh(const Prism& prism)
     Vector3Dd up(0, 0, 1);
     Vector3Dd down(0, 0, -1);
     for ( i = 0; i < triangles.size(); i += 3 ) {
-        const Vector2Dd& a = base[triangles[i]];
-        const Vector2Dd& b = base[triangles[i + 1]];
-        const Vector2Dd& c = base[triangles[i + 2]];
+        const Vector2Dd& a = base.get(triangles.get(i));
+        const Vector2Dd& b = base.get(triangles.get(i + 1));
+        const Vector2Dd& c = base.get(triangles.get(i + 2));
         double ua = (a.x - minX) / width;
         double va = (a.y - minY) / depth;
         double ub = (b.x - minX) / width;

@@ -167,7 +167,7 @@ wrongAnswers(const Matrix4x4d* motion)
     long i;
 
     for ( i = 0; i < all.size(); i++ ) {
-        const InteriorOverlapCase& c = all[i];
+        const InteriorOverlapCase& c = all.get(i);
         int order;
         for ( order = 0; order < 2; order++ ) {
             PolyhedralBoundedSolid* a = solid(c.boxA, motion);
@@ -200,7 +200,7 @@ printAll(const ArrayList<String>& lines)
     long i;
 
     for ( i = 0; i < lines.size(); i++ ) {
-        printf("%s\n", lines[i].c_str());
+        printf("%s\n", lines.get(i).c_str());
     }
 }
 
@@ -242,7 +242,7 @@ TEST(InteriorOverlapPredicate, given_rotatedPairs_when_interiorsOverlapIsAsked_t
         ArrayList<String> w = wrongAnswers(&motion);
         long j;
         for ( j = 0; j < w.size(); j++ ) {
-            wrong.add(String("motion ") + str(i) + ": " + w[j]);
+            wrong.add(String("motion ") + str(i) + ": " + w.get(j));
         }
     }
     printAll(wrong);
@@ -258,8 +258,8 @@ turned(const PrismPolygon& xy, double angle, double dx, double dy)
     long i;
 
     for ( i = 0; i < xy.size(); i++ ) {
-        out.add(Vector2Dd(c * xy[i].x - s * xy[i].y + dx,
-            s * xy[i].x + c * xy[i].y + dy));
+        out.add(Vector2Dd(c * xy.get(i).x - s * xy.get(i).y + dx,
+            s * xy.get(i).x + c * xy.get(i).y + dy));
     }
     return out;
 }
@@ -272,7 +272,7 @@ support(const PrismPolygon& xy, double direction)
     long i;
 
     for ( i = 0; i < xy.size(); i++ ) {
-        double value = xy[i].x * cos(direction) + xy[i].y * sin(direction);
+        double value = xy.get(i).x * cos(direction) + xy.get(i).y * sin(direction);
         if ( value > best ) {
             best = value;
         }
@@ -295,13 +295,13 @@ intersectionArea(const PrismPolygon& subject, const PrismPolygon& clip)
     long i;
 
     for ( i = 0; i < clip.size() && !polygon.isEmpty(); i++ ) {
-        Vector2Dd c0 = clip[i];
-        Vector2Dd c1 = clip[(i + 1) % clip.size()];
+        Vector2Dd c0 = clip.get(i);
+        Vector2Dd c1 = clip.get((i + 1) % clip.size());
         PrismPolygon next;
         long j;
         for ( j = 0; j < polygon.size(); j++ ) {
-            Vector2Dd p = polygon[j];
-            Vector2Dd q = polygon[(j + 1) % polygon.size()];
+            Vector2Dd p = polygon.get(j);
+            Vector2Dd q = polygon.get((j + 1) % polygon.size());
             double sp = side(c0, c1, p);
             double sq = side(c0, c1, q);
             if ( sp >= 0 ) {

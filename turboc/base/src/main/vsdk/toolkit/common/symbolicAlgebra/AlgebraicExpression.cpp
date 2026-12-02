@@ -254,13 +254,13 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
     }
 
     //- Trim out embracing parenthesis from expression ----------------
-    while ( tokens[0].equals("(") &&
-            tokens[tokens.size()-1].equals(")") ) {
+    while ( tokens.get(0).equals("(") &&
+            tokens.get(tokens.size()-1).equals(")") ) {
         level = 0;
         BOOLEAN trim = TRUE;
 
         for ( i = 0; i < tokens.size(); i++ ) {
-            c = tokens[i].charAt(0);
+            c = tokens.get(i).charAt(0);
             if ( c == '(' ) {
                 level++;
             }
@@ -284,7 +284,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
 
     //- Trivial case: if I am a single token, I create myself here ----
     if ( tokens.size() == 1 ) {
-        String token = tokens[0];
+        String token = tokens.get(0);
         if ( isOperator(token) ) {
             throw AlgebraicExpressionException(
                 String("Parse error, invalid placement for operator \'") +
@@ -306,7 +306,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
     // Search for top level connector operators
     level = 0;
     for ( i = 0; i < tokens.size(); i++ ) {
-        c = tokens[i].charAt(0);
+        c = tokens.get(i).charAt(0);
         if ( c == '(' ) {
             level++;
             continue;
@@ -315,7 +315,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
             level--;
             continue;
         }
-        if ( level == 0 && isOperator(tokens[i]) ) {
+        if ( level == 0 && isOperator(tokens.get(i)) ) {
             topLevelConnectorIndexes.add(i);
         }
     }
@@ -324,7 +324,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
     if ( topLevelConnectorIndexes.size() <= 0 ) {
         // Try a funcional form expression
         _AlgebraicExpressionUnaryOperatorNode* uo;
-        uo = new _AlgebraicExpressionUnaryOperatorNode(this, tokens[0]);
+        uo = new _AlgebraicExpressionUnaryOperatorNode(this, tokens.get(0));
         tokens.remove((long)0);
         _AlgebraicExpressionNodeGuard guard(uo);
         uo->setOperand(buildExpressionTree(tokens));
@@ -337,7 +337,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
     // '^' goes with lower priority, will be overwritten if lower
     // precedent operator is later founded
     for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens[topLevelConnectorIndexes.get(i)].charAt(0);
+        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
         if ( c == '^' ) {
             mainConnector = topLevelConnectorIndexes.get(i);
             break;
@@ -346,7 +346,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
 
     // '*' y '/' goes before `^`
     for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens[topLevelConnectorIndexes.get(i)].charAt(0);
+        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
         if ( c == '*' || c == '/' ) {
             mainConnector = topLevelConnectorIndexes.get(i);
             break;
@@ -355,14 +355,14 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
 
     // '+' y '-' goes before the others
     for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens[topLevelConnectorIndexes.get(i)].charAt(0);
+        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
         if ( c == '+' || c == '-' ) {
             mainConnector = topLevelConnectorIndexes.get(i);
             break;
         }
     }
 
-    char op = tokens[mainConnector].charAt(0);
+    char op = tokens.get(mainConnector).charAt(0);
 
     if ( op == '-' && mainConnector == 0 ) {
         _AlgebraicExpressionUnaryOperatorNode* uo;
@@ -376,12 +376,12 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
 
     ArrayList<String> leftTokens;
     for ( i = 0; i < mainConnector && i < tokens.size(); i++ ) {
-        leftTokens.add(tokens[i]);
+        leftTokens.add(tokens.get(i));
     }
 
     ArrayList<String> rightTokens;
     for ( i = mainConnector + 1; i < tokens.size(); i++ ) {
-        rightTokens.add(tokens[i]);
+        rightTokens.add(tokens.get(i));
     }
 
     _AlgebraicExpressionBinaryOperatorNode* bo;

@@ -92,6 +92,10 @@ extern "C" int fflush(FILE* stream)
         if (flushOutput(stream) == EOF) return EOF;
     return stream && (stream->flags & _F_ERR) ? EOF : 0;
 }
+extern "C" void clearerr(FILE* stream)
+{
+    if (stream) stream->flags &= ~(_F_ERR | _F_EOF);
+}
 extern "C" size_t fread(void* data, size_t size, size_t count, FILE* stream)
 {
     long bytes;

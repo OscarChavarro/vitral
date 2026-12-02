@@ -186,7 +186,7 @@ TEST(SetOperandAligner, given_boxInsideTouchingAFace_when_subtracted_then_result
     EXPECT_NEAR(1.0 - 0.5 * 0.5 * 0.4, Oracle::solidVolume(result), 1.0e-12);
     EXPECT_EQ(11, result->getPolygonsList().size());
     ASSERT_TRUE(Modeler::getLastSetOpResultPath() != NULL);
-    EXPECT_TRUE(*Modeler::getLastSetOpResultPath() == "normal-pipeline");
+    EXPECT_TRUE((*Modeler::getLastSetOpResultPath()).equals("normal-pipeline"));
     delete a;
     delete b;
     delete result;

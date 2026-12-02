@@ -132,19 +132,19 @@ assertUntouched(const String& name, PolyhedralBoundedSolid* solid,
     printf("%s\n", name.c_str());
     Validation::validateIntermediate(solid);
     // validateIntermediate
-    EXPECT_TRUE(snapshot(solid) == before);
+    EXPECT_TRUE(snapshot(solid).equals(before));
     Validation::validateStrict(solid);
     // validateStrict
-    EXPECT_TRUE(snapshot(solid) == before);
+    EXPECT_TRUE(snapshot(solid).equals(before));
     Validation::validateStrict(solid, &message);
     // validateStrict with message
-    EXPECT_TRUE(snapshot(solid) == before);
+    EXPECT_TRUE(snapshot(solid).equals(before));
     message = "";
     Validation::validateBooleanInputs(solid, other, &message);
     // validateBooleanInputs
-    EXPECT_TRUE(snapshot(solid) == before);
+    EXPECT_TRUE(snapshot(solid).equals(before));
     // validateBooleanInputs, other
-    EXPECT_TRUE(snapshot(other) == otherBefore);
+    EXPECT_TRUE(snapshot(other).equals(otherBefore));
 }
 
 TEST(ValidationDoesNotModify, given_validSolids_when_everyValidatorRuns_then_nothingChanges)
@@ -156,10 +156,10 @@ TEST(ValidationDoesNotModify, given_validSolids_when_everyValidatorRuns_then_not
         CsgSampleCorpus sample = (CsgSampleCorpus)sampleIndex;
         ArrayList<PolyhedralBoundedSolid*> pair =
             CsgSampleCorpusFixtures::createPair(sample);
-        assertUntouched(String(csgSampleCorpusName(sample)) + "/A", pair[0],
-            pair[1]);
-        assertUntouched(String(csgSampleCorpusName(sample)) + "/B", pair[1],
-            pair[0]);
+        assertUntouched(String(csgSampleCorpusName(sample)) + "/A", pair.get(0),
+            pair.get(1));
+        assertUntouched(String(csgSampleCorpusName(sample)) + "/B", pair.get(1),
+            pair.get(0));
         PolyhedralBoundedSolidTestFixtures::dispose(pair);
     }
 }
@@ -198,7 +198,7 @@ TEST(ValidationDoesNotModify, given_brokenBackPointer_when_validated_then_report
     EXPECT_FALSE(Validation::validateIntermediate(solid));
     EXPECT_FALSE(Validation::validateStrict(solid, &message));
     EXPECT_TRUE(vertex->emanatingHalfEdge == NULL);
-    EXPECT_TRUE(snapshot(solid) == broken);
+    EXPECT_TRUE(snapshot(solid).equals(broken));
 
     PolyhedralBoundedSolidRepair::Report report =
         PolyhedralBoundedSolidRepair::remakeEmanatingHalfEdgeReferences(solid);
@@ -234,7 +234,7 @@ TEST(ValidationDoesNotModify, given_coincidentVertices_when_booleanInputsAreVali
     EXPECT_FALSE(Validation::validateBooleanInputs(solid, other, &message));
 
     EXPECT_TRUE(message.indexOf(String("coincident vertices")) >= 0);
-    EXPECT_TRUE(snapshot(solid) == before);
+    EXPECT_TRUE(snapshot(solid).equals(before));
     delete solid;
     delete other;
 }

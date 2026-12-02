@@ -120,7 +120,7 @@ void OpenGL1LightRenderer::drawCross(const Light* light, Camera* camera,
     float d = (float)halfAxisLength;
 
     ArrayList<float> positions;
-    positions.reserve(18);
+    positions.ensureCapacity(18);
     positions.add(px - d); positions.add(py); positions.add(pz);
     positions.add(px + d); positions.add(py); positions.add(pz);
     positions.add(px); positions.add(py - d); positions.add(pz);
@@ -129,7 +129,7 @@ void OpenGL1LightRenderer::drawCross(const Light* light, Camera* camera,
     positions.add(px); positions.add(py); positions.add(pz + d);
 
     ArrayList<float> colors;
-    colors.reserve(18);
+    colors.ensureCapacity(18);
     for (long int i = 0; i < positions.size() / 3; i++) {
         colors.add((float)c.r());
         colors.add((float)c.g());
@@ -168,7 +168,7 @@ void OpenGL1LightRenderer::drawOmniBillboard(const Light* light, Camera* camera,
     if (lineCount <= 0) return;
 
     ArrayList<float> positions;
-    positions.reserve((long int)lineCount * 2 * 3);
+    positions.ensureCapacity((long int)lineCount * 2 * 3);
 
     long i;
     for (i = 0; i < lineCount; i++) {
@@ -195,7 +195,7 @@ void OpenGL1LightRenderer::drawOmniBillboard(const Light* light, Camera* camera,
 
     ColorRgb c = selected ? ColorRgb(1, 1, 0) : light->getEmission();
     ArrayList<float> colors;
-    colors.reserve(positions.size());
+    colors.ensureCapacity(positions.size());
     for (i = 0; i < positions.size() / 3; i++) {
         colors.add((float)c.r());
         colors.add((float)c.g());

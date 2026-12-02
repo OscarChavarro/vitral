@@ -34,11 +34,11 @@ assertInputUnchanged(PolyhedralBoundedSolid* solid, const OrientedBox& cube,
     EXPECT_NEAR(cube.volume(), Oracle::solidVolume(solid), TOLERANCE);
     // above holds the input object
     for ( i = 0; i < above.size(); i++ ) {
-        EXPECT_NE(solid, above[i]);
+        EXPECT_NE(solid, above.get(i));
     }
     // below holds the input object
     for ( i = 0; i < below.size(); i++ ) {
-        EXPECT_NE(solid, below[i]);
+        EXPECT_NE(solid, below.get(i));
     }
 }
 
@@ -84,10 +84,10 @@ cutAndCheck(const char* name, const Vector3Dd& normal, const Vector3Dd& point)
     // pieces below
     EXPECT_FALSE(below.isEmpty());
     for ( i = 0; i < above.size(); i++ ) {
-        total += assertValidPieceOnSide(above[i], plane, +1);
+        total += assertValidPieceOnSide(above.get(i), plane, +1);
     }
     for ( i = 0; i < below.size(); i++ ) {
-        total += assertValidPieceOnSide(below[i], plane, -1);
+        total += assertValidPieceOnSide(below.get(i), plane, -1);
     }
     EXPECT_NEAR(cube.volume(), total, TOLERANCE);
     PolyhedralBoundedSolidTestFixtures::dispose(above);
@@ -136,8 +136,8 @@ missAndCheck(const char* name, const Vector3Dd& normal,
     EXPECT_EQ(1, above.size());
     EXPECT_EQ(1, below.size());
     if ( above.size() == 1 && below.size() == 1 ) {
-        PolyhedralBoundedSolid* whole = side > 0 ? above[0] : below[0];
-        PolyhedralBoundedSolid* empty = side > 0 ? below[0] : above[0];
+        PolyhedralBoundedSolid* whole = side > 0 ? above.get(0) : below.get(0);
+        PolyhedralBoundedSolid* empty = side > 0 ? below.get(0) : above.get(0);
         EXPECT_EQ(0, empty->getPolygonsList().size());
         EXPECT_NEAR(cube.volume(), assertValidPieceOnSide(whole, plane, side),
             TOLERANCE);
@@ -179,7 +179,7 @@ TEST(PolyhedralBoundedSolidSplitterDegeneratePlane, given_planeThroughReflexVert
 {
     ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(HOLLOW_BRICK);
-    PolyhedralBoundedSolid* brick = pair[0];
+    PolyhedralBoundedSolid* brick = pair.get(0);
     InfinitePlane plane(Vector3Dd(-0.85, 1.14, 0.19).normalized(),
         Vector3Dd(0.2, 0.8, 0.0));
     ArrayList<PolyhedralBoundedSolid*> above;
@@ -194,13 +194,13 @@ TEST(PolyhedralBoundedSolidSplitterDegeneratePlane, given_planeThroughReflexVert
     EXPECT_EQ(2, below.size());
     for ( i = 0; i < above.size(); i++ ) {
         message = "";
-        EXPECT_TRUE(Validation::validateStrict(above[i], &message));
-        total += Oracle::solidVolume(above[i]);
+        EXPECT_TRUE(Validation::validateStrict(above.get(i), &message));
+        total += Oracle::solidVolume(above.get(i));
     }
     for ( i = 0; i < below.size(); i++ ) {
         message = "";
-        EXPECT_TRUE(Validation::validateStrict(below[i], &message));
-        total += Oracle::solidVolume(below[i]);
+        EXPECT_TRUE(Validation::validateStrict(below.get(i), &message));
+        total += Oracle::solidVolume(below.get(i));
     }
     EXPECT_NEAR(Oracle::solidVolume(brick), total, 1.0e-9);
     PolyhedralBoundedSolidTestFixtures::dispose(above);

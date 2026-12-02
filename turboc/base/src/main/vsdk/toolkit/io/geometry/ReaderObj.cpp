@@ -46,14 +46,16 @@ struct ReaderObjVertex {
 
 static String dirnameOf(const String& path)
 {
-    size_t p = path.find_last_of("/\\");
-    if (p == (size_t)String::npos) return String(".");
-    return path.substr(0, p);
+    int slash = path.lastIndexOf('/');
+    int backslash = path.lastIndexOf('\\');
+    int p = slash > backslash ? slash : backslash;
+    if (p == -1) return String(".");
+    return path.substring(0, p);
 }
 
 static String joinPath(const String& a, const String& b)
 {
-    if (a.empty() || a == ".") return b;
+    if (a.isEmpty() || a.equals(".")) return b;
     return a + "/" + b;
 }
 
@@ -79,17 +81,17 @@ static ReaderObjVertex readFaceVertex(const String& text)
     ArrayList<String> parts;
     // Split by '/', preserving empty tokens
     int prev = 0;
-    for (int i = 0; i <= (int)text.size(); i++) {
-        if (i == (int)text.size() || text[i] == '/') {
-            parts.add(text.substr(prev, i - prev));
+    for (int i = 0; i <= (int)text.length(); i++) {
+        if (i == (int)text.length() || text.charAt(i) == '/') {
+            parts.add(text.substring(prev, i));
             prev = i + 1;
         }
     }
 
-    if (parts.size() >= 1 && !parts[0].empty()) r.vertexPositionIndex = readIndexInteger(parts[0]);
-    if (parts.size() >= 2 && !parts[1].empty()) r.vertexTextureCoordinateIndex = readIndexInteger(parts[1]);
-    if (parts.size() >= 3 && !parts[2].empty()) r.vertexNormalIndex = readIndexInteger(parts[2]);
-    if (parts.size() == 2 && text.size() > 0 && text[text.size() - 1] != '/') {
+    if (parts.size() >= 1 && !parts.get(0).isEmpty()) r.vertexPositionIndex = readIndexInteger(parts.get(0));
+    if (parts.size() >= 2 && !parts.get(1).isEmpty()) r.vertexTextureCoordinateIndex = readIndexInteger(parts.get(1));
+    if (parts.size() >= 3 && !parts.get(2).isEmpty()) r.vertexNormalIndex = readIndexInteger(parts.get(2));
+    if (parts.size() == 2 && text.length() > 0 && text.charAt(text.length() - 1) != '/') {
         r.vertexNormalIndex = r.vertexTextureCoordinateIndex;
         r.vertexTextureCoordinateIndex = -1;
     }
@@ -101,24 +103,24 @@ static ArrayList< ArrayList<ReaderObjVertex> > readPolygonAsTriangleFan(const St
     ArrayList< ArrayList<ReaderObjVertex> > ret;
 
     // Skip the 'f' tag and get the rest of the line
-    const char* lineStr = line.toCString();
+    const char* lineStr = line.c_str();
     int offset = 0;
-    while (offset < (int)line.size() && !isspace((unsigned char)lineStr[offset])) offset++;
-    while (offset < (int)line.size() && isspace((unsigned char)lineStr[offset])) offset++;
+    while (offset < (int)line.length() && !isspace((unsigned char)lineStr[offset])) offset++;
+    while (offset < (int)line.length() && isspace((unsigned char)lineStr[offset])) offset++;
 
     ArrayList<ReaderObjVertex> poly;
     // Parse remaining tokens (space-separated vertex specs)
-    while (offset < (int)line.size()) {
+    while (offset < (int)line.length()) {
         // Skip leading spaces
-        while (offset < (int)line.size() && isspace((unsigned char)lineStr[offset])) offset++;
-        if (offset >= (int)line.size()) break;
+        while (offset < (int)line.length() && isspace((unsigned char)lineStr[offset])) offset++;
+        if (offset >= (int)line.length()) break;
 
         // Find end of token
         int tokenStart = offset;
-        while (offset < (int)line.size() && !isspace((unsigned char)lineStr[offset])) offset++;
+        while (offset < (int)line.length() && !isspace((unsigned char)lineStr[offset])) offset++;
 
         // Add vertex
-        String token = line.substr(tokenStart, offset - tokenStart);
+        String token = line.substring(tokenStart, offset);
         poly.add(readFaceVertex(token));
     }
 
@@ -126,9 +128,9 @@ static ArrayList< ArrayList<ReaderObjVertex> > readPolygonAsTriangleFan(const St
 
     for (size_t i = 2; i < (size_t)poly.size(); i++) {
         ArrayList<ReaderObjVertex> tri;
-        tri.add(poly[0]);
-        tri.add(poly[(long int)i - 1]);
-        tri.add(poly[(long int)i]);
+        tri.add(poly.get(0));
+        tri.add(poly.get((long int)i - 1));
+        tri.add(poly.get((long int)i));
         ret.add(tri);
     }
     return ret;
@@ -137,16 +139,16 @@ static ArrayList< ArrayList<ReaderObjVertex> > readPolygonAsTriangleFan(const St
 static Vector3Dd readVertex(const String& line)
 {
     double x = 0, y = 0, z = 0;
-    sscanf(line.toCString(), "%*s %lf %lf %lf", &x, &y, &z);
+    sscanf(line.c_str(), "%*s %lf %lf %lf", &x, &y, &z);
     return Vector3Dd(x, y, z);
 }
 
 static Vector3Dd readVertexTexture(const String& line)
 {
     double x = 0, y = 0, z = 0;
-    int readCount = sscanf(line.toCString(), "%*s %lf %lf %lf", &x, &y, &z);
+    int readCount = sscanf(line.c_str(), "%*s %lf %lf %lf", &x, &y, &z);
     if (readCount < 2) {
-        sscanf(line.toCString(), "%*s %lf %lf", &x, &y);
+        sscanf(line.c_str(), "%*s %lf %lf", &x, &y);
         z = 0;
     }
     return Vector3Dd(x, y, z);
@@ -171,13 +173,13 @@ static void readMaterials(
     materialNames.clear();
     materialValues.clear();
     char tagStr[256] = {0}, mtlFileStr[256] = {0};
-    sscanf(mtllibLine.toCString(), "%255s %255s", tagStr, mtlFileStr);
+    sscanf(mtllibLine.c_str(), "%255s %255s", tagStr, mtlFileStr);
     String mtlFile(mtlFileStr);
-    if (mtlFile.empty()) return;
+    if (mtlFile.isEmpty()) return;
 
     String mtlPath = joinPath(dirnameOf(objFile), mtlFile);
     const String platformName = File::toPlatformName(mtlPath);
-    FILE* in = fopen(platformName.toCString(), "r");
+    FILE* in = fopen(platformName.c_str(), "r");
     if (!in) return;
 
     SimpleMaterial active;
@@ -189,46 +191,46 @@ static void readMaterials(
         char cmdStr[256] = {0};
         sscanf(line, "%255s", cmdStr);
         String cmd(cmdStr);
-        if (cmd == "Ns") {
+        if (cmd.equals("Ns")) {
             double v;
             if (sscanf(line, "%*s %lf", &v) == 1) active = active.withPhongExponent(v);
         }
-        else if (cmd == "d") {
+        else if (cmd.equals("d")) {
             double v;
             if (sscanf(line, "%*s %lf", &v) == 1) active = active.withOpacity(v);
         }
-        else if (cmd == "Tr") {
+        else if (cmd.equals("Tr")) {
             double tr;
             if (sscanf(line, "%*s %lf", &tr) == 1) active = active.withOpacity(1.0 - tr);
         }
-        else if (cmd == "Kd") {
+        else if (cmd.equals("Kd")) {
             double r, g, b;
             if (sscanf(line, "%*s %lf %lf %lf", &r, &g, &b) == 3) active = active.withDiffuse(ColorRgb(r, g, b));
         }
-        else if (cmd == "Ka") {
+        else if (cmd.equals("Ka")) {
             double r, g, b;
             if (sscanf(line, "%*s %lf %lf %lf", &r, &g, &b) == 3) active = active.withAmbient(ColorRgb(r, g, b));
         }
-        else if (cmd == "Ks") {
+        else if (cmd.equals("Ks")) {
             double r, g, b;
             if (sscanf(line, "%*s %lf %lf %lf", &r, &g, &b) == 3) active = active.withSpecular(ColorRgb(r, g, b));
         }
-        else if (cmd == "Ke") {
+        else if (cmd.equals("Ke")) {
             double r, g, b;
             if (sscanf(line, "%*s %lf %lf %lf", &r, &g, &b) == 3) active = active.withEmission(ColorRgb(r, g, b));
         }
-        else if (cmd == "Kt" || cmd == "Tf") {
+        else if (cmd.equals("Kt") || cmd.equals("Tf")) {
             double r, g, b;
             if (sscanf(line, "%*s %lf %lf %lf", &r, &g, &b) == 3) active = active.withTransmittance(ColorRgb(r, g, b));
         }
-        else if (cmd == "Ni") {
+        else if (cmd.equals("Ni")) {
             double ior;
             if (sscanf(line, "%*s %lf", &ior) == 1) active = active.withIndexOfRefraction(ior);
         }
-        else if (cmd == "illum") {
+        else if (cmd.equals("illum")) {
             // Ignored by Vitral material model.
         }
-        else if (cmd == "newmtl") {
+        else if (cmd.equals("newmtl")) {
             char nameStr[256] = {0};
             sscanf(line, "%*s %255s", nameStr);
             String name(nameStr);
@@ -272,10 +274,10 @@ static void addMeshToGroup(
     long i;
     for (i = 0; i < triangleDatasetsArray.size(); i++) {
         for (int k = 0; k < 3; k++) {
-            ReaderObjVertex p = triangleDatasetsArray[i][k];
+            ReaderObjVertex p = triangleDatasetsArray.get(i).get(k);
             int vertexIdx = -1;
             for (long int vi = 0; vi < finalVertexes.size(); vi++) {
-                if (finalVertexes[vi] == p) {
+                if (finalVertexes.get(vi) == p) {
                     vertexIdx = (int)vi;
                     break;
                 }
@@ -284,23 +286,23 @@ static void addMeshToGroup(
                 vertexIdx = (int)finalVertexes.size();
                 finalVertexes.add(p);
             }
-            triangleDatasetsArray[i][k].vertexPositionIndex = vertexIdx;
+            triangleDatasetsArray.get(i).get(k).vertexPositionIndex = vertexIdx;
         }
     }
 
     ArrayList<Vertex> newVertexArray;
-    newVertexArray.reserve((long int)finalVertexes.size());
+    newVertexArray.ensureCapacity((long int)finalVertexes.size());
     const double pi = acos(-1.0);
     Matrix4x4d R;
     R = R.axisRotation(90.0 * pi / 180.0, Vector3Dd(1, 0, 0));
 
     for (i = 0; i < finalVertexes.size(); i++) {
         int srcPos = resolveObjIndex(
-            finalVertexes[i].vertexPositionIndex, (int)vertexPositionsArray.size());
+            finalVertexes.get(i).vertexPositionIndex, (int)vertexPositionsArray.size());
         if (srcPos < 0 || srcPos >= (int)vertexPositionsArray.size()) srcPos = 0;
         Vertex vtx(R.multiply(vertexPositionsArray.get((long int)srcPos)));
 
-        int ti = resolveObjIndex(finalVertexes[i].vertexTextureCoordinateIndex,
+        int ti = resolveObjIndex(finalVertexes.get(i).vertexTextureCoordinateIndex,
             (int)vertexTextureCoordinatesArray.size());
         if (ti >= 0 && ti < (int)vertexTextureCoordinatesArray.size()) {
             vtx.u = vertexTextureCoordinatesArray.get((long int)ti).x();
@@ -308,7 +310,7 @@ static void addMeshToGroup(
         }
 
         int ni =
-            resolveObjIndex(finalVertexes[i].vertexNormalIndex, (int)vertexNormalsArray.size());
+            resolveObjIndex(finalVertexes.get(i).vertexNormalIndex, (int)vertexNormalsArray.size());
         if (ni >= 0 && ni < (int)vertexNormalsArray.size()) {
             vtx.normal = R.multiply(vertexNormalsArray.get((long int)ni));
         }
@@ -319,12 +321,12 @@ static void addMeshToGroup(
     }
 
     ArrayList<Triangle> newTriangleArray;
-    newTriangleArray.reserve((long int)triangleDatasetsArray.size());
+    newTriangleArray.ensureCapacity((long int)triangleDatasetsArray.size());
     for (i = 0; i < triangleDatasetsArray.size(); i++) newTriangleArray.add(Triangle());
     for (i = 0; i < triangleDatasetsArray.size(); i++) {
-        newTriangleArray[(long int)i].setPoint0(triangleDatasetsArray[i][0].vertexPositionIndex);
-        newTriangleArray[(long int)i].setPoint1(triangleDatasetsArray[i][1].vertexPositionIndex);
-        newTriangleArray[(long int)i].setPoint2(triangleDatasetsArray[i][2].vertexPositionIndex);
+        newTriangleArray.get((long int)i).setPoint0(triangleDatasetsArray.get(i).get(0).vertexPositionIndex);
+        newTriangleArray.get((long int)i).setPoint1(triangleDatasetsArray.get(i).get(1).vertexPositionIndex);
+        newTriangleArray.get((long int)i).setPoint2(triangleDatasetsArray.get(i).get(2).vertexPositionIndex);
     }
 
     mesh.setVertexes(newVertexArray, TRUE, FALSE, FALSE, TRUE);
@@ -344,8 +346,8 @@ static void addMeshToGroup(
         materialRanges.add(row);
     }
     for (i = 1; i < materialTriangleRangeTable.size(); i++) {
-        materialRanges[(long int)i][0] = materialTriangleRangeTable[i][0];
-        materialRanges[(long int)i][1] = materialTriangleRangeTable[i - 1][1];
+        materialRanges.get((long int)i).get(0) = materialTriangleRangeTable.get(i).get(0);
+        materialRanges.get((long int)i).get(1) = materialTriangleRangeTable.get(i - 1).get(1);
     }
     mesh.setMaterialRanges(materialRanges);
 
@@ -354,32 +356,32 @@ static void addMeshToGroup(
     int numTextureSpans = 0;
     size_t textureIndex;
     for (textureIndex = 0; textureIndex < (size_t)textureSpanTriangleRangeTable.size(); textureIndex++) {
-        numTextureSpans += (int)textureSpanTriangleRangeTable[textureIndex].size();
+        numTextureSpans += (int)textureSpanTriangleRangeTable.get(textureIndex).size();
     }
 
     ArrayList< ArrayList<int> > textureRangesTmp;
     for (textureIndex = 0; textureIndex < (size_t)textureSpanTriangleRangeTable.size(); textureIndex++) {
-        for (size_t j = 0; j < (size_t)textureSpanTriangleRangeTable[textureIndex].size(); j++) {
+        for (size_t j = 0; j < (size_t)textureSpanTriangleRangeTable.get(textureIndex).size(); j++) {
             ArrayList<int> row;
-            row.add(textureSpanTriangleRangeTable[textureIndex][j][1]);
+            row.add(textureSpanTriangleRangeTable.get(textureIndex).get(j).get(1));
             row.add((int)textureIndex);
             textureRangesTmp.add(row);
         }
     }
     for (i = 1; i < textureRangesTmp.size(); i++) {
-        ArrayList<int> key = textureRangesTmp[i];
+        ArrayList<int> key = textureRangesTmp.get(i);
         long int j = i - 1;
-        while (j >= 0 && textureRangesTmp[j][0] > key[0]) {
-            textureRangesTmp[j + 1] = textureRangesTmp[j];
+        while (j >= 0 && textureRangesTmp.get(j).get(0) > key.get(0)) {
+            textureRangesTmp.get(j + 1) = textureRangesTmp.get(j);
             j--;
         }
-        textureRangesTmp[j + 1] = key;
+        textureRangesTmp.get(j + 1) = key;
     }
     ArrayList< ArrayList<int> > textureRanges;
     for (i = 0; i < textureRangesTmp.size(); i++) {
         ArrayList<int> row;
-        row.add(textureRangesTmp[i][0]);
-        row.add(textureRangesTmp[i][1]);
+        row.add(textureRangesTmp.get(i).get(0));
+        row.add(textureRangesTmp.get(i).get(1));
         textureRanges.add(row);
     }
     mesh.setTextureRanges(textureRanges);
@@ -400,7 +402,7 @@ static void ensureMaterialSelection(
     if (nextMaterialsArray.size() > 0 || materialValues.size() == 0) {
         return;
     }
-    nextMaterialsArray.add(new SimpleMaterial(materialValues[0]));
+    nextMaterialsArray.add(new SimpleMaterial(materialValues.get(0)));
     ArrayList<int> r;
     r.add(0);
     r.add(0);
@@ -409,9 +411,9 @@ static void ensureMaterialSelection(
 
 static TriangleMeshGroup* readObj(const File& sceneFile)
 {
-    const String fileName = sceneFile.getPath().toCString();
+    const String fileName = sceneFile.getPath().c_str();
     const String platformName = File::toPlatformName(fileName);
-    FILE* in = fopen(platformName.toCString(), "r");
+    FILE* in = fopen(platformName.c_str(), "r");
     if (!in) return new TriangleMeshGroup();
 
     ArrayList<Vector3Dd> vertexPositionsArray;
@@ -441,17 +443,17 @@ static TriangleMeshGroup* readObj(const File& sceneFile)
     char lineBuf[1024];
     while (fgets(lineBuf, sizeof(lineBuf), in)) {
         String javaLine(lineBuf);
-        if (javaLine.rfind("mtllib ", 0) == 0) {
+        if (javaLine.lastIndexOf("mtllib ", 0) == 0) {
             readMaterials(javaLine, fileName, materialNames, materialValues);
         }
-        if (javaLine.rfind("usemtl ", 0) == 0) {
+        if (javaLine.lastIndexOf("usemtl ", 0) == 0) {
             char tStr[256] = {0}, matNameStr[256] = {0};
             sscanf(lineBuf, "%255s %255s", tStr, matNameStr);
             String matName(matNameStr);
             BOOLEAN found = FALSE;
             for (long int mi = 0; mi < materialNames.size(); mi++) {
-                if (materialNames[mi] == matName) {
-                    nextMaterialsArray.add(new SimpleMaterial(materialValues[mi]));
+                if (materialNames.get(mi).equals(matName)) {
+                    nextMaterialsArray.add(new SimpleMaterial(materialValues.get(mi)));
                     found = TRUE;
                     break;
                 }
@@ -462,22 +464,21 @@ static TriangleMeshGroup* readObj(const File& sceneFile)
             r.add((int)nextMaterialsArray.size() - 1);
             materialTriangleRangeTable.add(r);
         }
-        if (javaLine.rfind("v ", 0) == 0) vertexPositionsArray.add(readVertex(javaLine));
-        if (javaLine.rfind("vn ", 0) == 0) vertexNormalsArray.add(readVertex(javaLine));
-        if (javaLine.rfind("vt ", 0) == 0) vertexTextureCoordinatesArray.add(readVertexTexture(javaLine));
-        if (javaLine.rfind("f ", 0) == 0) {
+        if (javaLine.lastIndexOf("v ", 0) == 0) vertexPositionsArray.add(readVertex(javaLine));
+        if (javaLine.lastIndexOf("vn ", 0) == 0) vertexNormalsArray.add(readVertex(javaLine));
+        if (javaLine.lastIndexOf("vt ", 0) == 0) vertexTextureCoordinatesArray.add(readVertexTexture(javaLine));
+        if (javaLine.lastIndexOf("f ", 0) == 0) {
             ArrayList< ArrayList<ReaderObjVertex> > fan = readPolygonAsTriangleFan(javaLine);
-            for (size_t i = 0; i < (size_t)fan.size(); i++) triangleDatasetsArray.add(fan[i]);
+            for (size_t i = 0; i < (size_t)fan.size(); i++) triangleDatasetsArray.add(fan.get(i));
         }
-        if (javaLine.rfind("usemap ", 0) == 0) {
+        if (javaLine.lastIndexOf("usemap ", 0) == 0) {
             char tStr[256] = {0}, texNameStr[256] = {0};
             sscanf(lineBuf, "%255s %255s", tStr, texNameStr);
             String texName(texNameStr);
 
-            Image* texValue = NULL;
-            if (!texturesHashMap.tryGet(texName, &texValue)) {
+            if (!texturesHashMap.containsKey(texName)) {
                 Image* tex = 0;
-                if (texName != "(null)") {
+                if (!texName.equals("(null)")) {
                     String texPath = joinPath(dirnameOf(fileName), texName);
                     // Turbo C++ 3.0 does not apply the derived-to-base
                     // conversion through this static factory result.
@@ -494,14 +495,14 @@ static TriangleMeshGroup* readObj(const File& sceneFile)
                 }
             }
             else {
-                Image* tex = texValue;
+                Image* tex = *texturesHashMap.get(texName);
                 if (tex == 0) {
                     textureIndex = 0;
                 }
                 else {
                     textureIndex = 0;
                     for (long int i = 0; i < nextTexturesArray.size(); i++) {
-                        if (nextTexturesArray[i] == tex) { textureIndex = (int)i + 1; break; }
+                        if (nextTexturesArray.get(i) == tex) { textureIndex = (int)i + 1; break; }
                     }
                     if (textureIndex == 0) {
                         nextTexturesArray.add(tex);
@@ -517,9 +518,9 @@ static TriangleMeshGroup* readObj(const File& sceneFile)
             ArrayList<int> newRange;
             newRange.add((int)triangleDatasetsArray.size());
             newRange.add(0);
-            textureSpanTriangleRangeTable[(size_t)textureIndex].add(newRange);
+            textureSpanTriangleRangeTable.get((size_t)textureIndex).add(newRange);
         }
-        if (javaLine.rfind("o ", 0) == 0 || javaLine.rfind("g ", 0) == 0) {
+        if (javaLine.lastIndexOf("o ", 0) == 0 || javaLine.lastIndexOf("g ", 0) == 0) {
             if (vertexPositionsArray.size() > 0) {
                 ensureMaterialSelection(nextMaterialsArray, materialValues,
                     materialTriangleRangeTable);
@@ -563,7 +564,7 @@ static TriangleMeshGroup* readObj(const File& sceneFile)
 
     TriangleMeshGroup* finalGroup = new TriangleMeshGroup();
     for (long int i = 0; i < meshGroup.size(); i++) {
-        if (meshGroup[i].getNumVertices() > 0) finalGroup->addMesh(meshGroup[i]);
+        if (meshGroup.get(i).getNumVertices() > 0) finalGroup->addMesh(meshGroup.get(i));
     }
 
     nextMaterialsArray.clear();

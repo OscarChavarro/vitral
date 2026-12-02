@@ -39,10 +39,10 @@ void Calligraphic3DBuffer::add3DLine(double x0, double y0, double z0,
 void Calligraphic3DBuffer::get3DLine(int i, Vector3Dd outEnds[2]) const
 {
     long base = ((long)LINE_SIZE) * i;
-    outEnds[0] = Vector3Dd(lineData[base],
-        lineData[base + 1], lineData[base + 2]);
-    outEnds[1] = Vector3Dd(lineData[base + 3],
-        lineData[base + 4], lineData[base + 5]);
+    outEnds[0] = Vector3Dd(lineData.get(base),
+        lineData.get(base + 1), lineData.get(base + 2));
+    outEnds[1] = Vector3Dd(lineData.get(base + 3),
+        lineData.get(base + 4), lineData.get(base + 5));
 }
 
 int Calligraphic3DBuffer::getNumLines() const

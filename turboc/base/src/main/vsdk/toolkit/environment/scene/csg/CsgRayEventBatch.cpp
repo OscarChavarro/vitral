@@ -10,4 +10,4 @@ void CsgRayEventBatch::clear() { groups.clear(); }
 BOOLEAN CsgRayEventBatch::add(const CsgRayEventGroup& group) { return groups.add(group); }
 long int CsgRayEventBatch::size() const { return groups.size(); }
 const CsgRayEventGroup* CsgRayEventBatch::get(long int index) const
-{ return index>=0 && index<groups.size() ? &groups[index] : (const CsgRayEventGroup*)NULL; }
+{ return index>=0 && index<groups.size() ? &groups.get(index) : (const CsgRayEventGroup*)NULL; }

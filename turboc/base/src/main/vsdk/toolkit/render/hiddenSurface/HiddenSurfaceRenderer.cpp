@@ -155,7 +155,7 @@ _WeilerAthertonEdgeGrid::_WeilerAthertonEdgeGrid(Polygon2D* polygon,
 
     HiddenSurfaceRenderer::boundingBox(polygon, box);
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        edges += polygon->loops[k]->vertices.size();
+        edges += polygon->loops.get(k)->vertices.size();
     }
     this->tolerance = tolerance;
     this->minX = box[0] - tolerance;
@@ -170,16 +170,16 @@ _WeilerAthertonEdgeGrid::_WeilerAthertonEdgeGrid(Polygon2D* polygon,
         Double::MIN_NORMAL);
     this->cellHeight = Math::max((box[3] + tolerance - minY) / rows,
         Double::MIN_NORMAL);
-    cells.reserve(columns * rows);
+    cells.ensureCapacity(columns * rows);
     for ( i = 0; i < columns * rows; i++ ) {
         cells.add((ArrayList<_WeilerAthertonTuple>*)NULL);
     }
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         long int n = loop->vertices.size();
         for ( i = 0; i < n; i++ ) {
-            const Vertex2D& a = loop->vertices[i];
-            const Vertex2D& b = loop->vertices[(i + 1) % n];
+            const Vertex2D& a = loop->vertices.get(i);
+            const Vertex2D& b = loop->vertices.get((i + 1) % n);
             _WeilerAthertonTuple edge = _WeilerAthertonTuple::of(a.x, a.y,
                 b.x, b.y);
             long int c0 = column(Math::min(a.x, b.x) - tolerance);
@@ -191,10 +191,10 @@ _WeilerAthertonEdgeGrid::_WeilerAthertonEdgeGrid(Polygon2D* polygon,
             for ( r = r0; r <= r1; r++ ) {
                 for ( c = c0; c <= c1; c++ ) {
                     ArrayList<_WeilerAthertonTuple>* cell =
-                        cells[r * columns + c];
+                        cells.get(r * columns + c);
                     if ( cell == NULL ) {
                         cell = new ArrayList<_WeilerAthertonTuple>();
-                        cells[r * columns + c] = cell;
+                        cells.get(r * columns + c) = cell;
                     }
                     cell->add(edge);
                 }
@@ -208,7 +208,7 @@ _WeilerAthertonEdgeGrid::~_WeilerAthertonEdgeGrid()
     long int i;
 
     for ( i = 0; i < cells.size(); i++ ) {
-        delete cells[i];
+        delete cells.get(i);
     }
 }
 
@@ -243,13 +243,13 @@ _WeilerAthertonEdgeGrid::isNearBorder(double x, double y) const
          y > minY + rows * cellHeight ) {
         return FALSE;
     }
-    cell = cells[row(y) * columns + column(x)];
+    cell = cells.get(row(y) * columns + column(x));
     if ( cell == NULL ) {
         return FALSE;
     }
     tolerance2 = tolerance * tolerance;
     for ( i = 0; i < cell->size(); i++ ) {
-        const double* e = (*cell)[i].v;
+        const double* e = (*cell).get(i).v;
         double dx = e[2] - e[0];
         double dy = e[3] - e[1];
         double length2 = dx * dx + dy * dy;
@@ -284,10 +284,10 @@ _WeilerAthertonArena::~_WeilerAthertonArena()
     long int i;
 
     for ( i = elements.size() - 1; i >= 0; i-- ) {
-        delete elements[i];
+        delete elements.get(i);
     }
     for ( i = entities.size() - 1; i >= 0; i-- ) {
-        delete entities[i];
+        delete entities.get(i);
     }
 }
 
@@ -316,10 +316,10 @@ static BOOLEAN containsAddress(const ArrayList<unsigned long>& addresses,
 
     while ( low <= high ) {
         long int middle = (low + high) / 2;
-        if ( addresses[middle] == address ) {
+        if ( addresses.get(middle) == address ) {
             return TRUE;
         }
-        if ( addresses[middle] < address ) {
+        if ( addresses.get(middle) < address ) {
             low = middle + 1;
         }
         else {
@@ -338,19 +338,19 @@ _WeilerAthertonArena::moveInto(_WeilerAthertonArena* target,
     long int i;
 
     for ( i = 0; i < entities.size(); i++ ) {
-        if ( containsAddress(keptAddresses, (unsigned long)entities[i]) ) {
-            target->add(entities[i]);
+        if ( containsAddress(keptAddresses, (unsigned long)entities.get(i)) ) {
+            target->add(entities.get(i));
         }
         else {
-            remainingEntities.add(entities[i]);
+            remainingEntities.add(entities.get(i));
         }
     }
     for ( i = 0; i < elements.size(); i++ ) {
-        if ( containsAddress(keptAddresses, (unsigned long)elements[i]) ) {
-            target->add(elements[i]);
+        if ( containsAddress(keptAddresses, (unsigned long)elements.get(i)) ) {
+            target->add(elements.get(i));
         }
         else {
-            remainingElements.add(elements[i]);
+            remainingElements.add(elements.get(i));
         }
     }
     entities = remainingEntities;
@@ -483,7 +483,7 @@ HiddenSurfaceRenderer::newEmptyPolygon()
     long int i;
 
     for ( i = 0; i < polygon->loops.size(); i++ ) {
-        delete polygon->loops[i];
+        delete polygon->loops.get(i);
     }
     polygon->loops.clear();
     return polygon;
@@ -527,7 +527,7 @@ HiddenSurfaceRenderer::executeWeilerAthertonAlgorithm(
     arena = &callArena;
     renderer = solve(solids, camera);
     for ( i = 0; i < renderer->output.size(); i++ ) {
-        _WeilerAthertonPiece* piece = renderer->output[i];
+        _WeilerAthertonPiece* piece = renderer->output.get(i);
         visible.add(new VisiblePolygon(toNormalizedDeviceCoordinates(
             piece->area->polygon), piece->source, NULL));
     }
@@ -560,7 +560,7 @@ HiddenSurfaceRenderer::executeWeilerAthertonAlgorithm(
 
     // First pass: hidden surface removed views from the lights
     for ( i = 0; i < lights.size(); i++ ) {
-        Light* light = lights[i];
+        Light* light = lights.get(i);
         if ( light->isAmbient() ) {
             ambientLights.add(light);
         }
@@ -573,7 +573,7 @@ HiddenSurfaceRenderer::executeWeilerAthertonAlgorithm(
     // Second pass: the visible areas from the observer, divided by the
     // lit areas of their faces
     for ( i = 0; i < renderer->output.size(); i++ ) {
-        _WeilerAthertonPiece* piece = renderer->output[i];
+        _WeilerAthertonPiece* piece = renderer->output.get(i);
         // C++ port note: the objects made to divide a visible piece are
         // released after it, as the visible polygons copy what they keep
         _WeilerAthertonArena pieceArena;
@@ -585,7 +585,7 @@ HiddenSurfaceRenderer::executeWeilerAthertonAlgorithm(
         parts.add(first);
         for ( k = 0; k < castingLights.size(); k++ ) {
             _WeilerAthertonLitFacesOfBody** faces =
-                litFaces[k]->get(piece->source->body);
+                litFaces.get(k)->get(piece->source->body);
             _WeilerAthertonLitFace* lit = NULL;
             if ( faces != NULL ) {
                 _WeilerAthertonLitFace** found =
@@ -596,11 +596,11 @@ HiddenSurfaceRenderer::executeWeilerAthertonAlgorithm(
             }
             if ( lit != NULL ) {
                 parts = renderer->divideByLitArea(parts, lit,
-                    castingLights[k], projection);
+                    castingLights.get(k), projection);
             }
         }
         for ( j = 0; j < parts.size(); j++ ) {
-            _WeilerAthertonShadedPart* part = parts[j];
+            _WeilerAthertonShadedPart* part = parts.get(j);
             visible.add(new VisiblePolygon(toNormalizedDeviceCoordinates(
                 part->area->polygon), piece->source, &part->lights));
         }
@@ -610,10 +610,12 @@ HiddenSurfaceRenderer::executeWeilerAthertonAlgorithm(
     // C++ port note: release of the maps of the lit faces (their values
     // are owned by the arena)
     for ( k = 0; k < litFaces.size(); k++ ) {
-        for ( j = 0; j < litFaces[k]->size(); j++ ) {
-            delete litFaces[k]->getValue(j);
+        ArrayList<_WeilerAthertonLitFacesOfBody*> litValues =
+            litFaces.get(k)->values();
+        for ( j = 0; j < litValues.size(); j++ ) {
+            delete litValues.get(j);
         }
-        delete litFaces[k];
+        delete litFaces.get(k);
     }
     arena = previousArena;
     return visible;
@@ -686,7 +688,7 @@ HiddenSurfaceRenderer::solveWindow(double minX, double minY, double maxX,
         ArrayList<_WeilerAthertonSourcePolygon*> inside;
         for ( i = 0; i < sources.size(); i++ ) {
             _WeilerAthertonSourcePolygon* clipped =
-                clippedToWindow(sources[i], quadrants[q][0], quadrants[q][1],
+                clippedToWindow(sources.get(i), quadrants[q][0], quadrants[q][1],
                     quadrants[q][2], quadrants[q][3]);
             if ( clipped != NULL ) {
                 inside.add(clipped);
@@ -765,9 +767,9 @@ HiddenSurfaceRenderer::clippedToWindow(_WeilerAthertonSourcePolygon* source,
     clipped->original = source->original;
     clipped->nearestDepth = Double::MAX_VALUE;
     for ( k = 0; k < clipped->templateArea->polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = clipped->templateArea->polygon->loops[k];
+        _Polygon2DContour* loop = clipped->templateArea->polygon->loops.get(k);
         for ( i = 0; i < loop->vertices.size(); i++ ) {
-            const Vertex2D& v = loop->vertices[i];
+            const Vertex2D& v = loop->vertices.get(i);
             clipped->nearestDepth = Math::min(clipped->nearestDepth,
                 clipped->depthAt(v.x, v.y));
         }
@@ -805,7 +807,7 @@ HiddenSurfaceRenderer::solveArea(
 
     arena = &windowArena;
     for ( i = 0; i < sources.size(); i++ ) {
-        polygonList.add(newPiece(sources[i]->templateArea, sources[i]));
+        polygonList.add(newPiece(sources.get(i)->templateArea, sources.get(i)));
     }
 
     // [WEIL1977].216: the process is continued until the outside list
@@ -819,12 +821,12 @@ HiddenSurfaceRenderer::solveArea(
         long int stepOutput = output.size();
 
         arena = &stepArena;
-        polygonList = subdivide(polygonList[0]->source, polygonList);
+        polygonList = subdivide(polygonList.get(0)->source, polygonList);
         for ( i = 0; i < polygonList.size(); i++ ) {
-            keepPiece(remaining, polygonList[i]);
+            keepPiece(remaining, polygonList.get(i));
         }
         for ( i = stepOutput; i < output.size(); i++ ) {
-            keepPiece(remaining, output[i]);
+            keepPiece(remaining, output.get(i));
         }
         remaining.sort(addressOrder);
         stepArena.moveInto(&windowArena, remaining);
@@ -832,7 +834,7 @@ HiddenSurfaceRenderer::solveArea(
     }
 
     for ( i = firstOutput; i < output.size(); i++ ) {
-        keepPiece(kept, output[i]);
+        keepPiece(kept, output.get(i));
     }
     kept.sort(addressOrder);
     windowArena.moveInto(viewArena, kept);
@@ -869,7 +871,7 @@ HiddenSurfaceRenderer::litFacesFromLight(ArrayList<SimpleBody*>& solids,
     }
     cameras = lightCameras(light, bounds);
     for ( c = 0; c < cameras.size(); c++ ) {
-        Camera* camera = cameras[c];
+        Camera* camera = cameras.get(c);
         // C++ port note: the polygons of each view from the light are
         // released after the view (Java leaves them to the garbage
         // collector), as only the lit faces, owned by the arena of the
@@ -884,7 +886,7 @@ HiddenSurfaceRenderer::litFacesFromLight(ArrayList<SimpleBody*>& solids,
         // The visible areas of a face, added over the windows of the
         // screen subdivision
         for ( i = 0; i < renderer->output.size(); i++ ) {
-            _WeilerAthertonPiece* piece = renderer->output[i];
+            _WeilerAthertonPiece* piece = renderer->output.get(i);
             double* sum = visibleAreas.get(piece->source->original);
             if ( sum == NULL ) {
                 visibleAreas.put(piece->source->original, 0.0);
@@ -893,7 +895,7 @@ HiddenSurfaceRenderer::litFacesFromLight(ArrayList<SimpleBody*>& solids,
             *sum += piece->area->area;
         }
         for ( i = 0; i < renderer->output.size(); i++ ) {
-            _WeilerAthertonPiece* piece = renderer->output[i];
+            _WeilerAthertonPiece* piece = renderer->output.get(i);
             _WeilerAthertonSourcePolygon* source = piece->source;
             _WeilerAthertonLitFacesOfBody* faces;
             _WeilerAthertonLitFacesOfBody** foundFaces = lit->get(source->body);
@@ -933,10 +935,10 @@ HiddenSurfaceRenderer::litFacesFromLight(ArrayList<SimpleBody*>& solids,
                 continue;
             }
             for ( k = 0; k < piece->area->polygon->loops.size(); k++ ) {
-                _Polygon2DContour* loop = piece->area->polygon->loops[k];
+                _Polygon2DContour* loop = piece->area->polygon->loops.get(k);
                 ArrayList<Vector3Dd> contour;
                 for ( j = 0; j < loop->vertices.size(); j++ ) {
-                    const Vertex2D& v = loop->vertices[j];
+                    const Vertex2D& v = loop->vertices.get(j);
                     Vector3Dd p;
                     if ( unprojectToPlane(inverse, v.x / SCALE,
                              v.y / SCALE, source->worldPlane, p) ) {
@@ -963,7 +965,7 @@ HiddenSurfaceRenderer::isInsideASolid(ArrayList<SimpleBody*>& solids,
     long int i;
 
     for ( i = 0; i < solids.size(); i++ ) {
-        SimpleBody* body = solids[i];
+        SimpleBody* body = solids.get(i);
         Geometry* geometry = body->getGeometry();
         if ( geometry != NULL &&
              geometry->instanceOf(PolyhedralBoundedSolid::CLASS) &&
@@ -1068,7 +1070,7 @@ HiddenSurfaceRenderer::lightCameras(Light* light, const double bounds[4])
         }
     }
     for ( i = 0; i < cameras.size(); i++ ) {
-        cameras[i]->updateViewportResize(LIGHT_VIEW_SIZE, LIGHT_VIEW_SIZE);
+        cameras.get(i)->updateViewportResize(LIGHT_VIEW_SIZE, LIGHT_VIEW_SIZE);
     }
     return cameras;
 }
@@ -1129,7 +1131,7 @@ HiddenSurfaceRenderer::boundingSphere(ArrayList<SimpleBody*>& solids,
     box[4] = -Double::MAX_VALUE;
     box[5] = -Double::MAX_VALUE;
     for ( b = 0; b < solids.size(); b++ ) {
-        SimpleBody* body = solids[b];
+        SimpleBody* body = solids.get(b);
         Geometry* geometry = body->getGeometry();
         PolyhedralBoundedSolid* brep;
         Matrix4x4d transform;
@@ -1175,7 +1177,7 @@ HiddenSurfaceRenderer::boundingSphere(ArrayList<SimpleBody*>& solids,
         (box[1] + box[4]) / 2.0, (box[2] + box[5]) / 2.0);
     radius = 0.0;
     for ( i = 0; i < points.size(); i++ ) {
-        radius = Math::max(radius, points[i].subtract(center).length());
+        radius = Math::max(radius, points.get(i).subtract(center).length());
     }
     bounds[0] = center.x();
     bounds[1] = center.y();
@@ -1204,8 +1206,8 @@ HiddenSurfaceRenderer::divideByLitArea(
 
     if ( lit->whole ) {
         for ( p = 0; p < parts.size(); p++ ) {
-            shaded = new _WeilerAthertonShadedPart(parts[p]->area,
-                withLight(parts[p]->lights, light));
+            shaded = new _WeilerAthertonShadedPart(parts.get(p)->area,
+                withLight(parts.get(p)->lights, light));
             arena->add(shaded);
             result.add(shaded);
         }
@@ -1213,13 +1215,13 @@ HiddenSurfaceRenderer::divideByLitArea(
     }
 
     for ( i = 0; i < lit->regions.size(); i++ ) {
-        _WeilerAthertonArea* area = projectRegion(lit->regions[i], projection);
+        _WeilerAthertonArea* area = projectRegion(lit->regions.get(i), projection);
         if ( area != NULL ) {
             regions.add(area);
         }
     }
     for ( p = 0; p < parts.size(); p++ ) {
-        _WeilerAthertonShadedPart* part = parts[p];
+        _WeilerAthertonShadedPart* part = parts.get(p);
         // Each lit region takes its part of what the previous ones left,
         // so regions that overlap (from the views of a cube) are counted
         // once
@@ -1227,10 +1229,10 @@ HiddenSurfaceRenderer::divideByLitArea(
         ArrayList<_WeilerAthertonArea*> litAreas;
         remaining.add(part->area);
         for ( k = 0; k < regions.size(); k++ ) {
-            _WeilerAthertonArea* region = regions[k];
+            _WeilerAthertonArea* region = regions.get(k);
             ArrayList<_WeilerAthertonArea*> next;
             for ( j = 0; j < remaining.size(); j++ ) {
-                _WeilerAthertonArea* area = remaining[j];
+                _WeilerAthertonArea* area = remaining.get(j);
                 if ( !area->overlapsBox(region) ) {
                     next.add(area);
                     continue;
@@ -1242,13 +1244,13 @@ HiddenSurfaceRenderer::divideByLitArea(
         if ( !litAreas.isEmpty() ) {
             ArrayList<Light*> lights = withLight(part->lights, light);
             for ( j = 0; j < litAreas.size(); j++ ) {
-                shaded = new _WeilerAthertonShadedPart(litAreas[j], lights);
+                shaded = new _WeilerAthertonShadedPart(litAreas.get(j), lights);
                 arena->add(shaded);
                 result.add(shaded);
             }
         }
         for ( j = 0; j < remaining.size(); j++ ) {
-            shaded = new _WeilerAthertonShadedPart(remaining[j], part->lights);
+            shaded = new _WeilerAthertonShadedPart(remaining.get(j), part->lights);
             arena->add(shaded);
             result.add(shaded);
         }
@@ -1283,11 +1285,11 @@ HiddenSurfaceRenderer::projectRegion(
 
     arena->add(polygon);
     for ( k = 0; k < region.size(); k++ ) {
-        const ArrayList<Vector3Dd>& contour = region[k];
+        const ArrayList<Vector3Dd>& contour = region.get(k);
         ArrayList<Vector4Dd> clipLoop;
         ArrayList<_WeilerAthertonTuple> loop;
         for ( i = 0; i < contour.size(); i++ ) {
-            clipLoop.add(projection.multiply(Vector4Dd(contour[i])));
+            clipLoop.add(projection.multiply(Vector4Dd(contour.get(i))));
         }
         clipLoop = clipAgainstPlane(clipLoop, 1.0);
         clipLoop = clipAgainstPlane(clipLoop, -1.0);
@@ -1295,7 +1297,7 @@ HiddenSurfaceRenderer::projectRegion(
             continue;
         }
         for ( i = 0; i < clipLoop.size(); i++ ) {
-            Vector4Dd ndc = clipLoop[i].dividedByW();
+            Vector4Dd ndc = clipLoop.get(i).dividedByW();
             loop.add(_WeilerAthertonTuple::of(SCALE * ndc.x(),
                 SCALE * ndc.y()));
         }
@@ -1310,7 +1312,7 @@ HiddenSurfaceRenderer::projectRegion(
     // orientation is kept; it is checked anyway
     if ( enclosedArea(polygon) < 0.0 ) {
         for ( k = 0; k < polygon->loops.size(); k++ ) {
-            Collections<Vertex2D>::reverse(polygon->loops[k]->vertices);
+            Collections<Vertex2D>::reverse(polygon->loops.get(k)->vertices);
         }
     }
     area = newArea(polygon);
@@ -1328,10 +1330,10 @@ HiddenSurfaceRenderer::toNormalizedDeviceCoordinates(Polygon2D* polygon)
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         ndc->nextLoop();
         for ( i = 0; i < loop->vertices.size(); i++ ) {
-            const Vertex2D& v = loop->vertices[i];
+            const Vertex2D& v = loop->vertices.get(i);
             ndc->addVertex(v.x / SCALE, v.y / SCALE);
         }
     }
@@ -1360,7 +1362,7 @@ HiddenSurfaceRenderer::subdivide(_WeilerAthertonSourcePolygon* clipPolygon,
 
     // Step b): x-y polygon area sort to the area of the clip polygon
     for ( i = 0; i < polygonList.size(); i++ ) {
-        clipPiece(clipPolygon, polygonList[i], insideList, outsideList);
+        clipPiece(clipPolygon, polygonList.get(i), insideList, outsideList);
     }
 
     // Step c): removal of the polygons behind the clip polygon
@@ -1375,7 +1377,7 @@ HiddenSurfaceRenderer::subdivide(_WeilerAthertonSourcePolygon* clipPolygon,
         _WeilerAthertonPiece* offending = NULL;
         ArrayList<_WeilerAthertonPiece*> next;
         for ( i = 0; i < insideList.size(); i++ ) {
-            _WeilerAthertonPiece* piece = insideList[i];
+            _WeilerAthertonPiece* piece = insideList.get(i);
             if ( piece->source != clipPolygon &&
                  !clipStack.contains(piece->source) ) {
                 offending = piece;
@@ -1394,13 +1396,13 @@ HiddenSurfaceRenderer::subdivide(_WeilerAthertonSourcePolygon* clipPolygon,
     // The inside list is displayed: first the parts of the clip polygon,
     // then the parts of the cyclic overlaps, which are in front of it
     for ( i = 0; i < insideList.size(); i++ ) {
-        if ( insideList[i]->source == clipPolygon ) {
-            display(insideList[i]);
+        if ( insideList.get(i)->source == clipPolygon ) {
+            display(insideList.get(i));
         }
     }
     for ( i = 0; i < insideList.size(); i++ ) {
-        if ( insideList[i]->source != clipPolygon ) {
-            display(insideList[i]);
+        if ( insideList.get(i)->source != clipPolygon ) {
+            display(insideList.get(i));
         }
     }
     return outsideList;
@@ -1433,10 +1435,10 @@ HiddenSurfaceRenderer::clipPiece(_WeilerAthertonSourcePolygon* clipPolygon,
 
     verifiedClip(clipPolygon->templateArea, piece->area, inside, outside);
     for ( i = 0; i < inside.size(); i++ ) {
-        insideList.add(newPiece(inside[i], piece->source));
+        insideList.add(newPiece(inside.get(i), piece->source));
     }
     for ( i = 0; i < outside.size(); i++ ) {
-        outsideList.add(newPiece(outside[i], piece->source));
+        outsideList.add(newPiece(outside.get(i), piece->source));
     }
 }
 
@@ -1455,7 +1457,7 @@ HiddenSurfaceRenderer::removePolygonsBehind(
     long int i;
 
     for ( i = 0; i < insideList.size(); i++ ) {
-        _WeilerAthertonPiece* piece = insideList[i];
+        _WeilerAthertonPiece* piece = insideList.get(i);
         if ( piece->source == clipPolygon ) {
             remaining.add(piece);
             continue;
@@ -1493,9 +1495,9 @@ HiddenSurfaceRenderer::classifyDepth(
     long int k;
 
     for ( k = 0; k < piece->area->polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = piece->area->polygon->loops[k];
+        _Polygon2DContour* loop = piece->area->polygon->loops.get(k);
         for ( i = 0; i < loop->vertices.size(); i++ ) {
-            const Vertex2D& v = loop->vertices[i];
+            const Vertex2D& v = loop->vertices.get(i);
             double difference = piece->source->depthAt(v.x, v.y) -
                 clipPolygon->depthAt(v.x, v.y);
             if ( difference < -DEPTH_EPSILON ) {
@@ -1565,11 +1567,11 @@ HiddenSurfaceRenderer::addFrontPart(
 
     frontRegion = newPolygon();
     for ( k = 0; k < halfPlane.size(); k++ ) {
-        frontRegion->addVertex(halfPlane[k].v[0], halfPlane[k].v[1]);
+        frontRegion->addVertex(halfPlane.get(k).v[0], halfPlane.get(k).v[1]);
     }
     verifiedClip(newArea(frontRegion), area, front, back);
     for ( k = 0; k < front.size(); k++ ) {
-        remaining.add(newPiece(front[k], piece->source));
+        remaining.add(newPiece(front.get(k), piece->source));
     }
 }
 
@@ -1663,11 +1665,11 @@ HiddenSurfaceRenderer::verifiedClip(_WeilerAthertonArea* clip,
     remaining.add(subject);
     pieces = trapezoids(clip->polygon);
     for ( t = 0; t < pieces.size(); t++ ) {
-        Polygon2D* trapezoid = pieces[t];
+        Polygon2D* trapezoid = pieces.get(t);
         ArrayList<_WeilerAthertonArea*> next;
         _WeilerAthertonArea* trapezoidArea = newArea(trapezoid);
         for ( i = 0; i < remaining.size(); i++ ) {
-            _WeilerAthertonArea* area = remaining[i];
+            _WeilerAthertonArea* area = remaining.get(i);
             if ( area->overlapsBox(trapezoidArea) ) {
                 clipByConvexPolygon(trapezoid, area, inside, next);
             }
@@ -1701,11 +1703,11 @@ HiddenSurfaceRenderer::trapezoids(Polygon2D* polygon)
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         long int n = loop->vertices.size();
         for ( i = 0; i < n; i++ ) {
-            const Vertex2D& p = loop->vertices[i];
-            const Vertex2D& q = loop->vertices[(i + 1) % n];
+            const Vertex2D& p = loop->vertices.get(i);
+            const Vertex2D& q = loop->vertices.get((i + 1) % n);
             xs.add(p.x);
             if ( p.x != q.x ) {
                 if ( p.x < q.x ) {
@@ -1719,8 +1721,8 @@ HiddenSurfaceRenderer::trapezoids(Polygon2D* polygon)
     }
     xs.sort(doubleOrder);
     for ( i = 0; i + 1 < xs.size(); i++ ) {
-        double x0 = xs[i];
-        double x1 = xs[i + 1];
+        double x0 = xs.get(i);
+        double x1 = xs.get(i + 1);
         double xm;
         ArrayList<_WeilerAthertonTuple> crossing;
         if ( x1 <= x0 ) {
@@ -1728,7 +1730,7 @@ HiddenSurfaceRenderer::trapezoids(Polygon2D* polygon)
         }
         xm = (x0 + x1) / 2.0;
         for ( k = 0; k < edges.size(); k++ ) {
-            const double* e = edges[k].v;
+            const double* e = edges.get(k).v;
             if ( e[0] <= x0 && e[2] >= x1 ) {
                 double slope = (e[3] - e[1]) / (e[2] - e[0]);
                 crossing.add(_WeilerAthertonTuple::of(e[1] + slope * (x0 - e[0]),
@@ -1737,8 +1739,8 @@ HiddenSurfaceRenderer::trapezoids(Polygon2D* polygon)
         }
         crossing.sort(middleOrder);
         for ( j = 0; j + 1 < crossing.size(); j += 2 ) {
-            _WeilerAthertonTuple low = crossing[j];
-            _WeilerAthertonTuple high = crossing[j + 1];
+            _WeilerAthertonTuple low = crossing.get(j);
+            _WeilerAthertonTuple high = crossing.get(j + 1);
             ArrayList<_WeilerAthertonTuple> corners;
             addDistinct(corners, x0, low.v[0]);
             addDistinct(corners, x1, low.v[1]);
@@ -1761,8 +1763,8 @@ HiddenSurfaceRenderer::addDistinct(ArrayList<_WeilerAthertonTuple>& points,
                                    double x, double y)
 {
     if ( !points.isEmpty() ) {
-        const double* last = points[points.size() - 1].v;
-        const double* first = points[0].v;
+        const double* last = points.get(points.size() - 1).v;
+        const double* first = points.get(0).v;
         if ( Math::hypot(last[0] - x, last[1] - y) <= MINIMUM_EDGE_LENGTH ||
              Math::hypot(first[0] - x, first[1] - y) <= MINIMUM_EDGE_LENGTH ) {
             return;
@@ -1785,14 +1787,14 @@ HiddenSurfaceRenderer::clipByConvexPolygon(Polygon2D* clip,
     _WeilerAthertonArea* subject, ArrayList<_WeilerAthertonArea*>& inside,
     ArrayList<_WeilerAthertonArea*>& outside)
 {
-    const ArrayList<Vertex2D>& vertices = clip->loops[0]->vertices;
+    const ArrayList<Vertex2D>& vertices = clip->loops.get(0)->vertices;
     Polygon2D* remaining = subject->polygon;
     long int n = vertices.size();
     long int i;
 
     for ( i = 0; i < n && remaining != NULL; i++ ) {
-        const Vertex2D& p = vertices[i];
-        const Vertex2D& q = vertices[(i + 1) % n];
+        const Vertex2D& p = vertices.get(i);
+        const Vertex2D& q = vertices.get((i + 1) % n);
         double a;
         double b;
         double c;
@@ -1843,12 +1845,12 @@ HiddenSurfaceRenderer::clipByHalfPlane(Polygon2D* polygon, double a,
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         ArrayList<_WeilerAthertonTuple> clipped;
         long int n = loop->vertices.size();
         for ( i = 0; i < n; i++ ) {
-            const Vertex2D& p = loop->vertices[i];
-            const Vertex2D& q = loop->vertices[(i + 1) % n];
+            const Vertex2D& p = loop->vertices.get(i);
+            const Vertex2D& q = loop->vertices.get((i + 1) % n);
             double fp = a * p.x + b * p.y + c;
             double fq = a * q.x + b * q.y + c;
             if ( fp >= 0.0 ) {
@@ -1881,15 +1883,15 @@ HiddenSurfaceRenderer::isConvex(Polygon2D* polygon)
     if ( polygon->loops.size() != 1 ) {
         return FALSE;
     }
-    const ArrayList<Vertex2D>& vertices = polygon->loops[0]->vertices;
+    const ArrayList<Vertex2D>& vertices = polygon->loops.get(0)->vertices;
     n = vertices.size();
-    if ( n < 3 || signedArea(polygon->loops[0]) <= 0.0 ) {
+    if ( n < 3 || signedArea(polygon->loops.get(0)) <= 0.0 ) {
         return FALSE;
     }
     for ( i = 0; i < n; i++ ) {
-        const Vertex2D& p = vertices[i];
-        const Vertex2D& q = vertices[(i + 1) % n];
-        const Vertex2D& r = vertices[(i + 2) % n];
+        const Vertex2D& p = vertices.get(i);
+        const Vertex2D& q = vertices.get((i + 1) % n);
+        const Vertex2D& r = vertices.get((i + 2) % n);
         double cross = (q.x - p.x) * (r.y - q.y) - (q.y - p.y) * (r.x - q.x);
         double scale = Math::hypot(q.x - p.x, q.y - p.y) *
             Math::hypot(r.x - q.x, r.y - q.y);
@@ -1981,8 +1983,8 @@ HiddenSurfaceRenderer::isConsistentClip(_WeilerAthertonArea* clip,
     }
     consistent = TRUE;
     for ( i = 0; i < samples.size(); i++ ) {
-        double x = samples[i].v[0];
-        double y = samples[i].v[1];
+        double x = samples.get(i).v[0];
+        double y = samples.get(i).v[1];
         BOOLEAN inSubject;
         BOOLEAN inClip;
         if ( clipBorder->isNearBorder(x, y) ||
@@ -2043,12 +2045,12 @@ HiddenSurfaceRenderer::samplePoints(Polygon2D* polygon,
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         long int n = loop->vertices.size();
         for ( i = 0; i < n; i++ ) {
-            const Vertex2D& p = loop->vertices[(i + n - 1) % n];
-            const Vertex2D& q = loop->vertices[i];
-            const Vertex2D& r = loop->vertices[(i + 1) % n];
+            const Vertex2D& p = loop->vertices.get((i + n - 1) % n);
+            const Vertex2D& q = loop->vertices.get(i);
+            const Vertex2D& r = loop->vertices.get((i + 1) % n);
             points.add(_WeilerAthertonTuple::of(q.x, q.y));
             points.add(_WeilerAthertonTuple::of((q.x + r.x) / 2.0,
                 (q.y + r.y) / 2.0));
@@ -2076,7 +2078,7 @@ HiddenSurfaceRenderer::addWithoutSlivers(ArrayList<_WeilerAthertonArea*>& list,
     }
     clean = newEmptyPolygon();
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         double area = Math::abs(signedArea(loop));
         double halfPerimeter = perimeter(loop) / 2.0;
         if ( halfPerimeter <= 0.0 || area / halfPerimeter < SLIVER_WIDTH ) {
@@ -2124,7 +2126,7 @@ HiddenSurfaceRenderer::buildInputPolygons(ArrayList<SimpleBody*>& solids,
     window = newArea(windowPolygon);
 
     for ( b = 0; b < solids.size(); b++ ) {
-        SimpleBody* body = solids[b];
+        SimpleBody* body = solids.get(b);
         Geometry* geometry = body->getGeometry();
         PolyhedralBoundedSolid* brep;
         Matrix4x4d transform;
@@ -2190,7 +2192,7 @@ HiddenSurfaceRenderer::buildInputPolygon(_PolyhedralBoundedSolidFace* face,
         } while ( he != heStart );
 
         for ( j = 0; j < clipLoop.size(); j++ ) {
-            const Vector4Dd& p = clipLoop[j];
+            const Vector4Dd& p = clipLoop.get(j);
             if ( p.z() + p.w() < 0.0 || p.w() - p.z() < 0.0 ) {
                 complete = FALSE;
             }
@@ -2202,7 +2204,7 @@ HiddenSurfaceRenderer::buildInputPolygon(_PolyhedralBoundedSolidFace* face,
             continue;
         }
         for ( j = 0; j < clipLoop.size(); j++ ) {
-            Vector4Dd ndc = clipLoop[j].dividedByW();
+            Vector4Dd ndc = clipLoop.get(j).dividedByW();
             projectedLoop.add(_WeilerAthertonTuple::of(SCALE * ndc.x(),
                 SCALE * ndc.y(), depthSign * ndc.z()));
         }
@@ -2218,31 +2220,31 @@ HiddenSurfaceRenderer::buildInputPolygon(_PolyhedralBoundedSolidFace* face,
     // holes clockwise: the main contour is the one of largest area
     outer = 0;
     for ( i = 1; i < loops.size(); i++ ) {
-        if ( Math::abs(signedArea(loops[i])) >
-             Math::abs(signedArea(loops[outer])) ) {
+        if ( Math::abs(signedArea(loops.get(i))) >
+             Math::abs(signedArea(loops.get(outer))) ) {
             outer = i;
         }
     }
     for ( i = 0; i < loops.size(); i++ ) {
-        double area = signedArea(loops[i]);
+        double area = signedArea(loops.get(i));
         if ( (i == outer && area < 0.0) || (i != outer && area > 0.0) ) {
-            Collections<_WeilerAthertonTuple>::reverse(loops[i]);
+            Collections<_WeilerAthertonTuple>::reverse(loops.get(i));
         }
     }
 
     source = new _WeilerAthertonSourcePolygon();
     arena->add(source);
-    if ( !fitDepthPlane(loops[outer], source) ) {
+    if ( !fitDepthPlane(loops.get(outer), source) ) {
         // Seen edge-on
         return NULL;
     }
 
     projected = newEmptyPolygon();
     arena->add(projected);
-    addLoop(projected, loops[outer]);
+    addLoop(projected, loops.get(outer));
     for ( i = 0; i < loops.size(); i++ ) {
         if ( i != outer ) {
-            addLoop(projected, loops[i]);
+            addLoop(projected, loops.get(i));
         }
     }
 
@@ -2266,9 +2268,9 @@ HiddenSurfaceRenderer::buildInputPolygon(_PolyhedralBoundedSolidFace* face,
     source->templateArea = templateArea;
     source->nearestDepth = Double::MAX_VALUE;
     for ( k = 0; k < templateArea->polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = templateArea->polygon->loops[k];
+        _Polygon2DContour* loop = templateArea->polygon->loops.get(k);
         for ( j = 0; j < loop->vertices.size(); j++ ) {
-            const Vertex2D& v = loop->vertices[j];
+            const Vertex2D& v = loop->vertices.get(j);
             source->nearestDepth = Math::min(source->nearestDepth,
                 source->depthAt(v.x, v.y));
         }
@@ -2293,8 +2295,8 @@ HiddenSurfaceRenderer::clipAgainstPlane(const ArrayList<Vector4Dd>& loop,
     long int i;
 
     for ( i = 0; i < n; i++ ) {
-        const Vector4Dd& p = loop[i];
-        const Vector4Dd& q = loop[(i + 1) % n];
+        const Vector4Dd& p = loop.get(i);
+        const Vector4Dd& q = loop.get((i + 1) % n);
         double dp = side * p.z() + p.w();
         double dq = side * q.z() + q.w();
         if ( dp >= 0.0 ) {
@@ -2329,8 +2331,8 @@ HiddenSurfaceRenderer::fitDepthPlane(
     double length;
 
     for ( i = 0; i < n; i++ ) {
-        const double* p = loop[i].v;
-        const double* q = loop[(i + 1) % n].v;
+        const double* p = loop.get(i).v;
+        const double* q = loop.get((i + 1) % n).v;
         nx += (p[1] - q[1]) * (p[2] + q[2]);
         ny += (p[2] - q[2]) * (p[0] + q[0]);
         nz += (p[0] - q[0]) * (p[1] + q[1]);
@@ -2449,7 +2451,7 @@ HiddenSurfaceRenderer::addLoop(Polygon2D* polygon,
 
     polygon->nextLoop();
     for ( i = 0; i < loop.size(); i++ ) {
-        polygon->addVertex(loop[i].v[0], loop[i].v[1]);
+        polygon->addVertex(loop.get(i).v[0], loop.get(i).v[1]);
     }
 }
 
@@ -2460,7 +2462,7 @@ HiddenSurfaceRenderer::copyLoop(Polygon2D* polygon, _Polygon2DContour* loop)
 
     polygon->nextLoop();
     for ( i = 0; i < loop->vertices.size(); i++ ) {
-        polygon->addVertex(loop->vertices[i].x, loop->vertices[i].y);
+        polygon->addVertex(loop->vertices.get(i).x, loop->vertices.get(i).y);
     }
 }
 
@@ -2475,11 +2477,11 @@ HiddenSurfaceRenderer::translated(Polygon2D* polygon, double dx, double dy)
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         result->nextLoop();
         for ( i = 0; i < loop->vertices.size(); i++ ) {
-            result->addVertex(loop->vertices[i].x + dx,
-                              loop->vertices[i].y + dy);
+            result->addVertex(loop->vertices.get(i).x + dx,
+                              loop->vertices.get(i).y + dy);
         }
     }
     return result;
@@ -2497,14 +2499,14 @@ HiddenSurfaceRenderer::merged(const ArrayList<_WeilerAthertonArea*>& areas)
     long int k;
 
     if ( areas.size() == 1 ) {
-        return areas[0];
+        return areas.get(0);
     }
     result = newEmptyPolygon();
     arena->add(result);
     for ( i = 0; i < areas.size(); i++ ) {
-        Polygon2D* polygon = areas[i]->polygon;
+        Polygon2D* polygon = areas.get(i)->polygon;
         for ( k = 0; k < polygon->loops.size(); k++ ) {
-            copyLoop(result, polygon->loops[k]);
+            copyLoop(result, polygon->loops.get(k));
         }
     }
     return newArea(result);
@@ -2518,8 +2520,8 @@ HiddenSurfaceRenderer::signedArea(const ArrayList<_WeilerAthertonTuple>& loop)
     long int i;
 
     for ( i = 0; i < n; i++ ) {
-        const double* p = loop[i].v;
-        const double* q = loop[(i + 1) % n].v;
+        const double* p = loop.get(i).v;
+        const double* q = loop.get((i + 1) % n).v;
         area += p[0] * q[1] - q[0] * p[1];
     }
     return area / 2.0;
@@ -2533,8 +2535,8 @@ HiddenSurfaceRenderer::signedArea(_Polygon2DContour* loop)
     long int i;
 
     for ( i = 0; i < n; i++ ) {
-        const Vertex2D& p = loop->vertices[i];
-        const Vertex2D& q = loop->vertices[(i + 1) % n];
+        const Vertex2D& p = loop->vertices.get(i);
+        const Vertex2D& q = loop->vertices.get((i + 1) % n);
         area += p.x * q.y - q.x * p.y;
     }
     return area / 2.0;
@@ -2548,8 +2550,8 @@ HiddenSurfaceRenderer::perimeter(_Polygon2DContour* loop)
     long int i;
 
     for ( i = 0; i < n; i++ ) {
-        const Vertex2D& p = loop->vertices[i];
-        const Vertex2D& q = loop->vertices[(i + 1) % n];
+        const Vertex2D& p = loop->vertices.get(i);
+        const Vertex2D& q = loop->vertices.get((i + 1) % n);
         length += Math::hypot(q.x - p.x, q.y - p.y);
     }
     return length;
@@ -2562,7 +2564,7 @@ HiddenSurfaceRenderer::perimeter(Polygon2D* polygon)
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        length += perimeter(polygon->loops[k]);
+        length += perimeter(polygon->loops.get(k));
     }
     return length;
 }
@@ -2579,7 +2581,7 @@ HiddenSurfaceRenderer::enclosedArea(Polygon2D* polygon)
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        area += signedArea(polygon->loops[k]);
+        area += signedArea(polygon->loops.get(k));
     }
     return area;
 }
@@ -2597,7 +2599,7 @@ HiddenSurfaceRenderer::withoutDegenerateContours(Polygon2D* polygon)
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         if ( loop->vertices.size() < 3 ||
              Math::abs(signedArea(loop)) <= AREA_EPSILON ) {
             continue;
@@ -2622,7 +2624,7 @@ HiddenSurfaceRenderer::contains(Polygon2D* polygon, double x, double y)
     long int k;
 
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         if ( loop->vertices.size() >= 3 && containsInLoop(loop, x, y) ) {
             inside = !inside;
         }
@@ -2640,8 +2642,8 @@ HiddenSurfaceRenderer::containsInLoop(_Polygon2DContour* loop, double x,
     long int j;
 
     for ( i = 0, j = n - 1; i < n; j = i++ ) {
-        const Vertex2D& a = loop->vertices[i];
-        const Vertex2D& b = loop->vertices[j];
+        const Vertex2D& a = loop->vertices.get(i);
+        const Vertex2D& b = loop->vertices.get(j);
         if ( (a.y > y) != (b.y > y) &&
              x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ) {
             inside = !inside;
@@ -2664,9 +2666,9 @@ HiddenSurfaceRenderer::boundingBox(Polygon2D* polygon, double box[4])
     box[2] = -Double::MAX_VALUE;
     box[3] = -Double::MAX_VALUE;
     for ( k = 0; k < polygon->loops.size(); k++ ) {
-        _Polygon2DContour* loop = polygon->loops[k];
+        _Polygon2DContour* loop = polygon->loops.get(k);
         for ( i = 0; i < loop->vertices.size(); i++ ) {
-            const Vertex2D& v = loop->vertices[i];
+            const Vertex2D& v = loop->vertices.get(i);
             box[0] = Math::min(box[0], v.x);
             box[1] = Math::min(box[1], v.y);
             box[2] = Math::max(box[2], v.x);

@@ -31,7 +31,7 @@ listText(const ArrayList<String>& list)
         if ( i > 0 ) {
             text = text + ", ";
         }
-        text = text + list[i];
+        text = text + list.get(i);
     }
     return text + "]";
 }
@@ -58,8 +58,8 @@ checkCorpusCase(CsgSampleCorpus sample, int op)
     PolyhedralBoundedSolid* result = NULL;
 
     try {
-        result = Modeler::setOp(bMinusA ? p[1] : p[0],
-            bMinusA ? p[0] : p[1],
+        result = Modeler::setOp(bMinusA ? p.get(1) : p.get(0),
+            bMinusA ? p.get(0) : p.get(1),
             bMinusA ? (int)Modeler::SUBTRACT : op, FALSE, TRUE, FALSE);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -154,7 +154,7 @@ TEST(SetOpConnectRingInvariant, given_nonCoplanarFuzzFamilies_when_setOp_then_ri
             int k;
             for ( k = 0; k < BooleanOracleFuzz::OPERATION_COUNT; k++ ) {
                 int op = BooleanOracleFuzz::OPERATIONS[k];
-                BooleanOracleFuzz::run(family, (int)i, pairs[i], op);
+                BooleanOracleFuzz::run(family, (int)i, pairs.get(i), op);
                 const ArrayList<String>* v =
                     SetOperator::getLastConnectInvariantViolations();
                 if ( v != NULL && !v->isEmpty() ) {
@@ -168,7 +168,7 @@ TEST(SetOpConnectRingInvariant, given_nonCoplanarFuzzFamilies_when_setOp_then_ri
         }
     }
     for ( r = 0; r < report.size(); r++ ) {
-        printf("%s\n", report[r].c_str());
+        printf("%s\n", report.get(r).c_str());
     }
     EXPECT_TRUE(report.isEmpty());
 }

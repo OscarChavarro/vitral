@@ -184,7 +184,7 @@ int Finisher::sanitizePairedFaces(FaceList& sonfa, FaceList& sonfb,
     ArrayList<BOOLEAN> usedB(Collections<BOOLEAN>::nCopies(sonfb.size(), FALSE));
 
     for ( i = 0; i < sonfa.size(); i++ ) {
-        _PolyhedralBoundedSolidFace* faceA = sonfa[i];
+        _PolyhedralBoundedSolidFace* faceA = sonfa.get(i);
         int pairIndexA;
         BOOLEAN validA = hasUsableIntegrationRing(faceA);
 
@@ -198,11 +198,11 @@ int Finisher::sanitizePairedFaces(FaceList& sonfa, FaceList& sonfb,
 
         pairIndexA = pairs.pairIndexA(faceA);
         for ( j = 0; j < sonfb.size(); j++ ) {
-            _PolyhedralBoundedSolidFace* faceB = sonfb[j];
+            _PolyhedralBoundedSolidFace* faceB = sonfb.get(j);
             int pairIndexB;
             BOOLEAN validB;
 
-            if ( usedB[j] ) {
+            if ( usedB.get(j) ) {
                 continue;
             }
             validB = hasUsableIntegrationRing(faceB);
@@ -222,7 +222,7 @@ int Finisher::sanitizePairedFaces(FaceList& sonfa, FaceList& sonfb,
                 }
                 matchedA.add(faceA);
                 matchedB.add(faceB);
-                usedB[j] = TRUE;
+                usedB.get(j) = TRUE;
                 break;
             }
         }
@@ -528,10 +528,10 @@ void Finisher::triangulateNonPlanarFaces(PolyhedralBoundedSolid* solid)
 
 void Finisher::exchange(FaceList& faces, int i, int j)
 {
-    _PolyhedralBoundedSolidFace* exchanged = faces[i];
+    _PolyhedralBoundedSolidFace* exchanged = faces.get(i);
 
-    faces[i] = faces[j];
-    faces[j] = exchanged;
+    faces.get(i) = faces.get(j);
+    faces.get(j) = exchanged;
 }
 
 /**
@@ -677,7 +677,7 @@ void Finisher::flood(_PolyhedralBoundedSolidFace* seed,
     reached.add(seed);
     pending.add(seed);
     while ( !pending.isEmpty() ) {
-        _PolyhedralBoundedSolidFace* face = pending[pending.size() - 1];
+        _PolyhedralBoundedSolidFace* face = pending.get(pending.size() - 1);
         pending.remove(pending.size() - 1);
         if ( component != 0 ) {
             component->add(face);
@@ -728,7 +728,7 @@ void Finisher::untouchedShellsToKeep(PolyhedralBoundedSolid* solid,
 
     seeds.clear();
     for ( i = 0; i < cutFaces.size(); i++ ) {
-        flood(cutFaces[i], reached, 0);
+        flood(cutFaces.get(i), reached, 0);
     }
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
@@ -746,7 +746,7 @@ void Finisher::untouchedShellsToKeep(PolyhedralBoundedSolid* solid,
         }
         int side = Geometry::LIMIT;
         for ( j = 0; j < shell.size() && side == Geometry::LIMIT; j++ ) {
-            _PolyhedralBoundedSolidFace* member = shell[j];
+            _PolyhedralBoundedSolidFace* member = shell.get(j);
             for ( k = 0; k < member->boundariesList.size() &&
                   side == Geometry::LIMIT; k++ ) {
                 _PolyhedralBoundedSolidHalfEdge* he = member
@@ -828,9 +828,9 @@ void Finisher::finish(PolyhedralBoundedSolid* inSolidA,
         PolyhedralBoundedSolidFaceGeometry::of(inSolidA, facesOfA);
         PolyhedralBoundedSolidFaceGeometry::of(inSolidB, facesOfB);
         for ( i = 0; i < oldsize; i++ ) {
-            swappedA[i] = sidesAreSwapped(sonfa[i], inSolidB,
+            swappedA.get(i) = sidesAreSwapped(sonfa.get(i), inSolidB,
                 facesOfB, i, "A");
-            swappedB[i] = sidesAreSwapped(sonfb[i], inSolidA,
+            swappedB.get(i) = sidesAreSwapped(sonfb.get(i), inSolidA,
                 facesOfA, i, "B");
         }
         PolyhedralBoundedSolidFaceGeometry::dispose(facesOfA);
@@ -839,19 +839,19 @@ void Finisher::finish(PolyhedralBoundedSolid* inSolidA,
 
     for ( i = 0; i < oldsize; i++ ) {
         f = PolyhedralBoundedSolidEulerOperators::lmfkrh(inSolidA,
-            sonfa[i]->boundariesList.get(1), inSolidA->getMaxFaceId()+1);
+            sonfa.get(i)->boundariesList.get(1), inSolidA->getMaxFaceId()+1);
         sonfa.add(f);
 
         f = PolyhedralBoundedSolidEulerOperators::lmfkrh(inSolidB,
-            sonfb[i]->boundariesList.get(1), inSolidB->getMaxFaceId()+1);
+            sonfb.get(i)->boundariesList.get(1), inSolidB->getMaxFaceId()+1);
         sonfb.add(f);
     }
 
     for ( i = 0; i < oldsize; i++ ) {
-        if ( swappedA[i] ) {
+        if ( swappedA.get(i) ) {
             exchange(sonfa, i, i + oldsize);
         }
-        if ( swappedB[i] ) {
+        if ( swappedB.get(i) ) {
             exchange(sonfb, i, i + oldsize);
         }
     }
@@ -877,22 +877,22 @@ void Finisher::finish(PolyhedralBoundedSolid* inSolidA,
     }
 
     for ( i = 0; i < oldsize; i++ ) {
-        movefac(sonfa[i+inda], outRes);
-        movefac(sonfb[i+indb], outRes);
+        movefac(sonfa.get(i+inda), outRes);
+        movefac(sonfb.get(i+indb), outRes);
     }
     for ( i = 0; i < (int)wholeShellsOfA.size(); i++ ) {
-        movefac(wholeShellsOfA[i], outRes);
+        movefac(wholeShellsOfA.get(i), outRes);
     }
     for ( i = 0; i < (int)wholeShellsOfB.size(); i++ ) {
-        movefac(wholeShellsOfB[i], outRes);
+        movefac(wholeShellsOfB.get(i), outRes);
     }
 
     cleanup(outRes);
 
     for ( i = 0; i < oldsize; i++ ) {
-        PolyhedralBoundedSolidEulerOperators::lkfmrh(outRes, sonfa[i+inda],
-            sonfb[i+indb]);
-        PolyhedralBoundedSolidTopologyEditing::loopGlue(outRes, sonfa[i+inda]);
+        PolyhedralBoundedSolidEulerOperators::lkfmrh(outRes, sonfa.get(i+inda),
+            sonfb.get(i+indb));
+        PolyhedralBoundedSolidTopologyEditing::loopGlue(outRes, sonfa.get(i+inda));
     }
     cleanup(outRes);
     triangulateNonPlanarFaces(outRes);

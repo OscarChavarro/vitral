@@ -24,12 +24,12 @@ static const char* CANCEL = "cancel";
 static String trim(const String& text)
 {
     int start = 0;
-    int end = text.size();
-    while ( start < end && (text[start] == ' ' || text[start] == '\t') ) {
+    int end = text.length();
+    while ( start < end && (text.charAt(start) == ' ' || text.charAt(start) == '\t') ) {
         start++;
     }
     while ( end > start &&
-            (text[end - 1] == ' ' || text[end - 1] == '\t') ) {
+            (text.charAt(end - 1) == ' ' || text.charAt(end - 1) == '\t') ) {
         end--;
     }
     return text.substring(start, end);
@@ -44,7 +44,7 @@ XtTangibleInterfaceDialog::~XtTangibleInterfaceDialog()
 {
     discard();
     for ( long i = 0; i < connectionListeners.size(); i++ ) {
-        delete connectionListeners[i];
+        delete connectionListeners.get(i);
     }
 }
 
@@ -83,11 +83,11 @@ void XtTangibleInterfaceDialog::actionPerformed(const String& action)
     if ( form == NULL ) {
         return;
     }
-    if ( action == CANCEL ) {
+    if ( action.equals(CANCEL) ) {
         form->close();
         return;
     }
-    if ( action != CONNECT ) {
+    if ( !action.equals(CONNECT) ) {
         return;
     }
     String serviceUrl = trim(form->getText(SERVICE_URL));
@@ -147,7 +147,7 @@ BOOLEAN XtTangibleInterfaceDialog::performAction(const String& action,
     if ( !isVisible() || form->action(action) == NULL ) {
         return FALSE;
     }
-    if ( action == CONNECT && serviceUrl != NULL ) {
+    if ( action.equals(CONNECT) && serviceUrl != NULL ) {
         form->setText(SERVICE_URL, *serviceUrl);
     }
     actionPerformed(action);

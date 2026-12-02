@@ -123,7 +123,7 @@ private:
     void locate(int x, int y, int &level, int &index) const;
 };
 
-/** Equality of the elements of ArrayList (see vsdkEquals in ArrayList.h) */
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
 inline BOOLEAN
 vsdkEquals(const FramebufferMenuBar::Entry &a, const FramebufferMenuBar::Entry &b)
 {

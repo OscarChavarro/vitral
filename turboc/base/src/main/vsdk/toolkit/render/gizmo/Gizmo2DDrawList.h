@@ -102,9 +102,9 @@ public:
         /** @return number of vertices (1 for labels) */
         int getNumberOfVertices() const { return (int)x.size(); }
 
-        double getX(int vertex) const { return x[vertex]; }
+        double getX(int vertex) const { return x.get(vertex); }
 
-        double getY(int vertex) const { return y[vertex]; }
+        double getY(int vertex) const { return y.get(vertex); }
 
         const ColorRgb& getColor() const { return color; }
 

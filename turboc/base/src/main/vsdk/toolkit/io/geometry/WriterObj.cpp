@@ -43,7 +43,7 @@ static long long exportMesh(OutputStream& os, TriangleMesh* mesh,
     line(os, String("# ") + String::valueOf(nv) +
          " vertex positions");
     for ( i = 0; i < nv; i++ ) {
-        p = R.multiply(Vector3Dd(vp[3*i], vp[3*i+1], vp[3*i+2]));
+        p = R.multiply(Vector3Dd(vp.get(3*i), vp.get(3*i+1), vp.get(3*i+2)));
         line(os, String("v ") + d(p.x()) + " " + d(p.y()) + " " +
              d(p.z()));
     }
@@ -52,14 +52,14 @@ static long long exportMesh(OutputStream& os, TriangleMesh* mesh,
     line(os, String("# ") + String::valueOf(nv) +
          " vertex texture coordinates");
     for ( i = 0; i < nv && withUvs; i++ ) {
-        line(os, String("vt ") + d(vuv[2*i]) + " " + d(vuv[2*i+1]));
+        line(os, String("vt ") + d(vuv.get(2*i)) + " " + d(vuv.get(2*i+1)));
     }
 
     //-----------------------------------------------------------------
     line(os, String("# ") + String::valueOf(nv) +
          " vertex normals");
     for ( i = 0; i < nv && withNormals; i++ ) {
-        n = R.multiply(Vector3Dd(vn[3*i], vn[3*i+1], vn[3*i+2]));
+        n = R.multiply(Vector3Dd(vn.get(3*i), vn.get(3*i+1), vn.get(3*i+2)));
         line(os, String("vn ") + d(n.x()) + " " + d(n.y()) + " " +
              d(n.z()));
     }
@@ -73,9 +73,9 @@ static long long exportMesh(OutputStream& os, TriangleMesh* mesh,
     long long n2;
     line(os, "o NewObject");
     for ( i = 0; i < nt; i++ ) {
-        n0 = t[3*i] + offset + 1;
-        n1 = t[3*i+1] + offset + 1;
-        n2 = t[3*i+2] + offset + 1;
+        n0 = t.get(3*i) + offset + 1;
+        n1 = t.get(3*i+1) + offset + 1;
+        n2 = t.get(3*i+2) + offset + 1;
         String a = String::valueOf(n0);
         String b = String::valueOf(n1);
         String c = String::valueOf(n2);

@@ -42,7 +42,7 @@ public:
 
     /**
     @return true if this edge goes before `other` (natural order, for
-    `NaturalOrderComparator`)
+    `_NaturalOrderComparator`)
     */
     BOOLEAN operator<(const _PolyhedralBoundedSolidSetOperatorNullEdge& other) const;
 

@@ -171,15 +171,15 @@ ArrayList<double> _PBSPolygonizer::separateFromZero(
         for ( j = 1; j < nodesY - 1; j++ ) {
             for ( i = 1; i < nodesX - 1; i++ ) {
                 long node = nodeIndex(i, j, k);
-                double v = original[node];
+                double v = original.get(node);
                 if ( !Double::isFinite(v) ) {
                     continue;
                 }
                 double largestDifference = 0;
                 for ( n = 0; n < 14; n++ ) {
                     const int* offset = TETRAHEDRA_NEIGHBORS[n];
-                    double w = original[nodeIndex(i + offset[0],
-                        j + offset[1], k + offset[2])];
+                    double w = original.get(nodeIndex(i + offset[0],
+                        j + offset[1], k + offset[2]));
                     if ( Double::isFinite(w) ) {
                         largestDifference = Math::max(largestDifference,
                             Math::abs(w - v));
@@ -187,7 +187,7 @@ ArrayList<double> _PBSPolygonizer::separateFromZero(
                 }
                 double minimum = NODE_SEPARATION * largestDifference;
                 if ( Math::abs(v) < minimum ) {
-                    separated[node] = v < 0 ? -minimum : minimum;
+                    separated.get(node) = v < 0 ? -minimum : minimum;
                 }
             }
         }
@@ -224,7 +224,7 @@ BOOLEAN _PBSPolygonizer::isBorder(
 BOOLEAN _PBSPolygonizer::isInside(
     long node) const
 {
-    return !isBorder(node) && values[node] < 0;
+    return !isBorder(node) && values.get(node) < 0;
 }
 
 
@@ -241,8 +241,8 @@ int _PBSPolygonizer::edgeVertex(
     if ( known != NULL ) {
         return *known;
     }
-    double a = values[inside];
-    double b = values[outside];
+    double a = values.get(inside);
+    double b = values.get(outside);
     double t;
     if ( isBorder(outside) ) {
         // Caps: half way to the border, so they are flat
@@ -351,12 +351,12 @@ void _PBSPolygonizer::polygonizeTetrahedron(
     if ( polygon.size() == 4 && !isPlanar(polygon) ) {
         ArrayList<int> first;
         ArrayList<int> second;
-        first.add(polygon[0]);
-        first.add(polygon[1]);
-        first.add(polygon[2]);
-        second.add(polygon[0]);
-        second.add(polygon[2]);
-        second.add(polygon[3]);
+        first.add(polygon.get(0));
+        first.add(polygon.get(1));
+        first.add(polygon.get(2));
+        second.add(polygon.get(0));
+        second.add(polygon.get(2));
+        second.add(polygon.get(3));
         polygons.add(first);
         polygons.add(second);
     }
@@ -384,8 +384,8 @@ Vector3Dd _PBSPolygonizer::newellNormal(
     double z = 0;
     long i;
     for ( i = 0; i < polygon.size(); i++ ) {
-        const Vector3Dd& p = positions[polygon[i]];
-        const Vector3Dd& q = positions[polygon[(i + 1) % polygon.size()]];
+        const Vector3Dd& p = positions.get(polygon.get(i));
+        const Vector3Dd& q = positions.get(polygon.get((i + 1) % polygon.size()));
         x += (p.y() - q.y()) * (p.z() + q.z());
         y += (p.z() - q.z()) * (p.x() + q.x());
         z += (p.x() - q.x()) * (p.y() + q.y());
@@ -396,10 +396,10 @@ Vector3Dd _PBSPolygonizer::newellNormal(
 BOOLEAN _PBSPolygonizer::isPlanar(
     const ArrayList<int>& quad) const
 {
-    const Vector3Dd& p0 = positions[quad[0]];
-    const Vector3Dd& p1 = positions[quad[1]];
-    const Vector3Dd& p2 = positions[quad[2]];
-    const Vector3Dd& p3 = positions[quad[3]];
+    const Vector3Dd& p0 = positions.get(quad.get(0));
+    const Vector3Dd& p1 = positions.get(quad.get(1));
+    const Vector3Dd& p2 = positions.get(quad.get(2));
+    const Vector3Dd& p3 = positions.get(quad.get(3));
     Vector3Dd n = p1.subtract(p0).crossProduct(p2.subtract(p0));
     double size = Math::max(p2.subtract(p0).length(), p3.subtract(p1).length());
     double length = n.length();
@@ -416,8 +416,8 @@ void _PBSPolygonizer::reverse(
     long i;
     long j;
     for ( i = 0, j = polygon.size() - 1; i < j; i++, j-- ) {
-        int tmp = polygon[i];
-        polygon[i] = polygon[j];
-        polygon[j] = tmp;
+        int tmp = polygon.get(i);
+        polygon.get(i) = polygon.get(j);
+        polygon.get(j) = tmp;
     }
 }

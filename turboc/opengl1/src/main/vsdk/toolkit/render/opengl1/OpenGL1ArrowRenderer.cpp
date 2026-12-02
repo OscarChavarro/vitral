@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 
 #include "java/lang/Math.h"
@@ -189,9 +190,9 @@ void OpenGL1ArrowRenderer::uploadMesh(const ArrowMesh& mesh)
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_NORMAL_ARRAY);
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, mesh.positions.data());
-    glNormalPointer(GL_FLOAT, 0, mesh.normals.data());
-    glTexCoordPointer(2, GL_FLOAT, 0, mesh.uvs.data());
+    glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage<float>::data(mesh.positions));
+    glNormalPointer(GL_FLOAT, 0, ArrayListStorage<float>::data(mesh.normals));
+    glTexCoordPointer(2, GL_FLOAT, 0, ArrayListStorage<float>::data(mesh.uvs));
     glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
     glDisableClientState(GL_VERTEX_ARRAY);
     glDisableClientState(GL_NORMAL_ARRAY);

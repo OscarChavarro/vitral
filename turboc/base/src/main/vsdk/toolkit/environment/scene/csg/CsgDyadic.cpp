@@ -115,7 +115,10 @@ BOOLEAN CsgDyadic::add(const CsgDyadic& a, const CsgDyadic& b, CsgDyadic& result
         }
         candidate.sign=comparison>0 ? a.sign : b.sign;
     }
-    candidate.length=CAPACITY; if (!candidate.normalize()) return FALSE; result=candidate; return TRUE;
+    candidate.length=CAPACITY;
+    if (!candidate.normalize()) return FALSE;
+    result=candidate;
+    return TRUE;
 }
 
 BOOLEAN CsgDyadic::subtract(const CsgDyadic& a, const CsgDyadic& b, CsgDyadic& result)

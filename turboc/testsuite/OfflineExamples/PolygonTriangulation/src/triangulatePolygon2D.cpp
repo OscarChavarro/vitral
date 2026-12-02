@@ -82,11 +82,13 @@ struct CommandLineOptions {
 
 String basenameOf(const String& path)
 {
-    const int slash = path.find_last_of("/\\");
-    if (slash == String::npos) {
+    const int slash = path.lastIndexOf('/');
+    const int backslash = path.lastIndexOf('\\');
+    const int separator = slash > backslash ? slash : backslash;
+    if (separator == -1) {
         return path;
     }
-    return path.substr(slash + 1);
+    return path.substring(separator + 1);
 }
 
 BOOLEAN startsWith(const String& value, const String& prefix)
@@ -96,8 +98,8 @@ BOOLEAN startsWith(const String& value, const String& prefix)
 
 BOOLEAN endsWith(const String& value, const String& suffix)
 {
-    return value.size() >= suffix.size() &&
-        value.substr(value.size() - suffix.size()) == suffix;
+    return value.length() >= suffix.length() &&
+        value.substring(value.length() - suffix.length()).equals(suffix);
 }
 
 String deriveOutputFileName(const String& inputFileName)
@@ -107,12 +109,12 @@ String deriveOutputFileName(const String& inputFileName)
     const String suffix = ".polygon";
 
     if (startsWith(inputBaseName, prefix) && endsWith(inputBaseName, suffix)) {
-        const String number = inputBaseName.substr(
-            prefix.size(),
-            inputBaseName.size() - prefix.size() - suffix.size());
+        const String number = inputBaseName.substring(
+            prefix.length(),
+            inputBaseName.length() - suffix.length());
         BOOLEAN allDigits = !number.isEmpty();
-        for (int i = 0; allDigits && i < number.size(); ++i) {
-            const char c = number[i];
+        for (int i = 0; allDigits && i < number.length(); ++i) {
+            const char c = number.charAt(i);
             if (c < '0' || c > '9') {
                 allDigits = FALSE;
             }
@@ -177,34 +179,34 @@ CommandLineOptions parseCommandLineOptions(int argc, char* argv[])
     for (int i = 1; i < argc; ++i) {
         const String argument(argv[i]);
 
-        if (argument == "--help" || argument == "-h") {
+        if (argument.equals("--help") || argument.equals("-h")) {
             options.showHelp = TRUE;
             continue;
         }
 
-        if (argument == "--input" || argument == "-i") {
+        if (argument.equals("--input") || argument.equals("-i")) {
             options.inputFileName = requireValue(argc, argv, ++i, argument);
             continue;
         }
 
-        if (argument == "--output" || argument == "-o") {
+        if (argument.equals("--output") || argument.equals("-o")) {
             options.outputFileName = requireValue(argc, argv, ++i, argument);
             continue;
         }
 
-        if (argument == "--zone-width") {
+        if (argument.equals("--zone-width")) {
             options.zoneWidth = parsePositiveInt(
                 requireValue(argc, argv, ++i, argument), argument);
             continue;
         }
 
-        if (argument == "--zone-height") {
+        if (argument.equals("--zone-height")) {
             options.zoneHeight = parsePositiveInt(
                 requireValue(argc, argv, ++i, argument), argument);
             continue;
         }
 
-        if (!argument.isEmpty() && argument[0] == '-') {
+        if (!argument.isEmpty() && argument.charAt(0) == '-') {
             fail("parseCommandLineOptions", String("Unknown option: ").concat(argument));
         }
 
@@ -231,7 +233,7 @@ CommandLineOptions parseCommandLineOptions(int argc, char* argv[])
 void clearPolygonLoops(Polygon2D& polygon)
 {
     for (long int i = 0; i < polygon.loops.size(); ++i) {
-        delete polygon.loops[i];
+        delete polygon.loops.get(i);
     }
     polygon.loops.clear();
 }
@@ -247,7 +249,7 @@ static void failReadPolygon(FILE* input, const String& fileName, const char* rea
 void readPolygon(const String& fileName, Polygon2D& polygon)
 {
     const String platformName = File::toPlatformName(fileName);
-    FILE* input = fopen(platformName.toCString(), "r");
+    FILE* input = fopen(platformName.c_str(), "r");
     if (!input) {
         fail("readPolygon", String("failed reading polygon file: ").concat(fileName));
     }
@@ -276,8 +278,8 @@ void readPolygon(const String& fileName, Polygon2D& polygon)
 
     fclose(input);
 
-    if (polygon.loops.size() > 0 && polygon.loops[0]->vertices.size() == 0) {
-        delete polygon.loops[0];
+    if (polygon.loops.size() > 0 && polygon.loops.get(0)->vertices.size() == 0) {
+        delete polygon.loops.get(0);
         polygon.loops.remove(0L);
     }
 }
@@ -317,7 +319,7 @@ RenderTransform computeRenderTransform(const Polygon2D& polygon,
     for (long int i = 0; i < polygon.loops.size(); ++i) {
         _Polygon2DContour* contour = polygon.loops.get(i);
         for (long int j = 0; j < contour->vertices.size(); ++j) {
-            const Vertex2D& vertex = contour->vertices[j];
+            const Vertex2D& vertex = contour->vertices.get(j);
             minX = minValue(minX, vertex.x);
             minY = minValue(minY, vertex.y);
             maxX = maxValue(maxX, vertex.x);
@@ -355,7 +357,7 @@ void projectPolygon(const Polygon2D& sourcePolygon, double minX, double minY,
         _Polygon2DContour* contour = sourcePolygon.loops.get(i);
         projectedPolygon.nextLoop();
         for (long int j = 0; j < contour->vertices.size(); ++j) {
-            const Vertex2D& vertex = contour->vertices[j];
+            const Vertex2D& vertex = contour->vertices.get(j);
             const double projectedX = offsetX + (vertex.x - minX) * scale;
             const double projectedY = offsetY + (vertex.y - minY) * scale;
             projectedPolygon.addVertex(projectedX, projectedY, 0.2, 0.6, 1.0);
@@ -398,7 +400,7 @@ ArrayList<Vertex2D> flattenVertices(const Polygon2D& polygon)
     for (long int i = 0; i < polygon.loops.size(); ++i) {
         _Polygon2DContour* contour = polygon.loops.get(i);
         for (long int j = 0; j < contour->vertices.size(); ++j) {
-            vertices.add(contour->vertices[j]);
+            vertices.add(contour->vertices.get(j));
         }
     }
     return vertices;
@@ -500,9 +502,9 @@ void renderTriangulatedPolygon(RGBImageUncompressed& image,
             continue;
         }
 
-        const Vertex2D& vertexA = polygonVertices[triangle.get(0)];
-        const Vertex2D& vertexB = polygonVertices[triangle.get(1)];
-        const Vertex2D& vertexC = polygonVertices[triangle.get(2)];
+        const Vertex2D& vertexA = polygonVertices.get(triangle.get(0));
+        const Vertex2D& vertexB = polygonVertices.get(triangle.get(1));
+        const Vertex2D& vertexC = polygonVertices.get(triangle.get(2));
 
         const int ax = projectCoordinate(vertexA.x, minX, scale, offsetX);
         const int ay = projectCoordinate(vertexA.y, minY, scale, offsetY);
@@ -546,7 +548,7 @@ void exportImage(RGBImageUncompressed& image, const String& outputFileName)
     if (!ImagePersistence::exportPPM(File(outputFileName.c_str()), &image)) {
         fail("exportImage", String("failed writing PPM file: ").concat(outputFileName));
     }
-    printf("Image written to: %s\n", outputFileName.toCString());
+    printf("Image written to: %s\n", outputFileName.c_str());
 }
 
 int run(int argc, char* argv[])

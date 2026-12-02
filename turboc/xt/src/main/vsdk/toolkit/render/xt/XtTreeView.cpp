@@ -131,7 +131,7 @@ void XtTreeView::setRoot(const DialogTreeNode* root)
         // As the Java selector, the children of the root start expanded
         expanded.add(root);
         for ( long i = 0; i < root->getChildren().size(); i++ ) {
-            expanded.add(&root->getChildren()[i]);
+            expanded.add(&root->getChildren().get(i));
         }
     }
     buildRows();
@@ -144,11 +144,11 @@ void XtTreeView::addRows(const DialogTreeNode* node, int depth)
     const ArrayList<DialogTreeNode>& children = node->getChildren();
     for ( long i = 0; i < children.size(); i++ ) {
         Row row;
-        row.node = &children[i];
+        row.node = &children.get(i);
         row.depth = depth;
         rows.add(row);
-        if ( expanded.contains(&children[i]) ) {
-            addRows(&children[i], depth + 1);
+        if ( expanded.contains(&children.get(i)) ) {
+            addRows(&children.get(i), depth + 1);
         }
     }
 }
@@ -162,10 +162,10 @@ void XtTreeView::buildRows()
     // Rows that are not shown are not selected (as collapsing in a JTree)
     TreeSet<const DialogTreeNode*> shown;
     long i;
-    for ( i = 0; i < rows.size(); i++ ) shown.add(rows[i].node);
-    for ( i = 0; i < selected.size(); ) {
-        if ( !shown.contains(selected.get(i)) ) selected.remove(selected.get(i));
-        else ++i;
+    for ( i = 0; i < rows.size(); i++ ) shown.add(rows.get(i).node);
+    ArrayList<const DialogTreeNode*> selectedNodes(selected.iterator());
+    for ( i = 0; i < selectedNodes.size(); i++ ) {
+        if ( !shown.contains(selectedNodes.get(i)) ) selected.remove(selectedNodes.get(i));
     }
     if ( anchor >= ((int)(rows.size())) ) anchor = -1;
 }
@@ -173,7 +173,7 @@ void XtTreeView::buildRows()
 void XtTreeView::setSelection(const ArrayList<const DialogTreeNode*>& nodes)
 {
     selected.clear();
-    for ( long i = 0; i < nodes.size(); i++ ) selected.add(nodes[i]);
+    for ( long i = 0; i < nodes.size(); i++ ) selected.add(nodes.get(i));
     redraw();
 }
 
@@ -181,7 +181,7 @@ ArrayList<const DialogTreeNode*> XtTreeView::getSelection() const
 {
     ArrayList<const DialogTreeNode*> result;
     for ( long i = 0; i < rows.size(); i++ ) {
-        if ( selected.contains(rows[i].node) ) result.add(rows[i].node);
+        if ( selected.contains(rows.get(i).node) ) result.add(rows.get(i).node);
     }
     return result;
 }
@@ -191,7 +191,7 @@ void XtTreeView::selectOnly(const DialogTreeNode* node)
     selected.clear();
     anchor = -1;
     for ( long i = 0; node != NULL && i < rows.size(); i++ ) {
-        if ( rows[i].node == node ) {
+        if ( rows.get(i).node == node ) {
             selected.add(node);
             anchor = (int)i;
             ensureVisible(anchor);
@@ -275,7 +275,7 @@ void XtTreeView::redraw()
 
     int count = visibleRows();
     for ( int i = 0; i < count && scrollTop + i < ((int)(rows.size())); i++ ) {
-        const Row& row = rows[scrollTop + i];
+        const Row& row = rows.get(scrollTop + i);
         int y = MARGIN / 2 + i * rowHeight;
         int x = MARGIN + row.depth * INDENT;
         BOOLEAN isSelected = selected.contains(row.node);
@@ -284,8 +284,8 @@ void XtTreeView::redraw()
         if ( isSelected ) {
             int labelWidth = fontSet != NULL ?
                 XmbTextEscapement(fontSet, label.c_str(),
-                                  ((int)(label.size()))) :
-                ((int)(label.size())) * 8;
+                                  ((int)(label.length()))) :
+                ((int)(label.length())) * 8;
             XSetForeground(display, graphicsContext, colors[SELECTION]);
             XFillRectangle(display, window, graphicsContext, labelX - 2, y,
                            labelWidth + 4, rowHeight);
@@ -310,7 +310,7 @@ void XtTreeView::redraw()
         XSetForeground(display, graphicsContext, colors[isSelected ? SELECTED_TEXT : TEXT]);
         if ( fontSet != NULL ) {
             XmbDrawString(display, window, fontSet, graphicsContext, labelX, y + ascent,
-                          label.c_str(), ((int)(label.size())));
+                          label.c_str(), ((int)(label.length())));
         }
     }
 
@@ -340,7 +340,7 @@ void XtTreeView::click(int x, int y, unsigned int button, unsigned int state)
 
     if ( button == Button1 ) {
         if ( !onRow ) return;
-        const Row& row = rows[index];
+        const Row& row = rows.get(index);
         int toggleX = MARGIN + row.depth * INDENT;
         if ( !row.node->getChildren().isEmpty() && x >= toggleX &&
              x < toggleX + INDENT ) {
@@ -356,7 +356,7 @@ void XtTreeView::click(int x, int y, unsigned int button, unsigned int state)
         if ( (state & ShiftMask) != 0 && anchor >= 0 ) {
             selected.clear();
             for ( int i = Math::min(anchor, index); i <= Math::max(anchor, index); i++ ) {
-                selected.add(rows[i].node);
+                selected.add(rows.get(i).node);
             }
         }
         else if ( (state & ControlMask) != 0 ) {
@@ -373,9 +373,9 @@ void XtTreeView::click(int x, int y, unsigned int button, unsigned int state)
         notifySelection();
     }
     else if ( button == Button3 ) {
-        if ( onRow && !selected.contains(rows[index].node) ) {
+        if ( onRow && !selected.contains(rows.get(index).node) ) {
             selected.clear();
-            selected.add(rows[index].node);
+            selected.add(rows.get(index).node);
             anchor = index;
             redraw();
             notifySelection();
@@ -400,7 +400,7 @@ void XtTreeView::key(XKeyEvent* event)
         int next = keysym == XK_Up ? Math::max(0, current - 1) :
             Math::min(((int)(rows.size())) - 1, current + 1);
         selected.clear();
-        selected.add(rows[next].node);
+        selected.add(rows.get(next).node);
         anchor = next;
         ensureVisible(next);
         redraw();

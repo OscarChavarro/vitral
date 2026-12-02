@@ -27,9 +27,9 @@ CsgBody::CsgBody(CsgOperation::Value rootOperation, CsgBodyEvaluator::Value valu
 
 CsgBody::~CsgBody()
 { long int i;
-    for (i = 0; i < nodes.size(); i++) delete nodes[i];
-    for (i = 0; i < operands.size(); i++) delete operands[i];
-    for (i = 0; i < leaves.size(); i++) delete leaves[i];
+    for (i = 0; i < nodes.size(); i++) delete nodes.get(i);
+    for (i = 0; i < operands.size(); i++) delete operands.get(i);
+    for (i = 0; i < leaves.size(); i++) delete leaves.get(i);
 }
 
 CsgBodyEvaluator::Value CsgBody::getEvaluator() const { return evaluator; }
@@ -48,7 +48,7 @@ long int CsgBody::addNode(long int parentNode, CsgOperation::Value operation)
     if (parentNode < 0 || parentNode >= nodes.size()) return -1;
     CsgTree* node = new CsgTree(operation);
     if (!nodes.add(node)) { delete node; return -1; }
-    if (!nodes[parentNode]->addOperand(*node)) {
+    if (!nodes.get(parentNode)->addOperand(*node)) {
         nodes.remove(nodes.size() - 1);
         delete node;
         return -1;
@@ -63,7 +63,7 @@ BOOLEAN CsgBody::addLeaf(long int parentNode, SimpleBody* leaf)
     if (parentNode < 0 || parentNode >= nodes.size() || !leaves.add(leaf)) { delete leaf; return FALSE; }
     CsgBodyOperand* operand = new CsgBodyOperand(*leaf);
     if (!operands.add(operand)) { delete operand; return FALSE; }
-    if (!nodes[parentNode]->addOperand(*operand)) return FALSE;
+    if (!nodes.get(parentNode)->addOperand(*operand)) return FALSE;
     markModified();
     return TRUE;
 }
@@ -71,8 +71,8 @@ BOOLEAN CsgBody::addLeaf(long int parentNode, SimpleBody* leaf)
 long int CsgBody::getNodeCount() const { return nodes.size(); }
 long int CsgBody::getLeafCount() const { return leaves.size(); }
 const SimpleBody* CsgBody::getLeaf(long int index) const
-{ return index < 0 || index >= leaves.size() ? (const SimpleBody*)NULL : leaves[index]; }
-const CsgExpression& CsgBody::getExpression() const { return *nodes[0]; }
+{ return index < 0 || index >= leaves.size() ? (const SimpleBody*)NULL : leaves.get(index); }
+const CsgExpression& CsgBody::getExpression() const { return *nodes.get(0); }
 
 BOOLEAN CsgBody::toLocalRay(const Ray& ray, Ray& result, Matrix4x4d& forward, Matrix4x4d& inverse) const
 {
@@ -127,12 +127,12 @@ BOOLEAN CsgBody::findBoundary(const Ray& localRay, BOOLEAN firstVisible, double 
             RaySolidQueryStatus::Supported) return FALSE;
         const ArrayList<RayBoundary>& boundaries = classification.getSolid().boundaries;
         for (long int i = 0; i < boundaries.size(); i++) {
-            const double candidate = boundaries[i].t;
+            const double candidate = boundaries.get(i).t;
             if (firstVisible) { if (candidate > VSDK::EPSILON) { selected = i; break; } }
             else if (fabs(candidate - t) < bestDistance) { bestDistance = fabs(candidate - t); selected = i; }
         }
         if (selected < 0) return FALSE;
-        result = boundaries[selected];
+        result = boundaries.get(selected);
         return TRUE;
     }
     CsgRaySurfaceEvents events;
@@ -148,7 +148,7 @@ BOOLEAN CsgBody::findBoundary(const Ray& localRay, BOOLEAN firstVisible, double 
     const CsgRayLeaf* leaf = reference ? events.getLeaves().get(reference->leafIndex) : (const CsgRayLeaf*)NULL;
     if (!leaf || reference->boundaryIndex < 0 ||
         reference->boundaryIndex >= leaf->getClassification().boundaries.size()) return FALSE;
-    result = leaf->getClassification().boundaries[reference->boundaryIndex];
+    result = leaf->getClassification().boundaries.get(reference->boundaryIndex);
     return TRUE;
 }
 
@@ -158,7 +158,7 @@ const SimpleBody* CsgBody::findLeaf(const RayBoundary& boundary) const
     RayInstanceStep step;
     if (!boundary.getInstance(0, step)) return NULL;
     for (long int i = 0; i < leaves.size(); i++) {
-        if (((const Entity*)(leaves[i])) == step.instance) return leaves[i];
+        if (((const Entity*)(leaves.get(i))) == step.instance) return leaves.get(i);
     }
     return NULL;
 }
@@ -229,7 +229,7 @@ RaySolidQueryStatus::Value CsgBody::classifyRay(const Ray& ray, const RayCrossin
     result = classification.getSolid();
     const RayInstanceStep step(this, forward, inverse);
     for (long int i = 0; i < result.boundaries.size(); i++) {
-        if (!result.boundaries[i].appendInstance(step)) {
+        if (!result.boundaries.get(i).appendInstance(step)) {
             result.clear();
             return RaySolidQueryStatus::Indeterminate;
         }

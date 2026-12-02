@@ -66,7 +66,7 @@ TEST(CameraControlGizmoTest, given_gizmo_when_built_then_has26BoxesAndOneTubeWit
 
     ASSERT_EQ((long)CameraControlGizmo::NUMBER_OF_PARTS, gizmo.getParts().size());
     for ( int r = 0; r < CameraControlGizmo::NUMBER_OF_CUBE_REGIONS; r++ ) {
-        EXPECT_TRUE(gizmo.getParts()[r]->getGeometry()->instanceOf(Box::CLASS));
+        EXPECT_TRUE(gizmo.getParts().get(r)->getGeometry()->instanceOf(Box::CLASS));
         switch ( gizmo.getRegionKind(r) ) {
           case CameraControlGizmo::KIND_FACE: faces++; break;
           case CameraControlGizmo::KIND_EDGE: edges++; break;
@@ -74,15 +74,14 @@ TEST(CameraControlGizmoTest, given_gizmo_when_built_then_has26BoxesAndOneTubeWit
           default: break;
         }
     }
-    EXPECT_TRUE(gizmo.getParts()[CameraControlGizmo::COMPASS_REGION]
+    EXPECT_TRUE(gizmo.getParts().get(CameraControlGizmo::COMPASS_REGION)
         ->getGeometry()->instanceOf(Tube::CLASS));
     EXPECT_EQ(6, faces);
     EXPECT_EQ(12, edges);
     EXPECT_EQ(8, corners);
-    EXPECT_TRUE(gizmo.getFaceLabel(gizmo.findRegion(0, 0, 1)) == "TOP");
-    EXPECT_TRUE(gizmo.getFaceLabel(gizmo.findRegion(0, -1, 0)) == "FRONT");
-    EXPECT_TRUE(gizmo.regionName(gizmo.findRegion(1, -1, 1)) ==
-        "TOP FRONT RIGHT");
+    EXPECT_TRUE(gizmo.getFaceLabel(gizmo.findRegion(0, 0, 1)).equals("TOP"));
+    EXPECT_TRUE(gizmo.getFaceLabel(gizmo.findRegion(0, -1, 0)).equals("FRONT"));
+    EXPECT_TRUE(gizmo.regionName(gizmo.findRegion(1, -1, 1)).equals("TOP FRONT RIGHT"));
 }
 
 TEST(CameraControlGizmoTest, given_frontCamera_when_centerOfGizmoPicked_then_frontFaceIsFound)

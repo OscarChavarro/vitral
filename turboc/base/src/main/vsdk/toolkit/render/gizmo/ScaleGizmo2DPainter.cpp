@@ -46,7 +46,7 @@ void ScaleGizmo2DPainter::paint(Gizmo2DDrawList* out, ScaleGizmo* gizmo,
     int f;
 
     for ( i = 0; i < elements.size(); i++ ) {
-        SimpleBody* element = elements[i];
+        SimpleBody* element = elements.get(i);
         Geometry* g = element->getGeometry();
         Matrix4x4d local = GizmoSolidTessellator::localTransform(element);
 
@@ -73,7 +73,7 @@ void ScaleGizmo2DPainter::paint(Gizmo2DDrawList* out, ScaleGizmo* gizmo,
     ArrayList<ScaleGizmo::ContourSegment> segments =
         gizmo->buildContourSegments();
     for ( i = 0; i < segments.size(); i++ ) {
-        const ScaleGizmo::ContourSegment& segment = segments[i];
+        const ScaleGizmo::ContourSegment& segment = segments.get(i);
         projector.addSegment(segment.start(), segment.end(), segment.color(),
             gizmo->getLineWidth(), CONTOUR_DEPTH_BIAS);
     }

@@ -28,8 +28,8 @@ public:
 
     BOOLEAN operator<(const XlibLabelImageKey& other) const
     {
-        if ( text < other.text ) return TRUE;
-        if ( other.text < text ) return FALSE;
+        if ( text.compareTo(other.text) < 0 ) return TRUE;
+        if ( other.text.compareTo(text) < 0 ) return FALSE;
         if ( fontSize != other.fontSize ) return fontSize < other.fontSize;
         return rgb < other.rgb;
     }

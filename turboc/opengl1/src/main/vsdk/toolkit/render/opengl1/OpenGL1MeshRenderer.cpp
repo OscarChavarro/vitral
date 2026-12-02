@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 
 #include "java/util/ArrayList.txx"
@@ -35,7 +36,7 @@ static const float TRIANGLE_NORMAL_COLOR[3] = { 0.0f, 1.0f, 1.0f };
 static void addUniformColors(ArrayList<float>& colors, long vertexCount,
                       const float color[3])
 {
-    colors.reserve(vertexCount * 3);
+    colors.ensureCapacity(vertexCount * 3);
     for ( long i = 0; i < vertexCount; i++ ) {
         colors.add(color[0]);
         colors.add(color[1]);
@@ -86,8 +87,8 @@ void OpenGL1MeshRenderer::draw(Mesh* mesh, Geometry* geometry, Camera* camera,
     PointLight cameraLight(camera->getPosition(), ColorRgb(1, 1, 1));
     if ( lights != NULL ) {
         for ( long i = 0; i < lights->size(); i++ ) {
-            if ( (*lights)[i] != NULL ) {
-                activeLights.add((*lights)[i]);
+            if ( (*lights).get(i) != NULL ) {
+                activeLights.add((*lights).get(i));
             }
         }
     }
@@ -192,14 +193,14 @@ void OpenGL1MeshRenderer::dispose()
 void OpenGL1MeshRenderer::enableArrays(Mesh* mesh)
 {
     glEnableClientState(GL_VERTEX_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, mesh->positions.data());
+    glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage<float>::data(mesh->positions));
     if ( mesh->normals.size() == mesh->positions.size() ) {
         glEnableClientState(GL_NORMAL_ARRAY);
-        glNormalPointer(GL_FLOAT, 0, mesh->normals.data());
+        glNormalPointer(GL_FLOAT, 0, ArrayListStorage<float>::data(mesh->normals));
     }
     if ( mesh->uvs.size() / 2 == mesh->positions.size() / 3 ) {
         glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-        glTexCoordPointer(2, GL_FLOAT, 0, mesh->uvs.data());
+        glTexCoordPointer(2, GL_FLOAT, 0, ArrayListStorage<float>::data(mesh->uvs));
     }
 }
 
@@ -264,10 +265,10 @@ void OpenGL1MeshRenderer::drawNormalOverlays(
         if ( mesh->vertexNormalLinePositions.size() == 0 ) {
             float length = (float)size * VERTEX_NORMAL_SCALE;
             ArrayList<float>& lines = mesh->vertexNormalLinePositions;
-            lines.reserve((long)mesh->frontVertexCount * 6);
+            lines.ensureCapacity((long)mesh->frontVertexCount * 6);
             for ( int i = 0; i < mesh->frontVertexCount; i++ ) {
-                const float* p = &mesh->positions[i * 3];
-                const float* n = &mesh->normals[i * 3];
+                const float* p = &mesh->positions.get(i * 3);
+                const float* n = &mesh->normals.get(i * 3);
                 addLine(lines, p[0] + n[0] * epsilon, p[1] + n[1] * epsilon,
                         p[2] + n[2] * epsilon, n[0], n[1], n[2], length);
             }
@@ -284,9 +285,9 @@ void OpenGL1MeshRenderer::drawNormalOverlays(
             float length = (float)size * TRIANGLE_NORMAL_SCALE;
             ArrayList<float>& lines = mesh->triangleNormalLinePositions;
             int triangleCount = mesh->frontVertexCount / 3;
-            lines.reserve((long)triangleCount * 6);
+            lines.ensureCapacity((long)triangleCount * 6);
             for ( int t = 0; t < triangleCount; t++ ) {
-                const float* p = &mesh->positions[t * 9];
+                const float* p = &mesh->positions.get(t * 9);
                 float cx = (p[0] + p[3] + p[6]) / 3.0f;
                 float cy = (p[1] + p[4] + p[7]) / 3.0f;
                 float cz = (p[2] + p[5] + p[8]) / 3.0f;

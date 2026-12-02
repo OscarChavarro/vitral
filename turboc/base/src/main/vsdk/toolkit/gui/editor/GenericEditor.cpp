@@ -18,8 +18,8 @@
 
 static BOOLEAN typeIsSupported(const String &type)
 {
-    return type == "double" || type == "float" || type == "int" ||
-        type == "long";
+    return type.equals("double") || type.equals("float") || type.equals("int") ||
+        type.equals("long");
 }
 
 /**
@@ -28,16 +28,16 @@ static BOOLEAN typeIsSupported(const String &type)
 */
 static double parseValue(const String &type, const String &text)
 {
-    if ( type == "double" ) {
+    if ( type.equals("double") ) {
         return Double::parseDouble(text);
     }
-    if ( type == "float" ) {
+    if ( type.equals("float") ) {
         return Float::parseFloat(text);
     }
-    if ( type == "int" ) {
+    if ( type.equals("int") ) {
         return Integer::parseInt(text);
     }
-    if ( type == "long" ) {
+    if ( type.equals("long") ) {
         return (double)Long::parseLong(text);
     }
     throw NumberFormatException(String("Unsupported type ") + type);
@@ -202,11 +202,11 @@ GenericEditor::updateValue(const ControlSpecification *specification,
     }
 
     int begin = 0;
-    int end = text.size();
-    while ( begin < end && strchr(" \t\n\r\f\v", text[begin]) != NULL ) {
+    int end = text.length();
+    while ( begin < end && strchr(" \t\n\r\f\v", text.charAt(begin)) != NULL ) {
         begin++;
     }
-    while ( end > begin && strchr(" \t\n\r\f\v", text[end - 1]) != NULL ) {
+    while ( end > begin && strchr(" \t\n\r\f\v", text.charAt(end - 1)) != NULL ) {
         end--;
     }
     String trimmed = text.substring(begin, end);
@@ -264,7 +264,7 @@ GenericEditor::findGetter(const ControlSpecification &specification) const
         reportMissingAccessor(specification, methodName + "()");
         return NULL;
     }
-    if ( specification.getType() != accessor->getType() ) {
+    if ( !specification.getType().equals(accessor->getType()) ) {
         reportMissingAccessor(specification, methodName + "() returning " +
             specification.getType());
         return NULL;
@@ -279,7 +279,7 @@ GenericEditor::findSetter(const ControlSpecification &specification) const
     const EntityControlAccessor *accessor =
         entity->getControlAccessor(specification.getName());
     if ( accessor == NULL ||
-         specification.getType() != accessor->getType() ) {
+         !specification.getType().equals(accessor->getType()) ) {
         reportMissingAccessor(specification, methodName + "(" +
             specification.getType() + ")");
         return NULL;

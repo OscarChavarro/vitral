@@ -295,16 +295,17 @@ RGBAImageUncompressed* XtSystem::calculateLabelImage(
 void XtSystem::releaseResources(Display* display)
 {
     TreeMap<FontSetKey, XFontSet>& sets = fontSets();
-    long i = 0;
-    while ( i < sets.size() ) {
-        if ( sets.getKey(i).display == display ) {
-            if ( sets.getValue(i) != NULL ) {
-                XFreeFontSet(display, sets.getValue(i));
+    TreeSet<FontSetKey> keySet = sets.keySet();
+    ArrayList<FontSetKey> keys(keySet.iterator());
+    long i;
+    for ( i = 0; i < keys.size(); i++ ) {
+        const FontSetKey& key = keys.get(i);
+        if ( key.display == display ) {
+            XFontSet fontSet = *sets.get(key);
+            if ( fontSet != NULL ) {
+                XFreeFontSet(display, fontSet);
             }
-            sets.remove(sets.getKey(i));
-        }
-        else {
-            ++i;
+            sets.remove(key);
         }
     }
 }

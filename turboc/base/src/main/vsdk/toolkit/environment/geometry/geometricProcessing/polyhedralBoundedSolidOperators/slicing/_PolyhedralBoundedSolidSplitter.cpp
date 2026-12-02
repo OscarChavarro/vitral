@@ -211,7 +211,7 @@ void _PolyhedralBoundedSolidSplitter::addsoov(_SplitContext& ctx,
     long i;
 
     for ( i = 0; i < ctx.soov.size(); i++ ) {
-        if ( ctx.soov[i] == v ) {
+        if ( ctx.soov.get(i) == v ) {
             return;
         }
     }
@@ -301,7 +301,7 @@ _PolyhedralBoundedSolidSplitter::getNeighborhood(
     _PolyhedralBoundedSolidVertexNeighborhood::classify(vtx,
         inSplittingPlane, entries);
     for ( i = 0; i < entries.size(); i++ ) {
-        neighborSectorsInfo.add(SectorClassification(entries[i]));
+        neighborSectorsInfo.add(SectorClassification(entries.get(i)));
     }
     return neighborSectorsInfo;
 }
@@ -327,7 +327,7 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnSectors(
     long i;
 
     for ( i = 0; i < nbr.size(); i++ ) {
-        SectorClassification& l = nbr[i];
+        SectorClassification& l = nbr.get(i);
         f = l.sector->parentLoop->parentFace;
         InfinitePlane* facePlane = f->getContainingPlane();
         c = facePlane->getNormal().crossProduct(inSplittingPlane.getNormal());
@@ -338,12 +338,12 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnSectors(
             if ( compareToZero(d) == 1 ) {
                 l.classification = SectorClassification::BELOW;
                 l.situation = SectorClassification::COPLANAR_FACE;
-                nbr[(i+nbr.size()-1)%nbr.size()].classification = SectorClassification::BELOW;
+                nbr.get((i+nbr.size()-1)%nbr.size()).classification = SectorClassification::BELOW;
             }
             else {
                 l.classification = SectorClassification::ABOVE;
                 l.situation = SectorClassification::COPLANAR_FACE;
-                nbr[(i+nbr.size()-1)%nbr.size()].classification = SectorClassification::ABOVE;
+                nbr.get((i+nbr.size()-1)%nbr.size()).classification = SectorClassification::ABOVE;
             }
         }
         delete facePlane;
@@ -381,12 +381,12 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnEdges(
     long n = nbr.size();
 
     for ( i = 0; i < n; i++ ) {
-        SectorClassification& l = nbr[i];
+        SectorClassification& l = nbr.get(i);
         if ( l.classification != SectorClassification::ON ) {
             continue;
         }
-        prev = nbr[(n+i-1) % n].classification;
-        next = nbr[(i+1) % n].classification;
+        prev = nbr.get((n+i-1) % n).classification;
+        next = nbr.get((i+1) % n).classification;
         if ( prev == next && !l.isWide &&
              isConvexEdge(l.sector) ) {
             l.classification = prev;
@@ -472,24 +472,24 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
 
     //- Locate the head of an ABOVE-sequence --------------------------
     i = 0;
-    while ( !( nbr[i].classification == SectorClassification::BELOW &&
-               nbr[(i+1)%nnbr].classification == SectorClassification::ABOVE )  ) {
+    while ( !( nbr.get(i).classification == SectorClassification::BELOW &&
+               nbr.get((i+1)%nnbr).classification == SectorClassification::ABOVE )  ) {
         i++;
         if ( i >= nnbr ) {
             return;
         }
     }
     start = i;
-    head = nbr[(i+1) % nnbr].sector;
+    head = nbr.get((i+1) % nnbr).sector;
 
     //-----------------------------------------------------------------
     while ( TRUE ) {
         //- Locate the final sector of the sequence ------------------
-        while ( !( nbr[i].classification == SectorClassification::ABOVE &&
-                   nbr[(i+1)%nnbr].classification == SectorClassification::BELOW ) ) {
+        while ( !( nbr.get(i).classification == SectorClassification::ABOVE &&
+                   nbr.get((i+1)%nnbr).classification == SectorClassification::BELOW ) ) {
             i = (i+1) % nnbr;
         }
-        tail = nbr[(i+1) % nnbr].sector;
+        tail = nbr.get((i+1) % nnbr).sector;
 
         //- Insert null edge -----------------------------------------
         // Always the same orientation, so that the two null-edge halves
@@ -523,8 +523,8 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
             tail->previous()->parentEdge, &numericContext));
 
         //- Locate the start of the next sequence --------------------
-        while ( !( nbr[i].classification == SectorClassification::BELOW &&
-                   nbr[(i+1) % nnbr].classification == SectorClassification::ABOVE ) ) {
+        while ( !( nbr.get(i).classification == SectorClassification::BELOW &&
+                   nbr.get((i+1) % nnbr).classification == SectorClassification::ABOVE ) ) {
             i = (i+1) % nnbr;
             if ( i == start ) {
                 return;
@@ -533,7 +533,7 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
         // Program 14.7 starts every ABOVE run at its own head. This
         // code used to keep the head of the first run, so a vertex
         // with two runs got its second null edge in the wrong sector.
-        head = nbr[(i+1) % nnbr].sector;
+        head = nbr.get((i+1) % nnbr).sector;
     }
 }
 
@@ -555,7 +555,7 @@ void _PolyhedralBoundedSolidSplitter::splitClassify(_SplitContext& ctx,
     ArrayList<SectorClassification> nbr;
 
     for ( i = 0; i < ctx.soov.size(); i++ ) {
-        nbr = getNeighborhood(ctx.soov[i], inSplittingPlane);
+        nbr = getNeighborhood(ctx.soov.get(i), inSplittingPlane);
         reclassifyOnSectors(nbr, inSplittingPlane);
         reclassifyOnEdges(nbr);
         insertNullEdges(ctx, nbr, inSolid, inSplittingPlane);
@@ -572,8 +572,8 @@ _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidSplitter::canJoin(
     long i;
 
     for ( i = 0; i < ctx.ends.size(); i++ ) {
-        if ( neighbor(he, ctx.ends[i]) ) {
-            ret = ctx.ends[i];
+        if ( neighbor(he, ctx.ends.get(i)) ) {
+            ret = ctx.ends.get(i);
             ctx.ends.remove((long)i);
             ctx.tieds.add(ret);
             return ret;
@@ -589,7 +589,7 @@ void _PolyhedralBoundedSolidSplitter::printNbr(
     long i;
 
     for ( i = 0; i < neighborSectorsInfo.size(); i++ ) {
-        printf("  - %s\n", neighborSectorsInfo[i].toString().c_str());
+        printf("  - %s\n", neighborSectorsInfo.get(i).toString().c_str());
     }
 }
 
@@ -599,7 +599,7 @@ void _PolyhedralBoundedSolidSplitter::printEnds(_SplitContext& ctx)
 
     for ( i = 0; i < ctx.ends.size(); i++ ) {
         printf("  - ends[%ld]: %s\n", (long)i,
-            ctx.ends[i]->toString().c_str());
+            ctx.ends.get(i)->toString().c_str());
     }
 }
 
@@ -631,7 +631,7 @@ BOOLEAN _PolyhedralBoundedSolidSplitter::isLoose(_SplitContext& ctx,
     long i;
 
     for ( i = 0; i < ctx.tieds.size(); i++ ) {
-        if ( he == ctx.tieds[i] ) return FALSE;
+        if ( he == ctx.tieds.get(i) ) return FALSE;
     }
 
     return TRUE;
@@ -651,7 +651,7 @@ void _PolyhedralBoundedSolidSplitter::splitConnect(_SplitContext& ctx)
     ctx.sone.sort(SplitterNullEdgeOrder());
 
     for ( i = 0; i < ctx.sone.size(); i++ ) {
-        nextedge = ctx.sone[i].e;
+        nextedge = ctx.sone.get(i).e;
         if ( ctx.struts.contains(nextedge) ) {
             orientStrut(ctx, nextedge);
         }
@@ -715,8 +715,8 @@ void _PolyhedralBoundedSolidSplitter::orientStrut(_SplitContext& ctx,
     s2 = s1->next();
     face = s1->parentLoop->parentFace;
     for ( i = 0; i < ctx.ends.size(); i++ ) {
-        if ( ctx.ends[i]->parentLoop->parentFace == face ) {
-            e = ctx.ends[i];
+        if ( ctx.ends.get(i)->parentLoop->parentFace == face ) {
+            e = ctx.ends.get(i);
             break;
         }
     }
@@ -773,10 +773,10 @@ void _PolyhedralBoundedSolidSplitter::classify(_SplitContext& ctx,
     long half = ctx.sonf.size()/2;
 
     for ( i = 0; i < half; i++ ) {
-        movefac(ctx.sonf[i], above);
-        ctx.facesToFixAbove.add(ctx.sonf[i]);
-        movefac(ctx.sonf[i+half], below);
-        ctx.facesToFixBelow.add(ctx.sonf[i+half]);
+        movefac(ctx.sonf.get(i), above);
+        ctx.facesToFixAbove.add(ctx.sonf.get(i));
+        movefac(ctx.sonf.get(i+half), below);
+        ctx.facesToFixBelow.add(ctx.sonf.get(i+half));
     }
 }
 
@@ -821,9 +821,9 @@ void _PolyhedralBoundedSolidSplitter::fixNullFaces(
     for ( i = 0; i < l.size(); i++ ) {
         for ( j = 0; j < l.size(); j++ ) {
             if ( i == j ) continue;
-            if ( faceInsideFace(l[j], l[i]) ) {
+            if ( faceInsideFace(l.get(j), l.get(i)) ) {
                 PolyhedralBoundedSolidEulerOperators::lkfmrh(
-                    l[i]->parentSolid, l[i], l[j]);
+                    l.get(i)->parentSolid, l.get(i), l.get(j));
                 l.remove((long)j);
                 // Repeat he process with remaining list
                 fixNullFaces(l);
@@ -855,7 +855,7 @@ void _PolyhedralBoundedSolidSplitter::splitFinish(_SplitContext& ctx,
     firstHalfSize = ctx.sonf.size();
     for ( i = 0; i < firstHalfSize; i++ ) {
         newface = PolyhedralBoundedSolidEulerOperators::lmfkrh(inSolid,
-            ctx.sonf[i]->boundariesList.get(1),
+            ctx.sonf.get(i)->boundariesList.get(1),
             inSolid->getMaxFaceId()+1);
         ctx.sonf.add(newface);
     }
@@ -1090,10 +1090,10 @@ BOOLEAN _PolyhedralBoundedSolidSplitter::hasTouchingShells(
     double tolerance = numericContext.bigEpsilon();
     points.sort(SplitterShellPointOrder());
     for ( i = 0; i < points.size(); i++ ) {
-        const _SplitterShellPoint& u = points[i];
+        const _SplitterShellPoint& u = points.get(i);
         for ( j = i + 1; j < points.size() &&
-                  points[j].x - u.x <= tolerance; j++ ) {
-            const _SplitterShellPoint& w = points[j];
+                  points.get(j).x - u.x <= tolerance; j++ ) {
+            const _SplitterShellPoint& w = points.get(j);
             if ( u.shell != w.shell &&
                  fabs(u.y - w.y) <= tolerance &&
                  fabs(u.z - w.z) <= tolerance ) {

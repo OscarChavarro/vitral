@@ -443,9 +443,9 @@ _OuterLoopShadow::_OuterLoopShadow(_PolyhedralBoundedSolidFace* f)
     dropAxis = axis;
     for ( guard = 0; guard < points.size(); guard++ ) {
         u.add(_PolyhedralBoundedSolidOperator::shadowProjectedU(
-            points[guard], dropAxis));
+            points.get(guard), dropAxis));
         v.add(_PolyhedralBoundedSolidOperator::shadowProjectedV(
-            points[guard], dropAxis));
+            points.get(guard), dropAxis));
     }
 }
 
@@ -465,8 +465,8 @@ double _OuterLoopShadow::clearance(const Vector3Dd& point) const
         return 0.0;
     }
     for ( i = 0; i < points.size(); i++ ) {
-        const Vector3Dd& a = points[i];
-        const Vector3Dd& b = points[(i + 1) % points.size()];
+        const Vector3Dd& a = points.get(i);
+        const Vector3Dd& b = points.get((i + 1) % points.size());
         double abx = b.x() - a.x();
         double aby = b.y() - a.y();
         double abz = b.z() - a.z();
@@ -503,9 +503,9 @@ int _OuterLoopShadow::contains(const Vector3Dd& point) const
     pv = _PolyhedralBoundedSolidOperator::shadowProjectedV(point, dropAxis);
     for ( i = 0; i < points.size(); i++ ) {
         long next = (i + 1) % points.size();
-        if ( (v[i] > pv) != (v[next] > pv) ) {
-            double crossingU = (u[next] - u[i]) * (pv - v[i]) /
-                (v[next] - v[i]) + u[i];
+        if ( (v.get(i) > pv) != (v.get(next) > pv) ) {
+            double crossingU = (u.get(next) - u.get(i)) * (pv - v.get(i)) /
+                (v.get(next) - v.get(i)) + u.get(i);
             if ( pu < crossingU ) {
                 inside = !inside;
             }

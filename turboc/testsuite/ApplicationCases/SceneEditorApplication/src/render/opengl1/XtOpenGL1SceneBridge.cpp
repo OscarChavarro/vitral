@@ -231,7 +231,7 @@ public:
         const ArrayList<Viewport*>& viewports =
             model->getDrawingArea()->getViewportSet()->getViewports();
         for ( long i = 0; i < viewports.size(); i++ ) {
-            if ( viewports[i] == viewport ) {
+            if ( viewports.get(i) == viewport ) {
                 return TRUE;
             }
         }
@@ -623,11 +623,11 @@ void XtOpenGL1SceneBridge::executeViewportCommand(const String& command)
     // A render mode the technology in use does not offer (i.e. any CPU mode
     // over OpenGL, or the GPU over Xlib) changes the technology of the whole
     // set before selecting the mode
-    if (command == ViewportSetCommands::IDV_RENDER_MODE_CPU_HIDDEN_LINES ||
-        command == ViewportSetCommands::IDV_RENDER_MODE_CPU_HIDDEN_SURFACES ||
-        command == ViewportSetCommands::IDV_RENDER_MODE_CPU)
+    if (command.equals(ViewportSetCommands::IDV_RENDER_MODE_CPU_HIDDEN_LINES) ||
+        command.equals(ViewportSetCommands::IDV_RENDER_MODE_CPU_HIDDEN_SURFACES) ||
+        command.equals(ViewportSetCommands::IDV_RENDER_MODE_CPU))
         impl->useXlibRendering(TRUE);
-    else if (command == ViewportSetCommands::IDV_RENDER_MODE_GPU)
+    else if (command.equals(ViewportSetCommands::IDV_RENDER_MODE_GPU))
         impl->useXlibRendering(FALSE);
     impl->techniques->processViewportCommand(command.c_str(), viewport);
 }

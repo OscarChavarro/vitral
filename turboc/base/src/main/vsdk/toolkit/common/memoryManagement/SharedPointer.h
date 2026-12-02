@@ -5,6 +5,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/concurrent/locks/ReentrantLock.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
 /**
 Reference counted pointer: the

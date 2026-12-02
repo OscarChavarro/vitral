@@ -171,7 +171,7 @@ void OpenGL1RendererConfigurationStateSelector::activateLights(
     int lightCount = 0;
     long i;
     for ( i = 0; i < lights.size(); i++ ) {
-        if ( lights[i] == NULL ) {
+        if ( lights.get(i) == NULL ) {
             continue;
         }
         if ( lightCount >= MAX_LIGHTS ) {
@@ -184,8 +184,8 @@ void OpenGL1RendererConfigurationStateSelector::activateLights(
             break;
         }
         GLenum id = (GLenum)(GL_LIGHT0 + lightCount);
-        const Vector3Dd& p = lights[i]->getPosition();
-        const ColorRgb& e = lights[i]->getEmission();
+        const Vector3Dd& p = lights.get(i)->getPosition();
+        const ColorRgb& e = lights.get(i)->getEmission();
         float position[4] = { (float)p.x(), (float)p.y(), (float)p.z(), 1.0f };
         float emission[4] = { (float)e.r(), (float)e.g(), (float)e.b(), 1.0f };
         glLightfv(id, GL_POSITION, position);

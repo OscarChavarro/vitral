@@ -36,7 +36,7 @@ copyHeights(ArrayAllocator *allocator, const ArrayList<float> &values,
     ArrayList<float> copy;
     allocator->allocateFloat32(copy, values.size());
     for (long int i = 0; i < values.size(); i++) {
-        copy[i] = values[i];
+        copy.get(i) = values.get(i);
     }
     outArray = copy;
 }
@@ -108,12 +108,12 @@ Geometry* HeightFieldSolid::copyGeometry() const { return new HeightFieldSolid(*
 
 double HeightFieldSolid::getHeight(long x, long z) const
 {
-    return (double)heights[z*columns + x];
+    return (double)heights.get(z*columns + x);
 }
 
 void HeightFieldSolid::setHeight(long x, long z, double height)
 {
-    heights[z*columns + x] = (float)height;
+    heights.get(z*columns + x) = (float)height;
     blocksValid = FALSE;
 }
 
@@ -136,7 +136,7 @@ BOOLEAN HeightFieldSolid::isValid() const
 const HeightFieldBlock* HeightFieldSolid::blockAt(int x, int z) const
 {
     if (x < 0 || z < 0 || x >= blockColumns || z >= blockRows) return NULL;
-    return &blocks[(long)x*blockRows + z];
+    return &blocks.get((long)x*blockRows + z);
 }
 
 void HeightFieldSolid::updateBlocks()
@@ -162,7 +162,7 @@ void HeightFieldSolid::updateBlocks()
                     if (height < minimum.y()) {
                         height = minimum.y();
                     }
-                    blocks[(long)i*blockRows + j].include(height);
+                    blocks.get((long)i*blockRows + j).include(height);
                 }
             }
         }
@@ -905,13 +905,13 @@ RaySolidQueryStatus::Value HeightFieldSolid::classifyRay(const Ray& ray, const R
     heightFieldAddLines(o.x(), d.x(), entry, exit, cuts);
     heightFieldAddLines(o.z(), d.z(), entry, exit, cuts);
     heightFieldAddLines(o.x() + o.z(), d.x() + d.z(), entry, exit, cuts);
-    cuts.sort(NaturalOrderComparator<double>());
+    cuts.sort(_NaturalOrderComparator<double>());
 
     ArrayList<double> starts;
     ArrayList<BOOLEAN> inside;
     if (entry > query.minT) { starts.add(query.minT); inside.add(FALSE); }
     for (i = 0; i + 1 < cuts.size(); i++) {
-        const double ta = cuts[i], tb = cuts[i + 1];
+        const double ta = cuts.get(i), tb = cuts.get(i + 1);
         if (!(tb > ta)) continue;
         const double mid = 0.5*(ta + tb);
         long cx = (long)Math::floor(o.x() + d.x()*mid);
@@ -941,12 +941,12 @@ RaySolidQueryStatus::Value HeightFieldSolid::classifyRay(const Ray& ray, const R
     }
     if (exit < query.maxT) { starts.add(exit); inside.add(FALSE); }
     if (starts.isEmpty()) { result.insideSegments.add(FALSE); return RaySolidQueryStatus::Supported; }
-    BOOLEAN state = inside[0];
+    BOOLEAN state = inside.get(0);
     result.insideSegments.add(state);
     for (i = 1; i < starts.size(); i++) {
-        if (inside[i] == state) continue;
-        state = inside[i];
-        const double t = starts[i];
+        if (inside.get(i) == state) continue;
+        state = inside.get(i);
+        const double t = starts.get(i);
         long surface = 0;
         if (t == entry || t == exit) surface = nearestSurface(o.add(d.multiply(t)));
         if (!result.boundaries.add(RaySolidBoundary(t, this, FALSE, surface)) ||
@@ -966,8 +966,8 @@ RayCrossingSupport::Value HeightFieldSolid::emitRayCrossings(const Ray& ray, con
     if (status == RaySolidQueryStatus::Unsupported) return RayCrossingSupport::Unsupported;
     if (status != RaySolidQueryStatus::Supported) return RayCrossingSupport::Indeterminate;
     for (long i = 0; i < classification.boundaries.size(); i++) {
-        sink.crossing(RayCrossing(classification.boundaries[i].t, this,
-            classification.insideSegments[i + 1] ? RayCrossingKind::Entering : RayCrossingKind::Leaving));
+        sink.crossing(RayCrossing(classification.boundaries.get(i).t, this,
+            classification.insideSegments.get(i + 1) ? RayCrossingKind::Entering : RayCrossingKind::Leaving));
     }
     return RayCrossingSupport::Supported;
 }
@@ -984,7 +984,7 @@ RayFirstHitStatus::Value HeightFieldSolid::queryFirstHit(const Ray& ray, const R
     if (status == RaySolidQueryStatus::Unsupported) return RayFirstHitStatus::Unsupported;
     if (status != RaySolidQueryStatus::Supported) return RayFirstHitStatus::Indeterminate;
     if (classification.boundaries.isEmpty()) return RayFirstHitStatus::Miss;
-    const RayBoundary& first = classification.boundaries[0];
+    const RayBoundary& first = classification.boundaries.get(0);
     if (boundary) *boundary = first;
     if (hit) {
         hit->setHitDistance(first.t);
@@ -1187,20 +1187,20 @@ PolyhedralBoundedSolid* HeightFieldSolid::exportToPolyhedralBoundedSolid()
     // Surface vertices (i, k) at index i + nx*k
     for ( k = 0; k < nz; k++ ) {
         for ( i = 0; i < nx; i++ ) {
-            double h = evaluateHeight(xs[i], zs[k]);
+            double h = evaluateHeight(xs.get(i), zs.get(k));
             h = Math::max(lowest, Math::min(maximum.y(), h));
-            positions.add(Vector3Dd(xs[i], h, zs[k]));
+            positions.add(Vector3Dd(xs.get(i), h, zs.get(k)));
         }
     }
     // Bottom corners
     int b00 = (int)positions.size();
-    positions.add(Vector3Dd(xs[0], bottom, zs[0]));
+    positions.add(Vector3Dd(xs.get(0), bottom, zs.get(0)));
     int b10 = (int)positions.size();
-    positions.add(Vector3Dd(xs[nx - 1], bottom, zs[0]));
+    positions.add(Vector3Dd(xs.get(nx - 1), bottom, zs.get(0)));
     int b01 = (int)positions.size();
-    positions.add(Vector3Dd(xs[0], bottom, zs[nz - 1]));
+    positions.add(Vector3Dd(xs.get(0), bottom, zs.get(nz - 1)));
     int b11 = (int)positions.size();
-    positions.add(Vector3Dd(xs[nx - 1], bottom, zs[nz - 1]));
+    positions.add(Vector3Dd(xs.get(nx - 1), bottom, zs.get(nz - 1)));
 
     Vector3Dd up(0, 1, 0);
     for ( k = 0; k < nz - 1; k++ ) {
@@ -1286,17 +1286,17 @@ void HeightFieldSolid::addPolygon(const ArrayList<Vector3Dd>& positions,
     long i;
     long j;
     for ( i = 0; i < polygon.size(); i++ ) {
-        const Vector3Dd& p = positions[polygon[i]];
-        const Vector3Dd& q = positions[polygon[(i + 1) % polygon.size()]];
+        const Vector3Dd& p = positions.get(polygon.get(i));
+        const Vector3Dd& q = positions.get(polygon.get((i + 1) % polygon.size()));
         x += (p.y() - q.y()) * (p.z() + q.z());
         y += (p.z() - q.z()) * (p.x() + q.x());
         z += (p.x() - q.x()) * (p.y() + q.y());
     }
     if ( Vector3Dd(x, y, z).dotProduct(outward) < 0 ) {
         for ( i = 0, j = polygon.size() - 1; i < j; i++, j-- ) {
-            int tmp = polygon[i];
-            polygon[i] = polygon[j];
-            polygon[j] = tmp;
+            int tmp = polygon.get(i);
+            polygon.get(i) = polygon.get(j);
+            polygon.get(j) = tmp;
         }
     }
     polygons.add(polygon);

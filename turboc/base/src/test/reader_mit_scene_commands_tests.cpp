@@ -29,13 +29,13 @@ TEST(ReaderMitCommands, ClassicPrimitivesRotationAndCubemapAreRead) {
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/object.ray", &scene);
     ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(12, bodies.size());
-    const Box* cube = vitralTestCast(bodies[1]->getGeometry(), Box::CLASS, (const Box*)0);
+    const Box* cube = vitralTestCast(bodies.get(1)->getGeometry(), Box::CLASS, (const Box*)0);
     ASSERT_NE(NULL, cube);
     EXPECT_DOUBLE_EQ(1.0, cube->getSize().x());
-    EXPECT_DOUBLE_EQ(-2.0, bodies[1]->getPosition().x());
-    EXPECT_NE(NULL, vitralTestCast(bodies[2]->getGeometry(), Cone::CLASS, (const Cone*)0));
+    EXPECT_DOUBLE_EQ(-2.0, bodies.get(1)->getPosition().x());
+    EXPECT_NE(NULL, vitralTestCast(bodies.get(2)->getGeometry(), Cone::CLASS, (const Cone*)0));
     // `rotation 0 0.3 0` turns every later primitive about its own origin.
-    EXPECT_GT(fabs(bodies[1]->getRotation().get(0, 2)) + fabs(bodies[1]->getRotation().get(2, 0)), 0.1);
+    EXPECT_GT(fabs(bodies.get(1)->getRotation().get(0, 2)) + fabs(bodies.get(1)->getRotation().get(2, 0)), 0.1);
     EXPECT_NE(NULL, vitralTestCast(scene.getActiveBackground(), CubemapBackground::CLASS, (CubemapBackground*)0));
     // The six cubemap faces are scene resources.
     EXPECT_EQ(6, scene.getImages().size());
@@ -50,7 +50,7 @@ TEST(ReaderMitCommands, MeshPolyhedralAndTorusBodiesHaveRealHits) {
         reader.importEnvironment(path.c_str(), &scene);
         ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
         ASSERT_LE(2, bodies.size());
-        SimpleBody* center = bodies[1];
+        SimpleBody* center = bodies.get(1);
         if (i == 0) EXPECT_NE(NULL, vitralTestCast(center->getGeometry(), QuadMesh::CLASS, (const QuadMesh*)0));
         if (i == 1) EXPECT_NE(NULL, vitralTestCast(center->getGeometry(), PolyhedralBoundedSolid::CLASS, (const PolyhedralBoundedSolid*)0));
         if (i == 2) EXPECT_NE(NULL, vitralTestCast(center->getGeometry(), Torus::CLASS, (const Torus*)0));
@@ -85,19 +85,19 @@ TEST(ReaderMitCommands, TexturesAndBumpMapsAreSharedSceneResources) {
     remove(path.c_str());
     ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(3, bodies.size());
-    ASSERT_NE(NULL, bodies[0]->getTexture());
-    EXPECT_EQ(bodies[0]->getTexture(), bodies[1]->getTexture());
-    ASSERT_NE(NULL, bodies[0]->getNormalMap());
-    EXPECT_EQ(bodies[0]->getNormalMap(), bodies[1]->getNormalMap());
-    EXPECT_EQ(NULL, bodies[2]->getTexture());
-    EXPECT_EQ(NULL, bodies[2]->getNormalMap());
+    ASSERT_NE(NULL, bodies.get(0)->getTexture());
+    EXPECT_EQ(bodies.get(0)->getTexture(), bodies.get(1)->getTexture());
+    ASSERT_NE(NULL, bodies.get(0)->getNormalMap());
+    EXPECT_EQ(bodies.get(0)->getNormalMap(), bodies.get(1)->getNormalMap());
+    EXPECT_EQ(NULL, bodies.get(2)->getTexture());
+    EXPECT_EQ(NULL, bodies.get(2)->getNormalMap());
     // A repeated texture file is loaded once.
     EXPECT_EQ(1, scene.getImages().size());
     EXPECT_EQ(1, scene.getNormalMaps().size());
     // Removing a body leaves the shared resources to the scene.
-    delete bodies[0];
+    delete bodies.get(0);
     bodies.remove((long int)0);
-    EXPECT_EQ(scene.getImages()[0], bodies[0]->getTexture());
+    EXPECT_EQ(scene.getImages().get(0), bodies.get(0)->getTexture());
 }
 
 TEST(ReaderMitCommands, ResourcesResolveFromTheSceneDirectory) {
@@ -110,8 +110,8 @@ TEST(ReaderMitCommands, ResourcesResolveFromTheSceneDirectory) {
     // bumpMapping.ray names its files relative to its own directory.
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/bumpMapping.ray", &scene);
     ASSERT_EQ(1, scene.getSimpleBodies().size());
-    EXPECT_NE(NULL, scene.getSimpleBodies()[0]->getTexture());
-    EXPECT_NE(NULL, scene.getSimpleBodies()[0]->getNormalMap());
+    EXPECT_NE(NULL, scene.getSimpleBodies().get(0)->getTexture());
+    EXPECT_NE(NULL, scene.getSimpleBodies().get(0)->getNormalMap());
 }
 
 TEST(ReaderMitCommands, UnknownAndMalformedCommandsAreRejected) {

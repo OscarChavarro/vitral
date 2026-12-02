@@ -358,7 +358,7 @@ static void buildCache(
         BOOLEAN f2 = isFaceVisibleFromCameraTransformed(face2, body, camera) >= 0;
 
         cache.add(AppelEdgeCache());
-        AppelEdgeCache& materialLine = cache[cache.size() - 1];
+        AppelEdgeCache& materialLine = cache.get(cache.size() - 1);
         materialLine.setStart(startPosition);
         materialLine.setEnd(endPosition);
         materialLine.direction = endPosition.subtract(startPosition);
@@ -397,7 +397,7 @@ static int computeMidpointQuantitativeInvisibility(
 {
     int qi = 0;
     for (long int i = 0; i < solids.size(); ++i) {
-        HiddenLineQuerySolid& querySolid = solids[i];
+        HiddenLineQuerySolid& querySolid = solids.get(i);
         if (querySolid.body == 0 || querySolid.solid == 0) {
             continue;
         }
@@ -438,7 +438,7 @@ static void addContourCrossings(
 
     long i;
     for (i = 0; i < contourCache.size(); ++i) {
-        AppelEdgeCache* cl = contourCache[i];
+        AppelEdgeCache* cl = contourCache.get(i);
         if (cl == 0 || cl == &inEdge) {
             continue;
         }
@@ -477,8 +477,8 @@ static void sortAndMergeSegments(ArrayList<AppelEdgeSegment>& segments)
     segments.sort(AppelEdgeSegmentOrder());
 
     for (i = 0; i + 1 < segments.size(); ) {
-        if (segments[i].samePosition(segments[i + 1])) {
-            segments[i + 1].deltaQI += segments[i].deltaQI;
+        if (segments.get(i).samePosition(segments.get(i + 1))) {
+            segments.get(i + 1).deltaQI += segments.get(i).deltaQI;
             segments.remove(i);
         }
         else {
@@ -528,8 +528,8 @@ static void addSolidPiercings(
     long j;
 
     for (i = 0; i < solids.size(); i++) {
-        SimpleBody* body = solids[i].body;
-        PolyhedralBoundedSolid* brep = solids[i].solid;
+        SimpleBody* body = solids.get(i).body;
+        PolyhedralBoundedSolid* brep = solids.get(i).solid;
         if (body == 0 || brep == 0) {
             continue;
         }
@@ -606,8 +606,8 @@ static void processFreeLineToBeDrawn(
     sortAndMergeSegments(segments);
 
     for (i = 0; i < segments.size()-1; i++) {
-        double val1 = segments[i].lineParameter;
-        double val2 = segments[i+1].lineParameter;
+        double val1 = segments.get(i).lineParameter;
+        double val2 = segments.get(i+1).lineParameter;
         Vector3Dd pos1 = inLine.start.add(inLine.direction.multiply(val1));
         Vector3Dd pos2 = inLine.start.add(inLine.direction.multiply(val2));
         Vector3Dd posx = inLine.start.add(inLine.direction.multiply((val1+val2)/2));
@@ -652,8 +652,8 @@ static void processLineToBeDrawn(
     sortAndMergeSegments(segments);
 
     for (i = 0; i + 1 < segments.size(); ++i) {
-        double t1 = segments[i].lineParameter;
-        double t2 = segments[i + 1].lineParameter;
+        double t1 = segments.get(i).lineParameter;
+        double t2 = segments.get(i + 1).lineParameter;
         Vector3Dd pos1 = inEdge.start.add(inEdge.direction.multiply(t1));
         Vector3Dd pos2 = inEdge.start.add(inEdge.direction.multiply(t2));
         Vector3Dd midpoint = inEdge.start.add(
@@ -767,7 +767,7 @@ static void processFreeLineSets(
     int j;
 
     for (i = 0; i < inFreeLineSets.size(); i++) {
-        Calligraphic3DBuffer* lines = inFreeLineSets[i];
+        Calligraphic3DBuffer* lines = inFreeLineSets.get(i);
         for (j = 0; j < lines->getNumLines(); j++) {
             Vector3Dd ends[2];
             lines->get3DLine(j, ends);
@@ -779,7 +779,7 @@ static void processFreeLineSets(
             // Not an edge of a solid (nor selectable by debugEdgeIndex)
             freeLine.edgeIndex = FREE_LINE_EDGE_INDEX;
             processFreeLineToBeDrawn(solids, freeLine, inCamera,
-                outVisibleFreeLineSets[i], outHiddenFreeLineSets[i],
+                outVisibleFreeLineSets.get(i), outHiddenFreeLineSets.get(i),
                 contourCache);
         }
     }
@@ -835,19 +835,19 @@ void HiddenLineRenderer::runAppelAlgorithm(
     }
 
     for (i = 0; i < cache.size(); ++i) {
-        if (cache[i].edgeType == AppelEdgeCache::CONTOUR_LINE) {
-            contourCache.add(&cache[i]);
+        if (cache.get(i).edgeType == AppelEdgeCache::CONTOUR_LINE) {
+            contourCache.add(&cache.get(i));
         }
     }
 
     for (i = 0; i < querySolids.size(); ++i) {
-        if (querySolids[i].solid != 0) {
-            querySolids[i].solid->beginVisibilityQueries();
+        if (querySolids.get(i).solid != 0) {
+            querySolids.get(i).solid->beginVisibilityQueries();
         }
     }
 
     for (i = 0; i < cache.size(); ++i) {
-        AppelEdgeCache& edge = cache[i];
+        AppelEdgeCache& edge = cache.get(i);
         switch (edge.edgeType) {
           case AppelEdgeCache::HIDDEN_LINE:
           case AppelEdgeCache::CONTOUR_LINE:
@@ -866,12 +866,12 @@ void HiddenLineRenderer::runAppelAlgorithm(
     }
 
     for (i = 0; i < querySolids.size(); ++i) {
-        if (querySolids[i].solid != 0) {
-            querySolids[i].solid->endVisibilityQueries();
+        if (querySolids.get(i).solid != 0) {
+            querySolids.get(i).solid->endVisibilityQueries();
         }
-        if (querySolids[i].ownsSolid) {
-            delete querySolids[i].solid;
-            querySolids[i].solid = 0;
+        if (querySolids.get(i).ownsSolid) {
+            delete querySolids.get(i).solid;
+            querySolids.get(i).solid = 0;
         }
     }
 }

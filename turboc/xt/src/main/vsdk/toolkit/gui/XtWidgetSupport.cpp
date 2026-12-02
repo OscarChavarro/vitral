@@ -137,7 +137,7 @@ void XtWidgetSupport::removeAll(XtWidget container)
         copy.add(children[c]);
     }
     for ( long i = 0; i < copy.size(); i++ ) {
-        XtDestroyWidget(copy[i]);
+        XtDestroyWidget(copy.get(i));
     }
 }
 

@@ -39,8 +39,8 @@ OpenGL1MeshRenderer::Mesh* OpenGL1TriangleStripMeshRenderer::buildMesh(
         Vector3Dd pos[3];
         Vector3Dd nor[3];
         for ( k = 0; k < 3; k++ ) {
-            long i = idx[t + k];
-            pos[k] = Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+            long i = idx.get(t + k);
+            pos[k] = Vector3Dd(p.get(3 * i), p.get(3 * i + 1), p.get(3 * i + 2));
             nor[k] = strips.getVertexAt((int)i).getNormal();
         }
         Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(

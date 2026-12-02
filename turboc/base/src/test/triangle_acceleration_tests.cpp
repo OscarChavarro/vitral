@@ -152,7 +152,7 @@ TEST(BinnedSahTriangleHierarchy, BuildIsDeterministicAndBounded) {
     const ArrayList<int> &orderA = a.getHierarchy().getPrimitiveOrder();
     const ArrayList<int> &orderB = b.getHierarchy().getPrimitiveOrder();
     for (i = 0; i < orderA.size(); i++) {
-        EXPECT_EQ(orderA[i], orderB[i]);
+        EXPECT_EQ(orderA.get(i), orderB.get(i));
     }
     EXPECT_LE(a.getDepth(), BinnedSahHierarchy::MAXIMUM_DEPTH);
     EXPECT_LE(a.getNodeCount(), 2L * 2000 - 1);
@@ -163,10 +163,10 @@ TEST(BinnedSahTriangleHierarchy, BuildIsDeterministicAndBounded) {
     const BinnedSahHierarchy &hierarchyA = a.getHierarchy();
     for (i = 0; i < hierarchyA.getNodeCount(); i++) {
         for (int k = 0; k < hierarchyA.getCount((int)i); k++) {
-            seen[orderA[hierarchyA.getLeftOrFirst((int)i) + k]]++;
+            seen.get(orderA.get(hierarchyA.getLeftOrFirst((int)i) + k))++;
         }
     }
-    for (i = 0; i < 2000; i++) EXPECT_EQ(1, seen[i]);
+    for (i = 0; i < 2000; i++) EXPECT_EQ(1, seen.get(i));
 }
 
 TEST(BinnedSahTriangleHierarchy, CoincidentCentroidsStillSplit) {
@@ -374,8 +374,8 @@ TEST(TriangleMeshGroup, MeshHierarchyHitsMatchLinearLoop) {
         if (m % 3 == 0) {
             buildGrid(4, positions, indexes);
             for (long int i = 0; i < positions.size(); i += 3) {
-                positions[i] = positions[i] * 0.2 + (m % 6) * 0.3 - 0.9;
-                positions[i + 1] = positions[i + 1] * 0.2 + (m / 6) * 0.2 - 0.9;
+                positions.get(i) = positions.get(i) * 0.2 + (m % 6) * 0.3 - 0.9;
+                positions.get(i + 1) = positions.get(i + 1) * 0.2 + (m / 6) * 0.2 - 0.9;
             }
         }
         else {
@@ -439,8 +439,8 @@ TEST(RayHit, KnownPrimitiveGivesTheSameSurfaceData) {
         if (m % 3 == 0) {
             buildGrid(4, positions, indexes);
             for (long int i = 0; i < positions.size(); i += 3) {
-                positions[i] = positions[i] * 0.2 + (m % 6) * 0.3 - 0.9;
-                positions[i + 1] = positions[i + 1] * 0.2 + (m / 6) * 0.2 - 0.9;
+                positions.get(i) = positions.get(i) * 0.2 + (m % 6) * 0.3 - 0.9;
+                positions.get(i + 1) = positions.get(i + 1) * 0.2 + (m / 6) * 0.2 - 0.9;
             }
         }
         else {
@@ -553,10 +553,10 @@ class _InstanceTestClosestHit : public BinnedSahInstanceVisitor {
           indexes(inIndexes), bestInstance(-1), bestTriangle(-1) {}
     void visit(int instance, const Ray &objectRay, double &inOutBestT)
     {
-        const int m = meshOfInstance[instance];
+        const int m = meshOfInstance.get(instance);
         double t, u, v;
         int triangle;
-        if (!meshes[m]->firstHit(objectRay, positions[m], indexes[m], t, u, v, triangle)) return;
+        if (!meshes.get(m)->firstHit(objectRay, positions.get(m), indexes.get(m), t, u, v, triangle)) return;
         if (t < inOutBestT || (t == inOutBestT && instance < bestInstance)) {
             inOutBestT = t;
             bestInstance = instance;
@@ -583,7 +583,7 @@ TEST(BinnedSahInstanceHierarchy, TransformedInstancesMatchLinearLoop) {
     // the arrays are passed again on each query).
     for (m = 0; m < 3; m++) {
         BinnedSahTriangleHierarchy *h = new BinnedSahTriangleHierarchy();
-        h->build(positions[m], indexes[m]);
+        h->build(positions.get(m), indexes.get(m));
         meshes.add(h);
     }
     ArrayList<double> objectBoxes;
@@ -592,7 +592,7 @@ TEST(BinnedSahInstanceHierarchy, TransformedInstancesMatchLinearLoop) {
     for (k = 0; k < 40; k++) {
         const int mesh = k % 3;
         double bounds[6];
-        meshes[mesh]->getVertexBounds(bounds);
+        meshes.get(mesh)->getVertexBounds(bounds);
         for (c = 0; c < 6; c++) objectBoxes.add(bounds[c]);
         transforms.add(instanceTransform(k));
         meshOfInstance.add(mesh);
@@ -626,7 +626,7 @@ TEST(BinnedSahInstanceHierarchy, TransformedInstancesMatchLinearLoop) {
         if (linear.bestInstance >= 0) hits++;
     }
     EXPECT_GT(hits, 200);
-    for (m = 0; m < meshes.size(); m++) delete meshes[m];
+    for (m = 0; m < meshes.size(); m++) delete meshes.get(m);
 }
 
 TEST(BinnedSahInstanceHierarchy, ObjectRayKeepsWorldParameter) {

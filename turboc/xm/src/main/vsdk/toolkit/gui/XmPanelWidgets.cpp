@@ -242,11 +242,11 @@ Widget XmPanelWidgets::createOptionButton(
     // A popup child of the button, destroyed with it
     Widget menu = XmWidgetSupport::createPopupMenu(button, "optionMenu");
     for ( long i = 0; i < options.size(); ++i) {
-        Widget item = XmWidgetSupport::createMenuItem(menu, options[i],
+        Widget item = XmWidgetSupport::createMenuItem(menu, options.get(i),
                                                       fontSet);
         XmOptionBinding* binding = new XmOptionBinding;
         binding->button = button;
-        binding->label = options[i];
+        binding->label = options.get(i);
         binding->index = ((int)(i));
         binding->choose = choose;
         binding->clientData = clientData;

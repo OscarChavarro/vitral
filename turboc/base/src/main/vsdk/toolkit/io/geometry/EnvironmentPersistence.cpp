@@ -17,13 +17,13 @@ EnvironmentPersistence::importEnvironment(const File& sceneFile, SimpleScene* sc
     String ext;
     if ( extC != 0 ) ext = String(extC);
     if ( extC != 0 ) free(extC);
-    for (size_t i = 0; i < (size_t)ext.size(); i++) ext[i] = (char)tolower((unsigned char)ext[i]);
+    ext = ext.toLowerCase();
 
-    if (ext == "obj") {
+    if (ext.equals("obj")) {
         ReaderObj::importEnvironment(sceneFile, scene);
         return;
     }
-    if (ext == "ply") {
+    if (ext.equals("ply")) {
         ReaderPly::importEnvironment(sceneFile, scene);
         return;
     }

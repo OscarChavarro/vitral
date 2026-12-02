@@ -85,7 +85,7 @@ long JsonNode::size() const {
 const JsonNode* JsonNode::get(long index) const {
     if (!isArray() || arrayValue_ == NULL) return NULL;
     if (index < 0 || index >= arrayValue_->size()) return NULL;
-    return &(*arrayValue_)[index];
+    return &(*arrayValue_).get(index);
 }
 
 const JsonNode* JsonNode::get(const String& key) const {

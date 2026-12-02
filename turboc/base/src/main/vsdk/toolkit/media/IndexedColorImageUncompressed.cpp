@@ -38,7 +38,7 @@ void IndexedColorImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAll
     ArrayList<char> moved;
     getArrayAllocator()->allocateUint8(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
-        moved[i] = data[i];
+        moved.get(i) = data.get(i);
     }
     data = moved;
 }
@@ -52,7 +52,7 @@ BOOLEAN IndexedColorImageUncompressed::init(int width, int height) {
             return FALSE;
         }
         for (int i = 0; i < width * height; i++) {
-            data[i] = 0;
+            data.get(i) = 0;
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -93,7 +93,7 @@ int IndexedColorImageUncompressed::pixelBaseIndex(int x, int y) const {
 void IndexedColorImageUncompressed::putPixel(int x, int y, char colorIndex) {
     int index = pixelBaseIndex(x, y);
     if (index >= 0 && index < xSize * ySize) {
-        data[index] = colorIndex;
+        data.get(index) = colorIndex;
     }
 }
 
@@ -114,7 +114,7 @@ void IndexedColorImageUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
 char IndexedColorImageUncompressed::getPixel(int x, int y) const {
     int index = pixelBaseIndex(x, y);
     if (index >= 0 && index < xSize * ySize) {
-        return data[index];
+        return data.get(index);
     }
     return 0;
 }
@@ -125,7 +125,7 @@ RGBPixel* IndexedColorImageUncompressed::getPixelRgb(int x, int y) const {
     IndexedColorImageUncompressed *self = (IndexedColorImageUncompressed *)this;
     int index = pixelBaseIndex(x, y);
 
-    double val = ((double)(unsigned char)data[index]) / 255.0;
+    double val = ((double)(unsigned char)data.get(index)) / 255.0;
 
     if (self->staticColor != NULL) {
         delete self->staticColor;
@@ -144,7 +144,7 @@ void IndexedColorImageUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const
     IndexedColorImageUncompressed *self = (IndexedColorImageUncompressed *)this;
     int index = pixelBaseIndex(x, y);
 
-    double val = ((double)(unsigned char)data[index]) / 255.0;
+    double val = ((double)(unsigned char)data.get(index)) / 255.0;
 
     if (self->staticColor != NULL) {
         delete self->staticColor;
@@ -178,7 +178,7 @@ char* IndexedColorImageUncompressed::getRawImage() const {
     }
     char* copy = new char[xSize * ySize];
     for (int i = 0; i < xSize * ySize; i++) {
-        copy[i] = data[i];
+        copy[i] = data.get(i);
     }
     return copy;
 }
@@ -192,7 +192,7 @@ void IndexedColorImageUncompressed::setRawImage(int width, int height, char* ima
         int size = width * height;
         getArrayAllocator()->allocateUint8(data, size);
         for (int i = 0; i < size; i++) {
-            data[i] = imageData[i];
+            data.get(i) = imageData[i];
         }
     } else {
         data = ArrayList<char>();

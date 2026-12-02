@@ -40,7 +40,7 @@ int Socket::connectToHost(const String& host, int port)
 }
 
 Socket::Socket(const String& host, int port)
-    : fd_(connectToHost(host, port)), in_(fd_), out_(fd_), ownsSocket_(TRUE)
+    : fd_(connectToHost(host, port)), in_(fd_), out_(fd_)
 {
 }
 
@@ -51,4 +51,3 @@ void Socket::close() {
         fd_ = -1;
     }
 }
-

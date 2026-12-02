@@ -43,8 +43,8 @@ int Classifier::coplanarSameOrientationForSectorPair(int secta, int sectb)
         return -1;
     }
 
-    ha = nba[secta].he;
-    hb = nbb[sectb].he;
+    ha = nba.get(secta).he;
+    hb = nbb.get(sectb).he;
     if ( ha == NULL || hb == NULL ||
          ha->parentLoop == NULL || hb->parentLoop == NULL ||
          ha->parentLoop->parentFace == NULL ||
@@ -92,7 +92,7 @@ Classifier::VertexVertexClassificationData Classifier::classify(
     if ( (debugFlags & DEBUG_04_VERTEX_VERTEX_CLASSIFIER) != 0x00 ) {
         printf("   - Initial sector/sector intersection candidates:\n");
         for ( long i = 0; i < sectors.size(); i++ ) {
-            printf("    . %s\n", sectors[i].toString().c_str());
+            printf("    . %s\n", sectors.get(i).toString().c_str());
         }
     }
 
@@ -101,7 +101,7 @@ Classifier::VertexVertexClassificationData Classifier::classify(
     if ( (debugFlags & DEBUG_04_VERTEX_VERTEX_CLASSIFIER) != 0x00 ) {
         printf("   - On sector reclassified:\n");
         for ( long i = 0; i < sectors.size(); i++ ) {
-            printf("    . %s\n", sectors[i].toString().c_str());
+            printf("    . %s\n", sectors.get(i).toString().c_str());
         }
     }
 
@@ -110,7 +110,7 @@ Classifier::VertexVertexClassificationData Classifier::classify(
     if ( (debugFlags & DEBUG_04_VERTEX_VERTEX_CLASSIFIER) != 0x00 ) {
         printf("   - On edges reclassified:\n");
         for ( long i = 0; i < sectors.size(); i++ ) {
-            printf("    . %s\n", sectors[i].toString().c_str());
+            printf("    . %s\n", sectors.get(i).toString().c_str());
         }
     }
 
@@ -210,8 +210,8 @@ BOOLEAN Classifier::vertexVertexSectorIntersectionTest(int i, int j)
     BOOLEAN c1;
     BOOLEAN c2;
 
-    const SectorOnVertex& na = nba[i];
-    const SectorOnVertex& nb = nbb[j];
+    const SectorOnVertex& na = nba.get(i);
+    const SectorOnVertex& nb = nbb.get(j);
     h1 = na.he;
     h2 = nb.he;
 
@@ -275,11 +275,11 @@ void Classifier::vertexVertexGetNeighborhood(_PolyhedralBoundedSolidVertex* va,
     if ( (debugFlags & DEBUG_04_VERTEX_VERTEX_CLASSIFIER) != 0 ) {
         printf("   - NBA list of neighbor sectors for vertex on {A}:\n");
         for ( i = 0; i < nba.size(); i++ ) {
-            printf("    . A[%ld]: %s\n", (long)(i + 1), nba[i].toString().c_str());
+            printf("    . A[%ld]: %s\n", (long)(i + 1), nba.get(i).toString().c_str());
         }
         printf("   - NBB list of neighbor sectors for vertex on {B}:\n");
         for ( i = 0; i < nbb.size(); i++ ) {
-            printf("    . B[%ld]: %s\n", (long)(i + 1), nbb[i].toString().c_str());
+            printf("    . B[%ld]: %s\n", (long)(i + 1), nbb.get(i).toString().c_str());
         }
     }
 
@@ -305,8 +305,8 @@ void Classifier::vertexVertexGetNeighborhood(_PolyhedralBoundedSolidVertex* va,
                 SectorOnSector s;
                 s.secta = (int)i;
                 s.sectb = (int)j;
-                const SectorOnVertex& xa = nba[i];
-                const SectorOnVertex& xb = nbb[j];
+                const SectorOnVertex& xa = nba.get(i);
+                const SectorOnVertex& xb = nbb.get(j);
                 s.hea = xa.he;
                 s.heb = xb.he;
                 s.wa = xa.wide;
@@ -358,18 +358,18 @@ void Classifier::vertexVertexReclassifyOnSectors(int op)
     int nbbSize = (int)nbb.size();
 
     for ( i = 0; i < sectors.size(); i++ ) {
-        if ( sectors[i].s1a == OnSector::ON &&
-             sectors[i].s2a == OnSector::ON &&
-             sectors[i].s1b == OnSector::ON &&
-             sectors[i].s2b == OnSector::ON ) {
-            secta = sectors[i].secta;
-            sectb = sectors[i].sectb;
+        if ( sectors.get(i).s1a == OnSector::ON &&
+             sectors.get(i).s2a == OnSector::ON &&
+             sectors.get(i).s1b == OnSector::ON &&
+             sectors.get(i).s2b == OnSector::ON ) {
+            secta = sectors.get(i).secta;
+            sectb = sectors.get(i).sectb;
             prevsecta = (secta == 0) ? nbaSize - 1 : secta - 1;
             prevsectb = (sectb == 0) ? nbbSize - 1 : sectb - 1;
             nextsecta = (secta == nbaSize - 1) ? 0 : secta + 1;
             nextsectb = (sectb == nbbSize - 1) ? 0 : sectb + 1;
-            ha = nba[secta].he;
-            hb = nbb[sectb].he;
+            ha = nba.get(secta).he;
+            hb = nbb.get(sectb).he;
             n1 = ha->parentLoop->parentFace->containingPlaneNormal();
             n2 = hb->parentLoop->parentFace->containingPlaneNormal();
             d = n1.subtract(n2).length();
@@ -382,10 +382,10 @@ void Classifier::vertexVertexReclassifyOnSectors(int op)
                 newsa = unionChoice(op, OnSector::IN, OnSector::OUT);
                 newsb = unionChoice(op, OnSector::IN, OnSector::OUT);
             }
-            SectorOnSector& si = sectors[i];
+            SectorOnSector& si = sectors.get(i);
 
             for ( j = 0; j < sectors.size(); j++ ) {
-                SectorOnSector& sj = sectors[j];
+                SectorOnSector& sj = sectors.get(j);
                 if ( (sj.secta == prevsecta) && (sj.sectb == sectb) ) {
                     if ( sj.s1a != OnSector::ON ) {
                         sj.s2a = newsa;
@@ -446,7 +446,7 @@ void Classifier::resolveOnEdgesByLocalNeighborhood()
     long i;
 
     for ( i = 0; i < sectors.size(); i++ ) {
-        SectorOnSector& s = sectors[i];
+        SectorOnSector& s = sectors.get(i);
         if ( !s.intersect ) {
             continue;
         }
@@ -488,7 +488,7 @@ int Classifier::classifyRayWithoutCrossing(
     int here;
     int there;
 
-    const SectorOnVertex& n = own[index];
+    const SectorOnVertex& n = own.get(index);
     if ( firstRay ) {
         if ( index == 0 ) {
             adjacentIndex = own.size() - 1;
@@ -499,8 +499,8 @@ int Classifier::classifyRayWithoutCrossing(
         ray = n.ref1;
         here = classifyDirectionInNeighborhood(
             directionNextToRay(n.ref1, n.ref2), other);
-        adjacentRay = own[adjacentIndex].ref2;
-        adjacentOther = own[adjacentIndex].ref1;
+        adjacentRay = own.get(adjacentIndex).ref2;
+        adjacentOther = own.get(adjacentIndex).ref1;
     }
     else {
         if ( index == own.size() - 1 ) {
@@ -512,8 +512,8 @@ int Classifier::classifyRayWithoutCrossing(
         ray = n.ref2;
         here = classifyDirectionInNeighborhood(
             directionNextToRay(n.ref2, n.ref1), other);
-        adjacentRay = own[adjacentIndex].ref1;
-        adjacentOther = own[adjacentIndex].ref2;
+        adjacentRay = own.get(adjacentIndex).ref1;
+        adjacentOther = own.get(adjacentIndex).ref2;
     }
     if ( here == ON ||
          Vector3Dd(ray).normalized().dotProduct(
@@ -563,7 +563,7 @@ int Classifier::classifyDirectionInNeighborhood(const Vector3Dd& d,
     Vector3Dd normal;
 
     for ( i = 0; i < nb.size(); i++ ) {
-        const SectorOnVertex& n = nb[i];
+        const SectorOnVertex& n = nb.get(i);
         plane = n.he->parentLoop->parentFace->getContainingPlane();
         normal = plane->getNormal();
         delete plane;
@@ -579,7 +579,7 @@ int Classifier::classifyDirectionInNeighborhood(const Vector3Dd& d,
         BOOLEAN ambiguous = FALSE;
 
         for ( i = 0; i < nb.size(); i++ ) {
-            const SectorOnVertex& n = nb[i];
+            const SectorOnVertex& n = nb.get(i);
             double denominator;
             double t;
             Vector3Dd q;
@@ -640,19 +640,19 @@ void Classifier::vertexVertexReclassifyOnEdges(int op)
     resolveOnEdgesByLocalNeighborhood();
 
     for ( i = 0; i < sectors.size(); i++ ) {
-        if ( sectors[i].intersect &&
-             sectors[i].s1a == OnSector::ON &&
-             sectors[i].s1b == OnSector::ON ) {
+        if ( sectors.get(i).intersect &&
+             sectors.get(i).s1a == OnSector::ON &&
+             sectors.get(i).s1b == OnSector::ON ) {
             newsa = unionChoice(op, OnSector::OUT, OnSector::IN);
             newsb = unionChoice(op, OnSector::IN, OnSector::OUT);
 
-            secta = sectors[i].secta;
-            sectb = sectors[i].sectb;
+            secta = sectors.get(i).secta;
+            sectb = sectors.get(i).sectb;
             prevsecta = (secta == 0) ? nbaSize - 1 : secta - 1;
             prevsectb = (sectb == 0) ? nbbSize - 1 : sectb - 1;
 
             for ( j = 0; j < sectors.size(); j++ ) {
-                SectorOnSector& sj = sectors[j];
+                SectorOnSector& sj = sectors.get(j);
                 if ( sj.intersect ) {
                     if ( (sj.secta == secta) && (sj.sectb == sectb) ) {
                         sj.s1a = newsa;
@@ -688,16 +688,16 @@ void Classifier::vertexVertexReclassifyOnEdges(int op)
     }
 
     for ( i = 0; i < sectors.size(); i++ ) {
-        if ( sectors[i].intersect && sectors[i].s1a == OnSector::ON ) {
-            secta = sectors[i].secta;
-            sectb = sectors[i].sectb;
+        if ( sectors.get(i).intersect && sectors.get(i).s1a == OnSector::ON ) {
+            secta = sectors.get(i).secta;
+            sectb = sectors.get(i).sectb;
             prevsecta = (secta == 0) ? nbaSize - 1 : secta - 1;
             prevsectb = (sectb == 0) ? nbbSize - 1 : sectb - 1;
             (void)prevsectb;
             newsa = unionChoice(op, OnSector::OUT, OnSector::IN);
 
             for ( j = 0; j < sectors.size(); j++ ) {
-                SectorOnSector& sj = sectors[j];
+                SectorOnSector& sj = sectors.get(j);
                 if ( sj.intersect ) {
                     if ( (sj.secta == secta) && (sj.sectb == sectb) ) {
                         sj.s1a = newsa;
@@ -714,16 +714,16 @@ void Classifier::vertexVertexReclassifyOnEdges(int op)
                 }
             }
         }
-        else if ( sectors[i].intersect && sectors[i].s1b == OnSector::ON ) {
-            secta = sectors[i].secta;
-            sectb = sectors[i].sectb;
+        else if ( sectors.get(i).intersect && sectors.get(i).s1b == OnSector::ON ) {
+            secta = sectors.get(i).secta;
+            sectb = sectors.get(i).sectb;
             prevsecta = (secta == 0) ? nbaSize - 1 : secta - 1;
             (void)prevsecta;
             prevsectb = (sectb == 0) ? nbbSize - 1 : sectb - 1;
             newsb = unionChoice(op, OnSector::OUT, OnSector::IN);
 
             for ( j = 0; j < sectors.size(); j++ ) {
-                SectorOnSector& sj = sectors[j];
+                SectorOnSector& sj = sectors.get(j);
                 if ( sj.intersect ) {
                     if ( (sj.secta == secta) && (sj.sectb == sectb) ) {
                         sj.s1b = newsb;

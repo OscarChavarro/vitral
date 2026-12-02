@@ -74,7 +74,7 @@ Container replacements must preserve the semantics of the corresponding
 `cpp/` containers, including pointer identity. Turbo C++ compares only the
 offsets of far pointers with its built-in `<`; pointers in different
 segments can therefore compare equivalent despite being unequal.
-`naturalOrderLess` includes the selector when ordering Turbo pointers, and
+`_naturalOrderLess` includes the selector when ordering Turbo pointers, and
 TreeSet, TreeMap and compound half-edge keys use it. Without this total
 order, BREP maps can merge unrelated nodes and topology summaries can lose
 vertices depending on heap placement. `dos/src/test/vsdk/kernel/286/vitralLibC/ordtest.cpp` checks keys
@@ -534,8 +534,9 @@ rules:
   with `String` (or other class) temporaries as operands inside a larger
   expression, i.e. `f((c ? a.toString() : String("x")).c_str())` or
   `throw E(c ? String("x") : text)`: use `if` / `else` and a local. In
-  long functions with exceptions, prefer `list[i]` (a reference) to
-  `list.get(i)` (a `String` copy) to keep the temporaries few.
+  long functions with exceptions, bind `list.get(i)` (a reference, valid
+  until the list grows) to a `const String &` instead of copying it, to
+  keep the temporaries few.
 - Constructors, assignment and destructor of the container templates
   defined in the class body (calling out of class members): gcc 2.7.2 does
   not instantiate out of class members that are only used by the copy

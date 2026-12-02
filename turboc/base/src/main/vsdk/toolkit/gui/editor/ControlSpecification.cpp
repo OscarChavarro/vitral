@@ -17,11 +17,11 @@ const char *const ControlSpecification::INFINITE = "INFINITE";
 static String trim(const String &text)
 {
     int begin = 0;
-    int end = text.size();
-    while ( begin < end && isspace((unsigned char)text[begin]) ) {
+    int end = text.length();
+    while ( begin < end && isspace((unsigned char)text.charAt(begin)) ) {
         begin++;
     }
-    while ( end > begin && isspace((unsigned char)text[end - 1]) ) {
+    while ( end > begin && isspace((unsigned char)text.charAt(end - 1)) ) {
         end--;
     }
     return text.substring(begin, end);
@@ -44,7 +44,7 @@ static ArrayList<String> split(const String &text, char separator)
         parts.add(text.substring(begin, end));
         begin = end + 1;
     }
-    while ( !parts.isEmpty() && parts[parts.size() - 1].isEmpty() ) {
+    while ( !parts.isEmpty() && parts.get(parts.size() - 1).isEmpty() ) {
         parts.remove(parts.size() - 1);
     }
     return parts;
@@ -53,10 +53,10 @@ static ArrayList<String> split(const String &text, char separator)
 static double parseLimit(const String &limit)
 {
     const String infinite(ControlSpecification::INFINITE);
-    if ( limit == infinite || limit == "+" + infinite ) {
+    if ( limit.equals(infinite) || limit.equals("+" + infinite) ) {
         return HUGE_VAL;
     }
-    if ( limit == "-" + infinite ) {
+    if ( limit.equals("-" + infinite) ) {
         return -HUGE_VAL;
     }
     return Double::parseDouble(limit);
@@ -83,22 +83,22 @@ ControlSpecification::parse(const String &specification)
         return NULL;
     }
 
-    String type = trim(parts[0]);
-    String name = trim(parts[1]);
+    String type = trim(parts.get(0));
+    String name = trim(parts.get(1));
     if ( type.isEmpty() || name.isEmpty() ) {
         reportMalformed(specification, "empty type or name");
         return NULL;
     }
 
-    if ( parts.size() == 2 || trim(parts[2]).isEmpty() ) {
+    if ( parts.size() == 2 || trim(parts.get(2)).isEmpty() ) {
         return new ControlSpecification(type, name, "",
             -HUGE_VAL,
             HUGE_VAL, FALSE, FALSE);
     }
 
-    String interval = trim(parts[2]);
-    char open = interval[0];
-    char close = interval[interval.size() - 1];
+    String interval = trim(parts.get(2));
+    char open = interval.charAt(0);
+    char close = interval.charAt(interval.length() - 1);
     if ( (open != '[' && open != '(') || (close != ']' && close != ')') ) {
         reportMalformed(specification,
             "interval must start with '[' or '(' and end with ']' or ')'");
@@ -106,7 +106,7 @@ ControlSpecification::parse(const String &specification)
     }
 
     ArrayList<String> limits =
-        split(interval.substring(1, interval.size() - 1), ',');
+        split(interval.substring(1, interval.length() - 1), ',');
     if ( limits.size() != 2 ) {
         reportMalformed(specification,
             "interval must have two limits separated by ','");
@@ -116,8 +116,8 @@ ControlSpecification::parse(const String &specification)
     double lower;
     double upper;
     try {
-        lower = parseLimit(trim(limits[0]));
-        upper = parseLimit(trim(limits[1]));
+        lower = parseLimit(trim(limits.get(0)));
+        upper = parseLimit(trim(limits.get(1)));
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const NumberFormatException & ) {
@@ -151,10 +151,10 @@ String
 ControlSpecification::getLabel() const
 {
     String label(name);
-    if ( !label.isEmpty() ) {
-        label[0] = (char)toupper((unsigned char)label[0]);
+    if ( label.isEmpty() ) {
+        return label;
     }
-    return label;
+    return label.substring(0, 1).toUpperCase() + label.substring(1);
 }
 
 BOOLEAN

@@ -51,7 +51,7 @@ void SceneSelectionOperation::apply(SelectionSet* selection,
     selection->unselectAll();
     for ( int i = 0; i < ((int)(state.size())) &&
                      i < selection->size(); i++ ) {
-        if ( state[i] ) {
+        if ( state.get(i) ) {
             selection->select(i);
         }
     }
@@ -62,7 +62,7 @@ ArrayList<BOOLEAN> SceneSelectionOperation::capture(SelectionSet* selection)
     selection->sync();
     ArrayList<BOOLEAN> result(Collections<BOOLEAN>::nCopies(selection->size(), FALSE));
     for ( int i = 0; i < ((int)(result.size())); i++ ) {
-        result[i] = selection->isSelected(i);
+        result.get(i) = selection->isSelected(i);
     }
     return result;
 }

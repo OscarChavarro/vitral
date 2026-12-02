@@ -186,7 +186,7 @@ public:
         candidates.add(String("../../../../") + filename);
 
         for (long int i = 0; i < candidates.size(); i++) {
-            const String& candidate = candidates[i];
+            const String& candidate = candidates.get(i);
             File file(candidate.c_str());
             if (!file.exists() || !file.canRead()) {
                 continue;
@@ -194,7 +194,7 @@ public:
 
             Image* result = NULL;
             const String& path = candidate;
-            if (path.size() >= 4 && path.substr(path.size() - 4) == ".dds") {
+            if (path.length() >= 4 && (path.substring(path.length() - 4)).equals(".dds")) {
                 result = ImagePersistence::importImage(file);
             }
             else {

@@ -25,8 +25,8 @@ void PolyhedralBoundedSolidTestFixtures::dispose(
     long i;
 
     for ( i = 0; i < pair.size(); i++ ) {
-        delete pair[i];
-        pair[i] = NULL;
+        delete pair.get(i);
+        pair.get(i) = NULL;
     }
 }
 

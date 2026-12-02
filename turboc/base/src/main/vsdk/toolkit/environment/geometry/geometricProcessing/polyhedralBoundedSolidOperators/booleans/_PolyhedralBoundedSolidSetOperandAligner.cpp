@@ -48,7 +48,7 @@ BOOLEAN Aligner::align(PolyhedralBoundedSolid* solidA,
     PolyhedralBoundedSolidFaceGeometry::of(solidA, facesA);
     PolyhedralBoundedSolidFaceGeometry::of(solidB, facesB);
     for ( i = 0; i < facesA.size() && !conflict; i++ ) {
-        InfinitePlane* planeA = facesA[i]->getPlane();
+        InfinitePlane* planeA = facesA.get(i)->getPlane();
         Vector3Dd pointA;
         if ( planeA == 0 ||
              !firstVertex(solidA->getPolygonsList().get(i), pointA) ) {
@@ -56,11 +56,11 @@ BOOLEAN Aligner::align(PolyhedralBoundedSolid* solidA,
         }
         Vector3Dd normalA = unit(planeA->getNormal());
         for ( j = 0; j < facesB.size(); j++ ) {
-            InfinitePlane* planeB = facesB[j]->getPlane();
+            InfinitePlane* planeB = facesB.get(j)->getPlane();
             Vector3Dd pointB;
             if ( planeB == 0 ||
                  !firstVertex(solidB->getPolygonsList().get(j), pointB) ||
-                 facesA[i]->boxSeparatedFrom(facesB[j], band) ) {
+                 facesA.get(i)->boxSeparatedFrom(facesB.get(j), band) ) {
                 continue;
             }
             Vector3Dd normalB = unit(planeB->getNormal());
@@ -81,8 +81,8 @@ BOOLEAN Aligner::align(PolyhedralBoundedSolid* solidA,
                 normalA.dotProduct(displacement);
             Vector3Dd free = normalA;
             for ( k = 0; k < basis.size(); k++ ) {
-                free = free.subtract(basis[k].multiply(
-                    free.dotProduct(basis[k])));
+                free = free.subtract(basis.get(k).multiply(
+                    free.dotProduct(basis.get(k))));
             }
             if ( free.length() <= context.unitVectorTolerance() ) {
                 if ( fabs(residual) > ALREADY_ALIGNED * tolerance ) {

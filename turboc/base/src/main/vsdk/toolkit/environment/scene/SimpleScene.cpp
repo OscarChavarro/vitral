@@ -22,23 +22,23 @@ void SimpleScene::clearOwnedElements()
 {
     long int i;
     for (i = 0; i < simpleBodies.size(); ++i) {
-        delete simpleBodies[i];
+        delete simpleBodies.get(i);
     }
     for (i = 0; i < lights.size(); ++i) {
-        delete lights[i];
+        delete lights.get(i);
     }
     for (i = 0; i < backgrounds.size(); ++i) {
-        delete backgrounds[i];
+        delete backgrounds.get(i);
     }
     for (i = 0; i < cameras.size(); ++i) {
-        delete cameras[i];
+        delete cameras.get(i);
     }
     // Bodies and backgrounds referencing these resources are gone by now.
     for (i = 0; i < images.size(); ++i) {
-        delete images[i];
+        delete images.get(i);
     }
     for (i = 0; i < normalMaps.size(); ++i) {
-        delete normalMaps[i];
+        delete normalMaps.get(i);
     }
 
     simpleBodies.clear();
@@ -73,7 +73,7 @@ void SimpleScene::setSimpleBodies(ArrayList<SimpleBody*>& simpleBodies)
 {
     long int i;
     for (i = 0; i < this->simpleBodies.size(); ++i) {
-        delete this->simpleBodies[i];
+        delete this->simpleBodies.get(i);
     }
     this->simpleBodies.clear();
     for (i = 0; i < simpleBodies.size(); i++) this->simpleBodies.add(simpleBodies.get(i));
@@ -82,19 +82,19 @@ void SimpleScene::setLights(ArrayList<Light*>& lights)
 {
     long int i;
     for (i = 0; i < this->lights.size(); ++i) {
-        delete this->lights[i];
+        delete this->lights.get(i);
     }
     this->lights.clear();
     for (i = 0; i < lights.size(); i++) this->lights.add(lights.get(i));
     for (i = 0; i < this->lights.size(); ++i) {
-        this->lights[i]->setId(((int)(i)));
+        this->lights.get(i)->setId(((int)(i)));
     }
 }
 void SimpleScene::setBackgrounds(ArrayList<Background*>& backgrounds)
 {
     long int i;
     for (i = 0; i < this->backgrounds.size(); ++i) {
-        delete this->backgrounds[i];
+        delete this->backgrounds.get(i);
     }
     this->backgrounds.clear();
     for (i = 0; i < backgrounds.size(); i++) this->backgrounds.add(backgrounds.get(i));
@@ -103,7 +103,7 @@ void SimpleScene::setCameras(ArrayList<Camera*>& cameras)
 {
     long int i;
     for (i = 0; i < this->cameras.size(); ++i) {
-        delete this->cameras[i];
+        delete this->cameras.get(i);
     }
     this->cameras.clear();
     for (i = 0; i < cameras.size(); i++) this->cameras.add(cameras.get(i));

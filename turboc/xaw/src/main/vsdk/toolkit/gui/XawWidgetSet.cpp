@@ -199,12 +199,12 @@ Widget XawWidgetSet::createChoiceMenu(Widget owner,
                   ((XtPointer)(checkMark)));
 
     for ( long i = 0; i < items.size(); ++i) {
-        if (items[i].separator) {
+        if (items.get(i).separator) {
             XtCreateManagedWidget("separator", smeLineObjectClass, menu,
                                   NULL, 0);
             continue;
         }
-        const String shownLabel = XtTextEncoding::toLocale(items[i].label);
+        const String shownLabel = XtTextEncoding::toLocale(items.get(i).label);
         Arg args[6]; Cardinal n = 0;
         XtSetArg(args[n], XtNlabel, shownLabel.c_str()); ++n;
         XtSetArg(args[n], XtNleftMargin, 16); ++n;
@@ -212,7 +212,7 @@ Widget XawWidgetSet::createChoiceMenu(Widget owner,
             XtSetArg(args[n], XtNinternational, True); ++n;
             XtSetArg(args[n], XtNfontSet, fontSet); ++n;
         }
-        if (items[i].checked) {
+        if (items.get(i).checked) {
             XtSetArg(args[n], XtNleftBitmap, checkMark); ++n;
         }
         Widget item = XtCreateManagedWidget("choiceMenuItem",

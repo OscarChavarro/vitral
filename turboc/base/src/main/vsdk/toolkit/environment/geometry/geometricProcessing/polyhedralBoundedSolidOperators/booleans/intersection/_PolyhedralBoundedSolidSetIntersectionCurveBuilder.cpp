@@ -43,8 +43,8 @@ public:
     {
         Vector3Dd pa;
         Vector3Dd pb;
-        if ( !nodePosition(sonea[a], pa) ||
-             !nodePosition(sonea[b], pb) ) {
+        if ( !nodePosition(sonea.get(a), pa) ||
+             !nodePosition(sonea.get(b), pb) ) {
             return a < b ? -1 : (b < a ? 1 : 0);
         }
         int cmp = Double::compare(direction.dotProduct(pa),
@@ -148,7 +148,7 @@ BOOLEAN Builder::Report::isCleanlyClosed() const
     }
     coveredByCycles = 0;
     for ( i = 0; i < cycles.size(); i++ ) {
-        coveredByCycles += cycles[i].size();
+        coveredByCycles += cycles.get(i).size();
     }
     return coveredByCycles == (long)nodeCount;
 }
@@ -164,14 +164,14 @@ String Builder::Report::summarize() const
         if ( i > 0 ) {
             sb += ",";
         }
-        sb += Cpp98Support::toString(cycles[i].size());
+        sb += Cpp98Support::toString(cycles.get(i).size());
     }
     sb += "] openChains=" + Cpp98Support::toString(openChains.size()) + "[";
     for ( i = 0; i < openChains.size(); i++ ) {
         if ( i > 0 ) {
             sb += ",";
         }
-        sb += Cpp98Support::toString(openChains[i].size());
+        sb += Cpp98Support::toString(openChains.get(i).size());
     }
     sb += "] isolated=" + Cpp98Support::toString(isolatedNodes.size());
     sb += " pinch=" + Cpp98Support::toString(pinchNodes.size());
@@ -249,11 +249,11 @@ void Builder::link(ArrayList<IndexList>& neighbors, int i, int j)
         return;
     }
     // As Java `LinkedHashSet`: insertion ordered, without repetitions
-    if ( !containsValue(neighbors[i], j) ) {
-        neighbors[i].add(j);
+    if ( !containsValue(neighbors.get(i), j) ) {
+        neighbors.get(i).add(j);
     }
-    if ( !containsValue(neighbors[j], i) ) {
-        neighbors[j].add(i);
+    if ( !containsValue(neighbors.get(j), i) ) {
+        neighbors.get(j).add(i);
     }
 }
 
@@ -262,10 +262,10 @@ int Builder::minOf(const IndexList& values)
     int best;
     long i;
 
-    best = values[0];
+    best = values.get(0);
     for ( i = 1; i < values.size(); i++ ) {
-        if ( values[i] < best ) {
-            best = values[i];
+        if ( values.get(i) < best ) {
+            best = values.get(i);
         }
     }
     return best;
@@ -297,12 +297,12 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     ArrayList<_PolyhedralBoundedSolidFace*> facesB;
 
     for ( k = 0; k < n; k++ ) {
-        collectFaces(sonea[k], facesA);
-        collectFaces(soneb[k], facesB);
+        collectFaces(sonea.get(k), facesA);
+        collectFaces(soneb.get(k), facesB);
         for ( long a = 0; a < facesA.size(); a++ ) {
-            _PolyhedralBoundedSolidFace* fa = facesA[a];
+            _PolyhedralBoundedSolidFace* fa = facesA.get(a);
             for ( long b = 0; b < facesB.size(); b++ ) {
-                _PolyhedralBoundedSolidFace* fb = facesB[b];
+                _PolyhedralBoundedSolidFace* fb = facesB.get(b);
                 long long key = (((long long)fa->id) << 32) ^
                     ((long long)fb->id & VSDK_LL(0xffffffff));
                 long* found = groupIndex.get(key);
@@ -318,7 +318,7 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
                 else {
                     index = (*found);
                 }
-                groups[index].nodes.add(k);
+                groups.get(index).nodes.add(k);
             }
         }
     }
@@ -330,13 +330,13 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
         Collections<IndexList>::nCopies(n, IndexList()));
 
     for ( long g = 0; g < groups.size(); g++ ) {
-        FacePairGroup& group = groups[g];
+        FacePairGroup& group = groups.get(g);
         int m = (int)group.nodes.size();
         if ( m < 2 ) {
             continue;
         }
         if ( m == 2 ) {
-            link(neighbors, group.nodes[0], group.nodes[1]);
+            link(neighbors, group.nodes.get(0), group.nodes.get(1));
             continue;
         }
 
@@ -366,11 +366,11 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
             for ( sortJ = sortI + 1; sortJ < sorted.size(); sortJ++ ) {
                 Vector3Dd aPosition;
                 Vector3Dd bPosition;
-                int a = sorted[sortJ];
-                int b = sorted[sortMin];
+                int a = sorted.get(sortJ);
+                int b = sorted.get(sortMin);
                 int cmp;
-                if ( !nodePosition(sonea[a], aPosition) ||
-                     !nodePosition(sonea[b], bPosition) ) {
+                if ( !nodePosition(sonea.get(a), aPosition) ||
+                     !nodePosition(sonea.get(b), bPosition) ) {
                     cmp = a < b ? -1 : (b < a ? 1 : 0);
                 }
                 else {
@@ -381,9 +381,9 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
                 if ( cmp < 0 ) sortMin = sortJ;
             }
             if ( sortMin != sortI ) {
-                int tmp = sorted[sortI];
-                sorted[sortI] = sorted[sortMin];
-                sorted[sortMin] = tmp;
+                int tmp = sorted.get(sortI);
+                sorted.get(sortI) = sorted.get(sortMin);
+                sorted.get(sortMin) = tmp;
             }
         }
 #else
@@ -404,19 +404,19 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
             for ( i = 0; i + 1 < m; i++ ) {
                 Vector3Dd fromPosition;
                 Vector3Dd toPosition;
-                BOOLEAN hasFrom = nodePosition(sonea[sorted[i]],
+                BOOLEAN hasFrom = nodePosition(sonea.get(sorted.get(i)),
                     fromPosition);
-                BOOLEAN hasTo = nodePosition(sonea[sorted[i + 1]],
+                BOOLEAN hasTo = nodePosition(sonea.get(sorted.get(i + 1)),
                     toPosition);
                 if ( segmentOnBothFaces(group, hasFrom, fromPosition,
                          hasTo, toPosition) ) {
-                    link(neighbors, sorted[i], sorted[i + 1]);
-                    linked[i] = TRUE;
-                    linked[i + 1] = TRUE;
+                    link(neighbors, sorted.get(i), sorted.get(i + 1));
+                    linked.get(i) = TRUE;
+                    linked.get(i + 1) = TRUE;
                 }
             }
             for ( i = 0; i < m; i++ ) {
-                if ( !linked[i] ) {
+                if ( !linked.get(i) ) {
                     report.oddFacePairGroupCount++;
                     break;
                 }
@@ -428,7 +428,7 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
         // sorted points across chords would bridge separate curve
         // passes over the same face pair.
         for ( i = 0; i + 1 < m; i += 2 ) {
-            link(neighbors, sorted[i], sorted[i + 1]);
+            link(neighbors, sorted.get(i), sorted.get(i + 1));
         }
     }
 
@@ -438,10 +438,10 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     ArrayList<BOOLEAN> visited(Collections<BOOLEAN>::nCopies(n, FALSE));
 
     for ( k = 0; k < n; k++ ) {
-        long degree = neighbors[k].size();
+        long degree = neighbors.get(k).size();
         if ( degree == 0 ) {
             report.isolatedNodes.add(k);
-            visited[k] = TRUE;
+            visited.get(k) = TRUE;
         }
         else if ( degree > 2 ) {
             report.pinchNodes.add(k);
@@ -453,13 +453,13 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     // deduplicated with an edge-visited set.
     TreeSet<long long> walkedTerminalLinks;
     for ( k = 0; k < n; k++ ) {
-        long degree = neighbors[k].size();
+        long degree = neighbors.get(k).size();
         if ( degree == 2 || degree == 0 ) {
             continue;
         }
-        for ( long t = 0; t < neighbors[k].size(); t++ ) {
-            int nb = neighbors[k][t];
-            long nbDegree = neighbors[nb].size();
+        for ( long t = 0; t < neighbors.get(k).size(); t++ ) {
+            int nb = neighbors.get(k).get(t);
+            long nbDegree = neighbors.get(nb).size();
             if ( nbDegree != 2 ) {
                 long long a = Math::min(k, nb);
                 long long b = Math::max(k, nb);
@@ -472,20 +472,20 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
                 }
                 continue;
             }
-            if ( visited[nb] ) {
+            if ( visited.get(nb) ) {
                 continue;
             }
             IndexList path;
             path.add(k);
             int prev = k;
             int cur = nb;
-            while ( neighbors[cur].size() == 2 && !visited[cur] ) {
-                visited[cur] = TRUE;
+            while ( neighbors.get(cur).size() == 2 && !visited.get(cur) ) {
+                visited.get(cur) = TRUE;
                 path.add(cur);
                 int next = -1;
-                for ( long c = 0; c < neighbors[cur].size(); c++ ) {
-                    if ( neighbors[cur][c] != prev ) {
-                        next = neighbors[cur][c];
+                for ( long c = 0; c < neighbors.get(cur).size(); c++ ) {
+                    if ( neighbors.get(cur).get(c) != prev ) {
+                        next = neighbors.get(cur).get(c);
                         break;
                     }
                 }
@@ -505,26 +505,26 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     // Cycles: remaining unvisited degree-2 components are pure cycles
     // (every corridor touching a terminal was consumed above).
     for ( k = 0; k < n; k++ ) {
-        if ( visited[k] || neighbors[k].size() != 2 ) {
+        if ( visited.get(k) || neighbors.get(k).size() != 2 ) {
             continue;
         }
         IndexList path;
         path.add(k);
-        visited[k] = TRUE;
+        visited.get(k) = TRUE;
         int prev = k;
-        int cur = neighbors[k][0];
+        int cur = neighbors.get(k).get(0);
         BOOLEAN closed = TRUE;
         while ( cur != k ) {
-            if ( visited[cur] || neighbors[cur].size() != 2 ) {
+            if ( visited.get(cur) || neighbors.get(cur).size() != 2 ) {
                 closed = FALSE;
                 break;
             }
-            visited[cur] = TRUE;
+            visited.get(cur) = TRUE;
             path.add(cur);
             int next = -1;
-            for ( long c = 0; c < neighbors[cur].size(); c++ ) {
-                if ( neighbors[cur][c] != prev ) {
-                    next = neighbors[cur][c];
+            for ( long c = 0; c < neighbors.get(cur).size(); c++ ) {
+                if ( neighbors.get(cur).get(c) != prev ) {
+                    next = neighbors.get(cur).get(c);
                     break;
                 }
             }
@@ -563,12 +563,12 @@ BOOLEAN Builder::computeTraversalOrder(const ArrayList<IndexList>& cycles,
     ArrayList<BOOLEAN> seen(Collections<BOOLEAN>::nCopies(nodeCount, FALSE));
     covered = 0;
     for ( i = 0; i < cycles.size(); i++ ) {
-        const IndexList& cycle = cycles[i];
+        const IndexList& cycle = cycles.get(i);
         for ( j = 0; j < cycle.size(); j++ ) {
-            if ( cycle[j] < 0 || cycle[j] >= nodeCount || seen[cycle[j]] ) {
+            if ( cycle.get(j) < 0 || cycle.get(j) >= nodeCount || seen.get(cycle.get(j)) ) {
                 return FALSE;
             }
-            seen[cycle[j]] = TRUE;
+            seen.get(cycle.get(j)) = TRUE;
             covered++;
         }
     }
@@ -583,28 +583,28 @@ BOOLEAN Builder::computeTraversalOrder(const ArrayList<IndexList>& cycles,
     for ( sortI = 0; sortI + 1 < ordered.size(); sortI++ ) {
         sortMin = sortI;
         for ( sortJ = sortI + 1; sortJ < ordered.size(); sortJ++ ) {
-            if ( minOf(ordered[sortJ]) < minOf(ordered[sortMin]) ) sortMin = sortJ;
+            if ( minOf(ordered.get(sortJ)) < minOf(ordered.get(sortMin)) ) sortMin = sortJ;
         }
         if ( sortMin != sortI ) {
-            IndexList tmp = ordered[sortI];
-            ordered[sortI] = ordered[sortMin];
-            ordered[sortMin] = tmp;
+            IndexList tmp = ordered.get(sortI);
+            ordered.get(sortI) = ordered.get(sortMin);
+            ordered.get(sortMin) = tmp;
         }
     }
 
     outPermutation = Collections<int>::nCopies(nodeCount, 0);
     int position = 0;
     for ( i = 0; i < ordered.size(); i++ ) {
-        const IndexList& cycle = ordered[i];
+        const IndexList& cycle = ordered.get(i);
         long len = cycle.size();
         long startPos = 0;
         for ( j = 1; j < len; j++ ) {
-            if ( cycle[j] < cycle[startPos] ) {
+            if ( cycle.get(j) < cycle.get(startPos) ) {
                 startPos = j;
             }
         }
         for ( j = 0; j < len; j++ ) {
-            outPermutation[position] = cycle[(startPos + j) % len];
+            outPermutation.get(position) = cycle.get((startPos + j) % len);
             position++;
         }
     }
@@ -634,18 +634,18 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
     for ( sortI = 0; sortI + 1 < ordered.size(); sortI++ ) {
         sortMin = sortI;
         for ( sortJ = sortI + 1; sortJ < ordered.size(); sortJ++ ) {
-            if ( minOf(ordered[sortJ]) < minOf(ordered[sortMin]) ) sortMin = sortJ;
+            if ( minOf(ordered.get(sortJ)) < minOf(ordered.get(sortMin)) ) sortMin = sortJ;
         }
         if ( sortMin != sortI ) {
-            IndexList tmp = ordered[sortI];
-            ordered[sortI] = ordered[sortMin];
-            ordered[sortMin] = tmp;
+            IndexList tmp = ordered.get(sortI);
+            ordered.get(sortI) = ordered.get(sortMin);
+            ordered.get(sortMin) = tmp;
         }
     }
 
     ArrayList<IndexList> directedCycles;
     for ( c = 0; c < ordered.size(); c++ ) {
-        const IndexList& storedCycle = ordered[c];
+        const IndexList& storedCycle = ordered.get(c);
         long len = storedCycle.size();
 
         // Direction vote: count two-face struts whose current vertex-id
@@ -655,10 +655,10 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
         int agree = 0;
         int disagree = 0;
         for ( j = 0; j < len; j++ ) {
-            int current = storedCycle[j];
-            int successor = storedCycle[(j + 1) % len];
+            int current = storedCycle.get(j);
+            int successor = storedCycle.get((j + 1) % len);
             int sharedIsRightA = successorSharedHalfIsRight(
-                sonea[current], sonea[successor]);
+                sonea.get(current), sonea.get(successor));
             if ( sharedIsRightA >= 0 ) {
                 // A-side rule: half toward successor must be LEFT.
                 if ( sharedIsRightA == 0 ) {
@@ -669,7 +669,7 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
                 }
             }
             int sharedIsRightB = successorSharedHalfIsRight(
-                soneb[current], soneb[successor]);
+                soneb.get(current), soneb.get(successor));
             if ( sharedIsRightB >= 0 ) {
                 // B-side rule: half toward successor must be RIGHT.
                 if ( sharedIsRightB == 1 ) {
@@ -684,7 +684,7 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
         if ( disagree > agree ) {
             directedCycle = Collections<int>::nCopies(len, 0);
             for ( j = 0; j < len; j++ ) {
-                directedCycle[j] = storedCycle[(len - j) % len];
+                directedCycle.get(j) = storedCycle.get((len - j) % len);
             }
         }
         else {
@@ -693,10 +693,10 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
 
         // Orient the disagreeing minority along the chosen direction.
         for ( j = 0; j < len; j++ ) {
-            int current = directedCycle[j];
-            int successor = directedCycle[(j + 1) % len];
-            orientTowardSuccessor(sonea[current], sonea[successor], FALSE);
-            orientTowardSuccessor(soneb[current], soneb[successor], TRUE);
+            int current = directedCycle.get(j);
+            int successor = directedCycle.get((j + 1) % len);
+            orientTowardSuccessor(sonea.get(current), sonea.get(successor), FALSE);
+            orientTowardSuccessor(soneb.get(current), soneb.get(successor), TRUE);
         }
 
         // Same-face struts (both halves in one face, e.g. at the reflex
@@ -704,15 +704,15 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
         // the join toward one neighbor divides that face and only one
         // half stays on the side where the other neighbor lies.
         for ( j = 0; j < len; j++ ) {
-            int current = directedCycle[j];
-            int predecessor = directedCycle[(j - 1 + len) % len];
-            int successor = directedCycle[(j + 1) % len];
+            int current = directedCycle.get(j);
+            int predecessor = directedCycle.get((j - 1 + len) % len);
+            int successor = directedCycle.get((j + 1) % len);
             Vector3Dd p;
             Vector3Dd q;
-            BOOLEAN hasP = nodePosition(sonea[predecessor], p);
-            BOOLEAN hasQ = nodePosition(sonea[successor], q);
-            orientSameFaceStrut(sonea[current], hasP, p, hasQ, q, TRUE);
-            orientSameFaceStrut(soneb[current], hasP, p, hasQ, q, FALSE);
+            BOOLEAN hasP = nodePosition(sonea.get(predecessor), p);
+            BOOLEAN hasQ = nodePosition(sonea.get(successor), q);
+            orientSameFaceStrut(sonea.get(current), hasP, p, hasQ, q, TRUE);
+            orientSameFaceStrut(soneb.get(current), hasP, p, hasQ, q, FALSE);
         }
 
         // Rotation: the first cycle starts at its minimum member index;
@@ -721,18 +721,18 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
         long startPos = 0;
         if ( directedCycles.isEmpty() ) {
             for ( j = 1; j < len; j++ ) {
-                if ( directedCycle[j] < directedCycle[startPos] ) {
+                if ( directedCycle.get(j) < directedCycle.get(startPos) ) {
                     startPos = j;
                 }
             }
         }
         else {
             Vector3Dd anchor;
-            BOOLEAN hasAnchor = nodePosition(sonea[directedCycles[0][0]], anchor);
+            BOOLEAN hasAnchor = nodePosition(sonea.get(directedCycles.get(0).get(0)), anchor);
             double bestDistance = DBL_MAX;
             for ( j = 0; j < len; j++ ) {
                 Vector3Dd p;
-                if ( !hasAnchor || !nodePosition(sonea[directedCycle[j]], p) ) {
+                if ( !hasAnchor || !nodePosition(sonea.get(directedCycle.get(j)), p) ) {
                     continue;
                 }
                 double d = p.subtract(anchor).length();
@@ -747,7 +747,7 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
         // round-robin traversal below never advances position.
         IndexList rotated(Collections<int>::nCopies(len, 0));
         for ( j = 0; j < len; j++ ) {
-            rotated[j] = directedCycle[(startPos + j) % len];
+            rotated.get(j) = directedCycle.get((startPos + j) % len);
         }
         directedCycles.add(rotated);
     }
@@ -762,9 +762,9 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
     long round = 0;
     while ( position < nodeCount ) {
         for ( c = 0; c < directedCycles.size(); c++ ) {
-            const IndexList& cycle = directedCycles[c];
+            const IndexList& cycle = directedCycles.get(c);
             if ( round < cycle.size() ) {
-                outPermutation[position] = cycle[round];
+                outPermutation.get(position) = cycle.get(round);
                 position++;
             }
         }
@@ -774,21 +774,21 @@ BOOLEAN Builder::orderAndOrientAlongCurves(const ArrayList<IndexList>& cycles,
     // Export curve-junction adjacency in processing-position space.
     IndexList positionOf(Collections<int>::nCopies(nodeCount, 0));
     for ( j = 0; j < (long)nodeCount; j++ ) {
-        positionOf[outPermutation[j]] = (int)j;
+        positionOf.get(outPermutation.get(j)) = (int)j;
     }
     ArrayList<IndexList> neighborPositions(
         Collections<IndexList>::nCopies(nodeCount, IndexList()));
     for ( c = 0; c < directedCycles.size(); c++ ) {
-        const IndexList& cycle = directedCycles[c];
+        const IndexList& cycle = directedCycles.get(c);
         long len = cycle.size();
         for ( j = 0; j < len; j++ ) {
-            int original = cycle[j];
-            int previousOriginal = cycle[(j + len - 1) % len];
-            int nextOriginal = cycle[(j + 1) % len];
+            int original = cycle.get(j);
+            int previousOriginal = cycle.get((j + len - 1) % len);
+            int nextOriginal = cycle.get((j + 1) % len);
             IndexList partners;
-            partners.add(positionOf[previousOriginal]);
-            partners.add(positionOf[nextOriginal]);
-            neighborPositions[positionOf[original]] = partners;
+            partners.add(positionOf.get(previousOriginal));
+            partners.add(positionOf.get(nextOriginal));
+            neighborPositions.get(positionOf.get(original)) = partners;
         }
     }
     neighborsOut = neighborPositions;

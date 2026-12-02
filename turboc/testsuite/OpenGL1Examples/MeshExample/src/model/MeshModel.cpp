@@ -83,7 +83,7 @@ const String& MeshModel::getTangibleServiceUrl() const
 
 void MeshModel::setTangibleServiceUrl(const String& tangibleServiceUrl)
 {
-    if ( tangibleServiceUrl.empty() ) {
+    if ( tangibleServiceUrl.isEmpty() ) {
         return;
     }
     this->tangibleServiceUrl = tangibleServiceUrl;

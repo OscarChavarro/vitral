@@ -7,6 +7,7 @@
 #include "javax/xml/parsers/DocumentBuilder.h"
 #include "org/w3c/dom/Document.h"
 #include "org/w3c/dom/Element.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 
 
@@ -355,7 +356,7 @@ return parser.parse();
 Document* DocumentBuilder::parse(const File& file)
 {
 const String platformName = File::toPlatformName(file.getPath());
-FILE* fd = fopen(platformName.toCString(), "rb");
+FILE* fd = fopen(platformName.c_str(), "rb");
 if ( fd == NULL ) {
     return NULL;
 }
@@ -370,6 +371,6 @@ while ( (n = fread(buffer, 1, sizeof(buffer), fd)) > 0 ) {
 }
 fclose(fd);
 bytes.add('\0');
-return parseText(String(bytes.data()));
+return parseText(String(ArrayListStorage<char>::data(bytes)));
 }
 

@@ -43,7 +43,7 @@ BrepExportCache::~BrepExportCache()
     long i;
 
     for ( i = 0; i < keys.size(); i++ ) {
-        _Entry* entry = entries.get(keys[i]);
+        _Entry* entry = entries.get(keys.get(i));
         if ( entry != NULL ) {
             delete entry->brep;
         }

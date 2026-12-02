@@ -468,7 +468,7 @@ static int classifySectorAgainstReferenceVertex(
 static void registerCoplanarRelation(ArrayList<OnFace>& nbr, size_t index,
                               int relation)
 {
-    OnFace& n = nbr[index];
+    OnFace& n = nbr.get(index);
     if ( relation > n.coplanarRelation ) {
         n.coplanarRelation = relation;
     }
@@ -921,7 +921,7 @@ void Processor::applyCoplanarRulesToVertexFaceNeighborhood(
     BOOLEAN sameOrientation;
 
     for ( i = 0; i < nnbr; i++ ) {
-        SectorOnFace& current = nbr[i];
+        SectorOnFace& current = nbr.get(i);
         he = current.sector;
         if ( he == NULL || he->parentLoop == NULL ||
              he->parentLoop->parentFace == NULL ) {
@@ -972,8 +972,8 @@ void Processor::applyCoplanarRulesToVertexFaceNeighborhood(
                 String("  resolved vertexFace coplanar overlap sameOrientation=") +
                 booleanName(sameOrientation) + " class=" +
                 Cpp98Support::toString(resolvedClass));
-            nbr[i].classification = resolvedClass;
-            nbr[(i+1)%nnbr].classification = resolvedClass;
+            nbr.get(i).classification = resolvedClass;
+            nbr.get((i+1)%nnbr).classification = resolvedClass;
         }
     }
 }

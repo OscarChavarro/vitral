@@ -1,17 +1,11 @@
 #include <stddef.h>
-#include <ctype.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/gui/dialog/components/DialogFileFilter.h"
 
 static String lowerCase(const char* text)
 {
-    String result(text != NULL ? text : "");
-    for ( int i = 0; i < result.size(); i++ ) {
-        result[i] = ((char)(
-            tolower(((unsigned char)(result[i])))));
-    }
-    return result;
+    return String(text != NULL ? text : "").toLowerCase();
 }
 
 DialogFileFilter::DialogFileFilter(const String& suffix,
@@ -25,9 +19,9 @@ BOOLEAN DialogFileFilter::accepts(const String& path, BOOLEAN directory) const
     if ( directory ) {
         return TRUE;
     }
-    int dot = path.rfind('.');
-    return dot > 0 && dot < path.size() - 1 &&
-        lowerCase(path.substring(dot + 1).c_str()) == suffix;
+    int dot = path.lastIndexOf('.');
+    return dot > 0 && dot < path.length() - 1 &&
+        lowerCase(path.substring(dot + 1).c_str()).equals(suffix);
 }
 
 const String& DialogFileFilter::getSuffix() const

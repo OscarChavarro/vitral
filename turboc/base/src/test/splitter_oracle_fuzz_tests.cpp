@@ -27,13 +27,13 @@ countReason(ArrayList<String>& reasons, ArrayList<int>& counts,
     long i;
 
     for ( i = 0; i < reasons.size(); i++ ) {
-        if ( reasons[i] == reason ) {
-            counts[i]++;
+        if ( reasons.get(i).equals(reason) ) {
+            counts.get(i)++;
             return;
         }
     }
     // Sorted insertion, as the keys of a TreeMap
-    for ( i = 0; i < reasons.size() && reasons[i] < reason;
+    for ( i = 0; i < reasons.size() && reasons.get(i).compareTo(reason) < 0;
           i++ ) {
     }
     reasons.add(i, reason);
@@ -51,8 +51,8 @@ reasonsText(const ArrayList<String>& reasons, const ArrayList<int>& counts)
         if ( i > 0 ) {
             text = text + ", ";
         }
-        sprintf(number, "%d", counts[i]);
-        text = text + reasons[i] + "=" + number;
+        sprintf(number, "%d", counts.get(i));
+        text = text + reasons.get(i) + "=" + number;
     }
     return text + "}";
 }
@@ -99,16 +99,16 @@ TEST(SplitterOracleFuzz, given_corpusSolidsAndPlanesThroughVertices_when_split_t
         for ( which = 0; which < 2; which++ ) {
             String name = String(csgSampleCorpusName(sample)) +
                 (which == 0 ? "/A" : "/B");
-            PolyhedralBoundedSolid* base = pair[which];
-            BOOLEAN lShape = name == "HOLLOW_BRICK/A";
+            PolyhedralBoundedSolid* base = pair.get(which);
+            BOOLEAN lShape = name.equals("HOLLOW_BRICK/A");
             int vertexCount = (int)base->getVerticesList().size();
             for ( k = 0; k < (lShape ? 52 : 12); k++ ) {
                 Vector3Dd p = base->getVerticesList().get(
                     random.nextInt(vertexCount))->position;
                 Vector3Dd n;
                 if ( k >= 12 ) {
-                    n = reflexNormals[k - 12];
-                    p = reflexPoints[k - 12];
+                    n = reflexNormals.get(k - 12);
+                    p = reflexPoints.get(k - 12);
                 }
                 else if ( k % 3 == 0 ) {
                     double x = random.nextGaussian();
@@ -150,7 +150,7 @@ TEST(SplitterOracleFuzz, given_corpusSolidsAndPlanesThroughVertices_when_split_t
     printf("split fuzz: %d / %d %s\n", correct, total,
         reasonsText(reasons, counts).c_str());
     for ( f = 0; f < failures.size(); f++ ) {
-        printf("  %s\n", failures[f].c_str());
+        printf("  %s\n", failures.get(f).c_str());
     }
     // correct split results must not regress
     EXPECT_GE(correct, MINIMUM_CORRECT);

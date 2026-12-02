@@ -67,7 +67,7 @@ public:
         for (i = 0; i < numberOfThreads; ++i) {
             WorkerContext* ctx = new WorkerContext();
             ctx->owner = this;
-            pthread_create(&workers_[i], 0, &FixedThreadPoolExecutor::workerMain, ctx);
+            pthread_create(&workers_.get(i), 0, &FixedThreadPoolExecutor::workerMain, ctx);
         }
 #endif
     }
@@ -92,7 +92,7 @@ public:
 
 #ifdef VITRAL_WITH_POSIX_THREADS
         for (long int i = 0; i < workers_.size(); ++i) {
-            pthread_join(workers_[i], 0);
+            pthread_join(workers_.get(i), 0);
         }
         workers_.clear();
 #endif

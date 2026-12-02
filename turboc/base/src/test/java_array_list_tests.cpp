@@ -5,6 +5,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Comparator.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 /*
 Contract tests for `ArrayList`, the C++ emulation of
@@ -16,10 +17,9 @@ references the hot loops of the toolkit use.
 C++ port note: without exceptions (`VSDK_WITHOUT_EXCEPTIONS`, Turbo C++ 3.0)
 an out of range index reports the IndexOutOfBoundsException and ends the
 program, so `EXPECT_THROW` does not run its statement there and counts the
-expectation as skipped (see VitralTest.h). The cpp cases
-`MovesTransferTheStorage` and `RangeForVisitsTheElementsInOrder` are not
-ported: the legacy compilers have no rvalue references nor range `for`, and
-this ArrayList has no move operations nor iterators.
+expectation as skipped (see VitralTest.h). The cpp case
+`MovesTransferTheStorage` is not ported: the legacy compilers have no rvalue
+references, and this ArrayList has no move operations.
 */
 
 // C++ port note: file scope statics instead of an unnamed namespace
@@ -61,7 +61,7 @@ public:
 
 int OwningItem::liveInstances = 0;
 
-/** Equality of the elements of ArrayList (see vsdkEquals in ArrayList.h) */
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
 inline BOOLEAN
 vsdkEquals(const OwningItem &a, const OwningItem &b)
 {
@@ -95,26 +95,13 @@ public:
     }
 };
 
-/**
-C++ port note: `remove(T)` is `remove2(T)` on Turbo C++ 3.0 (see
-ArrayList.h).
-*/
-static void removeElement(ArrayList<String> &list, const String &element)
-{
-#ifdef __TURBOC__
-    list.remove2(element);
-#else
-    list.remove(element);
-#endif
-}
-
 TEST(JavaArrayListTest, DefaultListIsEmptyAndGrowsOnAdd)
 {
     int i;
     ArrayList<int> list;
     EXPECT_EQ(0, list.size());
     EXPECT_TRUE(list.isEmpty());
-    EXPECT_EQ((int *)NULL, list.data());
+    EXPECT_EQ((int *)NULL, ArrayListStorage<int>::data(list));
     for ( i = 0; i < 1000; i++ ) {
         EXPECT_TRUE(list.add(i));
     }
@@ -193,11 +180,11 @@ TEST(JavaArrayListTest, RemoveElementRemovesTheFirstEqualOne)
     list.add("a");
     list.add("b");
     list.add("a");
-    removeElement(list, String("a"));
+    list.remove(String("a"));
     ASSERT_EQ(2, list.size());
     EXPECT_TRUE(list.get(0).equals("b"));
     EXPECT_TRUE(list.get(1).equals("a"));
-    removeElement(list, String("missing"));
+    list.remove(String("missing"));
     EXPECT_EQ(2, list.size());
 }
 
@@ -228,13 +215,13 @@ TEST(JavaArrayListTest, OperatorBracketGivesAWritableReference)
     ArrayList<OwningItem> list;
     list.add(OwningItem(1));
     list.add(OwningItem(2));
-    list[1].set(20);
-    OwningItem &first = list[0];
+    list.get(1).set(20);
+    OwningItem &first = list.get(0);
     first.set(10);
     EXPECT_EQ(10, list.get(0).get());
     EXPECT_EQ(20, list.get(1).get());
     const ArrayList<OwningItem> &view = list;
-    EXPECT_EQ(20, view[1].get());
+    EXPECT_EQ(20, view.get(1).get());
 }
 
 TEST(JavaArrayListTest, CopiesAreIndependentForOwningElements)
@@ -249,8 +236,8 @@ TEST(JavaArrayListTest, CopiesAreIndependentForOwningElements)
         ArrayList<OwningItem> assigned;
         assigned.add(OwningItem(-1));
         assigned = original;
-        copy[0].set(100);
-        assigned[1].set(200);
+        copy.get(0).set(100);
+        assigned.get(1).set(200);
         EXPECT_EQ(0, original.get(0).get());
         EXPECT_EQ(1, original.get(1).get());
         EXPECT_EQ(100, copy.get(0).get());
@@ -297,6 +284,22 @@ TEST(JavaArrayListTest, SortIsStable)
     for ( int i = 0; i < 4; i++ ) {
         EXPECT_TRUE(list.get(i).equals(expected[i]));
     }
+}
+
+TEST(JavaArrayListTest, IteratorVisitsTheElementsInOrder)
+{
+    ArrayList<int> list = listOf(5);
+    Iterator<int> iterator = list.iterator();
+    int sum = 0;
+    int expected = 0;
+    while ( iterator.hasNext() ) {
+        int value = iterator.next();
+        EXPECT_EQ(expected++, value);
+        sum += value;
+    }
+    EXPECT_EQ(10, sum);
+    EXPECT_THROW(iterator.next(), NoSuchElementException);
+    EXPECT_THROW(iterator.remove(), UnsupportedOperationException);
 }
 
 VITRAL_TEST_MAIN()

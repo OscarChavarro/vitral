@@ -60,6 +60,10 @@ TESTS = \
     implicit_solid_tests \
     kd_tree_tests \
     interior_overlap_predicate_tests \
+    java/io/ByteArrayStreamsTests \
+    java/io/RandomAccessFileTests \
+    java/lang/JdkLangApiTests \
+    java/util/JdkCollectionsApiTests \
     java_array_list_tests \
     java_hash_map_tests \
     lamina_policy_tests \
@@ -100,7 +104,8 @@ TESTS = \
     triangle_mesh_contract_tests \
     tube_tests \
     validation_does_not_modify_tests \
-    vector_tests
+    vector_tests \
+    vsdk/toolkit/io/PersistenceElementCheckedTests
 
 OTHER_PROGRAMS = \
     build/DitheringTest
@@ -111,7 +116,7 @@ PROGRAMS = $(patsubst %,build/%,$(TESTS)) $(OTHER_PROGRAMS)
 all: $(PROGRAMS)
 
 build/%: buildmk/%.o $(HELPER_OBJECTS) $(BASE_LIBRARY)
-	@mkdir -p build
+	@mkdir -p $(dir $@)
 	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(HELPER_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 build/DitheringTest: buildmk/vsdk/toolkit/render/dithering/DitheringTest.o \

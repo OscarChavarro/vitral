@@ -84,7 +84,7 @@ double PolyhedralBoundedSolidNumericPolicy::estimatePointsScale(
     BOOLEAN found = FALSE;
 
     for ( long i = 0; i < points.size(); i++ ) {
-        const Vector3Dd& p = points[i];
+        const Vector3Dd& p = points.get(i);
         found = TRUE;
         if ( p.x() < minX ) minX = p.x();
         if ( p.y() < minY ) minY = p.y();

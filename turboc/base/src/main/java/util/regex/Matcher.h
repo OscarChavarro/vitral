@@ -14,10 +14,10 @@
 Compiled POSIX expression shared by a `Pattern` and its matchers, with the
 POSIX group that corresponds to each Java capturing group.
 */
-class CompiledExpression {
+class _CompiledExpression {
   private:
-    CompiledExpression(const CompiledExpression &other);
-    CompiledExpression &operator=(const CompiledExpression &other);
+    _CompiledExpression(const _CompiledExpression &other);
+    _CompiledExpression &operator=(const _CompiledExpression &other);
 
   public:
     regex_t expression;
@@ -28,8 +28,8 @@ class CompiledExpression {
     @param javaRegex expression in Java syntax
     @throws IllegalArgumentException if it is not valid
     */
-    explicit CompiledExpression(const char *javaRegex);
-    ~CompiledExpression();
+    explicit _CompiledExpression(const char *javaRegex);
+    ~_CompiledExpression();
 };
 
 /**
@@ -38,16 +38,20 @@ Emulation of `java.util.regex.Matcher`: finds the successive matches of a
 */
 class Matcher {
   private:
-    SharedPointer<CompiledExpression> expression;
+    SharedPointer<_CompiledExpression> expression;
     String input;
     ArrayList<regmatch_t> match;
     size_t searchFrom;
     BOOLEAN matched;
 
-  public:
-    Matcher(const SharedPointer<CompiledExpression> &expression,
+  protected:
+    /**
+    A matcher of the text, as `Pattern.matcher` gives it.
+    */
+    Matcher(const SharedPointer<_CompiledExpression> &expression,
             const String &input);
 
+  public:
     /**
     Finds the next match, after the previous one.
     @return true if one was found

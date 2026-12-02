@@ -171,8 +171,8 @@ BOOLEAN _PolyhedralBoundedSolidFaceValidator::hasCloseNonAdjacentEdges(
         numericContext.modelScale() * 1.0e-5);
     for ( long i = 0; i < segments.size(); i++ ) {
         for ( long j = i + 1; j < segments.size(); j++ ) {
-            const FaceSegment& a = segments[i];
-            const FaceSegment& b = segments[j];
+            const FaceSegment& a = segments.get(i);
+            const FaceSegment& b = segments.get(j);
             if ( a.sharesEndpointWith(b, numericContext.bigEpsilon()) ) {
                 continue;
             }

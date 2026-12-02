@@ -3,6 +3,8 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Object.h"
+#include "java/util/Comparator.h"
+#include "java/util/Iterator.h"
 #include "java/util/function/Consumer.h"
 #include "java/util/function/Predicate.h"
 
@@ -24,28 +26,11 @@ class PriorityQueue : public Object {
     void siftDown(int index);
     BOOLEAN lessThan(const T& a, const T& b) const;
 
+    // The functions of `iterator()`
+    static long iteratorSize(const void *queue);
+    static const T &iteratorElement(const void *queue, long index);
+
   public:
-    // Iterator: JDK-style unordered traversal of the internal heap array [1..currentSize]
-    class Iterator {
-      private:
-        const PriorityQueue<T>* owner;
-        int cursor;
-
-      public:
-        /** Starts at heap position `start` (1 is the first element) */
-        Iterator(const PriorityQueue<T>* q, int start) : owner(q), cursor(start) {}
-
-        BOOLEAN hasNext() const
-        {
-            return cursor <= owner->size();
-        }
-
-        T next()
-        {
-            return owner->begin()[(cursor++) - 1];
-        }
-    };
-
     PriorityQueue();
     PriorityQueue(int initialCapacity);
     virtual ~PriorityQueue();
@@ -57,10 +42,11 @@ class PriorityQueue : public Object {
     int size() const;
     void clear();
 
-    Iterator iterator() const
-    {
-        return Iterator(this, 1);
-    }
+    /**
+    As Java `PriorityQueue.iterator`: the elements in no particular order
+    (the order of the heap).
+    */
+    Iterator<T> iterator() const;
 
     BOOLEAN removeIf(Predicate<T>& p);
     void forEach(Consumer<T>& action) const;
@@ -69,12 +55,6 @@ class PriorityQueue : public Object {
     BOOLEAN remove(const T& elem);
     T* toArray() const;
     T* toArray(T* target) const;
-
-    // C++ ergonomic helpers for range-for loops (not in JDK API; expose iterator to C++ idioms)
-    const T* begin() const;
-    const T* end() const;
-    T* begin();
-    T* end();
 };
 
 

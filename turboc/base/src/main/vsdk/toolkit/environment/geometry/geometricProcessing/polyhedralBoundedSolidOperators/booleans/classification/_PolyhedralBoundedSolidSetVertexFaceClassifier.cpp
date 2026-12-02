@@ -98,7 +98,7 @@ void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
     ArrayList<SectorOnFace> backup(nbr);
 
     for ( i = 0; i < nnbr; i++ ) {
-        he = nbr[i].sector;
+        he = nbr.get(i).sector;
         if ( he == NULL || he->parentLoop == NULL ||
              he->parentLoop->parentFace == NULL ) {
             continue;
@@ -128,17 +128,17 @@ void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
             referencePlane->getNormal());
         if ( compareToZero(d) == 1 ) {
             if ( BvsA != 0 ) {
-                nbr[i].classification = classFor(op, TRUE);
-                nbr[(i + 1) % nnbr].classification = classFor(op, TRUE);
+                nbr.get(i).classification = classFor(op, TRUE);
+                nbr.get((i + 1) % nnbr).classification = classFor(op, TRUE);
             }
             else {
-                nbr[i].classification = classFor(op, FALSE);
-                nbr[(i + 1) % nnbr].classification = classFor(op, FALSE);
+                nbr.get(i).classification = classFor(op, FALSE);
+                nbr.get((i + 1) % nnbr).classification = classFor(op, FALSE);
             }
         }
         else {
-            nbr[i].classification = classFor(op, TRUE);
-            nbr[(i + 1) % nnbr].classification = classFor(op, TRUE);
+            nbr.get(i).classification = classFor(op, TRUE);
+            nbr.get((i + 1) % nnbr).classification = classFor(op, TRUE);
         }
 
         traceCoplanarTangential(
@@ -147,13 +147,13 @@ void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
             " face=" + Cpp98Support::toString(referenceFace->id) +
             " localFace=" + Cpp98Support::toString(localFace->id) +
             " sectorIndex=" + Cpp98Support::toString(i) +
-            " class=" + Cpp98Support::toString(nbr[i].classification));
+            " class=" + Cpp98Support::toString(nbr.get(i).classification));
     }
 
     long ins = 0;
     long outs = 0;
     for ( i = 0; i < nnbr; i++ ) {
-        if ( nbr[i].classification == OnSector::OUT ) {
+        if ( nbr.get(i).classification == OnSector::OUT ) {
             outs++;
         }
         else {
@@ -162,7 +162,7 @@ void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
     }
     if ( outs == nnbr || ins == nnbr ) {
         for ( i = 0; i < nnbr; i++ ) {
-            nbr[i].classification = backup[i].classification;
+            nbr.get(i).classification = backup.get(i).classification;
         }
     }
 }
@@ -203,7 +203,7 @@ ArrayList<Classifier::SectorOnFace> Classifier::vertexFaceGetNeighborhood(
     _PolyhedralBoundedSolidVertexNeighborhood::classify(vtx, *referencePlane,
         entries);
     for ( i = 0; i < entries.size(); i++ ) {
-        SectorOnFace c(entries[i]);
+        SectorOnFace c(entries.get(i));
         c.referencePlane = referencePlane;
         neighborSectorsInfo.add(c);
     }
@@ -232,7 +232,7 @@ void Classifier::printNbr(const ArrayList<SectorOnFace>& neighborSectorsInfo)
     long i;
 
     for ( i = 0; i < neighborSectorsInfo.size(); i++ ) {
-        printf("    . %s\n", neighborSectorsInfo[i].toString().c_str());
+        printf("    . %s\n", neighborSectorsInfo.get(i).toString().c_str());
     }
 }
 
@@ -241,7 +241,7 @@ BOOLEAN Classifier::inplaneEdgesOn(const ArrayList<SectorOnFace>& nbr)
     long i;
 
     for ( i = 0; i < nbr.size(); i++ ) {
-        if ( nbr[i].situation == SectorOnFace::INPLANE_EDGE ) {
+        if ( nbr.get(i).situation == SectorOnFace::INPLANE_EDGE ) {
             return TRUE;
         }
     }
@@ -258,7 +258,7 @@ void Classifier::vertexFaceReclassifyOnEdges(ArrayList<SectorOnFace>& nbr,
     long i;
 
     for ( i = 0; i < nbr.size(); i++ ) {
-        nbr[i].applyRules(op);
+        nbr.get(i).applyRules(op);
     }
 }
 
@@ -306,20 +306,20 @@ void Classifier::vertexFaceInsertNullEdges(ArrayList<SectorOnFace>& nbr,
     }
 
     i = 0;
-    while ( !(isInClass(nbr[i].classification) && isOutClass(nbr[(i + 1) % nnbr].classification)) ) {
+    while ( !(isInClass(nbr.get(i).classification) && isOutClass(nbr.get((i + 1) % nnbr).classification)) ) {
         i++;
         if ( i >= nnbr ) {
             return;
         }
     }
     start = i;
-    head = nbr[i].sector;
+    head = nbr.get(i).sector;
 
     while ( TRUE ) {
-        while ( !(isOutClass(nbr[i].classification) && isInClass(nbr[(i + 1) % nnbr].classification)) ) {
+        while ( !(isOutClass(nbr.get(i).classification) && isInClass(nbr.get((i + 1) % nnbr).classification)) ) {
             i = (i + 1) % nnbr;
         }
-        tail = nbr[i].sector;
+        tail = nbr.get(i).sector;
 
         if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 &&
              (debugFlags & DEBUG_99_SHOW_OPERATIONS) != 0x00 ) {
@@ -347,7 +347,7 @@ void Classifier::vertexFaceInsertNullEdges(ArrayList<SectorOnFace>& nbr,
 
         makeRing(f, v, BvsA, inSolidA, inSolidB);
 
-        while ( !(isInClass(nbr[i].classification) && isOutClass(nbr[(i + 1) % nnbr].classification)) ) {
+        while ( !(isInClass(nbr.get(i).classification) && isOutClass(nbr.get((i + 1) % nnbr).classification)) ) {
             i = (i + 1) % nnbr;
             if ( i == start ) {
                 return;
@@ -356,7 +356,7 @@ void Classifier::vertexFaceInsertNullEdges(ArrayList<SectorOnFace>& nbr,
         // edge. The previous lmev moved the old head to the new
         // vertex, so reusing it would split the wrong vertex when the
         // neighbourhood alternates more than once (B-03).
-        head = nbr[i].sector;
+        head = nbr.get(i).sector;
     }
 }
 
@@ -395,7 +395,7 @@ void Classifier::vertexFaceClassify(_PolyhedralBoundedSolidVertex* v,
 
     long i;
     for ( i = 0; i < nbr.size(); i++ ) {
-        nbr[i].updateLabel(BvsA);
+        nbr.get(i).updateLabel(BvsA);
     }
 
     if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 ) {

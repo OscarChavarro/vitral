@@ -40,12 +40,12 @@ void BooleanVolumeIdentityFuzz::Summary::merge(const String& key)
     long i;
 
     for ( i = 0; i < outcomeKeys.size(); i++ ) {
-        if ( outcomeKeys[i] == key ) {
-            outcomeCounts[i]++;
+        if ( outcomeKeys.get(i).equals(key) ) {
+            outcomeCounts.get(i)++;
             return;
         }
     }
-    for ( i = 0; i < outcomeKeys.size() && outcomeKeys[i] < key; i++ ) {
+    for ( i = 0; i < outcomeKeys.size() && outcomeKeys.get(i).compareTo(key) < 0; i++ ) {
     }
     outcomeKeys.add(i, key);
     outcomeCounts.add(i, 1);
@@ -57,7 +57,7 @@ BOOLEAN BooleanVolumeIdentityFuzz::Summary::containsKey(
     long i;
 
     for ( i = 0; i < outcomeKeys.size(); i++ ) {
-        if ( outcomeKeys[i] == key ) {
+        if ( outcomeKeys.get(i).equals(key) ) {
             return TRUE;
         }
     }
@@ -74,8 +74,8 @@ String BooleanVolumeIdentityFuzz::Summary::byOutcomeText() const
         if ( i > 0 ) {
             text = text + ", ";
         }
-        sprintf(number, "%d", outcomeCounts[i]);
-        text = text + outcomeKeys[i] + "=" + number;
+        sprintf(number, "%d", outcomeCounts.get(i));
+        text = text + outcomeKeys.get(i) + "=" + number;
     }
     return text + "}";
 }
@@ -97,7 +97,7 @@ BooleanVolumeIdentityFuzz::runFamily(Family family)
         int blank = outcome.indexOf(' ');
         summary.total++;
         summary.merge(blank < 0 ? outcome : outcome.substring(0, blank));
-        if ( outcome == "OK" ) {
+        if ( outcome.equals("OK") ) {
             summary.correct++;
         }
         else {

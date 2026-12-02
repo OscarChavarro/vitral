@@ -59,7 +59,7 @@ void OpenGL1VolumeRenderer::clearExportedSolids()
     long i;
 
     for ( i = 0; i < ownedSolids.size(); i++ ) {
-        delete ownedSolids[i];
+        delete ownedSolids.get(i);
     }
     ownedSolids.clear();
     exportedSolids.clear();

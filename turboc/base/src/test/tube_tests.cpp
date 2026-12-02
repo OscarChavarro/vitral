@@ -118,8 +118,8 @@ TEST(TubeTest, given_solidCylinderTube_when_rayCrossesAxis_then_oneInterval)
     EXPECT_EQ(RaySolidQueryStatus::Supported, tube.classifyRay(
         ray(-5, 0, 1, 1, 0, 0), RayCrossingQuery(0, 100), c));
     ASSERT_EQ(2, c.boundaries.size());
-    EXPECT_NEAR(3, c.boundaries[0].t, EPS);
-    EXPECT_NEAR(7, c.boundaries[1].t, EPS);
+    EXPECT_NEAR(3, c.boundaries.get(0).t, EPS);
+    EXPECT_NEAR(7, c.boundaries.get(1).t, EPS);
 }
 
 TEST(TubeTest, given_tube_when_rayCrossesHole_then_twoInteriorIntervals)
@@ -129,12 +129,12 @@ TEST(TubeTest, given_tube_when_rayCrossesHole_then_twoInteriorIntervals)
 
     EXPECT_EQ(RaySolidQueryStatus::Supported, tube.classifyRay(
         ray(-5, 0, 1, 1, 0, 0), RayCrossingQuery(0, 100), c));
-    EXPECT_FALSE(c.insideSegments[0]);
+    EXPECT_FALSE(c.insideSegments.get(0));
     ASSERT_EQ(4, c.boundaries.size());
     const double expected[4] = {3, 4, 6, 7};
     for ( int i = 0; i < 4; i++ ) {
-        EXPECT_NEAR(expected[i], c.boundaries[i].t, EPS);
-        EXPECT_EQ(i % 2 == 0, (int)c.insideSegments[i + 1]);
+        EXPECT_NEAR(expected[i], c.boundaries.get(i).t, EPS);
+        EXPECT_EQ(i % 2 == 0, (int)c.insideSegments.get(i + 1));
     }
 }
 
@@ -144,9 +144,9 @@ TEST(TubeTest, given_tube_when_queryStartsInsideWall_then_startsInside)
     RaySolidClassification c;
 
     tube.classifyRay(ray(-5, 0, 1, 1, 0, 0), RayCrossingQuery(3.5, 100), c);
-    EXPECT_TRUE(c.insideSegments[0]);
+    EXPECT_TRUE(c.insideSegments.get(0));
     ASSERT_EQ(3, c.boundaries.size());
-    EXPECT_NEAR(4, c.boundaries[0].t, EPS);
+    EXPECT_NEAR(4, c.boundaries.get(0).t, EPS);
 }
 
 TEST(TubeTest, given_tube_when_pointsClassified_then_wallHoleAndCapsAreRespected)

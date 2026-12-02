@@ -37,10 +37,11 @@ struct JsonValue {
     {
         long i;
         for ( i = 0; i < items.size(); i++ ) {
-            delete items[i];
+            delete items.get(i);
         }
-        for ( i = 0; i < members.size(); i++ ) {
-            delete members.getValue(i);
+        ArrayList<JsonValue*> memberValues = members.values();
+        for ( i = 0; i < memberValues.size(); i++ ) {
+            delete memberValues.get(i);
         }
     }
 
@@ -334,7 +335,7 @@ static String required(const JsonValue& node, const char* field,
 static BOOLEAN isOneOf(const String& kind, const char* const* kinds)
 {
     for ( int i = 0; kinds[i] != NULL; i++ ) {
-        if ( kind == kinds[i] ) {
+        if ( kind.equals(kinds[i]) ) {
             return TRUE;
         }
     }
@@ -370,7 +371,7 @@ static WidgetDialogElement element(const JsonValue& node, const String& path,
     const JsonValue* childNodes = node.get("children");
     if ( childNodes != NULL && childNodes->type == JsonValue::ARRAY ) {
         for ( long i = 0; i < childNodes->items.size(); i++ ) {
-            children.add(element(*childNodes->items[i],
+            children.add(element(*childNodes->items.get(i),
                 path + ".children[" + Cpp98Support::toString(i) + "]", ids));
         }
     }
@@ -397,7 +398,7 @@ void DialogPersistence::importDialogs(const String& source,
     TreeSet<String> ids;
     for ( long i = 0; i < dialogs->items.size(); i++ ) {
         String path = "dialogs[" + Cpp98Support::toString(i) + "]";
-        const JsonValue& node = *dialogs->items[i];
+        const JsonValue& node = *dialogs->items.get(i);
         String id = required(node, "id", path);
         if ( !ids.add(id) ||
              widget->getDialogById(id) != NULL ) {
@@ -413,7 +414,7 @@ void DialogPersistence::importDialogs(const String& source,
         ArrayList<WidgetDialogElement> elements;
         long j;
         for ( j = 0; j < content->items.size(); j++ ) {
-            elements.add(element(*content->items[j],
+            elements.add(element(*content->items.get(j),
                 path + ".content[" + Cpp98Support::toString(j) + "]", elementIds));
         }
 
@@ -424,7 +425,7 @@ void DialogPersistence::importDialogs(const String& source,
                          modal->type == JsonValue::BOOLEAN_VALUE &&
                          modal->booleanValue);
         for ( j = 0; j < elements.size(); j++ ) {
-            dialog->addElement(elements[j]);
+            dialog->addElement(elements.get(j));
         }
         widget->addDialog(dialog);
     }

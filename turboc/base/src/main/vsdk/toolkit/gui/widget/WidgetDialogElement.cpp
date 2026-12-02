@@ -54,7 +54,7 @@ const WidgetDialogElement* WidgetDialogElement::findAction(
         return this;
     }
     for ( long i = 0; i < children.size(); i++ ) {
-        const WidgetDialogElement* found = children[i].findAction(action);
+        const WidgetDialogElement* found = children.get(i).findAction(action);
         if ( found != NULL ) {
             return found;
         }

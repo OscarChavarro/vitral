@@ -33,30 +33,30 @@ checkOperandsUnchanged(CsgSampleCorpus sample, int op)
 {
     ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(sample);
-    String beforeA = PolyhedralBoundedSolidTopologySummary::from(pair[0])
+    String beforeA = PolyhedralBoundedSolidTopologySummary::from(pair.get(0))
         .toString();
-    String beforeB = PolyhedralBoundedSolidTopologySummary::from(pair[1])
+    String beforeB = PolyhedralBoundedSolidTopologySummary::from(pair.get(1))
         .toString();
-    double volumeA = Oracle::solidVolume(pair[0]);
-    double volumeB = Oracle::solidVolume(pair[1]);
+    double volumeA = Oracle::solidVolume(pair.get(0));
+    double volumeB = Oracle::solidVolume(pair.get(1));
     PolyhedralBoundedSolid* result = NULL;
     String failureName;
     String failureMessage;
 
     printf("%s op=%d\n", csgSampleCorpusName(sample), op);
     try {
-        result = Modeler::setOp(pair[0], pair[1], op, FALSE, TRUE, FALSE);
+        result = Modeler::setOp(pair.get(0), pair.get(1), op, FALSE, TRUE, FALSE);
     }
     // The contract holds after a failure as well.
     PBS_CATCH_OPERATION(failureName, failureMessage)
     delete result;
 
-    EXPECT_TRUE(PolyhedralBoundedSolidTopologySummary::from(pair[0])
-        .toString() == beforeA);
-    EXPECT_TRUE(PolyhedralBoundedSolidTopologySummary::from(pair[1])
-        .toString() == beforeB);
-    EXPECT_EQ(volumeA, Oracle::solidVolume(pair[0]));
-    EXPECT_EQ(volumeB, Oracle::solidVolume(pair[1]));
+    EXPECT_TRUE(PolyhedralBoundedSolidTopologySummary::from(pair.get(0))
+        .toString().equals(beforeA));
+    EXPECT_TRUE(PolyhedralBoundedSolidTopologySummary::from(pair.get(1))
+        .toString().equals(beforeB));
+    EXPECT_EQ(volumeA, Oracle::solidVolume(pair.get(0)));
+    EXPECT_EQ(volumeB, Oracle::solidVolume(pair.get(1)));
     PolyhedralBoundedSolidTestFixtures::dispose(pair);
 }
 
@@ -151,17 +151,17 @@ checkRotatedCrossPair(int op)
 {
     ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(CROSS_PAIR);
-    Modeler::applyTransformation(pair[0], rigidMotionGenericRotation());
-    Modeler::applyTransformation(pair[1], rigidMotionGenericRotation());
+    Modeler::applyTransformation(pair.get(0), rigidMotionGenericRotation());
+    Modeler::applyTransformation(pair.get(1), rigidMotionGenericRotation());
 
     printf("op=%d\n", op);
     if ( op == Modeler::SUBTRACT ) {
-        EXPECT_THROW(Modeler::setOp(pair[0], pair[1], op, FALSE, TRUE,
+        EXPECT_THROW(Modeler::setOp(pair.get(0), pair.get(1), op, FALSE, TRUE,
             FALSE), NonManifoldBooleanResultException);
         PolyhedralBoundedSolidTestFixtures::dispose(pair);
         return;
     }
-    PolyhedralBoundedSolid* result = Modeler::setOp(pair[0], pair[1], op,
+    PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op,
         FALSE, TRUE, FALSE);
     // silent empty result
     EXPECT_FALSE(Modeler::isEmptyResult(result));

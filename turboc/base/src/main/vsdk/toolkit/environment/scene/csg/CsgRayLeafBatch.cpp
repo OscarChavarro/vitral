@@ -7,11 +7,11 @@ CsgRayLeafBatch& CsgRayLeafBatch::operator=(const CsgRayLeafBatch& other)
 {
     if (this!=&other) {
         clear();
-        for (long int i=0;i<other.count;++i) add(*other.pool[i]);
+        for (long int i=0;i<other.count;++i) add(*other.pool.get(i));
     }
     return *this;
 }
-CsgRayLeafBatch::~CsgRayLeafBatch() { for (long int i=0;i<pool.size();++i) delete pool[i]; }
+CsgRayLeafBatch::~CsgRayLeafBatch() { for (long int i=0;i<pool.size();++i) delete pool.get(i); }
 void CsgRayLeafBatch::clear() { count=0; }
 CsgRayLeaf* CsgRayLeafBatch::acquire()
 {
@@ -19,7 +19,7 @@ CsgRayLeaf* CsgRayLeafBatch::acquire()
         CsgRayLeaf* leaf=new CsgRayLeaf();
         if (!pool.add(leaf)) { delete leaf; return NULL; }
     }
-    CsgRayLeaf* leaf=pool[count++];
+    CsgRayLeaf* leaf=pool.get(count++);
     leaf->reset();
     return leaf;
 }
@@ -31,5 +31,5 @@ BOOLEAN CsgRayLeafBatch::add(const CsgRayLeaf& leaf)
     return TRUE;
 }
 long int CsgRayLeafBatch::size() const { return count; }
-CsgRayLeaf* CsgRayLeafBatch::get(long int index) { return index>=0 && index<count ? pool[index] : (CsgRayLeaf*)NULL; }
-const CsgRayLeaf* CsgRayLeafBatch::get(long int index) const { return index>=0 && index<count ? pool[index] : (const CsgRayLeaf*)NULL; }
+CsgRayLeaf* CsgRayLeafBatch::get(long int index) { return index>=0 && index<count ? pool.get(index) : (CsgRayLeaf*)NULL; }
+const CsgRayLeaf* CsgRayLeafBatch::get(long int index) const { return index>=0 && index<count ? pool.get(index) : (const CsgRayLeaf*)NULL; }

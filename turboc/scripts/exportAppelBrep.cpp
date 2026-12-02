@@ -20,12 +20,12 @@ int main(int argc, char** argv)
     ArrayList<_PolyhedralBoundedSolidFace*>& faces = solid->getPolygonsList();
     fprintf(file, "VITRAL_BREP 1\n%ld %ld\n", vertices.size(), faces.size());
     for (long i = 0; i < vertices.size(); ++i) {
-        _PolyhedralBoundedSolidVertex* v = vertices[i];
+        _PolyhedralBoundedSolidVertex* v = vertices.get(i);
         fprintf(file, "%d %.17g %.17g %.17g\n", v->id,
                 v->position.x(), v->position.y(), v->position.z());
     }
     for (long f = 0; f < faces.size(); ++f) {
-        _PolyhedralBoundedSolidFace* face = faces[f];
+        _PolyhedralBoundedSolidFace* face = faces.get(f);
         fprintf(file, "%d %ld\n", face->id, face->boundariesList.size());
         for (long l = 0; l < face->boundariesList.size(); ++l) {
             _PolyhedralBoundedSolidLoop* loop = face->boundariesList[l];

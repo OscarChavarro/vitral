@@ -103,9 +103,9 @@ void FunctionalExplicitSurface::updateInternalGeometry()
                 z = xyFunction->eval();
                 if (z > maxZBound) z = maxZBound;
                 if (z < minZBound) z = minZBound;
-                v[3*index+0] = x;
-                v[3*index+1] = y;
-                v[3*index+2] = z;
+                v.get(3*index+0) = x;
+                v.get(3*index+1) = y;
+                v.get(3*index+2) = z;
                 index++;
             }
         }
@@ -124,14 +124,14 @@ void FunctionalExplicitSurface::updateInternalGeometry()
     index = 0;
     for (iy = 0; iy < tesselationHintY; iy++) {
         for (ix = 0; ix < tesselationHintX; ix++) {
-            t[3*index+0] = coord(tesselationHintX, tesselationHintY, ix, iy);
-            t[3*index+1] = coord(tesselationHintX, tesselationHintY, ix+1, iy);
-            t[3*index+2] = coord(tesselationHintX, tesselationHintY, ix+1, iy+1);
+            t.get(3*index+0) = coord(tesselationHintX, tesselationHintY, ix, iy);
+            t.get(3*index+1) = coord(tesselationHintX, tesselationHintY, ix+1, iy);
+            t.get(3*index+2) = coord(tesselationHintX, tesselationHintY, ix+1, iy+1);
             index++;
 
-            t[3*index+0] = coord(tesselationHintX, tesselationHintY, ix, iy);
-            t[3*index+1] = coord(tesselationHintX, tesselationHintY, ix+1, iy+1);
-            t[3*index+2] = coord(tesselationHintX, tesselationHintY, ix, iy+1);
+            t.get(3*index+0) = coord(tesselationHintX, tesselationHintY, ix, iy);
+            t.get(3*index+1) = coord(tesselationHintX, tesselationHintY, ix+1, iy+1);
+            t.get(3*index+2) = coord(tesselationHintX, tesselationHintY, ix, iy+1);
             index++;
         }
     }
@@ -233,7 +233,7 @@ QuadMesh* FunctionalExplicitSurface::exportToQuadMesh()
     mesh->initVertexPositionsArray(n);
     ArrayList<double>& positions = mesh->getVertexPositions();
     for ( i = 0; i < 3L*n; i++ ) {
-        positions[i] = source[i];
+        positions.get(i) = source.get(i);
     }
     mesh->initQuadArrays(tesselationHintX*tesselationHintY);
     index = 0;

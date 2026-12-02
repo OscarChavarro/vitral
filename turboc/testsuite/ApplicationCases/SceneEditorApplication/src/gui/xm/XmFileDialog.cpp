@@ -15,6 +15,7 @@
 #include "gui/xt/XtApplicationHost.h"
 #include "gui/xt/XtUiFactory.h"
 #include "io/FolderListing.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/gui/XmWidgetSupport.h"
 #include "vsdk/toolkit/gui/XtWidgetSet.h"
 #include "vsdk/toolkit/gui/XtEventQueue.h"
@@ -26,8 +27,8 @@ static const int DIALOG_HEIGHT = 420;
 
 static String withoutTrailingSlash(const String& folder)
 {
-    if ( folder.size() > 1 && folder[folder.size() - 1] == '/' ) {
-        return folder.substr(0, folder.size() - 1);
+    if ( folder.length() > 1 && folder.charAt(folder.length() - 1) == '/' ) {
+        return folder.substring(0, folder.length() - 1);
     }
     return folder;
 }
@@ -246,14 +247,14 @@ void XmFileDialog::searchFiles(Widget box, XtPointer callData)
     long i;
     for ( i = 0; i < files.size(); i++ ) {
         // Relative to the folder, as the path mode of the box asks
-        items.add(XmWidgetSupport::createString(files[i]));
+        items.add(XmWidgetSupport::createString(files.get(i)));
     }
     XtVaSetValues(box,
-                  XmNfileListItems, items.isEmpty() ? NULL : items.data(),
+                  XmNfileListItems, items.isEmpty() ? NULL : ArrayListStorage<XmString>::data(items),
                   XmNfileListItemCount, ((int)(items.size())),
                   XmNlistUpdated, True, NULL);
     for ( i = 0; i < items.size(); i++ ) {
-        XmStringFree(items[i]);
+        XmStringFree(items.get(i));
     }
 }
 
@@ -269,7 +270,7 @@ void XmFileDialog::approve(Widget, XtPointer clientData, XtPointer callData)
     // Relative to the folder being listed. Not to the dir of the callback
     // data: LessTif (i.e. 0.76 on Debian 1.1) calls the OK callback with the
     // data of a selection box, without the fields of a file selection box
-    if ( chosen[0] != '/' ) {
+    if ( chosen.charAt(0) != '/' ) {
         chosen = self->listedFolder + "/" + chosen;
     }
     // A folder typed in the field is opened, as JFileChooser does

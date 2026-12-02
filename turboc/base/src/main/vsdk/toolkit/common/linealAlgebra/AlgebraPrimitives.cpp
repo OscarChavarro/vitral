@@ -160,7 +160,7 @@ String* Quaterniond::toString() const
 {
     String* d = direction_.toString();
     char buf[256];
-    snprintf(buf, sizeof(buf), "%s / %s", d->toCString(), VSDK::formatDouble(magnitude_).c_str());
+    snprintf(buf, sizeof(buf), "%s / %s", d->c_str(), VSDK::formatDouble(magnitude_).c_str());
     String* out = new String(buf);
     delete d;
     return out;

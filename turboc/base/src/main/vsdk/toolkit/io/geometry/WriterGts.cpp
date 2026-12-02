@@ -32,7 +32,7 @@ static int addEdge(ArrayList<WriterGtsEdge>& edges, int from, int to)
     int i;
 
     for ( i = 0; i < edges.size(); i++ ) {
-        const WriterGtsEdge& e = edges[i];
+        const WriterGtsEdge& e = edges.get(i);
         if ( (e.from == from && e.to == to) ||
              (e.from == to && e.to == from) ) {
             return i;
@@ -60,9 +60,9 @@ static long long exportMesh(OutputStream& os, TriangleMesh* mesh,
     ArrayList<int>& t = mesh->getTriangleIndexes();
     for ( i = 0; i < nt; i++ ) {
         WriterGtsTriangle tt;
-        tt.point0 = addEdge(edges, t[3*i], t[3*i+1]);
-        tt.point1 = addEdge(edges, t[3*i+1], t[3*i+2]);
-        tt.point2 = addEdge(edges, t[3*i+2], t[3*i]);
+        tt.point0 = addEdge(edges, t.get(3*i), t.get(3*i+1));
+        tt.point1 = addEdge(edges, t.get(3*i+1), t.get(3*i+2));
+        tt.point2 = addEdge(edges, t.get(3*i+2), t.get(3*i));
         triangles.add(tt);
     }
 
@@ -75,21 +75,21 @@ static long long exportMesh(OutputStream& os, TriangleMesh* mesh,
     //- Write vertices ------------------------------------------------
     ArrayList<double>& v = mesh->getVertexPositions();
     for ( i = 0; i < nv; i++ ) {
-        line(os, Double::toString(v[3*i]) + " " +
-             Double::toString(v[3*i+1]) + " " +
-             Double::toString(v[3*i+2]));
+        line(os, Double::toString(v.get(3*i)) + " " +
+             Double::toString(v.get(3*i+1)) + " " +
+             Double::toString(v.get(3*i+2)));
     }
 
     //- Write edges ---------------------------------------------------
     for ( i = 0; i < edges.size(); i++ ) {
-        const WriterGtsEdge& e = edges[i];
+        const WriterGtsEdge& e = edges.get(i);
         line(os, String::valueOf(e.from+1) + " " +
              String::valueOf(e.to+1));
     }
 
     //- Write triangles -----------------------------------------------
     for ( i = 0; i < triangles.size(); i++ ) {
-        const WriterGtsTriangle& tt = triangles[i];
+        const WriterGtsTriangle& tt = triangles.get(i);
         line(os, String::valueOf(tt.point0+1) + " " +
              String::valueOf(tt.point1+1) + " " +
              String::valueOf(tt.point2+1));

@@ -50,7 +50,7 @@ TEST(CameraControlGizmo2DPainterTest, given_cornerView_when_painted_then_visible
     ArrayList<Gizmo2DDrawList::Primitive> primitives =
         list.getPrimitivesInDrawingOrder();
     for ( long k = 0; k < primitives.size(); k++ ) {
-        const Gizmo2DDrawList::Primitive& p = primitives[k];
+        const Gizmo2DDrawList::Primitive& p = primitives.get(k);
         switch ( p.getKind() ) {
           case Gizmo2DDrawList::Kind::LINE: lines++; break;
           case Gizmo2DDrawList::Kind::POLYGON: polygons++; break;

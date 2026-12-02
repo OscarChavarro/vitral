@@ -149,7 +149,7 @@ void XtModifyPanelForFunctionalExplicitSurface::presetCallback(
     XtModifyPanelForFunctionalExplicitSurface* self =
         ((XtModifyPanelForFunctionalExplicitSurface*)(clientData));
     if (index >= 0 && index < ((int)(self->presets.size())))
-        self->presetSelected(self->presets[index]);
+        self->presetSelected(self->presets.get(index));
 }
 
 void XtModifyPanelForFunctionalExplicitSurface::fieldCallback(

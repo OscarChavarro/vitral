@@ -102,7 +102,7 @@ PaletteSet::scan() {
     File directory(VGA_PALETTE_DIR);
     ArrayList<String> names = directory.list();
     for (long i = 0; i < names.size() && count < MAX_FILES; i++) {
-        const char *name = names[i].toCString();
+        const char *name = names.get(i).c_str();
         if (!endsWithGpl(name) || strlen(name) >= FILE_NAME) {
             continue;
         }

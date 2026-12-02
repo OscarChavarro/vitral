@@ -67,7 +67,7 @@ TEST(PolyhedralBoundedSolidFaceGeometry, given_corpusFaces_when_boxRejects_then_
             CsgSampleCorpusFixtures::createPair(sample);
         long s;
         for ( s = 0; s < pair.size(); s++ ) {
-            PolyhedralBoundedSolid* solid = pair[s];
+            PolyhedralBoundedSolid* solid = pair.get(s);
             double* box = solid->getMinMax();
             long i;
             for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {

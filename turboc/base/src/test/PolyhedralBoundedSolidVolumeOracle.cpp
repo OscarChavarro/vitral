@@ -125,11 +125,11 @@ double PolyhedralBoundedSolidVolumeOracle::convexVolume(
     long m;
 
     for ( m = 0; m < input.size(); m++ ) {
-        const OracleHalfSpace& p = input[m];
+        const OracleHalfSpace& p = input.get(m);
         BOOLEAN duplicate = FALSE;
         long r;
         for ( r = 0; r < planes.size(); r++ ) {
-            const OracleHalfSpace& q = planes[r];
+            const OracleHalfSpace& q = planes.get(r);
             if ( fabs(p.v[0] - q.v[0]) < 1e-12 &&
                  fabs(p.v[1] - q.v[1]) < 1e-12 &&
                  fabs(p.v[2] - q.v[2]) < 1e-12 &&
@@ -143,7 +143,7 @@ double PolyhedralBoundedSolidVolumeOracle::convexVolume(
     }
 
     for ( k = 0; k < planes.size(); k++ ) {
-        OracleHalfSpace p = planes[k];
+        OracleHalfSpace p = planes.get(k);
         Vector3Dd n(p.v[0], p.v[1], p.v[2]);
         Vector3Dd helper;
         if ( fabs(p.v[0]) < 0.9 ) {
@@ -169,13 +169,13 @@ double PolyhedralBoundedSolidVolumeOracle::convexVolume(
             if ( j == k ) {
                 continue;
             }
-            OracleHalfSpace q = planes[j];
+            OracleHalfSpace q = planes.get(j);
             Vector3Dd qn(q.v[0], q.v[1], q.v[2]);
             ArrayList<Vector3Dd> clipped;
 
             for ( i = 0; i < polygon.size(); i++ ) {
-                Vector3Dd a = polygon[i];
-                Vector3Dd b = polygon[(i + 1) % polygon.size()];
+                Vector3Dd a = polygon.get(i);
+                Vector3Dd b = polygon.get((i + 1) % polygon.size());
                 double da = qn.dotProduct(a) - q.v[3];
                 double db = qn.dotProduct(b) - q.v[3];
 
@@ -196,8 +196,8 @@ double PolyhedralBoundedSolidVolumeOracle::convexVolume(
         Vector3Dd areaVector(0, 0, 0);
         for ( i = 0; i < polygon.size(); i++ ) {
             areaVector = areaVector.add(
-                polygon[i].subtract(c).crossProduct(
-                    polygon[(i + 1) % polygon.size()].subtract(c)));
+                polygon.get(i).subtract(c).crossProduct(
+                    polygon.get((i + 1) % polygon.size()).subtract(c)));
         }
         volume += p.v[3] * fabs(areaVector.dotProduct(n)) / 6.0;
     }

@@ -788,17 +788,17 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStric
         numericContext.coplanarDotTolerance()) * solidDiagonal(solid);
     for ( i = 0; i < n; i++ ) {
         faces.add(solid->getPolygonsList().get(i));
-        margin.add(geometry[i]->containmentMargin(
+        margin.add(geometry.get(i)->containmentMargin(
             numericContext.bigEpsilon()));
     }
     for ( i = 0; i < n && ok; i++ ) {
         for ( j = i+1; j < n; j++ ) {
-            if ( geometry[i]->boxSeparatedFrom(geometry[j],
-                     margin[i] + margin[j] + coplanarSlack) ) {
+            if ( geometry.get(i)->boxSeparatedFrom(geometry.get(j),
+                     margin.get(i) + margin.get(j) + coplanarSlack) ) {
                 continue;
             }
-            if ( facesHaveImproperIntersection(faces[i], faces[j],
-                     geometry[i], geometry[j], numericContext, msg) ) {
+            if ( facesHaveImproperIntersection(faces.get(i), faces.get(j),
+                     geometry.get(i), geometry.get(j), numericContext, msg) ) {
                 ok = FALSE;
                 break;
             }

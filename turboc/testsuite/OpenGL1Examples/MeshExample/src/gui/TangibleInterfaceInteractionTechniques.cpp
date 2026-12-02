@@ -17,7 +17,7 @@ TangibleInterfaceInteractionTechniques::TangibleInterfaceInteractionTechniques(
 
 void TangibleInterfaceInteractionTechniques::tangibleInterfaceEventReceived(const TangibleInterfaceEvent& event)
 {
-    if ( event.getId() != RAY_CUBE_TANGIBLE_ELEMENT_ID ) {
+    if ( !event.getId().equals(RAY_CUBE_TANGIBLE_ELEMENT_ID) ) {
         return;
     }
 

@@ -132,13 +132,13 @@ OpenGL1MeshRenderer::Mesh* OpenGL1MeshBuilder::build()
     mesh->normals = Collections<float>::nCopies(count * 3, 0.0f);
     mesh->uvs = Collections<float>::nCopies(count * 2, 0.0f);
     for ( int i = 0; i < count; i++ ) {
-        const float* v = &vertices[(long)i * VERTEX_SIZE];
+        const float* v = &vertices.get((long)i * VERTEX_SIZE);
         for ( int c = 0; c < 3; c++ ) {
-            mesh->positions[i * 3 + c] = v[c];
-            mesh->normals[i * 3 + c] = v[3 + c];
+            mesh->positions.get(i * 3 + c) = v[c];
+            mesh->normals.get(i * 3 + c) = v[3 + c];
         }
-        mesh->uvs[i * 2] = v[6];
-        mesh->uvs[i * 2 + 1] = v[7];
+        mesh->uvs.get(i * 2) = v[6];
+        mesh->uvs.get(i * 2 + 1) = v[7];
     }
     mesh->vertexCount = count;
     mesh->setFrontVertexCount(frontCount);
@@ -165,14 +165,14 @@ and normals negated.
 */
 void OpenGL1MeshBuilder::addBackSides(int frontCount)
 {
-    vertices.reserve(vertices.size() * 2);
+    vertices.ensureCapacity(vertices.size() * 2);
     for ( int t = 0; t + 2 < frontCount; t += 3 ) {
         for ( int k = 2; k >= 0; k-- ) {
             long start = (long)(t + k) * VERTEX_SIZE;
             float v[VERTEX_SIZE];
             int c;
             for ( c = 0; c < VERTEX_SIZE; c++ ) {
-                v[c] = vertices[start + c];
+                v[c] = vertices.get(start + c);
             }
             for ( c = 3; c < 6; c++ ) {
                 v[c] = -v[c];

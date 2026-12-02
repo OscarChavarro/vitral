@@ -34,14 +34,6 @@ class System {
     @param value value of the property
     */
     static void setProperty(const String& key, const String& value);
-
-    /**
-    Sets the system properties given as `-Dkey=value` (or `-Dkey`, which
-    means `true`) command line arguments; the others are ignored.
-    @param argc number of arguments
-    @param argv arguments
-    */
-    static void setPropertiesFromArguments(int argc, char* argv[]);
 };
 
 

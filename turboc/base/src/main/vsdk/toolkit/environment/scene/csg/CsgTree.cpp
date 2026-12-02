@@ -8,7 +8,7 @@ CsgTree::~CsgTree() {}
 CsgOperation::Value CsgTree::getOperation() const { return operation; }
 long int CsgTree::getOperandCount() const { return operands.size(); }
 const CsgOperandView* CsgTree::getOperand(long int index) const
-{ return index < 0 || index >= operands.size() ? (const CsgOperandView*)NULL : operands[index]; }
+{ return index < 0 || index >= operands.size() ? (const CsgOperandView*)NULL : operands.get(index); }
 BOOLEAN CsgTree::canAttach(const CsgOperandView& operand) const
 {
     const CsgExpression* child = operand.getChildExpression();
@@ -17,11 +17,11 @@ BOOLEAN CsgTree::canAttach(const CsgOperandView& operand) const
     ArrayList<const CsgExpression*> visited;
     if (!pending.add(child)) return FALSE;
     for (long int i = 0; i < pending.size(); ++i) { long int j;
-        const CsgExpression* current = pending[i];
+        const CsgExpression* current = pending.get(i);
         if (current == ((const CsgExpression*)(this))) return FALSE;
         BOOLEAN known = FALSE;
         for (j = 0; j < visited.size(); ++j) {
-            if (visited[j] == current) { known = TRUE; break; }
+            if (visited.get(j) == current) { known = TRUE; break; }
         }
         if (known) continue;
         if (!visited.add(current)) return FALSE;

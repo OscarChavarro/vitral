@@ -24,7 +24,7 @@ FramebufferMenuBar::~FramebufferMenuBar()
 {
     long i;
     for ( i = 0; i < popups.size(); i++ ) {
-        delete popups[i];
+        delete popups.get(i);
     }
 }
 
@@ -109,7 +109,7 @@ FramebufferMenuBar::layout(Framebuffer &target, const FramebufferTheme &style, i
 {
     long p;
     for ( p = 0; p < popups.size(); p++ ) {
-        delete popups[p];
+        delete popups.get(p);
     }
     popups.clear();
     active = FALSE;
@@ -152,10 +152,10 @@ FramebufferMenuBar::layout(Framebuffer &target, const FramebufferTheme &style, i
     }
     // As Motif's help cascade, the last menu goes to the right end of the bar when its row has room.
     int last = (int)bar.size() - 1;
-    if ( last > 0 && bar[last].y == bar[last - 1].y ) {
-        bar[last].x = right - bar[last].width;
+    if ( last > 0 && bar.get(last).y == bar.get(last - 1).y ) {
+        bar.get(last).x = right - bar.get(last).width;
     }
-    barHeight = (bar.isEmpty() ? height : bar[bar.size() - 1].y + height - y) + m;
+    barHeight = (bar.isEmpty() ? height : bar.get(bar.size() - 1).y + height - y) + m;
     return barHeight;
 }
 
@@ -169,7 +169,7 @@ FramebufferMenuBar::draw()
     drawBar();
     long i;
     for ( i = 0; i < popups.size(); i++ ) {
-        drawPopup(*popups[i]);
+        drawPopup(*popups.get(i));
     }
     surface->endDrawing();
 }
@@ -188,7 +188,7 @@ FramebufferMenuBar::drawBar()
 void
 FramebufferMenuBar::drawBarEntry(int index)
 {
-    const Entry &entry = bar[index];
+    const Entry &entry = bar.get(index);
     FramebufferPainter painter(*surface, theme);
     BOOLEAN armed = index == barArmed;
     surface->beginDrawing();
@@ -217,7 +217,7 @@ FramebufferMenuBar::drawPopup(const Popup &popup)
 void
 FramebufferMenuBar::drawEntry(const Popup &popup, int index)
 {
-    const Entry &entry = popup.entries[index];
+    const Entry &entry = popup.entries.get(index);
     FramebufferPainter painter(*surface, theme);
     surface->beginDrawing();
     if ( entry.separator ) {
@@ -236,7 +236,7 @@ FramebufferMenuBar::drawEntry(const Popup &popup, int index)
     BOOLEAN toggles = FALSE;
     long i;
     for ( i = 0; i < popup.entries.size(); i++ ) {
-        toggles = toggles || popup.entries[i].checkable;
+        toggles = toggles || popup.entries.get(i).checkable;
     }
     int box = surface->fontHeight() * 2 / 3;
     if ( entry.checkable ) {
@@ -307,7 +307,7 @@ FramebufferMenuBar::openPopup(WidgetMenu *menu, int anchorX, int anchorY, int an
     int top = 0;
     int tallest = 0;
     for ( i = 0; i < (int)popup->entries.size(); i++ ) {
-        Entry &entry = popup->entries[i];
+        Entry &entry = popup->entries.get(i);
         entry.height = entry.separator ? separatorHeight() : entryHeight();
         if ( top + entry.height > limit && top > 0 ) {
             columns++;
@@ -333,7 +333,7 @@ FramebufferMenuBar::openPopup(WidgetMenu *menu, int anchorX, int anchorY, int an
     popup->x = x < 0 ? 0 : x;
     popup->y = y < 0 ? 0 : y;
     for ( i = 0; i < (int)popup->entries.size(); i++ ) {
-        Entry &entry = popup->entries[i];
+        Entry &entry = popup->entries.get(i);
         entry.x += popup->x + m;
         entry.y += popup->y + m;
     }
@@ -353,7 +353,7 @@ FramebufferMenuBar::closeFrom(int level)
     }
     surface->beginDrawing();
     while ( (int)popups.size() > level ) {
-        Popup *popup = popups[popups.size() - 1];
+        Popup *popup = popups.get(popups.size() - 1);
         popups.remove(popups.size() - 1);
         popup->saved.restore();
         delete popup;
@@ -407,7 +407,7 @@ FramebufferMenuBar::armBar(int index)
 void
 FramebufferMenuBar::arm(int level, int index)
 {
-    Popup &popup = *popups[level];
+    Popup &popup = *popups.get(level);
     if ( popup.armed == index ) {
         return;
     }
@@ -432,7 +432,7 @@ FramebufferMenuBar::post(int index, BOOLEAN armFirst)
     popupMode = FALSE;
     closeFrom(0);
     armBar(index);
-    const Entry &entry = bar[index];
+    const Entry &entry = bar.get(index);
     if ( !entry.submenu || !entry.enabled ) {
         return;
     }
@@ -445,12 +445,12 @@ FramebufferMenuBar::post(int index, BOOLEAN armFirst)
 void
 FramebufferMenuBar::postSubmenu(int level, BOOLEAN armFirst)
 {
-    Popup &parent = *popups[level];
-    const Entry &entry = parent.entries[parent.armed];
+    Popup &parent = *popups.get(level);
+    const Entry &entry = parent.entries.get(parent.armed);
     if ( !entry.submenu || !entry.enabled ) {
         return;
     }
-    if ( (int)popups.size() > level + 1 && popups[level + 1]->menu == entry.element ) {
+    if ( (int)popups.size() > level + 1 && popups.get(level + 1)->menu == entry.element ) {
         return;
     }
     closeFrom(level + 1);
@@ -464,13 +464,13 @@ FramebufferMenuBar::postSubmenu(int level, BOOLEAN armFirst)
 void
 FramebufferMenuBar::armAt(int level, int index)
 {
-    Popup &popup = *popups[level];
+    Popup &popup = *popups.get(level);
     BOOLEAN keep = index >= 0 && (int)popups.size() > level + 1 &&
-                   popups[level + 1]->menu == popup.entries[index].element;
+                   popups.get(level + 1)->menu == popup.entries.get(index).element;
     if ( !keep ) {
         closeFrom(level + 1);
     }
-    arm(level, index >= 0 && selectable(popup.entries[index]) ? index : -1);
+    arm(level, index >= 0 && selectable(popup.entries.get(index)) ? index : -1);
     if ( popup.armed >= 0 ) {
         postSubmenu(level, FALSE);
     }
@@ -479,13 +479,13 @@ FramebufferMenuBar::armAt(int level, int index)
 void
 FramebufferMenuBar::step(int level, int direction)
 {
-    Popup &popup = *popups[level];
+    Popup &popup = *popups.get(level);
     int count = (int)popup.entries.size();
     int index = popup.armed;
     int tries;
     for ( tries = 0; tries < count; tries++ ) {
         index = index < 0 && direction < 0 ? count - 1 : ((index + direction) % count + count) % count;
-        if ( selectable(popup.entries[index]) ) {
+        if ( selectable(popup.entries.get(index)) ) {
             closeFrom(level + 1);
             arm(level, index);
             return;
@@ -499,7 +499,7 @@ FramebufferMenuBar::choose(int level, int index)
     if ( index < 0 ) {
         return;
     }
-    const Entry &entry = popups[level]->entries[index];
+    const Entry &entry = popups.get(level)->entries.get(index);
     if ( !selectable(entry) ) {
         return;
     }
@@ -521,7 +521,7 @@ FramebufferMenuBar::mnemonic(char key)
     int i;
     if ( popups.isEmpty() ) {
         for ( i = 0; i < (int)bar.size(); i++ ) {
-            char c = bar[i].mnemonic;
+            char c = bar.get(i).mnemonic;
             if ( c >= 'A' && c <= 'Z' ) {
                 c = (char)(c - 'A' + 'a');
             }
@@ -533,13 +533,13 @@ FramebufferMenuBar::mnemonic(char key)
         return FALSE;
     }
     int level = (int)popups.size() - 1;
-    Popup &popup = *popups[level];
+    Popup &popup = *popups.get(level);
     for ( i = 0; i < (int)popup.entries.size(); i++ ) {
-        char c = popup.entries[i].mnemonic;
+        char c = popup.entries.get(i).mnemonic;
         if ( c >= 'A' && c <= 'Z' ) {
             c = (char)(c - 'A' + 'a');
         }
-        if ( c && c == key && selectable(popup.entries[i]) ) {
+        if ( c && c == key && selectable(popup.entries.get(i)) ) {
             arm(level, i);
             choose(level, i);
             return TRUE;
@@ -592,9 +592,9 @@ FramebufferMenuBar::keyPressed(const KeyEvent &event)
         }
     }
     else if ( key == KeyEvent::KEY_RIGHT ) {
-        Popup *deepest = level >= 0 ? popups[level] : (Popup *)NULL;
-        if ( deepest && deepest->armed >= 0 && deepest->entries[deepest->armed].submenu &&
-             deepest->entries[deepest->armed].enabled ) {
+        Popup *deepest = level >= 0 ? popups.get(level) : (Popup *)NULL;
+        if ( deepest && deepest->armed >= 0 && deepest->entries.get(deepest->armed).submenu &&
+             deepest->entries.get(deepest->armed).enabled ) {
             postSubmenu(level, TRUE);
         }
         else if ( !popupMode ) {
@@ -606,7 +606,7 @@ FramebufferMenuBar::keyPressed(const KeyEvent &event)
             post(barArmed, TRUE);
         }
         else {
-            choose(level, popups[level]->armed);
+            choose(level, popups.get(level)->armed);
         }
     }
     else if ( event.unicodeId > ' ' ) {
@@ -621,14 +621,14 @@ FramebufferMenuBar::locate(int x, int y, int &level, int &index) const
     int l;
     int i;
     for ( l = (int)popups.size() - 1; l >= 0; l-- ) {
-        const Popup &popup = *popups[l];
+        const Popup &popup = *popups.get(l);
         if ( x < popup.x || y < popup.y || x >= popup.x + popup.width || y >= popup.y + popup.height ) {
             continue;
         }
         level = l;
         index = -1;
         for ( i = 0; i < (int)popup.entries.size(); i++ ) {
-            const Entry &entry = popup.entries[i];
+            const Entry &entry = popup.entries.get(i);
             if ( x >= entry.x && y >= entry.y && x < entry.x + entry.width && y < entry.y + entry.height ) {
                 index = i;
             }
@@ -636,7 +636,7 @@ FramebufferMenuBar::locate(int x, int y, int &level, int &index) const
         return;
     }
     for ( i = 0; i < (int)bar.size(); i++ ) {
-        const Entry &entry = bar[i];
+        const Entry &entry = bar.get(i);
         if ( x >= entry.x && y >= entry.y && x < entry.x + entry.width && y < entry.y + entry.height ) {
             level = BAR_LEVEL;
             index = i;
@@ -697,7 +697,7 @@ FramebufferMenuBar::mouseEvent(const FramebufferEvent &event)
             return active;
         }
         pressed = FALSE;
-        if ( level >= 0 && index >= 0 && !popups[level]->entries[index].submenu ) {
+        if ( level >= 0 && index >= 0 && !popups.get(level)->entries.get(index).submenu ) {
             choose(level, index);
         }
         return TRUE;

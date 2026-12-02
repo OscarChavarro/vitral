@@ -2,6 +2,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Double.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/StringBuilder.h"
 
 void
@@ -17,7 +18,8 @@ StringBuilder::ensureCapacity(int requiredLength) {
     if ( value == NULL ) {
         newValue[0] = '\0';
     } else {
-        strcpy(newValue, value);
+        // Not strcpy, as `setLength` may add null characters
+        memcpy(newValue, value, ((size_t)(lengthValue)) + 1);
         delete[] value;
     }
     value = newValue;
@@ -25,12 +27,13 @@ StringBuilder::ensureCapacity(int requiredLength) {
 }
 
 void
-StringBuilder::assignFromCString(const char *text) {
-    const char *source = text == NULL ? "" : text;
-    const int sourceLength = ((int)(strlen(source)));
-    ensureCapacity(sourceLength);
-    strcpy(value, source);
-    lengthValue = sourceLength;
+StringBuilder::assignText(const char *text, int textLength) {
+    ensureCapacity(textLength);
+    if ( textLength > 0 ) {
+        memcpy(value, text, ((size_t)(textLength)));
+    }
+    value[textLength] = '\0';
+    lengthValue = textLength;
 }
 
 StringBuilder::StringBuilder():
@@ -47,7 +50,7 @@ StringBuilder::StringBuilder(const StringBuilder &other):
     lengthValue(0),
     capacity(0)
 {
-    assignFromCString(other.value);
+    assignText(other.value, other.lengthValue);
 }
 
 StringBuilder::StringBuilder(const String &text):
@@ -55,7 +58,7 @@ StringBuilder::StringBuilder(const String &text):
     lengthValue(0),
     capacity(0)
 {
-    assignFromCString(text.toCString());
+    assignText(text.c_str(), text.length());
 }
 
 StringBuilder::~StringBuilder() {
@@ -75,7 +78,7 @@ StringBuilder::dispose() {
 StringBuilder &
 StringBuilder::operator=(const StringBuilder &other) {
     if ( this != &other ) {
-        assignFromCString(other.value);
+        assignText(other.value, other.lengthValue);
     }
     return *this;
 }
@@ -94,16 +97,23 @@ StringBuilder::charAt(int index) const {
 }
 
 void
-StringBuilder::clear() {
-    lengthValue = 0;
-    if ( value != NULL ) {
-        value[0] = '\0';
+StringBuilder::setLength(int newLength) {
+    if ( newLength < 0 ) {
+        throw IndexOutOfBoundsException("StringBuilder::setLength: negative length");
     }
+    if ( newLength > lengthValue ) {
+        ensureCapacity(newLength);
+        memset(value + lengthValue, 0, ((size_t)(newLength - lengthValue)) + 1);
+    }
+    else if ( value != NULL ) {
+        value[newLength] = '\0';
+    }
+    lengthValue = newLength;
 }
 
 StringBuilder &
 StringBuilder::append(const String &text) {
-    return append(text.toCString());
+    return append(text.c_str());
 }
 
 StringBuilder &
@@ -116,7 +126,9 @@ StringBuilder::append(const char *text) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
-    strcat(value, text);
+    // Copied at the known end (`strcat` would scan the whole text on each
+    // append, making long builders quadratic)
+    memcpy(value + lengthValue, text, ((size_t)(textLength)) + 1);
     lengthValue += textLength;
     return *this;
 }
@@ -127,7 +139,7 @@ StringBuilder::append(const char *text, int textLength) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
-    strncat(value, text, ((size_t)(textLength)));
+    memcpy(value + lengthValue, text, ((size_t)(textLength)));
     lengthValue += textLength;
     value[lengthValue] = '\0';
     return *this;
@@ -173,4 +185,3 @@ String
 StringBuilder::toString() const {
     return String(value);
 }
-

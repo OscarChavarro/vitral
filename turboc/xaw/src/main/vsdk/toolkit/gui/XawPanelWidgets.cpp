@@ -65,7 +65,7 @@ static void registerActions(XtAppContext appContext)
 {
     static ArrayList<XtAppContext> registered;
     for ( long i = 0; i < registered.size(); ++i)
-        if (registered[i] == appContext) return;
+        if (registered.get(i) == appContext) return;
     static XtActionsRec actions[] = {
         { ((char*)("vitralTextFieldActivate")), activateAction },
         { ((char*)("vitralTextFieldFocus")), focusAction }
@@ -289,7 +289,7 @@ Widget XawPanelWidgets::createOptionButton(
     Widget menu = XtCreatePopupShell(menuName.c_str(), simpleMenuWidgetClass,
                                      button, menuArgs, menuN);
     for ( long i = 0; i < options.size(); ++i) {
-        const String shownOption = XtTextEncoding::toLocale(options[i]);
+        const String shownOption = XtTextEncoding::toLocale(options.get(i));
         Arg itemArgs[3]; Cardinal itemN = 0;
         XtSetArg(itemArgs[itemN], XtNlabel, shownOption.c_str()); ++itemN;
         if (fontSet != NULL) {
@@ -300,7 +300,7 @@ Widget XawPanelWidgets::createOptionButton(
                                             menu, itemArgs, itemN);
         XawOptionBinding* binding = new XawOptionBinding;
         binding->button = button;
-        binding->label = options[i];
+        binding->label = options.get(i);
         binding->index = ((int)(i));
         binding->choose = choose;
         binding->clientData = clientData;

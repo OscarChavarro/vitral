@@ -2,6 +2,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_ContourAwarePolygonTriangulator.h"
@@ -59,8 +60,8 @@ double signedArea(const ArrayList<IndexedVertex> &vertices)
 {
     double area = 0.0;
     for (size_t i = 0; i < (size_t)vertices.size(); i++) {
-        const IndexedVertex &current = vertices[i];
-        const IndexedVertex &next = vertices[(i + 1) % vertices.size()];
+        const IndexedVertex &current = vertices.get(i);
+        const IndexedVertex &next = vertices.get((i + 1) % vertices.size());
         area += current.x * next.y - next.x * current.y;
     }
     return area * 0.5;
@@ -82,11 +83,11 @@ ArrayList<IndexedVertex> removeConsecutiveDuplicates(
 {
     ArrayList<IndexedVertex> result;
     for (size_t i = 0; i < (size_t)polygon.size(); i++) {
-        if (result.size() == 0 || !samePoint(result[result.size() - 1], polygon[i])) {
-            result.add(polygon[i]);
+        if (result.size() == 0 || !samePoint(result.get(result.size() - 1), polygon.get(i))) {
+            result.add(polygon.get(i));
         }
     }
-    if (result.size() > 1 && samePoint(result[0], result[result.size() - 1])) {
+    if (result.size() > 1 && samePoint(result.get(0), result.get(result.size() - 1))) {
         result.remove(result.size() - 1);
     }
     return result;
@@ -98,7 +99,7 @@ void normalizeOrientation(ArrayList<IndexedVertex> &vertices,
     const double area = signedArea(vertices);
     if ((wantCounterClockwise && area < 0.0) ||
         (!wantCounterClockwise && area > 0.0)) {
-        reverseArray(vertices.data(), vertices.size());
+        reverseArray(ArrayListStorage<IndexedVertex>::data(vertices), vertices.size());
     }
 }
 
@@ -121,8 +122,8 @@ BOOLEAN containsPoint(const ArrayList<IndexedVertex> &contour, double x, double 
 {
     BOOLEAN inside = FALSE;
     for (size_t i = 0, j = (size_t)contour.size() - 1; i < (size_t)contour.size(); j = i++) {
-        const IndexedVertex &a = contour[i];
-        const IndexedVertex &b = contour[j];
+        const IndexedVertex &a = contour.get(i);
+        const IndexedVertex &b = contour.get(j);
 
         if (pointOnSegment(x, y, a, b)) {
             return TRUE;
@@ -182,11 +183,11 @@ BOOLEAN segmentCrossesAnyEdge(const IndexedVertex &a, const IndexedVertex &b,
     const ArrayList<IndexedVertex> &boundary, int allowedVertexIndex)
 {
     for (size_t i = 0; i < (size_t)boundary.size(); i++) {
-        const IndexedVertex &edgeStart = boundary[i];
-        const IndexedVertex &edgeEnd = boundary[(i + 1) % boundary.size()];
+        const IndexedVertex &edgeStart = boundary.get(i);
+        const IndexedVertex &edgeEnd = boundary.get((i + 1) % boundary.size());
 
         if (allowedVertexIndex >= 0) {
-            const IndexedVertex &allowed = boundary[allowedVertexIndex];
+            const IndexedVertex &allowed = boundary.get(allowedVertexIndex);
             if (edgeStart.originalIndex == allowed.originalIndex ||
                 edgeEnd.originalIndex == allowed.originalIndex) {
                 continue;
@@ -213,9 +214,9 @@ BOOLEAN segmentCrossesBoundary(const IndexedVertex &a, const IndexedVertex &b,
 int findRightmostVertexIndex(const ArrayList<IndexedVertex> &contour)
 {
     int bestIndex = 0;
-    IndexedVertex bestVertex = contour[0];
+    IndexedVertex bestVertex = contour.get(0);
     for (size_t i = 1; i < (size_t)contour.size(); i++) {
-        const IndexedVertex &candidate = contour[i];
+        const IndexedVertex &candidate = contour.get(i);
         if (candidate.x > bestVertex.x + EPSILON ||
             (Cpp98Support::abs(candidate.x - bestVertex.x) <= EPSILON &&
                 candidate.y < bestVertex.y)) {
@@ -228,7 +229,7 @@ int findRightmostVertexIndex(const ArrayList<IndexedVertex> &contour)
 
 int computeDepth(ArrayList<ContourData> &contours, int contourIndex)
 {
-    ContourData &contour = contours[contourIndex];
+    ContourData &contour = contours.get(contourIndex);
     if (contour.depth >= 0) {
         return contour.depth;
     }
@@ -257,7 +258,7 @@ ArrayList<ContourData> flattenContours(const Polygon2D &input)
         ContourData contour;
         for (long vertexIndex = 0; vertexIndex < loop->vertices.size();
              vertexIndex++) {
-            const Vertex2D &vertex = loop->vertices[vertexIndex];
+            const Vertex2D &vertex = loop->vertices.get(vertexIndex);
             IndexedVertex indexedVertex;
             indexedVertex.x = vertex.x;
             indexedVertex.y = vertex.y;
@@ -277,8 +278,8 @@ void classifyContourHierarchy(ArrayList<ContourData> &contours)
 {
     size_t i;
     for (i = 0; i < (size_t)contours.size(); i++) {
-        ContourData &contour = contours[i];
-        const IndexedVertex &probe = contour.vertices[0];
+        ContourData &contour = contours.get(i);
+        const IndexedVertex &probe = contour.vertices.get(0);
         double bestContainerArea = HUGE_VAL;
 
         for (size_t j = 0; j < (size_t)contours.size(); j++) {
@@ -286,7 +287,7 @@ void classifyContourHierarchy(ArrayList<ContourData> &contours)
                 continue;
             }
 
-            ContourData &candidate = contours[j];
+            ContourData &candidate = contours.get(j);
             const double candidateAbsArea = Cpp98Support::abs(candidate.signedArea);
             if (candidateAbsArea <= Cpp98Support::abs(contour.signedArea) + EPSILON) {
                 continue;
@@ -305,9 +306,9 @@ void classifyContourHierarchy(ArrayList<ContourData> &contours)
     }
 
     for (i = 0; i < (size_t)contours.size(); i++) {
-        const int parentIndex = contours[i].parentContour;
+        const int parentIndex = contours.get(i).parentContour;
         if (parentIndex >= 0) {
-            contours[parentIndex].childContours.add(((int)(i)));
+            contours.get(parentIndex).childContours.add(((int)(i)));
         }
     }
 }
@@ -345,9 +346,9 @@ void simplifyCollinearVertices(ArrayList<IndexedVertex> &polygon)
         }
         for (size_t i = 0; i < (size_t)polygon.size(); i++) {
             const IndexedVertex &previous =
-                polygon[(i + polygon.size() - 1) % polygon.size()];
-            const IndexedVertex &current = polygon[i];
-            const IndexedVertex &next = polygon[(i + 1) % polygon.size()];
+                polygon.get((i + polygon.size() - 1) % polygon.size());
+            const IndexedVertex &current = polygon.get(i);
+            const IndexedVertex &next = polygon.get((i + 1) % polygon.size());
             if (samePoint(previous, current) || samePoint(current, next) ||
                 Cpp98Support::abs(cross(previous, current, next)) <= EPSILON) {
                 polygon.remove(((long)(i)));
@@ -369,7 +370,7 @@ BOOLEAN earClipSimplePolygon(const ArrayList<IndexedVertex> &polygon,
     }
 
     if (signedArea(work) < 0.0) {
-        reverseArray(work.data(), work.size());
+        reverseArray(ArrayListStorage<IndexedVertex>::data(work), work.size());
     }
 
     int guard = ((int)(work.size() * work.size()));
@@ -378,9 +379,9 @@ BOOLEAN earClipSimplePolygon(const ArrayList<IndexedVertex> &polygon,
 
         for (size_t i = 0; i < (size_t)work.size(); i++) {
             const IndexedVertex &previous =
-                work[(i + work.size() - 1) % work.size()];
-            const IndexedVertex &current = work[i];
-            const IndexedVertex &next = work[(i + 1) % work.size()];
+                work.get((i + work.size() - 1) % work.size());
+            const IndexedVertex &current = work.get(i);
+            const IndexedVertex &next = work.get((i + 1) % work.size());
 
             if (cross(previous, current, next) <= EPSILON) {
                 continue;
@@ -395,7 +396,7 @@ BOOLEAN earClipSimplePolygon(const ArrayList<IndexedVertex> &polygon,
                     j == (i + work.size() - 1) % work.size()) {
                     continue;
                 }
-                if (pointInTriangle(previous, current, next, work[j])) {
+                if (pointInTriangle(previous, current, next, work.get(j))) {
                     containsOtherVertex = TRUE;
                     break;
                 }
@@ -422,12 +423,12 @@ BOOLEAN earClipSimplePolygon(const ArrayList<IndexedVertex> &polygon,
     }
 
     if (work.size() == 3 &&
-        !hasRepeatedVertex(work[0], work[1], work[2]) &&
-        Cpp98Support::abs(cross(work[0], work[1], work[2])) > EPSILON) {
+        !hasRepeatedVertex(work.get(0), work.get(1), work.get(2)) &&
+        Cpp98Support::abs(cross(work.get(0), work.get(1), work.get(2))) > EPSILON) {
         MonotoneDecompositionTriangulator::Triangle triangle;
-        triangle.add(work[0].originalIndex);
-        triangle.add(work[1].originalIndex);
-        triangle.add(work[2].originalIndex);
+        triangle.add(work.get(0).originalIndex);
+        triangle.add(work.get(1).originalIndex);
+        triangle.add(work.get(2).originalIndex);
         output.add(triangle);
         return TRUE;
     }
@@ -439,11 +440,11 @@ int findRightmostHoleIndex(
     const ArrayList< ArrayList<IndexedVertex> > &holes)
 {
     int bestHoleIndex = 0;
-    IndexedVertex bestVertex = holes[0][findRightmostVertexIndex(holes[0])];
+    IndexedVertex bestVertex = holes.get(0).get(findRightmostVertexIndex(holes.get(0)));
 
     for (size_t holeIndex = 1; holeIndex < (size_t)holes.size(); holeIndex++) {
         const IndexedVertex &candidate =
-            holes[holeIndex][findRightmostVertexIndex(holes[holeIndex])];
+            holes.get(holeIndex).get(findRightmostVertexIndex(holes.get(holeIndex)));
         if (candidate.x > bestVertex.x + EPSILON ||
             (Cpp98Support::abs(candidate.x - bestVertex.x) <= EPSILON &&
                 candidate.y < bestVertex.y)) {
@@ -458,13 +459,13 @@ int findVisibleBridgeVertex(const ArrayList<IndexedVertex> &polygon,
     const ArrayList<IndexedVertex> &hole, int holeVertexIndex,
     const ArrayList< ArrayList<IndexedVertex> > &remainingHoles)
 {
-    const IndexedVertex &holeVertex = hole[holeVertexIndex];
+    const IndexedVertex &holeVertex = hole.get(holeVertexIndex);
     int bestPolygonVertexIndex = -1;
     double bestDistanceSquared = HUGE_VAL;
 
     for (size_t polygonVertexIndex = 0;
          polygonVertexIndex < (size_t)polygon.size(); polygonVertexIndex++) {
-        const IndexedVertex &polygonVertex = polygon[polygonVertexIndex];
+        const IndexedVertex &polygonVertex = polygon.get(polygonVertexIndex);
         if (segmentCrossesBoundary(holeVertex, polygonVertex, polygon,
                 ((int)(polygonVertexIndex)), hole, holeVertexIndex)) {
             continue;
@@ -474,7 +475,7 @@ int findVisibleBridgeVertex(const ArrayList<IndexedVertex> &polygon,
         for (size_t holeIndex = 0; holeIndex < (size_t)remainingHoles.size();
              holeIndex++) {
             if (segmentCrossesAnyEdge(holeVertex, polygonVertex,
-                    remainingHoles[holeIndex], -1)) {
+                    remainingHoles.get(holeIndex), -1)) {
                 crossesRemainingHole = TRUE;
                 break;
             }
@@ -519,7 +520,7 @@ ArrayList<IndexedVertex> bridgeHoleIntoPolygon(
     }
 
     const int holeVertexIndex = findRightmostVertexIndex(hole);
-    const IndexedVertex &holeVertex = hole[holeVertexIndex];
+    const IndexedVertex &holeVertex = hole.get(holeVertexIndex);
     const int bridgePolygonVertexIndex = findVisibleBridgeVertex(
         polygon, hole, holeVertexIndex, remainingHoles);
     if (bridgePolygonVertexIndex < 0) {
@@ -530,20 +531,20 @@ ArrayList<IndexedVertex> bridgeHoleIntoPolygon(
     ArrayList<IndexedVertex> merged;
     long i;
     for (i = 0; i <= bridgePolygonVertexIndex; i++) {
-        merged.add(polygon[i]);
+        merged.add(polygon.get(i));
     }
 
     merged.add(holeVertex);
     for (size_t offset = 1; offset < (size_t)hole.size(); offset++) {
         const int index =
             (holeVertexIndex + ((int)(offset))) % ((int)(hole.size()));
-        merged.add(hole[index]);
+        merged.add(hole.get(index));
     }
     merged.add(holeVertex);
 
     for (i = ((bridgePolygonVertexIndex));
          i < polygon.size(); i++) {
-        merged.add(polygon[i]);
+        merged.add(polygon.get(i));
     }
 
     ok = TRUE;
@@ -559,7 +560,7 @@ BOOLEAN triangulateFilledRegion(const ArrayList<IndexedVertex> &outerInput,
 
     ArrayList< ArrayList<IndexedVertex> > holes = holesInput;
     for (size_t i = 0; i < (size_t)holes.size(); i++) {
-        normalizeOrientation(holes[i], FALSE);
+        normalizeOrientation(holes.get(i), FALSE);
     }
 
     ArrayList<IndexedVertex> polygon = removeConsecutiveDuplicates(outer);
@@ -570,7 +571,7 @@ BOOLEAN triangulateFilledRegion(const ArrayList<IndexedVertex> &outerInput,
     ArrayList< ArrayList<IndexedVertex> > remainingHoles = holes;
     while (remainingHoles.size() > 0) {
         const int nextHoleIndex = findRightmostHoleIndex(remainingHoles);
-        const ArrayList<IndexedVertex> hole = remainingHoles[nextHoleIndex];
+        const ArrayList<IndexedVertex> hole = remainingHoles.get(nextHoleIndex);
         remainingHoles.remove(nextHoleIndex);
 
         BOOLEAN ok = FALSE;
@@ -598,7 +599,7 @@ int _ContourAwarePolygonTriangulator::triangulate(
     ArrayList<MonotoneDecompositionTriangulator::Triangle> triangles;
     for (size_t contourIndex = 0; contourIndex < (size_t)contours.size();
          contourIndex++) {
-        const ContourData &contour = contours[contourIndex];
+        const ContourData &contour = contours.get(contourIndex);
         if ((contour.depth % 2) == 0) {
             continue;
         }
@@ -607,7 +608,7 @@ int _ContourAwarePolygonTriangulator::triangulate(
         for (size_t childIndex = 0; childIndex < (size_t)contour.childContours.size();
              childIndex++) {
             holes.add(
-                contours[contour.childContours[childIndex]].vertices);
+                contours.get(contour.childContours.get(childIndex)).vertices);
         }
 
         if (!triangulateFilledRegion(contour.vertices, holes, triangles)) {

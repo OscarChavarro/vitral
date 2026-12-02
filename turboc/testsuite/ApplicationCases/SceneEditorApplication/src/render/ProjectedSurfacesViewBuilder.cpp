@@ -41,7 +41,7 @@ _ProjectedSurfacesCachedView::~_ProjectedSurfacesCachedView()
     long i;
 
     for ( i = 0; i < polygons.size(); i++ ) {
-        delete polygons[i];
+        delete polygons.get(i);
     }
     delete cameraState;
 }
@@ -56,7 +56,7 @@ ProjectedSurfacesViewBuilder::~ProjectedSurfacesViewBuilder()
     long i;
 
     for ( i = 0; i < cache.size(); i++ ) {
-        delete cache[i];
+        delete cache.get(i);
     }
     delete brepCache;
 }
@@ -72,7 +72,7 @@ static BOOLEAN sameLights(const ArrayList<Light*>& a, const ArrayList<Light*>& b
         return FALSE;
     }
     for ( i = 0; i < a.size(); i++ ) {
-        if ( a[i] != b[i] ) {
+        if ( a.get(i) != b.get(i) ) {
             return FALSE;
         }
     }
@@ -90,8 +90,8 @@ const ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildView(
     long j;
 
     for ( i = 0; i < cache.size(); i++ ) {
-        if ( cache[i]->viewport == viewport ) {
-            cached = cache[i];
+        if ( cache.get(i)->viewport == viewport ) {
+            cached = cache.get(i);
             break;
         }
     }
@@ -111,7 +111,7 @@ const ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildView(
     ArrayList<PolyhedralBoundedSolid*> exported;
     ArrayList<SimpleBody*>& bodies = scene->scene->getSimpleBodies();
     for ( i = 0; i < bodies.size(); i++ ) {
-        SimpleBody* body = bodies[i];
+        SimpleBody* body = bodies.get(i);
         if ( scene->isHidden(body) || body->getGeometry() == NULL ) {
             continue;
         }
@@ -148,15 +148,15 @@ const ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildView(
         ArrayList<_ProjectedSurfacesColorKey*> colors;
         ArrayList<Light*> noLights;
         for ( i = 0; i < visible.size(); i++ ) {
-            HiddenSurfaceRenderer::VisiblePolygon* polygon = visible[i];
+            HiddenSurfaceRenderer::VisiblePolygon* polygon = visible.get(i);
             ArrayList<Light*>& reaching = polygon->lights != NULL ?
                 *polygon->lights : noLights;
             _ProjectedSurfacesColorKey* key = NULL;
             for ( j = 0; j < colors.size(); j++ ) {
-                if ( colors[j]->face == polygon->face &&
-                     colors[j]->body == polygon->body &&
-                     sameLights(colors[j]->lights, reaching) ) {
-                    key = colors[j];
+                if ( colors.get(j)->face == polygon->face &&
+                     colors.get(j)->body == polygon->body &&
+                     sameLights(colors.get(j)->lights, reaching) ) {
+                    key = colors.get(j);
                     break;
                 }
             }
@@ -180,14 +180,14 @@ const ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildView(
             delete polygon;
         }
         for ( j = 0; j < colors.size(); j++ ) {
-            delete colors[j];
+            delete colors.get(j);
         }
     }
     for ( i = 0; i < surrogates.size(); i++ ) {
-        delete surrogates[i];
+        delete surrogates.get(i);
     }
     for ( i = 0; i < exported.size(); i++ ) {
-        delete exported[i];
+        delete exported.get(i);
     }
 
     if ( cached == NULL ) {
@@ -197,7 +197,7 @@ const ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildView(
     }
     else {
         for ( i = 0; i < cached->polygons.size(); i++ ) {
-            delete cached->polygons[i];
+            delete cached->polygons.get(i);
         }
         cached->polygons.clear();
         delete cached->cameraState;

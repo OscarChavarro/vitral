@@ -54,7 +54,7 @@ TEST(NearDegenerateBooleanFuzzGate, given_contactDisplacedByTolerances_when_four
             summary.answered, summary.rejected, summary.wrong,
             summary.total);
         for ( i = 0; i < summary.details.size(); i++ ) {
-            printf("  %s\n", summary.details[i].c_str());
+            printf("  %s\n", summary.details.get(i).c_str());
         }
 
         // wrong solids returned without an error

@@ -12,6 +12,17 @@
 #include "vsdk/toolkit/common/memoryManagement/SharedPointer.h"
 
 /**
+The future of a submitted task, built over its state (internal to
+`FutureTask`).
+*/
+template<class T>
+class _SubmittedFuture : public Future<T> {
+public:
+    explicit _SubmittedFuture(const SharedPointer<_FutureState<T> >& state)
+        : Future<T>(state) {}
+};
+
+/**
 Emulation of `java.util.concurrent.FutureTask`: runs a `Callable` and
 publishes its result (or its failure) to the `Future` of the task.
 */
@@ -19,7 +30,7 @@ template<class T>
 class FutureTask : public Runnable {
 private:
     Callable<T>* callable_;
-    SharedPointer<FutureState<T> > state_;
+    SharedPointer<_FutureState<T> > state_;
 
     void finish(const T* value, const char* errorMessage)
     {
@@ -41,11 +52,11 @@ public:
     @param callable work to do, deleted after it runs
     */
     explicit FutureTask(Callable<T>* callable)
-        : callable_(callable), state_(new FutureState<T>()) {}
+        : callable_(callable), state_(new _FutureState<T>()) {}
 
     Future<T> getFuture() const
     {
-        return Future<T>(state_);
+        return _SubmittedFuture<T>(state_);
     }
 
     virtual void run()

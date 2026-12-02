@@ -2,6 +2,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
@@ -115,14 +116,14 @@ void OpenGL1DebuggerRenderer::drawArrays(int mode, ArrayList<float>& positions,
     ArrayList<float>* normals, ArrayList<float>* uvs)
 {
     glEnableClientState(GL_VERTEX_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, positions.data());
+    glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage<float>::data(positions));
     if ( normals != NULL ) {
         glEnableClientState(GL_NORMAL_ARRAY);
-        glNormalPointer(GL_FLOAT, 0, normals->data());
+        glNormalPointer(GL_FLOAT, 0, ArrayListStorage<float>::data(*normals));
     }
     if ( uvs != NULL ) {
         glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-        glTexCoordPointer(2, GL_FLOAT, 0, uvs->data());
+        glTexCoordPointer(2, GL_FLOAT, 0, ArrayListStorage<float>::data(*uvs));
     }
     glDrawArrays((GLenum)mode, 0, (GLsizei)(positions.size() / 3));
     glDisableClientState(GL_TEXTURE_COORD_ARRAY);
@@ -147,7 +148,7 @@ void OpenGL1DebuggerRenderer::drawSimpleBody(SimpleBody* body, Camera* camera, c
         if ( group == 0 ) return;
         ArrayList<TriangleMesh>& groupMeshes = group->getMeshes();
         for ( long i = 0; i < groupMeshes.size(); i++ ) {
-            meshes.add(&groupMeshes[i]);
+            meshes.add(&groupMeshes.get(i));
         }
     }
 
@@ -241,9 +242,9 @@ BOOLEAN OpenGL1DebuggerRenderer::buildFrame(TriangleMesh* mesh, ArrayList<float>
     outPositions.clear();
     outNormals.clear();
     outUvs.clear();
-    outPositions.reserve(indices.size() * 3);
-    outNormals.reserve(indices.size() * 3);
-    outUvs.reserve(indices.size() * 2);
+    outPositions.ensureCapacity(indices.size() * 3);
+    outNormals.ensureCapacity(indices.size() * 3);
+    outUvs.ensureCapacity(indices.size() * 2);
 
     for ( long i = 0; i < indices.size(); i++ ) {
         int idx = indices.get(i);

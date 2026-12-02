@@ -18,6 +18,7 @@
 #include "gui/xt/XtApplicationHost.h"
 #include "gui/xt/XtUiFactory.h"
 #include "io/FolderListing.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/gui/XtPanelWidgets.h"
 #include "vsdk/toolkit/gui/XtWidgetSet.h"
 #include "java/util/ArrayList.txx"
@@ -82,7 +83,7 @@ BOOLEAN XawFileDialog::showDialog(XtApplicationHost* host,
         if ( path.isEmpty() ) {
             return FALSE;
         }
-        if ( path[0] != '/' ) {
+        if ( path.charAt(0) != '/' ) {
             path = dialog.folder + "/" + path;
         }
         outPath = path;
@@ -168,12 +169,12 @@ void XawFileDialog::showFolder(const String& newFolder)
     entries.add("../");
     long i;
     for ( i = 0; i < folders.size(); i++ ) {
-        entries.add(folders[i] + "/");
+        entries.add(folders.get(i) + "/");
     }
     entries.addAll(files);
     entryTexts.clear();
     for ( i = 0; i < entries.size(); i++ ) {
-        entryTexts.add(entries[i].c_str());
+        entryTexts.add(entries.get(i).c_str());
     }
     // XawInit.h defines the version. Older Xaw (i.e. 1.0.3, XawVersion 6700002, of Ubuntu 7.04 and
     // XQuartz) declares String* (XtString* here), whereas current Xaw uses
@@ -183,7 +184,7 @@ void XawFileDialog::showFolder(const String& newFolder)
 #else
     // ArrayList's legacy data() declaration exposes this as char** even
     // though its elements are const char*.  Xaw only reads the list.
-    const char** xawEntries = (const char**)(entryTexts.data());
+    const char** xawEntries = (const char**)(ArrayListStorage<const char*>::data(entryTexts));
 #endif
     XawListChange(list, xawEntries,
                   ((int)(entryTexts.size())), 0, True);
@@ -204,10 +205,10 @@ void XawFileDialog::entrySelected(Widget, XtPointer clientData,
          selected->list_index >= ((int)(self->entries.size())) ) {
         return;
     }
-    String name = self->entries[selected->list_index];
-    if ( !name.isEmpty() && name[name.size() - 1] == '/' ) {
+    String name = self->entries.get(selected->list_index);
+    if ( !name.isEmpty() && name.charAt(name.length() - 1) == '/' ) {
         // Changing the list inside its own callback is allowed by Xaw
-        self->showFolder(self->folder + "/" + name.substr(0, name.size() - 1));
+        self->showFolder(self->folder + "/" + name.substring(0, name.length() - 1));
         self->widgets->setText(self->pathField, "");
     }
     else {
@@ -229,7 +230,7 @@ void XawFileDialog::pathActivated(Widget, void* clientData)
 {
     XawFileDialog* self = ((XawFileDialog*)(clientData));
     String path = self->widgets->getText(self->pathField);
-    String full = !path.isEmpty() && path[0] == '/' ? path :
+    String full = !path.isEmpty() && path.charAt(0) == '/' ? path :
         self->folder + "/" + path;
     // A folder typed in the field is opened, as JFileChooser does
     if ( !path.isEmpty() && FolderListing::isFolder(full) ) {

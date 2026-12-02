@@ -29,7 +29,7 @@ int main(int argc, char** argv)
 {
     String imageFilename = "../../../../etc/images/render.jpg";
     String outputFilename = "output.ppm";
-    if (argc > 1 && argv[1] != 0 && String(argv[1]).size() > 0) {
+    if (argc > 1 && argv[1] != 0 && String(argv[1]).length() > 0) {
         outputFilename = argv[1];
     }
 

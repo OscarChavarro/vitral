@@ -149,8 +149,8 @@ public:
                     face->boundariesList.get(j)->halfEdgesList.size());
             }
         }
-        loopsPerFace.sort(NaturalOrderComparator<int>());
-        loopHalfEdgeCounts.sort(NaturalOrderComparator<int>());
+        loopsPerFace.sort(_NaturalOrderComparator<int>());
+        loopHalfEdgeCounts.sort(_NaturalOrderComparator<int>());
     }
 
     BOOLEAN operator==(const TopologicalSignature& other) const
@@ -700,8 +700,8 @@ TEST(PolyhedralBoundedSolidEulerOperators, given_skeletalSolid_when_twoStrutsThe
     EXPECT_EQ(3, solid->getVerticesList().size());
     TopologicalSignature signature(solid);
     ASSERT_EQ(2, signature.loopHalfEdgeCounts.size());
-    EXPECT_EQ(3, signature.loopHalfEdgeCounts[0]);
-    EXPECT_EQ(3, signature.loopHalfEdgeCounts[1]);
+    EXPECT_EQ(3, signature.loopHalfEdgeCounts.get(0));
+    EXPECT_EQ(3, signature.loopHalfEdgeCounts.get(1));
     EXPECT_TRUE(Validation::validateIntermediate(solid));
     delete solid;
 }

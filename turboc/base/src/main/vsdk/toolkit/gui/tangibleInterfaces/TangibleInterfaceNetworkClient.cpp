@@ -3,17 +3,17 @@
 #include <string.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/net/WebSocket.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceListener.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
+#include "vsdk/toolkit/io/network/WebSocketClient.h"
 
 static int findText(const String& text, const char* needle, int fromIndex = 0)
 {
     const char* base = text.c_str();
     const char* p = strstr(base + fromIndex, needle);
     if ( p == 0 ) {
-        return String::npos;
+        return -1;
     }
     return ((int)(p - base));
 }
@@ -48,11 +48,7 @@ void TangibleInterfaceNetworkClient::addListener(TangibleInterfaceListener* list
 void TangibleInterfaceNetworkClient::removeListener(TangibleInterfaceListener* listener)
 {
     pthread_mutex_lock(&listenersMutex);
-#ifdef __TURBOC__
-    listeners.remove2(listener);
-#else
     listeners.remove(listener);
-#endif
     pthread_mutex_unlock(&listenersMutex);
 }
 
@@ -96,7 +92,7 @@ void* TangibleInterfaceNetworkClient::threadEntry(void* arg)
 
 void TangibleInterfaceNetworkClient::connectAndListen()
 {
-    webSocket = WebSocket::connect(serviceUrl);
+    webSocket = WebSocketClient::connect(serviceUrl);
     if ( webSocket == 0 ) {
         printf("Tangible interface server not found at %s\n", serviceUrl.c_str());
         if ( connectionListener != NULL ) {
@@ -147,17 +143,17 @@ void TangibleInterfaceNetworkClient::processMessage(const String& message)
 {
     int len = message.length();
     for ( int i = 0; i < len; i++ ) {
-        if ( message[i] != '{' ) {
+        if ( message.charAt(i) != '{' ) {
             continue;
         }
         int start = i;
-        while ( i < len && message[i] != '}' ) {
+        while ( i < len && message.charAt(i) != '}' ) {
             i++;
         }
         if ( i >= len ) {
             break;
         }
-        String groupJson = message.substr(start, i - start + 1);
+        String groupJson = message.substring(start, i + 1);
         TangibleInterfaceEvent event;
         if ( parseEvent(groupJson, &event) ) {
             notifyListeners(event);
@@ -188,22 +184,22 @@ BOOLEAN TangibleInterfaceNetworkClient::extractString(const String& text, const 
 {
     String needle = String("\"") + key + "\"";
     int p = findText(text, needle.c_str());
-    if ( p == String::npos ) {
+    if ( p == -1 ) {
         return FALSE;
     }
-    p = text.find(':', p + needle.length());
-    if ( p == String::npos ) {
+    p = text.indexOf(':', p + needle.length());
+    if ( p == -1 ) {
         return FALSE;
     }
-    p = text.find('"', p);
-    if ( p == String::npos ) {
+    p = text.indexOf('"', p);
+    if ( p == -1 ) {
         return FALSE;
     }
-    int e = text.find('"', p + 1);
-    if ( e == String::npos ) {
+    int e = text.indexOf('"', p + 1);
+    if ( e == -1 ) {
         return FALSE;
     }
-    *out = text.substr(p + 1, e - p - 1);
+    *out = text.substring(p + 1, e);
     return TRUE;
 }
 
@@ -211,27 +207,27 @@ BOOLEAN TangibleInterfaceNetworkClient::extractNumbers(const String& text, const
 {
     String needle = String("\"") + key + "\"";
     int p = findText(text, needle.c_str());
-    if ( p == String::npos ) {
+    if ( p == -1 ) {
         return FALSE;
     }
-    p = text.find('[', p + needle.length());
-    int e = text.find(']', p);
-    if ( p == String::npos || e == String::npos ) {
+    p = text.indexOf('[', p + needle.length());
+    int e = text.indexOf(']', p);
+    if ( p == -1 || e == -1 ) {
         return FALSE;
     }
 
-    String payload = text.substr(p + 1, e - p - 1);
+    String payload = text.substring(p + 1, e);
     int start = 0;
     for ( int i = 0; i < count; i++ ) {
-        int comma = payload.find(',', start);
+        int comma = payload.indexOf(',', start);
         String token;
         if ( i == count - 1 ) {
-            token = payload.substr(start);
+            token = payload.substring(start);
         }
         else {
-            token = payload.substr(start, comma - start);
+            token = payload.substring(start, comma);
         }
-        if ( i != count - 1 && comma == String::npos ) {
+        if ( i != count - 1 && comma == -1 ) {
             return FALSE;
         }
         values[i] = atof(token.c_str());

@@ -289,8 +289,9 @@ public:
         executor = NULL;
         clearSideBindings();
         if (display != NULL) {
-            for (long i = 0; i < cursors.size(); i++)
-                XFreeCursor(display, cursors.getValue(i));
+            ArrayList<Cursor> cursorValues = cursors.values();
+            for (long i = 0; i < cursorValues.size(); i++)
+                XFreeCursor(display, cursorValues.get(i));
             cursors.clear();
         }
         clearCreationSections();
@@ -462,7 +463,7 @@ private:
     void clearSideBindings()
     {
         for ( long i = 0; i < tabBindings.size(); ++i)
-            delete tabBindings[i];
+            delete tabBindings.get(i);
         tabBindings.clear();
     }
 
@@ -627,7 +628,7 @@ private:
             ((SceneEditorApplication*)(clientData));
         if (self == NULL || self->creationSections.isEmpty()) return;
         XtCollapsibleSection::stack(
-            &self->creationSections[0],
+            &self->creationSections.get(0),
             ((int)(self->creationSections.size())), 0);
     }
 
@@ -638,7 +639,7 @@ private:
     void clearCreationSections()
     {
         for ( long i = 0; i < creationSections.size(); ++i)
-            delete creationSections[i];
+            delete creationSections.get(i);
         creationSections.clear();
     }
 
@@ -706,7 +707,7 @@ private:
 
     void scheduleMenuRebuild(const String& language)
     {
-        if (language == guiLanguage || guiRebuildQueued) return;
+        if (language.equals(guiLanguage) || guiRebuildQueued) return;
         pendingGuiLanguage = language;
         guiRebuildQueued = TRUE;
         XtAppAddTimeOut(
@@ -716,7 +717,7 @@ private:
 
     void rebuildMenus(const String& language)
     {
-        if (language == guiLanguage || workspace == NULL) return;
+        if (language.equals(guiLanguage) || workspace == NULL) return;
         guiLanguage = language;
         if (menuBar != NULL) {
             XtDestroyWidget(menuBar);
@@ -1479,7 +1480,7 @@ private:
         SceneEditorApplication* self = ((SceneEditorApplication*)(clientData));
         if (self->sceneBridge == NULL || index < 0 ||
             index >= ((int)(self->viewportMenuCommands.size()))) return;
-        self->sceneBridge->executeViewportCommand(self->viewportMenuCommands[index]);
+        self->sceneBridge->executeViewportCommand(self->viewportMenuCommands.get(index));
         self->requestRedraw();
     }
 
@@ -1509,11 +1510,11 @@ private:
         viewportMenuCommands.clear();
         for ( long i = 0; i < items.size(); ++i) {
             XtWidgetSet::MenuChoice choice;
-            choice.label = items[i].label;
-            choice.checked = items[i].current;
-            choice.separator = items[i].separator;
+            choice.label = items.get(i).label;
+            choice.checked = items.get(i).current;
+            choice.separator = items.get(i).separator;
             choices.add(choice);
-            viewportMenuCommands.add(items[i].command);
+            viewportMenuCommands.add(items.get(i).command);
         }
         viewportMenu = widgetSet->createChoiceMenu(
             activeCanvas(), choices, panelFontSet,

@@ -4,6 +4,7 @@
 #include <java/lang/Math.h>
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
@@ -31,9 +32,9 @@ void OpenGL1SphereRenderer::drawElements(const SpherePolyhedralCache::Entry* ent
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_NORMAL_ARRAY);
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, entry->getPositions().data());
-    glNormalPointer(GL_FLOAT, 0, entry->getNormals().data());
-    glTexCoordPointer(2, GL_FLOAT, 0, entry->getUvs().data());
+    glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage<float>::data(entry->getPositions()));
+    glNormalPointer(GL_FLOAT, 0, ArrayListStorage<float>::data(entry->getNormals()));
+    glTexCoordPointer(2, GL_FLOAT, 0, ArrayListStorage<float>::data(entry->getUvs()));
     glDrawArrays(GL_TRIANGLES, 0, (GLsizei)entry->getVertexCount());
     glDisableClientState(GL_VERTEX_ARRAY);
     glDisableClientState(GL_NORMAL_ARRAY);

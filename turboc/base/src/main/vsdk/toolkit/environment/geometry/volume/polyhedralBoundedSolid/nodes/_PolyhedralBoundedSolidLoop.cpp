@@ -138,28 +138,28 @@ void _PolyhedralBoundedSolidLoop::revert()
         if ( he->parentEdge == 0 ) {
             return;
         }
-        edges[i] = he->parentEdge;
-        sides[i] = FALSE;
+        edges.get(i) = he->parentEdge;
+        sides.get(i) = FALSE;
         if ( he->parentEdge->rightHalf == he ) {
-            sides[i] = TRUE;
+            sides.get(i) = TRUE;
         }
     }
 
     for ( i = 1; i < n; i++ ) {
-        halfEdgesList.get(i)->parentEdge = edges[i-1];
-        if ( sides[i-1] ) {
-            edges[i-1]->rightHalf = halfEdgesList.get(i);
+        halfEdgesList.get(i)->parentEdge = edges.get(i-1);
+        if ( sides.get(i-1) ) {
+            edges.get(i-1)->rightHalf = halfEdgesList.get(i);
         }
         else {
-            edges[i-1]->leftHalf = halfEdgesList.get(i);
+            edges.get(i-1)->leftHalf = halfEdgesList.get(i);
         }
     }
-    halfEdgesList.get(0)->parentEdge = edges[i-1];
-    if ( sides[i-1] ) {
-        edges[i-1]->rightHalf = halfEdgesList.get(0);
+    halfEdgesList.get(0)->parentEdge = edges.get(i-1);
+    if ( sides.get(i-1) ) {
+        edges.get(i-1)->rightHalf = halfEdgesList.get(0);
     }
     else {
-        edges[i-1]->leftHalf = halfEdgesList.get(0);
+        edges.get(i-1)->leftHalf = halfEdgesList.get(0);
     }
 
     //-----------------------------------------------------------------

@@ -7,8 +7,6 @@
 #include "java/lang/StringBuilder.h"
 #include "java/util/ArrayList.txx"
 
-
-
 /**
 Appends the POSIX bracket expression contents for a Java class escape
 (`\\s`, `\\d`, `\\w`), or returns false if `escape` is not one of them.
@@ -128,9 +126,9 @@ translate(const char *javaRegex, StringBuilder &out,
 }
 
 
-//= CompiledExpression ====================================================
+//= _CompiledExpression ====================================================
 
-CompiledExpression::CompiledExpression(const char *javaRegex)
+_CompiledExpression::_CompiledExpression(const char *javaRegex)
 {
     StringBuilder posixRegex;
     translate(javaRegex, posixRegex, posixGroupOfJavaGroup);
@@ -145,7 +143,7 @@ CompiledExpression::CompiledExpression(const char *javaRegex)
     }
 }
 
-CompiledExpression::~CompiledExpression()
+_CompiledExpression::~_CompiledExpression()
 {
     regfree(&expression);
 }
@@ -154,7 +152,7 @@ CompiledExpression::~CompiledExpression()
 
 Pattern::Pattern(const String &regex) :
     patternText(regex),
-    expression(new CompiledExpression(regex.c_str()))
+    expression(new _CompiledExpression(regex.c_str()))
 {
 }
 
@@ -183,10 +181,20 @@ Pattern::quote(const String &text)
     return quoted.toString();
 }
 
+// A matcher over the compiled expression of a pattern
+class PatternMatcher : public Matcher {
+  public:
+    PatternMatcher(const SharedPointer<_CompiledExpression> &compiled,
+                   const String &text) :
+        Matcher(compiled, text)
+    {
+    }
+};
+
 Matcher
 Pattern::matcher(const String &input) const
 {
-    return Matcher(expression, input);
+    return PatternMatcher(expression, input);
 }
 
 const String &
@@ -197,7 +205,7 @@ Pattern::pattern() const
 
 //= Matcher ===============================================================
 
-Matcher::Matcher(const SharedPointer<CompiledExpression> &expression,
+Matcher::Matcher(const SharedPointer<_CompiledExpression> &expression,
                  const String &input) :
     expression(expression), input(input), match(), searchFrom(0),
     matched(FALSE)
@@ -213,26 +221,26 @@ Matcher::Matcher(const SharedPointer<CompiledExpression> &expression,
 BOOLEAN
 Matcher::find()
 {
-    if ( searchFrom > (size_t)input.size() ) {
+    if ( searchFrom > (size_t)input.length() ) {
         matched = FALSE;
         return FALSE;
     }
     int flags = searchFrom > 0 ? REG_NOTBOL : 0;
     matched = regexec(&expression->expression, input.c_str() + searchFrom,
-                      (size_t)match.size(), match.data(), flags) == 0;
+                      (size_t)match.size(), match.isEmpty() ? (regmatch_t *)NULL : &match.get(0), flags) == 0;
     if ( !matched ) {
-        searchFrom = (size_t)input.size() + 1;
+        searchFrom = (size_t)input.length() + 1;
         return FALSE;
     }
     // Offsets are relative to the start of the search
     for ( long i = 0; i < match.size(); i++ ) {
-        if ( match[i].rm_so >= 0 ) {
-            match[i].rm_so += (regoff_t)searchFrom;
-            match[i].rm_eo += (regoff_t)searchFrom;
+        if ( match.get(i).rm_so >= 0 ) {
+            match.get(i).rm_so += (regoff_t)searchFrom;
+            match.get(i).rm_eo += (regoff_t)searchFrom;
         }
     }
-    size_t matchStart = (size_t)match[0].rm_so;
-    size_t matchEnd = (size_t)match[0].rm_eo;
+    size_t matchStart = (size_t)match.get(0).rm_so;
+    size_t matchEnd = (size_t)match.get(0).rm_eo;
     // An empty match advances one character, as Java does
     searchFrom = matchEnd > matchStart ? matchEnd : matchEnd + 1;
     return TRUE;
@@ -241,10 +249,10 @@ Matcher::find()
 BOOLEAN
 Matcher::matches()
 {
-    searchFrom = (size_t)input.size() + 1;
+    searchFrom = (size_t)input.length() + 1;
     matched = regexec(&expression->expression, input.c_str(), match.size(),
-                      match.data(), 0) == 0 &&
-        match[0].rm_so == 0 && match[0].rm_eo == (regoff_t)input.size();
+                      match.isEmpty() ? (regmatch_t *)NULL : &match.get(0), 0) == 0 &&
+        match.get(0).rm_so == 0 && match.get(0).rm_eo == (regoff_t)input.length();
     return matched;
 }
 
@@ -257,7 +265,7 @@ Matcher::group(int group) const
     if ( group < 0 || group > groupCount() ) {
         throw IndexOutOfBoundsException(String("No group ") + String::valueOf(group));
     }
-    const regmatch_t &part = match[expression->posixGroupOfJavaGroup[group]];
+    const regmatch_t &part = match.get(expression->posixGroupOfJavaGroup.get(group));
     if ( part.rm_so < 0 ) {
         return String("");
     }
@@ -282,7 +290,7 @@ Matcher::start() const
     if ( !matched ) {
         throw IllegalStateException("No match found");
     }
-    return (int)match[0].rm_so;
+    return (int)match.get(0).rm_so;
 }
 
 int
@@ -291,6 +299,6 @@ Matcher::end() const
     if ( !matched ) {
         throw IllegalStateException("No match found");
     }
-    return (int)match[0].rm_eo;
+    return (int)match.get(0).rm_eo;
 }
 

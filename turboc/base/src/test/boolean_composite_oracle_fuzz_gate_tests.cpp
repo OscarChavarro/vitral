@@ -43,7 +43,7 @@ checkFamily(Fuzz::Family family)
     printf("%s: %d / %d correct %s\n", Fuzz::familyName(family),
         summary.correct, summary.total, summary.byOutcomeText().c_str());
     for ( i = 0; i < summary.failures.size(); i++ ) {
-        printf("  %s\n", summary.failures[i].toString().c_str());
+        printf("  %s\n", summary.failures.get(i).toString().c_str());
     }
 
     // solids returned with a wrong volume in the family (a silent error,

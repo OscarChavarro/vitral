@@ -92,9 +92,9 @@ ArrayList<GuiCommand> GuiJsonReader::readCommands()
         while (!consume('}')) {
             const String key = stringValue(); consume(':');
             whitespace();
-            if (key == "id") command.id = stringValue();
-            else if (key == "help" && position < length && data[position] == '[') command.help = readStrings();
-            else if (key == "help") command.help.add(stringValue());
+            if (key.equals("id")) command.id = stringValue();
+            else if (key.equals("help") && position < length && data[position] == '[') command.help = readStrings();
+            else if (key.equals("help")) command.help.add(stringValue());
             else if (position < length && data[position] == '\"') command.properties.put(key, stringValue());
             else skipValue();
             consume(',');
@@ -118,13 +118,13 @@ ArrayList<GuiButtonGroup> GuiJsonReader::readButtonGroups()
         consume('{');
         while (!consume('}')) {
             const String key = stringValue(); consume(':');
-            if (key == "name") group.name = stringValue();
-            else if (key == "title") group.title = stringValue();
-            else if (key == "direction") group.horizontal = stringValue() == "horizontal";
-            else if (key == "showTitle") group.showTitle = booleanValue();
-            else if (key == "showIcons") group.showIcons = booleanValue();
-            else if (key == "showText") group.showText = booleanValue();
-            else if (key == "commands") group.commands = readStrings();
+            if (key.equals("name")) group.name = stringValue();
+            else if (key.equals("title")) group.title = stringValue();
+            else if (key.equals("direction")) group.horizontal = stringValue().equals("horizontal");
+            else if (key.equals("showTitle")) group.showTitle = booleanValue();
+            else if (key.equals("showIcons")) group.showIcons = booleanValue();
+            else if (key.equals("showText")) group.showText = booleanValue();
+            else if (key.equals("commands")) group.commands = readStrings();
             else skipValue();
             consume(',');
         }
@@ -148,17 +148,17 @@ GuiButtonGroup GuiJsonReader::readButtonGroup(const String& name)
         consume('{');
         while (!consume('}')) {
             const String key = stringValue(); consume(':');
-            if (key == "name") group.name = stringValue();
-            else if (key == "title") group.title = stringValue();
-            else if (key == "direction") group.horizontal = stringValue() == "horizontal";
-            else if (key == "showTitle") group.showTitle = booleanValue();
-            else if (key == "showIcons") group.showIcons = booleanValue();
-            else if (key == "showText") group.showText = booleanValue();
-            else if (key == "commands") group.commands = readStrings();
+            if (key.equals("name")) group.name = stringValue();
+            else if (key.equals("title")) group.title = stringValue();
+            else if (key.equals("direction")) group.horizontal = stringValue().equals("horizontal");
+            else if (key.equals("showTitle")) group.showTitle = booleanValue();
+            else if (key.equals("showIcons")) group.showIcons = booleanValue();
+            else if (key.equals("showText")) group.showText = booleanValue();
+            else if (key.equals("commands")) group.commands = readStrings();
             else skipValue();
             consume(',');
         }
-        if (group.name == name) {
+        if (group.name.equals(name)) {
             group.found = TRUE;
             return group;
         }
@@ -215,7 +215,7 @@ void GuiJsonReader::skipValueStart()
     while (position < length) {
         String key = stringValue();
         consume(':');
-        if (key == "menubar") return;
+        if (key.equals("menubar")) return;
         skipValue();
         if (!consume(',')) break;
     }
@@ -261,8 +261,8 @@ TreeMap<String, String> GuiJsonReader::readCommandArray(
         consume('{');
         while (!consume('}')) {
             const String key = stringValue(); consume(':');
-            if (key == "id") id = stringValue();
-            else if (key == property) { value = stringValue(); found = TRUE; }
+            if (key.equals("id")) id = stringValue();
+            else if (key.equals(property)) { value = stringValue(); found = TRUE; }
             else skipValue();
             consume(',');
         }
@@ -290,10 +290,10 @@ GuiNode GuiJsonReader::readNode()
     consume('{');
     while (!consume('}')) {
         String key = stringValue(); consume(':');
-        if (key == "type") node.type = stringValue();
-        else if (key == "name") node.name = stringValue();
-        else if (key == "modifiers") node.modifiers = readStrings();
-        else if (key == "children") node.children = readNodes();
+        if (key.equals("type")) node.type = stringValue();
+        else if (key.equals("name")) node.name = stringValue();
+        else if (key.equals("modifiers")) node.modifiers = readStrings();
+        else if (key.equals("children")) node.children = readNodes();
         else skipValue();
         consume(',');
     }

@@ -8,8 +8,8 @@
 #include "java/util/concurrent/Executors.h"
 #include "java/util/concurrent/FutureTask.h"
 #include "java/util/concurrent/Future.h"
-#include "java/util/concurrent/Void.h"
 #include "java/lang/PosixThreads.h"
+#include "java/lang/Void.h"
 #ifdef VITRAL_WITH_POSIX_THREADS
 #include <unistd.h>
 #endif
@@ -35,7 +35,7 @@ struct ParallelRaytracerConsumerThreadData {
     ParallelProgressMonitorConsumer* consumer;
 };
 
-class ParallelRaytracerTileWorker : public Callable<Void> {
+class ParallelRaytracerTileWorker : public Callable<Void*> {
   private:
     ConcurrentLinkedQueue<RasterTileArea>* pendingTiles;
     RGBImageUncompressed* resultingImage;
@@ -66,7 +66,7 @@ class ParallelRaytracerTileWorker : public Callable<Void> {
     {
     }
 
-    virtual Void call()
+    virtual Void* call()
     {
         RasterTileArea tile(resultingImage, 0, 0,
             resultingImage->getXSize(), resultingImage->getYSize());
@@ -85,10 +85,7 @@ class ParallelRaytracerTileWorker : public Callable<Void> {
                               tile.getEndY());
         }
         *rayStatistics = raytracer.getRayStatistics();
-        // C++ port note: a named value, as Turbo C++ 3.0 with -vi- rejects
-        // the temporary `Void()` of an empty struct ("Expression syntax")
-        Void result;
-        return result;
+        return NULL;
     }
 };
 
@@ -311,9 +308,9 @@ void ParallelRaytracer::executeWithEncoder(
         workerRayStatistics.add(RenderRayStatistics());
     }
 
-    ArrayList<Future<Void> > futures;
+    ArrayList<Future<Void*> > futures;
     for ( i = 0; i < numberOfThreads; i++ ) {
-        futures.add(FutureTask<Void>::submit(getExecutorService(),
+        futures.add(FutureTask<Void*>::submit(getExecutorService(),
             new ParallelRaytracerTileWorker(
             &pendingTiles,
             resultingImage,
@@ -322,14 +319,14 @@ void ParallelRaytracer::executeWithEncoder(
             rendererConfiguration,
             sceneSnapshot,
             progressReporter,
-            &workerRayStatistics[i])));
+            &workerRayStatistics.get(i))));
     }
 
     BOOLEAN failed = FALSE;
     String failure;
     for ( i = 0; i < futures.size(); i++ ) {
         try {
-            futures[i].get();
+            futures.get(i).get();
         }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
         catch ( const Exception& e ) {
@@ -342,7 +339,7 @@ void ParallelRaytracer::executeWithEncoder(
     }
 
     for ( i = 0; i < numberOfThreads; i++ ) {
-        rayStatistics.add(workerRayStatistics[i]);
+        rayStatistics.add(workerRayStatistics.get(i));
     }
 
     if ( reportProgress ) {
@@ -355,7 +352,7 @@ void ParallelRaytracer::executeWithEncoder(
     }
 
     if ( failed ) {
-        Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute", failure.toCString());
+        Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute", failure.c_str());
         throw VSDKFatalException(failure);
     }
     if ( !pendingTiles.isEmpty() ) {

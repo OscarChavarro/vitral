@@ -1,5 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
@@ -18,15 +19,15 @@ void MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
     Polygon2D &mutableInput = ((Polygon2D &)(input));
     for (int contourIndex = 0; contourIndex < mutableInput.loops.size();
          contourIndex++) {
-        _Polygon2DContour *contour = mutableInput.loops[contourIndex];
+        _Polygon2DContour *contour = mutableInput.loops.get(contourIndex);
         const int pointCount = ((int)(contour->vertices.size()));
         if (pointCount <= 0) {
             continue;
         }
         contourSizes.add(pointCount);
         for (int pointIndex = 0; pointIndex < pointCount; pointIndex++) {
-            vertices.add(contour->vertices[pointIndex].x);
-            vertices.add(contour->vertices[pointIndex].y);
+            vertices.add(contour->vertices.get(pointIndex).x);
+            vertices.add(contour->vertices.get(pointIndex).y);
         }
     }
 
@@ -37,8 +38,8 @@ void MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
     }
 
     numVertices = _SegmentTableBuilder::prepareSegments(
-        vertices.data(), ((int)(vertices.size() / 2)),
-        contourSizes.data(), ((int)(contourSizes.size())));
+        ArrayListStorage<double>::data(vertices), ((int)(vertices.size() / 2)),
+        ArrayListStorage<int>::data(contourSizes), ((int)(contourSizes.size())));
 }
 
 void MonotoneDecompositionTriangulator::stage2BootStrap(int numVertices) {

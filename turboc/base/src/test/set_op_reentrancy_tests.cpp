@@ -29,7 +29,7 @@ failingBoolean()
     ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(CROSS_PAIR);
 
-    EXPECT_THROW(Modeler::setOp(pair[0], pair[1], Modeler::SUBTRACT),
+    EXPECT_THROW(Modeler::setOp(pair.get(0), pair.get(1), Modeler::SUBTRACT),
         NonManifoldBooleanResultException);
     PolyhedralBoundedSolidTestFixtures::dispose(pair);
 }
@@ -61,7 +61,7 @@ TEST(SetOpReentrancy, given_failedBoolean_when_unrelatedBooleanFollows_then_same
     PolyhedralBoundedSolid* after = unrelatedUnion();
 
     EXPECT_TRUE(PolyhedralBoundedSolidTopologySummary::from(after)
-        .toString() == expected);
+        .toString().equals(expected));
     EXPECT_NEAR(expectedVolume, Oracle::solidVolume(after), 1.0e-9);
     delete reference;
     delete after;

@@ -57,10 +57,10 @@ TraceWorkspace::~TraceWorkspace()
 void TraceWorkspace::initialize(int maxRecursionLevel)
 {
     int levels = maxRecursionLevel + 1;
-    reflectionHits.reserve((long int)levels);
-    shadingHits.reserve((long int)levels);
-    reflectionColors.reserve((long int)levels);
-    mediumIndices.reserve((long int)levels);
+    reflectionHits.ensureCapacity((long int)levels);
+    shadingHits.ensureCapacity((long int)levels);
+    reflectionColors.ensureCapacity((long int)levels);
+    mediumIndices.ensureCapacity((long int)levels);
     for ( int i = 0; i < levels; i++ ) {
         reflectionHits.add(RayHit(RayHit::DETAIL_NONE, FALSE));
         shadingHits.add(RayHit());

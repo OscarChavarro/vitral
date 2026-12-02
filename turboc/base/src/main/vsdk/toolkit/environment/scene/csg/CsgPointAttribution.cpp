@@ -16,18 +16,18 @@ BOOLEAN CsgPointAttribution::add(const CsgPointWitness& owner)
 BOOLEAN CsgPointAttribution::append(const CsgPointAttribution& other)
 {
     if (!complete || !other.isComplete()) { clear(); return FALSE; }
-    for (long int i=0;i<other.owners.size();++i) if (!owners.add(other.owners[i])) { clear(); return FALSE; }
+    for (long int i=0;i<other.owners.size();++i) if (!owners.add(other.owners.get(i))) { clear(); return FALSE; }
     return TRUE;
 }
 BOOLEAN CsgPointAttribution::prepend(const CsgOperandView* operand)
 {
     if (!complete) return FALSE;
-    for (long int i=0;i<owners.size();++i) if (!owners[i].prepend(operand)) { clear(); return FALSE; }
+    for (long int i=0;i<owners.size();++i) if (!owners.get(i).prepend(operand)) { clear(); return FALSE; }
     return TRUE;
 }
 void CsgPointAttribution::reverseOrientation()
-{ if (complete) for (long int i=0;i<owners.size();++i) owners[i].reverseOrientation(); }
+{ if (complete) for (long int i=0;i<owners.size();++i) owners.get(i).reverseOrientation(); }
 BOOLEAN CsgPointAttribution::isComplete() const { return complete && owners.size()>0; }
 long int CsgPointAttribution::getCount() const { return isComplete() ? owners.size() : 0; }
 const CsgPointWitness* CsgPointAttribution::getOwner(long int index) const
-{ return isComplete() && index>=0 && index<owners.size() ? &owners[index] : (const CsgPointWitness*)NULL; }
+{ return isComplete() && index>=0 && index<owners.size() ? &owners.get(index) : (const CsgPointWitness*)NULL; }

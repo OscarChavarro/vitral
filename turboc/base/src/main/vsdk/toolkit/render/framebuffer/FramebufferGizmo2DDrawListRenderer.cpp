@@ -3,6 +3,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/gui/framebuffer/Framebuffer.h"
 #include "vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
@@ -39,9 +40,9 @@ public:
     Gizmo2DSpanRecorder(int w, int h) : surfaceWidth(w), surfaceHeight(h) {}
 
     int getNumberOfSpans() const { return (int)(spans.size() / 3); }
-    int getSpanX(int i) const { return spans[3*i]; }
-    int getSpanY(int i) const { return spans[3*i + 1]; }
-    int getSpanWidth(int i) const { return spans[3*i + 2]; }
+    int getSpanX(int i) const { return spans.get(3*i); }
+    int getSpanY(int i) const { return spans.get(3*i + 1); }
+    int getSpanWidth(int i) const { return spans.get(3*i + 2); }
 
     virtual int width() const { return surfaceWidth; }
     virtual int height() const { return surfaceHeight; }
@@ -132,22 +133,22 @@ void FramebufferGizmo2DDrawListRenderer::draw(Framebuffer& surface,
 
     surface.beginDrawing();
     for ( i = 0; i < primitives.size(); i++ ) {
-        const Gizmo2DDrawList::Primitive& p = primitives[i];
+        const Gizmo2DDrawList::Primitive& p = primitives.get(i);
         unsigned long color = packed(p.getColor());
 
         if ( p.getKind() == Gizmo2DDrawList::Kind::POLYGON ) {
             int n = p.getNumberOfVertices();
             ArrayList<int> xy;
-            xy.reserve(2 * n);
+            xy.ensureCapacity(2 * n);
             for ( v = 0; v < n; v++ ) {
                 xy.add(x0 + toPixel(p.getX(v)));
                 xy.add(y0 + toPixel(p.getY(v)));
             }
             if ( p.getOpacity() >= 1.0 ) {
-                surface.fillPolygon(xy.data(), n, color);
+                surface.fillPolygon(ArrayListStorage<int>::data(xy), n, color);
             }
             else if ( p.getOpacity() > 0.0 ) {
-                fillTranslucentPolygon(surface, xy.data(), n, color,
+                fillTranslucentPolygon(surface, ArrayListStorage<int>::data(xy), n, color,
                                        p.getOpacity());
             }
         }
@@ -226,21 +227,21 @@ void FramebufferGizmo2DDrawListRenderer::fillTranslucentPolygon(
             while ( row.size() < w ) {
                 row.add(0);
             }
-            readable = surface.readImage(x, y, w, 1, row.data());
+            readable = surface.readImage(x, y, w, 1, ArrayListStorage<unsigned long>::data(row));
         }
         if ( readable ) {
             for ( k = 0; k < w; k++ ) {
-                unsigned long p = row[k];
+                unsigned long p = row.get(k);
                 int pr = (int)(p >> 16 & 0xFF);
                 int pg = (int)(p >> 8 & 0xFF);
                 int pb = (int)(p & 0xFF);
                 pr = (int)(pr + (r - pr) * opacity + 0.5);
                 pg = (int)(pg + (g - pg) * opacity + 0.5);
                 pb = (int)(pb + (b - pb) * opacity + 0.5);
-                row[k] = (unsigned long)pr << 16 | (unsigned long)pg << 8 |
+                row.get(k) = (unsigned long)pr << 16 | (unsigned long)pg << 8 |
                     (unsigned long)pb;
             }
-            surface.putImage(x, y, w, 1, row.data());
+            surface.putImage(x, y, w, 1, ArrayListStorage<unsigned long>::data(row));
             continue;
         }
 

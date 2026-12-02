@@ -580,8 +580,8 @@ long SubdividedBezierPatch::buildTree(const Vector3Dd net[4][4], int depth)
     Vector3Dd center;
     double radiusSquared;
     netSphere(net, center, radiusSquared);
-    nodes[index].center = center;
-    nodes[index].radiusSquared = radiusSquared;
+    nodes.get(index).center = center;
+    nodes.get(index).radiusSquared = radiusSquared;
     Vector3Dd lowerLeft[4][4];
     Vector3Dd lowerRight[4][4];
     Vector3Dd upperLeft[4][4];
@@ -589,11 +589,11 @@ long SubdividedBezierPatch::buildTree(const Vector3Dd net[4][4], int depth)
     long children[4] = {-1, -1, -1, -1};
     int count = 0;
     if (isFlatEnough(net) || (depth >= uSteps && depth >= vSteps)) {
-        nodes[index].leaf = TRUE;
-        nodes[index].corners[0] = net[0][0];
-        nodes[index].corners[1] = net[0][3];
-        nodes[index].corners[2] = net[3][3];
-        nodes[index].corners[3] = net[3][0];
+        nodes.get(index).leaf = TRUE;
+        nodes.get(index).corners[0] = net[0][0];
+        nodes.get(index).corners[1] = net[0][3];
+        nodes.get(index).corners[2] = net[3][3];
+        nodes.get(index).corners[3] = net[3][0];
         return index;
     }
     if (depth >= uSteps) {
@@ -616,9 +616,9 @@ long SubdividedBezierPatch::buildTree(const Vector3Dd net[4][4], int depth)
         children[3] = buildTree(upperRight, depth + 1);
         count = 4;
     }
-    nodes[index].leaf = FALSE;
-    nodes[index].childCount = count;
-    for (int i = 0; i < 4; i++) nodes[index].children[i] = children[i];
+    nodes.get(index).leaf = FALSE;
+    nodes.get(index).childCount = count;
+    for (int i = 0; i < 4; i++) nodes.get(index).children[i] = children[i];
     return index;
 }
 
@@ -651,7 +651,7 @@ void SubdividedBezierPatch::precompute()
     for (i = 0; i <= uSteps; i++) {
         const double u = (double)i / (double)uSteps;
         for (int j = 0; j < vSteps; j++) {
-            gridPoints[gridIndex(i, j)] = evaluate(u, (double)j / (double)vSteps);
+            gridPoints.get(gridIndex(i, j)) = evaluate(u, (double)j / (double)vSteps);
         }
     }
     for (i = 0; i < uSteps; i++) {
@@ -662,25 +662,25 @@ void SubdividedBezierPatch::precompute()
             const Vector3Dd v1 = evaluate(u + deltaU, v);
             const Vector3Dd v2 = evaluate(u, v + deltaV);
             const Vector3Dd v3 = evaluate(u + deltaU, v + deltaV);
-            gridPoints[gridIndex(i, j)] = v0;
-            gridPoints[gridIndex(i + 1, j)] = v1;
-            gridPoints[gridIndex(i, j + 1)] = v2;
-            gridPoints[gridIndex(i + 1, j + 1)] = v3;
+            gridPoints.get(gridIndex(i, j)) = v0;
+            gridPoints.get(gridIndex(i + 1, j)) = v1;
+            gridPoints.get(gridIndex(i, j + 1)) = v2;
+            gridPoints.get(gridIndex(i + 1, j + 1)) = v3;
             Vector3Dd n;
             double d;
             if (trianglePlane(v0, v2, v1, n, d)) {
-                gridPlaneNormals[planeIndex(i, 2 * j)] = n;
-                gridPlaneOffsets[planeIndex(i, 2 * j)] = d;
+                gridPlaneNormals.get(planeIndex(i, 2 * j)) = n;
+                gridPlaneOffsets.get(planeIndex(i, 2 * j)) = d;
             } else {
-                gridPlaneNormals[planeIndex(i, 2 * j)] = Vector3Dd(0.0, 0.0, 0.0);
-                gridPlaneOffsets[planeIndex(i, 2 * j)] = 0.0;
+                gridPlaneNormals.get(planeIndex(i, 2 * j)) = Vector3Dd(0.0, 0.0, 0.0);
+                gridPlaneOffsets.get(planeIndex(i, 2 * j)) = 0.0;
             }
             if (trianglePlane(v1, v2, v3, n, d)) {
-                gridPlaneNormals[planeIndex(i, 2 * j + 1)] = n;
-                gridPlaneOffsets[planeIndex(i, 2 * j + 1)] = d;
+                gridPlaneNormals.get(planeIndex(i, 2 * j + 1)) = n;
+                gridPlaneOffsets.get(planeIndex(i, 2 * j + 1)) = d;
             } else {
-                gridPlaneNormals[planeIndex(i, 2 * j + 1)] = Vector3Dd(0.0, 0.0, 0.0);
-                gridPlaneOffsets[planeIndex(i, 2 * j + 1)] = 0.0;
+                gridPlaneNormals.get(planeIndex(i, 2 * j + 1)) = Vector3Dd(0.0, 0.0, 0.0);
+                gridPlaneOffsets.get(planeIndex(i, 2 * j + 1)) = 0.0;
             }
         }
     }
@@ -736,10 +736,10 @@ int SubdividedBezierPatch::intersectGrid(const Vector3Dd& origin, const Vector3D
     for (int i = 0; i < uSteps; i++) {
         for (int j = 0; j < vSteps; j++) {
             Vector3Dd v[4];
-            v[0] = gridPoints[gridIndex(i, j)];
-            v[1] = gridPoints[gridIndex(i + 1, j)];
-            v[2] = gridPoints[gridIndex(i, j + 1)];
-            v[3] = gridPoints[gridIndex(i + 1, j + 1)];
+            v[0] = gridPoints.get(gridIndex(i, j));
+            v[1] = gridPoints.get(gridIndex(i + 1, j));
+            v[2] = gridPoints.get(gridIndex(i, j + 1));
+            v[3] = gridPoints.get(gridIndex(i + 1, j + 1));
             Vector3Dd center;
             double radiusSquared;
             sphereAround(4, v, center, radiusSquared);
@@ -748,19 +748,19 @@ int SubdividedBezierPatch::intersectGrid(const Vector3Dd& origin, const Vector3D
             }
             Vector3Dd ip, normal;
             double depth;
-            Vector3Dd n = gridPlaneNormals[planeIndex(i, 2 * j)];
+            Vector3Dd n = gridPlaneNormals.get(planeIndex(i, 2 * j));
             if (!(n.x() == 0.0 && n.y() == 0.0 && n.z() == 0.0) &&
                 intersectTriangle(origin, direction, minimumDepth, hits.orientNormals, v[0], v[2], v[1], n,
-                    gridPlaneOffsets[planeIndex(i, 2 * j)], NULL, NULL, NULL, depth, ip, normal)) {
+                    gridPlaneOffsets.get(planeIndex(i, 2 * j)), NULL, NULL, NULL, depth, ip, normal)) {
                 hits.add(depth, ip, normal);
                 if (hits.isFull()) return hits.count;
             }
-            n = gridPlaneNormals[planeIndex(i, 2 * j + 1)];
+            n = gridPlaneNormals.get(planeIndex(i, 2 * j + 1));
             if (n.x() == 0.0 && n.y() == 0.0 && n.z() == 0.0) {
                 continue;
             }
             if (intersectTriangle(origin, direction, minimumDepth, hits.orientNormals, v[1], v[2], v[3], n,
-                    gridPlaneOffsets[planeIndex(i, 2 * j + 1)], NULL, NULL, NULL, depth, ip, normal)) {
+                    gridPlaneOffsets.get(planeIndex(i, 2 * j + 1)), NULL, NULL, NULL, depth, ip, normal)) {
                 hits.add(depth, ip, normal);
                 if (hits.isFull()) return hits.count;
             }
@@ -777,29 +777,29 @@ int SubdividedBezierPatch::intersectSmooth(const Vector3Dd& origin, const Vector
     }
     for (int i = 0; i < uSteps; i++) {
         for (int j = 0; j < vSteps; j++) {
-            const Vector3Dd v0 = gridPoints[gridIndex(i, j)];
-            const Vector3Dd v1 = gridPoints[gridIndex(i + 1, j)];
-            const Vector3Dd v2 = gridPoints[gridIndex(i, j + 1)];
-            const Vector3Dd v3 = gridPoints[gridIndex(i + 1, j + 1)];
-            Vector3Dd n0 = gridSmoothNormals[gridIndex(i, j)];
-            Vector3Dd n1 = gridSmoothNormals[gridIndex(i + 1, j)];
-            Vector3Dd n2 = gridSmoothNormals[gridIndex(i, j + 1)];
-            Vector3Dd n3 = gridSmoothNormals[gridIndex(i + 1, j + 1)];
+            const Vector3Dd v0 = gridPoints.get(gridIndex(i, j));
+            const Vector3Dd v1 = gridPoints.get(gridIndex(i + 1, j));
+            const Vector3Dd v2 = gridPoints.get(gridIndex(i, j + 1));
+            const Vector3Dd v3 = gridPoints.get(gridIndex(i + 1, j + 1));
+            Vector3Dd n0 = gridSmoothNormals.get(gridIndex(i, j));
+            Vector3Dd n1 = gridSmoothNormals.get(gridIndex(i + 1, j));
+            Vector3Dd n2 = gridSmoothNormals.get(gridIndex(i, j + 1));
+            Vector3Dd n3 = gridSmoothNormals.get(gridIndex(i + 1, j + 1));
             Vector3Dd ip, normal;
             double depth;
-            Vector3Dd n = gridPlaneNormals[planeIndex(i, 2 * j)];
+            Vector3Dd n = gridPlaneNormals.get(planeIndex(i, 2 * j));
             if (!(n.x() == 0.0 && n.y() == 0.0 && n.z() == 0.0)) {
                 // Corner normals turned to the side of the triangle normal.
                 if (n0.dotProduct(n) < 0) n0 = n0.multiply(-1.0);
                 if (n1.dotProduct(n) < 0) n1 = n1.multiply(-1.0);
                 if (n2.dotProduct(n) < 0) n2 = n2.multiply(-1.0);
                 if (intersectTriangle(origin, direction, minimumDepth, hits.orientNormals, v0, v2, v1, n,
-                        gridPlaneOffsets[planeIndex(i, 2 * j)], &n0, &n2, &n1, depth, ip, normal)) {
+                        gridPlaneOffsets.get(planeIndex(i, 2 * j)), &n0, &n2, &n1, depth, ip, normal)) {
                     hits.add(depth, ip, normal);
                     if (hits.isFull()) return hits.count;
                 }
             }
-            n = gridPlaneNormals[planeIndex(i, 2 * j + 1)];
+            n = gridPlaneNormals.get(planeIndex(i, 2 * j + 1));
             if (n.x() == 0.0 && n.y() == 0.0 && n.z() == 0.0) {
                 continue;
             }
@@ -808,7 +808,7 @@ int SubdividedBezierPatch::intersectSmooth(const Vector3Dd& origin, const Vector
             if (n2.dotProduct(n) > 0) n2 = n1.multiply(-1.0);
             if (n3.dotProduct(n) > 0) n3 = n2.multiply(-1.0);
             if (intersectTriangle(origin, direction, minimumDepth, hits.orientNormals, v1, v2, v3, n,
-                    gridPlaneOffsets[planeIndex(i, 2 * j + 1)], &n1, &n2, &n3, depth, ip, normal)) {
+                    gridPlaneOffsets.get(planeIndex(i, 2 * j + 1)), &n1, &n2, &n3, depth, ip, normal)) {
                 hits.add(depth, ip, normal);
                 if (hits.isFull()) return hits.count;
             }
@@ -887,7 +887,7 @@ void SubdividedBezierPatch::walkTree(const Vector3Dd& origin, const Vector3Dd& d
     if (hits.used >= hits.maximum) {
         return;
     }
-    const SubdividedBezierPatchNode& node = nodes[index];
+    const SubdividedBezierPatchNode& node = nodes.get(index);
     if (!rayMeetsSphere(origin, direction, node.center, node.radiusSquared)) {
         return;
     }

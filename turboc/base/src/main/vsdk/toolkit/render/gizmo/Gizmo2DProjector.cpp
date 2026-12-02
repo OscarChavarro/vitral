@@ -39,9 +39,9 @@ void Gizmo2DProjector::addPolygon(const ArrayList<Vector3Dd>& vertices,
     long i;
     int p;
 
-    polygon.reserve(vertices.size() + 6);
+    polygon.ensureCapacity(vertices.size() + 6);
     for ( i = 0; i < vertices.size(); i++ ) {
-        polygon.add(projection.multiply(Vector4Dd(vertices[i])));
+        polygon.add(projection.multiply(Vector4Dd(vertices.get(i))));
     }
     for ( p = 0; p < NUMBER_OF_CLIP_PLANES; p++ ) {
         polygon = clip(polygon, CLIP_PLANES[p]);
@@ -55,10 +55,10 @@ void Gizmo2DProjector::addPolygon(const ArrayList<Vector3Dd>& vertices,
     ArrayList<double> y;
     double depth = 0;
 
-    x.reserve(n);
-    y.reserve(n);
+    x.ensureCapacity(n);
+    y.ensureCapacity(n);
     for ( i = 0; i < n; i++ ) {
-        Vector4Dd ndc = polygon[i].dividedByW();
+        Vector4Dd ndc = polygon.get(i).dividedByW();
         x.add(toPixelX(ndc.x()));
         y.add(toPixelY(ndc.y()));
         depth += ndc.z();
@@ -74,18 +74,18 @@ void Gizmo2DProjector::addStrip(const ArrayList<Vector3Dd>& strip,
 
     for ( i = 0; i + 3 < n; i += 2 ) {
         ArrayList<Vector3Dd> quad;
-        quad.add(strip[i]);
-        quad.add(strip[i + 1]);
-        quad.add(strip[i + 3]);
-        quad.add(strip[i + 2]);
+        quad.add(strip.get(i));
+        quad.add(strip.get(i + 1));
+        quad.add(strip.get(i + 3));
+        quad.add(strip.get(i + 2));
         addPolygon(quad, color, opacity);
     }
     if ( n % 2 == 1 && n >= 3 ) {
         long last = n - 1;
         ArrayList<Vector3Dd> triangle;
-        triangle.add(strip[last - 2]);
-        triangle.add(strip[last - 1]);
-        triangle.add(strip[last]);
+        triangle.add(strip.get(last - 2));
+        triangle.add(strip.get(last - 1));
+        triangle.add(strip.get(last));
         addPolygon(triangle, color, opacity);
     }
 }
@@ -97,9 +97,9 @@ void Gizmo2DProjector::addFanTriangles(const ArrayList<Vector3Dd>& fan,
 
     for ( i = 1; i + 1 < fan.size(); i++ ) {
         ArrayList<Vector3Dd> triangle;
-        triangle.add(fan[0]);
-        triangle.add(fan[i]);
-        triangle.add(fan[i + 1]);
+        triangle.add(fan.get(0));
+        triangle.add(fan.get(i));
+        triangle.add(fan.get(i + 1));
         addPolygon(triangle, color, opacity);
     }
 }
@@ -119,9 +119,9 @@ void Gizmo2DProjector::addTriangles(const ArrayList<Vector3Dd>& triangles,
 
     for ( i = 0; i + 2 < triangles.size(); i += 3 ) {
         ArrayList<Vector3Dd> triangle;
-        triangle.add(triangles[i]);
-        triangle.add(triangles[i + 1]);
-        triangle.add(triangles[i + 2]);
+        triangle.add(triangles.get(i));
+        triangle.add(triangles.get(i + 1));
+        triangle.add(triangles.get(i + 2));
         addPolygon(triangle, color, opacity);
     }
 }
@@ -200,10 +200,10 @@ ArrayList<Vector4Dd> Gizmo2DProjector::clip(
     long n = polygon.size();
     long i;
 
-    result.reserve(n + 2);
+    result.ensureCapacity(n + 2);
     for ( i = 0; i < n; i++ ) {
-        const Vector4Dd& current = polygon[i];
-        const Vector4Dd& next = polygon[(i + 1) % n];
+        const Vector4Dd& current = polygon.get(i);
+        const Vector4Dd& next = polygon.get((i + 1) % n);
         double dc = evaluate(plane, current);
         double dn = evaluate(plane, next);
 

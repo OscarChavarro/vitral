@@ -71,8 +71,8 @@ TextureUtils::initializeNoise(int numberOfWaves)
 
     frequencyInstance.clear();
     waveSourcesInstance.clear();
-    frequencyInstance.reserve(numberOfWaves);
-    waveSourcesInstance.reserve(numberOfWaves);
+    frequencyInstance.ensureCapacity(numberOfWaves);
+    waveSourcesInstance.ensureCapacity(numberOfWaves);
 
     int i;
     for (i = 0; i < numberOfWaves; i++) {

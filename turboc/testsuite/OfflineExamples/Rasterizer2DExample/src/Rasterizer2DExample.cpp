@@ -21,7 +21,7 @@ const int DEFAULT_OUTPUT_HEIGHT = 480;
 
 static String argOrDefault(int argc, char** argv, int idx, const String& fallback)
 {
-    if (argc > idx && argv[idx] != 0 && String(argv[idx]).size() > 0) return String(argv[idx]);
+    if (argc > idx && argv[idx] != 0 && String(argv[idx]).length() > 0) return String(argv[idx]);
     return fallback;
 }
 
@@ -120,9 +120,9 @@ int main(int argc, char** argv)
     int outputWidth = positiveIntOrDefault(argc, argv, 3, DEFAULT_OUTPUT_WIDTH);
     int outputHeight = positiveIntOrDefault(argc, argv, 4, DEFAULT_OUTPUT_HEIGHT);
 
-    if (mode == "line") return runLineTest(outputFileName, outputWidth, outputHeight);
-    if (mode == "polygon") return runPolygonTest(outputFileName, outputWidth, outputHeight);
-    if (mode == "smooth") return runSmoothPolygonTest(outputFileName, outputWidth, outputHeight);
+    if (mode.equals("line")) return runLineTest(outputFileName, outputWidth, outputHeight);
+    if (mode.equals("polygon")) return runPolygonTest(outputFileName, outputWidth, outputHeight);
+    if (mode.equals("smooth")) return runSmoothPolygonTest(outputFileName, outputWidth, outputHeight);
 
     fprintf(stderr, "Unknown mode: %s\n", mode.c_str());
     fprintf(stderr, "Usage: Rasterizer2DExample [line|polygon|smooth] [output.ppm] [width] [height]\n");

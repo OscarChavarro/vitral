@@ -9,7 +9,7 @@
 #include "java/util/function/Consumer.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.h"
 class TangibleInterfaceListener;
-class WebSocket;
+class WebSocketClient;
 
 class TangibleInterfaceNetworkClient {
 private:
@@ -19,7 +19,7 @@ private:
     pthread_t connectionThread;
     BOOLEAN threadStarted;
     BOOLEAN stopRequested;
-    WebSocket* webSocket;
+    WebSocketClient* webSocket;
     Consumer<BOOLEAN>* connectionListener;
 
     static void* threadEntry(void* arg);

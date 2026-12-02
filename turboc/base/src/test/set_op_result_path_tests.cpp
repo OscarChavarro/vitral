@@ -45,7 +45,7 @@ TEST(SetOpResultPath, given_boxesInGeneralPosition_when_setOp_then_pathIsNormalP
     setOpOnBoxes(a, b, Modeler::UNION, TRUE);
 
     ASSERT_TRUE(Modeler::getLastSetOpResultPath() != NULL);
-    EXPECT_TRUE(*Modeler::getLastSetOpResultPath() == "normal-pipeline");
+    EXPECT_TRUE((*Modeler::getLastSetOpResultPath()).equals("normal-pipeline"));
 }
 
 TEST(SetOpResultPath, given_disjointBoxes_when_setOp_then_pathNamesTheNonPipelineAnswer)
@@ -56,7 +56,7 @@ TEST(SetOpResultPath, given_disjointBoxes_when_setOp_then_pathNamesTheNonPipelin
     setOpOnBoxes(a, b, Modeler::INTERSECTION, FALSE);
 
     ASSERT_TRUE(Modeler::getLastSetOpResultPath() != NULL);
-    EXPECT_FALSE(*Modeler::getLastSetOpResultPath() == "normal-pipeline");
+    EXPECT_FALSE((*Modeler::getLastSetOpResultPath()).equals("normal-pipeline"));
 }
 
 /**
@@ -78,14 +78,13 @@ TEST(SetOpResultPath, given_stackedBlocks_when_setOp_then_generateAndClassifyRun
         int op = ops[k];
         ArrayList<PolyhedralBoundedSolid*> pair =
             CsgSampleCorpusFixtures::createPair(STACKED_BLOCKS);
-        PolyhedralBoundedSolid* result = Modeler::setOp(pair[0], pair[1], op);
+        PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op);
 
         EXPECT_TRUE(Modeler::getLastSetOpResultPath() != NULL &&
-            *Modeler::getLastSetOpResultPath() ==
-                "no-intersection-after-classify");
+            (*Modeler::getLastSetOpResultPath()).equals("no-intersection-after-classify"));
         if ( op == Modeler::SUBTRACT ) {
             EXPECT_EQ(8, result->getVerticesList().size());
-            EXPECT_EQ(Oracle::solidVolume(pair[0]),
+            EXPECT_EQ(Oracle::solidVolume(pair.get(0)),
                 Oracle::solidVolume(result));
         }
         else {

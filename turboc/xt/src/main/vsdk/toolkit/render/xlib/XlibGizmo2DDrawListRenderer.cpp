@@ -2,6 +2,7 @@
 // First: the X11R6 headers (i.e. Debian 1.1) do not include it themselves
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/gui/XlibUtf8Text.h"
 #include <math.h>
 #include <stdio.h>
@@ -136,7 +137,7 @@ void XlibGizmo2DDrawListRenderer::draw(Drawable drawable, GC gc,
     int v;
 
     for ( i = 0; i < primitives.size(); i++ ) {
-        const Gizmo2DDrawList::Primitive& p = primitives[i];
+        const Gizmo2DDrawList::Primitive& p = primitives.get(i);
         const ColorRgb& c = p.getColor();
         unsigned long rgb = (unsigned long)clampChannel(c.r()) << 16 |
             (unsigned long)clampChannel(c.g()) << 8 |
@@ -148,7 +149,7 @@ void XlibGizmo2DDrawListRenderer::draw(Drawable drawable, GC gc,
         if ( p.getKind() == Gizmo2DDrawList::Kind::POLYGON ) {
             int n = p.getNumberOfVertices();
             ArrayList<XPoint> points;
-            points.reserve(n + 1);
+            points.ensureCapacity(n + 1);
             for ( v = 0; v <= n; v++ ) {
                 XPoint point;
                 point.x = (short)(x0 + toPixel(p.getX(v % n)));
@@ -156,17 +157,17 @@ void XlibGizmo2DDrawListRenderer::draw(Drawable drawable, GC gc,
                 points.add(point);
             }
             if ( p.getOpacity() >= 1.0 ) {
-                XFillPolygon(display, drawable, gc, points.data(), n,
+                XFillPolygon(display, drawable, gc, ArrayListStorage<XPoint>::data(points), n,
                              Complex, CoordModeOrigin);
                 if ( !p.isOverlay() ) {
                     XSetLineAttributes(display, gc, 1, LineSolid, CapRound,
                                        JoinRound);
-                    XDrawLines(display, drawable, gc, points.data(), n + 1,
+                    XDrawLines(display, drawable, gc, ArrayListStorage<XPoint>::data(points), n + 1,
                                CoordModeOrigin);
                 }
             }
             else if ( p.getOpacity() > 0.0 ) {
-                fillTranslucentPolygon(drawable, gc, visual, points.data(),
+                fillTranslucentPolygon(drawable, gc, visual, ArrayListStorage<XPoint>::data(points),
                     n, rgb, p.getOpacity(), x0, y0, width, height);
             }
         }
@@ -242,14 +243,14 @@ void XlibGizmo2DDrawListRenderer::fillTranslucentPolygon(Drawable drawable,
     XFillRectangle(display, mask, maskGc, 0, 0, w, h);
     XSetForeground(display, maskGc, 1);
     ArrayList<XPoint> shifted;
-    shifted.reserve(count);
+    shifted.ensureCapacity(count);
     for ( i = 0; i < count; i++ ) {
         XPoint point;
         point.x = (short)(points[i].x - minX);
         point.y = (short)(points[i].y - minY);
         shifted.add(point);
     }
-    XFillPolygon(display, mask, maskGc, shifted.data(), count, Complex,
+    XFillPolygon(display, mask, maskGc, ArrayListStorage<XPoint>::data(shifted), count, Complex,
                  CoordModeOrigin);
     XImage* coverage = XGetImage(display, mask, 0, 0, w, h, 1, XYPixmap);
     XFreeGC(display, maskGc);

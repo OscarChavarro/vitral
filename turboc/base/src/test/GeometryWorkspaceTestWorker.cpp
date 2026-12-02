@@ -1,6 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
 #include "GeometryWorkspaceTestWorker.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 GeometryWorkspaceTestWorker::GeometryWorkspaceTestWorker(const Sphere* value)
@@ -15,7 +16,7 @@ void GeometryWorkspaceTestWorker::run()
             workspace.hitResult().getHitDistance() != 1 ||
             sphere->classifyRay(ray, RayCrossingQuery(0,4), workspace.solidResult()) != RaySolidQueryStatus::Supported ||
             workspace.solidResult().boundaries.size() != 2 ||
-            workspace.solidResult().boundaries[1].t != 2) {
+            workspace.solidResult().boundaries.get(1).t != 2) {
             success = FALSE;
             return;
         }
@@ -24,5 +25,5 @@ void GeometryWorkspaceTestWorker::run()
 BOOLEAN GeometryWorkspaceTestWorker::passed() const { return success; }
 const RaySolidBoundary* GeometryWorkspaceTestWorker::boundaryStorage()
 {
-    return workspace.solidResult().boundaries.data();
+    return ArrayListStorage<RaySolidBoundary>::data(workspace.solidResult().boundaries);
 }

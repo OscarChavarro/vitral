@@ -51,18 +51,18 @@ static void groupMeshes(SimpleScene* scene)
     SimpleBody* firstMeshBody = NULL;
 
     for ( i = 0; i < bodies.size(); i++ ) {
-        TriangleMesh* mesh = vitralTestCast(bodies[i]->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
+        TriangleMesh* mesh = vitralTestCast(bodies.get(i)->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
         if ( mesh != NULL ) {
             meshes.add(*mesh);
             if ( firstMeshBody == NULL ) {
-                firstMeshBody = bodies[i];
+                firstMeshBody = bodies.get(i);
             }
         }
     }
     firstMeshBody->setGeometry(new TriangleMeshGroup(meshes));
     for ( i = bodies.size() - 1; i >= 0; i-- ) {
-        if ( bodies[i] != firstMeshBody ) {
-            delete bodies[i];
+        if ( bodies.get(i) != firstMeshBody ) {
+            delete bodies.get(i);
             bodies.remove(i);
         }
     }

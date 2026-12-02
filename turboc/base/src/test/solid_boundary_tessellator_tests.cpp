@@ -43,7 +43,7 @@ TEST(SolidBoundaryTessellatorContract, SphereMeshIsClosedOutwardAndOnTheSurface)
         EXPECT_NEAR(1.0, p.length(), report.cellSize);
         if (fabs(p.length() - 1.0) < 1e-9) onSurface++;
         // Vertex normals are the sphere's outward normals.
-        const Vector3Dd n(normals[v*3], normals[v*3 + 1], normals[v*3 + 2]);
+        const Vector3Dd n(normals.get(v*3), normals.get(v*3 + 1), normals.get(v*3 + 2));
         EXPECT_GT(n.dotProduct(p.normalized()), 0.9);
     }
     EXPECT_EQ(report.boundaryVertices, onSurface);
@@ -154,16 +154,16 @@ TEST(BezierPatchTessellatorContract, VerticesLieOnTheBezierSurface) {
     const ArrayList<double>& faceNormals = mesh->getTriangleNormals();
     const ArrayList<int>& indices = mesh->getTriangleIndexes();
     for (int v = 0; v < mesh->getNumVertices(); v++) {
-        const Vector3Dd expected = patch.evaluate(uvs[v*2], uvs[v*2 + 1]);
+        const Vector3Dd expected = patch.evaluate(uvs.get(v*2), uvs.get(v*2 + 1));
         EXPECT_LT(TessellationMeshCheck::vertex(*mesh, v).subtract(expected).length(), 1e-12);
     }
     for (int t = 0; t < mesh->getNumTriangles(); t++) {
         double u = 0, v = 0;
         for (int k = 0; k < 3; k++) {
-            u += uvs[indices[t*3 + k]*2]/3.0;
-            v += uvs[indices[t*3 + k]*2 + 1]/3.0;
+            u += uvs.get(indices.get(t*3 + k)*2)/3.0;
+            v += uvs.get(indices.get(t*3 + k)*2 + 1)/3.0;
         }
-        const Vector3Dd n(faceNormals[t*3], faceNormals[t*3 + 1], faceNormals[t*3 + 2]);
+        const Vector3Dd n(faceNormals.get(t*3), faceNormals.get(t*3 + 1), faceNormals.get(t*3 + 2));
         EXPECT_GT(n.dotProduct(BezierPatchTessellator::surfaceNormal(patch, u, v)), 0.9);
     }
     // The vertex normals are S_u x S_v, here +z at the center of the flat-sided net.

@@ -90,7 +90,7 @@ BOOLEAN Overlap::someFaceCellIsInside(PolyhedralBoundedSolid* solid,
 
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        InfinitePlane* plane = faces[i]->getPlane();
+        InfinitePlane* plane = faces.get(i)->getPlane();
         if ( plane == 0 ) {
             continue;
         }
@@ -109,12 +109,12 @@ BOOLEAN Overlap::someFaceCellIsInside(PolyhedralBoundedSolid* solid,
 
         addEdges(face, origin, u, v, cuts);
         for ( j = 0; j < other->getPolygonsList().size(); j++ ) {
-            if ( otherFaces[j]->getPlane() == 0 ||
-                 faces[i]->boxSeparatedFrom(otherFaces[j], eps) ) {
+            if ( otherFaces.get(j)->getPlane() == 0 ||
+                 faces.get(i)->boxSeparatedFrom(otherFaces.get(j), eps) ) {
                 continue;
             }
             addCutsOfFace(plane, normal, origin, u, v,
-                other->getPolygonsList().get(j), otherFaces[j]->getPlane(),
+                other->getPolygonsList().get(j), otherFaces.get(j)->getPlane(),
                 cuts);
         }
         if ( someCellIsInside(face, plane, normal, origin, u, v, cuts,
@@ -209,17 +209,17 @@ void Overlap::addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
     }
     // Sort the crossings along the line where the planes meet.
     for ( i = 1; i < crossings.size(); i++ ) {
-        Vector3Dd moving = crossings[i];
+        Vector3Dd moving = crossings.get(i);
         double key = moving.dotProduct(direction);
         for ( j = i - 1; j >= 0 &&
-              crossings[j].dotProduct(direction) > key; j-- ) {
-            crossings[j + 1] = crossings[j];
+              crossings.get(j).dotProduct(direction) > key; j-- ) {
+            crossings.get(j + 1) = crossings.get(j);
         }
-        crossings[j + 1] = moving;
+        crossings.get(j + 1) = moving;
     }
     for ( i = 0; i + 1 < crossings.size(); i++ ) {
-        Vector3Dd p = crossings[i];
-        Vector3Dd q = crossings[i + 1];
+        Vector3Dd p = crossings.get(i);
+        Vector3Dd q = crossings.get(i + 1);
         if ( q.subtract(p).length() <= eps ) {
             continue;
         }
@@ -259,7 +259,7 @@ BOOLEAN Overlap::someCellIsInside(_PolyhedralBoundedSolidFace* face,
     int side;
 
     for ( i = 0; i < cuts.size(); i++ ) {
-        const Cut& cut = cuts[i];
+        const Cut& cut = cuts.get(i);
         double rx = cut.endX - cut.startX;
         double ry = cut.endY - cut.startY;
         double length = sqrt(rx * rx + ry * ry);
@@ -269,10 +269,10 @@ BOOLEAN Overlap::someCellIsInside(_PolyhedralBoundedSolidFace* face,
         ArrayList<double> stops;
         stopsAlong(cut, i, cuts, eps, stops);
         for ( k = 0; k + 1 < stops.size(); k++ ) {
-            if ( (stops[k + 1] - stops[k]) * length <= eps ) {
+            if ( (stops.get(k + 1) - stops.get(k)) * length <= eps ) {
                 continue;
             }
-            double t = (stops[k] + stops[k + 1]) / 2.0;
+            double t = (stops.get(k) + stops.get(k + 1)) / 2.0;
             for ( side = -1; side <= 1; side += 2 ) {
                 double x = cut.startX + t * rx - side * clearance * ry / length;
                 double y = cut.startY + t * ry + side * clearance * rx / length;
@@ -349,7 +349,7 @@ void Overlap::stopsAlong(const Cut& cut, long index,
         if ( i == index ) {
             continue;
         }
-        const Cut& o = cuts[i];
+        const Cut& o = cuts.get(i);
         double wx = o.endX - o.startX;
         double wy = o.endY - o.startY;
         double otherLength = sqrt(wx * wx + wy * wy);
@@ -372,11 +372,11 @@ void Overlap::stopsAlong(const Cut& cut, long index,
         }
     }
     for ( i = 1; i < sorted.size(); i++ ) {
-        double moving = sorted[i];
-        for ( j = i - 1; j >= 0 && sorted[j] > moving; j-- ) {
-            sorted[j + 1] = sorted[j];
+        double moving = sorted.get(i);
+        for ( j = i - 1; j >= 0 && sorted.get(j) > moving; j-- ) {
+            sorted.get(j + 1) = sorted.get(j);
         }
-        sorted[j + 1] = moving;
+        sorted.get(j + 1) = moving;
     }
 }
 

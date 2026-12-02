@@ -317,13 +317,13 @@ void Classifier::appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
     long i;
 
     for ( i = 0; i < contactPolygons.size(); i++ ) {
-        if ( polygonArea(contactPolygons[i]) <
+        if ( polygonArea(contactPolygons.get(i)) <
              PolyhedralBoundedSolidGeometricValidator
                  ::collapsedFaceAreaThreshold(numericContext) ) {
             continue;
         }
         PolyhedralBoundedSolid* lamina =
-            createLaminaFromPolygon(contactPolygons[i]);
+            createLaminaFromPolygon(contactPolygons.get(i));
         if ( lamina->getPolygonsList().size() > 0 ) {
             outRes->merge(lamina);
         }
@@ -371,12 +371,12 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
 
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         face = solid->getPolygonsList().get(i);
-        InfinitePlane* facePlane = facePlanes[i]->getPlane();
+        InfinitePlane* facePlane = facePlanes.get(i)->getPlane();
         if ( facePlane == 0 ) {
             continue;
         }
         if ( fabs(facePlane->pointDistance(point)) <= eps &&
-             !facePlanes[i]->projectionExcludes(point, eps) ) {
+             !facePlanes.get(i)->projectionExcludes(point, eps) ) {
             if ( face->testPointInside(point, eps, facePlane) !=
                  Geometry::OUTSIDE ) {
                 return Geometry::LIMIT;
@@ -398,7 +398,7 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
 
         for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
             face = solid->getPolygonsList().get(i);
-            InfinitePlane* facePlane = facePlanes[i]->getPlane();
+            InfinitePlane* facePlane = facePlanes.get(i)->getPlane();
             if ( facePlane == 0 ) {
                 ambiguous = TRUE;
                 break;
@@ -415,7 +415,7 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
                 continue;
             }
 
-            if ( facePlanes[i]->projectionExcludes(pi, eps) ) {
+            if ( facePlanes.get(i)->projectionExcludes(pi, eps) ) {
                 continue;
             }
             int status = face->testPointInside(pi, eps, facePlane);
@@ -427,7 +427,7 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
                 BOOLEAN duplicated = FALSE;
                 long k;
                 for ( k = 0; k < distances.size(); k++ ) {
-                    if ( fabs(distances[k] - t) <= eps ) {
+                    if ( fabs(distances.get(k) - t) <= eps ) {
                         duplicated = TRUE;
                         break;
                     }
@@ -758,7 +758,7 @@ BOOLEAN Classifier::hasProperEdgeFaceIntersection(
             if ( face == 0 ) {
                 continue;
             }
-            InfinitePlane* facePlane = otherFaces.all()[j]->getPlane();
+            InfinitePlane* facePlane = otherFaces.all().get(j)->getPlane();
             if ( facePlane == 0 ) {
                 continue;
             }
@@ -1052,7 +1052,7 @@ void Classifier::appendUniquePoint(Polygon& points, const Vector3Dd& point)
 
     for ( i = 0; i < points.size(); i++ ) {
         if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                points[i], point, numericContext) ) {
+                points.get(i), point, numericContext) ) {
             return;
         }
     }
@@ -1095,12 +1095,12 @@ void Classifier::sortCoplanarPolygon(Polygon& points, const Vector3Dd& normal)
     }
 
     for ( i = 0; i < points.size(); i++ ) {
-        center = center.add(points[i]);
+        center = center.add(points.get(i));
     }
     center = center.multiply(1.0 / (double)points.size());
 
     n = normal.normalized();
-    u = points[0].subtract(center);
+    u = points.get(0).subtract(center);
     if ( u.length() <= numericContext.bigEpsilon() ) {
         return;
     }
@@ -1122,8 +1122,8 @@ double Classifier::coplanarPolygonAreaMagnitude(const Polygon& points,
     }
 
     for ( i = 0; i < points.size(); i++ ) {
-        const Vector3Dd& p = points[i];
-        const Vector3Dd& q = points[(i+1)%points.size()];
+        const Vector3Dd& p = points.get(i);
+        const Vector3Dd& q = points.get((i+1)%points.size());
         accumulator = accumulator.add(p.crossProduct(q));
     }
 
@@ -1138,8 +1138,8 @@ double Classifier::polygonArea(const Polygon& points)
     long i;
 
     for ( i = 0; i < points.size(); i++ ) {
-        Vector3Dd p = points[i];
-        Vector3Dd q = points[(i + 1) % points.size()];
+        Vector3Dd p = points.get(i);
+        Vector3Dd q = points.get((i + 1) % points.size());
         nx += (p.y() - q.y()) * (p.z() + q.z());
         ny += (p.z() - q.z()) * (p.x() + q.x());
         nz += (p.x() - q.x()) * (p.y() + q.y());
@@ -1158,10 +1158,10 @@ PolyhedralBoundedSolid* Classifier::createLaminaFromPolygon(
         return solid;
     }
 
-    PolyhedralBoundedSolidEulerOperators::mvfs(solid, points[0], 1, 1);
+    PolyhedralBoundedSolidEulerOperators::mvfs(solid, points.get(0), 1, 1);
     for ( i = 1; i < points.size(); i++ ) {
         PolyhedralBoundedSolidEulerOperators::smev(solid, 1, (int)i,
-            (int)i + 1, points[i]);
+            (int)i + 1, points.get(i));
     }
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, (int)points.size(),
         1, 2);

@@ -72,16 +72,16 @@ ArrayList<OrientedBox> CompositeShapeOracle::Shape::cells() const
         for ( j = 0; j + 1 < ys.size(); j++ ) {
             for ( k = 0; k + 1 < zs.size(); k++ ) {
                 double c[3];
-                c[0] = (xs[i] + xs[i + 1]) / 2.0;
-                c[1] = (ys[j] + ys[j + 1]) / 2.0;
-                c[2] = (zs[k] + zs[k + 1]) / 2.0;
+                c[0] = (xs.get(i) + xs.get(i + 1)) / 2.0;
+                c[1] = (ys.get(j) + ys.get(j + 1)) / 2.0;
+                c[2] = (zs.get(k) + zs.get(k + 1)) / 2.0;
                 if ( !insideLocal(c) ) {
                     continue;
                 }
                 cells.add(OrientedBox(
-                    xs[i + 1] - xs[i],
-                    ys[j + 1] - ys[j],
-                    zs[k + 1] - zs[k],
+                    xs.get(i + 1) - xs.get(i),
+                    ys.get(j + 1) - ys.get(j),
+                    zs.get(k + 1) - zs.get(k),
                     frame.multiply(Oracle::translation(c[0], c[1], c[2]))));
             }
         }
@@ -95,10 +95,10 @@ BOOLEAN CompositeShapeOracle::Shape::insideLocal(const double* p) const
     long i;
 
     for ( i = 0; i < positive.size(); i++ ) {
-        in = in || insideBox(positive[i], p);
+        in = in || insideBox(positive.get(i), p);
     }
     for ( i = 0; i < negative.size(); i++ ) {
-        in = in && !insideBox(negative[i], p);
+        in = in && !insideBox(negative.get(i), p);
     }
     return in;
 }
@@ -127,20 +127,20 @@ ArrayList<double> CompositeShapeOracle::Shape::coordinates(int axis) const
     long i;
 
     for ( i = 0; i < positive.size(); i++ ) {
-        addDistinct(values, positive[i].v[axis]);
-        addDistinct(values, positive[i].v[axis + 3]);
+        addDistinct(values, positive.get(i).v[axis]);
+        addDistinct(values, positive.get(i).v[axis + 3]);
     }
     for ( i = 0; i < negative.size(); i++ ) {
-        addDistinct(values, negative[i].v[axis]);
-        addDistinct(values, negative[i].v[axis + 3]);
+        addDistinct(values, negative.get(i).v[axis]);
+        addDistinct(values, negative.get(i).v[axis + 3]);
     }
-    values.sort(NaturalOrderComparator<double>());
+    values.sort(_NaturalOrderComparator<double>());
     return values;
 }
 
 PolyhedralBoundedSolid* CompositeShapeOracle::Shape::toSolid() const
 {
-    PolyhedralBoundedSolid* solid = box(positive[0]);
+    PolyhedralBoundedSolid* solid = box(positive.get(0));
     PolyhedralBoundedSolid* operand;
     PolyhedralBoundedSolid* next;
     long i;
@@ -148,14 +148,14 @@ PolyhedralBoundedSolid* CompositeShapeOracle::Shape::toSolid() const
     // C++ port note: Java leaves the intermediate solids to the garbage
     // collector; here each one is deleted once the next exists
     for ( i = 1; i < positive.size(); i++ ) {
-        operand = box(positive[i]);
+        operand = box(positive.get(i));
         next = Modeler::setOp(solid, operand, Modeler::UNION);
         delete solid;
         delete operand;
         solid = next;
     }
     for ( i = 0; i < negative.size(); i++ ) {
-        operand = box(negative[i]);
+        operand = box(negative.get(i));
         next = Modeler::setOp(solid, operand, Modeler::SUBTRACT);
         delete solid;
         delete operand;
@@ -221,7 +221,7 @@ double CompositeShapeOracle::volume(const ArrayList<Shape>& shapes,
     int i;
 
     for ( i = 0; i < n; i++ ) {
-        cells[i] = shapes[i].cells();
+        cells[i] = shapes.get(i).cells();
     }
     intersection.add(0.0);
     for ( set = 1; set < (1 << n); set++ ) {
@@ -244,7 +244,7 @@ double CompositeShapeOracle::volume(const ArrayList<Shape>& shapes,
             }
             int extra = bitCount(superset) - bitCount(set);
             exact += ((extra % 2) == 0 ? 1.0 : -1.0) *
-                intersection[superset];
+                intersection.get(superset);
         }
         total += exact;
     }
@@ -279,7 +279,7 @@ double CompositeShapeOracle::sumOverTuples(
     long i;
     for ( i = 0; i < chosen[depth]->size(); i++ ) {
         ArrayList<OracleHalfSpace> next = planes;
-        next.addAll((*chosen[depth])[i].halfSpaces());
+        next.addAll((*chosen[depth]).get(i).halfSpaces());
         sum += sumOverTuples(chosen, chosenCount, depth + 1, next);
     }
     return sum;

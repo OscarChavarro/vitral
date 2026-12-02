@@ -66,11 +66,11 @@ run(CsgSampleCorpus sample, int op, const Matrix4x4d* motion)
     String failureMessage;
 
     if ( motion != NULL ) {
-        Modeler::applyTransformation(operands[0], *motion);
-        Modeler::applyTransformation(operands[1], *motion);
+        Modeler::applyTransformation(operands.get(0), *motion);
+        Modeler::applyTransformation(operands.get(1), *motion);
     }
-    a = op == BooleanOracleFuzz::B_MINUS_A ? operands[1] : operands[0];
-    b = op == BooleanOracleFuzz::B_MINUS_A ? operands[0] : operands[1];
+    a = op == BooleanOracleFuzz::B_MINUS_A ? operands.get(1) : operands.get(0);
+    b = op == BooleanOracleFuzz::B_MINUS_A ? operands.get(0) : operands.get(1);
     try {
         result = Modeler::setOp(a, b,
             op == BooleanOracleFuzz::B_MINUS_A ? (int)Modeler::SUBTRACT : op,
@@ -146,7 +146,7 @@ TEST(RigidMotionInvarianceGate, given_referencePairs_when_rotatedRigidly_then_re
             BOOLEAN bothRejected = plain.rejected && rotated.rejected;
             double scale = fabs(plain.volume) > 1.0 ? fabs(plain.volume) :
                 1.0;
-            BOOLEAN same = plain.summary == rotated.summary &&
+            BOOLEAN same = plain.summary.equals(rotated.summary) &&
                 plain.strictValid == rotated.strictValid &&
                 (bothRejected ||
                  (!plain.rejected && !rotated.rejected &&
@@ -171,7 +171,7 @@ TEST(RigidMotionInvarianceGate, given_referencePairs_when_rotatedRigidly_then_re
     }
     printf("Rigid-motion invariance: %d / %d\n", invariant, total);
     for ( i = 0; i < report.size(); i++ ) {
-        printf("%s\n", report[i].c_str());
+        printf("%s\n", report.get(i).c_str());
     }
 
     // rigid-motion invariant reference cases (ratchet)

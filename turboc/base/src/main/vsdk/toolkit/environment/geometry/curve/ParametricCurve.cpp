@@ -107,7 +107,7 @@ void ParametricCurve::addPointAt(const ArrayList<Vector3Dd>& point, int type, in
 
 const ArrayList<Vector3Dd>& ParametricCurve::getPointVector(int pos) const
 {
-    return ((ArrayList< ArrayList<Vector3Dd> >&)(points))[(long int)pos];
+    return ((ArrayList< ArrayList<Vector3Dd> >&)(points)).get((long int)pos);
 }
 
 const Vector3Dd* ParametricCurve::getPoint(int idx) const
@@ -115,11 +115,11 @@ const Vector3Dd* ParametricCurve::getPoint(int idx) const
     if ( idx < 0 || idx >= (int)points.size() ) {
         return NULL;
     }
-    ArrayList<Vector3Dd>& v = ((ArrayList< ArrayList<Vector3Dd> >&)(points))[(long int)idx];
+    ArrayList<Vector3Dd>& v = ((ArrayList< ArrayList<Vector3Dd> >&)(points)).get((long int)idx);
     if ( v.size() == 0 ) {
         return NULL;
     }
-    return &v[0];
+    return &v.get(0);
 }
 
 int ParametricCurve::getPointSize() const
@@ -135,7 +135,7 @@ void ParametricCurve::removePoint(int pos)
 
 void ParametricCurve::setPointAt(const ArrayList<Vector3Dd>& p, int pos)
 {
-    points[(long int)pos] = p;
+    points.get((long int)pos) = p;
 }
 
 int ParametricCurve::getNumPieces() const
@@ -351,14 +351,14 @@ double* ParametricCurve::getMinMax() const
 int ParametricCurve::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
 {
     for ( int i = 1; i < (int)types.size(); ++i ) {
-        if ( types[(long int)i] == BREAK ) {
+        if ( types.get((long int)i) == BREAK ) {
             i++;
             continue;
         }
 
         ArrayList<Vector3Dd> polyline = calculatePoints(i, FALSE);
         for ( long int j = 0; j < polyline.size(); ++j ) {
-            if ( polyline[(long int)j].subtract(p).length() < distanceTolerance ) {
+            if ( polyline.get((long int)j).subtract(p).length() < distanceTolerance ) {
                 return LIMIT;
             }
         }
@@ -374,13 +374,13 @@ Calligraphic3DBuffer* ParametricCurve::exportToCalligraphic3DBuffer()
     long j;
 
     for ( i = 1; i < types.size(); i++ ) {
-        if ( types[i] == BREAK ) {
+        if ( types.get(i) == BREAK ) {
             i++;
             continue;
         }
         ArrayList<Vector3Dd> polyline = calculatePoints(i, FALSE);
         for ( j = 0; j + 1 < polyline.size(); j++ ) {
-            lines->add3DLine(polyline[j], polyline[j + 1]);
+            lines->add3DLine(polyline.get(j), polyline.get(j + 1));
         }
     }
     return lines;

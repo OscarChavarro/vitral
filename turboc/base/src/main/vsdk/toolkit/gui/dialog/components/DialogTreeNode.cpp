@@ -29,7 +29,7 @@ const ArrayList<DialogTreeNode>& DialogTreeNode::getChildren() const
 DialogTreeNode& DialogTreeNode::add(const DialogTreeNode& child)
 {
     children.add(child);
-    return children[children.size() - 1];
+    return children.get(children.size() - 1);
 }
 
 String DialogTreeNode::toString() const

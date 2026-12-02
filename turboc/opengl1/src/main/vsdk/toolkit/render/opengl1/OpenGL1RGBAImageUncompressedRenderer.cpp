@@ -14,13 +14,16 @@ int OpenGL1RGBAImageUncompressedRenderer::activate(RGBAImageUncompressed* img) {
     }
 
     GLuint textureId = 0;
-    if (!compiledImages.tryGet(img, &textureId)) {
+    if (!compiledImages.containsKey(img)) {
         textureId = upload(img);
         if (textureId == 0) {
             return -1;
         }
         compiledImages.put(img, textureId);
         compiledTextureIds.add(textureId);
+    }
+    else {
+        textureId = *compiledImages.get(img);
     }
 
     glBindTexture(GL_TEXTURE_2D, textureId);
@@ -38,10 +41,10 @@ void OpenGL1RGBAImageUncompressedRenderer::unload(RGBAImageUncompressed* img) {
         return;
     }
 
-    GLuint textureId = 0;
-    if (!compiledImages.tryGet(img, &textureId)) {
+    if (!compiledImages.containsKey(img)) {
         return;
     }
+    GLuint textureId = *compiledImages.get(img);
 
     glDeleteTextures(1, &textureId);
     compiledImages.remove(img);

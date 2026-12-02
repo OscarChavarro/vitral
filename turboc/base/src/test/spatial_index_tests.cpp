@@ -80,7 +80,7 @@ class Scene {
 
     const PlanarFace &face(const int i) const
     {
-        return faces[i];
+        return faces.get(i);
     }
 
     int size() const
@@ -210,8 +210,8 @@ unionBox(const Scene &scene, const int first, const int last, double *box)
     }
     for ( int i = first; i <= last; i++ ) {
         for ( k = 0; k < 3; k++ ) {
-            const double lo = scene.getBoxes()[6L * i + k];
-            const double hi = scene.getBoxes()[6L * i + 3 + k];
+            const double lo = scene.getBoxes().get(6L * i + k);
+            const double hi = scene.getBoxes().get(6L * i + 3 + k);
             box[k] = lo < box[k] ? lo : box[k];
             box[3 + k] = hi > box[3 + k] ? hi : box[3 + k];
         }
@@ -269,9 +269,9 @@ class ClusteredScene {
         unionBox(scene, 0, scene.size() - 1, box);
         tree = new SpatialGroupTree(scene.getBoxes(), box);
         for ( long int g = 0; g + 1 < clusterFirst.size(); g++ ) {
-            unionBox(scene, clusterFirst[g], clusterFirst[g + 1] - 1, box);
+            unionBox(scene, clusterFirst.get(g), clusterFirst.get(g + 1) - 1, box);
             const int group = tree->addGroup(0, box);
-            for ( i = clusterFirst[g]; i < clusterFirst[g + 1]; i++ ) {
+            for ( i = clusterFirst.get(g); i < clusterFirst.get(g + 1); i++ ) {
                 tree->addPrimitive(group, i);
             }
         }
@@ -325,9 +325,9 @@ class SpatialIndexTestWorker : public Runnable {
         for ( long int i = worker; i < origins->size(); i += numberOfWorkers ) {
             if ( alternate ) {
                 const SpatialQueryMode::Value mode = i % 2 == 0 ? SpatialQueryMode::CLOSEST_HIT : SpatialQueryMode::ANY_HIT;
-                (*answers)[i] = ask(*index, *scene, (*origins)[i], (*directions)[i], 0.0, i % 2 == 0 ? 1e30 : 1.0, mode, workspace);
+                (*answers).get(i) = ask(*index, *scene, (*origins).get(i), (*directions).get(i), 0.0, i % 2 == 0 ? 1e30 : 1.0, mode, workspace);
             } else {
-                (*answers)[i] = ask(*index, *scene, (*origins)[i], (*directions)[i], 0.0, 1e30, SpatialQueryMode::CLOSEST_HIT, workspace);
+                (*answers).get(i) = ask(*index, *scene, (*origins).get(i), (*directions).get(i), 0.0, 1e30, SpatialQueryMode::CLOSEST_HIT, workspace);
             }
         }
     }
@@ -563,7 +563,7 @@ TEST(SpatialIndex, ConcurrentQueriesEqualSequentialOnes)
     ArrayList<Answer> sequential;
     SpatialIndexWorkspace sequentialWorkspace;
     for ( i = 0; i < numberOfRays; i++ ) {
-        sequential.add(ask(binned, scene, origins[i], directions[i], 0.0, 1e30, SpatialQueryMode::CLOSEST_HIT, sequentialWorkspace));
+        sequential.add(ask(binned, scene, origins.get(i), directions.get(i), 0.0, 1e30, SpatialQueryMode::CLOSEST_HIT, sequentialWorkspace));
     }
 
     // One shared index, one workspace and one test per worker
@@ -585,9 +585,9 @@ TEST(SpatialIndex, ConcurrentQueriesEqualSequentialOnes)
     }
     runWorkers(workers, NUMBER_OF_WORKERS);
     for ( i = 0; i < numberOfRays; i++ ) {
-        ASSERT_EQ(sequential[i].hit, concurrent[i].hit);
-        ASSERT_EQ(sequential[i].primitive, concurrent[i].primitive);
-        ASSERT_EQ(sequential[i].parameter, concurrent[i].parameter);
+        ASSERT_EQ(sequential.get(i).hit, concurrent.get(i).hit);
+        ASSERT_EQ(sequential.get(i).primitive, concurrent.get(i).primitive);
+        ASSERT_EQ(sequential.get(i).parameter, concurrent.get(i).parameter);
     }
 }
 
@@ -728,7 +728,7 @@ TEST(GridSpatialIndex, ConcurrentQueriesEqualSequentialOnes)
     SpatialIndexWorkspace sequentialWorkspace(grid.getWorkspaceSize());
     for ( i = 0; i < numberOfRays; i++ ) {
         const SpatialQueryMode::Value mode = i % 2 == 0 ? SpatialQueryMode::CLOSEST_HIT : SpatialQueryMode::ANY_HIT;
-        sequential.add(ask(grid, scene, origins[i], directions[i], 0.0, i % 2 == 0 ? 1e30 : 1.0, mode, sequentialWorkspace));
+        sequential.add(ask(grid, scene, origins.get(i), directions.get(i), 0.0, i % 2 == 0 ? 1e30 : 1.0, mode, sequentialWorkspace));
     }
     enum { NUMBER_OF_WORKERS = 4 };
     ArrayList<Answer> concurrent;
@@ -748,9 +748,9 @@ TEST(GridSpatialIndex, ConcurrentQueriesEqualSequentialOnes)
     }
     runWorkers(workers, NUMBER_OF_WORKERS);
     for ( i = 0; i < numberOfRays; i++ ) {
-        ASSERT_EQ(sequential[i].hit, concurrent[i].hit);
-        ASSERT_EQ(sequential[i].primitive, concurrent[i].primitive);
-        ASSERT_EQ(sequential[i].parameter, concurrent[i].parameter);
+        ASSERT_EQ(sequential.get(i).hit, concurrent.get(i).hit);
+        ASSERT_EQ(sequential.get(i).primitive, concurrent.get(i).primitive);
+        ASSERT_EQ(sequential.get(i).parameter, concurrent.get(i).parameter);
     }
 }
 

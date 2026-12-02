@@ -36,7 +36,7 @@ checkFamily(BooleanOracleFuzz::Family family)
     printf("%s: %d / %d correct %s\n", BooleanOracleFuzz::familyName(family),
         summary.correct, summary.total, summary.byOutcomeText().c_str());
     for ( i = 0; i < summary.failures.size(); i++ ) {
-        printf("  %s\n", summary.failures[i].toString().c_str());
+        printf("  %s\n", summary.failures.get(i).toString().c_str());
     }
 
     // correct results in the family must not regress below the ratchet

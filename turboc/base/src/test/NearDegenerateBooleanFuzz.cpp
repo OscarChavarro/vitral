@@ -54,12 +54,12 @@ void NearDegenerateBooleanFuzz::Summary::merge(const String& key)
     long i;
 
     for ( i = 0; i < outcomeKeys.size(); i++ ) {
-        if ( outcomeKeys[i] == key ) {
-            outcomeCounts[i]++;
+        if ( outcomeKeys.get(i).equals(key) ) {
+            outcomeCounts.get(i)++;
             return;
         }
     }
-    for ( i = 0; i < outcomeKeys.size() && outcomeKeys[i] < key; i++ ) {
+    for ( i = 0; i < outcomeKeys.size() && outcomeKeys.get(i).compareTo(key) < 0; i++ ) {
     }
     outcomeKeys.add(i, key);
     outcomeCounts.add(i, 1);

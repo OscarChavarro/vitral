@@ -29,7 +29,7 @@ CommandOptionsProcessor::CommandOptionsProcessor()
 // defined on the scene file (reported as 0x0)
 BOOLEAN CommandOptionsProcessor::parseResolution(const String& value, int* x, int* y)
 {
-    if ( value == "scene" ) {
+    if ( value.equals("scene") ) {
         *x = 0;
         *y = 0;
         return TRUE;
@@ -54,23 +54,23 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const ArrayList<String>
 
     for (long int i = 0; i < args.size(); i++) {
         String arg = args.get(i);
-        if ( arg == "nosave" || arg == "--nosave" || arg == "-n" ) {
+        if ( arg.equals("nosave") || arg.equals("--nosave") || arg.equals("-n") ) {
             options.save = FALSE;
             continue;
         }
-        if ( arg == "-parallel" || arg == "--parallel" ) {
+        if ( arg.equals("-parallel") || arg.equals("--parallel") ) {
             options.parallel = TRUE;
             continue;
         }
-        if ( arg == "--stats" ) {
+        if ( arg.equals("--stats") ) {
             options.statistics = TRUE;
             continue;
         }
-        if ( arg == "--help" || arg == "-h" ) {
+        if ( arg.equals("--help") || arg.equals("-h") ) {
             options.showHelp = TRUE;
             continue;
         }
-        if ( arg == "--scene" || arg == "-s" ) {
+        if ( arg.equals("--scene") || arg.equals("-s") ) {
             if ( i + 1 >= args.size() ) {
                 fprintf(stderr, "Missing value for %s\n", arg.c_str());
                 options.showHelp = TRUE;
@@ -79,7 +79,7 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const ArrayList<String>
             options.sceneFile = args.get(++i);
             continue;
         }
-        if ( arg == "--mesh-acceleration" || arg == "-m" ) {
+        if ( arg.equals("--mesh-acceleration") || arg.equals("-m") ) {
             if ( i + 1 >= args.size() ) {
                 fprintf(stderr, "Missing value for %s\n", arg.c_str());
                 options.showHelp = TRUE;
@@ -94,7 +94,7 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const ArrayList<String>
             }
             continue;
         }
-        if ( arg == "--output" || arg == "-o" ) {
+        if ( arg.equals("--output") || arg.equals("-o") ) {
             if ( i + 1 >= args.size() ) {
                 fprintf(stderr, "Missing value for %s\n", arg.c_str());
                 options.showHelp = TRUE;
@@ -103,7 +103,7 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const ArrayList<String>
             options.outputFile = args.get(++i);
             continue;
         }
-        if ( arg == "--resolution" || arg == "-r" ) {
+        if ( arg.equals("--resolution") || arg.equals("-r") ) {
             if ( i + 1 >= args.size() ) {
                 fprintf(stderr, "Missing value for %s\n", arg.c_str());
                 options.showHelp = TRUE;
@@ -117,7 +117,7 @@ CommandOptionsProcessor CommandOptionsProcessor::process(const ArrayList<String>
             }
             continue;
         }
-        if ( !arg.empty() && arg[0] == '-' ) {
+        if ( !arg.isEmpty() && arg.charAt(0) == '-' ) {
             fprintf(stderr, "Unknown option: %s\n", arg.c_str());
             options.showHelp = TRUE;
             return options;

@@ -9,8 +9,8 @@ CsgRayClassification& CsgRayClassification::operator=(const CsgRayClassification
     if (this!=&other) { long int i;
         leaves=other.leaves; solid=other.solid; versions=other.versions;
         owners.clear(); ownerStarts.clear();
-        for (i =0;i<other.owners.size();++i) owners.add(other.owners[i]);
-        for (i =0;i<other.ownerStarts.size();++i) ownerStarts.add(other.ownerStarts[i]);
+        for (i =0;i<other.owners.size();++i) owners.add(other.owners.get(i));
+        for (i =0;i<other.ownerStarts.size();++i) ownerStarts.add(other.ownerStarts.get(i));
     }
     return *this;
 }
@@ -29,11 +29,11 @@ long int CsgRayClassification::getOwnerGroupCount() const { return ownerStarts.s
 long int CsgRayClassification::getOwnerCount(long int boundaryIndex) const
 {
     if (boundaryIndex<0 || boundaryIndex>=ownerStarts.size()) return 0;
-    const long long end=boundaryIndex+1<ownerStarts.size() ? ownerStarts[boundaryIndex+1] : owners.size();
-    return ((long int)(end-ownerStarts[boundaryIndex]));
+    const long long end=boundaryIndex+1<ownerStarts.size() ? ownerStarts.get(boundaryIndex+1) : owners.size();
+    return ((long int)(end-ownerStarts.get(boundaryIndex)));
 }
 const CsgRayEventReference* CsgRayClassification::getOwner(long int boundaryIndex, long int ownerIndex) const
 {
     if (ownerIndex<0 || ownerIndex>=getOwnerCount(boundaryIndex)) return NULL;
-    return &owners[((long int)(ownerStarts[boundaryIndex]))+ownerIndex];
+    return &owners.get(((long int)(ownerStarts.get(boundaryIndex)))+ownerIndex);
 }

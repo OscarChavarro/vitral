@@ -29,10 +29,10 @@ static const int BUTTON_PADDING = 28;
 static int textWidth(XFontSet fontSet, const String& text)
 {
     if ( fontSet == NULL ) {
-        return ((int)(text.size())) * 8;
+        return ((int)(text.length())) * 8;
     }
     return XmbTextEscapement(fontSet, text.c_str(),
-                             ((int)(text.size())));
+                             ((int)(text.length())));
 }
 
 /**
@@ -44,12 +44,12 @@ static ArrayList<String> wrapText(XFontSet fontSet, const String& text,
 {
     ArrayList<String> lines;
     String line;
-    int length = text.size();
+    int length = text.length();
     int start = 0;
     while ( start < length ) {
         int end = text.indexOf(' ', start);
         if ( end < 0 ) end = length;
-        String word = text.substr(start, end - start);
+        String word = text.substring(start, end);
         String candidate = line.isEmpty() ? word : line + " " + word;
         if ( !line.isEmpty() && textWidth(fontSet, candidate) > width ) {
             lines.add(line);
@@ -90,11 +90,12 @@ XtDialogHost::Form::Form(XtWidgetSet* widgetSet, XFontSet fontSet,
 XtDialogHost::Form::~Form()
 {
     long i;
-    for ( i = 0; i < trees.size(); i++ ) {
-        delete trees.getValue(i);
+    ArrayList<XtTreeView*> treeViews = trees.values();
+    for ( i = 0; i < treeViews.size(); i++ ) {
+        delete treeViews.get(i);
     }
     for ( i = 0; i < buttons.size(); i++ ) {
-        delete buttons[i];
+        delete buttons.get(i);
     }
     if ( shell != NULL ) {
         XtDestroyWidget(shell);
@@ -149,7 +150,7 @@ void XtDialogHost::Form::buildForm(Form* form, MessageSource* messages)
     int height = MARGIN;
     long i;
     for ( i = 0; i < inputs.size(); i++ ) {
-        String labelKey = inputs[i]->getLabelKey().c_str();
+        String labelKey = inputs.get(i)->getLabelKey().c_str();
         if ( labelKey.isEmpty() ) {
             prompts.add(ArrayList<String>());
         }
@@ -158,9 +159,9 @@ void XtDialogHost::Form::buildForm(Form* form, MessageSource* messages)
             prompts.add(wrapText(form->fontSet, message,
                                  form->width - 2 * MARGIN));
         }
-        height += ((int)(prompts[i].size())) * LINE_HEIGHT +
-            (prompts[i].isEmpty() ? 0 : 6) +
-            (inputs[i]->getKind().equals("tree") ? TREE_HEIGHT : FIELD_HEIGHT) +
+        height += ((int)(prompts.get(i).size())) * LINE_HEIGHT +
+            (prompts.get(i).isEmpty() ? 0 : 6) +
+            (inputs.get(i)->getKind().equals("tree") ? TREE_HEIGHT : FIELD_HEIGHT) +
             MARGIN;
     }
     form->buttonsY = height;
@@ -188,28 +189,28 @@ BOOLEAN XtDialogHost::Form::collectElements(const WidgetDialog* definition,
     ArrayList<const WidgetDialogElement*> pending;
     long i;
     for ( i = definition->getElements().size(); i > 0; i-- ) {
-        pending.add(&definition->getElements()[i - 1]);
+        pending.add(&definition->getElements().get(i - 1));
     }
     BOOLEAN withTree = FALSE;
     while ( !pending.isEmpty() ) {
-        const WidgetDialogElement* element = pending[pending.size() - 1];
+        const WidgetDialogElement* element = pending.get(pending.size() - 1);
         pending.remove(pending.size() - 1);
         String kind = element->getKind().c_str();
-        if ( kind == "textInput" || kind == "tree" ) {
+        if ( kind.equals("textInput") || kind.equals("tree") ) {
             inputs.add(element);
-            withTree = withTree || kind == "tree";
+            withTree = withTree || kind.equals("tree");
         }
-        else if ( kind == "action" ) {
+        else if ( kind.equals("action") ) {
             // Offered by the application with keys or menus
         }
-        else if ( kind == "button" ) {
+        else if ( kind.equals("button") ) {
             buttons.add(element);
         }
-        else if ( kind == "row" || kind == "column" ) {
+        else if ( kind.equals("row") || kind.equals("column") ) {
             const ArrayList<WidgetDialogElement>& children =
                 element->getChildren();
             for ( i = children.size(); i > 0; i-- ) {
-                pending.add(&children[i - 1]);
+                pending.add(&children.get(i - 1));
             }
         }
         else {
@@ -227,19 +228,19 @@ void XtDialogHost::Form::layoutInputs(Form* form, XtWidget frame,
     XtPanelWidgets* widgets = form->widgetSet->getPanelWidgets();
     int y = MARGIN;
     for ( long i = 0; i < inputs.size(); i++ ) {
-        for ( long line = 0; line < prompts[i].size(); line++ ) {
-            widgets->createLabel(frame, prompts[i][line], form->fontSet,
+        for ( long line = 0; line < prompts.get(i).size(); line++ ) {
+            widgets->createLabel(frame, prompts.get(i).get(line), form->fontSet,
                                  XtPanelWidgets::LEFT, MARGIN, y,
                                  form->width - 2 * MARGIN, LINE_HEIGHT);
             y += LINE_HEIGHT;
         }
-        if ( !prompts[i].isEmpty() ) {
+        if ( !prompts.get(i).isEmpty() ) {
             y += 6;
         }
-        if ( inputs[i]->getKind().equals("tree") ) {
+        if ( inputs.get(i)->getKind().equals("tree") ) {
             XtTreeView* tree = new XtTreeView(frame, form->fontSet, MARGIN, y,
                 form->width - 2 * MARGIN, TREE_HEIGHT);
-            form->trees.put(inputs[i]->getBinding(), tree);
+            form->trees.put(inputs.get(i)->getBinding(), tree);
             if ( form->firstField == NULL ) {
                 form->firstField = tree->getWidget();
             }
@@ -249,7 +250,7 @@ void XtDialogHost::Form::layoutInputs(Form* form, XtWidget frame,
         XtWidget field = widgets->createTextField(frame, "", form->fontSet,
             MARGIN, y, form->width - 2 * MARGIN, FIELD_HEIGHT,
             ignoreActivation, NULL);
-        form->fields.put(inputs[i]->getBinding(), field);
+        form->fields.put(inputs.get(i)->getBinding(), field);
         if ( form->firstField == NULL ) {
             form->firstField = field;
         }
@@ -268,8 +269,8 @@ void XtDialogHost::Form::createButtons(Form* form, XtWidget frame,
         XtDialogHost::Form::Button* button =
             new XtDialogHost::Form::Button;
         button->form = form;
-        button->action = buttons[i]->getAction().c_str();
-        button->label = messages->message(buttons[i]->getLabelKey().c_str());
+        button->action = buttons.get(i)->getAction().c_str();
+        button->label = messages->message(buttons.get(i)->getLabelKey().c_str());
         button->widget = widgets->createPushButton(frame, button->label,
             form->fontSet, 0, form->buttonsY, 1, BUTTON_HEIGHT,
             &XtDialogHost::Form::buttonPressed, button);
@@ -286,15 +287,15 @@ void XtDialogHost::Form::layoutButtons()
     ArrayList<int> widths;
     long i;
     for ( i = 0; i < buttons.size(); i++ ) {
-        widths.add(textWidth(fontSet, buttons[i]->label) +
+        widths.add(textWidth(fontSet, buttons.get(i)->label) +
                          BUTTON_PADDING);
-        rowWidth += widths[i] + (i > 0 ? BUTTON_GAP : 0);
+        rowWidth += widths.get(i) + (i > 0 ? BUTTON_GAP : 0);
     }
     int x = Math::max(MARGIN, (width - rowWidth) / 2);
     for ( i = 0; i < buttons.size(); i++ ) {
-        XtVaSetValues(buttons[i]->widget, XtNx, x, XtNy, buttonsY,
-                      XtNwidth, widths[i], XtNheight, BUTTON_HEIGHT, NULL);
-        x += widths[i] + BUTTON_GAP;
+        XtVaSetValues(buttons.get(i)->widget, XtNx, x, XtNy, buttonsY,
+                      XtNwidth, widths.get(i), XtNheight, BUTTON_HEIGHT, NULL);
+        x += widths.get(i) + BUTTON_GAP;
     }
 }
 
@@ -302,8 +303,8 @@ XtDialogHost::Form::Button* XtDialogHost::Form::findButton(
     const String& action) const
 {
     for ( long i = 0; i < buttons.size(); i++ ) {
-        if ( buttons[i]->action == action ) {
-            return buttons[i];
+        if ( buttons.get(i)->action.equals(action) ) {
+            return buttons.get(i);
         }
     }
     return NULL;

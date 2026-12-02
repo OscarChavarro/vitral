@@ -70,7 +70,7 @@ void OpenGL1CameraControlGizmoRenderer::draw(
 
     // All the surfaces first, so their depth hides the edges behind them
     for ( p = 0; p < CameraControlGizmo::NUMBER_OF_PARTS; p++ ) {
-        SimpleBody* part = gizmo->getParts()[p];
+        SimpleBody* part = gizmo->getParts().get(p);
         Matrix4x4d local = Matrix4x4d().translation(part->getPosition());
 
         // No lights: the pipeline uses a light at the camera
@@ -132,7 +132,7 @@ void OpenGL1CameraControlGizmoRenderer::draw(
     if ( labelPainter != NULL ) {
         ArrayList<int> faces = gizmo->getFaceRegions();
         for ( long i = 0; i < faces.size(); i++ ) {
-            int face = faces[i];
+            int face = faces.get(i);
             if ( gizmo->faceVisibility(face) < MIN_LABEL_VISIBILITY ) {
                 continue;
             }

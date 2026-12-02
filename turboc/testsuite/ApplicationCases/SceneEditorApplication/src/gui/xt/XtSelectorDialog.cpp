@@ -92,7 +92,7 @@ void XtSelectorDialog::collectSelected(
         selected.add(node);
     }
     for ( long i = 0; i < node->getChildren().size(); i++ ) {
-        collectSelected(&node->getChildren()[i], selected);
+        collectSelected(&node->getChildren().get(i), selected);
     }
 }
 
@@ -126,8 +126,8 @@ void XtSelectorDialog::selectBody(int index)
         return;
     }
     // The geometry objects are the third group, as in the Java selector
-    const DialogTreeNode& bodies = hierarchy.getChildren()[2];
-    tree->selectOnly(&bodies.getChildren()[index]);
+    const DialogTreeNode& bodies = hierarchy.getChildren().get(2);
+    tree->selectOnly(&bodies.getChildren().get(index));
 }
 
 void XtSelectorDialog::performAction(const String& action)
@@ -135,11 +135,11 @@ void XtSelectorDialog::performAction(const String& action)
     if ( !form->hasAction(action) ) {
         throw IllegalArgumentException("Unknown selector action: " + action);
     }
-    if ( action == "deleteSelected" ) {
+    if ( action.equals("deleteSelected") ) {
         presenter.deleteSelected();
         rebuild();
     }
-    else if ( action == "toggleVisibility" ) {
+    else if ( action.equals("toggleVisibility") ) {
         ArrayList<SimpleBody*> bodies = presenter.selectedBodies(
             form->tree(TREE_BINDING)->getSelection());
         if ( !bodies.isEmpty() ) {

@@ -72,7 +72,7 @@ CameraControlGizmo::CameraControlGizmo() :
 CameraControlGizmo::~CameraControlGizmo()
 {
     for ( long i = 0; i < parts.size(); i++ ) {
-        delete parts[i];
+        delete parts.get(i);
     }
     delete[] edgeSegments;
 }
@@ -166,7 +166,7 @@ const ArrayList<SimpleBody*>& CameraControlGizmo::getParts() const
 PolyhedralBoundedSolid* CameraControlGizmo::exportPartToPolyhedralBoundedSolid(
     int part) const
 {
-    SimpleBody* body = parts[part];
+    SimpleBody* body = parts.get(part);
     PolyhedralBoundedSolid* brep;
     Geometry* geometry = body->getGeometry();
 
@@ -189,7 +189,7 @@ ArrayList<float>* CameraControlGizmo::createEdgeSegments()
 
     for ( int p = 0; p < NUMBER_OF_PARTS; p++ ) {
         PolyhedralBoundedSolid* brep = exportPartToPolyhedralBoundedSolid(p);
-        Vector3Dd offset = parts[p]->getPosition();
+        Vector3Dd offset = parts.get(p)->getPosition();
         long n = brep->getEdgesList().size();
         ArrayList<float>& positions = segments[p];
         for ( long e = 0; e < n; e++ ) {
@@ -519,7 +519,7 @@ int CameraControlGizmo::pickRegion(const Ray& ray) const
 
     for ( int r = 0; r < parts.size(); r++ ) {
         RayHit hit(RayHit::DETAIL_NONE, TRUE);
-        if ( parts[r]->doIntersectionFirstHit(ray, &hit) ) {
+        if ( parts.get(r)->doIntersectionFirstHit(ray, &hit) ) {
             double t = hit.getRay() != NULL ? hit.getRay()->getT() :
                 hit.getHitDistance();
             if ( t < nearestT ) {
@@ -633,7 +633,7 @@ void CameraControlGizmo::updatePartMaterials()
             .withSpecular(ColorRgb(0.15, 0.15, 0.15))
             .withPhongExponent(20)
             .withOpacity(opacity);
-        parts[r]->setMaterial(new SimpleMaterial(m));
+        parts.get(r)->setMaterial(new SimpleMaterial(m));
     }
 }
 

@@ -17,9 +17,9 @@ GeometryMetadata::GeometryMetadata() : filename(NULL) {
 
 GeometryMetadata::~GeometryMetadata() {
     for (long int i = 0; i < descriptors.size(); i++) {
-        if (descriptors[i] != NULL) {
-            delete descriptors[i];
-            descriptors[i] = NULL;
+        if (descriptors.get(i) != NULL) {
+            delete descriptors.get(i);
+            descriptors.get(i) = NULL;
         }
     }
     descriptors.clear();
@@ -181,7 +181,7 @@ void GeometryMetadata::addDescriptor(ShapeDescriptor* descriptor) {
 String* GeometryMetadata::toString() const {
     char fullBuffer[4096];
     int offset = 0;
-    const char* filename_str = filename != NULL ? filename->toCString() : "NULL";
+    const char* filename_str = filename != NULL ? filename->c_str() : "NULL";
 
     offset += snprintf(fullBuffer + offset, sizeof(fullBuffer) - offset,
         "%s\n    . %ld shape descriptors\n",

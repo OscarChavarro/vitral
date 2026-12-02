@@ -44,10 +44,10 @@ int main()
     assert(!indexes.put(a, 33) && *indexes.get(b) == 22);
     assert(indexes.remove(a) && !indexes.containsKey(a));
     assert(indexes.containsKey(b) && *indexes.get(b) == 22);
-    NaturalOrderComparator<int*> order;
+    _NaturalOrderComparator<int*> order;
     assert(order.compare(a, b) != 0);
     assert(order.compare(a, b) == -order.compare(b, a));
-    assert(naturalOrderLess(1, 2) && !naturalOrderLess(2, 1));
+    assert(_naturalOrderLess(1, 2) && !_naturalOrderLess(2, 1));
     TreeMap<ValueKey, int> values;
     const ValueKey first(1);
     ValueKey second(2);

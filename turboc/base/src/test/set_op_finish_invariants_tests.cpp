@@ -34,8 +34,8 @@ baselineFixture(int row, ArrayList<PolyhedralBoundedSolid*>& pairs,
       case 2:
         first = Fixtures::createMant1986_2Pair();
         second = Fixtures::createMant1986_2Pair();
-        solidA = first[0];
-        solidB = second[1];
+        solidA = first.get(0);
+        solidB = second.get(1);
         if ( row == 0 ) {
             op = Modeler::UNION;
             label = "MANT1986_2 UNION";
@@ -47,22 +47,22 @@ baselineFixture(int row, ArrayList<PolyhedralBoundedSolid*>& pairs,
         break;
       case 1:
         first = Fixtures::createMant1986_2Pair();
-        solidA = first[0];
-        solidB = first[1];
+        solidA = first.get(0);
+        solidB = first.get(1);
         op = Modeler::INTERSECTION;
         label = "MANT1986_2 INTERSECTION";
         break;
       case 3:
         first = Fixtures::createMant1988_15_2Pair(0);
-        solidA = first[0];
-        solidB = first[1];
+        solidA = first.get(0);
+        solidB = first.get(1);
         op = Modeler::UNION;
         label = "MANT1988_15_2 UNION";
         break;
       default:
         first = Fixtures::createMant1988_6_13Pair();
-        solidA = first[0];
-        solidB = first[1];
+        solidA = first.get(0);
+        solidB = first.get(1);
         op = Modeler::SUBTRACT;
         label = "MANT1988_6_13 SUBTRACT";
         break;

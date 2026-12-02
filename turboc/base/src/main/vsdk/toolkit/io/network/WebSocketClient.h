@@ -1,13 +1,15 @@
-#ifndef __WEB_SOCKET__
-#define __WEB_SOCKET__
+#ifndef __WEB_SOCKET_CLIENT__
+#define __WEB_SOCKET_CLIENT__
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
+#include "java/net/Socket.h"
 
-
-class Socket;
-
-class WebSocket {
+/**
+Client side of a WebSocket connection (RFC 6455) over a `Socket`: connects to
+a `ws://` URL and reads the text messages.
+*/
+class WebSocketClient {
 private:
     struct ParsedUrl {
         String host;
@@ -15,10 +17,12 @@ private:
         String path;
     };
 
-    Socket* socket_;
-    BOOLEAN open_;
+    Socket* socket;
+    BOOLEAN open;
 
-    explicit WebSocket(Socket* socket);
+    explicit WebSocketClient(Socket* socket);
+    WebSocketClient(const WebSocketClient&);
+    WebSocketClient& operator=(const WebSocketClient&);
 
     static BOOLEAN parseUrl(const String& url, ParsedUrl* outUrl);
     static BOOLEAN extractStringPrefix(const String& text, const char* prefix);
@@ -28,13 +32,12 @@ private:
     static BOOLEAN discard(Socket* socket, unsigned long long length);
 
 public:
-    ~WebSocket();
+    ~WebSocketClient();
 
-    static WebSocket* connect(const String& serviceUrl);
+    static WebSocketClient* connect(const String& serviceUrl);
     BOOLEAN readText(String* outPayload);
     void close();
     BOOLEAN isOpen() const;
 };
-
 
 #endif

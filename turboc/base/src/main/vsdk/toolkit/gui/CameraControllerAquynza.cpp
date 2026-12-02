@@ -303,15 +303,6 @@ BOOLEAN CameraControllerAquynza::processMouseWheelEvent(const MouseEvent& e) {
     double orthogonalZoom = camera->getOrthogonalZoom();
     const double EPSILON = 0.0001;
 
-    double angleInc;
-    if (fov > 90) angleInc = degreesToRadians(10);
-    else if (fov > 45) angleInc = degreesToRadians(5);
-    else if (fov > 15) angleInc = degreesToRadians(2.5);
-    else if (fov > 5) angleInc = degreesToRadians(1);
-    else angleInc = degreesToRadians(0.1);
-    // Java computes it here too, and the wheel does not use it
-    (void)angleInc;
-
     int clicks = e.getClicks();
 
     if (clicks > 0) {

@@ -132,7 +132,7 @@ static void drawLines(Display* display, Drawable frame, GC gc,
         if (!hasLast || Math::abs(ax - lastX) > CHAIN_TOLERANCE ||
             Math::abs(ay - lastY) > CHAIN_TOLERANCE) {
             if (chain.size() > 1) {
-                XDrawLines(display, frame, gc, &chain[0], (int)chain.size(),
+                XDrawLines(display, frame, gc, &chain.get(0), (int)chain.size(),
                     CoordModeOrigin);
             }
             chain.clear();
@@ -150,7 +150,7 @@ static void drawLines(Display* display, Drawable frame, GC gc,
         delete b;
     }
     if (chain.size() > 1) {
-        XDrawLines(display, frame, gc, &chain[0], (int)chain.size(),
+        XDrawLines(display, frame, gc, &chain.get(0), (int)chain.size(),
             CoordModeOrigin);
     }
     XSetLineAttributes(display, gc, 1, LineSolid, CapButt, JoinMiter);
@@ -476,7 +476,7 @@ void XlibDrawingAreaRenderer::drawView(Display* display, Drawable frame,
         if (viewport->isShowGrid())
             addGrid(freeLines, camera);
         for (i = 0; i < bodies.size(); ++i) {
-            SimpleBody* body = bodies[i];
+            SimpleBody* body = bodies.get(i);
             if (!body || !body->getGeometry() || scene->isHidden(body)) continue;
             Geometry* geometry = body->getGeometry();
             BOOLEAN callerOwns = FALSE;
@@ -511,7 +511,7 @@ void XlibDrawingAreaRenderer::drawView(Display* display, Drawable frame,
             ArrayList<Calligraphic3DBuffer*> freeInput;
             ArrayList<Calligraphic2DBuffer*> freeVisible, freeHidden;
             for (i = 0; i < freeLines.size(); ++i) {
-                freeInput.add(&freeLines[i]->lines);
+                freeInput.add(&freeLines.get(i)->lines);
                 freeVisible.add(new Calligraphic2DBuffer());
                 freeHidden.add(new Calligraphic2DBuffer());
             }
@@ -530,18 +530,18 @@ void XlibDrawingAreaRenderer::drawView(Display* display, Drawable frame,
                 freeHidden);
             if (quality->isWiresSet()) {
                 for (i = 0; i < freeLines.size(); ++i) {
-                    drawLines(display, frame, gc, *freeHidden[i], x, y, width,
-                              height, pixel(display, visual, freeLines[i]->color), 1,
+                    drawLines(display, frame, gc, *freeHidden.get(i), x, y, width,
+                              height, pixel(display, visual, freeLines.get(i)->color), 1,
                               TRUE);
                 }
                 drawLines(display, frame, gc, hidden, x, y, width, height,
                           pixel(display, visual, ColorRgb(.32,.32,.32)), 1, TRUE);
             }
             for (i = 0; i < freeLines.size(); ++i) {
-                drawLines(display, frame, gc, *freeVisible[i], x, y, width,
-                          height, pixel(display, visual, freeLines[i]->color));
-                delete freeVisible[i];
-                delete freeHidden[i];
+                drawLines(display, frame, gc, *freeVisible.get(i), x, y, width,
+                          height, pixel(display, visual, freeLines.get(i)->color));
+                delete freeVisible.get(i);
+                delete freeHidden.get(i);
             }
             drawLines(display, frame, gc, visible, x, y, width, height,
                       pixel(display, visual, ColorRgb(0,0,0)));
@@ -553,17 +553,17 @@ void XlibDrawingAreaRenderer::drawView(Display* display, Drawable frame,
             Vector3Dd ends[2];
             for (i = 0; i < freeLines.size(); ++i) {
                 Calligraphic2DBuffer projected;
-                for (int j = 0; j < freeLines[i]->lines.getNumLines(); ++j) {
-                    freeLines[i]->lines.get3DLine(j, ends);
+                for (int j = 0; j < freeLines.get(i)->lines.getNumLines(); ++j) {
+                    freeLines.get(i)->lines.get3DLine(j, ends);
                     projectLine(projection, ends[0], ends[1], projected);
                 }
                 drawLines(display, frame, gc, projected, x, y, width, height,
-                          pixel(display, visual, freeLines[i]->color));
+                          pixel(display, visual, freeLines.get(i)->color));
             }
         }
-        for (i = 0; i < freeLines.size(); ++i) delete freeLines[i];
-        for (i = 0; i < surrogates.size(); ++i) delete surrogates[i];
-        for (i = 0; i < exported.size(); ++i) delete exported[i];
+        for (i = 0; i < freeLines.size(); ++i) delete freeLines.get(i);
+        for (i = 0; i < surrogates.size(); ++i) delete surrogates.get(i);
+        for (i = 0; i < exported.size(); ++i) delete exported.get(i);
     }
 
     // Must be the last to draw, over the scene
@@ -644,7 +644,7 @@ void XlibDrawingAreaRenderer::display(Display* display, Window window,
     BOOLEAN full = host->isFullScreenGuiMode() && set->countActiveViewports() == 1;
     if (!full) {
         for (long i = 0; i < viewports.size(); ++i) {
-            Viewport* v = viewports[i];
+            Viewport* v = viewports.get(i);
             if (!v->isActive() || v->getBorder() <= 0) continue;
             int x = ((int)(v->getStartXPercent() * width));
             int y = ((int)((1-v->getStartYPercent()-v->getSizeYPercent()) * height));
@@ -656,7 +656,7 @@ void XlibDrawingAreaRenderer::display(Display* display, Window window,
         }
     }
     for (long i = 0; i < viewports.size(); ++i) {
-        Viewport* v = viewports[i];
+        Viewport* v = viewports.get(i);
         if (!v->isActive() || (full && !set->isSelected(v))) continue;
         v->updatePixelArea(width, height);
         int x = full ? 0 : v->getPixelStartX();

@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/media/RGBAImageCompressed.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBAImageCompressedRenderer.h"
@@ -16,13 +17,16 @@ int OpenGL1RGBAImageCompressedRenderer::activate(RGBAImageCompressed* img) {
     }
 
     GLuint textureId = 0;
-    if (!compiledImages.tryGet(img, &textureId)) {
+    if (!compiledImages.containsKey(img)) {
         textureId = upload(img);
         if (textureId == 0) {
             return -1;
         }
         compiledImages.put(img, textureId);
         compiledTextureIds.add(textureId);
+    }
+    else {
+        textureId = *compiledImages.get(img);
     }
 
     glBindTexture(GL_TEXTURE_2D, textureId);
@@ -40,10 +44,10 @@ void OpenGL1RGBAImageCompressedRenderer::unload(RGBAImageCompressed* img) {
         return;
     }
 
-    GLuint textureId = 0;
-    if (!compiledImages.tryGet(img, &textureId)) {
+    if (!compiledImages.containsKey(img)) {
         return;
     }
+    GLuint textureId = *compiledImages.get(img);
 
     glDeleteTextures(1, &textureId);
     compiledImages.remove(img);
@@ -124,7 +128,7 @@ GLuint OpenGL1RGBAImageCompressedRenderer::upload(RGBAImageCompressed* img) {
         img->getYSize(),
         GL_RGBA,
         GL_UNSIGNED_BYTE,
-        rgba.data());
+        ArrayListStorage<unsigned char>::data(rgba));
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, OpenGL1ImageRenderer::magFilterParam());
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, OpenGL1ImageRenderer::minFilterParam());
@@ -158,7 +162,7 @@ ArrayList<unsigned char> OpenGL1RGBAImageCompressedRenderer::decompressToRGBA(co
 
     long int rgbaSize = (long int)width * (long int)height * 4L;
     ArrayList<unsigned char> rgba;
-    rgba.reserve(rgbaSize);
+    rgba.ensureCapacity(rgbaSize);
     for (long int k = 0; k < rgbaSize; k++) rgba.add(0);
 
     int blockSize = (fmt == RGBAImageCompressed::COMPRESSION_DXT1) ? 8 : 16;
@@ -216,17 +220,17 @@ ArrayList<unsigned char> OpenGL1RGBAImageCompressedRenderer::decompressToRGBA(co
                     int idx = (lookup >> (2 * (py * 4 + px))) & 0x3;
                     int dstBase = (pixY * width + pixX) * 4;
 
-                    rgba[dstBase + 0] = ((unsigned char)(cr[idx]));
-                    rgba[dstBase + 1] = ((unsigned char)(cg[idx]));
-                    rgba[dstBase + 2] = ((unsigned char)(cb[idx]));
+                    rgba.get(dstBase + 0) = ((unsigned char)(cr[idx]));
+                    rgba.get(dstBase + 1) = ((unsigned char)(cg[idx]));
+                    rgba.get(dstBase + 2) = ((unsigned char)(cb[idx]));
 
                     if (fmt == RGBAImageCompressed::COMPRESSION_DXT1) {
-                        rgba[dstBase + 3] = ((unsigned char)(ca[idx]));
+                        rgba.get(dstBase + 3) = ((unsigned char)(ca[idx]));
                     }
                     else if (fmt == RGBAImageCompressed::COMPRESSION_DXT3) {
                         int alphaShift = (py * 4 + px) * 4;
                         int alphaVal = (src[alphaOffset + alphaShift / 8] >> (alphaShift % 8)) & 0xF;
-                        rgba[dstBase + 3] = ((unsigned char)((alphaVal << 4) | alphaVal));
+                        rgba.get(dstBase + 3) = ((unsigned char)((alphaVal << 4) | alphaVal));
                     }
                     else {
                         int a0 = src[alphaOffset] & 0xFF;
@@ -235,7 +239,7 @@ ArrayList<unsigned char> OpenGL1RGBAImageCompressedRenderer::decompressToRGBA(co
                         buildAlphaTable(a0, a1, alphaTable);
                         unsigned long long alphaBits = readAlphaBits(src, alphaOffset + 2);
                         int aIdx = ((int)((alphaBits >> (3 * (py * 4 + px))) & VSDK_ULL(0x7)));
-                        rgba[dstBase + 3] = ((unsigned char)(alphaTable[aIdx]));
+                        rgba.get(dstBase + 3) = ((unsigned char)(alphaTable[aIdx]));
                     }
                 }
             }

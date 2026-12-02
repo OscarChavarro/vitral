@@ -67,7 +67,7 @@ template <class T>
 BOOLEAN
 PriorityQueue<T>::lessThan(const T& a, const T& b) const
 {
-    return a < b;
+    return _naturalOrderLess(a, b);
 }
 
 template <class T>
@@ -202,31 +202,25 @@ PriorityQueue<T>::clear()
 }
 
 template <class T>
-const T*
-PriorityQueue<T>::begin() const
+long
+PriorityQueue<T>::iteratorSize(const void *queue)
 {
-    return data + 1;
+    return ((const PriorityQueue<T> *)queue)->currentSize;
 }
 
 template <class T>
-const T*
-PriorityQueue<T>::end() const
+const T &
+PriorityQueue<T>::iteratorElement(const void *queue, long index)
 {
-    return data + currentSize + 1;
+    // The heap array, data[1] to data[currentSize]
+    return ((const PriorityQueue<T> *)queue)->data[index + 1];
 }
 
 template <class T>
-T*
-PriorityQueue<T>::begin()
+Iterator<T>
+PriorityQueue<T>::iterator() const
 {
-    return data + 1;
-}
-
-template <class T>
-T*
-PriorityQueue<T>::end()
-{
-    return data + currentSize + 1;
+    return _CollectionIterator<T>(this, iteratorSize, iteratorElement);
 }
 
 template <class T>

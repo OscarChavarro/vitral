@@ -1,5 +1,6 @@
 #include "java/util/ArrayList.txx"
 #include "render/PolygonTriangularRenderer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RendererConfigurationStateSelector.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
@@ -37,17 +38,17 @@ void PolygonTriangularRenderer::fillPolygonSurface(
     int totalVertices = 0;
     long int i;
     for (i = 0; i < polygon->loops.size(); ++i)
-        totalVertices += (int)polygon->loops[i]->vertices.size();
+        totalVertices += (int)polygon->loops.get(i)->vertices.size();
     if (totalVertices <= 0) return;
 
     double* vx = new double[(size_t)totalVertices];
     double* vz = new double[(size_t)totalVertices];
     int vi = 0;
     for (i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* loop = polygon->loops[i];
+        _Polygon2DContour* loop = polygon->loops.get(i);
         for (long int j = 0; j < loop->vertices.size(); ++j) {
-            vx[vi] = loop->vertices[j].x;
-            vz[vi] = loop->vertices[j].y;
+            vx[vi] = loop->vertices.get(j).x;
+            vz[vi] = loop->vertices.get(j).y;
             vi++;
         }
     }
@@ -94,7 +95,7 @@ void PolygonTriangularRenderer::fillPolygonSurface(
             OpenGL1RendererConfigurationStateSelector::activateConstantState(
                 mvp, fillR, fillG, fillB);
             glEnableClientState(GL_VERTEX_ARRAY);
-            glVertexPointer(3, GL_FLOAT, 0, pos.data());
+            glVertexPointer(3, GL_FLOAT, 0, ArrayListStorage<float>::data(pos));
             glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(pos.size() / 3));
             glDisableClientState(GL_VERTEX_ARRAY);
             OpenGL1RendererConfigurationStateSelector::deactivateState();
@@ -130,7 +131,7 @@ void PolygonTriangularRenderer::fillPolygonSurface(
         }
         if (wPos.size() > 0) {
             glLineWidth(1.0f);
-            drawColoredArrays(mvp, GL_LINES, wPos.data(), wCol.data(),
+            drawColoredArrays(mvp, GL_LINES, ArrayListStorage<float>::data(wPos), ArrayListStorage<float>::data(wCol),
                 (int)(wPos.size() / 3));
         }
     }
@@ -149,7 +150,7 @@ void PolygonTriangularRenderer::fillPolygonSurface(
         }
         if (pPos.size() > 0) {
             glPointSize(8.0f);
-            drawColoredArrays(mvp, GL_POINTS, pPos.data(), pCol.data(),
+            drawColoredArrays(mvp, GL_POINTS, ArrayListStorage<float>::data(pPos), ArrayListStorage<float>::data(pCol),
                 (int)(pPos.size() / 3));
             glPointSize(1.0f);
         }

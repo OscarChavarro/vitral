@@ -475,15 +475,15 @@ ArrayList<ArrayList<Vector3Dd> > RotateGizmo::buildVisibleRingArcs(
     ArrayList<Vector3Dd> current;
 
     for ( i = 0; i < n; i++ ) {
-        BOOLEAN visibleA = metrics[i] < 0;
-        BOOLEAN visibleB = metrics[i + 1] < 0;
+        BOOLEAN visibleA = metrics.get(i) < 0;
+        BOOLEAN visibleB = metrics.get(i + 1) < 0;
 
         if ( visibleA && current.size() == 0 ) {
-            current.add(points[i]);
+            current.add(points.get(i));
         }
         if ( visibleA != visibleB ) {
             Vector3Dd boundary = interpolateOnCircle(
-                center, points[i], points[i + 1], metrics[i], metrics[i + 1],
+                center, points.get(i), points.get(i + 1), metrics.get(i), metrics.get(i + 1),
                 radius);
 
             current.add(boundary);
@@ -497,7 +497,7 @@ ArrayList<ArrayList<Vector3Dd> > RotateGizmo::buildVisibleRingArcs(
             }
         }
         else if ( visibleA ) {
-            current.add(points[i + 1]);
+            current.add(points.get(i + 1));
         }
     }
     if ( current.size() > 1 ) {

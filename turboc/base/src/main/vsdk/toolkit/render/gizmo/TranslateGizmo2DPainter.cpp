@@ -73,13 +73,13 @@ void TranslateGizmo2DPainter::paint(Gizmo2DDrawList* out,
     for ( i = 0; i < segments.size(); i++ ) {
         Vector3Dd strip[4];
 
-        if ( gizmo->buildLineStrip(segments[i], strip) ) {
+        if ( gizmo->buildLineStrip(segments.get(i), strip) ) {
             projector.addStrip(translateAsList(strip, 4),
-                               segments[i].color(), 1.0);
+                               segments.get(i).color(), 1.0);
         }
     }
     for ( i = 0; i < elements.size(); i++ ) {
-        SimpleBody* element = elements[i];
+        SimpleBody* element = elements.get(i);
         Geometry* g = element->getGeometry();
 
         if ( g != NULL && g->instanceOf(Cone::CLASS) ) {
@@ -89,7 +89,7 @@ void TranslateGizmo2DPainter::paint(Gizmo2DDrawList* out,
 
     //- Translucent elements ----------------------------------------------
     for ( i = 0; i < elements.size(); i++ ) {
-        SimpleBody* element = elements[i];
+        SimpleBody* element = elements.get(i);
         Geometry* g = element->getGeometry();
 
         if ( g != NULL && g->instanceOf(Box::CLASS) ) {
@@ -121,7 +121,7 @@ void TranslateGizmo2DPainter::addCone(Gizmo2DProjector& projector,
     long i;
 
     for ( i = 1; i < baseFan.size(); i++ ) {
-        perimeter.add(baseFan[i]);
+        perimeter.add(baseFan.get(i));
     }
     projector.addPolygon(perimeter, dark, 1.0);
     projector.addFanTriangles(GizmoSolidTessellator::buildConeSideFan(
@@ -143,7 +143,7 @@ void TranslateGizmo2DPainter::addLabels(Gizmo2DProjector& projector,
 
     for ( i = 0; i < things.size() &&
               i < ReferenceFrameGizmo::NUMBER_OF_AXES; i++ ) {
-        SimpleBody* r = things[i];
+        SimpleBody* r = things.get(i);
         Geometry* g = r->getGeometry();
 
         if ( g == NULL ) {

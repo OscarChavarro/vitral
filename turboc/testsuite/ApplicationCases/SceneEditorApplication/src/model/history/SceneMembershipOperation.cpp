@@ -29,7 +29,7 @@ void SceneMembershipOperation::apply(const ArrayList<Entry>& toRemove,
         SceneElementKind::remove(kind, scene, toRemove.get(i).index());
     }
     for ( i = 0; i < toInsert.size(); i++ ) {
-        const Entry& entry = toInsert[i];
+        const Entry& entry = toInsert.get(i);
         SceneElementKind::insert(kind, scene, entry.index(), entry.element(),
                                  entry.selected());
     }

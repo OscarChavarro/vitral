@@ -51,7 +51,7 @@ main(int argc, char** argv)
 {
     String sceneFile = "../../../../etc/geometry/cow.obj";
     String outputFile = "output.ppm";
-    if (argc > 1 && argv[1] != 0 && String(argv[1]).size() > 0) {
+    if (argc > 1 && argv[1] != 0 && String(argv[1]).length() > 0) {
         outputFile = argv[1];
     }
 

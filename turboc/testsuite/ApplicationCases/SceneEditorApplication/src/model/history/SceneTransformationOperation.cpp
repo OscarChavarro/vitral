@@ -1,9 +1,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Collections.h"
+#include "java/util/ArrayList.txx"
 #include "model/history/EntityTransformState.h"
 #include "model/history/SceneTransformationOperation.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 static void copyStates(const ArrayList<EntityTransformState*>& source,
                 ArrayList<EntityTransformState*>& target)
@@ -80,7 +81,7 @@ BOOLEAN SceneTransformationOperation::absorb(UndoableOperation* next)
     }
     // Takes the placements after the other operation; the old ones go to
     // the other operation, deleted by the caller
-    Collections<EntityTransformState*>::swap(after, other->after);
+    ArrayListStorage<EntityTransformState*>::swapContents(after, other->after);
     lastChangeTime = other->lastChangeTime;
     return TRUE;
 }

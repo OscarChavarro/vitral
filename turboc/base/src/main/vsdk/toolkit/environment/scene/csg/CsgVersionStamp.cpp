@@ -13,10 +13,10 @@ CsgVersionStamp& CsgVersionStamp::operator=(const CsgVersionStamp& other)
     if (this!=&other) { long int i;
         clear();
         for (i =0;i<other.expressions.size();++i) {
-            expressions.add(other.expressions[i]); expressionVersions.add(other.expressionVersions[i]);
+            expressions.add(other.expressions.get(i)); expressionVersions.add(other.expressionVersions.get(i));
         }
         for (i =0;i<other.operands.size();++i) {
-            operands.add(other.operands[i]); operandVersions.add(other.operandVersions[i]);
+            operands.add(other.operands.get(i)); operandVersions.add(other.operandVersions.get(i));
         }
         complete=other.complete; captured=other.captured;
     }
@@ -66,11 +66,11 @@ BOOLEAN CsgVersionStamp::isCurrent() const
     if (!isComplete()) return FALSE;
     for (i =0;i<expressions.size();++i) {
         long long version=0;
-        if (!expressions[i]->queryStructureVersion(version) || version!=expressionVersions[i]) return FALSE;
+        if (!expressions.get(i)->queryStructureVersion(version) || version!=expressionVersions.get(i)) return FALSE;
     }
     for (i =0;i<operands.size();++i) {
         long long version=0;
-        if (!operands[i]->queryModificationVersion(version) || version!=operandVersions[i]) return FALSE;
+        if (!operands.get(i)->queryModificationVersion(version) || version!=operandVersions.get(i)) return FALSE;
     }
     return TRUE;
 }

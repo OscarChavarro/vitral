@@ -83,8 +83,8 @@ public:
 
     BOOLEAN operator<(const HalfEdgePair& other) const
     {
-        return naturalOrderLess(from, other.from) ||
-            (from == other.from && naturalOrderLess(to, other.to));
+        return _naturalOrderLess(from, other.from) ||
+            (from == other.from && _naturalOrderLess(to, other.to));
     }
 
     BOOLEAN operator==(const HalfEdgePair& other) const
@@ -224,7 +224,7 @@ void SetOperator::pruneStaleVertexFaceEntries(
     }
     i = 0;
     while ( i < list.size() ) {
-        if ( !present.contains(list[i].v) ) {
+        if ( !present.contains(list.get(i).v) ) {
             list.remove((long)i);
         }
         else {
@@ -708,7 +708,7 @@ void SetOperator::debugSolid(PolyhedralBoundedSolid* solid, const char* pattern)
     printf("**** DEBUGGING SOLID INFORMATION WRITEN TO FILES %s ****\n", pattern);
     String fileName = String(pattern) + ".txt";
     const String platformName = File::toPlatformName(fileName);
-    FILE* fd = fopen(platformName.toCString(), "w");
+    FILE* fd = fopen(platformName.c_str(), "w");
     if ( fd == 0 ) {
         return;
     }
@@ -806,7 +806,7 @@ void SetOperator::collectNullFaceViolations(const char* label,
     long i;
 
     for ( i = 0; i < nullFaces.size(); i++ ) {
-        _PolyhedralBoundedSolidFace* f = nullFaces[i];
+        _PolyhedralBoundedSolidFace* f = nullFaces.get(i);
         // A null face collapsed to a single point (only zero-length
         // strut rings, left where the section curve runs straight
         // through a vertex of one face) bounds no section and is

@@ -109,7 +109,7 @@ BOOLEAN TranslateGizmoInteractionTechnique::processKeyPressedEvent(
             ArrayList<double> target = inputGizmo->getValuesWithEdits();
 
             inputGizmo->cancelEditing();
-            gizmo->setPosition(Vector3Dd(target[0], target[1], target[2]));
+            gizmo->setPosition(Vector3Dd(target.get(0), target.get(1), target.get(2)));
             return TRUE;
         }
         return FALSE;

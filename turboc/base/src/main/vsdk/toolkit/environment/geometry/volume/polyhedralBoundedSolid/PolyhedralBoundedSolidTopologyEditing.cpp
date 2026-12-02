@@ -918,12 +918,12 @@ void PolyhedralBoundedSolidTopologyEditing::maximizeFaces(PolyhedralBoundedSolid
         }
         for ( i = 0; i < solid->getPolygonsList().size() && !restart; i++ ) {
             _PolyhedralBoundedSolidFace* faceA = solid->getPolygonsList().get(i);
-            if ( !hasPlane[i] ) {
+            if ( !hasPlane.get(i) ) {
                 continue;
             }
             for ( j = i + 1; j < solid->getPolygonsList().size(); j++ ) {
                 _PolyhedralBoundedSolidFace* faceB = solid->getPolygonsList().get(j);
-                if ( !hasPlane[j] ) {
+                if ( !hasPlane.get(j) ) {
                     continue;
                 }
 

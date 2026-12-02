@@ -24,7 +24,7 @@ checkCorpusSolid(CsgSampleCorpus sample, int which)
 {
     ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(sample);
-    PolyhedralBoundedSolid* source = pair[which];
+    PolyhedralBoundedSolid* source = pair.get(which);
     String message;
     BOOLEAN sourceStrict = Validation::validateStrict(source, &message);
 
@@ -32,8 +32,7 @@ checkCorpusSolid(CsgSampleCorpus sample, int which)
         PolyhedralBoundedSolidStructuralCopy::copy(source);
 
     printf("%s/%c\n", csgSampleCorpusName(sample), which == 0 ? 'A' : 'B');
-    EXPECT_TRUE(PolyhedralBoundedSolidTopologySummary::from(copy).toString() ==
-        PolyhedralBoundedSolidTopologySummary::from(source).toString());
+    EXPECT_TRUE(PolyhedralBoundedSolidTopologySummary::from(copy).toString().equals(PolyhedralBoundedSolidTopologySummary::from(source).toString()));
     EXPECT_EQ(Oracle::solidVolume(source), Oracle::solidVolume(copy));
     message = "";
     EXPECT_EQ(sourceStrict, Validation::validateStrict(copy, &message));
@@ -76,7 +75,7 @@ TEST(PolyhedralBoundedSolidStructuralCopy, given_copy_when_sourceIsChanged_then_
 {
     ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(HOLLOW_BRICK);
-    PolyhedralBoundedSolid* source = pair[0];
+    PolyhedralBoundedSolid* source = pair.get(0);
     PolyhedralBoundedSolid* copy =
         PolyhedralBoundedSolidStructuralCopy::copy(source);
     double volume = Oracle::solidVolume(copy);

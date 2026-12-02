@@ -8,7 +8,7 @@ void OpenGL1MatrixRenderer::draw(const float* mvpColumnMajor16, const Matrix4x4d
     Vector3Dd z(A.get(0, 2), A.get(1, 2), A.get(2, 2));
     Vector3Dd translation(A.get(0, 3), A.get(1, 3), A.get(2, 3));
     ArrayList<float> positions;
-    positions.reserve(18);
+    positions.ensureCapacity(18);
     positions.add((float)translation.x());
     positions.add((float)translation.y());
     positions.add((float)translation.z());
@@ -31,7 +31,7 @@ void OpenGL1MatrixRenderer::draw(const float* mvpColumnMajor16, const Matrix4x4d
     positions.add((float)(translation.z() + z.z()));
 
     ArrayList<float> colors;
-    colors.reserve(18);
+    colors.ensureCapacity(18);
     colors.add(1.0f); colors.add(0.0f); colors.add(0.0f);
     colors.add(1.0f); colors.add(0.0f); colors.add(0.0f);
     colors.add(0.0f); colors.add(1.0f); colors.add(0.0f);

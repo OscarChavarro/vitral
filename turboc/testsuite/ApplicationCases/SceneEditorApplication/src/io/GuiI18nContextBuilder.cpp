@@ -27,8 +27,8 @@ static WidgetMenu* buildMenu(Widget* context, const GuiNode& definition,
     menu->setName(definition.name.c_str());
 
     for ( long i = 0; i < definition.children.size(); i++ ) {
-        const GuiNode& child = definition.children[i];
-        if ( child.type == "menu" ) {
+        const GuiNode& child = definition.children.get(i);
+        if ( child.type.equals("menu") ) {
             WidgetMenu* childMenu =
                 buildMenu(context, child, registerChildPopups);
             if ( registerChildPopups ) {
@@ -42,7 +42,7 @@ static WidgetMenu* buildMenu(Widget* context, const GuiNode& definition,
             item->setName(child.name.c_str());
         }
         for ( long j = 0; j < child.modifiers.size(); j++ ) {
-            item->addModifier(child.modifiers[j].c_str());
+            item->addModifier(child.modifiers.get(j).c_str());
         }
         menu->addChild(item);
     }
@@ -102,13 +102,13 @@ static void importCommands(Widget* context, const String& json,
 {
     const ArrayList<GuiCommand> commands = GuiJsonReader(json).readCommands();
     for ( long i = 0; i < commands.size(); i++ ) {
-        const GuiCommand& definition = commands[i];
+        const GuiCommand& definition = commands.get(i);
         WidgetCommand* command = new WidgetCommand();
         command->setId(definition.id.c_str());
         command->setName(definition.get("name").c_str());
         command->setBrief(definition.get("brief").c_str());
         for ( long j = 0; j < definition.help.size(); j++ ) {
-            command->appendToHelp(definition.help[j].c_str());
+            command->appendToHelp(definition.help.get(j).c_str());
         }
 
         command->setIcon(loadIcon(globalDataPath, definition, "icon"));
@@ -131,14 +131,14 @@ static void importButtonGroups(Widget* context, const String& json)
         GuiJsonReader(json).readButtonGroups();
     for ( long i = 0; i < groups.size(); i++ ) {
         WidgetButtonGroup* group = new WidgetButtonGroup(context);
-        group->setName(groups[i].name.c_str());
-        group->setShowIcons(groups[i].showIcons);
-        group->setShowText(groups[i].showText);
-        group->setTitle(groups[i].showTitle);
-        group->setDirection(groups[i].horizontal ?
+        group->setName(groups.get(i).name.c_str());
+        group->setShowIcons(groups.get(i).showIcons);
+        group->setShowText(groups.get(i).showText);
+        group->setTitle(groups.get(i).showTitle);
+        group->setDirection(groups.get(i).horizontal ?
             WidgetButtonGroup::HORIZONTAL : WidgetButtonGroup::VERTICAL);
-        for ( long j = 0; j < groups[i].commands.size(); j++ ) {
-            group->addCommandByName(groups[i].commands[j].c_str());
+        for ( long j = 0; j < groups.get(i).commands.size(); j++ ) {
+            group->addCommandByName(groups.get(i).commands.get(j).c_str());
         }
         context->addButtonGroup(group);
     }
@@ -156,16 +156,18 @@ Widget* GuiI18nContextBuilder::build(const String& json,
 
     const ArrayList<GuiNode> popups = GuiJsonReader(json).readPopups();
     for ( long i = 0; i < popups.size(); i++ ) {
-        context->addPopupMenu(buildMenu(context, popups[i], TRUE));
+        context->addPopupMenu(buildMenu(context, popups.get(i), TRUE));
     }
 
     importButtonGroups(context, json);
 
     const TreeMap<String, String> messages =
         GuiJsonReader(json).readMessages();
-    for ( long m = 0; m < messages.size(); m++ ) {
-        context->addMessage(messages.getKey(m).c_str(),
-                            messages.getValue(m).c_str());
+    TreeSet<String> messageSet = messages.keySet();
+    ArrayList<String> messageIds(messageSet.iterator());
+    for ( long m = 0; m < messageIds.size(); m++ ) {
+        context->addMessage(messageIds.get(m).c_str(),
+                            messages.get(messageIds.get(m))->c_str());
     }
 
     // The dialogs, shared by every language and port

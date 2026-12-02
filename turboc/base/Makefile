@@ -15,6 +15,7 @@ CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
 SOURCES = \
     src/main/vsdk/toolkit/common/VSDK.cpp \
     src/main/vsdk/toolkit/common/Cpp98Support.cpp \
+    src/main/vsdk/toolkit/common/SystemProperties.cpp \
     src/main/vsdk/toolkit/common/Entity.cpp \
     src/main/vsdk/toolkit/common/EntityControlAccessor.cpp \
     src/main/vsdk/toolkit/gui/editor/ControlSpecification.cpp \
@@ -64,9 +65,13 @@ SOURCES = \
     src/main/java/lang/ProcessBuilder.cpp \
     src/main/java/lang/Thread.cpp \
     src/main/java/io/InputStream.cpp \
+    src/main/java/io/OutputStream.cpp \
     src/main/java/io/File.cpp \
     src/main/java/io/FileInputStream.cpp \
     src/main/java/io/FileOutputStream.cpp \
+    src/main/java/io/RandomAccessFile.cpp \
+    src/main/java/io/ByteArrayInputStream.cpp \
+    src/main/java/io/ByteArrayOutputStream.cpp \
     src/main/java/io/BufferedInputStream.cpp \
     src/main/java/io/BufferedOutputStream.cpp \
     src/main/java/io/PrintStream.cpp \
@@ -77,12 +82,13 @@ SOURCES = \
     src/main/java/io/FileReader.cpp \
     src/main/java/io/StreamTokenizer.cpp \
     src/main/java/nio/file/Files.cpp \
+    src/main/java/nio/channels/FileChannel.cpp \
     src/main/java/net/ServerSocket.cpp \
-    src/main/java/net/SocketInputStream.cpp \
-    src/main/java/net/SocketOutputStream.cpp \
+    src/main/java/net/_SocketInputStream.cpp \
+    src/main/java/net/_SocketOutputStream.cpp \
     src/main/java/net/Socket.cpp \
-    src/main/java/net/WebSocket.cpp \
     src/main/java/util/Formatter.cpp \
+    src/main/java/util/_CFormatter.cpp \
     src/main/java/util/StringTokenizer.cpp \
     src/main/java/util/regex/Pattern.cpp \
     src/main/java/util/concurrent/Executors.cpp \
@@ -102,6 +108,7 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2InfinitePlaneGizmoMapper.cpp \
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2RayGizmoMapper.cpp \
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.cpp \
+    src/main/vsdk/toolkit/io/network/WebSocketClient.cpp \
     src/main/vsdk/toolkit/gui/RendererConfigurationController.cpp \
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorConsole.cpp \
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorConsoleLongFormat.cpp \

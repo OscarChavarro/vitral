@@ -172,7 +172,7 @@ BOOLEAN Transformer::transform(const Document* document,
 {
     String xmlText = toXmlText(document);
     const String platformName = File::toPlatformName(file.getPath());
-    FILE* fd = fopen(platformName.toCString(), "wb");
+    FILE* fd = fopen(platformName.c_str(), "wb");
     if ( fd == NULL ) {
         return FALSE;
     }

@@ -206,11 +206,17 @@ E ArrayDeque<E>::pollLast() {
 }
 
 template <class E>
-E ArrayDeque<E>::get(long index) const {
-    if (index < 0 || index >= size()) {
-        return vsdkDefaultValue((E *)NULL);
-    }
-    long m = mask();
-    return elements[(head + index) & m];
+long ArrayDeque<E>::iteratorSize(const void *deque) {
+    return ((const ArrayDeque<E> *)deque)->size();
 }
 
+template <class E>
+const E &ArrayDeque<E>::iteratorElement(const void *deque, long index) {
+    const ArrayDeque<E> *self = (const ArrayDeque<E> *)deque;
+    return self->elements[(self->head + index) & self->mask()];
+}
+
+template <class E>
+Iterator<E> ArrayDeque<E>::iterator() const {
+    return _CollectionIterator<E>(this, iteratorSize, iteratorElement);
+}

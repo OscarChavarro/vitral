@@ -63,8 +63,8 @@ BOOLEAN CsgExpressionEquivalence::sameSets(const ArrayList<const CsgOperandView*
         for (long int i=0;i<from.size();++i) {
             BOOLEAN found=FALSE;
             for (long int j=0;j<to.size() && !found;++j)
-                found=direction==0 ? sameView(*from[i],*to[j],pathA,pathB) :
-                    sameView(*to[j],*from[i],pathA,pathB);
+                found=direction==0 ? sameView(*from.get(i),*to.get(j),pathA,pathB) :
+                    sameView(*to.get(j),*from.get(i),pathA,pathB);
             if (!found) return FALSE;
         }
     }

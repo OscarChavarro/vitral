@@ -37,10 +37,10 @@ TEST(CircularArrayList, given_threeElements_when_traversed_then_orderAndNeighbor
     abc(list);
 
     EXPECT_EQ(3, list.size());
-    EXPECT_TRUE(list.get(0) == "a");
-    EXPECT_TRUE(list.get(2) == "c");
-    EXPECT_TRUE(list.nextOf("c") == "a");
-    EXPECT_TRUE(list.previousOf("a") == "c");
+    EXPECT_TRUE(list.get(0).equals("a"));
+    EXPECT_TRUE(list.get(2).equals("c"));
+    EXPECT_TRUE(list.nextOf("c").equals("a"));
+    EXPECT_TRUE(list.previousOf("a").equals("c"));
 }
 
 TEST(CircularArrayList, given_threeElements_when_insertBeforeHead_then_newElementBecomesHead)
@@ -51,9 +51,9 @@ TEST(CircularArrayList, given_threeElements_when_insertBeforeHead_then_newElemen
     list.insertBefore("x", "a");
 
     EXPECT_EQ(4, list.size());
-    EXPECT_TRUE(list.get(0) == "x");
-    EXPECT_TRUE(list.nextOf("x") == "a");
-    EXPECT_TRUE(list.previousOf("x") == "c");
+    EXPECT_TRUE(list.get(0).equals("x"));
+    EXPECT_TRUE(list.nextOf("x").equals("a"));
+    EXPECT_TRUE(list.previousOf("x").equals("c"));
 }
 
 TEST(CircularArrayList, given_threeElements_when_reverse_then_orderIsMirrored)
@@ -63,9 +63,9 @@ TEST(CircularArrayList, given_threeElements_when_reverse_then_orderIsMirrored)
 
     list.reverse();
 
-    EXPECT_TRUE(list.get(0) == "c");
-    EXPECT_TRUE(list.get(1) == "b");
-    EXPECT_TRUE(list.get(2) == "a");
+    EXPECT_TRUE(list.get(0).equals("c"));
+    EXPECT_TRUE(list.get(1).equals("b"));
+    EXPECT_TRUE(list.get(2).equals("a"));
 }
 
 /**
@@ -84,9 +84,9 @@ TEST(CircularArrayList, given_listEmptiedByRemove_when_add_then_onlyTheNewElemen
     list.add("b");
 
     EXPECT_EQ(1, list.size());
-    EXPECT_TRUE(list.get(0) == "b");
-    EXPECT_TRUE(list.nextOf("b") == "b");
-    EXPECT_TRUE(list.previousOf("b") == "b");
+    EXPECT_TRUE(list.get(0).equals("b"));
+    EXPECT_TRUE(list.nextOf("b").equals("b"));
+    EXPECT_TRUE(list.previousOf("b").equals("b"));
 }
 
 /**
@@ -103,10 +103,10 @@ TEST(CircularArrayList, given_listEmptiedByRemove_when_addAndInsertBefore_then_n
     list.insertBefore("c", "b");
 
     EXPECT_EQ(2, list.size());
-    EXPECT_TRUE(list.get(0) == "c");
-    EXPECT_TRUE(list.get(1) == "b");
-    EXPECT_TRUE(list.nextOf("c") == "b");
-    EXPECT_TRUE(list.nextOf("b") == "c");
+    EXPECT_TRUE(list.get(0).equals("c"));
+    EXPECT_TRUE(list.get(1).equals("b"));
+    EXPECT_TRUE(list.nextOf("c").equals("b"));
+    EXPECT_TRUE(list.nextOf("b").equals("c"));
 }
 
 /**
@@ -123,7 +123,7 @@ TEST(CircularArrayList, given_windowLeftOnAnElement_when_removeWithInvalidIndex_
     EXPECT_THROW(list.remove(7), IndexOutOfBoundsException);
 
     EXPECT_EQ(3, list.size());
-    EXPECT_TRUE(list.get(1) == "b");
+    EXPECT_TRUE(list.get(1).equals("b"));
 }
 
 /**
@@ -142,7 +142,7 @@ TEST(CircularArrayList, given_missingPivot_when_insertBefore_then_errorAndListIs
         IllegalArgumentException);
 
     EXPECT_EQ(3, list.size());
-    EXPECT_TRUE(list.get(0) == "a");
+    EXPECT_TRUE(list.get(0).equals("a"));
 }
 
 TEST(CircularArrayList, given_linkableElements_when_reorderedAndRemoved_then_neighborsStayConsistent)
@@ -300,17 +300,17 @@ TEST(CircularArrayList, given_cursor_when_iteratedBothWays_then_itWrapsAround)
     CircularArrayList<String> list;
     abc(list);
 
-    EXPECT_TRUE(list.next() == "a");
-    EXPECT_TRUE(list.next() == "b");
-    EXPECT_TRUE(list.next() == "c");
-    EXPECT_TRUE(list.next() == "a");
+    EXPECT_TRUE(list.next().equals("a"));
+    EXPECT_TRUE(list.next().equals("b"));
+    EXPECT_TRUE(list.next().equals("c"));
+    EXPECT_TRUE(list.next().equals("a"));
     list.locateWindowAtIndex(0);
-    EXPECT_TRUE(list.previous() == "a");
-    EXPECT_TRUE(list.previous() == "c");
-    EXPECT_TRUE(list.getWindow() == "b");
+    EXPECT_TRUE(list.previous().equals("a"));
+    EXPECT_TRUE(list.previous().equals("c"));
+    EXPECT_TRUE(list.getWindow().equals("b"));
     list.push("z");
-    EXPECT_TRUE(list.get(0) == "z");
-    EXPECT_TRUE(list.getWindow() == "a");
+    EXPECT_TRUE(list.get(0).equals("z"));
+    EXPECT_TRUE(list.getWindow().equals("a"));
 }
 
 VITRAL_TEST_MAIN()

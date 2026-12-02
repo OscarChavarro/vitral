@@ -164,7 +164,7 @@ private:
     static inline double absolute(double a) { return a < 0.0 ? -a : a; }
 };
 
-/** Equality of the elements of ArrayList (see vsdkEquals in ArrayList.h) */
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
 inline BOOLEAN
 vsdkEquals(const Vector3Dd &a, const Vector3Dd &b)
 {

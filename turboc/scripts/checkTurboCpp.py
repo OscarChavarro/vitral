@@ -51,7 +51,8 @@ FRIEND_RE = re.compile(r"\bfriend\b")
 TERNARY_RE = re.compile(r"\?[^;]*(?:\bString\s*\(|(?<!new )\b[A-Z]\w*\s*\(\s*\))")
 DEFAULT_ROOTS = ("base/src/main", "dos/src/main", "bgi/src", "testsuite/BGIExamples", "testsuite/OfflineExamples")
 # Sources of base that the DOS batches do not compile (see map_to_83.py)
-EXCLUDED = ("java/net/", "java/util/regex/", "TangibleInterfaceNetworkClient")
+EXCLUDED = ("java/net/", "java/util/regex/", "TangibleInterfaceNetworkClient",
+            "WebSocketClient")
 
 
 def strip(text):

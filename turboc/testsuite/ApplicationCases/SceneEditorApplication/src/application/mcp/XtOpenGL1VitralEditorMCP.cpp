@@ -235,7 +235,7 @@ public:
 
     BOOLEAN isOpen() const
     {
-        return serverSocket.isOpen();
+        return !serverSocket.isClosed();
     }
 
     int listeningFd() const
@@ -278,7 +278,7 @@ void XtOpenGL1VitralEditorMCP::run()
     fflush(stdout);
 
     ServerSocket serverSocket(tcpPort);
-    if ( !serverSocket.isOpen() ) {
+    if ( serverSocket.isClosed() ) {
         fprintf(stderr, "Error in XtOpenGL1VitralEditorMCP communications!\n");
         fprintf(stderr, "Can not listen on TCP port %d\n", tcpPort);
         return;
