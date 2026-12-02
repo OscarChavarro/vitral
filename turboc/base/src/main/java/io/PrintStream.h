@@ -5,13 +5,14 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/OutputStream.h"
+#include "java/lang/Appendable.h"
 
 /**
 C++ port of `java.io.PrintStream`. As in Java, it never throws
 `IOException`: a failed write, flush or close of the wrapped stream is
 recorded, and `checkError` reports it.
 */
-class PrintStream : public OutputStream {
+class PrintStream : public OutputStream, public Appendable {
   private:
     OutputStream *stream;
     BOOLEAN autoFlush;
@@ -25,6 +26,16 @@ class PrintStream : public OutputStream {
 
     static void
     writeFormatted(OutputStream *stream, const char *format, va_list arguments);
+
+  protected:
+    void
+    appendText(const String &text);
+
+    void
+    appendRange(const String &text, int start, int end);
+
+    void
+    appendCharacter(char ch);
 
   public:
     explicit PrintStream(OutputStream *stream);
@@ -43,6 +54,24 @@ class PrintStream : public OutputStream {
 
     PrintStream &
     printf(const char *format, ...);
+
+    PrintStream &
+    append(const String &text);
+
+    /**
+    @throws IndexOutOfBoundsException when the range is not in the text
+    */
+    PrintStream &
+    append(const String &text, int start, int end);
+
+    PrintStream &
+    append(char ch);
+
+    Closeable *
+    asCloseable();
+
+    Flushable *
+    asFlushable();
 
     void
     print(const char *text) const;

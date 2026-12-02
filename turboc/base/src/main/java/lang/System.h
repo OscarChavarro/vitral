@@ -32,8 +32,10 @@ class System {
     Sets a system property (as `-Dkey=value` does in Java).
     @param key name of the property
     @param value value of the property
+    @return its previous value, or an empty string if it was not set (Java
+    returns null)
     */
-    static void setProperty(const String& key, const String& value);
+    static String setProperty(const String& key, const String& value);
 };
 
 

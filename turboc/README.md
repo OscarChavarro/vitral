@@ -512,6 +512,8 @@ rules:
     conditions (`if ( T* x = ... )`), and a variable declared in a `for`
     lives until the end of the enclosing block, so it is not declared
     again there (declare it before the first loop).
+  - A virtual function keeps the return type of the one it overrides (no
+    covariant returns): see `java/lang/Appendable.h`.
   - `long long` is a 32 bit `long` on Turbo C++: its literals are written
     `VSDK_LL(...)` / `VSDK_ULL(...)`, and overloads for both `long` and
     `long long` only declare the `long long` one with `VSDK_HAS_LONG_LONG`.

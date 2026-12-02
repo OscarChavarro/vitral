@@ -2,9 +2,10 @@
 #define __STRING_BUILDER__
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/Appendable.h"
 #include "java/lang/String.h"
 
-class StringBuilder {
+class StringBuilder : public Appendable {
   private:
 char *value;
 int lengthValue;
@@ -15,6 +16,16 @@ ensureCapacity(int requiredLength);
 
 void
 assignText(const char *text, int textLength);
+
+  protected:
+void
+appendText(const String &text);
+
+void
+appendRange(const String &text, int start, int end);
+
+void
+appendCharacter(char ch);
 
   public:
 StringBuilder();
@@ -43,14 +54,24 @@ string).
 void
 setLength(int newLength);
 
+StringBuilder *
+asStringBuilder();
+
 StringBuilder &
 append(const String &text);
+
+/**
+Appends the characters of `text` from `start` to `end` (not included).
+@throws IndexOutOfBoundsException when they are not in the text
+*/
+StringBuilder &
+append(const String &text, int start, int end);
 
 StringBuilder &
 append(const char *text);
 
 StringBuilder &
-append(const char *text, int textLength);
+append(const char *text, int offset, int textLength);
 
 StringBuilder &
 append(char ch);

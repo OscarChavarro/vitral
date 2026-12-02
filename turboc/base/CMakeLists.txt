@@ -125,6 +125,7 @@ set(VITRAL_BASE_SOURCES
     src/main/java/io/FileReader.cpp
     src/main/java/io/StreamTokenizer.cpp
     src/main/java/nio/file/Files.cpp
+    src/main/java/nio/file/Path.cpp
     src/main/java/nio/channels/FileChannel.cpp
     src/main/java/net/ServerSocket.cpp
     src/main/java/net/_SocketInputStream.cpp
@@ -203,6 +204,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMeshGroupVoxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/FunctionalExplicitSurfaceVoxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/SurfaceRayIntersection.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryTriangulator.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryCalligraphicExporter.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/MonotoneDecompositionTriangulator.cpp
@@ -273,6 +275,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/dithering/ColorCube.cpp
     src/main/vsdk/toolkit/render/dithering/Dithering.cpp
     src/main/vsdk/toolkit/render/raster/Rasterizer2D.cpp
+    src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.cpp
+    src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.cpp
+    src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonScanConverter.cpp
     src/main/vsdk/toolkit/render/hiddenLine/WireframeRenderer.cpp
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugger.cpp
     src/main/vsdk/toolkit/render/shaders/CpuTextureSamplingConfig.cpp

@@ -19,8 +19,9 @@ DrawingArea::DrawingArea(ViewportSet* viewportSet)
       lastInteractionMode(InteractionMode::SELECT),
       colorCaptureRequested(FALSE), depthCaptureRequested(FALSE),
       contoursRequested(FALSE), projectedViewsDebugRequested(FALSE),
-      hasPendingViewportExport(FALSE), pendingViewportExportJpg(FALSE),
-      hasPendingWorkspaceExport(FALSE), canvasWidth(0), canvasHeight(0),
+      hasPendingViewportExport(FALSE), pendingViewportExportFile(""),
+      pendingViewportExportJpg(FALSE), hasPendingWorkspaceExport(FALSE),
+      pendingWorkspaceExportFile(""), canvasWidth(0), canvasHeight(0),
       contentGeneration(0), interactiveGestureInCourse(FALSE)
 {
 }

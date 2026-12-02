@@ -82,6 +82,7 @@ base/src/main/java/io/ByteArrayInputStream.cpp,BASE/SRC/MAIN/JAVA/IO/BYARINST.CP
 base/src/main/java/io/ByteArrayInputStream.h,BASE/SRC/MAIN/JAVA/IO/BYARINST.H,ByteArrayInputStream.h,BYARINST.H
 base/src/main/java/io/ByteArrayOutputStream.cpp,BASE/SRC/MAIN/JAVA/IO/BYAROUST.CPP,ByteArrayOutputStream.cpp,BYAROUST.CPP
 base/src/main/java/io/ByteArrayOutputStream.h,BASE/SRC/MAIN/JAVA/IO/BYAROUST.H,ByteArrayOutputStream.h,BYAROUST.H
+base/src/main/java/io/Closeable.h,BASE/SRC/MAIN/JAVA/IO/CLOSEABL.H,Closeable.h,CLOSEABL.H
 base/src/main/java/io/File.cpp,BASE/SRC/MAIN/JAVA/IO/FILE.CPP,File.cpp,FILE.CPP
 base/src/main/java/io/File.h,BASE/SRC/MAIN/JAVA/IO/FILE.H,File.h,FILE.H
 base/src/main/java/io/FileDescriptor.h,BASE/SRC/MAIN/JAVA/IO/FILEDESC.H,FileDescriptor.h,FILEDESC.H
@@ -91,6 +92,7 @@ base/src/main/java/io/FileOutputStream.cpp,BASE/SRC/MAIN/JAVA/IO/FILOUTST.CPP,Fi
 base/src/main/java/io/FileOutputStream.h,BASE/SRC/MAIN/JAVA/IO/FILOUTST.H,FileOutputStream.h,FILOUTST.H
 base/src/main/java/io/FileReader.cpp,BASE/SRC/MAIN/JAVA/IO/FILEREAD.CPP,FileReader.cpp,FILEREAD.CPP
 base/src/main/java/io/FileReader.h,BASE/SRC/MAIN/JAVA/IO/FILEREAD.H,FileReader.h,FILEREAD.H
+base/src/main/java/io/Flushable.h,BASE/SRC/MAIN/JAVA/IO/FLUSHABL.H,Flushable.h,FLUSHABL.H
 base/src/main/java/io/IOException.h,BASE/SRC/MAIN/JAVA/IO/IOEXCEPT.H,IOException.h,IOEXCEPT.H
 base/src/main/java/io/InputStream.cpp,BASE/SRC/MAIN/JAVA/IO/INPUSTRE.CPP,InputStream.cpp,INPUSTRE.CPP
 base/src/main/java/io/InputStream.h,BASE/SRC/MAIN/JAVA/IO/INPUSTRE.H,InputStream.h,INPUSTRE.H
@@ -109,6 +111,8 @@ base/src/main/java/io/Reader.h,BASE/SRC/MAIN/JAVA/IO/READER.H,Reader.h,READER.H
 base/src/main/java/io/StreamTokenizer.cpp,BASE/SRC/MAIN/JAVA/IO/STRETOKE.CPP,StreamTokenizer.cpp,STRETOKE.CPP
 base/src/main/java/io/StreamTokenizer.h,BASE/SRC/MAIN/JAVA/IO/STRETOKE.H,StreamTokenizer.h,STRETOKE.H
 base/src/main/java/io/_FileDescriptorImpl.h,BASE/SRC/MAIN/JAVA/IO/_FIDESIM.H,_FileDescriptorImpl.h,_FIDESIM.H
+base/src/main/java/lang/Appendable.h,BASE/SRC/MAIN/JAVA/LANG/APPENDAB.H,Appendable.h,APPENDAB.H
+base/src/main/java/lang/AutoCloseable.h,BASE/SRC/MAIN/JAVA/LANG/AUTOCLOS.H,AutoCloseable.h,AUTOCLOS.H
 base/src/main/java/lang/Boolean.h,BASE/SRC/MAIN/JAVA/LANG/BOOLEAN.H,Boolean.h,BOOLEAN.H
 base/src/main/java/lang/Byte.h,BASE/SRC/MAIN/JAVA/LANG/BYTE.H,Byte.h,BYTE.H
 base/src/main/java/lang/Character.cpp,BASE/SRC/MAIN/JAVA/LANG/CHARACTE.CPP,Character.cpp,CHARACTE.CPP
@@ -159,6 +163,8 @@ base/src/main/java/net/_SocketOutputStream.cpp,BASE/SRC/MAIN/JAVA/NET/_SOOUTST.C
 base/src/main/java/net/_SocketOutputStream.h,BASE/SRC/MAIN/JAVA/NET/_SOOUTST.H,_SocketOutputStream.h,_SOOUTST.H
 base/src/main/java/nio/file/Files.cpp,BASE/SRC/MAIN/JAVA/NIO/FILE/FILES.CPP,Files.cpp,FILES.CPP
 base/src/main/java/nio/file/Files.h,BASE/SRC/MAIN/JAVA/NIO/FILE/FILES.H,Files.h,FILES.H
+base/src/main/java/nio/file/Path.cpp,BASE/SRC/MAIN/JAVA/NIO/FILE/PATH.CPP,Path.cpp,PATH.CPP
+base/src/main/java/nio/file/Path.h,BASE/SRC/MAIN/JAVA/NIO/FILE/PATH.H,Path.h,PATH.H
 base/src/main/java/util/ArrayDeque.h,BASE/SRC/MAIN/JAVA/UTIL/ARRADEQU.H,ArrayDeque.h,ARRADEQU.H
 base/src/main/java/util/ArrayDeque.txx,BASE/SRC/MAIN/JAVA/UTIL/ARRADEQU.TXX,ArrayDeque.txx,ARRADEQU.TXX
 base/src/main/java/util/ArrayList.h,BASE/SRC/MAIN/JAVA/UTIL/ARRALIST.H,ArrayList.h,ARRALIST.H
@@ -168,6 +174,7 @@ base/src/main/java/util/Collections.txx,BASE/SRC/MAIN/JAVA/UTIL/COLLECTI.TXX,Col
 base/src/main/java/util/Comparator.h,BASE/SRC/MAIN/JAVA/UTIL/COMPARAT.H,Comparator.h,COMPARAT.H
 base/src/main/java/util/Formatter.cpp,BASE/SRC/MAIN/JAVA/UTIL/FORMATTE.CPP,Formatter.cpp,FORMATTE.CPP
 base/src/main/java/util/Formatter.h,BASE/SRC/MAIN/JAVA/UTIL/FORMATTE.H,Formatter.h,FORMATTE.H
+base/src/main/java/util/FormatterClosedException.h,BASE/SRC/MAIN/JAVA/UTIL/FORCLOEX.H,FormatterClosedException.h,FORCLOEX.H
 base/src/main/java/util/HashMap.h,BASE/SRC/MAIN/JAVA/UTIL/HASHMAP.H,HashMap.h,HASHMAP.H
 base/src/main/java/util/HashMap.txx,BASE/SRC/MAIN/JAVA/UTIL/HASHMAP.TXX,HashMap.txx,HASHMAP.TXX
 base/src/main/java/util/Iterator.h,BASE/SRC/MAIN/JAVA/UTIL/ITERATOR.H,Iterator.h,ITERATOR.H
@@ -344,6 +351,11 @@ base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMesh
 base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMeshVoxelization.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/TRIMESVO.H,TriangleMeshVoxelization.h,TRIMESVO.H
 base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/VOXELIZA.CPP,Voxelization.cpp,VOXELIZA.CPP
 base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/VOXELIZA.H,Voxelization.h,VOXELIZA.H
+base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/CONPOLCL/CONWINCL.CPP,ConvexWindowClipper.cpp,CONWINCL.CPP
+base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/CONPOLCL/CONWINCL.H,ConvexWindowClipper.h,CONWINCL.H
+base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/HomogeneousHalfSpace.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/CONPOLCL/HOMHALSP.H,HomogeneousHalfSpace.h,HOMHALSP.H
+base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/PolygonVertex.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/CONPOLCL/POLYVERT.H,PolygonVertex.h,POLYVERT.H
+base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ScreenPolygon.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/CONPOLCL/SCREPOLY.H,ScreenPolygon.h,SCREPOLY.H
 base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMerger.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/POLYCLIP/POLTOPME.CPP,PolygonTopologicalMerger.cpp,POLTOPME.CPP
 base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMerger.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/POLYCLIP/POLTOPME.H,PolygonTopologicalMerger.h,POLTOPME.H
 base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/POLYCLIP/WEATPOCL.CPP,WeilerAthertonPolygonClipper.cpp,WEATPOCL.CPP
@@ -819,6 +831,20 @@ base/src/main/vsdk/toolkit/render/dithering/Dithering.cpp,BASE/SRC/MAIN/V/T/REND
 base/src/main/vsdk/toolkit/render/dithering/Dithering.h,BASE/SRC/MAIN/V/T/RENDER/DITHERIN/DITHERIN.H,Dithering.h,DITHERIN.H
 base/src/main/vsdk/toolkit/render/raster/Rasterizer2D.cpp,BASE/SRC/MAIN/V/T/RENDER/RASTER/RASTER2D.CPP,Rasterizer2D.cpp,RASTER2D.CPP
 base/src/main/vsdk/toolkit/render/raster/Rasterizer2D.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/RASTER2D.H,Rasterizer2D.h,RASTER2D.H
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonBox.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLYBOX.H,PolygonBox.h,POLYBOX.H
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.cpp,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLBOXCL.CPP,PolygonBoxClipper.cpp,POLBOXCL.CPP
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLBOXCL.H,PolygonBoxClipper.h,POLBOXCL.H
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonClipOutcome.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLCLIOU.H,PolygonClipOutcome.h,POLCLIOU.H
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonClipResult.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLCLIRE.H,PolygonClipResult.h,POLCLIRE.H
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.cpp,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLRASCO.CPP,PolygonRasterContext.cpp,POLRASCO.CPP
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLRASCO.H,PolygonRasterContext.h,POLRASCO.H
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonScanConverter.cpp,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLSCACO.CPP,PolygonScanConverter.cpp,POLSCACO.CPP
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonScanConverter.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLSCACO.H,PolygonScanConverter.h,POLSCACO.H
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonScanFlat.txx,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLSCAFL.TXX,PolygonScanFlat.txx,POLSCAFL.TXX
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonScanZ.txx,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLSCANZ.TXX,PolygonScanZ.txx,POLSCANZ.TXX
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLVISBU.H,PolygonVisibilityBuffer.h,POLVISBU.H
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer.txx,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/POLVISBU.TXX,PolygonVisibilityBuffer.txx,POLVISBU.TXX
+base/src/main/vsdk/toolkit/render/raster/polygonScanConverter/RasterRectangle2D.h,BASE/SRC/MAIN/V/T/RENDER/RASTER/POLSCACO/RASREC2D.H,RasterRectangle2D.h,RASREC2D.H
 base/src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.cpp,BASE/SRC/MAIN/V/T/RENDER/FRAMEBUF/FRGI2DDR.CPP,FramebufferGizmo2DDrawListRenderer.cpp,FRGI2DDR.CPP
 base/src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.h,BASE/SRC/MAIN/V/T/RENDER/FRAMEBUF/FRGI2DDR.H,FramebufferGizmo2DDrawListRenderer.h,FRGI2DDR.H
 base/src/main/vsdk/toolkit/render/gizmo/Gizmo2DDrawList.cpp,BASE/SRC/MAIN/V/T/RENDER/GIZMO/GIZ2DDRL.CPP,Gizmo2DDrawList.cpp,GIZ2DDRL.CPP
@@ -1899,3 +1925,6 @@ base/src/test/java/io/TemporaryFile.h,BASE/SRC/TEST/JAVA/IO/TEMPFILE.H,Temporary
 base/src/test/java/lang/JdkLangApiTests.cpp,BASE/SRC/TEST/JAVA/LANG/JDLAAPTE.CPP,JdkLangApiTests.cpp,JDLAAPTE.CPP
 base/src/test/java/util/JdkCollectionsApiTests.cpp,BASE/SRC/TEST/JAVA/UTIL/JDCOAPTE.CPP,JdkCollectionsApiTests.cpp,JDCOAPTE.CPP
 base/src/test/vsdk/toolkit/io/PersistenceElementCheckedTests.cpp,BASE/SRC/TEST/V/T/IO/PEELCHTE.CPP,PersistenceElementCheckedTests.cpp,PEELCHTE.CPP
+base/src/test/java/nio/file/FilesTests.cpp,BASE/SRC/TEST/JAVA/NIO/FILE/FILETEST.CPP,FilesTests.cpp,FILETEST.CPP
+base/src/test/java/util/FormatterTests.cpp,BASE/SRC/TEST/JAVA/UTIL/FORMTEST.CPP,FormatterTests.cpp,FORMTEST.CPP
+base/src/test/java_emulation_tests.cpp,BASE/SRC/TEST/JAEMTEST.CPP,java_emulation_tests.cpp,JAEMTEST.CPP

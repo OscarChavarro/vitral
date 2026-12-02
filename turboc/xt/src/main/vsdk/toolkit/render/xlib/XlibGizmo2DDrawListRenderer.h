@@ -1,5 +1,5 @@
-#ifndef __XLIB_GIZMO_2D_DRAW_LIST_RENDERER__
-#define __XLIB_GIZMO_2D_DRAW_LIST_RENDERER__
+#ifndef __XLIB_GIZMO_2D_LIST_RENDERER__
+#define __XLIB_GIZMO_2D_LIST_RENDERER__
 
 #include <X11/Xlib.h>
 

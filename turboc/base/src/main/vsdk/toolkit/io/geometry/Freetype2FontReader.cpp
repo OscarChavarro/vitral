@@ -145,7 +145,12 @@ static void attachBezierControlToPreviousPoint(ParametricCurve* curve,
     // vector stands for it here
     ArrayList<Vector3Dd> expanded;
     expanded.add(previous.get(0));
-    expanded.add(previous.size() > 1 ? previous.get(1) : Vector3Dd());
+    if ( previous.size() > 1 ) {
+        expanded.add(previous.get(1));
+    }
+    else {
+        expanded.add(Vector3Dd());
+    }
     expanded.add(controlPoint);
     curve->setPointAt(expanded, lastIndex);
 }

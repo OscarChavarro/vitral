@@ -25,11 +25,13 @@ public:
 
     ~ConcurrentLinkedQueue() { pthread_mutex_destroy(&mutex_); }
 
-    void add(const T& item)
+    /// @return true, as Java
+    BOOLEAN add(const T& item)
     {
         pthread_mutex_lock(&mutex_);
         data_.addLast(item);
         pthread_mutex_unlock(&mutex_);
+        return TRUE;
     }
 
     BOOLEAN poll(T* out)

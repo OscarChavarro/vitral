@@ -15,7 +15,7 @@ inline String
 xlibUtf8TextInLocale(const char* text, int length)
 {
     StringBuilder utf8;
-    utf8.append(text, length);
+    utf8.append(text, 0, length);
     return XtTextEncoding::toLocale(utf8.toString());
 }
 

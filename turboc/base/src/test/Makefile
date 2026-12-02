@@ -63,8 +63,11 @@ TESTS = \
     java/io/ByteArrayStreamsTests \
     java/io/RandomAccessFileTests \
     java/lang/JdkLangApiTests \
+    java/nio/file/FilesTests \
+    java/util/FormatterTests \
     java/util/JdkCollectionsApiTests \
     java_array_list_tests \
+    java_emulation_tests \
     java_hash_map_tests \
     lamina_policy_tests \
     microfaceted_material_csv_tests \

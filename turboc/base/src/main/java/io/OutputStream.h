@@ -2,9 +2,11 @@
 #define __OUTPUT_STREAM__
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/io/Closeable.h"
+#include "java/io/Flushable.h"
 #include "java/lang/Class.h"
 
-class OutputStream {
+class OutputStream : public Closeable, public Flushable {
   public:
     /**
     C++ port note: legacy compilers have no dynamic_cast (see `Class`). The

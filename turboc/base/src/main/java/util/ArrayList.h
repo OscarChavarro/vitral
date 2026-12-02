@@ -127,7 +127,10 @@ public:
     */
     long int indexOf(const T &elem) const;
     BOOLEAN contains(const T &elem) const;
-    void addAll(const ArrayList &other);
+    /**
+    @return true if this list changed
+    */
+    BOOLEAN addAll(const ArrayList &other);
 
     /**
     @return true if both lists have equal (`Objects.equals`) elements in

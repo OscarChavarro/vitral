@@ -1,5 +1,5 @@
-#ifndef __FRAMEBUFFER_GIZMO_2D_DRAW_LIST_RENDERER__
-#define __FRAMEBUFFER_GIZMO_2D_DRAW_LIST_RENDERER__
+#ifndef __FB_GIZMO_2D_LIST_RENDERER__
+#define __FB_GIZMO_2D_LIST_RENDERER__
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/render/gizmo/InputGizmo2DPainter.h"

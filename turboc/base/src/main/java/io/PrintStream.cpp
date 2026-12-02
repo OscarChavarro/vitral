@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/IOException.h"
 #include "java/io/PrintStream.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 #include "java/util/_CFormatter.h"
 
 PrintStream::PrintStream(OutputStream *stream):
@@ -100,6 +101,54 @@ PrintStream::printf(const char *format, ...) {
 #endif
     va_end(arguments);
     return *this;
+}
+
+PrintStream &
+PrintStream::append(const String &text) {
+    print(text.c_str());
+    return *this;
+}
+
+PrintStream &
+PrintStream::append(const String &text, int start, int end) {
+    if ( start < 0 || start > end || end > text.length() ) {
+        throw IndexOutOfBoundsException("PrintStream::append: range not in the text");
+    }
+    return append(text.substring(start, end));
+}
+
+PrintStream &
+PrintStream::append(char ch) {
+    char text[2];
+    text[0] = ch;
+    text[1] = '\0';
+    print(text);
+    return *this;
+}
+
+void
+PrintStream::appendText(const String &text) {
+    append(text);
+}
+
+void
+PrintStream::appendRange(const String &text, int start, int end) {
+    append(text, start, end);
+}
+
+void
+PrintStream::appendCharacter(char ch) {
+    append(ch);
+}
+
+Closeable *
+PrintStream::asCloseable() {
+    return this;
+}
+
+Flushable *
+PrintStream::asFlushable() {
+    return this;
 }
 
 void

@@ -14,6 +14,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "java/nio/file/Path.h"
 #include "java/util/ArrayList.txx"
 
 #ifdef __TURBOC__
@@ -188,11 +189,6 @@ File::isDirectoryByReadProbe(const char *rawPath) {
     return slashError == EISDIR || slashError == EACCES || slashError == EPERM;
 }
 
-File::File():
-    path()
-{
-}
-
 File::File(const char *path):
     path(path)
 {
@@ -352,6 +348,18 @@ File::mkdirs() const {
     delete[] tmp;
 
     return created || isDirectoryByReadProbe(rawPath);
+}
+
+BOOLEAN
+File::renameTo(const File &dest) const {
+    const String from = toPlatformName(toPath().toString());
+    const String to = toPlatformName(dest.toPath().toString());
+    return rename(from.c_str(), to.c_str()) == 0;
+}
+
+Path
+File::toPath() const {
+    return Path::of(path);
 }
 
 ArrayList<String>

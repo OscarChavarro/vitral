@@ -23,6 +23,9 @@ Each rule comes from an error of the real compiler:
               out of its class (`inline A::A(...) {...}` in a header) is an
               "Expression syntax" error: define it in the .cpp.
 
+The code that Turbo C++ does not see (`#ifndef __TURBOC__`, or the `#else` of
+`#ifdef __TURBOC__`) is not checked, but for the `friend` rule.
+
 The rules are heuristics (no parser): check each hit, and the real compiler
 remains the reference (see scripts/makeProbeBat.py).
 
@@ -49,6 +52,7 @@ NESTED_RE = re.compile(r"^\s*(?:class|struct)\s+\w+::\w+\s*[:{]")
 STATIC_TEMPLATE_RE = re.compile(r"template\s*<[^>]*>\s*static\b")
 FRIEND_RE = re.compile(r"\bfriend\b")
 TERNARY_RE = re.compile(r"\?[^;]*(?:\bString\s*\(|(?<!new )\b[A-Z]\w*\s*\(\s*\))")
+DIRECTIVE_RE = re.compile(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*$")
 DEFAULT_ROOTS = ("base/src/main", "dos/src/main", "bgi/src", "testsuite/BGIExamples", "testsuite/OfflineExamples")
 # Sources of base that the DOS batches do not compile (see map_to_83.py)
 EXCLUDED = ("java/net/", "java/util/regex/", "TangibleInterfaceNetworkClient",
@@ -62,9 +66,46 @@ def strip(text):
     return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
 
 
+def strip_other_compilers(text):
+    """Blanks the code left out when __TURBOC__ is defined, keeping the line
+    numbers. Both branches of any other condition are kept."""
+    result = []
+    # For each open conditional: True / False if its branch is known to be
+    # compiled or not, None if it depends on something else, "done" if a
+    # previous branch was the compiled one
+    stack = []
+    for line in text.split("\n"):
+        match = DIRECTIVE_RE.match(line)
+        if match:
+            directive, condition = match.groups()
+            if directive in ("ifdef", "ifndef", "if"):
+                state = None
+                if directive != "if" and condition == "__TURBOC__":
+                    state = directive == "ifdef"
+                elif directive == "if" and re.fullmatch(r"!?\s*defined\s*\(?\s*__TURBOC__\s*\)?", condition):
+                    state = not condition.startswith("!")
+                stack.append(state)
+            elif directive == "endif":
+                if stack:
+                    stack.pop()
+            elif stack and stack[-1] is True:
+                stack[-1] = "done"
+            elif stack and stack[-1] is False:
+                # An #elif depends on its own condition
+                stack[-1] = True if directive == "else" else None
+            result.append(line)
+        else:
+            result.append("" if False in stack or "done" in stack else line)
+    return "\n".join(result)
+
+
 def check(path):
     findings = []
     text = strip(Path(path).read_text(errors="replace"))
+    for number, line in enumerate(text.split("\n"), 1):
+        if FRIEND_RE.search(line):
+            findings.append(("%s:%d" % (path, number), "friend", "friend declaration"))
+    text = strip_other_compilers(text)
     findings += check_inline_constructors(path, text)
     lines = text.split("\n")
     stack = [dict()]
@@ -80,8 +121,6 @@ def check(path):
             findings.append((where, "nested", "nested class defined outside its enclosing class"))
         if STATIC_TEMPLATE_RE.search(line):
             findings.append((where, "template", "static function template"))
-        if FRIEND_RE.search(line):
-            findings.append((where, "friend", "friend declaration"))
         if TERNARY_RE.search(line):
             findings.append((where, "ternary", "class temporary in a conditional expression?"))
         # Blocks: split at braces so that `{ for (...) }` on one line is seen inside its block

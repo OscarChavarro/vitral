@@ -173,7 +173,7 @@ Widget* GuiI18nContextBuilder::build(const String& json,
     // The dialogs, shared by every language and port
     String dialogsPath = globalDataPath + "/etc/gui/dialogs.json";
     String dialogsJson;
-    if ( !Files::readString(dialogsPath, dialogsJson) ) {
+    if ( !Files::readString(Path::of(dialogsPath), dialogsJson) ) {
         delete context;
         throw VSDKFatalException(
             ("Could not open dialog definitions: " + dialogsPath).c_str());

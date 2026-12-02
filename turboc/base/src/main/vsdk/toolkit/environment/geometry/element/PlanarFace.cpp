@@ -1,7 +1,8 @@
+#include <stdio.h>
+
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "java/lang/String.h"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
 
@@ -319,9 +320,9 @@ PlanarFace::solveQuadraticUnitInterval(double A, const double B, const double C,
         if ( D < -TOLERANCE * TOLERANCE ) {
             *x = -B / (2. * A);
             // C++ port note: String::format of the cpp port, through
-            // Formatter (the same formatting)
+            // snprintf (the same formatting)
             char message[256];
-            Formatter::format(message, ((int)(sizeof(message))), "Bi-linear->Uniform mapping has negative discriminant D = %g.\nTaking 0 as discriminant and %g as solution.", D, *x);
+            snprintf(message, sizeof(message), "Bi-linear->Uniform mapping has negative discriminant D = %g.\nTaking 0 as discriminant and %g as solution.", D, *x);
             Logger::reportMessage("Patch", Logger::ERROR, "", String(message));
             return FALSE;
         }

@@ -449,7 +449,7 @@ private:
     void loadGuiDefinition()
     {
         const String path = GuiState::languageFile(guiLanguage.c_str()).c_str();
-        if (!Files::readString(path, guiDefinition)) {
+        if (!Files::readString(Path::of(path), guiDefinition)) {
             throw VSDKFatalException(
                 String(("Could not open Java GUI definition: " + path).c_str()));
         }

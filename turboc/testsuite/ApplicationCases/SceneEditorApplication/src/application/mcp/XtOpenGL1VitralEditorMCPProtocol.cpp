@@ -3,6 +3,7 @@
 #include "java/lang/Runnable.h"
 
 #include "java/io/BufferedReader.h"
+#include "java/io/InputStreamReader.h"
 #include "java/io/PrintWriter.h"
 #include "java/net/Socket.h"
 #include "vsdk/toolkit/gui/XtEventQueue.h"
@@ -65,7 +66,8 @@ void XtOpenGL1VitralEditorMCPProtocol::markContentChanged()
 void XtOpenGL1VitralEditorMCPProtocol::run()
 {
     try {
-        BufferedReader in(socket->getInputStream());
+        InputStreamReader reader(*socket->getInputStream());
+        BufferedReader in(&reader);
         PrintWriter out(socket->getOutputStream(), TRUE);
         String line;
 

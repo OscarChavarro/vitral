@@ -106,10 +106,15 @@ System::getProperty(const String& key, const String& defaultValue) {
     return value;
 }
 
-void
+String
 System::setProperty(const String& key, const String& value) {
+    String previous;
     propertiesLock().lock();
     try {
+        const String *found = properties().get(key);
+        if ( found != NULL ) {
+            previous = *found;
+        }
         properties().put(key, value);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -119,4 +124,5 @@ System::setProperty(const String& key, const String& value) {
     }
 #endif
     propertiesLock().unlock();
+    return previous;
 }

@@ -46,6 +46,7 @@ StringBuilder::StringBuilder():
 }
 
 StringBuilder::StringBuilder(const StringBuilder &other):
+    Appendable(),
     value(NULL),
     lengthValue(0),
     capacity(0)
@@ -117,6 +118,34 @@ StringBuilder::append(const String &text) {
 }
 
 StringBuilder &
+StringBuilder::append(const String &text, int start, int end) {
+    if ( start < 0 || start > end || end > text.length() ) {
+        throw IndexOutOfBoundsException("StringBuilder::append: range not in the text");
+    }
+    return append(text.c_str(), start, end - start);
+}
+
+void
+StringBuilder::appendText(const String &text) {
+    append(text);
+}
+
+void
+StringBuilder::appendRange(const String &text, int start, int end) {
+    append(text, start, end);
+}
+
+void
+StringBuilder::appendCharacter(char ch) {
+    append(ch);
+}
+
+StringBuilder *
+StringBuilder::asStringBuilder() {
+    return this;
+}
+
+StringBuilder &
 StringBuilder::append(const char *text) {
     if ( text == NULL ) {
         return *this;
@@ -134,12 +163,12 @@ StringBuilder::append(const char *text) {
 }
 
 StringBuilder &
-StringBuilder::append(const char *text, int textLength) {
+StringBuilder::append(const char *text, int offset, int textLength) {
     if ( text == NULL || textLength <= 0 ) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
-    memcpy(value + lengthValue, text, ((size_t)(textLength)));
+    memcpy(value + lengthValue, text + offset, ((size_t)(textLength)));
     lengthValue += textLength;
     value[lengthValue] = '\0';
     return *this;
