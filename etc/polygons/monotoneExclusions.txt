@@ -1,0 +1,6 @@
+example76 Holes that touch the outer contour
+example79 Contour that crosses itself
+example80 Contour that crosses itself
+example81 Contours that share part of a side
+example82 Contours that cross
+example86 Duplicated contour

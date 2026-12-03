@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polygon triangulation</title>
+<style>
+    :root {
+        --columns: 4;
+        --rows: 2;
+        --gap: 8px;
+        --header: 48px;
+        /* The whole grid fits in the window */
+        --side: min(
+            (100vw - (var(--columns) + 1) * var(--gap)) / var(--columns),
+            (100vh - var(--header) - (var(--rows) + 1) * var(--gap)) / var(--rows));
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        background: #17191d;
+        color: #e8eaed;
+        font: 15px/1.45 system-ui, sans-serif;
+    }
+
+    header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        height: var(--header);
+    }
+
+    h1 {
+        min-width: 11em;
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    button {
+        padding: 4px 14px;
+        border: 1px solid #4a4f58;
+        border-radius: 6px;
+        background: #24272d;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    button:hover { background: #343942; }
+    button:focus-visible { outline: 2px solid #6cb2ff; outline-offset: 2px; }
+
+    main {
+        display: grid;
+        grid-template-columns: repeat(var(--columns), var(--side));
+        gap: var(--gap);
+        justify-content: center;
+        padding: var(--gap) 0;
+    }
+
+    figure, aside {
+        position: relative;
+        width: var(--side);
+        height: var(--side);
+        margin: 0;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #24272d;
+    }
+
+    /* Each image has the polygon in its left half and the triangles in the right one */
+    figure img {
+        display: block;
+        width: 200%;
+        height: 100%;
+    }
+
+    figure.triangulation img { transform: translateX(-50%); }
+    figure.missing img { visibility: hidden; }
+
+    figcaption {
+        position: absolute;
+        z-index: 1;
+        top: 8px;
+        left: 8px;
+        padding: 2px 10px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.78);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    figure p {
+        position: absolute;
+        inset: 0;
+        display: none;
+        margin: 0;
+        padding: 16px;
+        place-content: center;
+        color: #a5abb5;
+        text-align: center;
+    }
+
+    figure.missing p { display: grid; }
+
+    aside {
+        padding: 12px 16px;
+        overflow: auto;
+        color: #c3c8d0;
+        font-size: 14px;
+    }
+
+    aside dl { margin: 0; }
+    aside dt { color: #fff; font-weight: 600; }
+    aside dd { margin: 0 0 6px; }
+
+    @media (max-aspect-ratio: 1/1) {
+        :root { --columns: 2; --rows: 4; }
+    }
+
+    @media (max-width: 700px) {
+        :root { --side: calc((100vw - (var(--columns) + 1) * var(--gap)) / var(--columns)); }
+    }
+</style>
+</head>
+<body>
+<header>
+    <button id="previous" type="button" aria-label="Previous test">&larr;</button>
+    <h1 id="title" aria-live="polite">Loading</h1>
+    <button id="next" type="button" aria-label="Next test">&rarr;</button>
+</header>
+<main id="panels"></main>
+
+<script>
+"use strict";
+
+// This page is opened as a local file, so it can not list the output directory: it
+// finds out which tests there are by trying to load their images.
+
+const METHODS = [
+    {name: "monotone", description: "Seidel's decomposition. No added vertices"},
+    {name: "delaunay", description: "Constrained Delaunay. No added vertices"},
+    {name: "conforming", description: "Boundary split until it is truly Delaunay"},
+    {name: "gabriel", description: "Boundary split until its circles are empty"},
+    {name: "refined", description: "Bounded angles and triangle size"},
+    {name: "optimized", description: "Refined, and then smoothed"}
+];
+
+// It supports all the polygons
+const REFERENCE_METHOD = "delaunay";
+
+const title = document.getElementById("title");
+const panels = document.getElementById("panels");
+let testCount = 0;
+let currentTest = 0;
+
+function imagePath(method, test) {
+    return "output/" + method + "/output" + String(test).padStart(2, "0") + ".png";
+}
+
+function exists(test) {
+    return new Promise(resolve => {
+        const image = new Image();
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = imagePath(REFERENCE_METHOD, test);
+    });
+}
+
+// The tests are numbered from 1, without gaps.
+async function countTests() {
+    let missing = 1;
+    while (await exists(missing)) {
+        missing *= 2;
+    }
+    let found = Math.floor(missing / 2);
+    while (missing - found > 1) {
+        const middle = Math.floor((found + missing) / 2);
+        if (await exists(middle)) {
+            found = middle;
+        }
+        else {
+            missing = middle;
+        }
+    }
+    return found;
+}
+
+function addPanel(label, method, isTriangulation) {
+    const figure = document.createElement("figure");
+    const caption = document.createElement("figcaption");
+    const image = document.createElement("img");
+    const message = document.createElement("p");
+    figure.className = isTriangulation ? "triangulation" : "";
+    caption.textContent = label;
+    message.textContent = "This method does not support this polygon";
+    image.onload = () => figure.classList.remove("missing");
+    image.onerror = () => figure.classList.add("missing");
+    image.dataset.method = method;
+    figure.append(caption, image, message);
+    panels.append(figure);
+}
+
+function addLegend() {
+    const legend = document.createElement("aside");
+    const list = document.createElement("dl");
+    for (const method of METHODS) {
+        const term = document.createElement("dt");
+        const description = document.createElement("dd");
+        term.textContent = method.name;
+        description.textContent = method.description;
+        list.append(term, description);
+    }
+    legend.append(list);
+    panels.append(legend);
+}
+
+function wrap(test) {
+    return (test - 1 + testCount) % testCount + 1;
+}
+
+function show(test) {
+    currentTest = wrap(test);
+    title.textContent = "Test " + String(currentTest).padStart(2, "0") + " of " + testCount;
+    for (const image of panels.querySelectorAll("img")) {
+        image.src = imagePath(image.dataset.method, currentTest);
+        image.alt = image.dataset.method + ", test " + currentTest;
+    }
+    // Reloading the page keeps the test
+    location.replace("#" + currentTest);
+    for (const neighbor of [wrap(currentTest + 1), wrap(currentTest - 1)]) {
+        for (const method of METHODS) {
+            new Image().src = imagePath(method.name, neighbor);
+        }
+    }
+}
+
+function testOfAddress() {
+    const test = parseInt(location.hash.substring(1), 10);
+    return test >= 1 && test <= testCount ? test : 1;
+}
+
+async function start() {
+    testCount = await countTests();
+    if (testCount === 0) {
+        title.textContent = "There are no images in output: run runAll.sh";
+        return;
+    }
+
+    addPanel("polygon", REFERENCE_METHOD, false);
+    for (const method of METHODS) {
+        addPanel(method.name, method.name, true);
+    }
+    addLegend();
+    show(testOfAddress());
+
+    document.getElementById("previous").onclick = () => show(currentTest - 1);
+    document.getElementById("next").onclick = () => show(currentTest + 1);
+    window.addEventListener("hashchange", () => {
+        if (testOfAddress() !== currentTest) {
+            show(testOfAddress());
+        }
+    });
+    window.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+        if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            show(currentTest - 1);
+        }
+        else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            show(currentTest + 1);
+        }
+    });
+}
+
+start();
+</script>
+</body>
+</html>

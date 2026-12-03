@@ -29,9 +29,23 @@ endif()
 if(BUILD_POLYGON_TRIANGULATION)
     add_executable(triangulatePolygon2D
         src/triangulatePolygon2D.cpp
+        src/ErrorReporter.cpp
+        src/io/ImageExporter.cpp
+        src/io/PolygonReader.cpp
+        src/io/TriangulationPrinter.cpp
+        src/model/PolygonModel.cpp
+        src/model/PolygonTriangulationQuality.cpp
+        src/model/RenderTransform.cpp
+        src/options/CommandLineOptions.cpp
+        src/options/CommandLineParser.cpp
+        src/options/TriangulatorFactory.cpp
+        src/render/PolygonRasterizer.cpp
+        src/render/TriangleRasterizer.cpp
+        src/render/TriangulationImageRenderer.cpp
     )
 
     target_include_directories(triangulatePolygon2D PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/src"
         "${CMAKE_CURRENT_LIST_DIR}/../../../base/src"
         "${CMAKE_CURRENT_LIST_DIR}/../../../base/src/main"
     )

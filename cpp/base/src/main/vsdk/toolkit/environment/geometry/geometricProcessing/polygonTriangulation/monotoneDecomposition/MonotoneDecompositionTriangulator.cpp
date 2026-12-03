@@ -2,12 +2,12 @@
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/MonotoneDecompositionTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_ContourAwarePolygonTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_RandomSegmentOrder.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 void MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
-    const Polygon2D &input, int &numVertices) {
+    const Polygon2D &input, int &numVertices) const {
     if (input.loops.size() <= 0) {
         Logger::reportMessage("MonotoneDecompositionTriangulator", Logger::ERROR, "stage1PrepareAndOrder",
             "Polygon input must contain at least one contour");
@@ -41,7 +41,7 @@ void MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
         ArrayListStorage::data(contourSizes), static_cast<int>(contourSizes.size()));
 }
 
-void MonotoneDecompositionTriangulator::stage2BootStrap(int numVertices) {
+void MonotoneDecompositionTriangulator::stage2BootStrap(int numVertices) const {
     // [SEID1991].3 Initialize randomized incremental insertion status.
     // Stage-2 in Seidel (1991): initialize randomized insertion status.
     // Reset insertion flags and generate the randomized segment ordering used
@@ -53,17 +53,17 @@ void MonotoneDecompositionTriangulator::stage2BootStrap(int numVertices) {
 }
 
 void MonotoneDecompositionTriangulator::stage3IncrementalBatchedInsertion(
-    int numVertices) {
+    int numVertices) const {
     // [SEID1991].3 Execute batched randomized segment insertion into T(S).
     buildTrapezoids(numVertices);
 }
 
-void MonotoneDecompositionTriangulator::buildTrapezoids(int numVertices) {
+void MonotoneDecompositionTriangulator::buildTrapezoids(int numVertices) const {
     _Construct::constructTrapezoids(numVertices);
 }
 
 int MonotoneDecompositionTriangulator::stage4FinalizeAndExtractTriangles(
-    int numVertices, java::ArrayList<Triangle> &out) {
+    int numVertices, java::ArrayList<Triangle> &out) const {
     // [SEID1991].2/.3 Convert trapezoid decomposition into monotone triangles.
     int op[SEGMENT_SIZE][3];
     const int nmonpoly = _Monotone::monotonateTrapezoids(numVertices);
@@ -82,9 +82,24 @@ int MonotoneDecompositionTriangulator::stage4FinalizeAndExtractTriangles(
     return ntriangles;
 }
 
+PolygonTriangulation MonotoneDecompositionTriangulator::triangulate(
+    const Polygon2D &input) const {
+    java::ArrayList<Triangle> triangles;
+    int triangleCount = 0;
+    triangulate(input, triangles, triangleCount);
+
+    PolygonTriangulation triangulation(input);
+    for (int i = 0; i < triangleCount; ++i) {
+        const Triangle &triangle = triangles.get(i);
+        triangulation.addTriangle(triangle.get(0), triangle.get(1),
+                                  triangle.get(2));
+    }
+    return triangulation;
+}
+
 void MonotoneDecompositionTriangulator::triangulate(
     const Polygon2D &input, java::ArrayList<Triangle> &triangles,
-    int &triangleCount) {
+    int &triangleCount) const {
     const int contourAwareTriangles =
         _ContourAwarePolygonTriangulator::triangulate(input, triangles);
     if (contourAwareTriangles >= 0) {
