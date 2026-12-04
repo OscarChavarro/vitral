@@ -71,16 +71,6 @@ static BOOLEAN areEquivalentContours(const ArrayList<Vertex2D>& a, const ArrayLi
             }
         }
         if (forward) return TRUE;
-        BOOLEAN backward = TRUE;
-        for (i = 0; i < n; ++i) {
-            int index = start - i;
-            while (index < 0) index += n;
-            if (!samePoint(a.get(i), b.get(index), epsilon)) {
-                backward = FALSE;
-                break;
-            }
-        }
-        if (backward) return TRUE;
     }
     return FALSE;
 }
@@ -92,16 +82,6 @@ struct PointKey {
         : quantizedX(((long long)(Cpp98Support::llround(p.x / epsilon)))),
           quantizedY(((long long)(Cpp98Support::llround(p.y / epsilon)))) {}
     BOOLEAN operator==(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
-};
-
-struct PointKeyHasher {
-    size_t operator()(const PointKey& k) const
-    {
-        size_t h = ((size_t)(k.quantizedX));
-        size_t v = ((size_t)(k.quantizedY));
-        h ^= v + VSDK_ULL(0x9e3779b97f4a7c15) + (h << 6) + (h >> 2);
-        return h;
-    }
 };
 
 static int compareKeys(const PointKey& a, const PointKey& b)
@@ -137,41 +117,17 @@ static void addOutgoingIndex(
     values->add(index);
 }
 
+/**
+Cells of the ends of an edge, the same for both directions. It only has the
+cells and not the points: a hash map uses all the bytes of its keys, and the
+same point can come with different rounding errors.
+*/
 struct EdgeKey {
-    Vertex2D start;
-    Vertex2D end;
     PointKey startKey;
     PointKey endKey;
-    EdgeKey(const Vertex2D& p0, const Vertex2D& p1, double epsilon)
-        : start(), end(), startKey(p0, epsilon), endKey(p1, epsilon)
-    {
-        PointKey k0(p0, epsilon);
-        PointKey k1(p1, epsilon);
-        if (compareKeys(k0, k1) <= 0) {
-            start = copyVertex(p0);
-            end = copyVertex(p1);
-            startKey = k0;
-            endKey = k1;
-        } else {
-            start = copyVertex(p1);
-            end = copyVertex(p0);
-            startKey = k1;
-            endKey = k0;
-        }
-    }
-    BOOLEAN isForward(const Vertex2D& candidate, double epsilon) const { return samePoint(start, candidate, epsilon); }
+    EdgeKey(const PointKey& a, const PointKey& b)
+        : startKey(compareKeys(a, b) <= 0 ? a : b), endKey(compareKeys(a, b) <= 0 ? b : a) {}
     BOOLEAN operator==(const EdgeKey& o) const { return startKey == o.startKey && endKey == o.endKey; }
-};
-
-struct EdgeKeyHasher {
-    size_t operator()(const EdgeKey& k) const
-    {
-        // Not a temporary PointKeyHasher, that Turbo C++ 3.0 does not take
-        PointKeyHasher pointKeyHasher;
-        size_t h1 = pointKeyHasher(k.startKey);
-        size_t h2 = pointKeyHasher(k.endKey);
-        return h1 ^ (h2 << 1);
-    }
 };
 
 struct Segment2D {
@@ -247,10 +203,15 @@ static ArrayList<SplitPoint> dedupSplitPoints(const ArrayList<SplitPoint>& in, d
     return out;
 }
 
+/**
+Gives the pieces of the segments, without repeated ones, and for each one the
+times it is used in its direction minus the times in the opposite one.
+*/
 static void splitAndAccumulateSegments(
     const ArrayList<Segment2D>& segments, double epsilon,
-    HashMap<EdgeKey, int>& signedUsage)
+    ArrayList<DirectedEdge>& edges, ArrayList<int>& balances)
 {
+    HashMap<EdgeKey, int> positions;
     for (size_t i = 0; i < (size_t)segments.size(); ++i) {
         const Segment2D& seg = segments.get(i);
         ArrayList<SplitPoint> splitPoints;
@@ -267,14 +228,20 @@ static void splitAndAccumulateSegments(
             const Vertex2D& p0 = dedup.get(j).point;
             const Vertex2D& p1 = dedup.get(j + 1).point;
             if (samePoint(p0, p1, epsilon)) continue;
-            EdgeKey key(p0, p1, epsilon);
-            int delta = key.isForward(p0, epsilon) ? 1 : -1;
-            int* current = signedUsage.get(key);
-            if (current == 0) {
-                signedUsage.put(key, delta);
+            const PointKey key0(p0, epsilon);
+            const PointKey key1(p1, epsilon);
+            const EdgeKey key(key0, key1);
+            const int *position = positions.get(key);
+            if (position == 0) {
+                positions.put(key, (int)edges.size());
+                edges.add(DirectedEdge(p0, p1));
+                balances.add(1);
+            }
+            else if (samePoint(edges.get(*position).start, p0, epsilon)) {
+                balances.get(*position) += 1;
             }
             else {
-                *current += delta;
+                balances.get(*position) -= 1;
             }
         }
     }
@@ -380,17 +347,15 @@ static ArrayList< ArrayList<Vertex2D> > weldInternalEdges(
     }
     if (segments.size() == 0) return contours;
 
-    HashMap<EdgeKey, int> signedUsage;
-    splitAndAccumulateSegments(segments, epsilon, signedUsage);
+    ArrayList<DirectedEdge> edges;
+    ArrayList<int> balances;
+    splitAndAccumulateSegments(segments, epsilon, edges, balances);
 
     ArrayList<DirectedEdge> boundaryEdges;
-    for (i = 0; i < (size_t)segments.size(); ++i) {
-        const Segment2D& seg = segments.get(i);
-        EdgeKey key(seg.start, seg.end, epsilon);
-        const int* balance = signedUsage.get(key);
-        if (balance == 0 || *balance == 0) continue;
-        if (*balance > 0) boundaryEdges.add(DirectedEdge(key.start, key.end));
-        else boundaryEdges.add(DirectedEdge(key.end, key.start));
+    for (i = 0; i < (size_t)edges.size(); ++i) {
+        const DirectedEdge& edge = edges.get(i);
+        if (balances.get(i) > 0) boundaryEdges.add(edge);
+        else if (balances.get(i) < 0) boundaryEdges.add(DirectedEdge(edge.end, edge.start));
     }
     if (boundaryEdges.size() == 0) return ArrayList< ArrayList<Vertex2D> >();
     return extractLoopsFromBoundaryEdges(boundaryEdges, epsilon);

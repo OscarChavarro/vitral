@@ -32,15 +32,18 @@ name must also be added to `runAll.sh` and to `index.html`.
 | `--algorithm` | Method | Added vertices |
 |---|---|---|
 | `monotone` | Seidel's monotone decomposition | None |
+| `earclipping` | Bridges to the holes, and then ear clipping | None |
 | `delaunay` | Constrained Delaunay triangulation | None (only where contours cross) |
 | `conforming` | Splits boundary edges until all triangles are Delaunay | On the boundary |
 | `gabriel` | Splits boundary edges until their diametral circles are empty | On the boundary |
 | `refined` | Splits boundary edges evenly, then Delaunay refinement | Boundary and interior |
 | `optimized` (default) | `refined` followed by Lloyd smoothing | Boundary and interior |
 
-`monotone` does not support contours that cross, overlap or touch. The examples that have
-them are in `etc/polygons/monotoneExclusions.txt`: `runAll.sh` and the tests skip them. The other
-algorithms support any polygon.
+`monotone` and `earclipping` do not support contours that cross, overlap or touch. The examples
+that have them are in `etc/polygons/monotoneExclusions.txt`: `runAll.sh` and the tests skip them.
+The other algorithms support any polygon.
+
+With many vertices `monotone` is much faster than `earclipping`, which is simpler.
 
 `refined` and `optimized` choose the triangle size from the polygon area and
 `--triangles` (150 by default), or from `--edge-length`. Polygons with details
@@ -50,7 +53,7 @@ smaller than that size get more, smaller triangles around them.
 (less than 60 degrees) of the polygon itself. `optimized` improves the angles in
 general, but does not keep that bound strictly.
 
-The code of all the algorithms except `monotone` comes from CGAL 6.3-beta1.
+The code of all the algorithms except `monotone` and `earclipping` comes from CGAL 6.3-beta1.
 [doc/cgalNameEquivalences.md](../../../../doc/cgalNameEquivalences.md) has the original names,
 and [doc/references/polygonTriangulation.md](../../../../doc/references/polygonTriangulation.md)
 the articles that describe them.

@@ -10,6 +10,14 @@ class RayHit;
 class Matrix4x4d;
 
 class VoxelVolume : public Solid {
+
+    /**
+    Index of the voxel which contains the given coordinate of the volume cube
+    (from -1 to 1) along an axis with `size` voxels. The end of the cube
+    belongs to its last voxel.
+    */
+    static int getContainingIndex(double coordinate, int size);
+
 public:
     static const Class CLASS;
     virtual const Class *getClass() const;

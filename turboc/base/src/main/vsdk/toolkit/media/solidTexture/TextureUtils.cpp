@@ -42,7 +42,7 @@ TextureUtils::getProceduralNoise()
 double
 TextureUtils::floorInline(double x)
 {
-    return x >= 0.0 ? Math::floor(x) : (0.0 - Math::floor(0.0 - x) - 1.0);
+    return Math::floor(x);
 }
 
 double

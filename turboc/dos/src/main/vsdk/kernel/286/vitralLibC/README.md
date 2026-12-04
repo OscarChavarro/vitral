@@ -2,6 +2,8 @@
 
 Turbo C++ 3.0, large memory model, ring 0. No DOS, BIOS or XMS calls.
 Test sources and scripts are in the parallel dos/src/test/vsdk/kernel/286 tree.
+The DOS scripts use the 8.3 names of the tests (for example `ORDTEST.CPP`), given
+in `turboc/scripts/mappings_83.csv`.
 Source filenames already fit DOS 8.3. This directory is independent of
 the portable raytracer and is not added to Unix builds.
 
@@ -11,7 +13,7 @@ eight-byte Turbo block header and the original first-fit allocation order.
 Per-arena free capacity skips exhausted arenas; free capacity includes the
 headers of free regions. Host differential checks of 100000 randomized
 operations preserved the original allocation positions and live payloads.
-`test.cpp` also repeatedly fills, fragments and reuses both test arenas;
+`CrtTest.cpp` also repeatedly fills, fragments and reuses both test arenas;
 the same probe passes under Turbo C++ with the hosted large-model ABI.
 The loader must zero BSS before calling `crt286Initialize`, then supply
 disjoint, aligned, writable arenas through `crt286AddArena`. Each arena
@@ -33,7 +35,7 @@ real-mode loader reads table bounds from the detailed TLINK MAP before
 relocating the image; the protected kernel dispatches the relocated records.
 `memory.cpp` supplies bytewise memory operations and basic C string functions.
 It also supplies strcat/strncat for StringBuilder in the larger BREP link.
-The string regression probe is `strtest.cpp` in the parallel test tree.
+The string regression probe is `StringsTest.cpp` in the parallel test tree.
 
 Run `BUILD.BAT` in this directory to produce `BUILD\CRT286.LIB`.
 Link it explicitly with `TLINK /n /c`, without `C0L.OBJ` or `CL.LIB`.
@@ -46,7 +48,7 @@ are synchronous. Standard streams
 use VGA and the polled keyboard. The runtime initializes streams and ASCII
 ctype tables explicitly before constructing application objects.
 `strings.cpp` adds string search/tokenization and checked integer conversion.
-`ordtest.cpp` is a hosted regression for the base ordered containers. Compile
+`OrderedContainersTest.cpp` is a hosted regression for the base ordered containers. Compile
 it with the mapped BASE include directories and BASE's OBJECT.OBJ, linking
 the normal Borland CRT for the probe only. It verifies distinct far pointer
 keys with the same offset, lookup/removal, value keys and the natural-order
@@ -69,7 +71,7 @@ assignment suppression and literal percent signs. Floating conversion accepts
 finite decimal input, including exponents. Numeric fields are limited to 255
 characters; out-of-range floats fail conversion with ERANGE. Other directives
 are unsupported and fail with EINVAL. This is not a full ISO scanf replacement.
-`scantest.cpp` passed both the Linux sanitizer check and Turbo C++'s hosted
+`ScanTest.cpp` passed both the Linux sanitizer check and Turbo C++'s hosted
 real-mode ABI probe (`TSTSCAN.BAT`). Only that test uses the Borland CRT to
 initialize the FPU and provide assert; the application link does not.
 `format.cpp` supplies the common formatting engine for printf/fprintf and
@@ -83,14 +85,14 @@ floating precision to 18 and floating magnitude to DBL_MAX, including for
 fail with EINVAL; range limits fail with ERANGE. The `ll` modifier follows
 Turbo C++'s 32-bit-long ABI, not a modern 64-bit long long ABI. Standard
 sprintf/vsprintf remain unbounded; callers must provide sufficient space.
-`fmttest.cpp` passed on Linux and in Turbo C++ via `TSTFMT.BAT`.
+`FormatTest.cpp` passed on Linux and in Turbo C++ via `TSTFMT.BAT`.
 
 `dirs.cpp` implements Borland DIR handles over FAT root enumeration,
 getcwd returning the captured DOS working directory, and an empty environment (getenv returns null).
 Directory enumeration currently covers the root only; mkdir explicitly fails with EACCES because
 creating subdirectories is outside this runtime's filesystem contract.
 `TSTDIR.BAT` passed in the VM using a fake backend to check the directory
-ABI; `fattest.cpp` separately tests FAT12/FAT16 root traversal and multi-cluster
+ABI; `Protected286FatTest.cpp` separately tests FAT12/FAT16 root traversal and multi-cluster
 round trips in RAM. Its populated FAT16 fixture also checks that allocation
 uses cached sectors and that both FAT copies agree after writing.
 
@@ -100,14 +102,14 @@ reverse-order destruction and the hidden destructor argument. Each complete
 allocation must fit one selector; oversized arrays fail allocation. Near,
 Pascal and huge-vector modes are unsupported and take the diagnostic abort
 path. The actual compiler-generated new[]/delete[] sequence passed in
-`vectest.cpp` via `TSTREST.BAT`, with a hosted allocation backend.
+`VectorTest.cpp` via `TSTREST.BAT`, with a hosted allocation backend.
 
 `time.cpp` implements ftime by polling the AT CMOS RTC, validating stable
 snapshots and decoding BCD/binary and 12/24-hour fields. It interprets the RTC
 as UTC and returns second resolution (millitm is zero), with the signed
 32-bit epoch limit. Invalid/busy hardware reports EIO; out-of-range dates
 report ERANGE. Turbo's void ftime ABI requires callers to inspect errno.
-`timetest.cpp` checks conversion using mocked ports, both on Linux and in DOS.
+`TimeTest.cpp` checks conversion using mocked ports, both on Linux and in DOS.
 
 The scanner also exports decimal strtod, removing the MATHL STRTOD module's
 dependency on the Borland scanner trampoline. Decimal overflow returns signed

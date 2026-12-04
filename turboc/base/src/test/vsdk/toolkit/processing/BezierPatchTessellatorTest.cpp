@@ -1,0 +1,56 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/VitralTest.h"
+
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/environment/geometry/surface/BezierPatchSubdivision.h"
+#include "vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.h"
+#include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
+#include "vsdk/toolkit/processing/BezierPatchTessellator.h"
+#include "vsdk/toolkit/processing/TessellationMeshCheck.h"
+
+// The patch mesh samples the Bezier surface and faces its u x v side.
+TEST(BezierPatchTessellatorTest, VerticesLieOnTheBezierSurface) {
+    // 1. Arrange
+    Vector3Dd net[4][4];
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+            net[i][j] = Vector3Dd(i, j, (i == 1 || i == 2) && (j == 1 || j == 2) ? 0.6 : 0.2*i);
+        }
+    }
+    SubdividedBezierPatch patch(BezierPatchSubdivision::UniformGrid, 4, 4, 0.0, net);
+
+    // Action
+    TriangleMesh* mesh = BezierPatchTessellator::tessellate(patch, 6, 9);
+    // The vertex normals are S_u x S_v, here +z at the center of the flat-sided net.
+    const Vector3Dd center = BezierPatchTessellator::surfaceNormal(patch, 0.5, 0.5);
+    const TriangleMesh* noColumns = BezierPatchTessellator::tessellate(patch, 0, 3);
+    const TriangleMesh* tooManyRows = BezierPatchTessellator::tessellate(patch, 3, BezierPatchTessellator::MAXIMUM_STEPS + 1);
+
+    // Assert
+    ASSERT_NE(NULL, mesh);
+    EXPECT_EQ(7*10, mesh->getNumVertices());
+    EXPECT_EQ(2*6*9, mesh->getNumTriangles());
+    const ArrayList<double>& uvs = mesh->getVertexUvs();
+    const ArrayList<double>& faceNormals = mesh->getTriangleNormals();
+    const ArrayList<int>& indices = mesh->getTriangleIndexes();
+    for (int v = 0; v < mesh->getNumVertices(); v++) {
+        const Vector3Dd expected = patch.evaluate(uvs.get(v*2), uvs.get(v*2 + 1));
+        EXPECT_LT(TessellationMeshCheck::vertex(*mesh, v).subtract(expected).length(), 1e-12);
+    }
+    for (int t = 0; t < mesh->getNumTriangles(); t++) {
+        double u = 0, v = 0;
+        for (int k = 0; k < 3; k++) {
+            u += uvs.get(indices.get(t*3 + k)*2)/3.0;
+            v += uvs.get(indices.get(t*3 + k)*2 + 1)/3.0;
+        }
+        const Vector3Dd n(faceNormals.get(t*3), faceNormals.get(t*3 + 1), faceNormals.get(t*3 + 2));
+        EXPECT_GT(n.dotProduct(BezierPatchTessellator::surfaceNormal(patch, u, v)), 0.9);
+    }
+    EXPECT_GT(center.z(), 0.9);
+    delete mesh;
+    EXPECT_EQ(NULL, noColumns);
+    EXPECT_EQ(NULL, tooManyRows);
+}
+
+VITRAL_TEST_MAIN()

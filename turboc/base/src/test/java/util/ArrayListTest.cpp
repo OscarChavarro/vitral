@@ -1,0 +1,467 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/VitralTest.h"
+
+#include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/String.h"
+#include "java/lang/UnsupportedOperationException.h"
+#include "java/util/ArrayList.txx"
+#include "java/util/Comparator.h"
+#include "java/util/Iterator.h"
+#include "java/util/NoSuchElementException.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+
+/*
+Contract tests for `ArrayList`, the C++ emulation of
+`java.util.ArrayList`: positional insertion and removal (with the Java
+bounds checks), growth from the empty default state, value semantics of
+copies for element types that own memory, and the writable element
+references the hot loops of the toolkit use.
+
+C++ port note: without exceptions (`VSDK_WITHOUT_EXCEPTIONS`, Turbo C++ 3.0)
+an out of range index reports the IndexOutOfBoundsException and ends the
+program, so `EXPECT_THROW` does not run its statement there and counts the
+expectation as skipped (see VitralTest.h). The cpp case
+`MovesTransferTheStorage` is not ported: the legacy compilers have no rvalue
+references, and this ArrayList has no move operations.
+*/
+
+/** Element that owns heap memory and counts its live instances. */
+class OwningItem {
+private:
+    int *value;
+
+public:
+    static int liveInstances;
+
+    OwningItem() : value(new int(0)) { liveInstances++; }
+    explicit OwningItem(int v) : value(new int(v)) { liveInstances++; }
+    OwningItem(const OwningItem &other) : value(new int(*other.value))
+    {
+        liveInstances++;
+    }
+    OwningItem &operator=(const OwningItem &other)
+    {
+        if ( this != &other ) {
+            *value = *other.value;
+        }
+        return *this;
+    }
+    ~OwningItem()
+    {
+        delete value;
+        liveInstances--;
+    }
+
+    int get() const { return *value; }
+    void set(int v) { *value = v; }
+    BOOLEAN operator==(const OwningItem &other) const
+    {
+        return *value == *other.value;
+    }
+};
+
+int OwningItem::liveInstances = 0;
+
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
+inline BOOLEAN
+vsdkEquals(const OwningItem &a, const OwningItem &b)
+{
+    return a == b;
+}
+
+static ArrayList<int> listOf(int count)
+{
+    ArrayList<int> list;
+    for ( int i = 0; i < count; i++ ) {
+        list.add(i);
+    }
+    return list;
+}
+
+/**
+C++ port note: the less-than functor of the cpp test, as the Comparator
+that ArrayList::sort takes here.
+*/
+class OrderByKey : public Comparator<String> {
+public:
+    virtual int compare(const String &a, const String &b) const
+    {
+        if ( a.charAt(0) < b.charAt(0) ) {
+            return -1;
+        }
+        if ( b.charAt(0) < a.charAt(0) ) {
+            return 1;
+        }
+        return 0;
+    }
+};
+
+TEST(ArrayListTest, DefaultListIsEmptyAndGrowsOnAdd)
+{
+    // Action
+    int i;
+    ArrayList<int> list;
+
+    // Assert
+    EXPECT_EQ(0, list.size());
+    EXPECT_TRUE(list.isEmpty());
+    EXPECT_EQ((int *)NULL, ArrayListStorage<int>::data(list));
+
+    // Action / Assert
+    for ( i = 0; i < 1000; i++ ) {
+        EXPECT_TRUE(list.add(i));
+    }
+
+    // Assert
+    ASSERT_EQ(1000, list.size());
+    for ( i = 0; i < 1000; i++ ) {
+        EXPECT_EQ(i, list.get(i));
+    }
+}
+
+TEST(ArrayListTest, AddAtIndexOnEmptyListInsertsTheFirstElement)
+{
+    // 1. Arrange
+    // Hidden defect: add(0, e) on a default list read Data[0] with no storage
+    ArrayList<int> list;
+
+    // Action
+    list.add(0, 7);
+
+    // Assert
+    ASSERT_EQ(1, list.size());
+    EXPECT_EQ(7, list.get(0));
+}
+
+TEST(ArrayListTest, AddAtIndexShiftsTheFollowingElements)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(3); // 0 1 2
+
+    // Action
+    list.add(0, 10);                 // 10 0 1 2
+    list.add(2, 20);                 // 10 0 20 1 2
+    list.add(list.size(), 30);       // 10 0 20 1 2 30
+
+    // Assert
+    const int expected[] = {10, 0, 20, 1, 2, 30};
+    ASSERT_EQ(6, list.size());
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_EQ(expected[i], list.get(i));
+    }
+}
+
+TEST(ArrayListTest, RepeatedAddFirstReversesTheInsertionOrder)
+{
+    // 1. Arrange
+    // As Java 21 `List.addFirst`, across several growths of the storage
+    int i;
+    ArrayList<int> list;
+
+    // Action
+    for ( i = 0; i < 100; i++ ) {
+        list.add(0, i);
+    }
+
+    // Assert
+    ASSERT_EQ(100, list.size());
+    for ( i = 0; i < 100; i++ ) {
+        EXPECT_EQ(99 - i, list.get(i));
+    }
+}
+
+TEST(ArrayListTest, AddAtIndexOutOfRangeThrowsAndKeepsTheList)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(3);
+    ArrayList<int> empty;
+
+    // Action / Assert
+    EXPECT_THROW(list.add(-1, 5), IndexOutOfBoundsException);
+    EXPECT_THROW(list.add(4, 5), IndexOutOfBoundsException);
+    EXPECT_THROW(empty.add(1, 5), IndexOutOfBoundsException);
+
+    // Assert
+    ASSERT_EQ(3, list.size());
+    EXPECT_EQ(0, list.get(0));
+    EXPECT_EQ(2, list.get(2));
+    EXPECT_EQ(0, empty.size());
+}
+
+TEST(ArrayListTest, RemoveAtIndexShiftsAndChecksBounds)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(5); // 0 1 2 3 4
+
+    // Action
+    list.remove(0L);                 // 1 2 3 4
+    list.remove(2L);                 // 1 2 4
+
+    // Assert
+    ASSERT_EQ(3, list.size());
+    EXPECT_EQ(1, list.get(0));
+    EXPECT_EQ(2, list.get(1));
+    EXPECT_EQ(4, list.get(2));
+
+    // Action / Assert
+    EXPECT_THROW(list.remove(-1L), IndexOutOfBoundsException);
+    EXPECT_THROW(list.remove(3L), IndexOutOfBoundsException);
+
+    // Assert
+    EXPECT_EQ(3, list.size());
+}
+
+TEST(ArrayListTest, RemoveElementRemovesTheFirstEqualOne)
+{
+    // 1. Arrange
+    ArrayList<String> list;
+    list.add("a");
+    list.add("b");
+    list.add("a");
+
+    // Action
+    list.remove(String("a"));
+
+    // Assert
+    ASSERT_EQ(2, list.size());
+    EXPECT_TRUE(list.get(0).equals("b"));
+    EXPECT_TRUE(list.get(1).equals("a"));
+
+    // Action
+    list.remove(String("missing"));
+
+    // Assert
+    EXPECT_EQ(2, list.size());
+}
+
+TEST(ArrayListTest, SetIndexOfAndContains)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(4);
+
+    // Action
+    list.set(2, 42);
+    const int indexOfPresent = list.indexOf(42);
+    const int indexOfReplaced = list.indexOf(2);
+    const BOOLEAN containsPresent = list.contains(3);
+    const BOOLEAN containsMissing = list.contains(7);
+
+    // Assert
+    EXPECT_EQ(2, indexOfPresent);
+    EXPECT_EQ(-1, indexOfReplaced);
+    EXPECT_TRUE(containsPresent);
+    EXPECT_FALSE(containsMissing);
+}
+
+TEST(ArrayListTest, ClearKeepsTheListUsable)
+{
+    // 1. Arrange
+    ArrayList<String> list;
+    list.add("first");
+    list.add("second");
+
+    // Action
+    list.clear();
+
+    // Assert
+    EXPECT_TRUE(list.isEmpty());
+
+    // Action
+    list.add("third");
+
+    // Assert
+    ASSERT_EQ(1, list.size());
+    EXPECT_TRUE(list.get(0).equals("third"));
+}
+
+TEST(ArrayListTest, OperatorBracketGivesAWritableReference)
+{
+    // 1. Arrange
+    ArrayList<OwningItem> list;
+    list.add(OwningItem(1));
+    list.add(OwningItem(2));
+
+    // Action
+    list.get(1).set(20);
+    OwningItem &first = list.get(0);
+    first.set(10);
+
+    // Assert
+    EXPECT_EQ(10, list.get(0).get());
+    EXPECT_EQ(20, list.get(1).get());
+    const ArrayList<OwningItem> &view = list;
+    EXPECT_EQ(20, view.get(1).get());
+}
+
+TEST(ArrayListTest, CopiesAreIndependentForOwningElements)
+{
+    // 1. Arrange
+    const int before = OwningItem::liveInstances;
+    {
+        ArrayList<OwningItem> original;
+        for ( int i = 0; i < 25; i++ ) {
+            original.add(OwningItem(i));
+        }
+
+        // Action
+        ArrayList<OwningItem> copy(original);
+        ArrayList<OwningItem> assigned;
+        assigned.add(OwningItem(-1));
+        assigned = original;
+        copy.get(0).set(100);
+        assigned.get(1).set(200);
+
+        // Assert
+        EXPECT_EQ(0, original.get(0).get());
+        EXPECT_EQ(1, original.get(1).get());
+        EXPECT_EQ(100, copy.get(0).get());
+        EXPECT_EQ(200, assigned.get(1).get());
+        EXPECT_EQ(25, copy.size());
+        EXPECT_EQ(25, assigned.size());
+
+        // Action
+        assigned = assigned; // Self-assignment keeps the content
+
+        // Assert
+        EXPECT_EQ(25, assigned.size());
+        EXPECT_EQ(200, assigned.get(1).get());
+    }
+    EXPECT_EQ(before, OwningItem::liveInstances);
+}
+
+TEST(ArrayListTest, StringElementsKeepTheirOwnCopies)
+{
+    // 1. Arrange
+    ArrayList<String> list;
+    String text("name");
+
+    // Action
+    list.add(text);
+    text = "changed";
+    list.add(0, text);
+
+    // Assert
+    ASSERT_EQ(2, list.size());
+    EXPECT_TRUE(list.get(0).equals("changed"));
+    EXPECT_TRUE(list.get(1).equals("name"));
+}
+
+TEST(ArrayListTest, AddAllAppendsAndHandlesSelf)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(3);
+
+    // Action
+    list.addAll(list);
+
+    // Assert
+    ASSERT_EQ(6, list.size());
+    EXPECT_EQ(2, list.get(5));
+    EXPECT_TRUE(list.equals(list));
+}
+
+TEST(ArrayListTest, SortIsStable)
+{
+    // 1. Arrange
+    ArrayList<String> list;
+    list.add("b1");
+    list.add("a1");
+    list.add("b2");
+    list.add("a2");
+
+    // Action
+    list.sort(OrderByKey());
+
+    // Assert
+    const char *expected[] = {"a1", "a2", "b1", "b2"};
+    for ( int i = 0; i < 4; i++ ) {
+        EXPECT_TRUE(list.get(i).equals(expected[i]));
+    }
+}
+
+TEST(ArrayListTest, IteratorVisitsTheElementsInOrder)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(5);
+    Iterator<int> iterator = list.iterator();
+    int sum = 0;
+    int expected = 0;
+
+    // Action / Assert
+    while ( iterator.hasNext() ) {
+        int value = iterator.next();
+        EXPECT_EQ(expected++, value);
+        sum += value;
+    }
+    EXPECT_EQ(10, sum);
+    EXPECT_THROW(iterator.next(), NoSuchElementException);
+    EXPECT_THROW(iterator.remove(), UnsupportedOperationException);
+}
+
+/*
+C++ port note: `list.sort(_NaturalOrderComparator<T>())` stands for the
+`list.sort(nullptr)` of cpp, which needs a member template. The legacy
+compilers have no lambdas, and no local classes as template arguments, so the
+comparator is at file scope.
+*/
+
+class Descending : public Comparator<int> {
+  public:
+    int compare(const int &a, const int &b) const { return b - a; }
+};
+
+TEST(ArrayListTest, StringElementsAreComparedWithEquals)
+{
+    // 1. Arrange
+    ArrayList<String> list;
+    list.add("one");
+    list.add("two");
+
+    // Action
+    const int index = list.indexOf(String("two"));
+    const BOOLEAN contained = list.contains(String("one"));
+    const BOOLEAN removed = list.remove(String("one"));
+    const BOOLEAN removedAgain = list.remove(String("one"));
+
+    // Assert
+    EXPECT_EQ(1, index);
+    EXPECT_TRUE(contained);
+    EXPECT_TRUE(removed);
+    EXPECT_FALSE(removedAgain);
+    EXPECT_EQ(1, list.size());
+}
+
+TEST(ArrayListTest, SortInNaturalOrderUsesCompareTo)
+{
+    // 1. Arrange
+    ArrayList<String> list;
+    list.add("pear");
+    list.add("apple");
+    list.add("fig");
+
+    // Action
+    list.sort(_NaturalOrderComparator<String>());
+
+    // Assert
+    EXPECT_STREQ("apple", list.get(0).c_str());
+    EXPECT_STREQ("fig", list.get(1).c_str());
+    EXPECT_STREQ("pear", list.get(2).c_str());
+}
+
+TEST(ArrayListTest, SortWithComparator)
+{
+    // 1. Arrange
+    ArrayList<int> list;
+    list.add(2);
+    list.add(5);
+    list.add(1);
+
+    // Action
+    list.sort(Descending());
+
+    // Assert
+    EXPECT_EQ(5, list.get(0));
+    EXPECT_EQ(1, list.get(2));
+}
+
+VITRAL_TEST_MAIN()

@@ -4,13 +4,21 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_FilledRegion.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_Construct.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_Monotone.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_SegmentTableBuilder.h"
 
 /**
-Seidel's monotone decomposition. It does not add vertices. The contours of the
-polygon must not cross, overlap or touch each other, or themselves.
+Seidel's algorithm [SEID1991]: divides the polygon in trapezoids, joins them in
+monotone polygons, and triangulates each one of them. It does not add vertices.
+The contours of the polygon must not cross, overlap or touch each other, or
+themselves: a VSDKFatalException is thrown if that does not allow to finish, but
+not all the invalid polygons are detected.
+
+With n vertices and k contours the expected time is O(n log* n + k log n), the one of
+the theorem 3 of [SEID1991].3. The order of the vertices and the decisions on points
+and segments are exact.
 */
 class MonotoneDecompositionTriangulator : public PolygonTriangulator {
   public:
@@ -23,12 +31,14 @@ class MonotoneDecompositionTriangulator : public PolygonTriangulator {
                      int &triangleCount) const;
 
   private:
-    void stage1PrepareAndOrder(const Polygon2D &input, int &numVertices) const;
+    int stage1PrepareAndOrder(const _FilledRegion &region,
+                              ArrayList<int> &originalIndices) const;
     void stage2BootStrap(int numVertices) const;
     void stage3IncrementalBatchedInsertion(int numVertices) const;
     void buildTrapezoids(int numVertices) const;
-    int stage4FinalizeAndExtractTriangles(int numVertices,
-                                          ArrayList<Triangle> &out) const;
+    void stage4FinalizeAndExtractTriangles(
+        int numVertices, const ArrayList<int> &originalIndices,
+        ArrayList<Triangle> &out) const;
 };
 
 #endif

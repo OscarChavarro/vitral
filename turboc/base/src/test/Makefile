@@ -1,8 +1,9 @@
 # Makefile of the test programs of the base library, for the legacy
 # toolchains without CMake (e.g. GNU make 3.75 and gcc 2.7.2 on Debian 1.1).
 # The cpp port runs its GoogleTest cases in one program; the turboc port has
-# no GoogleTest, so each cpp test file is a program of its own (see
-# VitralTest.h) that returns non-zero when a case fails.
+# no GoogleTest, so each test class (XTest.cpp, in the folder that mirrors the
+# one of the class under test in src/main) is a program of its own (see
+# vsdk/toolkit/VitralTest.h) that returns non-zero when a case fails.
 #
 #   make          builds the programs in build/
 #   make check    builds and runs them (from this folder, so the relative
@@ -19,120 +20,211 @@ CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
 # Helpers shared by the test programs (as the test sources of the
 # vitral_base_tests target of cpp/base/CMakeLists.txt)
 HELPER_SOURCES = \
-    BooleanCompositeOracleFuzz.cpp \
-    BooleanOracleFuzz.cpp \
-    BooleanVolumeIdentityFuzz.cpp \
-    CompositeShapeOracle.cpp \
-    CsgCycleTestOperand.cpp \
-    CsgOpaqueTestExpression.cpp \
-    CsgPolicyTestOperand.cpp \
-    CsgPolicyTestTree.cpp \
-    CsgSampleCorpusFixtures.cpp \
-    CsgTestOperand.cpp \
-    GeometryWorkspaceTestWorker.cpp \
-    HeightFieldTestFactory.cpp \
-    ImplicitSolidTestFactory.cpp \
-    NearDegenerateBooleanFuzz.cpp \
-    PolyhedralBoundedSolidTestFixtures.cpp \
-    PolyhedralBoundedSolidVolumeOracle.cpp \
-    PrismFixtures.cpp \
-    RayCrossingTestCollector.cpp \
-    SplitterOracleFuzz.cpp \
-    TessellationMeshCheck.cpp \
-    UncertifiedTestBody.cpp \
+    vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.cpp \
+    vsdk/toolkit/environment/geometry/element/RayCrossingTestCollector.cpp \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonMeasurer.cpp \
-    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTestFiles.cpp
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTestFiles.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanCompositeOracleFuzz.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanOracleFuzz.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanVolumeIdentityFuzz.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CompositeShapeOracle.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgSampleCorpusFixtures.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NearDegenerateBooleanFuzz.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidTestFixtures.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidVolumeOracle.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterOracleFuzz.cpp \
+    vsdk/toolkit/environment/geometry/volume/HeightFieldTestFactory.cpp \
+    vsdk/toolkit/environment/geometry/volume/ImplicitSolidTestFactory.cpp \
+    vsdk/toolkit/environment/scene/csg/CsgCycleTestOperand.cpp \
+    vsdk/toolkit/environment/scene/csg/CsgOpaqueTestExpression.cpp \
+    vsdk/toolkit/environment/scene/csg/CsgPolicyTestOperand.cpp \
+    vsdk/toolkit/environment/scene/csg/CsgPolicyTestTree.cpp \
+    vsdk/toolkit/environment/scene/csg/CsgTestOperand.cpp \
+    vsdk/toolkit/environment/scene/csg/UncertifiedTestBody.cpp \
+    vsdk/toolkit/processing/TessellationMeshCheck.cpp
 
 TESTS = \
-    boolean_composite_oracle_fuzz_gate_tests \
-    boolean_oracle_fuzz_gate_tests \
-    boolean_volume_identity_fuzz_gate_tests \
-    bounding_volume_hierarchy_tests \
-    camera_control_gizmo_2d_painter_tests \
-    camera_control_gizmo_tests \
-    certified_containment_tests \
-    circular_array_list_tests \
-    csg_evaluator_tests \
-    csg_kurlander_bowl_full_model_tests \
-    csg_placement_tests \
-    csg_point_workspace_tests \
-    euler_operator_sequence_fuzz_tests \
-    heightfield_solid_tests \
-    hidden_surface_renderer_tests \
-    implicit_solid_tests \
-    kd_tree_tests \
-    interior_overlap_predicate_tests \
-    java/io/ByteArrayStreamsTests \
-    java/io/RandomAccessFileTests \
-    java/lang/JdkLangApiTests \
-    java/net/DatagramSocketTests \
-    java/nio/file/FilesTests \
-    java/util/FormatterTests \
-    java/util/JdkCollectionsApiTests \
-    java_array_list_tests \
-    java_emulation_tests \
-    java_hash_map_tests \
-    lamina_policy_tests \
-    microfaceted_material_csv_tests \
-    near_degenerate_boolean_fuzz_gate_tests \
-    parallel_raytracer_stress_tests \
-    parallel_raytracer_tests \
-    phong_material_tests \
-    phong_scattering_tests \
-    planar_face_tests \
-    polygon_triangulator_tests \
-    polyhedral_bounded_solid_euler_operators_tests \
-    polyhedral_bounded_solid_face_geometry_tests \
-    polyhedral_bounded_solid_splitter_degenerate_plane_tests \
-    polyhedral_bounded_solid_structural_copy_tests \
-    ray_affine_contract_tests \
-    ray_crossing_tests \
-    reader_mit_scene_commands_tests \
-    reader_mit_triangles_tests \
-    refraction_tests \
-    render_ray_statistics_tests \
-    rigid_motion_invariance_gate_tests \
-    set_op_connect_no_loose_invariant_tests \
-    set_op_connect_ring_invariant_tests \
-    set_op_contract_tests \
-    set_op_determinism_tests \
-    set_op_finish_invariants_tests \
-    set_op_reentrancy_tests \
-    set_op_result_path_tests \
-    set_op_whole_shell_tests \
-    set_operand_aligner_tests \
-    solid_boundary_tessellator_tests \
-    spatial_index_tests \
-    splitter_general_plane_oracle_fuzz_tests \
-    splitter_oracle_fuzz_tests \
-    subdivided_bezier_patch_tests \
-    tone_mapping_tests \
-    triangle_acceleration_tests \
-    triangle_mesh_contract_tests \
-    tube_tests \
-    validation_does_not_modify_tests \
-    vector_tests \
-    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulatorsTests \
-    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/PlanarGeometryTests \
-    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/TreapTests \
-    vsdk/toolkit/io/PersistenceElementCheckedTests
-
-OTHER_PROGRAMS = \
-    build/DitheringTest
+    java/io/BufferedReaderTest \
+    java/io/ByteArrayStreamsTest \
+    java/io/RandomAccessFileTest \
+    java/lang/JavaEmulationTest \
+    java/lang/ProcessBuilderTest \
+    java/lang/StringBuilderTest \
+    java/lang/StringTest \
+    java/net/DatagramSocketTest \
+    java/nio/file/FilesTest \
+    java/util/ArrayListTest \
+    java/util/FormatterTest \
+    java/util/HashMapTest \
+    java/util/JdkCollectionsApiTest \
+    java/util/JdkQueuesApiTest \
+    java/util/ObjectsTest \
+    java/util/TreeMapTest \
+    java/util/TreeSetTest \
+    java/util/concurrent/locks/ReentrantLockTest \
+    vsdk/toolkit/common/color/toneMapping/ToneMapTest \
+    vsdk/toolkit/common/dataStructures/CircularArrayListTest \
+    vsdk/toolkit/common/dataStructures/KDTreeTest \
+    vsdk/toolkit/common/linealAlgebra/Matrix4x4dTest \
+    vsdk/toolkit/common/linealAlgebra/Matrix4x4fTest \
+    vsdk/toolkit/common/linealAlgebra/Vector2DdTest \
+    vsdk/toolkit/common/linealAlgebra/Vector3DdTest \
+    vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest \
+    vsdk/toolkit/common/numerics/FloatingIntervalTest \
+    vsdk/toolkit/common/statistics/RaytraceStatisticsTest \
+    vsdk/toolkit/common/statistics/RenderRayStatisticsTest \
+    vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest \
+    vsdk/toolkit/environment/background/FixedBackgroundTest \
+    vsdk/toolkit/environment/camera/CameraProjectionTest \
+    vsdk/toolkit/environment/camera/CameraTest \
+    vsdk/toolkit/environment/geometry/curve/ParametricCurveTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulatorTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulatorTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/VoxelizationTest \
+    vsdk/toolkit/environment/geometry/GeometryTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBinHierarchyTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBoundingVolumeTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBoxTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchyTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchyTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchyTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchyTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocalsTest \
+    vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodTest \
+    vsdk/toolkit/environment/geometry/element/GeometryBoundsTest \
+    vsdk/toolkit/environment/geometry/element/PlanarFaceTest \
+    vsdk/toolkit/environment/geometry/element/RayCrossingTest \
+    vsdk/toolkit/environment/geometry/element/RayHitTest \
+    vsdk/toolkit/environment/geometry/element/RaySolidClassificationTest \
+    vsdk/toolkit/environment/geometry/element/RayTest \
+    vsdk/toolkit/environment/geometry/element/TriangleTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulatorTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/PlanarGeometryTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/TreapTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanCompositeOracleFuzzGateTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanOracleFuzzGateTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanVolumeIdentityFuzzGateTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgKurlanderBowlFullModelTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/LaminaPolicyTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NearDegenerateBooleanFuzzGateTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/RigidMotionInvarianceGateTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpContractTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpDeterminismTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpReentrancyTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpResultPathTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpWholeShellTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/PolyhedralBoundedSolidSetOperandAlignerTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/PolyhedralBoundedSolidInteriorOverlapTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpConnectNoLooseInvariantTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpConnectRingInvariantTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpFinishInvariantsTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/PolyhedralBoundedSolidSplitterDegeneratePlaneTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterGeneralPlaneOracleFuzzTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterOracleFuzzTest \
+    vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndexTest \
+    vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexTest \
+    vsdk/toolkit/environment/geometry/surface/InfinitePlaneEquationTest \
+    vsdk/toolkit/environment/geometry/surface/InfinitePlaneTest \
+    vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatchTest \
+    vsdk/toolkit/environment/geometry/surface/TriangleMeshEditionTest \
+    vsdk/toolkit/environment/geometry/surface/TriangleMeshGroupTest \
+    vsdk/toolkit/environment/geometry/surface/TriangleMeshSurfaceDataTest \
+    vsdk/toolkit/environment/geometry/surface/TriangleMeshTest \
+    vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBoundsTest \
+    vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceTest \
+    vsdk/toolkit/environment/geometry/volume/AffineEllipsoidMinimumDistanceTest \
+    vsdk/toolkit/environment/geometry/volume/ArrowTest \
+    vsdk/toolkit/environment/geometry/volume/BlobSolidTest \
+    vsdk/toolkit/environment/geometry/volume/BoxTest \
+    vsdk/toolkit/environment/geometry/volume/ConeTest \
+    vsdk/toolkit/environment/geometry/volume/HeightFieldSolidTest \
+    vsdk/toolkit/environment/geometry/volume/PlanarHalfSpaceTest \
+    vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperatorsRejectionTest \
+    vsdk/toolkit/environment/geometry/volume/PolynomialSurfaceTest \
+    vsdk/toolkit/environment/geometry/volume/QuadricRayExpansionTest \
+    vsdk/toolkit/environment/geometry/volume/QuadricSurfaceTest \
+    vsdk/toolkit/environment/geometry/volume/SphereTest \
+    vsdk/toolkit/environment/geometry/volume/TubeTest \
+    vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/EulerOperatorSequenceFuzzTest \
+    vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperatorsTest \
+    vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometryTest \
+    vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidStructuralCopyTest \
+    vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/ValidationDoesNotModifyTest \
+    vsdk/toolkit/environment/geometry/volume/VoxelVolumePositionTest \
+    vsdk/toolkit/environment/material/MicroFacetedMaterialTest \
+    vsdk/toolkit/environment/material/PhongLobeTest \
+    vsdk/toolkit/environment/material/PhongMaterialTest \
+    vsdk/toolkit/environment/material/RendererConfigurationTest \
+    vsdk/toolkit/environment/material/ScatteringComponentTest \
+    vsdk/toolkit/environment/material/ScatteringFrameTest \
+    vsdk/toolkit/environment/material/TextureTest \
+    vsdk/toolkit/environment/scene/AffinePlacementTest \
+    vsdk/toolkit/environment/scene/AffineToleranceMapTest \
+    vsdk/toolkit/environment/scene/csg/CertifiedContainmentTest \
+    vsdk/toolkit/environment/scene/csg/ConservativeBoundsTest \
+    vsdk/toolkit/environment/scene/csg/CsgBodyOperandTest \
+    vsdk/toolkit/environment/scene/csg/CsgBodyTest \
+    vsdk/toolkit/environment/scene/csg/CsgCrossingMembershipFilterTest \
+    vsdk/toolkit/environment/scene/csg/CsgDyadicTest \
+    vsdk/toolkit/environment/scene/csg/CsgExactArithmeticTest \
+    vsdk/toolkit/environment/scene/csg/CsgExactQuadricTest \
+    vsdk/toolkit/environment/scene/csg/CsgMembershipRuleTest \
+    vsdk/toolkit/environment/scene/csg/CsgPlacedExpressionTest \
+    vsdk/toolkit/environment/scene/csg/CsgPointAttributionTest \
+    vsdk/toolkit/environment/scene/csg/CsgPointClassificationTest \
+    vsdk/toolkit/environment/scene/csg/CsgPointProofTest \
+    vsdk/toolkit/environment/scene/csg/CsgPointWitnessTest \
+    vsdk/toolkit/environment/scene/csg/CsgPointWorkspaceTest \
+    vsdk/toolkit/environment/scene/csg/CsgRayEventQueryTest \
+    vsdk/toolkit/environment/scene/csg/CsgRayLeafQueryTest \
+    vsdk/toolkit/environment/scene/csg/CsgRayWorkspaceTest \
+    vsdk/toolkit/environment/scene/csg/CsgRothRayClassifierTest \
+    vsdk/toolkit/environment/scene/csg/CsgSegmentClassificationTest \
+    vsdk/toolkit/environment/scene/csg/CsgSolidEquivalenceTest \
+    vsdk/toolkit/environment/scene/csg/CsgStructureTest \
+    vsdk/toolkit/environment/scene/csg/CsgTreeTest \
+    vsdk/toolkit/environment/scene/csg/CsgVersionStampTest \
+    vsdk/toolkit/gui/gizmo/CameraControlGizmoTest \
+    vsdk/toolkit/io/PersistenceElementTest \
+    vsdk/toolkit/io/geometry/ReaderAltimetryTest \
+    vsdk/toolkit/io/geometry/ReaderMitSceneTest \
+    vsdk/toolkit/media/GrayScalePaletteTest \
+    vsdk/toolkit/media/ImageTest \
+    vsdk/toolkit/media/IndexedColorImageUncompressedTest \
+    vsdk/toolkit/media/NormalMapTest \
+    vsdk/toolkit/media/RGBColorPaletteTest \
+    vsdk/toolkit/media/ZBufferTest \
+    vsdk/toolkit/media/solidTexture/TextureUtilsTest \
+    vsdk/toolkit/media/solidTexture/from2d/ImageTextureTest \
+    vsdk/toolkit/media/solidTexture/from2d/SolidTextureCoordinateMapperTest \
+    vsdk/toolkit/numericalAnalysis/polynomial/CubicSolverTest \
+    vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolverTest \
+    vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolverTest \
+    vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolverTest \
+    vsdk/toolkit/processing/BezierPatchTessellatorTest \
+    vsdk/toolkit/processing/ComputationalGeometryTest \
+    vsdk/toolkit/processing/ImageProcessingTest \
+    vsdk/toolkit/processing/SolidBoundaryTessellatorTest \
+    vsdk/toolkit/render/dithering/DitheringTest \
+    vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest \
+    vsdk/toolkit/render/hiddenLine/WireframeRendererTest \
+    vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest \
+    vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest \
+    vsdk/toolkit/render/raytracing/ParallelRaytracerTest \
+    vsdk/toolkit/render/raytracing/RefractionRenderTest \
+    vsdk/toolkit/render/raytracing/SnellRefractionTest \
+    vsdk/toolkit/render/shaders/ShadowTransmittanceTest
 
 HELPER_OBJECTS = $(patsubst %.cpp,buildmk/%.o,$(HELPER_SOURCES))
-PROGRAMS = $(patsubst %,build/%,$(TESTS)) $(OTHER_PROGRAMS)
+PROGRAMS = $(patsubst %,build/%,$(TESTS))
 
 all: $(PROGRAMS)
 
 build/%: buildmk/%.o $(HELPER_OBJECTS) $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
 	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(HELPER_OBJECTS) $(LIBS) $(EXTRA_LIBS)
-
-build/DitheringTest: buildmk/vsdk/toolkit/render/dithering/DitheringTest.o \
-    $(BASE_LIBRARY)
-	@mkdir -p build
-	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 buildmk/%.o: %.cpp
 	@mkdir -p $(dir $@)

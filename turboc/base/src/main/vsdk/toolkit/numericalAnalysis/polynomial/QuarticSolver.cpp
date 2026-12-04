@@ -16,7 +16,7 @@ QuarticSolver::hasDifficultCoefficients(int n, const double *coefficients)
     int coefficientIndex;
     for (coefficientIndex = 0; coefficientIndex <= n; coefficientIndex++) {
         if (Math::abs(coefficients[coefficientIndex]) > largestCoefficient) {
-            largestCoefficient = coefficients[coefficientIndex];
+            largestCoefficient = Math::abs(coefficients[coefficientIndex]);
         }
     }
 
@@ -26,7 +26,7 @@ QuarticSolver::hasDifficultCoefficients(int n, const double *coefficients)
 
     for (coefficientIndex = 0; coefficientIndex <= n; coefficientIndex++) {
         if (coefficients[coefficientIndex] != 0.0) {
-            if (Math::abs(largestCoefficient / coefficients[coefficientIndex]) >
+            if (largestCoefficient / Math::abs(coefficients[coefficientIndex]) >
                 FUDGE_FACTOR1) {
                 return 1;
             }
@@ -71,7 +71,9 @@ QuarticSolver::solve(
         return CubicSolver::solve(&coefficients[1], roots);
     }
     if (Math::abs(coefficients[4]) < COEFFICIENT_LIMIT) {
-        return CubicSolver::solve(coefficients, roots);
+        int cubicRootCount = CubicSolver::solve(coefficients, roots);
+        roots[cubicRootCount] = 0.0;
+        return cubicRootCount + 1;
     }
     if (normalizedC0 != 1.0) {
         normalizedC1 = coefficients[1] / normalizedC0;
@@ -113,7 +115,12 @@ QuarticSolver::solve(
     if (firstThreshold < FUDGE_FACTOR3) {
         secondThreshold = normalizedY * normalizedY - normalizedC4;
         if (secondThreshold < 0.0) {
-            return 0;
+            if (secondThreshold > -FUDGE_FACTOR3 * Math::abs(normalizedC4)) {
+                // Two double roots, negative only by rounding
+                secondThreshold = 0.0;
+            } else {
+                return 0;
+            }
         }
         auxiliaryRoot = 0.0;
         linearAdjustment = Math::sqrt(secondThreshold);
@@ -126,8 +133,8 @@ QuarticSolver::solve(
     quadraticCoefficient = -leadingCoefficient - auxiliaryRoot;
     constantTerm = normalizedY + linearAdjustment;
     discriminant = quadraticCoefficient * quadraticCoefficient - 4.0 * constantTerm;
-    if (discriminant >= 0.0) {
-        discriminant = Math::sqrt(discriminant);
+    if (discriminant >= -DOUBLE_ROOT_TOLERANCE * quadraticCoefficient * quadraticCoefficient) {
+        discriminant = Math::sqrt(Math::max(0.0, discriminant));
         roots[0] = 0.5 * (quadraticCoefficient + discriminant);
         roots[1] = 0.5 * (quadraticCoefficient - discriminant);
         rootCount = 2;
@@ -136,8 +143,8 @@ QuarticSolver::solve(
     quadraticCoefficient = quadraticCoefficient + auxiliaryRoot + auxiliaryRoot;
     constantTerm = normalizedY - linearAdjustment;
     discriminant = quadraticCoefficient * quadraticCoefficient - 4.0 * constantTerm;
-    if (discriminant >= 0.0) {
-        discriminant = Math::sqrt(discriminant);
+    if (discriminant >= -DOUBLE_ROOT_TOLERANCE * quadraticCoefficient * quadraticCoefficient) {
+        discriminant = Math::sqrt(Math::max(0.0, discriminant));
         roots[rootCount++] = 0.5 * (quadraticCoefficient + discriminant);
         roots[rootCount++] = 0.5 * (quadraticCoefficient - discriminant);
     }
@@ -148,3 +155,4 @@ const double QuarticSolver::COEFFICIENT_LIMIT = 1.0e-20;
 const double QuarticSolver::FUDGE_FACTOR1 = 1.0e11;
 const double QuarticSolver::FUDGE_FACTOR2 = -1.0e-5;
 const double QuarticSolver::FUDGE_FACTOR3 = 1.0e-7;
+const double QuarticSolver::DOUBLE_ROOT_TOLERANCE = 1.0e-13;

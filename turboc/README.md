@@ -77,9 +77,9 @@ segments can therefore compare equivalent despite being unequal.
 `_naturalOrderLess` includes the selector when ordering Turbo pointers, and
 TreeSet, TreeMap and compound half-edge keys use it. Without this total
 order, BREP maps can merge unrelated nodes and topology summaries can lose
-vertices depending on heap placement. `dos/src/test/vsdk/kernel/286/vitralLibC/ordtest.cpp` checks keys
-with identical offsets in different segments, as well as ordinary value
-keys. Keep boolean operations and their validation aligned with `cpp/`;
+vertices depending on heap placement. `OrderedContainersTest.cpp` (in
+`dos/src/test/vsdk/kernel/286/vitralLibC`) checks keys with identical
+offsets in different segments, as well as ordinary value keys. Keep boolean operations and their validation aligned with `cpp/`;
 do not weaken topology checks to accommodate a container-port defect.
 
 ### CPU and memory targets
@@ -800,9 +800,13 @@ scripts/clean.sh       # removes every <module>/buildtc and <module>/build
 `<module>/buildtc` and the libraries to `<module>/build/libvitral_*.so`;
 the other modules link against `base/build/libvitral_base.so`, and `xaw`
 (Athena) and `xm` (Motif) against `xt/build/libvitral_xt.so` too (an
-application links one of them). There are
-no tests in this port. FreeType support is disabled by default
+application links one of them). FreeType support is disabled by default
 (`-DWITH_FREETYPE=ON` to enable it).
+
+The unit tests of `base` are not part of the CMake build. `make check` in
+`base/src/test` builds and runs them with the Makefiles (`make slowcheck` also
+runs the slow cases). Each `XTest.cpp` is a program that uses
+`vsdk/toolkit/VitralTest.h`, and the folders mirror the ones of `base/src/main`.
 
 `opengl1` only uses what OpenGL 1.2 supports directly: OpenGL 1.0/1.1
 functions (immediate mode, vertex arrays, texture objects), OpenGL 1.2

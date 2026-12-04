@@ -1,45 +1,36 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
-#include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_FilledRegion.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_FilledRegionFinder.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_IndexedVertex.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_ContourAwarePolygonTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_RandomSegmentOrder.h"
-void MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
-    const Polygon2D &input, int &numVertices) const {
-    if (input.loops.size() <= 0) {
-        Logger::reportMessage("MonotoneDecompositionTriangulator", Logger::ERROR, "stage1PrepareAndOrder",
-            "Polygon input must contain at least one contour");
-        throw VSDKFatalException("Polygon input must contain at least one contour");
-    }
+
+/**
+@param originalIndices receives the index in the input polygon of each
+vertex of the region
+@return number of vertices of the region
+*/
+int MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
+    const _FilledRegion &region, ArrayList<int> &originalIndices) const {
     ArrayList<int> contourSizes;
     ArrayList<double> vertices;
-    Polygon2D &mutableInput = ((Polygon2D &)(input));
-    for (int contourIndex = 0; contourIndex < mutableInput.loops.size();
-         contourIndex++) {
-        _Polygon2DContour *contour = mutableInput.loops.get(contourIndex);
-        const int pointCount = ((int)(contour->vertices.size()));
-        if (pointCount <= 0) {
-            continue;
-        }
-        contourSizes.add(pointCount);
-        for (int pointIndex = 0; pointIndex < pointCount; pointIndex++) {
-            vertices.add(contour->vertices.get(pointIndex).x);
-            vertices.add(contour->vertices.get(pointIndex).y);
+    for (long i = -1; i < region.getHoles().size(); i++) {
+        const ArrayList<_IndexedVertex> &contour =
+            i < 0 ? region.getOuter() : region.getHoles().get(i);
+        contourSizes.add((int)(contour.size()));
+        for (long j = 0; j < contour.size(); j++) {
+            const _IndexedVertex &vertex = contour.get(j);
+            originalIndices.add(vertex.originalIndex);
+            vertices.add(vertex.x);
+            vertices.add(vertex.y);
         }
     }
 
-    if (contourSizes.size() <= 0 || vertices.size() <= 0) {
-        Logger::reportMessage("MonotoneDecompositionTriangulator", Logger::ERROR, "stage1PrepareAndOrder",
-            "Polygon input must contain at least one vertex");
-        throw VSDKFatalException("Polygon input must contain at least one vertex");
-    }
-
-    numVertices = _SegmentTableBuilder::prepareSegments(
-        ArrayListStorage<double>::data(vertices), ((int)(vertices.size() / 2)),
-        ArrayListStorage<int>::data(contourSizes), ((int)(contourSizes.size())));
+    return _SegmentTableBuilder::prepareSegments(
+        ArrayListStorage<double>::data(vertices), (int)(originalIndices.size()),
+        ArrayListStorage<int>::data(contourSizes), (int)(contourSizes.size()));
 }
 
 void MonotoneDecompositionTriangulator::stage2BootStrap(int numVertices) const {
@@ -63,24 +54,22 @@ void MonotoneDecompositionTriangulator::buildTrapezoids(int numVertices) const {
     _Construct::constructTrapezoids(numVertices);
 }
 
-int MonotoneDecompositionTriangulator::stage4FinalizeAndExtractTriangles(
-    int numVertices, ArrayList<Triangle> &out) const {
+void MonotoneDecompositionTriangulator::stage4FinalizeAndExtractTriangles(
+    int numVertices, const ArrayList<int> &originalIndices,
+    ArrayList<Triangle> &out) const {
     // [SEID1991].2/.3 Convert trapezoid decomposition into monotone triangles.
-    int op[SEGMENT_SIZE][3];
+    ArrayList<Triangle> regionTriangles;
     const int nmonpoly = _Monotone::monotonateTrapezoids(numVertices);
-    const int ntriangles =
-        _Monotone::triangulateMonotonePolygons(numVertices, nmonpoly, op);
+    _Monotone::triangulateMonotonePolygons(numVertices, nmonpoly, regionTriangles);
 
-    out.clear();
-    for (int i = 0; i < ntriangles; ++i) {
+    for (long i = 0; i < regionTriangles.size(); ++i) {
+        // The Seidel decomposition numbers the vertices of the region from 1
         Triangle triangle;
-        triangle.add(op[i][0] - 1);
-        triangle.add(op[i][1] - 1);
-        triangle.add(op[i][2] - 1);
+        for (int j = 0; j < 3; ++j) {
+            triangle.add(originalIndices.get(regionTriangles.get(i).get(j) - 1));
+        }
         out.add(triangle);
     }
-
-    return ntriangles;
 }
 
 PolygonTriangulation MonotoneDecompositionTriangulator::triangulate(
@@ -101,17 +90,22 @@ PolygonTriangulation MonotoneDecompositionTriangulator::triangulate(
 void MonotoneDecompositionTriangulator::triangulate(
     const Polygon2D &input, ArrayList<Triangle> &triangles,
     int &triangleCount) const {
-    const int contourAwareTriangles =
-        _ContourAwarePolygonTriangulator::triangulate(input, triangles);
-    if (contourAwareTriangles >= 0) {
-        triangleCount = contourAwareTriangles;
-        return;
+    ArrayList<_FilledRegion> regions;
+    _FilledRegionFinder::find(input, regions);
+
+    triangles.clear();
+    for (long i = 0; i < regions.size(); i++) {
+        const _FilledRegion &region = regions.get(i);
+        ArrayList<int> originalIndices;
+        const long previousCount = triangles.size();
+        const int numVertices = stage1PrepareAndOrder(region, originalIndices);
+        stage2BootStrap(numVertices);
+        stage3IncrementalBatchedInsertion(numVertices);
+        stage4FinalizeAndExtractTriangles(numVertices, originalIndices, triangles);
+        if (triangles.size() - previousCount !=
+            numVertices + 2 * region.getHoles().size() - 2) {
+            _Construct::rejectContours();
+        }
     }
-
-    int numVertices = 0;
-
-    stage1PrepareAndOrder(input, numVertices);
-    stage2BootStrap(numVertices);
-    stage3IncrementalBatchedInsertion(numVertices);
-    triangleCount = stage4FinalizeAndExtractTriangles(numVertices, triangles);
+    triangleCount = (int)(triangles.size());
 }

@@ -53,9 +53,7 @@ Texture::evaluateColor(double u, double v) const {
     double v1 = v - Math::floor(v);
     double v0 = 1.0 - v1;
     int i = (int)(u1 * width);
-    int i1 = i + 1;
     int j = (int)(v1 * height);
-    int j1 = j + 1;
     if ( i < 0 ) {
         i = 0;
     }
@@ -68,6 +66,8 @@ Texture::evaluateColor(double u, double v) const {
     if ( j >= height ) {
         j = height - 1;
     }
+    int i1 = i + 1;
+    int j1 = j + 1;
     if ( i1 >= width ) {
         i1 -= width;
     }
@@ -124,8 +124,8 @@ Texture::evaluateColor(double u, double v) const {
             break;
     }
 
-    const double r = 0.25 * (u0 * v0 * r00 + u1 * v0 * r10 + u0 * v1 * r01 + u1 * v1 * r11);
-    const double g = 0.25 * (u0 * v0 * g00 + u1 * v0 * g10 + u0 * v1 * g01 + u1 * v1 * g11);
-    const double b = 0.25 * (u0 * v0 * b00 + u1 * v0 * b10 + u0 * v1 * b01 + u1 * v1 * b11);
+    const double r = u0 * v0 * r00 + u1 * v0 * r10 + u0 * v1 * r01 + u1 * v1 * r11;
+    const double g = u0 * v0 * g00 + u1 * v0 * g10 + u0 * v1 * g01 + u1 * v1 * g11;
+    const double b = u0 * v0 * b00 + u1 * v0 * b10 + u0 * v1 * b01 + u1 * v1 * b11;
     return ColorRgb(r, g, b);
 }

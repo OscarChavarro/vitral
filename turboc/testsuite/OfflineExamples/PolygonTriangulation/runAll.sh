@@ -1,8 +1,8 @@
 #!/bin/sh
 # Triangulates every example polygon with every algorithm. For each one, the image
 # (.png) and the mesh (.txt) are written to output/<algorithm>, where index.html
-# shows them. The polygons that the monotone decomposition does not support, listed
-# in monotoneExclusions.txt, are skipped for it. Fails if any triangulation fails.
+# shows them. The polygons that the methods monotone and earclipping do not support, listed
+# in monotoneExclusions.txt, are skipped for them. Fails if any triangulation fails.
 
 SCRIPT_DIR=`dirname "$0"`
 SCRIPT_DIR=`cd "$SCRIPT_DIR" && pwd`
@@ -21,10 +21,11 @@ LD_LIBRARY_PATH="$SCRIPT_DIR/../../../base/build${LD_LIBRARY_PATH:+:$LD_LIBRARY_
 export LD_LIBRARY_PATH
 
 failures=0
-for algorithm in monotone delaunay conforming gabriel refined optimized; do
+for algorithm in monotone earclipping delaunay conforming gabriel refined optimized; do
     for polygon_file in "$POLYGON_DIR"/example*.polygon; do
         name=`basename "$polygon_file" .polygon`
-        if [ "$algorithm" = monotone ] && grep "^$name " "$POLYGON_DIR/monotoneExclusions.txt" > /dev/null; then
+        if { [ "$algorithm" = monotone ] || [ "$algorithm" = earclipping ]; } &&
+                grep "^$name " "$POLYGON_DIR/monotoneExclusions.txt" > /dev/null; then
             continue
         fi
         output_name=`echo "$name" | sed 's/example/output/'`

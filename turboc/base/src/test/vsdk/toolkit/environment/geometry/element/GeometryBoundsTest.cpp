@@ -1,0 +1,152 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/VitralTest.h"
+
+#include "java/lang/Double.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
+#include "vsdk/toolkit/environment/geometry/volume/Box.h"
+#include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
+#include "vsdk/toolkit/environment/scene/SimpleBody.h"
+
+TEST(GeometryBoundsTest, TransformsAllCornersAndReportsInvalidPlacement) {
+    // 1. Arrange
+    GeometryBounds local;
+    ASSERT_TRUE(local.setFinite(Vector3Dd(1,2,3), Vector3Dd(3,4,5)));
+    Matrix4x4d placement = Matrix4x4d::identityMatrix().withVal(0,0,-1)
+        .withVal(0,1,2).withVal(0,3,10);
+    GeometryBounds empty;
+    empty.setEmpty();
+    GeometryBounds unbounded;
+    unbounded.setUnbounded();
+
+    // Action
+    const GeometryBounds world = local.transformed(placement);
+    const GeometryBounds perspective = local.transformed(placement.withVal(3,0,1));
+    const GeometryBounds infinite = local.transformed(placement.withVal(0,0,Double::POSITIVE_INFINITY));
+    const GeometryBounds emptyWorld = empty.transformed(placement);
+    const GeometryBounds unboundedWorld = unbounded.transformed(placement);
+
+    // Assert
+    ASSERT_EQ(GeometryBounds::Kind::Finite, world.getKind());
+    EXPECT_DOUBLE_EQ(11, world.getMinimum().x());
+    EXPECT_DOUBLE_EQ(17, world.getMaximum().x());
+    EXPECT_DOUBLE_EQ(2, world.getMinimum().y());
+    EXPECT_DOUBLE_EQ(4, world.getMaximum().y());
+    EXPECT_DOUBLE_EQ(3, world.getMinimum().z());
+    EXPECT_DOUBLE_EQ(5, world.getMaximum().z());
+    EXPECT_EQ(GeometryBounds::Kind::Indeterminate,
+        perspective.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Indeterminate,
+        infinite.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Empty, emptyWorld.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Unbounded, unboundedWorld.getKind());
+}
+
+TEST(GeometryBoundsTest, BodyUsesItsPlacementAndGeometry) {
+    // 1. Arrange
+    SimpleBody body;
+    body.setGeometry(new Sphere(2));
+    body.setPosition(Vector3Dd(5,0,0));
+    body.setScale(Vector3Dd(-2,1,1));
+    GeometryBounds bounds;
+    SimpleBody empty;
+
+    // Action
+    body.getWorldBounds(bounds);
+
+    // Assert
+    ASSERT_EQ(GeometryBounds::Kind::Finite, bounds.getKind());
+    EXPECT_DOUBLE_EQ(1, bounds.getMinimum().x());
+    EXPECT_DOUBLE_EQ(9, bounds.getMaximum().x());
+    EXPECT_DOUBLE_EQ(-2, bounds.getMinimum().y());
+    EXPECT_DOUBLE_EQ(2, bounds.getMaximum().y());
+
+    // Action
+    empty.getWorldBounds(bounds);
+
+    // Assert
+    EXPECT_EQ(GeometryBounds::Kind::Empty, bounds.getKind());
+}
+
+TEST(GeometryBoundsTest, EnclosingPreservesUnknownAndUnboundedStates) {
+    // 1. Arrange
+    GeometryBounds first, second, empty, unknown, indeterminate, unbounded;
+    ASSERT_TRUE(first.setFinite(Vector3Dd(-2,1,3), Vector3Dd(1,4,5)));
+    ASSERT_TRUE(second.setFinite(Vector3Dd(0,-3,4), Vector3Dd(5,2,7)));
+    empty.setEmpty();
+    indeterminate.setIndeterminate();
+    unbounded.setUnbounded();
+
+    // Action
+    const GeometryBounds combined = first.enclosing(second);
+    const GeometryBounds emptyAndFinite = empty.enclosing(first);
+    const GeometryBounds finiteAndUnbounded = first.enclosing(unbounded);
+    const GeometryBounds unboundedAndUnknown = unbounded.enclosing(unknown);
+    const GeometryBounds unknownAndIndeterminate = unknown.enclosing(indeterminate);
+
+    // Assert
+    ASSERT_EQ(GeometryBounds::Kind::Finite, combined.getKind());
+    EXPECT_DOUBLE_EQ(-2, combined.getMinimum().x());
+    EXPECT_DOUBLE_EQ(-3, combined.getMinimum().y());
+    EXPECT_DOUBLE_EQ(7, combined.getMaximum().z());
+    EXPECT_EQ(GeometryBounds::Kind::Finite, emptyAndFinite.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Unbounded, finiteAndUnbounded.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Unsupported, unboundedAndUnknown.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Indeterminate, unknownAndIndeterminate.getKind());
+}
+
+TEST(GeometryBoundsTest, ExplicitStatesAndSphereBounds) {
+    // 1. Arrange
+    Sphere sphere(2);
+    Box box(1,1,1);
+
+    // Action
+    GeometryBounds bounds;
+
+    // Assert
+    EXPECT_EQ(GeometryBounds::Kind::Unsupported, bounds.getKind());
+
+    // Action
+    sphere.getBounds(bounds);
+
+    // Assert
+    EXPECT_EQ(GeometryBounds::Kind::Finite, bounds.getKind());
+    EXPECT_DOUBLE_EQ(-2, bounds.getMinimum().x());
+    EXPECT_DOUBLE_EQ(2, bounds.getMaximum().z());
+
+    // Action
+    box.getBounds(bounds);
+
+    // Assert
+    EXPECT_EQ(GeometryBounds::Kind::Finite, bounds.getKind());
+
+    // Action
+    bounds.setEmpty();
+
+    // Assert
+    EXPECT_EQ(GeometryBounds::Kind::Empty, bounds.getKind());
+
+    // Action
+    bounds.setUnbounded();
+
+    // Assert
+    EXPECT_EQ(GeometryBounds::Kind::Unbounded, bounds.getKind());
+
+    // Action
+    const BOOLEAN reversedAccepted = bounds.setFinite(Vector3Dd(2,0,0), Vector3Dd(1,1,1));
+
+    // Assert
+    EXPECT_FALSE(reversedAccepted);
+    EXPECT_EQ(GeometryBounds::Kind::Indeterminate, bounds.getKind());
+
+    // Action
+    const BOOLEAN infiniteAccepted = bounds.setFinite(Vector3Dd(), Vector3Dd(Double::POSITIVE_INFINITY,1,1));
+
+    // Assert
+    EXPECT_FALSE(infiniteAccepted);
+    EXPECT_EQ(GeometryBounds::Kind::Indeterminate, bounds.getKind());
+}
+
+VITRAL_TEST_MAIN()

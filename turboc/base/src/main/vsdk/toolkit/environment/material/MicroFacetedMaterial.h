@@ -34,6 +34,8 @@ public:
     MicroFacetedMaterial(const MicroFacetedMaterial& other);
     MicroFacetedMaterial(const String& csvFileName, const String& materialName);
 
+    Material *copy() const;
+
     double getRoughness() const;
     double getAlpha() const;
     ColorRgb getFresnelF0() const;

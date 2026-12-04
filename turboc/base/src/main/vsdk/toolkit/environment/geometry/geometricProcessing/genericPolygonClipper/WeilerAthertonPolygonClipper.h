@@ -15,8 +15,6 @@ class WeilerAthertonPolygonClipper {
 private:
     _Polygon2DWA* clipPolyWA;
     _Polygon2DWA* subjectPolyWA;
-    BOOLEAN firstIntersection;
-    BOOLEAN previousOut;
     BOOLEAN coincidentPoints[4];
     PolygonTopologicalMerger topologicalMerger;
     // True when the last traversal had to be abandoned (see
@@ -31,11 +29,19 @@ private:
         ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
         ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn);
 
+    void cutAtFirstPoints(
+        _Polygon2DContourWA* p2DContClip, _Polygon2DContourWA* p2DContSubj,
+        _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeC,
+        _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS,
+        _VertexNode2D& nodeIntersecS,
+        ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
+        ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn);
+
     void updatePolygonsAndListsWithCuts(
         _Polygon2DContourWA* p2DContClip, _Polygon2DContourWA* p2DContSubj,
         _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeC,
         _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS,
-        _VertexNode2D& nodeIntersecS, BOOLEAN firstCutOutOfSubject,
+        _VertexNode2D& nodeIntersecS, BOOLEAN cutOutOfSubject,
         ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
         ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn,
         BOOLEAN operateOnFirstPointsOfLines);
@@ -43,6 +49,11 @@ private:
     void classifyHolesAndContours(_Polygon2DWA* polygon);
     signed char are3VectorsOrderedCounterclockwise2D(_VertexNode2D v1, _VertexNode2D v2, _VertexNode2D v3);
     signed char isPointInPolygon2D(const _VertexNode2D& point, _CircularDoubleLinkedList<_VertexNode2D>& polygon);
+    BOOLEAN isPointNearSegment(const _VertexNode2D& point, const _VertexNode2D& a, const _VertexNode2D& b);
+    BOOLEAN isPointNearContour(const _VertexNode2D& point, _CircularDoubleLinkedList<_VertexNode2D>& polygon);
+    BOOLEAN areCoincident(const _VertexNode2D& a, const _VertexNode2D& b);
+    BOOLEAN haveSameDirection(const _VertexNode2D& a, const _VertexNode2D& b);
+    _VertexNode2D findInteriorPoint(_CircularDoubleLinkedList<_VertexNode2D>& polygon);
     double crossProduct2D(const _VertexNode2D& a1, const _VertexNode2D& a2, const _VertexNode2D& b1, const _VertexNode2D& b2);
     double crossProduct2D(const _VertexNode2D& v1, const _VertexNode2D& v2);
     double dotProduct2D(const _VertexNode2D& v1, const _VertexNode2D& v2);

@@ -140,8 +140,8 @@ Vector3Dd* NormalMap::getNormalBiLinear(double x, double y) const {
     int j0 = positiveMod((int)floor(V), height);
     int i1 = positiveMod(i0 + 1, width);
     int j1 = positiveMod(j0 + 1, height);
-    double du = U - (double)i0;
-    double dv = V - (double)j0;
+    double du = U - floor(U);
+    double dv = V - floor(V);
 
     Vector3Dd* F00 = getNormal(i0, j0);
     Vector3Dd* F01 = getNormal(i0, j1);
@@ -218,6 +218,16 @@ Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmap, con
     }
     setBumpMapScale(scale);
     init(xxSize, yySize);
+
+    if (xxSize < 3 || yySize < 3) {
+        // There are no inner pixels with derivatives: the map is flat
+        for (int i = 0; i < xxSize; i++) {
+            for (int j = 0; j < yySize; j++) {
+                putNormal(i, j, Vector3Dd(0, 0, 1));
+            }
+        }
+        return scale;
+    }
 
     int u;
     for (u = 1; u < xxSize - 1; u++) {

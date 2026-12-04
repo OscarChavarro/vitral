@@ -9,6 +9,9 @@ class _MonotoneChainNode {
     int nextNodeIndex;
     int previousNodeIndex;
     BOOLEAN isMarked;
+
+    _MonotoneChainNode() : vertexIndex(0), nextNodeIndex(0),
+        previousNodeIndex(0), isMarked(FALSE) {}
 };
 
 #endif
