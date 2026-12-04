@@ -1,7 +1,7 @@
 # Names of CGAL and names of the polygon triangulation
 
 The algorithms of the package `polygonTriangulation` come from CGAL 6.3-beta1, except the monotone
-decomposition. Their names are the ones of the articles that describe the algorithms, so that the
+decomposition and the ear clipping. Their names are the ones of the articles that describe the algorithms, so that the
 concepts can be found in the code. This is the way back to the names of CGAL. The keys, such as
 [SHEW2002], are described in
 [references/polygonTriangulation.md](references/polygonTriangulation.md).

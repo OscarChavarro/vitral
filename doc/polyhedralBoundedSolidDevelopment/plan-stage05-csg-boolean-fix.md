@@ -353,7 +353,7 @@ previous one's gate is green and its findings are appended to §9 of this file.
 1. Implement `_PolyhedralBoundedSolidSetIntersectionCurveBuilder` (§5.2).
 2. Call it from `groupNullEdgesByRing()` under the trace gate **only** (build +
    report; ordering not used yet).
-3. New unit test `IntersectionCurveBuilderTest` covering, via existing fixtures
+3. New unit test `PolyhedralBoundedSolidSetIntersectionCurveBuilderTest` covering, via existing fixtures
    (`SimpleTestGeometryLibrary`, `CsgKurlanderBowlFixture`):
    - STACKED_BLOCKS and MANT1988_15_1 → expected cycle counts;
    - HOLLOW_BRICK ∩ — multi-curve case → ≥2 cycles, no anomalies;
@@ -482,7 +482,7 @@ A phase may close only when **all** hold:
 |------|-------|----------------------|
 | 2026-06-10 | 0 | **Baseline suite at HEAD `27d02180`: 384 tests, 14 failures, 36 skipped** — the stage-3/4 docs' "0 failures" no longer holds. All 14 are Kurlander: `KurlanderMotif4OperationMatrixTest` hardcoded `TopologicalSummary` baselines for motifs 1,2,5,7,12,14,15,21,23 are stale (stars still pass the invariant test, but their topology drifted after the singleton-guard commit), parameterized motif[21]/motif[23] A−B are EMPTY, and `CsgKurlanderBowlAllMotifsRegressionTest` first/third moon + shell/first-moon are EMPTY. `KurlanderBowlStarInvariantTest` is green (20/20). |
 | 2026-06-10 | 0 | The visual `--motifSweep` is unusable in this environment: `GLException 0x502` from the offscreen renderer for every motif after the first (render-stage failure, not a kernel failure). Replaced as harness by `KurlanderBowlMotifSweepRegressionTest` (no rendering): removed its `@Disabled`, kept `@Tag("slow")`, and excluded slow-tagged tests from the default build via `base/build.gradle` (`-PincludeSlowTests` opts in). |
-| 2026-06-10 | 1 | `_PolyhedralBoundedSolidSetIntersectionCurveBuilder` implemented (§5). Captured unconditionally into `_PolyhedralBoundedSolidSetNullEdgesConnector.lastCurveReport` at the top of `groupNullEdgesByRing` (diagnostic only; ordering untouched). `IntersectionCurveBuilderTest` (6 tests) green. |
+| 2026-06-10 | 1 | `_PolyhedralBoundedSolidSetIntersectionCurveBuilder` implemented (§5). Captured unconditionally into `_PolyhedralBoundedSolidSetNullEdgesConnector.lastCurveReport` at the top of `groupNullEdgesByRing` (diagnostic only; ordering untouched). `PolyhedralBoundedSolidSetIntersectionCurveBuilderTest` (6 tests) green. |
 | 2026-06-10 | 1 | **Key measurement** (validates §5 adjacency criterion): STAR 0/5 → 2 clean cycles [12,12]; MOON 20 → 2 clean cycles [38,40]; MOONs 21/23/24 (all currently EMPTY in A−B!) → 2 clean cycles [38,38], no chains, no isolated, no pinch. **The failing moons' intersection curves close perfectly — the defect is purely the connect-stage processing order (R1), and a complete curve order is recoverable.** MANT1988_15_1 A−B → 2 cycles [4,4] + 2 isolated nodes (the known vertex-grazing contacts: the builder detects R3 tangential struts structurally). HOLLOW_BRICK ∩ → 2 clean cycles [4,4]. MOON_BLOCK → 1 clean cycle [34]. STACKED_BLOCKS → no report (touching-only preflight bypasses Connect; pinned in test). |
 
 **Phase 0 baseline table** (JUnit sweep, kernel-only, 2026-06-10, Phase-1
@@ -503,7 +503,7 @@ crescent-cap pinch of stage-4 §3.2 does not reach the curve graph —
 verification; (c) no isolated nodes appear in any Kurlander motif (R3
 tangential struts not present in this baseline; stage-2 §16.3 described an
 older code state), so Phase 4 likely reduces to the MANT1988_15_1
-vertex-grazing case already pinned in `IntersectionCurveBuilderTest`.
+vertex-grazing case already pinned in `PolyhedralBoundedSolidSetIntersectionCurveBuilderTest`.
 
 **Phase 2 execution log (2026-06-10):**
 
@@ -633,7 +633,7 @@ pending):**
 - Phase 4 (tangential struts): the 40-motif corpus never exhibited
   isolated nodes; the only known tangential case (MANT1988_15_1
   vertex-grazing, 2 isolated nodes) is pinned in
-  `IntersectionCurveBuilderTest` and is handled by the legacy fallback
+  `PolyhedralBoundedSolidSetIntersectionCurveBuilderTest` and is handled by the legacy fallback
   path. No classifier change needed for Tier 1; keep the builder's
   isolated-node report as the detector if future geometry hits it.
 - Phase 5 (consolidation): baselines re-captured (above). Remaining

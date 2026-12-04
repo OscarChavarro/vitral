@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { IllegalStateException } from "java/lang/IllegalStateException.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { Collections } from "java/util/Collections.js";
@@ -166,22 +165,21 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     }
 
     it("given_emptySolid_when_mvfs_then_createsSkeletalHalfEdgeStructure", () => {
-        // Arrange
+        // 1. Arrange
         const solid = new PolyhedralBoundedSolid();
 
         // Action
         PolyhedralBoundedSolidEulerOperators.mvfs(solid, new Vector3Dd(1.0, 2.0, 3.0), 7, 11);
 
         // Assert
+        const face = solid.getPolygonsList().get(0)!;
+        const loop = face.boundariesList.get(0)!;
+        const halfEdge = loop.boundaryStartHalfEdge!;
         expect(solid.getPolygonsList().size()).toBe(1);
         expect(solid.getVerticesList().size()).toBe(1);
         expect(solid.getEdgesList().size()).toBe(0);
         expect(solid.getMaxVertexId()).toBe(7);
         expect(solid.getMaxFaceId()).toBe(11);
-
-        const face = solid.getPolygonsList().get(0)!;
-        const loop = face.boundariesList.get(0)!;
-        const halfEdge = loop.boundaryStartHalfEdge!;
 
         expect(face.parentSolid).toBe(solid);
         expect(loop.parentFace).toBe(face);
@@ -189,12 +187,17 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         expect(halfEdge.parentEdge).toBeNull();
         expect(halfEdge.parentLoop).toBe(loop);
         expect(halfEdge.startingVertex).toBe(solid.getVerticesList().get(0));
-        expect(halfEdge.next()).toBe(halfEdge);
+
+        // Action
+        const nextValue = halfEdge.next();
+
+        // Assert
+        expect(nextValue).toBe(halfEdge);
         expect(halfEdge.previous()).toBe(halfEdge);
     });
 
     it("given_skeletalSolid_when_lmevReceivesSameHalfEdge_then_createsStrut", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createSkeletalSolid();
         const seed = solid.findFace(1)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
 
@@ -218,7 +221,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_strut_when_lkevKillsItsEdge_then_returnsToSkeletalState", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createSkeletalSolid();
         const seed = solid.findFace(1)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
         PolyhedralBoundedSolidEulerOperators.lmev(solid, seed, seed, 2, new Vector3Dd(1.0, 0.0, 0.0));
@@ -236,7 +239,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_boxVertexNeighborhood_when_lmevSplitsVertex_then_addsOneEdgeAndOneVertex", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const pair = firstDistinctHalfEdgesStartingAtSameVertex(solid);
         const faceCount = solid.getPolygonsList().size();
@@ -262,7 +265,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_openWire_when_lmefClosesLoop_then_addsOneEdgeAndOneFace", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createThreeEdgeWire();
         const face = solid.findFace(1)!;
         const he1 = face.findHalfEdge(4)!;
@@ -283,7 +286,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_lmefResult_when_lkefKillsCreatedEdge_then_mergesFaces", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createThreeEdgeWire();
         const face = solid.findFace(1)!;
         const newFace = PolyhedralBoundedSolidEulerOperators.lmef(
@@ -305,7 +308,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_faceWithBridgeEdge_when_lkemrKillsEdge_then_createsRing", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createPlanarFaceWithBridgeToHoleSeed();
         const face = solid.findFace(1)!;
         const he1 = face.findHalfEdge(1, 5)!;
@@ -322,7 +325,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_lkemrResult_when_lmekrConnectsLoops_then_restoresSingleLoop", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createPlanarFaceWithBridgeToHoleSeed();
         const face = solid.findFace(1)!;
         const he1 = face.findHalfEdge(1, 5)!;
@@ -352,9 +355,12 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     wrong loop.
     */
     it("given_faceWithTwoRings_when_lmekrMergesTheOuterLoopIntoARing_then_mergedLoopIsTheOuterLoop", () => {
-        // Arrange: a square face with two strut rings, {5,6} and {7,8}.
+        // 1. Arrange
+        // A square face with two strut rings, {5,6} and {7,8}.
         const solid = createPlanarFaceWithBridgeToHoleSeed();
         const face = solid.findFace(1)!;
+
+        // Action
         PolyhedralBoundedSolidEulerOperators.lmev(
             solid,
             solid.findVertex(5)!.emanatingHalfEdge,
@@ -378,14 +384,16 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
             new Vector3Dd(0.6, 0.7, 0.0),
         );
         PolyhedralBoundedSolidEulerOperators.lkemr(solid, face.findHalfEdge(3, 7), face.findHalfEdge(7, 3));
-        expect(face.boundariesList.size()).toBe(3);
+
+        // Assert
         const outer = face.boundariesList.get(0)!;
+        expect(face.boundariesList.size()).toBe(3);
+
+        // Action
         const firstRing = loopThrough(face, 5);
         const secondRing = loopThrough(face, 7);
-        expect(firstRing).not.toBe(outer);
-        expect(firstRing).not.toBe(secondRing);
 
-        // Action: the ring half-edge first, the outer half-edge second.
+        // The ring half-edge first, the outer half-edge second.
         PolyhedralBoundedSolidEulerOperators.lmekr(
             solid,
             firstRing!.boundaryStartHalfEdge!,
@@ -393,6 +401,9 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         );
 
         // Assert
+        expect(firstRing).not.toBe(outer);
+        expect(firstRing).not.toBe(secondRing);
+
         expect(face.boundariesList.size()).toBe(2);
         expect(face.boundariesList.get(0)).toBe(firstRing);
         expect(face.boundariesList.get(1)).toBe(secondRing);
@@ -417,7 +428,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     }
 
     it("given_faceWithRing_when_lringmvReordersOuterLoop_then_keepsSameFace", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createPlanarFaceWithBridgeToHoleSeed();
         const face = solid.findFace(1)!;
         PolyhedralBoundedSolidEulerOperators.lkemr(solid, face.findHalfEdge(1, 5)!, face.findHalfEdge(5, 1)!);
@@ -437,7 +448,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_faceWithRing_when_lringmvMovesLoopToAnotherFace_then_updatesOwnership", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createPlanarFaceWithBridgeToHoleSeed();
         const sourceFace = solid.findFace(1)!;
         const targetFace = solid.findFace(2)!;
@@ -462,7 +473,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_skeletalSolid_when_kvfs_then_clearsSolid", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createSkeletalSolid();
 
         // Action
@@ -475,7 +486,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_skeletalSolid_when_smev_then_delegatesToRobustLmev", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createSkeletalSolid();
 
         // Action
@@ -489,7 +500,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_boxVertexNeighborhood_when_mev_then_splitsVertex", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const pair = firstDistinctHalfEdgesStartingAtSameVertex(solid);
         const vertexCount = solid.getVerticesList().size();
@@ -517,7 +528,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_openWire_when_smef_then_closesLoop", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createThreeEdgeWire();
 
         // Action
@@ -530,7 +541,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_openWire_when_mef_then_closesLoop", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createThreeEdgeWire();
         const face = solid.findFace(1)!;
         const he1 = face.findHalfEdge(4)!;
@@ -555,7 +566,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_faceWithBridgeEdge_when_kemr_then_createsRing", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createPlanarFaceWithBridgeToHoleSeed();
         const face = solid.findFace(1)!;
         const loopCount = face.boundariesList.size();
@@ -569,7 +580,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_twoFaces_when_kfmrh_then_secondFaceBecomesInnerLoop", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face1 = solid.getPolygonsList().get(0)!;
         const face2 = solid.getPolygonsList().get(1)!;
@@ -587,7 +598,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
     });
 
     it("given_boxNeighborhood_when_lmevThenLkev_then_restoresTopologicalIdentity", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const before = TopologicalSignature.from(solid);
         const pair = firstDistinctHalfEdgesStartingAtSameVertex(solid);
@@ -603,15 +614,18 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         );
         const newVertexHalfEdge = solid.findVertex(newVertexId)!.emanatingHalfEdge!;
         PolyhedralBoundedSolidEulerOperators.lkev(solid, newVertexHalfEdge, newVertexHalfEdge.mirrorHalfEdge()!);
+        const signature = TopologicalSignature.from(solid);
 
         // Assert
-        expect(TopologicalSignature.from(solid).equals(before)).toBe(true);
+        expect(signature.equals(before)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
     });
 
     it("given_openWire_when_lmefThenLkef_then_restoresTopologicalIdentity", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createThreeEdgeWire();
+
+        // Action
         const before = TopologicalSignature.from(solid);
         const face = solid.findFace(1)!;
         const newFace = PolyhedralBoundedSolidEulerOperators.lmef(
@@ -622,51 +636,55 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         )!;
         const edgeToKill = newFace.boundariesList.get(0)!.boundaryStartHalfEdge!.parentEdge!;
 
-        // Action
         PolyhedralBoundedSolidEulerOperators.lkef(solid, edgeToKill.rightHalf!, edgeToKill.leftHalf!);
+        const signature = TopologicalSignature.from(solid);
 
         // Assert
-        expect(TopologicalSignature.from(solid).equals(before)).toBe(true);
+        expect(signature.equals(before)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
     });
 
     it("given_faceWithBridge_when_lkemrThenLmekr_then_restoresTopologicalIdentity", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createPlanarFaceWithBridgeToHoleSeed();
+
+        // Action
         const before = TopologicalSignature.from(solid);
         const face = solid.findFace(1)!;
         PolyhedralBoundedSolidEulerOperators.lkemr(solid, face.findHalfEdge(1, 5)!, face.findHalfEdge(5, 1)!);
         const outer = face.boundariesList.get(0)!;
         const ring = face.boundariesList.get(1)!;
 
-        // Action
         PolyhedralBoundedSolidEulerOperators.lmekr(solid, outer.boundaryStartHalfEdge!, ring.boundaryStartHalfEdge!);
+        const signature = TopologicalSignature.from(solid);
 
         // Assert
-        expect(TopologicalSignature.from(solid).equals(before)).toBe(true);
+        expect(signature.equals(before)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
     });
 
     it("given_twoFaces_when_lkfmrhThenLmfkrh_then_restoresTopologicalIdentity", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+
+        // Action
         const before = TopologicalSignature.from(solid);
         const face1 = solid.getPolygonsList().get(0)!;
         const face2 = solid.getPolygonsList().get(1)!;
         const newFaceId = solid.getMaxFaceId() + 1;
 
-        // Action
         PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, face1, face2);
         const loopToPromote = face1.boundariesList.get(face1.boundariesList.size() - 1)!;
         PolyhedralBoundedSolidEulerOperators.lmfkrh(solid, loopToPromote, newFaceId);
+        const signature = TopologicalSignature.from(solid);
 
         // Assert
-        expect(TopologicalSignature.from(solid).equals(before)).toBe(true);
+        expect(signature.equals(before)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
     });
 
     it("given_skeletalSolid_when_twoStrutsThenLmef_then_createsTriangularLaminaTopology", () => {
-        // Arrange
+        // 1. Arrange
         const solid = createSkeletalSolid();
         const seed = solid.findFace(1)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
 
@@ -690,7 +708,12 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         expect(solid.getPolygonsList().size()).toBe(2);
         expect(solid.getEdgesList().size()).toBe(3);
         expect(solid.getVerticesList().size()).toBe(3);
-        expect(TopologicalSignature.from(solid).loopHalfEdgeCounts.toArray()).toEqual([3, 3]);
+
+        // Action
+        const signature = TopologicalSignature.from(solid);
+
+        // Assert
+        expect(signature.loopHalfEdgeCounts.toArray()).toEqual([3, 3]);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
     });
 });

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { ArrayList } from "java/util/ArrayList.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolidGeometricValidator } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.js";
@@ -54,7 +53,7 @@ describe("PolyhedralBoundedSolidGeometricValidatorTest", () => {
     it.each(coplanaritySamples())(
         "given_pointsSet_when_validateFacePointsAreCoplanar_then_matchesExpected",
         (points: ArrayList<Vector3Dd>, expected: boolean) => {
-            // Arrange
+            // 1. Arrange
             const numericContext = PolyhedralBoundedSolidNumericPolicy.forPoints(points.toArray());
 
             // Action
@@ -71,7 +70,7 @@ describe("PolyhedralBoundedSolidGeometricValidatorTest", () => {
     it.each(fixtureFaces())(
         "given_fixtureFace_when_validateFaceIsPlanar_then_returnsTrue",
         (face: _PolyhedralBoundedSolidFace) => {
-            // Arrange
+            // 1. Arrange
             const numericContext = PolyhedralBoundedSolidNumericPolicy.forFace(face);
 
             // Action

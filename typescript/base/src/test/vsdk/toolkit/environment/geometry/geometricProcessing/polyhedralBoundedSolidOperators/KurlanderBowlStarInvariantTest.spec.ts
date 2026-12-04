@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import { PolyhedralBoundedSolidGeometricValidator } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
@@ -33,11 +32,16 @@ describe("KurlanderBowlStarInvariantTest", () => {
     it.each(STAR_MOTIFS)(
         "STAR motif %i",
         async (motif: number) => {
+            // 1. Arrange
             // Harness accommodation: vitest's worker RPC times out after a fixed
             // 60 s; the star sequence would otherwise block the worker's event
             // loop across the whole file. Java has no such constraint.
             await yieldToEventLoop();
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(motif);
+
+            const orientationMessage = new StringBuilder();
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
@@ -45,6 +49,7 @@ describe("KurlanderBowlStarInvariantTest", () => {
                 false,
             );
 
+            // Assert
             expect(result, `star ${motif}: A-B must not be null`).not.toBeNull();
             expect(
                 result.getPolygonsList().size(),
@@ -55,11 +60,13 @@ describe("KurlanderBowlStarInvariantTest", () => {
                 `star ${motif}: A-B must pass validateIntermediate`,
             ).toBe(true);
 
-            const orientationMessage = new StringBuilder();
+            // Action
             const orientationOk = PolyhedralBoundedSolidGeometricValidator.validateConsistentFaceOrientations(
                 result,
                 orientationMessage,
             );
+
+            // Assert
             expect(
                 orientationOk,
                 `star ${motif}: A-B must have no inverted (black) faces. ${orientationMessage.toString()}`,

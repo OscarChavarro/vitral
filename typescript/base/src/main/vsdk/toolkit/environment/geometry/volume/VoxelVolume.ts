@@ -213,13 +213,23 @@ export class VoxelVolume extends Solid {
     }
 
     /**
+    Index of the voxel which contains the given coordinate of the volume cube
+    (from -1 to 1) along an axis with `size` voxels. The end of the cube
+    belongs to its last voxel.
+    */
+    private static getContainingIndex(coordinate: number, size: number): number {
+        const index = VoxelVolume.toInt(Math.floor(((coordinate + 1) / 2) * size));
+        return index === size && coordinate <= 1 ? size - 1 : index;
+    }
+
+    /**
     Partial coordinate convertion (X axis) for `x` voxel coordinate to
     corresponding voxel index.
     @param x
     @return a matrix index for the given coordinate
     */
     public getNearestIFromX(x: number): number {
-        return VoxelVolume.toInt(((x + 1) / 2) * this.getXSize() - 0.5);
+        return VoxelVolume.getContainingIndex(x, this.getXSize());
     }
 
     /**
@@ -229,7 +239,7 @@ export class VoxelVolume extends Solid {
     @return a matrix index for the given coordinate
     */
     public getNearestJFromY(y: number): number {
-        return VoxelVolume.toInt(((y + 1) / 2) * this.getYSize() - 0.5);
+        return VoxelVolume.getContainingIndex(y, this.getYSize());
     }
 
     /**
@@ -239,7 +249,7 @@ export class VoxelVolume extends Solid {
     @return a matrix index for the given coordinate
     */
     public getNearestKFromZ(z: number): number {
-        return VoxelVolume.toInt(((z + 1) / 2) * this.getZSize() - 0.5);
+        return VoxelVolume.getContainingIndex(z, this.getZSize());
     }
 
     /**
@@ -262,9 +272,9 @@ export class VoxelVolume extends Solid {
             const p = a;
             if (p.x() < -1 || p.x() > 1 || p.y() < -1 || p.y() > 1 || p.z() < -1 || p.z() > 1) return 0;
 
-            i = VoxelVolume.toInt(((p.x() + 1) / 2) * this.getXSize() - 0.5);
-            j = VoxelVolume.toInt(((p.y() + 1) / 2) * this.getYSize() - 0.5);
-            k = VoxelVolume.toInt(((p.z() + 1) / 2) * this.getZSize() - 0.5);
+            i = VoxelVolume.getContainingIndex(p.x(), this.getXSize());
+            j = VoxelVolume.getContainingIndex(p.y(), this.getYSize());
+            k = VoxelVolume.getContainingIndex(p.z(), this.getZSize());
 
             return this.getVoxel(i, j, k);
         }
@@ -273,9 +283,9 @@ export class VoxelVolume extends Solid {
         const z = c!;
         if (x < -1 || x > 1 || y < -1 || y > 1 || z < -1 || z > 1) return 0;
 
-        i = VoxelVolume.toInt(((x + 1) / 2) * this.getXSize() - 0.5);
-        j = VoxelVolume.toInt(((y + 1) / 2) * this.getYSize() - 0.5);
-        k = VoxelVolume.toInt(((z + 1) / 2) * this.getZSize() - 0.5);
+        i = VoxelVolume.getContainingIndex(x, this.getXSize());
+        j = VoxelVolume.getContainingIndex(y, this.getYSize());
+        k = VoxelVolume.getContainingIndex(z, this.getZSize());
 
         return this.getVoxel(i, j, k);
     }
@@ -300,9 +310,9 @@ export class VoxelVolume extends Solid {
             const val = b;
             if (p.x() < -1 || p.x() > 1 || p.y() < -1 || p.y() > 1 || p.z() < -1 || p.z() > 1) return;
 
-            i = VoxelVolume.toInt(((p.x() + 1) / 2) * this.getXSize() - 0.5);
-            j = VoxelVolume.toInt(((p.y() + 1) / 2) * this.getYSize() - 0.5);
-            k = VoxelVolume.toInt(((p.z() + 1) / 2) * this.getZSize() - 0.5);
+            i = VoxelVolume.getContainingIndex(p.x(), this.getXSize());
+            j = VoxelVolume.getContainingIndex(p.y(), this.getYSize());
+            k = VoxelVolume.getContainingIndex(p.z(), this.getZSize());
 
             this.putVoxel(i, j, k, val);
             return;
@@ -313,9 +323,9 @@ export class VoxelVolume extends Solid {
         const val = d!;
         if (x < -1 || x > 1 || y < -1 || y > 1 || z < -1 || z > 1) return;
 
-        i = VoxelVolume.toInt(((x + 1) / 2) * this.getXSize() - 0.5);
-        j = VoxelVolume.toInt(((y + 1) / 2) * this.getYSize() - 0.5);
-        k = VoxelVolume.toInt(((z + 1) / 2) * this.getZSize() - 0.5);
+        i = VoxelVolume.getContainingIndex(x, this.getXSize());
+        j = VoxelVolume.getContainingIndex(y, this.getYSize());
+        k = VoxelVolume.getContainingIndex(z, this.getZSize());
 
         this.putVoxel(i, j, k, val);
     }

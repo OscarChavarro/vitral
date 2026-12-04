@@ -6,6 +6,8 @@ import { QuadraticSolver } from "./QuadraticSolver.js";
 export class CubicSolver {
     private static readonly TWO_PI_3 = 2.0943951023931954923084;
     private static readonly TWO_PI_43 = 4.1887902047863909846168;
+    /** Relative to the square of the cubic term of the reduced equation. */
+    private static readonly DOUBLE_ROOT_TOLERANCE = 1.0e-14;
 
     private static absoluteValue(x: number): number {
         return x < 0.0 ? 0.0 - x : x;
@@ -56,7 +58,14 @@ export class CubicSolver {
         let discriminant = quadraticTermCubed - cubicTermSquared;
         const offsetTerm = firstNormalizedCoefficient / 3.0;
         if (discriminant >= 0.0) {
-            discriminant = cubicTerm / JavaMath.sqrt(quadraticTermCubed);
+            if (quadraticTermCubed === 0.0) {
+                // Triple root
+                roots[0] = -offsetTerm;
+                roots[1] = -offsetTerm;
+                roots[2] = -offsetTerm;
+                return 3;
+            }
+            discriminant = JavaMath.max(-1.0, JavaMath.min(1.0, cubicTerm / JavaMath.sqrt(quadraticTermCubed)));
             const angle = JavaMath.acos(discriminant) / 3.0;
             scaleFactor = -2.0 * JavaMath.sqrt(quadraticTerm);
             roots[0] = scaleFactor * JavaMath.cos(angle) - offsetTerm;
@@ -72,6 +81,12 @@ export class CubicSolver {
             roots[0] = scaleFactor + quadraticTerm / scaleFactor - offsetTerm;
         } else {
             roots[0] = -(scaleFactor + quadraticTerm / scaleFactor) - offsetTerm;
+        }
+        if (-discriminant <= CubicSolver.DOUBLE_ROOT_TOLERANCE * cubicTermSquared) {
+            // Double root, whose discriminant is negative only by rounding
+            roots[1] = -0.5 * (roots[0]! + offsetTerm) - offsetTerm;
+            roots[2] = roots[1];
+            return 3;
         }
         return 1;
     }

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
@@ -37,33 +36,52 @@ describe("LaminaPolicyTest", () => {
     }
 
     it("given_blocksSharingPartOfAFace_when_intersecting_then_validLamina", () => {
+        // 1. Arrange
         const a = new OrientedBox(2, 2, 1, translation(0, 0, 0)).toSolid();
         const b = new OrientedBox(1, 1, 1, translation(0.5, 0.5, 1.0)).toSolid();
 
         const result = PolyhedralBoundedSolidModeler.setOp(a, b, PolyhedralBoundedSolidModeler.INTERSECTION);
+
+        // Action
         const summary = PolyhedralBoundedSolidTopologySummary.from(result);
 
+        // Assert
         expect(PolyhedralBoundedSolidModeler.isEmptyResult(result)).toBe(false);
         expect(result.getPolygonsList().size()).toBe(2);
         expect(summary.getShellCount()).toBe(1);
         expect(Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(result) - 0.0)).toBeLessThanOrEqual(1.0e-12);
-        expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result, new StringBuilder())).toBe(true);
+
+        // Action
+        const isStrictValid = PolyhedralBoundedSolidValidationEngine.validateStrict(result, new StringBuilder());
+
+        // Assert
+        expect(isStrictValid).toBe(true);
     });
 
     it("given_laminaWithRealArea_when_validatedStrictly_then_valid", () => {
+        // 1. Arrange
         const lamina = triangleLamina(1.0, 1.0e-2);
 
-        expect(PolyhedralBoundedSolidValidationEngine.validateStrict(lamina, new StringBuilder())).toBe(true);
+        // Action
+        const isStrictValid = PolyhedralBoundedSolidValidationEngine.validateStrict(lamina, new StringBuilder());
+
+        // Assert
+        expect(isStrictValid).toBe(true);
     });
 
     it("given_collapsedLamina_when_validatedStrictly_then_rejected", () => {
+        // 1. Arrange
         const lamina = triangleLamina(1.0, 1.0e-7);
         const report = new StringBuilder();
 
-        expect(PolyhedralBoundedSolidValidationEngine.validateStrict(lamina, report)).toBe(false);
+        // Action
+        const isStrictValid = PolyhedralBoundedSolidValidationEngine.validateStrict(lamina, report);
+
+        // Assert
         // A sliver this thin has no measurable plane either; either report
         // rejects it.
         const text = report.toString();
+        expect(isStrictValid).toBe(false);
         expect(text.includes("is collapsed") || text.includes("was not able to compute containing plane"), text).toBe(
             true,
         );

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidTopologySummary } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
@@ -81,7 +80,9 @@ describe("SetOpWholeShellTest", () => {
     }
 
     it("given_twoPieceSolidCrossedInOnePiece_when_setOp_then_theOtherPieceIsKept", () => {
+        // Action / Assert
         check(false);
+
         check(true);
     });
 
@@ -90,19 +91,30 @@ describe("SetOpWholeShellTest", () => {
     tool that crosses only the outside of P must not lose it.
     */
     it("given_solidWithACavity_when_toolCrossesTheOuterShellOnly_then_theCavityIsKept", () => {
+        // 1. Arrange
         const hollow = PolyhedralBoundedSolidModeler.setOp(
             box(0, 0, 0, 2, 2, 2).toSolid(),
             box(0.5, 0.5, 0.5, 1.5, 1.5, 1.5).toSolid(),
             PolyhedralBoundedSolidModeler.SUBTRACT,
         );
-        expect(PolyhedralBoundedSolidTopologySummary.from(hollow).getShellCount()).toBe(2);
+
+        // Action
+        const hollowSummary = PolyhedralBoundedSolidTopologySummary.from(hollow);
         const tool = box(1.7, 0.8, 0.8, 2.3, 1.2, 1.2).toSolid();
 
         const cut = PolyhedralBoundedSolidModeler.setOp(hollow, tool, PolyhedralBoundedSolidModeler.SUBTRACT);
 
+        // Assert
+        expect(hollowSummary.getShellCount()).toBe(2);
+
         expect(
             Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(cut) - (8.0 - 1.0 - 0.3 * 0.4 * 0.4)),
         ).toBeLessThanOrEqual(1.0e-9);
-        expect(PolyhedralBoundedSolidTopologySummary.from(cut).getShellCount()).toBe(2);
+
+        // Action
+        const cutSummary = PolyhedralBoundedSolidTopologySummary.from(cut);
+
+        // Assert
+        expect(cutSummary.getShellCount()).toBe(2);
     });
 });

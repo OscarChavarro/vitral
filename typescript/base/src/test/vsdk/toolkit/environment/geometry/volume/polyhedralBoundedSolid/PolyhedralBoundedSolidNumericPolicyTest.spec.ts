@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { ArrayList } from "java/util/ArrayList.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolidNumericPolicy } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.js";
@@ -14,7 +13,7 @@ comparisons even though the book presents them in exact arithmetic.</p>
  */
 describe("PolyhedralBoundedSolidNumericPolicyTest", () => {
     it("given_notFiniteScale_when_fromScale_then_usesMinimumScaleContext", () => {
-        // Arrange
+        // 1. Arrange
         const scale = Number.NaN;
 
         // Action
@@ -27,7 +26,7 @@ describe("PolyhedralBoundedSolidNumericPolicyTest", () => {
     });
 
     it("given_largeScale_when_fromScale_then_scalesEpsilonsWithModelSize", () => {
-        // Arrange
+        // 1. Arrange
         const scale = 10.0;
 
         // Action
@@ -40,7 +39,7 @@ describe("PolyhedralBoundedSolidNumericPolicyTest", () => {
     });
 
     it("given_twoPoints_when_forPoints_then_usesBoundingDiagonalAsScale", () => {
-        // Arrange
+        // 1. Arrange
         const points = new ArrayList<Vector3Dd>();
         points.add(new Vector3Dd(0.0, 0.0, 0.0));
         points.add(new Vector3Dd(3.0, 4.0, 0.0));
@@ -53,7 +52,7 @@ describe("PolyhedralBoundedSolidNumericPolicyTest", () => {
     });
 
     it("given_boxSolid_when_forSolid_then_usesSolidScaleAboveMinimum", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 4.0, 4.0, 0.0, 0.0, 0.0);
 
         // Action

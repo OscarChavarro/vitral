@@ -1,7 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/volume/BrepExportVariantsTest.java
 import { describe, expect, it } from "vitest";
-import { expectNear } from "../../../../../GTestAssertions.js";
-
+import { expectNear } from "../../../GTestAssertions.js";
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Cone } from "vsdk/toolkit/environment/geometry/volume/Cone.js";
@@ -97,9 +96,13 @@ describe("BrepExportVariantsTest", () => {
     }
 
     it("given_sphere_when_exportedByDefault_then_bandsAreTriangles", () => {
+        // 1. Arrange
         const sphere = new Sphere(2.0);
+
+        // Action
         const solid = sphere.exportToPolyhedralBoundedSolid(8, 4);
 
+        // Assert
         // 2 poles + 3 parallels of 8 vertices; 2 fans of 8 triangles and 2 bands
         // of 8 quadrilaterals split into 16 triangles
         expectTopology(solid, 26, 72, 48);
@@ -109,17 +112,24 @@ describe("BrepExportVariantsTest", () => {
     });
 
     it("given_sphere_when_exportedWithQuadrilaterals_then_bandsArePlanarQuads", () => {
+        // 1. Arrange
         const meridians = 16;
         const parallels = 8;
         const sphere = new Sphere(2.0);
-        const solid = sphere.exportToPolyhedralBoundedSolid(meridians, parallels, true);
 
         const vertices = 2 + (parallels - 1) * meridians;
         const faces = 2 * meridians + (parallels - 2) * meridians;
-        expectTopology(solid, vertices, vertices + faces - 2, faces);
         let triangles = 0;
         let quadrilaterals = 0;
+
+        // Action
+        const solid = sphere.exportToPolyhedralBoundedSolid(meridians, parallels, true);
+
+        // Assert
+        expectTopology(solid, vertices, vertices + faces - 2, faces);
+
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
+            // 1. Arrange
             const face = solid.getPolygonsList().get(i)!;
             const size = loopSize(face.boundariesList.get(0)!);
             if (size === 3) {
@@ -127,29 +137,47 @@ describe("BrepExportVariantsTest", () => {
             } else if (size === 4) {
                 quadrilaterals++;
             }
-            expect(PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(face)).toBe(true);
+
+            // Action
+            const isPlanar = PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(face);
+            const faceContainingPlaneNormal = containingPlaneNormal(face);
+
+            // Assert
+            expect(isPlanar).toBe(true);
             // Outward normals
-            expect(containingPlaneNormal(face).dotProduct(faceCentroid(face))).toBeGreaterThan(0.0);
+            expect(faceContainingPlaneNormal.dotProduct(faceCentroid(face))).toBeGreaterThan(0.0);
         }
+
+        // Action
+        const msg = new StringBuilder();
+
+        // Assert
         expect(triangles).toBe(2 * meridians);
         expect(quadrilaterals).toBe((parallels - 2) * meridians);
-        const msg = new StringBuilder();
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(solid, msg), msg.toString()).toBe(true);
     });
 
     it("given_cylinder_when_exportedByDefault_then_isClosedSolid", () => {
+        // 1. Arrange
         const n = 12;
         const cylinder = new Cone(1.5, 1.5, 3.0);
+
+        // Action
         const solid = cylinder.exportToPolyhedralBoundedSolid(n, 1);
 
+        // Assert
         expectTopology(solid, 2 * n, 3 * n, n + 2);
     });
 
     it("given_cylinder_when_exportedWithoutCaps_then_isOpenLaminaOfQuads", () => {
+        // 1. Arrange
         const n = 12;
         const cylinder = new Cone(1.5, 1.5, 3.0);
+
+        // Action
         const solid = cylinder.exportToPolyhedralBoundedSolid(n, 1, false);
 
+        // Assert
         // Two coincident sides of n quadrilaterals; each vertical edge appears
         // twice (once per side): V - E + F = 0, genus 1
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
@@ -163,10 +191,14 @@ describe("BrepExportVariantsTest", () => {
     });
 
     it("given_frustum_when_exportedWithoutCaps_then_isOpenLaminaOfPlanarQuads", () => {
+        // 1. Arrange
         const n = 10;
         const frustum = new Cone(2.0, 0.5, 1.0);
+
+        // Action
         const solid = frustum.exportToPolyhedralBoundedSolid(n, 3, false);
 
+        // Assert
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectOpenLaminaSides(solid, n, 4);
         for (let i = 0; i < solid.getVerticesList().size(); i++) {
@@ -177,10 +209,14 @@ describe("BrepExportVariantsTest", () => {
     });
 
     it("given_cone_when_exportedWithoutCaps_then_isOpenLaminaOfTriangleFans", () => {
+        // 1. Arrange
         const n = 8;
         const cone = new Cone(1.0, 0.0, 2.0);
+
+        // Action
         const solid = cone.exportToPolyhedralBoundedSolid(n, 1, false);
 
+        // Assert
         // Base ring plus one apex per side; n edges on the ring and n to each
         // apex: V - E + F = 2, a lamina with the topology of a sphere
         expectTopology(solid, n + 2, 3 * n, 2 * n);
@@ -189,9 +225,11 @@ describe("BrepExportVariantsTest", () => {
     });
 
     it("given_washer_when_builtWithQuadrilaterals_then_isLaminaOfRadialQuadrilaterals", () => {
+        // 1. Arrange
         const n = 12;
         const solid = Tube.createWasherLamina(0.5, 2.0, 0.25, n, true);
 
+        // Action / Assert
         // Same vertices as the washer, n radial edges per side: V - E + F = 0
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectFlatLaminaSides(solid, n, 4, 0.25);
@@ -205,9 +243,11 @@ describe("BrepExportVariantsTest", () => {
     });
 
     it("given_disk_when_builtWithQuadrilaterals_then_isLaminaOfTriangleFans", () => {
+        // 1. Arrange
         const n = 10;
         const solid = Tube.createWasherLamina(0.0, 1.5, -1.0, n, true);
 
+        // Action / Assert
         expectTopology(solid, n + 2, 3 * n, 2 * n);
         expectFlatLaminaSides(solid, n, 3, -1.0);
         expect(solid.findVertex(n + 1)!.position.x()).toBe(0.0);
@@ -216,8 +256,10 @@ describe("BrepExportVariantsTest", () => {
     });
 
     it("given_washer_when_builtByDefault_then_hasTwoFacesWithHoles", () => {
+        // 1. Arrange
         const solid = Tube.createWasherLamina(0.5, 2.0, 0.0, 8);
 
+        // Action / Assert
         expectTopology(solid, 16, 16, 2);
         expect(solid.findFace(1)!.boundariesList.size()).toBe(2);
         expect(solid.findFace(2)!.boundariesList.size()).toBe(2);

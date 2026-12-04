@@ -76,7 +76,7 @@ C++ / 109 TS; testsuites 93 / 92 / 13; más ~150 accessors `M`.
 | SimpleBackground | `_color` / `color_` | `color` |
 | RayHit | `p`, `n`, `t`; `ray()`, `hitDistance()`, `requiredDetailMask()`; privados con `_` (C++) / `hitRay`, `distance`, `hasDistance`, `requiredMask` (TS) | `point`, `normal`, `tangent`; `getRay()`, `getHitDistance()`, `getRequiredDetailMask()`; `ray`, `hasRay`, `hitDistance`, `hitDistanceKnown`, `storeRay`, `requiredDetailMask` |
 | Triangle | `p0..p2` | `point0..point2` (índices, como `getPoint0()`) |
-| MonotoneDecompositionTriangulator.Triangle | `a b c` | `point0..point2` |
+| MonotoneDecompositionTriangulator.Triangle, EarClippingTriangulator.Triangle | `a b c` | `point0..point2` |
 | FunctionalExplicitSurface | `nx ny`; `minx…maxz`; `internalGeometry` | `tesselationHintX/Y`; `minXBound…maxZBound`; `internalTriangleMesh` |
 | ParametricBiCubicPatch | `Gx_MATRIX…`, `S_MATRIX`, `Tt_MATRIX`, `M_MATRIX`, `Mt_MATRIX`, `M_Gx_Mt_MATRIX…` | `geometryMatrixX/Y/Z`, `sParameterMatrix`, `tParameterMatrix`, `s/tDerivativeParameterMatrix`, `basisMatrix`, `transposedBasisMatrix`, `coefficientMatrixX/Y/Z` |
 | SimpleBodyGroup | `rotation_i` | `rotationInverse` |

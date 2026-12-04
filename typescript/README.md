@@ -42,6 +42,9 @@ npm test           # vitest suites of base and fs
 npm run lint       # prettier, eslint and the attribute names check
 ```
 
+The tests mirror the folders of `src/main`: the tests of
+`src/main/<path>/X.ts` are in `src/test/<path>/XTest.spec.ts`.
+
 The compiler runs in `strict` mode with `noImplicitOverride`.
 
 ## Status with respect to the Java port

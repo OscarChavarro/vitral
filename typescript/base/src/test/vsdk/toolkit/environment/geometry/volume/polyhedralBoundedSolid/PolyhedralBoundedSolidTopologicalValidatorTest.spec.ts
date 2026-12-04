@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { _PolyhedralBoundedSolidTopologicalValidator } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidTopologicalValidator.js";
 import { PolyhedralBoundedSolidTestFixtures } from "./PolyhedralBoundedSolidTestFixtures.js";
 
@@ -12,7 +11,7 @@ loop, edge, half-edge, and vertex incidence structure.</p>
  */
 describe("PolyhedralBoundedSolidTopologicalValidatorTest", () => {
     it("given_validBoxSolid_when_validateTopologicalIntegrity_then_returnsTrue", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
 
         // Action
@@ -23,7 +22,7 @@ describe("PolyhedralBoundedSolidTopologicalValidatorTest", () => {
     });
 
     it("given_edgeWithMissingHalfEdge_when_validateTopologicalIntegrity_then_returnsFalse", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const edge = solid.getEdgesList().get(0)!;
         edge.leftHalf = null;

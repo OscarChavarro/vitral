@@ -1,6 +1,5 @@
 // Port of java/base/src/test/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest.java
 import { describe, expect, it } from "vitest";
-
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { CameraControlGizmo } from "vsdk/toolkit/gui/gizmo/CameraControlGizmo.js";
@@ -23,21 +22,24 @@ describe("CameraControlGizmo2DPainterTest", () => {
     }
 
     it("given_cornerView_when_painted_then_visibleLinesFacesAndThreeLabelsInHud", () => {
+        // 1. Arrange
         const gizmo = new CameraControlGizmo();
         gizmo.setCamera(cornerCamera());
         gizmo.placeInViewport(400, 80, 20, null);
         const painter = new CameraControlGizmo2DPainter();
         const list = new Gizmo2DDrawList();
-
-        painter.paint(list, gizmo, null);
-
-        let lines = 0,
-            polygons = 0;
-        const labels: string[] = [];
         const minX = gizmo.getHudX() - 1,
             maxX = gizmo.getHudX() + gizmo.getSizeInPixels() + 1;
         const minY = gizmo.getHudY() - 1,
             maxY = gizmo.getHudY() + gizmo.getSizeInPixels() + 1;
+
+        // Action
+        painter.paint(list, gizmo, null);
+
+        // Assert
+        let lines = 0,
+            polygons = 0;
+        const labels: string[] = [];
         for (const p of list.getPrimitivesInDrawingOrder()) {
             switch (p.getKind()) {
                 case Gizmo2DDrawList.Kind.LINE:
@@ -61,10 +63,14 @@ describe("CameraControlGizmo2DPainterTest", () => {
         expect(polygons).toBeGreaterThan(26);
         expect([...labels].sort()).toEqual(["FRONT", "RIGHT", "TOP"]);
 
+        // Action
         // The lines are kept while the orientation does not change
         const start = performance.now();
         list.clear();
         painter.paint(list, gizmo, null);
-        expect(performance.now() - start).toBeLessThan(200.0);
+        const elapsed = performance.now() - start;
+
+        // Assert
+        expect(elapsed).toBeLessThan(200.0);
     });
 });

@@ -13,7 +13,9 @@ import { HashMapIterationOrder } from "../../../../common/dataStructures/HashMap
  * - drops empty contours
  * - removes consecutive duplicate vertices
  * - removes collinear vertices
- * - removes duplicated contours (cyclic, either orientation)
+ * - removes duplicated contours (cyclic, with the same orientation: the
+ *   opposite one is a hole, and cancels its filling)
+ * - welds contours with edges in common
  */
 export class PolygonTopologicalMerger {
     private static readonly DEFAULT_EPSILON = 1e-9;
@@ -132,21 +134,6 @@ export class PolygonTopologicalMerger {
                 }
             }
             if (forward) {
-                return true;
-            }
-
-            let backward = true;
-            for (i = 0; i < n; ++i) {
-                let index = start - i;
-                while (index < 0) {
-                    index += n;
-                }
-                if (!PolygonTopologicalMerger.samePoint(a[i]!, b[index]!, epsilon)) {
-                    backward = false;
-                    break;
-                }
-            }
-            if (backward) {
                 return true;
             }
         }

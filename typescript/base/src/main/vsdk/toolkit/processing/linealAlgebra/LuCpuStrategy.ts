@@ -1,4 +1,3 @@
-import { VSDK } from "../../common/VSDK.js";
 import { MatrixNxM } from "../../common/linealAlgebra/MatrixNxM.js";
 import { MatrixSingularException } from "../../common/linealAlgebra/exceptions/MatrixSingularException.js";
 import type { DeterminantStrategy } from "./DeterminantStrategy.js";
@@ -19,14 +18,16 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
     public determinant(matrix: MatrixNxM): number {
         MatrixAlgorithmsSupport.requireSquare(matrix);
         const decomposition = this.decompose(MatrixAlgorithmsSupport.toArray(matrix));
+        if (decomposition === null) return 0;
         let determinant = decomposition.pivotSign;
         for (let i = 0; i < decomposition.factors.length; i++) determinant *= decomposition.factors[i]![i]!;
         return determinant;
     }
     public inverse(matrix: MatrixNxM): MatrixNxM {
         MatrixAlgorithmsSupport.requireSquare(matrix);
-        const decomposition = this.decompose(MatrixAlgorithmsSupport.toArray(matrix)),
-            n = decomposition.factors.length;
+        const decomposition = this.decompose(MatrixAlgorithmsSupport.toArray(matrix));
+        if (decomposition === null) throw new MatrixSingularException("Matrix is singular during LU decomposition");
+        const n = decomposition.factors.length;
         const inverse = Array.from({ length: n }, () => new Array<number>(n).fill(0));
         for (let column = 0; column < n; column++) {
             const e = new Array<number>(n).fill(0);
@@ -36,8 +37,10 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
         }
         return MatrixAlgorithmsSupport.fromArray(inverse);
     }
-    private decompose(source: number[][]): LuDecomposition {
+    /** @return the decomposition, or null if the matrix is singular */
+    private decompose(source: number[][]): LuDecomposition | null {
         const n = source.length,
+            scales = MatrixAlgorithmsSupport.columnScales(source),
             lu = source.map((row) => row.slice()),
             piv = Array.from({ length: n }, (_, i) => i);
         let pivotSign = 1;
@@ -49,8 +52,7 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
                     max = Math.abs(lu[i]![k]!);
                     p = i;
                 }
-            if (Math.abs(max) < VSDK.EPSILON)
-                throw new MatrixSingularException("Matrix is singular during LU decomposition");
+            if (MatrixAlgorithmsSupport.isNullPivot(max, scales[k]!)) return null;
             if (p !== k) {
                 [lu[p], lu[k]] = [lu[k]!, lu[p]!];
                 [piv[p], piv[k]] = [piv[k]!, piv[p]!];

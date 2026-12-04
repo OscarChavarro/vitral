@@ -71,7 +71,7 @@ Everything `cpp` lacks, `turboc` lacks too; `turboc` lacks 13 more classes.
 |---|---|---|---|---|
 | Offline examples | 8 | 6 | 6 | 5 |
 | GPU examples (Jogl4 / OpenGL 4 / OpenGL 1 / WebGL) | 8 | 7 | 4 | 8 |
-| Other applications (Android, J2ME, CommandServer, SciVis, 3D model search) | 5 | 0 | 0 | 0 |
+| Other applications (Android, CommandServer, SciVis, 3D model search) | 4 | 0 | 0 | 0 |
 | Jogl2 examples, techniques, benchmarks, VSDK examples, distributed examples | 12, 3, 2, 7, 1 | 0 | 0 | 0 |
 
 ## 3. Core gaps
@@ -90,7 +90,6 @@ Columns show the port where the class is absent.
 | `common` | `FundamentalEntity` | absent | absent |  |
 | `common` | `ModelElement` | absent | absent |  |
 | `common` | `NativeLibraryLoader` | absent | absent | absent |
-| `common` | `VSDKJ2ME` | absent | absent | absent |
 | `common/dataStructures` | `ArrayListOfBytes` | absent | absent |  |
 | `common/dataStructures` | `ArrayListOfDoubles` | absent | absent |  |
 | `common/dataStructures` | `ArrayListOfInts` | absent | absent |  |
@@ -101,8 +100,6 @@ Columns show the port where the class is absent.
 | `common/dataStructures` | `_NAryTreeLeafNode` | absent | absent |  |
 | `common/dataStructures` | `_NAryTreeNode` | absent | absent |  |
 | `common/statistics` | `RenderingStatistics` | absent | absent |  |
-| `environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition` | `_ContourData` | absent | absent |  |
-| `environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition` | `_IndexedVertex` | absent | absent |  |
 | `environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/construction` | `_BoundaryRepresentationFromCurveBuildState` | absent | absent |  |
 | `environment/geometry/surface` | `_ParametricBiCubicPatchIntersector` |  |  | absent |
 | `gui` | `CameraControllerBlender` |  |  | absent |
@@ -186,9 +183,9 @@ Columns show the port where the class is absent.
 
 Notes:
 
-- `VSDKJ2ME`, `NativeLibraryLoader`, `LzwWrapper`, `SpharmonicKitWrapper`,
+- `NativeLibraryLoader`, `LzwWrapper`, `SpharmonicKitWrapper`,
   `NativeImageReaderWrapper` and `_NativeImageReaderWrapperHeaderInfo` are
-  Java platform glue (J2ME, JNI): they have no equivalent to port. The C++
+  Java platform glue (JNI): they have no equivalent to port. The C++
   ports link libpng / libjpeg directly instead.
 - `ArrayListOfBytes`, `ArrayListOfDoubles`, `ArrayListOfInts` and
   `ArrayListOfLongs` are primitive collections of Java; the C++ ports use
@@ -473,8 +470,8 @@ hidden surfaces render modes, although both renderers are in
   `TangibleInterfaceGizmoCreator`; cpp has the tangible interface label and
   marker creators and the marker detector server. Each side has tools the
   other lacks.
-- Java only: `AndroidVitralSceneEditor`, `J2MEVitralSceneEditor`,
-  `CommandServer`, `SciVisApplication`, `SearchEngineFor3DModels`, the 12
+- Java only: `AndroidVitralSceneEditor`, `CommandServer`,
+  `SciVisApplication`, `SearchEngineFor3DModels`, the 12
   `Jogl2Examples`, `Techniques`, `Benchmarks`, `VSDKExamples`,
   `DistributedExamples`.
 
@@ -493,7 +490,7 @@ as "Java only", so it stops being a gap.
    retire. Until then they are out of the parity target.
 2. Java-only applications and examples (section 6, last item): mark as
    Java only, except the ones chosen as worth having everywhere.
-3. Platform glue (JNI wrappers, `VSDKJ2ME`): Java only by nature.
+3. Platform glue (JNI wrappers): Java only by nature.
 4. XML scene importer (`XmlImporter`, `XmlNode`, `XmlNodeParam`,
    `XmlManager`): it rests on `org.w3c.dom`. Either write a small parser
    over the Java-like IO layer of the C++ ports and a DOM based one for

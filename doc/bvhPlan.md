@@ -70,7 +70,9 @@ vertices, 3263 faces, about 5800 triangles in 172 meshes), Intel Xeon Gold
   10.8 M triangle tests.
 - Without the cow the scene renders in 0.104 s.
 
-Tests: `triangle_acceleration_tests.cpp` (exact match against brute force
+Tests: `BinnedSahTriangleHierarchyTest`, `GridTriangleHierarchyTest`,
+`BinnedSahInstanceHierarchyTest`, `BinnedSahHierarchyTest` and
+`TriangleMeshGroupTest` (exact match against brute force
 on soups, shared edge grids and a 60 mesh group; transformed instances
 against a linear loop; determinism; depth and leaf size bounds; copies and
 invalidation; counters).

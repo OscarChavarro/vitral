@@ -8,6 +8,7 @@ import type { _PolyhedralBoundedSolidVertex } from "vsdk/toolkit/environment/geo
 /** Translation of `java/base/src/test/vsdk/toolkit/processing/CurveModelerGlyphWeldTest.java`. */
 describe("CurveModelerGlyphWeldTest", () => {
     it("given_contourWithNearDuplicateClosingVertex_when_buildBrep_then_noCoincidentVertexPair", () => {
+        // 1. Arrange
         const curve = new ParametricCurve();
         curve.setApproximationSteps(8);
         addCorner(curve, 0.326563, 0.640625);
@@ -16,13 +17,16 @@ describe("CurveModelerGlyphWeldTest", () => {
         addCorner(curve, 0.329688, 0.640625);
         addCorner(curve, 0.326563, 0.640625);
 
+        // Action
         const solid: PolyhedralBoundedSolid = PolyhedralBoundedSolidModeler.createBrepFromParametricCurve(curve);
 
+        // Assert
         expect(hasCoincidentVertexPair(solid, 1.0e-3)).toBe(false);
         expect(solid.getVerticesList().size()).toBe(3);
     });
 
     it("given_squareContourWithoutNearDuplicates_when_buildBrep_then_preservesAllVertices", () => {
+        // 1. Arrange
         const curve = new ParametricCurve();
         curve.setApproximationSteps(8);
         addCorner(curve, 0.0, 0.0);
@@ -31,8 +35,10 @@ describe("CurveModelerGlyphWeldTest", () => {
         addCorner(curve, 0.0, 1.0);
         addCorner(curve, 0.0, 0.0);
 
+        // Action
         const solid: PolyhedralBoundedSolid = PolyhedralBoundedSolidModeler.createBrepFromParametricCurve(curve);
 
+        // Assert
         expect(solid.getVerticesList().size()).toBe(4);
     });
 

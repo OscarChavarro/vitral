@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { Boolean as JavaBoolean } from "java/lang/Boolean.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { HashSet } from "java/util/HashSet.js";
@@ -584,8 +583,10 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
             bRadialDivisions: number,
             bHeightDivisions: number,
         ) => {
+            // 1. Arrange
             let moon: PolyhedralBoundedSolid;
 
+            // Action / Assert
             try {
                 moon = createMoon(aRadialDivisions, aHeightDivisions, bRadialDivisions, bHeightDivisions);
             } catch (error) {
@@ -596,7 +597,11 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
                 return;
             }
 
-            expect(auditDegenerateTopology(moon), label).toEqual([]);
+            // Action
+            const degeneracies = auditDegenerateTopology(moon);
+
+            // Assert
+            expect(degeneracies, label).toEqual([]);
         },
         MOON_TIMEOUT_MS,
     );

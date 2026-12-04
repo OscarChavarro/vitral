@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
@@ -114,33 +113,50 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif0_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif0AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif0AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
-            expect(summary.equals(expectedMotif0BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
+            expect(summary.equals(expectedMotif0BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif0AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif0AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif0ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -149,32 +165,49 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif1_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(1);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif1AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(1);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif1AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif1BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(1);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.equals(expectedMotif1BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif1AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(1);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif1AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif1ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -183,33 +216,50 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif2_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(2);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif2AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(2);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif2AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
-            expect(summary.equals(expectedMotif2BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(2);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
+            expect(summary.equals(expectedMotif2BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif2AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(2);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif2AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif2ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -218,32 +268,49 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif5_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(5);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif5AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(5);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif5AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif5BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(5);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.equals(expectedMotif5BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif5AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(5);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif5AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif5ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -252,32 +319,49 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif7_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(7);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif7AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(7);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif7AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif7BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(7);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.equals(expectedMotif7BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif7AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(7);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif7AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif7ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -286,33 +370,50 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif10_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(10);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif10AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(10);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif10AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
-            expect(summary.equals(expectedMotif10BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(10);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
+            expect(summary.equals(expectedMotif10BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif10AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(10);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif10AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif10ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -321,32 +422,49 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif12_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(12);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif12AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(12);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif12AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif12BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(12);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.equals(expectedMotif12BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif12AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(12);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif12AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif12ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -355,32 +473,49 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif14_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(14);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif14AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(14);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif14AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif14BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(14);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.equals(expectedMotif14BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif14AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(14);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif14AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif14ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -389,33 +524,50 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif15_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(15);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif15AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(15);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif15AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
-            expect(summary.equals(expectedMotif15BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(15);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
+            expect(summary.equals(expectedMotif15BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif15AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(15);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif15AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif15ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -424,33 +576,50 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif21_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(21);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif21AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(21);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif21AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
-            expect(summary.equals(expectedMotif21BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(21);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.shellCount, "B-A must produce 2 shells").toBe(2);
+            expect(summary.equals(expectedMotif21BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif21AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(21);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif21AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif21ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -459,32 +628,49 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it(
         "given_kurlanderBowlAndMotif23_when_allFourOps_then_topologyMatchesBaseline",
         async () => {
+            // 1. Arrange
             await yieldToEventLoop();
             // A-B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
             result = executeOp(ops[0]!, ops[1]!, 0);
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif23AB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // B-A
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
+
+            // Action
             result = executeOp(ops[0]!, ops[1]!, 1);
+
+            // Assert
+            expect(summary.equals(expectedMotif23AB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif23BA()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A∩B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
             result = executeOp(ops[0]!, ops[1]!, 2);
+
+            // Assert
+            expect(summary.equals(expectedMotif23BA()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
-            expect(summary.equals(expectedMotif23AiB()), `${summary}`).toBe(true);
 
             await yieldToEventLoop();
             // A+B
             ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
             result = executeOp(ops[0]!, ops[1]!, 3);
+
+            // Assert
+            expect(summary.equals(expectedMotif23AiB()), `${summary}`).toBe(true);
+
+            // Action
             summary = TopologicalSummary.from(result);
+
+            // Assert
             expect(summary.equals(expectedMotif23ApB()), `${summary}`).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
@@ -1561,12 +1747,14 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
 
     /** Prints the 40 x 4 status matrix with the topology summaries (Java `main`). */
     it.skip("diagnose_allMotifsAllOps_printTopologicalSummaryMatrix", () => {
+        // 1. Arrange
         const total = CsgKurlanderBowlFixture.getSingleMotifCount();
         const statusCounts: number[][] = [];
         for (let i = 0; i < OP_NAMES.length; i++) {
             statusCounts.push([0, 0, 0, 0, 0]);
         }
 
+        // Action
         for (let motif = 0; motif < total; motif++) {
             const desc = CsgKurlanderBowlFixture.describeSingleMotif(motif);
 
@@ -1616,6 +1804,7 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
 
         console.log("\n=== 40×4 MATRIX SUMMARY ===");
         console.log("op     " + [0, 1, 2, 3, 4].map((s) => OpStatus[s]).join(" "));
+
         for (let opIdx = 0; opIdx < OP_NAMES.length; opIdx++) {
             console.log(OP_NAMES[opIdx] + "   " + statusCounts[opIdx]!.join(" "));
         }
@@ -1629,6 +1818,7 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
     it.each(allMotifIndices())(
         "motif[%i]",
         async (motif: number) => {
+            // 1. Arrange
             await yieldToEventLoop();
             const motifDesc = CsgKurlanderBowlFixture.describeSingleMotif(motif);
             console.log(`\n[PARAM] motif=${motif} ${motifDesc}`);
@@ -1646,7 +1836,10 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
                     console.log("[PARAM]     (none)");
                 }
 
+                // Action
                 const status = classify(motifResult);
+
+                // Assert
                 expect(status, `motif ${motif} op ${OP_NAMES[opIdx]}`).toBe(OpStatus.OK);
             }
         },

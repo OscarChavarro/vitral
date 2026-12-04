@@ -209,7 +209,7 @@ Defects found by Phase B:
 
 ### Phase D (done)
 
-- `InteriorOverlapPredicateTest` first: box pairs with coplanar faces and
+- `PolyhedralBoundedSolidInteriorOverlapTest` first: box pairs with coplanar faces and
   overlaps down to 10⁻³ of their size, as built and under 12 rigid
   motions, and 60 pairs of prisms with coplanar ends. The sampling test
   answered every box pair right and missed 2 of the 60 prism pairs, one of
@@ -360,7 +360,7 @@ left are the unions of solids in edge contact, rejected by decision
    validation rejected, at exact contact too. Those pairs now go to the
    pipeline, which builds the pocket.
 
-Tests: `SetOperandAlignerTest`; every row of
+Tests: `PolyhedralBoundedSolidSetOperandAlignerTest`; every row of
 `NearDegenerateBooleanFuzzGateTest` at 36 of 36 except the two of
 EDGE_CONTACT (31).
 

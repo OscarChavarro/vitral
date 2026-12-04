@@ -15,7 +15,7 @@ describe("CameraControllerInteractionTest", () => {
     const EPSILON = 1.0e-12;
 
     it("given_orbiterSecondaryDrag_when_rotating_then_cameraKeepsOriginalBasisAndAppliesSingleDelta", () => {
-        // Arrange
+        // 1. Arrange
         let camera = new Camera();
         let controller = new CameraControllerOrbiter(camera);
         let originalRotation = camera.getRotation();
@@ -34,7 +34,7 @@ describe("CameraControllerInteractionTest", () => {
     });
 
     it("given_aquynzaPrimaryDrag_when_rotating_then_cameraAppliesBothDragDeltasOverOriginalRotation", () => {
-        // Arrange
+        // 1. Arrange
         let camera = new Camera();
         let controller = new CameraControllerAquynza(camera);
         let originalRotation = camera.getRotation();
@@ -58,7 +58,7 @@ describe("CameraControllerInteractionTest", () => {
     });
 
     it("given_aquynzaSecondaryAdvanceAfterPress_when_dragging_then_verticalDeltaUsesPressedYCoordinate", () => {
-        // Arrange
+        // 1. Arrange
         let camera = new Camera();
         let controller = new CameraControllerAquynza(camera);
         let originalPosition = camera.getPosition();
@@ -75,7 +75,7 @@ describe("CameraControllerInteractionTest", () => {
     });
 
     it("given_orbiterTranslation_when_orbitingAfterwards_then_usesTranslatedFocusAsPointOfInterest", () => {
-        // Arrange
+        // 1. Arrange
         let camera = new Camera();
         let controller = new CameraControllerOrbiter(camera);
         controller.setPointOfInterest(new Vector3Dd(0, 0, 0));

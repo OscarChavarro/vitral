@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
@@ -92,6 +91,7 @@ describe("AlgebraicIdentityRegressionTest", () => {
     }
 
     it.each(cleanIdempotenceFixtures())("idempotence: %s idx=%s", (corpusKey: string, solidIndex: number) => {
+        // 1. Arrange
         const baseline = createPair(corpusKey)[solidIndex]!;
         const baselineMinMax = baseline.getMinMax();
 
@@ -102,6 +102,7 @@ describe("AlgebraicIdentityRegressionTest", () => {
         const diffLeft = createPair(corpusKey)[solidIndex]!;
         const diffRight = createPair(corpusKey)[solidIndex]!;
 
+        // Action
         const union = PolyhedralBoundedSolidModeler.setOp(
             unionLeft,
             unionRight,
@@ -121,6 +122,7 @@ describe("AlgebraicIdentityRegressionTest", () => {
             false,
         );
 
+        // Assert
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(union)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(inter)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(diff)).toBe(true);
@@ -131,11 +133,13 @@ describe("AlgebraicIdentityRegressionTest", () => {
     });
 
     it.each(cleanDifferenceSwapFixtures())("diff-swap determinism: %s", (corpusKey: string) => {
+        // 1. Arrange
         const pairA = createPair(corpusKey);
         const pairB = createPair(corpusKey);
         const pairC = createPair(corpusKey);
         const pairD = createPair(corpusKey);
 
+        // Action
         const abFirst = PolyhedralBoundedSolidModeler.setOp(
             pairA[0]!,
             pairA[1]!,
@@ -169,6 +173,7 @@ describe("AlgebraicIdentityRegressionTest", () => {
             false,
         );
 
+        // Assert
         expect(abFirst.getPolygonsList().size()).toBe(abSecond.getPolygonsList().size());
         expect(abFirst.getEdgesList().size()).toBe(abSecond.getEdgesList().size());
         expect(abFirst.getVerticesList().size()).toBe(abSecond.getVerticesList().size());
@@ -178,6 +183,7 @@ describe("AlgebraicIdentityRegressionTest", () => {
     });
 
     it.each(cleanAbsorptionFixtures())("absorption: %s", (corpusKey: string) => {
+        // 1. Arrange
         // A ∪ (A ∩ B) = A   and   A ∩ (A ∪ B) = A
         const baselineLeft = createPair(corpusKey)[0]!;
         const baselineMinMax = baselineLeft.getMinMax();
@@ -187,6 +193,7 @@ describe("AlgebraicIdentityRegressionTest", () => {
         const pairForFinalUnion = createPair(corpusKey);
         const pairForFinalIntersection = createPair(corpusKey);
 
+        // Action
         const aIntersectionB = PolyhedralBoundedSolidModeler.setOp(
             pairForIntersection[0]!,
             pairForIntersection[1]!,
@@ -213,6 +220,7 @@ describe("AlgebraicIdentityRegressionTest", () => {
             false,
         );
 
+        // Assert
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(firstAbsorption)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(secondAbsorption)).toBe(true);
         expect(boundingBoxMatches(firstAbsorption, baselineMinMax), "A ∪ (A ∩ B) bbox must match A").toBe(true);

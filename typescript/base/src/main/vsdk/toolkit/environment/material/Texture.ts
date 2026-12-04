@@ -59,9 +59,7 @@ export class Texture {
         const v1 = v - Math.floor(v);
         const v0 = 1.0 - v1;
         let i = javaIntCast(u1 * this.width);
-        let i1 = i + 1;
         let j = javaIntCast(v1 * this.height);
-        let j1 = j + 1;
         if (i < 0) {
             i = 0;
         }
@@ -74,6 +72,8 @@ export class Texture {
         if (j >= this.height) {
             j = this.height - 1;
         }
+        let i1 = i + 1;
+        let j1 = j + 1;
         if (i1 >= this.width) {
             i1 -= this.width;
         }
@@ -132,9 +132,9 @@ export class Texture {
                 break;
         }
 
-        const r = 0.25 * (u0 * v0 * r00 + u1 * v0 * r10 + u0 * v1 * r01 + u1 * v1 * r11);
-        const g = 0.25 * (u0 * v0 * g00 + u1 * v0 * g10 + u0 * v1 * g01 + u1 * v1 * g11);
-        const b = 0.25 * (u0 * v0 * b00 + u1 * v0 * b10 + u0 * v1 * b01 + u1 * v1 * b11);
+        const r = u0 * v0 * r00 + u1 * v0 * r10 + u0 * v1 * r01 + u1 * v1 * r11;
+        const g = u0 * v0 * g00 + u1 * v0 * g10 + u0 * v1 * g01 + u1 * v1 * g11;
+        const b = u0 * v0 * b00 + u1 * v0 * b10 + u0 * v1 * b01 + u1 * v1 * b11;
         return new ColorRgb(r, g, b);
     }
 }

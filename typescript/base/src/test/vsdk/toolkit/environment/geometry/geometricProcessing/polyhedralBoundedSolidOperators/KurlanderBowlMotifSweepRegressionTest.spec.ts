@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidGeometricValidator } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.js";
@@ -49,6 +48,7 @@ describe("KurlanderBowlMotifSweepRegressionTest", () => {
     it(
         "given_kurlanderBowlAndAllSingleMotifs_when_subtracting_then_sweepResultsMeetMinimumThresholds",
         async () => {
+            // 1. Arrange
             const total = CsgKurlanderBowlFixture.getSingleMotifCount();
             const stars = CsgKurlanderBowlFixture.getSingleMotifStarCount();
             let ok = 0;
@@ -58,6 +58,7 @@ describe("KurlanderBowlMotifSweepRegressionTest", () => {
             let unchanged = 0;
             let exception = 0;
 
+            // Action
             for (let motif = 0; motif < total; motif++) {
                 await yieldToEventLoop();
                 const kind = motif < stars ? "STAR" : "MOON";
@@ -192,6 +193,7 @@ describe("KurlanderBowlMotifSweepRegressionTest", () => {
                     total,
             );
 
+            // Assert
             expect(ok, "Number of OK motifs must not regress below " + MINIMUM_OK_COUNT).toBeGreaterThanOrEqual(
                 MINIMUM_OK_COUNT,
             );

@@ -61,7 +61,7 @@ runs performed during the audit.
 | `KurlanderBowlMotifSweepRegressionTest` | **1** | 281.3 |
 | `Stage6FaceSubdivisionDiagnosticTest` | 3 | 153.1 |
 | `KurlanderBowlStarInvariantTest` | 20 | 72.4 |
-| `IntersectionCurveBuilderTest` | 9 | 26.4 |
+| `PolyhedralBoundedSolidSetIntersectionCurveBuilderTest` | 9 | 26.4 |
 | `CsgKurlanderBowlAllMotifsRegressionTest` | 5 | 11.8 |
 | everything else (~40 classes) | — | < 20 total |
 

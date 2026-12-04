@@ -84,7 +84,7 @@ export class ImageTexture {
             const color = new ColorRgba();
             ImageTexture.imageColorAt(materialImage, coordinate.x, coordinate.y, color, regNumber);
             if (materialImage.getIndexedData() === null) {
-                materialNumber = Math.trunc(color.getR()) * 255;
+                materialNumber = Math.trunc(color.getR() * 255.0 + 0.5);
             } else {
                 materialNumber = regNumber.value;
             }
@@ -256,6 +256,27 @@ export class ImageTexture {
             val4 = ImageTexture.normDist(alphaCrn, xCoordinate, yCoordinate);
         }
 
+        if (
+            image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NEAREST_NEIGHBOR ||
+            image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE
+        ) {
+            // The pixel (i, j) is at the position (i, j + 1), as in the other cases
+            let value = new ColorRgba();
+            index.value = ImageTexture.noInterpolationAt(
+                image,
+                Math.floor(xCoordinate + 0.5),
+                Math.floor(yCoordinate + 0.5) - 1.0,
+                value,
+            );
+            if (image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE) {
+                value = ImageTexture.cubicSpline(image, xCoordinate, yCoordinate);
+            }
+            val1 = value.getR();
+            val2 = value.getG();
+            val3 = value.getB();
+            val4 = value.getA();
+        }
+
         color.setR(color.getR() + val1);
         color.setG(color.getG() + val2);
         color.setB(color.getB() + val3);
@@ -269,6 +290,57 @@ export class ImageTexture {
         if (image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST) {
             index.value = Math.trunc(ImageTexture.normDist(indexCrn, xCoordinate, yCoordinate) + 0.5);
         }
+    }
+
+    /**
+    Catmull-Rom spline over the 4x4 pixels around the given position.
+    */
+    private static cubicSpline(
+        image: ControlledRGBAImageHDRUncompressed,
+        xCoordinate: number,
+        yCoordinate: number,
+    ): ColorRgba {
+        const x: number = Math.trunc(xCoordinate);
+        const y: number = Math.trunc(yCoordinate);
+        const xWeights: number[] = ImageTexture.cubicWeights(xCoordinate - x);
+        const yWeights: number[] = ImageTexture.cubicWeights(yCoordinate - y);
+        let r = 0.0;
+        let g = 0.0;
+        let b = 0.0;
+        let a = 0.0;
+        for (let j = 0; j < ImageTexture.MAX_PTS; j++) {
+            for (let i = 0; i < ImageTexture.MAX_PTS; i++) {
+                const pixelColor = new ColorRgba();
+                const weight: number = xWeights[i]! * yWeights[j]!;
+                ImageTexture.noInterpolationAt(image, x + i - 1.0, y + j - 2.0, pixelColor);
+                r += weight * pixelColor.getR();
+                g += weight * pixelColor.getG();
+                b += weight * pixelColor.getB();
+                a += weight * pixelColor.getA();
+            }
+        }
+        // The spline can go out of the range of the pixels
+        const value = new ColorRgba();
+        value.setR(ImageTexture.clampToUnit(r));
+        value.setG(ImageTexture.clampToUnit(g));
+        value.setB(ImageTexture.clampToUnit(b));
+        value.setA(ImageTexture.clampToUnit(a));
+        return value;
+    }
+
+    private static cubicWeights(t: number): number[] {
+        const t2: number = t * t;
+        const t3: number = t2 * t;
+        return [
+            0.5 * (2.0 * t2 - t - t3),
+            0.5 * (2.0 - 5.0 * t2 + 3.0 * t3),
+            0.5 * (t + 4.0 * t2 - 3.0 * t3),
+            0.5 * (t3 - t2),
+        ];
+    }
+
+    private static clampToUnit(value: number): number {
+        return Math.max(0.0, Math.min(1.0, value));
     }
 
     private static noInterpolationAt(
@@ -285,9 +357,6 @@ export class ImageTexture {
     private static biLinear(corners: readonly number[], x: number, y: number): number {
         const p: number = x - Math.trunc(x);
         const q: number = y - Math.trunc(y);
-        if (p === 0.0 && q === 0.0) {
-            return corners[0]!;
-        }
         return (
             p * q * corners[0]! +
             q * (1.0 - p) * corners[1]! +
@@ -336,13 +405,13 @@ export class ImageTexture {
     }
 
     private static luminance(color: ColorRgba): number {
-        return 0.229 * color.getR() + 0.587 * color.getG() + 0.114 * color.getB();
+        return 0.299 * color.getR() + 0.587 * color.getG() + 0.114 * color.getB();
     }
 
     private static wrap(image: ControlledRGBAImageHDRUncompressed, coordinate: SolidTextureCoordinate): void {
-        if (coordinate.x < 0.0) coordinate.x += image.getXSize();
-        else if (coordinate.x >= image.getXSize()) coordinate.x -= image.getXSize();
-        if (coordinate.y < 0.0) coordinate.y += image.getYSize();
-        else if (coordinate.y >= image.getYSize()) coordinate.y -= image.getYSize();
+        while (coordinate.x < 0.0) coordinate.x += image.getXSize();
+        while (coordinate.x >= image.getXSize()) coordinate.x -= image.getXSize();
+        while (coordinate.y < 0.0) coordinate.y += image.getYSize();
+        while (coordinate.y >= image.getYSize()) coordinate.y -= image.getYSize();
     }
 }

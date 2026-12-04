@@ -1,6 +1,5 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/volume/TorusTest.java
 import { describe, expect, it } from "vitest";
-
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { Torus } from "vsdk/toolkit/environment/geometry/volume/Torus.js";
@@ -19,11 +18,11 @@ describe("TorusTest", () => {
     const EPS = 1.0e-6;
 
     it("given_rayAlongTheAxisOfATube_when_intersected_then_hitsTheNearestSurface", () => {
-        // Arrange
+        // 1. Arrange
         const torus = new Torus(1.0, 0.25);
         const ray = new Ray(new Vector3Dd(1, 0, 5), new Vector3Dd(0, 0, -1));
 
-        // Act
+        // Action
         const hit = torus.doIntersectionFirstHit(ray);
 
         // Assert
@@ -32,20 +31,23 @@ describe("TorusTest", () => {
     });
 
     it("given_rayThroughTheHole_when_intersected_then_missesTheTorus", () => {
-        // Arrange
+        // 1. Arrange
         const torus = new Torus(1.0, 0.25);
         const ray = new Ray(new Vector3Dd(0, 0, 5), new Vector3Dd(0, 0, -1));
 
-        // Act & Assert
-        expect(torus.doIntersectionFirstHit(ray)).toBeNull();
+        // Action
+        const isHit = torus.doIntersectionFirstHit(ray);
+
+        // Assert
+        expect(isHit).toBeNull();
     });
 
     it("given_veryDistantOrigin_when_intersected_then_hitsTheOuterEquator", () => {
-        // Arrange
+        // 1. Arrange
         const torus = new Torus(1.0, 0.25);
         const ray = new Ray(new Vector3Dd(1000, 0, 0), new Vector3Dd(-1, 0, 0));
 
-        // Act
+        // Action
         const hit = torus.doIntersectionFirstHit(ray);
 
         // Assert
@@ -54,7 +56,8 @@ describe("TorusTest", () => {
     });
 
     it("given_rayPassingNearTheTorusButNotTouchingIt_when_intersected_then_missesIt", () => {
-        // Arrange: ray found by a rotate gizmo, for which the quartic solver
+        // 1. Arrange
+        // Ray found by a rotate gizmo, for which the quartic solver
         // gives a real root (t = 11.26) whose point is far from the torus
         const torus = new Torus(1.0132456102380434, 0.07599342076785325);
         const ray = new Ray(
@@ -62,18 +65,21 @@ describe("TorusTest", () => {
             new Vector3Dd(0.3958157631719224, 0.7164180056829774, -0.5745216469010146),
         );
 
-        // Act & Assert
-        expect(torus.doIntersectionFirstHit(ray)).toBeNull();
+        // Action
+        const isHit = torus.doIntersectionFirstHit(ray);
+
+        // Assert
+        expect(isHit).toBeNull();
     });
 
     it("given_rayTouchingTheTube_when_intersected_then_hitPointIsOnTheSurface", () => {
-        // Arrange
+        // 1. Arrange
         const torus = new Torus(2.0, 0.5);
         const direction = new Vector3Dd(0.3, 0.2, -1).normalized();
         const target = new Vector3Dd(0, 2.0, 0.5);
         const ray = new Ray(target.subtract(direction.multiply(7)), direction);
 
-        // Act
+        // Action
         const hit = torus.doIntersectionFirstHit(ray);
 
         // Assert

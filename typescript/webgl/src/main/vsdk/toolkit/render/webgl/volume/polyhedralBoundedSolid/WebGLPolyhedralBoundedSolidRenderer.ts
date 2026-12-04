@@ -68,7 +68,7 @@ for the context being drawn into — plus one that is specific to this renderer:
     that would make it synthesize others. `tessellateFace` therefore projects
     the loops onto an orthonormal basis of the face plane, the one
     `_StlFaceTriangulator` builds, triangulates them with the ported
-    `MonotoneDecompositionTriangulator`, whose contour-aware pass fills the
+    `MonotoneDecompositionTriangulator`, which fills the
     contours of odd nesting depth — the region `GLU_TESS_WINDING_ODD`, the
     tessellator default Java leaves in place, fills — and lifts every triangle
     back to the original 3D vertices. GLU emits triangles wound like the

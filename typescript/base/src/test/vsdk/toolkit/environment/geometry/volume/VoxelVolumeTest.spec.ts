@@ -1,6 +1,5 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/volume/VoxelVolumeTest.java
 import { describe, expect, it } from "vitest";
-
 import { Random } from "java/util/Random.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
@@ -27,13 +26,14 @@ describe("VoxelVolumeTest", () => {
     }
 
     it("given_oneFilledVoxel_when_rayEntersItsTopFace_then_hitsTheFaceWithItsNormal", () => {
-        // Arrange: in a 4^3 volume the voxel (1, 1, 1) spans [-0.5, 0]^3
+        // 1. Arrange
+        // In a 4^3 volume the voxel (1, 1, 1) spans [-0.5, 0]^3
         const volume = createVolume(4);
         volume.putVoxel(1, 1, 1, FILLED);
         const ray = new Ray(new Vector3Dd(-0.25, -0.25, 5), new Vector3Dd(0, 0, -1));
         const hit = new RayHit(RayHit.DETAIL_ALL, true);
 
-        // Act
+        // Action
         const intersects = volume.doIntersectionFirstHit(ray, hit);
 
         // Assert
@@ -46,23 +46,26 @@ describe("VoxelVolumeTest", () => {
     });
 
     it("given_oneFilledVoxel_when_rayPassesBesideIt_then_missesTheVolume", () => {
-        // Arrange
+        // 1. Arrange
         const volume = createVolume(4);
         volume.putVoxel(1, 1, 1, FILLED);
         const ray = new Ray(new Vector3Dd(0.25, -0.25, 5), new Vector3Dd(0, 0, -1));
 
-        // Act & Assert
-        expect(volume.doIntersectionFirstHit(ray, new RayHit())).toBe(false);
+        // Action
+        const isHit = volume.doIntersectionFirstHit(ray, new RayHit());
+
+        // Assert
+        expect(isHit).toBe(false);
     });
 
     it("given_fullVolume_when_rayComesFromOutside_then_hitsTheFaceOfTheCube", () => {
-        // Arrange
+        // 1. Arrange
         const volume = createVolume(8);
         fill(volume);
         const ray = new Ray(new Vector3Dd(-5, 0.3, -0.2), new Vector3Dd(1, 0, 0));
         const hit = new RayHit(RayHit.DETAIL_ALL, true);
 
-        // Act
+        // Action
         const intersects = volume.doIntersectionFirstHit(ray, hit);
 
         // Assert
@@ -72,7 +75,8 @@ describe("VoxelVolumeTest", () => {
     });
 
     it("given_rayStartingInsideFilledVoxels_when_intersected_then_onlyEnteredVoxelsAreHit", () => {
-        // Arrange: two filled voxels of the row y = z = 0 of a 4^3 volume,
+        // 1. Arrange
+        // Two filled voxels of the row y = z = 0 of a 4^3 volume,
         // x = 0 spans [-1, -0.5] and x = 3 spans [0.5, 1]
         const volume = createVolume(4);
         volume.putVoxel(0, 0, 0, FILLED);
@@ -80,7 +84,7 @@ describe("VoxelVolumeTest", () => {
         const ray = new Ray(new Vector3Dd(-0.75, -0.75, -0.75), new Vector3Dd(1, 0, 0));
         const hit = new RayHit(RayHit.DETAIL_ALL, true);
 
-        // Act
+        // Action
         const intersects = volume.doIntersectionFirstHit(ray, hit);
 
         // Assert
@@ -90,19 +94,23 @@ describe("VoxelVolumeTest", () => {
     });
 
     it("given_volumeBelowThreshold_when_intersected_then_missesTheVolume", () => {
-        // Arrange
+        // 1. Arrange
         const volume = createVolume(4);
         volume.putVoxel(1, 1, 1, 100);
         const ray = new Ray(new Vector3Dd(-0.25, -0.25, 5), new Vector3Dd(0, 0, -1));
 
-        // Act & Assert
-        expect(volume.doIntersectionFirstHit(ray, new RayHit())).toBe(false);
+        // Action
+        const isFirstHit = volume.doIntersectionFirstHit(ray, new RayHit());
         volume.setThreshold(50);
-        expect(volume.doIntersectionFirstHit(ray, new RayHit())).toBe(true);
+        const isSecondHit = volume.doIntersectionFirstHit(ray, new RayHit());
+
+        // Assert
+        expect(isFirstHit).toBe(false);
+        expect(isSecondHit).toBe(true);
     });
 
     it("given_randomVolumeAndRays_when_traversed_then_firstHitMatchesTheNearestFilledVoxel", () => {
-        // Arrange
+        // 1. Arrange
         const random = new Random(1234);
         const n = 7;
         const volume = createVolume(n);
@@ -128,7 +136,7 @@ describe("VoxelVolumeTest", () => {
             const ray = new Ray(origin, direction);
             const hit = new RayHit(RayHit.DETAIL_NONE, true);
 
-            // Act
+            // Action
             const intersects = volume.doIntersectionFirstHit(ray, hit);
             const expected = bruteForceFirstHit(volume, origin, direction);
 

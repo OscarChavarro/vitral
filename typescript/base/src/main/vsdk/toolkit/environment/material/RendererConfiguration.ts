@@ -55,6 +55,7 @@ export class RendererConfiguration extends FundamentalEntity {
         if (this.normals) valThis += 0x0080;
         if (this.trianglesNormals) valThis += 0x0100;
         if (this.withShadows) valThis += 0x0200;
+        if (this.useVertexColors) valThis += 0x0400;
         valThis += Math.imul(this.shadingType, 0x1000);
         valThis += Math.round(this.vertexNormalSmoothingThresholdDegrees) * 0x100000;
 
@@ -69,6 +70,7 @@ export class RendererConfiguration extends FundamentalEntity {
         if (other.normals) valOther += 0x0080;
         if (other.trianglesNormals) valOther += 0x0100;
         if (other.withShadows) valOther += 0x0200;
+        if (other.useVertexColors) valOther += 0x0400;
         valOther += Math.imul(other.shadingType, 0x1000);
         valOther += Math.round(other.vertexNormalSmoothingThresholdDegrees) * 0x100000;
 
@@ -106,7 +108,7 @@ export class RendererConfiguration extends FundamentalEntity {
     /**
     `clone()`: a new object containing an exact copy of current
     RendererConfiguration. `clone(other)`: copies every attribute of `other`
-    except the LOD hint into this object, as Java's `clone(RendererConfiguration)`.
+    into this object, as Java's `clone(RendererConfiguration)`.
     */
     public override clone(): RendererConfiguration;
     public override clone(other: RendererConfiguration): void;
@@ -123,6 +125,7 @@ export class RendererConfiguration extends FundamentalEntity {
             this.normals = other.normals;
             this.trianglesNormals = other.trianglesNormals;
             this.withShadows = other.withShadows;
+            this.lodHint = other.lodHint;
             this.wireColor = new ColorRgb(other.wireColor);
             this.boundingVolumeColor = new ColorRgb(other.boundingVolumeColor);
             this.useVertexColors = other.useVertexColors;

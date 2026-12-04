@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { Double, Integer, type Polygon2D } from "@vitral/base";
-import { VITRAL_REPOSITORY_ROOT } from "../../../../../../ReaderTestPaths.js";
+import { VITRAL_REPOSITORY_ROOT } from "../../../../ReaderTestPaths.js";
 
 /** Example polygons of the repository, in `etc/polygons`. */
 export class PolygonTestFiles {
@@ -19,8 +19,8 @@ export class PolygonTestFiles {
     }
 
     /**
-    Names of the examples that the monotone decomposition does not support.
-    Each line of the file is the name of an example, and the reason.
+    Names of the examples that the monotone decomposition and the ear clipping do not
+    support. Each line of the file is the name of an example, and the reason.
     */
     public static monotoneExclusions(): string[] {
         const fileName = PolygonTestFiles.POLYGONS_DIRECTORY + "monotoneExclusions.txt";

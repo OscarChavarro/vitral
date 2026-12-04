@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
@@ -171,9 +170,12 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
     it(
         "given_kurlanderBowlAndFirstMoon_when_subtractingMoonFromBowl_then_resultStaysNonEmptyAndIntermediateValid",
         () => {
+            // 1. Arrange
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(FIRST_MOON_MOTIF_INDEX);
             const topZ = operands[0]!.getMinMax()[5]!;
             const innerMouthRadius = findReferenceTopInnerMouthRadius(operands[0]!, topZ);
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
@@ -181,6 +183,7 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
                 false,
             );
 
+            // Assert
             expect(result).not.toBeNull();
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
@@ -197,11 +200,14 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
     it(
         "given_kurlanderBowlAndThirdMoon_when_subtractingMoonFromBowl_then_resultStaysNonEmptyAndIntermediateValid",
         () => {
+            // 1. Arrange
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(THIRD_MOON_MOTIF_INDEX);
             const originalFaces = operands[0]!.getPolygonsList().size();
             const originalEdges = operands[0]!.getEdgesList().size();
             const originalVertices = operands[0]!.getVerticesList().size();
             const originalBounds = Array.from(operands[0]!.getMinMax());
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
@@ -209,6 +215,7 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
                 false,
             );
 
+            // Assert
             expect(result).not.toBeNull();
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
@@ -225,7 +232,10 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
     it(
         "given_kurlanderShellAndFirstMoon_when_subtractingMoonFromShell_then_resultStaysValid",
         () => {
+            // 1. Arrange
             const operands = CsgKurlanderBowlFixture.createShellAndFirstMoonOperands();
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
@@ -234,6 +244,7 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
                 false,
             );
 
+            // Assert
             expect(result).not.toBeNull();
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
@@ -244,11 +255,13 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
     );
 
     it("given_kurlanderFirstStarPlacement_whenCreated_thenTopTipStaysUprightAgainstZ", () => {
+        // Action
         const placement = CsgKurlanderBowlFixture.createStarPlacementTransformation(9.0, -90.0);
+
+        // Assert
         const origin = placement.multiply(new Vector3Dd());
         const extrusionAxis = placement.multiply(new Vector3Dd(0.0, 0.0, 0.55)).subtract(origin);
         const topTip = placement.multiply(new Vector3Dd(0.0, -0.2, 0.0)).subtract(origin);
-
         assertVectorClose(origin, new Vector3Dd(0.0, -0.6, 0.9));
         assertVectorClose(extrusionAxis, new Vector3Dd(0.0, -0.55, 0.0));
         assertVectorClose(topTip, new Vector3Dd(0.0, 0.0, 0.2));
@@ -257,14 +270,18 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
     it(
         "given_kurlanderFirstMoonOperand_whenCreated_thenMoonIsRolledAndInsetIntoBowl",
         () => {
+            // 1. Arrange
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(FIRST_MOON_MOTIF_INDEX);
             const moon = operands[1]!;
             const minMax = moon.getMinMax();
+
+            // Action
             const placement = CsgKurlanderBowlFixture.createMoonPlacementTransformation(4.0, -90.0);
+
+            // Assert
             const origin = placement.multiply(new Vector3Dd());
             const cylinderAxis = placement.multiply(new Vector3Dd(0.0, 0.0, 0.5)).subtract(origin);
             const crescentOffset = placement.multiply(new Vector3Dd(0.11, 0.0, 0.06)).subtract(origin);
-
             expect(moon.getVerticesList().size()).toBeGreaterThan(0);
             expect(Math.abs(minMax[1]! - -1.04)).toBeLessThanOrEqual(GEOMETRY_TOLERANCE);
             expect(Math.abs(minMax[4]! - -0.49)).toBeLessThanOrEqual(GEOMETRY_TOLERANCE);

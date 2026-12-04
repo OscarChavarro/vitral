@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import { PolyhedralBoundedSolidNumericPolicy } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
@@ -16,7 +15,7 @@ storage invariants, and Ch. 13.1 face-equation geometric validity.</p>
  */
 describe("PolyhedralBoundedSolidValidationEngineTest", () => {
     it("given_mantFixture_when_validateIntermediate_then_returnsTrueAndMarksSolidValid", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createMant1986_1Solid();
 
         // Action
@@ -28,7 +27,7 @@ describe("PolyhedralBoundedSolidValidationEngineTest", () => {
     });
 
     it("given_validBoxSolid_when_validateStrict_then_returnsTrueAndMarksSolidValid", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
 
         // Action
@@ -40,7 +39,7 @@ describe("PolyhedralBoundedSolidValidationEngineTest", () => {
     });
 
     it("given_loopWithoutStartHalfEdge_when_validateStrict_then_returnsFalseAndMarksSolidInvalid", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face = solid.getPolygonsList().get(0)!;
         const loop = face.boundariesList.get(0)!;
@@ -55,6 +54,7 @@ describe("PolyhedralBoundedSolidValidationEngineTest", () => {
     });
 
     it("given_twoEdgeWireLoop_when_validateStrict_then_rejectsMalformedLoop", () => {
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face = solid.getPolygonsList().get(0)!;
         const malformed = new _PolyhedralBoundedSolidLoop(face);
@@ -65,12 +65,14 @@ describe("PolyhedralBoundedSolidValidationEngineTest", () => {
         malformed.boundaryStartHalfEdge = first;
         const message = new StringBuilder();
 
+        // Action
         const result = new _GeometricStrictLoopsStrategy().validate(
             solid,
             PolyhedralBoundedSolidNumericPolicy.forSolid(solid),
             message,
         );
 
+        // Assert
         expect(result).toBe(false);
         expect(message.toString()).toContain("loop with fewer than 3 edges");
     });

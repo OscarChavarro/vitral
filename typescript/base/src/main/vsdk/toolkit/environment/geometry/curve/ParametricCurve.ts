@@ -142,10 +142,6 @@ export class ParametricCurve extends Curve {
     /// A control point of this type has three Vector3Dd.
     public static readonly CATMULLROM = 8;
 
-    /** Java's `2/3` and `1/3` in `evaluateQuadratic`: int divisions. */
-    private static readonly TWO_THIRDS_AS_JAVA_INT = Math.trunc(2 / 3);
-    private static readonly ONE_THIRD_AS_JAVA_INT = Math.trunc(1 / 3);
-
     // Curve model: a set of points, each having a type of data interpretation
     /// Controlling points array (Java's `ArrayList<Vector3Dd[]>`; the methods
     /// of this class check its indexes as `ArrayList` does)
@@ -403,10 +399,6 @@ export class ParametricCurve extends Curve {
     is to first express the second order quadric as a third order Bezier
     spline, and later evaluate the Bezier spline, as noted on [.FONT2006].
 
-    Java writes the two weights as `2/3` and `1/3`, which are int divisions
-    and evaluate to 0; `TWO_THIRDS_AS_JAVA_INT` and `ONE_THIRD_AS_JAVA_INT`
-    keep those values, so the two inner Bezier points are `qp0` and `qp1`.
-
     \todo  Express this interpolation as a QUAD_MATRIX and similar scheme to
     other points in this class.
     */
@@ -437,7 +429,7 @@ export class ParametricCurve extends Curve {
         for (let i = 0; i < 4; i++) {
             vt += ParametricCurve.BEZIER_MATRIX.get(i, 1) * Math.pow(t, 3 - i);
         }
-        p = qp0.add(qp1.subtract(qp0).multiply(ParametricCurve.TWO_THIRDS_AS_JAVA_INT));
+        p = qp0.add(qp1.subtract(qp0).multiply(2.0 / 3.0));
         result = result.add(p.multiply(vt));
 
         // p2
@@ -445,7 +437,7 @@ export class ParametricCurve extends Curve {
         for (let i = 0; i < 4; i++) {
             vt += ParametricCurve.BEZIER_MATRIX.get(i, 2) * Math.pow(t, 3 - i);
         }
-        p = qp1.add(qp2.subtract(qp0).multiply(ParametricCurve.ONE_THIRD_AS_JAVA_INT));
+        p = qp1.add(qp2.subtract(qp1).multiply(1.0 / 3.0));
         result = result.add(p.multiply(vt));
 
         // p3
@@ -549,7 +541,7 @@ export class ParametricCurve extends Curve {
             for (let i = 0; i < 4; i++) {
                 vt += ParametricCurve.UNRBSPLINE_MATRIX.get(i, np) * Math.pow(t, 3 - i);
             }
-            const p: Vector3Dd = ParametricCurve.element(this.getListed(this.points, nseg - np), 0);
+            const p: Vector3Dd = ParametricCurve.element(this.getListed(this.points, nseg - 3 + np), 0);
             // Note the 1/6 multiplication!
             result = result.add(p.multiply(vt / 6));
         }
@@ -562,7 +554,8 @@ export class ParametricCurve extends Curve {
         pout = 0;
         for (i = 0; i < this.types.length && i < pin; i++) {
             if (this.types[i] === ParametricCurve.BREAK) {
-                pout = -1;
+                // The next point is the first one of a new piece
+                pout = 0;
             } else {
                 pout++;
             }
@@ -588,26 +581,22 @@ export class ParametricCurve extends Curve {
         const pol: Vector3Dd[] = [];
 
         // `relativePoint` is used to estimate current starting point
-        // for curve. Starting points are -1 for break points (i.e. no curve),
+        // for curve. The starting point of each piece is 0 (i.e. no curve),
         // and some curves needs previous N relative points, so this is
         // used to prevent computation of undefined curve segments.
         const relativePoint: number = this.calculatePointPosition(endingPointForSegment);
 
         if (
             (relativePoint <= 2 && this.getListed(this.types, endingPointForSegment) === ParametricCurve.UNRBSPLINE) ||
-            relativePoint < 0
+            relativePoint <= 0
         ) {
             // The Uniform Non Rational B Splines require a least 3 control
             // points, which do not form a curve segment.
-            // A break control point doesn't define any points
+            // The first control point of a piece doesn't define any points
             return pol;
         }
 
-        if (
-            (this.getListed(this.types, endingPointForSegment) === ParametricCurve.CORNER && !withBrokenRects) ||
-            relativePoint <= 0 ||
-            (this.getListed(this.types, endingPointForSegment) === ParametricCurve.UNRBSPLINE && relativePoint < 3)
-        ) {
+        if (this.getListed(this.types, endingPointForSegment) === ParametricCurve.CORNER && !withBrokenRects) {
             // Java's list takes a null point as it is; the callers fail on it.
             pol.push(
                 ParametricCurve.elementOrNull(this.getListed(this.points, endingPointForSegment - 1), 0) as Vector3Dd,
@@ -640,7 +629,7 @@ export class ParametricCurve extends Curve {
         let i: number, j: number;
 
         for (i = 0; i < 3; i++) minmax[i] = Double.MAX_VALUE;
-        for (; i < 6; i++) minmax[i] = Double.MIN_VALUE;
+        for (; i < 6; i++) minmax[i] = -Double.MAX_VALUE;
 
         let p: Vector3Dd;
 
@@ -660,6 +649,22 @@ export class ParametricCurve extends Curve {
     }
 
     /**
+    @return distance from point `p` to the segment from `p0` to `p1`, which can
+    be a single point
+    */
+    private static distanceToSegment(p0: Vector3Dd, p1: Vector3Dd, p: Vector3Dd): number {
+        const d: Vector3Dd = p1.subtract(p0);
+        const squaredLength: number = d.dotProduct(d);
+        let t = 0.0;
+
+        if (squaredLength > 0.0) {
+            t = p.subtract(p0).dotProduct(d) / squaredLength;
+            t = Math.max(0.0, Math.min(1.0, t));
+        }
+        return Vector3Dd.distance(p0.add(d.multiply(t)), p);
+    }
+
+    /**
     Check the general interface contract in superclass method
     Geometry.doContainmentTest.
     \todo  Check efficiency for this implementation. Note that for the
@@ -670,7 +675,6 @@ export class ParametricCurve extends Curve {
     */
     public override doContainmentTest(p: Vector3Dd, distanceTolerance: number): number {
         let i: number, j: number;
-        let vec: Vector3Dd;
 
         for (i = 1; i < this.types.length; i++) {
             if (this.types[i] === ParametricCurve.BREAK) {
@@ -682,9 +686,10 @@ export class ParametricCurve extends Curve {
             const polyline: Vector3Dd[] = this.calculatePoints(i, false);
 
             // Solve problem for the polyline
-            for (j = 0; j < polyline.length; j++) {
-                vec = ParametricCurve.nonNull(polyline[j] ?? null);
-                if (Vector3Dd.distance(vec, p) < distanceTolerance) {
+            for (j = 0; j + 1 < polyline.length; j++) {
+                const p0: Vector3Dd = ParametricCurve.nonNull(polyline[j] ?? null);
+                const p1: Vector3Dd = ParametricCurve.nonNull(polyline[j + 1] ?? null);
+                if (ParametricCurve.distanceToSegment(p0, p1, p) < distanceTolerance) {
                     return ParametricCurve.LIMIT;
                 }
             }

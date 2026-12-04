@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { NonManifoldBooleanResultException } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NonManifoldBooleanResultException.js";
@@ -7,6 +6,7 @@ import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry
 import { OrientedBox, PolyhedralBoundedSolidVolumeOracle } from "./PolyhedralBoundedSolidVolumeOracle.js";
 
 const rotation = PolyhedralBoundedSolidVolumeOracle.rotation;
+
 const translation = PolyhedralBoundedSolidVolumeOracle.translation;
 
 /**
@@ -256,6 +256,7 @@ describe("BooleanVolumeOracleTest", () => {
     it.each(operationsThatMatchTheOracleToday())(
         "given_boxPair_when_setOp_then_resultIsStrictValidAndVolumeMatchesOracle: %s %s",
         (_name: string, _opName: string, a: OrientedBox, b: OrientedBox, op: number) => {
+            // Action / Assert
             assertBooleanMatchesOracle(a, b, op);
         },
     );
@@ -271,7 +272,10 @@ describe("BooleanVolumeOracleTest", () => {
     it.each([true, false])(
         "given_boxesTouchingAlongAnEdge_when_union_then_rejectedAsNonManifold: strict=%s",
         (doStrictValidation: boolean) => {
+            // 1. Arrange
             const pair = boxesTouchingAlongAnEdge();
+
+            // Action / Assert
             expect(() =>
                 PolyhedralBoundedSolidModeler.setOp(
                     pair[0]!.toSolid(),
@@ -282,6 +286,8 @@ describe("BooleanVolumeOracleTest", () => {
                     doStrictValidation,
                 ),
             ).toThrow(NonManifoldBooleanResultException);
+
+            // Assert
             expect(PolyhedralBoundedSolidModeler.getLastSetOpResultPath()).toBe("rejected-non-manifold-union");
         },
     );
@@ -294,12 +300,15 @@ describe("BooleanVolumeOracleTest", () => {
     setOpDestructive.
     */
     it("given_operands_when_setOp_then_operandsAreStillTheSameValidSolids", () => {
+        // 1. Arrange
         const pair = cornerInCorner();
         const a = pair[0]!.toSolid();
         const b = pair[1]!.toSolid();
 
+        // Action
         PolyhedralBoundedSolidModeler.setOp(a, b, UNION);
 
+        // Assert
         expect(Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(a) - pair[0]!.volume())).toBeLessThanOrEqual(
             1e-9,
         );

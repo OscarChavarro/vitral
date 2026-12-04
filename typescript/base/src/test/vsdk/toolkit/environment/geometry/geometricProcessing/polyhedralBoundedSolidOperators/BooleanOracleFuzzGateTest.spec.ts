@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { BooleanOracleFuzz, Family } from "./BooleanOracleFuzz.js";
 
 /**
@@ -37,6 +36,7 @@ describe("BooleanOracleFuzzGateTest", () => {
     it.skip.each(Family.values())(
         "given_seededBoxPairs_when_setOp_then_correctCountDoesNotRegress: %s",
         (family: Family) => {
+            // Action
             const summary = BooleanOracleFuzz.runFamily(family);
             console.log(
                 family +
@@ -51,6 +51,8 @@ describe("BooleanOracleFuzzGateTest", () => {
                     "}",
             );
             summary.failures.forEach((f) => console.log("  " + f));
+
+            // Assert
             expect(
                 summary.correct,
                 "correct results in family " + family + " must not regress below the ratchet",

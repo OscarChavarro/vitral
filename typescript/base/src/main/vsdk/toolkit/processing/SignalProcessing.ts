@@ -25,7 +25,8 @@ export class SignalProcessing extends ProcessingElement {
     public static fft(x: Complex[]): Complex[] {
         const N: number = x.length;
 
-        // Base case
+        // Base cases
+        if (N === 0) return [];
         if (N === 1) return [x[0]!];
 
         // Radix 2 Cooley-Tukey FFT

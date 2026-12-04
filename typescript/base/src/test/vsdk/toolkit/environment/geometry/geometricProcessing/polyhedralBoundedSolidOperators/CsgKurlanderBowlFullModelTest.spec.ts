@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import { PolyhedralBoundedSolidTopologySummary } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
@@ -23,11 +22,15 @@ describe("CsgKurlanderBowlFullModelTest", () => {
     // Java: @Tag("slow") — excluded from the regular `gradle test` run and
     // run by `gradle :base:slowTest`; skipped here for the same reason.
     it.skip("given_kurlanderBowl_when_allMotifsAreSubtracted_then_oneValidShellOfGenus40", () => {
+        // 1. Arrange
         const plain = CsgKurlanderBowlFixture.createBowl();
         const bowl = CsgKurlanderBowlFixture.create();
-        const summary = PolyhedralBoundedSolidTopologySummary.from(bowl);
-        const volume = PolyhedralBoundedSolidVolumeOracle.solidVolume(bowl);
 
+        // Action
+        const summary = PolyhedralBoundedSolidTopologySummary.from(bowl);
+
+        // Assert
+        const volume = PolyhedralBoundedSolidVolumeOracle.solidVolume(bowl);
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(bowl, new StringBuilder())).toBe(true);
         expect(summary.getShellCount()).toBe(1);
         // V - E + F - (L - F) = 2 - 2 genus, one hole per motif.

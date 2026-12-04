@@ -1,6 +1,5 @@
 // Port of java/base/src/test/vsdk/toolkit/gui/viewport/ViewportSetRenderModesTest.java
 import { describe, expect, it } from "vitest";
-
 import { KeyEvent } from "vsdk/toolkit/gui/KeyEvent.js";
 import { Viewport } from "vsdk/toolkit/gui/viewport/Viewport.js";
 import { ViewportSet } from "vsdk/toolkit/gui/viewport/ViewportSet.js";
@@ -15,21 +14,26 @@ describe("ViewportSetRenderModesTest", () => {
     const CPU_ONLY_MODES: readonly number[] = [Viewport.RENDER_MODE_HIDDEN_LINES, Viewport.RENDER_MODE_RAYTRACING];
 
     it("given_aNewSet_when_askingForModes_then_gpuAndRaytracingAreAvailable", () => {
-        // Arrange
+        // 1. Arrange
         const set: ViewportSet = ViewportSet.createStandardSet("test");
 
-        // Act / Assert
-        expect(set.isRenderModeAvailable(Viewport.RENDER_MODE_Z_BUFFER)).toBe(true);
-        expect(set.isRenderModeAvailable(Viewport.RENDER_MODE_RAYTRACING)).toBe(true);
-        expect(set.isRenderModeAvailable(Viewport.RENDER_MODE_HIDDEN_LINES)).toBe(false);
+        // Action
+        const isFirstRenderModeAvailable = set.isRenderModeAvailable(Viewport.RENDER_MODE_Z_BUFFER);
+        const isSecondRenderModeAvailable = set.isRenderModeAvailable(Viewport.RENDER_MODE_RAYTRACING);
+        const isThirdRenderModeAvailable = set.isRenderModeAvailable(Viewport.RENDER_MODE_HIDDEN_LINES);
+
+        // Assert
+        expect(isFirstRenderModeAvailable).toBe(true);
+        expect(isSecondRenderModeAvailable).toBe(true);
+        expect(isThirdRenderModeAvailable).toBe(false);
     });
 
     it("given_gpuViewports_when_onlyCpuModesAreAvailable_then_theyChangeToTheDefaultOne", () => {
-        // Arrange
+        // 1. Arrange
         const set: ViewportSet = ViewportSet.createStandardSet("test");
         set.getViewport(2).setRenderMode(Viewport.RENDER_MODE_RAYTRACING);
 
-        // Act
+        // Action
         set.setAvailableRenderModes(CPU_ONLY_MODES);
 
         // Assert
@@ -38,11 +42,11 @@ describe("ViewportSetRenderModesTest", () => {
     });
 
     it("given_onlyCpuModes_when_addingAViewport_then_itDoesNotStartInGpuMode", () => {
-        // Arrange
+        // 1. Arrange
         const set: ViewportSet = ViewportSet.createStandardSet("test");
         set.setAvailableRenderModes(CPU_ONLY_MODES);
 
-        // Act
+        // Action
         set.addViewport(new Viewport());
 
         // Assert
@@ -50,7 +54,7 @@ describe("ViewportSetRenderModesTest", () => {
     });
 
     it("given_onlyCpuModes_when_cyclingWithTheDotKey_then_gpuModeIsNeverSelected", () => {
-        // Arrange
+        // 1. Arrange
         const set: ViewportSet = ViewportSet.createStandardSet("test");
         set.setAvailableRenderModes(CPU_ONLY_MODES);
         const techniques = new ViewportSetInteractionTechniques(set);
@@ -58,7 +62,7 @@ describe("ViewportSetRenderModesTest", () => {
         dot.unicodeId = KeyEvent.charCode(".");
         const selected: Viewport = set.getSelectedViewport()!;
 
-        // Act
+        // Action
         techniques.processKeyPressedEvent(dot);
         const afterFirst: number = selected.getRenderMode();
         techniques.processKeyPressedEvent(dot);
@@ -70,12 +74,12 @@ describe("ViewportSetRenderModesTest", () => {
     });
 
     it("given_onlyCpuModes_when_processingTheGpuCommand_then_itIsRejected", () => {
-        // Arrange
+        // 1. Arrange
         const set: ViewportSet = ViewportSet.createStandardSet("test");
         set.setAvailableRenderModes(CPU_ONLY_MODES);
         const techniques = new ViewportSetInteractionTechniques(set);
 
-        // Act
+        // Action
         const processed: boolean = techniques.processCommand(ViewportSetCommands.IDV_RENDER_MODE_GPU);
 
         // Assert
@@ -90,11 +94,14 @@ describe("ViewportSetRenderModesTest", () => {
             Viewport.RENDER_MODE_HIDDEN_LINES,
             Viewport.RENDER_MODE_HIDDEN_SURFACES,
         ]) {
-            // Act
+            // 1. Arrange
             const command: string = Viewport.commandForRenderMode(mode);
 
+            // Action
+            const commandMode = Viewport.renderModeForCommand(command);
+
             // Assert
-            expect(Viewport.renderModeForCommand(command)).toBe(mode);
+            expect(commandMode).toBe(mode);
         }
     });
 });

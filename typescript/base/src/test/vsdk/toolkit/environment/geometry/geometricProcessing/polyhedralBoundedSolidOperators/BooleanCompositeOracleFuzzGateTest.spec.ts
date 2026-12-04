@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { BooleanCompositeOracleFuzz, Family, Outcome, javaMapToString } from "./BooleanCompositeOracleFuzz.js";
 
 /**
@@ -44,6 +43,7 @@ describe("BooleanCompositeOracleFuzzGateTest", () => {
     it.each(Family.values())(
         "given_seededNonConvexOperands_when_setOp_then_correctCountDoesNotRegress: %s",
         (family: Family) => {
+            // Action
             const summary = BooleanCompositeOracleFuzz.runFamily(family);
             console.log(
                 family +
@@ -55,6 +55,8 @@ describe("BooleanCompositeOracleFuzzGateTest", () => {
                     javaMapToString(summary.byOutcome),
             );
             summary.failures.forEach((f) => console.log("  " + f));
+
+            // Assert
             const wrong = summary.byOutcome.get(Outcome.WRONG_VOLUME);
             expect(
                 wrong === undefined || wrong === 0,

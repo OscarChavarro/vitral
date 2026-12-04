@@ -1,15 +1,24 @@
+import { VSDKFatalException } from "../../../../../common/VSDKFatalException.js";
 import { Polygon2D } from "../../../surface/polygon/Polygon2D.js";
 import { PolygonTriangulation } from "../PolygonTriangulation.js";
 import type { PolygonTriangulator } from "../PolygonTriangulator.js";
+import type { _FilledRegion } from "../basicTriangulationRoutines/contourHierarchy/_FilledRegion.js";
+import { _FilledRegionFinder } from "../basicTriangulationRoutines/contourHierarchy/_FilledRegionFinder.js";
 import { _Construct } from "./_Construct.js";
-import { _ContourAwarePolygonTriangulator } from "./_ContourAwarePolygonTriangulator.js";
 import { _Monotone } from "./_Monotone.js";
 import { _RandomSegmentOrder } from "./_RandomSegmentOrder.js";
 import { _SegmentTableBuilder } from "./_SegmentTableBuilder.js";
 
 /**
-Seidel's monotone decomposition. It does not add vertices. The contours of the
-polygon must not cross, overlap or touch each other, or themselves.
+Seidel's algorithm [SEID1991]: divides the polygon in trapezoids, joins them in
+monotone polygons, and triangulates each one of them. It does not add vertices.
+The contours of the polygon must not cross, overlap or touch each other, or
+themselves: a VSDKFatalException is thrown if that does not allow to finish, but
+not all the invalid polygons are detected.
+
+With n vertices and k contours the expected time is O(n log* n + k log n), the one of
+the theorem 3 of [SEID1991].3. The order of the vertices and the decisions on points
+and segments are exact.
 */
 export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
     private triangulatePolygon(input: Polygon2D): PolygonTriangulation {
@@ -24,35 +33,28 @@ export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         return triangulation;
     }
 
-    private stage1PrepareAndOrder(input: Polygon2D, numVertices: number[]): void {
-        if (input.loops.length <= 0) {
-            throw new Error("Polygon input must contain at least one contour");
-        }
-
+    /**
+    @param originalIndices receives the index in the input polygon of each
+    vertex of the region
+    @returns number of vertices of the region
+    */
+    private stage1PrepareAndOrder(region: _FilledRegion, originalIndices: number[]): number {
         const contourSizes: number[] = [];
         const vertices: number[] = [];
-        for (const contour of input.loops) {
-            const pointCount = contour.vertices.length;
-            if (pointCount <= 0) continue;
-            contourSizes.push(pointCount);
-            for (const vertex of contour.vertices) {
+        for (const contour of [region.getOuter(), ...region.getHoles()]) {
+            contourSizes.push(contour.length);
+            for (const vertex of contour) {
+                originalIndices.push(vertex.originalIndex);
                 vertices.push(vertex.x);
                 vertices.push(vertex.y);
             }
         }
 
-        if (contourSizes.length === 0 || vertices.length === 0) {
-            throw new Error("Polygon input must contain at least one vertex");
-        }
-
-        const pointPairs = vertices.length / 2;
-        const vertexArray = new Float64Array(vertices);
-        const contourArray = new Int32Array(contourSizes);
-        numVertices[0] = _SegmentTableBuilder.prepareSegments(
-            vertexArray,
-            pointPairs,
-            contourArray,
-            contourArray.length,
+        return _SegmentTableBuilder.prepareSegments(
+            new Float64Array(vertices),
+            originalIndices.length,
+            new Int32Array(contourSizes),
+            contourSizes.length,
         );
     }
 
@@ -69,21 +71,30 @@ export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
 
     private stage4FinalizeAndExtractTriangles(
         numVertices: number,
+        originalIndices: number[],
         out: MonotoneDecompositionTriangulator.Triangle[],
-    ): number {
-        const op = Array.from({ length: _Construct.SEGMENT_SIZE }, () => [0, 0, 0]);
+    ): void {
+        const regionTriangles: number[][] = [];
         const nmonpoly = _Monotone.monotonateTrapezoids(numVertices);
-        const ntriangles = _Monotone.triangulateMonotonePolygons(numVertices, nmonpoly, op);
+        _Monotone.triangulateMonotonePolygons(numVertices, nmonpoly, regionTriangles);
 
-        out.length = 0;
-        for (let i = 0; i < ntriangles; ++i) {
-            out.push(new MonotoneDecompositionTriangulator.Triangle(op[i]![0]! - 1, op[i]![1]! - 1, op[i]![2]! - 1));
+        for (const triangle of regionTriangles) {
+            // The Seidel decomposition numbers the vertices of the region from 1
+            out.push(
+                new MonotoneDecompositionTriangulator.Triangle(
+                    originalIndices[triangle[0]! - 1]!,
+                    originalIndices[triangle[1]! - 1]!,
+                    originalIndices[triangle[2]! - 1]!,
+                ),
+            );
         }
-
-        return ntriangles;
     }
 
     public triangulate(input: Polygon2D): PolygonTriangulation;
+    /**
+    @param triangles receives the result, instead of its previous content
+    @returns number of triangles
+    */
     public triangulate(input: Polygon2D, triangles: MonotoneDecompositionTriangulator.Triangle[]): number;
     public triangulate(
         input: Polygon2D,
@@ -93,16 +104,19 @@ export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
             return this.triangulatePolygon(input);
         }
 
-        const contourAwareTriangles = _ContourAwarePolygonTriangulator.triangulate(input, triangles);
-        if (contourAwareTriangles >= 0) {
-            return contourAwareTriangles;
+        triangles.length = 0;
+        for (const region of _FilledRegionFinder.find(input)) {
+            const originalIndices: number[] = [];
+            const previousCount = triangles.length;
+            const numVertices = this.stage1PrepareAndOrder(region, originalIndices);
+            this.stage2BootStrap(numVertices);
+            this.stage3IncrementalBatchedInsertion(numVertices);
+            this.stage4FinalizeAndExtractTriangles(numVertices, originalIndices, triangles);
+            if (triangles.length - previousCount !== numVertices + 2 * region.getHoles().length - 2) {
+                throw new VSDKFatalException(_Construct.INVALID_CONTOURS);
+            }
         }
-
-        const numVertices = [0];
-        this.stage1PrepareAndOrder(input, numVertices);
-        this.stage2BootStrap(numVertices[0]!);
-        this.stage3IncrementalBatchedInsertion(numVertices[0]!);
-        return this.stage4FinalizeAndExtractTriangles(numVertices[0]!, triangles);
+        return triangles.length;
     }
 }
 

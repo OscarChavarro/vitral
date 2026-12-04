@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { Contact, NearDegenerateBooleanFuzz } from "./NearDegenerateBooleanFuzz.js";
 
 /**
@@ -44,6 +43,7 @@ describe("NearDegenerateBooleanFuzzGateTest", () => {
     it.each(rows)(
         "given_contactDisplacedByTolerances_when_fourOperations_then_neverAWrongSolid: %s rotated=%s",
         (contact: Contact, rotated: boolean, minimumAnswered: number) => {
+            // Action
             const summary = NearDegenerateBooleanFuzz.run(contact, rotated);
             console.log(
                 contact +
@@ -58,6 +58,8 @@ describe("NearDegenerateBooleanFuzzGateTest", () => {
                     summary.total,
             );
             summary.details.forEach((d) => console.log("  " + d));
+
+            // Assert
             expect(summary.wrong, "wrong solids returned without an error: [" + summary.details.join(", ") + "]").toBe(
                 0,
             );

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidTopologySummary } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
@@ -70,8 +69,11 @@ describe("SetOpDeterminismTest", () => {
     }
 
     it("given_referencePairs_when_eachOperationRunsTwice_then_resultsAreIdentical", () => {
+        // 1. Arrange
         const differences: string[] = [];
         const values = CsgSampleCorpus.values();
+
+        // Action
         for (let ordinal = 0; ordinal < values.length; ordinal++) {
             const sample = values[ordinal]!;
             for (const op of BooleanOracleFuzz.OPERATIONS) {
@@ -85,11 +87,16 @@ describe("SetOpDeterminismTest", () => {
                 }
             }
         }
+
+        // Assert
         expect(differences, "operations whose result changed between two runs").toEqual([]);
     });
 
     it("given_starPrisms_when_eachOperationRunsTwice_then_resultsAreIdentical", () => {
+        // 1. Arrange
         const differences: string[] = [];
+
+        // Action
         for (const op of BooleanOracleFuzz.OPERATIONS) {
             const first = prismFingerprint(op);
             const second = prismFingerprint(op);
@@ -97,6 +104,8 @@ describe("SetOpDeterminismTest", () => {
                 differences.push(BooleanOracleFuzz.opName(op));
             }
         }
+
+        // Assert
         expect(differences).toEqual([]);
     });
 });

@@ -2,6 +2,7 @@
 import {
     ConformingTriangulator,
     DelaunayTriangulator,
+    EarClippingTriangulator,
     GabrielTriangulator,
     MonotoneDecompositionTriangulator,
     OptimizedTriangulator,
@@ -18,6 +19,7 @@ export class TriangulatorFactory {
     public static names(): string[] {
         const names: string[] = [];
         names.push("monotone");
+        names.push("earclipping");
         names.push("delaunay");
         names.push("conforming");
         names.push("gabriel");
@@ -34,6 +36,9 @@ export class TriangulatorFactory {
     public static create(name: string, edgeLength: number, triangleCount: number): PolygonTriangulator | null {
         if (name === "monotone") {
             return new MonotoneDecompositionTriangulator();
+        }
+        if (name === "earclipping") {
+            return new EarClippingTriangulator();
         }
         if (name === "delaunay") {
             return new DelaunayTriangulator();

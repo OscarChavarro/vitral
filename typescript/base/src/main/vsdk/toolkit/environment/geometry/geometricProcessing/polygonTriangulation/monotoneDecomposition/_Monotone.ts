@@ -1,32 +1,44 @@
+import { VSDKFatalException } from "../../../../../common/VSDKFatalException.js";
 import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { _PlanarPredicates } from "../basicTriangulationRoutines/planar/_PlanarPredicates.js";
 import { _Construct } from "./_Construct.js";
 import { _MonotoneChainNode } from "./_MonotoneChainNode.js";
 import { _VertexChain } from "./_VertexChain.js";
 
+/**
+Triangulation of a polygon from its trapezoidation, with the three stages of the
+proof of the lemma 1 of [SEID1991].2. The first two are done together: the
+trapezoids of the interior are visited from one of them, and a diagonal is added in
+each one that has two vertices on its boundary that are not on the same side.
+*/
 export class _Monotone {
-    public static readonly SP_SIMPLE_LRUP = 1;
-    public static readonly SP_SIMPLE_LRDN = 2;
-    public static readonly SP_2UP_2DN = 3;
-    public static readonly SP_2UP_LEFT = 4;
-    public static readonly SP_2UP_RIGHT = 5;
-    public static readonly SP_2DN_LEFT = 6;
-    public static readonly SP_2DN_RIGHT = 7;
-    public static readonly SP_NOSPLIT = -1;
     public static readonly TR_FROM_UP = 1;
     public static readonly TR_FROM_DN = 2;
     public static readonly TRI_LHS = 1;
     public static readonly TRI_RHS = 2;
-    private static monotoneChainNodes = Array.from(
-        { length: _Construct.TRAPEZOID_TABLE_SIZE },
-        () => new _MonotoneChainNode(),
-    );
-    private static vertexChains = Array.from({ length: _Construct.SEGMENT_SIZE }, () => new _VertexChain());
-    private static monotonePolygonEntryNode = new Int32Array(_Construct.SEGMENT_SIZE);
-    private static visitedTrapezoids = new Int32Array(_Construct.TRAPEZOID_TABLE_SIZE);
+    private static monotoneChainNodes: _MonotoneChainNode[] = [];
+    private static vertexChains: _VertexChain[] = [];
+    private static monotonePolygonEntryNode = new Int32Array(0);
+    private static visitedTrapezoids = new Int32Array(0);
+    private static reflexChain = new Int32Array(0);
+    private static readonly pendingTrapezoids: [number, number, number, number][] = [];
     private static nextChainNodeIndex = 0;
-    private static nextOutputTriangleIndex = 0;
     private static nextMonotonePolygonIndex = 0;
     private constructor() {}
+
+    /**
+    A polygon with n vertices and h holes has n + 2*h - 2 triangles, so it has
+    less than 2*n diagonals. Each diagonal adds one monotone polygon and two
+    chain nodes. The vertices are numbered from 1.
+    */
+    private static prepareTables(n: number): void {
+        this.monotoneChainNodes = Array.from({ length: 5 * n + 1 }, () => new _MonotoneChainNode());
+        this.vertexChains = Array.from({ length: n + 1 }, () => new _VertexChain());
+        this.monotonePolygonEntryNode = new Int32Array(2 * n + 1);
+        this.visitedTrapezoids = new Int32Array(_Construct.trapezoids.length);
+        this.reflexChain = new Int32Array(n + 1);
+        this.pendingTrapezoids.length = 0;
+    }
 
     private static newMonotone(): number {
         return ++this.nextMonotonePolygonIndex;
@@ -34,68 +46,57 @@ export class _Monotone {
     private static newChainElement(): number {
         return ++this.nextChainNodeIndex;
     }
-    private static crossSine(first: Vector2Dd, second: Vector2Dd): number {
-        return first.x * second.y - second.x * first.y;
+    /**
+    @returns true if the edge from the base to a needs a smaller counterclockwise
+    turn than the one to b, to reach the direction of the other point
+    */
+    private static isCloserEdge(base: Vector2Dd, a: Vector2Dd, b: Vector2Dd, other: Vector2Dd): boolean {
+        const isSmallTurnA = _PlanarPredicates.orientation(base, a, other) >= 0;
+        const isSmallTurnB = _PlanarPredicates.orientation(base, b, other) >= 0;
+
+        if (isSmallTurnA !== isSmallTurnB) return isSmallTurnA;
+        return _PlanarPredicates.orientation(base, b, a) > 0;
     }
-    private static length(vector: Vector2Dd): number {
-        return Math.sqrt(vector.x * vector.x + vector.y * vector.y);
-    }
-    private static getAngle(base: Vector2Dd, next: Vector2Dd, other: Vector2Dd): number {
-        const edge = new Vector2Dd(next.x - base.x, next.y - base.y);
-        const toOther = new Vector2Dd(other.x - base.x, other.y - base.y);
-        const cosine = _Construct.dot(edge, toOther) / this.length(edge) / this.length(toOther);
-        return this.crossSine(edge, toOther) >= 0 ? cosine : -cosine - 2;
-    }
-    private static getVertexPositions(
-        v0: number,
-        v1: number,
-        ip: Int32Array | number[],
-        iq: Int32Array | number[],
-    ): number {
-        const first = this.vertexChains[v0]!,
-            second = this.vertexChains[v1]!;
-        let angle = -4,
-            slot = 0;
-        for (let i = 0; i < 4; i++) {
-            if (first.adjacentVertexIndices[i]! <= 0) continue;
-            const candidate = this.getAngle(
-                first.point,
-                this.vertexChains[first.adjacentVertexIndices[i]!]!.point,
-                second.point,
-            );
-            if (candidate > angle) {
-                angle = candidate;
+
+    /**
+    A vertex with diagonals belongs to several monotone polygons.
+    @returns slot of the edge of the vertex that starts the polygon where the
+    diagonal to the other point is
+    */
+    private static findSlot(vertex: _VertexChain, other: Vector2Dd): number {
+        let slot = 0;
+        for (let i = 1; i < vertex.adjacencySlotCount; i++) {
+            if (
+                this.isCloserEdge(
+                    vertex.point,
+                    this.vertexChains[vertex.adjacentVertexIndices[i]!]!.point,
+                    this.vertexChains[vertex.adjacentVertexIndices[slot]!]!.point,
+                    other,
+                )
+            ) {
                 slot = i;
             }
         }
-        ip[0] = slot;
-        angle = -4;
-        slot = 0;
-        for (let i = 0; i < 4; i++) {
-            if (second.adjacentVertexIndices[i]! <= 0) continue;
-            const candidate = this.getAngle(
-                second.point,
-                this.vertexChains[second.adjacentVertexIndices[i]!]!.point,
-                first.point,
-            );
-            if (candidate > angle) {
-                angle = candidate;
-                slot = i;
-            }
-        }
-        iq[0] = slot;
-        return 0;
+        return slot;
     }
+
     private static makeNewMonotonePolygon(current: number, v0: number, v1: number): number {
         if (v0 <= 0 || v1 <= 0) return current;
-        const ip = new Int32Array(1),
-            iq = new Int32Array(1),
-            created = this.newMonotone();
         const first = this.vertexChains[v0]!,
             second = this.vertexChains[v1]!;
-        this.getVertexPositions(v0, v1, ip, iq);
-        const p = first.chainNodeIndicesByAdjacency[ip[0]!]!,
-            q = second.chainNodeIndicesByAdjacency[iq[0]!]!;
+        if (
+            first.adjacencySlotCount >= first.adjacentVertexIndices.length ||
+            second.adjacencySlotCount >= second.adjacentVertexIndices.length ||
+            this.nextMonotonePolygonIndex + 1 >= this.monotonePolygonEntryNode.length ||
+            this.nextChainNodeIndex + 2 >= this.monotoneChainNodes.length
+        ) {
+            throw new VSDKFatalException(_Construct.INVALID_CONTOURS);
+        }
+        const ip = this.findSlot(first, second.point),
+            iq = this.findSlot(second, first.point),
+            created = this.newMonotone();
+        const p = first.chainNodeIndicesByAdjacency[ip]!,
+            q = second.chainNodeIndicesByAdjacency[iq]!;
         const i = this.newChainElement(),
             j = this.newChainElement();
         this.monotoneChainNodes[i]!.vertexIndex = v0;
@@ -110,7 +111,7 @@ export class _Monotone {
         this.monotoneChainNodes[q]!.previousNodeIndex = p;
         const nf0 = first.adjacencySlotCount,
             nf1 = second.adjacencySlotCount;
-        first.adjacentVertexIndices[ip[0]!] = v1;
+        first.adjacentVertexIndices[ip] = v1;
         first.chainNodeIndicesByAdjacency[nf0] = i;
         first.adjacentVertexIndices[nf0] =
             this.monotoneChainNodes[this.monotoneChainNodes[i]!.nextNodeIndex]!.vertexIndex;
@@ -124,17 +125,11 @@ export class _Monotone {
     }
 
     public static monotonateTrapezoids(vertexCount: number): number {
-        this.visitedTrapezoids.fill(0);
-        this.monotonePolygonEntryNode.fill(0);
-        this.monotoneChainNodes = Array.from(
-            { length: _Construct.TRAPEZOID_TABLE_SIZE },
-            () => new _MonotoneChainNode(),
-        );
-        this.vertexChains = Array.from({ length: _Construct.SEGMENT_SIZE }, () => new _VertexChain());
+        this.prepareTables(vertexCount);
         let startIndex = -1;
-        for (let i = 0; i < _Construct.TRAPEZOID_TABLE_SIZE; i++) {
-            const candidate = _Construct.trapezoidAt(i);
-            if (candidate !== null && candidate.insidePolygon() !== 0) {
+        for (let i = 0; i < _Construct.trapezoids.length; i++) {
+            const candidate = _Construct.trapezoids[i];
+            if (candidate && candidate.insidePolygon() !== 0) {
                 startIndex = i;
                 break;
             }
@@ -155,32 +150,54 @@ export class _Monotone {
         this.nextChainNodeIndex = vertexCount;
         this.nextMonotonePolygonIndex = 0;
         this.monotonePolygonEntryNode[0] = 1;
-        const start = _Construct.trapezoidAt(startIndex)!;
+        const start = _Construct.trapezoidAt(startIndex);
         if (start.upperLeftTrapezoidIndex > 0)
-            this.traversePolygon(0, startIndex, start.upperLeftTrapezoidIndex, this.TR_FROM_UP);
+            this.traversePolygon(startIndex, start.upperLeftTrapezoidIndex, this.TR_FROM_UP);
         else if (start.lowerLeftTrapezoidIndex > 0)
-            this.traversePolygon(0, startIndex, start.lowerLeftTrapezoidIndex, this.TR_FROM_DN);
+            this.traversePolygon(startIndex, start.lowerLeftTrapezoidIndex, this.TR_FROM_DN);
         return this.newMonotone();
     }
 
-    private static traversePolygon(current: number, index: number, from: number, direction: number): number {
-        if (index <= 0 || this.visitedTrapezoids[index] !== 0) return 0;
+    /**
+    The trapezoids are visited in depth, without recursion: the ones that are added
+    to the list by a trapezoid are visited in the same order, before the previous
+    ones of the list.
+    */
+    private static traversePolygon(index: number, from: number, direction: number): void {
+        this.visitLater(0, index, from, direction);
+        let next: [number, number, number, number] | undefined;
+        while ((next = this.pendingTrapezoids.pop()) !== undefined) {
+            const previousCount = this.pendingTrapezoids.length;
+            this.visitTrapezoid(...next);
+            this.pendingTrapezoids.push(...this.pendingTrapezoids.splice(previousCount).reverse());
+        }
+    }
+
+    private static visitLater(current: number, index: number, from: number, direction: number): void {
+        if (index > 0 && this.visitedTrapezoids[index] === 0) {
+            this.pendingTrapezoids.push([current, index, from, direction]);
+        }
+    }
+
+    private static visitTrapezoid(current: number, index: number, from: number, direction: number): void {
+        if (this.visitedTrapezoids[index] !== 0) return;
         const trapezoid = _Construct.trapezoidAt(index);
-        if (trapezoid === null) return 0;
         this.visitedTrapezoids[index] = 1;
-        const visit = (polygon: number, next: number, dir: number) => this.traversePolygon(polygon, next, index, dir);
+        const visit = (polygon: number, next: number, dir: number) => this.visitLater(polygon, next, index, dir);
         const noSplit = () => {
             visit(current, trapezoid.upperLeftTrapezoidIndex, this.TR_FROM_DN);
             visit(current, trapezoid.upperRightTrapezoidIndex, this.TR_FROM_DN);
             visit(current, trapezoid.lowerLeftTrapezoidIndex, this.TR_FROM_UP);
             visit(current, trapezoid.lowerRightTrapezoidIndex, this.TR_FROM_UP);
-            return this.SP_NOSPLIT;
         };
         const twoUp = trapezoid.upperLeftTrapezoidIndex > 0 && trapezoid.upperRightTrapezoidIndex > 0;
         const twoDown = trapezoid.lowerLeftTrapezoidIndex > 0 && trapezoid.lowerRightTrapezoidIndex > 0;
         if (trapezoid.upperLeftTrapezoidIndex <= 0 && trapezoid.upperRightTrapezoidIndex <= 0) {
-            if (!twoDown) return noSplit();
-            const v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex)!.leftSegmentIndex,
+            if (!twoDown) {
+                noSplit();
+                return;
+            }
+            const v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex).leftSegmentIndex,
                 v1 = trapezoid.leftSegmentIndex;
             if (from === trapezoid.lowerRightTrapezoidIndex) {
                 const created = this.makeNewMonotonePolygon(current, v1, v0);
@@ -191,12 +208,15 @@ export class _Monotone {
                 visit(current, trapezoid.lowerLeftTrapezoidIndex, this.TR_FROM_UP);
                 visit(created, trapezoid.lowerRightTrapezoidIndex, this.TR_FROM_UP);
             }
-            return 0;
+            return;
         }
         if (trapezoid.lowerLeftTrapezoidIndex <= 0 && trapezoid.lowerRightTrapezoidIndex <= 0) {
-            if (!twoUp) return noSplit();
+            if (!twoUp) {
+                noSplit();
+                return;
+            }
             const v0 = trapezoid.rightSegmentIndex,
-                v1 = _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex)!.rightSegmentIndex;
+                v1 = _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex).rightSegmentIndex;
             if (from === trapezoid.upperRightTrapezoidIndex) {
                 const created = this.makeNewMonotonePolygon(current, v1, v0);
                 visit(current, trapezoid.upperRightTrapezoidIndex, this.TR_FROM_DN);
@@ -206,11 +226,11 @@ export class _Monotone {
                 visit(current, trapezoid.upperLeftTrapezoidIndex, this.TR_FROM_DN);
                 visit(created, trapezoid.upperRightTrapezoidIndex, this.TR_FROM_DN);
             }
-            return 0;
+            return;
         }
         if (twoUp && twoDown) {
-            const v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex)!.leftSegmentIndex,
-                v1 = _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex)!.rightSegmentIndex;
+            const v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex).leftSegmentIndex,
+                v1 = _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex).rightSegmentIndex;
             const right =
                 (direction === this.TR_FROM_DN && trapezoid.lowerRightTrapezoidIndex === from) ||
                 (direction === this.TR_FROM_UP && trapezoid.upperRightTrapezoidIndex === from);
@@ -226,7 +246,7 @@ export class _Monotone {
                 visit(created, trapezoid.upperRightTrapezoidIndex, this.TR_FROM_DN);
                 visit(created, trapezoid.lowerRightTrapezoidIndex, this.TR_FROM_UP);
             }
-            return this.SP_2UP_2DN;
+            return;
         }
         if (twoUp) {
             const leftCase = _Construct.equalTo(
@@ -234,11 +254,11 @@ export class _Monotone {
                 _Construct.segmentAt(trapezoid.leftSegmentIndex).endPoint,
             );
             const v0 = leftCase
-                ? _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex)!.rightSegmentIndex
+                ? _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex).rightSegmentIndex
                 : trapezoid.rightSegmentIndex;
             const v1 = leftCase
                 ? _Construct.segmentAt(trapezoid.leftSegmentIndex).nextSegmentIndex
-                : _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex)!.rightSegmentIndex;
+                : _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex).rightSegmentIndex;
             const comesFromSplitSide =
                 direction === this.TR_FROM_UP &&
                 (leftCase ? trapezoid.upperLeftTrapezoidIndex : trapezoid.upperRightTrapezoidIndex) === from;
@@ -270,14 +290,14 @@ export class _Monotone {
                 visit(current, trapezoid.lowerRightTrapezoidIndex, this.TR_FROM_UP);
                 visit(created, trapezoid.upperRightTrapezoidIndex, this.TR_FROM_DN);
             }
-            return leftCase ? this.SP_2UP_LEFT : this.SP_2UP_RIGHT;
+            return;
         }
         if ((trapezoid.upperLeftTrapezoidIndex > 0 || trapezoid.upperRightTrapezoidIndex > 0) && twoDown) {
             const leftCase = _Construct.equalTo(
                 trapezoid.upperPoint,
                 _Construct.segmentAt(trapezoid.leftSegmentIndex).startPoint,
             );
-            const v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex)!.leftSegmentIndex;
+            const v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex).leftSegmentIndex;
             const v1 = leftCase
                 ? trapezoid.leftSegmentIndex
                 : _Construct.segmentAt(trapezoid.rightSegmentIndex).nextSegmentIndex;
@@ -308,16 +328,22 @@ export class _Monotone {
                 visit(current, trapezoid.upperRightTrapezoidIndex, this.TR_FROM_DN);
                 visit(created, trapezoid.lowerRightTrapezoidIndex, this.TR_FROM_UP);
             }
-            return leftCase ? this.SP_2DN_LEFT : this.SP_2DN_RIGHT;
+            return;
         }
-        if (trapezoid.leftSegmentIndex <= 0 || trapezoid.rightSegmentIndex <= 0) return noSplit();
+        if (trapezoid.leftSegmentIndex <= 0 || trapezoid.rightSegmentIndex <= 0) {
+            noSplit();
+            return;
+        }
         const lowerSplit =
             _Construct.equalTo(trapezoid.upperPoint, _Construct.segmentAt(trapezoid.leftSegmentIndex).startPoint) &&
             _Construct.equalTo(trapezoid.lowerPoint, _Construct.segmentAt(trapezoid.rightSegmentIndex).startPoint);
         const upperSplit =
             _Construct.equalTo(trapezoid.upperPoint, _Construct.segmentAt(trapezoid.rightSegmentIndex).endPoint) &&
             _Construct.equalTo(trapezoid.lowerPoint, _Construct.segmentAt(trapezoid.leftSegmentIndex).endPoint);
-        if (!lowerSplit && !upperSplit) return noSplit();
+        if (!lowerSplit && !upperSplit) {
+            noSplit();
+            return;
+        }
         const v0 = lowerSplit
             ? trapezoid.rightSegmentIndex
             : _Construct.segmentAt(trapezoid.rightSegmentIndex).nextSegmentIndex;
@@ -340,11 +366,10 @@ export class _Monotone {
             visit(created, trapezoid.upperLeftTrapezoidIndex, this.TR_FROM_DN);
             visit(created, trapezoid.upperRightTrapezoidIndex, this.TR_FROM_DN);
         }
-        return lowerSplit ? this.SP_SIMPLE_LRDN : this.SP_SIMPLE_LRUP;
     }
 
-    public static triangulateMonotonePolygons(_numberOfVertices: number, count: number, output: number[][]): number {
-        this.nextOutputTriangleIndex = 0;
+    public static triangulateMonotonePolygons(numberOfVertices: number, count: number, output: number[][]): number {
+        output.length = 0;
         for (let i = 0; i < count; i++) {
             let vertexCount = 1,
                 processed = false;
@@ -372,31 +397,42 @@ export class _Monotone {
             }
             if (processed) continue;
             if (vertexCount === 3) {
-                output[this.nextOutputTriangleIndex++] = [
+                this.addTriangle(
+                    numberOfVertices,
                     this.monotoneChainNodes[p]!.vertexIndex,
                     this.monotoneChainNodes[this.monotoneChainNodes[p]!.nextNodeIndex]!.vertexIndex,
                     this.monotoneChainNodes[this.monotoneChainNodes[p]!.previousNodeIndex]!.vertexIndex,
-                ];
+                    output,
+                );
             } else {
                 vertex = this.monotoneChainNodes[this.monotoneChainNodes[maximumPosition]!.nextNodeIndex]!.vertexIndex;
                 this.triangulateSinglePolygon(
-                    _numberOfVertices,
+                    numberOfVertices,
                     maximumPosition,
                     _Construct.equalTo(this.vertexChains[vertex]!.point, yMinimum) ? this.TRI_LHS : this.TRI_RHS,
                     output,
                 );
             }
         }
-        return this.nextOutputTriangleIndex;
+        return output.length;
     }
 
+    private static addTriangle(numberOfVertices: number, v0: number, v1: number, v2: number, output: number[][]): void {
+        if (output.length >= 2 * numberOfVertices) throw new VSDKFatalException(_Construct.INVALID_CONTOURS);
+        output.push([v0, v1, v2]);
+    }
+
+    /**
+    Third stage: one of the two monotone chains of the polygon is a single edge, so
+    the convex corners of the other one are cut.
+    */
     private static triangulateSinglePolygon(
         vertexCount: number,
         maximumPosition: number,
         side: number,
         output: number[][],
     ): number {
-        const reflexChain = new Int32Array(_Construct.SEGMENT_SIZE);
+        const reflexChain = this.reflexChain;
         let reflexIndex = 1,
             cursor: number,
             vertex: number,
@@ -419,19 +455,16 @@ export class _Monotone {
             end = this.monotoneChainNodes[maximumPosition]!.vertexIndex;
         }
         while (vertex !== end || reflexIndex > 1) {
+            if (reflexIndex >= vertexCount) throw new VSDKFatalException(_Construct.INVALID_CONTOURS);
             if (
                 reflexIndex > 0 &&
-                _Construct.cross(
+                _PlanarPredicates.orientation(
                     this.vertexChains[vertex]!.point,
                     this.vertexChains[reflexChain[reflexIndex - 1]!]!.point,
                     this.vertexChains[reflexChain[reflexIndex]!]!.point,
                 ) > 0
             ) {
-                output[this.nextOutputTriangleIndex++] = [
-                    reflexChain[reflexIndex - 1]!,
-                    reflexChain[reflexIndex]!,
-                    vertex,
-                ];
+                this.addTriangle(vertexCount, reflexChain[reflexIndex - 1]!, reflexChain[reflexIndex]!, vertex, output);
                 reflexIndex--;
             } else {
                 reflexChain[++reflexIndex] = vertex;
@@ -439,7 +472,8 @@ export class _Monotone {
                 vertex = this.monotoneChainNodes[cursor]!.vertexIndex;
             }
         }
-        output[this.nextOutputTriangleIndex++] = [reflexChain[reflexIndex - 1]!, reflexChain[reflexIndex]!, vertex];
+        if (reflexIndex < 1) throw new VSDKFatalException(_Construct.INVALID_CONTOURS);
+        this.addTriangle(vertexCount, reflexChain[reflexIndex - 1]!, reflexChain[reflexIndex]!, vertex, output);
         return 0;
     }
 }

@@ -35,38 +35,68 @@ export class SolverPolynomialQuarticBairstow extends ProcessingElement {
         this.img = aImg;
     }
 
-    /** This algorithm is failing. Use a raytracer to visually debug it. */
+    /**
+    Finds the roots of the polynomial a[0] + a[1]*x + ... + a[n-1]*x^(n-1),
+    taking out of it one quadratic factor x^2 - r*x - s each time.
+    @param a coefficients, modified by this method
+    @param r0 initial value for r
+    @param s0 initial value for s
+    @param re real part of the roots, from index 1
+    @param im imaginary part of the roots, from index 1
+    */
     public Bairstow(a: number[], r0: number, s0: number, re: number[], im: number[]): void {
         let n = a.length;
         let iter = 0;
         const b = new Array<number>(n).fill(0);
         const c = new Array<number>(n).fill(0);
-        let ea1 = 1;
-        let ea2 = 1;
-        const T = 0.0000001;
+        const T = 1e-12;
         let r = r0;
         let s = s0;
         const maxIter = 100;
+        const maxTurns = 1000;
+        const turnsPerStart = 100;
 
         for (iter = 0; iter < maxIter && n > 3; iter++) {
             let turns = 0;
-            do {
+            let converged = false;
+            let bestR = r;
+            let bestS = s;
+            let bestResidual = Number.MAX_VALUE;
+
+            while (!converged && turns < maxTurns) {
                 this.derivedDivision(a, b, c, r, s, n);
+
+                const residual = Math.abs(b[0]!) + Math.abs(b[1]!);
+                if (residual < bestResidual) {
+                    bestResidual = residual;
+                    bestR = r;
+                    bestS = s;
+                }
+
                 const det = c[2]! * c[2]! - c[3]! * c[1]!;
-                if (det !== 0) {
+                turns++;
+                if (residual === 0) {
+                    converged = true;
+                } else if (det === 0 || turns % turnsPerStart === 0) {
+                    // No progress from here: start from other point
+                    r = r0 + (0.7 * turns) / turnsPerStart + 0.3 * turns;
+                    s = s0 - (1.3 * turns) / turnsPerStart;
+                } else {
                     const dr = (-b[1]! * c[2]! + b[0]! * c[3]!) / det;
                     const ds = (-b[0]! * c[2]! + b[1]! * c[1]!) / det;
                     r += dr;
                     s += ds;
-                    if (r !== 0) ea1 = Math.abs(dr / r) * 100;
-                    if (s !== 0) ea2 = Math.abs(ds / s) * 100;
-                } else {
-                    r = 5 * r + 1;
-                    s += 1;
-                    iter = 0;
+                    converged =
+                        Math.abs(dr) <= T * Math.max(1, Math.abs(r)) && Math.abs(ds) <= T * Math.max(1, Math.abs(s));
+                    if (converged) {
+                        bestR = r;
+                        bestS = s;
+                    }
                 }
-                turns++;
-            } while (ea1 > T && ea2 > T && turns < 100);
+            }
+            r = bestR;
+            s = bestS;
+            this.derivedDivision(a, b, c, r, s, n);
 
             this.roots(r, s, re, im, n);
             n -= 2;

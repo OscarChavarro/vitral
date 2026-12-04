@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { PolygonTriangulation } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation";
 import type { PolygonTriangulator } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator";
+import { EarClippingTriangulator } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulator";
 import { MonotoneDecompositionTriangulator } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator";
 import { Polygon2D } from "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D";
-import { expectDoubleEq, expectNear } from "../../../../../../GTestAssertions.js";
+import { expectDoubleEq, expectNear } from "../../../../GTestAssertions.js";
 
 function addSquare(polygon: Polygon2D, minimum: number, maximum: number, isClockwise: boolean): void {
     polygon.addVertex(minimum, minimum);
@@ -19,13 +20,16 @@ function addSquare(polygon: Polygon2D, minimum: number, maximum: number, isClock
     }
 }
 
-function checkSquareWithHole(isOuterClockwise: boolean, isHoleClockwise: boolean): void {
+function checkSquareWithHole(
+    triangulator: PolygonTriangulator,
+    isOuterClockwise: boolean,
+    isHoleClockwise: boolean,
+): void {
     const polygon = new Polygon2D();
     addSquare(polygon, 0.0, 4.0, isOuterClockwise);
     polygon.nextLoop();
     addSquare(polygon, 1.0, 3.0, isHoleClockwise);
 
-    const triangulator: PolygonTriangulator = new MonotoneDecompositionTriangulator();
     const triangulation = triangulator.triangulate(polygon);
 
     expect(triangulation.getInputVertexCount()).toBe(8);
@@ -42,29 +46,72 @@ function checkSquareWithHole(isOuterClockwise: boolean, isHoleClockwise: boolean
 
 describe("PolygonTriangulatorTest", () => {
     it("MonotoneDecompositionCoversSquareWithHole", () => {
-        checkSquareWithHole(false, true);
-        checkSquareWithHole(false, false);
-        checkSquareWithHole(true, true);
-        checkSquareWithHole(true, false);
+        // Action / Assert
+        checkSquareWithHole(new MonotoneDecompositionTriangulator(), false, true);
+
+        checkSquareWithHole(new MonotoneDecompositionTriangulator(), false, false);
+
+        checkSquareWithHole(new MonotoneDecompositionTriangulator(), true, true);
+
+        checkSquareWithHole(new MonotoneDecompositionTriangulator(), true, false);
+    });
+
+    it("EarClippingCoversSquareWithHole", () => {
+        // Action / Assert
+        checkSquareWithHole(new EarClippingTriangulator(), false, true);
+
+        checkSquareWithHole(new EarClippingTriangulator(), false, false);
+
+        checkSquareWithHole(new EarClippingTriangulator(), true, true);
+
+        checkSquareWithHole(new EarClippingTriangulator(), true, false);
     });
 
     it("MonotoneDecompositionOfEmptyPolygonHasNoTriangles", () => {
+        // 1. Arrange
         const polygon = new Polygon2D();
+
+        // Action
         const triangulation = new MonotoneDecompositionTriangulator().triangulate(polygon);
+
+        // Assert
+        expect(triangulation.getVertexCount()).toBe(0);
+        expect(triangulation.getTriangleCount()).toBe(0);
+    });
+
+    it("EarClippingOfEmptyPolygonHasNoTriangles", () => {
+        // 1. Arrange
+        const polygon = new Polygon2D();
+
+        // Action
+        const triangulation = new EarClippingTriangulator().triangulate(polygon);
+
+        // Assert
         expect(triangulation.getVertexCount()).toBe(0);
         expect(triangulation.getTriangleCount()).toBe(0);
     });
 
     it("AddedVerticesFollowTheOnesOfThePolygon", () => {
+        // 1. Arrange
         const polygon = new Polygon2D();
+
+        // Action
         addSquare(polygon, 0.0, 2.0, false);
         const triangulation = new PolygonTriangulation(polygon);
+
+        // Assert
         expect(triangulation.getTriangleCount()).toBe(0);
-        expect(triangulation.addVertex(new Vector2Dd(1.0, 1.0))).toBe(4);
+
+        // Action
+        const vertexIndex = triangulation.addVertex(new Vector2Dd(1.0, 1.0));
         triangulation.addTriangle(0, 1, 4);
+        const signedArea = triangulation.computeSignedArea(0);
+
+        // Assert
+        expect(vertexIndex).toBe(4);
         expect(triangulation.getInputVertexCount()).toBe(4);
         expect(triangulation.getVertexCount()).toBe(5);
         expect(triangulation.getTriangleVertexIndex(0, 2)).toBe(4);
-        expectDoubleEq(1.0, triangulation.computeSignedArea(0));
+        expectDoubleEq(1.0, signedArea);
     });
 });

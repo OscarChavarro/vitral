@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidTopologySummary } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";
 import { NonManifoldBooleanResultException } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NonManifoldBooleanResultException.js";
@@ -46,14 +45,18 @@ describe("SetOpReentrancyTest", () => {
     }
 
     it("given_failedBoolean_when_unrelatedBooleanFollows_then_sameResult", () => {
+        // 1. Arrange
         const reference = unrelatedUnion();
         const expected = PolyhedralBoundedSolidTopologySummary.from(reference);
         const expectedVolume = PolyhedralBoundedSolidVolumeOracle.solidVolume(reference);
-
         failingBoolean();
-        const after = unrelatedUnion();
 
-        expect(PolyhedralBoundedSolidTopologySummary.from(after).toString()).toBe(expected.toString());
+        // Action
+        const after = unrelatedUnion();
+        const summary = PolyhedralBoundedSolidTopologySummary.from(after);
+
+        // Assert
+        expect(summary.toString()).toBe(expected.toString());
         expect(Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(after) - expectedVolume)).toBeLessThanOrEqual(
             1.0e-9,
         );

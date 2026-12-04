@@ -142,7 +142,7 @@ export class SolidTextureCoordinateMapper {
 
         x = len - r0;
         len = Math.sqrt(x * x + y * y);
-        let phi: number = Math.acos(-x / len);
+        let phi: number = len === 0.0 ? 0.0 : Math.acos(-x / len);
         if (y > 0.0) {
             phi = 2.0 * Math.PI - phi;
         }
@@ -180,8 +180,8 @@ export class SolidTextureCoordinateMapper {
             if (z < 0.0) {
                 theta = 2.0 * Math.PI - theta;
             }
-            theta /= 2.0 * Math.PI;
         }
+        theta /= 2.0 * Math.PI;
         coordinate.x = theta * image.getXSize();
         coordinate.y = phi * image.getYSize();
         return true;

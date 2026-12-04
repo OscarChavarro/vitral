@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { Math as JavaMath } from "java/lang/Math.js";
 import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
@@ -92,11 +91,14 @@ describe("PredicatesQiScanTest", () => {
     it(
         "quantitativeInvisibility_matchesGroundTruthOutsideAmbiguousBand",
         async () => {
+            // 1. Arrange
             const solid = SimpleTestGeometryLibrary.createTestObjectAPPE1967_3();
             const eye = new Vector3Dd(2, -1, 2);
             const CLEAR_OCCLUDER = 5.0e-3,
                 CLEAR_TANGENT = 5.0e-5;
             let errors = 0;
+
+            // Action
             for (let za = 0; za < 360; za += 30)
                 for (let xa = 0; xa < 360; xa += 30) {
                     // Harness accommodation: vitest's worker RPC times out after a
@@ -137,6 +139,8 @@ describe("PredicatesQiScanTest", () => {
                     }
                 }
             console.log("Robust QI real errors (outside ambiguous band) TOTAL=" + errors);
+
+            // Assert
             expect(errors).toBe(0);
         },
         QI_SCAN_TIMEOUT_MS,

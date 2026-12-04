@@ -13,12 +13,14 @@ export class QuarticSolver {
     private static readonly FUDGE_FACTOR1 = 1.0e11;
     private static readonly FUDGE_FACTOR2 = -1.0e-5;
     private static readonly FUDGE_FACTOR3 = 1.0e-7;
+    /** A double root can have a negative discriminant by rounding. */
+    private static readonly DOUBLE_ROOT_TOLERANCE = 1.0e-13;
 
     private static hasDifficultCoefficients(n: number, coefficients: ArrayLike<number>): number {
         let largestCoefficient = 0.0;
         for (let coefficientIndex = 0; coefficientIndex <= n; coefficientIndex++) {
             if (JavaMath.abs(coefficients[coefficientIndex]!) > largestCoefficient) {
-                largestCoefficient = coefficients[coefficientIndex]!;
+                largestCoefficient = JavaMath.abs(coefficients[coefficientIndex]!);
             }
         }
 
@@ -28,7 +30,7 @@ export class QuarticSolver {
 
         for (let coefficientIndex = 0; coefficientIndex <= n; coefficientIndex++) {
             if (coefficients[coefficientIndex] !== 0.0) {
-                if (JavaMath.abs(largestCoefficient / coefficients[coefficientIndex]!) > QuarticSolver.FUDGE_FACTOR1) {
+                if (largestCoefficient / JavaMath.abs(coefficients[coefficientIndex]!) > QuarticSolver.FUDGE_FACTOR1) {
                     return 1;
                 }
             }
@@ -69,7 +71,9 @@ export class QuarticSolver {
             return CubicSolver.solve(coefficients, 1, roots);
         }
         if (JavaMath.abs(coefficients[4]!) < QuarticSolver.COEFFICIENT_LIMIT) {
-            return CubicSolver.solve(coefficients, roots);
+            const cubicRootCount = CubicSolver.solve(coefficients, roots);
+            roots[cubicRootCount] = 0.0;
+            return cubicRootCount + 1;
         }
         if (normalizedC0 !== 1.0) {
             normalizedC1 = coefficients[1]! / normalizedC0;
@@ -113,7 +117,12 @@ export class QuarticSolver {
         if (firstThreshold < QuarticSolver.FUDGE_FACTOR3) {
             secondThreshold = normalizedY * normalizedY - normalizedC4;
             if (secondThreshold < 0.0) {
-                return 0;
+                if (secondThreshold > -QuarticSolver.FUDGE_FACTOR3 * JavaMath.abs(normalizedC4)) {
+                    // Two double roots, negative only by rounding
+                    secondThreshold = 0.0;
+                } else {
+                    return 0;
+                }
             }
             auxiliaryRoot = 0.0;
             linearAdjustment = JavaMath.sqrt(secondThreshold);
@@ -125,8 +134,8 @@ export class QuarticSolver {
         quadraticCoefficient = -leadingCoefficient - auxiliaryRoot;
         constantTerm = normalizedY + linearAdjustment;
         discriminant = quadraticCoefficient * quadraticCoefficient - 4.0 * constantTerm;
-        if (discriminant >= 0.0) {
-            discriminant = JavaMath.sqrt(discriminant);
+        if (discriminant >= -QuarticSolver.DOUBLE_ROOT_TOLERANCE * quadraticCoefficient * quadraticCoefficient) {
+            discriminant = JavaMath.sqrt(JavaMath.max(0.0, discriminant));
             roots[0] = 0.5 * (quadraticCoefficient + discriminant);
             roots[1] = 0.5 * (quadraticCoefficient - discriminant);
             rootCount = 2;
@@ -135,8 +144,8 @@ export class QuarticSolver {
         quadraticCoefficient = quadraticCoefficient + auxiliaryRoot + auxiliaryRoot;
         constantTerm = normalizedY - linearAdjustment;
         discriminant = quadraticCoefficient * quadraticCoefficient - 4.0 * constantTerm;
-        if (discriminant >= 0.0) {
-            discriminant = JavaMath.sqrt(discriminant);
+        if (discriminant >= -QuarticSolver.DOUBLE_ROOT_TOLERANCE * quadraticCoefficient * quadraticCoefficient) {
+            discriminant = JavaMath.sqrt(JavaMath.max(0.0, discriminant));
             roots[rootCount++] = 0.5 * (quadraticCoefficient + discriminant);
             roots[rootCount++] = 0.5 * (quadraticCoefficient - discriminant);
         }

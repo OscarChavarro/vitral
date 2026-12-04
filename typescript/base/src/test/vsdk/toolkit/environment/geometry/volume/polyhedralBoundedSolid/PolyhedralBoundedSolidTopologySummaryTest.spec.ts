@@ -1,6 +1,5 @@
-import { PolyhedralBoundedSolidEulerConstructions } from "../../../../../../../main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.js";
+import { PolyhedralBoundedSolidEulerConstructions } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.js";
 import { describe, expect, it } from "vitest";
-
 import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
 import { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidTopologySummary } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";
@@ -22,10 +21,13 @@ describe("PolyhedralBoundedSolidTopologySummaryTest", () => {
     }
 
     it("given_box_when_summarized_then_itHasOneSphericalShell", () => {
+        // 1. Arrange
         const box = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
 
+        // Action
         const summary = PolyhedralBoundedSolidTopologySummary.from(box);
 
+        // Assert
         expect(summary.getShellCount()).toBe(1);
         expect(summary.getAdjustedEulerCharacteristic()).toBe(2);
         expect(summary.isEveryFaceReachedExactlyOnce()).toBe(true);
@@ -34,17 +36,21 @@ describe("PolyhedralBoundedSolidTopologySummaryTest", () => {
     });
 
     it("given_twoDisjointBoxes_when_summarized_then_eachShellHasChiTwo", () => {
+        // 1. Arrange
         const pair = PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
         pair[0]!.merge(pair[1]!);
 
+        // Action
         const summary = PolyhedralBoundedSolidTopologySummary.from(pair[0]!);
 
+        // Assert
         expect(summary.getShellCount()).toBe(2);
         expect(summary.getAdjustedEulerCharacteristic()).toBe(4);
         expect(summary.getShells().map((shell) => shell.getAdjustedEulerCharacteristic())).toEqual([2, 2]);
     });
 
     it("given_throughTube_when_summarized_then_innerLoopsAdjustChiToZero", () => {
+        // 1. Arrange
         const outer = createCylinder(2.0, 2.0, 0.0);
         const cutter = createCylinder(1.0, 2.2, -0.1);
 
@@ -56,9 +62,13 @@ describe("PolyhedralBoundedSolidTopologySummaryTest", () => {
             true,
             false,
         );
-        const summary = PolyhedralBoundedSolidTopologySummary.from(tube);
 
         let hasFaceWithInnerLoop = false;
+
+        // Action
+        const summary = PolyhedralBoundedSolidTopologySummary.from(tube);
+
+        // Assert
         for (let i = 0; i < tube.getPolygonsList().size(); i++) {
             if (tube.getPolygonsList().get(i)!.boundariesList.size() > 1) {
                 hasFaceWithInnerLoop = true;
@@ -73,11 +83,14 @@ describe("PolyhedralBoundedSolidTopologySummaryTest", () => {
     });
 
     it("given_duplicateFaceReference_when_summarized_then_reachabilityFails", () => {
+        // 1. Arrange
         const box = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         box.getPolygonsList().add(box.getPolygonsList().get(0)!);
 
+        // Action
         const summary = PolyhedralBoundedSolidTopologySummary.from(box);
 
+        // Assert
         expect(summary.isEveryFaceReachedExactlyOnce()).toBe(false);
         expect(summary.hasUniversalContradiction()).toBe(true);
     });

@@ -189,7 +189,7 @@ export { Background } from "./vsdk/toolkit/environment/background/Background.js"
 export { CubemapBackground } from "./vsdk/toolkit/environment/background/CubemapBackground.js";
 export { FixedBackground } from "./vsdk/toolkit/environment/background/FixedBackground.js";
 export { SimpleBackground } from "./vsdk/toolkit/environment/background/SimpleBackground.js";
-export { Camera } from "./vsdk/toolkit/environment/camera/Camera.js";
+export { Camera, ClippedLine3DResult } from "./vsdk/toolkit/environment/camera/Camera.js";
 export { CameraSnapshot } from "./vsdk/toolkit/environment/camera/CameraSnapshot.js";
 export { Logger } from "./vsdk/toolkit/common/logging/Logger.js";
 export { ArrayListOfBytes } from "./vsdk/toolkit/common/dataStructures/ArrayListOfBytes.js";
@@ -327,6 +327,7 @@ export { Voxelization } from "./vsdk/toolkit/environment/geometry/geometricProce
 export type { PolygonTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.js";
 export { PolygonTriangulation } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation.js";
 export { MonotoneDecompositionTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator.js";
+export { EarClippingTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulator.js";
 export { DelaunayTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.js";
 export { ConformingTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.js";
 export { GabrielTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/gabriel/GabrielTriangulator.js";

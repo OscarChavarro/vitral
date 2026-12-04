@@ -1,4 +1,6 @@
+import { VSDKFatalException } from "../../../../../common/VSDKFatalException.js";
 import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { _PlanarPredicates } from "../basicTriangulationRoutines/planar/_PlanarPredicates.js";
 import { _TriangulationSegment } from "./_TriangulationSegment.js";
 import { _TriangulationTrapezoid } from "./_TriangulationTrapezoid.js";
 import { _TriangulationTrapezoidQueryNode } from "./_TriangulationTrapezoidQueryNode.js";
@@ -6,18 +8,18 @@ import { _IncrementalSegmentInserter } from "./_IncrementalSegmentInserter.js";
 import { _InsertionBatchSchedule } from "./_InsertionBatchSchedule.js";
 import { _RandomSegmentOrder } from "./_RandomSegmentOrder.js";
 
-/** Shared, 1-based storage and predicates for Seidel's trapezoidal map. */
+/**
+Trapezoidation T(S) of a set of segments and its query structure Q(S), built as
+in the algorithm of [SEID1991].3.
+*/
 export class _Construct {
+    public static readonly INVALID_CONTOURS = "The polygon has contours that cross, overlap or touch";
     public static readonly T_X = 1;
     public static readonly T_Y = 2;
     public static readonly T_SINK = 3;
-    public static readonly SEGMENT_SIZE = 200;
-    public static readonly QSIZE = 8 * _Construct.SEGMENT_SIZE;
-    public static readonly TRAPEZOID_TABLE_SIZE = 4 * _Construct.SEGMENT_SIZE;
     public static readonly SEGMENT_FIRST_ENDPOINT = 1;
     public static readonly SEGMENT_LAST_ENDPOINT = 2;
     public static readonly TRIANGULATION_INFINITY = 1 << 30;
-    public static readonly TRIANGULATOR_EPSILON = 1.0e-7;
     public static readonly S_LEFT = 1;
     public static readonly S_RIGHT = 2;
     public static readonly ST_VALID = 1;
@@ -39,8 +41,8 @@ export class _Construct {
     }
     public static prepareStorage(count: number): void {
         const segmentCapacity = count + 1;
-        const trapezoidCapacity = Math.max(16 * count + 16, this.TRAPEZOID_TABLE_SIZE);
-        const queryCapacity = Math.max(32 * count + 32, this.QSIZE);
+        const trapezoidCapacity = 16 * count + 16;
+        const queryCapacity = 32 * count + 32;
         if (this.segments.length !== segmentCapacity)
             this.segments = Array.from({ length: segmentCapacity }, () => new _TriangulationSegment());
         if (this.trapezoids.length !== trapezoidCapacity)
@@ -52,36 +54,37 @@ export class _Construct {
         this.nextQueryNodeIndex = 1;
         this.nextTrapezoidIndex = 1;
     }
-    private static max(out: Vector2Dd, a: Vector2Dd, b: Vector2Dd): void {
-        if (a.y > b.y + this.TRIANGULATOR_EPSILON) out.set(a);
-        else if (this.fpEqual(a.y, b.y)) out.set(a.x > b.x + this.TRIANGULATOR_EPSILON ? a : b);
-        else out.set(b);
-    }
-    private static min(out: Vector2Dd, a: Vector2Dd, b: Vector2Dd): void {
-        if (a.y < b.y - this.TRIANGULATOR_EPSILON) out.set(a);
-        else if (this.fpEqual(a.y, b.y)) out.set(a.x < b.x ? a : b);
-        else out.set(b);
-    }
+    /**
+    Order of the points of [SEID1991].2: by y, and from left to right for the same
+    y. It is exact, so two different points never have the same height.
+    */
     public static greaterThan(a: Vector2Dd, b: Vector2Dd): boolean {
-        return a.y > b.y + this.TRIANGULATOR_EPSILON || (a.y >= b.y - this.TRIANGULATOR_EPSILON && a.x > b.x);
-    }
-    public static equalTo(a: Vector2Dd, b: Vector2Dd): boolean {
-        return this.fpEqual(a.y, b.y) && this.fpEqual(a.x, b.x);
-    }
-    public static greaterThanEqualTo(a: Vector2Dd, b: Vector2Dd): boolean {
-        return a.y > b.y + this.TRIANGULATOR_EPSILON || (a.y >= b.y - this.TRIANGULATOR_EPSILON && a.x >= b.x);
+        return a.y > b.y || (a.y === b.y && a.x > b.x);
     }
     public static lessThan(a: Vector2Dd, b: Vector2Dd): boolean {
-        return a.y < b.y - this.TRIANGULATOR_EPSILON || (a.y <= b.y + this.TRIANGULATOR_EPSILON && a.x < b.x);
+        return this.greaterThan(b, a);
     }
-    public static cross(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd): number {
-        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    public static greaterThanEqualTo(a: Vector2Dd, b: Vector2Dd): boolean {
+        return !this.greaterThan(b, a);
     }
-    public static dot(a: Vector2Dd, b: Vector2Dd): number {
-        return a.x * b.x + a.y * b.y;
+    public static equalTo(a: Vector2Dd, b: Vector2Dd): boolean {
+        return a.x === b.x && a.y === b.y;
     }
-    public static fpEqual(a: number, b: number): boolean {
-        return Math.abs(a - b) <= this.TRIANGULATOR_EPSILON;
+    /**
+    Decision of the X nodes of [SEID1991].3.
+    */
+    public static isLeftOfSegment(segmentIndex: number, point: Vector2Dd): boolean {
+        const s = this.segmentAt(segmentIndex);
+        return this.isLeftOf(s.startPoint, s.endPoint, point);
+    }
+    /**
+    @returns true if the point is at the left of the line by the first two points,
+    in any order, seen with the up direction up
+    */
+    public static isLeftOf(a: Vector2Dd, b: Vector2Dd, point: Vector2Dd): boolean {
+        return this.greaterThan(b, a)
+            ? _PlanarPredicates.orientation(a, b, point) > 0
+            : _PlanarPredicates.orientation(b, a, point) > 0;
     }
     public static segmentAt(index: number): _TriangulationSegment {
         return this.segments[index]!;
@@ -89,8 +92,13 @@ export class _Construct {
     public static setSegmentInserted(index: number, value: boolean): void {
         this.segmentAt(index).hasBeenInserted = value;
     }
-    public static trapezoidAt(index: number): _TriangulationTrapezoid | null {
-        return this.trapezoids[index] ?? null;
+    /**
+    A trapezoid is only missing when the contours are not valid.
+    */
+    public static trapezoidAt(index: number): _TriangulationTrapezoid {
+        const trapezoid = index > 0 ? this.trapezoids[index] : null;
+        if (!trapezoid) throw new VSDKFatalException(this.INVALID_CONTOURS);
+        return trapezoid;
     }
     public static setTrapezoidAt(index: number, value: _TriangulationTrapezoid): void {
         this.trapezoids[index] = value;
@@ -105,7 +113,9 @@ export class _Construct {
         return this.nextTrapezoidIndex >= this.trapezoids.length ? -1 : this.nextTrapezoidIndex++;
     }
 
-    /** Bootstrap the four initial cells and the X/Y/SINK query DAG. */
+    /**
+    Step 2 of [SEID1991].3: T(S) and Q(S) for only one segment.
+    */
     private static initQueryStructure(segmentIndex: number): _TriangulationTrapezoidQueryNode | null {
         const segment = this.segmentAt(segmentIndex);
         this.resetTrapezoids();
@@ -118,15 +128,16 @@ export class _Construct {
             left = this.allocateQueryNode(),
             right = this.allocateQueryNode();
         if (!upper || !outsideUpper || !lower || !outsideLower || !split || !left || !right) return null;
+        const isUpward = this.greaterThan(segment.endPoint, segment.startPoint);
         upper.queryNodeType = this.T_Y;
-        this.max(upper.splitPoint, segment.startPoint, segment.endPoint);
+        upper.splitPoint.set(isUpward ? segment.endPoint : segment.startPoint);
         upper.rightChild = outsideUpper;
         outsideUpper.queryNodeType = this.T_SINK;
         outsideUpper.parent = upper;
         upper.leftChild = lower;
         lower.queryNodeType = this.T_Y;
         lower.parent = upper;
-        this.min(lower.splitPoint, segment.startPoint, segment.endPoint);
+        lower.splitPoint.set(isUpward ? segment.startPoint : segment.endPoint);
         lower.leftChild = outsideLower;
         outsideLower.queryNodeType = this.T_SINK;
         outsideLower.parent = lower;
@@ -146,10 +157,10 @@ export class _Construct {
             top = this.allocateTrapezoidIndex();
         if (first < 0 || second < 0 || bottom < 0 || top < 0) return null;
         for (const index of [first, second, bottom, top]) this.trapezoids[index] = new _TriangulationTrapezoid();
-        const t1 = this.trapezoidAt(first)!,
-            t2 = this.trapezoidAt(second)!,
-            t3 = this.trapezoidAt(bottom)!,
-            t4 = this.trapezoidAt(top)!;
+        const t1 = this.trapezoidAt(first),
+            t2 = this.trapezoidAt(second),
+            t3 = this.trapezoidAt(bottom),
+            t4 = this.trapezoidAt(top);
         t1.upperPoint.set(upper.splitPoint);
         t2.upperPoint.set(upper.splitPoint);
         t4.lowerPoint.set(upper.splitPoint);
@@ -180,16 +191,65 @@ export class _Construct {
         return upper;
     }
 
-    private static findNewRoots(segmentIndex: number): number {
-        const segment = this.segmentAt(segmentIndex);
-        if (segment.hasBeenInserted) return 0;
-        let trapezoid = segment.startPointQueryNode!.locateEndpoint(segment.startPoint, segment.endPoint);
-        segment.startPointQueryNode = this.trapezoidAt(trapezoid)!.sinkNode;
-        trapezoid = segment.endPointQueryNode!.locateEndpoint(segment.endPoint, segment.startPoint);
-        segment.endPointQueryNode = this.trapezoidAt(trapezoid)!.sinkNode;
-        return 0;
+    /**
+    @returns trapezoid that contains the end of the segment, next to the segment.
+    As the segment does not cross the ones of S, it only leaves each trapezoid
+    through its lower side, or through its upper one if the segment goes up.
+    */
+    private static traceSegment(s: _TriangulationSegment, trapezoidIndex: number): number {
+        const isUpward = this.greaterThan(s.endPoint, s.startPoint);
+        let current = trapezoidIndex;
+
+        for (let steps = 0; steps < this.trapezoids.length; steps++) {
+            const t = this.trapezoidAt(current);
+            const side = isUpward ? t.upperPoint : t.lowerPoint;
+            if (!(isUpward ? this.greaterThan(s.endPoint, side) : this.greaterThan(side, s.endPoint))) {
+                return current;
+            }
+            const left = isUpward ? t.upperLeftTrapezoidIndex : t.lowerLeftTrapezoidIndex;
+            const right = isUpward ? t.upperRightTrapezoidIndex : t.lowerRightTrapezoidIndex;
+            if (left > 0 && right > 0) {
+                // The two neighbours meet at the vertex of this side
+                current = this.isLeftOf(s.startPoint, s.endPoint, side) ? right : left;
+            } else {
+                current = left > 0 ? left : right;
+            }
+        }
+        throw new VSDKFatalException(this.INVALID_CONTOURS);
     }
 
+    /**
+    Step 3.2 of [SEID1991].3: traces the contours through T(S), to find the
+    trapezoids of the endpoints of the segments that are not inserted yet. The
+    query structure is only used where a trace starts: at a vertex of T(S), from
+    the trapezoid that the previous trace found for it, or at the first vertex of
+    a contour, as in the theorem 3.
+    */
+    private static traceContours(nseg: number): void {
+        let last: number;
+        for (let first = 1; first <= nseg; first = last + 1) {
+            last = this.segmentAt(first).previousSegmentIndex;
+            let current = 0;
+            for (let i = first; i <= last; i++) {
+                const s = this.segmentAt(i);
+                if (s.hasBeenInserted) {
+                    current = 0;
+                    continue;
+                }
+                if (current === 0) {
+                    current = s.startPointQueryNode!.locateEndpoint(s.startPoint, s.endPoint);
+                }
+                s.startPointQueryNode = this.trapezoidAt(current).sinkNode;
+                current = this.traceSegment(s, current);
+                s.endPointQueryNode = this.trapezoidAt(current).sinkNode;
+            }
+        }
+    }
+
+    /**
+    Steps 2 to 4 of [SEID1991].3. The order of the segments, step 1, has to be
+    ready in _RandomSegmentOrder.
+    */
     public static constructTrapezoids(nseg: number): number {
         this.prepareStorage(nseg);
         const root = this.initQueryStructure(_RandomSegmentOrder.chooseSegment());
@@ -199,7 +259,10 @@ export class _Construct {
             this.segments[i]!.endPointQueryNode = root;
         }
 
-        for (let h = 1; h <= _InsertionBatchSchedule.mathLogStarN(nseg); h++) {
+        // Step 3
+        const logStar = _InsertionBatchSchedule.mathLogStarN(nseg);
+        for (let h = 1; h <= logStar; h++) {
+            // Step 3.1
             for (
                 let i = _InsertionBatchSchedule.mathN(nseg, h - 1) + 1;
                 i <= _InsertionBatchSchedule.mathN(nseg, h);
@@ -207,14 +270,11 @@ export class _Construct {
             ) {
                 _IncrementalSegmentInserter.addSegment(_RandomSegmentOrder.chooseSegment());
             }
-            for (let i = 1; i <= nseg; i++) this.findNewRoots(i);
+            this.traceContours(nseg);
         }
 
-        for (
-            let i = _InsertionBatchSchedule.mathN(nseg, _InsertionBatchSchedule.mathLogStarN(nseg)) + 1;
-            i <= nseg;
-            i++
-        ) {
+        // Step 4
+        for (let i = _InsertionBatchSchedule.mathN(nseg, logStar) + 1; i <= nseg; i++) {
             _IncrementalSegmentInserter.addSegment(_RandomSegmentOrder.chooseSegment());
         }
         return 0;

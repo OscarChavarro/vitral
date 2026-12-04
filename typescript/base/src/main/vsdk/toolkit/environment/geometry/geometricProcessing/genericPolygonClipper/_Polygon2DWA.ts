@@ -64,18 +64,17 @@ export class _Polygon2DWA {
         this.loops.push(this.currentLoop);
     }
 
+    /**
+     * Tells if a vertex is between two others and on the line through them.
+     * The test is a distance and not an angle: in a contour with many small
+     * edges, as a circle, the angles are small but the vertices are needed.
+     */
     private areCollinearAndOposite2DVectors(endA: Vertex2D, startAB: Vertex2D, endB: Vertex2D): boolean {
-        let ax = endA.x - startAB.x;
-        let ay = endA.y - startAB.y;
-        let bx = endB.x - startAB.x;
-        let by = endB.y - startAB.y;
-        const aLength = Math.hypot(ax, ay);
-        const bLength = Math.hypot(bx, by);
-        ax /= aLength;
-        ay /= aLength;
-        bx /= bLength;
-        by /= bLength;
-        const dot = ax * bx + ay * by;
-        return dot > -1.0001 && dot < -0.9999;
+        const ax = endA.x - startAB.x;
+        const ay = endA.y - startAB.y;
+        const bx = endB.x - startAB.x;
+        const by = endB.y - startAB.y;
+        const length = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+        return ax * bx + ay * by < 0 && Math.abs(ax * by - ay * bx) <= 0.000001 * length;
     }
 }

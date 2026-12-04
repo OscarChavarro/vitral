@@ -1,7 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.java
 import { describe, expect, it } from "vitest";
-import { expectNear } from "../../../../GTestAssertions.js";
-
+import { expectNear } from "../../GTestAssertions.js";
 import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
@@ -47,11 +46,15 @@ describe("CameraControlGizmoTest", () => {
     }
 
     it("given_gizmo_when_built_then_has26BoxesAndOneTubeWithExpectedKinds", () => {
-        const gizmo = new CameraControlGizmo();
+        // 1. Arrange
         let faces = 0,
             edges = 0,
             corners = 0;
 
+        // Action
+        const gizmo = new CameraControlGizmo();
+
+        // Assert
         expect(gizmo.getParts().size()).toBe(CameraControlGizmo.NUMBER_OF_PARTS);
         for (let r = 0; r < CameraControlGizmo.NUMBER_OF_CUBE_REGIONS; r++) {
             expect(gizmo.getParts().get(r).getGeometry()).toBeInstanceOf(Box);
@@ -73,96 +76,168 @@ describe("CameraControlGizmoTest", () => {
         expect(faces).toBe(6);
         expect(edges).toBe(12);
         expect(corners).toBe(8);
-        expect(gizmo.getFaceLabel(gizmo.findRegion(0, 0, 1))).toBe("TOP");
-        expect(gizmo.getFaceLabel(gizmo.findRegion(0, -1, 0))).toBe("FRONT");
-        expect(gizmo.regionName(gizmo.findRegion(1, -1, 1))).toBe("TOP FRONT RIGHT");
+
+        // Action
+        const firstRegion = gizmo.findRegion(0, 0, 1);
+
+        // Assert
+        expect(gizmo.getFaceLabel(firstRegion)).toBe("TOP");
+
+        // Action
+        const secondRegion = gizmo.findRegion(0, -1, 0);
+
+        // Assert
+        expect(gizmo.getFaceLabel(secondRegion)).toBe("FRONT");
+
+        // Action
+        const regionName = gizmo.regionName(gizmo.findRegion(1, -1, 1));
+
+        // Assert
+        expect(regionName).toBe("TOP FRONT RIGHT");
     });
 
     it("given_frontCamera_when_centerOfGizmoPicked_then_frontFaceIsFound", () => {
+        // 1. Arrange
         const gizmo = new CameraControlGizmo();
         gizmo.setCamera(frontCamera());
+
+        // Action
         gizmo.placeInViewport(400, 80, 20, null);
         const cx = gizmo.getHudX() + Math.trunc(gizmo.getSizeInPixels() / 2);
         const cy = gizmo.getHudY() + Math.trunc(gizmo.getSizeInPixels() / 2);
-
-        expect(gizmo.pickRegion(cx, cy)).toBe(gizmo.findRegion(0, -1, 0));
+        const firstPickedRegion = gizmo.pickRegion(cx, cy);
+        const firstRegion = gizmo.findRegion(0, -1, 0);
         // Upper part of the square: the top edge of the front face
         const top =
             gizmo.getHudY() +
             Math.trunc(gizmo.getSizeInPixels() * (0.5 - 0.9 / (2 * CameraControlGizmo.HUD_HALF_EXTENT)));
-        expect(gizmo.pickRegion(cx, top)).toBe(gizmo.findRegion(0, -1, 1));
-        expect(gizmo.pickRegion(gizmo.getHudX() - 1, cy)).toBe(CameraControlGizmo.NO_REGION);
+        const topPickedRegion = gizmo.pickRegion(cx, top);
+        const secondRegion = gizmo.findRegion(0, -1, 1);
+        const thirdPickedRegion = gizmo.pickRegion(gizmo.getHudX() - 1, cy);
+
+        // Assert
+        expect(firstPickedRegion).toBe(firstRegion);
+        expect(topPickedRegion).toBe(secondRegion);
+        expect(thirdPickedRegion).toBe(CameraControlGizmo.NO_REGION);
     });
 
     it("given_frontView_when_topViewComputed_then_lookingDownWithFrontAtBottom", () => {
+        // 1. Arrange
         const gizmo = new CameraControlGizmo();
         const camera = frontCamera();
-        const r = gizmo.calculateViewRotation(gizmo.findRegion(0, 0, 1), camera.getRotation())!;
 
-        expectNear(-1, front(r).z(), EPS);
+        // Action
+        const r = gizmo.calculateViewRotation(gizmo.findRegion(0, 0, 1), camera.getRotation())!;
+        const actualFront = front(r);
+        const actualUp = up(r);
+
+        // Assert
+        expectNear(-1, actualFront.z(), EPS);
         // What was ahead (+Y) is up on the screen
-        expectNear(1, up(r).y(), EPS);
+        expectNear(1, actualUp.y(), EPS);
     });
 
     it("given_cornerRegion_when_viewComputed_then_lookingFromCornerUpright", () => {
+        // 1. Arrange
         const gizmo = new CameraControlGizmo();
-        const r = gizmo.calculateViewRotation(gizmo.findRegion(1, -1, 1), frontCamera().getRotation())!;
         const k = 1 / Math.sqrt(3);
 
-        expectNear(-k, front(r).x(), EPS);
-        expectNear(k, front(r).y(), EPS);
-        expectNear(-k, front(r).z(), EPS);
-        expect(up(r).z()).toBeGreaterThan(0);
-        expect(Math.abs(front(r).dotProduct(up(r)))).toBeLessThan(EPS);
+        // Action
+        const r = gizmo.calculateViewRotation(gizmo.findRegion(1, -1, 1), frontCamera().getRotation())!;
+        const firstFront = front(r);
+        const secondFront = front(r);
+        const thirdFront = front(r);
+        const firstUp = up(r);
+        const fourthFront = front(r);
+        const secondUp = up(r);
+
+        // Assert
+        expectNear(-k, firstFront.x(), EPS);
+        expectNear(k, secondFront.y(), EPS);
+        expectNear(-k, thirdFront.z(), EPS);
+        expect(firstUp.z()).toBeGreaterThan(0);
+        expect(Math.abs(fourthFront.dotProduct(secondUp))).toBeLessThan(EPS);
     });
 
     it("given_animation_when_advanced_then_orbitsPivotAndReachesTarget", () => {
+        // 1. Arrange
         const gizmo = new CameraControlGizmo();
         const camera = frontCamera();
+
+        // Action
         const target = gizmo.calculateViewRotation(gizmo.findRegion(1, 0, 0), camera.getRotation())!;
         const animation = new CameraControlGizmoAnimation(camera, target, 1.0);
 
+        // Assert
         expectNear(Math.PI / 2, animation.getAngle(), EPS);
+
+        // Action
         animation.advance(0);
         animation.advance(500_000_000);
+
+        // Assert
         // Half way: still 5 units from the pivot, turned 45 degrees
         expectNear(5, camera.getPosition().length(), EPS);
         expectNear(-Math.sqrt(0.5), camera.getFront().x(), EPS);
         expect(animation.isRunning()).toBe(true);
+
+        // Action
         animation.advance(999_999_999);
-        expectNear(-1, front(camera.getRotation()).x(), 1e-6);
+        const actualFront = front(camera.getRotation());
         animation.advance(1_000_000_000);
+
+        // Assert
+        expectNear(-1, actualFront.x(), 1e-6);
         expect(animation.isRunning()).toBe(false);
         expectNear(5, camera.getPosition().x(), EPS);
         expectNear(0, camera.getFocusedPosition().length(), EPS);
     });
 
     it("given_halfTurn_when_axisAngleExtracted_then_angleIsPi", () => {
+        // 1. Arrange
         const r = new Matrix4x4d().axisRotation(Math.PI, new Vector3Dd(0, 0, 1));
+
+        // Action
         const aa = CameraControlGizmoAnimation.extractAxisAngle(r);
 
+        // Assert
         expectNear(Math.PI, aa[3]!, EPS);
         expectNear(1, Math.abs(aa[2]!), EPS);
     });
 
     it("given_technique_when_clickOnFace_then_animationTurnsCameraToThatView", () => {
+        // 1. Arrange
         const gizmo = new CameraControlGizmo();
         const camera = frontCamera();
         gizmo.setCamera(camera);
+
+        // Action
         gizmo.placeInViewport(400, 0, 0, null);
         const technique = new CameraControlGizmoInteractionTechnique(gizmo);
         const cx = gizmo.getHudX() + Math.trunc(gizmo.getSizeInPixels() / 2);
         const top =
             gizmo.getHudY() +
             Math.trunc(gizmo.getSizeInPixels() * (0.5 - 0.9 / (2 * CameraControlGizmo.HUD_HALF_EXTENT)));
+        const isFirstProcessed = technique.processMouseMovedEvent(mouse(cx, top));
 
-        expect(technique.processMouseMovedEvent(mouse(cx, top))).toBe(true);
+        // Assert
+        expect(isFirstProcessed).toBe(true);
         expect(gizmo.isActive()).toBe(true);
-        expect(technique.processMousePressedEvent(mouse(cx, top))).toBe(true);
-        expect(technique.processMouseReleasedEvent(mouse(cx, top))).toBe(true);
+
+        // Action
+        const isSecondProcessed = technique.processMousePressedEvent(mouse(cx, top));
+        const isThirdProcessed = technique.processMouseReleasedEvent(mouse(cx, top));
+
+        // Assert
+        expect(isSecondProcessed).toBe(true);
+        expect(isThirdProcessed).toBe(true);
         expect(technique.isAnimating()).toBe(true);
+
+        // Action
         technique.advanceAnimation(0);
         technique.advanceAnimation(10_000_000_000);
+
+        // Assert
         expect(technique.isAnimating()).toBe(false);
         // The top front edge: looking from (0, -1, 1)
         expectNear(Math.sqrt(0.5), camera.getFront().y(), EPS);
@@ -170,6 +245,7 @@ describe("CameraControlGizmoTest", () => {
     });
 
     it("given_technique_when_draggingCube_then_cameraOrbitsKeepingUpright", () => {
+        // 1. Arrange
         const gizmo = new CameraControlGizmo();
         const camera = frontCamera();
         gizmo.setCamera(camera);
@@ -179,9 +255,15 @@ describe("CameraControlGizmoTest", () => {
         const cy = gizmo.getHudY() + Math.trunc(gizmo.getSizeInPixels() / 2);
 
         technique.processMousePressedEvent(mouse(cx, cy));
-        expect(technique.processMouseDraggedEvent(mouse(cx + 1, cy))).toBe(false);
-        expect(technique.processMouseDraggedEvent(mouse(cx + 50, cy + 30))).toBe(true);
+
+        // Action
+        const isFirstProcessed = technique.processMouseDraggedEvent(mouse(cx + 1, cy));
+        const isSecondProcessed = technique.processMouseDraggedEvent(mouse(cx + 50, cy + 30));
         technique.processMouseReleasedEvent(mouse(cx + 50, cy + 30));
+
+        // Assert
+        expect(isFirstProcessed).toBe(false);
+        expect(isSecondProcessed).toBe(true);
 
         expect(technique.isAnimating()).toBe(false);
         expectNear(0, camera.getFocusedPosition().length(), EPS);
@@ -193,6 +275,7 @@ describe("CameraControlGizmoTest", () => {
     });
 
     it("given_compassDrag_when_cursorMoves_then_grabbedPointStaysUnderCursor", () => {
+        // 1. Arrange
         const gizmo = new CameraControlGizmo();
         const camera = frontCamera();
         // Looking from above and in front, so the compass is seen well
@@ -215,7 +298,6 @@ describe("CameraControlGizmoTest", () => {
                 y = gizmo.getHudY() + py;
             }
         }
-        expect(x).toBeGreaterThanOrEqual(0);
         const before = CameraControlGizmo.compassAngleAt(
             x - gizmo.getHudX(),
             y - gizmo.getHudY(),
@@ -226,12 +308,16 @@ describe("CameraControlGizmoTest", () => {
         technique.processMouseDraggedEvent(mouse(x + 20, y));
         technique.processMouseReleasedEvent(mouse(x + 20, y));
 
+        // Action
         // With the new camera, the cursor is over the same point of the compass
         const after = CameraControlGizmo.compassAngleAt(
             x + 20 - gizmo.getHudX(),
             y - gizmo.getHudY(),
             gizmo.getHudCamera(),
         );
+
+        // Assert
+        expect(x).toBeGreaterThanOrEqual(0);
         expectNear(before, after, 1e-3);
         expectNear(-Math.sqrt(0.5), camera.getFront().z(), EPS);
     });

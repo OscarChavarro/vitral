@@ -11,7 +11,39 @@ import { Geometry } from "../geometry/Geometry.js";
 import { InfinitePlane } from "../geometry/surface/InfinitePlane.js";
 import { CameraSnapshot } from "./CameraSnapshot.js";
 
+/**
+Java's nested record `Camera.ClippedLine3DResult`, also reachable with that
+name.
+Result of clipping a 3D line: its endpoints are the ones of the visible
+segment when the line is accepted, and have no meaning otherwise.
+*/
+export class ClippedLine3DResult {
+    private readonly acceptedValue: boolean;
+    private readonly clipped0Value: Vector3Dd;
+    private readonly clipped1Value: Vector3Dd;
+
+    public constructor(accepted: boolean, clipped0: Vector3Dd, clipped1: Vector3Dd) {
+        this.acceptedValue = accepted;
+        this.clipped0Value = clipped0;
+        this.clipped1Value = clipped1;
+    }
+
+    public accepted(): boolean {
+        return this.acceptedValue;
+    }
+
+    public clipped0(): Vector3Dd {
+        return this.clipped0Value;
+    }
+
+    public clipped1(): Vector3Dd {
+        return this.clipped1Value;
+    }
+}
+
 export class Camera extends Entity {
+    public static readonly ClippedLine3DResult = ClippedLine3DResult;
+
     // Global constants
     public static readonly OPCODE_FAR = 0x01 << 1;
     public static readonly OPCODE_NEAR = 0x01 << 2;
@@ -110,6 +142,7 @@ export class Camera extends Entity {
 
         this.projectionMode = b.projectionMode;
         this.orthogonalZoom = b.orthogonalZoom;
+        this.name = b.name;
         this.nearPlaneDistance = b.nearPlaneDistance;
         this.farPlaneDistance = b.farPlaneDistance;
 
@@ -195,9 +228,8 @@ export class Camera extends Entity {
     degree angle with the front direction. The left vector is always changed
     to form a third orthogonal vectors to former ones. Note that the three
     resulting vectors are left normalized.
-    \todo
-    This method FAILS if the initial value of `up` is parallel to the
-    `front` direction. Validation and exception handling are needed.
+    If `up` is parallel to the new `front` direction, the former `left` is used as
+    the hint.
     @param focusedPosition
     */
     public setFocusedPositionMaintainingOrthogonality(focusedPosition: Vector3Dd): void {
@@ -205,8 +237,7 @@ export class Camera extends Entity {
         this.focalDistance = this.front.length();
         this.front = this.front.normalized();
 
-        this.left = this.up.crossProduct(this.front);
-        this.left = this.left.normalized();
+        this.left = this.orthogonalLeft(this.up);
 
         this.up = this.front.crossProduct(this.left);
         this.up = this.up.normalized();
@@ -269,12 +300,9 @@ export class Camera extends Entity {
     public setUpMaintainingOrthogonality(up: Vector3Dd): void {
         up = up.normalized();
 
-        this.left = up.crossProduct(this.front);
-        this.left = this.left.normalized();
+        this.left = this.orthogonalLeft(up);
 
-        this.up = this.front.crossProduct(this.left);
-        // As in Java, the field ends up as the normalized parameter.
-        this.up = up.normalized();
+        this.up = this.front.crossProduct(this.left).normalized();
         this.markModified();
     }
 
@@ -322,6 +350,23 @@ export class Camera extends Entity {
     }
 
     /**
+    @param referenceUp
+    @return the unit vector orthogonal to `referenceUp` and `front`. If they are
+    parallel, current `left` is kept, made orthogonal to `front`.
+    */
+    private orthogonalLeft(referenceUp: Vector3Dd): Vector3Dd {
+        let candidate: Vector3Dd = referenceUp.crossProduct(this.front);
+        if (candidate.length() < VSDK.EPSILON) {
+            candidate = this.left.subtract(this.front.multiply(this.left.dotProduct(this.front)));
+        }
+        if (candidate.length() < VSDK.EPSILON) {
+            const axis: Vector3Dd = Math.abs(this.front.x()) < 0.5 ? new Vector3Dd(1, 0, 0) : new Vector3Dd(0, 1, 0);
+            candidate = axis.crossProduct(this.front);
+        }
+        return candidate.normalized();
+    }
+
+    /**
     PRE:
       - focusedPosition y eyePosition tienen que ser diferentes!
     POST:
@@ -335,7 +380,14 @@ export class Camera extends Entity {
         this.left = this.left.normalized();
         this.front = this.front.normalized();
 
-        const fovFactor: number = this.viewportXSize / this.viewportYSize;
+        if (Math.abs(this.up.crossProduct(this.front).dotProduct(this.left)) < VSDK.EPSILON) {
+            // The vectors are not a base: two of them are parallel
+            this.left = this.orthogonalLeft(this.up);
+            this.up = this.front.crossProduct(this.left).normalized();
+        }
+
+        // An empty viewport (i.e. a minimized window) is taken as one pixel
+        const fovFactor: number = Math.max(1.0, this.viewportXSize) / Math.max(1.0, this.viewportYSize);
         this.frontWithScale = this.front.multiply(0.5);
         this.upWithScale = this.up.multiply(Math.tan(Camera.degreesToRadians(this.fov / 2)));
         this.rightWithScale = this.left.multiply(-fovFactor * Math.tan(Camera.degreesToRadians(this.fov / 2)));
@@ -376,7 +428,7 @@ export class Camera extends Entity {
         // 5. Scale such that the view volume becomes the canonical perspective
         //    view volume
         let S1: Matrix4x4d = new Matrix4x4d();
-        const S2: Matrix4x4d = new Matrix4x4d();
+        let S2: Matrix4x4d = new Matrix4x4d();
         let ddx: number, ddy: number;
 
         // 5.1. Non proportional scaling to adjust the slopes of the piramid
@@ -386,15 +438,17 @@ export class Camera extends Entity {
         S1 = S1.scale(ddx, ddy, 1);
         S1 = S1.invert();
 
-        // 5.2. Proportional scaling to adjust near / far clipping planes
-        // maintaining the piramid form
-        //ddz = 2.0/(farPlaneDistance - nearPlaneDistance);
-        //S2 = S2.scale(1, 1, ddz);
-        //S2 = S2.invert();
+        // 5.2. Proportional scaling such that the near clipping plane is at
+        // distance 1 from the center of projection, maintaining the piramid
+        // form
+        const ddz: number = this.nearPlaneDistance > 0.0 ? 1.0 / this.nearPlaneDistance : 1.0;
+        S2 = S2.scale(ddz, ddz, ddz);
 
-        // Compose final transformation
-        const T3: Matrix4x4d = new Matrix4x4d();
-        //T3 = T3.translation(0, 0, nearPlaneDistance);
+        // 6. Translate the center of projection to <0, 0, 1>, where
+        // `Matrix4x4d.canonicalPerspectiveProjection` expects it, and the near
+        // clipping plane to z = 0
+        let T3: Matrix4x4d = new Matrix4x4d();
+        T3 = T3.translation(0, 0, 1);
 
         this.normalizingTransformation = T3.multiply(S2.multiply(S1.multiply(T2.multiply(RTOTAL.multiply(T1)))));
     }
@@ -675,7 +729,7 @@ export class Camera extends Entity {
         msg = msg + "    . Vector UP = " + this.up + " (length " + VSDK.formatDouble(this.up.length()) + ")\n";
         msg = msg + "    . Vector FRONT = " + this.front + " (length " + VSDK.formatDouble(this.front.length()) + ")\n";
         // As in Java, the LEFT line reports the length of FRONT.
-        msg = msg + "    . Vector LEFT = " + this.left + " (length " + VSDK.formatDouble(this.front.length()) + ")\n";
+        msg = msg + "    . Vector LEFT = " + this.left + " (length " + VSDK.formatDouble(this.left.length()) + ")\n";
         msg = msg + "  - Reference frame with scales:\n";
         msg =
             msg +
@@ -790,6 +844,10 @@ export class Camera extends Entity {
             }
         }
 
+        if (u === 0.0) {
+            return new InfinitePlane(this.left, this.position);
+        }
+
         const du: Vector3Dd = this.rightWithScale.multiply(u);
         let f: Vector3Dd = new Vector3Dd(this.front);
         let dir: Vector3Dd = du.add(this.frontWithScale);
@@ -848,7 +906,6 @@ export class Camera extends Entity {
         if (this.projectionMode === Camera.PROJECTION_MODE_ORTHOGONAL) {
             v /= this.orthogonalZoom;
             v *= 2;
-            // Java keeps an unused copy (`up2`) of the field before normalizing it.
             this.up = this.up.normalized();
             if (v > 0) {
                 return new InfinitePlane(this.up, this.position.add(this.up.multiply(v)));
@@ -856,6 +913,10 @@ export class Camera extends Entity {
                 const down: Vector3Dd = this.up.multiply(-1);
                 return new InfinitePlane(down, this.position.add(this.up.multiply(v)));
             }
+        }
+
+        if (v === 0.0) {
+            return new InfinitePlane(this.up.multiply(-1), this.position);
         }
 
         const dv: Vector3Dd = this.upWithScale.multiply(v);
@@ -1077,28 +1138,19 @@ export class Camera extends Entity {
     /**
     This method implements the Cohen-Sutherland line clipping algorithm with
     respect to the view volume defined by current camera. Recieves the two
-    line endpoints and return true if any part of this line lies inside the
+    line endpoints and accepts the line if any part of it lies inside the
     view volume.  In the case the line crosses the view volume, the new
     resulting endpoints are calculated and returned.
 
     This algorithm structure follows the one proposed in [FOLE1992].3.12.3,
     generalizing it to the 3D case, as noted in [FOLE1992].6.5.3.
-
-    As in Java, `clippedPoint0` and `clippedPoint1` are immutable values
-    rebound locally, so the clipped endpoints are not visible to the caller.
     @param point0
     @param point1
-    @param clippedPoint0
-    @param clippedPoint1
-    @return true if given 3D line has at least a segment inside current camera
-    view volume, false if line is to be totally removed on an clipping operation
+    @return accepted if given 3D line has at least a segment inside current
+    camera view volume, with the endpoints of that segment; not accepted if line
+    is to be totally removed on an clipping operation
     */
-    public clipLineCohenSutherlandPlanes(
-        point0: Vector3Dd,
-        point1: Vector3Dd,
-        clippedPoint0: Vector3Dd,
-        clippedPoint1: Vector3Dd,
-    ): boolean {
+    public clipLineCohenSutherlandPlanes(point0: Vector3Dd, point1: Vector3Dd): ClippedLine3DResult {
         //- Local variables definition ------------------------------------
         let outcode0: number; // 6bit containment code for point0
         let outcode1: number; // 6bit containment code for point1
@@ -1115,12 +1167,8 @@ export class Camera extends Entity {
         let clippingPlane: InfinitePlane | null; // Selected plane for each iteration
 
         //- Algorithm initial state ---------------------------------------
-        clippedPoint0 = clippedPoint0.withX(point0.x());
-        clippedPoint0 = clippedPoint0.withY(point0.y());
-        clippedPoint0 = clippedPoint0.withZ(point0.z());
-        clippedPoint1 = clippedPoint1.withX(point1.x());
-        clippedPoint1 = clippedPoint1.withY(point1.y());
-        clippedPoint1 = clippedPoint1.withZ(point1.z());
+        let clippedPoint0: Vector3Dd = point0;
+        let clippedPoint1: Vector3Dd = point1;
         this.updateVectors();
         clippingMidPoint = new Vector3Dd();
         rightPlane = this.calculateUPlane(0.5);
@@ -1150,8 +1198,7 @@ export class Camera extends Entity {
             //- Iterative cases: clipping with each of the 6 planes -------
             else {
                 if (dirFromP0ToP1.length() < VSDK.EPSILON) {
-                    // continue;
-                    return false;
+                    return new ClippedLine3DResult(false, clippedPoint0, clippedPoint1);
                 }
                 //--------------------------------------------------
                 if (outcode0 !== 0) {
@@ -1190,23 +1237,16 @@ export class Camera extends Entity {
                 if (clippingPlane !== null) {
                     const hit: Ray | null = clippingPlane.doIntersectionFirstHit(testRay);
                     if (hit === null) {
-                        Logger.reportMessage(
-                            this,
-                            VSDK.WARNING,
-                            "clipLineCohenSutherlandPlanes",
-                            "Unusal ray assembly, check code and data",
-                        );
+                        // The line only touches the view volume
+                        return new ClippedLine3DResult(false, clippedPoint0, clippedPoint1);
                     }
-                    // Java dereferences `hit` here even when it is null.
-                    clippingMidPoint = hit!.getOrigin().add(hit!.getDirection().multiply(hit!.getT()));
+                    clippingMidPoint = hit.getOrigin().add(hit.getDirection().multiply(hit.getT()));
                     linePasses = true;
                 }
 
                 //--------------------------------------------------
                 if (outcodeout === outcode0) {
-                    clippedPoint0 = clippedPoint0.withX(clippingMidPoint.x());
-                    clippedPoint0 = clippedPoint0.withY(clippingMidPoint.y());
-                    clippedPoint0 = clippedPoint0.withZ(clippingMidPoint.z());
+                    clippedPoint0 = clippingMidPoint;
                     outcode0 = this.calculateOutcodeBits(
                         clippedPoint0,
                         rightPlane,
@@ -1217,9 +1257,7 @@ export class Camera extends Entity {
                         farPlane,
                     );
                 } else {
-                    clippedPoint1 = clippedPoint1.withX(clippingMidPoint.x());
-                    clippedPoint1 = clippedPoint1.withY(clippingMidPoint.y());
-                    clippedPoint1 = clippedPoint1.withZ(clippingMidPoint.z());
+                    clippedPoint1 = clippingMidPoint;
                     outcode1 = this.calculateOutcodeBits(
                         clippedPoint1,
                         rightPlane,
@@ -1233,13 +1271,13 @@ export class Camera extends Entity {
             }
         } while (!done);
 
-        return linePasses;
+        return new ClippedLine3DResult(linePasses, clippedPoint0, clippedPoint1);
     }
 
     /**
     This method implements the Cohen-Sutherland line clipping algorithm with
     respect to the view volume defined by current camera. Recieves the two
-    line endpoints and return true if any part of this line lies inside the
+    line endpoints and accepts the line if any part of it lies inside the
     view volume.  In the case the line crosses the view volume, the new
     resulting endpoints are calculated and returned.
 
@@ -1249,22 +1287,12 @@ export class Camera extends Entity {
     The resulting clipped points are in the canonical volume reference, ready
     for projection.  If 3D clipped points are needed, they must be premultiplied
     by the inverse of the normalizingTransformation.
-
-    As in Java, `clippedPoint0` and `clippedPoint1` are immutable values
-    rebound locally, so the clipped endpoints are not visible to the caller.
     @param point0
     @param point1
-    @param clippedPoint0
-    @param clippedPoint1
-    @return true if at least a segment of the given 3D line is visible from
-    current camera
+    @return accepted if at least a segment of the given 3D line is visible from
+    current camera, with the endpoints of that segment
     */
-    public clipLineCohenSutherlandCanonicVolume(
-        point0: Vector3Dd,
-        point1: Vector3Dd,
-        clippedPoint0: Vector3Dd,
-        clippedPoint1: Vector3Dd,
-    ): boolean {
+    public clipLineCohenSutherlandCanonicVolume(point0: Vector3Dd, point1: Vector3Dd): ClippedLine3DResult {
         //- Local variables definition ------------------------------------
         let outcode0: number; // 6bit containment code for point0
         let outcode1: number; // 6bit containment code for point1
@@ -1277,21 +1305,12 @@ export class Camera extends Entity {
         // plane intersection is being tested
 
         //- Algorithm initial state ---------------------------------------
-        let pp0: Vector3Dd, pp1: Vector3Dd;
-
-        pp0 = this.normalizingTransformation.multiply(point0);
-        pp1 = this.normalizingTransformation.multiply(point1);
-
-        clippedPoint0 = clippedPoint0.withX(pp0.x());
-        clippedPoint0 = clippedPoint0.withY(pp0.y());
-        clippedPoint0 = clippedPoint0.withZ(pp0.z());
-        clippedPoint1 = clippedPoint1.withX(pp1.x());
-        clippedPoint1 = clippedPoint1.withY(pp1.y());
-        clippedPoint1 = clippedPoint1.withZ(pp1.z());
         this.updateVectors();
+        let clippedPoint0: Vector3Dd = this.normalizingTransformation.multiply(point0);
+        let clippedPoint1: Vector3Dd = this.normalizingTransformation.multiply(point1);
         clippingMidPoint = new Vector3Dd();
-        outcode0 = this.calculateOutcodeBits(pp0);
-        outcode1 = this.calculateOutcodeBits(pp1);
+        outcode0 = this.calculateOutcodeBits(clippedPoint0);
+        outcode1 = this.calculateOutcodeBits(clippedPoint1);
 
         //- Main Cohen-Sutherland iteration cycle (incremental clipping) --
         let linePasses = false; // Algorithm return value
@@ -1312,8 +1331,7 @@ export class Camera extends Entity {
                 dirFromP0ToP1 = clippedPoint1.subtract(clippedPoint0);
                 l = dirFromP0ToP1.length();
                 if (l < VSDK.EPSILON) {
-                    // continue;
-                    return false;
+                    return new ClippedLine3DResult(false, clippedPoint0, clippedPoint1);
                 }
                 dirFromP0ToP1 = new Vector3Dd(dirFromP0ToP1.x() / l, dirFromP0ToP1.y() / l, dirFromP0ToP1.z() / l);
 
@@ -1417,31 +1435,45 @@ export class Camera extends Entity {
 
                 //--------------------------------------------------
                 if (outcodeout === outcode0) {
-                    clippedPoint0 = clippedPoint0.withX(clippingMidPoint.x());
-                    clippedPoint0 = clippedPoint0.withY(clippingMidPoint.y());
-                    clippedPoint0 = clippedPoint0.withZ(clippingMidPoint.z());
+                    clippedPoint0 = clippingMidPoint;
                     outcode0 = this.calculateOutcodeBits(clippedPoint0);
                 } else {
-                    clippedPoint1 = clippedPoint1.withX(clippingMidPoint.x());
-                    clippedPoint1 = clippedPoint1.withY(clippingMidPoint.y());
-                    clippedPoint1 = clippedPoint1.withZ(clippingMidPoint.z());
+                    clippedPoint1 = clippingMidPoint;
                     outcode1 = this.calculateOutcodeBits(clippedPoint1);
                 }
             }
         } while (!done);
 
-        return linePasses;
+        return new ClippedLine3DResult(linePasses, clippedPoint0, clippedPoint1);
     }
 
     /**
+    PRE: updateVectors() must be called before this method if camera model
+    is new or recently changed.
     @param worldPosition point to project, in world coordinates
     @return the projected point in viewport pixel coordinates (z is 0), or
-    null if it lies outside the viewport
+    null if it lies outside the viewport or behind the camera
     */
     public projectPoint(worldPosition: Vector3Dd): Vector3Dd | null {
-        const NT: Matrix4x4d = this.getNormalizingTransformation();
-        let p: Vector3Dd = NT.multiply(worldPosition);
-        p = new Vector3Dd(p.x() / -p.z(), p.y() / -p.z(), p.z() / p.z());
+        if (this.projectionMode === Camera.PROJECTION_MODE_ORTHOGONAL) {
+            const pixel: Vector3Dd = this.projectPointUsingRayMethod(worldPosition)!;
+
+            return pixel.x() < 0.0 ||
+                pixel.x() > this.viewportXSize ||
+                pixel.y() < 0.0 ||
+                pixel.y() > this.viewportYSize
+                ? null
+                : pixel;
+        }
+
+        let p: Vector3Dd = this.getNormalizingTransformation().multiply(worldPosition);
+        // Distance to the center of projection, which is at <0, 0, 1>
+        const depth: number = 1.0 - p.z();
+
+        if (depth <= 0.0) {
+            return null;
+        }
+        p = new Vector3Dd(p.x() / depth, p.y() / depth, 0.0);
 
         if (p.x() < -1.0 || p.x() > 1.0 || p.y() < -1.0 || p.y() > 1.0) {
             return null;
@@ -1481,7 +1513,9 @@ export class Camera extends Entity {
     working.
     @param inPoint point to project, in world coordinates
     @return the projected point in viewport pixel coordinates (z is 0), or
-    null if the point can not be projected or lies outside the viewport
+    null if the point can not be projected (it is not in front of the camera).
+    The projection of a visible point is inside the viewport, other points are
+    projected outside it.
     */
     public projectPointUsingRayMethod(inPoint: Vector3Dd): Vector3Dd | null {
         // 1. Calculate vectors
@@ -1501,9 +1535,6 @@ export class Camera extends Entity {
         center = new Vector3Dd(this.front);
         p = this.getPosition();
         center = center.normalized();
-        // As in Java, the scaled vector is discarded: the view plane passes
-        // through position + normalized(front).
-        center.multiply(this.nearPlaneDistance);
         center = center.add(p);
         viewPlane = new InfinitePlane(this.front.multiply(-1), center);
 
@@ -1532,10 +1563,6 @@ export class Camera extends Entity {
                 return null;
             }
             projected = hit.getOrigin().add(hit.getDirection().multiply(hit.getT())).subtract(center);
-            // 3.4. Clip projected point in viewport
-            if (projected.x() < -1 || projected.x() > 1 || projected.y() < -1 || projected.y() > 1) {
-                return null;
-            }
         }
 
         // 4. Scale point to viewport
@@ -1597,7 +1624,7 @@ export class Camera extends Entity {
             isOutside = true;
             for (j = 0; j < cornerCoordinates.length; j++) {
                 p = cornerCoordinates[j]!;
-                if (viewVolumePlanes[i]!.doContainmentTestHalfSpace(p, VSDK.EPSILON) === 1) {
+                if (viewVolumePlanes[i]!.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.INSIDE) {
                     isOutside = false;
                     break;
                 }
@@ -1635,6 +1662,7 @@ export class Camera extends Entity {
         this.upWithScale = other.upWithScale;
         this.rightWithScale = other.rightWithScale;
         this.normalizingTransformation = other.normalizingTransformation;
+        this.markModified();
         return undefined;
     }
 
@@ -1649,21 +1677,15 @@ export class Camera extends Entity {
 
     When configuring graphics library to draw on viewport coordinates is
     recommended to not use this method, but viewport2UnitSquareTransform.
-
-    As in Java, `inOutUnitSquarePoint` is an immutable value rebound
-    locally, so the result is not visible to the caller.
     @param inViewportPoint
-    @param inOutUnitSquarePoint
+    @return the point in the unit square
     */
-    public convertViewportPointToUnitSquare(inViewportPoint: Vector3Dd, inOutUnitSquarePoint: Vector3Dd): void {
+    public convertViewportPointToUnitSquare(inViewportPoint: Vector3Dd): Vector3Dd {
         const a: number = 1.0 / this.viewportXSize;
         const f: number = -1.0 / this.viewportYSize;
         const d = -0.5;
         const h = 0.5;
-        inOutUnitSquarePoint = inOutUnitSquarePoint.withX(a * inViewportPoint.x() + d);
-        inOutUnitSquarePoint = inOutUnitSquarePoint.withY(f * inViewportPoint.y() + h);
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Java's dead store on an immutable value
-        inOutUnitSquarePoint = inOutUnitSquarePoint.withZ(0);
+        return new Vector3Dd(a * inViewportPoint.x() + d, f * inViewportPoint.y() + h, 0);
     }
 
     /**

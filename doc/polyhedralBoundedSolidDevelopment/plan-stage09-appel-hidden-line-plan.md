@@ -11,7 +11,7 @@ visibility for hidden line rendering").
   (the quantitative-invisibility kernel)
 - `java/base/src/main/vsdk/toolkit/environment/scene/SimpleBody.java`
   (body↔world transforms used by the kernel)
-- `java/base/src/test/vsdk/toolkit/render/HiddenLineRendererTest.java` (guards)
+- `java/base/src/test/vsdk/toolkit/render/hiddenLine/HiddenLineRendererTest.java` (guards)
 
 All Gradle commands run from `java/`. References: `[APPE1967]` Appel, "The
 notion of quantitative invisibility and the machine rendering of solids";

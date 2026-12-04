@@ -104,8 +104,8 @@ the current sources. The others come from reading the code.
 
 | # | Where | Behavior | Evidence |
 | --- | --- | --- | --- |
-| Q1 | `MicroFacetedMaterial` | `copy()` and every `withX()` return a plain `SimpleMaterial` and lose the microfacet data | `copy()` run in C++; the other ports do not override it either |
-| Q2 | `Texture::evaluateColor` | A white texture returns 0.25: the bilinear weights add up to 1 and are then multiplied by 0.25. The weights are also the position in the image, not in the texel | Run |
+| Q1 | `MicroFacetedMaterial` | Every `withX()` returns a plain `SimpleMaterial` and loses the microfacet data | Reading |
+| Q2 | `Texture::evaluateColor` | The bilinear weights are the position in the image, not in the texel | Run |
 | Q3 | `PhongMaterial::scatteringEvaluate` | Transmission is ignored without a reflection lobe: 0 instead of 0.159 | Run |
 | Q4 | `PhongMaterial`, null medium | Index 0 in evaluate and sample, 1 in density. For one glossy case, evaluate gives 0.085 with a null medium and 6.62 with air | Run |
 | Q5 | `PhongLobe::transmissionDensity` | The density of diffuse transmission is negative (-0.318) | Run |

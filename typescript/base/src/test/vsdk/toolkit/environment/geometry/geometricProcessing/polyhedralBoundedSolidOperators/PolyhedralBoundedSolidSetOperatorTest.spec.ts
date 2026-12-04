@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
@@ -106,7 +105,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     it.each(disjointSetOperationSamples())(
         "given_disjointSolids_when_setOperation_then_matchesNoIntersectionPolicy: op=%s",
         (op: number, expectedFaceCount: number, expectedEdgeCount: number, expectedVertexCount: number) => {
-            // Arrange
+            // 1. Arrange
             const operands = PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
             const solidA = operands[0]!;
             const solidB = operands[1]!;
@@ -126,7 +125,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     it.each(touchingSetOperationSamples())(
         "given_touchingOnlySolids_when_setOperation_then_matchesTouchingPolicy: op=%s",
         (op: number) => {
-            // Arrange
+            // 1. Arrange
             const operands = PolyhedralBoundedSolidTestFixtures.createTouchingBoxPair();
             const solidA = operands[0]!;
             const solidB = operands[1]!;
@@ -156,7 +155,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     it.each(containmentSetOperationSamples())(
         "given_containmentWithoutBoundaryIntersection_when_setOperation_then_matchesContainmentPolicy: op=%s",
         (op: number, expectedFaceCount: number, expectedEdgeCount: number, expectedVertexCount: number) => {
-            // Arrange
+            // 1. Arrange
             const operands = PolyhedralBoundedSolidTestFixtures.createContainmentBoxPair();
             const inner = operands[0]!;
             const outer = operands[1]!;
@@ -176,7 +175,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     it.each(commutativeOperations())(
         "given_sameOperandsSwapped_when_unionOrIntersection_then_resultsKeepEquivalentSizes: op=%s",
         (op: number) => {
-            // Arrange
+            // 1. Arrange
             const disjointPairA = PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
             const disjointPairB = PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
 
@@ -202,8 +201,6 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             expectedEdgeCount: number,
             expectedVertexCount: number,
         ) => {
-            // Arrange
-
             // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 solidA,
@@ -224,7 +221,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     it.each(mant1988StrictOperationSamples())(
         "given_mant1988Section15_2Scenarios_when_strictOperations_then_resultIsReturnedAndStrictValid: situation=%s op=%s",
         (situation: number, op: number) => {
-            // Arrange
+            // 1. Arrange
             const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(situation);
             const solidA = operands[0]!;
             const solidB = operands[1]!;
@@ -243,7 +240,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     it.each(mant1988IntermediateOnlySamples())(
         "given_mant1988Section15_2Scenarios_when_pseudomanifoldOperations_then_resultRemainsIntermediateButNotStrict: situation=%s op=%s",
         (situation: number, op: number) => {
-            // Arrange
+            // 1. Arrange
             const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(situation);
             const solidA = operands[0]!;
             const solidB = operands[1]!;
@@ -263,7 +260,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
         // strictly inside faces (Fable5.2Analysis.md B-01). Until the ring
         // fix this result kept two zero-area ring faces and failed strict
         // validation, which this test used to assert.
-        // Arrange
+        // 1. Arrange
         const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(-1);
         const solidA = operands[0]!;
         const solidB = operands[1]!;
@@ -278,7 +275,8 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             false,
         );
 
-        // Assert: triangular prism of section 0.5 * 0.55 * 0.3, length 0.5
+        // Assert
+        // Triangular prism of section 0.5 * 0.55 * 0.3, length 0.5
         expect(result).not.toBeNull();
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result)).toBe(true);
         expect(result.getPolygonsList().size()).toBe(5);
@@ -290,7 +288,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     });
 
     it("given_mant1988Section15_2HoledUnion_when_currentKernelRuns_then_resultBecomesStrictAndKeepsBlockWithTriangularWings", () => {
-        // Arrange
+        // 1. Arrange
         const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(-1);
 
         // Action
@@ -314,7 +312,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     });
 
     it("given_mant1988Section15_1DifferenceBA_when_currentKernelRuns_then_resultClosesDoubleLoop", () => {
-        // Arrange
+        // 1. Arrange
         const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_1Pair();
 
         // Action
@@ -342,6 +340,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     });
 
     it("given_mant1988Section15_1DifferenceBA_when_classicConnectRuns_then_resultClosesDoubleLoop", () => {
+        // 1. Arrange
         // Originally this test toggled the "flexibleEndpointChains" path
         // (and four sibling flags). After §6.1-A of plan-csg-boolean-fix-stage2
         // the flexible path was removed: the classic Connect (the only one
@@ -349,6 +348,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
         // documented by Mantyla §15.1 figure.
         const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_1Pair();
 
+        // Action
         const result = PolyhedralBoundedSolidModeler.setOp(
             operands[1]!,
             operands[0]!,
@@ -356,6 +356,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             false,
         );
 
+        // Assert
         expect(result).not.toBeNull();
         expect(result.getPolygonsList().size()).toBe(8);
         expect(result.getEdgesList().size()).toBe(18);
@@ -372,7 +373,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
     });
 
     it("given_mant1988Section15_2HoledIntersection_when_togglingFinalMaximizeFaces_then_resultTopologyIsPreserved", () => {
-        // Arrange
+        // 1. Arrange
         const operandsWithMax = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(-1);
         const operandsWithoutMax = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(-1);
 

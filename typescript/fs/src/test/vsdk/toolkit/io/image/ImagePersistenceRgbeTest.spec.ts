@@ -17,7 +17,7 @@ Translation of `java/base/src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTes
 
 Exercises the high dynamic range float image, the RGBE (Radiance) persistence
 and the stream versions of the PPM exporter, as the C++ port's
-image_persistence_rgbe_tests.cpp does.
+ImagePersistenceRgbeTest.cpp does.
 
 It lives in `@vitral/fs` because two of its cases write files, through the
 `java.io.File` flavors of `ImagePersistence` that only this package has.
@@ -109,39 +109,50 @@ describe("ImagePersistenceRgbeTest", () => {
     };
 
     it("given_floatImage_when_accessed_then_keepsUnboundedComponentsAndClampsRgbPixels", () => {
+        // 1. Arrange
         const image = new RGBImageFloatUncompressed();
-        expect(image.init(2, 1)).toBe(true);
+
+        // Action
+        const isInitialized = image.init(2, 1);
+
+        // Assert
+        expect(isInitialized).toBe(true);
         expect(image.getPixel(1, 0).getG()).toBe(0.0);
 
+        // Action
         image.putPixel(0, 0, 1500.25, -3.0, 0.5);
         const color = image.getPixel(0, 0);
+
+        const pixel = new RGBPixel();
+
+        // Assert
+        image.getPixelRgb(0, 0, pixel);
         expect(color.getR()).toBe(1500.25);
         expect(color.getG()).toBe(-3.0);
         expect(color.getB()).toBe(0.5);
-
-        const pixel = new RGBPixel();
-        image.getPixelRgb(0, 0, pixel);
         expect(pixel.r & 0xff).toBe(255);
         expect(pixel.g & 0xff).toBe(0);
         expect(pixel.b & 0xff).toBe(127);
 
+        // Action
         pixel.r = -1; // (byte)255
         pixel.g = 0;
         pixel.b = 51; // (byte)51
         image.putPixelRgb(1, 0, pixel);
+
+        // Assert
         expect(image.getPixel(1, 0).getR()).toBe(1.0);
         expectCloseTo(image.getPixel(1, 0).getB(), 0.2, 1e-15);
     });
 
     it("given_narrowImage_when_exported_then_writesRadianceHeaderAndSharedExponentPixels", () => {
+        // 1. Arrange
         const image = new RGBImageFloatUncompressed();
         image.init(2, 1);
         image.putPixel(0, 0, 1.0, 0.5, 0.0);
         image.putPixel(1, 0, 0.0, 0.0, 0.0);
 
         const os = new ByteArrayOutputStream();
-        expect(ImagePersistenceRgbe.exportRgbe(os, image)).toBe(true);
-        const bytes = os.toByteArray();
 
         const expectedHeader =
             "#?RADIANCE\n" +
@@ -150,6 +161,13 @@ describe("ImagePersistenceRgbeTest", () => {
             "\n" +
             "-Y 1 +X 2\n";
         const length = expectedHeader.length;
+
+        // Action
+        const isExported = ImagePersistenceRgbe.exportRgbe(os, image);
+
+        // Assert
+        const bytes = os.toByteArray();
+        expect(isExported).toBe(true);
         expect(bytes.length).toBe(length + 8);
         expect(new TextDecoder("ascii").decode(bytes.subarray(0, headerLength(bytes, 5)))).toBe(expectedHeader);
 
@@ -158,6 +176,7 @@ describe("ImagePersistenceRgbeTest", () => {
     });
 
     it("given_wideConstantImage_when_exported_then_runLengthEncodesScanlines", () => {
+        // 1. Arrange
         const image = new RGBImageFloatUncompressed();
         image.init(100, 2);
         for (let y = 0; y < 2; y++) {
@@ -167,16 +186,24 @@ describe("ImagePersistenceRgbeTest", () => {
         }
 
         const os = new ByteArrayOutputStream();
-        expect(ImagePersistenceRgbe.exportRgbe(os, image)).toBe(true);
+
+        // Action
+        const isExported = ImagePersistenceRgbe.exportRgbe(os, image);
+
+        // Assert
         const bytes = os.toByteArray();
         const header = headerLength(bytes, 5);
+        expect(isExported).toBe(true);
         // Per scanline: the 4 byte marker, and one run of 100 pixels (2 bytes) per component
         expect(bytes.length).toBe(header + 2 * (4 + 4 * 2));
         expect(unsigned(bytes, header, 12)).toEqual([2, 2, 0, 100, 228, 127, 228, 63, 228, 0, 228, 129]);
     });
 
     it("given_encodedAndFlatScanlines_when_roundTripped_then_valuesAreKept", () => {
+        // 1. Arrange
         const widths = [5, 8, 37, 300];
+
+        // Action / Assert
         for (const width of widths) {
             const image = wideRangeImage(width, 3);
             const os = new ByteArrayOutputStream();
@@ -191,6 +218,7 @@ describe("ImagePersistenceRgbeTest", () => {
     });
 
     it("given_blackAndNegativeComponents_when_exported_then_storesThemAsZero", () => {
+        // 1. Arrange
         const image = new RGBImageFloatUncompressed();
         image.init(3, 1);
         image.putPixel(0, 0, 0.0, 0.0, 0.0);
@@ -198,8 +226,15 @@ describe("ImagePersistenceRgbeTest", () => {
         image.putPixel(2, 0, -1.0, 4.0, 0.0);
 
         const os = new ByteArrayOutputStream();
-        expect(ImagePersistenceRgbe.exportRgbe(os, image)).toBe(true);
+
+        // Action
+        const isExported = ImagePersistenceRgbe.exportRgbe(os, image);
         const imported = ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(os.toByteArray()));
+
+        // Assert
+        // As in Radiance, a zero mantissa decodes to half a step of the exponent
+        const mixed = imported!.getPixel(2, 0);
+        expect(isExported).toBe(true);
         expect(imported).not.toBeNull();
         for (let x = 0; x < 2; x++) {
             const color = imported!.getPixel(x, 0);
@@ -207,34 +242,42 @@ describe("ImagePersistenceRgbeTest", () => {
             expect(color.getG()).toBe(0.0);
             expect(color.getB()).toBe(0.0);
         }
-        // As in Radiance, a zero mantissa decodes to half a step of the exponent
-        const mixed = imported!.getPixel(2, 0);
         expectCloseTo(mixed.getR(), 0.0, 4.0 / 128.0);
         expectCloseTo(mixed.getG(), 4.0, 4.0 / 128.0);
         expectCloseTo(mixed.getB(), 0.0, 4.0 / 128.0);
     });
 
     it("given_infiniteAndTooLargeComponents_when_exported_then_saturates", () => {
+        // 1. Arrange
         const image = new RGBImageFloatUncompressed();
         image.init(2, 1);
         image.putPixel(0, 0, Number.POSITIVE_INFINITY, 1.0, -2.0);
         image.putPixel(1, 0, 1e300, 0.0, 0.0);
 
         const os = new ByteArrayOutputStream();
-        expect(ImagePersistenceRgbe.exportRgbe(os, image)).toBe(true);
+
+        // Action
+        const isExported = ImagePersistenceRgbe.exportRgbe(os, image);
+
+        // Assert
         const bytes = os.toByteArray();
+        expect(isExported).toBe(true);
         expect(bytes.length).toBeGreaterThanOrEqual(8);
         expect(unsigned(bytes, bytes.length - 8, 8)).toEqual([255, 255, 255, 255, 255, 255, 255, 255]);
     });
 
     it("given_oldRunLengthRepeats_when_imported_then_repeatsThePreviousPixel", () => {
+        // 1. Arrange
         // A pixel, then a repeat count of 3, then another pixel
         const bytes = concatenate(
             "#?RGBE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 5\n",
             [128, 64, 32, 129, 1, 1, 1, 3, 0, 0, 0, 0],
         );
 
+        // Action
         const imported = ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(bytes));
+
+        // Assert
         expect(imported).not.toBeNull();
         for (let x = 0; x < 4; x++) {
             expect(imported!.getPixel(x, 0).getR(), `pixel ${x}`).toBe(128.5 / 128.0);
@@ -244,40 +287,63 @@ describe("ImagePersistenceRgbeTest", () => {
     });
 
     it("given_streamsThatAreNotRgbe_when_imported_then_returnsNull", () => {
+        // 1. Arrange
         const ppm = concatenate("P6\n2 1\n255\n", [1, 2, 3, 4, 5, 6]);
-        expect(ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(ppm))).toBeNull();
+
+        // Action
+        const firstImportedImage = ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(ppm));
 
         const truncated = concatenate("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 3\n", [1, 2]);
-        expect(ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(truncated))).toBeNull();
+        const secondImportedImage = ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(truncated));
+
+        // Assert
+        expect(firstImportedImage).toBeNull();
+        expect(secondImportedImage).toBeNull();
     });
 
     it("given_file_when_roundTrippedThroughFrontEnd_then_valuesAreKept", () => {
+        // 1. Arrange
         const image = wideRangeImage(64, 4);
         const file = new File(path.join(temporaryDirectory, "vitral_rgbe_round_trip.hdr"));
-        expect(ImagePersistence.exportRGBE(file, image)).toBe(true);
+
+        // Action
+        const isExported = ImagePersistence.exportRGBE(file, image);
 
         const imported = ImagePersistence.importRGBE(file);
+
+        // Assert
+        expect(isExported).toBe(true);
         expect(imported).not.toBeNull();
         assertRgbeClose(image, imported!);
     });
 
     it("given_image_when_exportedAsPpmToStream_then_matchesExportToFile", () => {
+        // 1. Arrange
         const image = new RGBImageUncompressed();
         image.init(3, 2);
         image.putPixel(0, 0, -1, 0, 0); // (byte)255
         image.putPixel(2, 1, 0, -128, -56); // (byte)128, (byte)200
 
         const file = new File(path.join(temporaryDirectory, "vitral_ppm_stream.ppm"));
-        expect(ImagePersistence.exportPPM(file, image)).toBe(true);
-        const fileBytes = new Uint8Array(fs.readFileSync(file.getPath().toString()));
 
         const os = new ByteArrayOutputStream();
-        expect(ImagePersistence.exportPPM(os, image)).toBe(true);
+
+        // Action
+        const isFileExported = ImagePersistence.exportPPM(file, image);
+        const fileBytes = new Uint8Array(fs.readFileSync(file.getPath().toString()));
+        const isSecondExported = ImagePersistence.exportPPM(os, image);
+
+        // Assert
         const bytes = os.toByteArray();
+        expect(isFileExported).toBe(true);
+        expect(isSecondExported).toBe(true);
         expect(bytes).toEqual(fileBytes);
 
+        // Action
         // Header, then the rows from the top (y = 0)
         const header = headerLength(bytes, 4);
+
+        // Assert
         expect(bytes.length).toBe(header + 18);
         expect(bytes[header]! & 0xff).toBe(255);
         expect(bytes[header + 9 + 6 + 1]! & 0xff).toBe(128);

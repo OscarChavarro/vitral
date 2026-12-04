@@ -17,7 +17,7 @@ describe("ViewportSetCoordinatesTest", () => {
     }
 
     it("given_everyViewportOfTheStandardSet_when_convertingBackAndForth_then_coordinatesAreKept", () => {
-        // Arrange
+        // 1. Arrange
         let set = ViewportSet.createStandardSet("test");
 
         set.resize(1600, 900);
@@ -25,7 +25,7 @@ describe("ViewportSetCoordinatesTest", () => {
         for (const viewport of set.getViewports()) {
             for (const x of [-20, 0, 37, 400]) {
                 for (const y of [-20, 0, 55, 300]) {
-                    // Act
+                    // Action
                     let setX = set.toSetX(viewport, x);
                     let setY = set.toSetY(viewport, y);
 
@@ -38,12 +38,12 @@ describe("ViewportSetCoordinatesTest", () => {
     });
 
     it("given_aViewport_when_convertingItsUpperLeftCorner_then_itIsInsideTheViewportArea", () => {
-        // Arrange
+        // 1. Arrange
         let set = ViewportSet.createStandardSet("test");
         set.resize(1600, 900);
         let viewport = set.getViewport(1);
 
-        // Act
+        // Action
         let found = set.findViewportAt(set.toSetX(viewport, 1), set.toSetY(viewport, 1));
 
         // Assert

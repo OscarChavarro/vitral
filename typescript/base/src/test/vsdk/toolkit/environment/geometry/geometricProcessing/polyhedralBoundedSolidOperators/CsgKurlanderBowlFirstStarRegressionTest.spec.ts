@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-
 import { Math as JavaMath } from "java/lang/Math.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
-import { PolyhedralBoundedSolidNumericPolicy } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.js";
-import type { ToleranceContext } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.js";
+import {
+    PolyhedralBoundedSolidNumericPolicy,
+    type ToleranceContext,
+} from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import type { _PolyhedralBoundedSolidHalfEdge } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";
 import type { _PolyhedralBoundedSolidLoop } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.js";
 import type { _PolyhedralBoundedSolidVertex } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
 import { CsgKurlanderBowlFixture } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/CsgKurlanderBowlFixture.js";
-import { _PolyhedralBoundedSolidSetFinisher } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetFinisher.js";
 import { _PolyhedralBoundedSolidSetNullEdgesConnector } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetNullEdgesConnector.js";
 
 /**
@@ -239,24 +239,36 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     }
 
     it("given_kurlanderSingleMotifSelector_whenIndexing_thenStarsComeBeforeMoonsAndWrapsCircularly", () => {
+        // 1. Arrange
         const starCount = CsgKurlanderBowlFixture.getSingleMotifStarCount();
         const moonCount = CsgKurlanderBowlFixture.getSingleMotifMoonCount();
         const motifCount = CsgKurlanderBowlFixture.getSingleMotifCount();
 
+        // Action
+        const firstMotifIndex = CsgKurlanderBowlFixture.normalizeSingleMotifIndex(0);
+        const motifCountMotifIndex = CsgKurlanderBowlFixture.normalizeSingleMotifIndex(motifCount);
+        const thirdMotifIndex = CsgKurlanderBowlFixture.normalizeSingleMotifIndex(-1);
+        const firstMotifDescription = CsgKurlanderBowlFixture.describeSingleMotif(0);
+        const starCountMotifDescription = CsgKurlanderBowlFixture.describeSingleMotif(starCount);
+
+        // Assert
         expect(starCount).toBe(20);
         expect(moonCount).toBe(20);
         expect(motifCount).toBe(40);
-        expect(CsgKurlanderBowlFixture.normalizeSingleMotifIndex(0)).toBe(0);
-        expect(CsgKurlanderBowlFixture.normalizeSingleMotifIndex(motifCount)).toBe(0);
-        expect(CsgKurlanderBowlFixture.normalizeSingleMotifIndex(-1)).toBe(motifCount - 1);
-        expect(CsgKurlanderBowlFixture.describeSingleMotif(0).startsWith("STAR 1/20")).toBe(true);
-        expect(CsgKurlanderBowlFixture.describeSingleMotif(starCount).startsWith("MOON 1/20")).toBe(true);
+        expect(firstMotifIndex).toBe(0);
+        expect(motifCountMotifIndex).toBe(0);
+        expect(thirdMotifIndex).toBe(motifCount - 1);
+        expect(firstMotifDescription.startsWith("STAR 1/20")).toBe(true);
+        expect(starCountMotifDescription.startsWith("MOON 1/20")).toBe(true);
     });
 
     it(
         "given_kurlanderBowlAndFirstStar_when_subtractingStarFromBowl_then_resultStaysNonEmptyAndIntermediateValid",
         () => {
+            // 1. Arrange
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
@@ -264,6 +276,7 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
                 false,
             );
 
+            // Assert
             expect(result).not.toBeNull();
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
@@ -276,7 +289,10 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     it(
         "given_kurlanderBowlAndFirstStar_when_subtractingStarFromBowl_then_connectStageClosesAllStarEdges",
         () => {
+            // 1. Arrange
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands();
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
@@ -284,6 +300,7 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
                 false,
             );
 
+            // Assert
             expect(result).not.toBeNull();
             expect(_PolyhedralBoundedSolidSetNullEdgesConnector.getLastLooseACount()).toBe(0);
             expect(_PolyhedralBoundedSolidSetNullEdgesConnector.getLastLooseBCount()).toBe(0);
@@ -294,15 +311,19 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     it(
         "given_kurlanderBowlAndFirstStar_when_subtractingStarFromBowl_then_noZeroAreaLoopWalksTwiceAroundClosedStar",
         () => {
+            // 1. Arrange
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands();
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
                 PolyhedralBoundedSolidModeler.SUBTRACT,
                 false,
             );
-            const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(result);
 
+            // Assert
+            const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(result);
             expect(countZeroAreaClosedStarDoubleWalkLoops(result, numericContext)).toBe(0);
         },
         KURLANDER_TIMEOUT_MS,
@@ -311,7 +332,10 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     it(
         "given_kurlanderBowlAndFifthStar_when_subtractingStarFromBowl_then_resultIsValidAndPairIndexMatchingSucceeds",
         () => {
+            // 1. Arrange
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(4);
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
@@ -319,6 +343,7 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
                 false,
             );
 
+            // Assert
             expect(result).not.toBeNull();
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
@@ -338,9 +363,14 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     );
 
     it("given_closedStarLoopWalkedForwardAndBackward_whenScanningLoops_then_zeroAreaDoubleWalkIsDetected", () => {
+        // 1. Arrange
         const solid = createClosedDoubleWalkStarLamina();
         const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
 
-        expect(countZeroAreaClosedStarDoubleWalkLoops(solid, numericContext)).toBeGreaterThan(0);
+        // Action
+        const zeroAreaClosedStarDoubleWalkLoops = countZeroAreaClosedStarDoubleWalkLoops(solid, numericContext);
+
+        // Assert
+        expect(zeroAreaClosedStarDoubleWalkLoops).toBeGreaterThan(0);
     });
 });

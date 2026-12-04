@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "vitest";
-
 import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Box } from "vsdk/toolkit/environment/geometry/volume/Box.js";
@@ -884,7 +883,7 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
             inputOperandB: PolyhedralBoundedSolid,
             expected: TopologicalSummary,
         ) => {
-            // Arrange
+            // 1. Arrange
             operandA = inputOperandA;
             operandB = inputOperandB;
 
@@ -902,8 +901,6 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
     it(
         "given_csgLampShell_when_buildingReferenceSolid_then_topologySummaryMatchesReference",
         () => {
-            // Arrange
-
             // Action
             const result = createCsgLampShellReference();
             const actual = TopologicalSummary.from(result);
@@ -919,8 +916,6 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
     it(
         "given_featuredObject_when_buildingReferenceSolid_then_topologySummaryMatchesReference",
         () => {
-            // Arrange
-
             // Action
             const result = SimpleTestGeometryLibrary.createTestObjectAPPE1967_3();
             const actual = TopologicalSummary.from(result);
@@ -939,6 +934,7 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
     // test: run it with the test classpath." Vitest has no main entry point,
     // so the utility stays skipped; un-skip it locally to print the literals.
     it.skip("dumpReferenceSummariesForBaselineRefresh", () => {
+        // Action
         for (const args of legacyPassingReferencePairs()) {
             const sample = args[0];
             const op = args[1];

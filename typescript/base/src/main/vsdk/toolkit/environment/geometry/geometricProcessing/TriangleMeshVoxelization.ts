@@ -17,6 +17,12 @@ export class TriangleMeshVoxelization {
         if (indices === null || positions === null) return;
         const inverse = matrix.inverse(),
             bounds = new Float64Array(6);
+        // Not smaller than half the diagonal of a voxel, so no crossed voxel is
+        // missed. It is the side of the voxel when the 3 sizes are equal.
+        const voxelX = 2 / volume.getXSize();
+        const voxelY = 2 / volume.getYSize();
+        const voxelZ = 2 / volume.getZSize();
+        const tolerance = Math.sqrt((voxelX * voxelX + voxelY * voxelY + voxelZ * voxelZ) / 3);
         for (let triangle = 0; triangle < mesh.getNumTriangles(); triangle++) {
             const point = (corner: number) => {
                 const index = indices[triangle * 3 + corner]! * 3;
@@ -34,7 +40,6 @@ export class TriangleMeshVoxelization {
             const maxI = volume.getNearestIFromX(bounds[3]!);
             const maxJ = volume.getNearestJFromY(bounds[4]!);
             const maxK = volume.getNearestKFromZ(bounds[5]!);
-            const tolerance = 2 / volume.getXSize();
             for (let i = minI; i <= maxI; i++)
                 for (let j = minJ; j <= maxJ; j++)
                     for (let k = minK; k <= maxK; k++) {

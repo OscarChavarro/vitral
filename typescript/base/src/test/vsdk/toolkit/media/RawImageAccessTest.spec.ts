@@ -35,10 +35,10 @@ describe("RawImageAccessTest", () => {
     );
 
     it("given_rawRgbaPixels_when_set_then_theFirstRowIsTheBottomOne", () => {
-        // Arrange
+        // 1. Arrange
         const image = new RGBAImageUncompressed();
 
-        // Act
+        // Action
         image.setRawImage(1, 2, TWO_ROWS_RGBA);
 
         // Assert
@@ -50,11 +50,11 @@ describe("RawImageAccessTest", () => {
     });
 
     it("given_rgbaImage_when_rawImageIsAsked_then_getsAnIndependentCopy", () => {
-        // Arrange
+        // 1. Arrange
         const image = new RGBAImageUncompressed();
         image.setRawImage(1, 2, TWO_ROWS_RGBA);
 
-        // Act
+        // Action
         const copy: Int8Array = image.getRawImage();
         copy[0] = 99;
 
@@ -65,10 +65,10 @@ describe("RawImageAccessTest", () => {
     });
 
     it("given_rawRgbPixels_when_set_then_theFirstRowIsTheBottomOne", () => {
-        // Arrange
+        // 1. Arrange
         const image = new RGBImageUncompressed();
 
-        // Act
+        // Action
         image.setRawImage(1, 2, TWO_ROWS_RGB);
 
         // Assert
@@ -79,7 +79,9 @@ describe("RawImageAccessTest", () => {
     });
 
     it("given_rawPixelsOfTheWrongSize_when_set_then_isRejected", () => {
+        // Action / Assert
         expect(() => new RGBAImageUncompressed().setRawImage(2, 2, TWO_ROWS_RGBA)).toThrow(IllegalArgumentException);
+
         expect(() => new RGBImageUncompressed().setRawImage(2, 2, TWO_ROWS_RGB)).toThrow(IllegalArgumentException);
     });
 });

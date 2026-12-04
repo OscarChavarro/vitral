@@ -107,8 +107,9 @@ export abstract class ImageProcessing extends ProcessingElement {
             output.init(xSizeOut, ySizeOut);
             const xf: number = xSizeIn / xSizeOut;
             const yf: number = ySizeIn / ySizeOut;
-            const xfi: number = javaIntCast(xf);
-            const yfi: number = javaIntCast(yf);
+            // A dimension that grows takes one input pixel
+            const xfi: number = Math.max(1, javaIntCast(xf));
+            const yfi: number = Math.max(1, javaIntCast(yf));
             const w: number = Math.imul(xfi, yfi);
             let acumr: number;
             let acumg: number;
@@ -126,17 +127,14 @@ export abstract class ImageProcessing extends ProcessingElement {
                         y1 = (y0 + yfi) | 0;
                         for (y = y0; y < y1 && y < ySizeIn; y++) {
                             target = input.getPixelRgb(x, y);
-                            acumr += VSDK.signedByte2unsignedInteger(target.r) / w;
-                            acumg += VSDK.signedByte2unsignedInteger(target.g) / w;
-                            acumb += VSDK.signedByte2unsignedInteger(target.b) / w;
+                            acumr += VSDK.signedByte2unsignedInteger(target.r);
+                            acumg += VSDK.signedByte2unsignedInteger(target.g);
+                            acumb += VSDK.signedByte2unsignedInteger(target.b);
                         }
                     }
-                    if (acumr >= 255.0) acumr = 255.0;
-                    if (acumg >= 255.0) acumg = 255.0;
-                    if (acumb >= 255.0) acumb = 255.0;
-                    acum.r = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumr));
-                    acum.g = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumg));
-                    acum.b = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumb));
+                    acum.r = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumr / w));
+                    acum.g = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumg / w));
+                    acum.b = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumb / w));
                     output.putPixelRgb(xx, yy, acum);
                 }
             }

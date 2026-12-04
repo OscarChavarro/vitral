@@ -34,16 +34,15 @@ export class NAryTree<T> extends FundamentalEntity {
                 const node = new _NAryTreeIntermediateNode(parent.getData());
                 node.getChildren().push(new _NAryTreeLeafNode(newData));
                 this.root = node;
+                return true;
             } else {
                 const grandparent = this.searchParent(this.root!, parent);
                 if (grandparent === null) {
                     Logger.reportMessage(this, VSDK.FATAL_ERROR, "addChild", "unexpected structure! ");
                     return false;
                 }
-                grandparent.replaceChild(parent, new _NAryTreeLeafNode(newData));
+                return grandparent.replaceChild(parent, new _NAryTreeLeafNode(newData));
             }
-            // This intentionally retains the Java method's false return for a leaf promotion.
-            return false;
         }
         Logger.reportMessage(this, VSDK.FATAL_ERROR, "addChild", "unexpected node subclass");
         return false;

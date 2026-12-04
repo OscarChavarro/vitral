@@ -1,4 +1,3 @@
-import { VSDK } from "../../common/VSDK.js";
 import { MatrixNxM } from "../../common/linealAlgebra/MatrixNxM.js";
 import { MatrixSingularException } from "../../common/linealAlgebra/exceptions/MatrixSingularException.js";
 import type { DeterminantStrategy } from "./DeterminantStrategy.js";
@@ -6,6 +5,8 @@ import type { InverseStrategy } from "./InverseStrategy.js";
 import { MatrixAlgorithmsSupport } from "./MatrixAlgorithmsSupport.js";
 
 export class NaiveCofactorCpuStrategy implements DeterminantStrategy, InverseStrategy {
+    private static readonly SINGULARITY_TOLERANCE = 1e-15;
+
     public id(): string {
         return "naive-cofactor-cpu";
     }
@@ -18,8 +19,9 @@ export class NaiveCofactorCpuStrategy implements DeterminantStrategy, InverseStr
         const source = MatrixAlgorithmsSupport.toArray(matrix),
             determinant = this.determinantArray(source),
             n = source.length;
-        if (Math.abs(determinant) < VSDK.EPSILON)
+        if (this.isSingular(source, determinant))
             throw new MatrixSingularException("Trying to invert a matrix with zero determinant");
+        if (n === 1) return MatrixAlgorithmsSupport.fromArray([[1 / determinant]]);
         const cofactors = Array.from({ length: n }, () => new Array<number>(n));
         for (let row = 0; row < n; row++)
             for (let column = 0; column < n; column++)
@@ -29,6 +31,29 @@ export class NaiveCofactorCpuStrategy implements DeterminantStrategy, InverseStr
         for (let row = 0; row < n; row++)
             for (let column = 0; column < n; column++) inverse[row]![column] = cofactors[column]![row]! / determinant;
         return MatrixAlgorithmsSupport.fromArray(inverse);
+    }
+    /**
+    The determinant is compared with its Hadamard bounds (the product of the
+    lengths of the rows, and the one of the columns), so the scale of the
+    matrix does not matter.
+    */
+    private isSingular(matrix: number[][], determinant: number): boolean {
+        let rowBound = 1;
+        let columnBound = 1;
+        for (let i = 0; i < matrix.length; i++) {
+            let rowSum = 0;
+            let columnSum = 0;
+            for (let j = 0; j < matrix.length; j++) {
+                rowSum += matrix[i]![j]! * matrix[i]![j]!;
+                columnSum += matrix[j]![i]! * matrix[j]![i]!;
+            }
+            rowBound *= Math.sqrt(rowSum);
+            columnBound *= Math.sqrt(columnSum);
+        }
+        return !(
+            Math.abs(determinant) >
+            NaiveCofactorCpuStrategy.SINGULARITY_TOLERANCE * Math.min(rowBound, columnBound)
+        );
     }
     private determinantArray(matrix: number[][]): number {
         const n = matrix.length;

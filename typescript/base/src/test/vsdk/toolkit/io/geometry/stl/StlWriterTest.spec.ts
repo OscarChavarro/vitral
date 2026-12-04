@@ -131,7 +131,7 @@ describe("StlWriterTest", () => {
     }
 
     it("given_boxSolid_when_exporting_then_writesBinaryStlWithTwelveFacets", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const output = new ByteArrayOutputStream();
 
@@ -160,7 +160,7 @@ describe("StlWriterTest", () => {
     });
 
     it("given_sameSolid_when_exportingWithScaleFactor_then_verticesScaleAndNormalsStayEqual", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const unscaledOutput = new ByteArrayOutputStream();
         const scaledOutput = new ByteArrayOutputStream();
@@ -186,19 +186,22 @@ describe("StlWriterTest", () => {
     });
 
     it("given_rotatedSolid_when_exporting_then_preservesOriginalVertexPositionsAndClosedEdges", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         let rotation = new Matrix4x4d();
         rotation = rotation.eulerAnglesRotation(0.37, 0.41, 0.19);
-        PolyhedralBoundedSolidModeler.applyTransformation(solid, rotation);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
 
         const output = new ByteArrayOutputStream();
 
         // Action
-        StlWriter.exportSolid(solid, output);
+        PolyhedralBoundedSolidModeler.applyTransformation(solid, rotation);
 
         // Assert
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+
+        // Action
+        StlWriter.exportSolid(solid, output);
+
         const stl = parseBinaryStl(output.toByteArray());
         const expectedVertices: string[] = [];
         let i: number;
@@ -206,6 +209,7 @@ describe("StlWriterTest", () => {
             expectedVertices.push(asFloatKey(solid.getVerticesList().get(i).position));
         }
 
+        // Assert
         for (i = 0; i < stl.facets.length; i++) {
             const facet = stl.facets[i]!;
             expect(expectedVertices).toContain(asFloatKey(facet.vertex0));
@@ -216,7 +220,7 @@ describe("StlWriterTest", () => {
     });
 
     it("given_invalidScaleFactor_when_exporting_then_rejectsArgument", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const output = new ByteArrayOutputStream();
 
@@ -225,7 +229,7 @@ describe("StlWriterTest", () => {
     });
 
     it("given_solidWithCollapsedEdge_when_exporting_then_reportsDegenerateEdge", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const edge = solid.getEdgesList().get(0);
         const start = edge.rightHalf!.startingVertex;
@@ -238,7 +242,7 @@ describe("StlWriterTest", () => {
     });
 
     it("given_solidWithNonPlanarFace_when_exporting_then_reportsFaceCoplanarityFailure", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face = solid.getPolygonsList().get(0);
         const halfEdge = face.boundariesList.get(0).boundaryStartHalfEdge!;

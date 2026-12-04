@@ -38,6 +38,7 @@ describe("EntityControlSpecificationsTest", () => {
     ];
 
     it("everyControlSpecificationHasMatchingAccessors", () => {
+        // Action / Assert
         for (const entity of SAMPLES) {
             for (const text of entity.getControlSpecifications()) {
                 const specification = ControlSpecification.parse(text);

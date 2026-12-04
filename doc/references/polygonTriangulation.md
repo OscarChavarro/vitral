@@ -13,6 +13,7 @@ have numbered sections.
 | Algorithm | References |
 |---|---|
 | `monotoneDecomposition` | [SEID1991] |
+| `earClipping` | [MEIS1975]; its bridges to the holes, [EBER2002] |
 | `delaunay` | [LEE1986], [CHEW1987], [BOIS2002], [SHEW2015] |
 | `conforming` | [SHEW2000], [SHEW2002], [LAWS1977], [GUIB1985] |
 | `gabriel` | [RUPP1995], [SHEW2000], [SHEW2002] |
@@ -55,3 +56,10 @@ have numbered sections.
 | [SHEW2002] | Shewchuk. Delaunay Refinement Algorithms for Triangular Mesh Generation. Computational Geometry 22(1-3), 2002, pp. 21-74 | Page of the author, manuscript of 2001 |
 | [SHEW2015] | Shewchuk, Brown. Fast Segment Insertion and Incremental Construction of Constrained Delaunay Triangulations. Computational Geometry 48(8), 2015, pp. 554-574 | Page of an author, preprint |
 | [TOUR2010b] | Tournois, Alliez, Devillers. 2D Centroidal Voronoi Tessellations with Constraints. Numer. Math. Theor. Meth. Appl. 3(2), 2010, pp. 212-222 | [HAL](https://inria.hal.science/inria-00523812) |
+
+## Without a copy here
+
+| Key | Article |
+|---|---|
+| [EBER2002] | Eberly. Triangulation by Ear Clipping. Geometric Tools, 2002 |
+| [MEIS1975] | Meisters. Polygons Have Ears. The American Mathematical Monthly 82(6), 1975, pp. 648-651 |

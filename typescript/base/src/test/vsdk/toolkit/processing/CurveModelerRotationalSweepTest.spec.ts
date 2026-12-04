@@ -15,7 +15,7 @@ Euler-operator profile construction style from Ch. 11.5.
 */
 describe("CurveModelerRotationalSweepTest", () => {
     it("given_wireWithOneEndpointOnXAxis_when_rotationalSweep_then_returnsValidSolid", () => {
-        // Arrange
+        // 1. Arrange
         const wire: PolyhedralBoundedSolid = createWireProfile(
             new Vector3Dd(0.0, 0.0, 0.0),
             new Vector3Dd(0.8, 0.35, 0.0),
@@ -32,7 +32,7 @@ describe("CurveModelerRotationalSweepTest", () => {
     });
 
     it("given_wireWithBothEndpointsOnXAxis_when_rotationalSweep_then_returnsValidSolid", () => {
-        // Arrange
+        // 1. Arrange
         const wire: PolyhedralBoundedSolid = createWireProfile(
             new Vector3Dd(0.0, 0.0, 0.0),
             new Vector3Dd(0.6, 0.4, 0.0),

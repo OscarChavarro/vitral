@@ -4,6 +4,7 @@ import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentE
 import { IllegalStateException } from "../../../../java/lang/IllegalStateException.js";
 import { Integer } from "../../../../java/lang/Integer.js";
 import { Throwable } from "../../../../java/lang/Throwable.js";
+import type { Material } from "./Material.js";
 import { SimpleMaterial } from "./SimpleMaterial.js";
 //= References:                                                             =
 //= [COOK1982] Cook, Robert L.; Torrance, Kenneth E. "A Reflectance Model   =
@@ -61,14 +62,6 @@ then under `etc/materials`) and it parses it. Only the first is bound to a file
 system, so it stays with the caller: `MicrofacetCsvLoader.load` in
 `@vitral/fs` is that constructor, and a browser fetches the text. The parse is
 `fromCsvText` here, literal down to the exception each failure raises.
-
-At the end of the stream Java's `PersistenceElement.readAsciiLine` throws
-`EOFException` (its `readBytes` rejects a short read), and the loop catches
-it as `eofLike` and leaves the table. So the text after the last newline is
-not a line, and a missing material raises the `IllegalArgumentException`
-after the loop; the same happens here. Before the 2026-11-28 update of
-Java's `PersistenceElement`, `readBytes` ignored the end of the stream and
-that read never ended (`OutOfMemoryError`).
 */
 export class MicroFacetedMaterial extends SimpleMaterial {
     public static readonly FRESNEL_MODEL_SCHLICK = 0;
@@ -160,6 +153,10 @@ export class MicroFacetedMaterial extends SimpleMaterial {
         this.geometryModel = config.geometryModel;
     }
 
+    public override copy(): Material {
+        return new MicroFacetedMaterial(this);
+    }
+
     public getRoughness(): number {
         return this.roughness;
     }
@@ -239,7 +236,7 @@ export class MicroFacetedMaterial extends SimpleMaterial {
         const defaultConfig: MicrofacetConfig = MicroFacetedMaterial.defaultConfig();
         const normalizedName: string = MicroFacetedMaterial.trim(materialName).toLowerCase();
         try {
-            const lines: string[] = MicroFacetedMaterial.readAsciiLines(csvText);
+            const lines: string[] = MicroFacetedMaterial.readLines(csvText);
             let lineIndex = 0;
             const headerLine: string | null = lineIndex < lines.length ? lines[lineIndex++]! : null;
             if (headerLine === null || MicroFacetedMaterial.isBlank(headerLine)) {
@@ -354,15 +351,9 @@ export class MicroFacetedMaterial extends SimpleMaterial {
         throw new IllegalArgumentException("SimpleMaterial '" + materialName + "' not found in CSV: " + sourceName);
     }
 
-    /**
-    The lines Java's loop obtains from `readAsciiLine`: every `\r` is dropped,
-    and each `\n` ends a line. The text after the last `\n` is not a line (see
-    the class note).
-    */
-    private static readAsciiLines(csvText: string): string[] {
-        const lines: string[] = csvText.split("\n").map((line) => line.replace(/\r/g, ""));
-        lines.pop();
-        return lines;
+    /** The lines of Java's `BufferedReader.readLine`; a last empty one is skipped as any blank line */
+    private static readLines(csvText: string): string[] {
+        return csvText.split(/\r\n|\r|\n/);
     }
 
     /** Java's `String.trim`: strips the code points up to U+0020 at both ends. */

@@ -4,6 +4,8 @@ import { MatrixNotSquareException } from "../../common/linealAlgebra/exceptions/
 import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
 
 export class MatrixAlgorithmsSupport {
+    private static readonly SINGULARITY_TOLERANCE = 1e-14;
+
     private constructor() {}
     public static requireNonNull(matrix: MatrixNxM | null): asserts matrix is MatrixNxM {
         if (matrix === null) throw new IllegalArgumentException("matrix cannot be null");
@@ -11,6 +13,16 @@ export class MatrixAlgorithmsSupport {
     public static requireSquare(matrix: MatrixNxM | null): asserts matrix is MatrixNxM {
         this.requireNonNull(matrix);
         if (matrix.getNumRows() !== matrix.getNumColumns()) throw new MatrixNotSquareException("Matrix must be square");
+    }
+    /**
+    Largest magnitude of each column, the reference to decide if a pivot of
+    that column is zero regardless of the scale of the matrix.
+    */
+    public static columnScales(values: number[][]): number[] {
+        return values[0]!.map((_, column) => values.reduce((scale, row) => Math.max(scale, Math.abs(row[column]!)), 0));
+    }
+    public static isNullPivot(pivot: number, columnScale: number): boolean {
+        return !(Math.abs(pivot) > MatrixAlgorithmsSupport.SINGULARITY_TOLERANCE * columnScale);
     }
     public static toArray(matrix: MatrixNxM): number[][] {
         const values = Array.from({ length: matrix.getNumRows() }, () => new Array<number>(matrix.getNumColumns()));

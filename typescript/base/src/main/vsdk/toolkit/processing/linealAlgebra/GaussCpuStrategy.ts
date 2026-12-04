@@ -1,4 +1,3 @@
-import { VSDK } from "../../common/VSDK.js";
 import { MatrixNxM } from "../../common/linealAlgebra/MatrixNxM.js";
 import { MatrixSingularException } from "../../common/linealAlgebra/exceptions/MatrixSingularException.js";
 import type { DeterminantStrategy } from "./DeterminantStrategy.js";
@@ -12,7 +11,8 @@ export class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy {
     public determinant(matrix: MatrixNxM): number {
         MatrixAlgorithmsSupport.requireSquare(matrix);
         const a = MatrixAlgorithmsSupport.toArray(matrix),
-            n = a.length;
+            n = a.length,
+            scales = MatrixAlgorithmsSupport.columnScales(a);
         let sign = 1;
         for (let k = 0; k < n; k++) {
             let pivot = k,
@@ -22,7 +22,7 @@ export class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy {
                     max = Math.abs(a[i]![k]!);
                     pivot = i;
                 }
-            if (Math.abs(max) < VSDK.EPSILON) return 0;
+            if (MatrixAlgorithmsSupport.isNullPivot(max, scales[k]!)) return 0;
             if (pivot !== k) {
                 [a[pivot], a[k]] = [a[k]!, a[pivot]!];
                 sign = -sign;
@@ -40,7 +40,8 @@ export class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy {
     public inverse(matrix: MatrixNxM): MatrixNxM {
         MatrixAlgorithmsSupport.requireSquare(matrix);
         const a = MatrixAlgorithmsSupport.toArray(matrix),
-            n = a.length;
+            n = a.length,
+            scales = MatrixAlgorithmsSupport.columnScales(a);
         const inverse = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
         for (let column = 0; column < n; column++) {
             let pivot = column,
@@ -50,7 +51,7 @@ export class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy {
                     max = Math.abs(a[i]![column]!);
                     pivot = i;
                 }
-            if (Math.abs(max) < VSDK.EPSILON)
+            if (MatrixAlgorithmsSupport.isNullPivot(max, scales[column]!))
                 throw new MatrixSingularException("Matrix is singular during Gauss-Jordan elimination");
             if (pivot !== column) {
                 [a[pivot], a[column]] = [a[column]!, a[pivot]!];

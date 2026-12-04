@@ -64,7 +64,7 @@ a contact.</p>
 <p>It replaced a test by sampling: 27 probes in the common bounding box,
 then a grid built from the vertex coordinates of both solids. That test
 missed overlaps that fell between the samples (two prisms with coplanar
-ends overlapping in a corner, InteriorOverlapPredicateTest) and its cost
+ends overlapping in a corner, PolyhedralBoundedSolidInteriorOverlapTest) and its cost
 grew with the cube of the number of vertices.</p>
 */
 export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSolidOperator {

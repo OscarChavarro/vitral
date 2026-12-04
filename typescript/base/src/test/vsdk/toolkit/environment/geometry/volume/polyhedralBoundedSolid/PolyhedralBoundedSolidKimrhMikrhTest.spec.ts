@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { PolyhedralBoundedSolidEulerOperators } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 import type { _PolyhedralBoundedSolidFace } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
 import type { _PolyhedralBoundedSolidLoop } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.js";
@@ -25,7 +24,7 @@ describe("PolyhedralBoundedSolidKimrhMikrhTest", () => {
     }
 
     it("given_boxSolid_when_lkimrh_then_faceIsRemovedAndItsLoopBecomesInnerLoop", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face1 = solid.getPolygonsList().get(0)!;
         const face2 = solid.getPolygonsList().get(1)!;
@@ -49,7 +48,7 @@ describe("PolyhedralBoundedSolidKimrhMikrhTest", () => {
     });
 
     it("given_faceWithInnerLoop_when_lmikrh_then_innerLoopBecomesNewFaceOuterLoop", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face1 = solid.getPolygonsList().get(0)!;
         const face2 = solid.getPolygonsList().get(1)!;

@@ -5,10 +5,13 @@ import { _TriangulationTrapezoid } from "./_TriangulationTrapezoid.js";
 import { _TriangulationTrapezoidQueryNode } from "./_TriangulationTrapezoidQueryNode.js";
 
 /** Incremental Seidel-map insertion. The traversal/relinking pass follows below. */
+/**
+Step 3.1.1 of [SEID1991].3: adds a segment to T(S) and Q(S).
+*/
 export class _IncrementalSegmentInserter {
     private constructor() {}
     private static trap(index: number): _TriangulationTrapezoid {
-        return _Construct.trapezoidAt(index)!;
+        return _Construct.trapezoidAt(index);
     }
 
     private static normalizeSegmentForInsertion(segment: _TriangulationSegment, swapped: { value: boolean }): void {
@@ -34,6 +37,10 @@ export class _IncrementalSegmentInserter {
         }
     }
 
+    /**
+    Splits the trapezoid that contains the endpoint by a horizontal line. Its sink
+    becomes a Y node.
+    */
     private static splitTrapezoidAtEndpoint(index: number, segment: _TriangulationSegment, first: boolean): number {
         const endpoint = first ? segment.startPoint : segment.endPoint;
         const other = first ? segment.endPoint : segment.startPoint;
@@ -79,33 +86,6 @@ export class _IncrementalSegmentInserter {
         ).hasBeenInserted;
     }
 
-    private static isLeftOf(segmentIndex: number, point: Vector2Dd): boolean {
-        const segment = _Construct.segmentAt(segmentIndex);
-        let area: number;
-        if (_Construct.greaterThan(segment.endPoint, segment.startPoint)) {
-            area = _Construct.fpEqual(segment.endPoint.y, point.y)
-                ? point.x < segment.endPoint.x
-                    ? 1
-                    : -1
-                : _Construct.fpEqual(segment.startPoint.y, point.y)
-                  ? point.x < segment.startPoint.x
-                      ? 1
-                      : -1
-                  : _Construct.cross(segment.startPoint, segment.endPoint, point);
-        } else {
-            area = _Construct.fpEqual(segment.endPoint.y, point.y)
-                ? point.x < segment.endPoint.x
-                    ? 1
-                    : -1
-                : _Construct.fpEqual(segment.startPoint.y, point.y)
-                  ? point.x < segment.startPoint.x
-                      ? 1
-                      : -1
-                  : _Construct.cross(segment.endPoint, segment.startPoint, point);
-        }
-        return area > 0;
-    }
-
     private static locateOrInsertEndpointTrapezoid(
         index: number,
         segment: _TriangulationSegment,
@@ -125,6 +105,10 @@ export class _IncrementalSegmentInserter {
         return this.splitTrapezoidAtEndpoint(index, segment, first);
     }
 
+    /**
+    Merges the contiguous trapezoids of one side of the segment that have the same
+    bounding segments.
+    */
     private static mergeTrapezoids(segmentIndex: number, first: number, last: number, side: number): number {
         let current = first;
         while (
@@ -166,6 +150,11 @@ export class _IncrementalSegmentInserter {
         return 0;
     }
 
+    /**
+    Adds the endpoints that are not in T(S), threads the segment through the
+    trapezoids from top to bottom, cutting each one in two (its sink becomes an X
+    node), and merges the pieces of each side.
+    */
     public static addSegment(segmentIndex: number): number {
         const s = new _TriangulationSegment();
         let sk: _TriangulationTrapezoidQueryNode;
@@ -284,7 +273,7 @@ export class _IncrementalSegmentInserter {
                     if (td0 > 0 && td1 > 0) {
                         if (
                             this.trap(td0).rightSegmentIndex > 0 &&
-                            !this.isLeftOf(this.trap(td0).rightSegmentIndex, s.endPoint)
+                            !_Construct.isLeftOfSegment(this.trap(td0).rightSegmentIndex, s.endPoint)
                         ) {
                             this.trap(t).upperLeftTrapezoidIndex = -1;
                             this.trap(t).upperRightTrapezoidIndex = -1;
@@ -302,15 +291,11 @@ export class _IncrementalSegmentInserter {
                     }
                 }
 
-                if (
-                    _Construct.fpEqual(this.trap(t).lowerPoint.y, this.trap(tlast).lowerPoint.y) &&
-                    _Construct.fpEqual(this.trap(t).lowerPoint.x, this.trap(tlast).lowerPoint.x) &&
-                    tribot !== 0
-                ) {
+                if (_Construct.equalTo(this.trap(t).lowerPoint, this.trap(tlast).lowerPoint) && tribot !== 0) {
                     tmptriseg = isSwapped.value
                         ? _Construct.segmentAt(segmentIndex).previousSegmentIndex
                         : _Construct.segmentAt(segmentIndex).nextSegmentIndex;
-                    if (tmptriseg > 0 && this.isLeftOf(tmptriseg, s.startPoint)) {
+                    if (tmptriseg > 0 && _Construct.isLeftOfSegment(tmptriseg, s.startPoint)) {
                         this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperLeftTrapezoidIndex = t;
                         this.trap(tn).lowerLeftTrapezoidIndex = -1;
                         this.trap(tn).lowerRightTrapezoidIndex = -1;
@@ -368,7 +353,7 @@ export class _IncrementalSegmentInserter {
                     if (td0 > 0 && td1 > 0) {
                         if (
                             this.trap(td0).rightSegmentIndex > 0 &&
-                            !this.isLeftOf(this.trap(td0).rightSegmentIndex, s.endPoint)
+                            !_Construct.isLeftOfSegment(this.trap(td0).rightSegmentIndex, s.endPoint)
                         ) {
                             this.trap(t).upperLeftTrapezoidIndex = -1;
                             this.trap(t).upperRightTrapezoidIndex = -1;
@@ -386,15 +371,11 @@ export class _IncrementalSegmentInserter {
                     }
                 }
 
-                if (
-                    _Construct.fpEqual(this.trap(t).lowerPoint.y, this.trap(tlast).lowerPoint.y) &&
-                    _Construct.fpEqual(this.trap(t).lowerPoint.x, this.trap(tlast).lowerPoint.x) &&
-                    tribot !== 0
-                ) {
+                if (_Construct.equalTo(this.trap(t).lowerPoint, this.trap(tlast).lowerPoint) && tribot !== 0) {
                     tmptriseg = isSwapped.value
                         ? _Construct.segmentAt(segmentIndex).previousSegmentIndex
                         : _Construct.segmentAt(segmentIndex).nextSegmentIndex;
-                    if (tmptriseg > 0 && this.isLeftOf(tmptriseg, s.startPoint)) {
+                    if (tmptriseg > 0 && _Construct.isLeftOfSegment(tmptriseg, s.startPoint)) {
                         this.trap(this.trap(t).lowerRightTrapezoidIndex).upperLeftTrapezoidIndex = t;
                         this.trap(tn).lowerLeftTrapezoidIndex = -1;
                         this.trap(tn).lowerRightTrapezoidIndex = -1;
@@ -419,19 +400,9 @@ export class _IncrementalSegmentInserter {
                 }
                 t = this.trap(t).lowerRightTrapezoidIndex;
             } else {
-                const tmpPoint = new Vector2Dd();
                 let tnext: number;
-                let isD0 = false;
-
-                if (_Construct.fpEqual(this.trap(t).lowerPoint.y, s.startPoint.y)) {
-                    if (this.trap(t).lowerPoint.x > s.startPoint.x) isD0 = true;
-                } else {
-                    const y0 = this.trap(t).lowerPoint.y;
-                    tmpPoint.y = y0;
-                    const yt = (y0 - s.startPoint.y) / (s.endPoint.y - s.startPoint.y);
-                    tmpPoint.x = s.startPoint.x + yt * (s.endPoint.x - s.startPoint.x);
-                    if (_Construct.lessThan(tmpPoint, this.trap(t).lowerPoint)) isD0 = true;
-                }
+                // The two lower neighbours meet at the lower point
+                const isD0 = !_Construct.isLeftOf(s.startPoint, s.endPoint, this.trap(t).lowerPoint);
 
                 if (this.trap(t).upperLeftTrapezoidIndex > 0 && this.trap(t).upperRightTrapezoidIndex > 0) {
                     if (this.trap(t).savedUpperNeighborIndex > 0) {
@@ -466,7 +437,7 @@ export class _IncrementalSegmentInserter {
                     if (td0 > 0 && td1 > 0) {
                         if (
                             this.trap(td0).rightSegmentIndex > 0 &&
-                            !this.isLeftOf(this.trap(td0).rightSegmentIndex, s.endPoint)
+                            !_Construct.isLeftOfSegment(this.trap(td0).rightSegmentIndex, s.endPoint)
                         ) {
                             this.trap(t).upperLeftTrapezoidIndex = -1;
                             this.trap(t).upperRightTrapezoidIndex = -1;
@@ -484,11 +455,7 @@ export class _IncrementalSegmentInserter {
                     }
                 }
 
-                if (
-                    _Construct.fpEqual(this.trap(t).lowerPoint.y, this.trap(tlast).lowerPoint.y) &&
-                    _Construct.fpEqual(this.trap(t).lowerPoint.x, this.trap(tlast).lowerPoint.x) &&
-                    tribot !== 0
-                ) {
+                if (_Construct.equalTo(this.trap(t).lowerPoint, this.trap(tlast).lowerPoint) && tribot !== 0) {
                     this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperLeftTrapezoidIndex = t;
                     this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperRightTrapezoidIndex = -1;
                     this.trap(this.trap(t).lowerRightTrapezoidIndex).upperLeftTrapezoidIndex = tn;

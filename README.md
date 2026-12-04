@@ -57,7 +57,7 @@ and method names are kept in four ports. Java is the reference for names
 
 | Port | Core | Rendering and GUI adapters | Applications |
 |---|---|---|---|
-| `java/` | `java/base` (558 source files) | `awt` (AWT / Swing), `jogl2`, `jogl4` (OpenGL through JOGL), `android`, `jme` | `java/testsuite`: scene editor, offline examples, techniques, benchmarks, tools |
+| `java/` | `java/base` (558 source files) | `awt` (AWT / Swing), `jogl2`, `jogl4` (OpenGL through JOGL), `android` | `java/testsuite`: scene editor, offline examples, techniques, benchmarks, tools |
 | `cpp/` | `cpp/base` (C++11, no STL containers: a Java-like layer in `base/src/main/java`) | `opengl4`, `opengl1`, `glfw`, `glut`, `gtk4`, `xlib`, `xt` / `xm` / `xaw`, `svgalib` | `cpp/testsuite`: scene editor (Xt + OpenGL, Xlib, frame buffer), offline and OpenGL examples |
 | `cpp/x86_64_smp_kernel/` | uses `cpp/base` | its own VGA / VBE video and drivers | a small preemptive SMP kernel for i386 and x86_64 that runs the raytracer and the scene editor without an operating system |
 | `turboc/` | `turboc/base` (pre-ISO C++ subset of `cpp/base`) | `opengl1`, `glut`, `xt` / `xm` / `xaw`, `bgi`, `dos` | scene editor (Xt), offline examples, BGI examples for DOS |

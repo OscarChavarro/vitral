@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolidTestFixtures } from "./PolyhedralBoundedSolidTestFixtures.js";
 
@@ -12,7 +11,7 @@ contacts are not double-counted as volume piercings.</p>
  */
 describe("PolyhedralBoundedSolidQuantitativeInvisibilityTest", () => {
     it("given_rayEnteringBoxThroughEdge_when_measuringQuantitativeInvisibility_then_countsSinglePiercing", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 2.0, 2.0, 0.0, 0.0, 0.0);
 
         // Action
@@ -26,7 +25,7 @@ describe("PolyhedralBoundedSolidQuantitativeInvisibilityTest", () => {
     });
 
     it("given_rayEnteringBoxThroughVertex_when_measuringQuantitativeInvisibility_then_countsSinglePiercing", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 2.0, 2.0, 0.0, 0.0, 0.0);
 
         // Action
@@ -40,7 +39,7 @@ describe("PolyhedralBoundedSolidQuantitativeInvisibilityTest", () => {
     });
 
     it("given_raySlidingAlongBoundaryWithoutEnteringVolume_when_measuringQuantitativeInvisibility_then_itDoesNotCountTangentialContact", () => {
-        // Arrange
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 2.0, 2.0, 0.0, 0.0, 0.0);
 
         // Action

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { IllegalStateException } from "java/lang/IllegalStateException.js";
 import { RuntimeException } from "java/lang/RuntimeException.js";
 import { StringBuilder } from "java/lang/StringBuilder.js";
@@ -52,6 +51,7 @@ describe("SetOpContractTest", () => {
     it.each(corpusOperations())(
         "given_referencePair_when_setOp_then_operandsAreUnchanged: %s op=%i",
         (sample: CsgSampleCorpus, op: number) => {
+            // 1. Arrange
             const pair = CsgSampleCorpusFixtures.createPair(sample);
             const beforeA = PolyhedralBoundedSolidTopologySummary.from(pair[0]!).toString();
             const beforeB = PolyhedralBoundedSolidTopologySummary.from(pair[1]!).toString();
@@ -67,17 +67,24 @@ describe("SetOpContractTest", () => {
                 }
             }
 
-            expect(PolyhedralBoundedSolidTopologySummary.from(pair[0]!).toString()).toBe(beforeA);
-            expect(PolyhedralBoundedSolidTopologySummary.from(pair[1]!).toString()).toBe(beforeB);
+            // Action
+            const firstSummary = PolyhedralBoundedSolidTopologySummary.from(pair[0]!);
+            const secondSummary = PolyhedralBoundedSolidTopologySummary.from(pair[1]!);
+
+            // Assert
+            expect(firstSummary.toString()).toBe(beforeA);
+            expect(secondSummary.toString()).toBe(beforeB);
             expect(PolyhedralBoundedSolidVolumeOracle.solidVolume(pair[0]!)).toBe(volumeA);
             expect(PolyhedralBoundedSolidVolumeOracle.solidVolume(pair[1]!)).toBe(volumeB);
         },
     );
 
     it("given_operands_when_setOpDestructive_then_operandsAreConsumed", () => {
+        // 1. Arrange
         const a = new OrientedBox(2, 2, 2, translation(0, 0, 0)).toSolid();
         const b = new OrientedBox(2, 2, 2, translation(1, 1, 1)).toSolid();
 
+        // Action
         const result = PolyhedralBoundedSolidModeler.setOpDestructive(
             a,
             b,
@@ -87,6 +94,7 @@ describe("SetOpContractTest", () => {
             true,
         );
 
+        // Assert
         expect(Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(result) - 15.0)).toBeLessThanOrEqual(1.0e-9);
         expect(
             Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(a) - 8.0),
@@ -95,25 +103,31 @@ describe("SetOpContractTest", () => {
     });
 
     it("given_sameSolidTwice_when_subtracting_then_resultIsTheEmptySolid", () => {
+        // 1. Arrange
         const a = new OrientedBox(1, 2, 3, translation(0.5, 0, 0)).toSolid();
         const b = PolyhedralBoundedSolidStructuralCopy.copy(a);
 
+        // Action
         const result = PolyhedralBoundedSolidModeler.setOp(a, b, PolyhedralBoundedSolidModeler.SUBTRACT);
 
+        // Assert
         expect(PolyhedralBoundedSolidModeler.isEmptyResult(result)).toBe(true);
     });
 
     it.each([PolyhedralBoundedSolidModeler.INTERSECTION, PolyhedralBoundedSolidModeler.SUBTRACT])(
         "given_disjointOrContainedOperands_when_emptyByDefinition_then_emptySolid: op=%i",
         (op: number) => {
+            // 1. Arrange
             const a =
                 op === PolyhedralBoundedSolidModeler.SUBTRACT
                     ? new OrientedBox(1, 1, 1, translation(0, 0, 0)).toSolid()
                     : new OrientedBox(1, 1, 1, translation(5, 0, 0)).toSolid();
             const b = new OrientedBox(3, 3, 3, translation(0, 0, 0)).toSolid();
 
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(a, b, op);
 
+            // Assert
             expect(PolyhedralBoundedSolidModeler.isEmptyResult(result)).toBe(true);
         },
     );
@@ -129,6 +143,7 @@ describe("SetOpContractTest", () => {
         PolyhedralBoundedSolidModeler.INTERSECTION,
         PolyhedralBoundedSolidModeler.SUBTRACT,
     ])("given_rotatedCrossPair_when_setOp_then_neverASilentEmptySolid: op=%i", (op: number) => {
+        // 1. Arrange
         const pair = CsgSampleCorpusFixtures.createPair(CsgSampleCorpus.CROSS_PAIR);
         PolyhedralBoundedSolidModeler.applyTransformation(
             pair[0]!,
@@ -139,24 +154,33 @@ describe("SetOpContractTest", () => {
             RigidMotionInvarianceGateTestSupport.GENERIC_ROTATION,
         );
 
+        // Action / Assert
         if (op === PolyhedralBoundedSolidModeler.SUBTRACT) {
             expect(() => PolyhedralBoundedSolidModeler.setOp(pair[0]!, pair[1]!, op, false, true, false)).toThrow(
                 NonManifoldBooleanResultException,
             );
             return;
         }
+
+        // Action
         const result = PolyhedralBoundedSolidModeler.setOp(pair[0]!, pair[1]!, op, false, true, false);
 
+        // Assert
         expect(PolyhedralBoundedSolidModeler.isEmptyResult(result), "silent empty result").toBe(false);
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result, new StringBuilder())).toBe(true);
     });
 
     it("given_typedFailures_then_theyShareTheBaseAndStayIllegalState", () => {
+        // 1. Arrange
         const nonManifold = new NonManifoldBooleanResultException("x");
+
+        // Action
+        const failed = new SolidOperationFailedException("x", new RuntimeException());
+
+        // Assert
         expect(nonManifold).toBeInstanceOf(PolyhedralBoundedSolidOperationException);
         expect(nonManifold).toBeInstanceOf(IllegalStateException);
         expect(new InvalidSolidResultException("x")).toBeInstanceOf(PolyhedralBoundedSolidOperationException);
-        const failed = new SolidOperationFailedException("x", new RuntimeException());
         expect(failed).toBeInstanceOf(PolyhedralBoundedSolidOperationException);
         expect(failed.getCause()).toBeInstanceOf(RuntimeException);
         expect(new InvalidOperandException("x")).toBeInstanceOf(PolyhedralBoundedSolidOperationException);
@@ -167,6 +191,7 @@ describe("SetOpContractTest", () => {
     the pipeline runs: a cube with one vertex lifted has non-planar faces.
     */
     it("given_operandWithNonPlanarFaces_when_setOp_then_invalidOperand", () => {
+        // 1. Arrange
         const warped = new OrientedBox(1, 1, 1, translation(0, 0, 0)).toSolid();
         const box = new OrientedBox(1, 1, 1, translation(0.3, 0.2, 0.1)).toSolid();
         warped.getVerticesList().get(0)!.position = warped
@@ -174,6 +199,7 @@ describe("SetOpContractTest", () => {
             .get(0)!
             .position.add(new Vector3Dd(0.1, 0.2, 0.3));
 
+        // Action / Assert
         expect(() => PolyhedralBoundedSolidModeler.setOp(warped, box, PolyhedralBoundedSolidModeler.UNION)).toThrow(
             InvalidOperandException,
         );

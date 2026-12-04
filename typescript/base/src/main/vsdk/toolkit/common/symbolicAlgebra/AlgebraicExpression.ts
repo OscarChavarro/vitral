@@ -53,7 +53,37 @@ export class AlgebraicExpression extends FundamentalEntity {
         }
     }
 
+    private isNumber(token: string): boolean {
+        return /^[0-9.]/.test(token);
+    }
+
+    private parseNumber(token: string): number {
+        // Double.parseDouble also accepts forms such as "2d" or "0x1p3"
+        if (!/^([0-9]+\.?[0-9]*|\.[0-9]+)([eE][0-9]+)?$/.test(token)) {
+            throw new AlgebraicExpressionException('Parse error, invalid number "' + token + '"');
+        }
+        return Double.parseDouble(token);
+    }
+
+    private checkParenthesis(tokens: ArrayList<string>): void {
+        let level = 0;
+        for (let i = 0; i < tokens.size() && level >= 0; i++) {
+            if (tokens.get(i) === "(") {
+                level++;
+            } else if (tokens.get(i) === ")") {
+                level--;
+            }
+        }
+        if (level !== 0) {
+            throw new AlgebraicExpressionException("Parse error, unbalanced parenthesis");
+        }
+    }
+
     private buildExpressionTree(tokens: ArrayList<string>): _AlgebraicExpressionNode {
+        if (tokens.isEmpty()) {
+            throw new AlgebraicExpressionException("Parse error, missing operand");
+        }
+
         // Trim enclosing parentheses only when they enclose the entire expression.
         while (tokens.get(0) === "(" && tokens.get(tokens.size() - 1) === ")") {
             let level = 0;
@@ -74,6 +104,9 @@ export class AlgebraicExpression extends FundamentalEntity {
             }
             tokens.remove(tokens.size() - 1);
             tokens.remove(0);
+            if (tokens.isEmpty()) {
+                throw new AlgebraicExpressionException("Parse error, empty parenthesis");
+            }
         }
 
         if (tokens.size() === 1) {
@@ -82,14 +115,17 @@ export class AlgebraicExpression extends FundamentalEntity {
             if (this.isOperator(token)) {
                 throw new AlgebraicExpressionException("Parse error, invalid placement for operator '" + c + "'");
             }
-            // Java Character.isDigit(char) recognizes Unicode decimal digits.
-            if (/\p{Nd}/u.test(c) || c === "-") {
-                return new _AlgebraicExpressionConstantNode(Double.parseDouble(token));
+            if (this.isNumber(token)) {
+                return new _AlgebraicExpressionConstantNode(this.parseNumber(token));
             }
             return new _AlgebraicExpressionVariableNode(this, token);
         }
 
-        const topLevelConnectorIndexes = new ArrayList<number>();
+        // Search for the top level binary operator that is evaluated last
+        let lastAdditive = -1;
+        let lastMultiplicative = -1;
+        let firstPower = -1;
+        let operandExpected = true;
         let level = 0;
         for (let i = 0; i < tokens.size(); i++) {
             const token = tokens.get(i);
@@ -99,52 +135,64 @@ export class AlgebraicExpression extends FundamentalEntity {
                 continue;
             } else if (c === ")") {
                 level--;
+                operandExpected = false;
                 continue;
             }
-            if (level === 0 && this.isOperator(token)) {
-                topLevelConnectorIndexes.add(i);
+            if (level !== 0) {
+                continue;
+            }
+            if (!this.isOperator(token)) {
+                operandExpected = false;
+            } else if (operandExpected) {
+                // Only the sign of an operand can be here
+                if (c !== "-") {
+                    throw new AlgebraicExpressionException("Parse error, invalid placement for operator '" + c + "'");
+                }
+            } else {
+                operandExpected = true;
+                if (c === "+" || c === "-") {
+                    // Left associative: the last one is the main one
+                    lastAdditive = i;
+                } else if (c === "*" || c === "/") {
+                    lastMultiplicative = i;
+                } else if (firstPower < 0) {
+                    // Right associative: the first one is the main one
+                    firstPower = i;
+                }
             }
         }
 
-        if (topLevelConnectorIndexes.isEmpty()) {
-            const unary = new _AlgebraicExpressionUnaryOperatorNode(this, tokens.get(0));
+        // The sign of an operand goes before `^`, and after the others
+        let mainConnector = lastAdditive;
+        if (mainConnector < 0) {
+            mainConnector = lastMultiplicative;
+        }
+        if (mainConnector < 0 && tokens.get(0) === "-") {
             tokens.remove(0);
+            if (tokens.size() === 1 && this.isNumber(tokens.get(0))) {
+                return new _AlgebraicExpressionConstantNode(-this.parseNumber(tokens.get(0)));
+            }
+            const unary = new _AlgebraicExpressionUnaryOperatorNode(this, "-");
             unary.setOperand(this.buildExpressionTree(tokens));
             return unary;
         }
+        if (mainConnector < 0) {
+            mainConnector = firstPower;
+        }
 
-        // Within each precedence group, Java selects the first connector.
-        // The resulting binary chains group from the right.
-        let mainConnector = 0;
-        for (const index of topLevelConnectorIndexes) {
-            if (tokens.get(index).charAt(0) === "^") {
-                mainConnector = index;
-                break;
+        if (mainConnector < 0) {
+            // Try a functional form expression
+            const functionName = tokens.get(0);
+            if (functionName === "(" || this.isNumber(functionName)) {
+                throw new AlgebraicExpressionException('Parse error, missing operator after "' + functionName + '"');
             }
-        }
-        for (const index of topLevelConnectorIndexes) {
-            const c = tokens.get(index).charAt(0);
-            if (c === "*" || c === "/") {
-                mainConnector = index;
-                break;
-            }
-        }
-        for (const index of topLevelConnectorIndexes) {
-            const c = tokens.get(index).charAt(0);
-            if (c === "+" || c === "-") {
-                mainConnector = index;
-                break;
-            }
+            const unary = new _AlgebraicExpressionUnaryOperatorNode(this, functionName);
+            tokens.remove(0);
+            unary.setOperand(this.buildExpressionTree(tokens));
+            return unary;
         }
 
         const operator = tokens.get(mainConnector).charAt(0);
-        if (operator === "-" && mainConnector === 0) {
-            const unary = new _AlgebraicExpressionUnaryOperatorNode(this, "-");
-            tokens.remove(0);
-            unary.setOperand(this.buildExpressionTree(tokens));
-            return unary;
-        }
-
         const leftTokens = new ArrayList<string>();
         for (let i = 0; i < mainConnector; i++) {
             leftTokens.add(tokens.get(i));
@@ -160,6 +208,11 @@ export class AlgebraicExpression extends FundamentalEntity {
         return binary;
     }
 
+    /**
+    Changes the expression. The binary operators are, from higher to lower
+    precedence, `^` (right associative), `*` and `/`, `+` and `-` (left
+    associative). The sign `-` of an operand goes after `^`, so `-2^2` is -4.
+    */
     public setExpression(expression: string): void {
         const stream = new StringReader(expression);
         const parser = new StreamTokenizer(stream);
@@ -168,15 +221,17 @@ export class AlgebraicExpression extends FundamentalEntity {
         parser.eolIsSignificant(false);
         parser.slashSlashComments(false);
         parser.slashStarComments(false);
-        parser.whitespaceChars(32, 32);
+        parser.whitespaceChars(0, 32);
         parser.wordChars(65, 90);
         parser.wordChars(97, 122);
         parser.wordChars(48, 57);
         parser.wordChars(95, 95);
+        // Numbers are read as words: StreamTokenizer.parseNumbers would take
+        // the operator `-` as part of them
+        parser.wordChars(46, 46);
         for (const operator of "+-*/()^") {
             parser.ordinaryChar(operator.charCodeAt(0));
         }
-        parser.parseNumbers();
 
         let tokenType: number;
         do {
@@ -189,11 +244,7 @@ export class AlgebraicExpression extends FundamentalEntity {
                 throw error;
             }
             switch (tokenType) {
-                case StreamTokenizer.TT_EOL:
                 case StreamTokenizer.TT_EOF:
-                    break;
-                case StreamTokenizer.TT_NUMBER:
-                    tokens.add(Double.toString(parser.nval));
                     break;
                 case StreamTokenizer.TT_WORD:
                     // The tokenizer sets sval before returning TT_WORD.
@@ -207,6 +258,7 @@ export class AlgebraicExpression extends FundamentalEntity {
             }
         } while (tokenType !== StreamTokenizer.TT_EOF);
 
+        this.checkParenthesis(tokens);
         this.root = this.buildExpressionTree(tokens);
     }
 

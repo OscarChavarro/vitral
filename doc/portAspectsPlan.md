@@ -262,10 +262,6 @@ For each of these, a port can:
 
 Whichever it does, it must state its choice.
 
-### Excluded classes
-
-`vsdk.toolkit.common.VSDKJ2ME` targets Java ME devices and is not ported.
-
 ## Aspect index
 
 | # | Aspect | Java packages (under `vsdk/`) |
@@ -376,7 +372,6 @@ grep -rhoE '^import (static )?(java|javax|org|com)\.[A-Za-z0-9_.]+' java/base/sr
 - `VSDK` carries the fatal-report configuration and the conversion helpers,
   such as `unsigned8BitInteger2signedByte`. Ports must produce the same
   bytes.
-- `VSDKJ2ME` is excluded.
 
 ### 3. Linear algebra
 
@@ -525,8 +520,8 @@ grep -rhoE '^import (static )?(java|javax|org|com)\.[A-Za-z0-9_.]+' java/base/sr
 
 ### 25. Geometric processing
 
-- Port the polygon clippers, polygon triangulation (monotone decomposition)
-  and the set operators of the polyhedral bounded solid. The set-operator
+- Port the polygon clippers, polygon triangulation (monotone decomposition,
+  ear clipping and the Delaunay family) and the set operators of the polyhedral bounded solid. The set-operator
   packages are `booleans`, `classification`, `intersection`, `topology`,
   `construction`, `fallbacks`, `slicing`, `validation` and their fixtures.
 - Keep the tolerances, the order of topology mutations, the diagnostics and
@@ -653,7 +648,7 @@ grep -rhoE '^import (static )?(java|javax|org|com)\.[A-Za-z0-9_.]+' java/base/sr
   - the raytracers: `SimpleRaytracer` and `ParallelRaytracer`, with tiling.
 - Parallel rendering must give the same image as serial rendering.
 - Translate the render tests, for example `HiddenLineRendererTest` and
-  `TileGeneratorTest`.
+  `RasterTileGeneratorTest`.
 - Verify with `RaytracingOfflineExample` (serial and parallel give the same
   file), `Rasterizer2DExample` and `WireframeOfflineExample`.
 
@@ -791,4 +786,4 @@ them with the same arguments, the same `run*.sh` entry points and the same
   - the agent (MCP) command protocol.
 - **Other programs** (`VSDKExamples`, `Techniques`, `Tools`, `Benchmarks`)
   are ported when a port takes on the aspects they exercise.
-  `MatrixExample` carries `MatrixExampleSlowStrategiesTest`.
+  `MatrixExample` carries `MatrixExampleTest` and `CommandLineOptionsTest`.

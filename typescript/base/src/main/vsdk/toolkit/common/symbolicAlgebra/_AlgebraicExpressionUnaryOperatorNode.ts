@@ -38,7 +38,7 @@ export class _AlgebraicExpressionUnaryOperatorNode extends _AlgebraicExpressionN
             case "abs":
                 return Math.abs(value);
             case "cbrt":
-                return Math.pow(value, 1.0 / 3.0);
+                return Math.cbrt(value);
             case "ceil":
                 return Math.ceil(value);
             case "sinh":

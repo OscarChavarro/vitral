@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { BooleanOracleFuzz } from "./BooleanOracleFuzz.js";
 import { CsgSampleCorpus } from "./CsgSampleCorpus.js";
 import { RigidMotionInvarianceGateTestSupport } from "./RigidMotionInvarianceGateTestSupport.js";
@@ -31,10 +30,12 @@ describe("RigidMotionInvarianceGateTest", () => {
     // Java: @Tag("slow") — excluded from the regular `gradle test` run and
     // run by `gradle :base:slowTest`; skipped here for the same reason.
     it.skip("given_referencePairs_when_rotatedRigidly_then_resultsAreInvariant", () => {
+        // 1. Arrange
         const report: string[] = [];
         let invariant = 0;
         let total = 0;
 
+        // Action
         for (const sample of CsgSampleCorpus.values()) {
             for (const op of OPERATIONS) {
                 const plain = RigidMotionInvarianceGateTestSupport.run(sample, op, null);
@@ -80,6 +81,8 @@ describe("RigidMotionInvarianceGateTest", () => {
         }
         console.log("Rigid-motion invariance: " + invariant + " / " + total);
         report.forEach((line) => console.log(line));
+
+        // Assert
         expect(invariant, "rigid-motion invariant reference cases (ratchet)").toBeGreaterThanOrEqual(MINIMUM_INVARIANT);
     });
 });

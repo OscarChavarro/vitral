@@ -226,7 +226,7 @@ from the `generate_*_reference.py` scripts next to them.
 - Sources in `java/base/src/main/vsdk/toolkit/...`, one public class per file.
   Tests are JUnit 5 + AssertJ in `java/base/src/test/vsdk/toolkit/...`, named
   `<Subject>Test.java` (existing example:
-  `environment/geometry/RayCrossingTest.java`). Test-only helpers of cpp
+  `environment/geometry/element/RayCrossingTest.java`). Test-only helpers of cpp
   (`CsgTestOperand`, `HeightFieldTestFactory`, …) go next to the tests.
 - L0: the Java-like layer is the JDK itself; nothing to port except checking
   that `Math.nextAfter`, `Double.isNaN`, `Double.isFinite` have the semantics
@@ -427,7 +427,7 @@ should not need rows; verify method names and other macros too.
   the port already fails for missing optional decoders.
 - **Tests**. The port has no GoogleTest. Follow the precedent of
   `turboc/base/src/test/vsdk/toolkit/render/dithering/DitheringTest.cpp`:
-  plain programs with the same case names and expectations as the cpp tests,
+  programs using `vsdk/toolkit/VitralTest.h`, with the same case names and expectations as the cpp tests,
   returning non-zero on failure. They must build on the host; run on DOS the
   subset that fits (exact arithmetic, interval, CSG evaluator). Expectations
   may be adapted under D7.

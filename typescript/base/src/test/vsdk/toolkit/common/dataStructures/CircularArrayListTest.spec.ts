@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
 import { IndexOutOfBoundsException } from "java/lang/IndexOutOfBoundsException.js";
 import type { ArrayLinkable } from "vsdk/toolkit/common/dataStructures/ArrayLinkable.js";
@@ -56,31 +55,51 @@ describe("CircularArrayListTest", () => {
     }
 
     it("given_threeElements_when_traversed_then_orderAndNeighborsAreCircular", () => {
+        // Action
         const list = abc();
 
+        // Assert
         expect(list.size()).toBe(3);
         expect(list.get(0)).toBe("a");
         expect(list.get(2)).toBe("c");
-        expect(list.nextOf("c")).toBe("a");
-        expect(list.previousOf("a")).toBe("c");
+
+        // Action
+        const nextItem = list.nextOf("c");
+        const previousItem = list.previousOf("a");
+
+        // Assert
+        expect(nextItem).toBe("a");
+        expect(previousItem).toBe("c");
     });
 
     it("given_threeElements_when_insertBeforeHead_then_newElementBecomesHead", () => {
+        // 1. Arrange
         const list = abc();
 
+        // Action
         list.insertBefore("x", "a");
 
+        // Assert
         expect(list.size()).toBe(4);
         expect(list.get(0)).toBe("x");
-        expect(list.nextOf("x")).toBe("a");
-        expect(list.previousOf("x")).toBe("c");
+
+        // Action
+        const nextItem = list.nextOf("x");
+        const previousItem = list.previousOf("x");
+
+        // Assert
+        expect(nextItem).toBe("a");
+        expect(previousItem).toBe("c");
     });
 
     it("given_threeElements_when_reverse_then_orderIsMirrored", () => {
+        // 1. Arrange
         const list = abc();
 
+        // Action
         list.reverse();
 
+        // Assert
         expect(list.get(0)).toBe("c");
         expect(list.get(1)).toBe("b");
         expect(list.get(2)).toBe("a");
@@ -94,16 +113,26 @@ describe("CircularArrayListTest", () => {
     of a loop (unlist both half-edges, then re-add the surviving one).
     */
     it("given_listEmptiedByRemove_when_add_then_onlyTheNewElementIsVisible", () => {
+        // 1. Arrange
         const list = new CircularArrayList<string>();
         list.add("a");
+
+        // Action
         list.remove(0);
 
         list.add("b");
 
+        // Assert
         expect(list.size()).toBe(1);
         expect(list.get(0)).toBe("b");
-        expect(list.nextOf("b")).toBe("b");
-        expect(list.previousOf("b")).toBe("b");
+
+        // Action
+        const nextItem = list.nextOf("b");
+        const previousItem = list.previousOf("b");
+
+        // Assert
+        expect(nextItem).toBe("b");
+        expect(previousItem).toBe("b");
     });
 
     /**
@@ -111,18 +140,27 @@ describe("CircularArrayListTest", () => {
     holds a phantom node, so neighbor queries disagree with indexed access.
     */
     it("given_listEmptiedByRemove_when_addAndInsertBefore_then_neighborsMatchIndexOrder", () => {
+        // 1. Arrange
         const list = new CircularArrayList<string>();
         list.add("a");
         list.remove(0);
         list.add("b");
 
+        // Action
         list.insertBefore("c", "b");
 
+        // Assert
         expect(list.size()).toBe(2);
         expect(list.get(0)).toBe("c");
         expect(list.get(1)).toBe("b");
-        expect(list.nextOf("c")).toBe("b");
-        expect(list.nextOf("b")).toBe("c");
+
+        // Action
+        const firstNextItem = list.nextOf("c");
+        const secondNextItem = list.nextOf("b");
+
+        // Assert
+        expect(firstNextItem).toBe("b");
+        expect(secondNextItem).toBe("c");
     });
 
     /**
@@ -131,11 +169,14 @@ describe("CircularArrayListTest", () => {
     call. It is now a hard error that leaves the list unchanged.
     */
     it("given_windowLeftOnAnElement_when_removeWithInvalidIndex_then_errorAndNothingIsRemoved", () => {
+        // 1. Arrange
         const list = abc();
         list.locateWindowAtElem("b");
 
+        // Action / Assert
         expect(() => list.remove(7)).toThrow(IndexOutOfBoundsException);
 
+        // Assert
         expect(list.size()).toBe(3);
         expect(list.get(1)).toBe("b");
     });
@@ -147,15 +188,19 @@ describe("CircularArrayListTest", () => {
     half-edges, so a wrong pivot corrupts a loop without any diagnostic.
     */
     it("given_missingPivot_when_insertBefore_then_errorAndListIsNotModified", () => {
+        // 1. Arrange
         const list = abc();
 
+        // Action / Assert
         expect(() => list.insertBefore("x", "not-in-list")).toThrow(IllegalArgumentException);
 
+        // Assert
         expect(list.size()).toBe(3);
         expect(list.get(0)).toBe("a");
     });
 
     it("given_linkableElements_when_reorderedAndRemoved_then_neighborsStayConsistent", () => {
+        // 1. Arrange
         const list = new CircularArrayList<Item>();
         const a = new Item();
         const b = new Item();
@@ -164,25 +209,44 @@ describe("CircularArrayListTest", () => {
         list.add(b);
         list.add(c);
 
+        // Action
         list.reverse();
-        expect(list.nextOf(c)).toBe(b);
-        expect(list.previousOf(c)).toBe(a);
+        const firstNextItem = list.nextOf(c);
+        const previousItem = list.previousOf(c);
 
         list.swapElements(a, c);
+
+        // Assert
+        expect(firstNextItem).toBe(b);
+        expect(previousItem).toBe(a);
         expect(list.get(0)).toBe(a);
-        expect(list.nextOf(a)).toBe(b);
+
+        // Action
+        const secondNextItem = list.nextOf(a);
 
         list.locateWindowAtElem(b);
         list.removeElemAtWindow();
-        expect(list.contains(b)).toBe(false);
+        const isContained = list.contains(b);
+
+        // Assert
+        expect(secondNextItem).toBe(b);
+        expect(isContained).toBe(false);
         expect(b.getListOwner()).toBeNull();
-        expect(list.nextOf(a)).toBe(c);
-        expect(list.nextOf(c)).toBe(a);
+
+        // Action
+        const thirdNextItem = list.nextOf(a);
+        const fourthNextItem = list.nextOf(c);
 
         const other = new CircularArrayList<Item>();
         other.add(a);
-        expect(list.nextOf(a), "falls back to a scan").toBe(c);
-        expect(other.nextOf(a)).toBe(a);
+        const fifthNextItem = list.nextOf(a);
+        const otherNextItem = other.nextOf(a);
+
+        // Assert
+        expect(thirdNextItem).toBe(c);
+        expect(fourthNextItem).toBe(a);
+        expect(fifthNextItem, "falls back to a scan").toBe(c);
+        expect(otherNextItem).toBe(a);
     });
 
     /**
@@ -196,6 +260,7 @@ describe("CircularArrayListTest", () => {
     disturb the order) is the same.</p>
     */
     it("given_sharedList_when_readFromSeveralThreads_then_everyReaderSeesTheSameOrder", () => {
+        // 1. Arrange
         const list = new CircularArrayList<Item>();
         const items: Item[] = [];
         for (let i = 0; i < 2000; i++) {
@@ -203,6 +268,8 @@ describe("CircularArrayListTest", () => {
             list.add(items[i]!);
         }
         const results: number[] = [];
+
+        // Action
         for (let t = 0; t < 8; t++) {
             const stride = t + 1;
             let mismatches = 0;
@@ -215,35 +282,64 @@ describe("CircularArrayListTest", () => {
             }
             results.push(mismatches);
         }
+
+        // Assert
         for (const r of results) {
             expect(r).toBe(0);
         }
     });
 
     it("given_linkableElements_when_everyKindOfEdit_then_handlesMatchIndexes", () => {
+        // 1. Arrange
         const list = new CircularArrayList<Item>();
         const items: Item[] = [];
         for (let i = 0; i < 40; i++) {
             items.push(new Item());
         }
         for (let i = 0; i < 20; i++) list.add(items[i]!);
+
+        // Action / Assert
         assertHandles(list);
+
+        // Action
         for (let i = 20; i < 30; i++) list.insertBefore(items[i]!, items[i - 20]!);
+
+        // Assert
         assertHandles(list);
+
+        // 1. Arrange
         for (let i = 30; i < 40; i++) list.push(items[i]!);
+
+        // Action / Assert
         assertHandles(list);
+
+        // Action
         list.remove(0);
         list.remove(list.size() - 1);
         list.remove(7);
+
+        // Assert
         assertHandles(list);
+
+        // Action
         list.locateWindowAtElem(items[5]!);
         list.removeElemAtWindow();
+
+        // Assert
         expect(items[5]!.getListOwner()).toBeNull();
         assertHandles(list);
+
+        // Action
         list.swapElements(items[1]!, items[25]!);
         list.reverse();
+
+        // Assert
         assertHandles(list);
+
+        // Action
         list.clear();
+
+        // Assert
         expect(list.size()).toBe(0);
         for (const item of items) {
             expect(item.getListOwner()).toBeNull();
@@ -251,17 +347,29 @@ describe("CircularArrayListTest", () => {
     });
 
     it("given_cursor_when_iteratedBothWays_then_itWrapsAround", () => {
+        // 1. Arrange
         const list = abc();
 
-        expect(list.next()).toBe("a");
-        expect(list.next()).toBe("b");
-        expect(list.next()).toBe("c");
-        expect(list.next()).toBe("a");
+        // Action
+        const firstNextValue = list.next();
+        const secondNextValue = list.next();
+        const thirdNextValue = list.next();
+        const fourthNextValue = list.next();
         list.locateWindowAtIndex(0);
+
+        // Assert
+        expect(firstNextValue).toBe("a");
+        expect(secondNextValue).toBe("b");
+        expect(thirdNextValue).toBe("c");
+        expect(fourthNextValue).toBe("a");
         expect(list.previous()).toBe("a");
         expect(list.previous()).toBe("c");
         expect(list.getWindow()).toBe("b");
+
+        // Action
         list.push("z");
+
+        // Assert
         expect(list.get(0)).toBe("z");
         expect(list.getWindow()).toBe("a");
     });

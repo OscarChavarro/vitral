@@ -1,5 +1,4 @@
 import { PolyhedralBoundedSolidEulerConstructions } from "./polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.js";
-import { PolyhedralBoundedSolidEulerOperators } from "./polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 import { VSDK } from "../../../common/VSDK.js";
 import { Ray } from "../element/Ray.js";
 import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
@@ -8,6 +7,7 @@ import { RayHit } from "../element/RayHit.js";
 import type { PolyhedralBoundedSolid } from "./polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { Cone } from "./Cone.js";
 import { Solid } from "./Solid.js";
+import { Tube } from "./Tube.js";
 
 export class Arrow extends Solid {
     private static readonly NO_HIT = Number.POSITIVE_INFINITY;
@@ -269,30 +269,6 @@ export class Arrow extends Solid {
     cylinder is built upon a circular lamina base and an extrusion
     (translational sweep) operation. The cone case is done manually,
     */
-    private static closeTopFaceToApex(solid: PolyhedralBoundedSolid, nsides: number, apexZ: number): void {
-        const apex = new Vector3Dd(0, 0, apexZ);
-        let i: number;
-        const base1 = 2 * nsides + 1;
-        const base2 = 3 * nsides + 1;
-
-        PolyhedralBoundedSolidEulerOperators.smev(solid, 1, base1, base2, apex);
-
-        for (i = 0; i < nsides - 2; i++) {
-            PolyhedralBoundedSolidEulerOperators.mef(
-                solid,
-                1,
-                1,
-                base2,
-                base1 + i,
-                base1 + i + 1,
-                base1 + i + 2,
-                base2 + i + 1,
-            );
-        }
-
-        PolyhedralBoundedSolidEulerOperators.mef(solid, 1, 1, base2, base1 + i, base1 + i + 1, base1, base2 + i + 1);
-    }
-
     private buildPolyhedralBoundedSolid(nsides: number, heightDivisions: number): PolyhedralBoundedSolid {
         let T: Matrix4x4d;
         let S: Matrix4x4d;
@@ -315,13 +291,13 @@ export class Arrow extends Solid {
             PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(solid, solid.findFace(1), T);
         }
 
-        T = new Matrix4x4d();
-        T = T.translation(0.0, 0.0, 0);
-        const f = this.headRadius / this.baseRadius;
-        S = new Matrix4x4d();
-        S = S.scale(f, f, 1);
-        M = T.multiply(S);
-        PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(solid, solid.findFace(1), M);
+        if (Math.abs(this.headRadius - this.baseRadius) > VSDK.EPSILON) {
+            // Ring between the cylinder and the base of the head
+            const f = this.headRadius / this.baseRadius;
+            S = new Matrix4x4d();
+            S = S.scale(f, f, 1);
+            PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(solid, solid.findFace(1), S);
+        }
 
         // Cone case
         let prevRadius = this.headRadius;
@@ -338,7 +314,7 @@ export class Arrow extends Solid {
             prevRadius = nextRadius;
         }
 
-        Arrow.closeTopFaceToApex(solid, nsides, this.baseLength + this.headLength);
+        Tube.splitFaceIntoFan(solid, 1, new Vector3Dd(0.0, 0.0, this.baseLength + this.headLength));
 
         return solid;
     }

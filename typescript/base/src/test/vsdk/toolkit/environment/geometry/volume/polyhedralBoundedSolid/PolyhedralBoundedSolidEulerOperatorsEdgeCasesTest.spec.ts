@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
@@ -94,19 +93,28 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     two-half-edge loop whose next() chain does not visit both half-edges.
     */
     it("given_strutKilledBackToSkeleton_when_newStrutIsAdded_then_loopTraversalVisitsBothHalfEdges", () => {
+        // 1. Arrange
         const solid = createSkeletalSolid();
         const loop = solid.findFace(1)!.boundariesList.get(0)!;
         PolyhedralBoundedSolidEulerOperators.smev(solid, 1, 1, 2, new Vector3Dd(1.0, 0.0, 0.0));
         const back = loop.halfEdgeVertices(2, 1)!;
         PolyhedralBoundedSolidEulerOperators.lkev(solid, back, back.mirrorHalfEdge());
 
+        // Action
         PolyhedralBoundedSolidEulerOperators.smev(solid, 1, 1, 3, new Vector3Dd(0.0, 1.0, 0.0));
 
-        expect(loop.halfEdgesList.size()).toBe(2);
+        // Assert
         const first = loop.halfEdgesList.get(0)!;
         const second = loop.halfEdgesList.get(1)!;
-        expect(first.next()).toBe(second);
-        expect(second.next()).toBe(first);
+        expect(loop.halfEdgesList.size()).toBe(2);
+
+        // Action
+        const firstNextValue = first.next();
+        const secondNextValue = second.next();
+
+        // Assert
+        expect(firstNextValue).toBe(second);
+        expect(secondNextValue).toBe(first);
         expect(first.previous()).toBe(second);
         expect(second.previous()).toBe(first);
     });
@@ -119,21 +127,27 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     "Case B Should not happen!" instead of leaving an empty (edge-less) loop.
     */
     it("given_strutInsideFace_when_lkemrArgumentsAreSwapped_then_outerLoopBecomesLoneVertex", () => {
+        // 1. Arrange
         const solid = createSquareLaminaWithStrut();
         const face = solid.findFace(1)!;
         const edgeCount = solid.getEdgesList().size();
 
+        // Action / Assert
         expect(() =>
             PolyhedralBoundedSolidEulerOperators.lkemr(solid, face.findHalfEdge(5, 1), face.findHalfEdge(1, 5)),
         ).not.toThrow();
 
+        // Assert
         expect(solid.getEdgesList().size()).toBe(edgeCount - 1);
         expect(face.boundariesList.size()).toBe(2);
-        expect(
-            loopSizes(face)
-                .slice()
-                .sort((a, b) => a - b),
-        ).toEqual([1, 4]);
+
+        // Action
+        const sorted = loopSizes(face)
+            .slice()
+            .sort((a, b) => a - b);
+
+        // Assert
+        expect(sorted).toEqual([1, 4]);
     });
 
     /**
@@ -144,16 +158,19 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     (e.g. remakeEmanatingHalfedgesReferences) will delete a live vertex.
     */
     it("given_loneVertexRing_when_lmekrReconnectsIt_then_everyVertexHasALiveEmanatingHalfEdge", () => {
+        // 1. Arrange
         const solid = createSquareLaminaWithStrut();
         const face = solid.findFace(1)!;
         PolyhedralBoundedSolidEulerOperators.lkemr(solid, face.findHalfEdge(1, 5), face.findHalfEdge(5, 1));
 
+        // Action
         PolyhedralBoundedSolidEulerOperators.lmekr(
             solid,
             face.boundariesList.get(0)!.halfEdgeVertices(1, 2)!,
             face.boundariesList.get(1)!.boundaryStartHalfEdge!,
         );
 
+        // Assert
         expect(face.boundariesList.size()).toBe(1);
         expect(describeBrokenEmanatingReferences(solid)).toBe("");
     });
@@ -165,15 +182,18 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     loop is empty.
     */
     it("given_sameHalfEdgeTwice_when_lmef_then_newFaceOwnsASingleSelfLoopEdge", () => {
+        // 1. Arrange
         const solid = createSquareLaminaWithStrut();
         const face = solid.findFace(1)!;
         const he = face.findHalfEdge(2);
         const oldLoopSize = face.boundariesList.get(0)!.halfEdgesList.size();
 
+        // Action
         const newFace = PolyhedralBoundedSolidEulerOperators.lmef(solid, he, he, 9);
 
-        expect(newFace).not.toBeNull();
+        // Assert
         const newLoop = newFace!.boundariesList.get(0)!;
+        expect(newFace).not.toBeNull();
         expect(newLoop.halfEdgesList.size()).toBe(1);
         expect(newLoop.boundaryStartHalfEdge!.parentLoop).toBe(newLoop);
         expect(face.boundariesList.get(0)!.halfEdgesList.size()).toBe(oldLoopSize + 1);
@@ -186,19 +206,26 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     the solid as valid, so the validator has a matching gap.
     */
     it("given_boxWithStrut_when_lkevRemovesStrut_then_everyVertexHasALiveEmanatingHalfEdge", () => {
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face = solid.getPolygonsList().get(0)!;
         const he = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
         const baseVertexId = he.startingVertex.id;
+
+        // Action
         PolyhedralBoundedSolidEulerOperators.lmev(solid, he, he, 99, new Vector3Dd(0.0, 0.0, -0.5));
+
+        // Assert
         expect(describeBrokenEmanatingReferences(solid)).toBe("");
 
+        // Action
         PolyhedralBoundedSolidEulerOperators.lkev(
             solid,
             face.findHalfEdge(99, baseVertexId),
             face.findHalfEdge(baseVertexId, 99),
         );
 
+        // Assert
         expect(solid.getVerticesList().size()).toBe(8);
         expect(solid.getEdgesList().size()).toBe(12);
         expect(describeBrokenEmanatingReferences(solid)).toBe("");
@@ -212,12 +239,15 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     must leave the solid untouched.
     */
     it("given_halfEdgesFromDifferentLoops_when_lmef_then_operationIsRejectedWithoutSideEffects", () => {
+        // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const he1 = solid.getPolygonsList().get(0)!.boundariesList.get(0)!.boundaryStartHalfEdge;
         const he2 = solid.getPolygonsList().get(1)!.boundariesList.get(0)!.boundaryStartHalfEdge;
 
+        // Action
         const newFace = PolyhedralBoundedSolidEulerOperators.lmef(solid, he1, he2, 50);
 
+        // Assert
         expect(newFace).toBeNull();
         expect(solid.getPolygonsList().size()).toBe(6);
         expect(solid.getEdgesList().size()).toBe(12);
@@ -229,13 +259,16 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     lkemr, where the ring collapses to a single vertex.
     */
     it("given_strutInsideFace_when_lkemr_then_ringIsALoneVertexWithoutEdge", () => {
+        // 1. Arrange
         const solid = createSquareLaminaWithStrut();
         const face = solid.findFace(1)!;
 
+        // Action
         PolyhedralBoundedSolidEulerOperators.lkemr(solid, face.findHalfEdge(1, 5), face.findHalfEdge(5, 1));
 
-        expect(face.boundariesList.size()).toBe(2);
+        // Assert
         const ring = face.boundariesList.get(1)!;
+        expect(face.boundariesList.size()).toBe(2);
         expect(ring.halfEdgesList.size()).toBe(1);
         expect(ring.boundaryStartHalfEdge!.parentEdge).toBeNull();
         expect(ring.boundaryStartHalfEdge!.startingVertex.id).toBe(5);

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { Math as JavaMath } from "java/lang/Math.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidGeometricValidator } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.js";
@@ -295,8 +294,10 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
     it(
         "diagnose_faceStructurePerMotif",
         async () => {
+            // 1. Arrange
             let i: number;
 
+            // Action / Assert
             for (i = 0; i < MOTIFS.length; i++) {
                 await yieldToEventLoop();
                 runOne(MOTIFS[i]!, true);
@@ -310,6 +311,7 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
     it(
         "diagnose_bowlOperandPlanarityResiduals",
         () => {
+            // Action
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
             dumpNonPlanarOrMarginalFaces("[STAGE6] bowlA", operands[0]!);
         },
@@ -319,8 +321,11 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
     it(
         "diagnose_backRegionVertexDisplacement",
         () => {
+            // 1. Arrange
             const bowlReference = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23)[0]!;
             const operands = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 operands[0]!,
                 operands[1]!,
@@ -333,6 +338,7 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
             const resultLines = dumpRegionVertices("[STAGE6] backRes", result);
             dumpNonPlanarOrMarginalFaces("[STAGE6] res23", result);
 
+            // Assert
             // Stage-6 regression net: the bowl region diametrically opposite the
             // moon imprint must be bit-identical to the untouched bowl operand.
             // Before the stage-6 fix, the Generate vertex snap moved the bowl

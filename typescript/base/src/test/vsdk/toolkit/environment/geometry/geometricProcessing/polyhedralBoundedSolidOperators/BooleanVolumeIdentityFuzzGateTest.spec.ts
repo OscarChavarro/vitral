@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { javaMapToString } from "./BooleanCompositeOracleFuzz.js";
 import { BooleanVolumeIdentityFuzz, Family } from "./BooleanVolumeIdentityFuzz.js";
 
@@ -31,11 +30,14 @@ describe("BooleanVolumeIdentityFuzzGateTest", () => {
     it.each(Family.values())(
         "given_seededPrisms_when_fourOperations_then_volumeIdentitiesHold: %s",
         (family: Family) => {
+            // Action
             const summary = BooleanVolumeIdentityFuzz.runFamily(family);
             console.log(
                 family + ": " + summary.correct + " / " + summary.total + " " + javaMapToString(summary.byOutcome),
             );
             summary.failures.forEach((f) => console.log("  " + f));
+
+            // Assert
             const keys = Array.from(summary.byOutcome.keys());
             expect(
                 keys.filter((k) => k === "IDENTITY" || k === "RANGE" || k === "OPERAND"),
