@@ -1,23 +1,13 @@
 // VSDK classes
-import { Double, JavaMath, Polygon2D, Vertex2D, _Polygon2DContour } from "@vitral/base";
+import { Double, JavaMath, type Polygon2D } from "@vitral/base";
 
 // Application classes
-import { PolygonModel } from "./PolygonModel.js";
+import type { PolygonModel } from "./PolygonModel.js";
 
-class Bounds {
-    public minX: number = Double.MAX_VALUE;
-    public minY: number = Double.MAX_VALUE;
-    public maxX: number = -Double.MAX_VALUE;
-    public maxY: number = -Double.MAX_VALUE;
-
-    public include(vertex: Vertex2D): void {
-        this.minX = JavaMath.min(this.minX, vertex.x);
-        this.minY = JavaMath.min(this.minY, vertex.y);
-        this.maxX = JavaMath.max(this.maxX, vertex.x);
-        this.maxY = JavaMath.max(this.maxY, vertex.y);
-    }
-}
-
+/**
+Immutable transformation from the coordinates of the polygon to the pixels of
+the image.
+*/
 export class RenderTransform {
     private static readonly EPSILON: number = 1e-9;
     private static readonly DEFAULT_IMAGE_MARGIN: number = 10;
@@ -36,12 +26,24 @@ export class RenderTransform {
         this.offsetY = offsetY;
     }
 
+    /** Centers the polygon in the left zone of the image. */
     public static compute(polygon: Polygon2D, model: PolygonModel): RenderTransform {
-        const bounds: Bounds = RenderTransform.computeBounds(polygon);
-        const minX: number = bounds.minX;
-        const minY: number = bounds.minY;
-        const polygonWidth: number = bounds.maxX - bounds.minX;
-        const polygonHeight: number = bounds.maxY - bounds.minY;
+        let minX: number = Double.MAX_VALUE;
+        let minY: number = Double.MAX_VALUE;
+        let maxX: number = -Double.MAX_VALUE;
+        let maxY: number = -Double.MAX_VALUE;
+
+        for (const contour of polygon.loops) {
+            for (const vertex of contour.vertices) {
+                minX = JavaMath.min(minX, vertex.x);
+                minY = JavaMath.min(minY, vertex.y);
+                maxX = JavaMath.max(maxX, vertex.x);
+                maxY = JavaMath.max(maxY, vertex.y);
+            }
+        }
+
+        const polygonWidth: number = maxX - minX;
+        const polygonHeight: number = maxY - minY;
         const usableWidth: number = model.getZoneWidth() - 1.0 - 2.0 * RenderTransform.DEFAULT_IMAGE_MARGIN;
         const usableHeight: number = model.getZoneHeight() - 1.0 - 2.0 * RenderTransform.DEFAULT_IMAGE_MARGIN;
         const scale: number =
@@ -50,22 +52,27 @@ export class RenderTransform {
                 : JavaMath.min(usableWidth / polygonWidth, usableHeight / polygonHeight);
         const scaledWidth: number = polygonWidth * scale;
         const scaledHeight: number = polygonHeight * scale;
-        const offsetX: number = RenderTransform.DEFAULT_IMAGE_MARGIN + (usableWidth - scaledWidth) / 2.0;
-        const offsetY: number = RenderTransform.DEFAULT_IMAGE_MARGIN + (usableHeight - scaledHeight) / 2.0;
 
-        return new RenderTransform(minX, minY, scale, offsetX, offsetY);
+        return new RenderTransform(
+            minX,
+            minY,
+            scale,
+            RenderTransform.DEFAULT_IMAGE_MARGIN + (usableWidth - scaledWidth) / 2.0,
+            RenderTransform.DEFAULT_IMAGE_MARGIN + (usableHeight - scaledHeight) / 2.0,
+        );
     }
 
-    private static computeBounds(polygon: Polygon2D): Bounds {
-        const bounds: Bounds = new Bounds();
-        let contour: _Polygon2DContour;
-        for (contour of polygon.loops) {
-            let vertex: Vertex2D;
-            for (vertex of contour.vertices) {
-                bounds.include(vertex);
-            }
-        }
-        return bounds;
+    /** The same transformation, followed by a displacement to the right. */
+    public movedRight(pixels: number): RenderTransform {
+        return new RenderTransform(this.minX, this.minY, this.scale, this.offsetX + pixels, this.offsetY);
+    }
+
+    public projectX(x: number): number {
+        return this.offsetX + (x - this.minX) * this.scale;
+    }
+
+    public projectY(y: number): number {
+        return this.offsetY + (y - this.minY) * this.scale;
     }
 
     public getMinX(): number {

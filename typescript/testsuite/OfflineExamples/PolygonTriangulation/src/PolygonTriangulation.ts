@@ -1,150 +1,97 @@
 // Basic JDK classes
-import { File, ImagePersistence } from "@vitral/fs";
+import { File } from "@vitral/fs";
 
-// Vitral classes
+// VSDK classes
 import {
-    IllegalArgumentException,
-    MonotoneDecompositionTriangulator,
+    Logger,
     Polygon2D,
+    type PolygonTriangulation as Triangulation,
+    type PolygonTriangulator,
     RGBImageUncompressed,
-    RGBPixel,
 } from "@vitral/base";
 
 // Application classes
+import { ErrorReporter } from "./ErrorReporter.js";
+import { ImageExporter } from "./io/ImageExporter.js";
 import { PolygonReader } from "./io/PolygonReader.js";
-import { PolygonModel } from "./model/PolygonModel.js";
-import { RenderTransform } from "./model/RenderTransform.js";
-import { CommandLineOptions } from "./options/CommandLineOptions.js";
-import { PolygonRasterizer } from "./render/PolygonRasterizer.js";
-import { TriangleRasterizer } from "./render/TriangleRasterizer.js";
+import { TriangulationPrinter } from "./io/TriangulationPrinter.js";
+import type { PolygonModel } from "./model/PolygonModel.js";
+import type { CommandLineOptions } from "./options/CommandLineOptions.js";
+import { CommandLineParser } from "./options/CommandLineParser.js";
+import { TriangulatorFactory } from "./options/TriangulatorFactory.js";
+import { TriangulationImageRenderer } from "./render/TriangulationImageRenderer.js";
 
 export class PolygonTriangulation {
-    private static parseCommandLineOptions(args: string[]): CommandLineOptions | null {
-        try {
-            const commandLineOptions: CommandLineOptions = CommandLineOptions.parse(args);
-            if (commandLineOptions.shouldShowHelp()) {
-                CommandLineOptions.printUsage();
-                return null;
-            }
-            return commandLineOptions;
-        } catch (exception) {
-            if (!(exception instanceof IllegalArgumentException)) {
-                throw exception;
-            }
-            console.error(exception.message);
-            CommandLineOptions.printUsage();
-            return null;
+    private static computeTriangulation(polygon: Polygon2D, options: CommandLineOptions): Triangulation {
+        const triangulator: PolygonTriangulator = TriangulatorFactory.create(
+            options.getAlgorithmName(),
+            options.getEdgeLength(),
+            options.getTriangleCount(),
+        )!;
+        return triangulator.triangulate(polygon);
+    }
+
+    private static createDirectory(directory: string): void {
+        const file: File = new File(directory);
+        if (!file.isDirectory() && !file.mkdirs()) {
+            ErrorReporter.fail("createDirectory", "failed creating directory: " + directory);
         }
     }
 
-    private static loadInputPolygon(commandLineOptions: CommandLineOptions): Polygon2D {
-        const polygonReader: PolygonReader = new PolygonReader();
-        return polygonReader.read(commandLineOptions.getInputFileName());
-    }
-
-    private static triangulatePolygon(inputPolygon: Polygon2D): MonotoneDecompositionTriangulator.Triangle[] {
-        const triangulator: MonotoneDecompositionTriangulator = new MonotoneDecompositionTriangulator();
-        const triangles: MonotoneDecompositionTriangulator.Triangle[] = [];
-        triangulator.triangulate(inputPolygon, triangles);
-        return triangles;
-    }
-
-    private static printTriangles(triangles: MonotoneDecompositionTriangulator.Triangle[]): void {
-        let triangleIndex: number;
-        for (triangleIndex = 0; triangleIndex < triangles.length; triangleIndex++) {
-            const triangle: MonotoneDecompositionTriangulator.Triangle = triangles[triangleIndex]!;
-            console.log(
-                "triangle #" + triangleIndex + ": " + triangle.point0 + " " + triangle.point1 + " " + triangle.point2,
-            );
+    private static triangulatePolygon(options: CommandLineOptions): void {
+        if (options.getOutputDirectory().length > 0) {
+            PolygonTriangulation.createDirectory(options.getOutputDirectory());
         }
-    }
 
-    private static createWorkingImage(model: PolygonModel): RGBImageUncompressed {
+        const inputPolygon: Polygon2D = new Polygon2D();
+        PolygonReader.read(options.getInputFileName(), inputPolygon);
+        const model: PolygonModel = options.toPolygonModel(inputPolygon);
+
+        const triangulation: Triangulation = PolygonTriangulation.computeTriangulation(inputPolygon, options);
+        TriangulationPrinter.printAddedVertices(triangulation);
+        TriangulationPrinter.printTriangles(triangulation);
+        TriangulationPrinter.printQuality(triangulation, options.getAlgorithmName());
+
         const image: RGBImageUncompressed = new RGBImageUncompressed();
-        image.init(model.getImageWidth(), model.getImageHeight());
-        image.createTestPattern();
-        return image;
+        TriangulationImageRenderer.render(model, triangulation, image);
+        ImageExporter.exportImage(image, model.getOutputFileName());
     }
 
-    private static createBorderColor(): RGBPixel {
-        const borderColor: RGBPixel = new RGBPixel();
-        borderColor.r = -1;
-        borderColor.g = -1;
-        borderColor.b = 0;
-        return borderColor;
-    }
-
-    private static renderPolygonPanel(
-        image: RGBImageUncompressed,
-        model: PolygonModel,
-        renderTransform: RenderTransform,
-        borderColor: RGBPixel,
-    ): void {
-        const polygonRasterizer: PolygonRasterizer = new PolygonRasterizer();
-        polygonRasterizer.renderSmoothFilledPolygon(
-            image,
-            model,
-            renderTransform.getMinX(),
-            renderTransform.getMinY(),
-            renderTransform.getScale(),
-            renderTransform.getOffsetX(),
-            renderTransform.getOffsetY(),
-            borderColor,
-        );
-    }
-
-    private static renderTrianglePanel(
-        image: RGBImageUncompressed,
-        model: PolygonModel,
-        triangles: MonotoneDecompositionTriangulator.Triangle[],
-        renderTransform: RenderTransform,
-        borderColor: RGBPixel,
-    ): void {
-        const triangleRasterizer: TriangleRasterizer = new TriangleRasterizer();
-        triangleRasterizer.renderTriangulatedPolygon(
-            image,
-            model,
-            triangles,
-            renderTransform.getMinX(),
-            renderTransform.getMinY(),
-            renderTransform.getScale(),
-            renderTransform.getOffsetX() + model.getZoneWidth(),
-            renderTransform.getOffsetY(),
-            borderColor,
-        );
-    }
-
-    private static exportImage(image: RGBImageUncompressed, outputFileName: string): void {
-        ImagePersistence.exportPNG(new File(outputFileName), image);
-        console.log("Image written to: " + outputFileName);
-    }
-
-    public static main(args: string[]): void {
+    /** Returns the exit code of the program. */
+    public static main(args: readonly string[]): number {
+        let options: CommandLineOptions;
         try {
-            const commandLineOptions: CommandLineOptions | null = PolygonTriangulation.parseCommandLineOptions(args);
-            if (commandLineOptions === null) {
-                return;
-            }
-
-            const inputPolygon: Polygon2D = PolygonTriangulation.loadInputPolygon(commandLineOptions);
-            const model: PolygonModel = commandLineOptions.toPolygonModel(inputPolygon);
-            const triangles: MonotoneDecompositionTriangulator.Triangle[] =
-                PolygonTriangulation.triangulatePolygon(inputPolygon);
-            PolygonTriangulation.printTriangles(triangles);
-
-            const image: RGBImageUncompressed = PolygonTriangulation.createWorkingImage(model);
-            const renderTransform: RenderTransform = RenderTransform.compute(inputPolygon, model);
-            const borderColor: RGBPixel = PolygonTriangulation.createBorderColor();
-
-            PolygonTriangulation.renderPolygonPanel(image, model, renderTransform, borderColor);
-            PolygonTriangulation.renderTrianglePanel(image, model, triangles, renderTransform, borderColor);
-            PolygonTriangulation.exportImage(image, model.getOutputFileName());
+            options = CommandLineParser.parse(args);
         } catch (exception) {
-            const error: Error = exception as Error;
-            console.error("PolygonTriangulation failed: " + error.message);
-            console.error(error.stack);
+            Logger.reportMessageWithException(
+                null,
+                Logger.ERROR,
+                "main",
+                "invalid command line argument",
+                exception as Error,
+            );
+            CommandLineParser.printUsage();
+            return 1;
         }
+
+        if (options.shouldShowHelp()) {
+            CommandLineParser.printUsage();
+            return 0;
+        }
+        try {
+            PolygonTriangulation.triangulatePolygon(options);
+        } catch (exception) {
+            Logger.reportMessageWithException(
+                null,
+                Logger.ERROR,
+                "main",
+                "PolygonTriangulation failed",
+                exception as Error,
+            );
+            return 1;
+        }
+        return 0;
     }
 }
 
-PolygonTriangulation.main(process.argv.slice(2));
+process.exitCode = PolygonTriangulation.main(process.argv.slice(2));

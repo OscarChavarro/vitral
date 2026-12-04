@@ -1,11 +1,29 @@
-import { Polygon2D } from "../../surface/polygon/Polygon2D.js";
-import { _Construct } from "./monotoneDecomposition/_Construct.js";
-import { _ContourAwarePolygonTriangulator } from "./monotoneDecomposition/_ContourAwarePolygonTriangulator.js";
-import { _Monotone } from "./monotoneDecomposition/_Monotone.js";
-import { _RandomSegmentOrder } from "./monotoneDecomposition/_RandomSegmentOrder.js";
-import { _SegmentTableBuilder } from "./monotoneDecomposition/_SegmentTableBuilder.js";
+import { Polygon2D } from "../../../surface/polygon/Polygon2D.js";
+import { PolygonTriangulation } from "../PolygonTriangulation.js";
+import type { PolygonTriangulator } from "../PolygonTriangulator.js";
+import { _Construct } from "./_Construct.js";
+import { _ContourAwarePolygonTriangulator } from "./_ContourAwarePolygonTriangulator.js";
+import { _Monotone } from "./_Monotone.js";
+import { _RandomSegmentOrder } from "./_RandomSegmentOrder.js";
+import { _SegmentTableBuilder } from "./_SegmentTableBuilder.js";
 
-export class MonotoneDecompositionTriangulator {
+/**
+Seidel's monotone decomposition. It does not add vertices. The contours of the
+polygon must not cross, overlap or touch each other, or themselves.
+*/
+export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
+    private triangulatePolygon(input: Polygon2D): PolygonTriangulation {
+        const triangles: MonotoneDecompositionTriangulator.Triangle[] = [];
+        const triangleCount = this.triangulate(input, triangles);
+
+        const triangulation = new PolygonTriangulation(input);
+        for (let i = 0; i < triangleCount; ++i) {
+            const triangle = triangles[i]!;
+            triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
+        }
+        return triangulation;
+    }
+
     private stage1PrepareAndOrder(input: Polygon2D, numVertices: number[]): void {
         if (input.loops.length <= 0) {
             throw new Error("Polygon input must contain at least one contour");
@@ -65,7 +83,16 @@ export class MonotoneDecompositionTriangulator {
         return ntriangles;
     }
 
-    public triangulate(input: Polygon2D, triangles: MonotoneDecompositionTriangulator.Triangle[]): number {
+    public triangulate(input: Polygon2D): PolygonTriangulation;
+    public triangulate(input: Polygon2D, triangles: MonotoneDecompositionTriangulator.Triangle[]): number;
+    public triangulate(
+        input: Polygon2D,
+        triangles?: MonotoneDecompositionTriangulator.Triangle[],
+    ): PolygonTriangulation | number {
+        if (triangles === undefined) {
+            return this.triangulatePolygon(input);
+        }
+
         const contourAwareTriangles = _ContourAwarePolygonTriangulator.triangulate(input, triangles);
         if (contourAwareTriangles >= 0) {
             return contourAwareTriangles;

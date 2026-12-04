@@ -88,7 +88,7 @@ export class Polygon2D extends Surface<Ray, RayHit> {
         let maxY = -Double.MAX_VALUE;
 
         for (i = 0; i < this.loops.length; i++) {
-            for (j = 0; j < this.loops[i]!.vertices.length - 1; j++) {
+            for (j = 0; j < this.loops[i]!.vertices.length; j++) {
                 v = this.loops[i]!.vertices[j]!;
                 if (v.x > maxX) {
                     maxX = v.x;

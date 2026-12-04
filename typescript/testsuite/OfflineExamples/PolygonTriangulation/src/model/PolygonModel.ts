@@ -1,6 +1,10 @@
 // VSDK classes
-import { Polygon2D } from "@vitral/base";
+import type { Polygon2D } from "@vitral/base";
 
+/**
+Immutable description of the work to do: the polygon to triangulate, and the
+image with two zones of the same size where it is drawn.
+*/
 export class PolygonModel {
     private readonly polygon2D: Polygon2D;
     private readonly inputFileName: string;
@@ -15,15 +19,6 @@ export class PolygonModel {
         zoneWidth: number,
         zoneHeight: number,
     ) {
-        if (polygon2D === null || polygon2D === undefined) {
-            throw new Error("polygon2D");
-        }
-        if (inputFileName === null || inputFileName === undefined) {
-            throw new Error("inputFileName");
-        }
-        if (outputFileName === null || outputFileName === undefined) {
-            throw new Error("outputFileName");
-        }
         this.polygon2D = polygon2D;
         this.inputFileName = inputFileName;
         this.outputFileName = outputFileName;

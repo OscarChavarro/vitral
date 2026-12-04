@@ -1,81 +1,55 @@
 // VSDK classes
-import { Polygon2D, RGBImageUncompressed, RGBPixel, Rasterizer2D, Vertex2D, _Polygon2DContour } from "@vitral/base";
+import { Polygon2D, type RGBImageUncompressed, type RGBPixel, Rasterizer2D } from "@vitral/base";
 
 // Application classes
-import { PolygonModel } from "../model/PolygonModel.js";
+import type { RenderTransform } from "../model/RenderTransform.js";
 
 export class PolygonRasterizer {
-    public renderSmoothFilledPolygon(
+    /**
+    The projected polygon must be new.
+    */
+    private static projectPolygon(
+        sourcePolygon: Polygon2D,
+        transform: RenderTransform,
+        projectedPolygon: Polygon2D,
+    ): void {
+        for (let i = 0; i < sourcePolygon.loops.length; ++i) {
+            // A new polygon already has its first loop
+            if (i > 0) {
+                projectedPolygon.nextLoop();
+            }
+            for (const vertex of sourcePolygon.loops[i]!.vertices) {
+                projectedPolygon.addVertex(transform.projectX(vertex.x), transform.projectY(vertex.y), 0.2, 0.6, 1.0);
+            }
+        }
+    }
+
+    public static renderSmoothFilledPolygon(
         image: RGBImageUncompressed,
-        model: PolygonModel,
-        minX: number,
-        minY: number,
-        scale: number,
-        offsetX: number,
-        offsetY: number,
+        polygon: Polygon2D,
+        transform: RenderTransform,
         borderColor: RGBPixel,
     ): void {
-        const projectedPolygon: Polygon2D = this.projectPolygon(
-            model.getPolygon2D(),
-            minX,
-            minY,
-            scale,
-            offsetX,
-            offsetY,
-        );
+        const projectedPolygon: Polygon2D = new Polygon2D();
+        PolygonRasterizer.projectPolygon(polygon, transform, projectedPolygon);
 
         try {
             Rasterizer2D.fillSmoothPolygon(image, projectedPolygon);
         } catch {
-            // Some polygon shapes trigger the known quicksort issue in this helper.
+            // The border is drawn even if the polygon can not be filled
         }
 
         Rasterizer2D.drawPolygon(image, projectedPolygon, borderColor);
     }
 
-    public renderPolygonBorder(
+    public static renderPolygonBorder(
         image: RGBImageUncompressed,
-        model: PolygonModel,
-        minX: number,
-        minY: number,
-        scale: number,
-        offsetX: number,
-        offsetY: number,
+        polygon: Polygon2D,
+        transform: RenderTransform,
         borderColor: RGBPixel,
     ): void {
-        const projectedPolygon: Polygon2D = this.projectPolygon(
-            model.getPolygon2D(),
-            minX,
-            minY,
-            scale,
-            offsetX,
-            offsetY,
-        );
-        Rasterizer2D.drawPolygon(image, projectedPolygon, borderColor);
-    }
-
-    public projectPolygon(
-        sourcePolygon: Polygon2D,
-        minX: number,
-        minY: number,
-        scale: number,
-        offsetX: number,
-        offsetY: number,
-    ): Polygon2D {
         const projectedPolygon: Polygon2D = new Polygon2D();
-        projectedPolygon.loops.length = 0;
-
-        let contour: _Polygon2DContour;
-        for (contour of sourcePolygon.loops) {
-            projectedPolygon.nextLoop();
-            let vertex: Vertex2D;
-            for (vertex of contour.vertices) {
-                const projectedX: number = offsetX + (vertex.x - minX) * scale;
-                const projectedY: number = offsetY + (vertex.y - minY) * scale;
-                projectedPolygon.addVertex(projectedX, projectedY, 0.2, 0.6, 1.0);
-            }
-        }
-
-        return projectedPolygon;
+        PolygonRasterizer.projectPolygon(polygon, transform, projectedPolygon);
+        Rasterizer2D.drawPolygon(image, projectedPolygon, borderColor);
     }
 }

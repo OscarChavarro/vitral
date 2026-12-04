@@ -1,5 +1,5 @@
 import { Polygon2D } from "../../../surface/polygon/Polygon2D.js";
-import { MonotoneDecompositionTriangulator } from "../MonotoneDecompositionTriangulator.js";
+import { MonotoneDecompositionTriangulator } from "./MonotoneDecompositionTriangulator.js";
 import { _ContourData } from "./_ContourData.js";
 import { _IndexedVertex } from "./_IndexedVertex.js";
 

@@ -1,0 +1,127 @@
+import { TreeSet } from "./TreeSet.js";
+import { _NaturalOrderComparator } from "./_NaturalOrderComparator.js";
+import { _TreeMapEntry } from "./_TreeMapEntry.js";
+
+/**
+Emulation of `java.util.TreeMap`: the entries are kept sorted by key, using
+the natural order of the keys (`compareTo`, or the numeric and string orders);
+`keySet()` and `values()` give them in that order. As in `HashMap`,
+`undefined` stands for the Java null of an absent key.
+*/
+export class TreeMap<K, V> {
+    private readonly comparator: _NaturalOrderComparator<K> = new _NaturalOrderComparator<K>();
+    private readonly entries: _TreeMapEntry<K, V>[] = [];
+
+    public constructor(other?: TreeMap<K, V>) {
+        if (other !== undefined) {
+            this.copyFrom(other);
+        }
+    }
+
+    private copyFrom(other: TreeMap<K, V>): void {
+        for (const entry of other.entries) {
+            this.entries.push(new _TreeMapEntry<K, V>(entry.key, entry.value));
+        }
+    }
+
+    /** @return the index of the first entry whose key is not less than `key` */
+    private lowerBound(key: K): number {
+        let low = 0;
+        let high = this.entries.length;
+        while (low < high) {
+            const middle = low + globalThis.Math.trunc((high - low) / 2);
+            if (this.comparator.compare(this.entries[middle]!.key, key) < 0) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        return low;
+    }
+
+    /** @return the index of the entry with the key, or -1 */
+    private indexOf(key: K): number {
+        const index = this.lowerBound(key);
+        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.key) >= 0) {
+            return index;
+        }
+        return -1;
+    }
+
+    public clear(): void {
+        this.entries.length = 0;
+    }
+
+    public size(): number {
+        return this.entries.length;
+    }
+
+    public isEmpty(): boolean {
+        return this.entries.length === 0;
+    }
+
+    public containsKey(key: K): boolean {
+        return this.indexOf(key) >= 0;
+    }
+
+    /** @return the value of the key, or undefined when the key is not present */
+    public get(key: K): V | undefined {
+        const index = this.indexOf(key);
+        return index < 0 ? undefined : this.entries[index]!.value;
+    }
+
+    public getOrDefault(key: K, defaultValue: V): V {
+        const index = this.indexOf(key);
+        return index < 0 ? defaultValue : this.entries[index]!.value;
+    }
+
+    /** @return the previous value of the key, or undefined when it was not present */
+    public put(key: K, value: V): V | undefined {
+        const index = this.lowerBound(key);
+        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.key) >= 0) {
+            const previous = this.entries[index]!.value;
+            this.entries[index]!.value = value;
+            return previous;
+        }
+        this.entries.splice(index, 0, new _TreeMapEntry<K, V>(key, value));
+        return undefined;
+    }
+
+    /**
+    Inserts the key with the given value only when it is not present.
+    @return the value that the key already had, or undefined when it was not present
+    */
+    public putIfAbsent(key: K, value: V): V | undefined {
+        const index = this.lowerBound(key);
+        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.key) >= 0) {
+            return this.entries[index]!.value;
+        }
+        this.entries.splice(index, 0, new _TreeMapEntry<K, V>(key, value));
+        return undefined;
+    }
+
+    /** @return the value that the key had, or undefined when it was not present */
+    public remove(key: K): V | undefined {
+        const index = this.indexOf(key);
+        if (index < 0) {
+            return undefined;
+        }
+        return this.entries.splice(index, 1)[0]!.value;
+    }
+
+    /**
+    As Java `TreeMap.keySet`: the keys in ascending order. Deviation: a copy
+    of the keys (Java gives a view of the map).
+    */
+    public keySet(): TreeSet<K> {
+        return new TreeSet<K>(this.entries.map((entry) => entry.key));
+    }
+
+    /**
+    As Java `TreeMap.values`: the values in the order of their keys.
+    Deviation: a copy of the values (Java gives a view of the map).
+    */
+    public values(): V[] {
+        return this.entries.map((entry) => entry.value);
+    }
+}

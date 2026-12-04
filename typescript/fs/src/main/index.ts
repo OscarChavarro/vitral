@@ -11,6 +11,7 @@ export { Files } from "./java/nio/file/Files.js";
 export { Path } from "./java/nio/file/Path.js";
 export { Process } from "./java/lang/Process.js";
 export { ProcessBuilder } from "./java/lang/ProcessBuilder.js";
+export { DatagramSocket } from "./java/net/DatagramSocket.js";
 export { NodeWorkerExecutor } from "./java/concurrent/NodeWorkerExecutor.js";
 export { installNodeWorkerRuntime } from "./java/concurrent/NodeWorkerRuntime.js";
 export { MicrofacetCsvLoader } from "./vsdk/toolkit/environment/material/MicrofacetCsvLoader.js";

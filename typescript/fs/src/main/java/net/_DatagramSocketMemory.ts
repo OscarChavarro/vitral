@@ -1,0 +1,64 @@
+/**
+Shared memory between the threads that use a `DatagramSocket` and the worker
+thread that owns the socket of Node (`_DatagramSocketWorker`): the state of the
+socket, the operation requested to the worker, and the datagrams that arrived.
+*/
+export class _DatagramSocketMemory {
+    public static readonly LAYOUT = {
+        // Positions of the words. `LOCK` protects the state and the queue of
+        // datagrams, and `ARRIVED` is the condition of the threads that wait
+        // for a change in them.
+        LOCK: 0,
+        ARRIVED: 1,
+        STATE: 2,
+        LOCAL_PORT: 3,
+        QUEUE_HEAD: 4,
+        QUEUE_SIZE: 5,
+        // The thread that takes `OPERATION_LOCK` writes the operation and its
+        // arguments, increments `REQUESTS`, and waits until the worker writes
+        // `ERROR_NUMBER` (0 if there is none, or the negative one of the
+        // system) and increments `ANSWERS`.
+        OPERATION_LOCK: 6,
+        OPERATION: 7,
+        REQUESTS: 8,
+        ANSWERS: 9,
+        ERROR_NUMBER: 10,
+        SEND_LENGTH: 11,
+        SEND_ADDRESS: 12,
+        SEND_PORT: 13,
+        WORD_COUNT: 14,
+
+        // Values of `STATE`
+        OPENING: 0,
+        OPEN: 1,
+        FAILED: 2,
+        CLOSED: 3,
+
+        // Values of `OPERATION`
+        SEND: 1,
+        CLOSE: 2,
+
+        /** Each datagram of the queue goes after its length, address and port, of 4 bytes each one. */
+        HEADER_LENGTH: 12,
+        /** The most data that a datagram can have. */
+        MAXIMUM_LENGTH: 65507,
+        /** In bytes. As in the buffer of the system, the datagrams that do not fit are lost. */
+        QUEUE_CAPACITY: 262144,
+    } as const;
+
+    public readonly buffer: SharedArrayBuffer;
+    public readonly words: Int32Array;
+    /** Data of the datagram to send. */
+    public readonly output: Uint8Array;
+    /** Circular queue of the datagrams that arrived. */
+    public readonly queue: Uint8Array;
+
+    /** @param buffer the memory of an existing socket, or nothing for a new one */
+    public constructor(buffer?: SharedArrayBuffer) {
+        const { WORD_COUNT, MAXIMUM_LENGTH, QUEUE_CAPACITY } = _DatagramSocketMemory.LAYOUT;
+        this.buffer = buffer ?? new SharedArrayBuffer(4 * WORD_COUNT + MAXIMUM_LENGTH + QUEUE_CAPACITY);
+        this.words = new Int32Array(this.buffer, 0, WORD_COUNT);
+        this.output = new Uint8Array(this.buffer, 4 * WORD_COUNT, MAXIMUM_LENGTH);
+        this.queue = new Uint8Array(this.buffer, 4 * WORD_COUNT + MAXIMUM_LENGTH, QUEUE_CAPACITY);
+    }
+}

@@ -110,6 +110,36 @@ export class File {
     }
 
     /**
+    Java's `mkdir`: creates the directory. Its parent must exist.
+    @return true if the directory was created: it is false when it already exists
+    */
+    public mkdir(): boolean {
+        try {
+            fs.mkdirSync(this.path.toString());
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+    Java's `mkdirs`: creates the directory, and its parents when they do not
+    exist. The `recursive` option of Node is not used, because it never ends in
+    the file systems that do not accept directories (i.e. `/proc`).
+    @return true if the directory was created: it is false when it already exists
+    */
+    public mkdirs(): boolean {
+        if (this.exists()) {
+            return false;
+        }
+        if (this.mkdir()) {
+            return true;
+        }
+        const parent = this.getAbsoluteFile().getParentFile();
+        return parent !== null && (parent.mkdirs() || parent.exists()) && this.mkdir();
+    }
+
+    /**
     Java's `renameTo`: an existing file `dest` is replaced, as Java does in
     Unix.
     @return true if the file was renamed

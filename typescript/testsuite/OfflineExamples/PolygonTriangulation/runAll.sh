@@ -1,24 +1,43 @@
 #!/usr/bin/env bash
-
+# Triangulates every example polygon with every algorithm. For each one, the image
+# (.png) and the mesh (.txt) are written to output/<algorithm>, where index.html
+# shows them. The polygons that the monotone decomposition does not support, listed
+# in monotoneExclusions.txt, are skipped for it. Fails if any triangulation fails.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-polygon_dir="${script_dir}/../../../../etc/polygons"
-status=0
+polygon_dir="../../../../etc/polygons"
+algorithms=(monotone delaunay conforming gabriel refined optimized)
+program=(node dist/PolygonTriangulation.js)
 
-if [ ! -d "${polygon_dir}" ]; then
-    echo "Polygon directory not found: ${polygon_dir}" >&2
+cd "$script_dir"
+if [ ! -d "$polygon_dir" ]; then
+    echo "Polygon directory not found: $script_dir/$polygon_dir" >&2
     exit 1
 fi
 
-shopt -s nullglob
-for polygon_file in "${polygon_dir}"/example*.polygon; do
-    echo "Running ${polygon_file}"
-    if ! "${script_dir}/run.sh" "${polygon_file}"; then
-        echo "Failed: ${polygon_file}" >&2
-        status=1
-    fi
-done
-shopt -u nullglob
+# It is only built once, and not for each polygon as run.sh does.
+npm --silent --prefix ../../.. run build >&2
+npm --silent --prefix "$script_dir" run build >&2
 
-exit "${status}"
+failures=0
+for algorithm in "${algorithms[@]}"; do
+    for polygon_file in "$polygon_dir"/example*.polygon; do
+        name="$(basename "$polygon_file" .polygon)"
+        if [ "$algorithm" = monotone ] && grep -q "^$name " "$polygon_dir/monotoneExclusions.txt"; then
+            continue
+        fi
+        result="output/$algorithm/${name/example/output}"
+        if log="$("${program[@]}" --algorithm "$algorithm" "$polygon_file" \
+                --output-dir "output/$algorithm" --output "$(basename "$result").png")"; then
+            grep -v "^Image written to" <<< "$log" > "$result.txt"
+            echo "$name $(tail -n 1 "$result.txt")"
+        else
+            echo "$name $algorithm: FAILED" >&2
+            failures=$((failures + 1))
+        fi
+    done
+done
+
+echo "Images and meshes written to $script_dir/output, $failures failures"
+[ "$failures" -eq 0 ]
