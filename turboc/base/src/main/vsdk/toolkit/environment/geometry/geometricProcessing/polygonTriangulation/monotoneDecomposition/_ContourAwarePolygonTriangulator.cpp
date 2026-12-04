@@ -349,8 +349,7 @@ void simplifyCollinearVertices(ArrayList<IndexedVertex> &polygon)
                 polygon.get((i + polygon.size() - 1) % polygon.size());
             const IndexedVertex &current = polygon.get(i);
             const IndexedVertex &next = polygon.get((i + 1) % polygon.size());
-            if (samePoint(previous, current) || samePoint(current, next) ||
-                Cpp98Support::abs(cross(previous, current, next)) <= EPSILON) {
+            if (samePoint(previous, current) || samePoint(current, next)) {
                 polygon.remove(((long)(i)));
                 removed = TRUE;
                 break;
