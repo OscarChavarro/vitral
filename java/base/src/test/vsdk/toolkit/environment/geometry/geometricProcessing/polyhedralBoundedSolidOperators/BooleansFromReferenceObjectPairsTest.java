@@ -50,7 +50,7 @@ class BooleansFromReferenceObjectPairsTest
         PolyhedralBoundedSolid inputOperandB,
         TopologicalSummary expected)
     {
-        // Arrange
+        // 1. Arrange
         operandA = inputOperandA;
         operandB = inputOperandB;
 
@@ -67,8 +67,6 @@ class BooleansFromReferenceObjectPairsTest
     @Test
     void given_csgLampShell_when_buildingReferenceSolid_then_topologySummaryMatchesReference()
     {
-        // Arrange
-
         // Action
         PolyhedralBoundedSolid result = createCsgLampShellReference();
         TopologicalSummary actual = TopologicalSummary.from(result);
@@ -83,8 +81,6 @@ class BooleansFromReferenceObjectPairsTest
     @Test
     void given_featuredObject_when_buildingReferenceSolid_then_topologySummaryMatchesReference()
     {
-        // Arrange
-
         // Action
         PolyhedralBoundedSolid result =
             SimpleTestGeometryLibrary.createTestObjectAPPE1967_3();

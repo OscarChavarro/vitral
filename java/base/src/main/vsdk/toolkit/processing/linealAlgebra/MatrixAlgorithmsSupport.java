@@ -6,6 +6,8 @@ import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixNotSquareException;
 
 final class MatrixAlgorithmsSupport
 {
+    private static final double SINGULARITY_TOLERANCE = 1e-14;
+
     private MatrixAlgorithmsSupport()
     {
     }
@@ -23,6 +25,28 @@ final class MatrixAlgorithmsSupport
         if ( matrix.getNumRows() != matrix.getNumColumns() ) {
             throw new MatrixNotSquareException("Matrix must be square");
         }
+    }
+
+    /**
+    Largest magnitude of each column, the reference to decide if a pivot of
+    that column is zero regardless of the scale of the matrix.
+    */
+    static double[] columnScales(double[][] values)
+    {
+        double[] scales = new double[values[0].length];
+        int i;
+        int j;
+        for ( i = 0; i < values.length; i++ ) {
+            for ( j = 0; j < scales.length; j++ ) {
+                scales[j] = Math.max(scales[j], Math.abs(values[i][j]));
+            }
+        }
+        return scales;
+    }
+
+    static boolean isNullPivot(double pivot, double columnScale)
+    {
+        return !(Math.abs(pivot) > SINGULARITY_TOLERANCE * columnScale);
     }
 
     static double[][] toArray(MatrixNxM matrix)

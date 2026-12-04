@@ -21,7 +21,7 @@ class PolyhedralBoundedSolidValidationEngineTest
     @Test
     void given_mantFixture_when_validateIntermediate_then_returnsTrueAndMarksSolidValid()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createMant1986_1Solid();
 
@@ -37,7 +37,7 @@ class PolyhedralBoundedSolidValidationEngineTest
     @Test
     void given_validBoxSolid_when_validateStrict_then_returnsTrueAndMarksSolidValid()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -54,7 +54,7 @@ class PolyhedralBoundedSolidValidationEngineTest
     @Test
     void given_loopWithoutStartHalfEdge_when_validateStrict_then_returnsFalseAndMarksSolidInvalid()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -74,6 +74,7 @@ class PolyhedralBoundedSolidValidationEngineTest
     @Test
     void given_twoEdgeWireLoop_when_validateStrict_then_rejectsMalformedLoop()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(
                 1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
@@ -91,10 +92,12 @@ class PolyhedralBoundedSolidValidationEngineTest
         malformed.boundaryStartHalfEdge = first;
         StringBuilder message = new StringBuilder();
 
+        // Action
         boolean result = new _GeometricStrictLoopsStrategy().validate(
             solid, PolyhedralBoundedSolidNumericPolicy.forSolid(solid),
             message);
 
+        // Assert
         assertThat(result).isFalse();
         assertThat(message.toString())
             .contains("loop with fewer than 3 edges");

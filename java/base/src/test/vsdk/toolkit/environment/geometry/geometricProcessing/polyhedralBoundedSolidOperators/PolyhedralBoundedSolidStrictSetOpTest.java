@@ -14,6 +14,7 @@ class PolyhedralBoundedSolidStrictSetOpTest
     @Test
     void given_defaultOverloadAndExplicitTrue_when_run_then_resultsAreEquivalent()
     {
+        // 1. Arrange
         PolyhedralBoundedSolidValidationEngine
             .resetStrictValidationInvocationCount();
         PolyhedralBoundedSolid[] oldOperands =
@@ -21,6 +22,7 @@ class PolyhedralBoundedSolidStrictSetOpTest
         PolyhedralBoundedSolid[] explicitTrueOperands =
             PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
 
+        // Action
         PolyhedralBoundedSolid oldResult =
             PolyhedralBoundedSolidModeler.setOp(
                 oldOperands[0], oldOperands[1],
@@ -30,6 +32,7 @@ class PolyhedralBoundedSolidStrictSetOpTest
                 explicitTrueOperands[0], explicitTrueOperands[1],
                 PolyhedralBoundedSolidModeler.UNION, false, true, true);
 
+        // Assert
         assertEquivalentShape(oldResult, explicitTrueResult);
         assertThat(PolyhedralBoundedSolidValidationEngine
             .getStrictValidationInvocationCount()).isEqualTo(2L);
@@ -38,16 +41,19 @@ class PolyhedralBoundedSolidStrictSetOpTest
     @Test
     void given_validDisjointPreflight_when_strictEnabled_then_resultReturns()
     {
+        // 1. Arrange
         PolyhedralBoundedSolidValidationEngine
             .resetStrictValidationInvocationCount();
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
 
+        // Action
         PolyhedralBoundedSolid result =
             PolyhedralBoundedSolidModeler.setOp(
                 operands[0], operands[1],
                 PolyhedralBoundedSolidModeler.UNION, false, true, true);
 
+        // Assert
         assertThat(result).isNotNull();
         assertThat(result.getPolygonsList().size()).isEqualTo(12);
         assertThat(PolyhedralBoundedSolidValidationEngine
@@ -57,9 +63,11 @@ class PolyhedralBoundedSolidStrictSetOpTest
     @Test
     void given_currentPseudomanifoldResult_when_strictEnabled_then_itFailsAtSetOpGateway()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(0);
 
+        // Action / Assert
         assertThatThrownBy(() -> PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1],
             PolyhedralBoundedSolidModeler.UNION, false, true, true))

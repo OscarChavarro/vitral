@@ -33,12 +33,18 @@ class KurlanderBowlStarInvariantTest
     void given_kurlanderBowlAndStar_when_subtracting_then_resultIsValidNonEmptyAndOriented(
         int motif)
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(motif);
+
+        StringBuilder orientationMessage = new StringBuilder();
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
             false);
 
+        // Assert
         assertThat(result)
             .as("star %d: A-B must not be null", motif)
             .isNotNull();
@@ -50,10 +56,12 @@ class KurlanderBowlStarInvariantTest
             .as("star %d: A-B must pass validateIntermediate", motif)
             .isTrue();
 
-        StringBuilder orientationMessage = new StringBuilder();
+        // Action
         boolean orientationOk =
             PolyhedralBoundedSolidGeometricValidator
                 .validateConsistentFaceOrientations(result, orientationMessage);
+
+        // Assert
         assertThat(orientationOk)
             .as("star %d: A-B must have no inverted (black) faces. %s",
                 motif, orientationMessage.toString())

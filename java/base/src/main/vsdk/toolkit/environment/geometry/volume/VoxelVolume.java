@@ -206,6 +206,17 @@ public class VoxelVolume extends Solid {
     }
 
     /**
+    Index of the voxel which contains the given coordinate of the volume cube
+    (from -1 to 1) along an axis with `size` voxels. The end of the cube
+    belongs to its last voxel.
+    */
+    private static int getContainingIndex(double coordinate, int size)
+    {
+        int index = (int)Math.floor((coordinate + 1) / 2 * size);
+        return index == size && coordinate <= 1 ? size - 1 : index;
+    }
+
+    /**
     Partial coordinate convertion (X axis) for `x` voxel coordinate to
     corresponding voxel index.
     @param x
@@ -213,7 +224,7 @@ public class VoxelVolume extends Solid {
     */
     public int getNearestIFromX(double x)
     {
-        return (int)(((x + 1)/2) * ((double)getXSize()) - 0.5);
+        return getContainingIndex(x, getXSize());
     }
 
     /**
@@ -224,7 +235,7 @@ public class VoxelVolume extends Solid {
     */
     public int getNearestJFromY(double y)
     {
-        return (int)(((y + 1)/2) * ((double)getYSize()) - 0.5);
+        return getContainingIndex(y, getYSize());
     }
 
     /**
@@ -235,7 +246,7 @@ public class VoxelVolume extends Solid {
     */
     public int getNearestKFromZ(double z)
     {
-        return (int)(((z + 1)/2) * ((double)getZSize()) - 0.5);
+        return getContainingIndex(z, getZSize());
     }
 
     /**
@@ -253,9 +264,9 @@ public class VoxelVolume extends Solid {
         if ( x < -1 || x > 1 || y < -1 || y > 1 || z < -1 || z > 1 ) return 0;
         int i, j, k;
 
-        i = (int)(((x + 1)/2) * ((double)getXSize()) - 0.5);
-        j = (int)(((y + 1)/2) * ((double)getYSize()) - 0.5);
-        k = (int)(((z + 1)/2) * ((double)getZSize()) - 0.5);
+        i = getContainingIndex(x, getXSize());
+        j = getContainingIndex(y, getYSize());
+        k = getContainingIndex(z, getZSize());
 
         return getVoxel(i, j, k);
     }
@@ -273,9 +284,9 @@ public class VoxelVolume extends Solid {
         if ( p.x() < -1 || p.x() > 1 || p.y() < -1 || p.y() > 1 || p.z() < -1 || p.z() > 1 ) return 0;
         int i, j, k;
 
-        i = (int)(((p.x() + 1)/2) * ((double)getXSize()) - 0.5);
-        j = (int)(((p.y() + 1)/2) * ((double)getYSize()) - 0.5);
-        k = (int)(((p.z() + 1)/2) * ((double)getZSize()) - 0.5);
+        i = getContainingIndex(p.x(), getXSize());
+        j = getContainingIndex(p.y(), getYSize());
+        k = getContainingIndex(p.z(), getZSize());
 
         return getVoxel(i, j, k);
     }
@@ -295,9 +306,9 @@ public class VoxelVolume extends Solid {
         if ( x < -1 || x > 1 || y < -1 || y > 1 || z < -1 || z > 1 ) return;
         int i, j, k;
 
-        i = (int)(((x + 1)/2) * ((double)getXSize()) - 0.5);
-        j = (int)(((y + 1)/2) * ((double)getYSize()) - 0.5);
-        k = (int)(((z + 1)/2) * ((double)getZSize()) - 0.5);
+        i = getContainingIndex(x, getXSize());
+        j = getContainingIndex(y, getYSize());
+        k = getContainingIndex(z, getZSize());
 
         putVoxel(i, j, k, val);
     }
@@ -315,9 +326,9 @@ public class VoxelVolume extends Solid {
         if ( p.x() < -1 || p.x() > 1 || p.y() < -1 || p.y() > 1 || p.z() < -1 || p.z() > 1 ) return;
         int i, j, k;
 
-        i = (int)(((p.x() + 1)/2) * ((double)getXSize()) - 0.5);
-        j = (int)(((p.y() + 1)/2) * ((double)getYSize()) - 0.5);
-        k = (int)(((p.z() + 1)/2) * ((double)getZSize()) - 0.5);
+        i = getContainingIndex(p.x(), getXSize());
+        j = getContainingIndex(p.y(), getYSize());
+        k = getContainingIndex(p.z(), getZSize());
 
         putVoxel(i, j, k, val);
     }

@@ -30,7 +30,7 @@ class StlWriterTest
     void given_boxSolid_when_exporting_then_writesBinaryStlWithTwelveFacets()
         throws Exception
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -67,7 +67,7 @@ class StlWriterTest
     void given_sameSolid_when_exportingWithScaleFactor_then_verticesScaleAndNormalsStayEqual()
         throws Exception
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -98,7 +98,7 @@ class StlWriterTest
     void given_rotatedSolid_when_exporting_then_preservesOriginalVertexPositionsAndClosedEdges()
         throws Exception
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -133,7 +133,7 @@ class StlWriterTest
     @Test
     void given_invalidScaleFactor_when_exporting_then_rejectsArgument()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -148,7 +148,7 @@ class StlWriterTest
     @Test
     void given_solidWithCollapsedEdge_when_exporting_then_reportsDegenerateEdge()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -168,7 +168,7 @@ class StlWriterTest
     @Test
     void given_solidWithNonPlanarFace_when_exporting_then_reportsFaceCoplanarityFailure()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);

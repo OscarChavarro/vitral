@@ -18,13 +18,16 @@ class SetOpResultPathTest
     @Test
     void given_boxesInGeneralPosition_when_setOp_then_pathIsNormalPipeline()
     {
+        // 1. Arrange
         OrientedBox a = new OrientedBox(1.4, 1.2, 1.6, translation(0, 0, 0));
         OrientedBox b = new OrientedBox(1.1, 1.5, 1.3,
             translation(0.413, -0.287, 0.351));
 
+        // Action
         PolyhedralBoundedSolidModeler.setOp(a.toSolid(), b.toSolid(),
             PolyhedralBoundedSolidModeler.UNION);
 
+        // Assert
         assertThat(PolyhedralBoundedSolidModeler.getLastSetOpResultPath())
             .isEqualTo("normal-pipeline");
     }
@@ -32,12 +35,15 @@ class SetOpResultPathTest
     @Test
     void given_disjointBoxes_when_setOp_then_pathNamesTheNonPipelineAnswer()
     {
+        // 1. Arrange
         OrientedBox a = new OrientedBox(1, 1, 1, translation(0, 0, 0));
         OrientedBox b = new OrientedBox(1, 1, 1, translation(5, 0, 0));
 
+        // Action
         PolyhedralBoundedSolidModeler.setOp(a.toSolid(), b.toSolid(),
             PolyhedralBoundedSolidModeler.INTERSECTION, false, true, false);
 
+        // Assert
         assertThat(PolyhedralBoundedSolidModeler.getLastSetOpResultPath())
             .isNotNull()
             .isNotEqualTo("normal-pipeline");
@@ -55,6 +61,7 @@ class SetOpResultPathTest
     @Test
     void given_stackedBlocks_when_setOp_then_generateAndClassifyRunAndFindNoIntersection()
     {
+        // 1. Arrange
         int[] ops = { PolyhedralBoundedSolidModeler.INTERSECTION,
             PolyhedralBoundedSolidModeler.SUBTRACT };
 
@@ -62,10 +69,13 @@ class SetOpResultPathTest
             vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid
                 .PolyhedralBoundedSolid[] pair = CsgSampleCorpusFixtures
                     .createPair(CsgSampleCorpus.STACKED_BLOCKS);
+
+            // Action
             vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid
                 .PolyhedralBoundedSolid result =
                     PolyhedralBoundedSolidModeler.setOp(pair[0], pair[1], op);
 
+            // Assert
             assertThat(PolyhedralBoundedSolidModeler.getLastSetOpResultPath())
                 .isEqualTo("no-intersection-after-classify");
             if ( op == PolyhedralBoundedSolidModeler.SUBTRACT ) {

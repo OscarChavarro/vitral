@@ -3,62 +3,59 @@ package vsdk.toolkit.io.geometry;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
 
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
+import vsdk.toolkit.environment.geometry.element.Ray;
+import vsdk.toolkit.environment.geometry.element.RayBoundary;
+import vsdk.toolkit.environment.geometry.element.RayCrossingQuery;
+import vsdk.toolkit.environment.geometry.element.RayFirstHitStatus;
+import vsdk.toolkit.environment.geometry.element.RayHit;
+import vsdk.toolkit.environment.geometry.element.RaySolidClassification;
+import vsdk.toolkit.environment.geometry.element.RaySolidQueryStatus;
+import vsdk.toolkit.environment.geometry.surface.BezierPatchSubdivision;
+import vsdk.toolkit.environment.geometry.surface.QuadMesh;
+import vsdk.toolkit.environment.geometry.surface.SubdividedBezierPatch;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
+import vsdk.toolkit.environment.geometry.volume.Box;
+import vsdk.toolkit.environment.geometry.volume.HeightFieldSolid;
+import vsdk.toolkit.environment.geometry.volume.PlanarHalfSpace;
+import vsdk.toolkit.environment.geometry.volume.PolynomialSurface;
+import vsdk.toolkit.environment.geometry.volume.Prism;
+import vsdk.toolkit.environment.geometry.volume.Torus;
+import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
+import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
+import vsdk.toolkit.environment.scene.csg.CsgBody;
+import vsdk.toolkit.environment.scene.csg.CsgBodyEvaluator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
+import static vsdk.toolkit.GTestAssertions.expectEq;
+import static vsdk.toolkit.GTestAssertions.expectFalse;
+import static vsdk.toolkit.GTestAssertions.expectGe;
+import static vsdk.toolkit.GTestAssertions.expectGt;
+import static vsdk.toolkit.GTestAssertions.expectLt;
+import static vsdk.toolkit.GTestAssertions.expectNe;
+import static vsdk.toolkit.GTestAssertions.expectNear;
+import static vsdk.toolkit.GTestAssertions.expectThrow;
+import static vsdk.toolkit.GTestAssertions.expectTrue;
+import static vsdk.toolkit.GTestAssertions.removeFile;
+import static vsdk.toolkit.GTestAssertions.tempDir;
+import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
+import static vsdk.toolkit.GTestAssertions.writeFile;
 
+/**
+Port of
+`cpp/base/src/test/vsdk/toolkit/io/geometry/ReaderMitSceneTest.cpp`;
+each test method has the name of its cpp test.
+*/
 class ReaderMitSceneTest
 {
-    @Test
-    void givenSameReader_whenImportingMultipleScenes_thenScenesKeepIndependentCameras()
-        throws Exception
-    {
-        // Arrange
-        ReaderMitScene reader = new ReaderMitScene();
-
-        SimpleScene firstScene = importScene(reader, 123, 45);
-        Camera firstCamera = firstScene.getActiveCamera();
-
-        SimpleScene secondScene = importScene(reader, 640, 480);
-        Camera secondCamera = secondScene.getActiveCamera();
-
-        // Action
-
-        // Assert
-        assertThat(firstCamera).isNotSameAs(secondCamera);
-        assertThat(firstCamera.getViewportXSize()).isEqualTo(123.0);
-        assertThat(firstCamera.getViewportYSize()).isEqualTo(45.0);
-        assertThat(secondCamera.getViewportXSize()).isEqualTo(640.0);
-        assertThat(secondCamera.getViewportYSize()).isEqualTo(480.0);
-    }
-
-    @Test
-    void givenMitTriangleScene_whenImported_thenMeshesAreDoubleSidedForRasterRendering()
-        throws Exception
-    {
-        String sceneDescription =
-            "triangles\n" +
-            "v 0 0 0\n" +
-            "v 1 0 0\n" +
-            "v 0 1 0\n" +
-            "f 0 1 2\n" +
-            "end\n";
-        SimpleScene scene = new SimpleScene();
-
-        try (InputStream is = new ByteArrayInputStream(
-                 sceneDescription.getBytes(StandardCharsets.UTF_8))) {
-            new ReaderMitScene().importEnvironment(is, scene);
-        }
-
-        TriangleMesh mesh = (TriangleMesh)scene.getSimpleBodies().get(0).getGeometry();
-        assertThat(mesh.isDoubleSided()).isTrue();
-    }
-
     private SimpleScene importScene(ReaderMitScene reader, int width, int height)
         throws Exception
     {
@@ -78,5 +75,606 @@ class ReaderMitSceneTest
             reader.importEnvironment(is, scene);
         }
         return scene;
+    }
+
+    private static final String VITRAL_REPOSITORY_ROOT = vitralRepositoryRoot();
+
+    @Test
+    void givenSameReader_whenImportingMultipleScenes_thenScenesKeepIndependentCameras()
+        throws Exception
+    {
+        // 1. Arrange
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        SimpleScene firstScene = importScene(reader, 123, 45);
+        Camera firstCamera = firstScene.getActiveCamera();
+
+        SimpleScene secondScene = importScene(reader, 640, 480);
+        Camera secondCamera = secondScene.getActiveCamera();
+
+        // Assert
+        assertThat(firstCamera).isNotSameAs(secondCamera);
+        assertThat(firstCamera.getViewportXSize()).isEqualTo(123.0);
+        assertThat(firstCamera.getViewportYSize()).isEqualTo(45.0);
+        assertThat(secondCamera.getViewportXSize()).isEqualTo(640.0);
+        assertThat(secondCamera.getViewportYSize()).isEqualTo(480.0);
+    }
+
+    @Test
+    void givenMitTriangleScene_whenImported_thenMeshesAreDoubleSidedForRasterRendering()
+        throws Exception
+    {
+        // 1. Arrange
+        String sceneDescription =
+            "triangles\n" +
+            "v 0 0 0\n" +
+            "v 1 0 0\n" +
+            "v 0 1 0\n" +
+            "f 0 1 2\n" +
+            "end\n";
+        SimpleScene scene = new SimpleScene();
+
+        // Action
+        try (InputStream is = new ByteArrayInputStream(
+                 sceneDescription.getBytes(StandardCharsets.UTF_8))) {
+            new ReaderMitScene().importEnvironment(is, scene);
+        }
+
+        // Assert
+        TriangleMesh mesh = (TriangleMesh)scene.getSimpleBodies().get(0).getGeometry();
+        assertThat(mesh.isDoubleSided()).isTrue();
+    }
+
+    @Test
+    void MeshPolyhedralAndTorusBodiesHaveRealHits() throws Exception
+    {
+        // 1. Arrange
+        final String[] scenes = {"quadmesh_test.ray", "balls_featured_object.ray", "balls_torus.ray"};
+
+        for (int i = 0; i < 3; ++i) {
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+            final String path = VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/" + scenes[i];
+            // Every object sits at the origin and is hit from above.
+            final double height = i == 2 ? 0.13 : 0.0;
+            RayHit hit = new RayHit(RayHit.DETAIL_POINT, false);
+            final Vector3Dd origin = i == 2 ? new Vector3Dd(0.36, 0, 5) : new Vector3Dd(0, 0, 5);
+
+            // Action
+            reader.importEnvironment(path, scene);
+            ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+            SimpleBody center = bodies.get(1);
+            final boolean hitFound =
+                center.doIntersectionFirstHit(new Ray(origin, new Vector3Dd(0, 0, -1)), hit);
+
+            // Assert
+            assertThat(2 <= bodies.size()).as(scenes[i]).isTrue();
+            if (i == 0) assertThat(center.getGeometry()).isInstanceOf(QuadMesh.class);
+            if (i == 1) assertThat(center.getGeometry()).isInstanceOf(PolyhedralBoundedSolid.class);
+            if (i == 2) assertThat(center.getGeometry()).isInstanceOf(Torus.class);
+            assertThat(hitFound).as(scenes[i]).isTrue();
+            expectLt(hit.getHitDistance(), 5.0, scenes[i]);
+            if (i == 2) expectNear(5 - height, hit.getHitDistance(), 1e-6);
+        }
+    }
+
+    @Test
+    void TexturesAndBumpMapsAreSharedSceneResources() throws Exception
+    {
+        // 1. Arrange
+        final String path = tempDir() + "reader_mit_textures.ray";
+        writeFile(path, "eye 0 -5 0\nup 0 0 1\nlookat 0 0 0\n" +
+              "texture \"" + VITRAL_REPOSITORY_ROOT + "/etc/textures/miniearth.png\"\n" +
+              "bumpmap \"" + VITRAL_REPOSITORY_ROOT + "/etc/bumpmaps/earth.bw\" 1 1 0.2\n" +
+              "sphere -2 0 0 1\nsphere 2 0 0 1\n" +
+              "texture \"" + VITRAL_REPOSITORY_ROOT + "/etc/textures/miniearth.png\"\n" +
+              "notexture\nnobumpmap\nsphere 0 0 2 1\n");
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        reader.importEnvironment(path, scene);
+        removeFile(path);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        assertThat(bodies.size()).isEqualTo(3);
+        assertThat(bodies.get(0).getTexture()).isNotNull();
+        assertThat(bodies.get(1).getTexture()).isSameAs(bodies.get(0).getTexture());
+        assertThat(bodies.get(0).getNormalMap()).isNotNull();
+        assertThat(bodies.get(1).getNormalMap()).isSameAs(bodies.get(0).getNormalMap());
+        assertThat(bodies.get(2).getTexture()).isNull();
+        assertThat(bodies.get(2).getNormalMap()).isNull();
+        // A repeated texture file is loaded once.
+        expectEq(1, scene.getImages().size());
+        expectEq(1, scene.getNormalMaps().size());
+
+        // Action
+        // Removing a body leaves the shared resources to the scene.
+        bodies.remove(0);
+
+        // Assert
+        assertThat(bodies.get(0).getTexture()).isSameAs(scene.getImages().get(0));
+    }
+
+    @Test
+    void ResourcesResolveFromTheSceneDirectory() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        // bumpMapping.ray names its files relative to its own directory.
+        reader.importEnvironment(VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/bumpMapping.ray", scene);
+
+        // Assert
+        assertThat(scene.getSimpleBodies().size()).isEqualTo(1);
+        assertThat(scene.getSimpleBodies().get(0).getTexture()).isNotNull();
+        assertThat(scene.getSimpleBodies().get(0).getNormalMap()).isNotNull();
+    }
+
+    @Test
+    void UnknownAndMalformedCommandsAreRejected()
+    {
+        // 1. Arrange
+        final String[] bodies = {"spheer 0 0 0 1\n", "cube 0 0 0 -1\n", "texture /nonexistent/file.png\n",
+            "quads\nv 0 0 0\nq 0 1 2 3\nend\n", "rotation 1 2\n", "v 0 0 0\n",
+            "light 1 1 1 spot 0 0 0\n", "appel 4 0 0 0\n", "quads\nv 0 0 0\n", "csg union\ntorus 0 0 0 1 0.2\nend\n"};
+        final String path = tempDir() + "reader_mit_commands_malformed.ray";
+
+        for (int i = 0; i < 10; ++i) {
+            writeFile(path, "eye 0 -5 0\nup 0 0 1\nlookat 0 0 0\n" + bodies[i]);
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+
+            // Action / Assert
+            expectThrow(Exception.class, () -> reader.importEnvironment(path, scene), "" + i);
+        }
+
+        removeFile(path);
+    }
+
+    @Test
+    void PrismsAreParametricBodiesAndCsgOperands() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        reader.importEnvironment(VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/prism_csg.ray", scene);
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        final Prism star = (Prism)bodies.get(1).getGeometry();
+
+        // The star prism is hit on its top cap; its notch between two points is not
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        final boolean firstHitFound =
+            bodies.get(1).doIntersectionFirstHit(new Ray(new Vector3Dd(-2.3, 0, 5), new Vector3Dd(0, 0, -1)), hit);
+
+        // Assert
+        assertThat(bodies.size()).isEqualTo(4);
+        assertThat(bodies.get(1).getGeometry()).isInstanceOf(Prism.class);
+        expectEq(10, star.getNumberOfSides());
+        expectDoubleEq(0.6, star.getHeight());
+        expectDoubleEq(-2.3, bodies.get(1).getPosition().x());
+        assertThat(bodies.get(2)).isInstanceOf(CsgBody.class);
+        assertThat(bodies.get(3)).isInstanceOf(CsgBody.class);
+        assertThat(firstHitFound).isTrue();
+        expectNear(5 - 0.6, hit.getHitDistance(), 1e-9);
+
+        // Action
+        final boolean secondHitFound =
+            bodies.get(1).doIntersectionFirstHit(new Ray(new Vector3Dd(-2.3 - 0.411449, 0.566312, 5), new Vector3Dd(0, 0, -1)), hit);
+        final boolean thirdHitFound =
+            bodies.get(2).doIntersectionFirstHit(new Ray(new Vector3Dd(0, 0, 5), new Vector3Dd(0, 0, -1)), hit);
+
+        // Assert
+        expectFalse(secondHitFound);
+        // The spherical bite of the difference: the ray down the axis reaches the
+        // bottom of the bite, at z = 1.4 - 0.75
+        assertThat(thirdHitFound).isTrue();
+        expectNear(5 - 0.65, hit.getHitDistance(), 1e-9);
+    }
+
+    @Test
+    void MalformedPrismsAreRejected()
+    {
+        // 1. Arrange
+        final String[] lines = {"prism 0 0 0 1 2 0 0 1 0\n", "prism 0 0 0 -1 3 0 0 1 0 0 1\n",
+            "prism 0 0 0 1 3 0 0 1 0\n", "prism 0 0 0 1 4 0 0 1 1 1 0 0 1\n",
+            "prism 0 0 0 1 3 0 0 1 0 0 1 7\n"};
+        final String path = tempDir() + "reader_mit_prism_malformed.ray";
+
+        for (int i = 0; i < 5; ++i) {
+            writeFile(path, "eye 0 -5 0\nup 0 0 1\nlookat 0 0 0\n" + lines[i]);
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+
+            // Action / Assert
+            expectThrow(Exception.class, () -> reader.importEnvironment(path, scene), "" + i);
+        }
+
+        removeFile(path);
+    }
+
+    @Test
+    void CowImportsFacesMaterialsAndHasRealHits() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+        int total = 0;
+
+        // Action
+        reader.importEnvironment(VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/cow.ray", scene);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        TriangleMesh ground = (TriangleMesh)bodies.get(0).getGeometry();
+        assertThat(bodies.size()).isEqualTo(6);
+        for (int i = 0; i < bodies.size(); ++i) {
+            assertThat(bodies.get(i).getGeometry()).isInstanceOf(TriangleMesh.class);
+            TriangleMesh mesh = (TriangleMesh)bodies.get(i).getGeometry();
+            assertThat(bodies.get(i).getMaterial()).isNotNull();
+            expectGt(mesh.getNumTriangles(), 0);
+            total += mesh.getNumTriangles();
+        }
+        expectEq(3640, total);
+        assertThat(bodies.get(0).getGeometry()).isInstanceOf(TriangleMesh.class);
+        expectEq(2, ground.getNumTriangles());
+
+        // Action
+        GeometryBounds bounds = new GeometryBounds();
+        ground.getBounds(bounds);
+        RayHit groundHit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        final boolean hitFound = ground.doIntersectionFirstHit(
+            Ray.fromAffine(new Vector3Dd(0,0,0), new Vector3Dd(0,-1,0)), groundHit);
+
+        // Assert
+        TriangleMesh cow = (TriangleMesh)bodies.get(1).getGeometry();
+        int[] indices = cow.getTriangleIndexes();
+        double[] positions = cow.getVertexPositions();
+        boolean found = false;
+        assertThat(bounds.getKind()).isEqualTo(GeometryBounds.Kind.Finite);
+        expectDoubleEq(-10, bounds.getMinimum().x());
+        expectDoubleEq(-4, bounds.getMinimum().y());
+        expectDoubleEq(10, bounds.getMaximum().z());
+        assertThat(hitFound).isTrue();
+        expectDoubleEq(-4, groundHit.point.y());
+
+        assertThat(bodies.get(1).getGeometry()).isInstanceOf(TriangleMesh.class);
+        for (int i = 0; i < cow.getNumTriangles() && !found; ++i) {
+            final int a = indices[i*3], b = indices[i*3+1], c = indices[i*3+2];
+            final Vector3Dd p = new Vector3Dd(positions[a*3], positions[a*3+1], positions[a*3+2]);
+            final Vector3Dd q = new Vector3Dd(positions[b*3], positions[b*3+1], positions[b*3+2]);
+            final Vector3Dd r = new Vector3Dd(positions[c*3], positions[c*3+1], positions[c*3+2]);
+            final Vector3Dd cross = q.subtract(p).crossProduct(r.subtract(p));
+            if (cross.dotProduct(cross) < 1e-8) continue;
+            final Vector3Dd normal = cross.normalized();
+            final Vector3Dd center = p.add(q).add(r).multiply(1.0/3.0);
+            final Ray sample = Ray.fromAffine(center.add(normal), normal.multiply(-1));
+            RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+            found = cow.doIntersectionFirstHit(sample, hit);
+            if (found) {
+                RayHit typed = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+                RayBoundary boundary = new RayBoundary();
+                expectEq(RayFirstHitStatus.Hit,
+                    cow.queryFirstHit(sample, new RayCrossingQuery(0,10), typed, boundary));
+                assertThat(boundary.geometry).isSameAs(cow);
+                expectGe(boundary.surfaceIndex, 0);
+            }
+        }
+        expectTrue(found);
+    }
+
+    @Test
+    void BoxAndHalfSpaceProduceActualSolidIntervals() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+        RaySolidClassification result = new RaySolidClassification();
+
+        // Action
+        reader.importEnvironment(VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/box_offsets.ray", scene);
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        final Ray boxRay=Ray.fromAffine(new Vector3Dd(-2,0,0.5),new Vector3Dd(1,0,0));
+        final RaySolidQueryStatus boxRayStatus =
+            bodies.get(1).classifyRay(boxRay,new RayCrossingQuery(0,10),result);
+
+        // Assert
+        assertThat(bodies.size()).isEqualTo(3);
+        assertThat(bodies.get(0).getGeometry()).isInstanceOf(PlanarHalfSpace.class);
+        assertThat(bodies.get(1).getGeometry()).isInstanceOf(Box.class);
+        assertThat(boxRayStatus).isEqualTo(RaySolidQueryStatus.Supported);
+        assertThat(result.boundaries.size()).isEqualTo(2);
+        expectNear(0.8,result.boundaries.get(0).t,1e-12);
+        expectNear(2.1,result.boundaries.get(1).t,1e-12);
+
+        // Action
+        final Ray groundRay=Ray.fromAffine(new Vector3Dd(0,0,2),new Vector3Dd(0,0,-1));
+        final RaySolidQueryStatus groundRayStatus =
+            bodies.get(0).classifyRay(groundRay,new RayCrossingQuery(0,10),result);
+
+        // Assert
+        assertThat(groundRayStatus).isEqualTo(RaySolidQueryStatus.Supported);
+        assertThat(result.boundaries.size()).isEqualTo(1);
+        assertThat(result.insideSegments.size()).isEqualTo(2);
+        expectDoubleEq(2,result.boundaries.get(0).t);
+        expectFalse(result.insideSegments.get(0).booleanValue());
+        expectTrue(result.insideSegments.get(1).booleanValue());
+    }
+
+    @Test
+    void SculptureBlocksBuildCsgBodiesWithTheirEvaluator() throws Exception
+    {
+        // 1. Arrange
+        final String[] files={VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/csg_sculpture.ray",
+            VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/csg_sculpture_pov.ray"};
+
+        // Action / Assert
+        for (int i=0;i<2;++i) {
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+            reader.importEnvironment(files[i],scene);
+            ArrayList<SimpleBody> bodies=scene.getSimpleBodies();
+            assertThat(bodies.size()).isEqualTo(2);
+            assertThat(bodies.get(1)).isInstanceOf(CsgBody.class);
+            CsgBody csg=(CsgBody)bodies.get(1);
+            expectEq(i==0 ? CsgBodyEvaluator.ROTH : CsgBodyEvaluator.CROSSING_MEMBERSHIP,csg.getEvaluator());
+            expectEq(3,csg.getNodeCount()); assertThat(csg.getLeafCount()).isEqualTo(5);
+            assertThat(csg.getLeaf(2).getMaterial()).isNotSameAs(csg.getLeaf(0).getMaterial());
+            RayHit hit = new RayHit(RayHit.DETAIL_POINT|RayHit.DETAIL_NORMAL,false);
+            // Down the vertical hole: Roth sees no solid; the POV heuristic keeps the
+            // nested union's internal surface of the x-axis cylinder.
+            final boolean axisHit=csg.doIntersectionFirstHit(Ray.fromAffine(new Vector3Dd(0,0,3),new Vector3Dd(0,0,-1)),hit);
+            expectEq(i==1,axisHit);
+            if (axisHit) expectNear(3-(0.8+Math.sqrt(0.24)),hit.getHitDistance(),1e-12);
+            hit.reset(RayHit.DETAIL_POINT|RayHit.DETAIL_NORMAL);
+            assertThat(csg.doIntersectionFirstHit(Ray.fromAffine(new Vector3Dd(0.6,0,3),new Vector3Dd(0,0,-1)),hit)).isTrue();
+            expectNear(1.45,hit.getHitDistance(),1e-12);
+            expectNear(1,hit.normal.z(),1e-12);
+            assertThat(hit.material).isSameAs(csg.getLeaf(0).getMaterial());
+        }
+    }
+
+    @Test
+    void MalformedBlocksAreRejected()
+    {
+        // 1. Arrange
+        final String[] bodies={"csg union\nsphere 0 0 0 1\n",
+            "csg xor\nsphere 0 0 0 1\nend\n",
+            "csg union roth\ncsg intersection pov\nend\nend\n",
+            "csg union\ntriangles\nend\nend\n"};
+        final String path=tempDir()+"reader_mit_csg_malformed.ray";
+
+        for (int i=0;i<4;++i) {
+            writeFile(path,bodies[i]);
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+
+            // Action / Assert
+            expectThrow(Exception.class,() -> reader.importEnvironment(path,scene),"" + i);
+        }
+
+        removeFile(path);
+    }
+
+    @Test
+    void PolySceneBuildsPlacedPolynomialBodies() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        reader.importEnvironment(VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/poly_surfaces.ray", scene);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        final PolynomialSurface torus = (PolynomialSurface)bodies.get(1).getGeometry();
+        assertThat(bodies.size()).isEqualTo(3);
+        assertThat(bodies.get(1).getGeometry()).isInstanceOf(PolynomialSurface.class);
+        expectEq(4, torus.getOrder());
+        expectTrue(torus.usesSturmSequences());
+        expectDoubleEq(-3.2, torus.getCoefficients()[PolynomialSurface.getTermIndex(4, 2, 0, 0)]);
+        expectDoubleEq(-1.7, bodies.get(1).getAffinePlacement().get(0, 3));
+
+        // Action
+        // The tilted torus is hit on its outer equator from -x.
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        final boolean firstHitFound = bodies.get(1).doIntersectionFirstHit(
+            Ray.fromAffine(new Vector3Dd(-6, 0, 0.5), new Vector3Dd(1, 0, 0)), hit);
+
+        // Assert
+        CsgBody saddle = (CsgBody)bodies.get(2);
+        assertThat(firstHitFound).isTrue();
+        expectNear(6 - 1.7 - 1.6, hit.getHitDistance(), 1e-9);
+        expectNear(-1, hit.normal.x(), 1e-9);
+        assertThat(bodies.get(2)).isInstanceOf(CsgBody.class);
+        assertThat(saddle.getLeafCount()).isEqualTo(2);
+        expectNe(null, saddle.getLeaf(0).getGeometry() instanceof PolynomialSurface ? saddle.getLeaf(0).getGeometry() : null);
+
+        // Action
+        // Below the saddle (z < 0 on its x = 0 line) the cut sphere is solid.
+        hit.reset(RayHit.DETAIL_POINT);
+        final boolean secondHitFound = saddle.doIntersectionFirstHit(
+            Ray.fromAffine(new Vector3Dd(1.7, -5, -0.3), new Vector3Dd(0, 1, 0)), hit);
+
+        // Assert
+        assertThat(secondHitFound).isTrue();
+        expectNear(5 - Math.sqrt(1.21 - 0.25), hit.getHitDistance(), 1e-9);
+    }
+
+    @Test
+    void MalformedPolyAndTransformLinesAreRejected()
+    {
+        // 1. Arrange
+        final String[] bodies = {"poly 8\nend\n", "poly 3\nterm 1 2 2 0\nend\n",
+            "poly 2\nterm 1 2 0 0\n", "poly 2 fast\nend\n", "poly 2\nsphere 0 0 0 1\nend\n",
+            "transform 1 0 0 0 0 1 0 0 0 0 0 0\nsphere 0 0 0 1\n", "transform 1 0 0 0 0 1 0 0 0 0 1 0\n"};
+        final String path = tempDir() + "reader_mit_poly_malformed.ray";
+
+        for (int i = 0; i < 7; ++i) {
+            writeFile(path, bodies[i]);
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+
+            // Action / Assert
+            expectThrow(Exception.class, () -> reader.importEnvironment(path, scene), "" + i);
+        }
+
+        removeFile(path);
+    }
+
+    @Test
+    void PatchSceneBuildsDomeAndSheet() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+        boolean found = false;
+
+        // Action
+        reader.importEnvironment(vitralRepositoryRoot() + "/etc/geometry/mitscenes/bezier_patches.ray", scene);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        final SubdividedBezierPatch quadrant = (SubdividedBezierPatch)bodies.get(1).getGeometry();
+        final SubdividedBezierPatch sheet = (SubdividedBezierPatch)bodies.get(5).getGeometry();
+        assertThat(bodies.size()).isEqualTo(6);
+        assertThat(bodies.get(1).getGeometry()).isInstanceOf(SubdividedBezierPatch.class);
+        expectEq(BezierPatchSubdivision.PrecomputedGrid, quadrant.getSubdivision());
+        expectEq(10, quadrant.getUSteps());
+        assertThat(bodies.get(5).getGeometry()).isInstanceOf(SubdividedBezierPatch.class);
+        expectEq(BezierPatchSubdivision.AdaptiveTree, sheet.getSubdivision());
+
+        // Action
+        // Straight down onto the dome's pole at height 1.4.
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        for ( int i = 1; i <= 4 && !found; ++i ) {
+            found = bodies.get(i).doIntersectionFirstHit(Ray.fromAffine(new Vector3Dd(-1.52, 0.03, 5), new Vector3Dd(0, 0, -1)), hit);
+        }
+
+        // Assert
+        assertThat(found).isTrue();
+        expectNear(5 - 1.4, hit.getHitDistance(), 0.02);
+        expectGt(hit.normal.z(), 0.9);
+    }
+
+    @Test
+    void MalformedPatchBlocksAreRejected() throws Exception
+    {
+        // 1. Arrange
+        String controls = "";
+        for ( int i = 0; i < 16; ++i ) controls += "control " + (i % 4) + " " + (i / 4) + " 0\n";
+        final String[] bodies = {"patch curved 4 4\n" + controls + "end\n", "patch grid 0 4\n" + controls + "end\n",
+            "patch grid 4 4\ncontrol 0 0 0\nend\n", "patch grid 4 4\n" + controls + "control 0 0 0\nend\n",
+            "patch tree 3 3 flatness\n" + controls + "end\n", "csg union\npatch grid 2 2\n" + controls + "end\nend\n"};
+        final String camera = "eye 0 5 5\nlookat 0 0 0\nup 0 1 0\n";
+        final String path = tempDir() + "reader_mit_patch_malformed.ray";
+
+        for ( int i = 0; i < 6; ++i ) {
+            writeFile(path, camera + bodies[i]);
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+
+            // Action / Assert
+            expectThrow(Exception.class, () -> reader.importEnvironment(path, scene), "" + i);
+        }
+
+        // 1. Arrange
+        // The same block without the defect is accepted.
+        writeFile(path, camera + "patch tree 3 3 flatness 0.05\n" + controls + "end\n");
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        reader.importEnvironment(path, scene);
+        removeFile(path);
+
+        // Assert
+        assertThat(scene.getSimpleBodies().size()).isEqualTo(1);
+    }
+
+    @Test
+    void HeightfieldSceneReadsAltimetryRelativeToTheScene() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+        // Straight down onto the grid centre (local 32, 32) lands on its height.
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+
+        // Action
+        reader.importEnvironment(vitralRepositoryRoot() + "/etc/geometry/mitscenes/heightfield_terrain.ray", scene);
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        final HeightFieldSolid terrain = (HeightFieldSolid)bodies.get(0).getGeometry();
+        final boolean hitFound = bodies.get(0).doIntersectionFirstHit(
+            Ray.fromAffine(new Vector3Dd(0, 0, 10), new Vector3Dd(0, 0, -1)), hit);
+
+        // Assert
+        assertThat(bodies.size()).isEqualTo(2);
+        assertThat(bodies.get(0).getGeometry()).isInstanceOf(HeightFieldSolid.class);
+        expectEq(65, terrain.getColumnCount());
+        expectDoubleEq(0.6, terrain.getMinimum().y());
+        assertThat(hitFound).isTrue();
+        expectNear(10 - 0.15*terrain.getHeight(32, 32), hit.getHitDistance(), 1e-9);
+        expectGt(hit.normal.z(), 0);
+    }
+
+    @Test
+    void MalformedHeightfieldLinesAreRejected() throws Exception
+    {
+        // 1. Arrange
+        final String altimetry = tempDir() + "reader_mit_hf.alt";
+        writeFile(altimetry, "altimetry 2 2\n0 1\n1 2\n");
+        final String camera = "eye 0 5 5\nlookat 0 0 0\nup 0 1 0\n";
+        final String[] bodies = {"heightfield\n", "heightfield missing.alt\n",
+            "heightfield reader_mit_hf.alt water 3\n", "heightfield reader_mit_hf.alt level 1\n"};
+        final String path = tempDir() + "reader_mit_hf.ray";
+
+        for ( int i = 0; i < 4; ++i ) {
+            writeFile(path, camera + bodies[i]);
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+
+            // Action / Assert
+            expectThrow(Exception.class, () -> reader.importEnvironment(path, scene), "" + i);
+        }
+
+        // 1. Arrange
+        // The same block without the defect is accepted.
+        writeFile(path, camera + "heightfield reader_mit_hf.alt water 0.5\n");
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        reader.importEnvironment(path, scene);
+        removeFile(path);
+        removeFile(altimetry);
+
+        // Assert
+        assertThat(scene.getSimpleBodies().size()).isEqualTo(1);
+    }
+
+    @Test
+    void given_mitSurfaceWithIndex_when_reading_then_materialKeepsIt() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        reader.importEnvironment(VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/glass_lens.ray", scene);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        assertThat(bodies.size()).isEqualTo(3);
+        expectDoubleEq(0.0, bodies.get(1).getMaterial().getRefractionCoefficient());
+        expectDoubleEq(0.9, bodies.get(2).getMaterial().getRefractionCoefficient());
+        expectDoubleEq(1.5, bodies.get(2).getMaterial().getIndexOfRefraction());
     }
 }

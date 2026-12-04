@@ -23,23 +23,32 @@ class CsgKurlanderBowlAllMotifsRegressionTest
     @Test
     void given_kurlanderBowlAndFirstMoon_when_subtractingMoonFromBowl_then_resultStaysNonEmptyAndIntermediateValid()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(
                 FIRST_MOON_MOTIF_INDEX);
         double topZ = operands[0].getMinMax()[5];
         double innerMouthRadius = findReferenceTopInnerMouthRadius(
             operands[0], topZ);
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
             false);
 
+        // Assert
         assertThat(result).isNotNull();
         assertThat(result.getPolygonsList().size()).isGreaterThan(0);
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
         assertThat(result.getVerticesList().size()).isGreaterThan(0);
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateIntermediate(result)).isTrue();
-        assertThat(countTopMouthCapFaces(result, topZ, innerMouthRadius))
+
+        // Action
+        int topMouthCapFacesCount = countTopMouthCapFaces(result, topZ, innerMouthRadius);
+
+        // Assert
+        assertThat(topMouthCapFacesCount)
             .as("Subtracting the moon must keep the bowl mouth open; " +
                 "no planar cap should be created over the inner top rim")
             .isZero();
@@ -48,6 +57,7 @@ class CsgKurlanderBowlAllMotifsRegressionTest
     @Test
     void given_kurlanderBowlAndThirdMoon_when_subtractingMoonFromBowl_then_resultStaysNonEmptyAndIntermediateValid()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(
                 THIRD_MOON_MOTIF_INDEX);
@@ -55,10 +65,13 @@ class CsgKurlanderBowlAllMotifsRegressionTest
         int originalEdges = operands[0].getEdgesList().size();
         int originalVertices = operands[0].getVerticesList().size();
         double[] originalBounds = operands[0].getMinMax();
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
             false);
 
+        // Assert
         assertThat(result).isNotNull();
         assertThat(result.getPolygonsList().size()).isGreaterThan(0);
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
@@ -75,12 +88,16 @@ class CsgKurlanderBowlAllMotifsRegressionTest
     @Test
     void given_kurlanderShellAndFirstMoon_when_subtractingMoonFromShell_then_resultStaysValid()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createShellAndFirstMoonOperands();
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
             false, false);
 
+        // Assert
         assertThat(result).isNotNull();
         assertThat(result.getPolygonsList().size()).isGreaterThan(0);
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
@@ -92,9 +109,12 @@ class CsgKurlanderBowlAllMotifsRegressionTest
     @Test
     void given_kurlanderFirstStarPlacement_whenCreated_thenTopTipStaysUprightAgainstZ()
     {
+        // Action
         Matrix4x4d placement =
             CsgKurlanderBowlFixture.createStarPlacementTransformation(
                 9.0, -90.0);
+
+        // Assert
         Vector3Dd origin = placement.multiply(new Vector3Dd());
         Vector3Dd extrusionAxis = placement.multiply(
             new Vector3Dd(0.0, 0.0, 0.55)).subtract(origin);
@@ -109,14 +129,19 @@ class CsgKurlanderBowlAllMotifsRegressionTest
     @Test
     void given_kurlanderFirstMoonOperand_whenCreated_thenMoonIsRolledAndInsetIntoBowl()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(
                 FIRST_MOON_MOTIF_INDEX);
         PolyhedralBoundedSolid moon = operands[1];
         double[] minMax = moon.getMinMax();
+
+        // Action
         Matrix4x4d placement =
             CsgKurlanderBowlFixture.createMoonPlacementTransformation(
                 4.0, -90.0);
+
+        // Assert
         Vector3Dd origin = placement.multiply(new Vector3Dd());
         Vector3Dd cylinderAxis = placement.multiply(
             new Vector3Dd(0.0, 0.0, 0.5)).subtract(origin);

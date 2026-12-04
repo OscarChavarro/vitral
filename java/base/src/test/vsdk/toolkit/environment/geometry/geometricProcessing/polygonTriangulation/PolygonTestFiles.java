@@ -38,8 +38,8 @@ class PolygonTestFiles
     }
 
     /**
-    Names of the examples that the monotone decomposition does not support. Each line
-    of the file is the name of an example, and the reason.
+    Names of the examples that the monotone decomposition and the ear clipping do not
+    support. Each line of the file is the name of an example, and the reason.
     */
     static ArrayList<String> monotoneExclusions()
     {

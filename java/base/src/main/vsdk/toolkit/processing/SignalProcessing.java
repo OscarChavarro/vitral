@@ -24,7 +24,8 @@ public class SignalProcessing extends ProcessingElement {
     public static Complex[] fft(Complex[] x) {
         int N = x.length;
 
-        // Base case
+        // Base cases
+        if (N == 0) return new Complex[0];
         if (N == 1) return new Complex[] { x[0] };
 
         // Radix 2 Cooley-Tukey FFT

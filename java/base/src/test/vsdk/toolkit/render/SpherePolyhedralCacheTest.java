@@ -16,10 +16,10 @@ class SpherePolyhedralCacheTest
     @Test
     void given_aSphere_when_obtainingItsTessellation_then_everyFaceIsAnOutwardTriangleOnTheSphere()
     {
-        // Arrange
+        // 1. Arrange
         Sphere sphere = new Sphere(2.0);
 
-        // Act
+        // Action
         SpherePolyhedralCache.Entry entry = SpherePolyhedralCache.obtain(sphere, 32, 15);
 
         // Assert
@@ -53,12 +53,13 @@ class SpherePolyhedralCacheTest
     @Test
     void given_aTessellation_when_readingTheTextureCoordinatesOfATriangle_then_theyDoNotJumpAcrossTheSeam()
     {
-        // Arrange
+        // Action
         SpherePolyhedralCache.Entry entry =
             SpherePolyhedralCache.obtain(new Sphere(1.0), 16, 8);
+
+        // Assert
         float[] uv = entry.getUvs();
 
-        // Act / Assert
         for ( int t = 0; t < entry.getVertexCount(); t += 3 ) {
             float min = Math.min(uv[2*t], Math.min(uv[2*t+2], uv[2*t+4]));
             float max = Math.max(uv[2*t], Math.max(uv[2*t+2], uv[2*t+4]));
@@ -70,7 +71,7 @@ class SpherePolyhedralCacheTest
     @Test
     void given_twoSpheresOfTheSameRadius_when_obtainingTheirTessellation_then_theEntryIsShared()
     {
-        // Act
+        // Action
         SpherePolyhedralCache.Entry a = SpherePolyhedralCache.obtain(new Sphere(0.5), 20, 10);
         SpherePolyhedralCache.Entry b = SpherePolyhedralCache.obtain(new Sphere(0.5), 20, 10);
 

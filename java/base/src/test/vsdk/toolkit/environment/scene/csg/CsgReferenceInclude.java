@@ -11,12 +11,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
-Reads the generated cpp fixture files `cpp/base/src/test/csg_*_reference.inc`
+Reads the generated cpp fixture files
+`cpp/base/src/test/vsdk/toolkit/environment/scene/csg/csg_*_reference.inc`
 at test time, so the reference values are shared with the cpp suite instead of
 being retyped. Each parser accepts only the statement shapes the generators
 emit and fails on anything else.
 */
 public class CsgReferenceInclude {
+    private static final Path FIXTURE_FOLDER = Paths.get("cpp", "base", "src", "test",
+        "vsdk", "toolkit", "environment", "scene", "csg");
+
     /** One `EXPECT_EQ(expected,CsgExactArithmetic::function(arguments))` case. */
     public static class ExactCase {
         public final String function;
@@ -50,7 +54,7 @@ public class CsgReferenceInclude {
     {
         Path directory = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
         while (directory != null) {
-            final Path candidate = directory.resolve("cpp").resolve("base").resolve("src").resolve("test").resolve(name);
+            final Path candidate = directory.resolve(FIXTURE_FOLDER).resolve(name);
             if (Files.isRegularFile(candidate)) return candidate;
             directory = directory.getParent();
         }

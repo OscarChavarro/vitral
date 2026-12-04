@@ -61,32 +61,15 @@ public class PolynomialSolver {
             remainder.coefficients[dividendIndex] = 0.0;
         }
 
-        if (divisor.coefficients[divisor.order] < 0.0) {
-            for (quotientIndex = order - divisor.order - 1; quotientIndex >= 0;
-                quotientIndex -= 2) {
-                remainder.coefficients[quotientIndex] = -remainder.coefficients[quotientIndex];
-            }
-            for (quotientIndex = order - divisor.order; quotientIndex >= 0;
-                quotientIndex--) {
-                for (coefficientIndex = divisor.order + quotientIndex - 1;
-                    coefficientIndex >= quotientIndex;
-                    coefficientIndex--) {
-                    remainder.coefficients[coefficientIndex] =
-                        -remainder.coefficients[coefficientIndex] -
-                        remainder.coefficients[divisor.order + quotientIndex] *
-                            divisor.coefficients[coefficientIndex - quotientIndex];
-                }
-            }
-        } else {
-            for (quotientIndex = order - divisor.order; quotientIndex >= 0;
-                quotientIndex--) {
-                for (coefficientIndex = divisor.order + quotientIndex - 1;
-                    coefficientIndex >= quotientIndex;
-                    coefficientIndex--) {
-                    remainder.coefficients[coefficientIndex] -=
-                        remainder.coefficients[divisor.order + quotientIndex] *
-                        divisor.coefficients[coefficientIndex - quotientIndex];
-                }
+        double quotientSign = divisor.coefficients[divisor.order] < 0.0 ? -1.0 : 1.0;
+        for (quotientIndex = order - divisor.order; quotientIndex >= 0;
+            quotientIndex--) {
+            double quotient = quotientSign * remainder.coefficients[divisor.order + quotientIndex];
+            for (coefficientIndex = divisor.order + quotientIndex - 1;
+                coefficientIndex >= quotientIndex;
+                coefficientIndex--) {
+                remainder.coefficients[coefficientIndex] -=
+                    quotient * divisor.coefficients[coefficientIndex - quotientIndex];
             }
         }
 
@@ -240,7 +223,8 @@ public class PolynomialSolver {
                 } else if (Math.abs(maximumValue - minimumValue) < epsilon) {
                     roots[rootOffset] = midpoint;
                     return;
-                } else if ((changesAtMinimum - changesAtMidpoint) == 0) {
+                }
+                if ((changesAtMinimum - changesAtMidpoint) == 0) {
                     minimumValue = midpoint;
                 } else {
                     maximumValue = midpoint;
@@ -378,7 +362,7 @@ public class PolynomialSolver {
 
         rootCount = countVisibleRoots(
             sequenceLength, sturmSequence, changesAtMinimum, changesAtMaximum);
-        if (rootCount == 0) {
+        if (rootCount <= 0) {
             return 0;
         }
 
@@ -387,7 +371,7 @@ public class PolynomialSolver {
         changesAtMinimum[0] = countSignChanges(sequenceLength, sturmSequence, minValue);
         changesAtMaximum[0] = countSignChanges(sequenceLength, sturmSequence, maximumValue);
         rootCount = changesAtMinimum[0] - changesAtMaximum[0];
-        if (rootCount == 0) {
+        if (rootCount <= 0) {
             return 0;
         }
 

@@ -14,11 +14,13 @@ class StepperMotorGuideStrictValidationTest
     @Test
     void given_coincidentLegacyCouplerAndSleeve_when_defaultUnion_then_failureIsImmediate()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid coupler =
             StepperMotorGuideCsgFixture.createLegacyLowerCoupler();
         PolyhedralBoundedSolid sleeve =
             StepperMotorGuideCsgFixture.createLegacyBearingSleeve();
 
+        // Action / Assert
         assertThatThrownBy(() -> PolyhedralBoundedSolidModeler.setOp(
             coupler, sleeve, PolyhedralBoundedSolidModeler.UNION,
             false, true))
@@ -37,15 +39,20 @@ class StepperMotorGuideStrictValidationTest
     @Test
     void given_coincidentLegacyCouplerAndSleeve_when_explicitOptOut_then_legacyInvalidResultIsPreserved()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid coupler =
             StepperMotorGuideCsgFixture.createLegacyLowerCoupler();
         PolyhedralBoundedSolid sleeve =
             StepperMotorGuideCsgFixture.createLegacyBearingSleeve();
         PolyhedralBoundedSolidValidationEngine
             .resetStrictValidationInvocationCount();
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             coupler, sleeve,
             PolyhedralBoundedSolidModeler.UNION, false, true, false);
+
+        // Assert
         PolyhedralBoundedSolidTopologySummary summary =
             PolyhedralBoundedSolidTopologySummary.from(result);
 
@@ -65,11 +72,13 @@ class StepperMotorGuideStrictValidationTest
     @Test
     void given_coincidentLegacyCouplerAndSleeve_when_faceMaximizationIsDisabled_then_resultRemainsStrict()
     {
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             StepperMotorGuideCsgFixture.createLegacyLowerCoupler(),
             StepperMotorGuideCsgFixture.createLegacyBearingSleeve(),
             PolyhedralBoundedSolidModeler.UNION, false, false, true);
 
+        // Assert
         assertThat(result).isNotNull();
         assertThat(StepperMotorGuideCsgFixture
             .hasLoopWithFewerThanThreeDistinctEdges(result)).isFalse();
@@ -78,8 +87,11 @@ class StepperMotorGuideStrictValidationTest
     @Test
     void given_correctedOperationOrder_when_buildingSteppedTube_then_itIsOneGenusOneShell()
     {
+        // Action
         PolyhedralBoundedSolid result =
             StepperMotorGuideCsgFixture.createCorrectedSteppedTube();
+
+        // Assert
         PolyhedralBoundedSolidTopologySummary summary =
             PolyhedralBoundedSolidTopologySummary.from(result);
 
@@ -94,13 +106,18 @@ class StepperMotorGuideStrictValidationTest
     @Test
     void given_correctedFinalGuide_when_probingPocket_then_floorAndSteppedCavityArePreserved()
     {
-        PolyhedralBoundedSolid result =
-            StepperMotorGuideCsgFixture.createCorrectedFinalGuide();
-        PolyhedralBoundedSolidTopologySummary summary =
-            PolyhedralBoundedSolidTopologySummary.from(result);
+        // 1. Arrange
         double cx = StepperMotorGuideCsgFixture.centerX();
         double cy = StepperMotorGuideCsgFixture.centerY();
         double mm = StepperMotorGuideCsgFixture.MILLIMETERS_TO_MODEL_UNITS;
+
+        // Action
+        PolyhedralBoundedSolid result =
+            StepperMotorGuideCsgFixture.createCorrectedFinalGuide();
+
+        // Assert
+        PolyhedralBoundedSolidTopologySummary summary =
+            PolyhedralBoundedSolidTopologySummary.from(result);
 
         assertThat(summary.getShellCount())
             .as("corrected final guide: " + summary).isEqualTo(1);
@@ -109,24 +126,27 @@ class StepperMotorGuideStrictValidationTest
         assertThat(StepperMotorGuideCsgFixture
             .hasLoopWithFewerThanThreeDistinctEdges(result)).isFalse();
 
-        // Upper 9.02 mm circular cavity.
-        assertThat(StepperMotorGuideCsgFixture.containsMaterialAt(
+        // Action
+        boolean isFirstContained = StepperMotorGuideCsgFixture.containsMaterialAt(
             result, cx + 4.0 * mm, cy,
-            StepperMotorGuideCsgFixture.TRANSITION_Z + 1.0 * mm))
-            .isFalse();
-        // Below the transition, the truncated side of the D profile is solid.
-        assertThat(StepperMotorGuideCsgFixture.containsMaterialAt(
+            StepperMotorGuideCsgFixture.TRANSITION_Z + 1.0 * mm);
+        boolean isSecondContained = StepperMotorGuideCsgFixture.containsMaterialAt(
             result, cx + 2.35 * mm, cy,
-            StepperMotorGuideCsgFixture.TRANSITION_Z - 1.0 * mm))
-            .isTrue();
+            StepperMotorGuideCsgFixture.TRANSITION_Z - 1.0 * mm);
+        boolean isThirdContained = StepperMotorGuideCsgFixture.containsMaterialAt(
+            result, cx, cy,
+            StepperMotorGuideCsgFixture.BASE_TOP_Z + 0.5 * mm);
+        boolean isFourthContained = StepperMotorGuideCsgFixture.containsMaterialAt(
+            result, cx, cy,
+            StepperMotorGuideCsgFixture.BASE_TOP_Z - 0.5 * mm);
+
+        // Assert
+        // Upper 9.02 mm circular cavity.
+        assertThat(isFirstContained).isFalse();
+        // Below the transition, the truncated side of the D profile is solid.
+        assertThat(isSecondContained).isTrue();
         // The pocket is open immediately above the base and closed below it.
-        assertThat(StepperMotorGuideCsgFixture.containsMaterialAt(
-            result, cx, cy,
-            StepperMotorGuideCsgFixture.BASE_TOP_Z + 0.5 * mm))
-            .isFalse();
-        assertThat(StepperMotorGuideCsgFixture.containsMaterialAt(
-            result, cx, cy,
-            StepperMotorGuideCsgFixture.BASE_TOP_Z - 0.5 * mm))
-            .isTrue();
+        assertThat(isThirdContained).isFalse();
+        assertThat(isFourthContained).isTrue();
     }
 }

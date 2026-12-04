@@ -95,10 +95,12 @@ class RigidMotionInvarianceGateTest
     @Test
     void given_referencePairs_when_rotatedRigidly_then_resultsAreInvariant()
     {
+        // 1. Arrange
         List<String> report = new ArrayList<>();
         int invariant = 0;
         int total = 0;
 
+        // Action
         for ( CsgSampleCorpus sample : CsgSampleCorpus.values() ) {
             for ( int op : OPERATIONS ) {
                 Outcome plain = run(sample, op, null);
@@ -127,6 +129,7 @@ class RigidMotionInvarianceGateTest
             total);
         report.forEach(System.out::println);
 
+        // Assert
         assertThat(invariant)
             .as("rigid-motion invariant reference cases (ratchet)")
             .isGreaterThanOrEqualTo(MINIMUM_INVARIANT);

@@ -12,14 +12,14 @@ tests that need operands other than boxes: regular prisms of N sides (the
 polyhedral stand-in for a cylinder) and star prisms (non-convex, with N
 reflex edges).
  */
-final class PrismFixtures
+public final class PrismFixtures
 {
     private PrismFixtures()
     {
     }
 
     /** Prism over the polygon `xy` (counterclockwise), from z=0 to z=height. */
-    static PolyhedralBoundedSolid prism(double[][] xy, double height)
+    public static PolyhedralBoundedSolid prism(double[][] xy, double height)
     {
         PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
         int i;
@@ -39,7 +39,7 @@ final class PrismFixtures
     }
 
     /** Regular polygon of `sides` sides inscribed in a circle. */
-    static double[][] regularPolygon(int sides, double radius)
+    public static double[][] regularPolygon(int sides, double radius)
     {
         double[][] xy = new double[sides][2];
         int i;
@@ -53,7 +53,7 @@ final class PrismFixtures
     }
 
     /** Star of `points` points: vertices alternate between two radii. */
-    static double[][] starPolygon(int points, double outerRadius,
+    public static double[][] starPolygon(int points, double outerRadius,
         double innerRadius)
     {
         double[][] xy = new double[2 * points][2];
@@ -69,7 +69,7 @@ final class PrismFixtures
     }
 
     /** Area of a simple polygon (positive when counterclockwise). */
-    static double polygonArea(double[][] xy)
+    public static double polygonArea(double[][] xy)
     {
         double area = 0.0;
         int i;

@@ -45,6 +45,7 @@ class AlgebraicIdentityRegressionTest
     void given_cleanFixture_when_idempotentOperations_then_identitiesHold(
         String corpusKey, int solidIndex)
     {
+        // 1. Arrange
         PolyhedralBoundedSolid baseline = createPair(corpusKey)[solidIndex];
         double[] baselineMinMax = baseline.getMinMax();
 
@@ -55,6 +56,7 @@ class AlgebraicIdentityRegressionTest
         PolyhedralBoundedSolid diffLeft = createPair(corpusKey)[solidIndex];
         PolyhedralBoundedSolid diffRight = createPair(corpusKey)[solidIndex];
 
+        // Action
         PolyhedralBoundedSolid union = PolyhedralBoundedSolidModeler.setOp(
             unionLeft, unionRight,
             PolyhedralBoundedSolidModeler.UNION, false);
@@ -65,6 +67,7 @@ class AlgebraicIdentityRegressionTest
             diffLeft, diffRight,
             PolyhedralBoundedSolidModeler.SUBTRACT, false);
 
+        // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateIntermediate(union)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
@@ -88,11 +91,13 @@ class AlgebraicIdentityRegressionTest
     void given_cleanFixturePair_when_differenceComputedTwice_then_determinism(
         String corpusKey)
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] pairA = createPair(corpusKey);
         PolyhedralBoundedSolid[] pairB = createPair(corpusKey);
         PolyhedralBoundedSolid[] pairC = createPair(corpusKey);
         PolyhedralBoundedSolid[] pairD = createPair(corpusKey);
 
+        // Action
         PolyhedralBoundedSolid abFirst = PolyhedralBoundedSolidModeler.setOp(
             pairA[0], pairA[1],
             PolyhedralBoundedSolidModeler.SUBTRACT, false, true, false);
@@ -106,6 +111,7 @@ class AlgebraicIdentityRegressionTest
             pairD[1], pairD[0],
             PolyhedralBoundedSolidModeler.SUBTRACT, false, true, false);
 
+        // Assert
         assertThat(abFirst.getPolygonsList().size())
             .isEqualTo(abSecond.getPolygonsList().size());
         assertThat(abFirst.getEdgesList().size())
@@ -148,6 +154,7 @@ class AlgebraicIdentityRegressionTest
     void given_cleanFixturePair_when_absorptionIdentities_then_identitiesHold(
         String corpusKey)
     {
+        // 1. Arrange
         // A ∪ (A ∩ B) = A   and   A ∩ (A ∪ B) = A
         PolyhedralBoundedSolid baselineLeft = createPair(corpusKey)[0];
         double[] baselineMinMax = baselineLeft.getMinMax();
@@ -157,6 +164,7 @@ class AlgebraicIdentityRegressionTest
         PolyhedralBoundedSolid[] pairForFinalUnion = createPair(corpusKey);
         PolyhedralBoundedSolid[] pairForFinalIntersection = createPair(corpusKey);
 
+        // Action
         PolyhedralBoundedSolid aIntersectionB =
             PolyhedralBoundedSolidModeler.setOp(
                 pairForIntersection[0], pairForIntersection[1],
@@ -174,6 +182,7 @@ class AlgebraicIdentityRegressionTest
                 pairForFinalIntersection[0], aUnionB,
                 PolyhedralBoundedSolidModeler.INTERSECTION, false);
 
+        // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateIntermediate(firstAbsorption)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine

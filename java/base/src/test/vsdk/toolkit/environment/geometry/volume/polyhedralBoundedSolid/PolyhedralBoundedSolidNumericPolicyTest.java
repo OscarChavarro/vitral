@@ -22,7 +22,7 @@ class PolyhedralBoundedSolidNumericPolicyTest
     @Test
     void given_notFiniteScale_when_fromScale_then_usesMinimumScaleContext()
     {
-        // Arrange
+        // 1. Arrange
         double scale = Double.NaN;
 
         // Action
@@ -42,7 +42,7 @@ class PolyhedralBoundedSolidNumericPolicyTest
     @Test
     void given_largeScale_when_fromScale_then_scalesEpsilonsWithModelSize()
     {
-        // Arrange
+        // 1. Arrange
         double scale = 10.0;
 
         // Action
@@ -62,7 +62,7 @@ class PolyhedralBoundedSolidNumericPolicyTest
     @Test
     void given_twoPoints_when_forPoints_then_usesBoundingDiagonalAsScale()
     {
-        // Arrange
+        // 1. Arrange
         ArrayList<Vector3Dd> points = new ArrayList<Vector3Dd>();
         points.add(new Vector3Dd(0.0, 0.0, 0.0));
         points.add(new Vector3Dd(3.0, 4.0, 0.0));
@@ -78,7 +78,7 @@ class PolyhedralBoundedSolidNumericPolicyTest
     @Test
     void given_boxSolid_when_forSolid_then_usesSolidScaleAboveMinimum()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 4.0, 4.0,
                 0.0, 0.0, 0.0);

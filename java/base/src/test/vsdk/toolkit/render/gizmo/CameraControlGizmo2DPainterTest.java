@@ -29,16 +29,20 @@ class CameraControlGizmo2DPainterTest
     @Test
     void given_cornerView_when_painted_then_visibleLinesFacesAndThreeLabelsInHud()
     {
+        // 1. Arrange
         CameraControlGizmo gizmo = new CameraControlGizmo();
         gizmo.setCamera(cornerCamera());
         gizmo.placeInViewport(400, 80, 20, null);
         CameraControlGizmo2DPainter painter = new CameraControlGizmo2DPainter();
         Gizmo2DDrawList list = new Gizmo2DDrawList();
 
-        painter.paint(list, gizmo, null);
-
         int lines = 0, polygons = 0;
         java.util.List<String> labels = new java.util.ArrayList<String>();
+
+        // Action
+        painter.paint(list, gizmo, null);
+
+        // Assert
         double minX = gizmo.getHudX() - 1, maxX = gizmo.getHudX() + gizmo.getSizeInPixels() + 1;
         double minY = gizmo.getHudY() - 1, maxY = gizmo.getHudY() + gizmo.getSizeInPixels() + 1;
         for ( Gizmo2DDrawList.Primitive p : list.getPrimitivesInDrawingOrder() ) {
@@ -56,10 +60,13 @@ class CameraControlGizmo2DPainterTest
         assertThat(polygons).isGreaterThan(26);
         assertThat(labels).containsExactlyInAnyOrder("TOP", "FRONT", "RIGHT");
 
+        // Action
         // The lines are kept while the orientation does not change
         long start = System.nanoTime();
         list.clear();
         painter.paint(list, gizmo, null);
+
+        // Assert
         assertThat((System.nanoTime() - start) / 1.0e6).isLessThan(200.0);
     }
 }

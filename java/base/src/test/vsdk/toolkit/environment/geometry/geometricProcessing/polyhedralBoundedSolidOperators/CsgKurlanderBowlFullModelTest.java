@@ -29,8 +29,13 @@ class CsgKurlanderBowlFullModelTest
     @Test
     void given_kurlanderBowl_when_allMotifsAreSubtracted_then_oneValidShellOfGenus40()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid plain = CsgKurlanderBowlFixture.createBowl();
+
+        // Action
         PolyhedralBoundedSolid bowl = CsgKurlanderBowlFixture.create();
+
+        // Assert
         PolyhedralBoundedSolidTopologySummary summary =
             PolyhedralBoundedSolidTopologySummary.from(bowl);
         double volume = PolyhedralBoundedSolidVolumeOracle.solidVolume(bowl);

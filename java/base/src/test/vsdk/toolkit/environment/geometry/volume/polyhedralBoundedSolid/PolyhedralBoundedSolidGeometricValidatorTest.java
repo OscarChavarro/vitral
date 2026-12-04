@@ -28,7 +28,7 @@ class PolyhedralBoundedSolidGeometricValidatorTest
     void given_pointsSet_when_validateFacePointsAreCoplanar_then_matchesExpected(
         ArrayList<Vector3Dd> points, boolean expected)
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
             PolyhedralBoundedSolidNumericPolicy.forPoints(points);
 
@@ -45,7 +45,7 @@ class PolyhedralBoundedSolidGeometricValidatorTest
     void given_fixtureFace_when_validateFaceIsPlanar_then_returnsTrue(
         _PolyhedralBoundedSolidFace face)
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
             PolyhedralBoundedSolidNumericPolicy.forFace(face);
 

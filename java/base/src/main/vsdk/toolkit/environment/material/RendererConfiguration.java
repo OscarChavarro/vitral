@@ -63,6 +63,7 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
         if ( this.normals ) valThis += 0x0080;
         if ( this.trianglesNormals ) valThis += 0x0100;
         if ( this.withShadows ) valThis += 0x0200;
+        if ( this.useVertexColors ) valThis += 0x0400;
         valThis += this.shadingType * 0x1000;
         valThis += Math.round(this.vertexNormalSmoothingThresholdDegrees) * 0x100000;
 
@@ -77,6 +78,7 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
         if ( other.normals ) valOther += 0x0080;
         if ( other.trianglesNormals ) valOther += 0x0100;
         if ( other.withShadows ) valOther += 0x0200;
+        if ( other.useVertexColors ) valOther += 0x0400;
         valOther += other.shadingType * 0x1000;
         valOther += Math.round(other.vertexNormalSmoothingThresholdDegrees) * 0x100000;
 
@@ -102,6 +104,7 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
         this.normals = other.normals;
         this.trianglesNormals = other.trianglesNormals;
         this.withShadows = other.withShadows;
+        this.lodHint = other.lodHint;
         this.wireColor = new ColorRgb(other.wireColor);
         this.boundingVolumeColor = new ColorRgb(other.boundingVolumeColor);
         this.useVertexColors = other.useVertexColors;

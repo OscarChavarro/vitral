@@ -17,6 +17,7 @@ class LinearAlgebraStrategiesConsistencyTest
     void given_sameMatrix_when_computingDeterminant_then_allStrategiesAgree(
         StrategySelector.ComputeStrategy strategy)
     {
+        // 1. Arrange
         MatrixNxM matrix = new MatrixNxM(3, 3)
             .withVal(0, 0, 3.0).withVal(0, 1, 2.0).withVal(0, 2, -1.0)
             .withVal(1, 0, 2.0).withVal(1, 1, -2.0).withVal(1, 2, 4.0)
@@ -26,9 +27,11 @@ class LinearAlgebraStrategiesConsistencyTest
             LinearAlgebraEngine.fromStrategy(StrategySelector.ComputeStrategy.NAIVE_COFACTOR_CPU);
         LinearAlgebraEngine engine = LinearAlgebraEngine.fromStrategy(strategy);
 
+        // Action
         double expected = baseline.determinant(matrix);
         double actual = engine.determinant(matrix);
 
+        // Assert
         assertThat(actual).isCloseTo(expected, org.assertj.core.data.Offset.offset(1.0e-9));
     }
 
@@ -37,6 +40,7 @@ class LinearAlgebraStrategiesConsistencyTest
     void given_invertibleMatrix_when_computingInverse_then_allStrategiesProduceEquivalentResults(
         StrategySelector.ComputeStrategy strategy)
     {
+        // 1. Arrange
         MatrixNxM matrix = new MatrixNxM(3, 3)
             .withVal(0, 0, 4.0).withVal(0, 1, 7.0).withVal(0, 2, 2.0)
             .withVal(1, 0, 3.0).withVal(1, 1, 6.0).withVal(1, 2, 1.0)
@@ -49,9 +53,11 @@ class LinearAlgebraStrategiesConsistencyTest
         MatrixNxM expected = baseline.inverse(matrix);
         MatrixNxM actual = engine.inverse(matrix);
 
-        assertThat(actual.epsilonEquals(expected, 1.0e-7)).isTrue();
-
+        // Action
         MatrixNxM identity = matrix.multiply(actual);
+
+        // Assert
+        assertThat(actual.epsilonEquals(expected, 1.0e-7)).isTrue();
         assertThat(identity.epsilonEquals(new MatrixNxM(3, 3), 1.0e-6)).isTrue();
     }
 

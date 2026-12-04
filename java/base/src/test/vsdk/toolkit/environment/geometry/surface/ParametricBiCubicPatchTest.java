@@ -22,7 +22,7 @@ class ParametricBiCubicPatchTest
     @Test
     void given_planarBilinearBezierMesh_when_evaluated_then_matchesTheTypeScriptPort()
     {
-        // Arrange
+        // 1. Arrange
         Vector3Dd[][] points = new Vector3Dd[4][4];
         for ( int i = 0; i < 4; i++ ) {
             for ( int j = 0; j < 4; j++ ) {
@@ -32,7 +32,7 @@ class ParametricBiCubicPatchTest
         ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
         patch.buildBezierPatch(points);
 
-        // Act
+        // Action
         Vector3Dd position = patch.evaluate(0.5, 0.5);
         Vector3Dd tangent = patch.evaluateTangent(0.5, 0.5);
         Vector3Dd binormal = patch.evaluateBinormal(0.5, 0.5);
@@ -51,11 +51,12 @@ class ParametricBiCubicPatchTest
     @SuppressWarnings("deprecation")
     void given_fergusonPatch_when_evaluatedAtItsCorners_then_givesTheContourPoints()
     {
-        // Arrange: the patch created by the scene editor
+        // 1. Arrange
+        // The patch created by the scene editor
         ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
         patch.buildFergusonPatch(buildEditorContour());
 
-        // Act
+        // Action
         Vector3Dd p00 = patch.evaluate(0, 0);
         Vector3Dd p10 = patch.evaluate(1, 0);
         Vector3Dd p11 = patch.evaluate(1, 1);
@@ -71,14 +72,85 @@ class ParametricBiCubicPatchTest
     }
 
     @Test
+    void given_curvedPatch_when_derivativesAreEvaluated_then_matchFiniteDifferences()
+    {
+        // 1. Arrange
+        ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
+        patch.buildFergusonPatch(buildEditorContour());
+        double h = 1.0e-6;
+
+        for ( double s = 0.1; s < 1; s += 0.2 ) {
+            for ( double t = 0.1; t < 1; t += 0.2 ) {
+                // Action
+                Vector3Dd tangent = patch.evaluateTangent(s, t);
+                Vector3Dd binormal = patch.evaluateBinormal(s, t);
+                Vector3Dd normal = patch.evaluateNormal(s, t);
+
+                // Assert
+                Vector3Dd ds = patch.evaluate(s + h, t).subtract(patch.evaluate(s - h, t))
+                    .multiply(0.5/h);
+                Vector3Dd dt = patch.evaluate(s, t + h).subtract(patch.evaluate(s, t - h))
+                    .multiply(0.5/h);
+                assertThat(tangent.subtract(ds.normalized()).length()).isLessThan(1.0e-6);
+                assertThat(binormal.subtract(dt.normalized()).length()).isLessThan(1.0e-6);
+                assertThat(normal.subtract(ds.crossProduct(dt).normalized()).length())
+                    .isLessThan(1.0e-6);
+            }
+        }
+    }
+
+    @Test
+    void given_aPatch_when_exportedToQuadMesh_then_itsVerticesAreOnThePatch()
+    {
+        // 1. Arrange
+        ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
+        patch.buildFergusonPatch(buildEditorContour());
+        patch.setApproximationSteps(4);
+
+        // Action
+        QuadMesh mesh = patch.exportToQuadMesh();
+
+        // Assert
+        double[] positions = mesh.getVertexPositions();
+        assertThat(positions).hasSize(3*25);
+        assertThat(mesh.getNumQuads()).isEqualTo(16);
+        for ( int i = 0; i <= 4; i++ ) {
+            for ( int j = 0; j <= 4; j++ ) {
+                int k = 3*(5*i + j);
+                Vector3Dd vertex =
+                    new Vector3Dd(positions[k], positions[k+1], positions[k+2]);
+                assertThat(vertex.subtract(patch.evaluate(i/4.0, j/4.0)).length())
+                    .isLessThan(EPS);
+            }
+        }
+    }
+
+    @Test
+    void given_aPatchNotBuilt_when_queried_then_hasNoHitsNorControlPoints()
+    {
+        // 1. Arrange
+        ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
+        Ray ray = new Ray(new Vector3Dd(0, 0, 1), new Vector3Dd(0, 0, -1));
+
+        // Action
+        Ray hit = patch.doIntersectionFirstHit(ray);
+        boolean isHit = patch.doIntersectionFirstHit(ray, new RayHit());
+
+        // Assert
+        assertThat(hit).isNull();
+        assertThat(isHit).isFalse();
+        assertThat(patch.getBezierControlPoint(0, 0)).isNull();
+    }
+
+    @Test
     void given_planarBezierPatch_when_rayHitsItsInterior_then_reportsExactHitData()
     {
-        // Arrange
+        // 1. Arrange
         ParametricBiCubicPatch patch = buildPlanarBezierPatch();
         Ray ray = new Ray(new Vector3Dd(0.3, 0.6, 5), new Vector3Dd(0, 0, -1));
         RayHit hit = new RayHit();
 
-        // Act
+        // Action
         boolean intersects = patch.doIntersectionFirstHit(ray, hit);
 
         // Assert
@@ -94,28 +166,36 @@ class ParametricBiCubicPatchTest
     @Test
     void given_planarBezierPatch_when_rayMissesOrPointsAway_then_reportsNoHit()
     {
-        // Arrange
+        // 1. Arrange
         ParametricBiCubicPatch patch = buildPlanarBezierPatch();
         Ray outside = new Ray(new Vector3Dd(1.5, 0.5, 5), new Vector3Dd(0, 0, -1));
         Ray away = new Ray(new Vector3Dd(0.5, 0.5, 5), new Vector3Dd(0, 0, 1));
         Ray parallel = new Ray(new Vector3Dd(-1, 0.5, 1), new Vector3Dd(1, 0, 0));
 
-        // Act / Assert
-        assertThat(patch.doIntersectionFirstHit(outside, new RayHit())).isFalse();
-        assertThat(patch.doIntersectionFirstHit(away, new RayHit())).isFalse();
-        assertThat(patch.doIntersectionFirstHit(parallel, new RayHit())).isFalse();
-        assertThat(patch.doIntersectionFirstHit(outside)).isNull();
+        // Action
+        boolean outsideHitFound = patch.doIntersectionFirstHit(outside, new RayHit());
+        boolean awayHitFound = patch.doIntersectionFirstHit(away, new RayHit());
+        boolean parallelHitFound = patch.doIntersectionFirstHit(parallel, new RayHit());
+        Ray legacyHit = patch.doIntersectionFirstHit(outside);
+
+        // Assert
+        assertThat(outsideHitFound).isFalse();
+        assertThat(awayHitFound).isFalse();
+        assertThat(parallelHitFound).isFalse();
+        assertThat(legacyHit).isNull();
     }
 
     @Test
     void given_bezierPatch_when_askedForBezierNet_then_returnsItsControlPoints()
     {
-        // Arrange
+        // 1. Arrange
         Vector3Dd[][] points = buildDomeNet();
         ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
+
+        // Action
         patch.buildBezierPatch(points);
 
-        // Act / Assert
+        // Assert
         for ( int i = 0; i < 4; i++ ) {
             for ( int j = 0; j < 4; j++ ) {
                 assertThat(patch.getBezierControlPoint(i, j)
@@ -127,7 +207,7 @@ class ParametricBiCubicPatchTest
     @Test
     void given_curvedPatches_when_raysAimAtSurfacePoints_then_hitsLieOnTheSurface()
     {
-        // Arrange
+        // 1. Arrange
         ParametricBiCubicPatch dome = new ParametricBiCubicPatch();
         dome.buildBezierPatch(buildDomeNet());
         ParametricBiCubicPatch ferguson = new ParametricBiCubicPatch();
@@ -147,11 +227,12 @@ class ParametricBiCubicPatchTest
                         double targetDistance = target.subtract(eye).length();
                         RayHit hit = new RayHit();
 
-                        // Act
+                        // Action
                         boolean intersects = patch.doIntersectionFirstHit(
                             new Ray(eye, direction), hit);
 
-                        // Assert: the nearest hit is on the surface, not
+                        // Assert
+                        // The nearest hit is on the surface, not
                         // beyond the aimed point, and its (u, v) are coherent
                         assertThat(intersects).isTrue();
                         assertThat(hit.getHitDistance())
@@ -170,7 +251,8 @@ class ParametricBiCubicPatchTest
     @Test
     void given_planarAndCurvedPatches_when_rayLeavesFromTheSurface_then_doesNotHitItself()
     {
-        // Arrange: shadow rays as built by LightingShader, with an origin
+        // 1. Arrange
+        // Shadow rays as built by LightingShader, with an origin
         // offset of VSDK.EPSILON along the light direction
         ParametricBiCubicPatch dome = new ParametricBiCubicPatch();
         dome.buildBezierPatch(buildDomeNet());
@@ -182,7 +264,7 @@ class ParametricBiCubicPatchTest
                 Vector3Dd origin = p.add(lightDirection.multiply(1.0e-6));
                 RayHit hit = new RayHit(RayHit.DETAIL_NONE, false);
 
-                // Act
+                // Action
                 boolean intersects = dome.doIntersectionFirstHit(
                     new Ray(origin, lightDirection), hit);
 
@@ -198,11 +280,11 @@ class ParametricBiCubicPatchTest
     @Test
     void given_fergusonPatch_when_minMaxRequested_then_containsSampledSurface()
     {
-        // Arrange
+        // 1. Arrange
         ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
         patch.buildFergusonPatch(buildEditorContour());
 
-        // Act
+        // Action
         double[] minMax = patch.getMinMax();
 
         // Assert

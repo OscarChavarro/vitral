@@ -132,12 +132,15 @@ class KurlanderMotif4OperationMatrixTest
     @MethodSource("allMotifIndices")
     void given_kurlanderBowlAndMotifN_when_allFourOps_then_allClassifyOK(int motif)
     {
+        // 1. Arrange
         String motifDesc = CsgKurlanderBowlFixture.describeSingleMotif(motif);
         System.out.printf("%n[PARAM] motif=%2d %s%n", motif, motifDesc);
 
         for ( int opIdx = 0; opIdx < OP_NAMES.length; opIdx++ ) {
             PolyhedralBoundedSolid[] ops =
                 CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(motif);
+
+            // Action
             PolyhedralBoundedSolid result = executeOp(ops[0], ops[1], opIdx);
 
             System.out.printf("[PARAM]   op=%s — intersection vertices:%n",
@@ -150,6 +153,8 @@ class KurlanderMotif4OperationMatrixTest
             }
 
             OpStatus status = classify(result);
+
+            // Assert
             assertThat(status)
                 .as("motif %d op %s", motif, OP_NAMES[opIdx])
                 .isEqualTo(OpStatus.OK);
@@ -164,33 +169,46 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif0_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif0AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary.shellCount).as("B-A must produce 2 shells").isEqualTo(2);
         assertThat(summary).isEqualTo(expectedMotif0BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif0AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif0ApB());
     }
 
@@ -307,32 +325,45 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif1_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(1);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif1AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(1);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif1BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(1);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif1AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(1);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif1ApB());
     }
 
@@ -362,33 +393,46 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif2_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(2);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif2AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(2);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary.shellCount).as("B-A must produce 2 shells").isEqualTo(2);
         assertThat(summary).isEqualTo(expectedMotif2BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(2);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif2AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(2);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif2ApB());
     }
 
@@ -418,32 +462,45 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif5_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(5);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif5AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(5);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif5BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(5);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif5AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(5);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif5ApB());
     }
 
@@ -473,32 +530,45 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif7_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(7);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif7AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(7);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif7BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(7);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif7AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(7);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif7ApB());
     }
 
@@ -528,33 +598,46 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif10_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(10);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif10AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(10);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary.shellCount).as("B-A must produce 2 shells").isEqualTo(2);
         assertThat(summary).isEqualTo(expectedMotif10BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(10);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif10AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(10);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif10ApB());
     }
 
@@ -588,32 +671,45 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif12_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(12);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif12AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(12);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif12BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(12);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif12AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(12);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif12ApB());
     }
 
@@ -643,32 +739,45 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif14_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(14);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif14AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(14);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif14BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(14);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif14AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(14);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif14ApB());
     }
 
@@ -698,33 +807,46 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif15_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(15);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif15AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(15);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary.shellCount).as("B-A must produce 2 shells").isEqualTo(2);
         assertThat(summary).isEqualTo(expectedMotif15BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(15);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif15AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(15);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif15ApB());
     }
 
@@ -754,33 +876,46 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif21_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(21);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif21AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(21);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary.shellCount).as("B-A must produce 2 shells").isEqualTo(2);
         assertThat(summary).isEqualTo(expectedMotif21BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(21);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif21AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(21);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif21ApB());
     }
 
@@ -810,32 +945,45 @@ class KurlanderMotif4OperationMatrixTest
     @Test
     void given_kurlanderBowlAndMotif23_when_allFourOps_then_topologyMatchesBaseline()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] ops;
         PolyhedralBoundedSolid result;
         BooleansFromReferenceObjectPairsTest.TopologicalSummary summary;
 
+        // Action
         // A-B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
         result = executeOp(ops[0], ops[1], 0);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif23AB());
 
+        // Action
         // B-A
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
         result = executeOp(ops[0], ops[1], 1);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif23BA());
 
+        // Action
         // A∩B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
         result = executeOp(ops[0], ops[1], 2);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif23AiB());
 
+        // Action
         // A+B
         ops = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(23);
         result = executeOp(ops[0], ops[1], 3);
         summary = BooleansFromReferenceObjectPairsTest.TopologicalSummary.from(result);
+
+        // Assert
         assertThat(summary).isEqualTo(expectedMotif23ApB());
     }
 

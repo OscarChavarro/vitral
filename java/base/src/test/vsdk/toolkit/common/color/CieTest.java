@@ -20,8 +20,10 @@ class CieTest
     @Test
     void given_defaultPrimaries_when_constructed_then_nominalCrtPrimariesAreKept()
     {
+        // Action
         Cie cie = new Cie();
 
+        // Assert
         assertThat(cie.getRedX()).isEqualTo(0.640);
         assertThat(cie.getRedY()).isEqualTo(0.330);
         assertThat(cie.getGreenX()).isEqualTo(0.290);
@@ -36,46 +38,63 @@ class CieTest
     @Test
     void given_rgb_when_transformedToXyzAndBack_then_isRecovered()
     {
+        // 1. Arrange
         Cie cie = new Cie();
         double[] rgb = {0.2, 0.7, 0.4};
         double[] xyz = new double[3];
         double[] back = new double[3];
 
+        // Action
         cie.transformColorFromRGB2XYZ(rgb, xyz);
         cie.transformColorFromXYZ2RGB(xyz, back);
+        double spectrumGray = cie.spectrumGray(0.2, 0.7, 0.4);
+
+        // Assert
         for ( int i = 0; i < 3; i++ ) {
             assertThat(back[i]).isCloseTo(rgb[i], within(EPS));
         }
         // The Y of the color is its gray value
-        assertThat(xyz[1]).isCloseTo(cie.spectrumGray(0.2, 0.7, 0.4), within(EPS));
+        assertThat(xyz[1]).isCloseTo(spectrumGray, within(EPS));
     }
 
     @Test
     void given_white_when_transformed_then_hasWhitePointChromaticityAndUnitLuminance()
     {
+        // 1. Arrange
         Cie cie = new Cie(0.670, 0.330, 0.210, 0.710, 0.140, 0.080,
             0.3101, 0.3162);
         double[] white = {1.0, 1.0, 1.0};
         double[] xyz = new double[3];
 
+        // Action
         cie.transformColorFromRGB2XYZ(white, xyz);
         double sum = xyz[0] + xyz[1] + xyz[2];
+        double spectrumGray = cie.spectrumGray(1.0, 1.0, 1.0);
+        double spectrumLuminance = cie.spectrumLuminance(1.0, 1.0, 1.0);
+
+        // Assert
         assertThat(xyz[1]).isCloseTo(1.0, within(EPS));
         assertThat(xyz[0] / sum).isCloseTo(0.3101, within(EPS));
         assertThat(xyz[1] / sum).isCloseTo(0.3162, within(EPS));
-        assertThat(cie.spectrumGray(1.0, 1.0, 1.0)).isCloseTo(1.0, within(EPS));
-        assertThat(cie.spectrumLuminance(1.0, 1.0, 1.0))
-            .isCloseTo(183.07, within(1e-7));
+        assertThat(spectrumGray).isCloseTo(1.0, within(EPS));
+        assertThat(spectrumLuminance).isCloseTo(183.07, within(1e-7));
     }
 
     @Test
     void given_ntscPrimariesWithIlluminantC_when_grayFactorsComputed_then_areTheClassicWeights()
     {
+        // 1. Arrange
         Cie ntsc = new Cie(0.670, 0.330, 0.210, 0.710, 0.140, 0.080,
             0.3101, 0.3162);
 
-        assertThat(ntsc.spectrumGray(1, 0, 0)).isCloseTo(0.299, within(1e-3));
-        assertThat(ntsc.spectrumGray(0, 1, 0)).isCloseTo(0.587, within(1e-3));
-        assertThat(ntsc.spectrumGray(0, 0, 1)).isCloseTo(0.114, within(1e-3));
+        // Action
+        double firstSpectrumGray = ntsc.spectrumGray(1, 0, 0);
+        double secondSpectrumGray = ntsc.spectrumGray(0, 1, 0);
+        double thirdSpectrumGray = ntsc.spectrumGray(0, 0, 1);
+
+        // Assert
+        assertThat(firstSpectrumGray).isCloseTo(0.299, within(1e-3));
+        assertThat(secondSpectrumGray).isCloseTo(0.587, within(1e-3));
+        assertThat(thirdSpectrumGray).isCloseTo(0.114, within(1e-3));
     }
 }

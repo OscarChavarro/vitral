@@ -24,8 +24,10 @@ class SetOpDeterminismTest
     @Test
     void given_referencePairs_when_eachOperationRunsTwice_then_resultsAreIdentical()
     {
+        // 1. Arrange
         List<String> differences = new ArrayList<>();
 
+        // Action
         for ( CsgSampleCorpus sample : CsgSampleCorpus.values() ) {
             for ( int op : BooleanOracleFuzz.OPERATIONS ) {
                 String first = fingerprint(sample, op);
@@ -42,6 +44,7 @@ class SetOpDeterminismTest
             }
         }
 
+        // Assert
         assertThat(differences)
             .as("operations whose result changed between two runs")
             .isEmpty();
@@ -50,8 +53,10 @@ class SetOpDeterminismTest
     @Test
     void given_starPrisms_when_eachOperationRunsTwice_then_resultsAreIdentical()
     {
+        // 1. Arrange
         List<String> differences = new ArrayList<>();
 
+        // Action
         for ( int op : BooleanOracleFuzz.OPERATIONS ) {
             String first = prismFingerprint(op);
             String second = prismFingerprint(op);
@@ -60,6 +65,7 @@ class SetOpDeterminismTest
             }
         }
 
+        // Assert
         assertThat(differences).isEmpty();
     }
 

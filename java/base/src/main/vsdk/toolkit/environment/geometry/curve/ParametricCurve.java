@@ -387,7 +387,7 @@ public class ParametricCurve extends Curve {
         for ( int i = 0; i < 4; i++ ) {
             vt += BEZIER_MATRIX.get(i, 1) * (Math.pow(t, 3 - i));
         }
-        p = qp0.add((qp1.subtract(qp0)).multiply(2/3));
+        p = qp0.add((qp1.subtract(qp0)).multiply(2.0/3.0));
         result = result.add(p.multiply(vt));
 
         // p2
@@ -396,7 +396,7 @@ public class ParametricCurve extends Curve {
         for (int i = 0; i < 4; i++) {
             vt += BEZIER_MATRIX.get(i, 2) * (Math.pow(t, 3 - i));
         }
-        p = qp1.add((qp2.subtract(qp0)).multiply(1/3));
+        p = qp1.add((qp2.subtract(qp1)).multiply(1.0/3.0));
         result = result.add(p.multiply(vt));
 
         // p3
@@ -500,7 +500,7 @@ public class ParametricCurve extends Curve {
             for (int i = 0; i < 4; i++) {
                 vt += UNRBSPLINE_MATRIX.get(i, np) * (Math.pow(t, 3 - i));
             }
-            Vector3Dd p = points.get(nseg - np)[0];
+            Vector3Dd p = points.get(nseg - 3 + np)[0];
             // Note the 1/6 multiplication!
             result = result.add(p.multiply(vt / 6));
         }
@@ -515,7 +515,8 @@ public class ParametricCurve extends Curve {
         pout = 0;
         for ( i = 0; i < types.size() && i < pin; i++ ) {
             if ( types.get(i) == BREAK ) {
-                pout = -1;
+                // The next point is the first one of a new piece
+                pout = 0;
             }
             else {
                 pout++;
@@ -543,24 +544,21 @@ public class ParametricCurve extends Curve {
         ArrayList<Vector3Dd> pol = new ArrayList<Vector3Dd> ();
 
         // `relativePoint` is used to estimate current starting point
-        // for curve. Starting points are -1 for break points (i.e. no curve),
+        // for curve. The starting point of each piece is 0 (i.e. no curve),
         // and some curves needs previous N relative points, so this is
         // used to prevent computation of undefined curve segments.
         int relativePoint = calculatePointPosition(endingPointForSegment);
 
         if ( (relativePoint <= 2 &&
              types.get(endingPointForSegment) == UNRBSPLINE) 
-             || relativePoint < 0 ) {
+             || relativePoint <= 0 ) {
             // The Uniform Non Rational B Splines require a least 3 control
             // points, which do not form a curve segment.
-            // A break control point doesn't define any points
+            // The first control point of a piece doesn't define any points
             return pol;
         }
 
-        if ( (types.get(endingPointForSegment) == CORNER && !withBrokenRects) 
-             || relativePoint <= 0 ||
-             (types.get(endingPointForSegment) == UNRBSPLINE &&
-              relativePoint < 3)) {
+        if ( types.get(endingPointForSegment) == CORNER && !withBrokenRects ) {
             pol.add(points.get(endingPointForSegment - 1)[0]);
             pol.add(points.get(endingPointForSegment)[0]);
         }
@@ -595,7 +593,7 @@ public class ParametricCurve extends Curve {
         int i, j;
 
         for ( i = 0; i < 3; i++ ) minmax[i] = Double.MAX_VALUE;
-        for ( ; i < 6; i++ ) minmax[i] = Double.MIN_VALUE;
+        for ( ; i < 6; i++ ) minmax[i] = -Double.MAX_VALUE;
 
         Vector3Dd p;
 
@@ -615,6 +613,23 @@ public class ParametricCurve extends Curve {
     }
 
     /**
+    @return distance from point `p` to the segment from `p0` to `p1`, which can
+    be a single point
+    */
+    private static double distanceToSegment(Vector3Dd p0, Vector3Dd p1, Vector3Dd p)
+    {
+        Vector3Dd d = p1.subtract(p0);
+        double squaredLength = d.dotProduct(d);
+        double t = 0.0;
+
+        if ( squaredLength > 0.0 ) {
+            t = p.subtract(p0).dotProduct(d) / squaredLength;
+            t = Math.max(0.0, Math.min(1.0, t));
+        }
+        return Vector3Dd.distance(p0.add(d.multiply(t)), p);
+    }
+
+    /**
     Check the general interface contract in superclass method
     Geometry.doContainmentTest.
     \todo  Check efficiency for this implementation. Note that for the
@@ -627,7 +642,6 @@ public class ParametricCurve extends Curve {
     public int doContainmentTest(Vector3Dd p, double distanceTolerance)
     {
         int i, j;
-        Vector3Dd vec;
 
         for ( i = 1; i < types.size(); i++ ) {
             if ( types.get(i).intValue() == BREAK ) {
@@ -639,9 +653,9 @@ public class ParametricCurve extends Curve {
             ArrayList<Vector3Dd> polyline = calculatePoints(i, false);
 
             // Solve problem for the polyline
-            for ( j = 0; j < polyline.size(); j++ ) {
-                vec = polyline.get(j);
-                if ( Vector3Dd.distance(vec, p) < distanceTolerance ) {
+            for ( j = 0; j + 1 < polyline.size(); j++ ) {
+                if ( distanceToSegment(polyline.get(j), polyline.get(j + 1), p) <
+                     distanceTolerance ) {
                     return LIMIT;
                 }
             }

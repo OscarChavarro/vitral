@@ -30,13 +30,14 @@ class VoxelVolumeTest
     @Test
     void given_oneFilledVoxel_when_rayEntersItsTopFace_then_hitsTheFaceWithItsNormal()
     {
-        // Arrange: in a 4^3 volume the voxel (1, 1, 1) spans [-0.5, 0]^3
+        // 1. Arrange
+        // In a 4^3 volume the voxel (1, 1, 1) spans [-0.5, 0]^3
         VoxelVolume volume = createVolume(4);
         volume.putVoxel(1, 1, 1, FILLED);
         Ray ray = new Ray(new Vector3Dd(-0.25, -0.25, 5), new Vector3Dd(0, 0, -1));
         RayHit hit = new RayHit(RayHit.DETAIL_ALL, true);
 
-        // Act
+        // Action
         boolean intersects = volume.doIntersectionFirstHit(ray, hit);
 
         // Assert
@@ -51,25 +52,28 @@ class VoxelVolumeTest
     @Test
     void given_oneFilledVoxel_when_rayPassesBesideIt_then_missesTheVolume()
     {
-        // Arrange
+        // 1. Arrange
         VoxelVolume volume = createVolume(4);
         volume.putVoxel(1, 1, 1, FILLED);
         Ray ray = new Ray(new Vector3Dd(0.25, -0.25, 5), new Vector3Dd(0, 0, -1));
 
-        // Act & Assert
-        assertThat(volume.doIntersectionFirstHit(ray, new RayHit())).isFalse();
+        // Action
+        boolean hitFound = volume.doIntersectionFirstHit(ray, new RayHit());
+
+        // Assert
+        assertThat(hitFound).isFalse();
     }
 
     @Test
     void given_fullVolume_when_rayComesFromOutside_then_hitsTheFaceOfTheCube()
     {
-        // Arrange
+        // 1. Arrange
         VoxelVolume volume = createVolume(8);
         fill(volume);
         Ray ray = new Ray(new Vector3Dd(-5, 0.3, -0.2), new Vector3Dd(1, 0, 0));
         RayHit hit = new RayHit(RayHit.DETAIL_ALL, true);
 
-        // Act
+        // Action
         boolean intersects = volume.doIntersectionFirstHit(ray, hit);
 
         // Assert
@@ -81,7 +85,8 @@ class VoxelVolumeTest
     @Test
     void given_rayStartingInsideFilledVoxels_when_intersected_then_onlyEnteredVoxelsAreHit()
     {
-        // Arrange: two filled voxels of the row y = z = 0 of a 4^3 volume,
+        // 1. Arrange
+        // Two filled voxels of the row y = z = 0 of a 4^3 volume,
         // x = 0 spans [-1, -0.5] and x = 3 spans [0.5, 1]
         VoxelVolume volume = createVolume(4);
         volume.putVoxel(0, 0, 0, FILLED);
@@ -89,7 +94,7 @@ class VoxelVolumeTest
         Ray ray = new Ray(new Vector3Dd(-0.75, -0.75, -0.75), new Vector3Dd(1, 0, 0));
         RayHit hit = new RayHit(RayHit.DETAIL_ALL, true);
 
-        // Act
+        // Action
         boolean intersects = volume.doIntersectionFirstHit(ray, hit);
 
         // Assert
@@ -101,21 +106,25 @@ class VoxelVolumeTest
     @Test
     void given_volumeBelowThreshold_when_intersected_then_missesTheVolume()
     {
-        // Arrange
+        // 1. Arrange
         VoxelVolume volume = createVolume(4);
         volume.putVoxel(1, 1, 1, (byte)100);
         Ray ray = new Ray(new Vector3Dd(-0.25, -0.25, 5), new Vector3Dd(0, 0, -1));
 
-        // Act & Assert
-        assertThat(volume.doIntersectionFirstHit(ray, new RayHit())).isFalse();
+        // Action
+        boolean firstHitFound = volume.doIntersectionFirstHit(ray, new RayHit());
         volume.setThreshold(50);
-        assertThat(volume.doIntersectionFirstHit(ray, new RayHit())).isTrue();
+        boolean secondHitFound = volume.doIntersectionFirstHit(ray, new RayHit());
+
+        // Assert
+        assertThat(firstHitFound).isFalse();
+        assertThat(secondHitFound).isTrue();
     }
 
     @Test
     void given_randomVolumeAndRays_when_traversed_then_firstHitMatchesTheNearestFilledVoxel()
     {
-        // Arrange
+        // 1. Arrange
         Random random = new Random(1234);
         int n = 7;
         VoxelVolume volume = createVolume(n);
@@ -138,7 +147,7 @@ class VoxelVolumeTest
             Ray ray = new Ray(origin, direction);
             RayHit hit = new RayHit(RayHit.DETAIL_NONE, true);
 
-            // Act
+            // Action
             boolean intersects = volume.doIntersectionFirstHit(ray, hit);
             double expected = bruteForceFirstHit(volume, origin, direction);
 

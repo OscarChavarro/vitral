@@ -22,7 +22,7 @@ class CurveModelerRotationalSweepTest
     @Test
     void given_wireWithOneEndpointOnXAxis_when_rotationalSweep_then_returnsValidSolid()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid wire = createWireProfile(
             new Vector3Dd(0.0, 0.0, 0.0),
             new Vector3Dd(0.8, 0.35, 0.0),
@@ -40,7 +40,7 @@ class CurveModelerRotationalSweepTest
     @Test
     void given_wireWithBothEndpointsOnXAxis_when_rotationalSweep_then_returnsValidSolid()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid wire = createWireProfile(
             new Vector3Dd(0.0, 0.0, 0.0),
             new Vector3Dd(0.6, 0.4, 0.0),

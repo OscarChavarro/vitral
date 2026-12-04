@@ -167,6 +167,11 @@ public class ZBuffer extends MediaEntity {
         return image;
     }
 
+    private static byte colorByte(double component)
+    {
+        return VSDK.unsigned8BitInteger2signedByte((int)(component*256));
+    }
+
     /**
     This method converts this Z buffer into an RGBImageUncompressed using the specified
     ColorPalette
@@ -187,7 +192,7 @@ public class ZBuffer extends MediaEntity {
                 if ( f > 1.0 ) f = 1.0f;
                 c = p.evalLinear(f);
                 image.putPixel(x, y,
-                    (byte)(c.r()*256), (byte)(c.g()*256), (byte)(c.b()*256));
+                    colorByte(c.r()), colorByte(c.g()), colorByte(c.b()));
                 pos++;
             }
         }
@@ -214,7 +219,7 @@ public class ZBuffer extends MediaEntity {
                 if ( f > 1.0 ) f = 1.0f;
                 c = p.evalLinear(f);
                 image.putPixel(x, y,
-                    (byte)(c.r()*256), (byte)(c.g()*256), (byte)(c.b()*256));
+                    colorByte(c.r()), colorByte(c.g()), colorByte(c.b()));
                 pos++;
             }
         }

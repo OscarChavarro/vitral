@@ -7,6 +7,7 @@ import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulatio
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.conforming.ConformingTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.delaunay.DelaunayTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.delaunayRefinement.RefinedTriangulator;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.earClipping.EarClippingTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.gabriel.GabrielTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition.MonotoneDecompositionTriangulator;
 
@@ -21,6 +22,7 @@ public class TriangulatorFactory
     {
         ArrayList<String> names = new ArrayList<>();
         names.add("monotone");
+        names.add("earclipping");
         names.add("delaunay");
         names.add("conforming");
         names.add("gabriel");
@@ -38,6 +40,9 @@ public class TriangulatorFactory
     {
         if ( name.equals("monotone") ) {
             return new MonotoneDecompositionTriangulator();
+        }
+        if ( name.equals("earclipping") ) {
+            return new EarClippingTriangulator();
         }
         if ( name.equals("delaunay") ) {
             return new DelaunayTriangulator();

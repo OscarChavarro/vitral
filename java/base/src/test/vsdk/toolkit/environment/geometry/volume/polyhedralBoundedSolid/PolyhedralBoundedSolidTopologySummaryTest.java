@@ -12,13 +12,16 @@ class PolyhedralBoundedSolidTopologySummaryTest
     @Test
     void given_box_when_summarized_then_itHasOneSphericalShell()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid box =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(
                 1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
 
+        // Action
         PolyhedralBoundedSolidTopologySummary summary =
             PolyhedralBoundedSolidTopologySummary.from(box);
 
+        // Assert
         assertThat(summary.getShellCount()).isEqualTo(1);
         assertThat(summary.getAdjustedEulerCharacteristic()).isEqualTo(2);
         assertThat(summary.isEveryFaceReachedExactlyOnce()).isTrue();
@@ -30,13 +33,16 @@ class PolyhedralBoundedSolidTopologySummaryTest
     @Test
     void given_twoDisjointBoxes_when_summarized_then_eachShellHasChiTwo()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] pair =
             PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
         pair[0].merge(pair[1]);
 
+        // Action
         PolyhedralBoundedSolidTopologySummary summary =
             PolyhedralBoundedSolidTopologySummary.from(pair[0]);
 
+        // Assert
         assertThat(summary.getShellCount()).isEqualTo(2);
         assertThat(summary.getAdjustedEulerCharacteristic()).isEqualTo(4);
         assertThat(summary.getShells())
@@ -49,16 +55,21 @@ class PolyhedralBoundedSolidTopologySummaryTest
     @Test
     void given_throughTube_when_summarized_then_innerLoopsAdjustChiToZero()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid outer = createCylinder(2.0, 2.0, 0.0);
         PolyhedralBoundedSolid cutter = createCylinder(1.0, 2.2, -0.1);
 
         PolyhedralBoundedSolid tube = PolyhedralBoundedSolidModeler.setOp(
             outer, cutter, PolyhedralBoundedSolidModeler.SUBTRACT,
             false, true, false);
+
+        boolean hasFaceWithInnerLoop = false;
+
+        // Action
         PolyhedralBoundedSolidTopologySummary summary =
             PolyhedralBoundedSolidTopologySummary.from(tube);
 
-        boolean hasFaceWithInnerLoop = false;
+        // Assert
         for ( int i = 0; i < tube.getPolygonsList().size(); i++ ) {
             if ( tube.getPolygonsList().get(i).boundariesList.size() > 1 ) {
                 hasFaceWithInnerLoop = true;
@@ -76,14 +87,17 @@ class PolyhedralBoundedSolidTopologySummaryTest
     @Test
     void given_duplicateFaceReference_when_summarized_then_reachabilityFails()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid box =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(
                 1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         box.getPolygonsList().add(box.getPolygonsList().get(0));
 
+        // Action
         PolyhedralBoundedSolidTopologySummary summary =
             PolyhedralBoundedSolidTopologySummary.from(box);
 
+        // Assert
         assertThat(summary.isEveryFaceReachedExactlyOnce()).isFalse();
         assertThat(summary.hasUniversalContradiction()).isTrue();
     }

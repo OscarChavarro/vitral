@@ -18,7 +18,9 @@ import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
  * - drops empty contours
  * - removes consecutive duplicate vertices
  * - removes collinear vertices
- * - removes duplicated contours (cyclic, either orientation)
+ * - removes duplicated contours (cyclic, with the same orientation: the
+ *   opposite one is a hole, and cancels its filling)
+ * - welds contours with edges in common
  */
 public class PolygonTopologicalMerger
 {
@@ -148,21 +150,6 @@ public class PolygonTopologicalMerger
                 }
             }
             if ( forward ) {
-                return true;
-            }
-
-            boolean backward = true;
-            for ( i = 0; i < n; ++i ) {
-                int index = start - i;
-                while ( index < 0 ) {
-                    index += n;
-                }
-                if ( !samePoint(a.get(i), b.get(index), epsilon) ) {
-                    backward = false;
-                    break;
-                }
-            }
-            if ( backward ) {
                 return true;
             }
         }

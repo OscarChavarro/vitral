@@ -86,6 +86,38 @@ public class AlgebraicExpression extends FundamentalEntity
         return answer;
     }
 
+    private boolean isNumber(String token)
+    {
+        char c = token.charAt(0);
+        return (c >= '0' && c <= '9') || c == '.';
+    }
+
+    private double parseNumber(String token) throws AlgebraicExpressionException
+    {
+        // Double.parseDouble also accepts forms such as "2d" or "0x1p3"
+        if ( !token.matches("([0-9]+\\.?[0-9]*|\\.[0-9]+)([eE][0-9]+)?") ) {
+            throw new AlgebraicExpressionException("Parse error, invalid number \"" + token + "\"");
+        }
+        return Double.parseDouble(token);
+    }
+
+    private void checkParenthesis(ArrayList<String> tokens) throws AlgebraicExpressionException
+    {
+        int level = 0;
+
+        for ( int i = 0; i < tokens.size() && level >= 0; i++ ) {
+            if ( tokens.get(i).equals("(") ) {
+                level++;
+            }
+            else if ( tokens.get(i).equals(")") ) {
+                level--;
+            }
+        }
+        if ( level != 0 ) {
+            throw new AlgebraicExpressionException("Parse error, unbalanced parenthesis");
+        }
+    }
+
     private _AlgebraicExpressionNode buildExpressionTree(ArrayList<String> tokens)
         throws AlgebraicExpressionException
     {
@@ -93,6 +125,10 @@ public class AlgebraicExpression extends FundamentalEntity
         int i;
         int level;
         char c;
+
+        if ( tokens.isEmpty() ) {
+            throw new AlgebraicExpressionException("Parse error, missing operand");
+        }
 
         //- Trim out embracing parenthesis from expression ----------------
         while ( tokens.get(0).equals("(") &&
@@ -118,6 +154,9 @@ public class AlgebraicExpression extends FundamentalEntity
             }
             tokens.remove(tokens.size()-1);
             tokens.remove(0);
+            if ( tokens.isEmpty() ) {
+                throw new AlgebraicExpressionException("Parse error, empty parenthesis");
+            }
         }
 
         //- Trivial case: if I am a single token, I create myself here ----
@@ -125,9 +164,8 @@ public class AlgebraicExpression extends FundamentalEntity
             if ( isOperator(tokens.get(0)) ) {
                 throw new AlgebraicExpressionException("Parse error, invalid placement for operator \'" + tokens.get(0).charAt(0) + "\'");
             }
-            else if ( Character.isDigit(tokens.get(0).charAt(0)) ||
-                      tokens.get(0).charAt(0) == '-' ) {
-                return new _AlgebraicExpressionConstantNode(Double.parseDouble(tokens.get(0)));
+            else if ( isNumber(tokens.get(0)) ) {
+                return new _AlgebraicExpressionConstantNode(parseNumber(tokens.get(0)));
             }
             else {
                 return new _AlgebraicExpressionVariableNode(this, tokens.get(0));
@@ -135,11 +173,12 @@ public class AlgebraicExpression extends FundamentalEntity
         }
 
         //- Recursive cases -----------------------------------------------
-        ArrayList<Integer> topLevelConnectorIndexes;
+        // Search for the top level binary operator that is evaluated last
+        int lastAdditive = -1;
+        int lastMultiplicative = -1;
+        int firstPower = -1;
+        boolean operandExpected = true;
 
-        topLevelConnectorIndexes = new ArrayList<Integer>();
-
-        // Search for top level connector operators
         level = 0;
         for ( i = 0; i < tokens.size(); i++ ) {
             c = tokens.get(i).charAt(0);
@@ -149,69 +188,71 @@ public class AlgebraicExpression extends FundamentalEntity
             }
             else if ( c == ')' ) {
                 level--;
+                operandExpected = false;
                 continue;
             }
-            if ( level == 0 && isOperator(tokens.get(i)) ) {
-                topLevelConnectorIndexes.add(Integer.valueOf(i));
+            if ( level != 0 ) {
+                continue;
+            }
+            if ( !isOperator(tokens.get(i)) ) {
+                operandExpected = false;
+            }
+            else if ( operandExpected ) {
+                // Only the sign of an operand can be here
+                if ( c != '-' ) {
+                    throw new AlgebraicExpressionException("Parse error, invalid placement for operator \'" + c + "\'");
+                }
+            }
+            else {
+                operandExpected = true;
+                if ( c == '+' || c == '-' ) {
+                    // Left associative: the last one is the main one
+                    lastAdditive = i;
+                }
+                else if ( c == '*' || c == '/' ) {
+                    lastMultiplicative = i;
+                }
+                else if ( firstPower < 0 ) {
+                    // Right associative: the first one is the main one
+                    firstPower = i;
+                }
             }
         }
 
-        // Determine the top level connector
-        if ( topLevelConnectorIndexes.size() <= 0 ) {
-            // Try a funcional form expression
-            _AlgebraicExpressionUnaryOperatorNode uo;
-            uo = new _AlgebraicExpressionUnaryOperatorNode(this, tokens.get(0));
+        // The sign of an operand goes before `^`, and after the others
+        int mainConnector = lastAdditive;
+        if ( mainConnector < 0 ) {
+            mainConnector = lastMultiplicative;
+        }
+        if ( mainConnector < 0 && tokens.get(0).charAt(0) == '-' ) {
             tokens.remove(0);
-            uo.setOperand(buildExpressionTree(tokens));
-            return uo;
-        }
-
-        for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        }
-
-        int mainConnector = 0;
-
-        // '^' goes with lower priority, will be overwritten if lower
-        // precedent operator is later founded
-        for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-            c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-            if ( c == '^' ) {
-                mainConnector = topLevelConnectorIndexes.get(i);
-                break;
+            if ( tokens.size() == 1 && isNumber(tokens.get(0)) ) {
+                return new _AlgebraicExpressionConstantNode(-parseNumber(tokens.get(0)));
             }
-        }
-
-        // '*' y '/' goes before `^`
-        for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-            c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-            if ( c == '*' || c == '/' ) {
-                mainConnector = topLevelConnectorIndexes.get(i);
-                break;
-            }
-        }
-
-        // '+' y '-' goes before the others
-        for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-            c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-            if ( c == '+' || c == '-' ) {
-                mainConnector = topLevelConnectorIndexes.get(i);
-                break;
-            }
-        }
-
-        char op = tokens.get(mainConnector).charAt(0);
-
-        if ( op != '-' && mainConnector == -1 ) {
-            throw new AlgebraicExpressionException("Operator \"" + op + "\" can not be used as a unary operator");
-          }
-          else if ( op == '-' && mainConnector == 0 ) {
             _AlgebraicExpressionUnaryOperatorNode uo;
             uo = new _AlgebraicExpressionUnaryOperatorNode(this, "-");
+            uo.setOperand(buildExpressionTree(tokens));
+            return uo;
+        }
+        if ( mainConnector < 0 ) {
+            mainConnector = firstPower;
+        }
+
+        if ( mainConnector < 0 ) {
+            // Try a funcional form expression
+            String functionName = tokens.get(0);
+            if ( functionName.equals("(") || isNumber(functionName) ) {
+                throw new AlgebraicExpressionException("Parse error, missing operator after \"" + functionName + "\"");
+            }
+            _AlgebraicExpressionUnaryOperatorNode uo;
+            uo = new _AlgebraicExpressionUnaryOperatorNode(this, functionName);
             tokens.remove(0);
             uo.setOperand(buildExpressionTree(tokens));
             return uo;
-          }
-          else {
+        }
+        else {
+            char op = tokens.get(mainConnector).charAt(0);
+
             ArrayList<String> leftTokens;
             leftTokens = new ArrayList<String>();
             for ( i = 0; i < mainConnector && i < tokens.size(); i++ ) {
@@ -235,6 +276,9 @@ public class AlgebraicExpression extends FundamentalEntity
     }
 
     /**
+    Changes the expression. The binary operators are, from higher to lower
+    precedence, `^` (right associative), `*` and `/`, `+` and `-` (left
+    associative). The sign `-` of an operand goes after `^`, so `-2^2` is -4.
     @param regexp
     @throws vsdk.toolkit.common.symbolicAlgebra.AlgebraicExpressionException
     */
@@ -250,11 +294,14 @@ public class AlgebraicExpression extends FundamentalEntity
         parser.eolIsSignificant(false);
         parser.slashSlashComments(false);
         parser.slashStarComments(false);
-        parser.whitespaceChars(' ', ' ');
+        parser.whitespaceChars(0, ' ');
         parser.wordChars('A', 'Z');
         parser.wordChars('a', 'z');
         parser.wordChars('0', '9');
         parser.wordChars('_', '_');
+        // Numbers are read as words: StreamTokenizer.parseNumbers would take
+        // the operator `-` as part of them
+        parser.wordChars('.', '.');
         parser.ordinaryChar('+');
         parser.ordinaryChar('-');
         parser.ordinaryChar('*');
@@ -262,7 +309,6 @@ public class AlgebraicExpression extends FundamentalEntity
         parser.ordinaryChar('(');
         parser.ordinaryChar(')');
         parser.ordinaryChar('^');
-        parser.parseNumbers();
 
         int tokenType;
 
@@ -274,12 +320,7 @@ public class AlgebraicExpression extends FundamentalEntity
                 break;
             }
             switch (tokenType) {
-              case StreamTokenizer.TT_EOL:
-                break;
               case StreamTokenizer.TT_EOF:
-                break;
-              case StreamTokenizer.TT_NUMBER:
-                tokens.add("" + parser.nval);
                 break;
               case StreamTokenizer.TT_WORD:
                 tokens.add(parser.sval);
@@ -295,6 +336,7 @@ public class AlgebraicExpression extends FundamentalEntity
         } while ( tokenType != StreamTokenizer.TT_EOF );
 
         //-----------------------------------------------------------------
+        checkParenthesis(tokens);
         root = buildExpressionTree(tokens);
     }
 

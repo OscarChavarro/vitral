@@ -43,6 +43,7 @@ class KurlanderBowlMotifSweepRegressionTest
     @Test
     void given_kurlanderBowlAndAllSingleMotifs_when_subtracting_then_sweepResultsMeetMinimumThresholds()
     {
+        // 1. Arrange
         int total = CsgKurlanderBowlFixture.getSingleMotifCount();
         int stars = CsgKurlanderBowlFixture.getSingleMotifStarCount();
         int ok = 0;
@@ -52,6 +53,7 @@ class KurlanderBowlMotifSweepRegressionTest
         int unchanged = 0;
         int exception = 0;
 
+        // Action
         for ( int motif = 0; motif < total; motif++ ) {
             String kind = motif < stars ? "STAR" : "MOON";
             int kindIndex = motif < stars ? motif : motif - stars;
@@ -161,6 +163,7 @@ class KurlanderBowlMotifSweepRegressionTest
             " unchanged=" + unchanged + " exception=" + exception +
             " total=" + total);
 
+        // Assert
         assertThat(ok)
             .as("Number of OK motifs must not regress below " + MINIMUM_OK_COUNT)
             .isGreaterThanOrEqualTo(MINIMUM_OK_COUNT);

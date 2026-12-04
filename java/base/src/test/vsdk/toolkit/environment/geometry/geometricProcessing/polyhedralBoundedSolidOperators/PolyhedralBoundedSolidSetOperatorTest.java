@@ -28,7 +28,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         int op, int expectedFaceCount, int expectedEdgeCount,
         int expectedVertexCount)
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
         PolyhedralBoundedSolid solidA = operands[0];
@@ -52,7 +52,7 @@ class PolyhedralBoundedSolidSetOperatorTest
     void given_touchingOnlySolids_when_setOperation_then_matchesTouchingPolicy(
         int op)
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createTouchingBoxPair();
         PolyhedralBoundedSolid solidA = operands[0];
@@ -89,7 +89,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         int op, int expectedFaceCount, int expectedEdgeCount,
         int expectedVertexCount)
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createContainmentBoxPair();
         PolyhedralBoundedSolid inner = operands[0];
@@ -113,7 +113,7 @@ class PolyhedralBoundedSolidSetOperatorTest
     void given_sameOperandsSwapped_when_unionOrIntersection_then_resultsKeepEquivalentSizes(
         int op)
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] disjointPairA =
             PolyhedralBoundedSolidTestFixtures.createDisjointBoxPair();
         PolyhedralBoundedSolid[] disjointPairB =
@@ -145,8 +145,6 @@ class PolyhedralBoundedSolidSetOperatorTest
         PolyhedralBoundedSolid solidB,
         int expectedFaceCount, int expectedEdgeCount, int expectedVertexCount)
     {
-        // Arrange
-
         // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             solidA, solidB, PolyhedralBoundedSolidModeler.UNION, false);
@@ -165,7 +163,7 @@ class PolyhedralBoundedSolidSetOperatorTest
     void given_mant1988Section15_2Scenarios_when_strictOperations_then_resultIsReturnedAndStrictValid(
         int situation, int op)
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(
                 situation);
@@ -190,7 +188,7 @@ class PolyhedralBoundedSolidSetOperatorTest
     void given_mant1988Section15_2Scenarios_when_pseudomanifoldOperations_then_resultRemainsIntermediateButNotStrict(
         int situation, int op)
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(
                 situation);
@@ -216,7 +214,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         // strictly inside faces (Fable5.2Analysis.md B-01). Until the ring
         // fix this result kept two zero-area ring faces and failed strict
         // validation, which this test used to assert.
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(
                 -1);
@@ -228,7 +226,8 @@ class PolyhedralBoundedSolidSetOperatorTest
             solidA, solidB, PolyhedralBoundedSolidModeler.INTERSECTION, false,
             true, false);
 
-        // Assert: triangular prism of section 0.5 * 0.55 * 0.3, length 0.5
+        // Assert
+        // Triangular prism of section 0.5 * 0.55 * 0.3, length 0.5
         assertThat(result).isNotNull();
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(result)).isTrue();
@@ -243,7 +242,7 @@ class PolyhedralBoundedSolidSetOperatorTest
     @org.junit.jupiter.api.Test
     void given_mant1988Section15_2HoledUnion_when_currentKernelRuns_then_resultBecomesStrictAndKeepsBlockWithTriangularWings()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(-1);
 
@@ -270,7 +269,7 @@ class PolyhedralBoundedSolidSetOperatorTest
     @org.junit.jupiter.api.Test
     void given_mant1988Section15_1DifferenceBA_when_currentKernelRuns_then_resultClosesDoubleLoop()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_1Pair();
 
@@ -326,7 +325,7 @@ class PolyhedralBoundedSolidSetOperatorTest
     @org.junit.jupiter.api.Test
     void given_mant1988Section15_2HoledIntersection_when_togglingFinalMaximizeFaces_then_resultTopologyIsPreserved()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid[] operandsWithMax =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(-1);
         PolyhedralBoundedSolid[] operandsWithoutMax =

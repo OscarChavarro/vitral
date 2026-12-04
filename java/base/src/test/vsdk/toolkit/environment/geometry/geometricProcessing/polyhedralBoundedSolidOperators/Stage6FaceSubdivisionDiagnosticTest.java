@@ -31,8 +31,10 @@ class Stage6FaceSubdivisionDiagnosticTest
     @Test
     void diagnose_faceStructurePerMotif()
     {
+        // 1. Arrange
         int i;
 
+        // Action / Assert
         for ( i = 0; i < MOTIFS.length; i++ ) {
             runOne(MOTIFS[i], true);
             runOne(MOTIFS[i], false);
@@ -42,16 +44,20 @@ class Stage6FaceSubdivisionDiagnosticTest
     @Test
     void diagnose_bowlOperandPlanarityResiduals()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands;
 
         operands = CsgKurlanderBowlFixture
             .createBowlAndFirstStarOperands(23);
+
+        // Action / Assert
         dumpNonPlanarOrMarginalFaces("[STAGE6] bowlA", operands[0]);
     }
 
     @Test
     void diagnose_backRegionVertexDisplacement()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands;
         PolyhedralBoundedSolid bowlReference;
         PolyhedralBoundedSolid result;
@@ -60,17 +66,20 @@ class Stage6FaceSubdivisionDiagnosticTest
             .createBowlAndFirstStarOperands(23)[0];
         operands = CsgKurlanderBowlFixture
             .createBowlAndFirstStarOperands(23);
+
+        ArrayList<String> referenceLines;
+
+        // Action
         result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1],
             PolyhedralBoundedSolidModeler.SUBTRACT, false, false);
-
-        ArrayList<String> referenceLines;
         ArrayList<String> resultLines;
 
         referenceLines = dumpRegionVertices("[STAGE6] backRef", bowlReference);
         resultLines = dumpRegionVertices("[STAGE6] backRes", result);
         dumpNonPlanarOrMarginalFaces("[STAGE6] res23", result);
 
+        // Assert
         // Stage-6 regression net: the bowl region diametrically opposite the
         // moon imprint must be bit-identical to the untouched bowl operand.
         // Before the stage-6 fix, the Generate vertex snap moved the bowl

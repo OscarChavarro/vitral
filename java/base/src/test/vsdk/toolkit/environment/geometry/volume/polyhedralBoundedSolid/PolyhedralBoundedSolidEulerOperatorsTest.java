@@ -30,7 +30,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_emptySolid_when_mvfs_then_createsSkeletalHalfEdgeStructure()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
 
         // Action
@@ -60,7 +60,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_skeletalSolid_when_lmevReceivesSameHalfEdge_then_createsStrut()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createSkeletalSolid();
         _PolyhedralBoundedSolidHalfEdge seed =
             solid.findFace(1).boundariesList.get(0).boundaryStartHalfEdge;
@@ -88,7 +88,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_strut_when_lkevKillsItsEdge_then_returnsToSkeletalState()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createSkeletalSolid();
         _PolyhedralBoundedSolidHalfEdge seed =
             solid.findFace(1).boundariesList.get(0).boundaryStartHalfEdge;
@@ -111,7 +111,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_boxVertexNeighborhood_when_lmevSplitsVertex_then_addsOneEdgeAndOneVertex()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -137,7 +137,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_openWire_when_lmefClosesLoop_then_addsOneEdgeAndOneFace()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createThreeEdgeWire();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         _PolyhedralBoundedSolidHalfEdge he1 = face.findHalfEdge(4);
@@ -161,7 +161,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_lmefResult_when_lkefKillsCreatedEdge_then_mergesFaces()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createThreeEdgeWire();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         _PolyhedralBoundedSolidFace newFace =
@@ -183,7 +183,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_faceWithBridgeEdge_when_lkemrKillsEdge_then_createsRing()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createPlanarFaceWithBridgeToHoleSeed();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         _PolyhedralBoundedSolidHalfEdge he1 = face.findHalfEdge(1, 5);
@@ -202,7 +202,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_lkemrResult_when_lmekrConnectsLoops_then_restoresSingleLoop()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createPlanarFaceWithBridgeToHoleSeed();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         _PolyhedralBoundedSolidHalfEdge he1 = face.findHalfEdge(1, 5);
@@ -234,7 +234,8 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_faceWithTwoRings_when_lmekrMergesTheOuterLoopIntoARing_then_mergedLoopIsTheOuterLoop()
     {
-        // Arrange: a square face with two strut rings, {5,6} and {7,8}.
+        // 1. Arrange
+        // A square face with two strut rings, {5,6} and {7,8}.
         PolyhedralBoundedSolid solid = createPlanarFaceWithBridgeToHoleSeed();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         PolyhedralBoundedSolidEulerOperators.lmev(solid,
@@ -258,7 +259,8 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         _PolyhedralBoundedSolidLoop secondRing = loopThrough(face, 7);
         assertThat(firstRing).isNotSameAs(outer).isNotSameAs(secondRing);
 
-        // Action: the ring half-edge first, the outer half-edge second.
+        // Action
+        // The ring half-edge first, the outer half-edge second.
         PolyhedralBoundedSolidEulerOperators.lmekr(solid,
             firstRing.boundaryStartHalfEdge, outer.boundaryStartHalfEdge);
 
@@ -293,7 +295,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_faceWithRing_when_lringmvReordersOuterLoop_then_keepsSameFace()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createPlanarFaceWithBridgeToHoleSeed();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         PolyhedralBoundedSolidEulerOperators.lkemr(solid, face.findHalfEdge(1, 5), face.findHalfEdge(5, 1));
@@ -315,7 +317,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_faceWithRing_when_lringmvMovesLoopToAnotherFace_then_updatesOwnership()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createPlanarFaceWithBridgeToHoleSeed();
         _PolyhedralBoundedSolidFace sourceFace = solid.findFace(1);
         _PolyhedralBoundedSolidFace targetFace = solid.findFace(2);
@@ -341,7 +343,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_skeletalSolid_when_kvfs_then_clearsSolid()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createSkeletalSolid();
 
         // Action
@@ -356,7 +358,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_skeletalSolid_when_smev_then_delegatesToRobustLmev()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createSkeletalSolid();
 
         // Action
@@ -372,7 +374,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_boxVertexNeighborhood_when_mev_then_splitsVertex()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -404,7 +406,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_openWire_when_smef_then_closesLoop()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createThreeEdgeWire();
 
         // Action
@@ -419,7 +421,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_openWire_when_mef_then_closesLoop()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createThreeEdgeWire();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         _PolyhedralBoundedSolidHalfEdge he1 = face.findHalfEdge(4);
@@ -439,7 +441,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_faceWithBridgeEdge_when_kemr_then_createsRing()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createPlanarFaceWithBridgeToHoleSeed();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         int loopCount = face.boundariesList.size();
@@ -455,7 +457,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_twoFaces_when_kfmrh_then_secondFaceBecomesInnerLoop()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -478,7 +480,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_boxNeighborhood_when_lmevThenLkev_then_restoresTopologicalIdentity()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -502,7 +504,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_openWire_when_lmefThenLkef_then_restoresTopologicalIdentity()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createThreeEdgeWire();
         TopologicalSignature before = TopologicalSignature.from(solid);
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
@@ -523,7 +525,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_faceWithBridge_when_lkemrThenLmekr_then_restoresTopologicalIdentity()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createPlanarFaceWithBridgeToHoleSeed();
         TopologicalSignature before = TopologicalSignature.from(solid);
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
@@ -543,7 +545,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_twoFaces_when_lkfmrhThenLmfkrh_then_restoresTopologicalIdentity()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -567,7 +569,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
     @Test
     void given_skeletalSolid_when_twoStrutsThenLmef_then_createsTriangularLaminaTopology()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createSkeletalSolid();
         _PolyhedralBoundedSolidHalfEdge seed =
             solid.findFace(1).boundariesList.get(0).boundaryStartHalfEdge;

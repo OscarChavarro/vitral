@@ -21,8 +21,9 @@ import static org.assertj.core.api.Assertions.within;
 
 /**
 Exercises the high dynamic range float image, the RGBE (Radiance) persistence
-and the stream versions of the PPM exporter, as the C++ port's
-image_persistence_rgbe_tests.cpp does.
+and the stream versions of the PPM exporter, as
+`cpp/base/src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp`
+does.
 */
 class ImagePersistenceRgbeTest
 {
@@ -107,26 +108,38 @@ class ImagePersistenceRgbeTest
     @Test
     void given_floatImage_when_accessed_then_keepsUnboundedComponentsAndClampsRgbPixels()
     {
+        // 1. Arrange
         RGBImageFloatUncompressed image = new RGBImageFloatUncompressed();
-        assertThat(image.init(2, 1)).isTrue();
+
+        // Action
+        boolean imageInitialized = image.init(2, 1);
+
+        // Assert
+        assertThat(imageInitialized).isTrue();
         assertThat(image.getPixel(1, 0).getG()).isEqualTo(0.0);
 
+        // Action
         image.putPixel(0, 0, 1500.25, -3.0, 0.5);
         ColorRgb color = image.getPixel(0, 0);
-        assertThat(color.getR()).isEqualTo(1500.25);
-        assertThat(color.getG()).isEqualTo(-3.0);
-        assertThat(color.getB()).isEqualTo(0.5);
 
         RGBPixel pixel = new RGBPixel();
         image.getPixelRgb(0, 0, pixel);
+
+        // Assert
+        assertThat(color.getR()).isEqualTo(1500.25);
+        assertThat(color.getG()).isEqualTo(-3.0);
+        assertThat(color.getB()).isEqualTo(0.5);
         assertThat(pixel.r & 0xFF).isEqualTo(255);
         assertThat(pixel.g & 0xFF).isEqualTo(0);
         assertThat(pixel.b & 0xFF).isEqualTo(127);
 
+        // Action
         pixel.r = (byte)255;
         pixel.g = 0;
         pixel.b = (byte)51;
         image.putPixelRgb(1, 0, pixel);
+
+        // Assert
         assertThat(image.getPixel(1, 0).getR()).isEqualTo(1.0);
         assertThat(image.getPixel(1, 0).getB()).isCloseTo(0.2, within(1e-15));
     }
@@ -134,14 +147,13 @@ class ImagePersistenceRgbeTest
     @Test
     void given_narrowImage_when_exported_then_writesRadianceHeaderAndSharedExponentPixels() throws Exception
     {
+        // 1. Arrange
         RGBImageFloatUncompressed image = new RGBImageFloatUncompressed();
         image.init(2, 1);
         image.putPixel(0, 0, 1.0, 0.5, 0.0);
         image.putPixel(1, 0, 0.0, 0.0, 0.0);
 
         ByteArrayOutputStream os = new ByteArrayOutputStream();
-        assertThat(ImagePersistenceRgbe.exportRgbe(os, image)).isTrue();
-        byte[] bytes = os.toByteArray();
 
         String expectedHeader =
             "#?RADIANCE\n" +
@@ -150,6 +162,13 @@ class ImagePersistenceRgbeTest
             "\n" +
             "-Y 1 +X 2\n";
         int headerLength = expectedHeader.length();
+
+        // Action
+        boolean exportRgbeSucceeded = ImagePersistenceRgbe.exportRgbe(os, image);
+
+        // Assert
+        byte[] bytes = os.toByteArray();
+        assertThat(exportRgbeSucceeded).isTrue();
         assertThat(bytes.length).isEqualTo(headerLength + 8);
         assertThat(new String(bytes, 0, headerLength(bytes, 5), StandardCharsets.US_ASCII)).isEqualTo(expectedHeader);
 
@@ -160,6 +179,7 @@ class ImagePersistenceRgbeTest
     @Test
     void given_wideConstantImage_when_exported_then_runLengthEncodesScanlines() throws Exception
     {
+        // 1. Arrange
         RGBImageFloatUncompressed image = new RGBImageFloatUncompressed();
         image.init(100, 2);
         for ( int y = 0; y < 2; y++ ) {
@@ -169,9 +189,14 @@ class ImagePersistenceRgbeTest
         }
 
         ByteArrayOutputStream os = new ByteArrayOutputStream();
-        assertThat(ImagePersistenceRgbe.exportRgbe(os, image)).isTrue();
+
+        // Action
+        boolean exportRgbeSucceeded = ImagePersistenceRgbe.exportRgbe(os, image);
+
+        // Assert
         byte[] bytes = os.toByteArray();
         int header = headerLength(bytes, 5);
+        assertThat(exportRgbeSucceeded).isTrue();
         // Per scanline: the 4 byte marker, and one run of 100 pixels (2 bytes) per component
         assertThat(bytes.length).isEqualTo(header + 2 * (4 + 4 * 2));
         assertThat(unsigned(bytes, header, 12)).containsExactly(2, 2, 0, 100, 228, 127, 228, 63, 228, 0, 228, 129);
@@ -180,14 +205,21 @@ class ImagePersistenceRgbeTest
     @Test
     void given_encodedAndFlatScanlines_when_roundTripped_then_valuesAreKept() throws Exception
     {
+        // 1. Arrange
         int[] widths = {5, 8, 37, 300};
+
         for ( int width : widths ) {
             RGBImageFloatUncompressed image = wideRangeImage(width, 3);
             ByteArrayOutputStream os = new ByteArrayOutputStream();
-            assertThat(ImagePersistenceRgbe.exportRgbe(os, image)).isTrue();
+
+            // Action
+            boolean exportRgbeSucceeded = ImagePersistenceRgbe.exportRgbe(os, image);
 
             ByteArrayInputStream is = new ByteArrayInputStream(os.toByteArray());
             RGBImageFloatUncompressed imported = ImagePersistenceRgbe.importRgbe(is);
+
+            // Assert
+            assertThat(exportRgbeSucceeded).isTrue();
             assertThat(imported).as("width %d", width).isNotNull();
             assertRgbeClose(image, imported);
             assertThat(is.read()).as("width %d", width).isEqualTo(-1);
@@ -197,6 +229,7 @@ class ImagePersistenceRgbeTest
     @Test
     void given_blackAndNegativeComponents_when_exported_then_storesThemAsZero() throws Exception
     {
+        // 1. Arrange
         RGBImageFloatUncompressed image = new RGBImageFloatUncompressed();
         image.init(3, 1);
         image.putPixel(0, 0, 0.0, 0.0, 0.0);
@@ -204,9 +237,16 @@ class ImagePersistenceRgbeTest
         image.putPixel(2, 0, -1.0, 4.0, 0.0);
 
         ByteArrayOutputStream os = new ByteArrayOutputStream();
-        assertThat(ImagePersistenceRgbe.exportRgbe(os, image)).isTrue();
+
+        // Action
+        boolean exportRgbeSucceeded = ImagePersistenceRgbe.exportRgbe(os, image);
         RGBImageFloatUncompressed imported =
             ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(os.toByteArray()));
+
+        // Assert
+        // As in Radiance, a zero mantissa decodes to half a step of the exponent
+        ColorRgb mixed = imported.getPixel(2, 0);
+        assertThat(exportRgbeSucceeded).isTrue();
         assertThat(imported).isNotNull();
         for ( int x = 0; x < 2; x++ ) {
             ColorRgb color = imported.getPixel(x, 0);
@@ -214,8 +254,6 @@ class ImagePersistenceRgbeTest
             assertThat(color.getG()).isEqualTo(0.0);
             assertThat(color.getB()).isEqualTo(0.0);
         }
-        // As in Radiance, a zero mantissa decodes to half a step of the exponent
-        ColorRgb mixed = imported.getPixel(2, 0);
         assertThat(mixed.getR()).isCloseTo(0.0, within(4.0 / 128.0));
         assertThat(mixed.getG()).isCloseTo(4.0, within(4.0 / 128.0));
         assertThat(mixed.getB()).isCloseTo(0.0, within(4.0 / 128.0));
@@ -224,14 +262,20 @@ class ImagePersistenceRgbeTest
     @Test
     void given_infiniteAndTooLargeComponents_when_exported_then_saturates() throws Exception
     {
+        // 1. Arrange
         RGBImageFloatUncompressed image = new RGBImageFloatUncompressed();
         image.init(2, 1);
         image.putPixel(0, 0, Double.POSITIVE_INFINITY, 1.0, -2.0);
         image.putPixel(1, 0, 1e300, 0.0, 0.0);
 
         ByteArrayOutputStream os = new ByteArrayOutputStream();
-        assertThat(ImagePersistenceRgbe.exportRgbe(os, image)).isTrue();
+
+        // Action
+        boolean exportRgbeSucceeded = ImagePersistenceRgbe.exportRgbe(os, image);
+
+        // Assert
         byte[] bytes = os.toByteArray();
+        assertThat(exportRgbeSucceeded).isTrue();
         assertThat(bytes.length).isGreaterThanOrEqualTo(8);
         assertThat(unsigned(bytes, bytes.length - 8, 8)).containsExactly(255, 255, 255, 255, 255, 255, 255, 255);
     }
@@ -239,11 +283,15 @@ class ImagePersistenceRgbeTest
     @Test
     void given_oldRunLengthRepeats_when_imported_then_repeatsThePreviousPixel() throws Exception
     {
+        // 1. Arrange
         // A pixel, then a repeat count of 3, then another pixel
         byte[] bytes = concatenate("#?RGBE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 5\n",
             new int[] {128, 64, 32, 129, 1, 1, 1, 3, 0, 0, 0, 0});
 
+        // Action
         RGBImageFloatUncompressed imported = ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(bytes));
+
+        // Assert
         assertThat(imported).isNotNull();
         for ( int x = 0; x < 4; x++ ) {
             assertThat(imported.getPixel(x, 0).getR()).as("pixel %d", x).isEqualTo(128.5 / 128.0);
@@ -255,21 +303,36 @@ class ImagePersistenceRgbeTest
     @Test
     void given_streamsThatAreNotRgbe_when_imported_then_returnsNull() throws Exception
     {
+        // 1. Arrange
         byte[] ppm = concatenate("P6\n2 1\n255\n", new int[] {1, 2, 3, 4, 5, 6});
-        assertThat(ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(ppm))).isNull();
 
         byte[] truncated = concatenate("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 3\n", new int[] {1, 2});
-        assertThat(ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(truncated))).isNull();
+
+        // Action
+        RGBImageFloatUncompressed firstRgbe =
+            ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(ppm));
+        RGBImageFloatUncompressed secondRgbe =
+            ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(truncated));
+
+        // Assert
+        assertThat(firstRgbe).isNull();
+        assertThat(secondRgbe).isNull();
     }
 
     @Test
     void given_file_when_roundTrippedThroughFrontEnd_then_valuesAreKept()
     {
+        // 1. Arrange
         RGBImageFloatUncompressed image = wideRangeImage(64, 4);
         File file = temporaryDirectory.resolve("vitral_rgbe_round_trip.hdr").toFile();
-        assertThat(ImagePersistence.exportRGBE(file, image)).isTrue();
+
+        // Action
+        boolean exportRGBESucceeded = ImagePersistence.exportRGBE(file, image);
 
         RGBImageFloatUncompressed imported = ImagePersistence.importRGBE(file);
+
+        // Assert
+        assertThat(exportRGBESucceeded).isTrue();
         assertThat(imported).isNotNull();
         assertRgbeClose(image, imported);
     }
@@ -277,22 +340,29 @@ class ImagePersistenceRgbeTest
     @Test
     void given_image_when_exportedAsPpmToStream_then_matchesExportToFile() throws Exception
     {
+        // 1. Arrange
         RGBImageUncompressed image = new RGBImageUncompressed();
         image.init(3, 2);
         image.putPixel(0, 0, (byte)255, (byte)0, (byte)0);
         image.putPixel(2, 1, (byte)0, (byte)128, (byte)200);
 
         File file = temporaryDirectory.resolve("vitral_ppm_stream.ppm").toFile();
-        assertThat(ImagePersistence.exportPPM(file, image)).isTrue();
-        byte[] fileBytes = Files.readAllBytes(file.toPath());
 
         ByteArrayOutputStream os = new ByteArrayOutputStream();
-        assertThat(ImagePersistence.exportPPM(os, image)).isTrue();
+
+        // Action
+        boolean fileExportPPMSucceeded = ImagePersistence.exportPPM(file, image);
+        byte[] fileBytes = Files.readAllBytes(file.toPath());
+        boolean osExportPPMSucceeded = ImagePersistence.exportPPM(os, image);
+
+        // Assert
         byte[] bytes = os.toByteArray();
-        assertThat(bytes).isEqualTo(fileBytes);
 
         // Header, then the rows from the top (y = 0)
         int header = headerLength(bytes, 4);
+        assertThat(fileExportPPMSucceeded).isTrue();
+        assertThat(osExportPPMSucceeded).isTrue();
+        assertThat(bytes).isEqualTo(fileBytes);
         assertThat(bytes.length).isEqualTo(header + 18);
         assertThat(bytes[header] & 0xFF).isEqualTo(255);
         assertThat(bytes[header + 9 + 6 + 1] & 0xFF).isEqualTo(128);

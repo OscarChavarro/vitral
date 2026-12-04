@@ -1,6 +1,5 @@
 package vsdk.toolkit.processing.linealAlgebra;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
 import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixSingularException;
 
@@ -19,6 +18,7 @@ public class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy
         double[][] a = MatrixAlgorithmsSupport.toArray(matrix);
         int n = a.length;
         int sign = 1;
+        double[] scales = MatrixAlgorithmsSupport.columnScales(a);
 
         int k;
         for ( k = 0; k < n; k++ ) {
@@ -33,7 +33,7 @@ public class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy
                 }
             }
 
-            if ( Math.abs(max) < VSDK.EPSILON ) {
+            if ( MatrixAlgorithmsSupport.isNullPivot(max, scales[k]) ) {
                 return 0.0;
             }
 
@@ -69,6 +69,7 @@ public class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy
         double[][] a = MatrixAlgorithmsSupport.toArray(matrix);
         int n = a.length;
         double[][] inv = new double[n][n];
+        double[] scales = MatrixAlgorithmsSupport.columnScales(a);
 
         int i;
         for ( i = 0; i < n; i++ ) {
@@ -87,7 +88,7 @@ public class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy
                 }
             }
 
-            if ( Math.abs(max) < VSDK.EPSILON ) {
+            if ( MatrixAlgorithmsSupport.isNullPivot(max, scales[col]) ) {
                 throw new MatrixSingularException("Matrix is singular during Gauss-Jordan elimination");
             }
 

@@ -3,15 +3,24 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 import java.util.ArrayList;
 import java.util.List;
 
-import vsdk.toolkit.environment.geometry.element.Vertex2D;
+import vsdk.toolkit.common.VSDKFatalException;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulation;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulator;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.contourHierarchy._FilledRegion;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.contourHierarchy._FilledRegionFinder;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.contourHierarchy._IndexedVertex;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
-import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 
 /**
-Seidel's monotone decomposition. It does not add vertices. The contours of the
-polygon must not cross, overlap or touch each other, or themselves.
+Seidel's algorithm [SEID1991]: divides the polygon in trapezoids, joins them in
+monotone polygons, and triangulates each one of them. It does not add vertices.
+The contours of the polygon must not cross, overlap or touch each other, or
+themselves: a VSDKFatalException is thrown if that does not allow to finish, but
+not all the invalid polygons are detected.
+
+With n vertices and k contours the expected time is O(n log* n + k log n), the one of
+the theorem 3 of [SEID1991].3. The order of the vertices and the decisions on points
+and segments are exact.
 */
 public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
     /**
@@ -31,35 +40,35 @@ public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         }
     }
 
-    private void stage1PrepareAndOrder(Polygon2D input, int[] numVertices) {
-        if (input.loops.size() <= 0) {
-            throw new IllegalArgumentException("Polygon input must contain at least one contour");
-        }
+    /**
+    @param originalIndices receives the index in the input polygon of each
+    vertex of the region
+    @return number of vertices of the region
+    */
+    private int stage1PrepareAndOrder(_FilledRegion region, List<Integer> originalIndices) {
+        ArrayList<List<_IndexedVertex>> contours = new ArrayList<>();
+        contours.add(region.getOuter());
+        contours.addAll(region.getHoles());
 
-        ArrayList<Integer> contourSizes = new ArrayList<>();
-        ArrayList<Double> vertices = new ArrayList<>();
-        for (_Polygon2DContour contour : input.loops) {
-            int pointCount = contour.vertices.size();
-            if (pointCount <= 0) continue;
-            contourSizes.add(pointCount);
-            for (Vertex2D vertex : contour.vertices) {
-                vertices.add(vertex.x);
-                vertices.add(vertex.y);
+        int[] contourSizes = new int[contours.size()];
+        for (int i = 0; i < contourSizes.length; i++) {
+            contourSizes[i] = contours.get(i).size();
+            for (_IndexedVertex vertex : contours.get(i)) {
+                originalIndices.add(vertex.originalIndex);
             }
         }
 
-        if (contourSizes.isEmpty() || vertices.isEmpty()) {
-            throw new IllegalArgumentException("Polygon input must contain at least one vertex");
+        double[] vertices = new double[2 * originalIndices.size()];
+        int next = 0;
+        for (List<_IndexedVertex> contour : contours) {
+            for (_IndexedVertex vertex : contour) {
+                vertices[next++] = vertex.x;
+                vertices[next++] = vertex.y;
+            }
         }
 
-        int pointPairs = vertices.size() / 2;
-        double[] vertexArray = new double[vertices.size()];
-        for (int i = 0; i < vertices.size(); i++) vertexArray[i] = vertices.get(i);
-
-        int[] contourArray = new int[contourSizes.size()];
-        for (int i = 0; i < contourSizes.size(); i++) contourArray[i] = contourSizes.get(i);
-
-        numVertices[0] = _SegmentTableBuilder.prepareSegments(vertexArray, pointPairs, contourArray, contourArray.length);
+        return _SegmentTableBuilder.prepareSegments(
+            vertices, originalIndices.size(), contourSizes, contourSizes.length);
     }
 
     private void stage2BootStrap(int numVertices) {
@@ -77,22 +86,20 @@ public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         _Construct.constructTrapezoids(numVertices);
     }
 
-    private int stage4FinalizeAndExtractTriangles(int numVertices, List<Triangle> out) {
-        int[][] op = new int[_Construct.SEGMENT_SIZE][3];
+    private void stage4FinalizeAndExtractTriangles(
+        int numVertices, List<Integer> originalIndices, List<Triangle> out)
+    {
+        ArrayList<int[]> regionTriangles = new ArrayList<>();
         int nmonpoly = _Monotone.monotonateTrapezoids(numVertices);
-        int ntriangles = _Monotone.triangulateMonotonePolygons(numVertices, nmonpoly, op);
+        _Monotone.triangulateMonotonePolygons(numVertices, nmonpoly, regionTriangles);
 
-        out.clear();
-        for (int i = 0; i < ntriangles; ++i) {
-            // The Seidel decomposition numbers segments/vertices from 1 to
-            // numVertices internally (see _SegmentTableBuilder.prepareSegments).
-            // The public Triangle indices must reference the caller's 0-based
-            // Polygon2D vertex ordering, so the internal 1-based vertex numbers
-            // are normalized back to 0-based here.
-            out.add(new Triangle(op[i][0] - 1, op[i][1] - 1, op[i][2] - 1));
+        for (int[] triangle : regionTriangles) {
+            // The Seidel decomposition numbers the vertices of the region from 1
+            out.add(new Triangle(
+                originalIndices.get(triangle[0] - 1),
+                originalIndices.get(triangle[1] - 1),
+                originalIndices.get(triangle[2] - 1)));
         }
-
-        return ntriangles;
     }
 
     @Override
@@ -108,17 +115,24 @@ public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         return triangulation;
     }
 
+    /**
+    @param triangles receives the result, instead of its previous content
+    @return number of triangles
+    */
     public int triangulate(Polygon2D input, List<Triangle> triangles) {
-        int contourAwareTriangles =
-            _ContourAwarePolygonTriangulator.triangulate(input, triangles);
-        if (contourAwareTriangles >= 0) {
-            return contourAwareTriangles;
+        triangles.clear();
+        for (_FilledRegion region : _FilledRegionFinder.find(input)) {
+            ArrayList<Integer> originalIndices = new ArrayList<>();
+            int previousCount = triangles.size();
+            int numVertices = stage1PrepareAndOrder(region, originalIndices);
+            stage2BootStrap(numVertices);
+            stage3IncrementalBatchedInsertion(numVertices);
+            stage4FinalizeAndExtractTriangles(numVertices, originalIndices, triangles);
+            if (triangles.size() - previousCount !=
+                numVertices + 2 * region.getHoles().size() - 2) {
+                throw new VSDKFatalException(_Construct.INVALID_CONTOURS);
+            }
         }
-
-        int[] numVertices = new int[] {0};
-        stage1PrepareAndOrder(input, numVertices);
-        stage2BootStrap(numVertices[0]);
-        stage3IncrementalBatchedInsertion(numVertices[0]);
-        return stage4FinalizeAndExtractTriangles(numVertices[0], triangles);
+        return triangles.size();
     }
 }

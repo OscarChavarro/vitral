@@ -6,7 +6,6 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import vsdk.toolkit.environment.geometry.volume.Box;
 import vsdk.toolkit.environment.geometry.volume.Cone;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
-import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidEulerOperators;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidValidationEngine;
 
 /**
@@ -16,13 +15,13 @@ Builds reusable operand pairs for the boolean set-operation corpus.
 construction and Ch. 15 boolean examples for pairwise set-operation
 scenarios.</p>
  */
-final class CsgSampleCorpusFixtures
+public final class CsgSampleCorpusFixtures
 {
     private CsgSampleCorpusFixtures()
     {
     }
 
-    static PolyhedralBoundedSolid[] createPair(CsgSampleCorpus sample)
+    public static PolyhedralBoundedSolid[] createPair(CsgSampleCorpus sample)
     {
         switch ( sample ) {
             case HOLLOW_BRICK:

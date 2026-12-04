@@ -24,10 +24,10 @@ class RawImageAccessTest
     @Test
     void given_rawRgbaPixels_when_set_then_theFirstRowIsTheBottomOne()
     {
-        // Arrange
+        // 1. Arrange
         RGBAImageUncompressed image = new RGBAImageUncompressed();
 
-        // Act
+        // Action
         image.setRawImage(1, 2, TWO_ROWS_RGBA);
 
         // Assert
@@ -41,11 +41,11 @@ class RawImageAccessTest
     @Test
     void given_rgbaImage_when_rawImageIsAsked_then_getsAnIndependentCopy()
     {
-        // Arrange
+        // 1. Arrange
         RGBAImageUncompressed image = new RGBAImageUncompressed();
         image.setRawImage(1, 2, TWO_ROWS_RGBA);
 
-        // Act
+        // Action
         byte[] copy = image.getRawImage();
         copy[0] = 99;
 
@@ -58,10 +58,10 @@ class RawImageAccessTest
     @Test
     void given_rawRgbPixels_when_set_then_theFirstRowIsTheBottomOne()
     {
-        // Arrange
+        // 1. Arrange
         RGBImageUncompressed image = new RGBImageUncompressed();
 
-        // Act
+        // Action
         image.setRawImage(1, 2, TWO_ROWS_RGB);
 
         // Assert
@@ -74,6 +74,7 @@ class RawImageAccessTest
     @Test
     void given_rawPixelsOfTheWrongSize_when_set_then_isRejected()
     {
+        // Action / Assert
         assertThatThrownBy(() -> new RGBAImageUncompressed().setRawImage(2, 2, TWO_ROWS_RGBA))
             .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new RGBImageUncompressed().setRawImage(2, 2, TWO_ROWS_RGB))

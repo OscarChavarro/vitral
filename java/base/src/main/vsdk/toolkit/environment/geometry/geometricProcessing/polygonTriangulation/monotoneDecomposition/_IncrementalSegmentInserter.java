@@ -2,9 +2,12 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 
+/**
+Step 3.1.1 of [SEID1991].3: adds a segment to T(S) and Q(S).
+*/
 public final class _IncrementalSegmentInserter {
     private _IncrementalSegmentInserter() {}
-    private static _TriangulationTrapezoid trap(int i) { return _Construct.trapezoids.get(i); }
+    private static _TriangulationTrapezoid trap(int i) { return _Construct.trapezoidAt(i); }
 
     private static final class BoolRef {
         boolean value;
@@ -45,6 +48,10 @@ public final class _IncrementalSegmentInserter {
         }
     }
 
+    /**
+    Splits the trapezoid that contains the endpoint by a horizontal line. Its sink
+    becomes a Y node.
+    */
     private static int splitTrapezoidAtEndpoint(int segmentIndex, _TriangulationSegment segment, boolean useFirstEndpoint) {
         Vector2Dd endpoint = useFirstEndpoint ? segment.startPoint : segment.endPoint;
         Vector2Dd otherEndpoint = useFirstEndpoint ? segment.endPoint : segment.startPoint;
@@ -110,36 +117,6 @@ public final class _IncrementalSegmentInserter {
         return splitTrapezoidAtEndpoint(segmentIndex, segment, useFirstEndpoint);
     }
 
-    private static boolean isLeftOf(int segmentIndex, Vector2Dd queryPoint) {
-        _TriangulationSegment s = _Construct.segments.get(segmentIndex);
-        double area;
-
-        if (_Construct.greaterThan(s.endPoint, s.startPoint)) {
-            if (_Construct.fpEqual(s.endPoint.y, queryPoint.y)) {
-                area = (queryPoint.x < s.endPoint.x) ? 1.0 : -1.0;
-            }
-            else if (_Construct.fpEqual(s.startPoint.y, queryPoint.y)) {
-                area = (queryPoint.x < s.startPoint.x) ? 1.0 : -1.0;
-            }
-            else {
-                area = _Construct.cross(s.startPoint, s.endPoint, queryPoint);
-            }
-        }
-        else {
-            if (_Construct.fpEqual(s.endPoint.y, queryPoint.y)) {
-                area = (queryPoint.x < s.endPoint.x) ? 1.0 : -1.0;
-            }
-            else if (_Construct.fpEqual(s.startPoint.y, queryPoint.y)) {
-                area = (queryPoint.x < s.startPoint.x) ? 1.0 : -1.0;
-            }
-            else {
-                area = _Construct.cross(s.endPoint, s.startPoint, queryPoint);
-            }
-        }
-
-        return area > 0.0;
-    }
-
     private static boolean inserted(int segmentIndex, int whichpt) {
         if (whichpt == _Construct.SEGMENT_FIRST_ENDPOINT) {
             return _Construct.segments.get(_Construct.segments.get(segmentIndex).previousSegmentIndex).hasBeenInserted;
@@ -147,6 +124,10 @@ public final class _IncrementalSegmentInserter {
         return _Construct.segments.get(_Construct.segments.get(segmentIndex).nextSegmentIndex).hasBeenInserted;
     }
 
+    /**
+    Merges the contiguous trapezoids of one side of the segment that have the same
+    bounding segments.
+    */
     private static int mergeTrapezoids(int segmentIndex, int tfirst, int tlast, int side) {
         int t = tfirst;
         int tnext;
@@ -204,6 +185,11 @@ public final class _IncrementalSegmentInserter {
         return 0;
     }
 
+    /**
+    Adds the endpoints that are not in T(S), threads the segment through the
+    trapezoids from top to bottom, cutting each one in two (its sink becomes an X
+    node), and merges the pieces of each side.
+    */
     public static int addSegment(int segmentIndex) {
         _TriangulationSegment s = new _TriangulationSegment();
         _TriangulationTrapezoidQueryNode sk;
@@ -318,7 +304,7 @@ public final class _IncrementalSegmentInserter {
                     int td0 = trap(tmpUpperIndex).lowerLeftTrapezoidIndex;
                     int td1 = trap(tmpUpperIndex).lowerRightTrapezoidIndex;
                     if (td0 > 0 && td1 > 0) {
-                        if ((trap(td0).rightSegmentIndex > 0) && !isLeftOf(trap(td0).rightSegmentIndex, s.endPoint)) {
+                        if ((trap(td0).rightSegmentIndex > 0) && !_Construct.isLeftOf(trap(td0).rightSegmentIndex, s.endPoint)) {
                             trap(t).upperLeftTrapezoidIndex = -1;
                             trap(t).upperRightTrapezoidIndex = -1;
                             trap(tn).upperRightTrapezoidIndex = -1;
@@ -337,11 +323,10 @@ public final class _IncrementalSegmentInserter {
                     }
                 }
 
-                if (_Construct.fpEqual(trap(t).lowerPoint.y, trap(tlast).lowerPoint.y) &&
-                    _Construct.fpEqual(trap(t).lowerPoint.x, trap(tlast).lowerPoint.x) && tribot != 0) {
+                if (_Construct.equalTo(trap(t).lowerPoint, trap(tlast).lowerPoint) && tribot != 0) {
                     tmptriseg = isSwapped.value ? _Construct.segments.get(segmentIndex).previousSegmentIndex
                                                 : _Construct.segments.get(segmentIndex).nextSegmentIndex;
-                    if ((tmptriseg > 0) && isLeftOf(tmptriseg, s.startPoint)) {
+                    if ((tmptriseg > 0) && _Construct.isLeftOf(tmptriseg, s.startPoint)) {
                         trap(trap(t).lowerLeftTrapezoidIndex).upperLeftTrapezoidIndex = t;
                         trap(tn).lowerLeftTrapezoidIndex = -1;
                         trap(tn).lowerRightTrapezoidIndex = -1;
@@ -407,7 +392,7 @@ public final class _IncrementalSegmentInserter {
                     int td1 = trap(tmpUpperIndex).lowerRightTrapezoidIndex;
                     if (td0 > 0 && td1 > 0) {
                         if ((trap(td0).rightSegmentIndex > 0) &&
-                            !isLeftOf(trap(td0).rightSegmentIndex, s.endPoint)) {
+                            !_Construct.isLeftOf(trap(td0).rightSegmentIndex, s.endPoint)) {
                             trap(t).upperLeftTrapezoidIndex = -1;
                             trap(t).upperRightTrapezoidIndex = -1;
                             trap(tn).upperRightTrapezoidIndex = -1;
@@ -426,12 +411,10 @@ public final class _IncrementalSegmentInserter {
                     }
                 }
 
-                if (_Construct.fpEqual(trap(t).lowerPoint.y, trap(tlast).lowerPoint.y) &&
-                    _Construct.fpEqual(trap(t).lowerPoint.x, trap(tlast).lowerPoint.x) &&
-                    tribot != 0) {
+                if (_Construct.equalTo(trap(t).lowerPoint, trap(tlast).lowerPoint) && tribot != 0) {
                     tmptriseg = isSwapped.value ? _Construct.segments.get(segmentIndex).previousSegmentIndex
                                                 : _Construct.segments.get(segmentIndex).nextSegmentIndex;
-                    if ((tmptriseg > 0) && isLeftOf(tmptriseg, s.startPoint)) {
+                    if ((tmptriseg > 0) && _Construct.isLeftOf(tmptriseg, s.startPoint)) {
                         trap(trap(t).lowerRightTrapezoidIndex).upperLeftTrapezoidIndex = t;
                         trap(tn).lowerLeftTrapezoidIndex = -1;
                         trap(tn).lowerRightTrapezoidIndex = -1;
@@ -460,27 +443,11 @@ public final class _IncrementalSegmentInserter {
                 t = trap(t).lowerRightTrapezoidIndex;
             }
             else {
-                double y0;
-                double yt;
-                Vector2Dd tmpPoint = new Vector2Dd();
                 int tnext;
                 boolean isD0;
 
-                isD0 = false;
-                if (_Construct.fpEqual(trap(t).lowerPoint.y, s.startPoint.y)) {
-                    if (trap(t).lowerPoint.x > s.startPoint.x) {
-                        isD0 = true;
-                    }
-                }
-                else {
-                    tmpPoint.y = y0 = trap(t).lowerPoint.y;
-                    yt = (y0 - s.startPoint.y) / (s.endPoint.y - s.startPoint.y);
-                    tmpPoint.x = s.startPoint.x + yt * (s.endPoint.x - s.startPoint.x);
-
-                    if (_Construct.lessThan(tmpPoint, trap(t).lowerPoint)) {
-                        isD0 = true;
-                    }
-                }
+                // The two lower neighbours meet at the lower point
+                isD0 = !_Construct.isLeftOf(s.startPoint, s.endPoint, trap(t).lowerPoint);
 
                 if ((trap(t).upperLeftTrapezoidIndex > 0) &&
                     (trap(t).upperRightTrapezoidIndex > 0)) {
@@ -523,7 +490,7 @@ public final class _IncrementalSegmentInserter {
                     td0 = trap(tmpUpperIndex).lowerLeftTrapezoidIndex;
                     td1 = trap(tmpUpperIndex).lowerRightTrapezoidIndex;
                     if (td0 > 0 && td1 > 0) {
-                        if ((trap(td0).rightSegmentIndex > 0) && !isLeftOf(trap(td0).rightSegmentIndex, s.endPoint)) {
+                        if ((trap(td0).rightSegmentIndex > 0) && !_Construct.isLeftOf(trap(td0).rightSegmentIndex, s.endPoint)) {
                             trap(t).upperLeftTrapezoidIndex = -1;
                             trap(t).upperRightTrapezoidIndex = -1;
                             trap(tn).upperRightTrapezoidIndex = -1;
@@ -542,9 +509,7 @@ public final class _IncrementalSegmentInserter {
                     }
                 }
 
-                if (_Construct.fpEqual(trap(t).lowerPoint.y, trap(tlast).lowerPoint.y) &&
-                    _Construct.fpEqual(trap(t).lowerPoint.x, trap(tlast).lowerPoint.x) &&
-                    tribot != 0) {
+                if (_Construct.equalTo(trap(t).lowerPoint, trap(tlast).lowerPoint) && tribot != 0) {
                     // [SEID1991].3 This case arises only at the lowest trapezoid
                     // (tlast) when the lower endpoint of the segment is already
                     // inserted. Both lower neighbours are split between t (left)

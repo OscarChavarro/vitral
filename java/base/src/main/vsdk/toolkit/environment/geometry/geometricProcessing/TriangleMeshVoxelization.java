@@ -34,6 +34,14 @@ public class TriangleMeshVoxelization {
         int[] triangleIndices = mesh.getTriangleIndexes();
         double[] vertexPositions = mesh.getVertexPositions();
 
+        // Not smaller than half the diagonal of a voxel, so no crossed voxel is
+        // missed. It is the side of the voxel when the 3 sizes are equal.
+        double voxelX = 2.0 / (double)vv.getXSize();
+        double voxelY = 2.0 / (double)vv.getYSize();
+        double voxelZ = 2.0 / (double)vv.getZSize();
+        distanceTolerance = Math.sqrt(
+            (voxelX*voxelX + voxelY*voxelY + voxelZ*voxelZ) / 3.0);
+
         minpVolume = new Vector3Dd();
         maxpVolume = new Vector3Dd();
 
@@ -62,7 +70,6 @@ public class TriangleMeshVoxelization {
             maxK = vv.getNearestKFromZ(maxpVolume.z());
 
             // Rasterize triangle in voxel space
-            distanceTolerance = 2.0 / (double)vv.getXSize();
             for ( i = minI; i <= maxI; i++ ) {
                 for ( j = minJ; j <= maxJ; j++ ) {
                     for ( k = minK; k <= maxK; k++ ) {

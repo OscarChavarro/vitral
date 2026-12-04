@@ -25,21 +25,21 @@ complement of the fixture-snapshot tests (faces/edges/vertices/bbox).</p>
 <p>Traceability: the B-Rep volume is the integral property of [MANT1988]
 Sec. 13.3 (Program 13.9 avolume), generalized to faces with rings.</p>
  */
-final class PolyhedralBoundedSolidVolumeOracle
+public final class PolyhedralBoundedSolidVolumeOracle
 {
     /** One oriented box: half-space set plus the recipe to build its B-Rep. */
-    static final class OrientedBox
+    public static final class OrientedBox
     {
-        final double[] size;
-        final Matrix4x4d transform;
+        public final double[] size;
+        public final Matrix4x4d transform;
 
-        OrientedBox(double sx, double sy, double sz, Matrix4x4d transform)
+        public OrientedBox(double sx, double sy, double sz, Matrix4x4d transform)
         {
             this.size = new double[] { sx, sy, sz };
             this.transform = transform;
         }
 
-        PolyhedralBoundedSolid toSolid()
+        public PolyhedralBoundedSolid toSolid()
         {
             PolyhedralBoundedSolid solid = new Box(
                 new Vector3Dd(size[0], size[1], size[2]))
@@ -50,7 +50,7 @@ final class PolyhedralBoundedSolidVolumeOracle
         }
 
         /** Planes as {nx, ny, nz, d} meaning n.x <= d, n unit outward. */
-        List<double[]> halfSpaces()
+        public List<double[]> halfSpaces()
         {
             ArrayList<double[]> planes = new ArrayList<>();
             Vector3Dd origin = transform.multiply(new Vector3Dd(0, 0, 0));
@@ -74,7 +74,7 @@ final class PolyhedralBoundedSolidVolumeOracle
             return planes;
         }
 
-        double volume()
+        public double volume()
         {
             return convexVolume(halfSpaces());
         }
@@ -84,17 +84,17 @@ final class PolyhedralBoundedSolidVolumeOracle
     {
     }
 
-    static Matrix4x4d translation(double x, double y, double z)
+    public static Matrix4x4d translation(double x, double y, double z)
     {
         return new Matrix4x4d().translation(x, y, z);
     }
 
-    static Matrix4x4d rotation(double angle, double x, double y, double z)
+    public static Matrix4x4d rotation(double angle, double x, double y, double z)
     {
         return new Matrix4x4d().axisRotation(angle, x, y, z);
     }
 
-    static double intersectionVolume(OrientedBox a, OrientedBox b)
+    public static double intersectionVolume(OrientedBox a, OrientedBox b)
     {
         ArrayList<double[]> all = new ArrayList<>(a.halfSpaces());
         all.addAll(b.halfSpaces());
@@ -102,7 +102,7 @@ final class PolyhedralBoundedSolidVolumeOracle
     }
 
     /** Expected volume for op in {UNION, INTERSECTION, SUBTRACT} (A op B). */
-    static double expectedVolume(OrientedBox a, OrientedBox b, int op)
+    public static double expectedVolume(OrientedBox a, OrientedBox b, int op)
     {
         double i = intersectionVolume(a, b);
 
@@ -120,7 +120,7 @@ final class PolyhedralBoundedSolidVolumeOracle
     clipped against all others (Sutherland-Hodgman) and the face areas are
     accumulated with the divergence theorem. Duplicate planes are merged.
     */
-    static double convexVolume(List<double[]> input)
+    public static double convexVolume(List<double[]> input)
     {
         ArrayList<double[]> planes = new ArrayList<>();
         double volume = 0.0;
@@ -206,7 +206,7 @@ final class PolyhedralBoundedSolidVolumeOracle
     volume check alone is not sufficient and must be paired with strict
     validation.
     */
-    static double solidVolume(PolyhedralBoundedSolid solid)
+    public static double solidVolume(PolyhedralBoundedSolid solid)
     {
         double volume = 0.0;
         int i;

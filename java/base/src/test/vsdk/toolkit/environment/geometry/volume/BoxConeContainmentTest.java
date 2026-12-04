@@ -19,58 +19,65 @@ class BoxConeContainmentTest
     @Test
     void given_box_when_pointsClassified_then_insideLimitAndOutsideAreDistinguished()
     {
-        // Arrange
+        // 1. Arrange
         Box box = new Box(2, 4, 6);
 
-        // Act & Assert
-        assertThat(box.doContainmentTest(new Vector3Dd(0.5, -1.5, 2.5), TOLERANCE))
-            .isEqualTo(Geometry.INSIDE);
-        assertThat(box.doContainmentTest(new Vector3Dd(1.0, 0, 0), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(box.doContainmentTest(new Vector3Dd(0, -2.005, 0), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(box.doContainmentTest(new Vector3Dd(0, 0, 3.1), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
-        assertThat(box.doContainmentTest(new Vector3Dd(1.5, 0, 0), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
+        // Action
+        int firstContainment = box.doContainmentTest(new Vector3Dd(0.5, -1.5, 2.5), TOLERANCE);
+        int secondContainment = box.doContainmentTest(new Vector3Dd(1.0, 0, 0), TOLERANCE);
+        int thirdContainment = box.doContainmentTest(new Vector3Dd(0, -2.005, 0), TOLERANCE);
+        int fourthContainment = box.doContainmentTest(new Vector3Dd(0, 0, 3.1), TOLERANCE);
+        int fifthContainment = box.doContainmentTest(new Vector3Dd(1.5, 0, 0), TOLERANCE);
+
+        // Assert
+        assertThat(firstContainment).isEqualTo(Geometry.INSIDE);
+        assertThat(secondContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(thirdContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(fourthContainment).isEqualTo(Geometry.OUTSIDE);
+        assertThat(fifthContainment).isEqualTo(Geometry.OUTSIDE);
     }
 
     @Test
     void given_cone_when_pointsClassified_then_sideAndCapsAreRespected()
     {
-        // Arrange: radius 1 at z = 0, apex at z = 2
+        // 1. Arrange
+        // Radius 1 at z = 0, apex at z = 2
         Cone cone = new Cone(1, 0, 2);
 
-        // Act & Assert
-        assertThat(cone.doContainmentTest(new Vector3Dd(0, 0, 1), TOLERANCE))
-            .isEqualTo(Geometry.INSIDE);
+        // Action
+        int firstContainment = cone.doContainmentTest(new Vector3Dd(0, 0, 1), TOLERANCE);
+        int secondContainment = cone.doContainmentTest(new Vector3Dd(0.45, 0, 1), TOLERANCE);
+        int thirdContainment = cone.doContainmentTest(new Vector3Dd(0.6, 0, 1), TOLERANCE);
+        int fourthContainment = cone.doContainmentTest(new Vector3Dd(0, 0.5, 1), TOLERANCE);
+        int fifthContainment = cone.doContainmentTest(new Vector3Dd(0.2, 0, 0), TOLERANCE);
+        int sixthContainment = cone.doContainmentTest(new Vector3Dd(0, 0, -0.5), TOLERANCE);
+        int seventhContainment = cone.doContainmentTest(new Vector3Dd(0, 0, 2.5), TOLERANCE);
+
+        // Assert
+        assertThat(firstContainment).isEqualTo(Geometry.INSIDE);
         // At z = 1 the radius is 0.5
-        assertThat(cone.doContainmentTest(new Vector3Dd(0.45, 0, 1), TOLERANCE))
-            .isEqualTo(Geometry.INSIDE);
-        assertThat(cone.doContainmentTest(new Vector3Dd(0.6, 0, 1), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
-        assertThat(cone.doContainmentTest(new Vector3Dd(0, 0.5, 1), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(cone.doContainmentTest(new Vector3Dd(0.2, 0, 0), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(cone.doContainmentTest(new Vector3Dd(0, 0, -0.5), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
-        assertThat(cone.doContainmentTest(new Vector3Dd(0, 0, 2.5), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
+        assertThat(secondContainment).isEqualTo(Geometry.INSIDE);
+        assertThat(thirdContainment).isEqualTo(Geometry.OUTSIDE);
+        assertThat(fourthContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(fifthContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(sixthContainment).isEqualTo(Geometry.OUTSIDE);
+        assertThat(seventhContainment).isEqualTo(Geometry.OUTSIDE);
     }
 
     @Test
     void given_cylinder_when_pointsClassified_then_itBehavesAsAStraightTube()
     {
-        // Arrange
+        // 1. Arrange
         Cone cylinder = new Cone(1, 1, 2);
 
-        // Act & Assert
-        assertThat(cylinder.doContainmentTest(new Vector3Dd(0.9, 0, 1.9), TOLERANCE))
-            .isEqualTo(Geometry.INSIDE);
-        assertThat(cylinder.doContainmentTest(new Vector3Dd(0, 1.0, 1), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(cylinder.doContainmentTest(new Vector3Dd(0.8, 0.8, 1), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
+        // Action
+        int firstContainment = cylinder.doContainmentTest(new Vector3Dd(0.9, 0, 1.9), TOLERANCE);
+        int secondContainment = cylinder.doContainmentTest(new Vector3Dd(0, 1.0, 1), TOLERANCE);
+        int thirdContainment = cylinder.doContainmentTest(new Vector3Dd(0.8, 0.8, 1), TOLERANCE);
+
+        // Assert
+        assertThat(firstContainment).isEqualTo(Geometry.INSIDE);
+        assertThat(secondContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(thirdContainment).isEqualTo(Geometry.OUTSIDE);
     }
 }

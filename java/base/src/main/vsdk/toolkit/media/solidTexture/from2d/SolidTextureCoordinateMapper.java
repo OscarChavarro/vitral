@@ -98,7 +98,7 @@ public final class SolidTextureCoordinateMapper
 
         x = len - r0;
         len = Math.sqrt(x * x + y * y);
-        double phi = Math.acos(-x / len);
+        double phi = len == 0.0 ? 0.0 : Math.acos(-x / len);
         if ( y > 0.0 ) {
             phi = 2.0 * Math.PI - phi;
         }
@@ -134,8 +134,8 @@ public final class SolidTextureCoordinateMapper
             if ( z < 0.0 ) {
                 theta = 2.0 * Math.PI - theta;
             }
-            theta /= 2.0 * Math.PI;
         }
+        theta /= 2.0 * Math.PI;
         u[0] = theta * image.getXSize();
         v[0] = phi * image.getYSize();
         return true;

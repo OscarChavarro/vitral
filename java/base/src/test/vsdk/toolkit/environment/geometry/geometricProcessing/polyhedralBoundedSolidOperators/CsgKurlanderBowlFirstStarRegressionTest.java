@@ -21,34 +21,43 @@ class CsgKurlanderBowlFirstStarRegressionTest
     @Test
     void given_kurlanderSingleMotifSelector_whenIndexing_thenStarsComeBeforeMoonsAndWrapsCircularly()
     {
+        // 1. Arrange
         int starCount = CsgKurlanderBowlFixture.getSingleMotifStarCount();
         int moonCount = CsgKurlanderBowlFixture.getSingleMotifMoonCount();
         int motifCount = CsgKurlanderBowlFixture.getSingleMotifCount();
 
+        // Action
+        int firstMotifIndex = CsgKurlanderBowlFixture.normalizeSingleMotifIndex(0);
+        int secondMotifIndex = CsgKurlanderBowlFixture.normalizeSingleMotifIndex(
+            motifCount);
+        int thirdMotifIndex = CsgKurlanderBowlFixture.normalizeSingleMotifIndex(-1);
+        String firstMotifDescription = CsgKurlanderBowlFixture.describeSingleMotif(0);
+        String secondMotifDescription = CsgKurlanderBowlFixture.describeSingleMotif(starCount);
+
+        // Assert
         assertThat(starCount).isEqualTo(20);
         assertThat(moonCount).isEqualTo(20);
         assertThat(motifCount).isEqualTo(40);
-        assertThat(CsgKurlanderBowlFixture.normalizeSingleMotifIndex(0))
-            .isZero();
-        assertThat(CsgKurlanderBowlFixture.normalizeSingleMotifIndex(
-            motifCount)).isZero();
-        assertThat(CsgKurlanderBowlFixture.normalizeSingleMotifIndex(-1))
-            .isEqualTo(motifCount - 1);
-        assertThat(CsgKurlanderBowlFixture.describeSingleMotif(0))
-            .startsWith("STAR 1/20");
-        assertThat(CsgKurlanderBowlFixture.describeSingleMotif(starCount))
-            .startsWith("MOON 1/20");
+        assertThat(firstMotifIndex).isZero();
+        assertThat(secondMotifIndex).isZero();
+        assertThat(thirdMotifIndex).isEqualTo(motifCount - 1);
+        assertThat(firstMotifDescription).startsWith("STAR 1/20");
+        assertThat(secondMotifDescription).startsWith("MOON 1/20");
     }
 
     @Test
     void given_kurlanderBowlAndFirstStar_when_subtractingStarFromBowl_then_resultStaysNonEmptyAndIntermediateValid()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(0);
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
             false);
 
+        // Assert
         assertThat(result).isNotNull();
         assertThat(result.getPolygonsList().size()).isGreaterThan(0);
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
@@ -60,12 +69,16 @@ class CsgKurlanderBowlFirstStarRegressionTest
     @Test
     void given_kurlanderBowlAndFirstStar_when_subtractingStarFromBowl_then_connectStageClosesAllStarEdges()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createBowlAndFirstStarOperands();
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
             false);
 
+        // Assert
         assertThat(result).isNotNull();
         assertThat(_PolyhedralBoundedSolidSetNullEdgesConnector
             .getLastLooseACount()).isZero();
@@ -76,27 +89,37 @@ class CsgKurlanderBowlFirstStarRegressionTest
     @Test
     void given_kurlanderBowlAndFirstStar_when_subtractingStarFromBowl_then_noZeroAreaLoopWalksTwiceAroundClosedStar()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createBowlAndFirstStarOperands();
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
             false);
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
             PolyhedralBoundedSolidNumericPolicy.forSolid(result);
 
-        assertThat(countZeroAreaClosedStarDoubleWalkLoops(result,
-            numericContext)).isZero();
+        int zeroAreaClosedStarDoubleWalkLoopsCount = countZeroAreaClosedStarDoubleWalkLoops(result,
+            numericContext);
+
+        // Assert
+        assertThat(zeroAreaClosedStarDoubleWalkLoopsCount).isZero();
     }
 
     @Test
     void given_kurlanderBowlAndFifthStar_when_subtractingStarFromBowl_then_resultIsValidAndPairIndexMatchingSucceeds()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(4);
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
             false);
 
+        // Assert
         assertThat(result).isNotNull();
         assertThat(result.getPolygonsList().size()).isGreaterThan(0);
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
@@ -115,12 +138,17 @@ class CsgKurlanderBowlFirstStarRegressionTest
     @Test
     void given_closedStarLoopWalkedForwardAndBackward_whenScanningLoops_then_zeroAreaDoubleWalkIsDetected()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid solid = createClosedDoubleWalkStarLamina();
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
             PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
 
-        assertThat(countZeroAreaClosedStarDoubleWalkLoops(solid,
-            numericContext)).isGreaterThan(0);
+        // Action
+        int zeroAreaClosedStarDoubleWalkLoopsCount = countZeroAreaClosedStarDoubleWalkLoops(solid,
+            numericContext);
+
+        // Assert
+        assertThat(zeroAreaClosedStarDoubleWalkLoopsCount).isGreaterThan(0);
     }
 
     private static PolyhedralBoundedSolid createClosedDoubleWalkStarLamina()

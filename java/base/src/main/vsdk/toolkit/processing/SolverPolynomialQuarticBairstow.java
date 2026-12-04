@@ -41,7 +41,15 @@ public class SolverPolynomialQuarticBairstow extends ProcessingElement {
         img = aImg;
     }
     
-    /** This algorithm is failing. Use a raytracer to visually debug it */
+    /**
+    Finds the roots of the polynomial a[0] + a[1]*x + ... + a[n-1]*x^(n-1),
+    taking out of it one quadratic factor x^2 - r*x - s each time.
+    @param a coefficients, modified by this method
+    @param r0 initial value for r
+    @param s0 initial value for s
+    @param re real part of the roots, from index 1
+    @param im imaginary part of the roots, from index 1
+    */
     public void
     Bairstow(double a[], double r0, double s0, double re[], double im[])
     {
@@ -49,40 +57,61 @@ public class SolverPolynomialQuarticBairstow extends ProcessingElement {
         int iter = 0;
         double b[] = new double[n];
         double c[] = new double[n];
-        double ea1 = 1;
-        double ea2 = 1;
-        double T = 0.0000001;
+        double T = 1e-12;
         double r = r0;
         double s = s0;
         double det;
         double ds;
         double dr;
         int MaxIter = 100;
+        int MaxTurns = 1000;
+        int TurnsPerStart = 100;
         int i;
 
         for ( iter = 0; iter < MaxIter && n > 3; iter++ ) {
             int turns = 0;
-            do {
-                derivedDivision(a, b, c, r, s, n);
-                det = c[2]*c[2] - c[3]*c[1];
+            boolean converged = false;
+            double bestR = r;
+            double bestS = s;
+            double bestResidual = Double.MAX_VALUE;
 
-                if( det != 0 ) {
+            while ( !converged && turns < MaxTurns ) {
+                derivedDivision(a, b, c, r, s, n);
+
+                double residual = Math.abs(b[0]) + Math.abs(b[1]);
+                if ( residual < bestResidual ) {
+                    bestResidual = residual;
+                    bestR = r;
+                    bestS = s;
+                }
+
+                det = c[2]*c[2] - c[3]*c[1];
+                turns++;
+                if ( residual == 0 ) {
+                    converged = true;
+                }
+                else if ( det == 0 || turns % TurnsPerStart == 0 ) {
+                    // No progress from here: start from other point
+                    r = r0 + 0.7*turns/TurnsPerStart + 0.3*turns;
+                    s = s0 - 1.3*turns/TurnsPerStart;
+                }
+                else {
                     dr = (-b[1]*c[2] + b[0]*c[3])/det;
                     ds = (-b[0]*c[2] + b[1]*c[1])/det;
 
                     r = r+dr;
                     s = s+ds;
-
-                    if(r!=0) ea1 = Math.abs(dr/r)*100.0;
-                    if(s!=0) ea2 = Math.abs(ds/s)*100.0;
+                    converged = Math.abs(dr) <= T*Math.max(1, Math.abs(r)) &&
+                                Math.abs(ds) <= T*Math.max(1, Math.abs(s));
+                    if ( converged ) {
+                        bestR = r;
+                        bestS = s;
+                    }
                 }
-                else {
-                    r = 5*r+1;
-                    s = s+1;
-                    iter = 0;
-                }
-                turns++;
-            } while ( (ea1 > T) && (ea2 > T) && (turns < 100) ); // Fail!
+            }
+            r = bestR;
+            s = bestS;
+            derivedDivision(a, b, c, r, s, n);
 
             roots(r, s, re, im, n);
                     /*    System.out.println("iter " +iter);

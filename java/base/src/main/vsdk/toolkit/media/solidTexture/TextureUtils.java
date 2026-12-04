@@ -43,7 +43,7 @@ public final class TextureUtils
 
     public static double floorInline(double x)
     {
-        return x >= 0.0 ? Math.floor(x) : 0.0 - Math.floor(0.0 - x) - 1.0;
+        return Math.floor(x);
     }
 
     public static double fabsInline(double x)

@@ -1,11 +1,12 @@
 package vsdk.toolkit.processing.linealAlgebra;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
 import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixSingularException;
 
 public class NaiveCofactorCpuStrategy implements DeterminantStrategy, InverseStrategy
 {
+    private static final double SINGULARITY_TOLERANCE = 1e-15;
+
     @Override
     public String id()
     {
@@ -26,11 +27,14 @@ public class NaiveCofactorCpuStrategy implements DeterminantStrategy, InverseStr
         double[][] source = MatrixAlgorithmsSupport.toArray(matrix);
         double det = determinantArray(source);
 
-        if ( Math.abs(det) < VSDK.EPSILON ) {
+        if ( isSingular(source, det) ) {
             throw new MatrixSingularException("Trying to invert a matrix with zero determinant");
         }
 
         int n = source.length;
+        if ( n == 1 ) {
+            return MatrixAlgorithmsSupport.fromArray(new double[][] {{1.0 / det}});
+        }
         double[][] cofactors = new double[n][n];
         int row;
         int col;
@@ -49,6 +53,30 @@ public class NaiveCofactorCpuStrategy implements DeterminantStrategy, InverseStr
         }
 
         return MatrixAlgorithmsSupport.fromArray(inverse);
+    }
+
+    /**
+    The determinant is compared with its Hadamard bounds (the product of the
+    lengths of the rows, and the one of the columns), so the scale of the
+    matrix does not matter.
+    */
+    private boolean isSingular(double[][] matrix, double determinant)
+    {
+        double rowBound = 1.0;
+        double columnBound = 1.0;
+        int i;
+        int j;
+        for ( i = 0; i < matrix.length; i++ ) {
+            double rowSum = 0.0;
+            double columnSum = 0.0;
+            for ( j = 0; j < matrix.length; j++ ) {
+                rowSum += matrix[i][j] * matrix[i][j];
+                columnSum += matrix[j][i] * matrix[j][i];
+            }
+            rowBound *= Math.sqrt(rowSum);
+            columnBound *= Math.sqrt(columnSum);
+        }
+        return !(Math.abs(determinant) > SINGULARITY_TOLERANCE * Math.min(rowBound, columnBound));
     }
 
     private double determinantArray(double[][] matrix)

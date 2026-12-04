@@ -59,12 +59,14 @@ class BooleanCompositeOracleFuzzGateTest
     void given_seededNonConvexOperands_when_setOp_then_correctCountDoesNotRegress(
         Family family)
     {
+        // Action
         FamilySummary summary = BooleanCompositeOracleFuzz.runFamily(family);
 
         System.out.println(family + ": " + summary.correct + " / " +
             summary.total + " correct " + summary.byOutcome);
         summary.failures.forEach(f -> System.out.println("  " + f));
 
+        // Assert
         assertThat(summary.byOutcome.get(
                 BooleanCompositeOracleFuzz.Outcome.WRONG_VOLUME))
             .as("solids returned with a wrong volume in family " + family +

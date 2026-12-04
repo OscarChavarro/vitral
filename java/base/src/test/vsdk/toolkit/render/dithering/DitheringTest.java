@@ -10,6 +10,7 @@ class DitheringTest {
         return hash;
     }
     @Test void matchesCppPaletteAndConversions() {
+        // 1. Arrange
         int width = 47, height = 19;
         byte[] rgb = new byte[width * height * 3], indices = new byte[width * height];
         for (int i = 0; i < rgb.length; i++) rgb[i] = (byte)((i * 73 + i / 7 * 19 + 11) % 256);
@@ -17,6 +18,8 @@ class DitheringTest {
             {0x91e3e123, 0x48fded21, 0x99eab687, 0xd011121c},
             {0x4a6012d3, 0x919e026d, 0x738c2aec, 0x4bc57a28}};
         int[] counts = {2, 16, 256};
+
+        // Action / Assert
         for (int t = 0; t < counts.length; t++) {
             Dithering.Palette palette = new Dithering.Palette();
             assertTrue(Dithering.optimizePalette(rgb, width, height, counts[t], palette));
@@ -28,12 +31,24 @@ class DitheringTest {
                 assertEquals(expected[t][method.ordinal() + 1], hash(indices));
             }
         }
+
+        // Action
         Dithering.orderedRgb565(rgb, width, height);
+
+        // Assert
         assertEquals(0x4292ca03, hash(rgb));
     }
     @Test void rejectsInvalidInputs() {
+        // 1. Arrange
         Dithering.Palette palette = new Dithering.Palette();
-        assertFalse(Dithering.convert(Dithering.Method.Nearest, new byte[3], 1, 1, palette, new byte[1]));
-        assertFalse(Dithering.optimizePalette(new byte[2], 1, 1, 2, palette));
+
+        // Action
+        boolean convertSucceeded =
+            Dithering.convert(Dithering.Method.Nearest, new byte[3], 1, 1, palette, new byte[1]);
+        boolean optimizePaletteSucceeded = Dithering.optimizePalette(new byte[2], 1, 1, 2, palette);
+
+        // Assert
+        assertFalse(convertSucceeded);
+        assertFalse(optimizePaletteSucceeded);
     }
 }

@@ -45,12 +45,14 @@ class BooleanVolumeIdentityFuzzGateTest
     void given_seededPrisms_when_fourOperations_then_volumeIdentitiesHold(
         Family family)
     {
+        // Action
         Summary summary = BooleanVolumeIdentityFuzz.runFamily(family);
 
         System.out.println(family + ": " + summary.correct + " / " +
             summary.total + " " + summary.byOutcome);
         summary.failures.forEach(f -> System.out.println("  " + f));
 
+        // Assert
         assertThat(summary.byOutcome)
             .as("results that break a volume identity are silent errors")
             .doesNotContainKeys("IDENTITY", "RANGE", "OPERAND");

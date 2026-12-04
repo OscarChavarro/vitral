@@ -19,7 +19,7 @@ class PolyhedralBoundedSolidQuantitativeInvisibilityTest
     @Test
     void given_rayEnteringBoxThroughEdge_when_measuringQuantitativeInvisibility_then_countsSinglePiercing()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 2.0, 2.0,
                 0.0, 0.0, 0.0);
@@ -36,7 +36,7 @@ class PolyhedralBoundedSolidQuantitativeInvisibilityTest
     @Test
     void given_rayEnteringBoxThroughVertex_when_measuringQuantitativeInvisibility_then_countsSinglePiercing()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 2.0, 2.0,
                 0.0, 0.0, 0.0);
@@ -53,7 +53,7 @@ class PolyhedralBoundedSolidQuantitativeInvisibilityTest
     @Test
     void given_raySlidingAlongBoundaryWithoutEnteringVolume_when_measuringQuantitativeInvisibility_then_itDoesNotCountTangentialContact()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 2.0, 2.0,
                 0.0, 0.0, 0.0);

@@ -41,10 +41,15 @@ class TubeTest
     @Test
     void given_tube_when_rayFromOutsideHitsExternalWall_then_normalPointsOut()
     {
+        // 1. Arrange
         Tube tube = new Tube(1, 2, 3);
         RayHit hit = fullHit();
 
-        assertThat(tube.doIntersectionFirstHit(ray(-5, 0, 1, 1, 0, 0), hit)).isTrue();
+        // Action
+        boolean hitFound = tube.doIntersectionFirstHit(ray(-5, 0, 1, 1, 0, 0), hit);
+
+        // Assert
+        assertThat(hitFound).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(3, within(EPS));
         assertThat(hit.normal.x()).isCloseTo(-1, within(EPS));
     }
@@ -52,10 +57,15 @@ class TubeTest
     @Test
     void given_tube_when_rayStartsInHole_then_hitsInternalWallWithNormalToAxis()
     {
+        // 1. Arrange
         Tube tube = new Tube(1, 2, 3);
         RayHit hit = fullHit();
 
-        assertThat(tube.doIntersectionFirstHit(ray(0, 0, 1, 1, 0, 0), hit)).isTrue();
+        // Action
+        boolean hitFound = tube.doIntersectionFirstHit(ray(0, 0, 1, 1, 0, 0), hit);
+
+        // Assert
+        assertThat(hitFound).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(1, within(EPS));
         assertThat(hit.normal.x()).isCloseTo(-1, within(EPS));
     }
@@ -63,24 +73,36 @@ class TubeTest
     @Test
     void given_tube_when_verticalRayOverWallOrHole_then_capOrNothingIsHit()
     {
+        // 1. Arrange
         Tube tube = new Tube(1, 2, 3);
         RayHit hit = fullHit();
 
-        assertThat(tube.doIntersectionFirstHit(ray(1.5, 0, 10, 0, 0, -1), hit)).isTrue();
+        // Action
+        boolean firstHitFound = tube.doIntersectionFirstHit(ray(1.5, 0, 10, 0, 0, -1), hit);
+        boolean secondHitFound = tube.doIntersectionFirstHit(ray(0.5, 0, 10, 0, 0, -1), fullHit());
+        boolean thirdHitFound = tube.doIntersectionFirstHit(ray(2.5, 0, 10, 0, 0, -1), fullHit());
+
+        // Assert
+        assertThat(firstHitFound).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(7, within(EPS));
         assertThat(hit.normal.z()).isCloseTo(1, within(EPS));
-        assertThat(tube.doIntersectionFirstHit(ray(0.5, 0, 10, 0, 0, -1), fullHit())).isFalse();
-        assertThat(tube.doIntersectionFirstHit(ray(2.5, 0, 10, 0, 0, -1), fullHit())).isFalse();
+        assertThat(secondHitFound).isFalse();
+        assertThat(thirdHitFound).isFalse();
     }
 
     @Test
     void given_solidCylinderTube_when_rayCrossesAxis_then_oneInterval()
     {
+        // 1. Arrange
         Tube tube = new Tube(0, 2, 3);
         RaySolidClassification c = new RaySolidClassification();
 
-        assertThat(tube.classifyRay(ray(-5, 0, 1, 1, 0, 0),
-            new RayCrossingQuery(0, 100), c)).isEqualTo(RaySolidQueryStatus.Supported);
+        // Action
+        RaySolidQueryStatus status = tube.classifyRay(ray(-5, 0, 1, 1, 0, 0),
+            new RayCrossingQuery(0, 100), c);
+
+        // Assert
+        assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
         assertThat(c.boundaries).hasSize(2);
         assertThat(c.boundaries.get(0).t).isCloseTo(3, within(EPS));
         assertThat(c.boundaries.get(1).t).isCloseTo(7, within(EPS));
@@ -89,14 +111,19 @@ class TubeTest
     @Test
     void given_tube_when_rayCrossesHole_then_twoInteriorIntervals()
     {
+        // 1. Arrange
         Tube tube = new Tube(1, 2, 3);
         RaySolidClassification c = new RaySolidClassification();
+        double[] expected = {3, 4, 6, 7};
 
-        assertThat(tube.classifyRay(ray(-5, 0, 1, 1, 0, 0),
-            new RayCrossingQuery(0, 100), c)).isEqualTo(RaySolidQueryStatus.Supported);
+        // Action
+        RaySolidQueryStatus status = tube.classifyRay(ray(-5, 0, 1, 1, 0, 0),
+            new RayCrossingQuery(0, 100), c);
+
+        // Assert
+        assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
         assertThat(c.insideSegments.get(0)).isFalse();
         assertThat(c.boundaries).hasSize(4);
-        double[] expected = {3, 4, 6, 7};
         for ( int i = 0; i < 4; i++ ) {
             assertThat(c.boundaries.get(i).t).isCloseTo(expected[i], within(EPS));
             assertThat(c.insideSegments.get(i + 1)).isEqualTo(i % 2 == 0);
@@ -106,10 +133,14 @@ class TubeTest
     @Test
     void given_tube_when_queryStartsInsideWall_then_startsInside()
     {
+        // 1. Arrange
         Tube tube = new Tube(1, 2, 3);
         RaySolidClassification c = new RaySolidClassification();
 
+        // Action
         tube.classifyRay(ray(-5, 0, 1, 1, 0, 0), new RayCrossingQuery(3.5, 100), c);
+
+        // Assert
         assertThat(c.insideSegments.get(0)).isTrue();
         assertThat(c.boundaries).hasSize(3);
         assertThat(c.boundaries.get(0).t).isCloseTo(4, within(EPS));
@@ -118,43 +149,58 @@ class TubeTest
     @Test
     void given_tube_when_pointsClassified_then_wallHoleAndCapsAreRespected()
     {
+        // 1. Arrange
         Tube tube = new Tube(1, 2, 3);
 
-        assertThat(tube.doContainmentTest(new Vector3Dd(1.5, 0, 1), TOLERANCE))
-            .isEqualTo(Geometry.INSIDE);
-        assertThat(tube.doContainmentTest(new Vector3Dd(0, 0.5, 1), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
-        assertThat(tube.doContainmentTest(new Vector3Dd(0, 1.0, 1), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(tube.doContainmentTest(new Vector3Dd(2.0, 0, 1), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(tube.doContainmentTest(new Vector3Dd(1.5, 0, 3), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(tube.doContainmentTest(new Vector3Dd(2.5, 0, 1), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
-        assertThat(tube.doContainmentTest(new Vector3Dd(1.5, 0, -0.5), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
+        // Action
+        int firstContainment = tube.doContainmentTest(new Vector3Dd(1.5, 0, 1), TOLERANCE);
+        int secondContainment = tube.doContainmentTest(new Vector3Dd(0, 0.5, 1), TOLERANCE);
+        int thirdContainment = tube.doContainmentTest(new Vector3Dd(0, 1.0, 1), TOLERANCE);
+        int fourthContainment = tube.doContainmentTest(new Vector3Dd(2.0, 0, 1), TOLERANCE);
+        int fifthContainment = tube.doContainmentTest(new Vector3Dd(1.5, 0, 3), TOLERANCE);
+        int sixthContainment = tube.doContainmentTest(new Vector3Dd(2.5, 0, 1), TOLERANCE);
+        int seventhContainment = tube.doContainmentTest(new Vector3Dd(1.5, 0, -0.5), TOLERANCE);
+
+        // Assert
+        assertThat(firstContainment).isEqualTo(Geometry.INSIDE);
+        assertThat(secondContainment).isEqualTo(Geometry.OUTSIDE);
+        assertThat(thirdContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(fourthContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(fifthContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(sixthContainment).isEqualTo(Geometry.OUTSIDE);
+        assertThat(seventhContainment).isEqualTo(Geometry.OUTSIDE);
     }
 
     @Test
     void given_washer_when_raysAndPointsTested_then_onlyTheAnnulusIsHit()
     {
+        // 1. Arrange
         Tube washer = new Tube(1, 2, 0);
         RayHit hit = fullHit();
         RaySolidClassification c = new RaySolidClassification();
 
+        // Action
+        boolean firstHitFound = washer.doIntersectionFirstHit(ray(1.5, 0, 5, 0, 0, -1), hit);
+
+        // Assert
         assertThat(washer.isWasher()).isTrue();
-        assertThat(washer.doIntersectionFirstHit(ray(1.5, 0, 5, 0, 0, -1), hit)).isTrue();
+        assertThat(firstHitFound).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(5, within(EPS));
         assertThat(hit.normal.z()).isCloseTo(1, within(EPS));
-        assertThat(washer.doIntersectionFirstHit(ray(1.5, 0, -5, 0, 0, 1), hit)).isTrue();
-        assertThat(hit.normal.z()).isCloseTo(-1, within(EPS));
-        assertThat(washer.doIntersectionFirstHit(ray(0.5, 0, 5, 0, 0, -1), fullHit())).isFalse();
-        assertThat(washer.doContainmentTest(new Vector3Dd(1.5, 0, 0), TOLERANCE))
-            .isEqualTo(Geometry.LIMIT);
-        assertThat(washer.doContainmentTest(new Vector3Dd(0.5, 0, 0), TOLERANCE))
-            .isEqualTo(Geometry.OUTSIDE);
+
+        // Action
+        boolean secondHitFound = washer.doIntersectionFirstHit(ray(1.5, 0, -5, 0, 0, 1), hit);
+        boolean thirdHitFound = washer.doIntersectionFirstHit(ray(0.5, 0, 5, 0, 0, -1), fullHit());
+        int firstContainment = washer.doContainmentTest(new Vector3Dd(1.5, 0, 0), TOLERANCE);
+        int secondContainment = washer.doContainmentTest(new Vector3Dd(0.5, 0, 0), TOLERANCE);
         washer.classifyRay(ray(1.5, 0, 5, 0, 0, -1), new RayCrossingQuery(0, 100), c);
+
+        // Assert
+        assertThat(secondHitFound).isTrue();
+        assertThat(hit.normal.z()).isCloseTo(-1, within(EPS));
+        assertThat(thirdHitFound).isFalse();
+        assertThat(firstContainment).isEqualTo(Geometry.LIMIT);
+        assertThat(secondContainment).isEqualTo(Geometry.OUTSIDE);
         assertThat(c.boundaries).isEmpty();
     }
 
@@ -176,10 +222,14 @@ class TubeTest
     @Test
     void given_tube_when_exportedToBrep_then_isValidSolidOfGenusOne()
     {
+        // 1. Arrange
         int n = 12;
+
+        // Action
         PolyhedralBoundedSolid solid =
             new Tube(1, 2, 3).exportToPolyhedralBoundedSolid(n);
 
+        // Assert
         // Top and bottom annuli (one face each, with a ring) plus n external
         // and n internal side faces; V - E + F - (L - F) = 2 (S - H) with
         // one ring in each cap and genus 1
@@ -207,9 +257,14 @@ class TubeTest
     @Test
     void given_washer_when_exportedToBrep_then_isLaminaWithHole()
     {
+        // 1. Arrange
         int n = 12;
+
+        // Action
         PolyhedralBoundedSolid solid =
             new Tube(1, 2, 0).exportToPolyhedralBoundedSolid(n);
+
+        // Assert
         PolyhedralBoundedSolidTopologySummary topology =
             PolyhedralBoundedSolidTopologySummary.from(solid);
 
@@ -225,9 +280,15 @@ class TubeTest
     @Test
     void given_solidCylinderTube_when_exportedToBrep_then_isValid()
     {
+        // 1. Arrange
         int n = 12;
-        assertValidBrep(new Tube(0, 2, 3).exportToPolyhedralBoundedSolid(n),
-            2 * n, 3 * n, n + 2);
+
+        // Action
+        PolyhedralBoundedSolid solid =
+            new Tube(0, 2, 3).exportToPolyhedralBoundedSolid(n);
+
+        // Assert
+        assertValidBrep(solid, 2 * n, 3 * n, n + 2);
     }
 
     private static Vector3Dd faceCentroid(_PolyhedralBoundedSolidFace face)

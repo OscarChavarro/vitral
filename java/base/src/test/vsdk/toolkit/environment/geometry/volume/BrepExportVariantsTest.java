@@ -10,6 +10,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidFace;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidHalfEdge;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidLoop;
+import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidVertex;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectGt;
@@ -17,8 +18,9 @@ import static vsdk.toolkit.GTestAssertions.expectNear;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
 
 /**
-Port of `cpp/base/src/test/brep_export_variants_tests.cpp`; each test method
-is named `<cpp suite>_<cpp test>`.
+Port of
+`cpp/base/src/test/vsdk/toolkit/environment/geometry/volume/BrepExportVariantsTest.cpp`;
+each test method has the name of its cpp test.
 
 Variants of the boundary representations exported by the primitives: a
 sphere made of quadrilaterals (besides the default triangles) and the open
@@ -116,35 +118,50 @@ class BrepExportVariantsTest
     }
 
     @Test
-    void BrepExportVariantsTest_given_sphere_when_exportedByDefault_then_bandsAreTriangles()
+    void given_sphere_when_exportedByDefault_then_bandsAreTriangles()
     {
+        // 1. Arrange
         Sphere sphere = new Sphere(2.0);
+
+        // Action
         PolyhedralBoundedSolid solid = sphere.exportToPolyhedralBoundedSolid(8, 4);
 
+        // Assert
         // 2 poles + 3 parallels of 8 vertices; 2 fans of 8 triangles and 2 bands
         // of 8 quadrilaterals split into 16 triangles
         expectTopology(solid, 26, 72, 48);
+
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            expectEq(loopSize(solid.getPolygonsList().get(i)
-                .boundariesList.get(0)), 3);
+            // Action
+            int loopSize = loopSize(solid.getPolygonsList().get(i).boundariesList.get(0));
+
+            // Assert
+            expectEq(loopSize, 3);
         }
     }
 
     @Test
-    void BrepExportVariantsTest_given_sphere_when_exportedWithQuadrilaterals_then_bandsArePlanarQuads()
+    void given_sphere_when_exportedWithQuadrilaterals_then_bandsArePlanarQuads()
     {
+        // 1. Arrange
         int meridians = 16;
         int parallels = 8;
         Sphere sphere = new Sphere(2.0);
-        PolyhedralBoundedSolid solid = sphere.exportToPolyhedralBoundedSolid(
-            meridians, parallels, true);
 
         int vertices = 2 + (parallels - 1) * meridians;
         int faces = 2 * meridians + (parallels - 2) * meridians;
-        expectTopology(solid, vertices, vertices + faces - 2, faces);
         int triangles = 0;
         int quadrilaterals = 0;
+
+        // Action
+        PolyhedralBoundedSolid solid = sphere.exportToPolyhedralBoundedSolid(
+            meridians, parallels, true);
+
+        // Assert
+        expectTopology(solid, vertices, vertices + faces - 2, faces);
+
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
+            // 1. Arrange
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
             int size = loopSize(face.boundariesList.get(0));
             if ( size == 3 ) {
@@ -153,37 +170,54 @@ class BrepExportVariantsTest
             else if ( size == 4 ) {
                 quadrilaterals++;
             }
-            expectTrue(PolyhedralBoundedSolidGeometricValidator
-                .validateFaceIsPlanar(face));
+
+            // Action
+            boolean isFacePlanar = PolyhedralBoundedSolidGeometricValidator
+                .validateFaceIsPlanar(face);
+            Vector3Dd faceCentroid = faceCentroid(face);
+
+            // Assert
+            expectTrue(isFacePlanar);
             // Outward normals
-            expectGt(containingPlaneNormal(face).dotProduct(
-                faceCentroid(face)), 0.0);
+            expectGt(containingPlaneNormal(face).dotProduct(faceCentroid), 0.0);
         }
+
+        // Action
+        StringBuilder msg = new StringBuilder();
+
+        // Assert
         expectEq(triangles, 2 * meridians);
         expectEq(quadrilaterals, (parallels - 2) * meridians);
-        StringBuilder msg = new StringBuilder();
         expectTrue(PolyhedralBoundedSolidValidationEngine.validateStrict(solid,
             msg), msg.toString());
     }
 
     @Test
-    void BrepExportVariantsTest_given_cylinder_when_exportedByDefault_then_isClosedSolid()
+    void given_cylinder_when_exportedByDefault_then_isClosedSolid()
     {
+        // 1. Arrange
         int n = 12;
         Cone cylinder = new Cone(1.5, 1.5, 3.0);
+
+        // Action
         PolyhedralBoundedSolid solid = cylinder.exportToPolyhedralBoundedSolid(n, 1);
 
+        // Assert
         expectTopology(solid, 2 * n, 3 * n, n + 2);
     }
 
     @Test
-    void BrepExportVariantsTest_given_cylinder_when_exportedWithoutCaps_then_isOpenLaminaOfQuads()
+    void given_cylinder_when_exportedWithoutCaps_then_isOpenLaminaOfQuads()
     {
+        // 1. Arrange
         int n = 12;
         Cone cylinder = new Cone(1.5, 1.5, 3.0);
+
+        // Action
         PolyhedralBoundedSolid solid = cylinder.exportToPolyhedralBoundedSolid(n,
             1, false);
 
+        // Assert
         // Two coincident sides of n quadrilaterals; each vertical edge appears
         // twice (once per side): V - E + F = 0, genus 1
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
@@ -198,13 +232,17 @@ class BrepExportVariantsTest
     }
 
     @Test
-    void BrepExportVariantsTest_given_frustum_when_exportedWithoutCaps_then_isOpenLaminaOfPlanarQuads()
+    void given_frustum_when_exportedWithoutCaps_then_isOpenLaminaOfPlanarQuads()
     {
+        // 1. Arrange
         int n = 10;
         Cone frustum = new Cone(2.0, 0.5, 1.0);
+
+        // Action
         PolyhedralBoundedSolid solid = frustum.exportToPolyhedralBoundedSolid(n,
             3, false);
 
+        // Assert
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectOpenLaminaSides(solid, n, 4);
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
@@ -215,13 +253,17 @@ class BrepExportVariantsTest
     }
 
     @Test
-    void BrepExportVariantsTest_given_cone_when_exportedWithoutCaps_then_isOpenLaminaOfTriangleFans()
+    void given_cone_when_exportedWithoutCaps_then_isOpenLaminaOfTriangleFans()
     {
+        // 1. Arrange
         int n = 8;
         Cone cone = new Cone(1.0, 0.0, 2.0);
+
+        // Action
         PolyhedralBoundedSolid solid = cone.exportToPolyhedralBoundedSolid(n, 1,
             false);
 
+        // Assert
         // Base ring plus one apex per side; n edges on the ring and n to each
         // apex: V - E + F = 2, a lamina with the topology of a sphere
         expectTopology(solid, n + 2, 3 * n, 2 * n);
@@ -231,49 +273,71 @@ class BrepExportVariantsTest
     }
 
     @Test
-    void BrepExportVariantsTest_given_washer_when_builtWithQuadrilaterals_then_isLaminaOfRadialQuadrilaterals()
+    void given_washer_when_builtWithQuadrilaterals_then_isLaminaOfRadialQuadrilaterals()
     {
+        // 1. Arrange
         int n = 12;
+
+        // Action
         PolyhedralBoundedSolid solid = Tube.createWasherLamina(0.5, 2.0, 0.25,
             n, true);
 
+        // Assert
         // Same vertices as the washer, n radial edges per side: V - E + F = 0
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectFlatLaminaSides(solid, n, 4, 0.25);
+
         for ( int k = 0; k < n; k++ ) {
+            // Action
             Vector3Dd external = solid.findVertex(k + 1).position;
             Vector3Dd internal =
                 solid.findVertex(n + 1 + ((n - k) % n)).position;
+
+            // Assert
             expectNear(internal.x(), external.x() * 0.25, 1e-12);
             expectNear(internal.y(), external.y() * 0.25, 1e-12);
         }
+
+        // Assert
         expectTrue(PolyhedralBoundedSolidValidationEngine.validateIntermediate(
             solid));
     }
 
     @Test
-    void BrepExportVariantsTest_given_disk_when_builtWithQuadrilaterals_then_isLaminaOfTriangleFans()
+    void given_disk_when_builtWithQuadrilaterals_then_isLaminaOfTriangleFans()
     {
+        // 1. Arrange
         int n = 10;
+
+        // Action
         PolyhedralBoundedSolid solid = Tube.createWasherLamina(0.0, 1.5, -1.0,
             n, true);
 
+        // Assert
         expectTopology(solid, n + 2, 3 * n, 2 * n);
         expectFlatLaminaSides(solid, n, 3, -1.0);
-        expectEq(solid.findVertex(n + 1).position.x(), 0.0);
-        expectEq(solid.findVertex(n + 2).position.z(), -1.0);
+        _PolyhedralBoundedSolidVertex firstVertex = solid.findVertex(n + 1);
+        _PolyhedralBoundedSolidVertex secondVertex = solid.findVertex(n + 2);
+        expectEq(firstVertex.position.x(), 0.0);
+        expectEq(secondVertex.position.z(), -1.0);
         expectTrue(PolyhedralBoundedSolidValidationEngine.validateIntermediate(
             solid));
     }
 
     @Test
-    void BrepExportVariantsTest_given_washer_when_builtByDefault_then_hasTwoFacesWithHoles()
+    void given_washer_when_builtByDefault_then_hasTwoFacesWithHoles()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid solid = Tube.createWasherLamina(0.5, 2.0, 0.0,
             8);
 
+        // Action
+        _PolyhedralBoundedSolidFace firstFace = solid.findFace(1);
+        _PolyhedralBoundedSolidFace secondFace = solid.findFace(2);
+
+        // Assert
         expectTopology(solid, 16, 16, 2);
-        expectEq(solid.findFace(1).boundariesList.size(), 2);
-        expectEq(solid.findFace(2).boundariesList.size(), 2);
+        expectEq(firstFace.boundariesList.size(), 2);
+        expectEq(secondFace.boundariesList.size(), 2);
     }
 }

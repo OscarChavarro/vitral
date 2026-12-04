@@ -1,7 +1,6 @@
 package vsdk.toolkit.environment.geometry.volume;
 
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidEulerConstructions;
-import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidEulerOperators;
 import java.io.Serial;
 
 import vsdk.toolkit.common.VSDK;
@@ -270,36 +269,6 @@ public class Arrow extends Solid {
     cylinder is built upon a circular lamina base and an extrusion 
     (translational sweep) operation. The cone case is done manually,
     */
-    private static void closeTopFaceToApex(PolyhedralBoundedSolid solid,
-        int nsides, double apexZ)
-    {
-        Vector3Dd apex = new Vector3Dd(0, 0, apexZ);
-        int i;
-        int base1 = 2*nsides+1;
-        int base2 = 3*nsides+1;
-
-        PolyhedralBoundedSolidEulerOperators.smev(
-            solid, 1, base1, base2, apex);
-
-        for ( i = 0; i < nsides-2; i++ ) {
-            PolyhedralBoundedSolidEulerOperators.mef(solid, 1,
-                1,
-                base2,
-                base1+i,
-                base1+i+1,
-                base1+i+2,
-                base2+i+1);
-        }
-
-        PolyhedralBoundedSolidEulerOperators.mef(solid, 1,
-            1,
-            base2,
-            base1+i,
-            base1+i+1,
-            base1,
-            base2+i+1);
-    }
-
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid(int nsides,
         int heightDivisions)
     {
@@ -320,14 +289,14 @@ public class Arrow extends Solid {
                 solid, solid.findFace(1), T);
         }
 
-        T = new Matrix4x4d();
-        T = T.translation(0.0, 0.0, 0);
-        double f = headRadius / baseRadius;
-        S = new Matrix4x4d();
-        S = S.scale(f, f, 1);
-        M = T.multiply(S);
-        PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
-            solid, solid.findFace(1), M);
+        if ( Math.abs(headRadius - baseRadius) > VSDK.EPSILON ) {
+            // Ring between the cylinder and the base of the head
+            double f = headRadius / baseRadius;
+            S = new Matrix4x4d();
+            S = S.scale(f, f, 1);
+            PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
+                solid, solid.findFace(1), S);
+        }
 
         // Cone case
         double prevRadius = headRadius;
@@ -347,7 +316,8 @@ public class Arrow extends Solid {
             prevRadius = nextRadius;
         }
 
-        closeTopFaceToApex(solid, nsides, baseLength + headLength);
+        Tube.splitFaceIntoFan(solid, 1,
+            new Vector3Dd(0.0, 0.0, baseLength + headLength));
 
         return solid;
     }

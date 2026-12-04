@@ -55,6 +55,7 @@ class SetOpContractTest
     void given_referencePair_when_setOp_then_operandsAreUnchanged(
         CsgSampleCorpus sample, int op)
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] pair = CsgSampleCorpusFixtures.createPair(
             sample);
         String beforeA = PolyhedralBoundedSolidTopologySummary.from(pair[0])
@@ -66,6 +67,7 @@ class SetOpContractTest
         double volumeB = PolyhedralBoundedSolidVolumeOracle.solidVolume(
             pair[1]);
 
+        // Action
         try {
             PolyhedralBoundedSolidModeler.setOp(pair[0], pair[1], op, false,
                 true, false);
@@ -74,6 +76,7 @@ class SetOpContractTest
             // The contract holds after a failure as well.
         }
 
+        // Assert
         assertThat(PolyhedralBoundedSolidTopologySummary.from(pair[0]))
             .hasToString(beforeA);
         assertThat(PolyhedralBoundedSolidTopologySummary.from(pair[1]))
@@ -87,6 +90,7 @@ class SetOpContractTest
     @Test
     void given_operands_when_setOpDestructive_then_operandsAreConsumed()
     {
+        // Action
         PolyhedralBoundedSolid a = new OrientedBox(2, 2, 2,
             translation(0, 0, 0)).toSolid();
         PolyhedralBoundedSolid b = new OrientedBox(2, 2, 2,
@@ -96,6 +100,7 @@ class SetOpContractTest
             .setOpDestructive(a, b, PolyhedralBoundedSolidModeler.UNION,
                 false, true, true);
 
+        // Assert
         assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(result))
             .isCloseTo(15.0, offset(1.0e-9));
         assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(a))
@@ -106,15 +111,19 @@ class SetOpContractTest
     @Test
     void given_sameSolidTwice_when_subtracting_then_resultIsTheEmptySolid()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid a = new OrientedBox(1, 2, 3,
             translation(0.5, 0, 0)).toSolid();
         PolyhedralBoundedSolid b = PolyhedralBoundedSolidStructuralCopy.copy(a);
 
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             a, b, PolyhedralBoundedSolidModeler.SUBTRACT);
 
-        assertThat(PolyhedralBoundedSolidModeler.isEmptyResult(result))
-            .isTrue();
+        boolean isEmptyResult = PolyhedralBoundedSolidModeler.isEmptyResult(result);
+
+        // Assert
+        assertThat(isEmptyResult).isTrue();
     }
 
     @ParameterizedTest(name = "op={0}")
@@ -123,17 +132,21 @@ class SetOpContractTest
     void given_disjointOrContainedOperands_when_emptyByDefinition_then_emptySolid(
         int op)
     {
+        // 1. Arrange
         PolyhedralBoundedSolid a = op == PolyhedralBoundedSolidModeler.SUBTRACT
             ? new OrientedBox(1, 1, 1, translation(0, 0, 0)).toSolid()
             : new OrientedBox(1, 1, 1, translation(5, 0, 0)).toSolid();
         PolyhedralBoundedSolid b = new OrientedBox(3, 3, 3,
             translation(0, 0, 0)).toSolid();
 
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             a, b, op);
 
-        assertThat(PolyhedralBoundedSolidModeler.isEmptyResult(result))
-            .isTrue();
+        boolean isEmptyResult = PolyhedralBoundedSolidModeler.isEmptyResult(result);
+
+        // Assert
+        assertThat(isEmptyResult).isTrue();
     }
 
     /**
@@ -148,6 +161,7 @@ class SetOpContractTest
         PolyhedralBoundedSolidModeler.SUBTRACT})
     void given_rotatedCrossPair_when_setOp_then_neverASilentEmptySolid(int op)
     {
+        // 1. Arrange
         PolyhedralBoundedSolid[] pair = CsgSampleCorpusFixtures.createPair(
             CsgSampleCorpus.CROSS_PAIR);
         PolyhedralBoundedSolidModeler.applyTransformation(pair[0],
@@ -155,16 +169,21 @@ class SetOpContractTest
         PolyhedralBoundedSolidModeler.applyTransformation(pair[1],
             RigidMotionInvarianceGateTest.GENERIC_ROTATION);
 
+        // Action / Assert
         if ( op == PolyhedralBoundedSolidModeler.SUBTRACT ) {
             assertThatThrownBy(() -> PolyhedralBoundedSolidModeler
                 .setOp(pair[0], pair[1], op, false, true, false))
                 .isInstanceOf(NonManifoldBooleanResultException.class);
             return;
         }
+
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler
             .setOp(pair[0], pair[1], op, false, true, false);
-        assertThat(PolyhedralBoundedSolidModeler.isEmptyResult(result))
-            .as("silent empty result").isFalse();
+        boolean isEmptyResult = PolyhedralBoundedSolidModeler.isEmptyResult(result);
+
+        // Assert
+        assertThat(isEmptyResult).as("silent empty result").isFalse();
         assertThat(PolyhedralBoundedSolidValidationEngine.validateStrict(
             result, new StringBuilder())).isTrue();
     }
@@ -172,6 +191,7 @@ class SetOpContractTest
     @Test
     void given_typedFailures_then_theyShareTheBaseAndStayIllegalState()
     {
+        // Action / Assert
         assertThat(new NonManifoldBooleanResultException("x"))
             .isInstanceOf(PolyhedralBoundedSolidOperationException.class)
             .isInstanceOf(IllegalStateException.class);
@@ -191,6 +211,7 @@ class SetOpContractTest
     @Test
     void given_operandWithNonPlanarFaces_when_setOp_then_invalidOperand()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid warped = new OrientedBox(1, 1, 1,
             translation(0, 0, 0)).toSolid();
         PolyhedralBoundedSolid box = new OrientedBox(1, 1, 1,
@@ -200,6 +221,7 @@ class SetOpContractTest
             warped.getVerticesList().get(0).position.add(
                 new Vector3Dd(0.1, 0.2, 0.3));
 
+        // Action / Assert
         assertThatThrownBy(() -> PolyhedralBoundedSolidModeler.setOp(
             warped, box, PolyhedralBoundedSolidModeler.UNION))
             .isInstanceOf(InvalidOperandException.class);

@@ -15,6 +15,7 @@ class CurveModelerGlyphWeldTest
     @Test
     void given_contourWithNearDuplicateClosingVertex_when_buildBrep_then_noCoincidentVertexPair()
     {
+        // 1. Arrange
         ParametricCurve curve = new ParametricCurve();
         curve.setApproximationSteps(8);
         addCorner(curve, 0.326563, 0.640625);
@@ -23,9 +24,11 @@ class CurveModelerGlyphWeldTest
         addCorner(curve, 0.329688, 0.640625);
         addCorner(curve, 0.326563, 0.640625);
 
+        // Action
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidModeler.createBrepFromParametricCurve(curve);
 
+        // Assert
         assertThat(hasCoincidentVertexPair(solid, 1.0e-3)).isFalse();
         assertThat(solid.getVerticesList().size()).isEqualTo(3);
     }
@@ -33,6 +36,7 @@ class CurveModelerGlyphWeldTest
     @Test
     void given_squareContourWithoutNearDuplicates_when_buildBrep_then_preservesAllVertices()
     {
+        // 1. Arrange
         ParametricCurve curve = new ParametricCurve();
         curve.setApproximationSteps(8);
         addCorner(curve, 0.0, 0.0);
@@ -41,9 +45,11 @@ class CurveModelerGlyphWeldTest
         addCorner(curve, 0.0, 1.0);
         addCorner(curve, 0.0, 0.0);
 
+        // Action
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidModeler.createBrepFromParametricCurve(curve);
 
+        // Assert
         assertThat(solid.getVerticesList().size()).isEqualTo(4);
     }
 

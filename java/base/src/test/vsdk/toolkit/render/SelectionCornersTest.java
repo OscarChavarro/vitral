@@ -19,8 +19,10 @@ class SelectionCornersTest
     @Test
     void hasThreeLinesOnEachOfTheEightCorners()
     {
+        // Action
         Vector3Dd[] segments = SelectionCorners.buildSegments(BOX);
 
+        // Assert
         assertThat(segments).hasSize(SelectionCorners.NUMBER_OF_CORNERS
             * SelectionCorners.LINES_PER_CORNER * 2);
     }
@@ -28,19 +30,28 @@ class SelectionCornersTest
     @Test
     void missingOrIncompleteBoxGivesNoSegments()
     {
-        assertThat(SelectionCorners.buildSegments(null)).isEmpty();
-        assertThat(SelectionCorners.buildSegments(new double[] {0, 0, 0})).isEmpty();
+        // Action
+        Vector3Dd[] firstSegments = SelectionCorners.buildSegments(null);
+        Vector3Dd[] secondSegments = SelectionCorners.buildSegments(new double[] {0, 0, 0});
+
+        // Assert
+        assertThat(firstSegments).isEmpty();
+        assertThat(secondSegments).isEmpty();
     }
 
     @Test
     void firstCornerIsAtTheEnlargedMinimumAndGoesInside()
     {
+        // 1. Arrange
         double border = SelectionCorners.DEFAULT_BORDER_FRACTION;
         double line = SelectionCorners.DEFAULT_LINE_FRACTION;
-        Vector3Dd[] segments = SelectionCorners.buildSegments(BOX);
         // Size of the box: 4 x 4 x 4
         Vector3Dd corner = new Vector3Dd(-1 - 4 * border, -2 - 4 * border, -3 - 4 * border);
 
+        // Action
+        Vector3Dd[] segments = SelectionCorners.buildSegments(BOX);
+
+        // Assert
         assertThat(segments[0].x()).isCloseTo(corner.x(), offset(EPS));
         assertThat(segments[0].y()).isCloseTo(corner.y(), offset(EPS));
         assertThat(segments[0].z()).isCloseTo(corner.z(), offset(EPS));
@@ -52,9 +63,14 @@ class SelectionCornersTest
     @Test
     void lastCornerIsAtTheEnlargedMaximumAndGoesInside()
     {
+        // 1. Arrange
         double border = SelectionCorners.DEFAULT_BORDER_FRACTION;
         double line = SelectionCorners.DEFAULT_LINE_FRACTION;
+
+        // Action
         Vector3Dd[] segments = SelectionCorners.buildSegments(BOX);
+
+        // Assert
         int last = segments.length - 6;
 
         assertThat(segments[last].x()).isCloseTo(3 + 4 * border, offset(EPS));
@@ -68,9 +84,13 @@ class SelectionCornersTest
     @Test
     void everySegmentIsAxisAlignedAndHasTheLineLength()
     {
+        // 1. Arrange
         double line = SelectionCorners.DEFAULT_LINE_FRACTION;
+
+        // Action
         Vector3Dd[] segments = SelectionCorners.buildSegments(BOX);
 
+        // Assert
         for ( int i = 0; i < segments.length; i += 2 ) {
             Vector3Dd d = segments[i + 1].subtract(segments[i]);
             int nonZero = 0;
@@ -86,6 +106,7 @@ class SelectionCornersTest
     @Test
     void defaultColorIsWhiteAndIsACopy()
     {
+        // Action / Assert
         assertThat(SelectionCorners.getDefaultColor().r()).isEqualTo(1.0);
         assertThat(SelectionCorners.getDefaultColor()).isNotSameAs(SelectionCorners.getDefaultColor());
     }

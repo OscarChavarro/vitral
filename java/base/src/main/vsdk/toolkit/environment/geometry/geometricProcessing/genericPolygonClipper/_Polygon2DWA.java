@@ -101,22 +101,19 @@ public class _Polygon2DWA {
 //            }
 //    }
 
+    /**
+     * Tells if a vertex is between two others and on the line through them.
+     * The test is a distance and not an angle: in a contour with many small
+     * edges, as a circle, the angles are small but the vertices are needed.
+     */
     private boolean areCollinearAndOposite2DVectors(Vertex2D vEndA, Vertex2D vStartAB, Vertex2D vEndB) {
-        Vertex2D a;
-        Vertex2D b;
-        double temp;
+        double ax = vEndA.x - vStartAB.x;
+        double ay = vEndA.y - vStartAB.y;
+        double bx = vEndB.x - vStartAB.x;
+        double by = vEndB.y - vStartAB.y;
+        double length = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
 
-        a = new Vertex2D(vEndA.x - vStartAB.x, vEndA.y - vStartAB.y);
-        b = new Vertex2D(vEndB.x - vStartAB.x, vEndB.y - vStartAB.y);
-        temp = Math.sqrt(a.x * a.x + a.y * a.y);
-        a.x = a.x / temp;
-        a.y = a.y / temp;
-        temp = Math.sqrt(b.x * b.x + b.y * b.y);
-        b.x = b.x / temp;
-        b.y = b.y / temp;
-        //Dot product.
-        temp = a.x * b.x + a.y * b.y;
-        return (temp > -1.0001 && temp < -0.9999);
+        return ax * bx + ay * by < 0 && Math.abs(ax * by - ay * bx) <= 0.000001 * length;
     }
 
     public final void addVertex(double x, double y, double r, double g, double b) {

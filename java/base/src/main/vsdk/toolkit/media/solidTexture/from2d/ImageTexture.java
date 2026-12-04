@@ -52,7 +52,7 @@ public final class ImageTexture
             ColorRgba color = new ColorRgba();
             imageColorAt(materialImage, xc[0], yc[0], color, regNumber);
             if ( materialImage.getIndexedData() == null ) {
-                materialNumber = (int)color.getR() * 255;
+                materialNumber = (int)(color.getR() * 255.0 + 0.5);
             }
             else {
                 materialNumber = regNumber[0];
@@ -221,6 +221,21 @@ public final class ImageTexture
             val4 = normDist(alphaCrn, xCoordinate, yCoordinate);
         }
 
+        if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NEAREST_NEIGHBOR ||
+             image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE ) {
+            // The pixel (i, j) is at the position (i, j + 1), as in the other cases
+            ColorRgba value = new ColorRgba();
+            index[0] = noInterpolationAt(image, Math.floor(xCoordinate + 0.5),
+                Math.floor(yCoordinate + 0.5) - 1.0, value);
+            if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE ) {
+                value = cubicSpline(image, xCoordinate, yCoordinate);
+            }
+            val1 = value.getR();
+            val2 = value.getG();
+            val3 = value.getB();
+            val4 = value.getA();
+        }
+
         color.setR(color.getR() + val1);
         color.setG(color.getG() + val2);
         color.setB(color.getB() + val3);
@@ -236,6 +251,57 @@ public final class ImageTexture
         }
     }
 
+    /**
+    Catmull-Rom spline over the 4x4 pixels around the given position.
+    */
+    private ColorRgba cubicSpline(ControlledRGBAImageHDRUncompressed image, double xCoordinate,
+                                  double yCoordinate)
+    {
+        int x = (int)xCoordinate;
+        int y = (int)yCoordinate;
+        double[] xWeights = cubicWeights(xCoordinate - x);
+        double[] yWeights = cubicWeights(yCoordinate - y);
+        double r = 0.0;
+        double g = 0.0;
+        double b = 0.0;
+        double a = 0.0;
+        for ( int j = 0; j < MAX_PTS; j++ ) {
+            for ( int i = 0; i < MAX_PTS; i++ ) {
+                ColorRgba pixelColor = new ColorRgba();
+                double weight = xWeights[i] * yWeights[j];
+                noInterpolationAt(image, x + i - 1.0, y + j - 2.0, pixelColor);
+                r += weight * pixelColor.getR();
+                g += weight * pixelColor.getG();
+                b += weight * pixelColor.getB();
+                a += weight * pixelColor.getA();
+            }
+        }
+        // The spline can go out of the range of the pixels
+        ColorRgba value = new ColorRgba();
+        value.setR(clampToUnit(r));
+        value.setG(clampToUnit(g));
+        value.setB(clampToUnit(b));
+        value.setA(clampToUnit(a));
+        return value;
+    }
+
+    private static double[] cubicWeights(double t)
+    {
+        double t2 = t * t;
+        double t3 = t2 * t;
+        return new double[] {
+            0.5 * (2.0 * t2 - t - t3),
+            0.5 * (2.0 - 5.0 * t2 + 3.0 * t3),
+            0.5 * (t + 4.0 * t2 - 3.0 * t3),
+            0.5 * (t3 - t2)
+        };
+    }
+
+    private static double clampToUnit(double value)
+    {
+        return Math.max(0.0, Math.min(1.0, value));
+    }
+
     private int noInterpolationAt(ControlledRGBAImageHDRUncompressed image, double x, double y,
                                   ColorRgba color)
     {
@@ -248,9 +314,6 @@ public final class ImageTexture
     {
         double p = x - (int)x;
         double q = y - (int)y;
-        if ( p == 0.0 && q == 0.0 ) {
-            return corners[0];
-        }
         return p * q * corners[0] + q * (1.0 - p) * corners[1] +
             p * (1.0 - q) * corners[2] + (1.0 - p) * (1.0 - q) * corners[3];
     }
@@ -295,14 +358,14 @@ public final class ImageTexture
 
     private static double luminance(ColorRgba color)
     {
-        return 0.229 * color.getR() + 0.587 * color.getG() + 0.114 * color.getB();
+        return 0.299 * color.getR() + 0.587 * color.getG() + 0.114 * color.getB();
     }
 
     private static void wrap(ControlledRGBAImageHDRUncompressed image, double[] x, double[] y)
     {
-        if ( x[0] < 0.0 ) x[0] += image.getXSize();
-        else if ( x[0] >= image.getXSize() ) x[0] -= image.getXSize();
-        if ( y[0] < 0.0 ) y[0] += image.getYSize();
-        else if ( y[0] >= image.getYSize() ) y[0] -= image.getYSize();
+        while ( x[0] < 0.0 ) x[0] += image.getXSize();
+        while ( x[0] >= image.getXSize() ) x[0] -= image.getXSize();
+        while ( y[0] < 0.0 ) y[0] += image.getYSize();
+        while ( y[0] >= image.getYSize() ) y[0] -= image.getYSize();
     }
 }

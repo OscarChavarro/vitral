@@ -7,6 +7,8 @@ the array and the offset of its first coefficient.
 public class CubicSolver {
     private static final double TWO_PI_3 = 2.0943951023931954923084;
     private static final double TWO_PI_43 = 4.1887902047863909846168;
+    /** Relative to the square of the cubic term of the reduced equation. */
+    private static final double DOUBLE_ROOT_TOLERANCE = 1.0e-14;
 
     private static double absoluteValue(double x)
     {
@@ -49,7 +51,14 @@ public class CubicSolver {
         double discriminant = quadraticTermCubed - cubicTermSquared;
         double offsetValue = firstNormalizedCoefficient / 3.0;
         if (discriminant >= 0.0) {
-            discriminant = cubicTerm / Math.sqrt(quadraticTermCubed);
+            if (quadraticTermCubed == 0.0) {
+                // Triple root
+                roots[0] = -offsetValue;
+                roots[1] = -offsetValue;
+                roots[2] = -offsetValue;
+                return 3;
+            }
+            discriminant = Math.max(-1.0, Math.min(1.0, cubicTerm / Math.sqrt(quadraticTermCubed)));
             angle = Math.acos(discriminant) / 3.0;
             scaleFactor = -2.0 * Math.sqrt(quadraticTerm);
             roots[0] = scaleFactor * Math.cos(angle) - offsetValue;
@@ -65,6 +74,12 @@ public class CubicSolver {
             roots[0] = (scaleFactor + quadraticTerm / scaleFactor) - offsetValue;
         } else {
             roots[0] = -(scaleFactor + quadraticTerm / scaleFactor) - offsetValue;
+        }
+        if (-discriminant <= DOUBLE_ROOT_TOLERANCE * cubicTermSquared) {
+            // Double root, whose discriminant is negative only by rounding
+            roots[1] = -0.5 * (roots[0] + offsetValue) - offsetValue;
+            roots[2] = roots[1];
+            return 3;
         }
         return 1;
     }

@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Builds the Java port and runs its unit tests (Gradle `build` task). The base
+# tests also write their JaCoCo coverage report (instructions, branches and
+# lines) to <java>/coverage/index.html; `./gradlew :base:test` is enough to get
+# it. testAllWithSlowCases.sh writes there the merged report that includes the
+# slow-tagged tests. Extra arguments are passed to Gradle (i.e. -PtestForks=24).
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 JAVA_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PKGS_DIR="$(cd "${JAVA_DIR}/../pkgs" 2>/dev/null && pwd || true)"

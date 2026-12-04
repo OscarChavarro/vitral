@@ -52,12 +52,14 @@ class BooleanOracleFuzzGateTest
     void given_seededBoxPairs_when_setOp_then_correctCountDoesNotRegress(
         Family family)
     {
+        // Action
         FamilySummary summary = BooleanOracleFuzz.runFamily(family);
 
         System.out.println(family + ": " + summary.correct + " / " +
             summary.total + " correct " + summary.byOutcome);
         summary.failures.forEach(f -> System.out.println("  " + f));
 
+        // Assert
         assertThat(summary.correct)
             .as("correct results in family " + family +
                 " must not regress below the ratchet")

@@ -22,6 +22,7 @@ class SetOpReentrancyTest
     @Test
     void given_failedBoolean_when_unrelatedBooleanFollows_then_sameResult()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid reference = unrelatedUnion();
         PolyhedralBoundedSolidTopologySummary expected =
             PolyhedralBoundedSolidTopologySummary.from(reference);
@@ -29,8 +30,11 @@ class SetOpReentrancyTest
             PolyhedralBoundedSolidVolumeOracle.solidVolume(reference);
 
         failingBoolean();
+
+        // Action
         PolyhedralBoundedSolid after = unrelatedUnion();
 
+        // Assert
         assertThat(PolyhedralBoundedSolidTopologySummary.from(after))
             .hasToString(expected.toString());
         assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(after))

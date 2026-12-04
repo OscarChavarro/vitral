@@ -8,16 +8,16 @@
 
 package vsdk.toolkit.environment.material;
 
+import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
+import java.io.FileReader;
 import java.io.Serial;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.io.PersistenceElement;
 
 /**
 Cook-Torrance oriented extension of {@link SimpleMaterial}.
@@ -126,6 +126,12 @@ public final class MicroFacetedMaterial extends SimpleMaterial
         geometryModel = config.geometryModel;
     }
 
+    @Override
+    public Material copy()
+    {
+        return new MicroFacetedMaterial(this);
+    }
+
     public double getRoughness()
     {
         return roughness;
@@ -199,22 +205,16 @@ public final class MicroFacetedMaterial extends SimpleMaterial
 
         MicrofacetConfig defaultConfig = defaultConfig();
         String normalizedName = materialName.trim().toLowerCase(Locale.ROOT);
-        try (InputStream inputStream = new FileInputStream(csvFile)) {
-            String headerLine = PersistenceElement.readAsciiLine(inputStream);
+        try (BufferedReader reader = new BufferedReader(new FileReader(csvFile, StandardCharsets.ISO_8859_1))) {
+            String headerLine = reader.readLine();
             if ( headerLine == null || headerLine.isBlank() ) {
                 throw new IllegalArgumentException("Empty CSV header in file: " + csvFile.getAbsolutePath());
             }
             Map<String, Integer> headerIndex = parseHeaderIndex(headerLine);
 
-            while ( true ) {
-                String line;
-                try {
-                    line = PersistenceElement.readAsciiLine(inputStream);
-                }
-                catch (Exception eofLike) {
-                    break;
-                }
-                if ( line == null || line.isBlank() ) {
+            String line;
+            while ( (line = reader.readLine()) != null ) {
+                if ( line.isBlank() ) {
                     continue;
                 }
                 String[] row = splitCsv(line);

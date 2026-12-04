@@ -232,6 +232,7 @@ class BooleanVolumeOracleTest
     void given_boxPair_when_setOp_then_resultIsStrictValidAndVolumeMatchesOracle(
         String name, String opName, OrientedBox a, OrientedBox b, int op)
     {
+        // Action / Assert
         assertBooleanMatchesOracle(a, b, op);
     }
 
@@ -248,12 +249,16 @@ class BooleanVolumeOracleTest
     void given_boxesTouchingAlongAnEdge_when_union_then_rejectedAsNonManifold(
         boolean doStrictValidation)
     {
+        // 1. Arrange
         OrientedBox[] pair = boxesTouchingAlongAnEdge();
 
+        // Action / Assert
         assertThatThrownBy(() ->
             PolyhedralBoundedSolidModeler.setOp(pair[0].toSolid(),
                 pair[1].toSolid(), UNION, false, true, doStrictValidation))
             .isInstanceOf(NonManifoldBooleanResultException.class);
+
+        // Assert
         assertThat(PolyhedralBoundedSolidModeler.getLastSetOpResultPath())
             .isEqualTo("rejected-non-manifold-union");
     }
@@ -268,12 +273,15 @@ class BooleanVolumeOracleTest
     @Test
     void given_operands_when_setOp_then_operandsAreStillTheSameValidSolids()
     {
+        // 1. Arrange
         OrientedBox[] pair = cornerInCorner();
         PolyhedralBoundedSolid a = pair[0].toSolid();
         PolyhedralBoundedSolid b = pair[1].toSolid();
 
+        // Action
         PolyhedralBoundedSolidModeler.setOp(a, b, UNION);
 
+        // Assert
         assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(a))
             .isCloseTo(pair[0].volume(),
                 org.assertj.core.data.Offset.offset(1e-9));

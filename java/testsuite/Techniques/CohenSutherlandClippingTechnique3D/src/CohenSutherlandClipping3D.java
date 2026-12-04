@@ -212,23 +212,18 @@ KeyListener
         gl.glVertex3d(0, 0, 1);
         gl.glEnd();
 
-        boolean linePasses;
-
-        Vector3Dd clippedPoint0 = new Vector3Dd();
-        Vector3Dd clippedPoint1 = new Vector3Dd();
+        Camera.ClippedLine3DResult clipped;
 
         camera2.updateVectors();
 
-        //linePasses = camera2.clipLineCohenSutherlandPlanes(
-        //    point0, point1, clippedPoint0, clippedPoint1);
-
-        linePasses = camera2.clipLineCohenSutherlandCanonicVolume(
-            point0, point1, clippedPoint0, clippedPoint1);
+        // Note that clipLineCohenSutherlandPlanes gives the points in world
+        // coordinates, without needing the NT matrix
+        clipped = camera2.clipLineCohenSutherlandCanonicVolume(point0, point1);
 
         Matrix4x4d NT = camera2.getNormalizingTransformation().inverse();
 
-        clippedPoint0 = NT.multiply(clippedPoint0);
-        clippedPoint1 = NT.multiply(clippedPoint1);
+        Vector3Dd clippedPoint0 = NT.multiply(clipped.clipped0());
+        Vector3Dd clippedPoint1 = NT.multiply(clipped.clipped1());
 
         //-----------------------------------------------------------------
         double delta = 0.1;
@@ -253,7 +248,7 @@ KeyListener
             gl.glVertex3d(point0.x(), point0.y(), point0.z());
             gl.glVertex3d(point1.x(), point1.y(), point1.z());
         gl.glEnd();
-        if ( linePasses == true ) {
+        if ( clipped.accepted() ) {
             gl.glLineWidth((float)5.0);
             gl.glBegin(GL2.GL_LINES);
                 gl.glVertex3d(clippedPoint0.x(), clippedPoint0.y(),

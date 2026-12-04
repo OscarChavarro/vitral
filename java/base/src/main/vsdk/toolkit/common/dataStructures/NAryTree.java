@@ -142,6 +142,7 @@ public class NAryTree<T> extends FundamentalEntity {
                 node = new _NAryTreeIntermediateNode<T>(old);
                 node.getChildren().add(new _NAryTreeLeafNode<T>(inNewData));
                 root = node;
+                return true;
             }
             else {
                 _NAryTreeNode<T> grandpa;
@@ -154,7 +155,7 @@ public class NAryTree<T> extends FundamentalEntity {
                 if ( grandpa instanceof _NAryTreeIntermediateNode ) {
                     node = (_NAryTreeIntermediateNode<T>)grandpa;
                     
-                    node.replaceChild(
+                    return node.replaceChild(
                         parent, new _NAryTreeLeafNode<T>(inNewData));
                 }
             }

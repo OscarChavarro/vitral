@@ -1,22 +1,26 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition;
 
 import java.util.ArrayList;
+import vsdk.toolkit.common.VSDKFatalException;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.planar._PlanarPredicates;
 
+/**
+Trapezoidation T(S) of a set of segments and its query structure Q(S), built as
+in the algorithm of [SEID1991].3.
+*/
 public final class _Construct {
+    public static final String INVALID_CONTOURS =
+        "The polygon has contours that cross, overlap or touch";
+
     public static final int T_X = 1;
     public static final int T_Y = 2;
     public static final int T_SINK = 3;
-
-    public static final int SEGMENT_SIZE = 200;
-    public static final int QSIZE = 8 * SEGMENT_SIZE;
-    public static final int TRAPEZOID_TABLE_SIZE = 4 * SEGMENT_SIZE;
 
     public static final int SEGMENT_FIRST_ENDPOINT = 1;
     public static final int SEGMENT_LAST_ENDPOINT = 2;
 
     public static final int TRIANGULATION_INFINITY = 1 << 30;
-    public static final double TRIANGULATOR_EPSILON = 1.0e-7;
 
     public static final int S_LEFT = 1;
     public static final int S_RIGHT = 2;
@@ -48,8 +52,8 @@ public final class _Construct {
 
     public static void prepareStorage(int nseg) {
         int segCapacity = nseg + 1;
-        int trapCapacity = Math.max(16 * nseg + 16, TRAPEZOID_TABLE_SIZE);
-        int queryCapacity = Math.max(32 * nseg + 32, QSIZE);
+        int trapCapacity = 16 * nseg + 16;
+        int queryCapacity = 32 * nseg + 32;
 
         if (segments.size() != segCapacity) {
             segments.clear();
@@ -74,55 +78,57 @@ public final class _Construct {
         nextTrapezoidIndex = 1;
     }
 
-    private static void max(Vector2Dd out, Vector2Dd a, Vector2Dd b) {
-        if (a.y > b.y + TRIANGULATOR_EPSILON) out.set(a);
-        else if (fpEqual(a.y, b.y)) out.set((a.x > b.x + TRIANGULATOR_EPSILON) ? a : b);
-        else out.set(b);
-    }
-
-    private static void min(Vector2Dd out, Vector2Dd a, Vector2Dd b) {
-        if (a.y < b.y - TRIANGULATOR_EPSILON) out.set(a);
-        else if (fpEqual(a.y, b.y)) out.set((a.x < b.x) ? a : b);
-        else out.set(b);
-    }
-
+    /**
+    Order of the points of [SEID1991].2: by y, and from left to right for the same
+    y. It is exact, so two different points never have the same height.
+    */
     public static boolean greaterThan(Vector2Dd a, Vector2Dd b) {
-        if (a.y > b.y + TRIANGULATOR_EPSILON) return true;
-        if (a.y < b.y - TRIANGULATOR_EPSILON) return false;
-        return a.x > b.x;
-    }
-
-    public static boolean equalTo(Vector2Dd a, Vector2Dd b) {
-        return fpEqual(a.y, b.y) && fpEqual(a.x, b.x);
-    }
-
-    public static boolean greaterThanEqualTo(Vector2Dd a, Vector2Dd b) {
-        if (a.y > b.y + TRIANGULATOR_EPSILON) return true;
-        if (a.y < b.y - TRIANGULATOR_EPSILON) return false;
-        return a.x >= b.x;
+        return a.y > b.y || (a.y == b.y && a.x > b.x);
     }
 
     public static boolean lessThan(Vector2Dd a, Vector2Dd b) {
-        if (a.y < b.y - TRIANGULATOR_EPSILON) return true;
-        if (a.y > b.y + TRIANGULATOR_EPSILON) return false;
-        return a.x < b.x;
+        return greaterThan(b, a);
     }
 
-    public static double cross(Vector2Dd v0, Vector2Dd v1, Vector2Dd v2) {
-        return ((v1.x - v0.x) * (v2.y - v0.y) - (v1.y - v0.y) * (v2.x - v0.x));
+    public static boolean greaterThanEqualTo(Vector2Dd a, Vector2Dd b) {
+        return !greaterThan(b, a);
     }
 
-    public static double dot(Vector2Dd v0, Vector2Dd v1) {
-        return (v0.x * v1.x + v0.y * v1.y);
+    public static boolean equalTo(Vector2Dd a, Vector2Dd b) {
+        return a.x == b.x && a.y == b.y;
     }
 
-    public static boolean fpEqual(double firstValue, double secondValue) {
-        return Math.abs(firstValue - secondValue) <= TRIANGULATOR_EPSILON;
+    /**
+    Decision of the X nodes of [SEID1991].3.
+    */
+    public static boolean isLeftOf(int segmentIndex, Vector2Dd point) {
+        _TriangulationSegment s = segments.get(segmentIndex);
+        return isLeftOf(s.startPoint, s.endPoint, point);
+    }
+
+    /**
+    @return true if the point is at the left of the line by the first two points,
+    in any order, seen with the up direction up
+    */
+    public static boolean isLeftOf(Vector2Dd a, Vector2Dd b, Vector2Dd point) {
+        return greaterThan(b, a)
+            ? _PlanarPredicates.orientation(a, b, point) > 0
+            : _PlanarPredicates.orientation(b, a, point) > 0;
     }
 
     public static _TriangulationSegment segmentAt(int index) { return segments.get(index); }
     public static void setSegmentInserted(int index, boolean value) { segments.get(index).hasBeenInserted = value; }
-    public static _TriangulationTrapezoid trapezoidAt(int index) { return trapezoids.get(index); }
+
+    /**
+    A trapezoid is only missing when the contours are not valid.
+    */
+    public static _TriangulationTrapezoid trapezoidAt(int index) {
+        if (index <= 0 || index >= trapezoids.size() || trapezoids.get(index) == null) {
+            throw new VSDKFatalException(INVALID_CONTOURS);
+        }
+        return trapezoids.get(index);
+    }
+
     public static void setTrapezoidAt(int index, _TriangulationTrapezoid trapezoid) { trapezoids.set(index, trapezoid); }
 
     public static _TriangulationTrapezoidQueryNode allocateQueryNode() {
@@ -140,6 +146,9 @@ public final class _Construct {
         return nextTrapezoidIndex++;
     }
 
+    /**
+    Step 2 of [SEID1991].3: T(S) and Q(S) for only one segment.
+    */
     private static _TriangulationTrapezoidQueryNode initQueryStructure(int segmentIndex) {
         _TriangulationSegment s = segments.get(segmentIndex);
         nextQueryNodeIndex = 1;
@@ -148,7 +157,8 @@ public final class _Construct {
 
         _TriangulationTrapezoidQueryNode i1 = allocateQueryNode();
         i1.queryNodeType = T_Y;
-        max(i1.splitPoint, s.startPoint, s.endPoint);
+        boolean isUpward = greaterThan(s.endPoint, s.startPoint);
+        i1.splitPoint.set(isUpward ? s.endPoint : s.startPoint);
         _TriangulationTrapezoidQueryNode root = i1;
 
         _TriangulationTrapezoidQueryNode i2 = allocateQueryNode();
@@ -159,7 +169,7 @@ public final class _Construct {
         _TriangulationTrapezoidQueryNode i3 = allocateQueryNode();
         i1.leftChild = i3;
         i3.queryNodeType = T_Y;
-        min(i3.splitPoint, s.startPoint, s.endPoint);
+        i3.splitPoint.set(isUpward ? s.startPoint : s.endPoint);
         i3.parent = i1;
 
         _TriangulationTrapezoidQueryNode i4 = allocateQueryNode();
@@ -231,16 +241,66 @@ public final class _Construct {
         return root;
     }
 
-    private static int findNewRoots(int segmentIndex) {
-        _TriangulationSegment s = segments.get(segmentIndex);
-        if (s.hasBeenInserted) return 0;
-        int trapezoidIndex = s.startPointQueryNode.locateEndpoint(s.startPoint, s.endPoint);
-        s.startPointQueryNode = trapezoids.get(trapezoidIndex).sinkNode;
-        trapezoidIndex = s.endPointQueryNode.locateEndpoint(s.endPoint, s.startPoint);
-        s.endPointQueryNode = trapezoids.get(trapezoidIndex).sinkNode;
-        return 0;
+    /**
+    @return trapezoid that contains the end of the segment, next to the segment.
+    As the segment does not cross the ones of S, it only leaves each trapezoid
+    through its lower side, or through its upper one if the segment goes up.
+    */
+    private static int traceSegment(_TriangulationSegment s, int trapezoidIndex) {
+        boolean isUpward = greaterThan(s.endPoint, s.startPoint);
+        int current = trapezoidIndex;
+
+        for (int steps = 0; steps < trapezoids.size(); steps++) {
+            _TriangulationTrapezoid t = trapezoidAt(current);
+            Vector2Dd side = isUpward ? t.upperPoint : t.lowerPoint;
+            if (!(isUpward ? greaterThan(s.endPoint, side) : greaterThan(side, s.endPoint))) {
+                return current;
+            }
+            int left = isUpward ? t.upperLeftTrapezoidIndex : t.lowerLeftTrapezoidIndex;
+            int right = isUpward ? t.upperRightTrapezoidIndex : t.lowerRightTrapezoidIndex;
+            if (left > 0 && right > 0) {
+                // The two neighbours meet at the vertex of this side
+                current = isLeftOf(s.startPoint, s.endPoint, side) ? right : left;
+            }
+            else {
+                current = (left > 0) ? left : right;
+            }
+        }
+        throw new VSDKFatalException(INVALID_CONTOURS);
     }
 
+    /**
+    Step 3.2 of [SEID1991].3: traces the contours through T(S), to find the
+    trapezoids of the endpoints of the segments that are not inserted yet. The
+    query structure is only used where a trace starts: at a vertex of T(S), from
+    the trapezoid that the previous trace found for it, or at the first vertex of
+    a contour, as in the theorem 3.
+    */
+    private static void traceContours(int nseg) {
+        int last;
+        for (int first = 1; first <= nseg; first = last + 1) {
+            last = segments.get(first).previousSegmentIndex;
+            int current = 0;
+            for (int i = first; i <= last; i++) {
+                _TriangulationSegment s = segments.get(i);
+                if (s.hasBeenInserted) {
+                    current = 0;
+                    continue;
+                }
+                if (current == 0) {
+                    current = s.startPointQueryNode.locateEndpoint(s.startPoint, s.endPoint);
+                }
+                s.startPointQueryNode = trapezoidAt(current).sinkNode;
+                current = traceSegment(s, current);
+                s.endPointQueryNode = trapezoidAt(current).sinkNode;
+            }
+        }
+    }
+
+    /**
+    Steps 2 to 4 of [SEID1991].3. The order of the segments, step 1, has to be
+    ready in _RandomSegmentOrder.
+    */
     public static int constructTrapezoids(int nseg) {
         prepareStorage(nseg);
         _TriangulationTrapezoidQueryNode root = initQueryStructure(_RandomSegmentOrder.chooseSegment());
@@ -250,16 +310,19 @@ public final class _Construct {
             segments.get(i).endPointQueryNode = root;
         }
 
-        for (int h = 1; h <= _InsertionBatchSchedule.mathLogStarN(nseg); h++) {
+        // Step 3
+        int logStar = _InsertionBatchSchedule.mathLogStarN(nseg);
+        for (int h = 1; h <= logStar; h++) {
+            // Step 3.1
             for (int i = _InsertionBatchSchedule.mathN(nseg, h - 1) + 1;
                  i <= _InsertionBatchSchedule.mathN(nseg, h); i++) {
                 _IncrementalSegmentInserter.addSegment(_RandomSegmentOrder.chooseSegment());
             }
-            for (int i = 1; i <= nseg; i++) findNewRoots(i);
+            traceContours(nseg);
         }
 
-        for (int i = _InsertionBatchSchedule.mathN(nseg, _InsertionBatchSchedule.mathLogStarN(nseg)) + 1;
-             i <= nseg; i++) {
+        // Step 4
+        for (int i = _InsertionBatchSchedule.mathN(nseg, logStar) + 1; i <= nseg; i++) {
             _IncrementalSegmentInserter.addSegment(_RandomSegmentOrder.chooseSegment());
         }
         return 0;

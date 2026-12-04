@@ -1,6 +1,5 @@
 package vsdk.toolkit.processing.linealAlgebra;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
 import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixSingularException;
 
@@ -17,6 +16,9 @@ public class LuCpuStrategy implements DeterminantStrategy, InverseStrategy
     {
         MatrixAlgorithmsSupport.requireSquare(matrix);
         LuDecomposition lu = decompose(MatrixAlgorithmsSupport.toArray(matrix));
+        if ( lu == null ) {
+            return 0.0;
+        }
         int n = lu.factors.length;
         double det = lu.pivotSign;
 
@@ -32,6 +34,9 @@ public class LuCpuStrategy implements DeterminantStrategy, InverseStrategy
     {
         MatrixAlgorithmsSupport.requireSquare(matrix);
         LuDecomposition lu = decompose(MatrixAlgorithmsSupport.toArray(matrix));
+        if ( lu == null ) {
+            throw new MatrixSingularException("Matrix is singular during LU decomposition");
+        }
         int n = lu.factors.length;
         double[][] inv = new double[n][n];
 
@@ -49,9 +54,11 @@ public class LuCpuStrategy implements DeterminantStrategy, InverseStrategy
         return MatrixAlgorithmsSupport.fromArray(inv);
     }
 
+    /** @return the decomposition, or null if the matrix is singular */
     private LuDecomposition decompose(double[][] source)
     {
         int n = source.length;
+        double[] scales = MatrixAlgorithmsSupport.columnScales(source);
         double[][] lu = new double[n][n];
         int i;
         int j;
@@ -77,8 +84,8 @@ public class LuCpuStrategy implements DeterminantStrategy, InverseStrategy
                 }
             }
 
-            if ( Math.abs(max) < VSDK.EPSILON ) {
-                throw new MatrixSingularException("Matrix is singular during LU decomposition");
+            if ( MatrixAlgorithmsSupport.isNullPivot(max, scales[k]) ) {
+                return null;
             }
 
             if ( p != k ) {

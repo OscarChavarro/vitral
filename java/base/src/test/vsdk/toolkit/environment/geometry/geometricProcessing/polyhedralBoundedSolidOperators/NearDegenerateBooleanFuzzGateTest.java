@@ -58,6 +58,7 @@ class NearDegenerateBooleanFuzzGateTest
     void given_contactDisplacedByTolerances_when_fourOperations_then_neverAWrongSolid(
         Contact contact, boolean rotated, int minimumAnswered)
     {
+        // Action
         Summary summary = NearDegenerateBooleanFuzz.run(contact, rotated);
 
         System.out.println(contact + (rotated ? " rotated" : "") + ": ok " +
@@ -65,6 +66,7 @@ class NearDegenerateBooleanFuzzGateTest
             summary.wrong + " of " + summary.total);
         summary.details.forEach(d -> System.out.println("  " + d));
 
+        // Assert
         assertThat(summary.wrong)
             .as("wrong solids returned without an error: " + summary.details)
             .isZero();

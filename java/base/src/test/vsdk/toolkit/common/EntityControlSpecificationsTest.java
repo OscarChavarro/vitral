@@ -44,10 +44,13 @@ class EntityControlSpecificationsTest
     {
         for ( Entity entity : SAMPLES ) {
             for ( String text : entity.getControlSpecifications() ) {
+                // Action
                 ControlSpecification specification = ControlSpecification.parse(text);
-                assertNotNull(specification, "Malformed specification " + text);
+
+                // Assert
                 Class<?> type = primitive(specification.getType());
                 Method getter = entity.getClass().getMethod("get" + specification.getLabel());
+                assertNotNull(specification, "Malformed specification " + text);
                 assertEquals(type, getter.getReturnType(),
                     entity.getClass().getSimpleName() + "." + getter.getName());
                 assertNotNull(entity.getClass().getMethod("set" + specification.getLabel(), type));

@@ -106,8 +106,9 @@ public abstract class ImageProcessing extends ProcessingElement {
             output.init(xSizeOut, ySizeOut);
             double xf = (((double)xSizeIn) / ((double)xSizeOut));
             double yf = (((double)ySizeIn) / ((double)ySizeOut));
-            int xfi = (int)xf;
-            int yfi = (int)yf;
+            // A dimension that grows takes one input pixel
+            int xfi = Math.max(1, (int)xf);
+            int yfi = Math.max(1, (int)yf);
             double w = (xfi * yfi);
             double acumr;
             double acumg;
@@ -126,19 +127,15 @@ public abstract class ImageProcessing extends ProcessingElement {
                         y1 = y0 + yfi;
                         for ( y = y0; y < y1 && y < ySizeIn; y++ ) {
                             target = input.getPixelRgb(x, y);
-                            acumr += ((double)VSDK.signedByte2unsignedInteger(target.r)) / w;
-                            acumg += ((double)VSDK.signedByte2unsignedInteger(target.g)) / w;
-                            acumb += ((double)VSDK.signedByte2unsignedInteger(target.b)) / w;
+                            acumr += VSDK.signedByte2unsignedInteger(target.r);
+                            acumg += VSDK.signedByte2unsignedInteger(target.g);
+                            acumb += VSDK.signedByte2unsignedInteger(target.b);
                         }
                     }
 
-                    if ( acumr >= 255.0 ) acumr = 255.0;
-                    if ( acumg >= 255.0 ) acumg = 255.0;
-                    if ( acumb >= 255.0 ) acumb = 255.0;
-
-                    acum.r = VSDK.unsigned8BitInteger2signedByte((int)(acumr));
-                    acum.g = VSDK.unsigned8BitInteger2signedByte((int)(acumg));
-                    acum.b = VSDK.unsigned8BitInteger2signedByte((int)(acumb));
+                    acum.r = VSDK.unsigned8BitInteger2signedByte((int)(acumr / w));
+                    acum.g = VSDK.unsigned8BitInteger2signedByte((int)(acumg / w));
+                    acum.b = VSDK.unsigned8BitInteger2signedByte((int)(acumb / w));
 
                     output.putPixelRgb(xx, yy, acum);
                 }

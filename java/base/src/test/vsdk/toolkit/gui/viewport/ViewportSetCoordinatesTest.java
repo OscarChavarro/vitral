@@ -13,7 +13,7 @@ class ViewportSetCoordinatesTest
     @Test
     void given_everyViewportOfTheStandardSet_when_convertingBackAndForth_then_coordinatesAreKept()
     {
-        // Arrange
+        // 1. Arrange
         ViewportSet set = ViewportSet.createStandardSet("test");
 
         set.resize(1600, 900);
@@ -21,7 +21,7 @@ class ViewportSetCoordinatesTest
         for ( Viewport viewport : set.getViewports() ) {
             for ( int x : new int[] {-20, 0, 37, 400} ) {
                 for ( int y : new int[] {-20, 0, 55, 300} ) {
-                    // Act
+                    // Action
                     int setX = set.toSetX(viewport, x);
                     int setY = set.toSetY(viewport, y);
 
@@ -36,12 +36,12 @@ class ViewportSetCoordinatesTest
     @Test
     void given_aViewport_when_convertingItsUpperLeftCorner_then_itIsInsideTheViewportArea()
     {
-        // Arrange
+        // 1. Arrange
         ViewportSet set = ViewportSet.createStandardSet("test");
         set.resize(1600, 900);
         Viewport viewport = set.getViewport(1);
 
-        // Act
+        // Action
         Viewport found = set.findViewportAt(
             set.toSetX(viewport, 1), set.toSetY(viewport, 1));
 

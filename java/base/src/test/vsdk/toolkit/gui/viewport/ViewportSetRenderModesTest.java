@@ -19,23 +19,31 @@ class ViewportSetRenderModesTest
     @Test
     void given_aNewSet_when_askingForModes_then_gpuAndRaytracingAreAvailable()
     {
-        // Arrange
+        // 1. Arrange
         ViewportSet set = ViewportSet.createStandardSet("test");
 
-        // Act / Assert
-        assertThat(set.isRenderModeAvailable(Viewport.RENDER_MODE_Z_BUFFER)).isTrue();
-        assertThat(set.isRenderModeAvailable(Viewport.RENDER_MODE_RAYTRACING)).isTrue();
-        assertThat(set.isRenderModeAvailable(Viewport.RENDER_MODE_HIDDEN_LINES)).isFalse();
+        // Action
+        boolean zBufferAvailable =
+            set.isRenderModeAvailable(Viewport.RENDER_MODE_Z_BUFFER);
+        boolean raytracingAvailable =
+            set.isRenderModeAvailable(Viewport.RENDER_MODE_RAYTRACING);
+        boolean hiddenLinesAvailable =
+            set.isRenderModeAvailable(Viewport.RENDER_MODE_HIDDEN_LINES);
+
+        // Assert
+        assertThat(zBufferAvailable).isTrue();
+        assertThat(raytracingAvailable).isTrue();
+        assertThat(hiddenLinesAvailable).isFalse();
     }
 
     @Test
     void given_gpuViewports_when_onlyCpuModesAreAvailable_then_theyChangeToTheDefaultOne()
     {
-        // Arrange
+        // 1. Arrange
         ViewportSet set = ViewportSet.createStandardSet("test");
         set.getViewport(2).setRenderMode(Viewport.RENDER_MODE_RAYTRACING);
 
-        // Act
+        // Action
         set.setAvailableRenderModes(CPU_ONLY_MODES);
 
         // Assert
@@ -46,11 +54,11 @@ class ViewportSetRenderModesTest
     @Test
     void given_onlyCpuModes_when_addingAViewport_then_itDoesNotStartInGpuMode()
     {
-        // Arrange
+        // 1. Arrange
         ViewportSet set = ViewportSet.createStandardSet("test");
         set.setAvailableRenderModes(CPU_ONLY_MODES);
 
-        // Act
+        // Action
         set.addViewport(new Viewport());
 
         // Assert
@@ -60,7 +68,7 @@ class ViewportSetRenderModesTest
     @Test
     void given_onlyCpuModes_when_cyclingWithTheDotKey_then_gpuModeIsNeverSelected()
     {
-        // Arrange
+        // 1. Arrange
         ViewportSet set = ViewportSet.createStandardSet("test");
         set.setAvailableRenderModes(CPU_ONLY_MODES);
         ViewportSetInteractionTechniques techniques = new ViewportSetInteractionTechniques(set);
@@ -68,7 +76,7 @@ class ViewportSetRenderModesTest
         dot.unicodeId = '.';
         Viewport selected = set.getSelectedViewport();
 
-        // Act
+        // Action
         techniques.processKeyPressedEvent(dot);
         int afterFirst = selected.getRenderMode();
         techniques.processKeyPressedEvent(dot);
@@ -82,12 +90,12 @@ class ViewportSetRenderModesTest
     @Test
     void given_onlyCpuModes_when_processingTheGpuCommand_then_itIsRejected()
     {
-        // Arrange
+        // 1. Arrange
         ViewportSet set = ViewportSet.createStandardSet("test");
         set.setAvailableRenderModes(CPU_ONLY_MODES);
         ViewportSetInteractionTechniques techniques = new ViewportSetInteractionTechniques(set);
 
-        // Act
+        // Action
         boolean processed = techniques.processCommand(ViewportSetCommands.IDV_RENDER_MODE_GPU);
 
         // Assert
@@ -102,7 +110,7 @@ class ViewportSetRenderModesTest
                                     Viewport.RENDER_MODE_RAYTRACING,
                                     Viewport.RENDER_MODE_HIDDEN_LINES,
                                     Viewport.RENDER_MODE_HIDDEN_SURFACES} ) {
-            // Act
+            // Action
             String command = Viewport.commandForRenderMode(mode);
 
             // Assert

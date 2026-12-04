@@ -11,7 +11,7 @@ cd "${JAVA_DIR}"
 
 # Native JNI libraries (pkgs). Some tests depend on them: without
 # libNativeImageReader, ImagePersistence returns a test pattern image for
-# missing files instead of failing (i.e. ReaderMitSceneCommandsTest).
+# missing files instead of failing (i.e. ReaderMitSceneTest).
 # NativeLibraryLoader finds them in pkgs/<project>/build, no install needed.
 PKGS_DIR="$(cd "${JAVA_DIR}/../pkgs" && pwd)"
 cmake -S "${PKGS_DIR}" -B "${PKGS_DIR}/build"

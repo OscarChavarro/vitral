@@ -5,15 +5,19 @@ import org.junit.jupiter.api.Test;
 import static vsdk.toolkit.GTestAssertions.expectEq;
 
 /**
-Port of `cpp/base/src/test/render_ray_statistics_tests.cpp`; each test
-method is named `<cpp suite>_<cpp test>`.
+Port of
+`cpp/base/src/test/vsdk/toolkit/common/statistics/RenderRayStatisticsTest.cpp`;
+each test method has the name of its cpp test.
 */
 class RenderRayStatisticsTest
 {
     @Test
-    void RenderRayStatisticsTest_StartsCleared()
+    void StartsCleared()
     {
+        // Action
         final RenderRayStatistics statistics = new RenderRayStatistics();
+
+        // Assert
         expectEq(statistics.getRays(), 0);
         expectEq(statistics.getShadowRays(), 0);
         expectEq(statistics.getShadowCacheHits(), 0);
@@ -23,9 +27,12 @@ class RenderRayStatisticsTest
     }
 
     @Test
-    void RenderRayStatisticsTest_RecordsEachPurpose()
+    void RecordsEachPurpose()
     {
+        // 1. Arrange
         RenderRayStatistics statistics = new RenderRayStatistics();
+
+        // Action
         statistics.recordRay();
         statistics.recordRay();
         statistics.recordShadowRay();
@@ -34,6 +41,8 @@ class RenderRayStatisticsTest
         statistics.recordRefractedRay();
         statistics.recordRefractedRay();
         statistics.recordTransmittedRay();
+
+        // Assert
         expectEq(statistics.getRays(), 2);
         expectEq(statistics.getShadowRays(), 1);
         expectEq(statistics.getShadowCacheHits(), 1);
@@ -41,19 +50,25 @@ class RenderRayStatisticsTest
         expectEq(statistics.getRefractedRays(), 2);
         expectEq(statistics.getTransmittedRays(), 1);
 
+        // Action
         statistics.clear();
+
+        // Assert
         expectEq(statistics.getRays(), 0);
         expectEq(statistics.getRefractedRays(), 0);
     }
 
     @Test
-    void RenderRayStatisticsTest_AddsPerThreadParts()
+    void AddsPerThreadParts()
     {
+        // 1. Arrange
         RenderRayStatistics total = new RenderRayStatistics();
         RenderRayStatistics[] parts = new RenderRayStatistics[3];
         for ( int i = 0; i < 3; i++ ) {
             parts[i] = new RenderRayStatistics();
         }
+
+        // Action
         for ( int i = 0; i < 3; i++ ) {
             for ( int j = 0; j <= i; j++ ) {
                 parts[i].recordShadowRay();
@@ -64,6 +79,8 @@ class RenderRayStatisticsTest
         for ( int i = 0; i < 3; i++ ) {
             total.add(parts[i]);
         }
+
+        // Assert
         expectEq(total.getShadowRays(), 6);
         expectEq(total.getRays(), 6);
         expectEq(total.getShadowCacheHits(), 3);

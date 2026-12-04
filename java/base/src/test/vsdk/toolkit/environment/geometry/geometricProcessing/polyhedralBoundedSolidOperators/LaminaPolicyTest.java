@@ -27,18 +27,22 @@ class LaminaPolicyTest
     @Test
     void given_blocksSharingPartOfAFace_when_intersecting_then_validLamina()
     {
+        // 1. Arrange
         PolyhedralBoundedSolid a = new OrientedBox(2, 2, 1,
             translation(0, 0, 0)).toSolid();
         PolyhedralBoundedSolid b = new OrientedBox(1, 1, 1,
             translation(0.5, 0.5, 1.0)).toSolid();
 
+        // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             a, b, PolyhedralBoundedSolidModeler.INTERSECTION);
         PolyhedralBoundedSolidTopologySummary summary =
             PolyhedralBoundedSolidTopologySummary.from(result);
 
-        assertThat(PolyhedralBoundedSolidModeler.isEmptyResult(result))
-            .isFalse();
+        boolean isEmptyResult = PolyhedralBoundedSolidModeler.isEmptyResult(result);
+
+        // Assert
+        assertThat(isEmptyResult).isFalse();
         assertThat(result.getPolygonsList().size()).isEqualTo(2);
         assertThat(summary.getShellCount()).isEqualTo(1);
         assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(result))
@@ -50,8 +54,10 @@ class LaminaPolicyTest
     @Test
     void given_laminaWithRealArea_when_validatedStrictly_then_valid()
     {
+        // Action
         PolyhedralBoundedSolid lamina = triangleLamina(1.0, 1.0e-2);
 
+        // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine.validateStrict(
             lamina, new StringBuilder())).isTrue();
     }
@@ -59,9 +65,13 @@ class LaminaPolicyTest
     @Test
     void given_collapsedLamina_when_validatedStrictly_then_rejected()
     {
-        PolyhedralBoundedSolid lamina = triangleLamina(1.0, 1.0e-7);
+        // 1. Arrange
         StringBuilder report = new StringBuilder();
 
+        // Action
+        PolyhedralBoundedSolid lamina = triangleLamina(1.0, 1.0e-7);
+
+        // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine.validateStrict(
             lamina, report)).isFalse();
         // A sliver this thin has no measurable plane either; either report

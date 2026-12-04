@@ -1,6 +1,7 @@
 package vsdk.toolkit.environment.background;
 import java.io.Serial;
 
+import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
@@ -30,43 +31,46 @@ public class FixedBackground extends Background {
     }
 
     /**
-    BUG: not working math!
+    The image covers the viewport of the camera: the projector ray of the pixel
+    (x, y) gives the texel at the same relative position of the image.
+
+    PRE: updateVectors() must be called on the camera after changing it.
     @param d
-    @return color as viewed in given direction
+    @return color as viewed in given direction from the camera, black if that
+    direction does not cross the viewport. All the projectors of an orthogonal
+    camera have the same direction, which gives the center of the image.
     */
     @Override
     public ColorRgb colorInDireccion(Vector3Dd d)
     {
-        return null;
-/*
-        InfinitePlane plane = camera.calculateNearPlane();
-        Ray r = new Ray(camera.getPosition(), d);
-        ColorRgb color = new ColorRgb();
-        double u, v;
-        Vector3Dd p;
-        Vector3Dd left = camera.getLeft();
-        Vector3Dd up = camera.getUp();
-        Vector3Dd rel;
-        double near = camera.getNearPlaneDistance();
-        Vector3Dd front = camera.getFront();
+        Vector3Dd right = camera.getRightWithScale();
+        Vector3Dd up = camera.getUpWithScale();
+        double depth = d.dotProduct(camera.getFront());
 
-        if ( plane.doIntersectionWithNegative(r) ) {
-            p = r.origin.add(d.multiply(r.t));
-            rel = p.substract(front.multiply(near));
-            u = rel.dotProduct(left);
-            v = rel.dotProduct(up);
-            color.r = 1;
-            color.g = 0;
-            color.b = 0;
-            if ( u >= -1 && u <= 1 && v >= -1 && v <= 1 ) {
-                return backgroundImage.getColorRgbBiLinear(u, v);
-            }
+        if ( depth < VSDK.EPSILON*d.length() ) {
+            return new ColorRgb();
         }
 
-        return color;
-*/
+        // Inverse of Camera.generateRay, (u, v) in the range [-0.5, 0.5]
+        double u = d.dotProduct(right) / (2*depth*right.dotProduct(right));
+        double v = d.dotProduct(up) / (2*depth*up.dotProduct(up));
+
+        if ( Math.abs(u) > 0.5 + VSDK.EPSILON || Math.abs(v) > 0.5 + VSDK.EPSILON ) {
+            return new ColorRgb();
+        }
+        return image.getColorRgbBiLinear(
+            toTexel(u + 0.5, image.getXSize()),
+            toTexel(0.5 - v - 1.0/camera.getViewportYSize(), image.getYSize()));
     }
 
+    /**
+    Image sampling is periodic, so the position is kept between the first and
+    the last texel: one border does not bleed in to the opposite one.
+    */
+    private static double toTexel(double position, int size)
+    {
+        return Math.max(0.0, Math.min(((double)(size - 1))/size, position));
+    }
 
     public Camera getCamera()
     {

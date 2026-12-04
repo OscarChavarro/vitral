@@ -27,6 +27,7 @@ class SetOpWholeShellTest
     @Test
     void given_twoPieceSolidCrossedInOnePiece_when_setOp_then_theOtherPieceIsKept()
     {
+        // Action / Assert
         check(false);
         check(true);
     }
@@ -54,18 +55,23 @@ class SetOpWholeShellTest
     @Test
     void given_solidWithACavity_when_toolCrossesTheOuterShellOnly_then_theCavityIsKept()
     {
+        // Action
         PolyhedralBoundedSolid hollow = PolyhedralBoundedSolidModeler.setOp(
             box(0, 0, 0, 2, 2, 2).toSolid(),
             box(0.5, 0.5, 0.5, 1.5, 1.5, 1.5).toSolid(),
             PolyhedralBoundedSolidModeler.SUBTRACT);
+
+        // Assert
         assertThat(PolyhedralBoundedSolidTopologySummary.from(hollow)
             .getShellCount()).isEqualTo(2);
+
+        // Action
         PolyhedralBoundedSolid tool = box(1.7, 0.8, 0.8, 2.3, 1.2, 1.2)
             .toSolid();
-
         PolyhedralBoundedSolid cut = PolyhedralBoundedSolidModeler.setOp(
             hollow, tool, PolyhedralBoundedSolidModeler.SUBTRACT);
 
+        // Assert
         assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(cut))
             .isCloseTo(8.0 - 1.0 - 0.3 * 0.4 * 0.4, offset(1.0e-9));
         assertThat(PolyhedralBoundedSolidTopologySummary.from(cut)

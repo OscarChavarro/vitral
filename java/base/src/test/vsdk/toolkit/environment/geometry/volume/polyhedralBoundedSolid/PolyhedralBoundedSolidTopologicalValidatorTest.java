@@ -20,7 +20,7 @@ class PolyhedralBoundedSolidTopologicalValidatorTest
     @Test
     void given_validBoxSolid_when_validateTopologicalIntegrity_then_returnsTrue()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -36,7 +36,7 @@ class PolyhedralBoundedSolidTopologicalValidatorTest
     @Test
     void given_edgeWithMissingHalfEdge_when_validateTopologicalIntegrity_then_returnsFalse()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);

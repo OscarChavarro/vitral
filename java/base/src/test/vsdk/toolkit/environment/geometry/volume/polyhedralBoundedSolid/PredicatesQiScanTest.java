@@ -36,10 +36,13 @@ class PredicatesQiScanTest {
         return maxDepth;
     }
     @Test void quantitativeInvisibility_matchesGroundTruthOutsideAmbiguousBand(){
+        // 1. Arrange
         PolyhedralBoundedSolid solid=SimpleTestGeometryLibrary.createTestObjectAPPE1967_3();
         Vector3Dd eye=new Vector3Dd(2,-1,2);
         double CLEAR_OCCLUDER=5.0e-3, CLEAR_TANGENT=5.0e-5;
         int errors=0;
+
+        // Action
         for(int za=0; za<360; za+=30) for(int xa=0; xa<360; xa+=30){
             Matrix4x4d R=new Matrix4x4d().axisRotation(Math.toRadians(za),0,0,1).multiply(new Matrix4x4d().axisRotation(Math.toRadians(xa),1,0,0));
             Matrix4x4d Rinv=R.inverse(); Vector3Dd oe=Rinv.multiply(eye);
@@ -59,6 +62,8 @@ class PredicatesQiScanTest {
             }
         }
         System.out.println("Robust QI real errors (outside ambiguous band) TOTAL="+errors);
+
+        // Assert
         assertThat(errors).isZero();
     }
 }

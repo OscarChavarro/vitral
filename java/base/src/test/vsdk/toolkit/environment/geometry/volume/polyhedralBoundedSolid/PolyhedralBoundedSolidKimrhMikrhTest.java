@@ -24,7 +24,7 @@ class PolyhedralBoundedSolidKimrhMikrhTest
     @Test
     void given_boxSolid_when_lkimrh_then_faceIsRemovedAndItsLoopBecomesInnerLoop()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
@@ -54,7 +54,7 @@ class PolyhedralBoundedSolidKimrhMikrhTest
     @Test
     void given_faceWithInnerLoop_when_lmikrh_then_innerLoopBecomesNewFaceOuterLoop()
     {
-        // Arrange
+        // 1. Arrange
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);

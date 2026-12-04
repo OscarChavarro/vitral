@@ -43,8 +43,10 @@ class CsgMoonCylinderDifferenceDegeneracyTest
         int bRadialDivisions,
         int bHeightDivisions)
     {
+        // 1. Arrange
         PolyhedralBoundedSolid moon;
 
+        // Action / Assert
         try {
             moon = createMoon(aRadialDivisions, aHeightDivisions,
                 bRadialDivisions, bHeightDivisions);
@@ -60,9 +62,9 @@ class CsgMoonCylinderDifferenceDegeneracyTest
             return;
         }
 
-        assertThat(auditDegenerateTopology(moon))
-            .as(label)
-            .isEmpty();
+        // Assert
+        List<String> degeneracies = auditDegenerateTopology(moon);
+        assertThat(degeneracies).as(label).isEmpty();
     }
 
     private static Stream<Arguments> moonCylinderResolutionVariants()

@@ -16,7 +16,7 @@ class CameraControllerInteractionTest
     @Test
     void given_orbiterSecondaryDrag_when_rotating_then_cameraKeepsOriginalBasisAndAppliesSingleDelta()
     {
-        // Arrange
+        // 1. Arrange
         Camera camera = new Camera();
         CameraControllerOrbiter controller = new CameraControllerOrbiter(camera);
         Matrix4x4d originalRotation = camera.getRotation();
@@ -38,7 +38,7 @@ class CameraControllerInteractionTest
     @Test
     void given_aquynzaPrimaryDrag_when_rotating_then_cameraAppliesBothDragDeltasOverOriginalRotation()
     {
-        // Arrange
+        // 1. Arrange
         Camera camera = new Camera();
         CameraControllerAquynza controller = new CameraControllerAquynza(camera);
         Matrix4x4d originalRotation = camera.getRotation();
@@ -64,7 +64,7 @@ class CameraControllerInteractionTest
     @Test
     void given_aquynzaSecondaryAdvanceAfterPress_when_dragging_then_verticalDeltaUsesPressedYCoordinate()
     {
-        // Arrange
+        // 1. Arrange
         Camera camera = new Camera();
         CameraControllerAquynza controller = new CameraControllerAquynza(camera);
         Vector3Dd originalPosition = camera.getPosition();
@@ -85,7 +85,7 @@ class CameraControllerInteractionTest
     @Test
     void given_orbiterTranslation_when_orbitingAfterwards_then_usesTranslatedFocusAsPointOfInterest()
     {
-        // Arrange
+        // 1. Arrange
         Camera camera = new Camera();
         CameraControllerOrbiter controller = new CameraControllerOrbiter(camera);
         controller.setPointOfInterest(new Vector3Dd(0, 0, 0));
