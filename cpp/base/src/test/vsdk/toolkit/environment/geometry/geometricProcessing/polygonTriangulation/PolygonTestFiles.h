@@ -12,7 +12,8 @@ public:
     // Names without extension. The examples are numbered from 1, without gaps.
     static java::ArrayList<java::String> names();
 
-    // Names of the examples that the monotone decomposition does not support.
+    // Names of the examples that the monotone decomposition and the ear clipping
+    // do not support.
     static java::ArrayList<java::String> monotoneExclusions();
 
     // Adds the contours of the example to the polygon, which must be new. Returns false

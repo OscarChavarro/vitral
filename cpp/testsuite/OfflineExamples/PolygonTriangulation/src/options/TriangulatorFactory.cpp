@@ -1,6 +1,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/gabriel/GabrielTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/centroidalVoronoi/OptimizedTriangulator.h"
@@ -14,6 +15,7 @@ TriangulatorFactory::names()
 {
     java::ArrayList<java::String> names;
     names.add("monotone");
+    names.add("earclipping");
     names.add("delaunay");
     names.add("conforming");
     names.add("gabriel");
@@ -27,6 +29,9 @@ TriangulatorFactory::create(const java::String& name, double edgeLength, int tri
 {
     if (name.equals("monotone")) {
         return new MonotoneDecompositionTriangulator();
+    }
+    if (name.equals("earclipping")) {
+        return new EarClippingTriangulator();
     }
     if (name.equals("delaunay")) {
         return new DelaunayTriangulator();

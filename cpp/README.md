@@ -55,6 +55,15 @@ cmake -DWITH_JPEG=ON -DWITH_PNG=ON -DVITRAL_BUILD_TESTS=ON ..
 - `WITH_JPEG` (ON/OFF): Enable JPEG image format support
 - `WITH_PNG` (ON/OFF): Enable PNG image format support
 - `VITRAL_BUILD_TESTS` (ON/OFF): Build test suites
+- `VITRAL_COVERAGE` (OFF by default): Instrument `base/` and its tests for gcov
+
+### Tests and coverage
+
+The unit tests of `base/` are in `base/src/test`, in folders that mirror
+`base/src/main`, one `*Test` class per file; `scripts/compile.sh` builds and
+runs them in parallel. `scripts/coverage.sh [jobs]` makes an instrumented build
+of `base/` in `build-coverage/` and writes the line and branch coverage of
+`base/src/main` to `build-coverage/report/index.html` (needs `gcovr`).
 
 ## Requirements
 

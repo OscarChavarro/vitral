@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Triangulates every example polygon with every algorithm. For each one, the image
 # (.png) and the mesh (.txt) are written to output/<algorithm>, where index.html
-# shows them. The polygons that the monotone decomposition does not support, listed
-# in monotoneExclusions.txt, are skipped for it. Fails if any triangulation fails.
+# shows them. The polygons that the methods monotone and earclipping do not support, listed
+# in monotoneExclusions.txt, are skipped for them. Fails if any triangulation fails.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 polygon_dir="../../../../etc/polygons"
-algorithms=(monotone delaunay conforming gabriel refined optimized)
+algorithms=(monotone earclipping delaunay conforming gabriel refined optimized)
 program="./build/triangulatePolygon2D"
 
 cd "$script_dir"
@@ -23,7 +23,8 @@ failures=0
 for algorithm in "${algorithms[@]}"; do
     for polygon_file in "$polygon_dir"/example*.polygon; do
         name="$(basename "$polygon_file" .polygon)"
-        if [ "$algorithm" = monotone ] && grep -q "^$name " "$polygon_dir/monotoneExclusions.txt"; then
+        if { [ "$algorithm" = monotone ] || [ "$algorithm" = earclipping ]; } &&
+                grep -q "^$name " "$polygon_dir/monotoneExclusions.txt"; then
             continue
         fi
         result="output/$algorithm/${name/example/output}"

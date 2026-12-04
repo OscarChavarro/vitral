@@ -16,4 +16,4 @@ fi
 
 cmake "${CMAKE_ARGS[@]}"
 cmake --build "$BUILD_DIR" -j"$JOBS"
-ctest --test-dir "$BUILD_DIR" --output-on-failure
+ctest --test-dir "$BUILD_DIR" -j"$JOBS" --output-on-failure
