@@ -99,7 +99,7 @@ public class Polygon2D extends Surface
         double maxY = -Double.MAX_VALUE;
 
         for ( i = 0; i < loops.size(); i++ ) {
-            for ( j = 0; j < loops.get(i).vertices.size() - 1; j++ ) {
+            for ( j = 0; j < loops.get(i).vertices.size(); j++ ) {
                 v = loops.get(i).vertices.get(j);
                 if ( v.x > maxX ) {
                     maxX = v.x;

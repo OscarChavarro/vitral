@@ -1,19 +1,16 @@
 package render;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import model.PolygonModel;
-import vsdk.toolkit.environment.geometry.element.Vertex2D;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.MonotoneDecompositionTriangulator;
+import model.RenderTransform;
+import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulation;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
-import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.media.RGBPixel;
 import vsdk.toolkit.render.raster.Rasterizer2D;
 
 public class TriangleRasterizer
 {
+    private static final int PALETTE_SIZE = 8;
     private static final byte[][] TRIANGLE_FILL_PALETTE = {
         {(byte)210, (byte)90,  (byte)90},
         {(byte)90,  (byte)200, (byte)90},
@@ -25,100 +22,28 @@ public class TriangleRasterizer
         {(byte)140, (byte)80,  (byte)200},
     };
 
-    public void renderTriangulatedPolygon(RGBImageUncompressed image,
-            PolygonModel model,
-            List<MonotoneDecompositionTriangulator.Triangle> triangles,
-            double minX, double minY, double scale, double offsetX,
-            double offsetY, RGBPixel borderColor)
+    private static RGBPixel fillColorOf(int triangleIndex)
     {
-        List<Vertex2D> polygonVertices = flattenVertices(model.getPolygon2D());
-        RGBPixel edgeColor = new RGBPixel();
-        edgeColor.r = -1;
-        edgeColor.g = -1;
-        edgeColor.b = -1;
-
-        RGBPixel fillColor = new RGBPixel();
-
-        for ( int i = 0; i < triangles.size(); i++ ) {
-            MonotoneDecompositionTriangulator.Triangle triangle = triangles.get(i);
-            if ( !isValidTriangleIndex(triangle, polygonVertices.size()) ) {
-                continue;
-            }
-
-            Vertex2D vertexA = polygonVertices.get(triangle.point0);
-            Vertex2D vertexB = polygonVertices.get(triangle.point1);
-            Vertex2D vertexC = polygonVertices.get(triangle.point2);
-
-            int ax = projectX(vertexA.x, minX, scale, offsetX);
-            int ay = projectY(vertexA.y, minY, scale, offsetY);
-            int bx = projectX(vertexB.x, minX, scale, offsetX);
-            int by = projectY(vertexB.y, minY, scale, offsetY);
-            int cx = projectX(vertexC.x, minX, scale, offsetX);
-            int cy = projectY(vertexC.y, minY, scale, offsetY);
-
-            byte[] paletteEntry = TRIANGLE_FILL_PALETTE[i % TRIANGLE_FILL_PALETTE.length];
-            fillColor.r = paletteEntry[0];
-            fillColor.g = paletteEntry[1];
-            fillColor.b = paletteEntry[2];
-
-            fillTriangle(image, ax, ay, bx, by, cx, cy, fillColor);
-
-            Rasterizer2D.drawLine(image, ax, ay, bx, by, edgeColor);
-            Rasterizer2D.drawLine(image, bx, by, cx, cy, edgeColor);
-            Rasterizer2D.drawLine(image, cx, cy, ax, ay, edgeColor);
-        }
-
-        PolygonRasterizer polygonRasterizer = new PolygonRasterizer();
-        polygonRasterizer.renderPolygonBorder(image, model, minX, minY, scale,
-            offsetX, offsetY, borderColor);
-    }
-
-    private static List<Vertex2D> flattenVertices(Polygon2D polygon)
-    {
-        List<Vertex2D> vertices = new ArrayList<>();
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            vertices.addAll(contour.vertices);
-        }
-        return vertices;
-    }
-
-    private static boolean isValidTriangleIndex(
-            MonotoneDecompositionTriangulator.Triangle triangle,
-            int vertexCount)
-    {
-        return triangle.point0 >= 0 && triangle.point1 >= 0 && triangle.point2 >= 0 &&
-            triangle.point0 < vertexCount && triangle.point1 < vertexCount &&
-            triangle.point2 < vertexCount;
-    }
-
-    private static int projectX(double x, double minX, double scale,
-            double offsetX)
-    {
-        return (int)(offsetX + (x - minX) * scale);
-    }
-
-    private static int projectY(double y, double minY, double scale,
-            double offsetY)
-    {
-        return (int)(offsetY + (y - minY) * scale);
+        byte[] entry = TRIANGLE_FILL_PALETTE[triangleIndex % PALETTE_SIZE];
+        RGBPixel color = new RGBPixel();
+        color.r = entry[0];
+        color.g = entry[1];
+        color.b = entry[2];
+        return color;
     }
 
     private static void fillTriangle(RGBImageUncompressed image,
             int x0, int y0, int x1, int y1, int x2, int y2, RGBPixel color)
     {
-        int imageWidth = image.getXSize();
-        int imageHeight = image.getYSize();
         int yMin = Math.max(0, Math.min(y0, Math.min(y1, y2)));
-        int yMax = Math.min(imageHeight - 1,
-            Math.max(y0, Math.max(y1, y2)));
-
+        int yMax = Math.min(image.getYSize() - 1, Math.max(y0, Math.max(y1, y2)));
         int[][] vertices = {{x0, y0}, {x1, y1}, {x2, y2}};
 
-        for ( int y = yMin; y <= yMax; y++ ) {
+        for ( int y = yMin; y <= yMax; ++y ) {
             int xMin = Integer.MAX_VALUE;
             int xMax = Integer.MIN_VALUE;
 
-            for ( int edgeIndex = 0; edgeIndex < 3; edgeIndex++ ) {
+            for ( int edgeIndex = 0; edgeIndex < 3; ++edgeIndex ) {
                 int ax = vertices[edgeIndex][0];
                 int ay = vertices[edgeIndex][1];
                 int bx = vertices[(edgeIndex + 1) % 3][0];
@@ -131,7 +56,7 @@ public class TriangleRasterizer
                     }
                 }
                 else if ( (ay <= y && y <= by) || (by <= y && y <= ay) ) {
-                    double interpolationFactor = (double)(y - ay) / (by - ay);
+                    double interpolationFactor = (double)(y - ay) / (double)(by - ay);
                     int xIntersection = (int)(ax + interpolationFactor * (bx - ax));
                     xMin = Math.min(xMin, xIntersection);
                     xMax = Math.max(xMax, xIntersection);
@@ -143,11 +68,41 @@ public class TriangleRasterizer
             }
 
             xMin = Math.max(0, xMin);
-            xMax = Math.min(imageWidth - 1, xMax);
+            xMax = Math.min(image.getXSize() - 1, xMax);
 
-            for ( int x = xMin; x <= xMax; x++ ) {
+            for ( int x = xMin; x <= xMax; ++x ) {
                 image.putPixelRgb(x, y, color);
             }
         }
+    }
+
+    public static void renderTriangulatedPolygon(RGBImageUncompressed image, Polygon2D polygon,
+            PolygonTriangulation triangulation, RenderTransform transform, RGBPixel borderColor)
+    {
+        RGBPixel edgeColor = new RGBPixel();
+        edgeColor.r = (byte)255;
+        edgeColor.g = (byte)255;
+        edgeColor.b = (byte)255;
+
+        for ( int i = 0; i < triangulation.getTriangleCount(); ++i ) {
+            Vector2Dd vertexA = triangulation.getTriangleVertex(i, 0);
+            Vector2Dd vertexB = triangulation.getTriangleVertex(i, 1);
+            Vector2Dd vertexC = triangulation.getTriangleVertex(i, 2);
+
+            int ax = (int)transform.projectX(vertexA.x);
+            int ay = (int)transform.projectY(vertexA.y);
+            int bx = (int)transform.projectX(vertexB.x);
+            int by = (int)transform.projectY(vertexB.y);
+            int cx = (int)transform.projectX(vertexC.x);
+            int cy = (int)transform.projectY(vertexC.y);
+
+            RGBPixel fillColor = fillColorOf(i);
+            fillTriangle(image, ax, ay, bx, by, cx, cy, fillColor);
+            Rasterizer2D.drawLine(image, ax, ay, bx, by, edgeColor);
+            Rasterizer2D.drawLine(image, bx, by, cx, cy, edgeColor);
+            Rasterizer2D.drawLine(image, cx, cy, ax, ay, edgeColor);
+        }
+
+        PolygonRasterizer.renderPolygonBorder(image, polygon, transform, borderColor);
     }
 }

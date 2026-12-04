@@ -4,6 +4,10 @@ import vsdk.toolkit.environment.geometry.element.Vertex2D;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 
+/**
+Immutable transformation from the coordinates of the polygon to the pixels of
+the image.
+*/
 public class RenderTransform
 {
     private static final double EPSILON = 1e-9;
@@ -25,34 +29,57 @@ public class RenderTransform
         this.offsetY = offsetY;
     }
 
+    /**
+    Centers the polygon in the left zone of the image.
+    */
     public static RenderTransform compute(Polygon2D polygon, PolygonModel model)
     {
-        Bounds bounds = computeBounds(polygon);
-        double minX = bounds.minX;
-        double minY = bounds.minY;
-        double polygonWidth = bounds.maxX - bounds.minX;
-        double polygonHeight = bounds.maxY - bounds.minY;
+        double minX = Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+
+        for ( int i = 0; i < polygon.loops.size(); ++i ) {
+            _Polygon2DContour contour = polygon.loops.get(i);
+            for ( int j = 0; j < contour.vertices.size(); ++j ) {
+                Vertex2D vertex = contour.vertices.get(j);
+                minX = Math.min(minX, vertex.x);
+                minY = Math.min(minY, vertex.y);
+                maxX = Math.max(maxX, vertex.x);
+                maxY = Math.max(maxY, vertex.y);
+            }
+        }
+
+        double polygonWidth = maxX - minX;
+        double polygonHeight = maxY - minY;
         double usableWidth = model.getZoneWidth() - 1.0 - 2.0 * DEFAULT_IMAGE_MARGIN;
         double usableHeight = model.getZoneHeight() - 1.0 - 2.0 * DEFAULT_IMAGE_MARGIN;
         double scale = (polygonWidth < EPSILON || polygonHeight < EPSILON) ? 1.0
             : Math.min(usableWidth / polygonWidth, usableHeight / polygonHeight);
         double scaledWidth = polygonWidth * scale;
         double scaledHeight = polygonHeight * scale;
-        double offsetX = DEFAULT_IMAGE_MARGIN + (usableWidth - scaledWidth) / 2.0;
-        double offsetY = DEFAULT_IMAGE_MARGIN + (usableHeight - scaledHeight) / 2.0;
 
-        return new RenderTransform(minX, minY, scale, offsetX, offsetY);
+        return new RenderTransform(minX, minY, scale,
+            DEFAULT_IMAGE_MARGIN + (usableWidth - scaledWidth) / 2.0,
+            DEFAULT_IMAGE_MARGIN + (usableHeight - scaledHeight) / 2.0);
     }
 
-    private static Bounds computeBounds(Polygon2D polygon)
+    /**
+    The same transformation, followed by a displacement to the right.
+    */
+    public RenderTransform movedRight(int pixels)
     {
-        Bounds bounds = new Bounds();
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            for ( Vertex2D vertex : contour.vertices ) {
-                bounds.include(vertex);
-            }
-        }
-        return bounds;
+        return new RenderTransform(minX, minY, scale, offsetX + pixels, offsetY);
+    }
+
+    public double projectX(double x)
+    {
+        return offsetX + (x - minX) * scale;
+    }
+
+    public double projectY(double y)
+    {
+        return offsetY + (y - minY) * scale;
     }
 
     public double getMinX()
@@ -78,21 +105,5 @@ public class RenderTransform
     public double getOffsetY()
     {
         return offsetY;
-    }
-
-    private static class Bounds
-    {
-        double minX = Double.MAX_VALUE;
-        double minY = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double maxY = -Double.MAX_VALUE;
-
-        void include(Vertex2D vertex)
-        {
-            minX = Math.min(minX, vertex.x);
-            minY = Math.min(minY, vertex.y);
-            maxX = Math.max(maxX, vertex.x);
-            maxY = Math.max(maxY, vertex.y);
-        }
     }
 }

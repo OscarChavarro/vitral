@@ -1,1 +1,11 @@
 // Gradle module descriptor migrated from Maven.
+
+tasks.register('printRuntimeClasspath') {
+    group = 'application'
+    description = 'Builds the program and prints its class path, so runAll.sh can start it many times without Gradle.'
+    def runtimeClasspath = sourceSets.main.runtimeClasspath
+    inputs.files(runtimeClasspath)
+    doLast {
+        println runtimeClasspath.asPath
+    }
+}

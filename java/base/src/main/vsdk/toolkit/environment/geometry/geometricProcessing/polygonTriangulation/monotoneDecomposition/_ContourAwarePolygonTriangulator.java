@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.List;
 
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.MonotoneDecompositionTriangulator;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 

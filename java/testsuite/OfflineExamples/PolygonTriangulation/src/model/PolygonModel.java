@@ -4,6 +4,10 @@ import java.util.Objects;
 
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 
+/**
+Immutable description of the work to do: the polygon to triangulate, and the
+image with two zones of the same size where it is drawn.
+*/
 public class PolygonModel
 {
     private final Polygon2D polygon2D;

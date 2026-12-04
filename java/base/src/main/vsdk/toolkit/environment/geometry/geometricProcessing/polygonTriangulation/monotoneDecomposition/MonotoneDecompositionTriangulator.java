@@ -1,18 +1,19 @@
-package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation;
+package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition._Construct;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition._ContourAwarePolygonTriangulator;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition._Monotone;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition._RandomSegmentOrder;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition._SegmentTableBuilder;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulation;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulator;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 
-public class MonotoneDecompositionTriangulator {
+/**
+Seidel's monotone decomposition. It does not add vertices. The contours of the
+polygon must not cross, overlap or touch each other, or themselves.
+*/
+public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
     /**
     Resulting triangle of a polygon triangulation. The three fields are
     0-based indices into the input polygon vertices, taken in the order the
@@ -69,6 +70,10 @@ public class MonotoneDecompositionTriangulator {
     }
 
     private void stage3IncrementalBatchedInsertion(int numVertices) {
+        buildTrapezoids(numVertices);
+    }
+
+    private void buildTrapezoids(int numVertices) {
         _Construct.constructTrapezoids(numVertices);
     }
 
@@ -88,6 +93,19 @@ public class MonotoneDecompositionTriangulator {
         }
 
         return ntriangles;
+    }
+
+    @Override
+    public PolygonTriangulation triangulate(Polygon2D input) {
+        ArrayList<Triangle> triangles = new ArrayList<>();
+        int triangleCount = triangulate(input, triangles);
+
+        PolygonTriangulation triangulation = new PolygonTriangulation(input);
+        for (int i = 0; i < triangleCount; ++i) {
+            Triangle triangle = triangles.get(i);
+            triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
+        }
+        return triangulation;
     }
 
     public int triangulate(Polygon2D input, List<Triangle> triangles) {
