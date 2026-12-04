@@ -1,9 +1,17 @@
 package vsdk.toolkit.processing;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
+import vsdk.toolkit.environment.geometry.element.GeometryContainment;
+import vsdk.toolkit.environment.geometry.element.Ray;
+import vsdk.toolkit.environment.geometry.element.RayCrossingQuery;
+import vsdk.toolkit.environment.geometry.element.RaySolidClassification;
+import vsdk.toolkit.environment.geometry.element.RaySolidQueryStatus;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.volume.BlobComponent;
 import vsdk.toolkit.environment.geometry.volume.BlobSolid;
@@ -199,5 +207,81 @@ class SolidBoundaryTessellatorTest
         assertThat(secondFiniteSet).isTrue();
         assertThat(mesh).isNotNull();
         expectEq(0, mesh.getNumTriangles());
+    }
+
+    /** A ball that cannot classify a whole line, only points, or not even them. */
+    private static final class PointwiseBall extends SimpleBody {
+        private static final long serialVersionUID = 1L;
+        private final GeometryContainment pointAnswer;
+
+        PointwiseBall(GeometryContainment pointAnswer) {
+            this.pointAnswer = pointAnswer;
+            setGeometry(new Sphere(1.0));
+        }
+
+        @Override
+        public RaySolidQueryStatus classifyRay(Ray ray, RayCrossingQuery query,
+            RaySolidClassification classification) {
+            return RaySolidQueryStatus.Unsupported;
+        }
+
+        @Override
+        public GeometryContainment classifyPoint(Vector3Dd point, double tolerance) {
+            return pointAnswer != null ? pointAnswer : super.classifyPoint(point, tolerance);
+        }
+
+        @Override
+        public GeometryContainment classifyPointCertified(Vector3Dd point, double tolerance) {
+            return pointAnswer == GeometryContainment.Indeterminate ?
+                pointAnswer : super.classifyPointCertified(point, tolerance);
+        }
+    }
+
+    private static GeometryBounds ballRegion()
+    {
+        GeometryBounds region = new GeometryBounds();
+        region.setFinite(new Vector3Dd(-1.1, -1.1, -1.1), new Vector3Dd(1.1, 1.1, 1.1));
+        return region;
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @EnumSource(value = GeometryContainment.class, names = "Unsupported")
+    void given_aBodyWithoutRayClassification_when_tessellated_then_itsPointsGiveTheSameMesh(
+        GeometryContainment pointAnswer)
+    {
+        // 1. Arrange
+        SimpleBody ball = new SimpleBody();
+        ball.setGeometry(new Sphere(1.0));
+        TriangleMesh expected = SolidBoundaryTessellator.tessellate(ball, ballRegion(), 16,
+            new SolidBoundaryTessellationReport());
+        SolidBoundaryTessellationReport report = new SolidBoundaryTessellationReport();
+
+        // Action
+        TriangleMesh mesh = SolidBoundaryTessellator.tessellate(
+            new PointwiseBall(pointAnswer), ballRegion(), 16, report);
+
+        // Assert
+        assertThat(report.pointClassifiedLines)
+            .isEqualTo((report.nodeCounts[1] - 2)*(report.nodeCounts[2] - 2));
+        assertThat(report.unknownNodes).isZero();
+        assertThat(mesh.getVertexPositions()).isEqualTo(expected.getVertexPositions());
+        assertThat(mesh.getTriangleIndexes()).isEqualTo(expected.getTriangleIndexes());
+    }
+
+    @Test
+    void given_aBodyOfUnknownContainment_when_tessellated_then_theNodesCountAsOutside()
+    {
+        // 1. Arrange
+        SolidBoundaryTessellationReport report = new SolidBoundaryTessellationReport();
+
+        // Action
+        TriangleMesh mesh = SolidBoundaryTessellator.tessellate(
+            new PointwiseBall(GeometryContainment.Indeterminate), ballRegion(), 8, report);
+
+        // Assert
+        assertThat(report.unknownNodes).isEqualTo((report.nodeCounts[0] - 2)*
+            (report.nodeCounts[1] - 2)*(report.nodeCounts[2] - 2));
+        assertThat(mesh.getNumTriangles()).isZero();
     }
 }

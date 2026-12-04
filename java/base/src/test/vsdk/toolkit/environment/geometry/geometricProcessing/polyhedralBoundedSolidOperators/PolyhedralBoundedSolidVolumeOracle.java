@@ -118,7 +118,8 @@ public final class PolyhedralBoundedSolidVolumeOracle
     /**
     Volume of the convex polytope { x : n_k.x <= d_k }: each plane is
     clipped against all others (Sutherland-Hodgman) and the face areas are
-    accumulated with the divergence theorem. Duplicate planes are merged.
+    accumulated with the divergence theorem. Duplicate planes are merged, and
+    two opposite half spaces with the same plane give no volume.
     */
     public static double convexVolume(List<double[]> input)
     {
@@ -134,6 +135,14 @@ public final class PolyhedralBoundedSolidVolumeOracle
                      Math.abs(p[2] - q[2]) < 1e-12 &&
                      Math.abs(p[3] - q[3]) < 1e-12 ) {
                     duplicate = true;
+                }
+                if ( Math.abs(p[0] + q[0]) < 1e-12 &&
+                     Math.abs(p[1] + q[1]) < 1e-12 &&
+                     Math.abs(p[2] + q[2]) < 1e-12 &&
+                     Math.abs(p[3] + q[3]) < 1e-12 ) {
+                    // The polytope is flat: with rounding noise only one of
+                    // its two coincident faces could survive the clipping.
+                    return 0.0;
                 }
             }
             if ( !duplicate ) {

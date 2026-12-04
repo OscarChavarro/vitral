@@ -3,7 +3,6 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedS
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidEulerOperators;
 
 // Java classes
-import java.util.ArrayList;
 
 // Vitral classes
 import java.util.List;
@@ -16,7 +15,6 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 import vsdk.toolkit.environment.geometry.curve.ParametricCurve;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
-import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidGeometricValidator;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidNumericPolicy;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidValidationEngine;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidStructuralCopy;
@@ -137,7 +135,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
         Vector3Dd firstEndpointPosition = new Vector3Dd(
             first.next().startingVertex.position);
         Vector3Dd lastEndpointPosition = new Vector3Dd(
-            last.startingVertex.position);
+            last.next().startingVertex.position);
         boolean firstEndpointOnAxis = isOnXAxis(firstEndpointPosition,
             axisTolerance);
         boolean lastEndpointOnAxis = isOnXAxis(lastEndpointPosition,
@@ -182,12 +180,14 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
 
         // [MANT1988] 12.2: if a profile endpoint lies on the rotation axis,
         // cap vertices collapse to a single pole instead of leaving a
-        // degenerate ring of coincident points.
+        // degenerate ring of coincident points. The face of the wire becomes
+        // the cap of its last endpoint, and the face that closes the sweep
+        // the one of the first.
         if ( firstEndpointOnAxis ) {
-            collapseFaceToAxisVertex(headf, firstEndpointPosition.x());
+            collapseFaceToAxisVertex(tailf, firstEndpointPosition.x());
         }
         if ( lastEndpointOnAxis ) {
-            collapseFaceToAxisVertex(tailf, lastEndpointPosition.x());
+            collapseFaceToAxisVertex(headf, lastEndpointPosition.x());
         }
         if ( firstEndpointOnAxis || lastEndpointOnAxis ) {
             PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid);
@@ -578,8 +578,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
     /**
     Reports which path produced the last `setOp` result on the calling
     thread: "normal-pipeline" when the [MANT1988] Ch. 15 pipeline answered,
-    otherwise the name of the preflight that did (for example
-    "touching-only-preflight" or "no-intersection-after-classify").
+    "no-intersection-after-classify" when the boundaries do not cross.
     Returns null before the first call or when the last call failed before
     producing a result.
     */

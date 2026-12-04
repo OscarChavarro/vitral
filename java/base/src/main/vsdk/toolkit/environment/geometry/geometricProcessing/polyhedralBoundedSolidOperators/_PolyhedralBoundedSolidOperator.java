@@ -994,47 +994,4 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             }
         }
     }
-
-    /**
-    This method checks whether the edges `he.previous().parentEdge` and
-    `he.parentEdge` make a convex (less than 180 degrees) or concave
-    (larger than 180 degrees) angle. In the first case the method returns
-    `false` and `true` for the second case.
-    This is an answer to problem [MANT1988].13.6.
-    Current implementation intentionally follows the legacy boolean-kernel
-    predicate: the sector is wide when the cross product of its two boundary
-    vectors is degenerate or points opposite to the parent face normal.
-
-    PRE: Parent solid should be previously validated to contain correct
-    face equations.
-
-    This protected method is here for exclusive use of subclasses
-    `_PolyhedralBoundedSolidSplitter` and `_PolyhedralBoundedSolidSetOperator`.
-    */
-    protected static boolean checkWideness (_PolyhedralBoundedSolidHalfEdge he)
-    {
-        if ( he == null || he.parentLoop == null ||
-             he.parentLoop.parentFace == null ||
-             he.parentLoop.parentFace.getContainingPlane() == null ||
-             he.previous() == null || he.next() == null ) {
-            return true;
-        }
-
-        Vector3Dd ref1;
-        Vector3Dd ref2;
-        Vector3Dd ref12;
-
-        ref1 = he.previous().startingVertex.position.subtract(
-            he.startingVertex.position);
-        ref2 = he.next().startingVertex.position.subtract(
-            he.startingVertex.position);
-        ref12 = ref1.crossProduct(ref2);
-        // Collinear edges: |ref1 x ref2| is |ref1| |ref2| sin(angle), so the
-        // test compares the sine, not an area that shrinks with the model.
-        if ( ref12.length() < VSDK.EPSILON * ref1.length() * ref2.length() ) {
-            return true;
-        }
-        return ref12.dotProduct(
-            he.parentLoop.parentFace.getContainingPlane().getNormal()) <= 0.0;
-    }
 }

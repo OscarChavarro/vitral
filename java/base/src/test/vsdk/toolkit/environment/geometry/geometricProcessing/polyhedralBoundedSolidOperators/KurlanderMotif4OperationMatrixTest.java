@@ -125,8 +125,7 @@ class KurlanderMotif4OperationMatrixTest
 
     /**
     For each motif, run the 4 boolean operations and verify that all of them
-    produce {@link OpStatus#OK}. For each operation, print the trace of
-    vertices created during the intersection.
+    produce {@link OpStatus#OK}.
     */
     @ParameterizedTest(name = "motif[{0}]")
     @MethodSource("allMotifIndices")
@@ -142,15 +141,6 @@ class KurlanderMotif4OperationMatrixTest
 
             // Action
             PolyhedralBoundedSolid result = executeOp(ops[0], ops[1], opIdx);
-
-            System.out.printf("[PARAM]   op=%s — intersection vertices:%n",
-                OP_NAMES[opIdx]);
-            for ( String event : _PolyhedralBoundedSolidSetIntersector.intersectionTrace ) {
-                System.out.println("[PARAM]     " + event);
-            }
-            if ( _PolyhedralBoundedSolidSetIntersector.intersectionTrace.isEmpty() ) {
-                System.out.println("[PARAM]     (none)");
-            }
 
             OpStatus status = classify(result);
 

@@ -2,6 +2,7 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedS
 
 import org.junit.jupiter.api.Test;
 
+import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidVolumeOracle.OrientedBox;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
@@ -49,6 +50,33 @@ class LaminaPolicyTest
             .isCloseTo(0.0, offset(1.0e-12));
         assertThat(PolyhedralBoundedSolidValidationEngine.validateStrict(
             result, new StringBuilder())).isTrue();
+    }
+
+    /**
+    A shared part that is not the intersection of two convex faces gives no
+    lamina: the regularised answer, the empty solid, is returned.
+    */
+    @Test
+    void given_solidsSharingANonConvexPart_when_intersecting_then_emptyAndTheOthersKeepTheVolume()
+    {
+        // 1. Arrange
+        CellSolid below = CellSolid.ofBoxes(0, 0, 0, 4, 4, 1);
+        CellSolid above = CellSolid.ofBoxes(1, 1, 1, 3, 2, 2, 1, 2, 1, 2, 3, 2);
+        Matrix4x4d identity = new Matrix4x4d();
+
+        // Action
+        PolyhedralBoundedSolid common = PolyhedralBoundedSolidModeler.setOp(
+            below.toSolid(identity), above.toSolid(identity),
+            PolyhedralBoundedSolidModeler.INTERSECTION);
+        PolyhedralBoundedSolid union = PolyhedralBoundedSolidModeler.setOp(
+            below.toSolid(identity), above.toSolid(identity),
+            PolyhedralBoundedSolidModeler.UNION);
+
+        // Assert
+        assertThat(PolyhedralBoundedSolidModeler.isEmptyResult(common))
+            .isTrue();
+        assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(union))
+            .isCloseTo(19.0, offset(1.0e-12));
     }
 
     @Test

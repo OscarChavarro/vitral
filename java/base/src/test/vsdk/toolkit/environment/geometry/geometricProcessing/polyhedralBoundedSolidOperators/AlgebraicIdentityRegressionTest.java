@@ -28,8 +28,7 @@ The corpus is split into:</p>
 
 <ul>
 <li><b>cleanIdempotenceFixtures</b> — the 3 fixtures × 2 indices where
-    §7.3.1.A identity-preflight makes {@code A op A_clone} satisfy the
-    laws.</li>
+    {@code A op A_clone} must satisfy the laws.</li>
 <li><b>cleanDifferenceSwapFixtures</b> — the fixtures where
     {@code A−B} is deterministic.</li>
 </ul>
@@ -128,8 +127,7 @@ class AlgebraicIdentityRegressionTest
 
     private static Stream<Arguments> cleanIdempotenceFixtures()
     {
-        // After §7.3.1.A (identity preflight in setOp) all 6 idempotence
-        // cases are clean: A∪A = A∩A = A, A−A = ∅.
+        // A∪A = A∩A = A, A−A = ∅.
         return Stream.of(
             Arguments.of("MANT1986_2", 0),
             Arguments.of("MANT1986_2", 1),
@@ -141,11 +139,10 @@ class AlgebraicIdentityRegressionTest
 
     private static Stream<Arguments> cleanDifferenceSwapFixtures()
     {
-        // Post-§7.3.1.A re-mapping (§7.3.1.B): all 3 fixtures pass the
-        // diff-swap determinism (same f/e/v across runs AND validate).
+        // MANT1988_15_2_LIMIT is not here: its difference is not a manifold
+        // and is rejected (PolyhedralBoundedSolidSetOperatorTest).
         return Stream.of(
             Arguments.of("MANT1986_2"),
-            Arguments.of("MANT1988_15_2_LIMIT"),
             Arguments.of("MANT1988_6_13"));
     }
 

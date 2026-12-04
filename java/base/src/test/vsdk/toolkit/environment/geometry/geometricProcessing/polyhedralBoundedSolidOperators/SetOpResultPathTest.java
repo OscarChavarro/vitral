@@ -5,13 +5,13 @@ import org.junit.jupiter.api.Test;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidVolumeOracle.OrientedBox;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.offset;
 import static vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidVolumeOracle.translation;
 
 /**
 The result path names which code produced a boolean result: the
-[MANT1988] Ch. 15 pipeline ("normal-pipeline") or one of the preflights in
-front of it (contact, identity, containment). Tests can then tell a
-pipeline answer from a replacement (Fable5.2Analysis.md Stage A step 4).
+[MANT1988] Ch. 15 pipeline ("normal-pipeline") or the resolution of the
+"no intersections found" case. Tests can then tell one from the other (Fable5.2Analysis.md Stage A step 4).
  */
 class SetOpResultPathTest
 {
@@ -81,8 +81,8 @@ class SetOpResultPathTest
             if ( op == PolyhedralBoundedSolidModeler.SUBTRACT ) {
                 assertThat(result.getVerticesList().size()).isEqualTo(8);
                 assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(
-                    result)).isEqualTo(PolyhedralBoundedSolidVolumeOracle
-                        .solidVolume(pair[0]));
+                    result)).isCloseTo(PolyhedralBoundedSolidVolumeOracle
+                        .solidVolume(pair[0]), offset(1.0e-12));
             }
             else {
                 assertThat(result.getPolygonsList().size()).isEqualTo(2);

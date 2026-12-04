@@ -1,8 +1,11 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 
+import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidEdge;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidFace;
+import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidVertex;
 
 /**
 Per-invocation mutable state for one boolean set-operation: the Mantyla
@@ -18,6 +21,9 @@ per-operation list state is carried here.</p>
  */
 final class _SetOperationContext
 {
+    /** Part of the usual reach with which contacts are looked for. */
+    final double reachFactor;
+
     /** Following variable `sonvv` from program [MANT1988].15.1. */
     ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> sonvv;
 
@@ -28,10 +34,10 @@ final class _SetOperationContext
     ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> sonvb;
 
     /** Following variable `sonea` from program [MANT1988].15.1. */
-    ArrayList<_PolyhedralBoundedSolidSetOperatorNullEdge> sonea;
+    ArrayList<_PolyhedralBoundedSolidEdge> sonea;
 
     /** Following variable `soneb` from program [MANT1988].15.1. */
-    ArrayList<_PolyhedralBoundedSolidSetOperatorNullEdge> soneb;
+    ArrayList<_PolyhedralBoundedSolidEdge> soneb;
 
     /** Following variable `sonfa` from program [MANT1988].15.1. */
     ArrayList<_PolyhedralBoundedSolidFace> sonfa;
@@ -39,6 +45,18 @@ final class _SetOperationContext
     /** Following variable `sonfb` from program [MANT1988].15.1. */
     ArrayList<_PolyhedralBoundedSolidFace> sonfb;
 
-    /** Pair indices of the null faces, as the connect stage matched them. */
-    _PolyhedralBoundedSolidSetNullEdgesConnector.ConnectResult connected;
+    /** Rays of the intersection curve: 2 i and 2 i + 1 are those of the null
+    edges `sonea[i]` and `soneb[i]`. */
+    final ArrayList<_SetOperationCurveRay> rays =
+        new ArrayList<_SetOperationCurveRay>();
+
+    /** Side of the other solid for every vertex at the ends of a null edge. */
+    final IdentityHashMap<_PolyhedralBoundedSolidVertex, Boolean>
+        insideByVertex =
+            new IdentityHashMap<_PolyhedralBoundedSolidVertex, Boolean>();
+
+    _SetOperationContext(double reachFactor)
+    {
+        this.reachFactor = reachFactor;
+    }
 }

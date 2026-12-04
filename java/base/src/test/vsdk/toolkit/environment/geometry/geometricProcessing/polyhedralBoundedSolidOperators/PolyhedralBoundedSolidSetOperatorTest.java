@@ -12,6 +12,8 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidModeler;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.offset;
 
 /**
 Policy tests for no-intersection, touching-only, and containment boolean
@@ -183,28 +185,45 @@ class PolyhedralBoundedSolidSetOperatorTest
             .validateStrict(result)).isTrue();
     }
 
-    @ParameterizedTest
-    @MethodSource("mant1988IntermediateOnlySamples")
-    void given_mant1988Section15_2Scenarios_when_pseudomanifoldOperations_then_resultRemainsIntermediateButNotStrict(
-        int situation, int op)
+    /**
+    The upper edge of the wedge lies on the upper face of the block. The
+    union is a manifold: the part of the wedge outside the block has a
+    section of 0.5 * 0.55 * 0.3 and a length of 0.775 - 0.5.
+    */
+    @org.junit.jupiter.api.Test
+    void given_mant1988Section15_2WedgeOnTheUpperFace_when_united_then_resultIsStrictAndExact()
     {
         // 1. Arrange
         PolyhedralBoundedSolid[] operands =
-            PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(
-                situation);
-        PolyhedralBoundedSolid solidA = operands[0];
-        PolyhedralBoundedSolid solidB = operands[1];
+            PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(0);
 
         // Action
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
-            solidA, solidB, op, false, true, false);
+            operands[0], operands[1], PolyhedralBoundedSolidModeler.UNION,
+            false, true, true);
 
         // Assert
-        assertThat(result).isNotNull();
-        assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
-        assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateStrict(result)).isFalse();
+        assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(result))
+            .isCloseTo(0.3 + 0.0825 * 0.275, offset(1.0e-12));
+    }
+
+    /**
+    Without the wedge the two halves of the block touch only along that
+    edge, which is not a manifold.
+    */
+    @org.junit.jupiter.api.Test
+    void given_mant1988Section15_2WedgeOnTheUpperFace_when_subtracted_then_resultIsRejected()
+    {
+        // 1. Arrange
+        PolyhedralBoundedSolid[] operands =
+            PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(0);
+
+        // Action / Assert
+        assertThatThrownBy(() -> PolyhedralBoundedSolidModeler.setOp(
+            operands[0], operands[1], PolyhedralBoundedSolidModeler.SUBTRACT,
+            false, true, false))
+            .isInstanceOf(NonManifoldBooleanResultException.class)
+            .hasMessageContaining("along an edge");
     }
 
     @org.junit.jupiter.api.Test
@@ -430,14 +449,6 @@ class PolyhedralBoundedSolidSetOperatorTest
             Arguments.of(1, PolyhedralBoundedSolidModeler.UNION),
             Arguments.of(1, PolyhedralBoundedSolidModeler.INTERSECTION),
             Arguments.of(1, PolyhedralBoundedSolidModeler.SUBTRACT)
-        );
-    }
-
-    private static Stream<Arguments> mant1988IntermediateOnlySamples()
-    {
-        return Stream.of(
-            Arguments.of(0, PolyhedralBoundedSolidModeler.UNION),
-            Arguments.of(0, PolyhedralBoundedSolidModeler.SUBTRACT)
         );
     }
 

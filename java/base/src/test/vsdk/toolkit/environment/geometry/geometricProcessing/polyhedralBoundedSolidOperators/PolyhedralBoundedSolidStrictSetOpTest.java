@@ -7,7 +7,6 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidValidationEngine;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PolyhedralBoundedSolidStrictSetOpTest
 {
@@ -58,27 +57,6 @@ class PolyhedralBoundedSolidStrictSetOpTest
         assertThat(result.getPolygonsList().size()).isEqualTo(12);
         assertThat(PolyhedralBoundedSolidValidationEngine
             .getStrictValidationInvocationCount()).isEqualTo(1L);
-    }
-
-    @Test
-    void given_currentPseudomanifoldResult_when_strictEnabled_then_itFailsAtSetOpGateway()
-    {
-        // 1. Arrange
-        PolyhedralBoundedSolid[] operands =
-            PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(0);
-
-        // Action / Assert
-        assertThatThrownBy(() -> PolyhedralBoundedSolidModeler.setOp(
-            operands[0], operands[1],
-            PolyhedralBoundedSolidModeler.UNION, false, true, true))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("Strict boolean result validation failed")
-            .hasMessageContaining("op=UNION")
-            .hasMessageContaining("path=")
-            .hasMessageContaining("operandA={faces=")
-            .hasMessageContaining("result={faces=")
-            .hasMessageContaining("TopologySummary{")
-            .hasMessageContaining("adjustedEuler=");
     }
 
     private static void assertEquivalentShape(

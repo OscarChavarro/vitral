@@ -81,9 +81,7 @@ class CsgKurlanderBowlFirstStarRegressionTest
         // Assert
         assertThat(result).isNotNull();
         assertThat(_PolyhedralBoundedSolidSetNullEdgesConnector
-            .getLastLooseACount()).isZero();
-        assertThat(_PolyhedralBoundedSolidSetNullEdgesConnector
-            .getLastLooseBCount()).isZero();
+            .getLastLooseEndCount()).isZero();
     }
 
     @Test

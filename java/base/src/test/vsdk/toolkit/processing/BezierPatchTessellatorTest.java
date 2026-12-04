@@ -1,9 +1,12 @@
 package vsdk.toolkit.processing;
 
+import java.util.Arrays;
+
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.BezierPatchSubdivision;
+import vsdk.toolkit.environment.geometry.surface.QuadMesh;
 import vsdk.toolkit.environment.geometry.surface.SubdividedBezierPatch;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 
@@ -75,5 +78,107 @@ class BezierPatchTessellatorTest
         expectGt(center.z(), 0.9);
         assertThat(firstMesh).isNull();
         assertThat(secondMesh).isNull();
+    }
+
+    @Test
+    void given_aPatch_when_tessellatedInQuads_then_itsCellsFollowTheParameters()
+    {
+        // 1. Arrange
+        Vector3Dd[][] net = new Vector3Dd[4][4];
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                net[i][j] = new Vector3Dd(i, j, 0.2*i*j);
+            }
+        }
+        SubdividedBezierPatch patch = new SubdividedBezierPatch(BezierPatchSubdivision.UniformGrid, 4, 4, 0.0, net);
+
+        // Action
+        QuadMesh mesh = BezierPatchTessellator.tessellateQuads(patch, 2, 3);
+
+        // Assert
+        assertThat(mesh.getNumVertices()).isEqualTo(3*4);
+        assertThat(mesh.getNumQuads()).isEqualTo(2*3);
+        for (int i = 0; i <= 2; i++) {
+            for (int j = 0; j <= 3; j++) {
+                final int v = 3*(i*4 + j);
+                final double[] p = mesh.getVertexPositions();
+                final Vector3Dd expected = patch.evaluate(i/2.0, j/3.0);
+                assertThat(new Vector3Dd(p[v], p[v + 1], p[v + 2])).isEqualTo(expected);
+            }
+        }
+        // First and last cells: along +u and then along +v
+        assertThat(Arrays.copyOfRange(mesh.getQuadIndices(), 0, 4)).containsExactly(0, 4, 5, 1);
+        assertThat(Arrays.copyOfRange(mesh.getQuadIndices(), 20, 24)).containsExactly(6, 10, 11, 7);
+    }
+
+    @Test
+    void given_stepsOutOfRange_when_tessellated_then_returnsNull()
+    {
+        // 1. Arrange
+        Vector3Dd[][] net = new Vector3Dd[4][4];
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                net[i][j] = new Vector3Dd(i, j, 0);
+            }
+        }
+        SubdividedBezierPatch patch = new SubdividedBezierPatch(BezierPatchSubdivision.UniformGrid, 4, 4, 0.0, net);
+        final int over = BezierPatchTessellator.MAXIMUM_STEPS + 1;
+        final int[][] wrongSteps = {{0, 1}, {1, 0}, {over, 1}, {1, over}};
+
+        for (int[] steps : wrongSteps) {
+            // Action
+            TriangleMesh triangles = BezierPatchTessellator.tessellate(patch, steps[0], steps[1]);
+            QuadMesh quads = BezierPatchTessellator.tessellateQuads(patch, steps[0], steps[1]);
+
+            // Assert
+            assertThat(triangles).isNull();
+            assertThat(quads).isNull();
+        }
+    }
+
+    @Test
+    void given_aPatchWithACollapsedEdge_when_tessellated_then_theNormalsThereAreTheOnesOfItsTriangles()
+    {
+        // 1. Arrange
+        // All the points of the edge u = 0 are the apex, where S_v vanishes
+        Vector3Dd[][] net = new Vector3Dd[4][4];
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                net[i][j] = new Vector3Dd(i, i*(j - 1.5), 0);
+            }
+        }
+        SubdividedBezierPatch patch = new SubdividedBezierPatch(BezierPatchSubdivision.UniformGrid, 4, 4, 0.0, net);
+
+        // Action
+        Vector3Dd atTheApex = BezierPatchTessellator.surfaceNormal(patch, 0, 0.5);
+        TriangleMesh mesh = BezierPatchTessellator.tessellate(patch, 2, 2);
+
+        // Assert
+        assertThat(atTheApex.length()).isZero();
+        for (int v = 0; v < mesh.getNumVertices(); v++) {
+            // The last vertex of the collapsed edge only has a triangle without area
+            if (v == 2) continue;
+            final double[] normals = mesh.getVertexNormals();
+            final Vector3Dd n = new Vector3Dd(normals[3*v], normals[3*v + 1], normals[3*v + 2]);
+            expectLt(n.subtract(new Vector3Dd(0, 0, 1)).length(), 1e-12, "" + v);
+        }
+    }
+
+    @Test
+    void given_aPatchCollapsedToAPoint_when_tessellated_then_itsNormalsStayZero()
+    {
+        // 1. Arrange
+        Vector3Dd[][] net = new Vector3Dd[4][4];
+        for (Vector3Dd[] row : net) {
+            Arrays.fill(row, new Vector3Dd(1, 2, 3));
+        }
+        SubdividedBezierPatch patch = new SubdividedBezierPatch(BezierPatchSubdivision.UniformGrid, 4, 4, 0.0, net);
+
+        // Action
+        TriangleMesh mesh = BezierPatchTessellator.tessellate(patch, 1, 1);
+
+        // Assert
+        assertThat(mesh.getVertexNormals()).containsOnly(0.0);
+        assertThat(mesh.getTriangleNormals()).containsOnly(0.0);
     }
 }

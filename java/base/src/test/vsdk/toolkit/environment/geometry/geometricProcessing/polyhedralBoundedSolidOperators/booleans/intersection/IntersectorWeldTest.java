@@ -10,16 +10,8 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
-Acceptance tests for §4.2 of the stage-2 hardening plan: post-Generate weld
-of coincident intersection vertices.
-
-<p>These tests verify that after setOpGenerate runs and the weld pass fires,
-the result solid contains no spatially coincident vertices.  The weld pass
-is critical for preventing the Classify and Connect phases from seeing
-duplicate nodes that share the same position.</p>
-
-<p>Traceability: §4.2 (weldIntersectionVertices + pruneStaleVertexFaceEntries),
-plan-csg-boolean-fix-stage2.md, 2026-05-14.</p>
+The generate stage makes one vertex of each contact, so the result of an
+operation has no two vertices at the same position.
 */
 class IntersectorWeldTest
 {
@@ -55,7 +47,7 @@ class IntersectorWeldTest
 
         // Assert
         assertThat(noCoincident)
-            .as("result must have no coincident vertices after weld: " + msg)
+            .as("result must have no coincident vertices: " + msg)
             .isTrue();
     }
 
@@ -89,7 +81,7 @@ class IntersectorWeldTest
 
         // Assert
         assertThat(noCoincident)
-            .as("result must have no coincident vertices after weld: " + msg)
+            .as("result must have no coincident vertices: " + msg)
             .isTrue();
     }
 }

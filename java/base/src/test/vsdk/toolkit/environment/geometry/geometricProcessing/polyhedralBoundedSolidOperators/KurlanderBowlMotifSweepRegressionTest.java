@@ -26,11 +26,8 @@ class KurlanderBowlMotifSweepRegressionTest
 {
     /**
     Minimum number of motifs that must classify as OK.
-    Observed after mythosPlan Phase 3 (2026-06-11): 40/40 — all stars and
-    all moons (curve-ordered connect; see
-    _PolyhedralBoundedSolidSetIntersectionCurveBuilder). The ring rescue
-    that this needed until plan-stage11 was removed once rings were
-    distributed on both solids for every operation.
+    Observed since mythosPlan Phase 3 (2026-06-11): 40/40, all stars and
+    all moons.
     */
     private static final int MINIMUM_OK_COUNT = 40;
 
@@ -76,8 +73,6 @@ class KurlanderBowlMotifSweepRegressionTest
             }
 
             try {
-                _PolyhedralBoundedSolidSetNullEdgesConnector
-                    .clearLastCurveReport();
                 result = PolyhedralBoundedSolidModeler.setOp(
                     operands[0], operands[1],
                     PolyhedralBoundedSolidModeler.SUBTRACT, false);
@@ -149,12 +144,8 @@ class KurlanderBowlMotifSweepRegressionTest
                     }
                 }
             }
-            _PolyhedralBoundedSolidSetIntersectionCurveBuilder.Report
-                curveReport = _PolyhedralBoundedSolidSetNullEdgesConnector
-                    .getLastCurveReport();
             System.out.println("[SWEEP-" + status + "] " + tag +
-                " motif=" + motif + detail +
-                (curveReport == null ? "" : " | " + curveReport.summarize()));
+                " motif=" + motif + detail);
         }
 
         int failures = empty + invalid + blackFaces + exception;

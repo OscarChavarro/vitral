@@ -4,6 +4,7 @@ import java.io.Serial;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.Entity;
+import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.geometry.element.Ray;
@@ -111,38 +112,46 @@ public class SimpleBodyGroup extends Entity {
     }
 
     /**
-    Given a Ray in world coordinates, this method calculates the intersection
-    with a Geometry located at the position and with the rotation stored
-    in this object. Note that this method only relies in the capability of
-    a geometry to calculate an intersection with a ray IN IT'S OWN OBJECT
-    SPACE COORDINATES. Note that this technique is a central part of the
-    VSDK geometric modeling proposal, where geometric transformations are
-    not included in the geometries representations, making the internal
-    code of `doIntersectionFirstHit` methods much easier to develop and maintain.
+    Given a Ray in world coordinates, this method calculates its nearest
+    intersection with the bodies of the group. Each body is placed inside the
+    group by its own transformation, and the group by its position, rotation
+    and scale (see `getTransformationMatrix`).
     @param inOutRay
-    @return true if given line intersects with any body inside current body
-    group
+    @return the given ray (with unit direction) with the distance to the
+    nearest intersection, or null if it intersects no body or the scale of the
+    group is not invertible
     */
     public Ray doIntersectionFirstHit(Ray inOutRay)
     {
-        Ray myRay;
         int i;
+
+        if ( Math.abs(scale.x()) <= VSDK.EPSILON ||
+             Math.abs(scale.y()) <= VSDK.EPSILON ||
+             Math.abs(scale.z()) <= VSDK.EPSILON ) {
+            return null;
+        }
 
         inOutRay = inOutRay.withT(Double.MAX_VALUE);
 
-        myRay = new Ray (
-            rotationInverse.multiply(inOutRay.getOrigin().subtract(position)),
-            rotationInverse.multiply(inOutRay.getDirection())
-        );
-        myRay = myRay.withT(inOutRay.getT());
+        Vector3Dd origin = rotationInverse.multiply(inOutRay.getOrigin().subtract(position));
+        Vector3Dd direction = rotationInverse.multiply(inOutRay.getDirection());
+        direction = new Vector3Dd(direction.x() / scale.x(),
+            direction.y() / scale.y(), direction.z() / scale.z());
+        // Length in the group of a unit of distance in the world
+        double groupLength = direction.length();
+        Ray myRay = new Ray(
+            new Vector3Dd(origin.x() / scale.x(), origin.y() / scale.y(),
+                origin.z() / scale.z()),
+            direction, inOutRay.getT());
 
         Ray nearestHit = null;
 
         for ( i = 0; i < bodies.size(); i++ ) {
             RayHit hit = new RayHit();
-            if ( bodies.get(i).getGeometry().doIntersectionFirstHit(myRay, hit) ) {
-                if ( hit.getRay().getT() < inOutRay.getT() ) {
-                    inOutRay = inOutRay.withT(hit.getRay().getT());
+            if ( bodies.get(i).doIntersectionFirstHit(myRay, hit) && hit.getRay() != null ) {
+                double t = hit.getRay().getT() / groupLength;
+                if ( t < inOutRay.getT() ) {
+                    inOutRay = inOutRay.withT(t);
                     nearestHit = inOutRay;
                 }
             }
@@ -150,6 +159,12 @@ public class SimpleBodyGroup extends Entity {
         return nearestHit;
     }
 
+    /**
+    @return minimum and maximum coordinates of the bodies of the group, in the
+    coordinates of the group (without the transformation of the group itself).
+    Bodies without geometry are skipped. For a group without geometry the
+    minimums are greater than the maximums
+    */
     public double[] getMinMax()
     {
         //-----------------------------------------------------------------
@@ -162,11 +177,19 @@ public class SimpleBodyGroup extends Entity {
 
         for ( i = 0; i < bodies.size(); i++ ) {
             bi = bodies.get(i);
+            if ( bi.getGeometry() == null ) {
+                continue;
+            }
             minmaxSub = bi.getGeometry().getMinMax();
-            R = bi.getRotation();
-            T = T.translation(bi.getPosition());
-            S = S.scale(bi.getScale()); 
-            M = T.multiply(R).multiply(S);
+            if ( bi.supportsDecomposedPlacement() ) {
+                R = bi.getRotation();
+                T = T.translation(bi.getPosition());
+                S = S.scale(bi.getScale());
+                M = T.multiply(R).multiply(S);
+            }
+            else {
+                M = bi.getTransformationMatrix();
+            }
 
             p2 = M.multiply(new Vector3Dd(minmaxSub[0], minmaxSub[1], minmaxSub[2]));
             points.add(p2);

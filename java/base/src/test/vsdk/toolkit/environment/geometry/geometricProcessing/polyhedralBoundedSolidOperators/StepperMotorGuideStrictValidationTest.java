@@ -7,37 +7,41 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidValidationEngine;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.offset;
 
 class StepperMotorGuideStrictValidationTest
 {
+    /**
+    The coupler fills the lower part of the sleeve: they share a wall of 32
+    faces and nothing else, so the volumes add up. The kernel used to leave
+    a loop with two edges in the maximized result.
+    */
     @Test
-    void given_coincidentLegacyCouplerAndSleeve_when_defaultUnion_then_failureIsImmediate()
+    void given_coincidentLegacyCouplerAndSleeve_when_defaultUnion_then_resultIsStrictAndTheVolumesAddUp()
     {
         // 1. Arrange
         PolyhedralBoundedSolid coupler =
             StepperMotorGuideCsgFixture.createLegacyLowerCoupler();
         PolyhedralBoundedSolid sleeve =
             StepperMotorGuideCsgFixture.createLegacyBearingSleeve();
+        double expected =
+            PolyhedralBoundedSolidVolumeOracle.solidVolume(coupler) +
+            PolyhedralBoundedSolidVolumeOracle.solidVolume(sleeve);
 
-        // Action / Assert
-        assertThatThrownBy(() -> PolyhedralBoundedSolidModeler.setOp(
+        // Action
+        PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             coupler, sleeve, PolyhedralBoundedSolidModeler.UNION,
-            false, true))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("Strict boolean result validation failed")
-            .hasMessageContaining("op=UNION")
-            .hasMessageContaining("path=normal-pipeline")
-            .hasMessageContaining("TopologySummary{")
-            // The face id depends on processing order (it moved from 4 to 3
-            // when lkemr stopped leaving the bridge half in the ring); the
-            // defect is the short loop, whatever face carries it.
-            .hasMessageMatching(
-                "(?s).*Face \\[\\d+\\] has a loop with fewer than 3 edges.*");
+            false, true);
+
+        // Assert
+        assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(result))
+            .isCloseTo(expected, offset(1.0e-9));
+        assertThat(StepperMotorGuideCsgFixture
+            .hasLoopWithFewerThanThreeDistinctEdges(result)).isFalse();
     }
 
     @Test
-    void given_coincidentLegacyCouplerAndSleeve_when_explicitOptOut_then_legacyInvalidResultIsPreserved()
+    void given_coincidentLegacyCouplerAndSleeve_when_explicitOptOut_then_strictValidationIsNotRun()
     {
         // 1. Arrange
         PolyhedralBoundedSolid coupler =
@@ -51,22 +55,13 @@ class StepperMotorGuideStrictValidationTest
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             coupler, sleeve,
             PolyhedralBoundedSolidModeler.UNION, false, true, false);
+        long invocations = PolyhedralBoundedSolidValidationEngine
+            .getStrictValidationInvocationCount();
 
         // Assert
-        PolyhedralBoundedSolidTopologySummary summary =
-            PolyhedralBoundedSolidTopologySummary.from(result);
-
-        assertThat(result)
-            .as("legacy B union C evidence: " + summary)
-            .isNotNull();
+        assertThat(invocations).isZero();
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .getStrictValidationInvocationCount()).isZero();
-        assertThat(StepperMotorGuideCsgFixture
-            .hasLoopWithFewerThanThreeDistinctEdges(result))
-            .as("legacy B union C evidence: " + summary)
-            .isTrue();
-        assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateStrict(result)).isFalse();
+            .validateStrict(result)).isTrue();
     }
 
     @Test
