@@ -146,8 +146,9 @@ PriorityQueue<T>::add(const T& elem)
         return TRUE;
     }
 
+    // Before counting the new element: only the existing ones are copied
+    ensureCapacity(currentSize + 1);
     currentSize++;
-    ensureCapacity(currentSize);
     data[currentSize] = elem;
     siftUp(currentSize);
     return TRUE;

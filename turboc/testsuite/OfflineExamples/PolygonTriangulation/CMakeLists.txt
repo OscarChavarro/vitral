@@ -11,6 +11,19 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 add_executable(triangulatePolygon2D
     src/triangulatePolygon2D.cpp
+    src/ErrorReporter.cpp
+    src/io/ImageExporter.cpp
+    src/io/PolygonReader.cpp
+    src/io/TriangulationPrinter.cpp
+    src/model/PolygonModel.cpp
+    src/model/PolygonTriangulationQuality.cpp
+    src/model/RenderTransform.cpp
+    src/options/CommandLineOptions.cpp
+    src/options/CommandLineParser.cpp
+    src/options/TriangulatorFactory.cpp
+    src/render/PolygonRasterizer.cpp
+    src/render/TriangleRasterizer.cpp
+    src/render/TriangulationImageRenderer.cpp
 )
 
 target_link_libraries(triangulatePolygon2D ${VITRAL_OFFLINE_EXAMPLES_LIBRARIES})

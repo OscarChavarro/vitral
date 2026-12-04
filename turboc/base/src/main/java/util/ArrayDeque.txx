@@ -26,8 +26,8 @@ ArrayDeque<E>::ArrayDeque(const ArrayDeque<E>& other) {
         long i = head;
         long mask = capacity - 1;
         while (i != tail) {
-            elements[i & mask] = other.elements[i & mask];
-            i++;
+            elements[i] = other.elements[i];
+            i = (i + 1) & mask;
         }
     }
 }
@@ -44,8 +44,8 @@ ArrayDeque<E>& ArrayDeque<E>::operator=(const ArrayDeque<E>& other) {
             long i = head;
             long mask = capacity - 1;
             while (i != tail) {
-                elements[i & mask] = other.elements[i & mask];
-                i++;
+                elements[i] = other.elements[i];
+                i = (i + 1) & mask;
             }
         }
     }

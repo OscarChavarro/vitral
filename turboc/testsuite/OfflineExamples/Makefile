@@ -23,6 +23,22 @@ PROGRAMS = \
     RaytracingOfflineExample/build/RaytracingOfflineExample \
     WireframeOfflineExample/build/WireframeOfflineExample
 
+POLYGON_TRIANGULATION_OBJECTS = \
+    buildmk/PolygonTriangulation/src/triangulatePolygon2D.o \
+    buildmk/PolygonTriangulation/src/ErrorReporter.o \
+    buildmk/PolygonTriangulation/src/io/ImageExporter.o \
+    buildmk/PolygonTriangulation/src/io/PolygonReader.o \
+    buildmk/PolygonTriangulation/src/io/TriangulationPrinter.o \
+    buildmk/PolygonTriangulation/src/model/PolygonModel.o \
+    buildmk/PolygonTriangulation/src/model/PolygonTriangulationQuality.o \
+    buildmk/PolygonTriangulation/src/model/RenderTransform.o \
+    buildmk/PolygonTriangulation/src/options/CommandLineOptions.o \
+    buildmk/PolygonTriangulation/src/options/CommandLineParser.o \
+    buildmk/PolygonTriangulation/src/options/TriangulatorFactory.o \
+    buildmk/PolygonTriangulation/src/render/PolygonRasterizer.o \
+    buildmk/PolygonTriangulation/src/render/TriangleRasterizer.o \
+    buildmk/PolygonTriangulation/src/render/TriangulationImageRenderer.o
+
 RAYTRACING_OBJECTS = \
     buildmk/RaytracingOfflineExample/src/RaytracerSimple.o \
     buildmk/RaytracingOfflineExample/src/CommandOptionsProcessor.o \
@@ -42,9 +58,9 @@ ImageOfflineExample/build/ImageOfflineExample: \
 	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 PolygonTriangulation/build/triangulatePolygon2D: \
-    buildmk/PolygonTriangulation/src/triangulatePolygon2D.o $(BASE_LIBRARY)
+    $(POLYGON_TRIANGULATION_OBJECTS) $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(POLYGON_TRIANGULATION_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 Rasterizer2DExample/build/Rasterizer2DExample: \
     buildmk/Rasterizer2DExample/src/Rasterizer2DExample.o $(BASE_LIBRARY)
@@ -64,7 +80,7 @@ WireframeOfflineExample/build/WireframeOfflineExample: \
 
 buildmk/%.o: %.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -I$(dir $<) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -I$(firstword $(subst /, ,$*))/src -c $< -o $@
 
 clean:
 	rm -rf buildmk $(PROGRAMS)

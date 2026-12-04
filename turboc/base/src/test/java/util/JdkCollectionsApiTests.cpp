@@ -149,6 +149,137 @@ TEST(JdkHashMapApiTest, StringKeysAreComparedWithEquals)
     EXPECT_EQ(7, *map.get(String("key")));
 }
 
+TEST(JdkQueuesApiTest, ArrayDequeGrowsFromBothEnds)
+{
+    ArrayDeque<int> stack;
+    int i;
+    for ( i = 0; i < 100; i++ ) {
+        stack.push(i);
+        ASSERT_EQ(i + 1, stack.size());
+        ASSERT_EQ(i, stack.peekFirst());
+        ASSERT_EQ(0, stack.peekLast());
+    }
+    for ( i = 99; i >= 0; i-- ) {
+        ASSERT_EQ(i, stack.pop());
+    }
+    EXPECT_TRUE(stack.isEmpty());
+
+    ArrayDeque<int> deque;
+    for ( i = 1; i <= 100; i++ ) {
+        deque.addFirst(-i);
+        deque.addLast(i);
+    }
+    EXPECT_EQ(200, deque.size());
+    for ( i = 100; i >= 1; i-- ) {
+        ASSERT_EQ(-i, deque.removeFirst());
+        ASSERT_EQ(i, deque.removeLast());
+    }
+    EXPECT_TRUE(deque.isEmpty());
+}
+
+TEST(JdkQueuesApiTest, ArrayDequeCopiesWrappedElements)
+{
+    // After push the elements wrap around the end of the array
+    ArrayDeque<int> original;
+    original.addLast(3);
+    original.push(2);
+    original.push(1);
+
+    ArrayDeque<int> copy(original);
+    ArrayDeque<int> assigned;
+    assigned.push(100);
+    assigned = original;
+
+    // The copies do not share storage with the original
+    original.push(0);
+    EXPECT_EQ(4, original.size());
+
+    ASSERT_EQ(3, copy.size());
+    ASSERT_EQ(3, assigned.size());
+    int i;
+    for ( i = 1; i <= 3; i++ ) {
+        EXPECT_EQ(i, copy.pop());
+        EXPECT_EQ(i, assigned.pop());
+    }
+    EXPECT_TRUE(copy.isEmpty());
+    EXPECT_TRUE(assigned.isEmpty());
+
+    // The copies keep working when they grow
+    ArrayDeque<int> empty(copy);
+    EXPECT_TRUE(empty.isEmpty());
+    for ( i = 0; i < 100; i++ ) {
+        copy.push(i);
+    }
+    ArrayDeque<int> large(copy);
+    for ( i = 99; i >= 0; i-- ) {
+        ASSERT_EQ(i, large.pop());
+    }
+}
+
+// Knows its own address, so that reading memory where no element was
+// constructed is detected
+class SelfAwareElement {
+  private:
+    const SelfAwareElement *self;
+    int value;
+
+  public:
+    static int invalidReads;
+
+    SelfAwareElement(): self(this), value(0) {}
+    explicit SelfAwareElement(int inValue): self(this), value(inValue) {}
+    SelfAwareElement(const SelfAwareElement &other): self(this), value(other.value)
+    {
+        check(other);
+    }
+
+    SelfAwareElement &
+    operator=(const SelfAwareElement &other)
+    {
+        check(other);
+        value = other.value;
+        return *this;
+    }
+
+    int
+    getValue() const
+    {
+        return value;
+    }
+
+    BOOLEAN
+    operator<(const SelfAwareElement &other) const
+    {
+        return value < other.value;
+    }
+
+    static void
+    check(const SelfAwareElement &element)
+    {
+        if ( element.self != &element ) {
+            invalidReads++;
+        }
+    }
+};
+
+int SelfAwareElement::invalidReads = 0;
+
+TEST(JdkQueuesApiTest, PriorityQueueGrowsReadingOnlyItsElements)
+{
+    SelfAwareElement::invalidReads = 0;
+    PriorityQueue<SelfAwareElement> queue(1);
+    int i;
+    for ( i = 0; i < 101; i++ ) {
+        queue.add(SelfAwareElement((i * 37) % 101));
+        ASSERT_EQ(i + 1, queue.size());
+    }
+    EXPECT_EQ(0, SelfAwareElement::invalidReads);
+    for ( i = 0; i < 101; i++ ) {
+        ASSERT_EQ(i, queue.poll().getValue());
+    }
+    EXPECT_EQ(0, queue.size());
+}
+
 TEST(JdkQueuesApiTest, ArrayDequeAndPriorityQueueIterators)
 {
     ArrayDeque<int> deque;

@@ -39,7 +39,9 @@ HELPER_SOURCES = \
     RayCrossingTestCollector.cpp \
     SplitterOracleFuzz.cpp \
     TessellationMeshCheck.cpp \
-    UncertifiedTestBody.cpp
+    UncertifiedTestBody.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonMeasurer.cpp \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTestFiles.cpp
 
 TESTS = \
     boolean_composite_oracle_fuzz_gate_tests \
@@ -63,6 +65,7 @@ TESTS = \
     java/io/ByteArrayStreamsTests \
     java/io/RandomAccessFileTests \
     java/lang/JdkLangApiTests \
+    java/net/DatagramSocketTests \
     java/nio/file/FilesTests \
     java/util/FormatterTests \
     java/util/JdkCollectionsApiTests \
@@ -77,6 +80,7 @@ TESTS = \
     phong_material_tests \
     phong_scattering_tests \
     planar_face_tests \
+    polygon_triangulator_tests \
     polyhedral_bounded_solid_euler_operators_tests \
     polyhedral_bounded_solid_face_geometry_tests \
     polyhedral_bounded_solid_splitter_degenerate_plane_tests \
@@ -108,6 +112,9 @@ TESTS = \
     tube_tests \
     validation_does_not_modify_tests \
     vector_tests \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulatorsTests \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/PlanarGeometryTests \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/TreapTests \
     vsdk/toolkit/io/PersistenceElementCheckedTests
 
 OTHER_PROGRAMS = \

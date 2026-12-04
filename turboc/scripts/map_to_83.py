@@ -54,6 +54,9 @@ OFFLINE_EXAMPLES = "testsuite/OfflineExamples"
 # sockets (java/net and the clients that use it) nor the POSIX
 # regular expressions of java/util/regex
 TC_EXCLUDED_SOURCES = {
+    "src/main/java/net/DatagramPacket.cpp",
+    "src/main/java/net/DatagramSocket.cpp",
+    "src/main/java/net/InetAddress.cpp",
     "src/main/java/net/ServerSocket.cpp",
     "src/main/java/net/Socket.cpp",
     "src/main/java/net/_SocketInputStream.cpp",
@@ -503,13 +506,13 @@ def base_library_groups(sources, nodes):
     """Partition base objects into TLIB-sized thematic libraries.
 
     Static libraries make the DOS build practical, but are not runtime
-    modules.  BASEENG1..BASEENG7 deliberately split the especially large
+    modules.  BASEENG1..BASEENG8 deliberately split the especially large
     environment/geometry package so TLIB does not exhaust conventional memory
     while producing one archive.
     """
     names = ["BASECOMM", "BASELANG", "BASEIO", "BASEGUI", "BASEWIDG", "BASEMEDI", "BASEREND",
              "BASEENVS", "BASEENVM", "BASEENG1", "BASEENG2", "BASEENG3", "BASEENG4",
-             "BASEENG5", "BASEENG6", "BASEENG7"]
+             "BASEENG5", "BASEENG6", "BASEENG7", "BASEENG8"]
     groups = {name: [] for name in names}
     for source, obj in zip(sources, base_objects(sources, nodes)):
         if source.startswith("src/main/vsdk/toolkit/environment/geometry/"):
@@ -526,6 +529,8 @@ def base_library_groups(sources, nodes):
                 name = "BASEENG7"
             elif rel.startswith("geometricProcessing/polyhedralBoundedSolidOperators/"):
                 name = "BASEENG4"
+            elif rel.startswith("geometricProcessing/polygonTriangulation/"):
+                name = "BASEENG8"
             elif rel.startswith("geometricProcessing/"):
                 name = "BASEENG2"
             else:
