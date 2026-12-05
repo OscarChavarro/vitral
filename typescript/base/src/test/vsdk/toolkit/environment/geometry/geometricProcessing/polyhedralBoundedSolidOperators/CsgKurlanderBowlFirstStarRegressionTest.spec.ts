@@ -302,8 +302,7 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
 
             // Assert
             expect(result).not.toBeNull();
-            expect(_PolyhedralBoundedSolidSetNullEdgesConnector.getLastLooseACount()).toBe(0);
-            expect(_PolyhedralBoundedSolidSetNullEdgesConnector.getLastLooseBCount()).toBe(0);
+            expect(_PolyhedralBoundedSolidSetNullEdgesConnector.getLastLooseEndCount()).toBe(0);
         },
         KURLANDER_TIMEOUT_MS,
     );

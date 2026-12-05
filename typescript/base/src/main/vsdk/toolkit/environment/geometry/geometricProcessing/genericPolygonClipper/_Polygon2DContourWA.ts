@@ -13,7 +13,4 @@ export class _Polygon2DContourWA {
     public removeVertex(ind: number): void {
         this.vertices.remove(ind);
     }
-    public pushVertex(x: number, y: number): void {
-        this.vertices.add(0, new _VertexNode2D(x, y));
-    }
 }

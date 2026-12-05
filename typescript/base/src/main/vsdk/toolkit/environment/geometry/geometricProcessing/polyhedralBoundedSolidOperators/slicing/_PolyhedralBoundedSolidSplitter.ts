@@ -547,22 +547,6 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         return null;
     }
 
-    private static printNbr(neighborSectorsInfo: ArrayList<_PolyhedralBoundedSolidSplitterSectorClassification>): void {
-        let i: number;
-
-        for (i = 0; i < neighborSectorsInfo.size(); i++) {
-            console.log("  - " + neighborSectorsInfo.get(i));
-        }
-    }
-
-    private static printEnds(ctx: SplitContext): void {
-        let i: number;
-
-        for (i = 0; i < ctx.ends.size(); i++) {
-            console.log("  - ends[" + i + "]: " + ctx.ends.get(i));
-        }
-    }
-
     /**
     Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
     */

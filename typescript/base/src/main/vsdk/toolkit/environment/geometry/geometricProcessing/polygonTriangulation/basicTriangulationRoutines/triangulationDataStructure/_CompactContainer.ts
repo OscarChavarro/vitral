@@ -81,12 +81,6 @@ export class _CompactContainer<T extends _CompactContainerElement> {
         this.freeList.push(element);
     }
 
-    public clear(): void {
-        this.places = [];
-        this.freePlaces = [];
-        this.freeList = [];
-    }
-
     /** For the iterators: position of the next element that is in use, or the end. */
     public nextPosition(position: number): number {
         do {

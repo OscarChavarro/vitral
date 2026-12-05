@@ -1007,11 +1007,20 @@ export class PolyhedralBoundedSolidTopologyEditing {
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
 
-            const outerloophe = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
+            // Any loop with edges will do: merging faces can leave the
+            // single vertex first in the list
+            j = 0;
+            while (j < face.boundariesList.size() - 1 && face.boundariesList.get(j)!.halfEdgesList.size() === 1) {
+                j++;
+            }
+            const outerloophe = face.boundariesList.get(j)!.boundaryStartHalfEdge!;
 
             // Backwards, because each ring found is removed from the list
-            for (j = face.boundariesList.size() - 1; j >= 1; j--) {
+            for (j = face.boundariesList.size() - 1; j >= 0; j--) {
                 const loop = face.boundariesList.get(j)!;
+                if (loop === outerloophe.parentLoop) {
+                    continue;
+                }
                 he = loop.boundaryStartHalfEdge;
                 if (he === null) {
                     throw new VSDKFatalException("maximizeFaces: Inconsistent model! Ring without half-edges. Check.");

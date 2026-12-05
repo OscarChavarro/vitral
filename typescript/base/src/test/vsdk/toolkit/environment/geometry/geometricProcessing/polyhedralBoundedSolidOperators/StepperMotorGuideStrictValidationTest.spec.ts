@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { IllegalStateException } from "java/lang/IllegalStateException.js";
 import { PolyhedralBoundedSolidTopologySummary } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
+import { PolyhedralBoundedSolidVolumeOracle } from "./PolyhedralBoundedSolidVolumeOracle.js";
 import { StepperMotorGuideCsgFixture } from "./StepperMotorGuideCsgFixture.js";
 
 /**
@@ -12,44 +12,48 @@ fixture chains several strict boolean operations on 32/64-sided profiles.
 const GUIDE_TIMEOUT_MS = 900_000;
 
 describe("StepperMotorGuideStrictValidationTest", () => {
+    /**
+    The coupler fills the lower part of the sleeve: they share a wall of 32
+    faces and nothing else, so the volumes add up. The kernel used to leave
+    a loop with two edges in the maximized result.
+    */
     it(
-        "given_coincidentLegacyCouplerAndSleeve_when_defaultUnion_then_failureIsImmediate",
+        "given_coincidentLegacyCouplerAndSleeve_when_defaultUnion_then_resultIsStrictAndTheVolumesAddUp",
         () => {
             // 1. Arrange
             const coupler = StepperMotorGuideCsgFixture.createLegacyLowerCoupler();
             const sleeve = StepperMotorGuideCsgFixture.createLegacyBearingSleeve();
-
-            let thrown: unknown = null;
+            const expected =
+                PolyhedralBoundedSolidVolumeOracle.solidVolume(coupler) +
+                PolyhedralBoundedSolidVolumeOracle.solidVolume(sleeve);
 
             // Action
-            try {
-                PolyhedralBoundedSolidModeler.setOp(coupler, sleeve, PolyhedralBoundedSolidModeler.UNION, false, true);
-            } catch (e) {
-                thrown = e;
-            }
+            const result = PolyhedralBoundedSolidModeler.setOp(
+                coupler,
+                sleeve,
+                PolyhedralBoundedSolidModeler.UNION,
+                false,
+                true,
+            );
 
             // Assert
-            const message = String((thrown as Error).message);
-            expect(thrown).toBeInstanceOf(IllegalStateException);
-            expect(message).toContain("Strict boolean result validation failed");
-            expect(message).toContain("op=UNION");
-            expect(message).toContain("path=normal-pipeline");
-            expect(message).toContain("TopologySummary{");
-            // The face id depends on processing order (it moved from 4 to 3
-            // when lkemr stopped leaving the bridge half in the ring); the
-            // defect is the short loop, whatever face carries it.
-            expect(message).toMatch(/^[\s\S]*Face \[\d+\] has a loop with fewer than 3 edges[\s\S]*$/);
+            expect(Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(result) - expected)).toBeLessThanOrEqual(
+                1.0e-9,
+            );
+            expect(StepperMotorGuideCsgFixture.hasLoopWithFewerThanThreeDistinctEdges(result)).toBe(false);
         },
         GUIDE_TIMEOUT_MS,
     );
 
     it(
-        "given_coincidentLegacyCouplerAndSleeve_when_explicitOptOut_then_legacyInvalidResultIsPreserved",
+        "given_coincidentLegacyCouplerAndSleeve_when_explicitOptOut_then_strictValidationIsNotRun",
         () => {
             // 1. Arrange
             const coupler = StepperMotorGuideCsgFixture.createLegacyLowerCoupler();
             const sleeve = StepperMotorGuideCsgFixture.createLegacyBearingSleeve();
             PolyhedralBoundedSolidValidationEngine.resetStrictValidationInvocationCount();
+
+            // Action
             const result = PolyhedralBoundedSolidModeler.setOp(
                 coupler,
                 sleeve,
@@ -58,23 +62,11 @@ describe("StepperMotorGuideStrictValidationTest", () => {
                 true,
                 false,
             );
-
-            // Action
-            const summary = PolyhedralBoundedSolidTopologySummary.from(result);
+            const invocations = PolyhedralBoundedSolidValidationEngine.getStrictValidationInvocationCount();
 
             // Assert
-            expect(result, "legacy B union C evidence: " + summary).not.toBeNull();
-            expect(PolyhedralBoundedSolidValidationEngine.getStrictValidationInvocationCount()).toBe(0n);
-            expect(
-                StepperMotorGuideCsgFixture.hasLoopWithFewerThanThreeDistinctEdges(result),
-                "legacy B union C evidence: " + summary,
-            ).toBe(true);
-
-            // Action
-            const isStrictValid = PolyhedralBoundedSolidValidationEngine.validateStrict(result);
-
-            // Assert
-            expect(isStrictValid).toBe(false);
+            expect(invocations).toBe(0n);
+            expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result)).toBe(true);
         },
         GUIDE_TIMEOUT_MS,
     );

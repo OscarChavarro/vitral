@@ -5,7 +5,6 @@ import { PolyhedralBoundedSolidGeometricValidator } from "vsdk/toolkit/environme
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
 import { CsgKurlanderBowlFixture } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/CsgKurlanderBowlFixture.js";
-import { _PolyhedralBoundedSolidSetNullEdgesConnector } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetNullEdgesConnector.js";
 import { yieldToEventLoop } from "./_HarnessEventLoopYield.js";
 
 /**
@@ -31,11 +30,8 @@ Run explicitly with:
 describe("KurlanderBowlMotifSweepRegressionTest", () => {
     /**
     Minimum number of motifs that must classify as OK.
-    Observed after mythosPlan Phase 3 (2026-06-11): 40/40 — all stars and
-    all moons (curve-ordered connect; see
-    _PolyhedralBoundedSolidSetIntersectionCurveBuilder). The ring rescue
-    that this needed until plan-stage11 was removed once rings were
-    distributed on both solids for every operation.
+    Observed since mythosPlan Phase 3 (2026-06-11): 40/40, all stars and
+    all moons.
     */
     const MINIMUM_OK_COUNT = 40;
 
@@ -88,7 +84,6 @@ describe("KurlanderBowlMotifSweepRegressionTest", () => {
                 }
 
                 try {
-                    _PolyhedralBoundedSolidSetNullEdgesConnector.clearLastCurveReport();
                     result = PolyhedralBoundedSolidModeler.setOp(
                         operands[0]!,
                         operands[1]!,
@@ -162,17 +157,7 @@ describe("KurlanderBowlMotifSweepRegressionTest", () => {
                         }
                     }
                 }
-                const curveReport = _PolyhedralBoundedSolidSetNullEdgesConnector.getLastCurveReport();
-                console.log(
-                    "[SWEEP-" +
-                        status +
-                        "] " +
-                        tag +
-                        " motif=" +
-                        motif +
-                        detail +
-                        (curveReport === null ? "" : " | " + curveReport.summarize()),
-                );
+                console.log("[SWEEP-" + status + "] " + tag + " motif=" + motif + detail);
             }
 
             const failures = empty + invalid + blackFaces + exception;

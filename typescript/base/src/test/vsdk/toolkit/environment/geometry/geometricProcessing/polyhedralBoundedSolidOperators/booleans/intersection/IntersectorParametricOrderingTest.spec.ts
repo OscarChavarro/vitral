@@ -3,16 +3,8 @@ import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry
 import { PolyhedralBoundedSolidTestFixtures } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTestFixtures.js";
 
 /**
-Acceptance tests for §4.3 of the stage-2 hardening plan: deterministic
-parametric ordering of sonea/soneb null-edge sets.
-
-<p>The comparator for `_PolyhedralBoundedSolidSetOperatorNullEdge` uses
-exact double comparison (no epsilon band) so that `Collections.sort`
-produces a consistent total order.  These tests verify that running the same
-boolean operation on identical solid pairs returns structurally identical
-results, regardless of any traversal-order variation at the JVM level.</p>
-
-<p>Traceability: §4.3 (exact compareTo in NullEdge), plan stage-2 2026-05-14.</p>
+Deterministic order of the intersection curve: the same boolean operation on
+identical pairs of solids gives structurally identical results.
 */
 describe("IntersectorParametricOrderingTest", () => {
     /**

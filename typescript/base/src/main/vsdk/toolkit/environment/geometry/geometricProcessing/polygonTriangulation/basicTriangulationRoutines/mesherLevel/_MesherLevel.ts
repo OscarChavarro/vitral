@@ -102,11 +102,6 @@ export abstract class _MesherLevel<
 
     public abstract afterNoInsertionImpl(e: Element, p: Vector2Dd, zone: Zone): void;
 
-    /** Access to the triangulation */
-    public triangulation(): _ConstrainedMesh {
-        return this.triangulationRefImpl();
-    }
-
     public insert(p: Vector2Dd, zone: Zone): Vertex {
         return this.insertImpl(p, zone);
     }

@@ -8,9 +8,51 @@ export class CubicSolver {
     private static readonly TWO_PI_43 = 4.1887902047863909846168;
     /** Relative to the square of the cubic term of the reduced equation. */
     private static readonly DOUBLE_ROOT_TOLERANCE = 1.0e-14;
+    /**
+     * Relative to the square and the cube of the second normalized coefficient.
+     * Below them one root is thousands of times larger than the other two.
+     */
+    private static readonly DOMINANT_ROOT_LINEAR_LIMIT = 1.0e-4;
+    private static readonly DOMINANT_ROOT_CONSTANT_LIMIT = 1.0e-8;
+    private static readonly DOMINANT_ROOT_ITERATIONS = 3;
 
     private static absoluteValue(x: number): number {
         return x < 0.0 ? 0.0 - x : x;
+    }
+
+    /**
+     * Solves x^3 + a x^2 + b x + c = 0 when one root, near -a, is much larger than
+     * the other two. It is the case of an original equation whose leading coefficient
+     * is almost zero. The reduced equation would lose the small roots by rounding, so
+     * they are obtained from the quadratic equation which remains after dividing by
+     * the large one. The lowest root goes first, as in the general case.
+     */
+    private static solveWithDominantRoot(a: number, b: number, c: number, roots: number[]): number {
+        // The large root is a * u, so there are no powers of a which can overflow
+        const linear = b / a / a;
+        const constant = c / a / a / a;
+        let u = -1.0;
+        for (let i = 0; i < CubicSolver.DOMINANT_ROOT_ITERATIONS; i++) {
+            u -= (((u + 1.0) * u + linear) * u + constant) / ((3.0 * u + 2.0) * u + linear);
+        }
+        const dominantRoot = a * u;
+        const quadratic = [0, 0, 0];
+        const smallRoots = [0, 0];
+        quadratic[0] = 1.0;
+        quadratic[2] = -c / dominantRoot;
+        quadratic[1] = (quadratic[2] - b) / dominantRoot;
+        const smallRootCount = QuadraticSolver.solve(quadratic, smallRoots);
+        let rootCount = 0;
+        if (dominantRoot < 0.0) {
+            roots[rootCount++] = dominantRoot;
+        }
+        for (let i = smallRootCount - 1; i >= 0; i--) {
+            roots[rootCount++] = smallRoots[i]!;
+        }
+        if (dominantRoot >= 0.0) {
+            roots[rootCount++] = dominantRoot;
+        }
+        return rootCount;
     }
 
     public static solve(coefficients: ArrayLike<number>, roots: number[]): number;
@@ -45,6 +87,20 @@ export class CubicSolver {
             firstNormalizedCoefficient = coefficients[offset + 1]!;
             secondNormalizedCoefficient = coefficients[offset + 2]!;
             thirdNormalizedCoefficient = coefficients[offset + 3]!;
+        }
+        const magnitude = CubicSolver.absoluteValue(firstNormalizedCoefficient);
+        if (
+            CubicSolver.absoluteValue(secondNormalizedCoefficient) / magnitude <
+                CubicSolver.DOMINANT_ROOT_LINEAR_LIMIT * magnitude &&
+            CubicSolver.absoluteValue(thirdNormalizedCoefficient) / magnitude / magnitude <
+                CubicSolver.DOMINANT_ROOT_CONSTANT_LIMIT * magnitude
+        ) {
+            return CubicSolver.solveWithDominantRoot(
+                firstNormalizedCoefficient,
+                secondNormalizedCoefficient,
+                thirdNormalizedCoefficient,
+                roots,
+            );
         }
         const firstCoefficientSquared = firstNormalizedCoefficient * firstNormalizedCoefficient;
         const quadraticTerm = (firstCoefficientSquared - 3.0 * secondNormalizedCoefficient) / 9.0;

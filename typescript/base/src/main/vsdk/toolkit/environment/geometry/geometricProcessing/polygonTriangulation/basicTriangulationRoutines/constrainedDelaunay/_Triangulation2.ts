@@ -82,19 +82,6 @@ export class _Triangulation2 extends _TriangulationCwCcw2 {
         return this.dataStructure.numberOfVertices() - 1;
     }
 
-    public numberOfFaces(): number {
-        let count = this.dataStructure.numberOfFaces();
-        const fc = this.incidentFaces(this.infiniteVertex());
-        const done = fc.copy();
-        if (!fc.isEmpty()) {
-            do {
-                --count;
-                fc.increment();
-            } while (!fc.equals(done));
-        }
-        return count;
-    }
-
     public infiniteVertex(): Vertex {
         return this.infiniteVertexHandle;
     }
@@ -166,10 +153,6 @@ export class _Triangulation2 extends _TriangulationCwCcw2 {
     }
 
     // GEOMETRIC FEATURES AND CONSTRUCTION
-    public point(f: Face, i: number): Vector2Dd {
-        return f.vertex(i).point();
-    }
-
     public segment(e: Edge): _PlanarSegment {
         return new _PlanarSegment(e.first.vertex(ccw(e.second)).point(), e.first.vertex(cw(e.second)).point());
     }

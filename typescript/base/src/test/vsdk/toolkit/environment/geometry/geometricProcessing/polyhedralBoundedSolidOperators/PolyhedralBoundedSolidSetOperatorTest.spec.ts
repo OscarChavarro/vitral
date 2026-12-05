@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
+import { NonManifoldBooleanResultException } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NonManifoldBooleanResultException.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
 import { PolyhedralBoundedSolidTestFixtures } from "../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTestFixtures.js";
 import { PolyhedralBoundedSolidVolumeOracle } from "./PolyhedralBoundedSolidVolumeOracle.js";
@@ -80,13 +81,6 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             [1, PolyhedralBoundedSolidModeler.UNION],
             [1, PolyhedralBoundedSolidModeler.INTERSECTION],
             [1, PolyhedralBoundedSolidModeler.SUBTRACT],
-        ];
-    }
-
-    function mant1988IntermediateOnlySamples(): [number, number][] {
-        return [
-            [0, PolyhedralBoundedSolidModeler.UNION],
-            [0, PolyhedralBoundedSolidModeler.SUBTRACT],
         ];
     }
 
@@ -237,23 +231,58 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
         },
     );
 
-    it.each(mant1988IntermediateOnlySamples())(
-        "given_mant1988Section15_2Scenarios_when_pseudomanifoldOperations_then_resultRemainsIntermediateButNotStrict: situation=%s op=%s",
-        (situation: number, op: number) => {
-            // 1. Arrange
-            const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(situation);
-            const solidA = operands[0]!;
-            const solidB = operands[1]!;
+    /**
+    The upper edge of the wedge lies on the upper face of the block. The
+    union is a manifold: the part of the wedge outside the block has a
+    section of 0.5 * 0.55 * 0.3 and a length of 0.775 - 0.5.
+    */
+    it("given_mant1988Section15_2WedgeOnTheUpperFace_when_united_then_resultIsStrictAndExact", () => {
+        // 1. Arrange
+        const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(0);
 
-            // Action
-            const result = PolyhedralBoundedSolidModeler.setOp(solidA, solidB, op, false, true, false);
+        // Action
+        const result = PolyhedralBoundedSolidModeler.setOp(
+            operands[0]!,
+            operands[1]!,
+            PolyhedralBoundedSolidModeler.UNION,
+            false,
+            true,
+            true,
+        );
 
-            // Assert
-            expect(result).not.toBeNull();
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
-            expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result)).toBe(false);
-        },
-    );
+        // Assert
+        expect(
+            Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(result) - (0.3 + 0.0825 * 0.275)),
+        ).toBeLessThanOrEqual(1.0e-12);
+    });
+
+    /**
+    Without the wedge the two halves of the block touch only along that
+    edge, which is not a manifold.
+    */
+    it("given_mant1988Section15_2WedgeOnTheUpperFace_when_subtracted_then_resultIsRejected", () => {
+        // 1. Arrange
+        const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(0);
+        let thrown: unknown = null;
+
+        // Action
+        try {
+            PolyhedralBoundedSolidModeler.setOp(
+                operands[0]!,
+                operands[1]!,
+                PolyhedralBoundedSolidModeler.SUBTRACT,
+                false,
+                true,
+                false,
+            );
+        } catch (e) {
+            thrown = e;
+        }
+
+        // Assert
+        expect(thrown).toBeInstanceOf(NonManifoldBooleanResultException);
+        expect(String((thrown as Error).message)).toContain("along an edge");
+    });
 
     it("given_mant1988Section15_2HoledIntersection_when_finalMaximizeFacesEnabled_then_resultIsTheStrictValidPrism", () => {
         // The wedge pierces the block through two faces: two section rings

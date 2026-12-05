@@ -470,7 +470,6 @@ export { PolyhedralBoundedSolidTopologyEditing } from "./vsdk/toolkit/environmen
 export { _TopologicalIntegrityStrategy } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_TopologicalIntegrityStrategy.js";
 export { PolyhedralBoundedSolidGeometricValidator } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.js";
 export { _GeometricPlanarityStrategy } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricPlanarityStrategy.js";
-export { _GeometricFaceOrientationStrategy } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricFaceOrientationStrategy.js";
 export { _GeometricStrictLoopsStrategy } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictLoopsStrategy.js";
 export { _GeometricStrictFaceIntersectionsStrategy } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictFaceIntersectionsStrategy.js";
 export { _PolyhedralBoundedSolidTopologicalValidator } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidTopologicalValidator.js";

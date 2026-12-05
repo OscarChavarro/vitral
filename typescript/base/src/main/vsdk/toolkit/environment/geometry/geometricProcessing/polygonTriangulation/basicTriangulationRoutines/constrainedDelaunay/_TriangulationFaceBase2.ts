@@ -10,15 +10,6 @@
 //
 // Author(s)     : Mariette Yvinec
 
-import { _TriangulationCwCcw2 } from "../triangulationDataStructure/_TriangulationCwCcw2.js";
 import { _TriangulationDsFaceBase2 } from "../triangulationDataStructure/_TriangulationDsFaceBase2.js";
 
-export class _TriangulationFaceBase2 extends _TriangulationDsFaceBase2 {
-    public static ccw(i: number): number {
-        return _TriangulationCwCcw2.ccw(i);
-    }
-
-    public static cw(i: number): number {
-        return _TriangulationCwCcw2.cw(i);
-    }
-}
+export class _TriangulationFaceBase2 extends _TriangulationDsFaceBase2 {}

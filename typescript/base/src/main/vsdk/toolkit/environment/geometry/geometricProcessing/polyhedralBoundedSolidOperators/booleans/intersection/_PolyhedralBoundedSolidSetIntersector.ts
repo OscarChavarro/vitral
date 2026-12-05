@@ -3,55 +3,471 @@
 //=     Computer Science Press, 1988.                                       =
 
 import { ArrayList } from "../../../../../../../../java/util/ArrayList.js";
-import type { Vector3Dd } from "../../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../../../common/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../../../../Geometry.js";
-import type { PolyhedralBoundedSolid } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
+import { InfinitePlane } from "../../../../surface/InfinitePlane.js";
+import { PolyhedralBoundedSolid } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 import { PolyhedralBoundedSolidFaceGeometry } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometry.js";
-import { PolyhedralBoundedSolidNumericPolicy } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.js";
-import type { _PolyhedralBoundedSolidEdge } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
-import type {
-    _PolyhedralBoundedSolidFace,
-    PointInsideResult,
-} from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
-import type { _PolyhedralBoundedSolidHalfEdge } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";
-import type { _PolyhedralBoundedSolidVertex } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.js";
+import { _PolyhedralBoundedSolidEdge } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
+import { _PolyhedralBoundedSolidFace } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
+import { _PolyhedralBoundedSolidHalfEdge } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";
+import { _PolyhedralBoundedSolidVertex } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.js";
 import { _PolyhedralBoundedSolidOperator } from "../../_PolyhedralBoundedSolidOperator.js";
 import { _PolyhedralBoundedSolidSetOperatorVertexFace } from "../classification/_PolyhedralBoundedSolidSetOperatorVertexFace.js";
 import { _PolyhedralBoundedSolidSetOperatorVertexVertex } from "../classification/_PolyhedralBoundedSolidSetOperatorVertexVertex.js";
 
-class BoundaryHit {
-    public readonly halfEdge: _PolyhedralBoundedSolidHalfEdge | null;
-    public readonly vertex: _PolyhedralBoundedSolidVertex | null;
-    public readonly point: Vector3Dd;
+/**
+Big phase 0 of the set operations: finds the points where the boundaries of
+the two solids touch and makes each one a vertex, so that only vertex/vertex
+and vertex/face contacts are left ([MANT1988] Sec. 15.3, Program 15.2).
 
-    /** Java private constructor, used only by the enclosing intersector. */
-    public constructor(
-        halfEdge: _PolyhedralBoundedSolidHalfEdge | null,
-        vertex: _PolyhedralBoundedSolidVertex | null,
+<p>The book tests every edge with every face and finds the contacts with the
+boundary of the face on the way. Inside the tolerance such tests can
+disagree: a vertex can be on an edge, and next to it the edge of that vertex
+can cross a face of that edge. Here the contacts are found from the smallest
+element to the largest one, and what has a contact already is not tested
+again: vertices with vertices, vertices with edges, edges with edges,
+vertices with faces and edges with faces. Both solids are given the same
+position at a contact.</p>
+*/
+export class _PolyhedralBoundedSolidSetIntersector extends _PolyhedralBoundedSolidOperator {
+    public static readonly A = 0;
+    public static readonly B = 1;
+
+    /** Distance, in tolerances, under which two elements touch. */
+    private static readonly REACH_IN_TOLERANCES = 2.0;
+
+    private readonly solids: PolyhedralBoundedSolid[];
+    private readonly reach: number;
+    private readonly result: GenerationResult = new GenerationResult();
+
+    /** Vertex or face of the other solid that each vertex touches. */
+    private readonly vertexContacts: Map<_PolyhedralBoundedSolidVertex, _PolyhedralBoundedSolidVertex> = new Map<
+        _PolyhedralBoundedSolidVertex,
+        _PolyhedralBoundedSolidVertex
+    >();
+    private readonly faceContacts: Map<_PolyhedralBoundedSolidVertex, _PolyhedralBoundedSolidFace> = new Map<
+        _PolyhedralBoundedSolidVertex,
+        _PolyhedralBoundedSolidFace
+    >();
+
+    /** Elements of each solid that are in the box of the other one. */
+    private readonly vertices: ArrayList<ArrayList<_PolyhedralBoundedSolidVertex>> = new ArrayList<
+        ArrayList<_PolyhedralBoundedSolidVertex>
+    >();
+    private readonly edges: ArrayList<ArrayList<_PolyhedralBoundedSolidEdge>> = new ArrayList<
+        ArrayList<_PolyhedralBoundedSolidEdge>
+    >();
+
+    private constructor(a: PolyhedralBoundedSolid, b: PolyhedralBoundedSolid, reach: number) {
+        super();
+        this.solids = [a, b];
+        this.reach = reach;
+    }
+
+    /**
+    Distance under which two elements touch.
+    @param factor part of the usual one
+    */
+    public static reach(factor: number): number {
+        return (
+            factor *
+            _PolyhedralBoundedSolidSetIntersector.REACH_IN_TOLERANCES *
+            _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon()
+        );
+    }
+
+    public static setOpGenerate(
+        inSolidA: PolyhedralBoundedSolid,
+        inSolidB: PolyhedralBoundedSolid,
+        reachFactor: number,
+    ): GenerationResult {
+        let intersector: _PolyhedralBoundedSolidSetIntersector = new _PolyhedralBoundedSolidSetIntersector(
+            inSolidA,
+            inSolidB,
+            _PolyhedralBoundedSolidSetIntersector.reach(reachFactor),
+        );
+
+        intersector.selectElements();
+        intersector.joinVerticesWithVertices();
+        intersector.joinVerticesWithEdges(_PolyhedralBoundedSolidSetIntersector.A);
+        intersector.joinVerticesWithEdges(_PolyhedralBoundedSolidSetIntersector.B);
+        intersector.joinEdgesWithEdges();
+        intersector.joinVerticesWithFaces(_PolyhedralBoundedSolidSetIntersector.A);
+        intersector.joinVerticesWithFaces(_PolyhedralBoundedSolidSetIntersector.B);
+        intersector.joinEdgesWithFaces(_PolyhedralBoundedSolidSetIntersector.A);
+        intersector.joinEdgesWithFaces(_PolyhedralBoundedSolidSetIntersector.B);
+        return intersector.result;
+    }
+
+    //= Elements ============================================================
+
+    private selectElements(): void {
+        let boxes: Vector3Dd[][] = [
+            _PolyhedralBoundedSolidSetIntersector.box(this.solids[_PolyhedralBoundedSolidSetIntersector.A]!),
+            _PolyhedralBoundedSolidSetIntersector.box(this.solids[_PolyhedralBoundedSolidSetIntersector.B]!),
+        ];
+        let k: number;
+        let i: number;
+
+        for (k = 0; k < 2; k++) {
+            let nearVertices: ArrayList<_PolyhedralBoundedSolidVertex> = new ArrayList<_PolyhedralBoundedSolidVertex>();
+            let nearEdges: ArrayList<_PolyhedralBoundedSolidEdge> = new ArrayList<_PolyhedralBoundedSolidEdge>();
+            let box: Vector3Dd[] = boxes[1 - k]!;
+
+            for (i = 0; i < this.solids[k]!.getVerticesList().size(); i++) {
+                let v: _PolyhedralBoundedSolidVertex = this.solids[k]!.getVerticesList().get(i)!;
+                if (this.boxesTouch(v.position, v.position, box[0]!, box[1]!)) {
+                    nearVertices.add(v);
+                }
+            }
+            for (i = 0; i < this.solids[k]!.getEdgesList().size(); i++) {
+                let e: _PolyhedralBoundedSolidEdge = this.solids[k]!.getEdgesList().get(i)!;
+                if (
+                    this.boxesTouch(
+                        _PolyhedralBoundedSolidSetIntersector.start(e).position,
+                        _PolyhedralBoundedSolidSetIntersector.end(e).position,
+                        box[0]!,
+                        box[1]!,
+                    )
+                ) {
+                    nearEdges.add(e);
+                }
+            }
+            this.vertices.add(nearVertices);
+            this.edges.add(nearEdges);
+        }
+    }
+
+    private static box(solid: PolyhedralBoundedSolid): Vector3Dd[] {
+        let minMax = solid.getMinMax();
+
+        return [new Vector3Dd(minMax[0]!, minMax[1]!, minMax[2]!), new Vector3Dd(minMax[3]!, minMax[4]!, minMax[5]!)];
+    }
+
+    private static start(e: _PolyhedralBoundedSolidEdge): _PolyhedralBoundedSolidVertex {
+        return e.rightHalf!.startingVertex;
+    }
+
+    private static end(e: _PolyhedralBoundedSolidEdge): _PolyhedralBoundedSolidVertex {
+        return e.leftHalf!.startingVertex;
+    }
+
+    /** Each box is given by two opposite corners, in any order. */
+    private boxesTouch(a: Vector3Dd, b: Vector3Dd, c: Vector3Dd, d: Vector3Dd): boolean {
+        return (
+            this.intervalsTouch(a.x(), b.x(), c.x(), d.x()) &&
+            this.intervalsTouch(a.y(), b.y(), c.y(), d.y()) &&
+            this.intervalsTouch(a.z(), b.z(), c.z(), d.z())
+        );
+    }
+
+    /** The margin covers the positions that the joins change. */
+    private intervalsTouch(a: number, b: number, c: number, d: number): boolean {
+        let margin = 4.0 * this.reach;
+
+        return Math.max(a, b) + margin >= Math.min(c, d) && Math.max(c, d) + margin >= Math.min(a, b);
+    }
+
+    //= Contacts ============================================================
+
+    private isFree(v: _PolyhedralBoundedSolidVertex): boolean {
+        return !this.vertexContacts.has(v) && !this.faceContacts.has(v);
+    }
+
+    /** True when generate found the vertex in contact with the face. */
+    private touches(v: _PolyhedralBoundedSolidVertex, face: _PolyhedralBoundedSolidFace): boolean {
+        let other = this.vertexContacts.get(v) ?? null;
+
+        if (other === null) {
+            return (this.faceContacts.get(v) ?? null) === face;
+        }
+        let he: _PolyhedralBoundedSolidHalfEdge = other.emanatingHalfEdge!;
+        do {
+            if (he.parentLoop.parentFace === face) {
+                return true;
+            }
+            he = he.mirrorHalfEdge()!.next()!;
+        } while (he !== other.emanatingHalfEdge);
+        return false;
+    }
+
+    /** Puts the vertex of `solid` at the position of the other one. */
+    private join(solid: number, v: _PolyhedralBoundedSolidVertex, other: _PolyhedralBoundedSolidVertex): void {
+        let contact: _PolyhedralBoundedSolidSetOperatorVertexVertex =
+            new _PolyhedralBoundedSolidSetOperatorVertexVertex();
+
+        contact.va = solid === _PolyhedralBoundedSolidSetIntersector.A ? v : other;
+        contact.vb = solid === _PolyhedralBoundedSolidSetIntersector.A ? other : v;
+        v.position = other.position;
+        this.vertexContacts.set(v, other);
+        this.vertexContacts.set(other, v);
+        this.result.sonvv().add(contact);
+    }
+
+    private joinWithFace(solid: number, v: _PolyhedralBoundedSolidVertex, face: _PolyhedralBoundedSolidFace): void {
+        let contact: _PolyhedralBoundedSolidSetOperatorVertexFace = new _PolyhedralBoundedSolidSetOperatorVertexFace();
+
+        contact.v = v;
+        contact.f = face;
+        this.faceContacts.set(v, face);
+        (solid === _PolyhedralBoundedSolidSetIntersector.A ? this.result.sonva() : this.result.sonvb()).add(contact);
+    }
+
+    /** Divides the edge; the part after `position` is a new edge. */
+    private divide(solid: number, e: _PolyhedralBoundedSolidEdge, position: Vector3Dd): _PolyhedralBoundedSolidVertex {
+        let id =
+            _PolyhedralBoundedSolidOperator.idNamespace !== null
+                ? _PolyhedralBoundedSolidOperator.idNamespace.nextVertexId(this.solids[solid]!, this.solids[1 - solid]!)
+                : Math.max(
+                      this.solids[_PolyhedralBoundedSolidSetIntersector.A]!.getMaxVertexId(),
+                      this.solids[_PolyhedralBoundedSolidSetIntersector.B]!.getMaxVertexId(),
+                  ) + 1;
+
+        PolyhedralBoundedSolidEulerOperators.lmev(this.solids[solid]!, e.rightHalf, e.leftHalf!.next(), id, position);
+        this.edges.get(solid).add(e.rightHalf!.previous()!.parentEdge!);
+        return e.rightHalf!.startingVertex;
+    }
+
+    //= Vertices ============================================================
+
+    private joinVerticesWithVertices(): void {
+        let i: number;
+        let j: number;
+
+        for (i = 0; i < this.vertices.get(_PolyhedralBoundedSolidSetIntersector.B).size(); i++) {
+            let v: _PolyhedralBoundedSolidVertex = this.vertices.get(_PolyhedralBoundedSolidSetIntersector.B).get(i);
+            let nearest: _PolyhedralBoundedSolidVertex | null = null;
+            let best = this.reach;
+            for (j = 0; j < this.vertices.get(_PolyhedralBoundedSolidSetIntersector.A).size(); j++) {
+                let other = this.vertices.get(_PolyhedralBoundedSolidSetIntersector.A).get(j);
+                if (!this.boxesTouch(v.position, v.position, other.position, other.position) || !this.isFree(other)) {
+                    continue;
+                }
+                let distance = v.position.subtract(other.position).length();
+                if (distance <= best) {
+                    best = distance;
+                    nearest = other;
+                }
+            }
+            if (nearest !== null) {
+                this.join(_PolyhedralBoundedSolidSetIntersector.B, v, nearest);
+            }
+        }
+    }
+
+    private joinVerticesWithEdges(solid: number): void {
+        let others: ArrayList<_PolyhedralBoundedSolidEdge> = this.edges.get(1 - solid);
+        let i: number;
+        let j: number;
+
+        for (i = 0; i < this.vertices.get(solid).size(); i++) {
+            let v: _PolyhedralBoundedSolidVertex = this.vertices.get(solid).get(i);
+            let nearest: _PolyhedralBoundedSolidEdge | null = null;
+            let best = this.reach;
+            if (!this.isFree(v)) {
+                continue;
+            }
+            for (j = 0; j < others.size(); j++) {
+                let e: _PolyhedralBoundedSolidEdge = others.get(j);
+                let p: Vector3Dd = _PolyhedralBoundedSolidSetIntersector.start(e).position;
+                let q: Vector3Dd = _PolyhedralBoundedSolidSetIntersector.end(e).position;
+                if (!this.boxesTouch(v.position, v.position, p, q)) {
+                    continue;
+                }
+                let along: Vector3Dd = q.subtract(p);
+                let t = v.position.subtract(p).dotProduct(along) / along.dotProduct(along);
+                if (!(t > 0.0 && t < 1.0)) {
+                    continue;
+                }
+                let distance = p.add(along.multiply(t)).subtract(v.position).length();
+                if (distance <= best) {
+                    best = distance;
+                    nearest = e;
+                }
+            }
+            if (nearest !== null) {
+                this.join(solid, v, this.divide(1 - solid, nearest, v.position));
+            }
+        }
+    }
+
+    private joinVerticesWithFaces(solid: number): void {
+        let other: PolyhedralBoundedSolid = this.solids[1 - solid]!;
+        let faces: PolyhedralBoundedSolidFaceGeometry[] = PolyhedralBoundedSolidFaceGeometry.of(other);
+        let i: number;
+        let j: number;
+
+        for (i = 0; i < this.vertices.get(solid).size(); i++) {
+            let v: _PolyhedralBoundedSolidVertex = this.vertices.get(solid).get(i);
+            let nearest = -1;
+            let best = this.reach;
+            if (!this.isFree(v)) {
+                continue;
+            }
+            for (j = 0; j < faces.length; j++) {
+                let plane: InfinitePlane = faces[j]!.getPlane()!;
+                if (
+                    plane === null ||
+                    Math.abs(plane.pointDistance(v.position)) > best ||
+                    !this.isInside(other.getPolygonsList().get(j)!, faces[j]!, plane.projectPoint(v.position))
+                ) {
+                    continue;
+                }
+                best = Math.abs(plane.pointDistance(v.position));
+                nearest = j;
+            }
+            if (nearest >= 0) {
+                v.position = faces[nearest]!.getPlane()!.projectPoint(v.position);
+                this.joinWithFace(solid, v, other.getPolygonsList().get(nearest)!);
+            }
+        }
+    }
+
+    private isInside(
+        face: _PolyhedralBoundedSolidFace,
+        geometry: PolyhedralBoundedSolidFaceGeometry,
         point: Vector3Dd,
-    ) {
-        this.halfEdge = halfEdge;
-        this.vertex = vertex;
-        this.point = point;
+    ): boolean {
+        return (
+            !geometry.projectionExcludes(point, _PolyhedralBoundedSolidOperator.numericContext.epsilon()) &&
+            face.testPointInside(
+                point,
+                _PolyhedralBoundedSolidOperator.numericContext.epsilon(),
+                geometry.getPlane(),
+            ) !== Geometry.OUTSIDE
+        );
+    }
+
+    //= Edges ===============================================================
+
+    private joinEdgesWithEdges(): void {
+        let i: number;
+        let j: number;
+
+        for (i = 0; i < this.edges.get(_PolyhedralBoundedSolidSetIntersector.A).size(); i++) {
+            for (j = 0; j < this.edges.get(_PolyhedralBoundedSolidSetIntersector.B).size(); j++) {
+                let a: _PolyhedralBoundedSolidEdge = this.edges.get(_PolyhedralBoundedSolidSetIntersector.A).get(i);
+                let b: _PolyhedralBoundedSolidEdge = this.edges.get(_PolyhedralBoundedSolidSetIntersector.B).get(j);
+                if (
+                    this.boxesTouch(
+                        _PolyhedralBoundedSolidSetIntersector.start(a).position,
+                        _PolyhedralBoundedSolidSetIntersector.end(a).position,
+                        _PolyhedralBoundedSolidSetIntersector.start(b).position,
+                        _PolyhedralBoundedSolidSetIntersector.end(b).position,
+                    )
+                ) {
+                    this.joinEdges(a, b);
+                }
+            }
+        }
+    }
+
+    private joinEdges(a: _PolyhedralBoundedSolidEdge, b: _PolyhedralBoundedSolidEdge): void {
+        if (this.shareContact(a, b)) {
+            return;
+        }
+        let p: Vector3Dd = _PolyhedralBoundedSolidSetIntersector.start(a).position;
+        let q: Vector3Dd = _PolyhedralBoundedSolidSetIntersector.start(b).position;
+        let alongA: Vector3Dd = _PolyhedralBoundedSolidSetIntersector.end(a).position.subtract(p);
+        let alongB: Vector3Dd = _PolyhedralBoundedSolidSetIntersector.end(b).position.subtract(q);
+        let normal: Vector3Dd = alongA.crossProduct(alongB);
+        let area = normal.dotProduct(normal);
+
+        if (area <= 0.0) {
+            return;
+        }
+        let between: Vector3Dd = q.subtract(p);
+        let s = between.crossProduct(alongB).dotProduct(normal) / area;
+        let t = between.crossProduct(alongA).dotProduct(normal) / area;
+        if (
+            !(s > 0.0 && s < 1.0 && t > 0.0 && t < 1.0) ||
+            Math.abs(between.dotProduct(normal)) > this.reach * Math.sqrt(area)
+        ) {
+            return;
+        }
+        let position: Vector3Dd = p
+            .add(alongA.multiply(s))
+            .add(q.add(alongB.multiply(t)))
+            .multiply(0.5);
+        this.join(
+            _PolyhedralBoundedSolidSetIntersector.A,
+            this.divide(_PolyhedralBoundedSolidSetIntersector.A, a, position),
+            this.divide(_PolyhedralBoundedSolidSetIntersector.B, b, position),
+        );
+    }
+
+    private shareContact(a: _PolyhedralBoundedSolidEdge, b: _PolyhedralBoundedSolidEdge): boolean {
+        let first = this.vertexContacts.get(_PolyhedralBoundedSolidSetIntersector.start(a)) ?? null;
+        let second = this.vertexContacts.get(_PolyhedralBoundedSolidSetIntersector.end(a)) ?? null;
+
+        return (
+            (first !== null &&
+                (first === _PolyhedralBoundedSolidSetIntersector.start(b) ||
+                    first === _PolyhedralBoundedSolidSetIntersector.end(b))) ||
+            (second !== null &&
+                (second === _PolyhedralBoundedSolidSetIntersector.start(b) ||
+                    second === _PolyhedralBoundedSolidSetIntersector.end(b)))
+        );
+    }
+
+    private joinEdgesWithFaces(solid: number): void {
+        let other: PolyhedralBoundedSolid = this.solids[1 - solid]!;
+        let faces: PolyhedralBoundedSolidFaceGeometry[] = PolyhedralBoundedSolidFaceGeometry.of(other);
+        let i: number;
+        let j: number;
+
+        for (i = 0; i < this.edges.get(solid).size(); i++) {
+            let e: _PolyhedralBoundedSolidEdge = this.edges.get(solid).get(i);
+            for (j = 0; j < faces.length; j++) {
+                if (
+                    faces[j]!.getPlane() !== null &&
+                    !faces[j]!.segmentSeparatedFrom(
+                        _PolyhedralBoundedSolidSetIntersector.start(e).position,
+                        _PolyhedralBoundedSolidSetIntersector.end(e).position,
+                        this.reach,
+                    )
+                ) {
+                    this.joinEdgeWithFace(solid, e, other.getPolygonsList().get(j)!, faces[j]!);
+                }
+            }
+        }
+    }
+
+    private joinEdgeWithFace(
+        solid: number,
+        e: _PolyhedralBoundedSolidEdge,
+        face: _PolyhedralBoundedSolidFace,
+        geometry: PolyhedralBoundedSolidFaceGeometry,
+    ): void {
+        let p: Vector3Dd = _PolyhedralBoundedSolidSetIntersector.start(e).position;
+        let q: Vector3Dd = _PolyhedralBoundedSolidSetIntersector.end(e).position;
+        let before = geometry.getPlane()!.pointDistance(p);
+        let after = geometry.getPlane()!.pointDistance(q);
+
+        if (
+            !((before < 0.0 && after > 0.0) || (before > 0.0 && after < 0.0)) ||
+            this.touches(_PolyhedralBoundedSolidSetIntersector.start(e), face) ||
+            this.touches(_PolyhedralBoundedSolidSetIntersector.end(e), face)
+        ) {
+            return;
+        }
+        let position: Vector3Dd = p.add(q.subtract(p).multiply(before / (before - after)));
+        if (this.isInside(face, geometry, position)) {
+            this.joinWithFace(solid, this.divide(solid, e, position), face);
+        }
     }
 }
 
-class GenerationResult {
-    private readonly sonvvValue: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>;
-    private readonly sonvaValue: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>;
-    private readonly sonvbValue: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>;
-
-    /** Java private constructor, used only by the enclosing intersector. */
-    public constructor(
-        sonvv: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>,
-        sonva: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-        sonvb: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-    ) {
-        this.sonvvValue = sonvv;
-        this.sonvaValue = sonva;
-        this.sonvbValue = sonvb;
-    }
+/** Lists of contacts, as in program [MANT1988].15.1. */
+export class GenerationResult {
+    private readonly sonvvValue: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> =
+        new ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>();
+    private readonly sonvaValue: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> =
+        new ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>();
+    private readonly sonvbValue: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> =
+        new ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>();
 
     public sonvv(): ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> {
         return this.sonvvValue;
@@ -66,642 +482,8 @@ class GenerationResult {
     }
 }
 
-/**
-Helper for set operation big phase 0: generation of vertex/face and
-vertex/vertex intersections, following the initial detection phase from
-program [MANT1988].15.2.
-*/
-export class _PolyhedralBoundedSolidSetIntersector extends _PolyhedralBoundedSolidOperator {
-    /** Diagnostic trace: one entry per vertex created during intersection. Cleared at the start
-    of each {@link #setOpGenerate} call. Accessible from tests in the same package. */
-    public static readonly intersectionTrace = new ArrayList<string>();
-
-    private static compareToZero(value: number): number {
-        return PolyhedralBoundedSolidNumericPolicy.compareToZero(value, _PolyhedralBoundedSolidOperator.numericContext);
-    }
-
-    private static isZero(value: number): boolean {
-        return PolyhedralBoundedSolidNumericPolicy.isZero(value, _PolyhedralBoundedSolidOperator.numericContext);
-    }
-
-    private static isZeroBig(value: number): boolean {
-        return PolyhedralBoundedSolidNumericPolicy.isZeroBig(value, _PolyhedralBoundedSolidOperator.numericContext);
-    }
-
-    private static pointInFaceDetailed(face: _PolyhedralBoundedSolidFace, point: Vector3Dd): PointInsideResult {
-        return face.testPointInsideDetailed(point, _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon());
-    }
-
-    /**
-    Java overloads `findNearbyBoundaryHit(_PolyhedralBoundedSolidFace, Vector3Dd)`
-    and `findNearbyBoundaryHit(_PolyhedralBoundedSolidHalfEdge, Vector3Dd, double)`.
-    */
-    private static findNearbyBoundaryHit(
-        face: _PolyhedralBoundedSolidFace | null,
-        point: Vector3Dd | null,
-    ): BoundaryHit | null;
-    private static findNearbyBoundaryHit(
-        halfEdge: _PolyhedralBoundedSolidHalfEdge | null,
-        point: Vector3Dd,
-        tolerance: number,
-    ): BoundaryHit | null;
-    private static findNearbyBoundaryHit(
-        faceOrHalfEdge: _PolyhedralBoundedSolidFace | _PolyhedralBoundedSolidHalfEdge | null,
-        point: Vector3Dd | null,
-        tolerance?: number,
-    ): BoundaryHit | null {
-        if (tolerance !== undefined) {
-            const halfEdge = faceOrHalfEdge as _PolyhedralBoundedSolidHalfEdge | null;
-            const pointOnHalfEdge = point!;
-            if (
-                halfEdge === null ||
-                halfEdge.startingVertex === null ||
-                halfEdge.next() === null ||
-                halfEdge.next()!.startingVertex === null
-            ) {
-                return null;
-            }
-
-            const a = halfEdge.startingVertex.position;
-            const b = halfEdge.next()!.startingVertex.position;
-            if (a === null || b === null) {
-                return null;
-            }
-            if (pointOnHalfEdge.subtract(a).length() <= tolerance) {
-                return new BoundaryHit(null, halfEdge.startingVertex, a);
-            }
-            if (pointOnHalfEdge.subtract(b).length() <= tolerance) {
-                return new BoundaryHit(null, halfEdge.next()!.startingVertex, b);
-            }
-
-            const ab = b.subtract(a);
-            const lengthSquared = ab.dotProduct(ab);
-            if (lengthSquared <= tolerance * tolerance) {
-                return null;
-            }
-            const t = pointOnHalfEdge.subtract(a).dotProduct(ab) / lengthSquared;
-            if (t <= 0.0 || t >= 1.0) {
-                return null;
-            }
-            const closest = a.add(ab.multiply(t));
-            if (pointOnHalfEdge.subtract(closest).length() > tolerance) {
-                return null;
-            }
-            return new BoundaryHit(halfEdge, null, closest);
-        }
-        const face = faceOrHalfEdge as _PolyhedralBoundedSolidFace | null;
-        let i: number;
-
-        if (face === null || point === null || face.boundariesList === null) {
-            return null;
-        }
-
-        const faceTolerance = Math.max(
-            _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon() * 2.0,
-            1.0e-7 * _PolyhedralBoundedSolidOperator.numericContext.modelScale(),
-        );
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            let current: _PolyhedralBoundedSolidHalfEdge | null;
-            let guard: number;
-
-            if (face.boundariesList.get(i) === null || face.boundariesList.get(i)!.boundaryStartHalfEdge === null) {
-                continue;
-            }
-            const start = face.boundariesList.get(i)!.boundaryStartHalfEdge!;
-            current = start;
-            guard = 0;
-            do {
-                const hit = _PolyhedralBoundedSolidSetIntersector.findNearbyBoundaryHit(current, point, faceTolerance);
-
-                if (hit !== null) {
-                    return hit;
-                }
-                current = current!.next();
-                guard++;
-            } while (current !== start && guard <= face.boundariesList.get(i)!.halfEdgesList.size() + 1);
-        }
-        return null;
-    }
-
-    private static nextVertexId(current: PolyhedralBoundedSolid, other: PolyhedralBoundedSolid): number {
-        const idNamespace = _PolyhedralBoundedSolidOperator.idNamespace;
-        if (idNamespace !== null) {
-            return idNamespace.nextVertexId(current, other);
-        }
-        let currentMax: number;
-
-        currentMax = current.getMaxVertexId();
-        const otherMax = other.getMaxVertexId();
-        if (otherMax > currentMax) {
-            currentMax = otherMax;
-        }
-        return currentMax + 1;
-    }
-
-    /**
-    Inserts a vertex/face coincidence into the set corresponding to the
-    `sonva`/`sonvb` variables of program [MANT1988].15.1.
-    */
-    private static addsovf(
-        he: _PolyhedralBoundedSolidHalfEdge,
-        f: _PolyhedralBoundedSolidFace,
-        BvsA: number,
-        sonva: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-        sonvb: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-    ): void {
-        let elem: _PolyhedralBoundedSolidSetOperatorVertexFace;
-        let sonv: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>;
-        let i: number;
-
-        if (BvsA === 0) {
-            sonv = sonva;
-        } else {
-            sonv = sonvb;
-        }
-
-        for (i = 0; i < sonv.size(); i++) {
-            elem = sonv.get(i);
-            if (elem.v === he.startingVertex && elem.f === f) {
-                return;
-            }
-        }
-
-        elem = new _PolyhedralBoundedSolidSetOperatorVertexFace();
-        elem.v = he.startingVertex;
-        elem.f = f;
-        sonv.add(elem);
-    }
-
-    /**
-    Inserts a vertex/vertex coincidence into the set corresponding to the
-    `sonvv` variable of program [MANT1988].15.1.
-    */
-    private static addsovv(
-        a: _PolyhedralBoundedSolidVertex,
-        b: _PolyhedralBoundedSolidVertex,
-        BvsA: number,
-        sonvv: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>,
-    ): void {
-        let elem: _PolyhedralBoundedSolidSetOperatorVertexVertex;
-        let i: number;
-
-        for (i = 0; i < sonvv.size(); i++) {
-            elem = sonvv.get(i);
-            if ((BvsA === 0 && elem.va === a && elem.vb === b) || (BvsA !== 0 && elem.va === b && elem.vb === a)) {
-                return;
-            }
-        }
-
-        elem = new _PolyhedralBoundedSolidSetOperatorVertexVertex();
-        if (BvsA === 0) {
-            elem.va = a;
-            elem.vb = b;
-        } else {
-            elem.va = b;
-            elem.vb = a;
-        }
-        sonvv.add(elem);
-    }
-
-    /**
-    Handles the degenerate branch of the edge/face test from section
-    [MANT1988].15.3 when one endpoint already lies on the reference face, using
-    the point-on-edge and point-on-vertex bookkeeping suggested by problem
-    [MANT1988].13.3.
-    */
-    private static doVertexOnFace(
-        v: _PolyhedralBoundedSolidVertex,
-        f: _PolyhedralBoundedSolidFace,
-        BvsA: number,
-        edgeSolid: PolyhedralBoundedSolid,
-        faceSolid: PolyhedralBoundedSolid,
-        sonvv: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>,
-        sonva: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-        sonvb: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-    ): void {
-        let cont: number;
-        let intersectedHalfedge: _PolyhedralBoundedSolidHalfEdge | null;
-        let intersectedVertex: _PolyhedralBoundedSolidVertex | null;
-
-        const d = f.getContainingPlane()!.pointDistance(v.position);
-        if (_PolyhedralBoundedSolidSetIntersector.compareToZero(d) === 0) {
-            const containment = _PolyhedralBoundedSolidSetIntersector.pointInFaceDetailed(f, v.position);
-            cont = containment.status();
-            intersectedHalfedge = containment.intersectedHalfedge();
-            intersectedVertex = containment.intersectedVertex();
-            if (cont === Geometry.INSIDE) {
-                const nearbyBoundaryHit = _PolyhedralBoundedSolidSetIntersector.findNearbyBoundaryHit(f, v.position);
-                if (nearbyBoundaryHit !== null) {
-                    cont = Geometry.LIMIT;
-                    intersectedHalfedge = nearbyBoundaryHit.halfEdge;
-                    intersectedVertex = nearbyBoundaryHit.vertex;
-                }
-            }
-            if (cont === Geometry.INSIDE) {
-                _PolyhedralBoundedSolidSetIntersector.addsovf(v.emanatingHalfEdge!, f, BvsA, sonva, sonvb);
-            } else if (cont === Geometry.LIMIT && intersectedHalfedge !== null) {
-                const newVIdVof = _PolyhedralBoundedSolidSetIntersector.nextVertexId(edgeSolid, faceSolid);
-                const eLabelVof = BvsA === 0 ? "A" : "B";
-                const fLabelVof = BvsA === 0 ? "B" : "A";
-                const bv1Vof = intersectedHalfedge.startingVertex.id;
-                const bv2Vof = intersectedHalfedge.next()!.startingVertex.id;
-                _PolyhedralBoundedSolidSetIntersector.intersectionTrace.add(
-                    "Vertex " +
-                        fLabelVof +
-                        ":" +
-                        newVIdVof +
-                        " created splitting " +
-                        fLabelVof +
-                        ":<" +
-                        bv1Vof +
-                        ", " +
-                        bv2Vof +
-                        "> boundary edge (at coincidence with " +
-                        eLabelVof +
-                        " vertex " +
-                        v.id +
-                        ").",
-                );
-                PolyhedralBoundedSolidEulerOperators.lmev(
-                    faceSolid,
-                    intersectedHalfedge,
-                    intersectedHalfedge.mirrorHalfEdge()!.next(),
-                    newVIdVof,
-                    v.position,
-                );
-                _PolyhedralBoundedSolidSetIntersector.addsovv(v, intersectedHalfedge.startingVertex, BvsA, sonvv);
-            } else if (cont === Geometry.LIMIT && intersectedVertex !== null) {
-                _PolyhedralBoundedSolidSetIntersector.addsovv(v, intersectedVertex, BvsA, sonvv);
-            }
-        }
-    }
-
-    /**
-    Performs one edge/face intersection test for the big-phase-0 generator.
-    This is the edge/face crossing analysis required by section [MANT1988].15.3
-    as part of the initial detector of program [MANT1988].15.2.
-    */
-    private static doSetOpGenerate(
-        e: _PolyhedralBoundedSolidEdge,
-        f: _PolyhedralBoundedSolidFace,
-        BvsA: number,
-        edgeSolid: PolyhedralBoundedSolid,
-        faceSolid: PolyhedralBoundedSolid,
-        sonvv: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>,
-        sonva: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-        sonvb: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-    ): _PolyhedralBoundedSolidEdge | null {
-        let d1: number;
-        let d2: number;
-        let t: number;
-        let p: Vector3Dd;
-        let cont: number;
-        let containment: PointInsideResult;
-        let intersectedHalfedge: _PolyhedralBoundedSolidHalfEdge;
-        let intersectedVertex: _PolyhedralBoundedSolidVertex;
-        let nearbyBoundaryHit: BoundaryHit | null;
-
-        const v1 = e.rightHalf!.startingVertex;
-        const v2 = e.leftHalf!.startingVertex;
-        // Computed once per pair (Stage G): nothing below changes face f
-        // before its last use, the snaps move vertices of the edge solid.
-        const fPlane = f.getContainingPlane()!;
-        d1 = fPlane.pointDistance(v1.position);
-        d2 = fPlane.pointDistance(v2.position);
-
-        // Snap vertices in the (epsilon, bigEpsilon] gap onto the face plane.
-        // Without this, such a vertex triggers the crossing branch and produces
-        // a null-edge whose original endpoint is off-plane; after Connect, that
-        // endpoint ends up in the result face and fails the coplanarity check.
-        //
-        // The snap is only valid when the vertex actually lies over the bounded
-        // face: this test runs for every (edge, face) pair, so the infinite
-        // plane of a face can pass within bigEpsilon of vertices that are
-        // arbitrarily far from the face itself. Snapping those would drag
-        // unrelated vertices off their own faces and make remote, previously
-        // planar faces non-planar (stage-6 finding: moon motifs at z=9.0 moved
-        // the bowl vertex antipodal to the motif). A vertex whose projection
-        // falls outside the bounded face cannot contribute an intersection
-        // inside that face, so skipping the snap there is always safe.
-        if (_PolyhedralBoundedSolidSetIntersector.isZeroBig(d1) && !_PolyhedralBoundedSolidSetIntersector.isZero(d1)) {
-            const snapped1 = fPlane.projectPoint(v1.position);
-            if (_PolyhedralBoundedSolidSetIntersector.pointInFaceDetailed(f, snapped1).status() !== Geometry.OUTSIDE) {
-                v1.position = snapped1;
-                d1 = 0.0;
-            }
-        }
-        if (_PolyhedralBoundedSolidSetIntersector.isZeroBig(d2) && !_PolyhedralBoundedSolidSetIntersector.isZero(d2)) {
-            const snapped2 = fPlane.projectPoint(v2.position);
-            if (_PolyhedralBoundedSolidSetIntersector.pointInFaceDetailed(f, snapped2).status() !== Geometry.OUTSIDE) {
-                v2.position = snapped2;
-                d2 = 0.0;
-            }
-        }
-
-        const s1 = _PolyhedralBoundedSolidSetIntersector.compareToZero(d1);
-        const s2 = _PolyhedralBoundedSolidSetIntersector.compareToZero(d2);
-
-        if ((s1 === -1 && s2 === 1) || (s1 === 1 && s2 === -1)) {
-            t = d1 / (d1 - d2);
-            p = v1.position.add(v2.position.subtract(v1.position).multiply(t));
-
-            const d3 = fPlane.pointDistance(p);
-            if (_PolyhedralBoundedSolidSetIntersector.compareToZero(d3) === 0) {
-                const facePlane = fPlane;
-                p = facePlane.projectPoint(p);
-
-                // Snap p to the intersection line of f's plane and the edge's
-                // face plane. Without this, intrinsically non-planar faces (e.g.
-                // sphere quads) produce a vertex that lies on f's plane but not
-                // on the edge face's plane, causing coplanarity failures after
-                // the boolean operation.
-                const edgeFace = e.rightHalf!.parentLoop.parentFace;
-                if (edgeFace !== null) {
-                    const edgeFacePlane = edgeFace.getContainingPlane()!;
-                    const dEdge = edgeFacePlane.pointDistance(p);
-                    if (
-                        !_PolyhedralBoundedSolidSetIntersector.isZero(dEdge) &&
-                        _PolyhedralBoundedSolidSetIntersector.isZeroBig(dEdge)
-                    ) {
-                        const n1 = edgeFacePlane.getNormal();
-                        const n2 = facePlane.getNormal();
-                        const n1DotN2 = n1.dotProduct(n2);
-                        const denom = 1.0 - n1DotN2 * n1DotN2;
-                        if (denom > _PolyhedralBoundedSolidOperator.numericContext.epsilon()) {
-                            const n1Perp = n1.subtract(n2.multiply(n1DotN2));
-                            p = p.subtract(n1Perp.multiply(dEdge / denom));
-                        }
-                    }
-                }
-
-                containment = _PolyhedralBoundedSolidSetIntersector.pointInFaceDetailed(f, p);
-                cont = containment.status();
-                nearbyBoundaryHit = null;
-                if (cont === Geometry.INSIDE) {
-                    nearbyBoundaryHit = _PolyhedralBoundedSolidSetIntersector.findNearbyBoundaryHit(f, p);
-                    if (nearbyBoundaryHit !== null) {
-                        cont = Geometry.LIMIT;
-                        p = nearbyBoundaryHit.point;
-                    }
-                }
-
-                if (cont !== Geometry.OUTSIDE) {
-                    const eLabel = BvsA === 0 ? "A" : "B";
-                    const fLabel = BvsA === 0 ? "B" : "A";
-                    const newVId = _PolyhedralBoundedSolidSetIntersector.nextVertexId(edgeSolid, faceSolid);
-                    _PolyhedralBoundedSolidSetIntersector.intersectionTrace.add(
-                        "Vertex " +
-                            eLabel +
-                            ":" +
-                            newVId +
-                            " created after intersection between " +
-                            fLabel +
-                            ":" +
-                            f.id +
-                            " face and " +
-                            eLabel +
-                            ":<" +
-                            v1.id +
-                            ", " +
-                            v2.id +
-                            "> edge.",
-                    );
-                    PolyhedralBoundedSolidEulerOperators.lmev(edgeSolid, e.rightHalf, e.leftHalf!.next(), newVId, p);
-
-                    if (cont === Geometry.INSIDE) {
-                        _PolyhedralBoundedSolidSetIntersector.addsovf(e.rightHalf!, f, BvsA, sonva, sonvb);
-                    } else if (
-                        cont === Geometry.LIMIT &&
-                        ((nearbyBoundaryHit !== null && nearbyBoundaryHit.halfEdge !== null) ||
-                            containment.intersectedHalfedge() !== null)
-                    ) {
-                        intersectedHalfedge =
-                            nearbyBoundaryHit !== null && nearbyBoundaryHit.halfEdge !== null
-                                ? nearbyBoundaryHit.halfEdge
-                                : containment.intersectedHalfedge()!;
-                        const newVIdBoundary = _PolyhedralBoundedSolidSetIntersector.nextVertexId(edgeSolid, faceSolid);
-                        const bv1 = intersectedHalfedge.startingVertex.id;
-                        const bv2 = intersectedHalfedge.next()!.startingVertex.id;
-                        _PolyhedralBoundedSolidSetIntersector.intersectionTrace.add(
-                            "Vertex " +
-                                fLabel +
-                                ":" +
-                                newVIdBoundary +
-                                " created splitting " +
-                                fLabel +
-                                ":<" +
-                                bv1 +
-                                ", " +
-                                bv2 +
-                                "> boundary edge (intersection on " +
-                                fLabel +
-                                ":" +
-                                f.id +
-                                " face boundary).",
-                        );
-                        PolyhedralBoundedSolidEulerOperators.lmev(
-                            faceSolid,
-                            intersectedHalfedge,
-                            intersectedHalfedge.mirrorHalfEdge()!.next(),
-                            newVIdBoundary,
-                            p,
-                        );
-                        _PolyhedralBoundedSolidSetIntersector.addsovv(
-                            e.rightHalf!.startingVertex,
-                            intersectedHalfedge.startingVertex,
-                            BvsA,
-                            sonvv,
-                        );
-                    } else if (
-                        cont === Geometry.LIMIT &&
-                        ((nearbyBoundaryHit !== null && nearbyBoundaryHit.vertex !== null) ||
-                            containment.intersectedVertex() !== null)
-                    ) {
-                        intersectedVertex =
-                            nearbyBoundaryHit !== null && nearbyBoundaryHit.vertex !== null
-                                ? nearbyBoundaryHit.vertex
-                                : containment.intersectedVertex()!;
-                        _PolyhedralBoundedSolidSetIntersector.addsovv(
-                            e.rightHalf!.startingVertex,
-                            intersectedVertex,
-                            BvsA,
-                            sonvv,
-                        );
-                    }
-                    return e.rightHalf!.previous()!.parentEdge;
-                }
-            }
-        } else {
-            if (s1 === 0) {
-                _PolyhedralBoundedSolidSetIntersector.doVertexOnFace(
-                    v1,
-                    f,
-                    BvsA,
-                    edgeSolid,
-                    faceSolid,
-                    sonvv,
-                    sonva,
-                    sonvb,
-                );
-            }
-            if (s2 === 0) {
-                _PolyhedralBoundedSolidSetIntersector.doVertexOnFace(
-                    v2,
-                    f,
-                    BvsA,
-                    edgeSolid,
-                    faceSolid,
-                    sonvv,
-                    sonva,
-                    sonvb,
-                );
-            }
-        }
-
-        return null;
-    }
-
-    private static processEdge(
-        e: _PolyhedralBoundedSolidEdge,
-        edgeSolid: PolyhedralBoundedSolid,
-        faceSolid: PolyhedralBoundedSolid,
-        faceBoxes: PolyhedralBoundedSolidFaceGeometry[],
-        boxMargin: number,
-        BvsA: number,
-        sonvv: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>,
-        sonva: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-        sonvb: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>,
-    ): void {
-        let f: _PolyhedralBoundedSolidFace;
-        let generatedEdge: _PolyhedralBoundedSolidEdge | null;
-        let i: number;
-
-        for (i = 0; i < faceSolid.getPolygonsList().size(); i++) {
-            if (
-                i < faceBoxes.length &&
-                faceBoxes[i]!.segmentSeparatedFrom(
-                    e.rightHalf!.startingVertex.position,
-                    e.leftHalf!.startingVertex.position,
-                    boxMargin,
-                )
-            ) {
-                continue;
-            }
-            f = faceSolid.getPolygonsList().get(i)!;
-            generatedEdge = _PolyhedralBoundedSolidSetIntersector.doSetOpGenerate(
-                e,
-                f,
-                BvsA,
-                edgeSolid,
-                faceSolid,
-                sonvv,
-                sonva,
-                sonvb,
-            );
-            if (generatedEdge !== null) {
-                _PolyhedralBoundedSolidSetIntersector.processEdge(
-                    generatedEdge,
-                    edgeSolid,
-                    faceSolid,
-                    faceBoxes,
-                    boxMargin,
-                    BvsA,
-                    sonvv,
-                    sonva,
-                    sonvb,
-                );
-            }
-        }
-    }
-
-    /**
-    Box margin for the edge/face rejection of generate (Stage G). An
-    edge/face pair can only act when some point near the edge is accepted
-    by the point-in-face test of `f`: the crossing point, an endpoint on
-    the face plane, or a vertex snapped onto it. That point lies in the box
-    of the edge and, grown by the point-test tolerances, in the box of the
-    face. The margin also covers the snaps of doSetOpGenerate (a vertex
-    moves at most bigEpsilon; the crossing point moves along the face plane
-    at most bigEpsilon / sqrt(epsilon) toward the edge face line), the
-    boundary-hit radius (10 bigEpsilon) and the vertices that generate
-    itself adds to face boundaries during the pass.
-    */
-    private static generateBoxMargin(faceBoxes: PolyhedralBoundedSolidFaceGeometry[]): number {
-        let deviation = 0.0;
-        let i: number;
-
-        for (i = 0; i < faceBoxes.length; i++) {
-            deviation = Math.max(deviation, faceBoxes[i]!.getPlaneDeviation());
-        }
-        return (
-            32.0 * _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon() +
-            2.0 * deviation +
-            _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon() /
-                Math.sqrt(Math.max(_PolyhedralBoundedSolidOperator.numericContext.epsilon(), 1.0e-300))
-        );
-    }
-
-    /**
-    Initial vertex intersection detector for the set operations algorithm
-    (big phase 0).
-    Following program [MANT1988].15.2.
-    */
-    public static setOpGenerate(inSolidA: PolyhedralBoundedSolid, inSolidB: PolyhedralBoundedSolid): GenerationResult {
-        let e: _PolyhedralBoundedSolidEdge;
-        let faceBoxes: PolyhedralBoundedSolidFaceGeometry[];
-        let boxMargin: number;
-        let i: number;
-
-        _PolyhedralBoundedSolidSetIntersector.intersectionTrace.clear();
-        const sonvv = new ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>();
-        const sonva = new ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>();
-        const sonvb = new ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>();
-
-        // Face boxes are taken at the start of each pass: generate adds no
-        // faces, and the positions it changes in the face solid stay within
-        // generateBoxMargin of them.
-        faceBoxes = PolyhedralBoundedSolidFaceGeometry.of(inSolidB);
-        boxMargin = _PolyhedralBoundedSolidSetIntersector.generateBoxMargin(faceBoxes);
-        for (i = 0; i < inSolidA.getEdgesList().size(); i++) {
-            e = inSolidA.getEdgesList().get(i)!;
-            _PolyhedralBoundedSolidSetIntersector.processEdge(
-                e,
-                inSolidA,
-                inSolidB,
-                faceBoxes,
-                boxMargin,
-                0,
-                sonvv,
-                sonva,
-                sonvb,
-            );
-        }
-        faceBoxes = PolyhedralBoundedSolidFaceGeometry.of(inSolidA);
-        boxMargin = _PolyhedralBoundedSolidSetIntersector.generateBoxMargin(faceBoxes);
-        for (i = 0; i < inSolidB.getEdgesList().size(); i++) {
-            e = inSolidB.getEdgesList().get(i)!;
-            _PolyhedralBoundedSolidSetIntersector.processEdge(
-                e,
-                inSolidB,
-                inSolidA,
-                faceBoxes,
-                boxMargin,
-                1,
-                sonvv,
-                sonva,
-                sonvb,
-            );
-        }
-
-        return new GenerationResult(sonvv, sonva, sonvb);
-    }
-}
-
-type _BoundaryHit = BoundaryHit;
 type _GenerationResult = GenerationResult;
 
 export namespace _PolyhedralBoundedSolidSetIntersector {
-    /** Java private nested class; exported only as a type for inventory traceability. */
-    export type BoundaryHit = _BoundaryHit;
     export type GenerationResult = _GenerationResult;
 }

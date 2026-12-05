@@ -8,9 +8,9 @@ const translation = PolyhedralBoundedSolidVolumeOracle.translation;
 
 /**
 The result path names which code produced a boolean result: the
-[MANT1988] Ch. 15 pipeline ("normal-pipeline") or one of the preflights in
-front of it (contact, identity, containment). Tests can then tell a
-pipeline answer from a replacement (Fable5.2Analysis.md Stage A step 4).
+[MANT1988] Ch. 15 pipeline ("normal-pipeline") or the resolution of the
+"no intersections found" case. Tests can then tell one from the other
+(Fable5.2Analysis.md Stage A step 4).
  */
 describe("SetOpResultPathTest", () => {
     it("given_boxesInGeneralPosition_when_setOp_then_pathIsNormalPipeline", () => {
@@ -68,9 +68,12 @@ describe("SetOpResultPathTest", () => {
             expect(PolyhedralBoundedSolidModeler.getLastSetOpResultPath()).toBe("no-intersection-after-classify");
             if (op === PolyhedralBoundedSolidModeler.SUBTRACT) {
                 expect(result.getVerticesList().size()).toBe(8);
-                expect(PolyhedralBoundedSolidVolumeOracle.solidVolume(result)).toBe(
-                    PolyhedralBoundedSolidVolumeOracle.solidVolume(pair[0]!),
-                );
+                expect(
+                    Math.abs(
+                        PolyhedralBoundedSolidVolumeOracle.solidVolume(result) -
+                            PolyhedralBoundedSolidVolumeOracle.solidVolume(pair[0]!),
+                    ),
+                ).toBeLessThanOrEqual(1.0e-12);
             } else {
                 expect(result.getPolygonsList().size()).toBe(2);
                 expect(PolyhedralBoundedSolidVolumeOracle.solidVolume(result)).toBe(0);

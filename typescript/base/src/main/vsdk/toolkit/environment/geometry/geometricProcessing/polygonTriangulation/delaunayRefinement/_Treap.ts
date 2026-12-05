@@ -26,10 +26,6 @@ export class _Treap<T> {
         return this.root === null;
     }
 
-    public clear(): void {
-        this.root = null;
-    }
-
     /** The sequence must not be empty. */
     public first(): _Treap.Node<T> {
         return _Treap.leftmost(this.root!);

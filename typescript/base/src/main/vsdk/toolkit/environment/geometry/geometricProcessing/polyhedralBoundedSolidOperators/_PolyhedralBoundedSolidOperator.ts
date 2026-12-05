@@ -198,39 +198,6 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
     }
 
     /**
-    Constructs a vector along the bisector of the sector defined by `he`.
-    Answer to problem [MANT1988].14.1.
-
-    Current implementation assumes the following interpretation:
-    Given a vertex of interest `he.startingVertex`, one can measure the angle
-    of incidence of loop `he.parentLoop` on vertex of interest by measuring the
-    angle between the halfedges `he` (direction `a`) and `he.previous`
-    (direction `b`).  The bisector vector is the one having its tail on the
-    vertex of interest position `he.startingVertex.position` and its end
-    pointing in the middle of `a` and `b` directions.
-
-    This is the answer to problem [MANT1988].14.1.
-
-    \todo : check current assumptions!
-
-    This protected method is here for exclusive use of subclasses
-    `_PolyhedralBoundedSolidSplitter` and `_PolyhedralBoundedSolidSetOperator`.
-    */
-    protected static bisector(he: _PolyhedralBoundedSolidHalfEdge): Vector3Dd {
-        let a: Vector3Dd;
-        let b: Vector3Dd;
-
-        a = he.next()!.startingVertex.position.subtract(he.startingVertex.position);
-        b = he.previous()!.startingVertex.position.subtract(he.startingVertex.position);
-        a = a.normalized();
-        b = b.normalized();
-
-        const middle = he.startingVertex.position.add(a.add(b).multiply(0.5));
-
-        return middle;
-    }
-
-    /**
     Moves those rings of `f1` that do not lie within its outer loop to
     `f2`.
     This procedure is used on the splitter and set operator algorithms to
@@ -262,7 +229,7 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
         let i: number;
 
         // [MANT1988].13.5 moves the rings that are not inside the outer loop
-        // of `f1`. A ring clearly inside `f1` only (clearRingSide) stays;
+        // of `f1`. A ring clearly inside `f1` only (_RingSideTest) stays;
         // every other ring follows the legacy rule and moves to `f2`. A
         // containment test for every ring was tried (mythosPlan Phase 3) and
         // regressed reference flows: mid-connect loops are not simple
@@ -361,52 +328,6 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
         }
         // Outside both (on the dividing boundary or degenerate): legacy.
         return true;
-    }
-
-    /**
-    Side of a face division on which a ring clearly lies: 1 when its
-    representative point is inside the outer loop of `f1` only, 2 when
-    inside that of `f2` only, both times farther than the tolerance from
-    either outer loop; 0 otherwise (ambiguous: the caller keeps its legacy
-    rule). A ring clearly inside one region cannot belong to the other,
-    whatever the shape of the loops in the middle of the connect stage.
-    */
-    private static clearRingSide(
-        f1: _PolyhedralBoundedSolidFace | null,
-        f2: _PolyhedralBoundedSolidFace | null,
-        l: _PolyhedralBoundedSolidLoop | null,
-    ): number {
-        if (f1 === null || f2 === null) {
-            return 0;
-        }
-        return new _RingSideTest(f1, f2).side(l);
-    }
-
-    /** Distance from `point` to the outer loop of `f` (3D segments). */
-    private static outerLoopClearance(f: _PolyhedralBoundedSolidFace, point: Vector3Dd): number {
-        const outer = f.boundariesList.get(0)!;
-        const start = outer.boundaryStartHalfEdge;
-        if (start === null) {
-            return 0.0;
-        }
-        let best = Double.MAX_VALUE;
-        let he: _PolyhedralBoundedSolidHalfEdge = start;
-        let guard = 0;
-        do {
-            const next = he.next();
-            if (next === null) {
-                return 0.0;
-            }
-            const a = he.startingVertex.position;
-            const ab = next.startingVertex.position.subtract(a);
-            const len2 = ab.dotProduct(ab);
-            let t = len2 > 0.0 ? point.subtract(a).dotProduct(ab) / len2 : 0.0;
-            t = Math.max(0.0, Math.min(1.0, t));
-            best = Math.min(best, point.subtract(a.add(ab.multiply(t))).length());
-            he = next;
-            guard++;
-        } while (he !== start && guard < 100000);
-        return best;
     }
 
     /**
@@ -832,54 +753,15 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             }
         }
     }
-
-    /**
-    This method checks whether the edges `he.previous().parentEdge` and
-    `he.parentEdge` make a convex (less than 180 degrees) or concave
-    (larger than 180 degrees) angle. In the first case the method returns
-    `false` and `true` for the second case.
-    This is an answer to problem [MANT1988].13.6.
-    Current implementation intentionally follows the legacy boolean-kernel
-    predicate: the sector is wide when the cross product of its two boundary
-    vectors is degenerate or points opposite to the parent face normal.
-
-    PRE: Parent solid should be previously validated to contain correct
-    face equations.
-
-    This protected method is here for exclusive use of subclasses
-    `_PolyhedralBoundedSolidSplitter` and `_PolyhedralBoundedSolidSetOperator`.
-    */
-    protected static checkWideness(he: _PolyhedralBoundedSolidHalfEdge | null): boolean {
-        if (
-            he === null ||
-            he.parentLoop === null ||
-            he.parentLoop.parentFace === null ||
-            he.parentLoop.parentFace.getContainingPlane() === null ||
-            he.previous() === null ||
-            he.next() === null
-        ) {
-            return true;
-        }
-
-        const ref1 = he.previous()!.startingVertex.position.subtract(he.startingVertex.position);
-        const ref2 = he.next()!.startingVertex.position.subtract(he.startingVertex.position);
-        const ref12 = ref1.crossProduct(ref2);
-        // Collinear edges: |ref1 x ref2| is |ref1| |ref2| sin(angle), so the
-        // test compares the sine, not an area that shrinks with the model.
-        if (ref12.length() < VSDK.EPSILON * ref1.length() * ref2.length()) {
-            return true;
-        }
-        return ref12.dotProduct(he.parentLoop.parentFace.getContainingPlane()!.getNormal()) <= 0.0;
-    }
 }
 
 /**
-The outer loop of a face as {@link #clearRingSide} needs it: its
+The outer loop of a face as {@link _RingSideTest} needs it: its
 vertices in order and the coordinate dropped to project it. Built once
 per face, so that testing many rings against the same division walks
 the loop and computes the plane once (performance.md P-04). The answers
-are those of {@link #outerLoopClearance} and
-{@link #outerLoopParityContains}.
+    are those of {@link #outerLoopParityContains}, and the distance from a
+    point to the outer loop (3D segments).
 */
 class _OuterLoopShadow {
     /** False when the loop has no start half-edge or is not closed. */
@@ -939,7 +821,7 @@ class _OuterLoopShadow {
     }
 
     /**
-    As {@link #outerLoopClearance}, with the same arithmetic on plain
+    Distance from `point` to the outer loop (3D segments), on plain
     numbers: no vector is allocated per segment.
     */
     public clearance(point: Vector3Dd): number {
@@ -996,7 +878,8 @@ class _OuterLoopShadow {
 }
 
 /**
-{@link #clearRingSide} for many rings of the same division: the two
+Side of a face division on which a ring clearly lies, for many rings of
+    the same division: the two
 outer loops and the tolerance are prepared once. Moving a ring from one
 face to the other does not change their outer loops, so one instance
 serves a whole pass over the rings.
@@ -1013,7 +896,14 @@ class _RingSideTest {
         this.secondFace = f2;
     }
 
-    /** See {@link #clearRingSide}. */
+    /**
+    1 when the representative point of `l` is inside the outer loop of
+    the first face only, 2 when inside that of the second face only, both
+    times farther than the tolerance from either outer loop; 0 otherwise
+    (ambiguous: the caller keeps its legacy rule). A ring clearly inside one
+    region cannot belong to the other, whatever the shape of the loops in
+    the middle of the connect stage.
+    */
     public side(l: _PolyhedralBoundedSolidLoop | null): number {
         if (
             l === null ||

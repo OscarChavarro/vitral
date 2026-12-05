@@ -56,9 +56,6 @@ export class _Polygon2DWA {
     public addVertex(x: number, y: number, r?: number, g?: number, b?: number): void {
         this.currentLoop.addVertex(x, y, r, g, b);
     }
-    public pushVertex(x: number, y: number): void {
-        this.currentLoop.pushVertex(x, y);
-    }
     public nextLoop(): void {
         this.currentLoop = new _Polygon2DContourWA();
         this.loops.push(this.currentLoop);

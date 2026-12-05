@@ -35,4 +35,41 @@ describe("CubicSolverTest", () => {
         expect(found.some((root) => Math.abs(root - single) < 1e-6)).toBe(true);
         expect(found.some((root) => Math.abs(root - twice) < 1e-6)).toBe(true);
     });
+
+    // With an almost null leading coefficient there is a huge root, and the
+    // other two are near the ones of the quadratic equation x^2 - 4 = 0
+    it.each([1e-7, 1e-10, -1e-10, 1e-13, -1e-30, 1e-51, -1e-60])(
+        "keeps the small roots with the leading coefficient %d",
+        (leading) => {
+            // 1. Arrange
+            const coefficients = [leading, 1, 0, -4];
+            const roots = [0, 0, 0];
+
+            // Action
+            const count = CubicSolver.solve(coefficients, roots);
+
+            // Assert
+            const found = roots.slice(0, count);
+            expect(count).toBe(3);
+            expect(found.some((root) => Math.abs(root - 2) < 1e-6)).toBe(true);
+            expect(found.some((root) => Math.abs(root + 2) < 1e-6)).toBe(true);
+        },
+    );
+
+    // Like the previous one with x^2 + 4 = 0, which does not have real roots
+    it.each([1e-7, 1e-10, -1e-10, 1e-13, -1e-30, 1e-51, -1e-60])(
+        "invents no roots with the leading coefficient %d",
+        (leading) => {
+            // 1. Arrange
+            const coefficients = [leading, 1, 0, 4];
+            const roots = [0, 0, 0];
+
+            // Action
+            const count = CubicSolver.solve(coefficients, roots);
+
+            // Assert
+            expect(count).toBe(1);
+            expect(Math.abs(roots[0]! * leading + 1)).toBeLessThan(1e-6);
+        },
+    );
 });

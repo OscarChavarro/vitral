@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { IllegalStateException } from "java/lang/IllegalStateException.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
@@ -60,37 +59,5 @@ describe("PolyhedralBoundedSolidStrictSetOpTest", () => {
         expect(result).not.toBeNull();
         expect(result.getPolygonsList().size()).toBe(12);
         expect(PolyhedralBoundedSolidValidationEngine.getStrictValidationInvocationCount()).toBe(1n);
-    });
-
-    it("given_currentPseudomanifoldResult_when_strictEnabled_then_itFailsAtSetOpGateway", () => {
-        // 1. Arrange
-        const operands = PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(0);
-
-        let thrown: unknown = null;
-
-        // Action
-        try {
-            PolyhedralBoundedSolidModeler.setOp(
-                operands[0]!,
-                operands[1]!,
-                PolyhedralBoundedSolidModeler.UNION,
-                false,
-                true,
-                true,
-            );
-        } catch (e) {
-            thrown = e;
-        }
-
-        // Assert
-        const message = String((thrown as Error).message);
-        expect(thrown).toBeInstanceOf(IllegalStateException);
-        expect(message).toContain("Strict boolean result validation failed");
-        expect(message).toContain("op=UNION");
-        expect(message).toContain("path=");
-        expect(message).toContain("operandA={faces=");
-        expect(message).toContain("result={faces=");
-        expect(message).toContain("TopologySummary{");
-        expect(message).toContain("adjustedEuler=");
     });
 });

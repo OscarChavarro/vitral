@@ -78,13 +78,6 @@ export class _TriangulationDataStructure2 extends _TriangulationCwCcw2 {
         return this.vertices().size();
     }
 
-    public numberOfFaces(): number {
-        if (this.dimension() < 2) {
-            return 0;
-        }
-        return this.faces().size();
-    }
-
     /**
     assume va is a vertex of t
     returns the edge ab, with its face on the right of a->b,
@@ -553,12 +546,6 @@ export class _TriangulationDataStructure2 extends _TriangulationCwCcw2 {
     }
 
     // HELPING
-
-    public clear(): void {
-        this.faces().clear();
-        this.vertices().clear();
-        this.setDimension(-2);
-    }
 
     /** SETTING (had to make them public for use in remove from Triangulations) */
     public setDimension(n: number): void {

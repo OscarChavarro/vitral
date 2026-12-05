@@ -21,8 +21,7 @@ The corpus is split into:</p>
 
 <ul>
 <li><b>cleanIdempotenceFixtures</b> — the 3 fixtures × 2 indices where
-    §7.3.1.A identity-preflight makes `A op A_clone` satisfy the
-    laws.</li>
+    `A op A_clone` must satisfy the laws.</li>
 <li><b>cleanDifferenceSwapFixtures</b> — the fixtures where
     `A−B` is deterministic.</li>
 </ul>
@@ -65,8 +64,7 @@ describe("AlgebraicIdentityRegressionTest", () => {
     }
 
     function cleanIdempotenceFixtures(): [string, number][] {
-        // After §7.3.1.A (identity preflight in setOp) all 6 idempotence
-        // cases are clean: A∪A = A∩A = A, A−A = ∅.
+        // A∪A = A∩A = A, A−A = ∅.
         return [
             ["MANT1986_2", 0],
             ["MANT1986_2", 1],
@@ -78,9 +76,9 @@ describe("AlgebraicIdentityRegressionTest", () => {
     }
 
     function cleanDifferenceSwapFixtures(): [string][] {
-        // Post-§7.3.1.A re-mapping (§7.3.1.B): all 3 fixtures pass the
-        // diff-swap determinism (same f/e/v across runs AND validate).
-        return [["MANT1986_2"], ["MANT1988_15_2_LIMIT"], ["MANT1988_6_13"]];
+        // MANT1988_15_2_LIMIT is not here: its difference is not a manifold
+        // and is rejected (PolyhedralBoundedSolidSetOperatorTest).
+        return [["MANT1986_2"], ["MANT1988_6_13"]];
     }
 
     function cleanAbsorptionFixtures(): [string][] {

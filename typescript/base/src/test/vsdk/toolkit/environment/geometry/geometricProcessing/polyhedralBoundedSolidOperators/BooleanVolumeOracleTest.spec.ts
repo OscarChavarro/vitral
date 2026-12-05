@@ -125,9 +125,9 @@ describe("BooleanVolumeOracleTest", () => {
     /**
     B-03: B is a cube rotated 45 degrees whose vertical diagonal plane
     coincides with A's face x = 1, so two edges of B lie IN that face and
-    half of B sticks out. A preflight classifies B as contained in A:
-    A u B returns A, A n B returns B, B \ A returns the empty solid. Those
-    three pass strict validation, so the wrong answer is silent.
+    half of B sticks out. A preflight used to take B for contained in A:
+    A u B returned A, A n B returned B, B \ A returned the empty solid.
+    Those three pass strict validation, so the wrong answer was silent.
     */
     function diamondStraddlingFace(): OrientedBox[] {
         return [
@@ -138,9 +138,8 @@ describe("BooleanVolumeOracleTest", () => {
 
     /**
     B-04: two unit cubes sharing one full face. The regularized union is a
-    single 1 x 1 x 2 box; the touching-only preflight returns the two
-    unglued shells instead, and the default strict postcondition rejects
-    them ("Faces intersect improperly"), so the default call throws.
+    single 1 x 1 x 2 box; a preflight used to return the two unglued shells
+    instead, which the default strict postcondition rejected.
     */
     function cubesSharingAFace(): OrientedBox[] {
         return [new OrientedBox(1, 1, 1, translation(0, 0, 0)), new OrientedBox(1, 1, 1, translation(1, 0, 0))];

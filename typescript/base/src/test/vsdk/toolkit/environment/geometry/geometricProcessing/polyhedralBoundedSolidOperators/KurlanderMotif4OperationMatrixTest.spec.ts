@@ -6,7 +6,6 @@ import { PolyhedralBoundedSolidGeometricValidator } from "vsdk/toolkit/environme
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
 import { CsgKurlanderBowlFixture } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/CsgKurlanderBowlFixture.js";
-import { _PolyhedralBoundedSolidSetIntersector } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/_PolyhedralBoundedSolidSetIntersector.js";
 import { TopologicalSummary } from "./BooleansFromReferenceObjectPairsTestSupport.js";
 import { yieldToEventLoop } from "./_HarnessEventLoopYield.js";
 
@@ -1812,8 +1811,7 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
 
     /**
     For each motif, run the 4 boolean operations and verify that all of them
-    produce `OpStatus.OK`. For each operation, print the trace of
-    vertices created during the intersection.
+    produce `OpStatus.OK`.
     */
     it.each(allMotifIndices())(
         "motif[%i]",
@@ -1827,14 +1825,6 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
                 await yieldToEventLoop();
                 const motifOps = CsgKurlanderBowlFixture.createBowlAndFirstStarOperands(motif);
                 const motifResult = executeOp(motifOps[0]!, motifOps[1]!, opIdx);
-
-                console.log(`[PARAM]   op=${OP_NAMES[opIdx]} — intersection vertices:`);
-                for (let i = 0; i < _PolyhedralBoundedSolidSetIntersector.intersectionTrace.size(); i++) {
-                    console.log("[PARAM]     " + _PolyhedralBoundedSolidSetIntersector.intersectionTrace.get(i));
-                }
-                if (_PolyhedralBoundedSolidSetIntersector.intersectionTrace.isEmpty()) {
-                    console.log("[PARAM]     (none)");
-                }
 
                 // Action
                 const status = classify(motifResult);

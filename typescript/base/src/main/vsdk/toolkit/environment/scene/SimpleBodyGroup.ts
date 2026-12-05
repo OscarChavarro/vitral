@@ -1,6 +1,7 @@
 import { Double } from "../../../../java/lang/Double.js";
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { Entity } from "../../common/Entity.js";
+import { VSDK } from "../../common/VSDK.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
 import { Ray } from "../geometry/element/Ray.js";
@@ -99,37 +100,51 @@ export class SimpleBodyGroup extends Entity {
     }
 
     /**
-    Given a Ray in world coordinates, this method calculates the intersection
-    with a Geometry located at the position and with the rotation stored
-    in this object. Note that this method only relies in the capability of
-    a geometry to calculate an intersection with a ray IN IT'S OWN OBJECT
-    SPACE COORDINATES. Note that this technique is a central part of the
-    VSDK geometric modeling proposal, where geometric transformations are
-    not included in the geometries representations, making the internal
-    code of `doIntersectionFirstHit` methods much easier to develop and maintain.
+    Given a Ray in world coordinates, this method calculates its nearest
+    intersection with the bodies of the group. Each body is placed inside the
+    group by its own transformation, and the group by its position, rotation
+    and scale (see `getTransformationMatrix`).
     @param inOutRay ray to be tested for intersection
-    @returns true if given line intersects with any body inside current body
-    group
+    @returns the given ray (with unit direction) with the distance to the
+    nearest intersection, or null if it intersects no body or the scale of the
+    group is not invertible
     */
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null {
-        let myRay: Ray;
         let i: number;
+
+        if (
+            Math.abs(this.scale.x()) <= VSDK.EPSILON ||
+            Math.abs(this.scale.y()) <= VSDK.EPSILON ||
+            Math.abs(this.scale.z()) <= VSDK.EPSILON
+        ) {
+            return null;
+        }
 
         inOutRay = inOutRay.withT(Double.MAX_VALUE);
 
-        myRay = new Ray(
-            this.rotationInverse.multiply(inOutRay.getOrigin().subtract(this.position)),
-            this.rotationInverse.multiply(inOutRay.getDirection()),
+        const origin = this.rotationInverse.multiply(inOutRay.getOrigin().subtract(this.position));
+        let direction = this.rotationInverse.multiply(inOutRay.getDirection());
+        direction = new Vector3Dd(
+            direction.x() / this.scale.x(),
+            direction.y() / this.scale.y(),
+            direction.z() / this.scale.z(),
         );
-        myRay = myRay.withT(inOutRay.getT());
+        // Length in the group of a unit of distance in the world
+        const groupLength = direction.length();
+        const myRay = new Ray(
+            new Vector3Dd(origin.x() / this.scale.x(), origin.y() / this.scale.y(), origin.z() / this.scale.z()),
+            direction,
+            inOutRay.getT(),
+        );
 
         let nearestHit: Ray | null = null;
 
         for (i = 0; i < this.bodies.size(); i++) {
             const hit = new RayHit();
-            if (this.bodies.get(i).getGeometry()!.doIntersectionFirstHit(myRay, hit)) {
-                if ((hit.getRay() as Ray).getT() < inOutRay.getT()) {
-                    inOutRay = inOutRay.withT((hit.getRay() as Ray).getT());
+            if (this.bodies.get(i).doIntersectionFirstHit(myRay, hit) && hit.getRay() !== null) {
+                const t = (hit.getRay() as Ray).getT() / groupLength;
+                if (t < inOutRay.getT()) {
+                    inOutRay = inOutRay.withT(t);
                     nearestHit = inOutRay;
                 }
             }
@@ -137,6 +152,12 @@ export class SimpleBodyGroup extends Entity {
         return nearestHit;
     }
 
+    /**
+    @returns minimum and maximum coordinates of the bodies of the group, in the
+    coordinates of the group (without the transformation of the group itself).
+    Bodies without geometry are skipped. For a group without geometry the
+    minimums are greater than the maximums
+    */
     public getMinMax(): number[] {
         //-----------------------------------------------------------------
         let i: number;
@@ -151,11 +172,19 @@ export class SimpleBodyGroup extends Entity {
 
         for (i = 0; i < this.bodies.size(); i++) {
             bi = this.bodies.get(i);
-            minmaxSub = bi.getGeometry()!.getMinMax();
-            R = bi.getRotation();
-            T = T.translation(bi.getPosition());
-            S = S.scale(bi.getScale());
-            M = T.multiply(R).multiply(S);
+            const geometry = bi.getGeometry();
+            if (geometry === null) {
+                continue;
+            }
+            minmaxSub = geometry.getMinMax();
+            if (bi.supportsDecomposedPlacement()) {
+                R = bi.getRotation();
+                T = T.translation(bi.getPosition());
+                S = S.scale(bi.getScale());
+                M = T.multiply(R).multiply(S);
+            } else {
+                M = bi.getTransformationMatrix();
+            }
 
             p2 = M.multiply(new Vector3Dd(minmaxSub[0] as number, minmaxSub[1] as number, minmaxSub[2] as number));
             points.add(p2);

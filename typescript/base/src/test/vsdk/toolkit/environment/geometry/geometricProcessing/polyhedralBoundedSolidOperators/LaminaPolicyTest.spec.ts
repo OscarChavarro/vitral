@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { StringBuilder } from "java/lang/StringBuilder.js";
+import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 import { PolyhedralBoundedSolidTopologySummary } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
+import { CellSolid } from "./CellSolid.js";
 import { OrientedBox, PolyhedralBoundedSolidVolumeOracle } from "./PolyhedralBoundedSolidVolumeOracle.js";
 
 const translation = PolyhedralBoundedSolidVolumeOracle.translation;
@@ -56,6 +58,33 @@ describe("LaminaPolicyTest", () => {
 
         // Assert
         expect(isStrictValid).toBe(true);
+    });
+
+    /**
+    A shared part that is not the intersection of two convex faces gives no
+    lamina: the regularised answer, the empty solid, is returned.
+    */
+    it("given_solidsSharingANonConvexPart_when_intersecting_then_emptyAndTheOthersKeepTheVolume", () => {
+        // 1. Arrange
+        const below = CellSolid.ofBoxes(0, 0, 0, 4, 4, 1);
+        const above = CellSolid.ofBoxes(1, 1, 1, 3, 2, 2, 1, 2, 1, 2, 3, 2);
+        const identity = new Matrix4x4d();
+
+        // Action
+        const common = PolyhedralBoundedSolidModeler.setOp(
+            below.toSolid(identity),
+            above.toSolid(identity),
+            PolyhedralBoundedSolidModeler.INTERSECTION,
+        );
+        const union = PolyhedralBoundedSolidModeler.setOp(
+            below.toSolid(identity),
+            above.toSolid(identity),
+            PolyhedralBoundedSolidModeler.UNION,
+        );
+
+        // Assert
+        expect(PolyhedralBoundedSolidModeler.isEmptyResult(common)).toBe(true);
+        expect(Math.abs(PolyhedralBoundedSolidVolumeOracle.solidVolume(union) - 19.0)).toBeLessThanOrEqual(1.0e-12);
     });
 
     it("given_laminaWithRealArea_when_validatedStrictly_then_valid", () => {

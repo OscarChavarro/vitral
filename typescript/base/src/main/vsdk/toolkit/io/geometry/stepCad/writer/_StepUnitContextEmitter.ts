@@ -19,7 +19,6 @@ export class _StepUnitContextEmitter {
     private planeAngleUnitId = 0;
     private solidAngleUnitId = 0;
     private uncertaintyId = 0;
-    private contextId = 0;
 
     public constructor(buffer: _StepEntityBuffer, lengthUnit: StepLengthUnit) {
         this.buffer = buffer;
@@ -39,12 +38,7 @@ export class _StepUnitContextEmitter {
         this.planeAngleUnitId = this.emitPlaneAngleUnit();
         this.solidAngleUnitId = this.emitSolidAngleUnit();
         this.uncertaintyId = this.emitUncertainty(toleranceMeters * this.lengthUnit.metreScale);
-        this.contextId = this.emitGeometricRepresentationContext();
-        return this.contextId;
-    }
-
-    public getContextId(): number {
-        return this.contextId;
+        return this.emitGeometricRepresentationContext();
     }
 
     //=================================================================

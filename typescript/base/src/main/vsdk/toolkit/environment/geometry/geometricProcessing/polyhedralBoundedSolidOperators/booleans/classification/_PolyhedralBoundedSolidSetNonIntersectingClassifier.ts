@@ -2,333 +2,35 @@
 //= [MANT1988] Mantyla Martti. "An Introduction To Solid Modeling",         =
 //=     Computer Science Press, 1988.                                       =
 
-import { Integer } from "../../../../../../../../java/lang/Integer.js";
+import { Double } from "../../../../../../../../java/lang/Double.js";
+import { StringBuilder } from "../../../../../../../../java/lang/StringBuilder.js";
 import { ArrayList } from "../../../../../../../../java/util/ArrayList.js";
 import { Collections } from "../../../../../../../../java/util/Collections.js";
-import { Double as JavaDouble } from "../../../../../../../../java/lang/Double.js";
 import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
 import { Vector3Dd } from "../../../../../../common/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../../../../Geometry.js";
 import { Ray } from "../../../../element/Ray.js";
-import type { InfinitePlane } from "../../../../surface/InfinitePlane.js";
+import { InfinitePlane } from "../../../../surface/InfinitePlane.js";
 import { PolyhedralBoundedSolid } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 import { PolyhedralBoundedSolidFaceGeometry } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometry.js";
 import { PolyhedralBoundedSolidGeometricValidator } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.js";
 import { PolyhedralBoundedSolidNumericPolicy } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.js";
-import { PolyhedralBoundedSolidTopologyEditing } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologyEditing.js";
-import type { _PolyhedralBoundedSolidEdge } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
-import type { _PolyhedralBoundedSolidFace } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
-import type { _PolyhedralBoundedSolidHalfEdge } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";
-import type { _PolyhedralBoundedSolidLoop } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.js";
-import type { _PolyhedralBoundedSolidVertex } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.js";
+import { _PolyhedralBoundedSolidFace } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
+import { _PolyhedralBoundedSolidHalfEdge } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";
+import { _PolyhedralBoundedSolidLoop } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.js";
 import { _PolyhedralBoundedSolidOperator } from "../../_PolyhedralBoundedSolidOperator.js";
-import { NonManifoldBooleanResultException } from "../../NonManifoldBooleanResultException.js";
+import { _PolyhedralBoundedSolidSetOperator } from "../_PolyhedralBoundedSolidSetOperator.js";
 import { _PolyhedralBoundedSolidInteriorOverlap } from "./_PolyhedralBoundedSolidInteriorOverlap.js";
-import { _PolyhedralBoundedSolidSetGeometricPredicateProcessor } from "../intersection/_PolyhedralBoundedSolidSetGeometricPredicateProcessor.js";
 
 /**
-Per-`setOp` memo for the expensive, order-independent preflight
-predicates. Within a single Boolean operation the operand solids are not
-mutated until the Mäntylä generate stage runs (after every preflight has
-either fired or declined), so each predicate is a pure function of
-`(a, b)` and may be computed once and reused across
-`runTouchingOnlyPreflightCase`,
-`runContainmentOnlyPreflightCase` and `runSetOpNoIntersectionCase`.
-
-<p>The cache only memoizes the heavy primitives (two
-`classifySolidAgainstSolid` scans, the interior-overlap test and
-the two edge/face intersection scans). It does not change any decision: a
-request that hits the cache returns exactly the value the uncached path
-would have recomputed.</p>
-*/
-class _PreflightCache {
-    private static readonly UNSET = Integer.MIN_VALUE;
-
-    private readonly a: PolyhedralBoundedSolid;
-    private readonly b: PolyhedralBoundedSolid;
-    private aInBValue = _PreflightCache.UNSET;
-    private bInAValue = _PreflightCache.UNSET;
-    private interiorOverlap = -1;
-    private edgeFaceAB = -1;
-    private edgeFaceBA = -1;
-
-    public constructor(a: PolyhedralBoundedSolid, b: PolyhedralBoundedSolid) {
-        this.a = a;
-        this.b = b;
-    }
-
-    public aInB(): number {
-        if (this.aInBValue === _PreflightCache.UNSET) {
-            this.aInBValue = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifySolidAgainstSolid(
-                this.a,
-                this.b,
-            );
-        }
-        return this.aInBValue;
-    }
-
-    public bInA(): number {
-        if (this.bInAValue === _PreflightCache.UNSET) {
-            this.bInAValue = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifySolidAgainstSolid(
-                this.b,
-                this.a,
-            );
-        }
-        return this.bInAValue;
-    }
-
-    public hasInteriorOverlap(): boolean {
-        if (this.interiorOverlap < 0) {
-            this.interiorOverlap = _PolyhedralBoundedSolidSetNonIntersectingClassifier.hasConfirmedInteriorOverlap(
-                this.a,
-                this.b,
-            )
-                ? 1
-                : 0;
-        }
-        return this.interiorOverlap === 1;
-    }
-
-    public hasEdgeFaceIntersectionAB(): boolean {
-        if (this.edgeFaceAB < 0) {
-            this.edgeFaceAB = _PolyhedralBoundedSolidSetNonIntersectingClassifier.hasProperEdgeFaceIntersection(
-                this.a,
-                this.b,
-            )
-                ? 1
-                : 0;
-        }
-        return this.edgeFaceAB === 1;
-    }
-
-    public hasEdgeFaceIntersectionBA(): boolean {
-        if (this.edgeFaceBA < 0) {
-            this.edgeFaceBA = _PolyhedralBoundedSolidSetNonIntersectingClassifier.hasProperEdgeFaceIntersection(
-                this.b,
-                this.a,
-            )
-                ? 1
-                : 0;
-        }
-        return this.edgeFaceBA === 1;
-    }
-}
-
-/**
-Encapsulates preflight classification and no-intersection resolution for
-Boolean set operations. This keeps containment/touching policy separate from
-the main intersection/splitting pipeline.
+Containment of points and shells, and contacts of area, for the set
+operations: what decides a part of a solid that no intersection curve
+crosses ([MANT1988] Sec. 15.4).
 */
 export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _PolyhedralBoundedSolidOperator {
-    private static readonly NO_INT_RELATION_DISJOINT = 0;
-    private static readonly NO_INT_RELATION_TOUCHING = 1;
-    private static readonly NO_INT_RELATION_A_IN_B = 2;
-    private static readonly NO_INT_RELATION_B_IN_A = 3;
-
-    /**
-    Builds a fresh per-`setOp` preflight memo for the operand pair. The
-    caller is responsible for using it only while `inSolidA`/`inSolidB`
-    remain unmutated (i.e. across the preflight block, before the generate
-    stage).
-    */
-    public static newPreflightCache(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
-    ): _PreflightCache {
-        return new _PreflightCache(inSolidA, inSolidB);
-    }
-
-    /**
-    §7.3.1.D preflight — detects the case where one solid is strictly
-    contained in the other (A⊂B or B⊂A) without any real edge/face
-    intersection and without partial coplanar overlap. When this holds,
-    the regular intersect/classify/connect pipeline produces ∅ (no
-    intersections found → empty boundary), even though set-theoretically
-    the result must be one of the operands per Mäntylä Ch. 15.1.
-
-    <p>Together with `runTouchingOnlyPreflightCase`, this routes
-    every "no real intersection" geometry to `runSetOpNoIntersectionCase`,
-    which has the table-15.1 dispatch for all four cases (disjoint,
-    touching, A⊂B, B⊂A).</p>
-    */
-    public static runContainmentOnlyPreflightCase(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
-        cache?: _PreflightCache,
-    ): boolean {
-        if (cache === undefined) {
-            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.runContainmentOnlyPreflightCase(
-                inSolidA,
-                inSolidB,
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.newPreflightCache(inSolidA, inSolidB),
-            );
-        }
-
-        _PolyhedralBoundedSolidOperator.setNumericContext(
-            PolyhedralBoundedSolidNumericPolicy.forSolids(inSolidA, inSolidB),
-        );
-
-        const relation = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyNoIntersectionRelation(
-            cache.aInB(),
-            cache.bInA(),
-        );
-
-        // Restricted to strict containment only. An earlier attempt to
-        // extend this preflight to "tangent containment" (one solid
-        // sitting inside the other with all its boundary vertices on
-        // the other's surface) regressed legitimate cases — those need
-        // the regular pipeline because their result expects the inner
-        // surface preserved as a hole/cut, not a plain merge. The two
-        // absorption-step-2 fixtures (MANT1988_15_2_LIMIT,
-        // MANT1988_6_13) that motivate this preflight are tracked in
-        // plan §7.3.1.D-cont as remaining drift.
-        if (
-            relation !== _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_A_IN_B &&
-            relation !== _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_B_IN_A
-        ) {
-            return false;
-        }
-
-        if (cache.hasEdgeFaceIntersectionAB()) {
-            return false;
-        }
-        if (cache.hasEdgeFaceIntersectionBA()) {
-            return false;
-        }
-
-        return true;
-    }
-
-    public static runTouchingOnlyPreflightCase(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
-        cache?: _PreflightCache,
-    ): boolean {
-        if (cache === undefined) {
-            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.runTouchingOnlyPreflightCase(
-                inSolidA,
-                inSolidB,
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.newPreflightCache(inSolidA, inSolidB),
-            );
-        }
-
-        _PolyhedralBoundedSolidOperator.setNumericContext(
-            PolyhedralBoundedSolidNumericPolicy.forSolids(inSolidA, inSolidB),
-        );
-
-        const relation = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyNoIntersectionRelation(
-            cache.aInB(),
-            cache.bInA(),
-        );
-
-        if (relation !== _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_TOUCHING) {
-            return false;
-        }
-
-        if (cache.hasEdgeFaceIntersectionAB()) {
-            return false;
-        }
-        if (cache.hasEdgeFaceIntersectionBA()) {
-            return false;
-        }
-
-        // Solids that share part of a face and nothing else are a contact
-        // too (STACKED_BLOCKS): the interiors do not overlap. A union along
-        // such a face is glued by the pipeline; the caller keeps it out.
-        if (cache.hasInteriorOverlap()) {
-            return false;
-        }
-
-        return true;
-    }
-
-    public static runSetOpNoIntersectionCase(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
-        outRes: PolyhedralBoundedSolid,
-        op: number,
-        cache?: _PreflightCache,
-    ): PolyhedralBoundedSolid {
-        if (cache === undefined) {
-            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.runSetOpNoIntersectionCase(
-                inSolidA,
-                inSolidB,
-                outRes,
-                op,
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.newPreflightCache(inSolidA, inSolidB),
-            );
-        }
-
-        _PolyhedralBoundedSolidOperator.setNumericContext(
-            PolyhedralBoundedSolidNumericPolicy.forSolids(inSolidA, inSolidB),
-        );
-
-        let relation = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyNoIntersectionRelation(
-            cache.aInB(),
-            cache.bInA(),
-        );
-
-        // Tangent containment (B-02 b): one solid inside the other with
-        // faces on the other's boundary. The vertex test cannot see it
-        // (every vertex is "on"), so it reports touching. Only the answers
-        // that need no cavity use it; B \ A-style cavities need the
-        // pipeline.
-        if (relation === _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_TOUCHING) {
-            if (_PolyhedralBoundedSolidSetNonIntersectingClassifier.isTangentlyContained(inSolidA, inSolidB)) {
-                relation = _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_A_IN_B;
-            } else if (
-                op !== _PolyhedralBoundedSolidOperator.SUBTRACT &&
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.isTangentlyContained(inSolidB, inSolidA)
-            ) {
-                relation = _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_B_IN_A;
-            }
-        }
-
-        if (op === _PolyhedralBoundedSolidOperator.INTERSECTION) {
-            if (relation === _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_A_IN_B) {
-                outRes.merge(inSolidA);
-            } else if (relation === _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_B_IN_A) {
-                outRes.merge(inSolidB);
-            } else if (!cache.hasInteriorOverlap()) {
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendContactLaminae(inSolidA, inSolidB, outRes);
-            }
-            return outRes;
-        }
-
-        if (op === _PolyhedralBoundedSolidOperator.UNION) {
-            if (relation === _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_A_IN_B) {
-                outRes.merge(inSolidB);
-            } else if (relation === _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_B_IN_A) {
-                outRes.merge(inSolidA);
-            } else if (relation === _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_TOUCHING) {
-                // Two shells sharing only an edge or a vertex: a
-                // non-manifold result, rejected by design (B-04). Face
-                // contact never gets here: the pipeline glues it.
-                throw new NonManifoldBooleanResultException(
-                    "UNION of solids touching only along edges or at " +
-                        "vertices is non-manifold (two shells sharing a " +
-                        "boundary point); rejected",
-                );
-            } else {
-                outRes.merge(inSolidA);
-                outRes.merge(inSolidB);
-            }
-            return outRes;
-        }
-
-        if (relation === _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_A_IN_B) {
-            return outRes;
-        }
-        if (relation === _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_B_IN_A) {
-            outRes.merge(inSolidA);
-            inSolidB.revert();
-            outRes.merge(inSolidB);
-            PolyhedralBoundedSolidTopologyEditing.compactIds(outRes);
-            return outRes;
-        }
-        outRes.merge(inSolidA);
-        return outRes;
+    private constructor() {
+        super();
     }
 
     /**
@@ -339,46 +41,83 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
     gives no lamina: a collapsed lamina is not a valid result (see
     _GeometricCollapsedLaminaStrategy).
 
+    <p>The laminae are an addition to the regularised answer, so they are
+    given only when they are a valid solid. `outRes` stays empty when a
+    shared part is not the intersection of two convex faces, or when two
+    laminae touch each other.</p>
+
     <p>This is part of the "no intersections found" resolution of the
-    pipeline ([MANT1988] 15.4). Until plan-stage11 Phase E a preflight
-    answered these pairs before generate and classify ran.</p>
+    pipeline ([MANT1988] 15.4).</p>
     */
-    private static appendContactLaminae(
+    public static appendContactLaminae(
         inSolidA: PolyhedralBoundedSolid,
         inSolidB: PolyhedralBoundedSolid,
         outRes: PolyhedralBoundedSolid,
     ): void {
-        const contactPolygons =
-            _PolyhedralBoundedSolidSetNonIntersectingClassifier.partialCoplanarFaceAreaOverlapPolygons(
-                inSolidA,
-                inSolidB,
-            );
+        let laminae: PolyhedralBoundedSolid = new PolyhedralBoundedSolid();
         let i: number;
+        let j: number;
 
-        for (i = 0; i < contactPolygons.size(); i++) {
-            if (
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.polygonArea(contactPolygons.get(i)) <
-                PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold(
-                    _PolyhedralBoundedSolidOperator.numericContext,
-                )
-            ) {
-                continue;
+        for (i = 0; i < inSolidA.getPolygonsList().size(); i++) {
+            let faceA: _PolyhedralBoundedSolidFace = inSolidA.getPolygonsList().get(i)!;
+            for (j = 0; j < inSolidB.getPolygonsList().size(); j++) {
+                let faceB: _PolyhedralBoundedSolidFace = inSolidB.getPolygonsList().get(j)!;
+                if (
+                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaces(faceA, faceB) ||
+                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.partialCoplanarFaceAreaOverlap(faceA, faceB)
+                ) {
+                    continue;
+                }
+                if (
+                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.isConvex(faceA) ||
+                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.isConvex(faceB)
+                ) {
+                    return;
+                }
+                let polygon: ArrayList<Vector3Dd> =
+                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaceIntersectionPolygon(faceA, faceB);
+                if (
+                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.polygonArea(polygon) >=
+                    PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold(
+                        _PolyhedralBoundedSolidOperator.numericContext,
+                    )
+                ) {
+                    laminae.merge(_PolyhedralBoundedSolidSetNonIntersectingClassifier.createLaminaFromPolygon(polygon));
+                }
             }
-            const lamina = _PolyhedralBoundedSolidSetNonIntersectingClassifier.createLaminaFromPolygon(
-                contactPolygons.get(i),
-            );
-            if (lamina.getPolygonsList().size() > 0) {
-                outRes.merge(lamina);
-            }
+        }
+        if (
+            laminae.getPolygonsList().size() > 0 &&
+            _PolyhedralBoundedSolidSetOperator.findNonManifoldContact(laminae) === null &&
+            PolyhedralBoundedSolidGeometricValidator.validateFaceIntersectionsStrict(laminae, new StringBuilder())
+        ) {
+            outRes.merge(laminae);
         }
     }
 
-    private static compareToZero(value: number): number {
-        return _PolyhedralBoundedSolidSetGeometricPredicateProcessor.compareToZero(value);
-    }
+    /** True for a face with one loop that turns only to the left. */
+    private static isConvex(face: _PolyhedralBoundedSolidFace): boolean {
+        let loop: _PolyhedralBoundedSolidLoop = face.boundariesList.get(0)!;
+        let normal: Vector3Dd = face.getContainingPlane()!.getNormal();
+        let i: number;
 
-    private static pointInFace(face: _PolyhedralBoundedSolidFace, point: Vector3Dd): number {
-        return _PolyhedralBoundedSolidSetGeometricPredicateProcessor.pointInFace(face, point);
+        if (face.boundariesList.size() !== 1) {
+            return false;
+        }
+        for (i = 0; i < loop.halfEdgesList.size(); i++) {
+            let he: _PolyhedralBoundedSolidHalfEdge = loop.halfEdgesList.get(i)!;
+            let p: Vector3Dd = he.startingVertex.position;
+            let previous: Vector3Dd = he.previous()!.startingVertex.position;
+            let next: Vector3Dd = he.next()!.startingVertex.position;
+            let incoming: Vector3Dd = p.subtract(previous);
+            if (
+                incoming.crossProduct(next.subtract(p)).dotProduct(normal) <
+                -_PolyhedralBoundedSolidOperator.numericContext.bigEpsilon() * incoming.length()
+            ) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -397,26 +136,20 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         return PolyhedralBoundedSolidFaceGeometry.of(solid);
     }
 
-    /** @internal Java package-private (the three-argument overload). */
+    /**
+    @param surfaceTolerance distance to the surface of the solid up to which
+           the answer is LIMIT
+    */
     public static classifyPointAgainstSolid(
         solid: PolyhedralBoundedSolid | null,
-        facePlanesOrPoint: PolyhedralBoundedSolidFaceGeometry[] | Vector3Dd,
-        maybePoint?: Vector3Dd,
+        facePlanes: PolyhedralBoundedSolidFaceGeometry[],
+        point: Vector3Dd,
+        surfaceTolerance = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon(),
     ): number {
-        if (maybePoint === undefined) {
-            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                solid,
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.precomputeFacePlanes(solid),
-                facePlanesOrPoint as Vector3Dd,
-            );
-        }
-
-        const facePlanes = facePlanesOrPoint as PolyhedralBoundedSolidFaceGeometry[];
-        const point = maybePoint;
         let i: number;
         let j: number;
         let face: _PolyhedralBoundedSolidFace;
-        const eps = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
+        let eps = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
         let insideVotes = 0;
         let outsideVotes = 0;
 
@@ -426,18 +159,20 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             face = solid.getPolygonsList().get(i)!;
-            const facePlane = facePlanes[i]!.getPlane();
+            let facePlane: InfinitePlane = facePlanes[i]!.getPlane()!;
             if (facePlane === null) {
                 continue;
             }
-            if (Math.abs(facePlane.pointDistance(point)) <= eps && !facePlanes[i]!.projectionExcludes(point, eps)) {
-                if (face.testPointInside(point, eps, facePlane) !== Geometry.OUTSIDE) {
-                    return Geometry.LIMIT;
-                }
+            if (
+                Math.abs(facePlane.pointDistance(point)) <= surfaceTolerance &&
+                !facePlanes[i]!.projectionExcludes(point, surfaceTolerance) &&
+                face.testPointInside(point, surfaceTolerance, facePlane) !== Geometry.OUTSIDE
+            ) {
+                return Geometry.LIMIT;
             }
         }
 
-        const dirs = [
+        let dirs: Vector3Dd[] = [
             new Vector3Dd(1.0, 0.371, 0.137),
             new Vector3Dd(0.193, 1.0, 0.417),
             new Vector3Dd(0.217, 0.173, 1.0),
@@ -446,18 +181,18 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         for (j = 0; j < dirs.length; j++) {
             let hits = 0;
             let ambiguous = false;
-            const distances = new ArrayList<number>();
-            const ray = new Ray(point, dirs[j]!);
+            let distances: ArrayList<number> = new ArrayList<number>();
+            let ray: Ray = new Ray(point, dirs[j]!);
 
             for (i = 0; i < solid.getPolygonsList().size(); i++) {
                 face = solid.getPolygonsList().get(i)!;
-                const facePlane = facePlanes[i]!.getPlane();
+                let facePlane: InfinitePlane = facePlanes[i]!.getPlane()!;
                 if (facePlane === null) {
                     ambiguous = true;
                     break;
                 }
-                const rayHit = new Ray(ray);
-                const hit = facePlane.doIntersectionFirstHit(rayHit);
+                let rayHit: Ray = new Ray(ray);
+                let hit: Ray = facePlane.doIntersectionFirstHit(rayHit)!;
                 if (hit === null) {
                     continue;
                 }
@@ -465,11 +200,11 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
                     continue;
                 }
 
-                const pi = hit.getOrigin().add(hit.getDirection().multiply(hit.getT()));
+                let pi: Vector3Dd = hit.getOrigin().add(hit.getDirection().multiply(hit.getT()));
                 if (facePlanes[i]!.projectionExcludes(pi, eps)) {
                     continue;
                 }
-                const status = face.testPointInside(pi, eps, facePlane);
+                let status = face.testPointInside(pi, eps, facePlane);
                 if (status === Geometry.LIMIT) {
                     ambiguous = true;
                     break;
@@ -555,154 +290,12 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
     True when some point is strictly inside both solids. Decided from the
     boundaries by `_PolyhedralBoundedSolidInteriorOverlap`, without
     sampling.
-    @internal Java private; public here because `_PreflightCache` is a
-    module-level class.
     */
-    public static hasConfirmedInteriorOverlap(solidA: PolyhedralBoundedSolid, solidB: PolyhedralBoundedSolid): boolean {
+    private static hasConfirmedInteriorOverlap(
+        solidA: PolyhedralBoundedSolid,
+        solidB: PolyhedralBoundedSolid,
+    ): boolean {
         return _PolyhedralBoundedSolidInteriorOverlap.interiorsOverlap(solidA, solidB);
-    }
-
-    /**
-    Classifies solid A against solid B for the "no proper intersection"
-    preflights (Fable5.2Analysis.md Stage D step 1, defect B-03).
-    - INSIDE: A is contained in B. No vertex of A is outside B, at least
-      one is strictly inside, and a witness point interior to every face of
-      A is not outside B. The witness test separates tangent containment
-      from a solid whose edges lie in a face of B while part of it sticks
-      out (B-03): there every vertex is in or on B, yet a face is not.
-    - LIMIT: A touches B, or straddles its boundary (vertices on both
-      sides, or a face witness outside). Callers must not take LIMIT as
-      containment; the touching preflight additionally requires that the
-      interiors do not overlap.
-    - OUTSIDE: every vertex of A is outside B.
-    Before this rule the first vertex found inside made A "contained", even
-    with other vertices outside.
-    @internal Java private; public here because `_PreflightCache` is a
-    module-level class.
-    */
-    public static classifySolidAgainstSolid(
-        solidA: PolyhedralBoundedSolid | null,
-        solidB: PolyhedralBoundedSolid | null,
-    ): number {
-        let i: number;
-        let inside = 0;
-        let limit = 0;
-        let outside = 0;
-
-        if (solidA === null || solidA.getVerticesList().size() < 1) {
-            return Geometry.OUTSIDE;
-        }
-
-        const planesB = _PolyhedralBoundedSolidSetNonIntersectingClassifier.precomputeFacePlanes(solidB);
-        for (i = 0; i < solidA.getVerticesList().size(); i++) {
-            const v = solidA.getVerticesList().get(i)!;
-            const status = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                solidB,
-                planesB,
-                v.position,
-            );
-            if (status === Geometry.INSIDE) {
-                inside++;
-            } else if (status === Geometry.LIMIT) {
-                limit++;
-            } else {
-                outside++;
-            }
-        }
-
-        if (outside > 0) {
-            return inside > 0 || limit > 0 ? Geometry.LIMIT : Geometry.OUTSIDE;
-        }
-        if (inside === 0) {
-            return Geometry.LIMIT;
-        }
-        if (_PolyhedralBoundedSolidSetNonIntersectingClassifier.someFaceWitnessIsOutside(solidA, solidB!, planesB)) {
-            return Geometry.LIMIT;
-        }
-        return Geometry.INSIDE;
-    }
-
-    /**
-    True when no vertex and no face witness of `inner` is outside
-    `outer`, and at least one face witness is strictly inside it:
-    containment with boundary contact.
-    */
-    private static isTangentlyContained(inner: PolyhedralBoundedSolid, outer: PolyhedralBoundedSolid): boolean {
-        let i: number;
-        let someInside = false;
-        const planes = _PolyhedralBoundedSolidSetNonIntersectingClassifier.precomputeFacePlanes(outer);
-
-        for (i = 0; i < inner.getVerticesList().size(); i++) {
-            if (
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                    outer,
-                    planes,
-                    inner.getVerticesList().get(i)!.position,
-                ) === Geometry.OUTSIDE
-            ) {
-                return false;
-            }
-        }
-        for (i = 0; i < inner.getPolygonsList().size(); i++) {
-            const witness = _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceInteriorWitness(
-                inner.getPolygonsList().get(i)!,
-            );
-            if (witness === null) {
-                continue;
-            }
-            const status = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                outer,
-                planes,
-                witness,
-            );
-            if (status === Geometry.OUTSIDE) {
-                return false;
-            }
-            if (status === Geometry.INSIDE) {
-                someInside = true;
-            }
-        }
-        return someInside;
-    }
-
-    /**
-    True when some vertex of `inner`, or a point inside one of its faces,
-    lies on the boundary of `outer`. Meant for a solid already known to be
-    contained in `outer`.
-    @internal Java package-private.
-    */
-    public static touchesBoundaryFromInside(inner: PolyhedralBoundedSolid, outer: PolyhedralBoundedSolid): boolean {
-        let i: number;
-
-        _PolyhedralBoundedSolidOperator.setNumericContext(PolyhedralBoundedSolidNumericPolicy.forSolids(inner, outer));
-        const planes = _PolyhedralBoundedSolidSetNonIntersectingClassifier.precomputeFacePlanes(outer);
-        for (i = 0; i < inner.getVerticesList().size(); i++) {
-            if (
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                    outer,
-                    planes,
-                    inner.getVerticesList().get(i)!.position,
-                ) === Geometry.LIMIT
-            ) {
-                return true;
-            }
-        }
-        for (i = 0; i < inner.getPolygonsList().size(); i++) {
-            const witness = _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceInteriorWitness(
-                inner.getPolygonsList().get(i)!,
-            );
-            if (
-                witness !== null &&
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                    outer,
-                    planes,
-                    witness,
-                ) === Geometry.LIMIT
-            ) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static someFaceWitnessIsOutside(
@@ -767,175 +360,6 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
             he = n1;
         } while (he !== loop.boundaryStartHalfEdge);
         return null;
-    }
-
-    private static classifyNoIntersectionRelation(aInB: number, bInA: number): number {
-        if (aInB === Geometry.INSIDE) {
-            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_A_IN_B;
-        }
-        if (bInA === Geometry.INSIDE) {
-            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_B_IN_A;
-        }
-        if (aInB === Geometry.LIMIT || bInA === Geometry.LIMIT) {
-            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_TOUCHING;
-        }
-        return _PolyhedralBoundedSolidSetNonIntersectingClassifier.NO_INT_RELATION_DISJOINT;
-    }
-
-    public static hasProperEdgeFaceIntersection(
-        current: PolyhedralBoundedSolid | null,
-        other: PolyhedralBoundedSolid | null,
-    ): boolean {
-        let i: number;
-        let j: number;
-        let edge: _PolyhedralBoundedSolidEdge;
-        let face: _PolyhedralBoundedSolidFace;
-        let v1: _PolyhedralBoundedSolidVertex;
-        let v2: _PolyhedralBoundedSolidVertex;
-        let d1: number;
-        let d2: number;
-        let d3: number;
-        let t: number;
-        let s1: number;
-        let s2: number;
-        let p: Vector3Dd;
-        let otherFaces: PolyhedralBoundedSolidFaceGeometry[];
-
-        if (current === null || other === null) {
-            return false;
-        }
-
-        otherFaces = _PolyhedralBoundedSolidSetNonIntersectingClassifier.precomputeFacePlanes(other);
-        for (i = 0; i < current.getEdgesList().size(); i++) {
-            edge = current.getEdgesList().get(i)!;
-            if (edge === null || edge.rightHalf === null || edge.leftHalf === null) {
-                continue;
-            }
-            v1 = edge.rightHalf.startingVertex;
-            v2 = edge.leftHalf.startingVertex;
-            if (v1 === null || v2 === null) {
-                continue;
-            }
-
-            for (j = 0; j < other.getPolygonsList().size(); j++) {
-                face = other.getPolygonsList().get(j)!;
-                if (face === null) {
-                    continue;
-                }
-                const facePlane = otherFaces[j]!.getPlane();
-                if (facePlane === null) {
-                    continue;
-                }
-
-                d1 = facePlane.pointDistance(v1.position);
-                d2 = facePlane.pointDistance(v2.position);
-                s1 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.compareToZero(d1);
-                s2 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.compareToZero(d2);
-
-                if (!((s1 === -1 && s2 === 1) || (s1 === 1 && s2 === -1))) {
-                    continue;
-                }
-
-                t = d1 / (d1 - d2);
-                p = v1.position.add(v2.position.subtract(v1.position).multiply(t));
-                d3 = facePlane.pointDistance(p);
-                if (_PolyhedralBoundedSolidSetNonIntersectingClassifier.compareToZero(d3) !== 0) {
-                    continue;
-                }
-
-                if (_PolyhedralBoundedSolidSetNonIntersectingClassifier.pointInFace(face, p) === Geometry.INSIDE) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-    True when a face of A and a face of B lie on the same plane with
-    opposite orientation and share a region of positive area: the solids
-    touch along a face (Fable5.2Analysis.md B-04). Two cubes sharing a whole
-    face are detected through the interior witness of one face, since none
-    of their vertices or edge midpoints is inside the other face.
-    @internal Java package-private.
-    */
-    public static hasOppositeCoplanarFaceAreaContact(
-        solidA: PolyhedralBoundedSolid,
-        solidB: PolyhedralBoundedSolid,
-    ): boolean {
-        let i: number;
-        let j: number;
-
-        _PolyhedralBoundedSolidOperator.setNumericContext(
-            PolyhedralBoundedSolidNumericPolicy.forSolids(solidA, solidB),
-        );
-        for (i = 0; i < solidA.getPolygonsList().size(); i++) {
-            const faceA = solidA.getPolygonsList().get(i)!;
-            for (j = 0; j < solidB.getPolygonsList().size(); j++) {
-                const faceB = solidB.getPolygonsList().get(j)!;
-                if (
-                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaces(faceA, faceB) ||
-                    faceA.getContainingPlane()!.getNormal().dotProduct(faceB.getContainingPlane()!.getNormal()) >= 0.0
-                ) {
-                    continue;
-                }
-                if (
-                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.partialCoplanarFaceAreaOverlap(faceA, faceB) ||
-                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.witnessInsideFace(faceA, faceB) ||
-                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.witnessInsideFace(faceB, faceA)
-                ) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static witnessInsideFace(
-        source: _PolyhedralBoundedSolidFace,
-        target: _PolyhedralBoundedSolidFace,
-    ): boolean {
-        const witness = _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceInteriorWitness(source);
-
-        return (
-            witness !== null &&
-            target.testPointInside(witness, _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon()) ===
-                Geometry.INSIDE
-        );
-    }
-
-    private static partialCoplanarFaceAreaOverlapPolygons(
-        solidA: PolyhedralBoundedSolid | null,
-        solidB: PolyhedralBoundedSolid | null,
-    ): ArrayList<ArrayList<Vector3Dd>> {
-        let i: number;
-        let j: number;
-
-        const polygons = new ArrayList<ArrayList<Vector3Dd>>();
-        if (solidA === null || solidB === null) {
-            return polygons;
-        }
-
-        for (i = 0; i < solidA.getPolygonsList().size(); i++) {
-            const faceA = solidA.getPolygonsList().get(i)!;
-            for (j = 0; j < solidB.getPolygonsList().size(); j++) {
-                const faceB = solidB.getPolygonsList().get(j)!;
-                if (
-                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaces(faceA, faceB) &&
-                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.partialCoplanarFaceAreaOverlap(faceA, faceB)
-                ) {
-                    const polygon = _PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaceIntersectionPolygon(
-                        faceA,
-                        faceB,
-                    );
-                    if (polygon.size() >= 3) {
-                        polygons.add(polygon);
-                    }
-                }
-            }
-        }
-
-        return polygons;
     }
 
     private static coplanarFaces(
@@ -1201,7 +625,7 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
                 const d2 = p2.subtract(sortCenter);
                 const a1 = Math.atan2(d1.dotProduct(sortV), d1.dotProduct(sortU));
                 const a2 = Math.atan2(d2.dotProduct(sortV), d2.dotProduct(sortU));
-                return JavaDouble.compare(a1, a2);
+                return Double.compare(a1, a2);
             },
         });
     }
@@ -1448,10 +872,4 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
             ((o3 > tolerance && o4 < -tolerance) || (o3 < -tolerance && o4 > tolerance))
         );
     }
-}
-
-type __PreflightCache = _PreflightCache;
-
-export namespace _PolyhedralBoundedSolidSetNonIntersectingClassifier {
-    export type _PreflightCache = __PreflightCache;
 }
