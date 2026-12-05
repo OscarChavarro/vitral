@@ -25,6 +25,18 @@ get_terminate() noexcept;
 terminate() noexcept;
 bool
 uncaught_exception() noexcept;
+class exception_ptr {
+public:
+    exception_ptr() noexcept;
+    explicit operator bool() const noexcept;
+
+private:
+    void *object;
+};
+exception_ptr
+current_exception() noexcept;
+[[noreturn]] void
+rethrow_exception(exception_ptr pointer);
 }
 
 #endif

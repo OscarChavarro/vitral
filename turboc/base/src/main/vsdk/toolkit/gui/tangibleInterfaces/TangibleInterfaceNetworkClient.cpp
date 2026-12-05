@@ -18,6 +18,76 @@ static int findText(const String& text, const char* needle, int fromIndex = 0)
     return ((int)(p - base));
 }
 
+/// Java's `\s` white space
+static BOOLEAN isJavaSpace(char c)
+{
+    return c == ' ' || c == '\t' || c == '\n' || c == '\x0B' || c == '\f' || c == '\r';
+}
+
+/**
+@return the index after the white space from `p` on
+*/
+static int skipSpaces(const String& text, int p)
+{
+    while ( p < text.length() && isJavaSpace(text.charAt(p)) ) {
+        p++;
+    }
+    return p;
+}
+
+/**
+Finds, as Java's `Matcher.find`, the pattern `"key"\s*:\s*<open>([^<close>]*)<close>`
+in the text.
+@return TRUE and the group of the first match, or FALSE if there is none
+*/
+static BOOLEAN findField(const String& text, const char* key, char open, char close, String* out)
+{
+    String needle = String("\"") + key + "\"";
+    int from = 0;
+    int p;
+    while ( (p = findText(text, needle.c_str(), from)) != -1 ) {
+        from = p + 1;
+        int q = skipSpaces(text, p + needle.length());
+        if ( q >= text.length() || text.charAt(q) != ':' ) {
+            continue;
+        }
+        q = skipSpaces(text, q + 1);
+        if ( q >= text.length() || text.charAt(q) != open ) {
+            continue;
+        }
+        int end = text.indexOf(close, q + 1);
+        if ( end == -1 ) {
+            continue;
+        }
+        *out = text.substring(q + 1, end);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/**
+Java's `Double.parseDouble`, without its exception: leading and trailing
+white space is ignored, and a float or double suffix accepted.
+@return FALSE if the text is not a number
+*/
+static BOOLEAN parseNumber(const String& text, double* outValue)
+{
+    String trimmed = text.trim();
+    const char* start = trimmed.c_str();
+    if ( *start == '\0' ) {
+        return FALSE;
+    }
+    char* end = NULL;
+    *outValue = strtod(start, &end);
+    if ( end == start ) {
+        return FALSE;
+    }
+    if ( *end == 'd' || *end == 'D' || *end == 'f' || *end == 'F' ) {
+        end++;
+    }
+    return *end == '\0';
+}
+
 TangibleInterfaceNetworkClient::TangibleInterfaceNetworkClient(const String& serviceUrl)
     : serviceUrl(serviceUrl),
       threadStarted(FALSE),
@@ -71,6 +141,7 @@ void TangibleInterfaceNetworkClient::disconnect()
 {
     stopRequested = TRUE;
     if ( webSocket != 0 ) {
+        webSocket->sendClose(1000, "Client disconnect");
         webSocket->close();
     }
     if ( threadStarted && !pthread_equal(pthread_self(), connectionThread) ) {
@@ -113,7 +184,11 @@ void TangibleInterfaceNetworkClient::connectAndListen()
         if ( !webSocket->readText(&payload) ) {
             break;
         }
-        processMessage(payload);
+        if ( !processMessage(payload) ) {
+            printf("Tangible interface connection error on %s: invalid number\n",
+                        serviceUrl.c_str());
+            break;
+        }
     }
     if ( webSocket != 0 ) {
         webSocket->close();
@@ -139,99 +214,106 @@ void TangibleInterfaceNetworkClient::notifyListeners(const TangibleInterfaceEven
     }
 }
 
-void TangibleInterfaceNetworkClient::processMessage(const String& message)
+BOOLEAN TangibleInterfaceNetworkClient::processMessage(const String& message)
 {
+    // The groups of the pattern `\{[^{}]*\}`, found as Java's `Matcher.find`
     int len = message.length();
-    for ( int i = 0; i < len; i++ ) {
+    int i = 0;
+    while ( i < len ) {
         if ( message.charAt(i) != '{' ) {
+            i++;
             continue;
         }
-        int start = i;
-        while ( i < len && message.charAt(i) != '}' ) {
+        int j = i + 1;
+        while ( j < len && message.charAt(j) != '{' && message.charAt(j) != '}' ) {
+            j++;
+        }
+        if ( j >= len || message.charAt(j) == '{' ) {
             i++;
+            continue;
         }
-        if ( i >= len ) {
-            break;
-        }
-        String groupJson = message.substring(start, i + 1);
         TangibleInterfaceEvent event;
-        if ( parseEvent(groupJson, &event) ) {
+        int parsed = parseEvent(message.substring(i, j + 1), &event);
+        if ( parsed < 0 ) {
+            return FALSE;
+        }
+        if ( parsed > 0 ) {
             notifyListeners(event);
         }
+        i = j + 1;
     }
+    return TRUE;
 }
 
-BOOLEAN TangibleInterfaceNetworkClient::parseEvent(const String& groupJson, TangibleInterfaceEvent* outEvent)
+int TangibleInterfaceNetworkClient::parseEvent(const String& groupJson, TangibleInterfaceEvent* outEvent)
 {
     String id;
     double positionValues[3];
     double quaternionValues[4];
 
-    if ( !extractString(groupJson, "label", &id) ||
-         !extractNumbers(groupJson, "position", positionValues, 3) ||
-         !extractNumbers(groupJson, "quaternion", quaternionValues, 4) ) {
-        return FALSE;
+    BOOLEAN hasId = extractString(groupJson, "label", &id);
+    int position = extractNumbers(groupJson, "position", positionValues, 3);
+    if ( position < 0 ) {
+        return -1;
+    }
+    int quaternion = extractNumbers(groupJson, "quaternion", quaternionValues, 4);
+    if ( quaternion < 0 ) {
+        return -1;
+    }
+    if ( !hasId || position == 0 || quaternion == 0 ) {
+        return 0;
     }
 
-    Vector3Dd position(positionValues[0], positionValues[1], positionValues[2]);
+    Vector3Dd positionVector(positionValues[0], positionValues[1], positionValues[2]);
     Vector3Dd direction(quaternionValues[1], quaternionValues[2], quaternionValues[3]);
     Quaterniond rotation(direction, quaternionValues[0]);
-    *outEvent = TangibleInterfaceEvent(id, position, rotation);
-    return TRUE;
+    *outEvent = TangibleInterfaceEvent(id, positionVector, rotation);
+    return 1;
 }
 
 BOOLEAN TangibleInterfaceNetworkClient::extractString(const String& text, const char* key, String* out)
 {
-    String needle = String("\"") + key + "\"";
-    int p = findText(text, needle.c_str());
-    if ( p == -1 ) {
-        return FALSE;
-    }
-    p = text.indexOf(':', p + needle.length());
-    if ( p == -1 ) {
-        return FALSE;
-    }
-    p = text.indexOf('"', p);
-    if ( p == -1 ) {
-        return FALSE;
-    }
-    int e = text.indexOf('"', p + 1);
-    if ( e == -1 ) {
-        return FALSE;
-    }
-    *out = text.substring(p + 1, e);
-    return TRUE;
+    return findField(text, key, '"', '"', out);
 }
 
-BOOLEAN TangibleInterfaceNetworkClient::extractNumbers(const String& text, const char* key, double* values, int count)
+int TangibleInterfaceNetworkClient::extractNumbers(const String& text, const char* key, double* values, int count)
 {
-    String needle = String("\"") + key + "\"";
-    int p = findText(text, needle.c_str());
-    if ( p == -1 ) {
-        return FALSE;
-    }
-    p = text.indexOf('[', p + needle.length());
-    int e = text.indexOf(']', p);
-    if ( p == -1 || e == -1 ) {
-        return FALSE;
+    String list;
+    if ( !findField(text, key, '[', ']', &list) ) {
+        return 0;
     }
 
-    String payload = text.substring(p + 1, e);
-    int start = 0;
-    for ( int i = 0; i < count; i++ ) {
-        int comma = payload.indexOf(',', start);
-        String token;
-        if ( i == count - 1 ) {
-            token = payload.substring(start);
-        }
-        else {
-            token = payload.substring(start, comma);
-        }
-        if ( i != count - 1 && comma == -1 ) {
-            return FALSE;
-        }
-        values[i] = atof(token.c_str());
-        start = comma + 1;
+    // Java's `split(",")`: the empty tokens at the end are left out, but a
+    // list without commas is one token, even if it is empty
+    int last = list.length();
+    while ( last > 0 && list.charAt(last - 1) == ',' ) {
+        last--;
     }
-    return TRUE;
+    int tokens = (list.length() == 0) ? 1 : 0;
+    int i;
+    if ( last > 0 ) {
+        tokens = 1;
+        for ( i = 0; i < last; i++ ) {
+            if ( list.charAt(i) == ',' ) {
+                tokens++;
+            }
+        }
+    }
+    if ( tokens != count ) {
+        return 0;
+    }
+
+    int start = 0;
+    for ( i = 0; i < count; i++ ) {
+        int end = list.indexOf(',', start);
+        if ( end == -1 || end > last ) {
+            end = last;
+        }
+        if ( !parseNumber(list.substring(start, end), &values[i]) ) {
+            // Java ends the stream with a NumberFormatException
+            return -1;
+        }
+        start = end + 1;
+    }
+    return 1;
 }

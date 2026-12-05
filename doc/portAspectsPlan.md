@@ -220,6 +220,11 @@ reference that a port in another language does not get by default.
   booleans by Jackson's rules: integral numbers count as booleans, and
   numeric text is parsed.
 - An empty or blank document reads as a missing node, not as a syntax error.
+- A document that is not JSON is an error. Jackson throws a
+  `JsonProcessingException`; a port without exceptions in its JSON layer
+  (C++, whose Turbo C++ target has none) reads it as a missing node and
+  gives the problem through its mapper, and each caller turns it into the
+  error its Java version gives.
 
 ### Concurrency
 

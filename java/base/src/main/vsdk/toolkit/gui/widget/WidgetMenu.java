@@ -35,13 +35,7 @@ public class WidgetMenu extends WidgetMenuElement{
     @Override
     public String toString(int level)
     {
-        String leadingSpace = "";
-        int j;
-
-        for ( j = 0; j < level; j++ ) {
-            leadingSpace = leadingSpace + "  ";
-        }
-
+        String leadingSpace = indentation(level);
         String msg = leadingSpace + "Menu \"" + name + "\"\n";
 
         int i;
@@ -62,6 +56,14 @@ public class WidgetMenu extends WidgetMenuElement{
     public String getName()
     {
         return name;
+    }
+
+    /**
+    @return the accelerator of the name, as "Ctrl+O", or null if it has none
+    */
+    public String getAccelerator()
+    {
+        return accelerator;
     }
 
     public char getMnemonic()

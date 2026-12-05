@@ -10,6 +10,11 @@ public class TangibleInterfaceEvent2InfinitePlaneGizmoMapper {
     private static final Vector3Dd MARKER_PLANE_NORMAL = new Vector3Dd(0, 0, 1);
     private static final double DISTANCE_FACTOR = 4;
     private static final double MAX_GIZMO_DEPTH_FACTOR = 2.5;
+    /**
+    Distance the gizmo is moved toward the camera. Pending review: it leaves
+    the gizmo behind the camera when the marker is far from the real camera.
+    */
+    private static final double GIZMO_DEPTH_OFFSET = 14;
 
     private final Camera camera;
 
@@ -41,7 +46,7 @@ public class TangibleInterfaceEvent2InfinitePlaneGizmoMapper {
 
         double safeNetZ = Math.max(netPosition.z(), 0.05);
         double gizmoZ = Math.min(depthScale * MAX_GIZMO_DEPTH_FACTOR,
-            Math.max(nearPlane * 1.5, depthScale * netZRef * netZRef / safeNetZ)) - 14;
+            Math.max(nearPlane * 1.5, depthScale * netZRef * netZRef / safeNetZ)) - GIZMO_DEPTH_OFFSET;
 
         Vector3Dd worldPosition =
             camPos

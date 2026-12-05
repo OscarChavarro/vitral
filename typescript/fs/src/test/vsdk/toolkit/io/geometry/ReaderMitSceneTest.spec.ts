@@ -923,6 +923,42 @@ reference inequality.
         );
     });
 
+    it("given_cubeCylinderAndSmoothPatch_when_reading_then_buildsTheirBodies", () => {
+        // 1. Arrange
+        let lines = "cube 1 2 3 2\ncylinder 0 0 1 1 0.5 2\npatch smooth 3 5\n";
+        for (let i = 0; i < 16; ++i) lines += "control " + (i % 4) + " " + Math.trunc(i / 4) + " 0\n";
+        lines += "end\n";
+
+        // Action
+        const scene = readLines("reader_mit_cube_cylinder.ray", lines);
+
+        // Assert
+        const bodies = scene.getSimpleBodies();
+        expectEq(3, bodies.size());
+        const cube = bodies.get(0).getGeometry() as Box;
+        expectTrue(cube.getSize().equals(new Vector3Dd(2, 2, 2)));
+        expectTrue(
+            bodies
+                .get(0)
+                .getPosition()
+                .equals(new Vector3Dd(1, 2, 3)),
+        );
+        const cylinder = bodies.get(1).getGeometry() as Cone;
+        expectEq(1.0, cylinder.getBottomRadius());
+        expectEq(0.5, cylinder.getTopRadius());
+        expectEq(2.0, cylinder.getHeight());
+        expectTrue(
+            bodies
+                .get(1)
+                .getPosition()
+                .equals(new Vector3Dd(0, 0, 1)),
+        );
+        const patch = bodies.get(2).getGeometry() as SubdividedBezierPatch;
+        expectEq(BezierPatchSubdivision.SmoothGrid, patch.getSubdivision());
+        expectEq(3, patch.getUSteps());
+        expectEq(5, patch.getVSteps());
+    });
+
     it("given_malformedPolyhedralLines_when_reading_then_rejectsThem", () => {
         // 1. Arrange
         const scenes = [

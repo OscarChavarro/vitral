@@ -22,6 +22,7 @@
 #include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
+#include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
 int readIntLE(const unsigned char* data, int offset) {
     return (data[offset] & 0xFF) |
@@ -287,6 +288,13 @@ String* ImagePersistence::extractExtensionFromFile(const File& fd) {
 RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
     String* type = extractExtensionFromFile(inImageFd);
     RGBImageUncompressed* retImage = NULL;
+
+    ImagePersistenceTarga targa;
+    if (targa.rgbFormatSupported(*type)) {
+        delete type;
+        retImage = targa.importRGB(inImageFd);
+        return retImage;
+    }
 
 #ifdef VITRAL_WITH_JPEG
     if (type->equals("jpg") || type->equals("jpeg")) {
@@ -573,6 +581,16 @@ IndexedColorImageUncompressed* ImagePersistence::importIndexedColor(const File& 
 }
 
 RGBAImageUncompressed* ImagePersistence::importRGBA(const File& inImageFd) {
+    {
+        String* type = extractExtensionFromFile(inImageFd);
+        ImagePersistenceTarga targa;
+        BOOLEAN isTarga = targa.rgbaFormatSupported(*type);
+        delete type;
+        if (isTarga) {
+            RGBAImageUncompressed* image = targa.importRGBA(inImageFd);
+            return image;
+        }
+    }
 #ifdef VITRAL_WITH_PNG
     String* type = extractExtensionFromFile(inImageFd);
     BOOLEAN isPng = type->equals("png");

@@ -14,6 +14,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidEdge;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidFace;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidHalfEdge;
+import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidLoop;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidVertex;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidTestFixtures;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidModeler;
@@ -131,6 +132,43 @@ class StlWriterTest
     }
 
     @Test
+    void given_boxWithThroughHole_when_exporting_then_triangulatesFacesWithHolesAndStaysClosed()
+        throws Exception
+    {
+        // 1. Arrange
+        // The top and bottom faces have an inner loop, the square of the hole
+        PolyhedralBoundedSolid solid = PolyhedralBoundedSolidModeler.setOp(
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 2.0, 2.0,
+                0.0, 0.0, 0.0),
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 3.0,
+                0.0, 0.0, 0.0),
+            PolyhedralBoundedSolidModeler.SUBTRACT);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        // Action
+        StlWriter.exportSolid(solid, output);
+
+        // Assert
+        // 8 triangles on each face with a hole, 2 on each of the 8 walls
+        ParsedStl stl = parseBinaryStl(output.toByteArray());
+        assertThat(stl.triangleCount).isEqualTo(32);
+        assertThat(countBoundaryEdges(stl)).isZero();
+        int i;
+        for ( i = 0; i < stl.facets.size(); i++ ) {
+            Facet facet = stl.facets.get(i);
+            Vector3Dd cross = facet.vertex1.subtract(facet.vertex0)
+                .crossProduct(facet.vertex2.subtract(facet.vertex0));
+            assertThat(cross.normalized().dotProduct(facet.normal))
+                .isGreaterThan(0.999);
+            Vector3Dd center = facet.vertex0.add(facet.vertex1)
+                .add(facet.vertex2).multiply(1.0 / 3.0);
+            boolean insideHole = Math.abs(center.x()) < 0.5 - EPSILON &&
+                Math.abs(center.y()) < 0.5 - EPSILON;
+            assertThat(insideHole).as("facet %d covers the hole", i).isFalse();
+        }
+    }
+
+    @Test
     void given_invalidScaleFactor_when_exporting_then_rejectsArgument()
     {
         // 1. Arrange
@@ -143,6 +181,40 @@ class StlWriterTest
         assertThatThrownBy(() -> StlWriter.exportSolid(solid, output, 0.0))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("scaleFactor");
+    }
+
+    @Test
+    void given_nullSolidOrStream_when_exporting_then_rejectsArgument()
+    {
+        // 1. Arrange
+        PolyhedralBoundedSolid solid =
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
+                0.0, 0.0, 0.0);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        assertThatThrownBy(() -> StlWriter.exportSolid(null, output))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("solid");
+        assertThatThrownBy(() -> StlWriter.exportSolid(solid, null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("outputStream");
+    }
+
+    @Test
+    void given_scaleFactorBeyondTheFloatRange_when_exporting_then_rejectsWithoutWriting()
+    {
+        // 1. Arrange
+        PolyhedralBoundedSolid solid =
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
+                0.0, 0.0, 0.0);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        assertThatThrownBy(() -> StlWriter.exportSolid(solid, output, 1.0e300))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("32-bit float");
+        assertThat(output.size()).isZero();
     }
 
     @Test
@@ -183,6 +255,50 @@ class StlWriterTest
         assertThatThrownBy(() -> StlWriter.exportSolid(solid, output))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("not coplanar");
+    }
+
+    @Test
+    void given_faceWithTwoLoopsOnTheSameBoundary_when_exporting_then_reportsInvalidLoops()
+    {
+        // 1. Arrange
+        PolyhedralBoundedSolid solid =
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
+                0.0, 0.0, 0.0);
+        _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(0);
+        _PolyhedralBoundedSolidLoop copy = new _PolyhedralBoundedSolidLoop(face);
+        copy.boundaryStartHalfEdge = face.boundariesList.get(0).boundaryStartHalfEdge;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        assertThatThrownBy(() -> StlWriter.exportSolid(solid, output))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("invalid face loop geometry");
+        assertThat(output.size()).isZero();
+    }
+
+    @Test
+    void given_solidThatIsNotClosed_when_exporting_then_reportsNonManifoldSolid()
+    {
+        // 1. Arrange
+        // A face is removed, and an edge loses one of its half edges
+        PolyhedralBoundedSolid withoutFace =
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
+                0.0, 0.0, 0.0);
+        withoutFace.getPolygonsList().remove(withoutFace.getPolygonsList().size() - 1);
+        PolyhedralBoundedSolid withoutHalfEdge =
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
+                0.0, 0.0, 0.0);
+        withoutHalfEdge.getEdgesList().get(0).leftHalf = null;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        assertThatThrownBy(() -> StlWriter.exportSolid(withoutFace, output))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("validateIntermediate");
+        assertThatThrownBy(() -> StlWriter.exportSolid(withoutHalfEdge, output))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("validateIntermediate");
+        assertThat(output.size()).isZero();
     }
 
     private static ParsedStl parseBinaryStl(byte[] bytes)

@@ -21,8 +21,4 @@ public class WidgetDoubleVariable extends WidgetVariable {
         validRange = vr;
     }
 
-
-    public String setValidRange() {
-        return "Raro";
-    }
 }

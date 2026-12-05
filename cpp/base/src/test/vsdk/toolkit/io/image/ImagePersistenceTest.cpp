@@ -8,6 +8,8 @@
 #include "java/io/OutputStream.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
 #include "vsdk/toolkit/media/RGBAImageCompressed.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAPixel.h"
@@ -200,6 +202,34 @@ std::string rgbOf(RGBImageUncompressed *image, int x, int y) {
     return text;
 }
 
+std::string rgbaOf(RGBAImageUncompressed *image, int x, int y) {
+    RGBAPixel p;
+    image->getPixelRgba(x, y, &p);
+    return std::to_string(p.r & 0xff) + " " + std::to_string(p.g & 0xff) + " " +
+        std::to_string(p.b & 0xff) + " " + std::to_string(p.a & 0xff);
+}
+
+std::vector<unsigned char> concatenated(std::vector<unsigned char> first,
+                                        const std::vector<unsigned char> &second) {
+    first.insert(first.end(), second.begin(), second.end());
+    return first;
+}
+
+/// A targa header: no identification text unless given, no color map
+std::vector<unsigned char> targaHeader(int idLength, int colorMapType, int type,
+                                       int colorMapLength, int width, int height,
+                                       int depth, int descriptor) {
+    const int values[] = {idLength, colorMapType, type, 0, 0,
+        colorMapLength & 0xff, colorMapLength >> 8, 24,
+        0, 0, 0, 0, width & 0xff, width >> 8, height & 0xff, height >> 8,
+        depth, descriptor};
+    std::vector<unsigned char> out;
+    for ( int value : values ) {
+        out.push_back(static_cast<unsigned char>(value));
+    }
+    return out;
+}
+
 // A DDS header of 4x4 pixels with DXT1 blocks, and 8 bytes of blocks
 std::vector<unsigned char> ddsFile() {
     std::vector<unsigned char> data(136, 0);
@@ -252,6 +282,89 @@ TEST(ImagePersistenceTest, given_filesThatAreNotImages_when_importing_then_gives
     EXPECT_EQ(0, image->getXSize());
     delete image;
     std::remove(path.c_str());
+}
+
+TEST(ImagePersistenceTest, given_uncompressedTarga_when_importing_then_skipsItsTextAndColorMap) {
+    // 1. Arrange
+    // 24 bits, rows from the bottom, an identification text of 2 bytes
+    // and a color map of 2 entries of 3 bytes that is not used
+    std::vector<unsigned char> header = targaHeader(2, 1, 2, 2, 2, 2, 24, 0);
+    java::String path = writtenFile("vitral_rgb.tga", concatenated(header, {
+        'i', 'd', 9, 9, 9, 9, 9, 9,
+        3, 2, 1, 6, 5, 4,
+        9, 8, 7, 12, 11, 10}));
+
+    // Action
+    RGBImageUncompressed *image = ImagePersistence::importRGB(java::File(path));
+    RGBAImageUncompressed *imageRgba = ImagePersistence::importRGBA(java::File(path));
+
+    // Assert
+    ASSERT_NE(nullptr, image);
+    ASSERT_NE(nullptr, imageRgba);
+    EXPECT_EQ("1 2 3", rgbOf(image, 0, 1));
+    EXPECT_EQ("4 5 6", rgbOf(image, 1, 1));
+    EXPECT_EQ("7 8 9", rgbOf(image, 0, 0));
+    EXPECT_EQ("10 11 12", rgbOf(image, 1, 0));
+    EXPECT_EQ("10 11 12 255", rgbaOf(imageRgba, 1, 0));
+    delete image;
+    delete imageRgba;
+    std::remove(path.c_str());
+}
+
+TEST(ImagePersistenceTest, given_runLengthTargaFromTheTop_when_importing_then_expandsItsPackets) {
+    // 1. Arrange
+    // 32 bits, rows from the top: a pixel repeated 3 times and 2 pixels
+    std::vector<unsigned char> header = targaHeader(0, 0, 10, 0, 5, 1, 32, 0x28);
+    java::String path = writtenFile("vitral_rle.tga", concatenated(header, {
+        0x82, 3, 2, 1, 128,
+        0x01, 6, 5, 4, 255, 9, 8, 7, 0}));
+    ImagePersistenceTarga targa;
+
+    // Action
+    RGBAImageUncompressed *image = targa.importRGBA(java::File(path));
+    RGBImageUncompressed *imageRgb = targa.importRGB(java::File(path));
+
+    // Assert
+    ASSERT_NE(nullptr, image);
+    ASSERT_NE(nullptr, imageRgb);
+    EXPECT_EQ(5, targa.getXSize());
+    EXPECT_EQ(1, targa.getYSize());
+    EXPECT_EQ(32, targa.getPixelDepth());
+    EXPECT_EQ(20, targa.getTexture().size());
+    EXPECT_EQ("1 2 3 128", rgbaOf(image, 0, 0));
+    EXPECT_EQ("1 2 3 128", rgbaOf(image, 2, 0));
+    EXPECT_EQ("4 5 6 255", rgbaOf(image, 3, 0));
+    EXPECT_EQ("7 8 9 0", rgbaOf(image, 4, 0));
+    EXPECT_EQ("7 8 9", rgbOf(imageRgb, 4, 0));
+    delete image;
+    delete imageRgb;
+    std::remove(path.c_str());
+}
+
+TEST(ImagePersistenceTest, given_unsupportedOrTruncatedTargas_when_importing_then_givesNoImage) {
+    // 1. Arrange
+    // Java throws ImageNotRecognizedException; here the image is null
+    java::String paths[] = {
+        writtenFile("vitral_mapped.tga", targaHeader(0, 1, 1, 0, 1, 1, 8, 0)),
+        writtenFile("vitral_mappedrle.tga", targaHeader(0, 1, 9, 0, 1, 1, 8, 0)),
+        writtenFile("vitral_gray.tga", targaHeader(0, 0, 3, 0, 1, 1, 8, 0)),
+        writtenFile("vitral_grayrle.tga", targaHeader(0, 0, 11, 0, 1, 1, 8, 0)),
+        writtenFile("vitral_unknown.tga", targaHeader(0, 0, 5, 0, 1, 1, 24, 0)),
+        writtenFile("vitral_depth.tga", targaHeader(0, 0, 2, 0, 1, 1, 16, 0)),
+        writtenFile("vitral_short.tga", concatenated(targaHeader(0, 0, 2, 0, 2, 2, 24, 0), {1, 2, 3})),
+        writtenFile("vitral_shortrle.tga", concatenated(targaHeader(0, 0, 10, 0, 2, 2, 24, 0), {0x81, 1, 2, 3})),
+        writtenFile("vitral_header.tga", {0, 0, 2})};
+    ImagePersistenceTarga targa;
+
+    for ( const java::String &path : paths ) {
+        // Action
+        RGBImageUncompressed *image = targa.importRGB(java::File(path));
+
+        // Assert
+        EXPECT_EQ(nullptr, image) << path.c_str();
+        delete image;
+        std::remove(path.c_str());
+    }
 }
 
 TEST(ImagePersistenceTest, given_ddsFiles_when_importing_then_keepsTheirCompressedBlocks) {

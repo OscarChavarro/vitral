@@ -44,5 +44,7 @@ int
 setsockopt(int descriptor, int level, int name, const void *value, socklen_t length);
 int
 getsockopt(int descriptor, int level, int name, void *value, socklen_t *length);
+int
+getsockname(int descriptor, sockaddr *address, socklen_t *length);
 
 #endif

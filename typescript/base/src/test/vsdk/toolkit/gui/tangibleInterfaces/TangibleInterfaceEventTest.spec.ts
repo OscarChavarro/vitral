@@ -3,18 +3,26 @@ import { Quaterniond } from "vsdk/toolkit/common/linealAlgebra/Quaterniond.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { TangibleInterfaceEvent } from "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.js";
 
+/** Translation of `java/base/src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEventTest.java`. */
 describe("TangibleInterfaceEventTest", () => {
-    it("retains pose and id", () => {
+    it("given_pose_when_buildingAnEvent_then_keepsItsMarkerGroupAndPose", () => {
+        // 1. Arrange
+        const position = new Vector3Dd(1, 2, 3);
+        const rotation = new Quaterniond(new Vector3Dd(0, 1, 0), 1);
+
         // Action
-        const e = new TangibleInterfaceEvent(
-            "rayCube",
-            new Vector3Dd(1, 2, 3),
-            new Quaterniond(new Vector3Dd(0, 1, 0), 1),
-        );
+        const event = new TangibleInterfaceEvent("rayCube", position, rotation);
 
         // Assert
-        expect(e.getId()).toBe("rayCube");
-        expect(e.getPosition().epsilonEquals(new Vector3Dd(1, 2, 3))).toBe(true);
-        expect(e.toString()).toContain("TangibleInterfaceEvent{id=rayCube");
+        expect(event.getId()).toBe("rayCube");
+        expect(event.getPosition()).toBe(position);
+        expect(event.getRotation()).toBe(rotation);
+        expect(event.toString()).toBe(
+            "TangibleInterfaceEvent{id=rayCube, position=" +
+                position.toString() +
+                ", rotation=" +
+                rotation.toString() +
+                "}",
+        );
     });
 });

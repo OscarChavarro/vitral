@@ -44,4 +44,16 @@ terminate() noexcept {
 bool
 uncaught_exception() noexcept { return false; }
 
+exception_ptr::exception_ptr() noexcept : object(nullptr) {}
+exception_ptr::operator bool() const noexcept { return object != nullptr; }
+
+exception_ptr
+current_exception() noexcept { return exception_ptr(); }
+
+void
+rethrow_exception(exception_ptr) {
+    fputs("terminate called: rethrow_exception\n", stderr);
+    abort();
+}
+
 }

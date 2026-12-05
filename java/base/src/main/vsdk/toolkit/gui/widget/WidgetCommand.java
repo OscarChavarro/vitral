@@ -86,60 +86,44 @@ public class WidgetCommand extends WidgetElement {
         return iconTransparency;
     }
 
+    /**
+    Takes the alpha of the icon from the gray level of its transparency
+    image, in the area of both.
+    */
     public void applyTransparency()
     {
         if ( icon == null || iconTransparency == null ) {
             return;
         }
-
-        int xlimit, ylimit, x, y;
-
-        xlimit = Math.min(icon.getXSize(), iconTransparency.getXSize());
-        ylimit = Math.min(icon.getYSize(), iconTransparency.getYSize());
-
-        RGBPixel in;
-        RGBAPixel out;
-        int r, g, b, a;
-
-        for ( y = 0; y < ylimit; y++ ) {
-            for ( x = 0; x < xlimit; x++ ) {
-                in = iconTransparency.getPixel(x, y);
-                r = VSDK.signedByte2unsignedInteger(in.r);
-                g = VSDK.signedByte2unsignedInteger(in.g);
-                b = VSDK.signedByte2unsignedInteger(in.b);
-                a = (r + g + b) / 3;
-                out = icon.getPixel(x, y);
-                out.a = VSDK.unsigned8BitInteger2signedByte(a);
-                icon.putPixel(x, y, out);
-            }
-        }
+        applyMask(icon, iconTransparency);
     }
 
+    /**
+    Same as `applyTransparency`, for the secondary icon.
+    */
     public void applySecondTransparency()
     {
         if ( secondaryIcon == null || secondaryIconTransparency == null ) {
             return;
         }
+        applyMask(secondaryIcon, secondaryIconTransparency);
+    }
 
-        int xlimit, ylimit, x, y;
+    private static void applyMask(RGBAImageUncompressed image,
+                                  RGBImageUncompressed mask)
+    {
+        int xlimit = Math.min(image.getXSize(), mask.getXSize());
+        int ylimit = Math.min(image.getYSize(), mask.getYSize());
 
-        xlimit = Math.min(secondaryIcon.getXSize(), secondaryIconTransparency.getXSize());
-        ylimit = Math.min(secondaryIcon.getYSize(), secondaryIconTransparency.getYSize());
-
-        RGBPixel in;
-        RGBAPixel out;
-        int r, g, b, a;
-
-        for ( y = 0; y < ylimit; y++ ) {
-            for ( x = 0; x < xlimit; x++ ) {
-                in = secondaryIconTransparency.getPixel(x, y);
-                r = VSDK.signedByte2unsignedInteger(in.r);
-                g = VSDK.signedByte2unsignedInteger(in.g);
-                b = VSDK.signedByte2unsignedInteger(in.b);
-                a = (r + g + b) / 3;
-                out = secondaryIcon.getPixel(x, y);
-                out.a = VSDK.unsigned8BitInteger2signedByte(a);
-                secondaryIcon.putPixel(x, y, out);
+        for ( int y = 0; y < ylimit; y++ ) {
+            for ( int x = 0; x < xlimit; x++ ) {
+                RGBPixel in = mask.getPixel(x, y);
+                int gray = (VSDK.signedByte2unsignedInteger(in.r) +
+                            VSDK.signedByte2unsignedInteger(in.g) +
+                            VSDK.signedByte2unsignedInteger(in.b)) / 3;
+                RGBAPixel out = image.getPixel(x, y);
+                out.a = VSDK.unsigned8BitInteger2signedByte(gray);
+                image.putPixel(x, y, out);
             }
         }
     }
@@ -224,10 +208,10 @@ public class WidgetCommand extends WidgetElement {
         msg = msg + "    . Brief description: " + briefDescription + "\n";
         if ( icon == null ) {
             msg = msg + "    . No icon image\n";
-          }
-          else {
-              msg = msg + "    . Icon image of size (" + icon.getXSize() +
-                  ", " + icon.getYSize() + ")\n";
+        }
+        else {
+            msg = msg + "    . Icon image of size (" + icon.getXSize() +
+                ", " + icon.getYSize() + ")\n";
         }
         return msg;
     }

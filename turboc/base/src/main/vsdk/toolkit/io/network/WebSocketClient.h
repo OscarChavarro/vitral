@@ -35,7 +35,17 @@ public:
     ~WebSocketClient();
 
     static WebSocketClient* connect(const String& serviceUrl);
+    /**
+    Reads a text message, that may come in fragments.
+    @return FALSE when the server closes the connection or it fails
+    */
     BOOLEAN readText(String* outPayload);
+    /**
+    Sends a close frame, as Java's `WebSocket.sendClose`: the server ends the
+    connection. `close` ends it from this side.
+    @return FALSE if the frame can not be sent
+    */
+    BOOLEAN sendClose(int statusCode, const String& reason);
     void close();
     BOOLEAN isOpen() const;
 };

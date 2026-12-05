@@ -42,6 +42,11 @@ export class TangibleInterfaceEvent2RayGizmoMapper {
     private static readonly MARKER_INTO_SCENE = new Vector3Dd(0, -1, 0);
     private static readonly DISTANCE_FACTOR = 4;
     private static readonly MAX_GIZMO_DEPTH_FACTOR = 2.5;
+    /**
+    Distance the gizmo is moved toward the camera. Pending review: it leaves
+    the gizmo behind the camera when the marker is far from the real camera.
+    */
+    private static readonly GIZMO_DEPTH_OFFSET = 14;
 
     public constructor(private readonly camera: Camera) {}
 
@@ -70,7 +75,7 @@ export class TangibleInterfaceEvent2RayGizmoMapper {
             Math.min(
                 depthScale * TangibleInterfaceEvent2RayGizmoMapper.MAX_GIZMO_DEPTH_FACTOR,
                 Math.max(nearPlane * 1.5, (depthScale * netZRef * netZRef) / safeNetZ),
-            ) - 14;
+            ) - TangibleInterfaceEvent2RayGizmoMapper.GIZMO_DEPTH_OFFSET;
 
         const worldPosition: Vector3Dd = camPos
             .add(

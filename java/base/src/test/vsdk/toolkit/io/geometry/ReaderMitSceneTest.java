@@ -886,6 +886,34 @@ class ReaderMitSceneTest
     }
 
     @Test
+    void given_cubeCylinderAndSmoothPatch_when_reading_then_buildsTheirBodies() throws Exception
+    {
+        // 1. Arrange
+        String lines = "cube 1 2 3 2\ncylinder 0 0 1 1 0.5 2\npatch smooth 3 5\n";
+        for ( int i = 0; i < 16; ++i ) lines += "control " + (i % 4) + " " + (i / 4) + " 0\n";
+        lines += "end\n";
+
+        // Action
+        SimpleScene scene = readLines("reader_mit_cube_cylinder.ray", lines);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        assertThat(bodies.size()).isEqualTo(3);
+        Box cube = (Box)bodies.get(0).getGeometry();
+        expectTrue(cube.getSize().equals(new Vector3Dd(2, 2, 2)));
+        expectTrue(bodies.get(0).getPosition().equals(new Vector3Dd(1, 2, 3)));
+        Cone cylinder = (Cone)bodies.get(1).getGeometry();
+        expectDoubleEq(1.0, cylinder.getBottomRadius());
+        expectDoubleEq(0.5, cylinder.getTopRadius());
+        expectDoubleEq(2.0, cylinder.getHeight());
+        expectTrue(bodies.get(1).getPosition().equals(new Vector3Dd(0, 0, 1)));
+        SubdividedBezierPatch patch = (SubdividedBezierPatch)bodies.get(2).getGeometry();
+        assertThat(patch.getSubdivision()).isEqualTo(BezierPatchSubdivision.SmoothGrid);
+        assertThat(patch.getUSteps()).isEqualTo(3);
+        assertThat(patch.getVSteps()).isEqualTo(5);
+    }
+
+    @Test
     void given_malformedPolyhedralLines_when_reading_then_rejectsThem()
     {
         // 1. Arrange

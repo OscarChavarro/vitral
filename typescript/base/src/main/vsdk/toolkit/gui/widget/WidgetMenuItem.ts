@@ -5,6 +5,9 @@ export class WidgetMenuItem extends WidgetMenuElement {
     private name: string | null;
     private commandName: string | null;
     private isSeparatorFlag: boolean;
+    private isGrayedFlag = false;
+    private isCheckableFlag = false;
+    private isCheckedFlag = false;
     private mnemonic: string;
     private accelerator: string | null;
 
@@ -42,13 +45,19 @@ export class WidgetMenuItem extends WidgetMenuElement {
         this.commandName = a;
     }
 
+    /**
+    Applies a modifier of the item: CHECKED (a check box, marked), UNCHECKED
+    (a check box, not marked), GRAYED (disabled), SEPARATOR, or else the name
+    of its command.
+    */
     public addModifier(m: string): void {
         if (m === "CHECKED") {
-            // Java records nothing for this modifier
+            this.isCheckableFlag = true;
+            this.isCheckedFlag = true;
         } else if (m === "GRAYED") {
-            // Java records nothing for this modifier
-        } else if (m === "UNCHEKED") {
-            // Java records nothing for this modifier
+            this.isGrayedFlag = true;
+        } else if (m === "UNCHECKED") {
+            this.isCheckableFlag = true;
         } else if (m === "SEPARATOR") {
             this.isSeparatorFlag = true;
         } else {
@@ -56,14 +65,20 @@ export class WidgetMenuItem extends WidgetMenuElement {
         }
     }
 
+    public isGrayed(): boolean {
+        return this.isGrayedFlag;
+    }
+
+    public isCheckable(): boolean {
+        return this.isCheckableFlag;
+    }
+
+    public isChecked(): boolean {
+        return this.isCheckedFlag;
+    }
+
     public override toStringAtLevel(level: number): string {
-        let leadingSpace = "";
-        let j: number;
-
-        for (j = 0; j < level; j++) {
-            leadingSpace = leadingSpace + "  ";
-        }
-
+        const leadingSpace = WidgetMenuElement.indentation(level);
         let msg = leadingSpace + " - MenuItem ";
 
         if (this.isSeparatorFlag) {
@@ -79,6 +94,13 @@ export class WidgetMenuItem extends WidgetMenuElement {
 
     public override toString(): string {
         return this.toStringAtLevel(0);
+    }
+
+    /**
+    @return the accelerator of the name, as "Ctrl+O", or null if it has none
+    */
+    public getAccelerator(): string | null {
+        return this.accelerator;
     }
 
     public getMnemonic(): string {

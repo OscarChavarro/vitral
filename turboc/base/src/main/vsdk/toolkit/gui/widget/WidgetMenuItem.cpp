@@ -64,7 +64,7 @@ void WidgetMenuItem::addModifier(const String& m)
     else if ( m.equals("GRAYED") ) {
         isGrayedFlag = TRUE;
     }
-    else if ( m.equals("UNCHEKED") ) {
+    else if ( m.equals("UNCHECKED") ) {
         isCheckableFlag = TRUE;
     }
     else if ( m.equals("SEPARATOR") ) {

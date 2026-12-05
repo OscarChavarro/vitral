@@ -386,6 +386,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/wrapper/Matrix2x2Printer.cpp
     src/main/vsdk/toolkit/io/wrapper/Vector3DPrinter.cpp
     src/main/vsdk/toolkit/io/gui/DialogPersistence.cpp
+    src/main/vsdk/toolkit/io/gui/GuiPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/WriterObj.cpp
     src/main/vsdk/toolkit/io/geometry/WriterGts.cpp
@@ -412,6 +413,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/stl/_StlSolidValidator.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp
+    src/main/vsdk/toolkit/io/image/ImagePersistenceTarga.cpp
     src/main/java/io/BufferedOutputStream.cpp
     src/main/vsdk/toolkit/media/MediaEntity.h
     src/main/vsdk/toolkit/media/solidTexture/TextureUtils.cpp
@@ -882,9 +884,18 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/dialog/runtime/DialogSessionTest.cpp
     src/test/vsdk/toolkit/gui/editor/GenericEditorTest.cpp
     src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.cpp
+    src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEventTest.cpp
+    src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceGizmoMapperTest.cpp
+    src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClientTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetCommandTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetDialogTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetMenuTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetTest.cpp
+    src/test/vsdk/toolkit/gui/widget/variable/WidgetVariableTest.cpp
     src/test/vsdk/toolkit/gui/viewport/ViewportSetRenderModesTest.cpp
     src/test/vsdk/toolkit/io/FileLocatorTest.cpp
     src/test/vsdk/toolkit/io/PersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/geometry/EnvironmentPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderMitSceneTest.cpp
@@ -894,7 +905,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderPlyTest.cpp
     src/test/vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizerTest.cpp
+    src/test/vsdk/toolkit/io/geometry/stl/StlWriterTest.cpp
     src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/RGBColorPalettePersistenceTest.cpp

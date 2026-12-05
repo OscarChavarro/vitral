@@ -779,6 +779,36 @@ TEST(ReaderMitSceneTest, given_polyhedralCommands_when_reading_then_buildsPlaced
     EXPECT_TRUE(bodies.get(2)->getScale() == Vector3Dd(1, 1, 1));
 }
 
+TEST(ReaderMitSceneTest, given_cubeCylinderAndSmoothPatch_when_reading_then_buildsTheirBodies) {
+    // 1. Arrange
+    std::string lines = "cube 1 2 3 2\ncylinder 0 0 1 1 0.5 2\npatch smooth 3 5\n";
+    for (int i = 0; i < 16; ++i) lines += "control " + std::to_string(i % 4) + " " + std::to_string(i / 4) + " 0\n";
+    lines += "end\n";
+    SimpleScene scene;
+
+    // Action
+    readLines("reader_mit_cube_cylinder.ray", lines.c_str(), &scene);
+
+    // Assert
+    java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
+    ASSERT_EQ(3, bodies.size());
+    const Box* cube = dynamic_cast<const Box*>(bodies.get(0)->getGeometry());
+    ASSERT_NE(nullptr, cube);
+    EXPECT_TRUE(cube->getSize() == Vector3Dd(2, 2, 2));
+    EXPECT_TRUE(bodies.get(0)->getPosition() == Vector3Dd(1, 2, 3));
+    const Cone* cylinder = dynamic_cast<const Cone*>(bodies.get(1)->getGeometry());
+    ASSERT_NE(nullptr, cylinder);
+    EXPECT_DOUBLE_EQ(1.0, cylinder->getBottomRadius());
+    EXPECT_DOUBLE_EQ(0.5, cylinder->getTopRadius());
+    EXPECT_DOUBLE_EQ(2.0, cylinder->getHeight());
+    EXPECT_TRUE(bodies.get(1)->getPosition() == Vector3Dd(0, 0, 1));
+    const SubdividedBezierPatch* patch = dynamic_cast<const SubdividedBezierPatch*>(bodies.get(2)->getGeometry());
+    ASSERT_NE(nullptr, patch);
+    EXPECT_EQ(BezierPatchSubdivision::SmoothGrid, patch->getSubdivision());
+    EXPECT_EQ(3, patch->getUSteps());
+    EXPECT_EQ(5, patch->getVSteps());
+}
+
 TEST(ReaderMitSceneTest, given_malformedPolyhedralLines_when_reading_then_rejectsThem) {
     // 1. Arrange
     const char* scenes[6] = {"polybox 0 0 0 1 1 0\n", "polybox 0 0 0 1 1\n", "appel 1 0 0\n",

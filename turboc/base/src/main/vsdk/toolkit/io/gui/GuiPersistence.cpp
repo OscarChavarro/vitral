@@ -1,0 +1,568 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "java/io/File.h"
+#include "java/lang/Exception.h"
+#include "java/lang/System.h"
+#include "java/util/ArrayList.txx"
+#include "java/util/Iterator.h"
+#include "java/lang/UnsupportedOperationException.h"
+#include "jackson/databind/JsonNode.h"
+#include "jackson/databind/ObjectMapper.h"
+#include "vsdk/toolkit/gui/widget/ExceptionWidgetBadName.h"
+#include "vsdk/toolkit/gui/widget/Widget.h"
+#include "vsdk/toolkit/gui/widget/WidgetButtonGroup.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/gui/widget/WidgetCommand.h"
+#include "vsdk/toolkit/gui/widget/WidgetDialog.h"
+#include "vsdk/toolkit/gui/widget/WidgetMenu.h"
+#include "vsdk/toolkit/gui/widget/WidgetMenuElement.h"
+#include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
+#include "vsdk/toolkit/gui/widget/variable/WidgetBooleanVariable.h"
+#include "vsdk/toolkit/gui/widget/variable/WidgetColorRgbVariable.h"
+#include "vsdk/toolkit/gui/widget/variable/WidgetDoubleVariable.h"
+#include "vsdk/toolkit/gui/widget/variable/WidgetIntegerVariable.h"
+#include "vsdk/toolkit/gui/widget/variable/WidgetStringVariable.h"
+#include "vsdk/toolkit/gui/widget/variable/WidgetVariable.h"
+#include "vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.h"
+#include "vsdk/toolkit/io/gui/GuiPersistence.h"
+#include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+
+/**
+turboc port note: reports the error that Java throws, as Turbo C++ 3.0 has
+no exceptions; the import then gives null.
+*/
+static void reportError(const String& message)
+{
+    Logger::reportMessage("GuiPersistence", Logger::ERROR,
+                          "importAquynzaGui", message);
+}
+
+/**
+Reports the `ExceptionWidgetBadName` of Java.
+@return false
+*/
+static BOOLEAN badName()
+{
+    ExceptionWidgetBadName error;
+    reportError(error.toString());
+    return FALSE;
+}
+
+/**
+Reports the `OutOfMemoryError` of Java (`new` gives null in Turbo C++).
+@return false
+*/
+static BOOLEAN outOfMemory()
+{
+    reportError("Out of memory");
+    return FALSE;
+}
+
+/**
+As Java's `text`, that gives null for an absent or null field.
+@return false for an absent or null field; otherwise true, with its text in
+the value
+*/
+static BOOLEAN text(const JsonNode& node, const char* fieldName, String& value)
+{
+    const JsonNode* field = node.get(fieldName);
+    if ( field == NULL || field->isNull() ) {
+        return FALSE;
+    }
+    value = field->asText();
+    return TRUE;
+}
+
+/**
+@return false (Java throws `ExceptionWidgetBadName`) for an absent, null or
+empty field; otherwise true, with its text in the value
+*/
+static BOOLEAN requiredText(const JsonNode& node, const char* fieldName,
+                            String& value)
+{
+    if ( !text(node, fieldName, value) || value.length() == 0 ) {
+        return badName();
+    }
+    return TRUE;
+}
+
+static BOOLEAN booleanValue(const JsonNode& node, const char* fieldName,
+                  BOOLEAN defaultValue)
+{
+    const JsonNode* value = node.get(fieldName);
+    if ( value == NULL || value->isNull() ) {
+        return defaultValue;
+    }
+    if ( value->isBoolean() ) {
+        return value->asBoolean();
+    }
+    String text = value->asText();
+    return String("true").equalsIgnoreCase(text) ||
+        String("on").equalsIgnoreCase(text);
+}
+
+static void reportUnreadableImage(const String& filename,
+                           const String& reason)
+{
+    System::err.println(("Warning: could not read the image file \"" +
+                               filename + "\".").c_str());
+    System::err.println(reason.c_str());
+}
+
+static void loadCommandImage(WidgetCommand* command, const JsonNode& commandNode,
+                      const char* fieldName,
+                      const String& globalDataPath,
+                      BOOLEAN primary, BOOLEAN transparency)
+{
+    String filename;
+    if ( !text(commandNode, fieldName, filename) ) {
+        return;
+    }
+
+    // C++ port note: the image readers give null, or an empty image, instead
+    // of an exception for a file that can not be read
+    String reason = "Image not recognized";
+    try {
+        File file((globalDataPath + "/" + filename).c_str());
+        if ( transparency ) {
+            RGBImageUncompressed* mask = ImagePersistence::importRGB(file);
+            if ( mask != NULL && mask->getXSize() > 0 ) {
+                if ( primary ) {
+                    command->setIconTransparency(mask);
+                }
+                else {
+                    command->setSecondaryIconTransparency(mask);
+                }
+                return;
+            }
+            delete mask;
+        }
+        else {
+            RGBAImageUncompressed* image = ImagePersistence::importRGBA(file);
+            if ( image != NULL && image->getXSize() > 0 ) {
+                if ( primary ) {
+                    command->setIcon(image);
+                }
+                else {
+                    command->setSecondaryIcon(image);
+                }
+                return;
+            }
+            delete image;
+        }
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const Exception& e ) {
+        reason = e.getMessage();
+    }
+#endif
+    reportUnreadableImage(filename, reason);
+}
+
+static BOOLEAN importCommands(const JsonNode& commandNodes, Widget* context,
+                              const String& globalDataPath)
+{
+    if ( !commandNodes.isArray() ) {
+        return TRUE;
+    }
+
+    for ( long i = 0; i < commandNodes.size(); i++ ) {
+        const JsonNode& commandNode = commandNodes.path(i);
+        // C++ port note: the id is read before the command is created, so
+        // that none leaks when it is missing
+        String id;
+        if ( !requiredText(commandNode, "id", id) ) {
+            return FALSE;
+        }
+        WidgetCommand* command = new WidgetCommand();
+        if ( command == NULL ) {
+            return outOfMemory();
+        }
+        // An absent name or brief (null in Java) is empty
+        String name;
+        String brief;
+        text(commandNode, "name", name);
+        text(commandNode, "brief", brief);
+        command->setId(id);
+        command->setName(name);
+        command->setBrief(brief);
+
+        const JsonNode* help = commandNode.get("help");
+        if ( help != NULL ) {
+            if ( help->isArray() ) {
+                for ( long j = 0; j < help->size(); j++ ) {
+                    command->appendToHelp(help->path(j).asText());
+                }
+            }
+            else {
+                command->setHelp(help->asText());
+            }
+        }
+
+        loadCommandImage(command, commandNode, "icon", globalDataPath, TRUE, FALSE);
+        loadCommandImage(command, commandNode, "secondaryIcon", globalDataPath, FALSE, FALSE);
+        loadCommandImage(command, commandNode, "iconTransparency", globalDataPath, TRUE, TRUE);
+        loadCommandImage(command, commandNode, "secondaryIconTransparency", globalDataPath, FALSE, TRUE);
+        command->applyTransparency();
+        command->applySecondTransparency();
+
+        context->addCommand(command);
+    }
+    return TRUE;
+}
+
+/**
+@return false if the variable can not be built (Java throws); otherwise
+true, with the variable (null for an unknown type)
+*/
+static BOOLEAN buildVariable(const JsonNode& variableNode,
+                             WidgetVariable** builtVariable)
+{
+    *builtVariable = NULL;
+    String id;
+    if ( !requiredText(variableNode, "id", id) ) {
+        return FALSE;
+    }
+    String type;
+    String range;
+    String initialValue;
+    BOOLEAN hasType = text(variableNode, "type", type);
+    BOOLEAN hasRange = text(variableNode, "range", range);
+    BOOLEAN hasInitialValue = text(variableNode, "initialValue", initialValue);
+
+    WidgetVariable* variable = NULL;
+    BOOLEAN isBoolean = FALSE;
+    if ( hasType && type.equalsIgnoreCase("double") ) {
+        variable = new WidgetDoubleVariable();
+    }
+    else if ( hasType &&
+              (type.equalsIgnoreCase("Vector3D") ||
+               type.equalsIgnoreCase("Vector3Dd")) ) {
+        variable = new WidgetVector3DVariable();
+    }
+    else if ( hasType && type.equalsIgnoreCase("ColorRgb") ) {
+        variable = new WidgetColorRgbVariable();
+    }
+    else if ( hasType && type.equalsIgnoreCase("Integer") ) {
+        variable = new WidgetIntegerVariable();
+    }
+    else if ( hasType && type.equalsIgnoreCase("boolean") ) {
+        variable = new WidgetBooleanVariable();
+        isBoolean = TRUE;
+    }
+    else if ( hasType && type.equalsIgnoreCase("String") ) {
+        variable = new WidgetStringVariable();
+    }
+    else {
+        // An unknown type gives no variable
+        return TRUE;
+    }
+    if ( variable == NULL ) {
+        return outOfMemory();
+    }
+
+    variable->setName(id);
+    if ( hasRange ) {
+        if ( isBoolean ) {
+            // turboc port note: the range of a boolean variable is fixed,
+            // and Java throws when it is set
+            delete variable;
+            UnsupportedOperationException error("Not supported yet.");
+            reportError(error.getMessage());
+            return FALSE;
+        }
+        variable->setValidRange(range);
+    }
+    if ( hasInitialValue ) {
+        variable->setInitialvalue(initialValue);
+    }
+    *builtVariable = variable;
+    return TRUE;
+}
+
+static BOOLEAN importVariables(const JsonNode& variableNodes, Widget* context)
+{
+    if ( !variableNodes.isArray() ) {
+        return TRUE;
+    }
+
+    for ( long i = 0; i < variableNodes.size(); i++ ) {
+        WidgetVariable* variable;
+        if ( !buildVariable(variableNodes.path(i), &variable) ) {
+            return FALSE;
+        }
+        if ( variable != NULL ) {
+            context->addVariable(variable);
+        }
+    }
+    return TRUE;
+}
+
+static WidgetMenuElement* buildMenuItem(const JsonNode& itemNode, Widget* context)
+{
+    WidgetMenuItem* item = new WidgetMenuItem(context);
+    if ( item == NULL ) {
+        outOfMemory();
+        return NULL;
+    }
+    String name;
+    if ( text(itemNode, "name", name) ) {
+        item->setName(name);
+    }
+
+    const JsonNode& modifiers = itemNode.path("modifiers");
+    if ( modifiers.isArray() ) {
+        for ( long i = 0; i < modifiers.size(); i++ ) {
+            item->addModifier(modifiers.path(i).asText());
+        }
+    }
+
+    return item;
+}
+
+/**
+@return the menu, or null if it can not be built (Java throws)
+*/
+static WidgetMenu* buildMenu(const JsonNode& menuNode, Widget* context,
+                             BOOLEAN registerChildPopups)
+{
+    String name;
+    if ( !requiredText(menuNode, "name", name) ) {
+        return NULL;
+    }
+    WidgetMenu* menu = new WidgetMenu(context);
+    if ( menu == NULL ) {
+        outOfMemory();
+        return NULL;
+    }
+    menu->setName(name);
+
+    const JsonNode& children = menuNode.path("children");
+    if ( children.isArray() ) {
+        for ( long i = 0; i < children.size(); i++ ) {
+            const JsonNode& child = children.path(i);
+            String type;
+            BOOLEAN hasType = text(child, "type", type);
+            WidgetMenuElement* element = NULL;
+            if ( hasType && type.equals("menu") ) {
+                WidgetMenu* childMenu =
+                    buildMenu(child, context, registerChildPopups);
+                if ( childMenu != NULL && registerChildPopups ) {
+                    context->addPopupMenu(childMenu);
+                }
+                element = childMenu;
+            }
+            else if ( hasType && type.equals("item") ) {
+                element = buildMenuItem(child, context);
+            }
+            else {
+                continue;
+            }
+            if ( element == NULL ) {
+                // The context, that is released, owns the menu and its
+                // children
+                context->addPopupMenu(menu);
+                return NULL;
+            }
+            menu->addChild(element);
+        }
+    }
+
+    return menu;
+}
+
+static BOOLEAN importMenubar(const JsonNode& menubarNode, Widget* context)
+{
+    if ( menubarNode.isMissingNode() || menubarNode.isNull() ) {
+        return TRUE;
+    }
+    WidgetMenu* menubar = buildMenu(menubarNode, context, TRUE);
+    if ( menubar == NULL ) {
+        return FALSE;
+    }
+    context->setMenubar(menubar);
+    return TRUE;
+}
+
+static BOOLEAN importPopups(const JsonNode& popupNodes, Widget* context)
+{
+    if ( !popupNodes.isArray() ) {
+        return TRUE;
+    }
+
+    for ( long i = 0; i < popupNodes.size(); i++ ) {
+        WidgetMenu* popup = buildMenu(popupNodes.path(i), context, TRUE);
+        if ( popup == NULL ) {
+            return FALSE;
+        }
+        context->addPopupMenu(popup);
+    }
+    return TRUE;
+}
+
+static BOOLEAN importButtonGroups(const JsonNode& buttonGroupNodes,
+                                  Widget* context)
+{
+    if ( !buttonGroupNodes.isArray() ) {
+        return TRUE;
+    }
+
+    for ( long i = 0; i < buttonGroupNodes.size(); i++ ) {
+        const JsonNode& buttonGroupNode = buttonGroupNodes.path(i);
+        String name;
+        if ( !requiredText(buttonGroupNode, "name", name) ) {
+            return FALSE;
+        }
+        WidgetButtonGroup* group = new WidgetButtonGroup(context);
+        if ( group == NULL ) {
+            return outOfMemory();
+        }
+        group->setName(name);
+        group->setShowIcons(booleanValue(buttonGroupNode, "showIcons", FALSE));
+        group->setShowText(booleanValue(buttonGroupNode, "showText", FALSE));
+        group->setTitle(booleanValue(buttonGroupNode, "showTitle", FALSE));
+
+        String direction;
+        if ( text(buttonGroupNode, "direction", direction) &&
+             direction.equals("horizontal") ) {
+            group->setDirection(WidgetButtonGroup::HORIZONTAL);
+        }
+        else {
+            group->setDirection(WidgetButtonGroup::VERTICAL);
+        }
+
+        const JsonNode& commands = buttonGroupNode.path("commands");
+        if ( commands.isArray() ) {
+            for ( long j = 0; j < commands.size(); j++ ) {
+                group->addCommandByName(commands.path(j).asText());
+            }
+        }
+
+        context->addButtonGroup(group);
+    }
+    return TRUE;
+}
+
+static void addTextArray(const JsonNode& source,
+                  ArrayList<String>& destination)
+{
+    if ( !source.isArray() ) {
+        return;
+    }
+    for ( long i = 0; i < source.size(); i++ ) {
+        destination.add(source.path(i).asText());
+    }
+}
+
+/**
+@return the dialog, or null if it can not be built (Java throws)
+*/
+static WidgetDialog* buildDialog(const JsonNode& dialogNode, Widget* context)
+{
+    String id;
+    if ( !requiredText(dialogNode, "id", id) ) {
+        return NULL;
+    }
+    WidgetDialog* dialog = new WidgetDialog();
+    if ( dialog == NULL ) {
+        outOfMemory();
+        return NULL;
+    }
+    // An absent name (null in Java) is empty
+    String name;
+    text(dialogNode, "name", name);
+    dialog->setId(id);
+    dialog->setName(name);
+    dialog->setCollapsable(booleanValue(dialogNode, "collapsable", FALSE));
+
+    String orientation;
+    if ( text(dialogNode, "orientation", orientation) ) {
+        if ( orientation.equals("horizontal") ) {
+            dialog->setOrientation(WidgetDialog::ORIENTATION_HORIZONTAL);
+        }
+        else if ( orientation.equals("vertical") ) {
+            dialog->setOrientation(WidgetDialog::ORIENTATION_VERTICAL);
+        }
+    }
+
+    addTextArray(dialogNode.path("variables"), dialog->getPendingVariableNames());
+    addTextArray(dialogNode.path("commands"), dialog->getPendingCommandNames());
+    addTextArray(dialogNode.path("dialogRefs"), dialog->getPendingDialogRefNames());
+
+    const JsonNode& children = dialogNode.path("dialogs");
+    if ( children.isArray() ) {
+        for ( long i = 0; i < children.size(); i++ ) {
+            WidgetDialog* child = buildDialog(children.path(i), context);
+            if ( child == NULL ) {
+                // The context, that is released, owns the dialog and its
+                // children
+                context->addDialog(dialog);
+                return NULL;
+            }
+            dialog->getChildren().add(child);
+        }
+    }
+
+    return dialog;
+}
+
+static BOOLEAN importDialogs(const JsonNode& dialogNodes, Widget* context)
+{
+    if ( !dialogNodes.isArray() ) {
+        return TRUE;
+    }
+
+    for ( long i = 0; i < dialogNodes.size(); i++ ) {
+        WidgetDialog* dialog = buildDialog(dialogNodes.path(i), context);
+        if ( dialog == NULL ) {
+            return FALSE;
+        }
+        context->addDialog(dialog);
+    }
+    return TRUE;
+}
+
+static void importMessages(const JsonNode& messagesNode, Widget* context)
+{
+    if ( !messagesNode.isObject() ) {
+        return;
+    }
+
+    // C++ port note: Jackson's `fields()` are its `fieldNames()` and their
+    // values
+    Iterator<String> fields = messagesNode.fieldNames();
+    while ( fields.hasNext() ) {
+        const String& field = fields.next();
+        context->addMessage(field, messagesNode.path(field).asText());
+    }
+}
+
+Widget* GuiPersistence::importAquynzaGui(InputStream* source,
+                                         const String& globalDataPath)
+{
+    ObjectMapper json;
+    JsonNode root = json.readTree(source);
+    if ( !json.getReadProblem().isEmpty() ) {
+        reportError(json.getReadProblem());
+        return NULL;
+    }
+    Widget* context = new Widget();
+    if ( context == NULL ) {
+        outOfMemory();
+        return NULL;
+    }
+
+    if ( !importCommands(root.path("commands"), context, globalDataPath) ||
+         !importVariables(root.path("variables"), context) ||
+         !importMenubar(root.path("menubar"), context) ||
+         !importPopups(root.path("popups"), context) ||
+         !importButtonGroups(root.path("buttonGroups"), context) ||
+         !importDialogs(root.path("dialogs"), context) ) {
+        delete context;
+        return NULL;
+    }
+    importMessages(root.path("messages"), context);
+
+    return context;
+}

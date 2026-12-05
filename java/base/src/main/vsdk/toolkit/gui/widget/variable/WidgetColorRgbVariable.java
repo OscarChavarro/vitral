@@ -17,10 +17,6 @@ public class WidgetColorRgbVariable extends WidgetVariable {
         return this.validRange;
     }
 
-    public String setValidRange() {
-        return validRange;
-    }
-
     @Override
     public void setValidRange(String vr) {
         this.validRange = vr;

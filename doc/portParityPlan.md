@@ -10,6 +10,14 @@ four ports (the identity of a ray hit now travels in `RayHit`), so its rows
 are gone from section 3.3 and the counts of section 2 no longer include it.
 The rest of the figures are those of the 2026-11-22 review.
 
+Update of 2026-12-05: `cpp` and `turboc` have `GuiPersistence` (read with
+their emulation of Jackson's `ObjectMapper`, now a strict JSON reader with
+Jackson's node semantics, that reports a malformed document instead of
+throwing; `DialogPersistence` reads with it too), the six widget variables,
+`ExceptionWidgetBadName` and `ImagePersistenceTarga`, so their rows are gone
+from section 3.3 (the Targa one keeps `typescript`). The counts of section
+2 are still those of the review.
+
 ## 1. How the comparison was made
 
 - Production code only (`src/main` and the applications); tests are not
@@ -116,15 +124,8 @@ Columns show the port where the class is absent.
 | `gui/visualAnalytics` | `PercentageWheelWidgetController` | absent | absent | absent |
 | `gui/visualAnalytics` | `VisualDoubleVariable` | absent | absent | absent |
 | `gui/visualAnalytics` | `VisualVariableSet` | absent | absent | absent |
-| `gui/widget` | `ExceptionWidgetBadName` | absent | absent |  |
 | `gui/widget` | `ExceptionWidgetParseError` | absent | absent |  |
 | `gui/widget` | `WidgetCommandExecutor` | absent | absent |  |
-| `gui/widget/variable` | `WidgetBooleanVariable` | absent | absent |  |
-| `gui/widget/variable` | `WidgetColorRgbVariable` | absent | absent |  |
-| `gui/widget/variable` | `WidgetDoubleVariable` | absent | absent |  |
-| `gui/widget/variable` | `WidgetIntegerVariable` | absent | absent |  |
-| `gui/widget/variable` | `WidgetStringVariable` | absent | absent |  |
-| `gui/widget/variable` | `WidgetVector3DVariable` | absent | absent |  |
 | `io` | `FileLocator` |  |  | absent |
 | `io` | `XmlException` |  |  | absent |
 | `io/geometry` | `Md2Persistence` | absent | absent |  |
@@ -157,11 +158,10 @@ Columns show the port where the class is absent.
 | `io/geometry/stl` | `_StlFaceTriangulator` |  | absent |  |
 | `io/geometry/stl` | `_StlFacetEmitter` |  | absent |  |
 | `io/geometry/stl` | `_StlSolidValidator` |  | absent |  |
-| `io/gui` | `GuiPersistence` | absent | absent |  |
 | `io/image` | `ImageNotRecognizedException` | absent | absent |  |
 | `io/image` | `ImagePersistenceHelper` | absent | absent |  |
 | `io/image` | `ImagePersistenceSGI` | absent | absent |  |
-| `io/image` | `ImagePersistenceTarga` | absent | absent | absent |
+| `io/image` | `ImagePersistenceTarga` |  |  | absent |
 | `io/image` | `NativeImageReaderWrapper` | absent | absent | absent |
 | `io/image` | `_NativeImageReaderWrapperHeaderInfo` | absent | absent | absent |
 | `io/metadata` | `ShapeDescriptorPersistence` | absent | absent | absent |
@@ -530,7 +530,7 @@ No external library is needed for any of these.
 | STL (`StlWriter` and helpers) | present | port | present |
 | STEP reader | present | port | present |
 | STEP writer (`StepWriter` and its emitters) | port | port | port |
-| Targa, SGI (`ImagePersistenceTarga`, `ImagePersistenceSGI`) | port | port | port Targa (SGI present) |
+| Targa, SGI (`ImagePersistenceTarga`, `ImagePersistenceSGI`) | port SGI (Targa present) | port SGI (Targa present) | port Targa (SGI present) |
 | Image helpers and BMP / PNM export (`ImagePersistenceHelper`, `exportBMP`, `exportPNM`) | port | port | helper present; port the export methods |
 | GTS, VTK readers | port | port | port |
 | Curves and patches persistence | present | present | port |
@@ -543,9 +543,7 @@ TypeScript the canvas of the browser or a Node library in `@vitral/fs`.
 
 ### Stage 4. Toolkit widgets of the core
 
-`gui/widget/variable` (the six `Widget...Variable` classes),
-`WidgetCommandExecutor`, the widget exceptions, `GuiPersistence`,
-`InformationDialog`, `HudIcon`, `TextVisualConfiguration`,
+`WidgetCommandExecutor`, `ExceptionWidgetParseError`, `InformationDialog`, `HudIcon`, `TextVisualConfiguration`,
 `ViewportWindow`, `ViewportWindowSetManager`, the visual analytics
 classes, and the four missing accessors of `WidgetDialog`. They are model
 classes without window system code; their drawing belongs to stage 5.

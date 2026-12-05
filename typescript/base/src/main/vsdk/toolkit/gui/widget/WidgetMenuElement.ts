@@ -11,66 +11,14 @@ export abstract class WidgetMenuElement extends WidgetElement {
     public abstract override toString(): string;
     public abstract toStringAtLevel(level: number): string;
 
+    /// Java `Character.digit(c, 16)`: the value of a hexadecimal digit, or -1
     private fromHex(c: string): number {
-        let i = -1;
+        return /^[0-9a-fA-F]$/.test(c) ? parseInt(c, 16) : -1;
+    }
 
-        switch (c) {
-            case "0":
-                i = 0;
-                break;
-            case "1":
-                i = 1;
-                break;
-            case "2":
-                i = 2;
-                break;
-            case "3":
-                i = 3;
-                break;
-            case "4":
-                i = 4;
-                break;
-            case "5":
-                i = 5;
-                break;
-            case "6":
-                i = 6;
-                break;
-            case "7":
-                i = 7;
-                break;
-            case "8":
-                i = 8;
-                break;
-            case "9":
-                i = 9;
-                break;
-            case "a":
-            case "A":
-                i = 10;
-                break;
-            case "b":
-            case "B":
-                i = 11;
-                break;
-            case "c":
-            case "C":
-                i = 12;
-                break;
-            case "d":
-            case "D":
-                i = 13;
-                break;
-            case "e":
-            case "E":
-                i = 14;
-                break;
-            case "f":
-            case "F":
-                i = 15;
-                break;
-        }
-        return i;
+    /// Two spaces by level, the indentation of the tree printed by `toString`
+    protected static indentation(level: number): string {
+        return "  ".repeat(level);
     }
 
     /**

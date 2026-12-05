@@ -5,6 +5,9 @@ public class WidgetMenuItem extends WidgetMenuElement
     private String name;
     private String commandName;
     private boolean isSeparatorFlag;
+    private boolean isGrayedFlag;
+    private boolean isCheckableFlag;
+    private boolean isCheckedFlag;
     private char mnemonic;
     private String accelerator;
 
@@ -46,13 +49,22 @@ public class WidgetMenuItem extends WidgetMenuElement
         commandName = a;
     }
 
+    /**
+    Applies a modifier of the item: CHECKED (a check box, marked), UNCHECKED
+    (a check box, not marked), GRAYED (disabled), SEPARATOR, or else the name
+    of its command.
+    */
     public void addModifier(String m)
     {
         if ( m.equals("CHECKED") ) {
+            isCheckableFlag = true;
+            isCheckedFlag = true;
         }
         else if ( m.equals("GRAYED") ) {
+            isGrayedFlag = true;
         }
-        else if ( m.equals("UNCHEKED") ) {
+        else if ( m.equals("UNCHECKED") ) {
+            isCheckableFlag = true;
         }
         else if ( m.equals("SEPARATOR") ) {
             isSeparatorFlag = true;
@@ -62,22 +74,31 @@ public class WidgetMenuItem extends WidgetMenuElement
         }
     }
 
+    public boolean isGrayed()
+    {
+        return isGrayedFlag;
+    }
+
+    public boolean isCheckable()
+    {
+        return isCheckableFlag;
+    }
+
+    public boolean isChecked()
+    {
+        return isCheckedFlag;
+    }
+
     @Override
     public String toString(int level)
     {
-        String leadingSpace = "";
-        int j;
-
-        for ( j = 0; j < level; j++ ) {
-            leadingSpace = leadingSpace + "  ";
-        }
-
+        String leadingSpace = indentation(level);
         String msg = leadingSpace + " - MenuItem ";
 
         if ( isSeparatorFlag ) {
             msg = msg + "--- SEPARATOR ---";
-          }
-          else {
+        }
+        else {
             msg = msg + "\"" + name + "\"";
         }
 
@@ -90,6 +111,14 @@ public class WidgetMenuItem extends WidgetMenuElement
     public String toString()
     {
         return toString(0);
+    }
+
+    /**
+    @return the accelerator of the name, as "Ctrl+O", or null if it has none
+    */
+    public String getAccelerator()
+    {
+        return accelerator;
     }
 
     public char getMnemonic()

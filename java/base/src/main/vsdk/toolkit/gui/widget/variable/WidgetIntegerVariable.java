@@ -17,10 +17,6 @@ public class WidgetIntegerVariable extends WidgetVariable {
         return validRange;
     }
 
-    public String setValidRange() {
-        throw new UnsupportedOperationException("Not supported yet.");
-    }
-
     @Override
     public void setValidRange(String vr) {
         this.validRange = vr;

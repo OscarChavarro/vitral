@@ -8,6 +8,7 @@ import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
+import { _PolyhedralBoundedSolidLoop } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.js";
 import { PersistenceElement } from "vsdk/toolkit/io/PersistenceElement.js";
 import { StlWriter } from "vsdk/toolkit/io/geometry/stl/StlWriter.js";
 import { PolyhedralBoundedSolidTestFixtures } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTestFixtures.js";
@@ -219,6 +220,38 @@ describe("StlWriterTest", () => {
         expect(countBoundaryEdges(stl)).toBe(0);
     });
 
+    it("given_boxWithThroughHole_when_exporting_then_triangulatesFacesWithHolesAndStaysClosed", () => {
+        // 1. Arrange
+        // The top and bottom faces have an inner loop, the square of the hole
+        const solid = PolyhedralBoundedSolidModeler.setOp(
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(2.0, 2.0, 2.0, 0.0, 0.0, 0.0),
+            PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 3.0, 0.0, 0.0, 0.0),
+            PolyhedralBoundedSolidModeler.SUBTRACT,
+        );
+        const output = new ByteArrayOutputStream();
+
+        // Action
+        StlWriter.exportSolid(solid, output);
+
+        // Assert
+        // 8 triangles on each face with a hole, 2 on each of the 8 walls
+        const stl = parseBinaryStl(output.toByteArray());
+        expect(stl.triangleCount).toBe(32);
+        expect(countBoundaryEdges(stl)).toBe(0);
+        let i: number;
+        for (i = 0; i < stl.facets.length; i++) {
+            const facet = stl.facets[i]!;
+            const cross = facet.vertex1.subtract(facet.vertex0).crossProduct(facet.vertex2.subtract(facet.vertex0));
+            expect(cross.normalized().dotProduct(facet.normal)).toBeGreaterThan(0.999);
+            const center = facet.vertex0
+                .add(facet.vertex1)
+                .add(facet.vertex2)
+                .multiply(1.0 / 3.0);
+            const insideHole = Math.abs(center.x()) < 0.5 - EPSILON && Math.abs(center.y()) < 0.5 - EPSILON;
+            expect(insideHole, `facet ${i} covers the hole`).toBe(false);
+        }
+    });
+
     it("given_invalidScaleFactor_when_exporting_then_rejectsArgument", () => {
         // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
@@ -226,6 +259,26 @@ describe("StlWriterTest", () => {
 
         // Action / Assert
         expectThrown(() => StlWriter.exportSolid(solid, output, 0.0), IllegalArgumentException, "scaleFactor");
+    });
+
+    it("given_nullSolidOrStream_when_exporting_then_rejectsArgument", () => {
+        // 1. Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        const output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        expectThrown(() => StlWriter.exportSolid(null, output), IllegalArgumentException, "solid");
+        expectThrown(() => StlWriter.exportSolid(solid, null), IllegalArgumentException, "outputStream");
+    });
+
+    it("given_scaleFactorBeyondTheFloatRange_when_exporting_then_rejectsWithoutWriting", () => {
+        // 1. Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        const output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        expectThrown(() => StlWriter.exportSolid(solid, output, 1.0e300), IllegalStateException, "32-bit float");
+        expect(output.size()).toBe(0);
     });
 
     it("given_solidWithCollapsedEdge_when_exporting_then_reportsDegenerateEdge", () => {
@@ -252,5 +305,36 @@ describe("StlWriterTest", () => {
 
         // Action / Assert
         expectThrown(() => StlWriter.exportSolid(solid, output), IllegalStateException, "not coplanar");
+    });
+    it("given_faceWithTwoLoopsOnTheSameBoundary_when_exporting_then_reportsInvalidLoops", () => {
+        // 1. Arrange
+        const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        const face = solid.getPolygonsList().get(0);
+        const copy = new _PolyhedralBoundedSolidLoop(face);
+        copy.boundaryStartHalfEdge = face.boundariesList.get(0).boundaryStartHalfEdge;
+        const output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        expectThrown(() => StlWriter.exportSolid(solid, output), IllegalStateException, "invalid face loop geometry");
+        expect(output.size()).toBe(0);
+    });
+
+    it("given_solidThatIsNotClosed_when_exporting_then_reportsNonManifoldSolid", () => {
+        // 1. Arrange
+        // A face is removed, and an edge loses one of its half edges
+        const withoutFace = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        withoutFace.getPolygonsList().remove(withoutFace.getPolygonsList().size() - 1);
+        const withoutHalfEdge = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+        withoutHalfEdge.getEdgesList().get(0).leftHalf = null;
+        const output = new ByteArrayOutputStream();
+
+        // Action / Assert
+        expectThrown(() => StlWriter.exportSolid(withoutFace, output), IllegalStateException, "validateIntermediate");
+        expectThrown(
+            () => StlWriter.exportSolid(withoutHalfEdge, output),
+            IllegalStateException,
+            "validateIntermediate",
+        );
+        expect(output.size()).toBe(0);
     });
 });

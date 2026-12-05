@@ -298,6 +298,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/wrapper/Matrix2x2Printer.cpp \
     src/main/vsdk/toolkit/io/wrapper/Vector3DPrinter.cpp \
     src/main/vsdk/toolkit/io/gui/DialogPersistence.cpp \
+    src/main/vsdk/toolkit/io/gui/GuiPersistence.cpp \
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp \
     src/main/vsdk/toolkit/io/geometry/WriterObj.cpp \
     src/main/vsdk/toolkit/io/geometry/WriterGts.cpp \
@@ -314,6 +315,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp \
+    src/main/vsdk/toolkit/io/image/ImagePersistenceTarga.cpp \
     src/main/vsdk/toolkit/media/solidTexture/TextureUtils.cpp \
     src/main/vsdk/toolkit/media/solidTexture/from2d/ControlledRGBAImageHDRUncompressed.cpp \
     src/main/vsdk/toolkit/media/solidTexture/from2d/ImageTexture.cpp \
@@ -426,6 +428,12 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitor.cpp \
     src/main/vsdk/toolkit/gui/widget/WidgetElement.cpp \
     src/main/vsdk/toolkit/gui/widget/variable/WidgetVariable.cpp \
+    src/main/vsdk/toolkit/gui/widget/variable/WidgetBooleanVariable.cpp \
+    src/main/vsdk/toolkit/gui/widget/variable/WidgetColorRgbVariable.cpp \
+    src/main/vsdk/toolkit/gui/widget/variable/WidgetDoubleVariable.cpp \
+    src/main/vsdk/toolkit/gui/widget/variable/WidgetIntegerVariable.cpp \
+    src/main/vsdk/toolkit/gui/widget/variable/WidgetStringVariable.cpp \
+    src/main/vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.cpp \
     src/main/vsdk/toolkit/common/numerics/FloatingInterval.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossing.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossingQuery.cpp \

@@ -16,10 +16,6 @@ public class WidgetVector3DVariable extends WidgetVariable {
         return this.validRange;
     }
 
-    public void setValidRange() {
-
-    }
-
     @Override
     public void setValidRange(String vr) {
         this.validRange = vr;

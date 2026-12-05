@@ -198,12 +198,26 @@ TESTS = \
     vsdk/toolkit/environment/scene/csg/CsgStructureTest \
     vsdk/toolkit/environment/scene/csg/CsgTreeTest \
     vsdk/toolkit/environment/scene/csg/CsgVersionStampTest \
+    vsdk/toolkit/gui/dialog/components/DialogFileFilterTest \
+    vsdk/toolkit/gui/dialog/components/DialogTreeNodeTest \
+    vsdk/toolkit/gui/dialog/runtime/DialogSessionTest \
     vsdk/toolkit/gui/gizmo/CameraControlGizmoTest \
+    vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEventTest \
+    vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceGizmoMapperTest \
+    vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClientTest \
+    vsdk/toolkit/gui/widget/WidgetCommandTest \
+    vsdk/toolkit/gui/widget/WidgetDialogTest \
+    vsdk/toolkit/gui/widget/WidgetMenuTest \
+    vsdk/toolkit/gui/widget/WidgetTest \
+    vsdk/toolkit/gui/widget/variable/WidgetVariableTest \
     vsdk/toolkit/io/FileLocatorTest \
     vsdk/toolkit/io/PersistenceElementTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
     vsdk/toolkit/io/image/ImagePersistenceTest \
     vsdk/toolkit/io/image/RGBColorPalettePersistenceTest \
+    vsdk/toolkit/io/geometry/EnvironmentPersistenceTest \
+    vsdk/toolkit/io/gui/DialogPersistenceTest \
+    vsdk/toolkit/io/gui/GuiPersistenceTest \
     vsdk/toolkit/io/geometry/ReaderMitSceneTest \
     vsdk/toolkit/io/geometry/ReaderObjTest \
     vsdk/toolkit/io/geometry/WriterObjTest \

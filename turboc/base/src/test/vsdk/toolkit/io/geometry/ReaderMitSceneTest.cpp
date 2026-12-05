@@ -757,4 +757,35 @@ TEST(ReaderMitSceneTest, given_blocksWithCommandsOfOtherBlocks_when_reading_then
     expectRejected("reader_mit_blocks_malformed.ray", scenes, 6);
 }
 
+TEST(ReaderMitSceneTest, given_cubeCylinderAndSmoothPatch_when_reading_then_buildsTheirBodies) {
+    // 1. Arrange
+    String lines = "cube 1 2 3 2\ncylinder 0 0 1 1 0.5 2\npatch smooth 3 5\n";
+    int i;
+    for (i = 0; i < 16; ++i) lines += "control " + String::valueOf(i % 4) + " " + String::valueOf(i / 4) + " 0\n";
+    lines += "end\n";
+    SimpleScene scene;
+
+    // Action
+    readLines("reader_mit_cube_cylinder.ray", lines.c_str(), &scene);
+
+    // Assert
+    ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
+    ASSERT_EQ(3, bodies.size());
+    const Box* cube = vitralTestCast(bodies.get(0)->getGeometry(), Box::CLASS, (const Box*)0);
+    ASSERT_NE(NULL, cube);
+    EXPECT_TRUE(cube->getSize() == Vector3Dd(2, 2, 2));
+    EXPECT_TRUE(bodies.get(0)->getPosition() == Vector3Dd(1, 2, 3));
+    const Cone* cylinder = vitralTestCast(bodies.get(1)->getGeometry(), Cone::CLASS, (const Cone*)0);
+    ASSERT_NE(NULL, cylinder);
+    EXPECT_DOUBLE_EQ(1.0, cylinder->getBottomRadius());
+    EXPECT_DOUBLE_EQ(0.5, cylinder->getTopRadius());
+    EXPECT_DOUBLE_EQ(2.0, cylinder->getHeight());
+    EXPECT_TRUE(bodies.get(1)->getPosition() == Vector3Dd(0, 0, 1));
+    const SubdividedBezierPatch* patch = vitralTestCast(bodies.get(2)->getGeometry(), SubdividedBezierPatch::CLASS, (const SubdividedBezierPatch*)0);
+    ASSERT_NE(NULL, patch);
+    EXPECT_EQ(BezierPatchSubdivision::SmoothGrid, patch->getSubdivision());
+    EXPECT_EQ(3, patch->getUSteps());
+    EXPECT_EQ(5, patch->getVSteps());
+}
+
 VITRAL_TEST_MAIN()

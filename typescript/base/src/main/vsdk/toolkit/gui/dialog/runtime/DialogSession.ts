@@ -1,4 +1,5 @@
-import { WidgetDialog } from "../../widget/WidgetDialog.js";
+import { IllegalArgumentException } from "../../../../../java/lang/IllegalArgumentException.js";
+import type { WidgetDialog } from "../../widget/WidgetDialog.js";
 
 /** Per-opening values and lifetime for a renderer-independent dialog definition. */
 export class DialogSession {
@@ -7,7 +8,12 @@ export class DialogSession {
     private busy = false;
     private generation = 0;
 
-    public constructor(private readonly definition: WidgetDialog) {}
+    private readonly definition: WidgetDialog;
+
+    public constructor(definition: WidgetDialog | null) {
+        if (definition === null) throw new IllegalArgumentException("Missing dialog definition");
+        this.definition = definition;
+    }
 
     public getDefinition(): WidgetDialog {
         return this.definition;

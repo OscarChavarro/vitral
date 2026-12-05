@@ -14,8 +14,6 @@ public class WidgetBooleanVariable extends WidgetVariable {
         imageForFalseState = null;
     }
 
-
-
     @Override
     public String getType() {
         return "Boolean";
@@ -34,10 +32,6 @@ public class WidgetBooleanVariable extends WidgetVariable {
         return imageForFalseState;
     }
 
-    public String setValidRange() {
-        throw new UnsupportedOperationException("Not supported yet.");
-    }
-
     @Override
     public void setValidRange(String vr) {
         throw new UnsupportedOperationException("Not supported yet.");
@@ -51,6 +45,5 @@ public class WidgetBooleanVariable extends WidgetVariable {
     public void setImageForFalseState(Image imageForFalseState) {
         this.imageForFalseState = imageForFalseState;
     }
-
 
 }

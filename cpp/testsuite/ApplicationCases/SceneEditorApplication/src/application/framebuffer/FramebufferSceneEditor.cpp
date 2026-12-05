@@ -611,7 +611,7 @@ void FramebufferSceneEditor::postViewportMenu()
             java::String command = definition->getCommandName();
             item->setName(definition->getName());
             item->setCommandName(command);
-            item->addModifier(command.equals(current[p]) ? "CHECKED" : "UNCHEKED");
+            item->addModifier(command.equals(current[p]) ? "CHECKED" : "UNCHECKED");
             if ( p == 1 ) {
                 bool available = false;
                 java::ArrayList<int> modes = set->getAvailableRenderModes();

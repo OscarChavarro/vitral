@@ -31,13 +31,7 @@ export class WidgetMenu extends WidgetMenuElement {
     }
 
     public override toStringAtLevel(level: number): string {
-        let leadingSpace = "";
-        let j: number;
-
-        for (j = 0; j < level; j++) {
-            leadingSpace = leadingSpace + "  ";
-        }
-
+        const leadingSpace = WidgetMenuElement.indentation(level);
         let msg = leadingSpace + 'Menu "' + this.name + '"\n';
 
         let i: number;
@@ -55,6 +49,13 @@ export class WidgetMenu extends WidgetMenuElement {
 
     public getName(): string | null {
         return this.name;
+    }
+
+    /**
+    @return the accelerator of the name, as "Ctrl+O", or null if it has none
+    */
+    public getAccelerator(): string | null {
+        return this.accelerator;
     }
 
     public getMnemonic(): string {

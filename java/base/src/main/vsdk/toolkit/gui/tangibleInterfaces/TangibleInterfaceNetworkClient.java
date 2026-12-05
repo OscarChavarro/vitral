@@ -39,7 +39,8 @@ public class TangibleInterfaceNetworkClient implements Runnable {
     private final String serviceUrl;
     private final List<TangibleInterfaceListener> listeners;
     private final StringBuilder incomingMessage;
-    private WebSocket webSocket;
+    /// Set by the connection thread, used by the thread that disconnects
+    private volatile WebSocket webSocket;
 
     /**
     @param serviceUrl websocket URL of the tangible interface marker

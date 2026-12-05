@@ -7,29 +7,10 @@ public abstract class WidgetMenuElement extends WidgetElement
     public abstract String toString();
     public abstract String toString(int level);
 
-    private int fromHex(char c)
+    /// Two spaces by level, the indentation of the tree printed by `toString`
+    protected static String indentation(int level)
     {
-        int i = -1;
-
-        switch ( c ) {
-            case '0': i = 0; break;
-            case '1': i = 1; break;
-            case '2': i = 2; break;
-            case '3': i = 3; break;
-            case '4': i = 4; break;
-            case '5': i = 5; break;
-            case '6': i = 6; break;
-            case '7': i = 7; break;
-            case '8': i = 8; break;
-            case '9': i = 9; break;
-            case 'a': case 'A': i = 10; break;
-            case 'b': case 'B': i = 11; break;
-            case 'c': case 'C': i = 12; break;
-            case 'd': case 'D': i = 13; break;
-            case 'e': case 'E': i = 14; break;
-            case 'f': case 'F': i = 15; break;
-        }
-        return i;
+        return "  ".repeat(level);
     }
 
     /**
@@ -73,7 +54,7 @@ public abstract class WidgetMenuElement extends WidgetElement
                         simplifiedName = simplifiedName + c;
                         break;
                     }
-                    num = fromHex(c);
+                    num = Character.digit(c, 16);
                     if ( num < 0 ) {
                         break;
                     }
@@ -115,8 +96,6 @@ public abstract class WidgetMenuElement extends WidgetElement
     {
         if ( codedName == null ) return '\0';
 
-        String simplifiedName = "";
-
         int i;
         char c;
 
@@ -127,7 +106,6 @@ public abstract class WidgetMenuElement extends WidgetElement
                 c = codedName.charAt(i);
                 return c;
             }
-            simplifiedName = simplifiedName + c;
         }
 
         return '\0';

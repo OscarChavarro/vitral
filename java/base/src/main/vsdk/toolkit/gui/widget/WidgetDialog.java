@@ -101,7 +101,6 @@ public class WidgetDialog extends WidgetElement {
         this.collapsable = collapsable;
     }
 
-
     public ArrayList<String> getPendingCommandNames() {
         return pendingCommandNames;
     }
@@ -182,10 +181,6 @@ public class WidgetDialog extends WidgetElement {
     public void associateVariable(String variableName) {
         Logger.reportMessage(this, VSDK.FATAL_ERROR, "associateVariable",
                 "Variable " + variableName + " not found!");
-    }
-
-    public void getPendingDialogNames(ArrayList<String> pendingDialogNames) {
-        this.pendingDialogNames = pendingDialogNames;
     }
 
     @Override

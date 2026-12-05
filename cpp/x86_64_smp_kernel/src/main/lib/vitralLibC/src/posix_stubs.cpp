@@ -395,6 +395,8 @@ int
 setsockopt(int, int, int, const void *, socklen_t) { return unsupported(); }
 int
 getsockopt(int, int, int, void *, socklen_t *) { return unsupported(); }
+int
+getsockname(int, sockaddr *, socklen_t *) { return unsupported(); }
 
 uint16_t
 htons(uint16_t value) { return (uint16_t)((value << 8) | (value >> 8)); }

@@ -3,56 +3,66 @@ package vsdk.framework.shapeMatching.plugins;
 // Java classes
 import java.util.HashMap;
 import java.io.InputStream;
-import java.io.FileOutputStream;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 // VSDK Classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.media.ShapeDescriptor;
 import vsdk.framework.shapeMatching.ShapeDescriptor2DGenerator;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.io.image.ImagePersistence;
 
+/**
+Calculates the circular harmonics descriptor of a 64x64 distance field image,
+given as the contents of an image file (i.e. a PNG one).
+*/
 public class ShapeDescriptor2DGeneratorFourier extends ShapeDescriptor2DGenerator
 {
+    private static final int DISTANCE_FIELD_SIZE = 64;
+
+    /**
+    An image that can not be read is reported as a fatal error (see
+    `Logger`); null is returned when such reports are only logged.
+    @return the descriptor, labeled "DETACHED_DATA", or null if the image is
+    not of 64x64 pixels
+    */
     @Override
     public ShapeDescriptor calculateShapeDescriptor(
         InputStream sceneSource,
         String sceneSourceUrl,
         HashMap<String, InputStream> subObjects) {
-        //System.err.println("ShapeDescriptor2DGeneratorFourier::calculateShapeDescriptor expecting an Image with a distanceField to process FourierShapeDescriptor");
-
+        File temporaryFile = null;
         try {
-            // 1. Export in-memory info to a temporary file... should not
-            //    be done, a import image from input stream is needed in
-            //    ImagePersistence class.
-            File fd = new File("temp.png");
-            FileOutputStream fos = new FileOutputStream(fd);
-            while ( sceneSource.available() > 0 ) {
-                byte arr[] = new byte [sceneSource.available()];
-                sceneSource.read(arr);
-                fos.write(arr);
-            }
+            // ImagePersistence reads images from files: the stream is copied
+            // to a temporary one
+            temporaryFile = File.createTempFile("vsdkDistanceField", ".png");
+            Files.copy(sceneSource, temporaryFile.toPath(),
+                       StandardCopyOption.REPLACE_EXISTING);
+            // The descriptor takes the gray level of the image: it is read
+            // as a color one, which every PNG file can be read as
+            RGBImageUncompressed distanceField;
+            distanceField = ImagePersistence.importRGB(temporaryFile);
 
-            // 2. Reimport the exported data from temporary file
-            IndexedColorImageUncompressed distanceField;
-            distanceField = ImagePersistence.importIndexedColor(new File("temp.png"));
-
-            // 3. Do current work
-            if ( distanceField.getXSize() != 64 || distanceField.getYSize() != 64 ) {
-                System.err.println("Error: current processor can only compare 64x64 sized images!");
+            if ( distanceField.getXSize() != DISTANCE_FIELD_SIZE ||
+                 distanceField.getYSize() != DISTANCE_FIELD_SIZE ) {
+                Logger.reportMessage(this, VSDK.ERROR, "calculateShapeDescriptor",
+                    "Current processor can only compare 64x64 sized images!");
                 return null;
             }
-            calculateCircularHarmonicsShapeDescriptor(distanceField, "DETACHED_DATA");
-
+            return calculateCircularHarmonicsShapeDescriptor(distanceField,
+                                                             "DETACHED_DATA");
         }
         catch ( Exception e ) {
             Logger.reportMessage(this, VSDK.FATAL_ERROR, "calculateShapeDescriptor", "" + e);
             return null;
         }
-
-
-        return null;
+        finally {
+            if ( temporaryFile != null ) {
+                temporaryFile.delete();
+            }
+        }
     }
 }

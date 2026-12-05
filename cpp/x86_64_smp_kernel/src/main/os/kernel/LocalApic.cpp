@@ -21,10 +21,12 @@ void
 LocalApic::enable() {
     uint64_t v = Msr::read(Msr::APIC_BASE);
     if (!base) {
-        base = (uintptr_t)(v & 0xFFFFF000);
-        if (base >= (4ull << 30)) {
+        // The physical base is in bits 12 to 51 of the MSR: compare it as 64 bits, before it fits a pointer
+        uint64_t physical = v & 0x000FFFFFFFFFF000ull;
+        if (physical >= (4ull << 30)) {
             Panic::halt("local APIC above 4 GB is not mapped");
         }
+        base = (uintptr_t)physical;
     }
     Msr::write(Msr::APIC_BASE, v | (1 << 11));
     write(REG_SVR, 0x100 | Interrupts::SPURIOUS);

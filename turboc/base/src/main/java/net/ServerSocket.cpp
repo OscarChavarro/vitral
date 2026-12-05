@@ -8,6 +8,14 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 
+// The type of the lengths of addresses, that the headers without socklen_t
+// declare as int
+#if (defined(__GLIBC__) && __GLIBC__ >= 2) || defined(__APPLE__)
+#define SOCKET_LENGTH socklen_t
+#else
+#define SOCKET_LENGTH int
+#endif
+
 ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port) {
     listenFd_ = ::socket(AF_INET, SOCK_STREAM, 0);
     if (listenFd_ < 0) { perror("ServerSocket: socket"); return; }
@@ -24,6 +32,11 @@ ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port) {
     if (::bind(listenFd_, ((struct sockaddr*)(&addr)), sizeof(addr)) < 0) {
         perror("ServerSocket: bind");
         ::close(listenFd_); listenFd_ = -1; return;
+    }
+    // As Java, the port 0 is a free port chosen by the system
+    SOCKET_LENGTH length = sizeof(addr);
+    if (::getsockname(listenFd_, ((struct sockaddr*)(&addr)), &length) == 0) {
+        port_ = ntohs(addr.sin_port);
     }
     if (::listen(listenFd_, 8) < 0) {
         perror("ServerSocket: listen");

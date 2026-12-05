@@ -25,10 +25,22 @@ private:
     static void* threadEntry(void* arg);
     void connectAndListen();
     void notifyListeners(const TangibleInterfaceEvent& event);
-    void processMessage(const String& message);
-    BOOLEAN parseEvent(const String& groupJson, TangibleInterfaceEvent* outEvent);
+    /**
+    Notifies an event by marker group of the message.
+    @return FALSE if a group has an invalid number, which ends the stream
+    */
+    BOOLEAN processMessage(const String& message);
+    /**
+    @return 1 if the group is a pose, 0 if it is not, and -1 if it has an
+    invalid number
+    */
+    int parseEvent(const String& groupJson, TangibleInterfaceEvent* outEvent);
     static BOOLEAN extractString(const String& text, const char* key, String* out);
-    static BOOLEAN extractNumbers(const String& text, const char* key, double* values, int count);
+    /**
+    @return 1 if the list of the key has `count` numbers, 0 if it is
+    missing or has another count, and -1 if it has an invalid number
+    */
+    static int extractNumbers(const String& text, const char* key, double* values, int count);
 
 public:
     explicit TangibleInterfaceNetworkClient(const String& serviceUrl);

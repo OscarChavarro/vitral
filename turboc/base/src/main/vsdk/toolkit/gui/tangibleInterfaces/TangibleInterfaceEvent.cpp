@@ -31,12 +31,13 @@ const Quaterniond& TangibleInterfaceEvent::getRotation() const
 
 String TangibleInterfaceEvent::toString() const
 {
-    char buffer[512];
-    snprintf(buffer, sizeof(buffer),
-        "TangibleInterfaceEvent{id=%s, position=(%.6f, %.6f, %.6f), rotation=(%.6f, %.6f, %.6f, %.6f)}",
-        id.c_str(), position.x(), position.y(), position.z(),
-        rotation.magnitude(), rotation.direction().x(), rotation.direction().y(), rotation.direction().z());
-    return String(buffer);
+    String* positionText = position.toString();
+    String* rotationText = rotation.toString();
+    String text = String("TangibleInterfaceEvent{id=") + id + ", position=" +
+        *positionText + ", rotation=" + *rotationText + "}";
+    delete positionText;
+    delete rotationText;
+    return text;
 }
 
 const Class TangibleInterfaceEvent::CLASS = { "TangibleInterfaceEvent", &PresentationElement::CLASS };
