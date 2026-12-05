@@ -44,6 +44,11 @@ PipeOutputStream::write(int value) {
 
 void
 PipeOutputStream::write(const unsigned char *buffer, int offset, int length) {
+    // As Java, a range outside the buffer writes nothing (the length of the
+    // buffer is unknown here: only a null buffer and negative values)
+    if ( buffer == NULL || offset < 0 || length <= 0 ) {
+        return;
+    }
     if ( process != NULL ) {
         process->getOutputStream()->write(buffer, offset, length);
     }

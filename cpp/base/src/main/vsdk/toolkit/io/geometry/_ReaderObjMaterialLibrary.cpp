@@ -80,6 +80,9 @@ _ReaderObjMaterialLibrary _ReaderObjMaterialLibrary::read(const java::String& pa
     java::FileReader fileReader(file);
     java::BufferedReader input(&fileReader);
     SimpleMaterial material = newMaterial("default");
+    // The default material is defined by its lines, a named one by its
+    // newmtl line
+    bool defined = false;
     java::String line;
     while ( input.readLine(line) ) {
         java::ArrayList<java::String> tokens = _ReaderObjLines::tokens(line);
@@ -87,14 +90,20 @@ _ReaderObjMaterialLibrary _ReaderObjMaterialLibrary::read(const java::String& pa
             continue;
         }
         if ( tokens.get(0).equals("newmtl") ) {
-            library.put(material);
+            if ( defined ) {
+                library.put(material);
+            }
             material = newMaterial(_ReaderObjLines::token(tokens, 1, line));
+            defined = true;
         }
         else {
             material = withProperty(material, tokens, line);
+            defined = defined || !tokens.get(0).startsWith("#");
         }
     }
-    library.put(material);
+    if ( defined ) {
+        library.put(material);
+    }
     input.close();
     return library;
 }

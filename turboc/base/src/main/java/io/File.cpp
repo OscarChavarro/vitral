@@ -11,6 +11,12 @@
 // getcwd and mkdir, without permissions on DOS
 #include <dir.h>
 #define mkdir(path, mode) mkdir(path)
+// access, with the modes of the read and write permissions
+#include <io.h>
+#ifndef R_OK
+#define R_OK 4
+#define W_OK 2
+#endif
 #else
 #include <unistd.h>
 #endif
@@ -305,7 +311,8 @@ File::canRead() const {
     if ( !isValidPath(rawPath) ) {
         return FALSE;
     }
-    return canOpenWithMode(rawPath, "rb");
+    // As Java, the permission of the file or the directory, which must exist
+    return access(rawPath, R_OK) == 0;
 }
 
 BOOLEAN
@@ -315,8 +322,9 @@ File::canWrite() const {
     if ( !isValidPath(rawPath) ) {
         return FALSE;
     }
-
-    return canOpenWithMode(rawPath, "ab");
+    // As Java, the permission of the file or the directory, which must
+    // exist. Opening it to append would create it, and fails on a directory
+    return access(rawPath, W_OK) == 0;
 }
 
 BOOLEAN

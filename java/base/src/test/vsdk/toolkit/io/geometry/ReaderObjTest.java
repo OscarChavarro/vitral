@@ -283,6 +283,26 @@ class ReaderObjTest
     }
 
     @Test
+    void given_libraryWithoutDefaultLines_when_readingWithoutUsemtl_then_usesItsFirstNamedMaterial()
+        throws Exception
+    {
+        // 1. Arrange
+        write("named.mtl", "# only named materials", "newmtl gray",
+            "Kd 0.8 0.8 0.8", "newmtl red", "Kd 1 0 0");
+        File file = write("nousemtl.obj", "mtllib named.mtl", "v 0 0 0",
+            "v 1 0 0", "v 0 1 0", "f 1 2 3");
+
+        // Action
+        TriangleMesh mesh = meshes(file).get(0);
+
+        // Assert
+        assertThat(mesh.getMaterials()).extracting(SimpleMaterial::getName)
+            .containsExactly("gray");
+        assertThat(mesh.getMaterials()[0].getDiffuse().r())
+            .isCloseTo(0.8, within(1e-7));
+    }
+
+    @Test
     void given_textures_when_reading_then_readsEachFileOnce()
         throws Exception
     {

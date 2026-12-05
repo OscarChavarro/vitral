@@ -3,13 +3,20 @@ package vsdk.toolkit.io.metadata;
 import java.io.OutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
-
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.media.GeometryMetadata;
 import vsdk.toolkit.media.ShapeDescriptor;
 import vsdk.toolkit.media.FourierShapeDescriptor;
 import vsdk.toolkit.media.PrimitiveCountShapeDescriptor;
 
+/**
+Binary persistence of the `GeometryMetadata` of a model: its id (4 bytes, big
+endian), a `TYPE_STRING` byte and its file name (a string ended by a null
+character), then its descriptors and a `TYPE_ENDING` byte. Each descriptor is
+its type byte, its label, the number of bytes of its feature vector (2 bytes,
+big endian) and the vector, as 4-byte floats. Descriptors of other types are
+skipped when read, and the ones of a class without type are not written.
+*/
 public class ShapeDescriptorPersistence extends PersistenceElement
 {
     private static final byte TYPE_ENDING                    = 0x01;
@@ -21,141 +28,80 @@ public class ShapeDescriptorPersistence extends PersistenceElement
     exportGeometryMetadata(OutputStream writer, GeometryMetadata m)
         throws Exception
     {
-        ArrayList<ShapeDescriptor> list;
-
         writeLongBE(writer, m.getId());
-        exportByte(writer, TYPE_STRING);
+        writeByte(writer, TYPE_STRING);
         writeAsciiString(writer, m.getFilename());
-        list = m.getDescriptors();
-        exportDescriptorMetadata(writer, list);
-        exportEnding(writer);
+        exportDescriptors(writer, m.getDescriptors());
+        writeByte(writer, TYPE_ENDING);
     }
 
     /**
-    Returns null if gets error... can also return Exception
+    @return the metadata, or null if the stream does not start one
+    @throws java.io.EOFException if the stream ends before the metadata
     */
     public static GeometryMetadata
-    importGeometryMetadata(InputStream reader) throws Exception {
-        GeometryMetadata m;
-        byte subChunkId;
-        byte chunkId;
-        int bytesToSkip;
-        double vector[];
-        int i;
-        ShapeDescriptor shapeDescriptor;
-        String label;
-        long metadataId;
-
-        metadataId = readLongBE(reader);
-        chunkId = importByte(reader);
-        switch ( chunkId ) {
-          case TYPE_STRING:
-            m = new GeometryMetadata();
-            m.setId(metadataId);
-            m.setFilename(readAsciiString(reader));
-            do {
-                subChunkId = importByte(reader);
-                switch( subChunkId ) {
-                  case TYPE_ENDING:
-                    break;
-                  case TYPE_FOURIER_DESCRIPTOR:
-                    label = readAsciiString(reader);
-                    bytesToSkip = readSignedShortBE(reader);
-                    vector = new double[bytesToSkip/4];
-                    for ( i = 0; i < vector.length; i++ ) {
-                        vector[i] = readFloatBE(reader);
-                    }
-                    shapeDescriptor = new FourierShapeDescriptor(label);
-                    shapeDescriptor.setFeatureVector(vector);
-                    m.getDescriptors().add(shapeDescriptor);
-                    reader.skip(bytesToSkip - vector.length*4);
-                    break;
-                  case TYPE_PRIMITIVECOUNT_DESCRIPTOR:
-                    label = readAsciiString(reader);
-                    bytesToSkip = readSignedShortBE(reader);
-                    vector = new double[bytesToSkip/4];
-                    for ( i = 0; i < vector.length; i++ ) {
-                        vector[i] = readFloatBE(reader);
-                    }
-                    shapeDescriptor = new PrimitiveCountShapeDescriptor(label);
-                    shapeDescriptor.setFeatureVector(vector);
-                    m.getDescriptors().add(shapeDescriptor);
-                    reader.skip(bytesToSkip - vector.length*4);
-                    break;
-                  default:
-                    bytesToSkip = readSignedShortBE(reader);
-                    System.out.println("Skipping bytes: " + bytesToSkip);
-                    reader.skip(bytesToSkip);
-                    break;
-                }
-            } while ( subChunkId != TYPE_ENDING );
-            break;
-          default:
+    importGeometryMetadata(InputStream reader) throws Exception
+    {
+        long metadataId = readLongBE(reader);
+        int chunkId = readByteInt(reader);
+        if ( chunkId != TYPE_STRING ) {
             System.err.println("ERROR importing database (wrong format " +
                 chunkId + ")!");
             return null;
+        }
+
+        GeometryMetadata m = new GeometryMetadata();
+        m.setId(metadataId);
+        m.setFilename(readAsciiString(reader));
+        int type = readByteInt(reader);
+        while ( type != TYPE_ENDING ) {
+            ShapeDescriptor descriptor = null;
+            if ( type == TYPE_FOURIER_DESCRIPTOR ) {
+                descriptor = new FourierShapeDescriptor(readAsciiString(reader));
+            }
+            else if ( type == TYPE_PRIMITIVECOUNT_DESCRIPTOR ) {
+                descriptor = new PrimitiveCountShapeDescriptor(
+                    readAsciiString(reader));
+            }
+            int vectorBytes = readSignedShortBE(reader);
+            if ( descriptor == null ) {
+                readBytes(reader, new byte[vectorBytes]);
+            }
+            else {
+                double[] vector = new double[vectorBytes / 4];
+                for ( int i = 0; i < vector.length; i++ ) {
+                    vector[i] = readFloatBE(reader);
+                }
+                readBytes(reader, new byte[vectorBytes - vector.length * 4]);
+                descriptor.setFeatureVector(vector);
+                m.getDescriptors().add(descriptor);
+            }
+            type = readByteInt(reader);
         }
         return m;
     }
 
     private static void
-    exportByte(OutputStream writer, byte var)
+    exportDescriptors(OutputStream writer,
+                      ArrayList<ShapeDescriptor> descriptors)
         throws Exception
     {
-        byte data[] = new byte[1];
-        data[0] = var;
-        writer.write(data, 0, data.length);
-    }
-
-    private static byte
-    importByte(InputStream reader)
-        throws Exception
-    {
-        byte data[] = new byte[1];
-        reader.read(data, 0, data.length);
-        return data[0];
-    }
-
-    private static void
-    exportEnding(OutputStream writer)
-        throws Exception
-    {
-        exportByte(writer, TYPE_ENDING);
-    }
-
-    private static void
-    exportDescriptorMetadata(OutputStream writer,
-                   ArrayList<ShapeDescriptor> inShapeDescriptorsArray)
-                   throws Exception
-    {
-        int i, j;
-        ShapeDescriptor s;
-        double featureVector[];
-
-        for ( i = 0; i < inShapeDescriptorsArray.size(); i++ ) {
-            s = inShapeDescriptorsArray.get(i);
-            //-----------------------------------------------------------------
+        for ( ShapeDescriptor s : descriptors ) {
             if ( s instanceof FourierShapeDescriptor ) {
-                exportByte(writer, TYPE_FOURIER_DESCRIPTOR);
-              }
-              else if ( s instanceof PrimitiveCountShapeDescriptor ) {
-                exportByte(writer, TYPE_PRIMITIVECOUNT_DESCRIPTOR);
-              }
-              else {
-                System.out.println("Non registered class. Dumping skipped.");
-                return;
+                writeByte(writer, TYPE_FOURIER_DESCRIPTOR);
             }
-
-            //-----------------------------------------------------------------
+            else if ( s instanceof PrimitiveCountShapeDescriptor ) {
+                writeByte(writer, TYPE_PRIMITIVECOUNT_DESCRIPTOR);
+            }
+            else {
+                continue;
+            }
             writeAsciiString(writer, s.getLabel());
-
-            //-----------------------------------------------------------------
-            featureVector = s.getFeatureVector();
-            writeSignedShortBE(writer, featureVector.length*4); // Bytes to skip
-            for ( j = 0; j < featureVector.length; j++ ) {
-                writeFloatBE(writer, (float)featureVector[j]);
+            double[] featureVector = s.getFeatureVector();
+            writeSignedShortBE(writer, featureVector.length * 4);
+            for ( double value : featureVector ) {
+                writeFloatBE(writer, (float)value);
             }
         }
     }
-
 }

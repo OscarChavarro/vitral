@@ -2120,7 +2120,12 @@ base/src/test/vsdk/toolkit/environment/scene/csg/csg_dyadic_reference.inc,BASE/S
 base/src/test/vsdk/toolkit/environment/scene/csg/csg_exact_reference.inc,BASE/SRC/TEST/V/T/ENVI/SCENE/CSG/CSGEXARE.INC,csg_exact_reference.inc,CSGEXARE.INC
 base/src/test/vsdk/toolkit/environment/scene/csg/csg_quadric_reference.inc,BASE/SRC/TEST/V/T/ENVI/SCENE/CSG/CSGQUARE.INC,csg_quadric_reference.inc,CSGQUARE.INC
 base/src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.cpp,BASE/SRC/TEST/V/T/GUI/GIZMO/CACOGITE.CPP,CameraControlGizmoTest.cpp,CACOGITE.CPP
+base/src/test/vsdk/toolkit/io/FileLocatorTest.cpp,BASE/SRC/TEST/V/T/IO/FILOCTES.CPP,FileLocatorTest.cpp,FILOCTES.CPP
 base/src/test/vsdk/toolkit/io/PersistenceElementTest.cpp,BASE/SRC/TEST/V/T/IO/PERELETE.CPP,PersistenceElementTest.cpp,PERELETE.CPP
+base/src/test/vsdk/toolkit/io/wrapper/FileUncompressWrapperTest.cpp,BASE/SRC/TEST/V/T/IO/WRAPPER/FIUNWRTE.CPP,FileUncompressWrapperTest.cpp,FIUNWRTE.CPP
+base/src/test/vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest.cpp,BASE/SRC/TEST/V/T/IO/WRAPPER/MAT2X2TE.CPP,Matrix2x2PrinterTest.cpp,MAT2X2TE.CPP
+base/src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp,BASE/SRC/TEST/V/T/IO/IMAGE/IMAGPETE.CPP,ImagePersistenceTest.cpp,IMAGPETE.CPP
+base/src/test/vsdk/toolkit/io/image/RGBColorPalettePersistenceTest.cpp,BASE/SRC/TEST/V/T/IO/IMAGE/RGCOPAPT.CPP,RGBColorPalettePersistenceTest.cpp,RGCOPAPT.CPP
 base/src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/REAALTTE.CPP,ReaderAltimetryTest.cpp,REAALTTE.CPP
 base/src/test/vsdk/toolkit/io/geometry/ReaderMitSceneTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/REMISCTE.CPP,ReaderMitSceneTest.cpp,REMISCTE.CPP
 base/src/test/vsdk/toolkit/media/GrayScalePaletteTest.cpp,BASE/SRC/TEST/V/T/MEDIA/GRASPATE.CPP,GrayScalePaletteTest.cpp,GRASPATE.CPP
@@ -2248,3 +2253,7 @@ base/src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.h,BASE/SRC/MAIN/V/T
 base/src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJVER.CPP,_ReaderObjVertex.cpp,_ROBJVER.CPP
 base/src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJVER.H,_ReaderObjVertex.h,_ROBJVER.H
 base/src/test/vsdk/toolkit/io/geometry/ReaderObjTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/REAOBJTE.CPP,ReaderObjTest.cpp,REAOBJTE.CPP
+base/src/test/vsdk/toolkit/io/geometry/WriterObjTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/WRIOBJTE.CPP,WriterObjTest.cpp,WRIOBJTE.CPP
+base/src/test/vsdk/toolkit/io/geometry/ParametricCurvePersistenceTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/PACUPETE.CPP,ParametricCurvePersistenceTest.cpp,PACUPETE.CPP
+base/src/test/vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistenceTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/PBCPPETE.CPP,ParametricBiCubicPatchPersistenceTest.cpp,PBCPPETE.CPP
+base/src/test/vsdk/toolkit/io/geometry/XmlTestDocuments.h,BASE/SRC/TEST/V/T/IO/GEOMETRY/XMTEDOCU.H,XmlTestDocuments.h,XMTEDOCU.H

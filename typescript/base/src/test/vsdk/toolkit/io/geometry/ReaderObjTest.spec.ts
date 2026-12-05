@@ -283,6 +283,27 @@ describe("ReaderObjTest", () => {
         expect(mesh.getMaterials()![0]!.getName()).toBe("VSDK_default_material");
     });
 
+    it("given_libraryWithoutDefaultLines_when_readingWithoutUsemtl_then_usesItsFirstNamedMaterial", () => {
+        // 1. Arrange
+        const resources = new Resources();
+        resources.write(
+            "named.mtl",
+            "# only named materials",
+            "newmtl gray",
+            "Kd 0.8 0.8 0.8",
+            "newmtl red",
+            "Kd 1 0 0",
+        );
+        const file = resources.write("nousemtl.obj", "mtllib named.mtl", "v 0 0 0", "v 1 0 0", "v 0 1 0", "f 1 2 3");
+
+        // Action
+        const mesh = meshes(resources, file)[0]!;
+
+        // Assert
+        expect(mesh.getMaterials()!.map((material) => material.getName())).toEqual(["gray"]);
+        expect(mesh.getMaterials()![0]!.getDiffuse().r()).toBeCloseTo(0.8, 7);
+    });
+
     it("given_brokenFiles_when_reading_then_throws", () => {
         // 1. Arrange
         const resources = new Resources();

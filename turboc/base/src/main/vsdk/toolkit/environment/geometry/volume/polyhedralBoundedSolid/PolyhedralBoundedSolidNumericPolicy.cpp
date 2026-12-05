@@ -259,6 +259,7 @@ int PolyhedralBoundedSolidNumericPolicy::testPointInside(
 BOOLEAN PolyhedralBoundedSolidNumericPolicy::vectorsColinear(const Vector3Dd& a,
     const Vector3Dd& b, const ToleranceContext& context)
 {
+    (void)context;
     // |a x b| = |a| |b| sin(angle): compare the sine, so that the test
     // does not depend on the length of the vectors (it used to accept
     // angles up to bigEpsilon / length, half a degree at 10^-3).

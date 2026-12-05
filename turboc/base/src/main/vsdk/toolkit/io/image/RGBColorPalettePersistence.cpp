@@ -26,33 +26,24 @@ RGBColorPalettePersistence::importGimpPalette(Reader& source)
     parser.wordChars('_', '_');
     parser.parseNumbers();
 
+    // The components read from the start of the line
+    double rgb[3];
+    int index = 0;
     int tokenType;
-    int startline = 0;
-    double r = 0.0;
-    double g = 0.0;
 
     do {
         tokenType = parser.nextToken();
-        switch ( tokenType ) {
-          case StreamTokenizer::TT_EOL:
-            startline = 0;
-            break;
-          case StreamTokenizer::TT_NUMBER:
-            switch ( startline ) {
-              case 0:
-                r = (parser.nval)/255.0;
-                break;
-              case 1:
-                g = (parser.nval)/255.0;
-                break;
-              case 2:
-                p->addColor(r, g, (parser.nval)/255.0);
-                break;
+        if ( tokenType == StreamTokenizer::TT_EOL ) {
+            index = 0;
+        }
+        else if ( tokenType == StreamTokenizer::TT_NUMBER ) {
+            if ( index < 3 ) {
+                rgb[index] = parser.nval / 255.0;
             }
-            startline++;
-            break;
-          default:
-            break;
+            index++;
+            if ( index == 3 ) {
+                p->addColor(rgb[0], rgb[1], rgb[2]);
+            }
         }
     } while ( tokenType != StreamTokenizer::TT_EOF );
 
@@ -72,7 +63,7 @@ RGBColorPalettePersistence::importRawPalette(InputStream& source)
         if ( nr < 0 || ng < 0 || nb < 0 ) {
             break;
         }
-        p->addColor((double)nr, (double)ng, (double)nb);
+        p->addColor(nr / 255.0, ng / 255.0, nb / 255.0);
     }
 
     source.close();

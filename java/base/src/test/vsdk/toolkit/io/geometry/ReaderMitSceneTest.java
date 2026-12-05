@@ -1,13 +1,17 @@
 package vsdk.toolkit.io.geometry;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
+import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.background.CubemapBackground;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
@@ -21,7 +25,10 @@ import vsdk.toolkit.environment.geometry.surface.BezierPatchSubdivision;
 import vsdk.toolkit.environment.geometry.surface.QuadMesh;
 import vsdk.toolkit.environment.geometry.surface.SubdividedBezierPatch;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
+import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
+import vsdk.toolkit.environment.geometry.volume.BlobSolid;
 import vsdk.toolkit.environment.geometry.volume.Box;
+import vsdk.toolkit.environment.geometry.volume.Cone;
 import vsdk.toolkit.environment.geometry.volume.HeightFieldSolid;
 import vsdk.toolkit.environment.geometry.volume.PlanarHalfSpace;
 import vsdk.toolkit.environment.geometry.volume.PolynomialSurface;
@@ -32,6 +39,7 @@ import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.environment.scene.csg.CsgBody;
 import vsdk.toolkit.environment.scene.csg.CsgBodyEvaluator;
+import vsdk.toolkit.io.image.ImagePersistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
@@ -124,6 +132,54 @@ class ReaderMitSceneTest
         // Assert
         TriangleMesh mesh = (TriangleMesh)scene.getSimpleBodies().get(0).getGeometry();
         assertThat(mesh.isDoubleSided()).isTrue();
+    }
+
+    /**
+    Java only: whether a JPEG reader is available, as `VITRAL_WITH_JPEG` in
+    the cpp port (base has none; the awt module registers one).
+    */
+    private static boolean canReadJpeg()
+    {
+        try {
+            ImagePersistence.importRGBA(new File(VITRAL_REPOSITORY_ROOT + "/etc/cubemaps/dorise1/entorno0.jpg"));
+            return true;
+        }
+        catch ( Exception e ) {
+            return false;
+        }
+    }
+
+    @Test
+    void ClassicPrimitivesRotationAndCubemapAreRead() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+        final String objectScene = VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/object.ray";
+
+        if ( !canReadJpeg() ) {
+            // Action / Assert
+            // Without a JPEG reader the cubemap faces cannot be read.
+            expectThrow(Exception.class, () -> reader.importEnvironment(objectScene, scene), "object.ray");
+            Assumptions.abort("no JPEG reader");
+        }
+
+        // Action
+        reader.importEnvironment(objectScene, scene);
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+
+        // Assert
+        assertThat(bodies.size()).isEqualTo(12);
+        assertThat(bodies.get(1).getGeometry()).isInstanceOf(Box.class);
+        final Box cube = (Box)bodies.get(1).getGeometry();
+        expectDoubleEq(1.0, cube.getSize().x());
+        expectDoubleEq(-2.0, bodies.get(1).getPosition().x());
+        assertThat(bodies.get(2).getGeometry()).isInstanceOf(Cone.class);
+        // `rotation 0 0.3 0` turns every later primitive about its own origin.
+        expectGt(Math.abs(bodies.get(1).getRotation().get(0, 2)) + Math.abs(bodies.get(1).getRotation().get(2, 0)), 0.1);
+        assertThat(scene.getActiveBackground()).isInstanceOf(CubemapBackground.class);
+        // The six cubemap faces are scene resources.
+        expectEq(6, scene.getImages().size());
     }
 
     @Test
@@ -676,5 +732,180 @@ class ReaderMitSceneTest
         expectDoubleEq(0.0, bodies.get(1).getMaterial().getRefractionCoefficient());
         expectDoubleEq(0.9, bodies.get(2).getMaterial().getRefractionCoefficient());
         expectDoubleEq(1.5, bodies.get(2).getMaterial().getIndexOfRefraction());
+    }
+
+    /** Reads the scene of the lines, written as a file of the temporary folder. */
+    private static SimpleScene readLines(String name, String lines) throws Exception
+    {
+        final String path = tempDir() + name;
+        writeFile(path, lines);
+        try {
+            SimpleScene scene = new SimpleScene();
+            new ReaderMitScene().importEnvironment(path, scene);
+            return scene;
+        }
+        finally {
+            removeFile(path);
+        }
+    }
+
+    /** Expects each of the scenes to be rejected. */
+    private static void expectRejected(String name, String[] scenes)
+    {
+        final String path = tempDir() + name;
+        for ( int i = 0; i < scenes.length; ++i ) {
+            writeFile(path, scenes[i]);
+            SimpleScene scene = new SimpleScene();
+            ReaderMitScene reader = new ReaderMitScene();
+
+            // Action / Assert
+            expectThrow(Exception.class, () -> reader.importEnvironment(path, scene), "" + i);
+        }
+        removeFile(path);
+    }
+
+    @Test
+    void given_blobScene_when_reading_then_buildsItsBlobs() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        ReaderMitScene reader = new ReaderMitScene();
+
+        // Action
+        reader.importEnvironment(VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/blob_molecule.ray", scene);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        assertThat(bodies.size()).isEqualTo(3);
+        assertThat(bodies.get(1).getGeometry()).isInstanceOf(BlobSolid.class);
+        final BlobSolid atoms = (BlobSolid)bodies.get(1).getGeometry();
+        expectDoubleEq(0.6, atoms.getThreshold());
+        expectFalse(atoms.usesSturmSequences());
+        expectEq(4L, atoms.getComponentCount());
+        expectDoubleEq(-0.6, atoms.getComponent(3).getStrength());
+        expectDoubleEq(0.7, atoms.getComponent(3).getRadius());
+        expectDoubleEq(-0.9, atoms.getComponent(3).getCenter().y());
+        assertThat(bodies.get(2)).isInstanceOf(CsgBody.class);
+        final CsgBody cut = (CsgBody)bodies.get(2);
+        assertThat(cut.getLeafCount()).isEqualTo(2);
+        assertThat(cut.getLeaf(0).getGeometry()).isInstanceOf(BlobSolid.class);
+        final BlobSolid chain = (BlobSolid)cut.getLeaf(0).getGeometry();
+        expectDoubleEq(0.5, chain.getThreshold());
+        expectTrue(chain.usesSturmSequences());
+        expectEq(4L, chain.getComponentCount());
+        // The transform places the csg body
+        expectDoubleEq(1.6, cut.getAffinePlacement().get(0, 3));
+    }
+
+    @Test
+    void given_malformedBlobLines_when_reading_then_rejectsThem()
+    {
+        // 1. Arrange
+        final String[] scenes = {"blob\nend\n", "blob 0.5 fast\nend\n",
+            "blob 0.5\ncomponent 1 1 0 0\nend\n", "blob 0.5\ncomponent 1 0 0 0 0\nend\n",
+            "blob 0.5\nend\n", "blob 0.5\nsphere 0 0 0 1\nend\n", "blob 0.5\ncomponent 1 1 0 0 0\n"};
+
+        // Action / Assert
+        expectRejected("reader_mit_blob_malformed.ray", scenes);
+    }
+
+    @Test
+    void given_objCommand_when_reading_then_placesTheBodiesOfTheFile() throws Exception
+    {
+        // 1. Arrange
+        final String model = tempDir() + "reader_mit_obj_triangle.obj";
+        writeFile(model, "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
+
+        // Action
+        SimpleScene scene = readLines("reader_mit_obj.ray",
+            "rotation 0.3 0 0\nobj reader_mit_obj_triangle.obj 1 2 3 2\nrotation 0 0 0\n" +
+            "obj \"reader_mit_obj_triangle.obj\" -1 0 0\n");
+        removeFile(model);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        assertThat(bodies.size()).isEqualTo(2);
+        assertThat(bodies.get(0).getGeometry()).isInstanceOf(TriangleMeshGroup.class);
+        assertThat(bodies.get(0).getMaterial()).isNotNull();
+        expectTrue(bodies.get(0).getPosition().equals(new Vector3Dd(1, 2, 3)));
+        expectTrue(bodies.get(0).getScale().equals(new Vector3Dd(2, 2, 2)));
+        final Matrix4x4d rotation = new Matrix4x4d().eulerAnglesRotation(0.3, 0, 0);
+        for ( int row = 0; row < 4; ++row ) {
+            for ( int column = 0; column < 4; ++column ) {
+                expectNear(rotation.get(row, column), bodies.get(0).getRotation().get(row, column), 1e-12);
+            }
+        }
+        expectTrue(bodies.get(1).getPosition().equals(new Vector3Dd(-1, 0, 0)));
+        expectTrue(bodies.get(1).getScale().equals(new Vector3Dd(1, 1, 1)));
+        expectDoubleEq(1.0, bodies.get(1).getRotation().get(0, 0));
+    }
+
+    @Test
+    void given_malformedObjLines_when_reading_then_rejectsThem()
+    {
+        // 1. Arrange
+        final String model = tempDir() + "reader_mit_obj_rejected.obj";
+        writeFile(model, "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
+        final String[] scenes = {"obj reader_mit_obj_rejected.obj 1 2\n",
+            "obj reader_mit_obj_rejected.obj 1 2 3 0\n", "obj reader_mit_obj_missing.obj 0 0 0\n",
+            "transform 1 0 0 0 0 1 0 0 0 0 1 0\nobj reader_mit_obj_rejected.obj 0 0 0\n",
+            "csg union\nobj reader_mit_obj_rejected.obj 0 0 0\nend\n"};
+
+        // Action / Assert
+        expectRejected("reader_mit_obj_malformed.ray", scenes);
+        removeFile(model);
+    }
+
+    @Test
+    void given_polyhedralCommands_when_reading_then_buildsPlacedSolids() throws Exception
+    {
+        // 1. Arrange
+        final String lines = "polybox 1 2 3 2 4 6\nappel 2 0 0 1 0.5\nappel 3 0 0 0\n";
+
+        // Action
+        SimpleScene scene = readLines("reader_mit_polyhedral.ray", lines);
+
+        // Assert
+        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        assertThat(bodies.size()).isEqualTo(3);
+        assertThat(bodies.get(0).getGeometry()).isInstanceOf(PolyhedralBoundedSolid.class);
+        final double[] box = bodies.get(0).getGeometry().getMinMax();
+        final double[] expected = {-1, -2, -3, 1, 2, 3};
+        for ( int i = 0; i < 6; ++i ) {
+            expectNear(expected[i], box[i], 1e-12);
+        }
+        expectTrue(bodies.get(0).getPosition().equals(new Vector3Dd(1, 2, 3)));
+        // The APPEL objects are centered on the origin.
+        final double[] appel = bodies.get(1).getGeometry().getMinMax();
+        expectNear(0, appel[0] + appel[3], 1e-12);
+        expectNear(0, appel[1] + appel[4], 1e-12);
+        expectNear(0, appel[2] + appel[5], 1e-12);
+        expectTrue(bodies.get(1).getPosition().equals(new Vector3Dd(0, 0, 1)));
+        expectTrue(bodies.get(1).getScale().equals(new Vector3Dd(0.5, 0.5, 0.5)));
+        expectTrue(bodies.get(2).getScale().equals(new Vector3Dd(1, 1, 1)));
+    }
+
+    @Test
+    void given_malformedPolyhedralLines_when_reading_then_rejectsThem()
+    {
+        // 1. Arrange
+        final String[] scenes = {"polybox 0 0 0 1 1 0\n", "polybox 0 0 0 1 1\n", "appel 1 0 0\n",
+            "appel 2 0 0 0 -1\n", "appel 0 0 0 0\n", "csg union\npolybox 0 0 0 1 1 1\nend\n"};
+
+        // Action / Assert
+        expectRejected("reader_mit_polyhedral_malformed.ray", scenes);
+    }
+
+    @Test
+    void given_blocksWithCommandsOfOtherBlocks_when_reading_then_rejectsThem()
+    {
+        // 1. Arrange
+        final String[] scenes = {"triangles\nv 0 0 0\nq 1 2 3 4\nend\n",
+            "quads\nv 0 0 0\nf 1 2 3\nend\n", "triangles\nquads\nend\nend\n",
+            "csg union\ncylinder 0 0 0 1 1 1\nsphere 0 0 0 1\nend\n",
+            "csg union\nquads\nend\nend\n", "transform 1 0 0 0 0 1 0 0 0 0 1 0\nquads\nend\n"};
+
+        // Action / Assert
+        expectRejected("reader_mit_blocks_malformed.ray", scenes);
     }
 }

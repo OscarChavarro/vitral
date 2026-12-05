@@ -1,78 +1,116 @@
-import { NullPointerException } from "../../../../java/lang/NullPointerException.js";
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { PersistenceElement } from "../PersistenceElement.js";
 import { XmlNodeParam } from "./XmlNodeParam.js";
 
+/**
+A segment of a line of XML code, as `XmlImporter` gives it: a tag, with its
+name and its attributes as parameters, or a text out of the tags (white space
+or comments included), named `NOTAG_NAME`, with its text as the value of its
+only parameter, `CONTENT_PARAM`. The source start and end are the positions of
+its first and last bytes in the line.
+*/
 export class XmlNode extends PersistenceElement {
+    public static readonly NOTAG_NAME = "_NOTAG_";
+    public static readonly CONTENT_PARAM = "content";
+
     private readonly params = new ArrayList<XmlNodeParam>();
     private sourceStart = 0;
     private sourceEnd = 0;
     private closed = false;
     private currentParam: XmlNodeParam | null = null;
 
+    /** With a content, a segment with a content parameter, as the ones out of the tags. */
     public constructor(
         private name: string,
         content?: string | null,
     ) {
         super();
         if (content !== undefined) {
-            const param = new XmlNodeParam("content");
-            param.value = content;
-            this.params.add(param);
+            const p = new XmlNodeParam(XmlNode.CONTENT_PARAM);
+            p.value = content;
+            this.params.add(p);
         }
     }
 
+    /** @return true for a tag that ends with "/>" */
     public isClosed(): boolean {
         return this.closed;
     }
 
-    public setClosed(closed: boolean): void {
-        this.closed = closed;
+    public setClosed(c: boolean): void {
+        this.closed = c;
     }
 
+    /**
+    @return true for a segment out of the tags whose content has only blanks
+    (spaces, tabs and line ends) or is empty
+    */
     public isEmpty(): boolean {
-        if (this.name !== "_NOTAG_" || this.params.size() > 1) return false;
-        const entry = this.params.get(0);
-        if (entry.param === "contents") return false;
-        if (entry.value === null) throw new NullPointerException();
-        for (const char of entry.value) {
-            if (char !== " " && char !== "\t") return false;
+        if (
+            this.name !== XmlNode.NOTAG_NAME ||
+            this.params.size() !== 1 ||
+            this.params.get(0).param !== XmlNode.CONTENT_PARAM
+        ) {
+            return false;
+        }
+        const content = this.params.get(0).value;
+        if (content === null) {
+            return true;
+        }
+        for (let i = 0; i < content.length; i++) {
+            if (" \t\r\n".indexOf(content.charAt(i)) < 0) {
+                return false;
+            }
         }
         return true;
     }
 
-    public addIdentifier(value: string): void {
-        this.currentParam = new XmlNodeParam(value);
+    /** Adds a parameter without value, which `addString` gives one. */
+    public addIdentifier(val: string): void {
+        this.currentParam = new XmlNodeParam(val);
         this.params.add(this.currentParam);
     }
 
-    public addString(value: string): void {
+    /** Sets the value of the last parameter added by `addIdentifier`, if any. */
+    public addString(val: string): void {
         if (this.currentParam !== null) {
-            this.currentParam.value = value;
+            this.currentParam.value = val;
         }
     }
 
+    /**
+    @return the value of the first parameter with the name, or null if there
+    is none or it has no value
+    */
     public getValueByParam(key: string): string | null {
-        for (const param of this.params) {
-            if (param.param === key) return param.value;
+        for (const p of this.params) {
+            if (p.param === key) {
+                return p.value;
+            }
         }
         return null;
     }
 
-    public override toString(): string {
-        let message = this.getName();
-        for (let i = 0; i < this.params.size(); i++) {
-            const param = this.params.get(i);
-            if (i === 0) message += ": ";
-            message += param.param;
-            if (param.value !== null && param.value.length > 0) message += "=" + param.value;
-            if (i !== this.params.size() - 1) message += ", ";
-        }
-        return message;
-    }
-
+    /** The same as `getValueByParam`. */
     public value(param: string): string | null {
         return this.getValueByParam(param);
+    }
+
+    /**
+    @return the name, and the parameters as "name: p1=v1, p2", without the
+    values that are null or empty
+    */
+    public override toString(): string {
+        let msg = this.getName();
+        for (let i = 0; i < this.params.size(); i++) {
+            msg += i === 0 ? ": " : ", ";
+            msg += this.params.get(i).param;
+            const val = this.params.get(i).value;
+            if (val !== null && val.length > 0) {
+                msg += "=" + val;
+            }
+        }
+        return msg;
     }
 
     public getName(): string {

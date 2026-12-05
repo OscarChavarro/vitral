@@ -1,12 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/Double.h"
+#include "java/lang/Integer.h"
+#include "java/lang/NumberFormatException.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/StringTokenizer.h"
 #include "org/w3c/dom/Document.h"
 #include "org/w3c/dom/Element.h"
-#include "org/w3c/dom/NamedNodeMap.h"
 #include "org/w3c/dom/NodeList.h"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
 #include "vsdk/toolkit/io/XmlException.h"
@@ -14,105 +13,168 @@
 
 const char* const ParametricCurvePersistence::rootName = "ParametricCurve";
 
-static const char* const nodesNames[] = {
-    "Point",
-    "Vector3Dd",
-};
-static const char* const curveAttributesNames[] = {
-    "approximationSteps"};
-static const char* const pointAttributesNames[] = {
-    "type"};
+static const char* const POINT = "Point";
+static const char* const VECTOR = "Vector3Dd";
+static const char* const APPROXIMATION_STEPS = "approximationSteps";
+static const char* const TYPE = "type";
 
-// Full precision, so that exported coordinates read back exactly
-static String formatCoordinate(double value)
+/**
+The vector of a `Vector3Dd` element: three numbers separated by white space.
+@throws XmlException if it has not three numbers
+*/
+static Vector3Dd toVector(const Element* element)
 {
-    char buffer[64];
-    snprintf(buffer, sizeof(buffer), "%.17g", value);
-    return String(buffer);
+    String text = element->getTextContent().trim();
+    StringTokenizer tokens(text);
+    ArrayList<String> coordinates;
+    while ( tokens.hasMoreTokens() ) {
+        coordinates.add(tokens.nextToken());
+    }
+    if ( coordinates.size() != 3 ) {
+        String message("The vector \"");
+        message += text;
+        message += "\" has not three coordinates";
+        throw XmlException(message);
+    }
+    double x = 0;
+    double y = 0;
+    double z = 0;
+    try {
+        x = Double::parseDouble(coordinates.get(0));
+        y = Double::parseDouble(coordinates.get(1));
+        z = Double::parseDouble(coordinates.get(2));
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const NumberFormatException& ) {
+        String message("The vector \"");
+        message += text;
+        message += "\" is malformed";
+        throw XmlException(message);
+    }
+#endif
+    return Vector3Dd(x, y, z);
+}
+
+/** Java's `"" + v`. */
+static String text(double value)
+{
+    return Double::toString(value);
+}
+
+BOOLEAN ParametricCurvePersistence::isElement(const Node* node,
+                                              const String& name)
+{
+    return node != NULL && node->getNodeType() == Node::ELEMENT_NODE &&
+        node->getNodeName().equals(name);
+}
+
+ArrayList<Element*> ParametricCurvePersistence::childElements(
+    const Element* parent, const String& name)
+{
+    ArrayList<Element*> children;
+    NodeList nodes = parent->getChildNodes();
+    int i;
+    for ( i = 0; i < nodes.getLength(); i++ ) {
+        if ( isElement(nodes.item(i), name) ) {
+            children.add((Element*)nodes.item(i));
+        }
+    }
+    return children;
+}
+
+int ParametricCurvePersistence::integerAttribute(const Element* element,
+                                                 const String& name)
+{
+    String value = element->getAttribute(name).trim();
+    int result = 0;
+    try {
+        result = Integer::parseInt(value);
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const NumberFormatException& ) {
+        String message("The attribute ");
+        message += name;
+        message += " \"";
+        message += value;
+        message += "\" is not an integer";
+        throw XmlException(message);
+    }
+#endif
+    return result;
+}
+
+/** Adds to the curve the points of the `Point` children of the element. */
+static void readPoints(ParametricCurve* curve, const Element* curveElement)
+{
+    ArrayList<Element*> points =
+        ParametricCurvePersistence::childElements(curveElement, POINT);
+    long int i;
+    long int j;
+    for ( i = 0; i < points.size(); i++ ) {
+        Element* point = points.get(i);
+        if ( !point->hasAttribute(TYPE) ) {
+            throw XmlException("A point has no type");
+        }
+        int type = ParametricCurvePersistence::integerAttribute(point, TYPE);
+        ArrayList<Element*> vectorElements =
+            ParametricCurvePersistence::childElements(point, VECTOR);
+        // An empty list stands for Java's null vectors
+        ArrayList<Vector3Dd> vectors;
+        for ( j = 0; j < vectorElements.size(); j++ ) {
+            vectors.add(toVector(vectorElements.get(j)));
+        }
+        curve->addPoint(vectors, type);
+    }
 }
 
 ParametricCurve* ParametricCurvePersistence::nodeToParametricCurve(
     const Node* nodeRoot)
 {
-    if ( nodeRoot == NULL || !nodeRoot->getNodeName().equals(rootName) ) {
-        throw XmlException("The node no is a curve ");
+    if ( !isElement(nodeRoot, rootName) ) {
+        throw XmlException("The node is not a curve");
     }
+    const Element* curveElement = (const Element*)nodeRoot;
     ParametricCurve* curve = new ParametricCurve();
-    const NamedNodeMap* atts = nodeRoot->getAttributes();
-    if ( atts != NULL ) {
-        Node* atributo;
-        atributo = atts->getNamedItem(curveAttributesNames[0]);
-        if ( atributo != NULL ) {
-            String approximationSteps = atributo->getNodeValue();
-            if ( !approximationSteps.equals("") ) {
-                curve->setApproximationSteps(
-                    atoi(approximationSteps.c_str()));
-            }
+    try {
+        if ( curveElement->hasAttribute(APPROXIMATION_STEPS) ) {
+            curve->setApproximationSteps(
+                integerAttribute(curveElement, APPROXIMATION_STEPS));
         }
+        readPoints(curve, curveElement);
     }
-
-    NodeList nodeList = nodeRoot->getChildNodes();
-    for ( int i = 0; i < nodeList.getLength(); i++ ) {
-        Node* nodo;
-        nodo = nodeList.item(i);
-
-        NodeList subNodos = nodo->getChildNodes();
-        ArrayList<Vector3Dd> v3;
-        for ( int j = 0; j < subNodos.getLength(); j++ ) {
-            Node* subNodo = subNodos.item(j);
-            if ( subNodo->getLocalName() != NULL &&
-                 subNodo->getLocalName()->equals(nodesNames[1]) ) {
-                StringTokenizer coors(subNodo->getTextContent());
-                double coordinates[3] = {0.0, 0.0, 0.0};
-                int k;
-                for ( k = 0; k < 3 && coors.hasMoreTokens(); k++ ) {
-                    coordinates[k] = atof(coors.nextToken().c_str());
-                }
-                v3.add(Vector3Dd(coordinates[0], coordinates[1],
-                                 coordinates[2]));
-            }
-        }
-
-        atts = nodo->getAttributes();
-        if ( atts != NULL ) {
-            Node* atributo =
-                atts->getNamedItem(pointAttributesNames[0]);
-            if ( atributo == NULL ) {
-                continue;
-            }
-            String type = atributo->getNodeValue();
-            if ( !type.equals("") ) {
-                curve->addPoint(v3, atoi(type.c_str()));
-            }
-        }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const XmlException& ) {
+        delete curve;
+        throw;
     }
-
+#endif
     return curve;
 }
 
-Element* ParametricCurvePersistence::toElement(
-    ParametricCurve* curve, Document* document)
+Element* ParametricCurvePersistence::toElement(ParametricCurve* curve,
+                                               Document* document)
 {
-    Element* nodeCurve = document->createElement(rootName);
-
-    nodeCurve->setAttribute(curveAttributesNames[0],
+    Element* curveElement = document->createElement(rootName);
+    curveElement->setAttribute(APPROXIMATION_STEPS,
         String::valueOf(curve->getApproximationSteps()));
-    for ( int i = 0; i < curve->getPointSize(); i++ ) {
-        Element* ePoint =
-            document->createElement(nodesNames[0]);
-        ePoint->setAttribute(pointAttributesNames[0],
-            String::valueOf(curve->getPointType(i)));
-        const ArrayList<Vector3Dd>& v3 = curve->getPointVector(i);
-        for ( int j = 0; j < v3.size(); j++ ) {
-            Element* eVector =
-                document->createElement(nodesNames[1]);
-            const Vector3Dd& v = v3.get(j);
-            eVector->setTextContent(formatCoordinate(v.x()) + " " +
-                formatCoordinate(v.y()) + " " + formatCoordinate(v.z()));
-            ePoint->appendChild(eVector);
+    int i;
+    long int j;
+    for ( i = 0; i < curve->getPointSize(); i++ ) {
+        Element* point = document->createElement(POINT);
+        point->setAttribute(TYPE, String::valueOf(curve->getPointType(i)));
+        const ArrayList<Vector3Dd>& vectors = curve->getPointVector(i);
+        for ( j = 0; j < vectors.size(); j++ ) {
+            Element* vector = document->createElement(VECTOR);
+            const Vector3Dd& v = vectors.get(j);
+            String coordinates = text(v.x());
+            coordinates += " ";
+            coordinates += text(v.y());
+            coordinates += " ";
+            coordinates += text(v.z());
+            vector->setTextContent(coordinates);
+            point->appendChild(vector);
         }
-        nodeCurve->appendChild(ePoint);
+        curveElement->appendChild(point);
     }
-
-    return nodeCurve;
+    return curveElement;
 }

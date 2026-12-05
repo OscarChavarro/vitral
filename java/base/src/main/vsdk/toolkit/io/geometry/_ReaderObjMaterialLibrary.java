@@ -13,7 +13,8 @@ import vsdk.toolkit.environment.material.SimpleMaterial;
 
 /**
 The materials of an OBJ material library (`.mtl`), in the order of the file.
-The lines before the first `newmtl` define a material named `default`. The
+The lines before the first `newmtl` define a material named `default`, which
+is only in the library when there is such a line (comments aside). The
 numbers are read as floats.
 */
 final class _ReaderObjMaterialLibrary
@@ -43,6 +44,9 @@ final class _ReaderObjMaterialLibrary
         }
         try ( in ) {
             SimpleMaterial material = newMaterial("default");
+            // The default material is defined by its lines, a named one by
+            // its newmtl line
+            boolean defined = false;
             for ( String line = in.readLine(); line != null;
                   line = in.readLine() ) {
                 List<String> tokens = _ReaderObjLines.tokens(line);
@@ -50,15 +54,21 @@ final class _ReaderObjMaterialLibrary
                     continue;
                 }
                 if ( tokens.get(0).equals("newmtl") ) {
-                    library.materials.put(material.getName(), material);
+                    if ( defined ) {
+                        library.materials.put(material.getName(), material);
+                    }
                     material = newMaterial(
                         _ReaderObjLines.token(tokens, 1, line));
+                    defined = true;
                 }
                 else {
                     material = withProperty(material, tokens, line);
+                    defined = defined || !tokens.get(0).startsWith("#");
                 }
             }
-            library.materials.put(material.getName(), material);
+            if ( defined ) {
+                library.materials.put(material.getName(), material);
+            }
         }
         return library;
     }

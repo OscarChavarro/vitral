@@ -68,19 +68,14 @@ style classes. This serves three purposes:
   - To provide a place to locate operations common to all persistence classes
     and persistence private utility/supporting classes.  In particular, this
     class contains basic low level persistence operations for converting bit
-    streams from and to basic numeric data types. Note that this code is NOT
-    portable, as it needs explicit programmer configuration for little-endian
-    or big-endian hardware platform (programmer should take care about how
-    to configure attribute bigEndianArchitecture).
+    streams from and to basic numeric data types. The conversions compose
+    the values from their bytes with shifts, so they give the same result
+    on little-endian and big-endian hardware.
   - To provide means of accessing some operating system's native library
     files and other basic file system management.
 
-Note that there are several methods used to handle byte arrays and change
-between little endian and bit endian orders. When the copies are done on
-the same order (from little endian to little endian or from big endian to
-big endian) the "Direct" versions are used. When copies are done on the
-reverse order (from little endian to big endian or from big endian to
-little endian) the "Invert" versions are used.
+The private "Direct" methods convert the bytes in little-endian order and
+the "Invert" ones in big-endian order.
 
 This class is the platform-neutral half of the Java original: the three
 methods bound to `java.io.File` (`verifyLibrary`, `checkDirectory` and
@@ -88,8 +83,6 @@ methods bound to `java.io.File` (`verifyLibrary`, `checkDirectory` and
 name, because a browser frontend has no local filesystem to reach them with.
 */
 export abstract class PersistenceElement {
-    private static readonly bigEndianArchitecture = false;
-
     // Those are not thread safe / re-entrant... each different thread should
     // use its own arrays
     private static readonly byteBuffer1byte = new Uint8Array(1);
@@ -104,12 +97,9 @@ export abstract class PersistenceElement {
         return value & 0xff;
     }
 
-    /**
-    Java's `(char)` cast of a (signed) byte: bytes 0x80..0xff sign-extend to
-    the chars U+FF80..U+FFFF.
-    */
-    private static byteToJavaChar(value: number): string {
-        return globalThis.String.fromCharCode(value >= 0x80 ? value | 0xff00 : value);
+    /** The character of the ISO-8859-1 code of a byte. */
+    private static latin1Char(value: number): string {
+        return globalThis.String.fromCharCode(value & 0xff);
     }
 
     public static readByteInt(is: InputStream): number {
@@ -444,23 +434,14 @@ export abstract class PersistenceElement {
     @return integer representation for given bit stream on big endian order
     */
     public static byteArray2signedShortBE(arr: Uint8Array, start: number): number {
-        if (PersistenceElement.bigEndianArchitecture) {
-            return PersistenceElement.byteArray2signedShortDirect(arr, start);
-        }
         return PersistenceElement.byteArray2signedShortInvert(arr, start);
     }
 
     public static signedShort2byteArrayBE(arr: Uint8Array, start: number, num: number): void {
-        if (PersistenceElement.bigEndianArchitecture) {
-            PersistenceElement.signedShort2byteArrayDirect(arr, start, num);
-        }
         PersistenceElement.signedShort2byteArrayInvert(arr, start, num);
     }
 
     public static signedShort2byteArrayLE(arr: Uint8Array, start: number, num: number): void {
-        if (PersistenceElement.bigEndianArchitecture) {
-            PersistenceElement.signedShort2byteArrayInvert(arr, start, num);
-        }
         PersistenceElement.signedShort2byteArrayDirect(arr, start, num);
     }
 
@@ -470,9 +451,6 @@ export abstract class PersistenceElement {
     @return integer representation for given bit stream on little endian order
     */
     public static byteArray2signedShortLE(arr: Uint8Array, start: number): number {
-        if (PersistenceElement.bigEndianArchitecture) {
-            return PersistenceElement.byteArray2signedShortInvert(arr, start);
-        }
         return PersistenceElement.byteArray2signedShortDirect(arr, start);
     }
 
@@ -482,9 +460,6 @@ export abstract class PersistenceElement {
     @return long integer representation for given bit stream on big endian order
     */
     public static byteArray2longBE(arr: Uint8Array, start: number): number {
-        if (PersistenceElement.bigEndianArchitecture) {
-            return PersistenceElement.byteArray2longDirect(arr, start);
-        }
         return PersistenceElement.byteArray2longInvert(arr, start);
     }
 
@@ -495,9 +470,6 @@ export abstract class PersistenceElement {
     endian order
     */
     public static byteArray2longLE(arr: Uint8Array, start: number): number {
-        if (PersistenceElement.bigEndianArchitecture) {
-            return PersistenceElement.byteArray2longInvert(arr, start);
-        }
         return PersistenceElement.byteArray2longDirect(arr, start);
     }
 
@@ -508,26 +480,16 @@ export abstract class PersistenceElement {
     on big endian order
     */
     public static byteArray2floatBE(arr: Uint8Array, start: number): number {
-        // Java returns the long integer, widened to float (not reinterpreted)
-        if (PersistenceElement.bigEndianArchitecture) {
-            return Math.fround(PersistenceElement.byteArray2longDirect(arr, start));
-        }
-        return Math.fround(PersistenceElement.byteArray2longInvert(arr, start));
+        return PersistenceElement.byteArray2floatInvert(arr, start);
     }
 
     public static float2byteArrayBE(arr: Uint8Array, start: number, num: number): void {
         const a = Float.floatToIntBits(num);
-        if (PersistenceElement.bigEndianArchitecture) {
-            PersistenceElement.signedInt2byteArrayDirect(arr, start, a);
-        }
         PersistenceElement.signedInt2byteArrayInvert(arr, start, a);
     }
 
     public static float2byteArrayLE(arr: Uint8Array, start: number, num: number): void {
         const a = Float.floatToIntBits(num);
-        if (PersistenceElement.bigEndianArchitecture) {
-            PersistenceElement.signedInt2byteArrayInvert(arr, start, a);
-        }
         PersistenceElement.signedInt2byteArrayDirect(arr, start, a);
     }
 
@@ -538,9 +500,6 @@ export abstract class PersistenceElement {
     little endian order
     */
     public static byteArray2floatLE(arr: Uint8Array, start: number): number {
-        if (PersistenceElement.bigEndianArchitecture) {
-            return PersistenceElement.byteArray2floatInvert(arr, start);
-        }
         return PersistenceElement.byteArray2floatDirect(arr, start);
     }
 
@@ -551,9 +510,6 @@ export abstract class PersistenceElement {
     little endian order
     */
     public static byteArray2doubleLE(arr: Uint8Array, start: number): number {
-        if (PersistenceElement.bigEndianArchitecture) {
-            return PersistenceElement.byteArray2doubleInvert(arr, start);
-        }
         return PersistenceElement.byteArray2doubleDirect(arr, start);
     }
 
@@ -562,9 +518,6 @@ export abstract class PersistenceElement {
     bit endian order
     */
     public static byteArray2doubleBE(arr: Uint8Array, start: number): number {
-        if (PersistenceElement.bigEndianArchitecture) {
-            return PersistenceElement.byteArray2doubleDirect(arr, start);
-        }
         return PersistenceElement.byteArray2doubleInvert(arr, start);
     }
 
@@ -638,9 +591,7 @@ export abstract class PersistenceElement {
 
     public static readFloatBE(is: InputStream): number {
         PersistenceElement.readBytes(is, PersistenceElement.byteBuffer4byte);
-        const i = PersistenceElement.byteArray2longBE(PersistenceElement.byteBuffer4byte, 0);
-        const j = i | 0;
-        return Float.intBitsToFloat(j);
+        return PersistenceElement.byteArray2floatBE(PersistenceElement.byteBuffer4byte, 0);
     }
 
     public static writeFloatBE(os: OutputStream, num: number): void {
@@ -654,17 +605,11 @@ export abstract class PersistenceElement {
     }
 
     public static writeLongBE(os: OutputStream, num: number): void {
-        if (PersistenceElement.bigEndianArchitecture) {
-            PersistenceElement.signedInt2byteArrayDirect(PersistenceElement.bytesForLong, 0, num);
-        }
         PersistenceElement.signedInt2byteArrayInvert(PersistenceElement.bytesForLong, 0, num);
         PersistenceElement.writeBytes(os, PersistenceElement.bytesForLong);
     }
 
     public static writeLongLE(os: OutputStream, num: number): void {
-        if (PersistenceElement.bigEndianArchitecture) {
-            PersistenceElement.signedInt2byteArrayInvert(PersistenceElement.bytesForLong, 0, num);
-        }
         PersistenceElement.signedInt2byteArrayDirect(PersistenceElement.bytesForLong, 0, num);
         PersistenceElement.writeBytes(os, PersistenceElement.bytesForLong);
     }
@@ -678,7 +623,7 @@ export abstract class PersistenceElement {
         const bytesForString = new Uint8Array(size);
         PersistenceElement.readBytes(is, bytesForString);
 
-        const msg = new TextDecoder("utf-8").decode(bytesForString);
+        const msg = PersistenceElement.decodeUtf8(bytesForString);
 
         const skip = new Uint8Array(1);
         PersistenceElement.readBytes(is, skip);
@@ -686,117 +631,97 @@ export abstract class PersistenceElement {
         return msg;
     }
 
+    /**
+    Reads a string ended by a null character, each byte as the character of
+    its ISO-8859-1 code.
+    @throws EOFException if the stream ends before the null character
+    */
     public static readAsciiString(is: InputStream): string {
-        const character = new Uint8Array(1);
-        let letter: string;
-        let msg = "";
-
-        do {
-            PersistenceElement.readBytes(is, character);
-            letter = PersistenceElement.byteToJavaChar(character[0] as number);
-            if (character[0] !== 0x00) {
-                msg = msg + letter;
-            }
-        } while (character[0] !== 0x00);
-
-        return msg;
-    }
-
-    public static readUtf8String(is: InputStream): string {
-        const character = new Uint8Array(1);
-        let letter: number;
-        let msg = "";
-        const a = new Uint8Array(2);
-
-        do {
-            PersistenceElement.readBytes(is, character);
-            letter = character[0] as number;
-            if (character[0] !== 0x00 && letter >> 7 === 0) {
-                msg = msg + globalThis.String.fromCharCode(letter);
-            } else if (character[0] !== 0x00) {
-                a[0] = character[0] as number;
-                if (is.available() >= 1) {
-                    PersistenceElement.readBytes(is, character);
-                    a[1] = character[0] as number;
-                    const cc = PersistenceElement.buildUtf8Char(a);
-                    if (cc !== null) {
-                        msg += cc;
-                    } else {
-                        console.log(
-                            "* UNHANDLED UTF! ********************************************************** ->" + msg,
-                        );
-                    }
-                }
-            }
-        } while (character[0] !== 0x00);
-
-        return msg;
-    }
-
-    public static buildUtf8Char(arr: Uint8Array): string | null {
-        const outBytes = new Uint8Array(2);
-        if (!PersistenceElement.buildUtf8CharBytes(arr, outBytes)) {
-            return null;
+        let text = "";
+        let character = PersistenceElement.readTextByte(is);
+        while (character !== 0x00) {
+            text += PersistenceElement.latin1Char(character);
+            character = PersistenceElement.readTextByte(is);
         }
-        return new TextDecoder("utf-8").decode(outBytes);
+        return text;
     }
 
-    /** Java's private `buildUtf8Char(byte[], byte[])`. */
-    private static buildUtf8CharBytes(arr: Uint8Array, outBytes: Uint8Array): boolean {
+    /**
+    Reads a UTF-8 string ended by a null character.
+    @throws EOFException if the stream ends before the null character
+    */
+    public static readUtf8String(is: InputStream): string {
+        const text = new ByteArrayOutputStream();
+        let character = PersistenceElement.readTextByte(is);
+        while (character !== 0x00) {
+            text.write(character);
+            character = PersistenceElement.readTextByte(is);
+        }
+        return PersistenceElement.decodeUtf8(text.toByteArray());
+    }
+
+    /**
+    @param arr the two bytes of a character of the UTF-8 encoding
+    @return the character, or null if they are not the encoding of a
+    character of two bytes
+    */
+    public static buildUtf8Char(arr: Uint8Array): string | null {
         const a = PersistenceElement.signedByte2unsignedInteger(arr[0] as number);
         const b = PersistenceElement.signedByte2unsignedInteger(arr[1] as number);
-
-        if (a >> 5 === 0x06 && b >> 6 === 0x02) {
-            outBytes[0] = arr[0] as number;
-            outBytes[1] = arr[1] as number;
-            return true;
+        if (a >> 5 !== 0x06 || b >> 6 !== 0x02) {
+            return null;
         }
-
-        return false;
+        return PersistenceElement.decodeUtf8(arr.subarray(0, 2));
     }
 
+    /**
+    Reads a line of UTF-8 text, as `readAsciiLine` does.
+    @throws EOFException if the stream is at its end
+    */
     public static readUtf8Line(is: InputStream): string {
-        const character = new Uint8Array(1);
-        let letter: number;
-        let msg = "";
-        const a = new Uint8Array(2);
-
-        do {
-            if (is.available() < 1) return "";
-            PersistenceElement.readBytes(is, character);
-            letter = character[0] as number;
-            if (character[0] !== 0x0a && character[0] !== 0x0d && letter >> 7 === 0) {
-                msg += globalThis.String.fromCharCode(letter);
-            } else if (character[0] !== 0x0a && character[0] !== 0x0d) {
-                a[0] = character[0] as number;
-                if (is.available() >= 1) {
-                    PersistenceElement.readBytes(is, character);
-                    a[1] = character[0] as number;
-                    const cc = PersistenceElement.buildUtf8Char(a);
-                    if (cc !== null) {
-                        msg += cc;
-                    }
-                }
-            }
-        } while (character[0] !== 0x0a);
-
-        return msg;
+        return PersistenceElement.decodeUtf8(PersistenceElement.readLineBytes(is));
     }
 
+    /**
+    Reads a line: the bytes up to the next '\n', without the '\r's, each byte
+    as the character of its ISO-8859-1 code. The last line of the stream may
+    lack its '\n'.
+    @throws EOFException if the stream is at its end
+    */
     public static readAsciiLine(is: InputStream): string {
-        const character = new Uint8Array(1);
-        let letter: string;
-        let stringBuffer = "";
+        let text = "";
+        for (const character of PersistenceElement.readLineBytes(is)) {
+            text += PersistenceElement.latin1Char(character);
+        }
+        return text;
+    }
 
-        do {
-            PersistenceElement.readBytes(is, character);
-            letter = PersistenceElement.byteToJavaChar(character[0] as number);
-            if (character[0] !== 0x0a && character[0] !== 0x0d) {
-                stringBuffer += letter;
+    private static readTextByte(is: InputStream): number {
+        const character = is.read();
+        if (character < 0) {
+            throw new EOFException("The stream ends before the end of the string");
+        }
+        return character;
+    }
+
+    private static readLineBytes(is: InputStream): Uint8Array {
+        let character = is.read();
+        if (character < 0) {
+            throw new EOFException("There is no line to read");
+        }
+        const line = new ByteArrayOutputStream();
+        while (character >= 0 && character !== 0x0a) {
+            if (character !== 0x0d) {
+                line.write(character);
             }
-        } while (character[0] !== 0x0a);
+            character = is.read();
+        }
+        return line.toByteArray();
+    }
 
-        return stringBuffer;
+    /** Java's `new String(bytes, StandardCharsets.UTF_8)`. */
+    private static decodeUtf8(bytes: Uint8Array): string {
+        return new TextDecoder("utf-8").decode(bytes);
     }
 
     private static isInSet(key: number, set: Uint8Array, setLength: number = set.length): boolean {
@@ -809,11 +734,11 @@ export abstract class PersistenceElement {
     }
 
     /**
-    `readAsciiToken(is, separators)` reads with `readBytes(is, character)`,
-    so the end of the stream throws `EOFException`. `readAsciiToken(is,
-    separators, separatorsLength)` reads with `readBytes(is, character, 1)`
-    and stops at a zero byte, which is also what the end of the stream
-    yields.
+    Reads the bytes up to the next separator, each one as the character of
+    its ISO-8859-1 code. The separator is read and dropped. With
+    `separatorsLength` only the first separators count, and the reading
+    stops too at a null character or at the end of the stream; without it,
+    the end of the stream throws `EOFException`.
     */
     public static readAsciiToken(is: InputStream, separators: Uint8Array): string;
     public static readAsciiToken(is: InputStream, separators: Uint8Array, separatorsLength: number): string;
@@ -825,7 +750,7 @@ export abstract class PersistenceElement {
             do {
                 PersistenceElement.readBytes(is, character);
                 if (!PersistenceElement.isInSet(character[0] as number, separators)) {
-                    msg = msg + PersistenceElement.byteToJavaChar(character[0] as number);
+                    msg = msg + PersistenceElement.latin1Char(character[0] as number);
                 }
             } while (!PersistenceElement.isInSet(character[0] as number, separators));
             return msg;
@@ -837,7 +762,7 @@ export abstract class PersistenceElement {
                 break;
             }
             if (!PersistenceElement.isInSet(character[0] as number, separators, separatorsLength)) {
-                msg = msg + PersistenceElement.byteToJavaChar(character[0] as number);
+                msg = msg + PersistenceElement.latin1Char(character[0] as number);
             }
         } while (!PersistenceElement.isInSet(character[0] as number, separators, separatorsLength));
 
@@ -948,7 +873,7 @@ export abstract class PersistenceElement {
                 break;
             }
             if (character[0] !== 0x0d && character[0] !== 0x00) {
-                text += PersistenceElement.byteToJavaChar(character[0] as number);
+                text += PersistenceElement.latin1Char(character[0] as number);
             }
         }
         line[0] = text;

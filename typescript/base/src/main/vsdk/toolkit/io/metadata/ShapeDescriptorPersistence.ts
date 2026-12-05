@@ -1,12 +1,19 @@
 import { InputStream } from "../../../../java/io/InputStream.js";
 import { OutputStream } from "../../../../java/io/OutputStream.js";
-import { NegativeArraySizeException } from "../../../../java/lang/NegativeArraySizeException.js";
 import { FourierShapeDescriptor } from "../../media/FourierShapeDescriptor.js";
 import { GeometryMetadata } from "../../media/GeometryMetadata.js";
 import { PrimitiveCountShapeDescriptor } from "../../media/PrimitiveCountShapeDescriptor.js";
 import { ShapeDescriptor } from "../../media/ShapeDescriptor.js";
 import { PersistenceElement } from "../PersistenceElement.js";
 
+/**
+Binary persistence of the `GeometryMetadata` of a model: its id (4 bytes, big
+endian), a `TYPE_STRING` byte and its file name (a string ended by a null
+character), then its descriptors and a `TYPE_ENDING` byte. Each descriptor is
+its type byte, its label, the number of bytes of its feature vector (2 bytes,
+big endian) and the vector, as 4-byte floats. Descriptors of other types are
+skipped when read, and the ones of a class without type are not written.
+*/
 export class ShapeDescriptorPersistence extends PersistenceElement {
     private static readonly TYPE_ENDING = 0x01;
     private static readonly TYPE_STRING = 0x02;
@@ -14,135 +21,67 @@ export class ShapeDescriptorPersistence extends PersistenceElement {
     private static readonly TYPE_PRIMITIVECOUNT_DESCRIPTOR = 0x04;
 
     public static exportGeometryMetadata(writer: OutputStream, m: GeometryMetadata): void {
-        let list: ShapeDescriptor[];
-
         ShapeDescriptorPersistence.writeLongBE(writer, m.getId());
-        ShapeDescriptorPersistence.exportByte(writer, ShapeDescriptorPersistence.TYPE_STRING);
+        ShapeDescriptorPersistence.writeByte(writer, ShapeDescriptorPersistence.TYPE_STRING);
         ShapeDescriptorPersistence.writeAsciiString(writer, m.getFilename());
-        list = m.getDescriptors();
-        ShapeDescriptorPersistence.exportDescriptorMetadata(writer, list);
-        ShapeDescriptorPersistence.exportEnding(writer);
+        ShapeDescriptorPersistence.exportDescriptors(writer, m.getDescriptors());
+        ShapeDescriptorPersistence.writeByte(writer, ShapeDescriptorPersistence.TYPE_ENDING);
     }
 
     /**
-    Returns null if gets error... can also return Exception
+    @return the metadata, or null if the stream does not start one
+    @throws EOFException if the stream ends before the metadata
     */
     public static importGeometryMetadata(reader: InputStream): GeometryMetadata | null {
-        let m: GeometryMetadata;
-        let subChunkId: number;
-        let chunkId: number;
-        let bytesToSkip: number;
-        let vector: Float64Array;
-        let i: number;
-        let shapeDescriptor: ShapeDescriptor;
-        let label: string;
-        let metadataId: number;
+        const metadataId = ShapeDescriptorPersistence.readLongBE(reader);
+        const chunkId = ShapeDescriptorPersistence.readByteInt(reader);
+        if (chunkId !== ShapeDescriptorPersistence.TYPE_STRING) {
+            console.error("ERROR importing database (wrong format " + chunkId + ")!");
+            return null;
+        }
 
-        metadataId = ShapeDescriptorPersistence.readLongBE(reader);
-        chunkId = ShapeDescriptorPersistence.importByte(reader);
-        switch (chunkId) {
-            case ShapeDescriptorPersistence.TYPE_STRING:
-                m = new GeometryMetadata();
-                m.setId(metadataId);
-                m.setFilename(ShapeDescriptorPersistence.readAsciiString(reader));
-                do {
-                    subChunkId = ShapeDescriptorPersistence.importByte(reader);
-                    switch (subChunkId) {
-                        case ShapeDescriptorPersistence.TYPE_ENDING:
-                            break;
-                        case ShapeDescriptorPersistence.TYPE_FOURIER_DESCRIPTOR:
-                            label = ShapeDescriptorPersistence.readAsciiString(reader);
-                            bytesToSkip = ShapeDescriptorPersistence.readSignedShortBE(reader);
-                            vector = ShapeDescriptorPersistence.newVector(bytesToSkip);
-                            for (i = 0; i < vector.length; i++) {
-                                vector[i] = ShapeDescriptorPersistence.readFloatBE(reader);
-                            }
-                            shapeDescriptor = new FourierShapeDescriptor(label);
-                            shapeDescriptor.setFeatureVector(vector);
-                            m.getDescriptors().push(shapeDescriptor);
-                            reader.skip(bytesToSkip - vector.length * 4);
-                            break;
-                        case ShapeDescriptorPersistence.TYPE_PRIMITIVECOUNT_DESCRIPTOR:
-                            label = ShapeDescriptorPersistence.readAsciiString(reader);
-                            bytesToSkip = ShapeDescriptorPersistence.readSignedShortBE(reader);
-                            vector = ShapeDescriptorPersistence.newVector(bytesToSkip);
-                            for (i = 0; i < vector.length; i++) {
-                                vector[i] = ShapeDescriptorPersistence.readFloatBE(reader);
-                            }
-                            shapeDescriptor = new PrimitiveCountShapeDescriptor(label);
-                            shapeDescriptor.setFeatureVector(vector);
-                            m.getDescriptors().push(shapeDescriptor);
-                            reader.skip(bytesToSkip - vector.length * 4);
-                            break;
-                        default:
-                            bytesToSkip = ShapeDescriptorPersistence.readSignedShortBE(reader);
-                            console.log("Skipping bytes: " + bytesToSkip);
-                            reader.skip(bytesToSkip);
-                            break;
-                    }
-                } while (subChunkId !== ShapeDescriptorPersistence.TYPE_ENDING);
-                break;
-            default:
-                console.error("ERROR importing database (wrong format " + chunkId + ")!");
-                return null;
+        const m = new GeometryMetadata();
+        m.setId(metadataId);
+        m.setFilename(ShapeDescriptorPersistence.readAsciiString(reader));
+        let type = ShapeDescriptorPersistence.readByteInt(reader);
+        while (type !== ShapeDescriptorPersistence.TYPE_ENDING) {
+            let descriptor: ShapeDescriptor | null = null;
+            if (type === ShapeDescriptorPersistence.TYPE_FOURIER_DESCRIPTOR) {
+                descriptor = new FourierShapeDescriptor(ShapeDescriptorPersistence.readAsciiString(reader));
+            } else if (type === ShapeDescriptorPersistence.TYPE_PRIMITIVECOUNT_DESCRIPTOR) {
+                descriptor = new PrimitiveCountShapeDescriptor(ShapeDescriptorPersistence.readAsciiString(reader));
+            }
+            const vectorBytes = ShapeDescriptorPersistence.readSignedShortBE(reader);
+            if (descriptor === null) {
+                ShapeDescriptorPersistence.readBytes(reader, new Uint8Array(vectorBytes));
+            } else {
+                const vector = new Float64Array(Math.trunc(vectorBytes / 4));
+                for (let i = 0; i < vector.length; i++) {
+                    vector[i] = ShapeDescriptorPersistence.readFloatBE(reader);
+                }
+                ShapeDescriptorPersistence.readBytes(reader, new Uint8Array(vectorBytes - vector.length * 4));
+                descriptor.setFeatureVector(vector);
+                m.getDescriptors().push(descriptor);
+            }
+            type = ShapeDescriptorPersistence.readByteInt(reader);
         }
         return m;
     }
 
-    /** `new double[bytesToSkip/4]`: integer division, and Java's exception for a negative size. */
-    private static newVector(bytesToSkip: number): Float64Array {
-        const length = Math.trunc(bytesToSkip / 4);
-        if (length < 0) throw new NegativeArraySizeException(String(length));
-        return new Float64Array(length);
-    }
-
-    private static exportByte(writer: OutputStream, value: number): void {
-        const data = new Uint8Array(1);
-        data[0] = value;
-        writer.writeBytes(data, 0, data.length);
-    }
-
-    /** At the end of the stream `read` leaves the zeroed array unchanged, as in Java. */
-    private static importByte(reader: InputStream): number {
-        const data = new Int8Array(1);
-        const bytes = new Uint8Array(data.buffer);
-        reader.readBytes(bytes, 0, bytes.length);
-        return data[0]!;
-    }
-
-    private static exportEnding(writer: OutputStream): void {
-        ShapeDescriptorPersistence.exportByte(writer, ShapeDescriptorPersistence.TYPE_ENDING);
-    }
-
-    private static exportDescriptorMetadata(writer: OutputStream, inShapeDescriptorsArray: ShapeDescriptor[]): void {
-        let i: number;
-        let j: number;
-        let s: ShapeDescriptor;
-        let featureVector: Float64Array;
-
-        for (i = 0; i < inShapeDescriptorsArray.length; i++) {
-            s = inShapeDescriptorsArray[i]!;
-            //-----------------------------------------------------------------
+    private static exportDescriptors(writer: OutputStream, descriptors: ShapeDescriptor[]): void {
+        for (const s of descriptors) {
             if (s instanceof FourierShapeDescriptor) {
-                ShapeDescriptorPersistence.exportByte(writer, ShapeDescriptorPersistence.TYPE_FOURIER_DESCRIPTOR);
+                ShapeDescriptorPersistence.writeByte(writer, ShapeDescriptorPersistence.TYPE_FOURIER_DESCRIPTOR);
             } else if (s instanceof PrimitiveCountShapeDescriptor) {
-                ShapeDescriptorPersistence.exportByte(
-                    writer,
-                    ShapeDescriptorPersistence.TYPE_PRIMITIVECOUNT_DESCRIPTOR,
-                );
+                ShapeDescriptorPersistence.writeByte(writer, ShapeDescriptorPersistence.TYPE_PRIMITIVECOUNT_DESCRIPTOR);
             } else {
-                console.log("Non registered class. Dumping skipped.");
-                return;
+                continue;
             }
-
-            //-----------------------------------------------------------------
             ShapeDescriptorPersistence.writeAsciiString(writer, s.getLabel());
-
-            //-----------------------------------------------------------------
-            featureVector = s.getFeatureVector();
-            ShapeDescriptorPersistence.writeSignedShortBE(writer, featureVector.length * 4); // Bytes to skip
-            for (j = 0; j < featureVector.length; j++) {
-                ShapeDescriptorPersistence.writeFloatBE(writer, Math.fround(featureVector[j]!));
+            const featureVector = s.getFeatureVector();
+            ShapeDescriptorPersistence.writeSignedShortBE(writer, featureVector.length * 4);
+            for (const value of featureVector) {
+                ShapeDescriptorPersistence.writeFloatBE(writer, Math.fround(value));
             }
         }
     }

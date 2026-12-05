@@ -8,6 +8,7 @@
 #include "java/io/OutputStream.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "vsdk/toolkit/media/RGBAImageCompressed.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAPixel.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
@@ -89,9 +90,10 @@ TEST(ImagePersistenceTest, ExportPngToStreamMatchesExportToFileAndReadsBack) {
 
     java::String path = java::String(testing::TempDir().c_str()) + "vitral_png_stream.png";
     java::File file(path.c_str());
-    if ( !ImagePersistence::exportPNG(file, &image) ) {
-        GTEST_SKIP() << "Built without PNG support";
-    }
+#ifndef VITRAL_WITH_PNG
+    GTEST_SKIP() << "Built without PNG support";
+#endif
+    ASSERT_TRUE(ImagePersistence::exportPNG(file, &image));
     std::vector<unsigned char> fileBytes;
     MemoryOutputStream os;
     const unsigned char signature[8] = {137, 'P', 'N', 'G', '\r', '\n', 26, '\n'};
@@ -142,9 +144,10 @@ TEST(ImagePersistenceTest, ImportRGBAReadsPngPixelsAsOpaque)
     image.putPixel(2, 1, 0, 0, (char)200);
     java::String path = java::String(testing::TempDir().c_str()) + "vitral_import_rgba.png";
     java::File file(path.c_str());
-    if ( !ImagePersistence::exportPNG(file, &image) ) {
-        GTEST_SKIP() << "Built without PNG support";
-    }
+#ifndef VITRAL_WITH_PNG
+    GTEST_SKIP() << "Built without PNG support";
+#endif
+    ASSERT_TRUE(ImagePersistence::exportPNG(file, &image));
     RGBAPixel pixel;
 
     // Action
@@ -171,4 +174,137 @@ TEST(ImagePersistenceTest, ImportRGBAReadsPngPixelsAsOpaque)
     EXPECT_EQ(200, (unsigned char)pixel.b);
     EXPECT_EQ(255, (unsigned char)pixel.a);
     delete imported;
+}
+
+namespace {
+
+java::String writtenFile(const char *name, const std::vector<unsigned char> &content) {
+    java::String path = java::String(testing::TempDir().c_str()) + name;
+    std::FILE *fd = std::fopen(path.c_str(), "wb");
+    if ( fd != nullptr ) {
+        std::fwrite(content.data(), 1, content.size(), fd);
+        std::fclose(fd);
+    }
+    return path;
+}
+
+std::vector<unsigned char> textBytes(const char *text) {
+    return std::vector<unsigned char>(text, text + std::strlen(text));
+}
+
+std::string rgbOf(RGBImageUncompressed *image, int x, int y) {
+    RGBPixel *p = image->getPixelRgb(x, y);
+    const std::string text = std::to_string(p->r & 0xff) + " " +
+        std::to_string(p->g & 0xff) + " " + std::to_string(p->b & 0xff);
+    delete p;
+    return text;
+}
+
+// A DDS header of 4x4 pixels with DXT1 blocks, and 8 bytes of blocks
+std::vector<unsigned char> ddsFile() {
+    std::vector<unsigned char> data(136, 0);
+    std::memcpy(data.data(), "DDS ", 4);
+    data[4] = 124;
+    data[12] = 4;
+    data[16] = 4;
+    data[80] = 0x04;
+    std::memcpy(data.data() + 84, "DXT1", 4);
+    return data;
+}
+
+}
+
+TEST(ImagePersistenceTest, given_ppmWithComments_when_importing_then_readsItsRowsFromTheTop) {
+    // 1. Arrange
+    std::vector<unsigned char> content =
+        textBytes("P6\n# made by hand\n  # indented comment\n2 2\n255\n");
+    for ( int i = 1; i <= 12; i++ ) {
+        content.push_back(static_cast<unsigned char>(i));
+    }
+    java::String path = writtenFile("vitral_comments.ppm", content);
+
+    // Action
+    RGBImageUncompressed *image = ImagePersistence::importRGB(java::File(path));
+
+    // Assert
+    // The first row of the file is the top one of the image (y = 0)
+    ASSERT_NE(nullptr, image);
+    EXPECT_EQ(2, image->getXSize());
+    EXPECT_EQ(2, image->getYSize());
+    EXPECT_EQ("1 2 3", rgbOf(image, 0, 0));
+    EXPECT_EQ("4 5 6", rgbOf(image, 1, 0));
+    EXPECT_EQ("7 8 9", rgbOf(image, 0, 1));
+    EXPECT_EQ("10 11 12", rgbOf(image, 1, 1));
+    delete image;
+    std::remove(path.c_str());
+}
+
+TEST(ImagePersistenceTest, given_filesThatAreNotImages_when_importing_then_givesEmptyImages) {
+    // 1. Arrange
+    java::String path = writtenFile("vitral_plain.ppm", textBytes("P3\n1 1\n255\n0 0 0\n"));
+
+    // Action
+    // Java throws ImageNotRecognizedException; here the image is empty
+    RGBImageUncompressed *image = ImagePersistence::importRGB(java::File(path));
+
+    // Assert
+    ASSERT_NE(nullptr, image);
+    EXPECT_EQ(0, image->getXSize());
+    delete image;
+    std::remove(path.c_str());
+}
+
+TEST(ImagePersistenceTest, given_ddsFiles_when_importing_then_keepsTheirCompressedBlocks) {
+    // 1. Arrange
+    std::vector<unsigned char> content = ddsFile();
+    content[16] = 8;
+    content[87] = '5';
+    content.resize(128 + 32, 0);
+    content[128] = 7;
+    java::String path = writtenFile("vitral_image.dds", content);
+
+    // Action
+    Image *image = ImagePersistence::importImage(java::File(path));
+
+    // Assert
+    RGBAImageCompressed *compressed = dynamic_cast<RGBAImageCompressed *>(image);
+    ASSERT_NE(nullptr, compressed);
+    EXPECT_EQ(8, compressed->getXSize());
+    EXPECT_EQ(4, compressed->getYSize());
+    const int dxt5 = RGBAImageCompressed::COMPRESSION_DXT5;
+    EXPECT_EQ(dxt5, compressed->getCompressionFormat());
+    EXPECT_EQ(7, compressed->getRawImage()[0]);
+    delete image;
+    std::remove(path.c_str());
+}
+
+TEST(ImagePersistenceTest, given_wrongDdsFiles_when_importing_then_givesNoImage) {
+    // 1. Arrange
+    std::vector<std::vector<unsigned char>> files(6, ddsFile());
+    files[0].resize(100);
+    files[1][3] = 'X';
+    files[2][4] = 100;
+    files[3][80] = 0x40;
+    files[4][87] = '2';
+    files[5][16] = 8;
+    java::String validPath = writtenFile("vitral_valid.dds", ddsFile());
+
+    // Action
+    Image *valid = ImagePersistence::importImage(java::File(validPath));
+
+    // Assert
+    RGBAImageCompressed *dxt1 = dynamic_cast<RGBAImageCompressed *>(valid);
+    ASSERT_NE(nullptr, dxt1);
+    const int expectedFormat = RGBAImageCompressed::COMPRESSION_DXT1;
+    EXPECT_EQ(expectedFormat, dxt1->getCompressionFormat());
+    delete valid;
+    std::remove(validPath.c_str());
+    for ( size_t i = 0; i < files.size(); i++ ) {
+        // Java throws ImageNotRecognizedException; here there is no image
+        java::String path = writtenFile("vitral_wrong.dds", files[i]);
+        Image *image = ImagePersistence::importImage(java::File(path));
+        EXPECT_EQ(nullptr, image) << "case " << i;
+        delete image;
+        std::remove(path.c_str());
+    }
 }

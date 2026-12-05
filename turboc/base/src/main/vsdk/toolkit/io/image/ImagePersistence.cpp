@@ -255,9 +255,10 @@ BOOLEAN ImagePersistence::isTextComment(const String& line) {
         return FALSE;
     }
 
+    // The leading spaces and tabs are skipped
     int i = 0;
     while (i < line.length() &&
-           (line.charAt(i) != ' ' && line.charAt(i) != '\t')) {
+           (line.charAt(i) == ' ' || line.charAt(i) == '\t')) {
         i++;
     }
 
@@ -511,6 +512,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
             return new RGBImageUncompressed();
         }
 
+        // The rows of the file start at the top one (y = 0)
         char* barr = new char[xSize * 3];
         for (i = 0; i < ySize; i++) {
             unsigned char* ubarr = (unsigned char*)barr;
@@ -521,20 +523,6 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
         }
 
         delete[] barr;
-
-        // Invert image (flip vertically)
-        for (int y = 0; y < ySize / 2; y++) {
-            for (int x = 0; x < xSize; x++) {
-                RGBPixel* ppa = retImage->getPixelRgb(x, y);
-                RGBPixel* ppb = retImage->getPixelRgb(x, ySize - y - 1);
-                if (ppa != NULL && ppb != NULL) {
-                    retImage->putPixelRgb(x, y, ppb);
-                    retImage->putPixelRgb(x, ySize - y - 1, ppa);
-                }
-                delete ppa;
-                delete ppb;
-            }
-        }
 
         delete type;
         return retImage;
@@ -891,12 +879,18 @@ BOOLEAN ImagePersistence::exportPNG(const File& fd, Image* img) {
     }
 
     String pngExportName = fd.getPath();
+    // As Java, a file that does not exist is created: only a directory or a
+    // file that can not be opened are rejected
     File file(pngExportName.c_str());
-    if (file.isDirectory() || !file.canWrite()) {
+    if (file.isDirectory()) {
         fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.c_str());
         return FALSE;
     }
     FileOutputStream fos(pngExportName.c_str());
+    if (!fos.getFD().valid()) {
+        fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.c_str());
+        return FALSE;
+    }
     BufferedOutputStream writer(&fos);
     return exportPNG(writer, img);
 #endif

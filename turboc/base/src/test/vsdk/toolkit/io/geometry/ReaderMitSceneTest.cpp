@@ -7,6 +7,7 @@
 #include "java/lang/Exception.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/background/CubemapBackground.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
@@ -21,6 +22,8 @@
 #include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
+#include "vsdk/toolkit/environment/geometry/volume/BlobSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldSolid.h"
@@ -577,6 +580,181 @@ TEST(ReaderMitSceneTest, given_mitSurfaceWithIndex_when_reading_then_materialKee
     EXPECT_DOUBLE_EQ(0.0, bodies.get(1)->getMaterial()->getRefractionCoefficient());
     EXPECT_DOUBLE_EQ(0.9, bodies.get(2)->getMaterial()->getRefractionCoefficient());
     EXPECT_DOUBLE_EQ(1.5, bodies.get(2)->getMaterial()->getIndexOfRefraction());
+}
+
+// Writes the text as a file of the temporary folder.
+static String writeTempFile(const char* name, const char* text)
+{
+    const String path = vitralTestTempDir() + name;
+    FILE* file = fopen(path.c_str(), "w");
+    if ( file != NULL ) {
+        fputs(text, file);
+        fclose(file);
+    }
+    return path;
+}
+
+// Reads the scene of the lines, written as a file of the temporary folder.
+static void readLines(const char* name, const char* lines, SimpleScene* scene)
+{
+    const String path = writeTempFile(name, lines);
+    ReaderMitScene reader;
+    reader.importEnvironment(path.c_str(), scene);
+    remove(path.c_str());
+}
+
+// Expects each of the scenes to be rejected.
+static void expectRejected(const char* name, const char* const* scenes, int count)
+{
+    int i;
+    for ( i = 0; i < count; ++i ) {
+        const String path = writeTempFile(name, scenes[i]);
+        SimpleScene scene;
+        ReaderMitScene reader;
+
+        // Action / Assert
+        EXPECT_THROW(reader.importEnvironment(path.c_str(), &scene), Exception);
+        remove(path.c_str());
+    }
+}
+
+TEST(ReaderMitSceneTest, given_blobScene_when_reading_then_buildsItsBlobs) {
+    // 1. Arrange
+    SimpleScene scene;
+    ReaderMitScene reader;
+
+    // Action
+    reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/blob_molecule.ray", &scene);
+
+    // Assert
+    ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
+    ASSERT_EQ(3, bodies.size());
+    const BlobSolid* atoms = vitralTestCast(bodies.get(1)->getGeometry(), BlobSolid::CLASS, (const BlobSolid*)0);
+    ASSERT_NE(NULL, atoms);
+    EXPECT_DOUBLE_EQ(0.6, atoms->getThreshold());
+    EXPECT_FALSE(atoms->usesSturmSequences());
+    EXPECT_EQ(4, atoms->getComponentCount());
+    EXPECT_DOUBLE_EQ(-0.6, atoms->getComponent(3).getStrength());
+    EXPECT_DOUBLE_EQ(0.7, atoms->getComponent(3).getRadius());
+    EXPECT_DOUBLE_EQ(-0.9, atoms->getComponent(3).getCenter().y());
+    const CsgBody* cut = vitralTestCast(bodies.get(2), CsgBody::CLASS, (const CsgBody*)0);
+    ASSERT_NE(NULL, cut);
+    ASSERT_EQ(2, cut->getLeafCount());
+    const BlobSolid* chain = vitralTestCast(cut->getLeaf(0)->getGeometry(), BlobSolid::CLASS, (const BlobSolid*)0);
+    ASSERT_NE(NULL, chain);
+    EXPECT_DOUBLE_EQ(0.5, chain->getThreshold());
+    EXPECT_TRUE(chain->usesSturmSequences());
+    EXPECT_EQ(4, chain->getComponentCount());
+    // The transform places the csg body
+    EXPECT_DOUBLE_EQ(1.6, cut->getAffinePlacement().get(0, 3));
+}
+
+TEST(ReaderMitSceneTest, given_malformedBlobLines_when_reading_then_rejectsThem) {
+    // 1. Arrange
+    const char* scenes[7] = {"blob\nend\n", "blob 0.5 fast\nend\n",
+        "blob 0.5\ncomponent 1 1 0 0\nend\n", "blob 0.5\ncomponent 1 0 0 0 0\nend\n",
+        "blob 0.5\nend\n", "blob 0.5\nsphere 0 0 0 1\nend\n", "blob 0.5\ncomponent 1 1 0 0 0\n"};
+
+    // Action / Assert
+    expectRejected("reader_mit_blob_malformed.ray", scenes, 7);
+}
+
+TEST(ReaderMitSceneTest, given_objCommand_when_reading_then_placesTheBodiesOfTheFile) {
+    // 1. Arrange
+    const String model = writeTempFile("reader_mit_obj_triangle.obj",
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
+    SimpleScene scene;
+
+    // Action
+    readLines("reader_mit_obj.ray",
+        "rotation 0.3 0 0\nobj reader_mit_obj_triangle.obj 1 2 3 2\nrotation 0 0 0\n"
+        "obj \"reader_mit_obj_triangle.obj\" -1 0 0\n", &scene);
+    remove(model.c_str());
+
+    // Assert
+    ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
+    ASSERT_EQ(2, bodies.size());
+    EXPECT_NE(NULL, vitralTestCast(bodies.get(0)->getGeometry(), TriangleMeshGroup::CLASS, (const TriangleMeshGroup*)0));
+    EXPECT_NE(NULL, bodies.get(0)->getMaterial());
+    EXPECT_TRUE(bodies.get(0)->getPosition() == Vector3Dd(1, 2, 3));
+    EXPECT_TRUE(bodies.get(0)->getScale() == Vector3Dd(2, 2, 2));
+    const Matrix4x4d rotation = Matrix4x4d().eulerAnglesRotation(0.3, 0, 0);
+    int row;
+    int column;
+    for ( row = 0; row < 4; ++row ) {
+        for ( column = 0; column < 4; ++column ) {
+            EXPECT_NEAR(rotation.get(row, column), bodies.get(0)->getRotation().get(row, column), 1e-12);
+        }
+    }
+    EXPECT_TRUE(bodies.get(1)->getPosition() == Vector3Dd(-1, 0, 0));
+    EXPECT_TRUE(bodies.get(1)->getScale() == Vector3Dd(1, 1, 1));
+    EXPECT_DOUBLE_EQ(1.0, bodies.get(1)->getRotation().get(0, 0));
+}
+
+TEST(ReaderMitSceneTest, given_malformedObjLines_when_reading_then_rejectsThem) {
+    // 1. Arrange
+    const String model = writeTempFile("reader_mit_obj_rejected.obj",
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
+    const char* scenes[5] = {"obj reader_mit_obj_rejected.obj 1 2\n",
+        "obj reader_mit_obj_rejected.obj 1 2 3 0\n", "obj reader_mit_obj_missing.obj 0 0 0\n",
+        "transform 1 0 0 0 0 1 0 0 0 0 1 0\nobj reader_mit_obj_rejected.obj 0 0 0\n",
+        "csg union\nobj reader_mit_obj_rejected.obj 0 0 0\nend\n"};
+
+    // Action / Assert
+    expectRejected("reader_mit_obj_malformed.ray", scenes, 5);
+    remove(model.c_str());
+}
+
+TEST(ReaderMitSceneTest, given_polyhedralCommands_when_reading_then_buildsPlacedSolids) {
+    // 1. Arrange
+    SimpleScene scene;
+
+    // Action
+    readLines("reader_mit_polyhedral.ray",
+        "polybox 1 2 3 2 4 6\nappel 2 0 0 1 0.5\nappel 3 0 0 0\n", &scene);
+
+    // Assert
+    ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
+    ASSERT_EQ(3, bodies.size());
+    EXPECT_NE(NULL, vitralTestCast(bodies.get(0)->getGeometry(), PolyhedralBoundedSolid::CLASS,
+                                   (const PolyhedralBoundedSolid*)0));
+    const double box[6] = {-1, -2, -3, 1, 2, 3};
+    double* minMax = bodies.get(0)->getGeometry()->getMinMax();
+    int i;
+    for ( i = 0; i < 6; ++i ) {
+        EXPECT_NEAR(box[i], minMax[i], 1e-12);
+    }
+    delete[] minMax;
+    EXPECT_TRUE(bodies.get(0)->getPosition() == Vector3Dd(1, 2, 3));
+    // The APPEL objects are centered on the origin.
+    double* appel = bodies.get(1)->getGeometry()->getMinMax();
+    EXPECT_NEAR(0, appel[0] + appel[3], 1e-12);
+    EXPECT_NEAR(0, appel[1] + appel[4], 1e-12);
+    EXPECT_NEAR(0, appel[2] + appel[5], 1e-12);
+    delete[] appel;
+    EXPECT_TRUE(bodies.get(1)->getPosition() == Vector3Dd(0, 0, 1));
+    EXPECT_TRUE(bodies.get(1)->getScale() == Vector3Dd(0.5, 0.5, 0.5));
+    EXPECT_TRUE(bodies.get(2)->getScale() == Vector3Dd(1, 1, 1));
+}
+
+TEST(ReaderMitSceneTest, given_malformedPolyhedralLines_when_reading_then_rejectsThem) {
+    // 1. Arrange
+    const char* scenes[6] = {"polybox 0 0 0 1 1 0\n", "polybox 0 0 0 1 1\n", "appel 1 0 0\n",
+        "appel 2 0 0 0 -1\n", "appel 0 0 0 0\n", "csg union\npolybox 0 0 0 1 1 1\nend\n"};
+
+    // Action / Assert
+    expectRejected("reader_mit_polyhedral_malformed.ray", scenes, 6);
+}
+
+TEST(ReaderMitSceneTest, given_blocksWithCommandsOfOtherBlocks_when_reading_then_rejectsThem) {
+    // 1. Arrange
+    const char* scenes[6] = {"triangles\nv 0 0 0\nq 1 2 3 4\nend\n",
+        "quads\nv 0 0 0\nf 1 2 3\nend\n", "triangles\nquads\nend\nend\n",
+        "csg union\ncylinder 0 0 0 1 1 1\nsphere 0 0 0 1\nend\n",
+        "csg union\nquads\nend\nend\n", "transform 1 0 0 0 0 1 0 0 0 0 1 0\nquads\nend\n"};
+
+    // Action / Assert
+    expectRejected("reader_mit_blocks_malformed.ray", scenes, 6);
 }
 
 VITRAL_TEST_MAIN()

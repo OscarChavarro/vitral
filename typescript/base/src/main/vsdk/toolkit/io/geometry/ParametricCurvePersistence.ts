@@ -1,36 +1,163 @@
 import { Double } from "../../../../java/lang/Double.js";
-import { ArrayIndexOutOfBoundsException } from "../../../../java/lang/ArrayIndexOutOfBoundsException.js";
 import { Integer } from "../../../../java/lang/Integer.js";
-import { NullPointerException } from "../../../../java/lang/NullPointerException.js";
-import { Pattern } from "../../../../java/util/regex/Pattern.js";
+import { NumberFormatException } from "../../../../java/lang/NumberFormatException.js";
 import type { Document } from "../../../../org/w3c/dom/Document.js";
 import type { Element } from "../../../../org/w3c/dom/Element.js";
-import type { NamedNodeMap } from "../../../../org/w3c/dom/NamedNodeMap.js";
 import type { Node } from "../../../../org/w3c/dom/Node.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { ParametricCurve } from "../../environment/geometry/curve/ParametricCurve.js";
 import { PersistenceElement } from "../PersistenceElement.js";
 import { XmlException } from "../XmlException.js";
 
+/** The DOM `Node.ELEMENT_NODE`, which is not a global outside browsers. */
+const ELEMENT_NODE = 1;
+
 /**
 Port of `vsdk.toolkit.io.geometry.ParametricCurvePersistence`, over the W3C
-DOM interfaces (`org.w3c.dom` maps to the standard DOM types). Java's
-`getNodeName()`, `getAttributes()`, `getNodeValue()`, `getLocalName()`,
-`getChildNodes()` and `setTextContent()` are the DOM properties of the same
-names. A non-element node has no `attributes` in the DOM, where Java answers
-null. Java catches a `TransformerFactoryConfigurationError` in `toElement`,
-which no DOM call throws; that catch has no counterpart.
+DOM interfaces (`org.w3c.dom` maps to the standard DOM types; Java's
+`getNodeName()`, `getChildNodes()` and `getTextContent()` are the DOM
+properties of the same names).
+
+XML persistence of a `ParametricCurve`:
+<pre>
+&lt;ParametricCurve approximationSteps="12"&gt;
+  &lt;Point type="4"&gt;
+    &lt;Vector3Dd&gt;0.0 0.0 0.0&lt;/Vector3Dd&gt; ...
+  &lt;/Point&gt; ...
+&lt;/ParametricCurve&gt;
+</pre>
+Each `Point` has the type of the point and its vectors, as many as the point
+has (none for a `BREAK`, whose vectors are null). Nodes that are not
+elements, like the white space of an indented file, are skipped. The element
+names are compared with `nodeName`, so the nodes may come from any document,
+namespace aware or not.
 */
 export class ParametricCurvePersistence extends PersistenceElement {
     public static readonly rootName = "ParametricCurve";
-    private static readonly nodesNames: readonly string[] = ["Point", "Vector3Dd"];
-    private static readonly curveAttributesNames: readonly string[] = ["approximationSteps"];
-    private static readonly pointAttributesNames: readonly string[] = ["type"];
-    private static readonly SPACE = Pattern.compile(" ");
+    private static readonly POINT = "Point";
+    private static readonly VECTOR = "Vector3Dd";
+    private static readonly APPROXIMATION_STEPS = "approximationSteps";
+    private static readonly TYPE = "type";
 
-    /** Java's `Node.getAttributes()`: null for a node that is not an element. */
-    public static attributesOf(node: Node): NamedNodeMap | null {
-        return (node as Partial<Element>).attributes ?? null;
+    /**
+    @param nodeRoot a `ParametricCurve` element
+    @return a new curve with the points of the element
+    @throws XmlException if the node is not a curve, or an attribute or a
+    vector is malformed
+    */
+    public static nodeToParametricCurve(nodeRoot: Node | null): ParametricCurve {
+        if (!ParametricCurvePersistence.isElement(nodeRoot, ParametricCurvePersistence.rootName)) {
+            throw new XmlException("The node is not a curve");
+        }
+        const curveElement = nodeRoot as Element;
+        const curve = new ParametricCurve();
+        if (curveElement.hasAttribute(ParametricCurvePersistence.APPROXIMATION_STEPS)) {
+            curve.setApproximationSteps(
+                ParametricCurvePersistence.integerAttribute(
+                    curveElement,
+                    ParametricCurvePersistence.APPROXIMATION_STEPS,
+                ),
+            );
+        }
+
+        for (const point of ParametricCurvePersistence.childElements(curveElement, ParametricCurvePersistence.POINT)) {
+            if (!point.hasAttribute(ParametricCurvePersistence.TYPE)) {
+                throw new XmlException("A point has no type");
+            }
+            const type = ParametricCurvePersistence.integerAttribute(point, ParametricCurvePersistence.TYPE);
+            const vectorElements = ParametricCurvePersistence.childElements(point, ParametricCurvePersistence.VECTOR);
+            let vectors: Vector3Dd[] | null = null;
+            if (vectorElements.length > 0) {
+                vectors = vectorElements.map((element) => ParametricCurvePersistence.toVector(element));
+            }
+            curve.addPoint(vectors, type);
+        }
+        return curve;
+    }
+
+    /**
+    @param curve curve to write
+    @param document document that creates the nodes
+    @return a new `ParametricCurve` element, not yet in the document
+    */
+    public static toElement(curve: ParametricCurve, document: Document): Element {
+        const curveElement = document.createElement(ParametricCurvePersistence.rootName);
+        curveElement.setAttribute(ParametricCurvePersistence.APPROXIMATION_STEPS, "" + curve.getApproximationSteps());
+        for (let i = 0; i < curve.getPointSize(); i++) {
+            const point = document.createElement(ParametricCurvePersistence.POINT);
+            point.setAttribute(ParametricCurvePersistence.TYPE, "" + curve.types[i]!);
+            const vectors = curve.getPoint(i);
+            for (let j = 0; vectors !== null && j < vectors.length; j++) {
+                const vector = document.createElement(ParametricCurvePersistence.VECTOR);
+                const v = vectors[j]!;
+                vector.textContent =
+                    Double.toString(v.x()) + " " + Double.toString(v.y()) + " " + Double.toString(v.z());
+                point.appendChild(vector);
+            }
+            curveElement.appendChild(point);
+        }
+        return curveElement;
+    }
+
+    /** True when the node is an element with the name. */
+    public static isElement(node: Node | null, name: string): boolean {
+        return node !== null && node.nodeType === ELEMENT_NODE && node.nodeName === name;
+    }
+
+    /** The child elements of the element with the name, in order. */
+    public static childElements(parent: Element, name: string): Element[] {
+        const children: Element[] = [];
+        const nodes = parent.childNodes;
+        for (let i = 0; i < nodes.length; i++) {
+            const node = nodes.item(i);
+            if (ParametricCurvePersistence.isElement(node, name)) {
+                children.push(node as Element);
+            }
+        }
+        return children;
+    }
+
+    /**
+    The value of an attribute of the element as an integer.
+    @throws XmlException if it is not an integer
+    */
+    public static integerAttribute(element: Element, name: string): number {
+        const value = ParametricCurvePersistence.javaTrim(element.getAttribute(name) ?? "");
+        try {
+            return Integer.parseInt(value);
+        } catch (e) {
+            if (e instanceof NumberFormatException) {
+                throw new XmlException("The attribute " + name + ' "' + value + '" is not an integer', e);
+            }
+            throw e;
+        }
+    }
+
+    /**
+    The vector of a `Vector3Dd` element: three numbers separated by white
+    space.
+    @throws XmlException if it has not three numbers
+    */
+    private static toVector(element: Element): Vector3Dd {
+        const text = ParametricCurvePersistence.javaTrim(element.textContent ?? "");
+        // Java's split("\\s+") of a trimmed text (Java's \\s has U+000B)
+        // eslint-disable-next-line no-control-regex
+        const coordinates = text.split(/[ \t\n\x0B\f\r]+/);
+        if (coordinates.length !== 3) {
+            throw new XmlException('The vector "' + text + '" has not three coordinates');
+        }
+        try {
+            return new Vector3Dd(
+                Double.parseDouble(coordinates[0]!),
+                Double.parseDouble(coordinates[1]!),
+                Double.parseDouble(coordinates[2]!),
+            );
+        } catch (e) {
+            if (e instanceof NumberFormatException) {
+                throw new XmlException('The vector "' + text + '" is malformed', e);
+            }
+            throw e;
+        }
     }
 
     /** Java's `String.trim()`: removes the code units up to U+0020. */
@@ -40,99 +167,5 @@ export class ParametricCurvePersistence extends PersistenceElement {
         while (start < end && text.charCodeAt(start) <= 0x20) start++;
         while (end > start && text.charCodeAt(end - 1) <= 0x20) end--;
         return text.substring(start, end);
-    }
-
-    /** A Java dereference of a possibly null reference. */
-    private static deref<T>(value: T | null | undefined): T {
-        if (value === null || value === undefined) {
-            throw new NullPointerException();
-        }
-        return value;
-    }
-
-    public static nodeToParametricCurve(nodeRoot: Node): ParametricCurve {
-        if (nodeRoot.nodeName !== ParametricCurvePersistence.rootName) {
-            throw new XmlException("The node no is a curve ");
-        }
-        const curve = new ParametricCurve();
-        let atts = ParametricCurvePersistence.attributesOf(nodeRoot);
-        if (atts !== null) {
-            let atributo: Node | null;
-            atributo = atts.getNamedItem(ParametricCurvePersistence.curveAttributesNames[0]!);
-            if (atributo !== null) {
-                const approximationSteps = ParametricCurvePersistence.deref(atributo.nodeValue);
-                if ("" !== approximationSteps) {
-                    curve.setApproximationSteps(Integer.parseInt(approximationSteps));
-                }
-            }
-        }
-
-        const nodeList = nodeRoot.childNodes;
-        for (let i = 0; i < nodeList.length; i++) {
-            let nodo: Node;
-            nodo = nodeList.item(i)!;
-            const subNodos = nodo.childNodes;
-            const v3: (Vector3Dd | null)[] = [null, null, null];
-            let pos = 0;
-            for (let j = 0; j < subNodos.length; j++) {
-                const subNodo = subNodos.item(j)!;
-                const localName = (subNodo as Partial<Element>).localName ?? null;
-                if (localName !== null && localName === ParametricCurvePersistence.nodesNames[1]) {
-                    const subNodo2 = ParametricCurvePersistence.deref(subNodo.firstChild);
-                    const coors = ParametricCurvePersistence.SPACE.split(
-                        ParametricCurvePersistence.javaTrim(ParametricCurvePersistence.deref(subNodo2.nodeValue)),
-                    );
-                    if (pos >= v3.length) {
-                        throw new ArrayIndexOutOfBoundsException(
-                            "Index " + pos + " out of bounds for length " + v3.length,
-                        );
-                    }
-                    v3[pos] = new Vector3Dd(
-                        Double.parseDouble(ParametricCurvePersistence.at(coors, 0)),
-                        Double.parseDouble(ParametricCurvePersistence.at(coors, 1)),
-                        Double.parseDouble(ParametricCurvePersistence.at(coors, 2)),
-                    );
-                    pos++;
-                }
-            }
-            atts = ParametricCurvePersistence.attributesOf(nodo);
-            if (atts !== null) {
-                const atributo = ParametricCurvePersistence.deref(
-                    atts.getNamedItem(ParametricCurvePersistence.pointAttributesNames[0]!),
-                );
-                const type = ParametricCurvePersistence.deref(atributo.nodeValue);
-                if ("" !== type) {
-                    curve.addPoint(v3 as Vector3Dd[], Integer.parseInt(type));
-                }
-            }
-        }
-        return curve;
-    }
-
-    /** A Java array read, with its bounds check. */
-    private static at(values: string[], index: number): string {
-        if (index >= values.length) {
-            throw new ArrayIndexOutOfBoundsException("Index " + index + " out of bounds for length " + values.length);
-        }
-        return values[index]!;
-    }
-
-    public static toElement(curve: ParametricCurve, document: Document): Element {
-        const nodeCurve = document.createElement(ParametricCurvePersistence.rootName);
-        nodeCurve.setAttribute(ParametricCurvePersistence.curveAttributesNames[0]!, "" + curve.getApproximationSteps());
-        for (let i = 0; i < curve.getPointSize(); i++) {
-            const ePoint = document.createElement(ParametricCurvePersistence.nodesNames[0]!);
-            ePoint.setAttribute(ParametricCurvePersistence.pointAttributesNames[0]!, curve.types[i]! + "");
-            const v3 = ParametricCurvePersistence.deref(curve.getPoint(i));
-            for (let j = 0; j < v3.length; j++) {
-                const eVector = document.createElement(ParametricCurvePersistence.nodesNames[1]!);
-                const v = ParametricCurvePersistence.deref(v3[j]);
-                eVector.textContent =
-                    Double.toString(v.x()) + " " + Double.toString(v.y()) + " " + Double.toString(v.z());
-                ePoint.appendChild(eVector);
-            }
-            nodeCurve.appendChild(ePoint);
-        }
-        return nodeCurve;
     }
 }

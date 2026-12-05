@@ -34,19 +34,14 @@ style classes. This serves three purposes:
   - To provide a place to locate operations common to all persistence classes
     and persistence private utility/supporting classes.  In particular, this
     class contains basic low level persistence operations for converting bit
-    streams from and to basic numeric data types. Note that this code is NOT
-    portable, as it needs explicit programmer configuration for little-endian
-    or big-endian hardware platform (programmer should take care about how
-    to configure attribute bigEndianArchitecture).
+    streams from and to basic numeric data types. The conversions compose
+    the values from their bytes with shifts, so they give the same result
+    on little-endian and big-endian hardware.
   - To provide means of accessing some operating system's native library
     files and other basic file system management.
 
-Note that there are several methods used to handle byte arrays and change
-between little endian and bit endian orders. When the copies are done on
-the same order (from little endian to little endian or from big endian to
-big endian) the "Direct" versions are used. When copies are done on the
-reverse order (from little endian to big endian or from big endian to
-little endian) the "Invert" versions are used.
+The private "Direct" methods convert the bytes in little-endian order and
+the "Invert" ones in big-endian order.
 */
 class PersistenceElement {
   protected:
@@ -88,7 +83,7 @@ class PersistenceElement {
     static void writeSignedShortLE(OutputStream &os, int num);
 
     static long readLongLE(InputStream &is);
-    static void writeInt32LE(OutputStream &os, int num);
+    static void writeInt32LE(OutputStream &os, long num);
     static void writeInt64LE(OutputStream &os, long long num);
     static void writeDoubleLE(OutputStream &os, double num);
 
@@ -105,6 +100,10 @@ class PersistenceElement {
     static void writeLongLE(OutputStream &os, long num);
 
     static char *readAsciiFixedSizeString(InputStream &is, int size);
+    // Strings end with a null character and lines with '\n', without their
+    // '\r's (the last line may lack its '\n', and at the end of the stream a
+    // line is empty). They are returned as copies to free with free(); the
+    // ones of the Utf8 methods have the UTF-8 encoding of the text.
     static char *readAsciiString(InputStream &is);
     static char *readUtf8String(InputStream &is);
     static char *readUtf8Line(InputStream &is);
@@ -187,7 +186,6 @@ class PersistenceElement {
     static char *extractExtensionFromFile(const File &fd);
 
   private:
-    static const BOOLEAN bigEndianArchitecture;
 
     static void signedShort2byteArrayDirect(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
 
@@ -209,13 +207,8 @@ class PersistenceElement {
     static double byteArray2doubleInvert(const unsigned char *arr, int start);
 
     static BOOLEAN isInSet(unsigned char key, const unsigned char *set, int setLength);
-    static BOOLEAN buildUtf8Char(const unsigned char arr[2], unsigned char outBytes[2]);
     static char *duplicateCString(const char *text);
-    static char *joinCString2(const char *left, const char *right);
     static char *joinCString3(const char *first, const char *second, const char *third);
-    static BOOLEAN containsCString(const char *text, const char *fragment);
-    static BOOLEAN startsWithCString(const char *text, const char *prefix);
-    static BOOLEAN endsWithCString(const char *text, const char *suffix);
     static BOOLEAN containsExistingLibrary(const char *pathList, char pathSeparator, const char *nativeLibname);
 };
 

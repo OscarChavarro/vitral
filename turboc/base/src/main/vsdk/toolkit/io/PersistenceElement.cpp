@@ -14,7 +14,6 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 
-const BOOLEAN PersistenceElement::bigEndianArchitecture = FALSE;
 
 int
 PersistenceElement::signedByte2unsignedInteger(unsigned char value) {
@@ -260,197 +259,134 @@ PersistenceElement::byteArray2longInvert(const unsigned char *arr, int start) {
     return accum;
 }
 
+// The bytes of a float or a double are in the memory of the host in the
+// order of its integers, which may be any: they are reordered to little
+// endian order (or back, the same reordering) without integers of their
+// size, which Turbo C++ has not (its int has 16 bits and its long long 32).
+static BOOLEAN
+hostIsLittleEndian()
+{
+    const unsigned short probe = 1;
+    return ((const unsigned char *)(&probe))[0] == 1 ? TRUE : FALSE;
+}
+
+static void
+reorderHostBytes(const unsigned char *in, unsigned char *out, int length)
+{
+    int i;
+    const BOOLEAN little = hostIsLittleEndian();
+    for ( i = 0; i < length; i++ ) {
+        if ( little ) {
+            out[i] = in[i];
+        }
+        else {
+            out[i] = in[length - 1 - i];
+        }
+    }
+}
+
+static void
+reverseBytes(const unsigned char *in, unsigned char *out, int length)
+{
+    int i;
+    for ( i = 0; i < length; i++ ) {
+        out[i] = in[length - 1 - i];
+    }
+}
+
 float
 PersistenceElement::byteArray2floatDirect(const unsigned char *arr, int start) {
-    int i;
-    const int len = 4;
-    int cnt;
-    unsigned char tmp[len];
-
-    for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-        tmp[cnt] = arr[i];
-    }
-
-    unsigned int accum = 0;
-    i = 0;
-    for ( int shiftBy = 0; shiftBy < 32; shiftBy += 8 ) {
-        accum |= ((unsigned int)(tmp[i] & 0xff)) << shiftBy;
-        i++;
-    }
-
+    unsigned char host[4];
+    reorderHostBytes(arr + start, host, 4);
     float out = 0.0F;
-    memcpy(&out, &accum, sizeof(float));
+    memcpy(&out, host, sizeof(float));
     return out;
 }
 
 double
 PersistenceElement::byteArray2doubleDirect(const unsigned char *arr, int start) {
-    int i;
-    const int len = 8;
-    int cnt;
-    unsigned char tmp[len];
-
-    for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-        tmp[cnt] = arr[i];
-    }
-
-    unsigned long long accum = 0;
-    i = 0;
-    for ( int shiftBy = 0; shiftBy < 64; shiftBy += 8 ) {
-        accum |= ((unsigned long long)(tmp[i] & 0xff)) << shiftBy;
-        i++;
-    }
-
+    unsigned char host[8];
+    reorderHostBytes(arr + start, host, 8);
     double out = 0.0;
-    memcpy(&out, &accum, sizeof(double));
+    memcpy(&out, host, sizeof(double));
     return out;
 }
 
 float
 PersistenceElement::byteArray2floatInvert(const unsigned char *arr, int start) {
-    int i;
-    const int len = 4;
-    int cnt = 3;
-    unsigned char tmp[len];
-    for ( i = start; i < (start + len); i++ ) {
-        tmp[cnt] = arr[i];
-        cnt--;
-    }
-
-    unsigned int accum = 0;
-    i = 0;
-    for ( int shiftBy = 0; shiftBy < 32; shiftBy += 8 ) {
-        accum |= ((unsigned int)(tmp[i] & 0xff)) << shiftBy;
-        i++;
-    }
-
-    float out = 0.0F;
-    memcpy(&out, &accum, sizeof(float));
-    return out;
+    unsigned char littleEndian[4];
+    reverseBytes(arr + start, littleEndian, 4);
+    return byteArray2floatDirect(littleEndian, 0);
 }
 
 double
 PersistenceElement::byteArray2doubleInvert(const unsigned char *arr, int start) {
-    int i;
-    const int len = 8;
-    int cnt = 7;
-    unsigned char tmp[len];
-    for ( i = start; i < (start + len); i++ ) {
-        tmp[cnt] = arr[i];
-        cnt--;
-    }
-
-    unsigned long long accum = 0;
-    i = 0;
-    for ( int shiftBy = 0; shiftBy < 64; shiftBy += 8 ) {
-        accum |= ((unsigned long long)(tmp[i] & 0xff)) << shiftBy;
-        i++;
-    }
-
-    double out = 0.0;
-    memcpy(&out, &accum, sizeof(double));
-    return out;
+    unsigned char littleEndian[8];
+    reverseBytes(arr + start, littleEndian, 8);
+    return byteArray2doubleDirect(littleEndian, 0);
 }
 
 int
 PersistenceElement::byteArray2signedShortBE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2signedShortDirect(arr, start);
-    }
     return byteArray2signedShortInvert(arr, start);
 }
 
 void
 PersistenceElement::signedShort2byteArrayBE(unsigned char *arr, int start, int num) {
-    if ( bigEndianArchitecture ) {
-        signedShort2byteArrayDirect(arr, start, num);
-    }
     signedShort2byteArrayInvert(arr, start, num);
 }
 
 void
 PersistenceElement::signedShort2byteArrayLE(unsigned char *arr, int start, int num) {
-    if ( bigEndianArchitecture ) {
-        signedShort2byteArrayInvert(arr, start, num);
-    }
     signedShort2byteArrayDirect(arr, start, num);
 }
 
 int
 PersistenceElement::byteArray2signedShortLE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2signedShortInvert(arr, start);
-    }
     return byteArray2signedShortDirect(arr, start);
 }
 
 long
 PersistenceElement::byteArray2longBE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2longDirect(arr, start);
-    }
     return byteArray2longInvert(arr, start);
 }
 
 long
 PersistenceElement::byteArray2longLE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2longInvert(arr, start);
-    }
     return byteArray2longDirect(arr, start);
 }
 
 float
 PersistenceElement::byteArray2floatBE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return ((float)(byteArray2longDirect(arr, start)));
-    }
-    return ((float)(byteArray2longInvert(arr, start)));
+    return byteArray2floatInvert(arr, start);
 }
 
 void
 PersistenceElement::float2byteArrayBE(unsigned char *arr, int start, float num) {
-    unsigned int bits = 0;
-    memcpy(&bits, &num, sizeof(unsigned int));
-    const long a = ((long)(bits));
-    if ( bigEndianArchitecture ) {
-        signedInt2byteArrayDirect(arr, start, a);
-    }
-    signedInt2byteArrayInvert(arr, start, a);
+    unsigned char littleEndian[4];
+    float2byteArrayLE(littleEndian, 0, num);
+    reverseBytes(littleEndian, arr + start, 4);
 }
 
 void
 PersistenceElement::float2byteArrayLE(unsigned char *arr, int start, float num) {
-    unsigned int bits = 0;
-    memcpy(&bits, &num, sizeof(unsigned int));
-    const long a = ((long)(bits));
-    if ( bigEndianArchitecture ) {
-        signedInt2byteArrayInvert(arr, start, a);
-    }
-    signedInt2byteArrayDirect(arr, start, a);
+    unsigned char host[4];
+    memcpy(host, &num, sizeof(float));
+    reorderHostBytes(host, arr + start, 4);
 }
 
 float
 PersistenceElement::byteArray2floatLE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2floatInvert(arr, start);
-    }
     return byteArray2floatDirect(arr, start);
 }
 
 double
 PersistenceElement::byteArray2doubleLE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2doubleInvert(arr, start);
-    }
     return byteArray2doubleDirect(arr, start);
 }
 
 double
 PersistenceElement::byteArray2doubleBE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2doubleDirect(arr, start);
-    }
     return byteArray2doubleInvert(arr, start);
 }
 
@@ -495,24 +431,35 @@ PersistenceElement::readLongLE(InputStream &is) {
 }
 
 void
-PersistenceElement::writeInt32LE(OutputStream &os, int num) {
-    writeLongLE(os, ((long)(num)));
+PersistenceElement::writeInt32LE(OutputStream &os, long num) {
+    writeLongLE(os, num);
 }
 
 void
 PersistenceElement::writeInt64LE(OutputStream &os, long long num) {
+#ifdef VSDK_HAS_LONG_LONG
     const unsigned long long bits = ((unsigned long long)(num));
-    const int low = ((int)(bits & VSDK_ULL(0xFFFFFFFF)));
-    const int high = ((int)((bits >> 32) & VSDK_ULL(0xFFFFFFFF)));
-    writeInt32LE(os, low);
-    writeInt32LE(os, high);
+    writeInt32LE(os, ((long)(bits & VSDK_ULL(0xFFFFFFFF))));
+    writeInt32LE(os, ((long)((bits >> 32) & VSDK_ULL(0xFFFFFFFF))));
+#else
+    // A long long of 32 bits: the high half is its sign
+    writeInt32LE(os, ((long)(num)));
+    if ( num < 0 ) {
+        writeInt32LE(os, -1L);
+    }
+    else {
+        writeInt32LE(os, 0L);
+    }
+#endif
 }
 
 void
 PersistenceElement::writeDoubleLE(OutputStream &os, double num) {
-    unsigned long long bits = 0;
-    memcpy(&bits, &num, sizeof(double));
-    writeInt64LE(os, ((long long)(bits)));
+    unsigned char host[8];
+    unsigned char littleEndian[8];
+    memcpy(host, &num, sizeof(double));
+    reorderHostBytes(host, littleEndian, 8);
+    writeBytes(os, littleEndian, 8);
 }
 
 /**
@@ -552,11 +499,7 @@ float
 PersistenceElement::readFloatBE(InputStream &is) {
     unsigned char byteBuffer4byte[4] = {0};
     readBytes(is, byteBuffer4byte, 4);
-    const long i = byteArray2longBE(byteBuffer4byte, 0);
-    const unsigned int j = ((unsigned int)(i));
-    float out = 0.0F;
-    memcpy(&out, &j, sizeof(float));
-    return out;
+    return byteArray2floatBE(byteBuffer4byte, 0);
 }
 
 void
@@ -576,9 +519,6 @@ PersistenceElement::writeFloatLE(OutputStream &os, float num) {
 void
 PersistenceElement::writeLongBE(OutputStream &os, long num) {
     unsigned char bytesForLong[4] = {0};
-    if ( bigEndianArchitecture ) {
-        signedInt2byteArrayDirect(bytesForLong, 0, num);
-    }
     signedInt2byteArrayInvert(bytesForLong, 0, num);
     writeBytes(os, bytesForLong, 4);
 }
@@ -586,9 +526,6 @@ PersistenceElement::writeLongBE(OutputStream &os, long num) {
 void
 PersistenceElement::writeLongLE(OutputStream &os, long num) {
     unsigned char bytesForLong[4] = {0};
-    if ( bigEndianArchitecture ) {
-        signedInt2byteArrayInvert(bytesForLong, 0, num);
-    }
     signedInt2byteArrayDirect(bytesForLong, 0, num);
     writeBytes(os, bytesForLong, 4);
 }
@@ -641,134 +578,29 @@ PersistenceElement::readAsciiString(InputStream &is) {
     return msg;
 }
 
-BOOLEAN
-PersistenceElement::buildUtf8Char(const unsigned char arr[2], unsigned char outBytes[2]) {
-    const int a = signedByte2unsignedInteger(arr[0]);
-    const int b = signedByte2unsignedInteger(arr[1]);
-
-    if ( ((a >> 5) == 0x06) && ((b >> 6) == 0x02) ) {
-        outBytes[0] = arr[0];
-        outBytes[1] = arr[1];
-        return TRUE;
-    }
-
-    return FALSE;
-}
-
 char *
 PersistenceElement::readUtf8String(InputStream &is) {
-    unsigned char character[1] = {0};
-    unsigned char pair[2] = {0, 0};
-    unsigned char utf8Char[2] = {0, 0};
-    ArrayList<unsigned char> bytes(64);
-
-    do {
-        readBytes(is, character, 1);
-
-        if ( character[0] != 0x00 && ((character[0] >> 7) == 0) ) {
-            if ( !bytes.add(character[0]) ) {
-                Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8String", "allocation failure");
-                return duplicateCString("");
-            }
-        } else if ( character[0] != 0x00 ) {
-            pair[0] = character[0];
-            readBytes(is, character, 1);
-            if ( character[0] == 0x00 ) {
-                break;
-            }
-            pair[1] = character[0];
-            if ( buildUtf8Char(pair, utf8Char) ) {
-                if ( !bytes.add(utf8Char[0]) || !bytes.add(utf8Char[1]) ) {
-                    Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8String", "allocation failure");
-                    return duplicateCString("");
-                }
-            } else {
-                System::err.print("* UNHANDLED UTF sequence while reading UTF-8 string\n");
-            }
-        }
-    } while ( character[0] != 0x00 );
-
-    const size_t length = ((size_t)(bytes.size()));
-    char *msg = ((char *)(malloc(length + 1)));
-    if ( msg == NULL ) {
-        Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8String", "allocation failure");
-        return duplicateCString("");
-    }
-    for ( long int i = 0; i < bytes.size(); i++ ) {
-        msg[i] = ((char)(bytes.get(i)));
-    }
-    msg[length] = '\0';
-    return msg;
+    // The bytes of the string are its UTF-8 encoding
+    return readAsciiString(is);
 }
 
 char *
 PersistenceElement::readUtf8Line(InputStream &is) {
-    unsigned char character[1] = {0};
-    unsigned char pair[2] = {0, 0};
-    unsigned char utf8Char[2] = {0, 0};
-    ArrayList<unsigned char> bytes(64);
-
-    do {
-        readBytes(is, character, 1);
-        if ( character[0] == 0x00 ) {
-            break;
-        }
-
-        if ( character[0] != '\n' && character[0] != '\r' && ((character[0] >> 7) == 0) ) {
-            if ( !bytes.add(character[0]) ) {
-                Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8Line", "allocation failure");
-                return duplicateCString("");
-            }
-        } else if ( character[0] != '\n' && character[0] != '\r' ) {
-            pair[0] = character[0];
-            readBytes(is, character, 1);
-            if ( character[0] == 0x00 ) {
-                break;
-            }
-            pair[1] = character[0];
-            if ( buildUtf8Char(pair, utf8Char) ) {
-                if ( !bytes.add(utf8Char[0]) || !bytes.add(utf8Char[1]) ) {
-                    Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8Line", "allocation failure");
-                    return duplicateCString("");
-                }
-            }
-        }
-    } while ( character[0] != '\n' );
-
-    const size_t length = ((size_t)(bytes.size()));
-    char *msg = ((char *)(malloc(length + 1)));
-    if ( msg == NULL ) {
-        Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8Line", "allocation failure");
-        return duplicateCString("");
-    }
-    for ( long int i = 0; i < bytes.size(); i++ ) {
-        msg[i] = ((char)(bytes.get(i)));
-    }
-    msg[length] = '\0';
-    return msg;
+    // The bytes of the line are its UTF-8 encoding
+    return readAsciiLine(is);
 }
 
 char *
 PersistenceElement::readAsciiLine(InputStream &is) {
-    unsigned char character[1] = {0};
     ArrayList<unsigned char> bytes(64);
 
-    while ( TRUE ) {
-        readBytes(is, character, 1);
-        if ( character[0] == 0x00 ) {
-            break;
+    int character = is.read();
+    while ( character >= 0 && character != '\n' ) {
+        if ( character != '\r' && !bytes.add(((unsigned char)(character))) ) {
+            Logger::reportMessage("PersistenceElement", Logger::ERROR, "readAsciiLine", "allocation failure");
+            return duplicateCString("");
         }
-
-        if ( character[0] != '\n' && character[0] != '\r' ) {
-            if ( !bytes.add(character[0]) ) {
-                Logger::reportMessage("PersistenceElement", Logger::ERROR, "readAsciiLine", "allocation failure");
-                return duplicateCString("");
-            }
-        }
-
-        if ( character[0] == '\n' ) {
-            break;
-        }
+        character = is.read();
     }
 
     const size_t length = ((size_t)(bytes.size()));
@@ -881,23 +713,6 @@ PersistenceElement::duplicateCString(const char *text) {
     return copy;
 }
 
-char *
-PersistenceElement::joinCString2(const char *left, const char *right) {
-    const char *leftText = left == NULL ? "" : left;
-    const char *rightText = right == NULL ? "" : right;
-
-    const size_t leftLength = strlen(leftText);
-    const size_t rightLength = strlen(rightText);
-    char *joined = ((char *)(malloc(leftLength + rightLength + 1)));
-    if ( joined == NULL ) {
-        return NULL;
-    }
-
-    memcpy(joined, leftText, leftLength);
-    memcpy(joined + leftLength, rightText, rightLength);
-    joined[leftLength + rightLength] = '\0';
-    return joined;
-}
 
 char *
 PersistenceElement::joinCString3(const char *first, const char *second, const char *third) {
@@ -920,39 +735,8 @@ PersistenceElement::joinCString3(const char *first, const char *second, const ch
     return joined;
 }
 
-BOOLEAN
-PersistenceElement::containsCString(const char *text, const char *fragment) {
-    if ( text == NULL || fragment == NULL ) {
-        return FALSE;
-    }
-    return strstr(text, fragment) != NULL;
-}
 
-BOOLEAN
-PersistenceElement::startsWithCString(const char *text, const char *prefix) {
-    if ( text == NULL || prefix == NULL ) {
-        return FALSE;
-    }
-    const size_t textLength = strlen(text);
-    const size_t prefixLength = strlen(prefix);
-    if ( prefixLength > textLength ) {
-        return FALSE;
-    }
-    return strncmp(text, prefix, prefixLength) == 0;
-}
 
-BOOLEAN
-PersistenceElement::endsWithCString(const char *text, const char *suffix) {
-    if ( text == NULL || suffix == NULL ) {
-        return FALSE;
-    }
-    const size_t textLength = strlen(text);
-    const size_t suffixLength = strlen(suffix);
-    if ( suffixLength > textLength ) {
-        return FALSE;
-    }
-    return strncmp(text + textLength - suffixLength, suffix, suffixLength) == 0;
-}
 
 BOOLEAN
 PersistenceElement::containsExistingLibrary(const char *pathList, char pathSeparator, const char *nativeLibname) {

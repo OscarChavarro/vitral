@@ -883,17 +883,23 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/editor/GenericEditorTest.cpp
     src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.cpp
     src/test/vsdk/toolkit/gui/viewport/ViewportSetRenderModesTest.cpp
+    src/test/vsdk/toolkit/io/FileLocatorTest.cpp
     src/test/vsdk/toolkit/io/PersistenceElementTest.cpp
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderMitSceneTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderObjTest.cpp
+    src/test/vsdk/toolkit/io/geometry/WriterObjTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ParametricCurvePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderPlyTest.cpp
     src/test/vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizerTest.cpp
     src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/RGBColorPalettePersistenceTest.cpp
     src/test/vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest.cpp
+    src/test/vsdk/toolkit/io/wrapper/FileUncompressWrapperTest.cpp
     src/test/vsdk/toolkit/media/GrayScalePaletteTest.cpp
     src/test/vsdk/toolkit/media/ImageTest.cpp
     src/test/vsdk/toolkit/media/IndexedColorImageUncompressedTest.cpp
@@ -936,6 +942,10 @@ if(VITRAL_BUILD_TESTS)
   # Tests that read JPEG files (cubemap faces) need the optional decoder.
   if(WITH_JPEG)
     target_compile_definitions(vitral_base_tests PRIVATE VITRAL_WITH_JPEG)
+  endif()
+  # Tests that write PNG files fail, and are not skipped, when it is built in.
+  if(WITH_PNG)
+    target_compile_definitions(vitral_base_tests PRIVATE VITRAL_WITH_PNG)
   endif()
   include(GoogleTest)
   gtest_discover_tests(vitral_base_tests DISCOVERY_TIMEOUT 60)

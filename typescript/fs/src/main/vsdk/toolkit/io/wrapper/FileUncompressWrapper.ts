@@ -8,27 +8,42 @@ import { PipeInputStream } from "./PipeInputStream.js";
 import { PipeOutputStream } from "./PipeOutputStream.js";
 import { StreamOpenMode } from "./StreamOpenMode.js";
 
+/**
+Opens a file through the program that compresses it, chosen by its extension
+(`.gz`, `.Z`, `.bz` and `.bz2`), or the output or the input of a command, for
+a name `|command`. Other files are opened directly. The programs run in a
+POSIX shell, with the name of the file quoted.
+*/
 export class FileUncompressWrapper {
+    /** Extension, program that reads and program that writes */
+    private static readonly COMPRESSORS: readonly (readonly [string, string, string])[] = [
+        [".gz", "gunzip", "gzip"],
+        [".Z", "uncompress", "compress"],
+        [".bz", "bunzip", "bzip"],
+        [".bz2", "bunzip2", "bzip2"],
+    ];
+
+    /**
+    @param fileName name of the file, or `|command`
+    @param isPipe if not null, its first element is set to 1 when the stream
+    is the output of a program, and to 0 otherwise
+    @return the stream, or null if it can not be opened
+    */
     public static openInputStreamCompressWrapper(fileName: string | null, isPipe: number[] | null): InputStream | null {
-        if (isPipe !== null && isPipe.length > 0) {
-            isPipe[0] = 0;
-        }
-        if (FileUncompressWrapper.isInvalidFileName(fileName)) {
+        FileUncompressWrapper.setPipeFlag(isPipe, false);
+        if (fileName === null || FileUncompressWrapper.isInvalidFileName(fileName)) {
             return null;
         }
 
-        const commandLength = fileName!.length + 20;
-        const command: string[] = [""];
-        const pipeFlag = FileUncompressWrapper.buildPipeCommand(fileName, StreamOpenMode.READ, command, commandLength);
-
+        const command = FileUncompressWrapper.pipeCommand(fileName, StreamOpenMode.READ);
         let stream: InputStream | null = null;
-        if (pipeFlag) {
-            stream = FileUncompressWrapper.openPipeInputStream(command[0]!);
+        if (command !== null) {
+            stream = FileUncompressWrapper.openPipeInputStream(command);
         } else {
-            const file = new File(fileName!);
-            if (file.exists() && file.canRead() && file.isFile()) {
+            const file = new File(fileName);
+            if (file.isFile() && file.canRead()) {
                 try {
-                    stream = new FileInputStream(fileName!);
+                    stream = new FileInputStream(fileName);
                 } catch {
                     stream = null;
                 }
@@ -36,69 +51,45 @@ export class FileUncompressWrapper {
         }
 
         if (stream === null) {
-            Logger.reportMessage(
-                null,
-                Logger.ERROR,
-                "",
-                `Can't open file '${fileName}' for ${FileUncompressWrapper.modeToLogAction(StreamOpenMode.READ)}`,
-            );
-            if (isPipe !== null && isPipe.length > 0) {
-                isPipe[0] = 0;
-            }
+            FileUncompressWrapper.reportOpenFailure(fileName, "reading");
             return null;
         }
-
-        if (isPipe !== null && isPipe.length > 0) {
-            isPipe[0] = pipeFlag ? 1 : 0;
-        }
+        FileUncompressWrapper.setPipeFlag(isPipe, command !== null);
         return stream;
     }
 
+    /**
+    @param fileName name of the file, or `|command`
+    @param isPipe if not null, its first element is set to 1 when the stream
+    is the input of a program, and to 0 otherwise
+    @return the stream, or null if it can not be opened
+    */
     public static openOutputStreamCompressWrapper(
         fileName: string | null,
         isPipe: number[] | null,
     ): OutputStream | null {
-        if (isPipe !== null && isPipe.length > 0) {
-            isPipe[0] = 0;
-        }
-        if (FileUncompressWrapper.isInvalidFileName(fileName)) {
+        FileUncompressWrapper.setPipeFlag(isPipe, false);
+        if (fileName === null || FileUncompressWrapper.isInvalidFileName(fileName)) {
             return null;
         }
 
-        const commandLength = fileName!.length + 20;
-        const command: string[] = [""];
-        const pipeFlag = FileUncompressWrapper.buildPipeCommand(fileName, StreamOpenMode.WRITE, command, commandLength);
-
+        const command = FileUncompressWrapper.pipeCommand(fileName, StreamOpenMode.WRITE);
         let stream: OutputStream | null = null;
-        if (pipeFlag) {
-            stream = FileUncompressWrapper.openPipeOutputStream(command[0]!);
-        } else {
-            const file = new File(fileName!);
-            if (!file.isDirectory()) {
-                try {
-                    stream = new FileOutputStream(fileName!);
-                } catch {
-                    stream = null;
-                }
+        if (command !== null) {
+            stream = FileUncompressWrapper.openPipeOutputStream(command);
+        } else if (!new File(fileName).isDirectory()) {
+            try {
+                stream = new FileOutputStream(fileName);
+            } catch {
+                stream = null;
             }
         }
 
         if (stream === null) {
-            Logger.reportMessage(
-                null,
-                Logger.ERROR,
-                "",
-                `Can't open file '${fileName}' for ${FileUncompressWrapper.modeToLogAction(StreamOpenMode.WRITE)}`,
-            );
-            if (isPipe !== null && isPipe.length > 0) {
-                isPipe[0] = 0;
-            }
+            FileUncompressWrapper.reportOpenFailure(fileName, "writing");
             return null;
         }
-
-        if (isPipe !== null && isPipe.length > 0) {
-            isPipe[0] = pipeFlag ? 1 : 0;
-        }
+        FileUncompressWrapper.setPipeFlag(isPipe, command !== null);
         return stream;
     }
 
@@ -124,65 +115,42 @@ export class FileUncompressWrapper {
         }
     }
 
-    private static modeToLogAction(mode: StreamOpenMode): string {
-        return mode === StreamOpenMode.READ ? "reading" : "writing";
+    private static setPipeFlag(isPipe: number[] | null, pipe: boolean): void {
+        if (isPipe !== null && isPipe.length > 0) {
+            isPipe[0] = pipe ? 1 : 0;
+        }
     }
 
-    private static isInvalidFileName(fileName: string | null): boolean {
-        if (fileName === null || fileName.length === 0 || fileName.endsWith("/")) {
-            return true;
-        }
-        return false;
+    private static reportOpenFailure(fileName: string, action: string): void {
+        Logger.reportMessage(null, Logger.ERROR, "", `Can't open file '${fileName}' for ${action}`);
     }
 
-    /** `command` is Java's `StringBuilder`, as a one element array. */
-    private static buildPipeCommand(
-        fileName: string | null,
-        openMode: StreamOpenMode,
-        command: string[] | null,
-        commandLength: number,
-    ): boolean {
-        if (fileName === null || command === null || commandLength <= 0) {
-            return false;
-        }
+    private static isInvalidFileName(fileName: string): boolean {
+        return fileName.length === 0 || fileName.endsWith("/");
+    }
 
-        command[0] = "";
-
+    /**
+    @return the shell command that reads or writes the file, or null if it
+    is opened directly
+    */
+    private static pipeCommand(fileName: string, openMode: StreamOpenMode): string | null {
         if (fileName.charAt(0) === "|") {
-            command[0] += fileName.substring(1);
-            return true;
+            return fileName.substring(1);
         }
+        for (const [extension, reader, writer] of FileUncompressWrapper.COMPRESSORS) {
+            if (fileName.endsWith(extension)) {
+                if (openMode === StreamOpenMode.READ) {
+                    return reader + " < " + FileUncompressWrapper.shellQuoted(fileName);
+                }
+                return writer + " > " + FileUncompressWrapper.shellQuoted(fileName);
+            }
+        }
+        return null;
+    }
 
-        const dot = fileName.lastIndexOf(".");
-        const ext = dot >= 0 ? fileName.substring(dot) : null;
-        if (ext === ".gz") {
-            if (openMode === StreamOpenMode.READ) {
-                command[0] += "gunzip < " + fileName;
-            } else {
-                command[0] += "gzip > " + fileName;
-            }
-        } else if (ext === ".Z") {
-            if (openMode === StreamOpenMode.READ) {
-                command[0] += "uncompress < " + fileName;
-            } else {
-                command[0] += "compress > " + fileName;
-            }
-        } else if (ext === ".bz") {
-            if (openMode === StreamOpenMode.READ) {
-                command[0] += "bunzip < " + fileName;
-            } else {
-                command[0] += "bzip > " + fileName;
-            }
-        } else if (ext === ".bz2") {
-            if (openMode === StreamOpenMode.READ) {
-                command[0] += "bunzip2 < " + fileName;
-            } else {
-                command[0] += "bzip2 > " + fileName;
-            }
-        } else {
-            return false;
-        }
-        return true;
+    /** The text as one word of a POSIX shell, between single quotes */
+    private static shellQuoted(text: string): string {
+        return "'" + text.replace(/'/g, "'\\''") + "'";
     }
 
     private static openPipeInputStream(command: string): InputStream | null {

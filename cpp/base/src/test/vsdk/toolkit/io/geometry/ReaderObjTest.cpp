@@ -292,6 +292,22 @@ TEST_F(ReaderObjTest, given_missingLibrary_when_reading_then_usesDefaultMaterial
     EXPECT_EQ(names(mesh), (std::vector<std::string>{"VSDK_default_material"}));
 }
 
+TEST_F(ReaderObjTest, given_libraryWithoutDefaultLines_when_readingWithoutUsemtl_then_usesItsFirstNamedMaterial)
+{
+    // 1. Arrange
+    write("named.mtl", {"# only named materials", "newmtl gray", "Kd 0.8 0.8 0.8", "newmtl red",
+                         "Kd 1 0 0"});
+    std::string file = write("nousemtl.obj", {"mtllib named.mtl", "v 0 0 0", "v 1 0 0",
+                                              "v 0 1 0", "f 1 2 3"});
+
+    // Action
+    TriangleMesh& mesh = meshes(file).get(0);
+
+    // Assert
+    EXPECT_EQ(names(mesh), (std::vector<std::string>{"gray"}));
+    EXPECT_NEAR(mesh.getMaterials().get(0)->getDiffuse().r(), 0.8, 1e-7);
+}
+
 TEST_F(ReaderObjTest, given_textures_when_reading_then_readsEachFileOnce)
 {
     // 1. Arrange

@@ -1,18 +1,22 @@
-import type { DataInputStream } from "../../../../java/io/DataInputStream.js";
+import type { InputStream } from "../../../../java/io/InputStream.js";
+import { IOException } from "../../../../java/io/IOException.js";
 import type { Reader } from "../../../../java/io/Reader.js";
 import { StreamTokenizer } from "../../../../java/io/StreamTokenizer.js";
-import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { RGBColorPalette } from "../../media/RGBColorPalette.js";
 import { PersistenceElement } from "../PersistenceElement.js";
 
 /**
 This class contains the persistence operations to load and save
-RGBColorPalettes
+RGBColorPalettes. The colors of the palettes have components between 0 and 1,
+which are stored as bytes from 0 to 255.
 */
 export class RGBColorPalettePersistence extends PersistenceElement {
     /**
     This method reads a text formated stream in the style of GIMP
-    palettes and from its data generates a RGBColorPalette
+    palettes and from its data generates a RGBColorPalette. Each line that
+    starts with three numbers, separated by blanks or commas, gives a color;
+    the rest of the line (its name), the other lines and the comments, from
+    `#` to the end of the line, are ignored.
     @return the RGBColorPalette builded from the source
     */
     public static importGimpPalette(source: Reader): RGBColorPalette {
@@ -36,75 +40,57 @@ export class RGBColorPalettePersistence extends PersistenceElement {
         parser.wordChars(code("_"), code("_"));
         parser.parseNumbers();
 
+        // The components read from the start of the line
+        const rgb = [0.0, 0.0, 0.0];
+        let index = 0;
         let tokenType: number;
-        let startline = 0;
-        let col: ColorRgb | null = null;
-        let r = 0.0;
-        let g = 0.0;
 
         do {
             try {
                 tokenType = parser.nextToken();
-            } catch {
-                break;
+            } catch (e) {
+                if (e instanceof IOException) {
+                    break;
+                }
+                throw e;
             }
-            switch (tokenType) {
-                case StreamTokenizer.TT_EOL:
-                    startline = 0;
-                    break;
-                case StreamTokenizer.TT_EOF:
-                    break;
-                case StreamTokenizer.TT_NUMBER:
-                    switch (startline) {
-                        case 0:
-                            r = parser.nval / 255.0;
-                            break;
-                        case 1:
-                            g = parser.nval / 255.0;
-                            break;
-                        case 2:
-                            col = new ColorRgb(r, g, parser.nval / 255.0);
-                            p.addColor(col);
-                            break;
-                    }
-                    startline++;
-                    break;
-                case StreamTokenizer.TT_WORD:
-                    break;
-                default:
-                    break;
+            if (tokenType === StreamTokenizer.TT_EOL) {
+                index = 0;
+            } else if (tokenType === StreamTokenizer.TT_NUMBER) {
+                if (index < rgb.length) {
+                    rgb[index] = parser.nval / 255.0;
+                }
+                index++;
+                if (index === rgb.length) {
+                    p.addColor(rgb[0]!, rgb[1]!, rgb[2]!);
+                }
             }
         } while (tokenType !== StreamTokenizer.TT_EOF);
 
         return p;
     }
 
-    /** This method reads a binary raw stream of consecutive RGB color values
-     */
-    public static importRawPalette(dis: DataInputStream): RGBColorPalette {
+    /**
+    This method reads a binary raw stream of consecutive RGB color values, a
+    byte by component, up to its end, and closes it. An incomplete last color
+    is ignored.
+    @return the RGBColorPalette builded from the source
+    */
+    public static importRawPalette(source: InputStream): RGBColorPalette {
         const p = new RGBColorPalette();
         p.init(0);
 
-        while (dis.available() > 0) {
-            let nr: number = dis.readByte();
-            if (nr < 0) {
-                nr = 256 + nr;
+        for (;;) {
+            const nr = source.read();
+            const ng = source.read();
+            const nb = source.read();
+            if (nr < 0 || ng < 0 || nb < 0) {
+                break;
             }
-            let ng: number = dis.readByte();
-            if (ng < 0) {
-                ng = 256 + ng;
-            }
-
-            let nb: number = dis.readByte();
-            if (nb < 0) {
-                nb = 256 + nb;
-            }
-
-            const color = new ColorRgb(nr, ng, nb);
-            p.addColor(color);
+            p.addColor(nr / 255.0, ng / 255.0, nb / 255.0);
         }
 
-        dis.close();
+        source.close();
         return p;
     }
 }

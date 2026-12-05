@@ -199,11 +199,19 @@ TESTS = \
     vsdk/toolkit/environment/scene/csg/CsgTreeTest \
     vsdk/toolkit/environment/scene/csg/CsgVersionStampTest \
     vsdk/toolkit/gui/gizmo/CameraControlGizmoTest \
+    vsdk/toolkit/io/FileLocatorTest \
     vsdk/toolkit/io/PersistenceElementTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
+    vsdk/toolkit/io/image/ImagePersistenceTest \
+    vsdk/toolkit/io/image/RGBColorPalettePersistenceTest \
     vsdk/toolkit/io/geometry/ReaderMitSceneTest \
     vsdk/toolkit/io/geometry/ReaderObjTest \
+    vsdk/toolkit/io/geometry/WriterObjTest \
+    vsdk/toolkit/io/geometry/ParametricCurvePersistenceTest \
+    vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistenceTest \
     vsdk/toolkit/io/geometry/ReaderPlyTest \
+    vsdk/toolkit/io/wrapper/FileUncompressWrapperTest \
+    vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest \
     vsdk/toolkit/media/GrayScalePaletteTest \
     vsdk/toolkit/media/ImageTest \
     vsdk/toolkit/media/IndexedColorImageUncompressedTest \

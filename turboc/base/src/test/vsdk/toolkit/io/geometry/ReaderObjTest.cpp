@@ -340,6 +340,27 @@ TEST(ReaderObjTest, given_missingLibrary_when_reading_then_usesDefaultMaterials)
     EXPECT_TRUE(hasMaterialNames(list->get(0), names, 1));
 }
 
+TEST(ReaderObjTest, given_libraryWithoutDefaultLines_when_readingWithoutUsemtl_then_usesItsFirstNamedMaterial)
+{
+    // 1. Arrange
+    ObjFolder folder;
+    const char* library[] = {"# only named materials", "newmtl gray", "Kd 0.8 0.8 0.8",
+        "newmtl red", "Kd 1 0 0"};
+    WRITE(folder, "named.mtl", library);
+    const char* lines[] = {"mtllib named.mtl", "v 0 0 0", "v 1 0 0", "v 0 1 0", "f 1 2 3"};
+    String file = WRITE(folder, "nousemtl.obj", lines);
+    SimpleScene scene;
+
+    // Action
+    ArrayList<TriangleMesh>* list = meshes(&scene, file);
+
+    // Assert
+    ASSERT_TRUE(list != 0);
+    const char* names[] = {"gray"};
+    EXPECT_TRUE(hasMaterialNames(list->get(0), names, 1));
+    EXPECT_NEAR(list->get(0).getMaterials().get(0)->getDiffuse().r(), 0.8, 1e-7);
+}
+
 TEST(ReaderObjTest, given_textures_when_reading_then_readsEachFileOnce)
 {
     // 1. Arrange

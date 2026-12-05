@@ -1,0 +1,370 @@
+package vsdk.toolkit.io.image;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import vsdk.toolkit.media.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.RGBAImageCompressed;
+import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.RGBAPixel;
+import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.RGBPixel;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+Images read from PPM, Targa and DDS files, and written as BMP and PNM files,
+through the image persistence front end.
+*/
+class ImagePersistenceTest
+{
+    @TempDir
+    Path temporary;
+
+    private static byte[] bytes(int... values)
+    {
+        byte[] out = new byte[values.length];
+        for ( int i = 0; i < values.length; i++ ) {
+            out[i] = (byte)values[i];
+        }
+        return out;
+    }
+
+    private static byte[] concatenated(byte[] first, byte[] second)
+    {
+        byte[] out = new byte[first.length + second.length];
+        System.arraycopy(first, 0, out, 0, first.length);
+        System.arraycopy(second, 0, out, first.length, second.length);
+        return out;
+    }
+
+    private static int int32LE(byte[] data, int offset)
+    {
+        return (data[offset] & 0xff) | ((data[offset + 1] & 0xff) << 8) |
+            ((data[offset + 2] & 0xff) << 16) | ((data[offset + 3] & 0xff) << 24);
+    }
+
+    private File file(String name, byte[] content) throws Exception
+    {
+        return Files.write(temporary.resolve(name), content).toFile();
+    }
+
+    private static String rgb(RGBImageUncompressed image, int x, int y)
+    {
+        RGBPixel p = image.getPixelRgb(x, y);
+        return (p.r & 0xff) + " " + (p.g & 0xff) + " " + (p.b & 0xff);
+    }
+
+    private static String rgba(RGBAImageUncompressed image, int x, int y)
+    {
+        RGBAPixel p = new RGBAPixel();
+        image.getPixelRgba(x, y, p);
+        return (p.r & 0xff) + " " + (p.g & 0xff) + " " + (p.b & 0xff) + " " + (p.a & 0xff);
+    }
+
+    /// A targa header: no identification text unless given, no color map
+    private static byte[] targaHeader(int idLength, int colorMapType, int type,
+        int colorMapLength, int width, int height, int depth, int descriptor)
+    {
+        return bytes(idLength, colorMapType, type, 0, 0,
+            colorMapLength & 0xff, colorMapLength >> 8, 24,
+            0, 0, 0, 0, width & 0xff, width >> 8, height & 0xff, height >> 8,
+            depth, descriptor);
+    }
+
+    @Test
+    void given_ppmWithComments_when_importing_then_readsItsRowsFromTheTop()
+        throws Exception
+    {
+        // 1. Arrange
+        byte[] header = "P6\n# made by hand\n  # indented comment\n2 2\n255\n"
+            .getBytes(StandardCharsets.US_ASCII);
+        File ppm = file("image.ppm", concatenated(header, bytes(
+            1, 2, 3, 4, 5, 6,
+            7, 8, 9, 10, 11, 12)));
+
+        // Action
+        RGBImageUncompressed image = ImagePersistence.importRGB(ppm);
+
+        // Assert
+        // The first row of the file is the top one of the image (y = 0)
+        assertThat(image.getXSize()).isEqualTo(2);
+        assertThat(image.getYSize()).isEqualTo(2);
+        assertThat(rgb(image, 0, 0)).isEqualTo("1 2 3");
+        assertThat(rgb(image, 1, 0)).isEqualTo("4 5 6");
+        assertThat(rgb(image, 0, 1)).isEqualTo("7 8 9");
+        assertThat(rgb(image, 1, 1)).isEqualTo("10 11 12");
+    }
+
+    @Test
+    void given_filesThatAreNotImages_when_importing_then_throwsOrGivesATestImage()
+        throws Exception
+    {
+        // 1. Arrange
+        File ppm = file("plain.ppm", "P3\n1 1\n255\n0 0 0\n".getBytes(StandardCharsets.US_ASCII));
+        File truncated = file("short.ppm", "P6\n4 4\n255\n".getBytes(StandardCharsets.US_ASCII));
+        File other = file("image.xyz", bytes(1, 2, 3));
+
+        // Action
+        RGBImageUncompressed testImage = ImagePersistence.importRGB(other);
+
+        // Assert
+        assertThatThrownBy(() -> ImagePersistence.importRGB(ppm))
+            .isInstanceOf(ImageNotRecognizedException.class);
+        assertThatThrownBy(() -> ImagePersistence.importRGB(truncated))
+            .isInstanceOf(ImageNotRecognizedException.class);
+        assertThatThrownBy(() -> ImagePersistence.importRGBA(other))
+            .isInstanceOf(ImageNotRecognizedException.class);
+        assertThatThrownBy(() -> ImagePersistence.importIndexedColor(other))
+            .isInstanceOf(ImageNotRecognizedException.class);
+        assertThat(testImage.getXSize()).isEqualTo(256);
+        assertThat(testImage.getYSize()).isEqualTo(256);
+    }
+
+    @Test
+    void given_uncompressedTarga_when_importing_then_skipsItsTextAndColorMap()
+        throws Exception
+    {
+        // 1. Arrange
+        // 24 bits, rows from the bottom, an identification text of 2 bytes
+        // and a color map of 2 entries of 3 bytes that is not used
+        byte[] header = targaHeader(2, 1, 2, 2, 2, 2, 24, 0);
+        File tga = file("rgb.tga", concatenated(header, bytes(
+            'i', 'd', 9, 9, 9, 9, 9, 9,
+            3, 2, 1, 6, 5, 4,
+            9, 8, 7, 12, 11, 10)));
+
+        // Action
+        RGBImageUncompressed image = ImagePersistence.importRGB(tga);
+        RGBAImageUncompressed imageRgba = ImagePersistence.importRGBA(tga);
+
+        // Assert
+        assertThat(rgb(image, 0, 1)).isEqualTo("1 2 3");
+        assertThat(rgb(image, 1, 1)).isEqualTo("4 5 6");
+        assertThat(rgb(image, 0, 0)).isEqualTo("7 8 9");
+        assertThat(rgb(image, 1, 0)).isEqualTo("10 11 12");
+        assertThat(rgba(imageRgba, 1, 0)).isEqualTo("10 11 12 255");
+    }
+
+    @Test
+    void given_runLengthTargaFromTheTop_when_importing_then_expandsItsPackets()
+        throws Exception
+    {
+        // 1. Arrange
+        // 32 bits, rows from the top: a pixel repeated 3 times and 2 pixels
+        byte[] header = targaHeader(0, 0, 10, 0, 5, 1, 32, 0x28);
+        File tga = file("rle.tga", concatenated(header, bytes(
+            0x82, 3, 2, 1, 128,
+            0x01, 6, 5, 4, 255, 9, 8, 7, 0)));
+        ImagePersistenceTarga targa = new ImagePersistenceTarga();
+
+        // Action
+        RGBAImageUncompressed image = targa.importRGBA(tga);
+        RGBImageUncompressed imageRgb = targa.importRGB(tga);
+
+        // Assert
+        assertThat(targa.getXSize()).isEqualTo(5);
+        assertThat(targa.getYSize()).isEqualTo(1);
+        assertThat(targa.getPixelDepth()).isEqualTo(32);
+        assertThat(targa.getTexture()).hasSize(20);
+        assertThat(rgba(image, 0, 0)).isEqualTo("1 2 3 128");
+        assertThat(rgba(image, 2, 0)).isEqualTo("1 2 3 128");
+        assertThat(rgba(image, 3, 0)).isEqualTo("4 5 6 255");
+        assertThat(rgba(image, 4, 0)).isEqualTo("7 8 9 0");
+        assertThat(rgb(imageRgb, 4, 0)).isEqualTo("7 8 9");
+    }
+
+    @Test
+    void given_unsupportedOrTruncatedTargas_when_importing_then_throwsImageNotRecognized()
+        throws Exception
+    {
+        // 1. Arrange
+        File[] files = {
+            file("mapped.tga", targaHeader(0, 1, 1, 0, 1, 1, 8, 0)),
+            file("mappedrle.tga", targaHeader(0, 1, 9, 0, 1, 1, 8, 0)),
+            file("gray.tga", targaHeader(0, 0, 3, 0, 1, 1, 8, 0)),
+            file("grayrle.tga", targaHeader(0, 0, 11, 0, 1, 1, 8, 0)),
+            file("unknown.tga", targaHeader(0, 0, 5, 0, 1, 1, 24, 0)),
+            file("depth.tga", targaHeader(0, 0, 2, 0, 1, 1, 16, 0)),
+            file("short.tga", concatenated(targaHeader(0, 0, 2, 0, 2, 2, 24, 0), bytes(1, 2, 3))),
+            file("shortrle.tga", concatenated(targaHeader(0, 0, 10, 0, 2, 2, 24, 0), bytes(0x81, 1, 2, 3))),
+            file("header.tga", bytes(0, 0, 2))};
+        ImagePersistenceTarga targa = new ImagePersistenceTarga();
+
+        for ( File tga : files ) {
+            // Action + Assert
+            assertThatThrownBy(() -> targa.importRGB(tga))
+                .as(tga.getName())
+                .isInstanceOf(ImageNotRecognizedException.class);
+        }
+    }
+
+    @Test
+    void given_ddsFiles_when_importing_then_keepsTheirCompressedBlocks()
+        throws Exception
+    {
+        // 1. Arrange
+        byte[] header = new byte[128];
+        header[0] = 'D';
+        header[1] = 'D';
+        header[2] = 'S';
+        header[3] = ' ';
+        header[4] = 124;
+        header[12] = 4;
+        header[16] = 8;
+        header[80] = 0x04;
+        header[84] = 'D';
+        header[85] = 'X';
+        header[86] = 'T';
+        header[87] = '5';
+        byte[] blocks = new byte[32];
+        blocks[0] = 7;
+        File dds = file("image.dds", concatenated(header, blocks));
+
+        // Action
+        RGBAImageCompressed image = ImagePersistence.importRGB(dds);
+
+        // Assert
+        assertThat(image.getXSize()).isEqualTo(8);
+        assertThat(image.getYSize()).isEqualTo(4);
+        assertThat(image.getCompressionFormat()).isEqualTo(RGBAImageCompressed.COMPRESSION_DXT5);
+        assertThat(image.getRawImage()).isEqualTo(blocks);
+    }
+
+    @Test
+    void given_wrongDdsFiles_when_importing_then_throwsImageNotRecognized()
+        throws Exception
+    {
+        // 1. Arrange
+        byte[] valid = new byte[136];
+        valid[0] = 'D';
+        valid[1] = 'D';
+        valid[2] = 'S';
+        valid[3] = ' ';
+        valid[4] = 124;
+        valid[12] = 4;
+        valid[16] = 4;
+        valid[80] = 0x04;
+        valid[84] = 'D';
+        valid[85] = 'X';
+        valid[86] = 'T';
+        valid[87] = '1';
+        byte[] signature = valid.clone();
+        signature[3] = 'X';
+        byte[] headerSize = valid.clone();
+        headerSize[4] = 100;
+        byte[] noFourCC = valid.clone();
+        noFourCC[80] = 0x40;
+        byte[] format = valid.clone();
+        format[87] = '2';
+        byte[] blocks = valid.clone();
+        blocks[16] = 8;
+        File[] files = {
+            file("short.dds", new byte[100]),
+            file("signature.dds", signature),
+            file("size.dds", headerSize),
+            file("fourcc.dds", noFourCC),
+            file("format.dds", format),
+            file("blocks.dds", blocks)};
+
+        // Action
+        RGBAImageCompressed dxt1 = ImagePersistence.importRGB(file("valid.dds", valid));
+
+        // Assert
+        assertThat(dxt1.getCompressionFormat()).isEqualTo(RGBAImageCompressed.COMPRESSION_DXT1);
+        for ( File dds : files ) {
+            assertThatThrownBy(() -> ImagePersistence.importRGB(dds))
+                .as(dds.getName())
+                .isInstanceOf(ImageNotRecognizedException.class);
+        }
+    }
+
+    @Test
+    void given_image_when_exportingBmp_then_writesItsRowsFromTheBottomPaddedTo4Bytes()
+        throws Exception
+    {
+        // 1. Arrange
+        RGBImageUncompressed image = new RGBImageUncompressed();
+        image.init(3, 2);
+        image.putPixel(0, 0, (byte)1, (byte)2, (byte)3);
+        image.putPixel(2, 1, (byte)4, (byte)5, (byte)6);
+        File bmp = temporary.resolve("image.bmp").toFile();
+
+        // Action
+        boolean exported = ImagePersistence.exportBMP(bmp, image);
+        boolean exportedNull = ImagePersistence.exportBMP(bmp, null);
+        boolean exportedToFolder = ImagePersistence.exportBMP(temporary.toFile(), image);
+
+        // Assert
+        byte[] data = Files.readAllBytes(bmp.toPath());
+        assertThat(exported).isTrue();
+        assertThat(exportedNull).isFalse();
+        assertThat(exportedToFolder).isFalse();
+        assertThat(data).hasSize(54 + 2 * 12);
+        assertThat(int32LE(data, 2)).isEqualTo(78);
+        assertThat(int32LE(data, 18)).isEqualTo(3);
+        assertThat(int32LE(data, 22)).isEqualTo(2);
+        assertThat(int32LE(data, 34)).isEqualTo(24);
+        // The bottom row (y = 1), as blue, green and red, then 3 zeros
+        assertThat(Arrays.copyOfRange(data, 54, 66))
+            .isEqualTo(bytes(0, 0, 0, 0, 0, 0, 6, 5, 4, 0, 0, 0));
+        assertThat(Arrays.copyOfRange(data, 66, 69)).isEqualTo(bytes(3, 2, 1));
+    }
+
+    @Test
+    void given_image_when_exportingPnm_then_writesItsGrayLevelsFromTheTop()
+        throws Exception
+    {
+        // 1. Arrange
+        IndexedColorImageUncompressed image = new IndexedColorImageUncompressed();
+        image.init(2, 1);
+        image.putPixel(0, 0, (byte)10);
+        image.putPixel(1, 0, (byte)200);
+        File pnm = temporary.resolve("image.pnm").toFile();
+
+        // Action
+        boolean exported = ImagePersistence.exportPNM(pnm, image);
+        boolean exportedNull = ImagePersistence.exportPNM(pnm, null);
+
+        // Assert
+        byte[] data = Files.readAllBytes(pnm.toPath());
+        String text = new String(data, StandardCharsets.US_ASCII);
+        assertThat(exported).isTrue();
+        assertThat(exportedNull).isFalse();
+        assertThat(text).startsWith("P5\n# Image generated by VitralSDK");
+        assertThat(text).contains("\n2 1\n255\n");
+        assertThat(data[data.length - 2] & 0xff).isEqualTo(10);
+        assertThat(data[data.length - 1] & 0xff).isEqualTo(200);
+    }
+
+    @Test
+    void given_noHelperForAFormat_when_exporting_then_writesNothing()
+        throws Exception
+    {
+        // 1. Arrange
+        RGBImageUncompressed image = new RGBImageUncompressed();
+        image.init(1, 1);
+        File gif = temporary.resolve("image.gif").toFile();
+        File jpg = temporary.resolve("image.jpg").toFile();
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+
+        // Action
+        boolean gifExported = ImagePersistence.exportGIF(gif, image);
+        boolean jpgExported = ImagePersistence.exportJPG(jpg, image);
+        ImagePersistence.exportJPG(stream, image);
+
+        // Assert
+        assertThat(gifExported).isFalse();
+        assertThat(jpgExported).isFalse();
+        assertThat(jpg).doesNotExist();
+        assertThat(stream.size()).isZero();
+    }
+}

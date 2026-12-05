@@ -101,6 +101,9 @@ BOOLEAN _ReaderObjMaterialLibrary::read(const String& path, _ReaderObjMaterialLi
     FileReader fileReader(file);
     BufferedReader input(&fileReader);
     SimpleMaterial material = newMaterial("default");
+    // The default material is defined by its lines, a named one by its
+    // newmtl line
+    BOOLEAN defined = FALSE;
     String line;
     BOOLEAN read = TRUE;
     while ( read && input.readLine(line) ) {
@@ -110,15 +113,23 @@ BOOLEAN _ReaderObjMaterialLibrary::read(const String& path, _ReaderObjMaterialLi
         }
         if ( tokens.get(0).equals("newmtl") ) {
             String name;
-            library->put(material);
+            if ( defined ) {
+                library->put(material);
+            }
             read = _ReaderObjLines::token(tokens, 1, line, &name, problem);
             material = newMaterial(name);
+            defined = TRUE;
         }
         else {
             read = withProperty(&material, tokens, line, problem);
+            if ( !tokens.get(0).startsWith("#") ) {
+                defined = TRUE;
+            }
         }
     }
-    library->put(material);
+    if ( defined ) {
+        library->put(material);
+    }
     input.close();
     return read;
 }

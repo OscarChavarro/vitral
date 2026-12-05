@@ -1,11 +1,17 @@
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
+#include <vector>
+
+#include <stdlib.h>
 
 #include <gtest/gtest.h>
 
 #include "java/io/ByteArrayInputStream.h"
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/FileInputStream.h"
+#include "java/io/File.h"
 #include "java/io/FileOutputStream.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "java/io/TemporaryFile.h"
@@ -540,4 +546,324 @@ TEST(PersistenceElementTest, asciiFixedSizeStringAtTheEndOfTheStream)
 
     // Assert
     EXPECT_EQ(-1, readValue);
+}
+
+// Numbers and texts written and read in their binary encodings, and the file
+// system helpers
+
+namespace {
+
+// Access to the protected `extractExtensionFromFile`
+class PersistenceElementFiles : public PersistenceElement {
+  public:
+    using PersistenceElement::extractExtensionFromFile;
+};
+
+// A new empty directory in $TMPDIR (or /tmp), removed with the files and
+// the directories that the test leaves in it
+class TemporaryDirectory {
+  private:
+    char path[512];
+
+  public:
+    TemporaryDirectory() {
+        const char *dir = std::getenv("TMPDIR");
+        if ( dir == nullptr || dir[0] == '\0' ) {
+            dir = "/tmp";
+        }
+        std::snprintf(path, sizeof(path), "%s/vitralTestXXXXXX", dir);
+        if ( mkdtemp(path) == nullptr ) {
+            path[0] = '\0';
+        }
+    }
+
+    ~TemporaryDirectory() {
+        if ( path[0] != '\0' ) {
+            char command[600];
+            std::snprintf(command, sizeof(command), "rm -rf '%s'", path);
+            if ( std::system(command) != 0 ) {
+                std::fprintf(stderr, "%s was not removed\n", path);
+            }
+        }
+    }
+
+    const char *name() const { return path; }
+
+    std::string child(const char *name) const { return std::string(path) + "/" + name; }
+};
+
+std::vector<unsigned char> bytesOf(const java::ByteArrayOutputStream &os) {
+    const unsigned char *data = os.toByteArray();
+    return std::vector<unsigned char>(data, data + os.size());
+}
+
+// Takes the text returned by the readers, which is freed with free()
+std::string taken(char *text) {
+    std::string out(text);
+    std::free(text);
+    return out;
+}
+
+} // namespace
+
+TEST(PersistenceElementTest, given_numbers_when_writingThemInBothByteOrders_then_haveTheirBytesAndAreReadBack)
+{
+    // 1. Arrange
+    java::ByteArrayOutputStream os;
+
+    // Action
+    PersistenceElement::writeSignedShortLE(os, 0x1234);
+    PersistenceElement::writeSignedShortBE(os, 0x1234);
+    PersistenceElement::writeInt32LE(os, 0x12345678);
+    PersistenceElement::writeLongBE(os, 0x01020304);
+    PersistenceElement::writeFloatLE(os, 1.5F);
+    PersistenceElement::writeFloatBE(os, -2.0F);
+    PersistenceElement::writeInt64LE(os, 0x0102030405060708LL);
+    PersistenceElement::writeDoubleLE(os, 0.1);
+    PersistenceElement::writeBool(os, true);
+    PersistenceElement::writeByte(os, 0x80);
+
+    // Assert
+    const std::vector<unsigned char> expected = {
+        0x34, 0x12, 0x12, 0x34,
+        0x78, 0x56, 0x34, 0x12, 0x01, 0x02, 0x03, 0x04,
+        0x00, 0x00, 0xc0, 0x3f, 0xc0, 0x00, 0x00, 0x00,
+        0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01,
+        0x9a, 0x99, 0x99, 0x99, 0x99, 0x99, 0xb9, 0x3f,
+        0x01, 0x80};
+    EXPECT_EQ(expected, bytesOf(os));
+
+    // Action
+    java::ByteArrayInputStream is(os.toByteArray(), os.size());
+
+    // Assert
+    EXPECT_EQ(0x1234, PersistenceElement::readSignedShortLE(is));
+    EXPECT_EQ(0x1234, PersistenceElement::readSignedShortBE(is));
+    EXPECT_EQ(0x12345678L, PersistenceElement::readLongLE(is));
+    EXPECT_EQ(0x01020304L, PersistenceElement::readLongBE(is));
+    EXPECT_EQ(1.5F, PersistenceElement::readFloatLE(is));
+    EXPECT_EQ(-2.0F, PersistenceElement::readFloatBE(is));
+    EXPECT_EQ(0x05060708L, PersistenceElement::readLongLE(is));
+    EXPECT_EQ(0x01020304L, PersistenceElement::readLongLE(is));
+    EXPECT_EQ(0.1, PersistenceElement::readDoubleLE(is));
+    EXPECT_EQ(1, PersistenceElement::readByteUnsignedInt(is));
+    EXPECT_EQ(-128, PersistenceElement::readByteInt(is));
+}
+
+TEST(PersistenceElementTest, given_bytesOfNumbers_when_convertingThem_then_giveTheNumbersInEachByteOrder)
+{
+    // 1. Arrange
+    const unsigned char floatBE[] = {0x3f, 0x80, 0x00, 0x00};
+    const unsigned char floatLE[] = {0x00, 0x00, 0x80, 0x3f};
+    const unsigned char doubleBE[] = {0x3f, 0xf0, 0, 0, 0, 0, 0, 0};
+    const unsigned char doubleLE[] = {0, 0, 0, 0, 0, 0, 0xf0, 0x3f};
+    const unsigned char integers[] = {0x01, 0x02, 0x03, 0x04};
+    unsigned char written[8] = {0};
+    java::ByteArrayInputStream doubleStream(doubleBE, 8);
+
+    // Action
+    PersistenceElement::float2byteArrayBE(written, 0, 1.0F);
+    PersistenceElement::float2byteArrayLE(written, 4, 1.0F);
+
+    // Assert
+    EXPECT_EQ(1.0F, PersistenceElement::byteArray2floatBE(floatBE, 0));
+    EXPECT_EQ(1.0F, PersistenceElement::byteArray2floatLE(floatLE, 0));
+    EXPECT_EQ(1.0, PersistenceElement::byteArray2doubleBE(doubleBE, 0));
+    EXPECT_EQ(1.0, PersistenceElement::byteArray2doubleLE(doubleLE, 0));
+    EXPECT_EQ(0x01020304L, PersistenceElement::byteArray2longBE(integers, 0));
+    EXPECT_EQ(0x04030201L, PersistenceElement::byteArray2longLE(integers, 0));
+    EXPECT_EQ(0x0203, PersistenceElement::byteArray2signedShortBE(integers, 1));
+    EXPECT_EQ(0x0302, PersistenceElement::byteArray2signedShortLE(integers, 1));
+    EXPECT_EQ(1.0, PersistenceElement::readDoubleBE(doubleStream));
+    const unsigned char expected[] = {0x3f, 0x80, 0, 0, 0, 0, 0x80, 0x3f};
+    EXPECT_EQ(0, std::memcmp(expected, written, 8));
+
+    // Action
+    PersistenceElement::signedShort2byteArrayBE(written, 0, 0x0102);
+    PersistenceElement::signedShort2byteArrayLE(written, 2, 0x0102);
+
+    // Assert
+    const unsigned char shorts[] = {0x01, 0x02, 0x02, 0x01};
+    EXPECT_EQ(0, std::memcmp(shorts, written, 4));
+}
+
+TEST(PersistenceElementTest, given_textLines_when_readingThem_then_dropTheirEndsAndKeepTheLastLineWithoutEnd)
+{
+    // 1. Arrange
+    const unsigned char text[] = {'f', 'i', 'r', 's', 't', '\r', '\n', '\n',
+                                  'l', 'a', 's', 't', ' ', 0xe9};
+    java::ByteArrayInputStream is(text, 14);
+
+    // Action
+    const std::string first = taken(PersistenceElement::readAsciiLine(is));
+    const std::string empty = taken(PersistenceElement::readAsciiLine(is));
+    const std::string last = taken(PersistenceElement::readAsciiLine(is));
+
+    // Assert
+    EXPECT_EQ("first", first);
+    EXPECT_EQ("", empty);
+    EXPECT_EQ("last \xe9", last);
+}
+
+// Java throws EOFException
+
+TEST(PersistenceElementTest, given_streamAtItsEnd_when_readingALine_then_givesAnEmptyLine)
+{
+    // 1. Arrange
+    const unsigned char nothing[1] = {0};
+    java::ByteArrayInputStream is(nothing, 0);
+
+    // Action
+    const std::string asciiLine = taken(PersistenceElement::readAsciiLine(is));
+    const std::string utf8Line = taken(PersistenceElement::readUtf8Line(is));
+
+    // Assert
+    EXPECT_EQ("", asciiLine);
+    EXPECT_EQ("", utf8Line);
+}
+
+TEST(PersistenceElementTest, given_writtenTexts_when_readingThem_then_haveTheirCharacters)
+{
+    // 1. Arrange
+    java::ByteArrayOutputStream os;
+    PersistenceElement::writeUtf8Line(os, "a\xc3\xb1o 5\xe2\x82\xac");
+    PersistenceElement::writeUtf8String(os, "\xc3\xb1" "and\xc3\xba");
+    PersistenceElement::writeAsciiString(os, "abc");
+    PersistenceElement::writeAsciiLine(os, nullptr);
+    PersistenceElement::writeUtf8Line(os, nullptr);
+    const unsigned char last[] = {0xc3, 0xa9, 't', 0xc3, 0xa9};
+    PersistenceElement::writeBytes(os, last, 5);
+    java::ByteArrayInputStream is(os.toByteArray(), os.size());
+
+    // Action
+    const std::string utf8Line = taken(PersistenceElement::readUtf8Line(is));
+    const std::string utf8String = taken(PersistenceElement::readUtf8String(is));
+    const std::string asciiString = taken(PersistenceElement::readAsciiString(is));
+    const std::string emptyAsciiLine = taken(PersistenceElement::readAsciiLine(is));
+    const std::string emptyUtf8Line = taken(PersistenceElement::readUtf8Line(is));
+    const std::string lastUtf8Line = taken(PersistenceElement::readUtf8Line(is));
+
+    // Assert
+    EXPECT_EQ("a\xc3\xb1o 5\xe2\x82\xac", utf8Line);
+    EXPECT_EQ("\xc3\xb1" "and\xc3\xba", utf8String);
+    EXPECT_EQ("abc", asciiString);
+    EXPECT_EQ("", emptyAsciiLine);
+    EXPECT_EQ("", emptyUtf8Line);
+    EXPECT_EQ("\xc3\xa9t\xc3\xa9", lastUtf8Line);
+}
+
+// Java throws EOFException
+
+TEST(PersistenceElementTest, given_stringWithoutItsNullCharacter_when_readingIt_then_readsUpToTheEnd)
+{
+    // 1. Arrange
+    const unsigned char text[] = {'a', 'b', 'c'};
+    java::ByteArrayInputStream asciiStream(text, 3);
+    java::ByteArrayInputStream utf8Stream(text, 3);
+
+    // Action
+    const std::string ascii = taken(PersistenceElement::readAsciiString(asciiStream));
+    const std::string utf8 = taken(PersistenceElement::readUtf8String(utf8Stream));
+
+    // Assert
+    EXPECT_EQ("abc", ascii);
+    EXPECT_EQ("abc", utf8);
+}
+
+TEST(PersistenceElementTest, given_separatedTokens_when_readingThem_then_stopAtEachSeparatorNullCharacterAndEnd)
+{
+    // 1. Arrange
+    const unsigned char text[] = {'a', 'b', ' ', 'c', ';', 0xe9, ',', ',', 'e', 0, 'f'};
+    java::ByteArrayInputStream is(text, 11);
+    const unsigned char separators[] = {' ', ',', ';'};
+
+    // Action
+    // The ';' is out of the first two separators
+    const std::string first = taken(PersistenceElement::readAsciiToken(is, separators, 1));
+    const std::string second = taken(PersistenceElement::readAsciiToken(is, separators, 2));
+    const std::string empty = taken(PersistenceElement::readAsciiToken(is, separators, 2));
+    const std::string beforeNull = taken(PersistenceElement::readAsciiToken(is, separators, 2));
+    const std::string last = taken(PersistenceElement::readAsciiToken(is, separators, 2));
+
+    // Assert
+    EXPECT_EQ("ab", first);
+    EXPECT_EQ("c;\xe9", second);
+    EXPECT_EQ("", empty);
+    EXPECT_EQ("e", beforeNull);
+    EXPECT_EQ("f", last);
+}
+
+TEST(PersistenceElementTest, given_fileNames_when_extractingTheirExtensions_then_giveTheTextAfterTheirLastDot)
+{
+    // 1. Arrange
+    const java::File archive("dir.d/scene.tar.gz");
+    const java::File image("image.PNG");
+    const java::File withoutDot("README");
+
+    // Action
+    const std::string archiveExtension = taken(PersistenceElementFiles::extractExtensionFromFile(archive));
+    const std::string imageExtension = taken(PersistenceElementFiles::extractExtensionFromFile(image));
+    const std::string withoutDotExtension = taken(PersistenceElementFiles::extractExtensionFromFile(withoutDot));
+
+    // Assert
+    EXPECT_EQ("gz", archiveExtension);
+    EXPECT_EQ("PNG", imageExtension);
+    EXPECT_EQ("README", withoutDotExtension);
+}
+
+TEST(PersistenceElementTest, given_directoryNames_when_checkingThem_then_createTheMissingOnesAndRejectFiles)
+{
+    // 1. Arrange
+    TemporaryDirectory temporary;
+    ASSERT_NE('\0', temporary.name()[0]);
+    const std::string missing = temporary.child("a") + "/b";
+    const std::string file = temporary.child("file");
+    std::FILE *fd = std::fopen(file.c_str(), "w");
+    ASSERT_NE(nullptr, fd);
+    std::fputs("x", fd);
+    std::fclose(fd);
+
+    // Action
+    const bool missingAccepted = PersistenceElement::checkDirectory(missing.c_str());
+    const bool existingAccepted = PersistenceElement::checkDirectory(temporary.name());
+    const bool fileAccepted = PersistenceElement::checkDirectory(file.c_str());
+    const bool emptyAccepted = PersistenceElement::checkDirectory("");
+
+    // Assert
+    EXPECT_TRUE(missingAccepted);
+    EXPECT_TRUE(java::File(missing.c_str()).isDirectory());
+    EXPECT_TRUE(existingAccepted);
+    EXPECT_FALSE(fileAccepted);
+    EXPECT_FALSE(emptyAccepted);
+}
+
+TEST(PersistenceElementTest, given_libraryPath_when_verifyingLibraries_then_findOnlyTheFilesInIt)
+{
+    // 1. Arrange
+    TemporaryDirectory temporary;
+    ASSERT_NE('\0', temporary.name()[0]);
+    const std::string directory = temporary.child("lib");
+    ASSERT_TRUE(PersistenceElement::checkDirectory(directory.c_str()));
+    std::FILE *fd = std::fopen((directory + "/libvtest.so").c_str(), "w");
+    ASSERT_NE(nullptr, fd);
+    std::fputs("x", fd);
+    std::fclose(fd);
+    const char *previous = std::getenv("JAVA_LIBRARY_PATH");
+    const std::string saved = previous == nullptr ? "" : previous;
+    const std::string paths = std::string(temporary.name()) + ":" + directory;
+    setenv("JAVA_LIBRARY_PATH", paths.c_str(), 1);
+
+    // Action
+    const bool present = PersistenceElement::verifyLibrary("vtest");
+    const bool missing = PersistenceElement::verifyLibrary("vmiss");
+    if ( previous == nullptr ) {
+        unsetenv("JAVA_LIBRARY_PATH");
+    }
+    else {
+        setenv("JAVA_LIBRARY_PATH", saved.c_str(), 1);
+    }
+
+    // Assert
+    EXPECT_TRUE(present);
+    EXPECT_FALSE(missing);
 }

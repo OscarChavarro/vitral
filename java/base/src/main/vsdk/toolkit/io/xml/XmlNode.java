@@ -4,29 +4,34 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.io.PersistenceElement;
 
+/**
+A segment of a line of XML code, as `XmlImporter` gives it: a tag, with its
+name and its attributes as parameters, or a text out of the tags (white space
+or comments included), named `NOTAG_NAME`, with its text as the value of its
+only parameter, `CONTENT_PARAM`. The source start and end are the positions of
+its first and last bytes in the line.
+*/
 public class XmlNode extends PersistenceElement
 {
+    public static final String NOTAG_NAME = "_NOTAG_";
+    public static final String CONTENT_PARAM = "content";
+
     private String name;
-    private ArrayList<XmlNodeParam> params;
+    private final ArrayList<XmlNodeParam> params;
     private int sourceStart;
     private int sourceEnd;
     private boolean closed;
     private XmlNodeParam currentParam;
 
-    // This is a non-tag segment
+    /**
+    A segment with a content parameter, as the ones out of the tags.
+    */
     public XmlNode(String name, String content)
     {
-        XmlNodeParam p = new XmlNodeParam("content");
+        this(name);
+        XmlNodeParam p = new XmlNodeParam(CONTENT_PARAM);
         p.value = content;
-
-        this.name = name;
-        params = new ArrayList<XmlNodeParam>();
         params.add(p);
-        currentParam = null;
-
-        sourceStart = 0;
-        sourceEnd = 0;
-        closed = false;
     }
 
     public XmlNode(String name)
@@ -34,12 +39,14 @@ public class XmlNode extends PersistenceElement
         this.name = name;
         params = new ArrayList<XmlNodeParam>();
         currentParam = null;
-
         sourceStart = 0;
         sourceEnd = 0;
         closed = false;
     }
 
+    /**
+    @return true for a tag that ends with "/>"
+    */
     public boolean isClosed()
     {
         return closed;
@@ -50,127 +57,115 @@ public class XmlNode extends PersistenceElement
         closed = c;
     }
 
+    /**
+    @return true for a segment out of the tags whose content has only blanks
+    (spaces, tabs and line ends) or is empty
+    */
     public boolean isEmpty()
     {
-        if ( !name.equals("_NOTAG_") ) return false;
-        if ( params.size() > 1  ) return false;
-        if ( params.get(0).param.equals("contents") ) return false;
-
-        char s[] = params.get(0).value.toCharArray();
-
-        int i;
-	for ( i = 0; i < s.length; i++ ) {
-	    if ( !(s[i] == ' ' || s[i] == '\t')  ) return false;
-	}
-
-	return true;
+        if ( !name.equals(NOTAG_NAME) || params.size() != 1 ||
+             !params.get(0).param.equals(CONTENT_PARAM) ) {
+            return false;
+        }
+        String content = params.get(0).value;
+        if ( content == null ) {
+            return true;
+        }
+        for ( int i = 0; i < content.length(); i++ ) {
+            if ( " \t\r\n".indexOf(content.charAt(i)) < 0 ) {
+                return false;
+            }
+        }
+        return true;
     }
 
+    /**
+    Adds a parameter without value, which `addString` gives one.
+    */
     public void addIdentifier(String val)
     {
         currentParam = new XmlNodeParam(val);
         params.add(currentParam);
     }
 
+    /**
+    Sets the value of the last parameter added by `addIdentifier`, if any.
+    */
     public void addString(String val)
     {
         if ( currentParam != null ) {
             currentParam.value = val;
-	}
+        }
     }
 
     /**
-    Returns null if value not available.
-    @param key
-    @return 
+    @return the value of the first parameter with the name, or null if there
+    is none or it has no value
     */
     public String getValueByParam(String key)
     {
-        int i;
-        for ( i = 0; i < params.size(); i++ ) {
-	    if ( params.get(i).param.equals(key) ) {
-                return params.get(i).value;
-	    }
-	}
+        for ( XmlNodeParam p : params ) {
+            if ( p.param.equals(key) ) {
+                return p.value;
+            }
+        }
         return null;
     }
 
+    /**
+    The same as `getValueByParam`.
+    */
+    public String value(String param)
+    {
+        return getValueByParam(param);
+    }
+
+    /**
+    @return the name, and the parameters as "name: p1=v1, p2", without the
+    values that are null or empty
+    */
     @Override
     public String toString()
     {
-        String msg = getName();
-        String val;
-        int i;
-
-	for ( i = 0; i < params.size(); i++ ) {
-	    if ( i == 0 ) {
-                msg += ": ";
-	    }
-	    msg = msg + params.get(i).param;
-            val = params.get(i).value;
-            if ( val != null && val.length() > 0 ) {
-                msg += "=" + val;
-	    }
-            if ( i != params.size()-1 ) {
-                msg += ", ";
-	    }
-	}
-
-        return msg;
+        StringBuilder msg = new StringBuilder(getName());
+        for ( int i = 0; i < params.size(); i++ ) {
+            msg.append(i == 0 ? ": " : ", ");
+            msg.append(params.get(i).param);
+            String val = params.get(i).value;
+            if ( val != null && !val.isEmpty() ) {
+                msg.append("=").append(val);
+            }
+        }
+        return msg.toString();
     }
 
-    public String value(String param)
+    public String getName()
     {
-        int i;
-
-	for ( i = 0; i < params.size(); i++ ) {
-	    if ( params.get(i).param.equals(param) ) {
-                return params.get(i).value;
-	    }
-	}
-	return null;
-    }
-
-    /**
-     * @return the name
-     */
-    public String getName() {
         return name;
     }
 
-    /**
-     * @param name the name to set
-     */
-    public void setName(String name) {
+    public void setName(String name)
+    {
         this.name = name;
     }
 
-    /**
-    @return the sourceStart
-    */
-    public int getSourceStart() {
+    public int getSourceStart()
+    {
         return sourceStart;
     }
 
-    /**
-    @param sourceStart the sourceStart to set
-    */
-    public void setSourceStart(int sourceStart) {
+    public void setSourceStart(int sourceStart)
+    {
         this.sourceStart = sourceStart;
     }
 
-    /**
-    @return the sourceEnd
-    */
-    public int getSourceEnd() {
+    public int getSourceEnd()
+    {
         return sourceEnd;
     }
 
-    /**
-    @param sourceEnd the sourceEnd to set
-    */
-    public void setSourceEnd(int sourceEnd) {
+    public void setSourceEnd(int sourceEnd)
+    {
         this.sourceEnd = sourceEnd;
     }
-
 }

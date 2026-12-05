@@ -8,7 +8,8 @@ import { _ReaderObjLines } from "./_ReaderObjLines.js";
 
 /**
 The materials of an OBJ material library (`.mtl`), in the order of the file.
-The lines before the first `newmtl` define a material named `default`. The
+The lines before the first `newmtl` define a material named `default`, which
+is only in the library when there is such a line (comments aside). The
 numbers are read as floats.
 */
 export class _ReaderObjMaterialLibrary {
@@ -31,19 +32,27 @@ export class _ReaderObjMaterialLibrary {
         const input = new BufferedReader(reader);
         try {
             let material = _ReaderObjMaterialLibrary.newMaterial("default");
+            // The default material is defined by its lines, a named one by its newmtl line
+            let defined = false;
             for (let line = input.readLine(); line !== null; line = input.readLine()) {
                 const tokens = _ReaderObjLines.tokens(line);
                 if (tokens.length === 0) {
                     continue;
                 }
                 if (tokens[0] === "newmtl") {
-                    library.materials.set(material.getName(), material);
+                    if (defined) {
+                        library.materials.set(material.getName(), material);
+                    }
                     material = _ReaderObjMaterialLibrary.newMaterial(_ReaderObjLines.token(tokens, 1, line));
+                    defined = true;
                 } else {
                     material = _ReaderObjMaterialLibrary.withProperty(material, tokens, line);
+                    defined = defined || !tokens[0]!.startsWith("#");
                 }
             }
-            library.materials.set(material.getName(), material);
+            if (defined) {
+                library.materials.set(material.getName(), material);
+            }
         } finally {
             input.close();
         }

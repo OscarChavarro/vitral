@@ -1,8 +1,7 @@
-import { Integer } from "../../../../java/lang/Integer.js";
 import type { Document } from "../../../../org/w3c/dom/Document.js";
 import type { Element } from "../../../../org/w3c/dom/Element.js";
 import type { Node } from "../../../../org/w3c/dom/Node.js";
-import { NullPointerException } from "../../../../java/lang/NullPointerException.js";
+import type { ParametricCurve } from "../../environment/geometry/curve/ParametricCurve.js";
 import { ParametricBiCubicPatch } from "../../environment/geometry/surface/ParametricBiCubicPatch.js";
 import { PersistenceElement } from "../PersistenceElement.js";
 import { XmlException } from "../XmlException.js";
@@ -10,74 +9,99 @@ import { ParametricCurvePersistence } from "./ParametricCurvePersistence.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry.ParametricBiCubicPatchPersistence`, over
-the W3C DOM interfaces (see `ParametricCurvePersistence`). Java keeps
-`rootName` as a mutable public static; it is a static property here too.
+the W3C DOM interfaces (see `ParametricCurvePersistence`).
+
+XML persistence of a `ParametricBiCubicPatch` defined by a contour curve:
+<pre>
+&lt;ParametricBiCubicPatch approximationSteps="12" type="7"&gt;
+  &lt;ParametricCurve ...&gt; ... &lt;/ParametricCurve&gt;
+&lt;/ParametricBiCubicPatch&gt;
+</pre>
+A patch of control mesh, like a Bezier patch, has no contour and can not be
+written. A `FERGUSON` patch is built from its contour when read, so it can
+be evaluated; for the other types the contour and the type are only set.
 */
 export class ParametricBiCubicPatchPersistence extends PersistenceElement {
-    public static rootName = "ParametricBiCubicPatch";
-    private static patchAttributesNames: string[] = ["type", "approximationSteps"];
+    public static readonly rootName = "ParametricBiCubicPatch";
+    private static readonly TYPE = "type";
+    private static readonly APPROXIMATION_STEPS = "approximationSteps";
 
     /**
-    @throws XmlException when the node is not a patch, or its first child is
-    not a curve
+    @param nodeRoot a `ParametricBiCubicPatch` element
+    @return a new patch with the type, the approximation steps and the
+    contour curve of the element
+    @throws XmlException if the node is not a patch, it has no type or no
+    contour curve, the contour of a Ferguson patch has not its 4 points, or
+    something in it is malformed
     */
-    public static nodeToParametricBiCubicPatch(nodeRoot: Node): ParametricBiCubicPatch | null {
-        if (nodeRoot.nodeName !== ParametricBiCubicPatchPersistence.rootName) {
-            throw new XmlException("The node no is a patch ");
+    public static nodeToParametricBiCubicPatch(nodeRoot: Node | null): ParametricBiCubicPatch {
+        if (!ParametricCurvePersistence.isElement(nodeRoot, ParametricBiCubicPatchPersistence.rootName)) {
+            throw new XmlException("The node is not a patch");
         }
-        let patch: ParametricBiCubicPatch | null = null;
-        const atts = ParametricCurvePersistence.attributesOf(nodeRoot);
-        if (atts !== null) {
-            let atributo: Node | null;
-            atributo = atts.getNamedItem(ParametricBiCubicPatchPersistence.patchAttributesNames[0]!);
-            if (atributo !== null) {
-                const type = ParametricBiCubicPatchPersistence.deref(atributo.nodeValue);
-                if ("" !== type) {
-                    patch = new ParametricBiCubicPatch();
-                    patch.setType(Integer.parseInt(type));
-                    atributo = atts.getNamedItem(ParametricBiCubicPatchPersistence.patchAttributesNames[1]!);
-                    if (atributo !== null) {
-                        const approximationSteps = ParametricBiCubicPatchPersistence.deref(atributo.nodeValue);
-                        if ("" !== approximationSteps) {
-                            patch.setApproximationSteps(Integer.parseInt(approximationSteps));
-                        }
-                    }
-                    const nodeList = nodeRoot.childNodes;
-                    // patch.contourCurve = the first curve node
-                    for (let i = 0; i < nodeList.length; i++) {
-                        const nodeCurve = nodeList.item(i)!;
-                        patch.contourCurve = ParametricCurvePersistence.nodeToParametricCurve(nodeCurve);
-                        if (patch.contourCurve !== null) {
-                            break;
-                        }
-                    }
-                }
+        const patchElement = nodeRoot as Element;
+        if (!patchElement.hasAttribute(ParametricBiCubicPatchPersistence.TYPE)) {
+            throw new XmlException("The patch has no type");
+        }
+        const type = ParametricCurvePersistence.integerAttribute(patchElement, ParametricBiCubicPatchPersistence.TYPE);
+        const curves = ParametricCurvePersistence.childElements(patchElement, ParametricCurvePersistence.rootName);
+        if (curves.length === 0) {
+            throw new XmlException("The patch has no contour curve");
+        }
+        const contour = ParametricCurvePersistence.nodeToParametricCurve(curves[0]!);
+
+        const patch = new ParametricBiCubicPatch();
+        let approximationSteps = patch.getApproximationSteps();
+        if (patchElement.hasAttribute(ParametricBiCubicPatchPersistence.APPROXIMATION_STEPS)) {
+            approximationSteps = ParametricCurvePersistence.integerAttribute(
+                patchElement,
+                ParametricBiCubicPatchPersistence.APPROXIMATION_STEPS,
+            );
+        }
+        if (type === ParametricBiCubicPatch.FERGUSON) {
+            ParametricBiCubicPatchPersistence.checkFergusonContour(contour);
+            patch.buildFergusonPatch(contour);
+        } else {
+            patch.contourCurve = contour;
+            patch.setType(type);
+        }
+        patch.setApproximationSteps(approximationSteps);
+        return patch;
+    }
+
+    /**
+    A Ferguson patch takes the position and the two tangents of the first
+    four points of its contour.
+    @throws XmlException if the contour has not them
+    */
+    private static checkFergusonContour(contour: ParametricCurve): void {
+        if (contour.getPointSize() < 4) {
+            throw new XmlException("The contour of a Ferguson patch has less than 4 points");
+        }
+        for (let i = 0; i < 4; i++) {
+            const point = contour.getPoint(i);
+            if (point === null || point.length < 3) {
+                throw new XmlException("The point " + i + " of the contour of a Ferguson patch has not 3 vectors");
             }
         }
-        return patch;
-        // Se usan los errores de SAX
     }
 
+    /**
+    @param patch patch to write
+    @param document document that creates the nodes
+    @return a new `ParametricBiCubicPatch` element, not yet in the document
+    @throws XmlException if the patch has no contour curve
+    */
     public static toElement(patch: ParametricBiCubicPatch, document: Document): Element {
-        const nodeRoot = document.createElement(ParametricBiCubicPatchPersistence.rootName);
-        nodeRoot.setAttribute(
-            ParametricBiCubicPatchPersistence.patchAttributesNames[1]!,
+        if (patch.contourCurve === null) {
+            throw new XmlException("The patch has no contour curve");
+        }
+        const patchElement = document.createElement(ParametricBiCubicPatchPersistence.rootName);
+        patchElement.setAttribute(
+            ParametricBiCubicPatchPersistence.APPROXIMATION_STEPS,
             "" + patch.getApproximationSteps(),
         );
-        nodeRoot.setAttribute(ParametricBiCubicPatchPersistence.patchAttributesNames[0]!, "" + patch.getType());
-        let eCurve: Element;
-        eCurve = ParametricCurvePersistence.toElement(
-            ParametricBiCubicPatchPersistence.deref(patch.contourCurve),
-            document,
-        );
-        nodeRoot.appendChild(eCurve);
-        return nodeRoot;
-    }
-
-    private static deref<T>(value: T | null | undefined): T {
-        if (value === null || value === undefined) {
-            throw new NullPointerException();
-        }
-        return value;
+        patchElement.setAttribute(ParametricBiCubicPatchPersistence.TYPE, "" + patch.getType());
+        patchElement.appendChild(ParametricCurvePersistence.toElement(patch.contourCurve, document));
+        return patchElement;
     }
 }

@@ -7,7 +7,8 @@
 
 /**
 The materials of an OBJ material library (`.mtl`), in the order of the file.
-The lines before the first `newmtl` define a material named `default`. The
+The lines before the first `newmtl` define a material named `default`, which
+is only in the library when there is such a line (comments aside). The
 numbers are read as floats.
 */
 class _ReaderObjMaterialLibrary {

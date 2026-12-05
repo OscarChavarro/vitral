@@ -176,6 +176,7 @@ export class ImagePersistenceRasterImport {
             console.error("Failed to allocate image memory");
             return new RGBImageUncompressed();
         }
+        // The rows of the file start at the top one (y = 0)
         for (let i = 0; i < ySize; i++) {
             for (let x = 0; x < xSize; x++) {
                 const p = position + x * 3;
@@ -184,15 +185,6 @@ export class ImagePersistenceRasterImport {
             position += xSize * 3;
         }
 
-        // Invert image (flip vertically), as cpp does
-        for (let y = 0; y < Math.floor(ySize / 2); y++) {
-            for (let x = 0; x < xSize; x++) {
-                const a = image.getPixelRgb(x, y);
-                const b = image.getPixelRgb(x, ySize - y - 1);
-                image.putPixelRgb(x, y, b);
-                image.putPixelRgb(x, ySize - y - 1, a);
-            }
-        }
         return image;
     }
 }

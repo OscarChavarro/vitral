@@ -1,5 +1,11 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __TURBOC__
+#include <dir.h>
+#else
+#include <unistd.h>
+#endif
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
@@ -7,6 +13,7 @@
 #include "java/io/ByteArrayInputStream.h"
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/FileInputStream.h"
+#include "java/io/File.h"
 #include "java/io/FileOutputStream.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "java/io/TemporaryFile.h"
@@ -489,6 +496,319 @@ TEST(PersistenceElementTest, asciiFixedSizeStringAtTheEndOfTheStream)
     EXPECT_EQ(0, memcmp("abc\0\0\0", text, 7));
     free(text);
     EXPECT_EQ(-1, nextByte);
+}
+
+
+// Numbers and texts written and read in their binary encodings, and the file
+// system helpers
+
+// Access to the protected `extractExtensionFromFile`
+class PersistenceElementFiles : public PersistenceElement {
+  public:
+    static char *extension(const File &fd) {
+        return extractExtensionFromFile(fd);
+    }
+};
+
+// True when the text returned by a reader, which is freed, is the expected
+static BOOLEAN
+takenEquals(char *text, const char *expected)
+{
+    const BOOLEAN equal = strcmp(text, expected) == 0 ? TRUE : FALSE;
+    free(text);
+    return equal;
+}
+
+static BOOLEAN
+createFile(const char *name)
+{
+    FILE *fd = fopen(name, "w");
+    if ( fd == NULL ) {
+        return FALSE;
+    }
+    fputs("x", fd);
+    fclose(fd);
+    return TRUE;
+}
+
+TEST(PersistenceElementTest, given_numbers_when_writingThemInBothByteOrders_then_haveTheirBytesAndAreReadBack)
+{
+    // 1. Arrange
+    ByteArrayOutputStream os;
+#ifdef VSDK_HAS_LONG_LONG
+    const long long wide = VSDK_LL(0x0102030405060708);
+    const unsigned char wideBytes[] = {0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01};
+    const long wideLow = 0x05060708L;
+    const long wideHigh = 0x01020304L;
+#else
+    // A long long of 32 bits
+    const long long wide = -2L;
+    const unsigned char wideBytes[] = {0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+    const long wideLow = -2L;
+    const long wideHigh = -1L;
+#endif
+
+    // Action
+    PersistenceElement::writeSignedShortLE(os, 0x1234);
+    PersistenceElement::writeSignedShortBE(os, 0x1234);
+    PersistenceElement::writeInt32LE(os, 0x12345678L);
+    PersistenceElement::writeLongBE(os, 0x01020304L);
+    PersistenceElement::writeFloatLE(os, 1.5F);
+    PersistenceElement::writeFloatBE(os, -2.0F);
+    PersistenceElement::writeInt64LE(os, wide);
+    PersistenceElement::writeDoubleLE(os, 0.1);
+    PersistenceElement::writeBool(os, TRUE);
+    PersistenceElement::writeByte(os, 0x80);
+
+    // Assert
+    const unsigned char expected[] = {
+        0x34, 0x12, 0x12, 0x34,
+        0x78, 0x56, 0x34, 0x12, 0x01, 0x02, 0x03, 0x04,
+        0x00, 0x00, 0xc0, 0x3f, 0xc0, 0x00, 0x00, 0x00};
+    const unsigned char expectedEnd[] = {
+        0x9a, 0x99, 0x99, 0x99, 0x99, 0x99, 0xb9, 0x3f,
+        0x01, 0x80};
+    ASSERT_EQ(38, os.size());
+    EXPECT_EQ(0, memcmp(expected, os.toByteArray(), 20));
+    EXPECT_EQ(0, memcmp(wideBytes, os.toByteArray() + 20, 8));
+    EXPECT_EQ(0, memcmp(expectedEnd, os.toByteArray() + 28, 10));
+
+    // Action
+    ByteArrayInputStream is(os.toByteArray(), os.size());
+
+    // Assert
+    EXPECT_EQ(0x1234, PersistenceElement::readSignedShortLE(is));
+    EXPECT_EQ(0x1234, PersistenceElement::readSignedShortBE(is));
+    EXPECT_EQ(0x12345678L, PersistenceElement::readLongLE(is));
+    EXPECT_EQ(0x01020304L, PersistenceElement::readLongBE(is));
+    EXPECT_EQ(1.5F, PersistenceElement::readFloatLE(is));
+    EXPECT_EQ(-2.0F, PersistenceElement::readFloatBE(is));
+    EXPECT_EQ(wideLow, PersistenceElement::readLongLE(is));
+    EXPECT_EQ(wideHigh, PersistenceElement::readLongLE(is));
+    EXPECT_EQ(0.1, PersistenceElement::readDoubleLE(is));
+    EXPECT_EQ(1, PersistenceElement::readByteUnsignedInt(is));
+    EXPECT_EQ(-128, PersistenceElement::readByteInt(is));
+}
+
+TEST(PersistenceElementTest, given_bytesOfNumbers_when_convertingThem_then_giveTheNumbersInEachByteOrder)
+{
+    // 1. Arrange
+    const unsigned char floatBE[] = {0x3f, 0x80, 0x00, 0x00};
+    const unsigned char floatLE[] = {0x00, 0x00, 0x80, 0x3f};
+    const unsigned char doubleBE[] = {0x3f, 0xf0, 0, 0, 0, 0, 0, 0};
+    const unsigned char doubleLE[] = {0, 0, 0, 0, 0, 0, 0xf0, 0x3f};
+    const unsigned char integers[] = {0x01, 0x02, 0x03, 0x04};
+    unsigned char written[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    ByteArrayInputStream doubleStream(doubleBE, 8);
+
+    // Action
+    PersistenceElement::float2byteArrayBE(written, 0, 1.0F);
+    PersistenceElement::float2byteArrayLE(written, 4, 1.0F);
+
+    // Assert
+    EXPECT_EQ(1.0F, PersistenceElement::byteArray2floatBE(floatBE, 0));
+    EXPECT_EQ(1.0F, PersistenceElement::byteArray2floatLE(floatLE, 0));
+    EXPECT_EQ(1.0, PersistenceElement::byteArray2doubleBE(doubleBE, 0));
+    EXPECT_EQ(1.0, PersistenceElement::byteArray2doubleLE(doubleLE, 0));
+    EXPECT_EQ(0x01020304L, PersistenceElement::byteArray2longBE(integers, 0));
+    EXPECT_EQ(0x04030201L, PersistenceElement::byteArray2longLE(integers, 0));
+    EXPECT_EQ(0x0203, PersistenceElement::byteArray2signedShortBE(integers, 1));
+    EXPECT_EQ(0x0302, PersistenceElement::byteArray2signedShortLE(integers, 1));
+    EXPECT_EQ(1.0, PersistenceElement::readDoubleBE(doubleStream));
+    const unsigned char expected[] = {0x3f, 0x80, 0, 0, 0, 0, 0x80, 0x3f};
+    EXPECT_EQ(0, memcmp(expected, written, 8));
+
+    // Action
+    PersistenceElement::signedShort2byteArrayBE(written, 0, 0x0102);
+    PersistenceElement::signedShort2byteArrayLE(written, 2, 0x0102);
+
+    // Assert
+    const unsigned char shorts[] = {0x01, 0x02, 0x02, 0x01};
+    EXPECT_EQ(0, memcmp(shorts, written, 4));
+}
+
+TEST(PersistenceElementTest, given_textLines_when_readingThem_then_dropTheirEndsAndKeepTheLastLineWithoutEnd)
+{
+    // 1. Arrange
+    const unsigned char text[] = {'f', 'i', 'r', 's', 't', '\r', '\n', '\n',
+                                  'l', 'a', 's', 't', ' ', 0xe9};
+    ByteArrayInputStream is(text, 14);
+
+    // Action
+    char *first = PersistenceElement::readAsciiLine(is);
+    char *empty = PersistenceElement::readAsciiLine(is);
+    char *last = PersistenceElement::readAsciiLine(is);
+
+    // Assert
+    EXPECT_TRUE(takenEquals(first, "first"));
+    EXPECT_TRUE(takenEquals(empty, ""));
+    EXPECT_TRUE(takenEquals(last, "last \xe9"));
+}
+
+// Java throws EOFException
+
+TEST(PersistenceElementTest, given_streamAtItsEnd_when_readingALine_then_givesAnEmptyLine)
+{
+    // 1. Arrange
+    const unsigned char nothing[1] = {0};
+    ByteArrayInputStream is(nothing, 0);
+
+    // Action
+    char *asciiLine = PersistenceElement::readAsciiLine(is);
+    char *utf8Line = PersistenceElement::readUtf8Line(is);
+
+    // Assert
+    EXPECT_TRUE(takenEquals(asciiLine, ""));
+    EXPECT_TRUE(takenEquals(utf8Line, ""));
+}
+
+TEST(PersistenceElementTest, given_writtenTexts_when_readingThem_then_haveTheirCharacters)
+{
+    // 1. Arrange
+    ByteArrayOutputStream os;
+    PersistenceElement::writeUtf8Line(os, "a\xc3\xb1o 5\xe2\x82\xac");
+    PersistenceElement::writeUtf8String(os, "\xc3\xb1" "and\xc3\xba");
+    PersistenceElement::writeAsciiString(os, "abc");
+    PersistenceElement::writeAsciiLine(os, NULL);
+    PersistenceElement::writeUtf8Line(os, NULL);
+    const unsigned char last[] = {0xc3, 0xa9, 't', 0xc3, 0xa9};
+    PersistenceElement::writeBytes(os, last, 5);
+    ByteArrayInputStream is(os.toByteArray(), os.size());
+
+    // Action
+    char *utf8Line = PersistenceElement::readUtf8Line(is);
+    char *utf8String = PersistenceElement::readUtf8String(is);
+    char *asciiString = PersistenceElement::readAsciiString(is);
+    char *emptyAsciiLine = PersistenceElement::readAsciiLine(is);
+    char *emptyUtf8Line = PersistenceElement::readUtf8Line(is);
+    char *lastUtf8Line = PersistenceElement::readUtf8Line(is);
+
+    // Assert
+    EXPECT_TRUE(takenEquals(utf8Line, "a\xc3\xb1o 5\xe2\x82\xac"));
+    EXPECT_TRUE(takenEquals(utf8String, "\xc3\xb1" "and\xc3\xba"));
+    EXPECT_TRUE(takenEquals(asciiString, "abc"));
+    EXPECT_TRUE(takenEquals(emptyAsciiLine, ""));
+    EXPECT_TRUE(takenEquals(emptyUtf8Line, ""));
+    EXPECT_TRUE(takenEquals(lastUtf8Line, "\xc3\xa9t\xc3\xa9"));
+}
+
+// Java throws EOFException
+
+TEST(PersistenceElementTest, given_stringWithoutItsNullCharacter_when_readingIt_then_readsUpToTheEnd)
+{
+    // 1. Arrange
+    const unsigned char text[] = {'a', 'b', 'c'};
+    ByteArrayInputStream asciiStream(text, 3);
+    ByteArrayInputStream utf8Stream(text, 3);
+
+    // Action
+    char *ascii = PersistenceElement::readAsciiString(asciiStream);
+    char *utf8 = PersistenceElement::readUtf8String(utf8Stream);
+
+    // Assert
+    EXPECT_TRUE(takenEquals(ascii, "abc"));
+    EXPECT_TRUE(takenEquals(utf8, "abc"));
+}
+
+TEST(PersistenceElementTest, given_separatedTokens_when_readingThem_then_stopAtEachSeparatorNullCharacterAndEnd)
+{
+    // 1. Arrange
+    const unsigned char text[] = {'a', 'b', ' ', 'c', ';', 0xe9, ',', ',', 'e', 0, 'f'};
+    ByteArrayInputStream is(text, 11);
+    const unsigned char separators[] = {' ', ',', ';'};
+
+    // Action
+    // The ';' is out of the first two separators
+    char *first = PersistenceElement::readAsciiToken(is, separators, 1);
+    char *second = PersistenceElement::readAsciiToken(is, separators, 2);
+    char *empty = PersistenceElement::readAsciiToken(is, separators, 2);
+    char *beforeNull = PersistenceElement::readAsciiToken(is, separators, 2);
+    char *last = PersistenceElement::readAsciiToken(is, separators, 2);
+
+    // Assert
+    EXPECT_TRUE(takenEquals(first, "ab"));
+    EXPECT_TRUE(takenEquals(second, "c;\xe9"));
+    EXPECT_TRUE(takenEquals(empty, ""));
+    EXPECT_TRUE(takenEquals(beforeNull, "e"));
+    EXPECT_TRUE(takenEquals(last, "f"));
+}
+
+TEST(PersistenceElementTest, given_fileNames_when_extractingTheirExtensions_then_giveTheTextAfterTheirLastDot)
+{
+    // 1. Arrange
+    const File archive("dir.d/scene.tar.gz");
+    const File image("image.PNG");
+    const File withoutDot("README");
+
+    // Action
+    char *archiveExtension = PersistenceElementFiles::extension(archive);
+    char *imageExtension = PersistenceElementFiles::extension(image);
+    char *withoutDotExtension = PersistenceElementFiles::extension(withoutDot);
+
+    // Assert
+    EXPECT_TRUE(takenEquals(archiveExtension, "gz"));
+    EXPECT_TRUE(takenEquals(imageExtension, "PNG"));
+    EXPECT_TRUE(takenEquals(withoutDotExtension, "README"));
+}
+
+// The folders are made in the folder of the temporary files, with 8.3 names
+
+TEST(PersistenceElementTest, given_directoryNames_when_checkingThem_then_createTheMissingOnesAndRejectFiles)
+{
+    // 1. Arrange
+    const String temporary = vitralTestTempDir() + "pedirs";
+    const String parent = temporary + "/a";
+    const String missing = parent + "/b";
+    const String file = temporary + "/file";
+    ASSERT_TRUE(PersistenceElement::checkDirectory(temporary.c_str()));
+    ASSERT_TRUE(createFile(file.c_str()));
+
+    // Action
+    const BOOLEAN missingAccepted = PersistenceElement::checkDirectory(missing.c_str());
+    const BOOLEAN existingAccepted = PersistenceElement::checkDirectory(temporary.c_str());
+    const BOOLEAN fileAccepted = PersistenceElement::checkDirectory(file.c_str());
+    const BOOLEAN emptyAccepted = PersistenceElement::checkDirectory("");
+    const BOOLEAN missingIsDirectory = File(missing.c_str()).isDirectory();
+    remove(file.c_str());
+    rmdir(missing.c_str());
+    rmdir(parent.c_str());
+    rmdir(temporary.c_str());
+
+    // Assert
+    EXPECT_TRUE(missingAccepted);
+    EXPECT_TRUE(missingIsDirectory);
+    EXPECT_TRUE(existingAccepted);
+    EXPECT_FALSE(fileAccepted);
+    EXPECT_FALSE(emptyAccepted);
+}
+
+TEST(PersistenceElementTest, given_libraryPath_when_verifyingLibraries_then_findOnlyTheFilesInIt)
+{
+    // 1. Arrange
+    // putenv keeps the texts
+    static char paths[256];
+    static char restored[512];
+    const String temporary = vitralTestTempDir() + "pelibs";
+    const String directory = temporary + "/lib";
+    const String library = directory + "/libvtest.so";
+    ASSERT_TRUE(PersistenceElement::checkDirectory(directory.c_str()));
+    ASSERT_TRUE(createFile(library.c_str()));
+    const char *previous = getenv("JAVA_LIBRARY_PATH");
+    sprintf(restored, "JAVA_LIBRARY_PATH=%.480s", previous == NULL ? "" : previous);
+    sprintf(paths, "JAVA_LIBRARY_PATH=%.100s:%.100s", temporary.c_str(), directory.c_str());
+    putenv(paths);
+
+    // Action
+    const BOOLEAN present = PersistenceElement::verifyLibrary("vtest");
+    const BOOLEAN missing = PersistenceElement::verifyLibrary("vmiss");
+    putenv(restored);
+    remove(library.c_str());
+    rmdir(directory.c_str());
+    rmdir(temporary.c_str());
+
+    // Assert
+    EXPECT_TRUE(present);
+    EXPECT_FALSE(missing);
 }
 
 VITRAL_TEST_MAIN()

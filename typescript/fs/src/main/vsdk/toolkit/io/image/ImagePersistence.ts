@@ -26,7 +26,7 @@ import { FileNotFoundException } from "@vitral/base/java/io/FileNotFoundExceptio
 import type { InputStream } from "@vitral/base/java/io/InputStream";
 import { ImageNotRecognizedException } from "@vitral/base/vsdk/toolkit/io/image/ImageNotRecognizedException";
 import type { IndexedColorImageUncompressed } from "@vitral/base/vsdk/toolkit/media/IndexedColorImageUncompressed";
-import type { RGBPixel } from "@vitral/base/vsdk/toolkit/media/RGBPixel";
+import { RGBPixel } from "@vitral/base/vsdk/toolkit/media/RGBPixel";
 
 // Java's initHelpers loads ImagePersistenceTarga after the AWT helper
 ImagePersistenceBase.registerHelper(new ImagePersistenceTarga());
@@ -256,13 +256,17 @@ export class ImagePersistence extends ImagePersistenceBase {
             ImagePersistenceBase.exportJPG(target, img);
             return;
         }
+        if (ImagePersistence.jpgHelper() === null) {
+            ImagePersistence.reportMissingHelper("JPG");
+            return false;
+        }
         try {
-            let fos: FileOutputStream;
-            fos = new FileOutputStream(target);
-
-            ImagePersistenceBase.exportJPG(fos, img);
-
-            fos.close();
+            const fos = new FileOutputStream(target);
+            try {
+                ImagePersistenceBase.exportJPG(fos, img);
+            } finally {
+                fos.close();
+            }
         } catch {
             return false;
         }
@@ -290,57 +294,57 @@ export class ImagePersistence extends ImagePersistenceBase {
 
     /**
     This method writes the contents of the specified image to a file in
-    binary BMP format (24 bits per pixel, Windows V3 DIB header). Returns
-    true if everything works fine, false if something fails.
+    binary RGB uncompressed BMP format, with its rows from the bottom one,
+    each padded to a multiple of 4 bytes. Returns true if everything
+    works fine, false if something fails, like a permission access denied
+    or if storage device runs out of space.
     */
-    public static exportBMP(fd: File, img: Image): boolean {
+    public static exportBMP(fd: File, img: Image | null): boolean {
+        if (img === null) {
+            return false;
+        }
         try {
-            let writer: BufferedOutputStream;
-            let fos: FileOutputStream;
-            fos = new FileOutputStream(fd);
-            writer = new BufferedOutputStream(fos);
+            const writer = new BufferedOutputStream(new FileOutputStream(fd));
+            try {
+                const rowBytes = img.getXSize() * 3;
+                const padding = (4 - (rowBytes % 4)) % 4;
+                const dataSize = (rowBytes + padding) * img.getYSize();
 
-            let y: number;
-            let x: number;
+                //- Write BMP header ------------------------------------------
+                PersistenceElement.writeBytes(writer, Uint8Array.of(0x42, 0x4d));
+                PersistenceElement.writeLongLE(writer, dataSize + 54);
+                PersistenceElement.writeLongLE(writer, 0);
+                PersistenceElement.writeLongLE(writer, 54);
 
-            //- Write BMP header ----------------------------------------------
-            const magic = new Uint8Array(2);
-            magic[0] = 0x42; // 'B'
-            magic[1] = 0x4d; // 'M'
+                //- Write Windows V3 DIB header -------------------------------
+                PersistenceElement.writeLongLE(writer, 40);
+                PersistenceElement.writeLongLE(writer, img.getXSize());
+                PersistenceElement.writeLongLE(writer, img.getYSize());
+                PersistenceElement.writeSignedShortLE(writer, 1);
+                PersistenceElement.writeSignedShortLE(writer, 24);
+                PersistenceElement.writeLongLE(writer, 0);
+                PersistenceElement.writeLongLE(writer, dataSize);
+                PersistenceElement.writeLongLE(writer, 2835);
+                PersistenceElement.writeLongLE(writer, 2835);
+                PersistenceElement.writeLongLE(writer, 0);
+                PersistenceElement.writeLongLE(writer, 0);
 
-            PersistenceElement.writeBytes(writer, magic);
-            PersistenceElement.writeLongLE(writer, Math.imul(Math.imul(img.getXSize(), img.getYSize()), 3) + 54);
-            PersistenceElement.writeLongLE(writer, 0);
-            PersistenceElement.writeLongLE(writer, 54);
-
-            //- Write Windows V3 DIB header -----------------------------------
-            PersistenceElement.writeLongLE(writer, 40);
-            PersistenceElement.writeLongLE(writer, img.getXSize());
-            PersistenceElement.writeLongLE(writer, img.getYSize());
-            PersistenceElement.writeSignedShortLE(writer, 1);
-            PersistenceElement.writeSignedShortLE(writer, 24);
-            PersistenceElement.writeLongLE(writer, 0);
-            PersistenceElement.writeLongLE(writer, 16);
-            PersistenceElement.writeLongLE(writer, 2835);
-            PersistenceElement.writeLongLE(writer, 2835);
-            PersistenceElement.writeLongLE(writer, 0);
-            PersistenceElement.writeLongLE(writer, 0);
-
-            //- Manejo de imagenes nativas de 24 bits por pixel ---------------
-            let pixel: RGBPixel;
-
-            for (y = img.getYSize() - 1; y >= 0; y--) {
-                for (x = 0; x < img.getXSize(); x++) {
-                    pixel = img.getPixelRgb(x, y);
-                    writer.write(pixel.b);
-                    writer.write(pixel.g);
-                    writer.write(pixel.r);
+                //- Pixels, as blue, green and red bytes ----------------------
+                const pixel = new RGBPixel();
+                for (let y = img.getYSize() - 1; y >= 0; y--) {
+                    for (let x = 0; x < img.getXSize(); x++) {
+                        img.getPixelRgb(x, y, pixel);
+                        writer.write(pixel.b);
+                        writer.write(pixel.g);
+                        writer.write(pixel.r);
+                    }
+                    for (let i = 0; i < padding; i++) {
+                        writer.write(0);
+                    }
                 }
+            } finally {
+                writer.close();
             }
-
-            writer.flush();
-            writer.close();
-            fos.close();
         } catch {
             return false;
         }
@@ -353,40 +357,32 @@ export class ImagePersistence extends ImagePersistenceBase {
     everything works fine, false if something fails, like a permission access
     denied or if storage device runs out of space.
     */
-    public static exportPNM(fd: File, img: Image): boolean {
+    public static exportPNM(fd: File, img: Image | null): boolean {
+        if (img === null) {
+            return false;
+        }
         try {
-            let writer: BufferedOutputStream;
-            let fos: FileOutputStream;
-            fos = new FileOutputStream(fd);
-            writer = new BufferedOutputStream(fos);
+            const writer = new BufferedOutputStream(new FileOutputStream(fd));
+            try {
+                const header =
+                    "P5\n" +
+                    "# Image generated by VitralSDK (https://github.com/OscarChavarro/vitral)\n" +
+                    img.getXSize() +
+                    " " +
+                    img.getYSize() +
+                    "\n" +
+                    "255\n";
+                const arr = new TextEncoder().encode(header);
+                writer.writeBytes(arr, 0, arr.length);
 
-            const line1 = "P5\n";
-            const line2 = "# Image generated by VitralSDK (https://github.com/OscarChavarro/vitral)\n";
-            const line3 = img.getXSize() + " " + img.getYSize() + "\n";
-            const line4 = "255\n";
-            let arr: Uint8Array;
-
-            // String.getBytes() with the default (UTF-8) charset; the lines are ASCII
-            arr = new TextEncoder().encode(line1);
-            writer.writeBytes(arr, 0, arr.length);
-            arr = new TextEncoder().encode(line2);
-            writer.writeBytes(arr, 0, arr.length);
-            arr = new TextEncoder().encode(line3);
-            writer.writeBytes(arr, 0, arr.length);
-            arr = new TextEncoder().encode(line4);
-            writer.writeBytes(arr, 0, arr.length);
-
-            let x: number;
-            let y: number;
-            for (y = 0; y < img.getYSize(); y++) {
-                for (x = 0; x < img.getXSize(); x++) {
-                    writer.write(img.getPixel8bitGrayScale(x, y));
+                for (let y = 0; y < img.getYSize(); y++) {
+                    for (let x = 0; x < img.getXSize(); x++) {
+                        writer.write(img.getPixel8bitGrayScale(x, y));
+                    }
                 }
+            } finally {
+                writer.close();
             }
-
-            writer.flush();
-            writer.close();
-            fos.close();
         } catch {
             return false;
         }
