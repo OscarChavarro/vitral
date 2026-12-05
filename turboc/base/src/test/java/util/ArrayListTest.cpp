@@ -320,7 +320,10 @@ TEST(ArrayListTest, CopiesAreIndependentForOwningElements)
         EXPECT_EQ(25, assigned.size());
 
         // Action
-        assigned = assigned; // Self-assignment keeps the content
+        // Self-assignment keeps the content (through a reference, so that
+        // the compiler does not warn on the explicit self-assignment)
+        ArrayList<OwningItem>& sameList = assigned;
+        assigned = sameList;
 
         // Assert
         EXPECT_EQ(25, assigned.size());

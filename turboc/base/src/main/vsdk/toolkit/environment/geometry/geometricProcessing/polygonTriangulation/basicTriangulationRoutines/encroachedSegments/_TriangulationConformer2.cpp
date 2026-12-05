@@ -19,8 +19,7 @@
 
 _TriangulationConformer2::
 _TriangulationConformer2(_ConstrainedMesh& tr, const _EncroachmentCriterion& criterion)
-  : triangulation(tr),
-    nullLevel(), nullVisitor(),
+  : nullLevel(), nullVisitor(),
     clusters(tr),
     subsegmentsLevel(tr, clusters, criterion, nullLevel)
 {

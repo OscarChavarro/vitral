@@ -123,7 +123,10 @@ public:
     static long double boxValue(const long double p[3]) {
         long double value = -1e300L;
         for (int i = 0; i < 3; ++i) {
-            const long double d = fabs(p[i]) - 1.0L;
+            // The absolute value without fabs: it takes a double, and the
+            // legacy C libraries of the port may lack fabsl
+            const long double absolute = p[i] < 0.0L ? -p[i] : p[i];
+            const long double d = absolute - 1.0L;
             if (d > value) value = d;
         }
         return value;

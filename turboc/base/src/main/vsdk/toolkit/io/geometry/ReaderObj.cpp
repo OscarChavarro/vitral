@@ -353,12 +353,7 @@ static void addMeshToGroup(
 
     mesh.setTextures(nextTexturesArray);
 
-    int numTextureSpans = 0;
     size_t textureIndex;
-    for (textureIndex = 0; textureIndex < (size_t)textureSpanTriangleRangeTable.size(); textureIndex++) {
-        numTextureSpans += (int)textureSpanTriangleRangeTable.get(textureIndex).size();
-    }
-
     ArrayList< ArrayList<int> > textureRangesTmp;
     for (textureIndex = 0; textureIndex < (size_t)textureSpanTriangleRangeTable.size(); textureIndex++) {
         for (size_t j = 0; j < (size_t)textureSpanTriangleRangeTable.get(textureIndex).size(); j++) {

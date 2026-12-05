@@ -120,7 +120,6 @@ public:
     GuiButtonGroup readButtonGroup(const String& name);
 
 private:
-    const String& text;
     // The characters and the length of the text are cached, as
     // `String::size` counts them on each call
     const char* data;

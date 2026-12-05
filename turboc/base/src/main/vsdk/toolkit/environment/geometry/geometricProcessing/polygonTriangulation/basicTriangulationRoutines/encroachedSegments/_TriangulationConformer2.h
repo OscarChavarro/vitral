@@ -35,7 +35,6 @@
  */
 class _TriangulationConformer2
 {
-  _ConstrainedMesh& triangulation;
   _NullMesherLevel nullLevel;
   _NullMeshVisitor nullVisitor;
   _SubsegmentClusters clusters;

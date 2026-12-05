@@ -93,6 +93,20 @@ BASE_INCLUDES = -I$(VITRAL_DIR)/base/src -I$(VITRAL_DIR)/base/src/main
 BASE_LIBRARY = $(VITRAL_DIR)/base/build/libvitral_base.a \
     $(VITRAL_DIR)/base/build/libvitral_base_geometry.a
 BASE_LINK = -Wl,--start-group $(BASE_LIBRARY) -Wl,--end-group
+# macOS: its ld has no --start-group, but it resolves the mutual references
+# of the archives by itself. Its SDK marks sprintf and OpenGL/GLUT as
+# deprecated, and the port keeps them (Turbo C++ 3.0 has no snprintf)
+ifeq ($(shell uname -s),Darwin)
+BASE_LINK = $(BASE_LIBRARY)
+WARNINGS += -Wno-deprecated-declarations
+endif
+# clang: its -Wall warns on overloaded virtual functions only partially
+# overridden, as the Java style overload sets of the port do on purpose
+# (Turbo C++ 3.0 has no using declarations to bring the base overloads back),
+# and on string literals given as the String (char*) arguments of Xt
+ifneq ($(shell $(CXX) --version 2>&1 | grep -i clang),)
+WARNINGS += -Wno-overloaded-virtual -Wno-writable-strings
+endif
 # Tru64 UNIX (OSF1): its ld has no --start-group, so the archives are listed
 # repeatedly to resolve their mutual references, and nanosleep is in librt.
 # /usr/local/lib goes first: /usr/shlib/libjpeg.so is the private one of Java.

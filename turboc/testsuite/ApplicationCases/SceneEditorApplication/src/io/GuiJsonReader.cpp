@@ -9,7 +9,7 @@
 #include "java/util/TreeMap.h"
 
 GuiJsonReader::GuiJsonReader(const String& text)
-    : text(text), data(text.c_str()), length(text.length()), position(0)
+    : data(text.c_str()), length(text.length()), position(0)
 {
 }
 
