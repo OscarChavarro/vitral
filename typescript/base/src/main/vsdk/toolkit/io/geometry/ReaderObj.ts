@@ -4,7 +4,7 @@ import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { TriangleMeshGroup } from "../../environment/geometry/surface/TriangleMeshGroup.js";
 import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
 import type { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import type { ObjResourceProvider } from "./ObjResourceProvider.js";
 import { _ImportedBody } from "./_ImportedBody.js";
 import { _ReaderObjLines } from "./_ReaderObjLines.js";
@@ -53,7 +53,7 @@ and texture coordinates are shared by all the objects, and a face corner
 gives their indexes as `v`, `v/vt`, `v/vt/vn` or `v//vn`. Other lines are not
 used.
 */
-export class ReaderObj extends PersistenceElement {
+export class ReaderObj extends FilePersistenceElement {
     private static read(resourceName: string, provider: ObjResourceProvider): TriangleMeshGroup {
         const reading = new _ReaderObjReading(resourceName, provider);
         const input = new BufferedReader(provider.openReader(resourceName));

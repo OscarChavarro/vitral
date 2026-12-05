@@ -3,7 +3,7 @@ package vsdk.toolkit.io.metadata;
 import java.io.OutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.media.GeometryMetadata;
 import vsdk.toolkit.media.ShapeDescriptor;
 import vsdk.toolkit.media.FourierShapeDescriptor;
@@ -17,7 +17,7 @@ its type byte, its label, the number of bytes of its feature vector (2 bytes,
 big endian) and the vector, as 4-byte floats. Descriptors of other types are
 skipped when read, and the ones of a class without type are not written.
 */
-public class ShapeDescriptorPersistence extends PersistenceElement
+public class ShapeDescriptorPersistence extends FilePersistenceElement
 {
     private static final byte TYPE_ENDING                    = 0x01;
     private static final byte TYPE_STRING                    = 0x02;

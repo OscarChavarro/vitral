@@ -6,62 +6,62 @@ import type { Geometry } from "../../environment/geometry/Geometry.js";
 import { FunctionalExplicitSurface } from "../../environment/geometry/surface/FunctionalExplicitSurface.js";
 import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
 import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry.WriterVtk`: writes the first triangle mesh
 of a scene (or the internal mesh of a functional explicit surface) as a
 Kitware VTK legacy binary file (positions scaled by 1000, big endian).
 */
-export class WriterVtk extends PersistenceElement {
+export class WriterVtk extends FilePersistenceElement {
     private static exportMesh(inOutputStream: OutputStream, mesh: TriangleMesh): void {
         const v: Float64Array = mesh.getVertexPositions()!;
         const n: Float64Array | null = mesh.getVertexNormals();
         const t: Int32Array = mesh.getTriangleIndexes()!;
 
         let line: string;
-        PersistenceElement.writeAsciiLine(inOutputStream, "DATASET POLYDATA");
+        FilePersistenceElement.writeAsciiLine(inOutputStream, "DATASET POLYDATA");
 
         //-----------------------------------------------------------------
         line = "POINTS " + Math.trunc(v.length / 3) + " float";
-        PersistenceElement.writeAsciiLine(inOutputStream, line);
+        FilePersistenceElement.writeAsciiLine(inOutputStream, line);
         let val: number;
         for (let i: number = 0; i < v.length; i++) {
             val = Math.fround(v[i]! * 1000.0);
-            PersistenceElement.writeFloatBE(inOutputStream, val);
+            FilePersistenceElement.writeFloatBE(inOutputStream, val);
         }
-        PersistenceElement.writeAsciiLine(inOutputStream, "");
+        FilePersistenceElement.writeAsciiLine(inOutputStream, "");
 
         //-----------------------------------------------------------------
         const nt: number = Math.trunc(t.length / 3);
         line = "POLYGONS " + nt + " " + nt * 4;
-        PersistenceElement.writeAsciiLine(inOutputStream, line);
+        FilePersistenceElement.writeAsciiLine(inOutputStream, line);
         const p: number = 3;
         for (let i: number = 0; i < nt; i++) {
-            PersistenceElement.writeLongBE(inOutputStream, p);
-            PersistenceElement.writeLongBE(inOutputStream, t[3 * i + 0]!);
-            PersistenceElement.writeLongBE(inOutputStream, t[3 * i + 1]!);
-            PersistenceElement.writeLongBE(inOutputStream, t[3 * i + 2]!);
+            FilePersistenceElement.writeLongBE(inOutputStream, p);
+            FilePersistenceElement.writeLongBE(inOutputStream, t[3 * i + 0]!);
+            FilePersistenceElement.writeLongBE(inOutputStream, t[3 * i + 1]!);
+            FilePersistenceElement.writeLongBE(inOutputStream, t[3 * i + 2]!);
         }
-        PersistenceElement.writeAsciiLine(inOutputStream, "");
+        FilePersistenceElement.writeAsciiLine(inOutputStream, "");
 
         //-----------------------------------------------------------------
         if (n !== null) {
             line = "CELL_DATA " + nt;
-            PersistenceElement.writeAsciiLine(inOutputStream, line);
+            FilePersistenceElement.writeAsciiLine(inOutputStream, line);
             line = "POINT_DATA " + Math.trunc(v.length / 3);
-            PersistenceElement.writeAsciiLine(inOutputStream, line);
+            FilePersistenceElement.writeAsciiLine(inOutputStream, line);
             line = "NORMALS Normals float";
-            PersistenceElement.writeAsciiLine(inOutputStream, line);
+            FilePersistenceElement.writeAsciiLine(inOutputStream, line);
             for (let i: number = 0; i < Math.trunc(v.length / 3); i++) {
                 val = Math.fround(n[3 * i + 0]!);
-                PersistenceElement.writeFloatBE(inOutputStream, val);
+                FilePersistenceElement.writeFloatBE(inOutputStream, val);
                 val = Math.fround(n[3 * i + 1]!);
-                PersistenceElement.writeFloatBE(inOutputStream, val);
+                FilePersistenceElement.writeFloatBE(inOutputStream, val);
                 val = Math.fround(n[3 * i + 2]!);
-                PersistenceElement.writeFloatBE(inOutputStream, val);
+                FilePersistenceElement.writeFloatBE(inOutputStream, val);
             }
-            PersistenceElement.writeAsciiLine(inOutputStream, "");
+            FilePersistenceElement.writeAsciiLine(inOutputStream, "");
         }
         inOutputStream.close();
     }
@@ -75,9 +75,9 @@ export class WriterVtk extends PersistenceElement {
         }
 
         //-----------------------------------------------------------------
-        PersistenceElement.writeAsciiLine(bos, "# vtk DataFile Version 3.0");
-        PersistenceElement.writeAsciiLine(bos, "vtk output");
-        PersistenceElement.writeAsciiLine(bos, "BINARY");
+        FilePersistenceElement.writeAsciiLine(bos, "# vtk DataFile Version 3.0");
+        FilePersistenceElement.writeAsciiLine(bos, "vtk output");
+        FilePersistenceElement.writeAsciiLine(bos, "BINARY");
 
         //-----------------------------------------------------------------
         let exported: boolean = false;

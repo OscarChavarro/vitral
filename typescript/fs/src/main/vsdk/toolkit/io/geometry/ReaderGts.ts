@@ -7,7 +7,7 @@ import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/sur
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import type { File } from "../../../../java/io/File.js";
 import { FileReader } from "../../../../java/io/FileReader.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { _ImportedBody } from "@vitral/base/vsdk/toolkit/io/geometry/_ImportedBody";
 
 /**
@@ -21,7 +21,7 @@ from 1); a triangle starts at the vertex its third and first edges share.
 Lines that start with `#` are comments. The surface becomes a body with a
 triangle mesh.
 */
-export class ReaderGts extends PersistenceElement {
+export class ReaderGts extends FilePersistenceElement {
     private lineNumber = 0;
 
     private constructor(private readonly reader: BufferedReader) {

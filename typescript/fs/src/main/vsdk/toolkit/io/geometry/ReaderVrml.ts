@@ -9,7 +9,7 @@ import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/Si
 import type { File } from "../../../../java/io/File.js";
 import { FileInputStream } from "../../../../java/io/FileInputStream.js";
 import { GZIPInputStream } from "../../../../java/util/zip/GZIPInputStream.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { _ImportedBody } from "@vitral/base/vsdk/toolkit/io/geometry/_ImportedBody";
 import type { _ReaderVrmlNode } from "./_ReaderVrmlNode.js";
 import { _ReaderVrmlParser } from "./_ReaderVrmlParser.js";
@@ -27,7 +27,7 @@ with its `translation` and `rotation`; its `scale`, `center` and
 `scaleOrientation` are not applied. Appearances, lights, cameras and the
 other geometry nodes are not imported.
 */
-export class ReaderVrml extends PersistenceElement {
+export class ReaderVrml extends FilePersistenceElement {
     private constructor(private readonly bodies: ArrayList<SimpleBody>) {
         super();
     }

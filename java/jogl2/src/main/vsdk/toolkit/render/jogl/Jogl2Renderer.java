@@ -48,7 +48,7 @@ public abstract class Jogl2Renderer extends RenderingElement {
     public static boolean verifyOpenGLAvailability()
     {
 /*
-        if ( !PersistenceElement.verifyLibrary("jogl_gl2es12") ) {
+        if ( !FilePersistenceElement.verifyLibrary("jogl_gl2es12") ) {
             Logger.reportMessage(null, VSDK.FATAL_ERROR, 
                 "Jogl2Renderer.verifyOpenGLAvailability",
                 "JOGL Library not found.  Check your installation.");
@@ -56,7 +56,7 @@ public abstract class Jogl2Renderer extends RenderingElement {
         }
 */
 /*
-        if ( !PersistenceElement.verifyLibrary("jogl_awt") ) {
+        if ( !FilePersistenceElement.verifyLibrary("jogl_awt") ) {
             Logger.reportMessage(null, VSDK.FATAL_ERROR, 
                 "Jogl2Renderer.verifyOpenGLAvailability",
                 "JOGL-AWT Library not found.  Check your installation.");
@@ -64,7 +64,7 @@ public abstract class Jogl2Renderer extends RenderingElement {
         }
 */
 /*
-        if ( !PersistenceElement.verifyLibrary("jogl_cg") ) {
+        if ( !FilePersistenceElement.verifyLibrary("jogl_cg") ) {
             Logger.reportMessage(null, VSDK.FATAL_ERROR, 
                 "Jogl2Renderer.verifyOpenGLAvailability",
                 "JOGL-CG Library not found.  Check your installation.");

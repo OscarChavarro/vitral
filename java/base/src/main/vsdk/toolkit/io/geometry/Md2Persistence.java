@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.RGBImageUncompressed;
@@ -30,7 +30,7 @@ with triangle strips and fans. A frame has a scale and a translation, a name
 of 16 bytes, and for each vertex its three coordinates and the index of its
 normal in `Md2Mesh.anorms`, one byte each.</p>
 */
-public class Md2Persistence extends PersistenceElement
+public class Md2Persistence extends FilePersistenceElement
 {
     /** "IDP2" as a little endian integer. */
     private static final int MD2_IDENT = 844121161;

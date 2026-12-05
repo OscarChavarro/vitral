@@ -7,7 +7,7 @@ import java.io.InputStream;
 
 import vsdk.toolkit.environment.geometry.surface.QuadMesh;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Reader of the binary polygon models of Viewpoint, which come in two
@@ -20,7 +20,7 @@ the normal of each vertex (three floats each) and the four vertex numbers of
 each quad, from 1. The colors are four floats for each vertex: red, green,
 blue and one that is not used.</p>
 */
-public class ViewpointBinaryPersistence extends PersistenceElement
+public class ViewpointBinaryPersistence extends FilePersistenceElement
 {
     private static final int VERSION = 0;
     private static final int QUADS = 0x07;

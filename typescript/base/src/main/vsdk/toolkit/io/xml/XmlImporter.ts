@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { XmlNode } from "./XmlNode.js";
 
 const BLANK = [0x20, 0x09, 0x0d, 0x0a];
@@ -25,7 +25,7 @@ The texts out of the tags, comments `<!-- ... -->` included, give `_NOTAG_`
 nodes whose content is the text as it is in the line. The text is decoded as
 UTF-8, and the source positions count bytes.
 */
-export class XmlImporter extends PersistenceElement {
+export class XmlImporter extends FilePersistenceElement {
     private static readonly COMMENT_START = "<!--";
     private static readonly COMMENT_END = "-->";
 

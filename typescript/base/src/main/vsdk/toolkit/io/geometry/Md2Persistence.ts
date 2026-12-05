@@ -1,5 +1,5 @@
 import { IOException } from "../../../../java/io/IOException.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import type { Md2Mesh } from "../../environment/geometry/surface/Md2Mesh.js";
 import type { Image } from "../../media/Image.js";
 import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
@@ -42,7 +42,7 @@ count telling a strip from a fan, the IOException of a file that ends before
 its data, and the gamma correction of the second `read` overload — is the Java
 one.
 */
-export class Md2Persistence extends PersistenceElement {
+export class Md2Persistence extends FilePersistenceElement {
     /** "IDP2" as a little endian integer. */
     private static readonly MD2_IDENT = 844121161;
     private static readonly MD2_VERSION = 8;

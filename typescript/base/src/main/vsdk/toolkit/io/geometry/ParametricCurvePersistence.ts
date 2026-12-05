@@ -6,7 +6,7 @@ import type { Element } from "../../../../org/w3c/dom/Element.js";
 import type { Node } from "../../../../org/w3c/dom/Node.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { ParametricCurve } from "../../environment/geometry/curve/ParametricCurve.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { XmlException } from "../XmlException.js";
 
 /** The DOM `Node.ELEMENT_NODE`, which is not a global outside browsers. */
@@ -32,7 +32,7 @@ elements, like the white space of an indented file, are skipped. The element
 names are compared with `nodeName`, so the nodes may come from any document,
 namespace aware or not.
 */
-export class ParametricCurvePersistence extends PersistenceElement {
+export class ParametricCurvePersistence extends FilePersistenceElement {
     public static readonly rootName = "ParametricCurve";
     private static readonly POINT = "Point";
     private static readonly VECTOR = "Vector3Dd";

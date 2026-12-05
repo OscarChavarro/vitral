@@ -7,7 +7,7 @@ workers on a 72-core host).
 // VSDK Classes
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import { File } from "../../../../java/io/File.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { ReaderObj } from "./ReaderObj.js";
 import { FileInputStream } from "../../../../java/io/FileInputStream.js";
 import { Reader3ds } from "./Reader3ds.js";
@@ -24,7 +24,7 @@ Format dispatcher for scene import, as in the Java original.
 The asynchronous entry point also reads PLY and waits for its mesh workers.
 The synchronous entry point serves callers that parse OBJ inline.
 */
-export class EnvironmentPersistence extends PersistenceElement {
+export class EnvironmentPersistence extends FilePersistenceElement {
     public static importEnvironment(inSceneFileFd: File, inoutScene: SimpleScene): void {
         const type = EnvironmentPersistence.extractExtensionFromFile(inSceneFileFd).toLowerCase();
 

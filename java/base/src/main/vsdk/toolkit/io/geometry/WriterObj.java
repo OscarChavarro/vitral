@@ -9,7 +9,7 @@ import vsdk.toolkit.environment.geometry.surface.FunctionalExplicitSurface;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Writer of the triangle meshes of a scene as a Wavefront OBJ file: an object
@@ -26,7 +26,7 @@ from the vertices of the objects before it. A corner of a face refers to the
 texture coordinates and the normal of the same number as its vertex, when
 the mesh has them.</p>
 */
-public class WriterObj extends PersistenceElement
+public class WriterObj extends FilePersistenceElement
 {
     public static void
     exportEnvironment(OutputStream inOutputStream, SimpleScene inScene)

@@ -15,7 +15,7 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleStripMesh;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Reader of binary legacy VTK polygonal data files (.vtk), as WriterVtk writes
@@ -30,7 +30,7 @@ triangle strip mesh, and the polygons a body with a triangle mesh, where
 polygons of more than three points are split in fans of triangles. Vertex
 normals come from the file, or are computed when it has none.</p>
 */
-public class ReaderVtk extends PersistenceElement
+public class ReaderVtk extends FilePersistenceElement
 {
     private static final double UNITS_PER_COORDINATE = 1000.0;
 

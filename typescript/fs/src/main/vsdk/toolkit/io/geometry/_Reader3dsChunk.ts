@@ -6,7 +6,7 @@
 
 import { ByteArrayInputStream } from "@vitral/base/java/io/ByteArrayInputStream";
 import type { InputStream } from "@vitral/base/java/io/InputStream";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry._Reader3dsChunk`: a chunk of a 3DS file
@@ -61,7 +61,7 @@ export class _Reader3dsChunk {
     */
     public static read(input: InputStream): _Reader3dsChunk {
         const id = _Reader3dsChunk.readWordOf(input);
-        const length = PersistenceElement.readLongLE(input);
+        const length = FilePersistenceElement.readLongLE(input);
         const contentSize = Math.max(0, length - _Reader3dsChunk.HEADER_SIZE);
 
         return new _Reader3dsChunk(id, input.readNBytes(Math.min(contentSize, 0x7fffffff)));
@@ -69,7 +69,7 @@ export class _Reader3dsChunk {
 
     /** Unsigned 16-bit little endian integer. */
     public static readWordOf(input: InputStream): number {
-        return PersistenceElement.readSignedShortLE(input);
+        return FilePersistenceElement.readSignedShortLE(input);
     }
 
     /** True when the content still holds the header of a sub-chunk. */
@@ -86,15 +86,15 @@ export class _Reader3dsChunk {
     }
 
     public readFloat(): number {
-        return PersistenceElement.readFloatLE(this.content);
+        return FilePersistenceElement.readFloatLE(this.content);
     }
 
     public readByte(): number {
-        return PersistenceElement.readByteUnsignedInt(this.content);
+        return FilePersistenceElement.readByteUnsignedInt(this.content);
     }
 
     /** Zero terminated string. */
     public readString(): string {
-        return PersistenceElement.readAsciiString(this.content);
+        return FilePersistenceElement.readAsciiString(this.content);
     }
 }

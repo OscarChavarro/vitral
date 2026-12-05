@@ -21,7 +21,7 @@ import type { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBIm
 import { ImagePersistenceRasterImport } from "./ImagePersistenceRasterImport.js";
 import { ImagePersistenceFileHelper } from "./ImagePersistenceFileHelper.js";
 import { ImagePersistenceTarga } from "./ImagePersistenceTarga.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { FileNotFoundException } from "@vitral/base/java/io/FileNotFoundException";
 import type { InputStream } from "@vitral/base/java/io/InputStream";
 import { ImageNotRecognizedException } from "@vitral/base/vsdk/toolkit/io/image/ImageNotRecognizedException";
@@ -97,7 +97,7 @@ export class ImagePersistence extends ImagePersistenceBase {
             return ImagePersistenceBase.importRGB(source);
         }
         const inImageFd = source;
-        const type = PersistenceElement.extractExtensionFromFile(inImageFd);
+        const type = FilePersistenceElement.extractExtensionFromFile(inImageFd);
 
         if (type === "dds") {
             return ImagePersistenceBase.importDDSCompressed(
@@ -137,7 +137,7 @@ export class ImagePersistence extends ImagePersistenceBase {
             return ImagePersistenceBase.importRGBA(source);
         }
         const inImageFd = source;
-        const type = PersistenceElement.extractExtensionFromFile(inImageFd);
+        const type = FilePersistenceElement.extractExtensionFromFile(inImageFd);
 
         if (ImagePersistence.RASTER_TYPES.includes(type)) {
             return ImagePersistenceRasterImport.importRGBA(inImageFd.getPath().toString());
@@ -208,7 +208,7 @@ export class ImagePersistence extends ImagePersistenceBase {
             return ImagePersistenceBase.importIndexedColor(source, sourceName!);
         }
         const inImageFd = source;
-        const type = PersistenceElement.extractExtensionFromFile(inImageFd);
+        const type = FilePersistenceElement.extractExtensionFromFile(inImageFd);
 
         const helpers = ImagePersistence.fileHelpers();
         let i: number;
@@ -311,23 +311,23 @@ export class ImagePersistence extends ImagePersistenceBase {
                 const dataSize = (rowBytes + padding) * img.getYSize();
 
                 //- Write BMP header ------------------------------------------
-                PersistenceElement.writeBytes(writer, Uint8Array.of(0x42, 0x4d));
-                PersistenceElement.writeLongLE(writer, dataSize + 54);
-                PersistenceElement.writeLongLE(writer, 0);
-                PersistenceElement.writeLongLE(writer, 54);
+                FilePersistenceElement.writeBytes(writer, Uint8Array.of(0x42, 0x4d));
+                FilePersistenceElement.writeLongLE(writer, dataSize + 54);
+                FilePersistenceElement.writeLongLE(writer, 0);
+                FilePersistenceElement.writeLongLE(writer, 54);
 
                 //- Write Windows V3 DIB header -------------------------------
-                PersistenceElement.writeLongLE(writer, 40);
-                PersistenceElement.writeLongLE(writer, img.getXSize());
-                PersistenceElement.writeLongLE(writer, img.getYSize());
-                PersistenceElement.writeSignedShortLE(writer, 1);
-                PersistenceElement.writeSignedShortLE(writer, 24);
-                PersistenceElement.writeLongLE(writer, 0);
-                PersistenceElement.writeLongLE(writer, dataSize);
-                PersistenceElement.writeLongLE(writer, 2835);
-                PersistenceElement.writeLongLE(writer, 2835);
-                PersistenceElement.writeLongLE(writer, 0);
-                PersistenceElement.writeLongLE(writer, 0);
+                FilePersistenceElement.writeLongLE(writer, 40);
+                FilePersistenceElement.writeLongLE(writer, img.getXSize());
+                FilePersistenceElement.writeLongLE(writer, img.getYSize());
+                FilePersistenceElement.writeSignedShortLE(writer, 1);
+                FilePersistenceElement.writeSignedShortLE(writer, 24);
+                FilePersistenceElement.writeLongLE(writer, 0);
+                FilePersistenceElement.writeLongLE(writer, dataSize);
+                FilePersistenceElement.writeLongLE(writer, 2835);
+                FilePersistenceElement.writeLongLE(writer, 2835);
+                FilePersistenceElement.writeLongLE(writer, 0);
+                FilePersistenceElement.writeLongLE(writer, 0);
 
                 //- Pixels, as blue, green and red bytes ----------------------
                 const pixel = new RGBPixel();

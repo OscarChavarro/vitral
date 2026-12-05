@@ -7,7 +7,7 @@ import java.io.IOException;
 
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Reader of GNU Triangulated Surface files (.gts), as WriterGts writes them.
@@ -19,7 +19,7 @@ from 1); a triangle starts at the vertex its third and first edges share.
 Lines that start with `#` are comments. The surface becomes a body with a
 triangle mesh.</p>
 */
-public class ReaderGts extends PersistenceElement
+public class ReaderGts extends FilePersistenceElement
 {
     private final BufferedReader reader;
     private int lineNumber = 0;

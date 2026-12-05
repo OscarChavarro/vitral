@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { XmlNodeParam } from "./XmlNodeParam.js";
 
 /**
@@ -9,7 +9,7 @@ or comments included), named `NOTAG_NAME`, with its text as the value of its
 only parameter, `CONTENT_PARAM`. The source start and end are the positions of
 its first and last bytes in the line.
 */
-export class XmlNode extends PersistenceElement {
+export class XmlNode extends FilePersistenceElement {
     public static readonly NOTAG_NAME = "_NOTAG_";
     public static readonly CONTENT_PARAM = "content";
 

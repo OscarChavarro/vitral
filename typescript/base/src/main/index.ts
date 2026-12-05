@@ -618,7 +618,9 @@ export {
 } from "./vsdk/toolkit/render/raytracing/ParallelRaytracerSharedOutput.js";
 export { SimpleRaytracer } from "./vsdk/toolkit/render/raytracing/SimpleRaytracer.js";
 export { SnellRefraction } from "./vsdk/toolkit/render/raytracing/SnellRefraction.js";
-export { PersistenceElement } from "./vsdk/toolkit/io/PersistenceElement.js";
+export { FilePersistenceElement } from "./vsdk/toolkit/io/FilePersistenceElement.js";
+export type { PersistenceElement, PersistenceLabelType } from "./vsdk/toolkit/io/PersistenceElement.js";
+export { PersistenceLabel } from "./vsdk/toolkit/io/PersistenceLabel.js";
 export { PersistenceStatus } from "./vsdk/toolkit/io/PersistenceStatus.js";
 export { XmlException } from "./vsdk/toolkit/io/XmlException.js";
 export { ShapeDescriptorPersistence } from "./vsdk/toolkit/io/metadata/ShapeDescriptorPersistence.js";

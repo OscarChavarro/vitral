@@ -3,7 +3,7 @@
 
 #include "java/io/InputStream.h"
 #include "java/io/Reader.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 class RGBColorPalette;
 
 /**
@@ -16,7 +16,7 @@ Ownership: the caller owns the returned palette (which owns its colors).
 Differences with the Java port: there are no exceptions, so a reading error
 ends the stream.
 */
-class RGBColorPalettePersistence : public PersistenceElement {
+class RGBColorPalettePersistence : public FilePersistenceElement {
   public:
     /**
     This method reads a text formated stream in the style of GIMP

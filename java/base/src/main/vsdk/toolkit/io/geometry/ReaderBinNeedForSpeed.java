@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.media.RGBAPixel;
@@ -25,7 +25,7 @@ parts are images that `setTextures` gives by identifier; a texture that is
 missing there becomes a 64x64 image of a color that
 `classifyTextureColor` chooses.</p>
 */
-public class ReaderBinNeedForSpeed extends PersistenceElement
+public class ReaderBinNeedForSpeed extends FilePersistenceElement
 {
     private static final long MAGIC_FILE_START = 0x00134002;
     private static final long MAGIC_PART_TABLE = 0x00134003;

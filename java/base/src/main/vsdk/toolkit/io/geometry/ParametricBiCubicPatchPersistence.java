@@ -8,7 +8,7 @@ import org.w3c.dom.Node;
 
 import vsdk.toolkit.environment.geometry.curve.ParametricCurve;
 import vsdk.toolkit.environment.geometry.surface.ParametricBiCubicPatch;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.XmlException;
 
 /**
@@ -23,7 +23,7 @@ patch, has no contour and can not be written. A `FERGUSON` patch is built
 from its contour when read, so it can be evaluated; for the other types the
 contour and the type are only set.
 */
-public class ParametricBiCubicPatchPersistence extends PersistenceElement {
+public class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     public static final String rootName = "ParametricBiCubicPatch";
     private static final String TYPE = "type";
     private static final String APPROXIMATION_STEPS = "approximationSteps";

@@ -3,7 +3,7 @@ import type { OutputStream } from "../../../../../java/io/OutputStream.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { IllegalArgumentException } from "../../../../../java/lang/IllegalArgumentException.js";
 import type { PolyhedralBoundedSolid } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
-import { PersistenceElement } from "../../PersistenceElement.js";
+import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 import { _StlFaceTriangulator } from "./_StlFaceTriangulator.js";
 import { _StlFacetEmitter } from "./_StlFacetEmitter.js";
 import { _StlSolidValidator } from "./_StlSolidValidator.js";
@@ -18,7 +18,7 @@ model's internal units.
 Port of `vsdk.toolkit.io.geometry.stl.StlWriter`. Java's two `exportSolid`
 overloads are one method whose scale factor defaults to one.
 */
-export class StlWriter extends PersistenceElement {
+export class StlWriter extends FilePersistenceElement {
     private static readonly HEADER_LABEL = "VitralSolid";
     private static readonly STL_BINARY_HEADER_LENGTH = 80;
 

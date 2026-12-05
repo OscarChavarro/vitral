@@ -17,7 +17,7 @@ import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.media.RGBPixel;
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 class JobAssigment
 {
@@ -65,7 +65,7 @@ class RaytracerDistributedClient implements Runnable
 
     private void writeInt32BE(OutputStream os, int value) throws Exception
     {
-        PersistenceElement.writeLongBE(os, value);
+        FilePersistenceElement.writeLongBE(os, value);
     }
 
     public RaytracerDistributedClient(
@@ -114,15 +114,15 @@ class RaytracerDistributedClient implements Runnable
             os = socket.getOutputStream();
 
             //-----------------------------------------------------------------
-            PersistenceElement.writeAsciiString(os, "scene");
+            FilePersistenceElement.writeAsciiString(os, "scene");
             serializer = new ObjectOutputStream(os);
             serializer.writeObject(theScene);
             serializer.flush();
-            PersistenceElement.readBytes(is, responseType);
+            FilePersistenceElement.readBytes(is, responseType);
 
-            PersistenceElement.writeAsciiString(os, "id");
+            FilePersistenceElement.writeAsciiString(os, "id");
             writeInt32BE(os, id);
-            PersistenceElement.readBytes(is, responseType);
+            FilePersistenceElement.readBytes(is, responseType);
 
             //-----------------------------------------------------------------
 
@@ -133,26 +133,26 @@ class RaytracerDistributedClient implements Runnable
                     JobAssigment task = pendingtasks.take();
                     pendingends.put(task);
                     System.out.println("Sending task " + task);
-                    PersistenceElement.writeAsciiString(os, "x0");
+                    FilePersistenceElement.writeAsciiString(os, "x0");
                     writeInt32BE(os, task.startX);
-                    PersistenceElement.readBytes(is, responseType);
+                    FilePersistenceElement.readBytes(is, responseType);
 
-                    PersistenceElement.writeAsciiString(os, "y0");
+                    FilePersistenceElement.writeAsciiString(os, "y0");
                     writeInt32BE(os, task.startY);
-                    PersistenceElement.readBytes(is, responseType);
+                    FilePersistenceElement.readBytes(is, responseType);
 
-                    PersistenceElement.writeAsciiString(os, "x1");
+                    FilePersistenceElement.writeAsciiString(os, "x1");
                     writeInt32BE(os, task.endX);
-                    PersistenceElement.readBytes(is, responseType);
+                    FilePersistenceElement.readBytes(is, responseType);
 
-                    PersistenceElement.writeAsciiString(os, "y1");
+                    FilePersistenceElement.writeAsciiString(os, "y1");
                     writeInt32BE(os, task.endY);
-                    PersistenceElement.readBytes(is, responseType);
+                    FilePersistenceElement.readBytes(is, responseType);
 
-                    PersistenceElement.writeAsciiString(os, "render");
+                    FilePersistenceElement.writeAsciiString(os, "render");
                     ObjectInputStream ois = new ObjectInputStream(is);
                     RGBImageUncompressed img = (RGBImageUncompressed)ois.readObject();
-                    PersistenceElement.readBytes(is, responseType);
+                    FilePersistenceElement.readBytes(is, responseType);
 
                     task.merge(img);
                     pendingends.take();
@@ -164,8 +164,8 @@ class RaytracerDistributedClient implements Runnable
                     //Thread.sleep(1000);
                     //continue;
                 }
-                PersistenceElement.writeAsciiString(os, "ping");
-                PersistenceElement.readBytes(is, responseType);
+                FilePersistenceElement.writeAsciiString(os, "ping");
+                FilePersistenceElement.readBytes(is, responseType);
                 if ( responseType[0] == 1 ) {
                     System.out.print(".");
                     //Thread.sleep(1000);
@@ -234,7 +234,7 @@ public class DistributerByArea
                 String line;
                 StringTokenizer parser;
 
-                line = PersistenceElement.readAsciiLine(fis);
+                line = FilePersistenceElement.readAsciiLine(fis);
                 parser = new StringTokenizer(line, " \n\t\r");
                 String hostname = parser.nextToken();
                 int port = Integer.parseInt(parser.nextToken());

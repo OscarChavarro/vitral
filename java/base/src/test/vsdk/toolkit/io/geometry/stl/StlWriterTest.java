@@ -18,7 +18,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidVertex;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidTestFixtures;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidModeler;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -306,8 +306,8 @@ class StlWriterTest
     {
         ByteArrayInputStream input = new ByteArrayInputStream(bytes);
         byte[] headerBytes = new byte[80];
-        PersistenceElement.readBytes(input, headerBytes);
-        long triangleCount = PersistenceElement.readLongLE(input);
+        FilePersistenceElement.readBytes(input, headerBytes);
+        long triangleCount = FilePersistenceElement.readLongLE(input);
         ArrayList<Facet> facets = new ArrayList<>();
 
         long i;
@@ -316,7 +316,7 @@ class StlWriterTest
             Vector3Dd a = readVector(input);
             Vector3Dd b = readVector(input);
             Vector3Dd c = readVector(input);
-            int attributeByteCount = PersistenceElement.readSignedShortLE(input);
+            int attributeByteCount = FilePersistenceElement.readSignedShortLE(input);
             facets.add(new Facet(normal, a, b, c, attributeByteCount));
         }
 
@@ -327,9 +327,9 @@ class StlWriterTest
         throws Exception
     {
         return new Vector3Dd(
-            PersistenceElement.readFloatLE(input),
-            PersistenceElement.readFloatLE(input),
-            PersistenceElement.readFloatLE(input));
+            FilePersistenceElement.readFloatLE(input),
+            FilePersistenceElement.readFloatLE(input),
+            FilePersistenceElement.readFloatLE(input));
     }
 
     private static void assertVectorClose(Vector3Dd actual, Vector3Dd expected,

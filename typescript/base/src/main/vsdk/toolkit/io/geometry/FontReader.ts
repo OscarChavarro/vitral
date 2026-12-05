@@ -1,5 +1,5 @@
 import type { ParametricCurve } from "../../environment/geometry/curve/ParametricCurve.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 This is an abstract class to serve as a base in an abstract factory design
@@ -13,6 +13,6 @@ Port of `vsdk.toolkit.io.geometry.FontReader`. Java's only concrete factory is
 `vsdk.toolkit.render.awt.AwtFontReader`, in the AWT module; the browser's is
 `WebFontReader` in `@vitral/webgl`.
 */
-export abstract class FontReader extends PersistenceElement {
+export abstract class FontReader extends FilePersistenceElement {
     public abstract extractGlyph(fontFile: string, characterAndItsContext: string): ParametricCurve | null;
 }

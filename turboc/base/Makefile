@@ -290,7 +290,9 @@ SOURCES = \
     src/main/vsdk/toolkit/render/shaders/ConstantTextureShader.cpp \
     src/main/vsdk/toolkit/render/shaders/CookTorranceShader.cpp \
     src/main/vsdk/toolkit/render/shaders/ShaderSelector.cpp \
+    src/main/vsdk/toolkit/io/FilePersistenceElement.cpp \
     src/main/vsdk/toolkit/io/PersistenceElement.cpp \
+    src/main/vsdk/toolkit/io/PersistenceLabel.cpp \
     src/main/vsdk/toolkit/io/FileLocator.cpp \
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp \
     src/main/vsdk/toolkit/io/wrapper/PipeInputStream.cpp \

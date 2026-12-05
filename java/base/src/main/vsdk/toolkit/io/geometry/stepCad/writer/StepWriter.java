@@ -14,7 +14,7 @@ import java.io.OutputStream;
 
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidNumericPolicy;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.geometry.stepCad.StepLengthUnit;
 
 /**
@@ -38,7 +38,7 @@ Coordinates are written in the unit specified by the caller
 The geometric tolerance declared in the representation context is
 `BIG_EPSILON` of the active numeric policy, scaled to the requested unit.
 */
-public class StepWriter extends PersistenceElement {
+public class StepWriter extends FilePersistenceElement {
 
     private StepWriter()
     {

@@ -2,7 +2,7 @@ package vsdk.toolkit.io.xml;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 A segment of a line of XML code, as `XmlImporter` gives it: a tag, with its
@@ -11,7 +11,7 @@ or comments included), named `NOTAG_NAME`, with its text as the value of its
 only parameter, `CONTENT_PARAM`. The source start and end are the positions of
 its first and last bytes in the line.
 */
-public class XmlNode extends PersistenceElement
+public class XmlNode extends FilePersistenceElement
 {
     public static final String NOTAG_NAME = "_NOTAG_";
     public static final String CONTENT_PARAM = "content";

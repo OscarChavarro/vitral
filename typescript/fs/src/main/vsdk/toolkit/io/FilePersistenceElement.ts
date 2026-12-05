@@ -5,25 +5,36 @@ worker compile the whole library (measured: 19.7 s versus 1.3 s to boot 72
 workers on a 72-core host).
 */
 import * as fs from "node:fs";
-import { PersistenceElement as PersistenceElementBase } from "@vitral/base/vsdk/toolkit/io/PersistenceElement";
+import { FilePersistenceElement as BaseFilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersistenceElement";
 import { File } from "../../../java/io/File.js";
+import { FileInputStream } from "../../../java/io/FileInputStream.js";
+import { FileOutputStream } from "../../../java/io/FileOutputStream.js";
 
 /**
-File-system-bound half of `vsdk.toolkit.io.PersistenceElement`.
+File-system-bound half of `vsdk.toolkit.io.FilePersistenceElement`.
 
 Everything that only moves bytes in and out of streams lives in
 `@vitral/base`, so that a browser frontend can use it; this subclass adds the
 handful of Java methods that reach the local filesystem, which a browser
-sandbox cannot have. That split is the only difference against the Java
-original.
+sandbox cannot have, and `open`, which gives the element of a local file
+(Java's `new FilePersistenceElement(File)`). That split is the only
+difference against the Java original.
 
 Java's `verifyLibrary` is intentionally absent: it answers whether a JNI
 native library is resolvable through `java.library.path`, a question that has
 no counterpart in a Node runtime.
 */
-export abstract class PersistenceElement extends PersistenceElementBase {
+export class FilePersistenceElement extends BaseFilePersistenceElement {
     /**
-    Follows the C++ `PersistenceElement::checkDirectory` merged from rpkBase:
+    The element of a local file: reading it, with random access, or
+    writing it from its start (the file is truncated).
+    */
+    public static open(path: string | File, mode: "read" | "write" = "read"): FilePersistenceElement {
+        return new FilePersistenceElement(mode === "read" ? new FileInputStream(path) : new FileOutputStream(path));
+    }
+
+    /**
+    Follows the C++ `FilePersistenceElement::checkDirectory` merged from rpkBase:
     an empty name is rejected, a missing directory is created with its
     parents (`File.mkdirs`), and an existing one must be readable and
     writable. Java writes these messages through `System.err`;
@@ -47,7 +58,7 @@ export abstract class PersistenceElement extends PersistenceElementBase {
         }
 
         if (!directory.exists()) {
-            if (!PersistenceElement.mkdirs(dirName)) {
+            if (!FilePersistenceElement.mkdirs(dirName)) {
                 console.error(
                     "Directory " + dirName + " can not be created, check permisions and available free disk space.",
                 );
@@ -70,7 +81,7 @@ export abstract class PersistenceElement extends PersistenceElementBase {
     @return file extension
     */
     // Public here (protected in Java): the `@vitral/fs` ImagePersistence, a
-    // subclass of Java's PersistenceElement, extends the base ImagePersistence instead
+    // subclass of Java's FilePersistenceElement, extends the base ImagePersistence instead
     public static extractExtensionFromFile(fd: File): string {
         const javaFilename = fd.getName().toString();
         if (javaFilename.length === 0) {

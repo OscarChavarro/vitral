@@ -3,7 +3,7 @@ import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArg
 import { Character } from "../../../../../../java/lang/Character.js";
 import type { PolyhedralBoundedSolid } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidNumericPolicy } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.js";
-import { PersistenceElement } from "../../../PersistenceElement.js";
+import { FilePersistenceElement } from "../../../FilePersistenceElement.js";
 import { StepLengthUnit } from "../StepLengthUnit.js";
 import { _StepEntityBuffer } from "./_StepEntityBuffer.js";
 import { _StepGeometryEmitter } from "./_StepGeometryEmitter.js";
@@ -37,7 +37,7 @@ The geometric tolerance declared in the representation context is
 Java's two `exportSolid` overloads are one method whose length unit
 defaults to metres; an explicit `null` unit is still rejected.
 */
-export class StepWriter extends PersistenceElement {
+export class StepWriter extends FilePersistenceElement {
     private constructor() {
         super();
     }

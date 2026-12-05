@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Reader of ASCII scene export files (.ase) of 3D Studio MAX.
@@ -21,7 +21,7 @@ with the geometry that `_ReaderAseMeshBuilder` makes from its vertex and
 face lists. The objects inside `*GROUP` blocks are read too. Materials,
 transformations, lights, cameras and animation are not imported.</p>
 */
-public class ReaderAse extends PersistenceElement
+public class ReaderAse extends FilePersistenceElement
 {
     private final BufferedReader reader;
     private final ArrayList<SimpleBody> bodies;
@@ -72,13 +72,13 @@ public class ReaderAse extends PersistenceElement
     }
 
     /** Skips the block that the line opens, if it opens one. */
-    private void skip(_ReaderAseLine line) throws IOException
+    private void skipBlock(_ReaderAseLine line) throws IOException
     {
         _ReaderAseLine inner;
 
         if ( line.opensBlock ) {
             while ( (inner = nextLineInBlock()) != null ) {
-                skip(inner);
+                skipBlock(inner);
             }
         }
     }
@@ -96,7 +96,7 @@ public class ReaderAse extends PersistenceElement
                 readNodes();
             }
             else {
-                skip(line);
+                skipBlock(line);
             }
         }
     }
@@ -115,7 +115,7 @@ public class ReaderAse extends PersistenceElement
                 geometry = readMesh();
             }
             else {
-                skip(line);
+                skipBlock(line);
             }
         }
         if ( geometry != null ) {
@@ -141,7 +141,7 @@ public class ReaderAse extends PersistenceElement
                 readFaceList(mesh);
             }
             else {
-                skip(line);
+                skipBlock(line);
             }
         }
         return mesh.build();
@@ -154,7 +154,7 @@ public class ReaderAse extends PersistenceElement
 
         while ( (line = nextLineInBlock()) != null ) {
             if ( !line.key.equals("*MESH_VERTEX") ) {
-                skip(line);
+                skipBlock(line);
                 continue;
             }
             if ( line.intValue(0) != mesh.numVertices() ) {
@@ -177,7 +177,7 @@ public class ReaderAse extends PersistenceElement
 
         while ( (line = nextLineInBlock()) != null ) {
             if ( !line.key.equals("*MESH_FACE") ) {
-                skip(line);
+                skipBlock(line);
                 continue;
             }
             int material = line.indexAfter("*MESH_MTLID") < 0 ? 0 :

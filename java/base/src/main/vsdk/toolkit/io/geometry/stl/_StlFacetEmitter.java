@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 final class _StlFacetEmitter
 {
@@ -38,8 +38,8 @@ final class _StlFacetEmitter
         byte[] labelBytes = buildHeader(name).getBytes(StandardCharsets.US_ASCII);
         int copyLength = Math.min(header.length, labelBytes.length);
         System.arraycopy(labelBytes, 0, header, 0, copyLength);
-        PersistenceElement.writeBytes(outputStream, header);
-        PersistenceElement.writeLongLE(outputStream, facets.size());
+        FilePersistenceElement.writeBytes(outputStream, header);
+        FilePersistenceElement.writeLongLE(outputStream, facets.size());
 
         int i;
         for ( i = 0; i < facets.size(); i++ ) {
@@ -48,7 +48,7 @@ final class _StlFacetEmitter
             writeVector(outputStream, facet.vertex0, scaleFactor, "vertex a", i);
             writeVector(outputStream, facet.vertex1, scaleFactor, "vertex b", i);
             writeVector(outputStream, facet.vertex2, scaleFactor, "vertex c", i);
-            PersistenceElement.writeSignedShortLE(outputStream, 0);
+            FilePersistenceElement.writeSignedShortLE(outputStream, 0);
         }
     }
 
@@ -76,7 +76,7 @@ final class _StlFacetEmitter
                 "STL export rejected: facet " + facetIndex + " " + fieldName
                 + " cannot be represented as 32-bit float (" + value + ")");
         }
-        PersistenceElement.writeFloatLE(outputStream, (float)value);
+        FilePersistenceElement.writeFloatLE(outputStream, (float)value);
     }
 
     private static String buildHeader(String name)

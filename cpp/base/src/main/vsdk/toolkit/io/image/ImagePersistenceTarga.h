@@ -4,7 +4,7 @@
 #include "java/io/File.h"
 #include "java/io/InputStream.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 class RGBImageUncompressed;
 class RGBAImageUncompressed;
@@ -22,7 +22,7 @@ port has no `ImagePersistenceHelper`). The images that Java rejects with an
 `ImageNotRecognizedException` are reported to the `Logger` (as an error)
 and give null.
 */
-class ImagePersistenceTarga : public PersistenceElement {
+class ImagePersistenceTarga : public FilePersistenceElement {
   private:
     static const int TYPE_COLOR_MAPPED = 1;
     static const int TYPE_TRUE_COLOR = 2;

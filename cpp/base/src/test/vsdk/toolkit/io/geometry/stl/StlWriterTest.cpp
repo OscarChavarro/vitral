@@ -23,7 +23,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/stl/StlWriter.h"
 
 /**
@@ -49,9 +49,9 @@ struct ParsedStl {
 
 Vector3Dd readVector(java::ByteArrayInputStream& input)
 {
-    double x = PersistenceElement::readFloatLE(input);
-    double y = PersistenceElement::readFloatLE(input);
-    double z = PersistenceElement::readFloatLE(input);
+    double x = FilePersistenceElement::readFloatLE(input);
+    double y = FilePersistenceElement::readFloatLE(input);
+    double z = FilePersistenceElement::readFloatLE(input);
     return Vector3Dd(x, y, z);
 }
 
@@ -59,10 +59,10 @@ ParsedStl parseBinaryStl(const java::ByteArrayOutputStream& output)
 {
     java::ByteArrayInputStream input(output.toByteArray(), output.size());
     unsigned char headerBytes[80];
-    PersistenceElement::readBytes(input, headerBytes, 80);
+    FilePersistenceElement::readBytes(input, headerBytes, 80);
     ParsedStl stl;
     stl.header = std::string((const char*)headerBytes, 80);
-    stl.triangleCount = PersistenceElement::readLongLE(input);
+    stl.triangleCount = FilePersistenceElement::readLongLE(input);
 
     long i;
     for ( i = 0; i < stl.triangleCount; i++ ) {
@@ -71,7 +71,7 @@ ParsedStl parseBinaryStl(const java::ByteArrayOutputStream& output)
         facet.vertex0 = readVector(input);
         facet.vertex1 = readVector(input);
         facet.vertex2 = readVector(input);
-        facet.attributeByteCount = PersistenceElement::readSignedShortLE(input);
+        facet.attributeByteCount = FilePersistenceElement::readSignedShortLE(input);
         stl.facets.push_back(facet);
     }
     return stl;

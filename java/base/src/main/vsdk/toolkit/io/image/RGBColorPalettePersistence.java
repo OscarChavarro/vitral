@@ -6,14 +6,14 @@ import java.io.Reader;
 import java.io.StreamTokenizer;
 
 import vsdk.toolkit.media.RGBColorPalette;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 This class contains the persistence operations to load and save
 RGBColorPalettes. The colors of the palettes have components between 0 and 1,
 which are stored as bytes from 0 to 255.
 */
-public class RGBColorPalettePersistence extends PersistenceElement {
+public class RGBColorPalettePersistence extends FilePersistenceElement {
 
     /**
     This method reads a text formated stream in the style of GIMP

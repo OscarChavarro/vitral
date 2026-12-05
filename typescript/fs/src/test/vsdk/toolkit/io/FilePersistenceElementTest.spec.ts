@@ -11,10 +11,10 @@ import { PersistenceStatus } from "@vitral/base/vsdk/toolkit/io/PersistenceStatu
 import { FileInputStream } from "../../../../main/java/io/FileInputStream";
 import { File } from "../../../../main/java/io/File";
 import { FileOutputStream } from "../../../../main/java/io/FileOutputStream";
-import { PersistenceElement } from "../../../../main/vsdk/toolkit/io/PersistenceElement";
+import { FilePersistenceElement } from "../../../../main/vsdk/toolkit/io/FilePersistenceElement";
 import { TemporaryFile } from "../../../java/io/TemporaryFile";
 
-describe("PersistenceElementTest", () => {
+describe("FilePersistenceElementTest", () => {
     // Signed and unsigned values at their limits, in both byte orders
 
     it("signedAndUnsigned16", () => {
@@ -23,14 +23,14 @@ describe("PersistenceElementTest", () => {
         const value = [0];
 
         // Action
-        const firstUnsignedShort = PersistenceElement.byteArray2unsignedShortLE(bytes, 0);
-        const secondUnsignedShort = PersistenceElement.byteArray2unsignedShortLE(bytes, 2);
-        const thirdUnsignedShort = PersistenceElement.byteArray2unsignedShortLE(bytes, 4);
-        const fourthUnsignedShort = PersistenceElement.byteArray2unsignedShortBE(bytes, 0);
-        const fifthUnsignedShort = PersistenceElement.byteArray2unsignedShortBE(bytes, 2);
+        const firstUnsignedShort = FilePersistenceElement.byteArray2unsignedShortLE(bytes, 0);
+        const secondUnsignedShort = FilePersistenceElement.byteArray2unsignedShortLE(bytes, 2);
+        const thirdUnsignedShort = FilePersistenceElement.byteArray2unsignedShortLE(bytes, 4);
+        const fourthUnsignedShort = FilePersistenceElement.byteArray2unsignedShortBE(bytes, 0);
+        const fifthUnsignedShort = FilePersistenceElement.byteArray2unsignedShortBE(bytes, 2);
 
         const is = new ByteArrayInputStream(bytes);
-        const firstStatus = PersistenceElement.readInt16LE(is, value);
+        const firstStatus = FilePersistenceElement.readInt16LE(is, value);
 
         // Assert
         expect(firstUnsignedShort).toBe(0x7fff);
@@ -42,21 +42,21 @@ describe("PersistenceElementTest", () => {
         expect(value[0]).toBe(32767);
 
         // Action
-        const secondStatus = PersistenceElement.readInt16LE(is, value);
+        const secondStatus = FilePersistenceElement.readInt16LE(is, value);
 
         // Assert
         expect(secondStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
         expect(value[0]).toBe(-32768);
 
         // Action
-        const thirdStatus = PersistenceElement.readUnsignedInt16LE(is, value);
+        const thirdStatus = FilePersistenceElement.readUnsignedInt16LE(is, value);
 
         // Assert
         expect(thirdStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
         expect(value[0]).toBe(65535);
 
         // Action
-        const fourthStatus = PersistenceElement.readInt16LE(is, value);
+        const fourthStatus = FilePersistenceElement.readInt16LE(is, value);
 
         const be = new ByteArrayInputStream(bytes);
 
@@ -65,14 +65,14 @@ describe("PersistenceElementTest", () => {
         expect(value[0]).toBe(65535);
 
         // Action
-        const fifthStatus = PersistenceElement.readInt16BE(be, value);
+        const fifthStatus = FilePersistenceElement.readInt16BE(be, value);
 
         // Assert
         expect(fifthStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
         expect(value[0]).toBe(-129);
 
         // Action
-        const sixthStatus = PersistenceElement.readUnsignedInt16BE(be, value);
+        const sixthStatus = FilePersistenceElement.readUnsignedInt16BE(be, value);
 
         // Assert
         expect(sixthStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
@@ -86,16 +86,16 @@ describe("PersistenceElementTest", () => {
         const bits = [0];
 
         // Action
-        const firstSignedInt = PersistenceElement.byteArray2signedIntLE(bytes, 0);
-        const secondSignedInt = PersistenceElement.byteArray2signedIntLE(bytes, 4);
-        const thirdSignedInt = PersistenceElement.byteArray2signedIntLE(bytes, 8);
-        const firstUnsignedInt = PersistenceElement.byteArray2unsignedIntLE(bytes, 8);
-        const secondUnsignedInt = PersistenceElement.byteArray2unsignedIntLE(bytes, 4);
-        const fourthSignedInt = PersistenceElement.byteArray2signedIntBE(bytes, 0);
-        const thirdUnsignedInt = PersistenceElement.byteArray2unsignedIntBE(bytes, 4);
+        const firstSignedInt = FilePersistenceElement.byteArray2signedIntLE(bytes, 0);
+        const secondSignedInt = FilePersistenceElement.byteArray2signedIntLE(bytes, 4);
+        const thirdSignedInt = FilePersistenceElement.byteArray2signedIntLE(bytes, 8);
+        const firstUnsignedInt = FilePersistenceElement.byteArray2unsignedIntLE(bytes, 8);
+        const secondUnsignedInt = FilePersistenceElement.byteArray2unsignedIntLE(bytes, 4);
+        const fourthSignedInt = FilePersistenceElement.byteArray2signedIntBE(bytes, 0);
+        const thirdUnsignedInt = FilePersistenceElement.byteArray2unsignedIntBE(bytes, 4);
 
         const is = new ByteArrayInputStream(bytes);
-        const firstStatus = PersistenceElement.readInt32LE(is, value);
+        const firstStatus = FilePersistenceElement.readInt32LE(is, value);
 
         // Assert
         expect(firstSignedInt).toBe(2147483647);
@@ -109,8 +109,8 @@ describe("PersistenceElementTest", () => {
         expect(value[0]).toBe(2147483647);
 
         // Action
-        const secondStatus = PersistenceElement.readInt32LE(is, value);
-        const thirdStatus = PersistenceElement.readUnsignedInt32LE(is, bits);
+        const secondStatus = FilePersistenceElement.readInt32LE(is, value);
+        const thirdStatus = FilePersistenceElement.readUnsignedInt32LE(is, bits);
 
         // Assert
         expect(secondStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
@@ -119,11 +119,11 @@ describe("PersistenceElementTest", () => {
         expect(bits[0]).toBe(0xffffffff);
 
         // Action
-        const fourthStatus = PersistenceElement.readInt32LE(is, value);
+        const fourthStatus = FilePersistenceElement.readInt32LE(is, value);
 
         const be = new ByteArrayInputStream(bytes);
-        const fifthStatus = PersistenceElement.readInt32BE(be, value);
-        const sixthStatus = PersistenceElement.readUnsignedInt32BE(be, bits);
+        const fifthStatus = FilePersistenceElement.readInt32BE(be, value);
+        const sixthStatus = FilePersistenceElement.readUnsignedInt32BE(be, bits);
 
         // Assert
         expect(fourthStatus).toBe(PersistenceStatus.PERSISTENCE_END_OF_STREAM);
@@ -139,10 +139,10 @@ describe("PersistenceElementTest", () => {
         const value = [0];
 
         // Action
-        const signedByte = PersistenceElement.byteArray2signedByte(bytes, 0);
-        const unsignedByte = PersistenceElement.byteArray2unsignedByte(bytes, 0);
+        const signedByte = FilePersistenceElement.byteArray2signedByte(bytes, 0);
+        const unsignedByte = FilePersistenceElement.byteArray2unsignedByte(bytes, 0);
         const is = new ByteArrayInputStream(bytes);
-        const firstStatus = PersistenceElement.readInt8(is, value);
+        const firstStatus = FilePersistenceElement.readInt8(is, value);
 
         // Assert
         expect(signedByte).toBe(-128);
@@ -151,15 +151,15 @@ describe("PersistenceElementTest", () => {
         expect(value[0]).toBe(-128);
 
         // Action
-        const secondStatus = PersistenceElement.readUnsignedInt8(is, value);
+        const secondStatus = FilePersistenceElement.readUnsignedInt8(is, value);
 
         // Assert
         expect(secondStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
         expect(value[0]).toBe(127);
 
         // Action
-        const thirdStatus = PersistenceElement.readUnsignedInt8(is, value);
-        const fourthStatus = PersistenceElement.readInt8(is, null);
+        const thirdStatus = FilePersistenceElement.readUnsignedInt8(is, value);
+        const fourthStatus = FilePersistenceElement.readInt8(is, null);
 
         // Assert
         expect(thirdStatus).toBe(PersistenceStatus.PERSISTENCE_END_OF_STREAM);
@@ -171,12 +171,12 @@ describe("PersistenceElementTest", () => {
     it("writeThenRead", () => {
         // 1. Arrange
         const os = new ByteArrayOutputStream();
-        PersistenceElement.writeInt32LE(os, -2);
-        PersistenceElement.writeInt32BE(os, -2);
-        PersistenceElement.writeUnsignedInt32LE(os, 0xfedcba98);
-        PersistenceElement.writeUnsignedInt32BE(os, 0xfedcba98);
-        PersistenceElement.writeUnsignedShortLE(os, 0xbeef);
-        PersistenceElement.writeUnsignedShortBE(os, 0xbeef);
+        FilePersistenceElement.writeInt32LE(os, -2);
+        FilePersistenceElement.writeInt32BE(os, -2);
+        FilePersistenceElement.writeUnsignedInt32LE(os, 0xfedcba98);
+        FilePersistenceElement.writeUnsignedInt32BE(os, 0xfedcba98);
+        FilePersistenceElement.writeUnsignedShortLE(os, 0xbeef);
+        FilePersistenceElement.writeUnsignedShortBE(os, 0xbeef);
 
         const arr = new Uint8Array(4);
 
@@ -185,7 +185,7 @@ describe("PersistenceElementTest", () => {
         const bits = [0];
 
         // Action
-        PersistenceElement.signedInt2byteArrayLE(arr, 0, -2);
+        FilePersistenceElement.signedInt2byteArrayLE(arr, 0, -2);
 
         // Assert
         expect(os.size()).toBe(20);
@@ -193,8 +193,8 @@ describe("PersistenceElementTest", () => {
         expect(arr[3]).toBe(0xff);
 
         // Action
-        PersistenceElement.signedInt2byteArrayBE(arr, 0, -2);
-        const firstStatus = PersistenceElement.readInt32LE(is, value);
+        FilePersistenceElement.signedInt2byteArrayBE(arr, 0, -2);
+        const firstStatus = FilePersistenceElement.readInt32LE(is, value);
 
         // Assert
         expect(arr[0]).toBe(0xff);
@@ -203,8 +203,8 @@ describe("PersistenceElementTest", () => {
         expect(value[0]).toBe(-2);
 
         // Action
-        const secondStatus = PersistenceElement.readInt32BE(is, value);
-        const thirdStatus = PersistenceElement.readUnsignedInt32LE(is, bits);
+        const secondStatus = FilePersistenceElement.readInt32BE(is, value);
+        const thirdStatus = FilePersistenceElement.readUnsignedInt32LE(is, bits);
 
         // Assert
         expect(secondStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
@@ -213,8 +213,8 @@ describe("PersistenceElementTest", () => {
         expect(bits[0]).toBe(0xfedcba98);
 
         // Action
-        const fourthStatus = PersistenceElement.readUnsignedInt32BE(is, bits);
-        const fifthStatus = PersistenceElement.readUnsignedInt16LE(is, value);
+        const fourthStatus = FilePersistenceElement.readUnsignedInt32BE(is, bits);
+        const fifthStatus = FilePersistenceElement.readUnsignedInt16LE(is, value);
 
         // Assert
         expect(fourthStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
@@ -223,7 +223,7 @@ describe("PersistenceElementTest", () => {
         expect(value[0]).toBe(0xbeef);
 
         // Action
-        const sixthStatus = PersistenceElement.readUnsignedInt16BE(is, value);
+        const sixthStatus = FilePersistenceElement.readUnsignedInt16BE(is, value);
 
         // Assert
         expect(sixthStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
@@ -240,7 +240,7 @@ describe("PersistenceElementTest", () => {
         const got = [-1];
 
         // Action
-        const gotStatus = PersistenceElement.readBytesChecked(is, buffer, 8, got);
+        const gotStatus = FilePersistenceElement.readBytesChecked(is, buffer, 8, got);
 
         // Assert
         expect(gotStatus).toBe(PersistenceStatus.PERSISTENCE_END_OF_STREAM);
@@ -249,7 +249,7 @@ describe("PersistenceElementTest", () => {
         expect(buffer[3]).toBe(9);
 
         // Action
-        const secondStatus = PersistenceElement.readBytesChecked(is, null, 1);
+        const secondStatus = FilePersistenceElement.readBytesChecked(is, null, 1);
 
         // Assert
         expect(secondStatus).toBe(PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT);
@@ -269,12 +269,12 @@ describe("PersistenceElementTest", () => {
         const buffer = new Uint8Array(4);
 
         // Action
-        const firstStatus = PersistenceElement.readBytesChecked(is, buffer, 4);
+        const firstStatus = FilePersistenceElement.readBytesChecked(is, buffer, 4);
         const os = new FileOutputStream(file.name());
         os.close();
-        const secondStatus = PersistenceElement.writeBytesChecked(os, buffer, 4);
-        const thirdStatus = PersistenceElement.flushChecked(os);
-        const fourthStatus = PersistenceElement.closeChecked(os);
+        const secondStatus = FilePersistenceElement.writeBytesChecked(os, buffer, 4);
+        const thirdStatus = FilePersistenceElement.flushChecked(os);
+        const fourthStatus = FilePersistenceElement.closeChecked(os);
 
         // Assert
         expect(firstStatus).toBe(PersistenceStatus.PERSISTENCE_IO_ERROR);
@@ -291,14 +291,14 @@ describe("PersistenceElementTest", () => {
         const buffer = new Uint8Array(8192);
         let status: PersistenceStatus = PersistenceStatus.PERSISTENCE_OK;
         for (let i = 0; i < 4 && status === PersistenceStatus.PERSISTENCE_OK; i++) {
-            status = PersistenceElement.writeBytesChecked(os, buffer, 8192);
+            status = FilePersistenceElement.writeBytesChecked(os, buffer, 8192);
         }
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            status = PersistenceElement.flushChecked(os);
+            status = FilePersistenceElement.flushChecked(os);
         }
 
         // Action
-        PersistenceElement.closeChecked(os);
+        FilePersistenceElement.closeChecked(os);
 
         // Assert
         expect(status).toBe(PersistenceStatus.PERSISTENCE_IO_ERROR);
@@ -320,22 +320,22 @@ describe("PersistenceElementTest", () => {
         for (const is of [fis, bis]) {
             const where = [-1];
             const total = [-1];
-            expect(PersistenceElement.streamLength(is, total)).toBe(PersistenceStatus.PERSISTENCE_OK);
+            expect(FilePersistenceElement.streamLength(is, total)).toBe(PersistenceStatus.PERSISTENCE_OK);
             expect(total[0]).toBe(10);
-            expect(PersistenceElement.seek(is, 6)).toBe(PersistenceStatus.PERSISTENCE_OK);
+            expect(FilePersistenceElement.seek(is, 6)).toBe(PersistenceStatus.PERSISTENCE_OK);
             const value = [0];
-            expect(PersistenceElement.readUnsignedInt8(is, value)).toBe(PersistenceStatus.PERSISTENCE_OK);
+            expect(FilePersistenceElement.readUnsignedInt8(is, value)).toBe(PersistenceStatus.PERSISTENCE_OK);
             expect(value[0]).toBe(6);
-            expect(PersistenceElement.tell(is, where)).toBe(PersistenceStatus.PERSISTENCE_OK);
+            expect(FilePersistenceElement.tell(is, where)).toBe(PersistenceStatus.PERSISTENCE_OK);
             expect(where[0]).toBe(7);
-            expect(PersistenceElement.skipBytes(is, 2)).toBe(PersistenceStatus.PERSISTENCE_OK);
-            expect(PersistenceElement.readUnsignedInt8(is, value)).toBe(PersistenceStatus.PERSISTENCE_OK);
+            expect(FilePersistenceElement.skipBytes(is, 2)).toBe(PersistenceStatus.PERSISTENCE_OK);
+            expect(FilePersistenceElement.readUnsignedInt8(is, value)).toBe(PersistenceStatus.PERSISTENCE_OK);
             expect(value[0]).toBe(9);
-            expect(PersistenceElement.skipBytes(is, 1)).toBe(PersistenceStatus.PERSISTENCE_END_OF_STREAM);
-            expect(PersistenceElement.seek(is, 0)).toBe(PersistenceStatus.PERSISTENCE_OK);
-            expect(PersistenceElement.readUnsignedInt8(is, value)).toBe(PersistenceStatus.PERSISTENCE_OK);
+            expect(FilePersistenceElement.skipBytes(is, 1)).toBe(PersistenceStatus.PERSISTENCE_END_OF_STREAM);
+            expect(FilePersistenceElement.seek(is, 0)).toBe(PersistenceStatus.PERSISTENCE_OK);
+            expect(FilePersistenceElement.readUnsignedInt8(is, value)).toBe(PersistenceStatus.PERSISTENCE_OK);
             expect(value[0]).toBe(0);
-            expect(PersistenceElement.seek(is, -1)).toBe(PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT);
+            expect(FilePersistenceElement.seek(is, -1)).toBe(PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT);
         }
     });
 
@@ -344,14 +344,14 @@ describe("PersistenceElementTest", () => {
         const file = new TemporaryFile();
         const os = new FileOutputStream(file.name());
         const where = [-1];
-        PersistenceElement.writeInt32LE(os, 7);
+        FilePersistenceElement.writeInt32LE(os, 7);
 
         const bos = new ByteArrayOutputStream();
 
         // Action
-        const firstStatus = PersistenceElement.tellOutput(os, where);
-        const secondStatus = PersistenceElement.seekOutput(os, 1);
-        PersistenceElement.writeByte(os, 9);
+        const firstStatus = FilePersistenceElement.tellOutput(os, where);
+        const secondStatus = FilePersistenceElement.seekOutput(os, 1);
+        FilePersistenceElement.writeByte(os, 9);
 
         // Assert
         expect(firstStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
@@ -360,7 +360,7 @@ describe("PersistenceElementTest", () => {
         expect(secondStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
 
         // Action
-        const thirdStatus = PersistenceElement.tellOutput(os, where);
+        const thirdStatus = FilePersistenceElement.tellOutput(os, where);
         os.close();
 
         // Assert
@@ -368,10 +368,10 @@ describe("PersistenceElementTest", () => {
         expect(where[0]).toBe(2);
 
         // Action
-        const fourthStatus = PersistenceElement.tellOutput(os, where);
-        PersistenceElement.writeUnsignedShortLE(bos, 1);
-        const fifthStatus = PersistenceElement.tellOutput(bos, where);
-        const sixthStatus = PersistenceElement.seekOutput(bos, 0);
+        const fourthStatus = FilePersistenceElement.tellOutput(os, where);
+        FilePersistenceElement.writeUnsignedShortLE(bos, 1);
+        const fifthStatus = FilePersistenceElement.tellOutput(bos, where);
+        const sixthStatus = FilePersistenceElement.seekOutput(bos, 0);
 
         // Assert
         expect(fourthStatus).toBe(PersistenceStatus.PERSISTENCE_IO_ERROR);
@@ -389,29 +389,29 @@ describe("PersistenceElementTest", () => {
         const line = [""];
 
         // Action
-        const firstStatus = PersistenceElement.readAsciiLineChecked(is, line);
+        const firstStatus = FilePersistenceElement.readAsciiLineChecked(is, line);
 
         // Assert
         expect(firstStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
         expect(line[0]).toBe("first");
 
         // Action
-        const secondStatus = PersistenceElement.readAsciiLineChecked(is, line);
+        const secondStatus = FilePersistenceElement.readAsciiLineChecked(is, line);
 
         // Assert
         expect(secondStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
         expect(line[0]).toBe("");
 
         // Action
-        const thirdStatus = PersistenceElement.readAsciiLineChecked(is, line);
+        const thirdStatus = FilePersistenceElement.readAsciiLineChecked(is, line);
 
         // Assert
         expect(thirdStatus).toBe(PersistenceStatus.PERSISTENCE_OK);
         expect(line[0]).toBe("last");
 
         // Action
-        const fourthStatus = PersistenceElement.readAsciiLineChecked(is, line);
-        const fifthStatus = PersistenceElement.readAsciiLineChecked(is, null);
+        const fourthStatus = FilePersistenceElement.readAsciiLineChecked(is, line);
+        const fifthStatus = FilePersistenceElement.readAsciiLineChecked(is, null);
 
         // Assert
         expect(fourthStatus).toBe(PersistenceStatus.PERSISTENCE_END_OF_STREAM);
@@ -426,14 +426,14 @@ describe("PersistenceElementTest", () => {
         const is = new ByteArrayInputStream(new TextEncoder().encode("wheel\0ab\0\0\x07*"));
 
         // Action
-        const firstText = PersistenceElement.readAsciiFixedSizeString(is, 5);
+        const firstText = FilePersistenceElement.readAsciiFixedSizeString(is, 5);
 
         // Assert
         expect(firstText).toBe("wheel");
         expect(is.available()).toBe(6);
 
         // Action
-        const secondText = PersistenceElement.readAsciiFixedSizeString(is, 4);
+        const secondText = FilePersistenceElement.readAsciiFixedSizeString(is, 4);
         const readValue = is.read();
 
         // Assert
@@ -447,8 +447,8 @@ describe("PersistenceElementTest", () => {
         const is = new ByteArrayInputStream(Uint8Array.of(1, 2));
 
         // Action
-        const firstText = PersistenceElement.readAsciiFixedSizeString(is, 0);
-        const secondText = PersistenceElement.readAsciiFixedSizeString(is, -1);
+        const firstText = FilePersistenceElement.readAsciiFixedSizeString(is, 0);
+        const secondText = FilePersistenceElement.readAsciiFixedSizeString(is, -1);
 
         // Assert
         expect(firstText).toBe("");
@@ -464,7 +464,7 @@ describe("PersistenceElementTest", () => {
         const is = new ByteArrayInputStream(new TextEncoder().encode("abc"));
 
         // Action / Assert
-        expect(() => PersistenceElement.readAsciiFixedSizeString(is, 6)).toThrow(EOFException);
+        expect(() => FilePersistenceElement.readAsciiFixedSizeString(is, 6)).toThrow(EOFException);
 
         // Action
         const readValue = is.read();
@@ -485,16 +485,16 @@ describe("PersistenceElementTest", () => {
         const os = new ByteArrayOutputStream();
 
         // Action
-        PersistenceElement.writeSignedShortLE(os, 0x1234);
-        PersistenceElement.writeSignedShortBE(os, 0x1234);
-        PersistenceElement.writeInt32LE(os, 0x12345678);
-        PersistenceElement.writeLongBE(os, 0x01020304);
-        PersistenceElement.writeFloatLE(os, 1.5);
-        PersistenceElement.writeFloatBE(os, -2.0);
-        PersistenceElement.writeInt64LE(os, 0x0102030405060708n);
-        PersistenceElement.writeDoubleLE(os, 0.1);
-        PersistenceElement.writeBool(os, true);
-        PersistenceElement.writeByte(os, 0x80);
+        FilePersistenceElement.writeSignedShortLE(os, 0x1234);
+        FilePersistenceElement.writeSignedShortBE(os, 0x1234);
+        FilePersistenceElement.writeInt32LE(os, 0x12345678);
+        FilePersistenceElement.writeLongBE(os, 0x01020304);
+        FilePersistenceElement.writeFloatLE(os, 1.5);
+        FilePersistenceElement.writeFloatBE(os, -2.0);
+        FilePersistenceElement.writeInt64LE(os, 0x0102030405060708n);
+        FilePersistenceElement.writeDoubleLE(os, 0.1);
+        FilePersistenceElement.writeBool(os, true);
+        FilePersistenceElement.writeByte(os, 0x80);
 
         // Assert
         expect([...os.toByteArray()]).toEqual([
@@ -507,17 +507,17 @@ describe("PersistenceElementTest", () => {
         const is = new ByteArrayInputStream(os.toByteArray());
 
         // Assert
-        expect(PersistenceElement.readSignedShortLE(is)).toBe(0x1234);
-        expect(PersistenceElement.readSignedShortBE(is)).toBe(0x1234);
-        expect(PersistenceElement.readLongLE(is)).toBe(0x12345678);
-        expect(PersistenceElement.readLongBE(is)).toBe(0x01020304);
-        expect(PersistenceElement.readFloatLE(is)).toBe(1.5);
-        expect(PersistenceElement.readFloatBE(is)).toBe(-2.0);
-        expect(PersistenceElement.readLongLE(is)).toBe(0x05060708);
-        expect(PersistenceElement.readLongLE(is)).toBe(0x01020304);
-        expect(PersistenceElement.readDoubleLE(is)).toBe(0.1);
-        expect(PersistenceElement.readByteUnsignedInt(is)).toBe(1);
-        expect(PersistenceElement.readByteInt(is)).toBe(-128);
+        expect(FilePersistenceElement.readSignedShortLE(is)).toBe(0x1234);
+        expect(FilePersistenceElement.readSignedShortBE(is)).toBe(0x1234);
+        expect(FilePersistenceElement.readLongLE(is)).toBe(0x12345678);
+        expect(FilePersistenceElement.readLongBE(is)).toBe(0x01020304);
+        expect(FilePersistenceElement.readFloatLE(is)).toBe(1.5);
+        expect(FilePersistenceElement.readFloatBE(is)).toBe(-2.0);
+        expect(FilePersistenceElement.readLongLE(is)).toBe(0x05060708);
+        expect(FilePersistenceElement.readLongLE(is)).toBe(0x01020304);
+        expect(FilePersistenceElement.readDoubleLE(is)).toBe(0.1);
+        expect(FilePersistenceElement.readByteUnsignedInt(is)).toBe(1);
+        expect(FilePersistenceElement.readByteInt(is)).toBe(-128);
     });
 
     it("given_bytesOfNumbers_when_convertingThem_then_giveTheNumbersInEachByteOrder", () => {
@@ -530,24 +530,24 @@ describe("PersistenceElementTest", () => {
         const written = new Uint8Array(8);
 
         // Action
-        PersistenceElement.float2byteArrayBE(written, 0, 1.0);
-        PersistenceElement.float2byteArrayLE(written, 4, 1.0);
+        FilePersistenceElement.float2byteArrayBE(written, 0, 1.0);
+        FilePersistenceElement.float2byteArrayLE(written, 4, 1.0);
 
         // Assert
-        expect(PersistenceElement.byteArray2floatBE(floatBE, 0)).toBe(1.0);
-        expect(PersistenceElement.byteArray2floatLE(floatLE, 0)).toBe(1.0);
-        expect(PersistenceElement.byteArray2doubleBE(doubleBE, 0)).toBe(1.0);
-        expect(PersistenceElement.byteArray2doubleLE(doubleLE, 0)).toBe(1.0);
-        expect(PersistenceElement.byteArray2longBE(integers, 0)).toBe(0x01020304);
-        expect(PersistenceElement.byteArray2longLE(integers, 0)).toBe(0x04030201);
-        expect(PersistenceElement.byteArray2signedShortBE(integers, 1)).toBe(0x0203);
-        expect(PersistenceElement.byteArray2signedShortLE(integers, 1)).toBe(0x0302);
-        expect(PersistenceElement.readDoubleBE(new ByteArrayInputStream(doubleBE))).toBe(1.0);
+        expect(FilePersistenceElement.byteArray2floatBE(floatBE, 0)).toBe(1.0);
+        expect(FilePersistenceElement.byteArray2floatLE(floatLE, 0)).toBe(1.0);
+        expect(FilePersistenceElement.byteArray2doubleBE(doubleBE, 0)).toBe(1.0);
+        expect(FilePersistenceElement.byteArray2doubleLE(doubleLE, 0)).toBe(1.0);
+        expect(FilePersistenceElement.byteArray2longBE(integers, 0)).toBe(0x01020304);
+        expect(FilePersistenceElement.byteArray2longLE(integers, 0)).toBe(0x04030201);
+        expect(FilePersistenceElement.byteArray2signedShortBE(integers, 1)).toBe(0x0203);
+        expect(FilePersistenceElement.byteArray2signedShortLE(integers, 1)).toBe(0x0302);
+        expect(FilePersistenceElement.readDoubleBE(new ByteArrayInputStream(doubleBE))).toBe(1.0);
         expect([...written]).toEqual([0x3f, 0x80, 0, 0, 0, 0, 0x80, 0x3f]);
 
         // Action
-        PersistenceElement.signedShort2byteArrayBE(written, 0, 0x0102);
-        PersistenceElement.signedShort2byteArrayLE(written, 2, 0x0102);
+        FilePersistenceElement.signedShort2byteArrayBE(written, 0, 0x0102);
+        FilePersistenceElement.signedShort2byteArrayLE(written, 2, 0x0102);
 
         // Assert
         expect([...written.subarray(0, 4)]).toEqual([0x01, 0x02, 0x02, 0x01]);
@@ -558,9 +558,9 @@ describe("PersistenceElementTest", () => {
         const is = new ByteArrayInputStream(Uint8Array.from([...ascii("first\r\n\nlast "), 0xe9]));
 
         // Action
-        const first = PersistenceElement.readAsciiLine(is);
-        const empty = PersistenceElement.readAsciiLine(is);
-        const last = PersistenceElement.readAsciiLine(is);
+        const first = FilePersistenceElement.readAsciiLine(is);
+        const empty = FilePersistenceElement.readAsciiLine(is);
+        const last = FilePersistenceElement.readAsciiLine(is);
 
         // Assert
         expect(first).toBe("first");
@@ -573,28 +573,28 @@ describe("PersistenceElementTest", () => {
         const is = new ByteArrayInputStream(new Uint8Array(0));
 
         // Action + Assert
-        expect(() => PersistenceElement.readAsciiLine(is)).toThrow(EOFException);
-        expect(() => PersistenceElement.readUtf8Line(is)).toThrow(EOFException);
+        expect(() => FilePersistenceElement.readAsciiLine(is)).toThrow(EOFException);
+        expect(() => FilePersistenceElement.readUtf8Line(is)).toThrow(EOFException);
     });
 
     it("given_writtenTexts_when_readingThem_then_haveTheirCharacters", () => {
         // 1. Arrange
         const os = new ByteArrayOutputStream();
-        PersistenceElement.writeUtf8Line(os, "a\u00f1o 5\u20ac");
-        PersistenceElement.writeUtf8String(os, "\u00f1and\u00fa");
-        PersistenceElement.writeAsciiString(os, "abc");
-        PersistenceElement.writeAsciiLine(os, null);
-        PersistenceElement.writeUtf8Line(os, null);
+        FilePersistenceElement.writeUtf8Line(os, "a\u00f1o 5\u20ac");
+        FilePersistenceElement.writeUtf8String(os, "\u00f1and\u00fa");
+        FilePersistenceElement.writeAsciiString(os, "abc");
+        FilePersistenceElement.writeAsciiLine(os, null);
+        FilePersistenceElement.writeUtf8Line(os, null);
         os.writeBytes(Uint8Array.of(0xc3, 0xa9, 0x74, 0xc3, 0xa9));
         const is = new ByteArrayInputStream(os.toByteArray());
 
         // Action
-        const utf8Line = PersistenceElement.readUtf8Line(is);
-        const utf8String = PersistenceElement.readUtf8String(is);
-        const asciiString = PersistenceElement.readAsciiString(is);
-        const emptyAsciiLine = PersistenceElement.readAsciiLine(is);
-        const emptyUtf8Line = PersistenceElement.readUtf8Line(is);
-        const lastUtf8Line = PersistenceElement.readUtf8Line(is);
+        const utf8Line = FilePersistenceElement.readUtf8Line(is);
+        const utf8String = FilePersistenceElement.readUtf8String(is);
+        const asciiString = FilePersistenceElement.readAsciiString(is);
+        const emptyAsciiLine = FilePersistenceElement.readAsciiLine(is);
+        const emptyUtf8Line = FilePersistenceElement.readUtf8Line(is);
+        const lastUtf8Line = FilePersistenceElement.readUtf8Line(is);
 
         // Assert
         expect(utf8Line).toBe("a\u00f1o 5\u20ac");
@@ -610,8 +610,8 @@ describe("PersistenceElementTest", () => {
         const text = Uint8Array.from(ascii("abc"));
 
         // Action + Assert
-        expect(() => PersistenceElement.readAsciiString(new ByteArrayInputStream(text))).toThrow(EOFException);
-        expect(() => PersistenceElement.readUtf8String(new ByteArrayInputStream(text))).toThrow(EOFException);
+        expect(() => FilePersistenceElement.readAsciiString(new ByteArrayInputStream(text))).toThrow(EOFException);
+        expect(() => FilePersistenceElement.readUtf8String(new ByteArrayInputStream(text))).toThrow(EOFException);
     });
 
     it("given_bytePairs_when_buildingUtf8Characters_then_onlyTwoByteEncodingsGiveOne", () => {
@@ -621,9 +621,9 @@ describe("PersistenceElementTest", () => {
         const pair = Uint8Array.from(ascii("ab"));
 
         // Action
-        const fromEnye = PersistenceElement.buildUtf8Char(enye);
-        const fromEuroStart = PersistenceElement.buildUtf8Char(euroStart);
-        const fromAscii = PersistenceElement.buildUtf8Char(pair);
+        const fromEnye = FilePersistenceElement.buildUtf8Char(enye);
+        const fromEuroStart = FilePersistenceElement.buildUtf8Char(euroStart);
+        const fromAscii = FilePersistenceElement.buildUtf8Char(pair);
 
         // Assert
         expect(fromEnye).toBe("\u00f1");
@@ -640,11 +640,11 @@ describe("PersistenceElementTest", () => {
 
         // Action
         // The ';' is out of the first two separators
-        const first = PersistenceElement.readAsciiToken(is, separators, 1);
-        const second = PersistenceElement.readAsciiToken(is, separators, 2);
-        const empty = PersistenceElement.readAsciiToken(is, separators, 2);
-        const beforeNull = PersistenceElement.readAsciiToken(is, separators, 2);
-        const last = PersistenceElement.readAsciiToken(is, separators, 2);
+        const first = FilePersistenceElement.readAsciiToken(is, separators, 1);
+        const second = FilePersistenceElement.readAsciiToken(is, separators, 2);
+        const empty = FilePersistenceElement.readAsciiToken(is, separators, 2);
+        const beforeNull = FilePersistenceElement.readAsciiToken(is, separators, 2);
+        const last = FilePersistenceElement.readAsciiToken(is, separators, 2);
 
         // Assert
         expect(first).toBe("ab");
@@ -660,11 +660,11 @@ describe("PersistenceElementTest", () => {
         const separators = Uint8Array.from(ascii(" \t"));
 
         // Action
-        const first = PersistenceElement.readAsciiToken(is, separators);
+        const first = FilePersistenceElement.readAsciiToken(is, separators);
 
         // Assert
         expect(first).toBe("gh");
-        expect(() => PersistenceElement.readAsciiToken(is, separators)).toThrow(EOFException);
+        expect(() => FilePersistenceElement.readAsciiToken(is, separators)).toThrow(EOFException);
     });
 
     // Strings of fixed size: `size` bytes and one more that is skipped
@@ -674,10 +674,10 @@ describe("PersistenceElementTest", () => {
         const is = new ByteArrayInputStream(Uint8Array.from([...ascii("wheel"), 0, ...ascii("ab"), 0, 0, 7, 42]));
 
         // Action
-        const wheel = PersistenceElement.readAsciiFixedSizeString(is, 5);
+        const wheel = FilePersistenceElement.readAsciiFixedSizeString(is, 5);
         // Padded with null characters
-        const padded = PersistenceElement.readAsciiFixedSizeString(is, 4);
-        const withoutSize = PersistenceElement.readAsciiFixedSizeString(is, 0);
+        const padded = FilePersistenceElement.readAsciiFixedSizeString(is, 4);
+        const withoutSize = FilePersistenceElement.readAsciiFixedSizeString(is, 0);
 
         // Assert
         expect(wheel).toBe("wheel");
@@ -693,9 +693,9 @@ describe("PersistenceElementTest", () => {
         const withoutDot = new File("README");
 
         // Action
-        const archiveExtension = PersistenceElement.extractExtensionFromFile(archive);
-        const imageExtension = PersistenceElement.extractExtensionFromFile(image);
-        const withoutDotExtension = PersistenceElement.extractExtensionFromFile(withoutDot);
+        const archiveExtension = FilePersistenceElement.extractExtensionFromFile(archive);
+        const imageExtension = FilePersistenceElement.extractExtensionFromFile(image);
+        const withoutDotExtension = FilePersistenceElement.extractExtensionFromFile(withoutDot);
 
         // Assert
         expect(archiveExtension).toBe("gz");
@@ -712,10 +712,10 @@ describe("PersistenceElementTest", () => {
 
         try {
             // Action
-            const missingAccepted = PersistenceElement.checkDirectory(missing);
-            const existingAccepted = PersistenceElement.checkDirectory(temporary);
-            const fileAccepted = PersistenceElement.checkDirectory(file);
-            const emptyAccepted = PersistenceElement.checkDirectory("");
+            const missingAccepted = FilePersistenceElement.checkDirectory(missing);
+            const existingAccepted = FilePersistenceElement.checkDirectory(temporary);
+            const fileAccepted = FilePersistenceElement.checkDirectory(file);
+            const emptyAccepted = FilePersistenceElement.checkDirectory("");
 
             // Assert
             expect(missingAccepted).toBe(true);

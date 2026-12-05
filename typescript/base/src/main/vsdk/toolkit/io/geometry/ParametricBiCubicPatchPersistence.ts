@@ -3,7 +3,7 @@ import type { Element } from "../../../../org/w3c/dom/Element.js";
 import type { Node } from "../../../../org/w3c/dom/Node.js";
 import type { ParametricCurve } from "../../environment/geometry/curve/ParametricCurve.js";
 import { ParametricBiCubicPatch } from "../../environment/geometry/surface/ParametricBiCubicPatch.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { XmlException } from "../XmlException.js";
 import { ParametricCurvePersistence } from "./ParametricCurvePersistence.js";
 
@@ -21,7 +21,7 @@ A patch of control mesh, like a Bezier patch, has no contour and can not be
 written. A `FERGUSON` patch is built from its contour when read, so it can
 be evaluated; for the other types the contour and the type are only set.
 */
-export class ParametricBiCubicPatchPersistence extends PersistenceElement {
+export class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     public static readonly rootName = "ParametricBiCubicPatch";
     private static readonly TYPE = "type";
     private static readonly APPROXIMATION_STEPS = "approximationSteps";

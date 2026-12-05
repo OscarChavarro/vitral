@@ -10,22 +10,22 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.FunctionalExplicitSurface;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
-class _WriterGtsEdge extends PersistenceElement
+class _WriterGtsEdge extends FilePersistenceElement
 {
     public int from;
     public int to;
 }
 
-class _WriterGtsTriangle extends PersistenceElement
+class _WriterGtsTriangle extends FilePersistenceElement
 {
     public int point0;
     public int point1;
     public int point2;
 }
 
-public class WriterGts extends PersistenceElement {
+public class WriterGts extends FilePersistenceElement {
 
     private static int
     addEdge(ArrayList<_WriterGtsEdge> edges, int from, int to)

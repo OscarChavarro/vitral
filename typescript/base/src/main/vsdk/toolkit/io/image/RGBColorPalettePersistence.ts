@@ -3,14 +3,14 @@ import { IOException } from "../../../../java/io/IOException.js";
 import type { Reader } from "../../../../java/io/Reader.js";
 import { StreamTokenizer } from "../../../../java/io/StreamTokenizer.js";
 import { RGBColorPalette } from "../../media/RGBColorPalette.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 This class contains the persistence operations to load and save
 RGBColorPalettes. The colors of the palettes have components between 0 and 1,
 which are stored as bytes from 0 to 255.
 */
-export class RGBColorPalettePersistence extends PersistenceElement {
+export class RGBColorPalettePersistence extends FilePersistenceElement {
     /**
     This method reads a text formated stream in the style of GIMP
     palettes and from its data generates a RGBColorPalette. Each line that

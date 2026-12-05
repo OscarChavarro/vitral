@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 Numbers and texts written and read in their binary encodings, and the file
 system helpers.
 */
-class PersistenceElementTest
+class FilePersistenceElementTest
 {
     private static byte[] bytes(int... values)
     {
@@ -37,16 +37,16 @@ class PersistenceElementTest
         ByteArrayOutputStream os = new ByteArrayOutputStream();
 
         // Action
-        PersistenceElement.writeSignedShortLE(os, 0x1234);
-        PersistenceElement.writeSignedShortBE(os, 0x1234);
-        PersistenceElement.writeInt32LE(os, 0x12345678);
-        PersistenceElement.writeLongBE(os, 0x01020304);
-        PersistenceElement.writeFloatLE(os, 1.5f);
-        PersistenceElement.writeFloatBE(os, -2.0f);
-        PersistenceElement.writeInt64LE(os, 0x0102030405060708L);
-        PersistenceElement.writeDoubleLE(os, 0.1);
-        PersistenceElement.writeBool(os, true);
-        PersistenceElement.writeByte(os, (byte)0x80);
+        FilePersistenceElement.writeSignedShortLE(os, 0x1234);
+        FilePersistenceElement.writeSignedShortBE(os, 0x1234);
+        FilePersistenceElement.writeInt32LE(os, 0x12345678);
+        FilePersistenceElement.writeLongBE(os, 0x01020304);
+        FilePersistenceElement.writeFloatLE(os, 1.5f);
+        FilePersistenceElement.writeFloatBE(os, -2.0f);
+        FilePersistenceElement.writeInt64LE(os, 0x0102030405060708L);
+        FilePersistenceElement.writeDoubleLE(os, 0.1);
+        FilePersistenceElement.writeBool(os, true);
+        FilePersistenceElement.writeByte(os, (byte)0x80);
 
         // Assert
         assertThat(os.toByteArray()).containsExactly(bytes(
@@ -61,17 +61,17 @@ class PersistenceElementTest
         ByteArrayInputStream is = new ByteArrayInputStream(os.toByteArray());
 
         // Assert
-        assertThat(PersistenceElement.readSignedShortLE(is)).isEqualTo(0x1234);
-        assertThat(PersistenceElement.readSignedShortBE(is)).isEqualTo(0x1234);
-        assertThat(PersistenceElement.readLongLE(is)).isEqualTo(0x12345678L);
-        assertThat(PersistenceElement.readLongBE(is)).isEqualTo(0x01020304L);
-        assertThat(PersistenceElement.readFloatLE(is)).isEqualTo(1.5f);
-        assertThat(PersistenceElement.readFloatBE(is)).isEqualTo(-2.0f);
-        assertThat(PersistenceElement.readLongLE(is)).isEqualTo(0x05060708L);
-        assertThat(PersistenceElement.readLongLE(is)).isEqualTo(0x01020304L);
-        assertThat(PersistenceElement.readDoubleLE(is)).isEqualTo(0.1);
-        assertThat(PersistenceElement.readByteUnsignedInt(is)).isEqualTo(1);
-        assertThat(PersistenceElement.readByteInt(is)).isEqualTo(-128);
+        assertThat(FilePersistenceElement.readSignedShortLE(is)).isEqualTo(0x1234);
+        assertThat(FilePersistenceElement.readSignedShortBE(is)).isEqualTo(0x1234);
+        assertThat(FilePersistenceElement.readLongLE(is)).isEqualTo(0x12345678L);
+        assertThat(FilePersistenceElement.readLongBE(is)).isEqualTo(0x01020304L);
+        assertThat(FilePersistenceElement.readFloatLE(is)).isEqualTo(1.5f);
+        assertThat(FilePersistenceElement.readFloatBE(is)).isEqualTo(-2.0f);
+        assertThat(FilePersistenceElement.readLongLE(is)).isEqualTo(0x05060708L);
+        assertThat(FilePersistenceElement.readLongLE(is)).isEqualTo(0x01020304L);
+        assertThat(FilePersistenceElement.readDoubleLE(is)).isEqualTo(0.1);
+        assertThat(FilePersistenceElement.readByteUnsignedInt(is)).isEqualTo(1);
+        assertThat(FilePersistenceElement.readByteInt(is)).isEqualTo(-128);
     }
 
     @Test
@@ -87,24 +87,24 @@ class PersistenceElementTest
         byte[] written = new byte[8];
 
         // Action
-        PersistenceElement.float2byteArrayBE(written, 0, 1.0f);
-        PersistenceElement.float2byteArrayLE(written, 4, 1.0f);
+        FilePersistenceElement.float2byteArrayBE(written, 0, 1.0f);
+        FilePersistenceElement.float2byteArrayLE(written, 4, 1.0f);
 
         // Assert
-        assertThat(PersistenceElement.byteArray2floatBE(floatBE, 0)).isEqualTo(1.0f);
-        assertThat(PersistenceElement.byteArray2floatLE(floatLE, 0)).isEqualTo(1.0f);
-        assertThat(PersistenceElement.byteArray2doubleBE(doubleBE, 0)).isEqualTo(1.0);
-        assertThat(PersistenceElement.byteArray2doubleLE(doubleLE, 0)).isEqualTo(1.0);
-        assertThat(PersistenceElement.byteArray2longBE(integers, 0)).isEqualTo(0x01020304L);
-        assertThat(PersistenceElement.byteArray2longLE(integers, 0)).isEqualTo(0x04030201L);
-        assertThat(PersistenceElement.byteArray2signedShortBE(integers, 1)).isEqualTo(0x0203);
-        assertThat(PersistenceElement.byteArray2signedShortLE(integers, 1)).isEqualTo(0x0302);
-        assertThat(PersistenceElement.readDoubleBE(new ByteArrayInputStream(doubleBE))).isEqualTo(1.0);
+        assertThat(FilePersistenceElement.byteArray2floatBE(floatBE, 0)).isEqualTo(1.0f);
+        assertThat(FilePersistenceElement.byteArray2floatLE(floatLE, 0)).isEqualTo(1.0f);
+        assertThat(FilePersistenceElement.byteArray2doubleBE(doubleBE, 0)).isEqualTo(1.0);
+        assertThat(FilePersistenceElement.byteArray2doubleLE(doubleLE, 0)).isEqualTo(1.0);
+        assertThat(FilePersistenceElement.byteArray2longBE(integers, 0)).isEqualTo(0x01020304L);
+        assertThat(FilePersistenceElement.byteArray2longLE(integers, 0)).isEqualTo(0x04030201L);
+        assertThat(FilePersistenceElement.byteArray2signedShortBE(integers, 1)).isEqualTo(0x0203);
+        assertThat(FilePersistenceElement.byteArray2signedShortLE(integers, 1)).isEqualTo(0x0302);
+        assertThat(FilePersistenceElement.readDoubleBE(new ByteArrayInputStream(doubleBE))).isEqualTo(1.0);
         assertThat(written).containsExactly(bytes(0x3f, 0x80, 0, 0, 0, 0, 0x80, 0x3f));
 
         // Action
-        PersistenceElement.signedShort2byteArrayBE(written, 0, 0x0102);
-        PersistenceElement.signedShort2byteArrayLE(written, 2, 0x0102);
+        FilePersistenceElement.signedShort2byteArrayBE(written, 0, 0x0102);
+        FilePersistenceElement.signedShort2byteArrayLE(written, 2, 0x0102);
 
         // Assert
         assertThat(written).startsWith(bytes(0x01, 0x02, 0x02, 0x01));
@@ -120,9 +120,9 @@ class PersistenceElementTest
                   'l', 'a', 's', 't', ' ', 0xe9));
 
         // Action
-        String first = PersistenceElement.readAsciiLine(is);
-        String empty = PersistenceElement.readAsciiLine(is);
-        String last = PersistenceElement.readAsciiLine(is);
+        String first = FilePersistenceElement.readAsciiLine(is);
+        String empty = FilePersistenceElement.readAsciiLine(is);
+        String last = FilePersistenceElement.readAsciiLine(is);
 
         // Assert
         assertThat(first).isEqualTo("first");
@@ -137,9 +137,9 @@ class PersistenceElementTest
         ByteArrayInputStream is = new ByteArrayInputStream(new byte[0]);
 
         // Action + Assert
-        assertThatThrownBy(() -> PersistenceElement.readAsciiLine(is))
+        assertThatThrownBy(() -> FilePersistenceElement.readAsciiLine(is))
             .isInstanceOf(EOFException.class);
-        assertThatThrownBy(() -> PersistenceElement.readUtf8Line(is))
+        assertThatThrownBy(() -> FilePersistenceElement.readUtf8Line(is))
             .isInstanceOf(EOFException.class);
     }
 
@@ -149,21 +149,21 @@ class PersistenceElementTest
     {
         // 1. Arrange
         ByteArrayOutputStream os = new ByteArrayOutputStream();
-        PersistenceElement.writeUtf8Line(os, "año 5€");
-        PersistenceElement.writeUtf8String(os, "ñandú");
-        PersistenceElement.writeAsciiString(os, "abc");
-        PersistenceElement.writeAsciiLine(os, null);
-        PersistenceElement.writeUtf8Line(os, null);
+        FilePersistenceElement.writeUtf8Line(os, "año 5€");
+        FilePersistenceElement.writeUtf8String(os, "ñandú");
+        FilePersistenceElement.writeAsciiString(os, "abc");
+        FilePersistenceElement.writeAsciiLine(os, null);
+        FilePersistenceElement.writeUtf8Line(os, null);
         os.write(bytes(0xc3, 0xa9, 't', 0xc3, 0xa9));
         ByteArrayInputStream is = new ByteArrayInputStream(os.toByteArray());
 
         // Action
-        String utf8Line = PersistenceElement.readUtf8Line(is);
-        String utf8String = PersistenceElement.readUtf8String(is);
-        String asciiString = PersistenceElement.readAsciiString(is);
-        String emptyAsciiLine = PersistenceElement.readAsciiLine(is);
-        String emptyUtf8Line = PersistenceElement.readUtf8Line(is);
-        String lastUtf8Line = PersistenceElement.readUtf8Line(is);
+        String utf8Line = FilePersistenceElement.readUtf8Line(is);
+        String utf8String = FilePersistenceElement.readUtf8String(is);
+        String asciiString = FilePersistenceElement.readAsciiString(is);
+        String emptyAsciiLine = FilePersistenceElement.readAsciiLine(is);
+        String emptyUtf8Line = FilePersistenceElement.readUtf8Line(is);
+        String lastUtf8Line = FilePersistenceElement.readUtf8Line(is);
 
         // Assert
         assertThat(utf8Line).isEqualTo("año 5€");
@@ -181,9 +181,9 @@ class PersistenceElementTest
         byte[] text = "abc".getBytes(StandardCharsets.UTF_8);
 
         // Action + Assert
-        assertThatThrownBy(() -> PersistenceElement.readAsciiString(
+        assertThatThrownBy(() -> FilePersistenceElement.readAsciiString(
             new ByteArrayInputStream(text))).isInstanceOf(EOFException.class);
-        assertThatThrownBy(() -> PersistenceElement.readUtf8String(
+        assertThatThrownBy(() -> FilePersistenceElement.readUtf8String(
             new ByteArrayInputStream(text))).isInstanceOf(EOFException.class);
     }
 
@@ -196,9 +196,9 @@ class PersistenceElementTest
         byte[] ascii = bytes('a', 'b');
 
         // Action
-        String fromEnye = PersistenceElement.buildUtf8Char(enye);
-        String fromEuroStart = PersistenceElement.buildUtf8Char(euroStart);
-        String fromAscii = PersistenceElement.buildUtf8Char(ascii);
+        String fromEnye = FilePersistenceElement.buildUtf8Char(enye);
+        String fromEuroStart = FilePersistenceElement.buildUtf8Char(euroStart);
+        String fromAscii = FilePersistenceElement.buildUtf8Char(ascii);
 
         // Assert
         assertThat(fromEnye).isEqualTo("ñ");
@@ -216,11 +216,11 @@ class PersistenceElementTest
 
         // Action
         // The ';' is out of the first two separators
-        String first = PersistenceElement.readAsciiToken(is, separators, 1);
-        String second = PersistenceElement.readAsciiToken(is, separators, 2);
-        String empty = PersistenceElement.readAsciiToken(is, separators, 2);
-        String beforeNull = PersistenceElement.readAsciiToken(is, separators, 2);
-        String last = PersistenceElement.readAsciiToken(is, separators, 2);
+        String first = FilePersistenceElement.readAsciiToken(is, separators, 1);
+        String second = FilePersistenceElement.readAsciiToken(is, separators, 2);
+        String empty = FilePersistenceElement.readAsciiToken(is, separators, 2);
+        String beforeNull = FilePersistenceElement.readAsciiToken(is, separators, 2);
+        String last = FilePersistenceElement.readAsciiToken(is, separators, 2);
 
         // Assert
         assertThat(first).isEqualTo("ab");
@@ -240,11 +240,11 @@ class PersistenceElementTest
         byte[] separators = bytes(' ', '\t');
 
         // Action
-        String first = PersistenceElement.readAsciiToken(is, separators);
+        String first = FilePersistenceElement.readAsciiToken(is, separators);
 
         // Assert
         assertThat(first).isEqualTo("gh");
-        assertThatThrownBy(() -> PersistenceElement.readAsciiToken(is, separators))
+        assertThatThrownBy(() -> FilePersistenceElement.readAsciiToken(is, separators))
             .isInstanceOf(EOFException.class);
     }
 
@@ -259,10 +259,10 @@ class PersistenceElementTest
             bytes('w', 'h', 'e', 'e', 'l', 0, 'a', 'b', 0, 0, 7, 42));
 
         // Action
-        String wheel = PersistenceElement.readAsciiFixedSizeString(is, 5);
+        String wheel = FilePersistenceElement.readAsciiFixedSizeString(is, 5);
         // Padded with null characters
-        String padded = PersistenceElement.readAsciiFixedSizeString(is, 4);
-        String withoutSize = PersistenceElement.readAsciiFixedSizeString(is, 0);
+        String padded = FilePersistenceElement.readAsciiFixedSizeString(is, 4);
+        String withoutSize = FilePersistenceElement.readAsciiFixedSizeString(is, 0);
 
         // Assert
         assertThat(wheel).isEqualTo("wheel");
@@ -280,9 +280,9 @@ class PersistenceElementTest
         File withoutDot = new File("README");
 
         // Action
-        String archiveExtension = PersistenceElement.extractExtensionFromFile(archive);
-        String imageExtension = PersistenceElement.extractExtensionFromFile(image);
-        String withoutDotExtension = PersistenceElement.extractExtensionFromFile(withoutDot);
+        String archiveExtension = FilePersistenceElement.extractExtensionFromFile(archive);
+        String imageExtension = FilePersistenceElement.extractExtensionFromFile(image);
+        String withoutDotExtension = FilePersistenceElement.extractExtensionFromFile(withoutDot);
 
         // Assert
         assertThat(archiveExtension).isEqualTo("gz");
@@ -300,10 +300,10 @@ class PersistenceElementTest
         Path file = Files.writeString(temporary.resolve("file"), "x");
 
         // Action
-        boolean missingAccepted = PersistenceElement.checkDirectory(missing.toString());
-        boolean existingAccepted = PersistenceElement.checkDirectory(temporary.toString());
-        boolean fileAccepted = PersistenceElement.checkDirectory(file.toString());
-        boolean emptyAccepted = PersistenceElement.checkDirectory("");
+        boolean missingAccepted = FilePersistenceElement.checkDirectory(missing.toString());
+        boolean existingAccepted = FilePersistenceElement.checkDirectory(temporary.toString());
+        boolean fileAccepted = FilePersistenceElement.checkDirectory(file.toString());
+        boolean emptyAccepted = FilePersistenceElement.checkDirectory("");
 
         // Assert
         assertThat(missingAccepted).isTrue();
@@ -330,8 +330,8 @@ class PersistenceElementTest
         boolean present;
         boolean missing;
         try {
-            present = PersistenceElement.verifyLibrary("vtest");
-            missing = PersistenceElement.verifyLibrary("vmiss");
+            present = FilePersistenceElement.verifyLibrary("vtest");
+            missing = FilePersistenceElement.verifyLibrary("vmiss");
         }
         finally {
             System.setProperty("java.library.path", previous);

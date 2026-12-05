@@ -38,7 +38,7 @@ import vsdk.toolkit.environment.geometry.geometricProcessing.Voxelization;
 import vsdk.toolkit.environment.geometry.volume.VoxelVolume;
 import vsdk.toolkit.io.geometry.EnvironmentPersistence;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.gui.feedback.ProgressMonitorConsole;
 import vsdk.toolkit.media.IndexedColorImageUncompressed;
 import vsdk.toolkit.media.RGBImageUncompressed;
@@ -192,9 +192,9 @@ public class SearchEngine
                     }
                     //---------------------------------------------------------
                     String dirName = "./output/previews/" + VSDK.formatNumberWithinZeroes(metadata.getId(), 7);
-                    if ( !PersistenceElement.checkDirectory("./output") ||
-                         !PersistenceElement.checkDirectory("./output/previews") ||
-                         !PersistenceElement.checkDirectory(dirName) ) {
+                    if ( !FilePersistenceElement.checkDirectory("./output") ||
+                         !FilePersistenceElement.checkDirectory("./output/previews") ||
+                         !FilePersistenceElement.checkDirectory(dirName) ) {
                         System.err.println("Unable to create / find directories for preview generation!");
                         System.err.println("Aborting preview generation.");
                         continue;

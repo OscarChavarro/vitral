@@ -11,7 +11,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FileLocator.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 // Files found by their name or in the folders of the search paths. The files
 // are made in the folder of the temporary files, with 8.3 names.
@@ -45,9 +45,9 @@ TEST(FileLocatorTest, given_searchPaths_when_locatingAFile_then_givesItInTheFirs
     const String empty = temporary + "/empty";
     const String first = temporary + "/first";
     const String second = temporary + "/second";
-    ASSERT_TRUE(PersistenceElement::checkDirectory(empty.c_str()));
-    ASSERT_TRUE(PersistenceElement::checkDirectory(first.c_str()));
-    ASSERT_TRUE(PersistenceElement::checkDirectory(second.c_str()));
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(empty.c_str()));
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(first.c_str()));
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(second.c_str()));
     createFile(first + "/mfile.txt");
     createFile(second + "/mfile.txt");
     FileLocator locator;
@@ -78,7 +78,7 @@ TEST(FileLocatorTest, given_readableName_when_locating_then_givesItWithoutSearch
     const String temporary = vitralTestTempDir() + "flread";
     const String searched = temporary + "/folder";
     const String file = temporary + "/mfile.txt";
-    ASSERT_TRUE(PersistenceElement::checkDirectory(searched.c_str()));
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(searched.c_str()));
     createFile(file);
     createFile(searched + "/mfile.txt");
     FileLocator locator;
@@ -99,7 +99,7 @@ TEST(FileLocatorTest, given_clearedSearchPaths_when_locatingAFileOfThem_then_giv
 {
     // 1. Arrange
     const String searched = vitralTestTempDir() + "flclear";
-    ASSERT_TRUE(PersistenceElement::checkDirectory(searched.c_str()));
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(searched.c_str()));
     createFile(searched + "/mfile.txt");
     FileLocator locator;
     locator.addSearchPath(searched.c_str());

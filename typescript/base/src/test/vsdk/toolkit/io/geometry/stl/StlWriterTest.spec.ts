@@ -9,7 +9,7 @@ import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
 import { PolyhedralBoundedSolidValidationEngine } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { _PolyhedralBoundedSolidLoop } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.js";
-import { PersistenceElement } from "vsdk/toolkit/io/PersistenceElement.js";
+import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
 import { StlWriter } from "vsdk/toolkit/io/geometry/stl/StlWriter.js";
 import { PolyhedralBoundedSolidTestFixtures } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTestFixtures.js";
 
@@ -38,17 +38,17 @@ describe("StlWriterTest", () => {
 
     function readVector(input: ByteArrayInputStream): Vector3Dd {
         return new Vector3Dd(
-            PersistenceElement.readFloatLE(input),
-            PersistenceElement.readFloatLE(input),
-            PersistenceElement.readFloatLE(input),
+            FilePersistenceElement.readFloatLE(input),
+            FilePersistenceElement.readFloatLE(input),
+            FilePersistenceElement.readFloatLE(input),
         );
     }
 
     function parseBinaryStl(bytes: Uint8Array): ParsedStl {
         const input = new ByteArrayInputStream(bytes);
         const headerBytes = new Uint8Array(80);
-        PersistenceElement.readBytes(input, headerBytes);
-        const triangleCount = PersistenceElement.readLongLE(input);
+        FilePersistenceElement.readBytes(input, headerBytes);
+        const triangleCount = FilePersistenceElement.readLongLE(input);
         const facets: Facet[] = [];
 
         let i: number;
@@ -57,7 +57,7 @@ describe("StlWriterTest", () => {
             const a = readVector(input);
             const b = readVector(input);
             const c = readVector(input);
-            const attributeByteCount = PersistenceElement.readSignedShortLE(input);
+            const attributeByteCount = FilePersistenceElement.readSignedShortLE(input);
             facets.push({ normal, vertex0: a, vertex1: b, vertex2: c, attributeByteCount });
         }
 

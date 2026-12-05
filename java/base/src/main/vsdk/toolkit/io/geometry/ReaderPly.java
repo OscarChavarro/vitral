@@ -24,7 +24,7 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Reader of PLY polygon files (the Stanford triangle format), in ASCII or in
@@ -36,7 +36,7 @@ the `vertex_indices` (or `vertex_index`) list of the faces are used; other
 properties and elements are skipped. The model is turned as `ReaderObj`
 turns its models: the y axis of the file becomes the z axis.</p>
 */
-public class ReaderPly extends PersistenceElement {
+public class ReaderPly extends FilePersistenceElement {
     private static class TriangleIndices {
         int point0;
         int point1;

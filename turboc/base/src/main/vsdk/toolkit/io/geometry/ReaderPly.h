@@ -5,7 +5,7 @@
 #include "java/io/InputStream.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/ReaderPlyResult.h"
 
 // Reader of PLY polygon files (the Stanford triangle format), in ASCII or in
@@ -16,7 +16,7 @@
 // `vertex_indices` (or `vertex_index`) list of the faces are used; other
 // properties and elements are skipped. The model is turned as `ReaderObj`
 // turns its models: the y axis of the file becomes the z axis.
-class ReaderPly : public PersistenceElement {
+class ReaderPly : public FilePersistenceElement {
   public:
     // NULL, with the problem when it is given, where Java throws: the stream
     // is not PLY, its format or a type is not supported, its header is

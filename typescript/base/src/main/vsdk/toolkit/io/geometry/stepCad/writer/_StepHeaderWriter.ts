@@ -1,5 +1,5 @@
 import type { OutputStream } from "../../../../../../java/io/OutputStream.js";
-import { PersistenceElement } from "../../../PersistenceElement.js";
+import { FilePersistenceElement } from "../../../FilePersistenceElement.js";
 import { _StepEntityBuffer } from "./_StepEntityBuffer.js";
 
 const escape = _StepEntityBuffer.escape;
@@ -12,7 +12,7 @@ END-ISO-10303-21 sentinel.
 
 This is an internal collaborator of `StepWriter`.
 */
-export class _StepHeaderWriter extends PersistenceElement {
+export class _StepHeaderWriter extends FilePersistenceElement {
     public static readonly SCHEMA_AP242 = "AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF{1 0 10303 442 3 1 4}";
 
     private constructor() {
@@ -23,13 +23,13 @@ export class _StepHeaderWriter extends PersistenceElement {
         // SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss") in UTC
         const timestamp = new globalThis.Date().toISOString().substring(0, 19);
 
-        PersistenceElement.writeAsciiLine(stream, "ISO-10303-21;");
-        PersistenceElement.writeAsciiLine(stream, "HEADER;");
-        PersistenceElement.writeAsciiLine(
+        FilePersistenceElement.writeAsciiLine(stream, "ISO-10303-21;");
+        FilePersistenceElement.writeAsciiLine(stream, "HEADER;");
+        FilePersistenceElement.writeAsciiLine(
             stream,
             "FILE_DESCRIPTION(('Polyhedral B-Rep exported from VITRAL kernel'),'2;1');",
         );
-        PersistenceElement.writeAsciiLine(
+        FilePersistenceElement.writeAsciiLine(
             stream,
             "FILE_NAME('" +
                 escape(productName) +
@@ -37,16 +37,16 @@ export class _StepHeaderWriter extends PersistenceElement {
                 timestamp +
                 "',('VITRAL'),('VITRAL'),'VITRAL stepCad writer','VITRAL','');",
         );
-        PersistenceElement.writeAsciiLine(stream, "FILE_SCHEMA(('" + _StepHeaderWriter.SCHEMA_AP242 + "'));");
-        PersistenceElement.writeAsciiLine(stream, "ENDSEC;");
+        FilePersistenceElement.writeAsciiLine(stream, "FILE_SCHEMA(('" + _StepHeaderWriter.SCHEMA_AP242 + "'));");
+        FilePersistenceElement.writeAsciiLine(stream, "ENDSEC;");
     }
 
     public static writeDataSectionOpen(stream: OutputStream): void {
-        PersistenceElement.writeAsciiLine(stream, "DATA;");
+        FilePersistenceElement.writeAsciiLine(stream, "DATA;");
     }
 
     public static writeDataSectionClose(stream: OutputStream): void {
-        PersistenceElement.writeAsciiLine(stream, "ENDSEC;");
-        PersistenceElement.writeAsciiLine(stream, "END-ISO-10303-21;");
+        FilePersistenceElement.writeAsciiLine(stream, "ENDSEC;");
+        FilePersistenceElement.writeAsciiLine(stream, "END-ISO-10303-21;");
     }
 }

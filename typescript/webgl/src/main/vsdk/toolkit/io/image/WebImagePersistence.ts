@@ -225,7 +225,7 @@ export class WebImagePersistence {
     }
 
     /**
-    Port of `PersistenceElement.extractExtensionFromFile`, which tokenizes the
+    Port of `FilePersistenceElement.extractExtensionFromFile`, which tokenizes the
     file name on `.` and answers the last token. The resource name is the last
     path segment of the URL, without its query or fragment, which is what
     `File.getName()` answers for a path.

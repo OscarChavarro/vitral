@@ -26,12 +26,12 @@ import vsdk.toolkit.gui.widget.variable.WidgetIntegerVariable;
 import vsdk.toolkit.gui.widget.variable.WidgetStringVariable;
 import vsdk.toolkit.gui.widget.variable.WidgetVariable;
 import vsdk.toolkit.gui.widget.variable.WidgetVector3DVariable;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 
-public class GuiPersistence extends PersistenceElement {
+public class GuiPersistence extends FilePersistenceElement {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /**

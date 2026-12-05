@@ -3,7 +3,7 @@
 
 #include "java/io/InputStream.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 class Widget;
 
@@ -18,7 +18,7 @@ C++ port note: the JSON is read with the emulation of Jackson's
 `ObjectMapper` (`jackson::databind`). When a part fails, the elements read
 so far are released.
 */
-class GuiPersistence : public PersistenceElement {
+class GuiPersistence : public FilePersistenceElement {
 public:
     /**
     Imports the Vitral widget GUI model from the modern JSON representation.

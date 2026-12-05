@@ -13,7 +13,7 @@ import { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleBo
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import type { File } from "../../../../java/io/File.js";
 import { FileInputStream } from "../../../../java/io/FileInputStream.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry.ReaderVtk`, the reader of binary legacy
@@ -28,7 +28,7 @@ triangle strip mesh, and the polygons a body with a triangle mesh, where
 polygons of more than three points are split in fans of triangles. Vertex
 normals come from the file, or are computed when it has none.
 */
-export class ReaderVtk extends PersistenceElement {
+export class ReaderVtk extends FilePersistenceElement {
     private static readonly UNITS_PER_COORDINATE = 1000.0;
 
     private points: number[] = [];
@@ -51,7 +51,7 @@ export class ReaderVtk extends PersistenceElement {
             const reader = new ReaderVtk(input);
             reader.readHeader();
             while (input.available() > 0) {
-                reader.readSection(PersistenceElement.readAsciiLine(input));
+                reader.readSection(FilePersistenceElement.readAsciiLine(input));
             }
             reader.addBodies(inoutSimpleScene);
         } finally {
@@ -60,15 +60,15 @@ export class ReaderVtk extends PersistenceElement {
     }
 
     private readHeader(): void {
-        if (!PersistenceElement.readAsciiLine(this.input).startsWith("# vtk DataFile Version ")) {
+        if (!FilePersistenceElement.readAsciiLine(this.input).startsWith("# vtk DataFile Version ")) {
             throw new IOException("Not a VTK file: bad header");
         }
-        PersistenceElement.readAsciiLine(this.input);
-        const mode = PersistenceElement.readAsciiLine(this.input);
+        FilePersistenceElement.readAsciiLine(this.input);
+        const mode = FilePersistenceElement.readAsciiLine(this.input);
         if (!mode.startsWith("BINARY")) {
             throw new IOException("VTK data in " + mode + " mode; only BINARY is supported");
         }
-        if (!PersistenceElement.readAsciiLine(this.input).startsWith("DATASET")) {
+        if (!FilePersistenceElement.readAsciiLine(this.input).startsWith("DATASET")) {
             throw new IOException("VTK file without DATASET");
         }
     }
@@ -92,7 +92,7 @@ export class ReaderVtk extends PersistenceElement {
                 break;
             case "POINT_DATA": {
                 const numNormals = ReaderVtk.count(words, 1);
-                const data = PersistenceElement.readAsciiLine(this.input).trim().split(/\s+/);
+                const data = FilePersistenceElement.readAsciiLine(this.input).trim().split(/\s+/);
                 if (data[0] !== "NORMALS") {
                     throw new IOException("VTK point data " + data[0]! + " is not supported, only NORMALS");
                 }
@@ -127,7 +127,7 @@ export class ReaderVtk extends PersistenceElement {
         for (let i = 0; i < count; i++) {
             values.push(this.input.readFloat());
         }
-        PersistenceElement.readAsciiLine(this.input);
+        FilePersistenceElement.readAsciiLine(this.input);
         return values;
     }
 
@@ -138,7 +138,7 @@ export class ReaderVtk extends PersistenceElement {
         for (let i = 0; i < count; i++) {
             values.push(this.input.readInt());
         }
-        PersistenceElement.readAsciiLine(this.input);
+        FilePersistenceElement.readAsciiLine(this.input);
         return values;
     }
 

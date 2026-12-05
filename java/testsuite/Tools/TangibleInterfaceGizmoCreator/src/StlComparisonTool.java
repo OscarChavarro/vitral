@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 public class StlComparisonTool
 {
@@ -48,8 +48,8 @@ public class StlComparisonTool
     {
         try (InputStream input = Files.newInputStream(path)) {
             byte[] header = new byte[80];
-            PersistenceElement.readBytes(input, header);
-            long triangleCount = PersistenceElement.readLongLE(input);
+            FilePersistenceElement.readBytes(input, header);
+            long triangleCount = FilePersistenceElement.readLongLE(input);
             ArrayList<Facet> facets = new ArrayList<>((int)triangleCount);
 
             long i;
@@ -58,7 +58,7 @@ public class StlComparisonTool
                 Vec3 a = readVector(input);
                 Vec3 b = readVector(input);
                 Vec3 c = readVector(input);
-                int attributeByteCount = PersistenceElement.readSignedShortLE(input);
+                int attributeByteCount = FilePersistenceElement.readSignedShortLE(input);
                 facets.add(new Facet(normal, a, b, c, attributeByteCount));
             }
 
@@ -72,9 +72,9 @@ public class StlComparisonTool
         throws Exception
     {
         return new Vec3(
-            PersistenceElement.readFloatLE(input),
-            PersistenceElement.readFloatLE(input),
-            PersistenceElement.readFloatLE(input));
+            FilePersistenceElement.readFloatLE(input),
+            FilePersistenceElement.readFloatLE(input),
+            FilePersistenceElement.readFloatLE(input));
     }
 
     private static String report(String label, ParsedStl stl)

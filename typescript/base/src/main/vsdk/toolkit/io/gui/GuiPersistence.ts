@@ -15,7 +15,7 @@ import type { WidgetVariable } from "../../gui/widget/variable/WidgetVariable.js
 import { WidgetVector3DVariable } from "../../gui/widget/variable/WidgetVector3DVariable.js";
 import type { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
 import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 Reads the images the commands of a GUI definition name (their icons and
@@ -100,7 +100,7 @@ function equalsIgnoreCase(a: string, b: string): boolean {
     return true;
 }
 
-export class GuiPersistence extends PersistenceElement {
+export class GuiPersistence extends FilePersistenceElement {
     /**
     Imports the Vitral widget GUI model from the modern JSON representation.
 

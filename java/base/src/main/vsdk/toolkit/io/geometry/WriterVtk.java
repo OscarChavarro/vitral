@@ -13,9 +13,9 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.FunctionalExplicitSurface;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
-public class WriterVtk extends PersistenceElement {
+public class WriterVtk extends FilePersistenceElement {
 
     private static void
     exportMesh(OutputStream inOutputStream, TriangleMesh mesh)

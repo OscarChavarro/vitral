@@ -7,7 +7,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.TimeZone;
 
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Writes the fixed ISO 10303-21 wrapper of a STEP file: the leading
@@ -17,7 +17,7 @@ END-ISO-10303-21 sentinel.
 
 This is an internal collaborator of `StepWriter`.
 */
-public class _StepHeaderWriter extends PersistenceElement {
+public class _StepHeaderWriter extends FilePersistenceElement {
 
     public static final String SCHEMA_AP242 =
         "AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF{1 0 10303 442 3 1 4}";

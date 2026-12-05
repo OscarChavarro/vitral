@@ -8,9 +8,9 @@ import java.io.OutputStream;
 
 // VSDK Classes
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
-public class EnvironmentPersistence extends PersistenceElement {
+public class EnvironmentPersistence extends FilePersistenceElement {
 
     public static void
     importEnvironment(File inSceneFileFd, SimpleScene inoutScene)

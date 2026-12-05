@@ -56,7 +56,7 @@ import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.environment.scene.csg.CsgBody;
 import vsdk.toolkit.environment.scene.csg.CsgBodyEvaluator;
 import vsdk.toolkit.environment.scene.csg.CsgOperation;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.IndexedColorImageUncompressed;
@@ -80,7 +80,7 @@ The parsing follows the cpp reader line by line: each line is read as C
 `fgets` with a 1024 byte buffer would, and its fields are scanned with the C
 `sscanf` semantics of `_CScanf`.
 */
-public class ReaderMitScene extends PersistenceElement
+public class ReaderMitScene extends FilePersistenceElement
 {
     private String sceneDirectory;
     // Euler angles of the last `rotation` line, applied to each later primitive.

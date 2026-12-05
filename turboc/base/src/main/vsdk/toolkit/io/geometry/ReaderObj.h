@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/File.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 class SimpleScene;
 
 // Reader of Alias/Wavefront OBJ files: positions (`v`), normals (`vn`),
@@ -17,7 +17,7 @@ class SimpleScene;
 // file. Positions, normals and texture coordinates are shared by all the
 // objects, and a face corner gives their indexes as `v`, `v/vt`, `v/vt/vn`
 // or `v//vn`. Other lines are not used.
-class ReaderObj : public PersistenceElement {
+class ReaderObj : public FilePersistenceElement {
   public:
     // Adds to the scene a body with the meshes of the file. Where Java
     // throws (the file cannot be read, or a line has fewer numbers than its

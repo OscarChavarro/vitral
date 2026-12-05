@@ -9,7 +9,7 @@ import org.w3c.dom.NodeList;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.curve.ParametricCurve;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.XmlException;
 
 /**
@@ -27,7 +27,7 @@ elements, like the white space of an indented file, are skipped. The element
 names are compared with `getNodeName`, so the nodes may come from any
 document, namespace aware or not.
 */
-public class ParametricCurvePersistence extends PersistenceElement {
+public class ParametricCurvePersistence extends FilePersistenceElement {
     public static final String rootName = "ParametricCurve";
     private static final String POINT = "Point";
     private static final String VECTOR = "Vector3Dd";

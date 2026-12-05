@@ -32,7 +32,7 @@ import vsdk.toolkit.environment.Material;
 import vsdk.toolkit.environment.Light;
 import vsdk.toolkit.gui.AndroidSystem;
 import vsdk.toolkit.gui.TextVisualConfiguration;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.render.RenderingElement;
@@ -421,7 +421,7 @@ public class AndroidGLES20Renderer extends RenderingElement
 
         try {
             while ( is.available() > 0 ) {
-                line = PersistenceElement.readAsciiLine(is);
+                line = FilePersistenceElement.readAsciiLine(is);
                 line2 = "";
                 boolean trimmed = false;
                 for ( int i = 0; line.length() > 2 && i < line.length()-1; i++ ) {

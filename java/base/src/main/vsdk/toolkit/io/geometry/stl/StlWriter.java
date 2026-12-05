@@ -5,7 +5,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 
 /**
@@ -15,7 +15,7 @@ STL carries no unit metadata. Callers targeting slicers that assume
 millimetres should use the `scaleFactor` overload to convert from the
 model's internal units.
 */
-public class StlWriter extends PersistenceElement
+public class StlWriter extends FilePersistenceElement
 {
     private static final String HEADER_LABEL = "VitralSolid";
     private static final int STL_BINARY_HEADER_LENGTH = 80;

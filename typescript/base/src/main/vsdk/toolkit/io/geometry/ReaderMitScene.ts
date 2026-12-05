@@ -66,7 +66,7 @@ import type { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js
 import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
 
 import { ByteArrayInputStream } from "../../../../java/io/ByteArrayInputStream.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import type { MitSceneResourceProvider } from "./MitSceneResourceProvider.js";
 
 /** The cpp `hasPlacement` and `placement` locals, shared with `place`. */
@@ -96,7 +96,7 @@ cubemap faces, and the scene file itself) is reached through the
 {@link MitSceneResourceProvider} given to the constructor; see that interface
 for why the parser has this seam.
 */
-export class ReaderMitScene extends PersistenceElement {
+export class ReaderMitScene extends FilePersistenceElement {
     private sceneDirectory: string;
     // Euler angles of the last `rotation` line, applied to each later primitive.
     private yaw: number;

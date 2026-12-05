@@ -3,7 +3,7 @@
 
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/_ReaderPlyRecords.h"
 
 _ReaderPlyRecords* _ReaderPlyRecords::of(const _ReaderPlyHeader& header, InputStream& input)
@@ -170,7 +170,7 @@ int _ReaderPlyBinaryRecords::read(const String& type, unsigned char* bytes)
         fail(String("PLY type \"") + type + "\" is not supported");
         return 0;
     }
-    if ( PersistenceElement::readBytesChecked(input, raw, size) != PERSISTENCE_OK ) {
+    if ( FilePersistenceElement::readBytesChecked(input, raw, size) != PERSISTENCE_OK ) {
         fail("PLY file ends before its data");
         return 0;
     }

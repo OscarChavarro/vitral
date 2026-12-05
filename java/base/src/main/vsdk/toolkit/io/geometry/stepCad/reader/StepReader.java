@@ -19,7 +19,7 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidValidationEngine;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Reads an ISO 10303-21 ASCII STEP file and reconstructs a
@@ -55,7 +55,7 @@ If validation fails after construction the solid is still returned, with
 a warning through `Logger`, so that callers can decide whether to proceed
 or abort.
 */
-public class StepReader extends PersistenceElement {
+public class StepReader extends FilePersistenceElement {
 
     private StepReader()
     {

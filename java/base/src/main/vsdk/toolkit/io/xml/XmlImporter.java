@@ -3,7 +3,7 @@ package vsdk.toolkit.io.xml;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Basic processing of one line of XML code: it is split into the `XmlNode`
@@ -20,7 +20,7 @@ The texts out of the tags, comments `<!-- ... -->` included, give `_NOTAG_`
 nodes whose content is the text as it is in the line. The text is decoded as
 UTF-8, and the source positions count bytes.
 */
-public class XmlImporter extends PersistenceElement
+public class XmlImporter extends FilePersistenceElement
 {
     private static final String COMMENT_START = "<!--";
     private static final String COMMENT_END = "-->";

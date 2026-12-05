@@ -9,7 +9,7 @@ package vsdk.toolkit.io.geometry;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 A chunk of a 3DS file ([VANV1997]): a 16-bit identifier, a 32-bit length
@@ -66,7 +66,7 @@ final class _Reader3dsChunk
     static _Reader3dsChunk read(InputStream in) throws Exception
     {
         int id = readWord(in);
-        long length = PersistenceElement.readLongLE(in);
+        long length = FilePersistenceElement.readLongLE(in);
         long contentSize = Math.max(0, length - HEADER_SIZE);
 
         return new _Reader3dsChunk(id,
@@ -76,7 +76,7 @@ final class _Reader3dsChunk
     /** Unsigned 16-bit little endian integer. */
     static int readWord(InputStream in) throws Exception
     {
-        return PersistenceElement.readSignedShortLE(in);
+        return FilePersistenceElement.readSignedShortLE(in);
     }
 
     /** True when the content still holds the header of a sub-chunk. */
@@ -97,17 +97,17 @@ final class _Reader3dsChunk
 
     float readFloat() throws Exception
     {
-        return PersistenceElement.readFloatLE(content);
+        return FilePersistenceElement.readFloatLE(content);
     }
 
     int readByte() throws Exception
     {
-        return PersistenceElement.readByteUnsignedInt(content);
+        return FilePersistenceElement.readByteUnsignedInt(content);
     }
 
     /** Zero terminated string. */
     String readString() throws Exception
     {
-        return PersistenceElement.readAsciiString(content);
+        return FilePersistenceElement.readAsciiString(content);
     }
 }

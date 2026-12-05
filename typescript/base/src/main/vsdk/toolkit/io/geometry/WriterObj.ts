@@ -4,7 +4,7 @@ import type { Geometry } from "../../environment/geometry/Geometry.js";
 import { FunctionalExplicitSurface } from "../../environment/geometry/surface/FunctionalExplicitSurface.js";
 import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
 import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry.WriterObj`.
@@ -22,10 +22,10 @@ numbers of the faces of an object continue from the vertices of the objects
 before it. A corner of a face refers to the texture coordinates and the
 normal of the same number as its vertex, when the mesh has them.</p>
 */
-export class WriterObj extends PersistenceElement {
+export class WriterObj extends FilePersistenceElement {
     public static exportEnvironment(inOutputStream: OutputStream, inScene: SimpleScene): void {
-        PersistenceElement.writeAsciiLine(inOutputStream, "# OBJ File generated with VitralSDK.");
-        PersistenceElement.writeAsciiLine(inOutputStream, "# http://sophia.javeriana.edu.co/~ochavarr");
+        FilePersistenceElement.writeAsciiLine(inOutputStream, "# OBJ File generated with VitralSDK.");
+        FilePersistenceElement.writeAsciiLine(inOutputStream, "# http://sophia.javeriana.edu.co/~ochavarr");
 
         let verticesBefore: number = 0;
         const bodies = inScene.getSimpleBodies();
@@ -62,28 +62,28 @@ export class WriterObj extends PersistenceElement {
         const triangles: Int32Array = mesh.getTriangleIndexes()!;
         let i: number;
 
-        PersistenceElement.writeAsciiLine(out, "# " + numVertices + " vertex positions");
+        FilePersistenceElement.writeAsciiLine(out, "# " + numVertices + " vertex positions");
         for (i = 0; i < numVertices; i++) {
-            PersistenceElement.writeAsciiLine(out, "v " + WriterObj.yUp(positions, i));
+            FilePersistenceElement.writeAsciiLine(out, "v " + WriterObj.yUp(positions, i));
         }
 
-        PersistenceElement.writeAsciiLine(out, "# " + numVertices + " vertex texture coordinates");
+        FilePersistenceElement.writeAsciiLine(out, "# " + numVertices + " vertex texture coordinates");
         for (i = 0; i < numVertices && uvs !== null; i++) {
-            PersistenceElement.writeAsciiLine(
+            FilePersistenceElement.writeAsciiLine(
                 out,
                 "vt " + Double.toString(uvs[2 * i]!) + " " + Double.toString(uvs[2 * i + 1]!),
             );
         }
 
-        PersistenceElement.writeAsciiLine(out, "# " + numVertices + " vertex normals");
+        FilePersistenceElement.writeAsciiLine(out, "# " + numVertices + " vertex normals");
         for (i = 0; i < numVertices && normals !== null; i++) {
-            PersistenceElement.writeAsciiLine(out, "vn " + WriterObj.yUp(normals, i));
+            FilePersistenceElement.writeAsciiLine(out, "vn " + WriterObj.yUp(normals, i));
         }
 
-        PersistenceElement.writeAsciiLine(out, "# " + numTriangles + " triangles");
-        PersistenceElement.writeAsciiLine(out, "o NewObject");
+        FilePersistenceElement.writeAsciiLine(out, "# " + numTriangles + " triangles");
+        FilePersistenceElement.writeAsciiLine(out, "o NewObject");
         for (i = 0; i < numTriangles; i++) {
-            PersistenceElement.writeAsciiLine(
+            FilePersistenceElement.writeAsciiLine(
                 out,
                 "f " +
                     WriterObj.corner(triangles[3 * i]! + verticesBefore + 1, uvs, normals) +

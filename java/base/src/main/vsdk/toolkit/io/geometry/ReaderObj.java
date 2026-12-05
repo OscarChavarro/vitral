@@ -13,7 +13,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 
@@ -29,7 +29,7 @@ file. Positions, normals and texture coordinates are shared by all the
 objects, and a face corner gives their indexes as `v`, `v/vt`, `v/vt/vn` or
 `v//vn`. Other lines are not used.</p>
 */
-public class ReaderObj extends PersistenceElement
+public class ReaderObj extends FilePersistenceElement
 {
     /** The state of a read. */
     private static final class Reading

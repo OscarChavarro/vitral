@@ -15,7 +15,7 @@ import { VSDK } from "../../../../common/VSDK.js";
 import { Logger } from "../../../../common/logging/Logger.js";
 import type { PolyhedralBoundedSolid } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidValidationEngine } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
-import { PersistenceElement } from "../../../PersistenceElement.js";
+import { FilePersistenceElement } from "../../../FilePersistenceElement.js";
 import type { _StepEntity } from "./_StepEntity.js";
 import { _StepSolidBuilder } from "./_StepSolidBuilder.js";
 import { _StepTokenizer } from "./_StepTokenizer.js";
@@ -57,11 +57,11 @@ or abort.
 Port of `vsdk.toolkit.io.geometry.stepCad.reader.StepReader`. Java offers two
 overloads, `readSolid(File)` and `readSolid(InputStream)`, and the first only
 opens the file and hands its stream to the second. This package reaches no
-file system — see `PersistenceElement` — so it carries the stream overload,
+file system — see `FilePersistenceElement` — so it carries the stream overload,
 and a caller that has the bytes, from `fetch` in a browser or from a file in
 Node, wraps them in a `ByteArrayInputStream`.
 */
-export class StepReader extends PersistenceElement {
+export class StepReader extends FilePersistenceElement {
     private constructor() {
         super();
     }

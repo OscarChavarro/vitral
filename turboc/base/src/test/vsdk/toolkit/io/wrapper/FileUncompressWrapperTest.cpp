@@ -12,7 +12,7 @@
 
 #include "java/io/InputStream.h"
 #include "java/io/OutputStream.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/io/wrapper/PipeInputStream.h"
 #include "vsdk/toolkit/io/wrapper/PipeOutputStream.h"
@@ -71,7 +71,7 @@ TEST(FileUncompressWrapperTest, given_compressedFileNames_when_writingAndReading
 #endif
     // 1. Arrange
     const String folder = vitralTestTempDir() + "fuwcomp";
-    ASSERT_TRUE(PersistenceElement::checkDirectory(folder.c_str()));
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(folder.c_str()));
     // Names with spaces and quotes are quoted for the shell
     const char *names[] = {"plain text's.gz", "text.bz2"};
     const char *magics[] = {"\x1f\x8b", "BZ"};
@@ -172,7 +172,7 @@ TEST(FileUncompressWrapperTest, given_namesThatCanNotBeOpened_when_openingThem_t
     const String directory = vitralTestTempDir() + "fuwdir";
     const String slash = directory + "/";
     const String missing = directory + "/missing.txt";
-    ASSERT_TRUE(PersistenceElement::checkDirectory(directory.c_str()));
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(directory.c_str()));
     const char *names[] = {NULL, "", slash.c_str(), directory.c_str(), missing.c_str()};
     int isPipe = -1;
     int i;

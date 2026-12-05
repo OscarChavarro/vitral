@@ -13,7 +13,7 @@
 
 #include "java/io/File.h"
 #include "java/io/InputStream.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 class PolyhedralBoundedSolid;
 
@@ -53,7 +53,7 @@ or abort.
 
 C++ counterpart of Java's `vsdk.toolkit.io.geometry.stepCad.reader.StepReader`.
 */
-class StepReader : public PersistenceElement {
+class StepReader : public FilePersistenceElement {
 public:
     /**
     Reads a STEP file from the file system and returns a reconstructed

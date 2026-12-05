@@ -100,7 +100,7 @@ export class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     private static debugSolid(solid: PolyhedralBoundedSolid, pattern: string): void {
         console.log("**** DEBUGGING SOLID INFORMATION WRITEN TO FILES " + pattern + " ****");
         // Runtime boundary: the Java version also writes `pattern + ".txt"`
-        // with `PersistenceElement.writeAsciiLine`. The base TypeScript
+        // with `FilePersistenceElement.writeAsciiLine`. The base TypeScript
         // package has no filesystem port.
     }
 

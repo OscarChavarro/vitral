@@ -13,12 +13,12 @@
 #include "java/io/FileInputStream.h"
 #include "java/io/File.h"
 #include "java/io/FileOutputStream.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "java/io/TemporaryFile.h"
 
 // Signed and unsigned values at their limits, in both byte orders
 
-TEST(PersistenceElementTest, signedAndUnsigned16)
+TEST(FilePersistenceElementTest, signedAndUnsigned16)
 {
     // 1. Arrange
     const unsigned char bytes[] = {0xff, 0x7f, 0x00, 0x80, 0xff, 0xff};
@@ -27,12 +27,12 @@ TEST(PersistenceElementTest, signedAndUnsigned16)
     java::ByteArrayInputStream be(bytes, 6);
 
     // Action
-    const int unsignedShortLE1 = PersistenceElement::byteArray2unsignedShortLE(bytes, 0);
-    const int unsignedShortLE2 = PersistenceElement::byteArray2unsignedShortLE(bytes, 2);
-    const int unsignedShortLE3 = PersistenceElement::byteArray2unsignedShortLE(bytes, 4);
-    const int unsignedShortBE1 = PersistenceElement::byteArray2unsignedShortBE(bytes, 0);
-    const int unsignedShortBE2 = PersistenceElement::byteArray2unsignedShortBE(bytes, 2);
-    const int int16Read1 = PersistenceElement::readInt16LE(is, &value);
+    const int unsignedShortLE1 = FilePersistenceElement::byteArray2unsignedShortLE(bytes, 0);
+    const int unsignedShortLE2 = FilePersistenceElement::byteArray2unsignedShortLE(bytes, 2);
+    const int unsignedShortLE3 = FilePersistenceElement::byteArray2unsignedShortLE(bytes, 4);
+    const int unsignedShortBE1 = FilePersistenceElement::byteArray2unsignedShortBE(bytes, 0);
+    const int unsignedShortBE2 = FilePersistenceElement::byteArray2unsignedShortBE(bytes, 2);
+    const int int16Read1 = FilePersistenceElement::readInt16LE(is, &value);
 
     // Assert
     EXPECT_EQ(0x7fff, unsignedShortLE1);
@@ -44,42 +44,42 @@ TEST(PersistenceElementTest, signedAndUnsigned16)
     EXPECT_EQ(32767, value);
 
     // Action
-    const int int16Read2 = PersistenceElement::readInt16LE(is, &value);
+    const int int16Read2 = FilePersistenceElement::readInt16LE(is, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, int16Read2);
     EXPECT_EQ(-32768, value);
 
     // Action
-    const int unsignedInt16LERead = PersistenceElement::readUnsignedInt16LE(is, &value);
+    const int unsignedInt16LERead = FilePersistenceElement::readUnsignedInt16LE(is, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt16LERead);
     EXPECT_EQ(65535, value);
 
     // Action
-    const int int16Read3 = PersistenceElement::readInt16LE(is, &value);
+    const int int16Read3 = FilePersistenceElement::readInt16LE(is, &value);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_END_OF_STREAM, int16Read3);
     EXPECT_EQ(65535, value);
 
     // Action
-    const int int16BERead = PersistenceElement::readInt16BE(be, &value);
+    const int int16BERead = FilePersistenceElement::readInt16BE(be, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, int16BERead);
     EXPECT_EQ(-129, value);
 
     // Action
-    const int unsignedInt16BERead = PersistenceElement::readUnsignedInt16BE(be, &value);
+    const int unsignedInt16BERead = FilePersistenceElement::readUnsignedInt16BE(be, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt16BERead);
     EXPECT_EQ(0x0080, value);
 }
 
-TEST(PersistenceElementTest, signedAndUnsigned32)
+TEST(FilePersistenceElementTest, signedAndUnsigned32)
 {
     // 1. Arrange
     const unsigned char bytes[] = {0xff, 0xff, 0xff, 0x7f, 0x00, 0x00, 0x00, 0x80, 0xff, 0xff, 0xff, 0xff};
@@ -89,17 +89,17 @@ TEST(PersistenceElementTest, signedAndUnsigned32)
     java::ByteArrayInputStream be(bytes, 12);
 
     // Action
-    const int signedIntLE1 = PersistenceElement::byteArray2signedIntLE(bytes, 0);
-    const int signedIntLE2 = PersistenceElement::byteArray2signedIntLE(bytes, 4);
-    const int signedIntLE3 = PersistenceElement::byteArray2signedIntLE(bytes, 8);
+    const int signedIntLE1 = FilePersistenceElement::byteArray2signedIntLE(bytes, 0);
+    const int signedIntLE2 = FilePersistenceElement::byteArray2signedIntLE(bytes, 4);
+    const int signedIntLE3 = FilePersistenceElement::byteArray2signedIntLE(bytes, 8);
     const unsigned int byteArray2unsignedIntLE1 =
-        PersistenceElement::byteArray2unsignedIntLE(bytes, 8);
+        FilePersistenceElement::byteArray2unsignedIntLE(bytes, 8);
     const unsigned int byteArray2unsignedIntLE2 =
-        PersistenceElement::byteArray2unsignedIntLE(bytes, 4);
-    const int signedIntBE = PersistenceElement::byteArray2signedIntBE(bytes, 0);
+        FilePersistenceElement::byteArray2unsignedIntLE(bytes, 4);
+    const int signedIntBE = FilePersistenceElement::byteArray2signedIntBE(bytes, 0);
     const unsigned int byteArray2unsignedIntBE =
-        PersistenceElement::byteArray2unsignedIntBE(bytes, 4);
-    const int int32Read1 = PersistenceElement::readInt32LE(is, &value);
+        FilePersistenceElement::byteArray2unsignedIntBE(bytes, 4);
+    const int int32Read1 = FilePersistenceElement::readInt32LE(is, &value);
 
     // Assert
     EXPECT_EQ(2147483647, signedIntLE1);
@@ -113,22 +113,22 @@ TEST(PersistenceElementTest, signedAndUnsigned32)
     EXPECT_EQ(2147483647, value);
 
     // Action
-    const int int32Read2 = PersistenceElement::readInt32LE(is, &value);
+    const int int32Read2 = FilePersistenceElement::readInt32LE(is, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, int32Read2);
     EXPECT_EQ(-2147483647 - 1, value);
 
     // Action
-    const int unsignedInt32LERead = PersistenceElement::readUnsignedInt32LE(is, &bits);
+    const int unsignedInt32LERead = FilePersistenceElement::readUnsignedInt32LE(is, &bits);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt32LERead);
     EXPECT_EQ(0xffffffffU, bits);
 
     // Action
-    const int int32Read3 = PersistenceElement::readInt32LE(is, &value);
-    const int int32BERead = PersistenceElement::readInt32BE(be, &value);
+    const int int32Read3 = FilePersistenceElement::readInt32LE(is, &value);
+    const int int32BERead = FilePersistenceElement::readInt32BE(be, &value);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_END_OF_STREAM, int32Read3);
@@ -136,14 +136,14 @@ TEST(PersistenceElementTest, signedAndUnsigned32)
     EXPECT_EQ(-129, value);
 
     // Action
-    const int unsignedInt32BERead = PersistenceElement::readUnsignedInt32BE(be, &bits);
+    const int unsignedInt32BERead = FilePersistenceElement::readUnsignedInt32BE(be, &bits);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt32BERead);
     EXPECT_EQ(0x00000080U, bits);
 }
 
-TEST(PersistenceElementTest, bytes)
+TEST(FilePersistenceElementTest, bytes)
 {
     // 1. Arrange
     const unsigned char bytes[] = {0x80, 0x7f};
@@ -151,9 +151,9 @@ TEST(PersistenceElementTest, bytes)
     int value = 0;
 
     // Action
-    const int signedByte = PersistenceElement::byteArray2signedByte(bytes, 0);
-    const int unsignedByte = PersistenceElement::byteArray2unsignedByte(bytes, 0);
-    const int int8Read1 = PersistenceElement::readInt8(is, &value);
+    const int signedByte = FilePersistenceElement::byteArray2signedByte(bytes, 0);
+    const int unsignedByte = FilePersistenceElement::byteArray2unsignedByte(bytes, 0);
+    const int int8Read1 = FilePersistenceElement::readInt8(is, &value);
 
     // Assert
     EXPECT_EQ(-128, signedByte);
@@ -162,15 +162,15 @@ TEST(PersistenceElementTest, bytes)
     EXPECT_EQ(-128, value);
 
     // Action
-    const int unsignedInt8Read1 = PersistenceElement::readUnsignedInt8(is, &value);
+    const int unsignedInt8Read1 = FilePersistenceElement::readUnsignedInt8(is, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt8Read1);
     EXPECT_EQ(127, value);
 
     // Action
-    const int unsignedInt8Read2 = PersistenceElement::readUnsignedInt8(is, &value);
-    const int int8Read2 = PersistenceElement::readInt8(is, nullptr);
+    const int unsignedInt8Read2 = FilePersistenceElement::readUnsignedInt8(is, &value);
+    const int int8Read2 = FilePersistenceElement::readInt8(is, nullptr);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_END_OF_STREAM, unsignedInt8Read2);
@@ -179,7 +179,7 @@ TEST(PersistenceElementTest, bytes)
 
 // Writers and readers agree
 
-TEST(PersistenceElementTest, writeThenRead)
+TEST(FilePersistenceElementTest, writeThenRead)
 {
     // 1. Arrange
     java::ByteArrayOutputStream os;
@@ -188,13 +188,13 @@ TEST(PersistenceElementTest, writeThenRead)
     unsigned int bits = 0;
 
     // Action
-    PersistenceElement::writeInt32LE(os, -2);
-    PersistenceElement::writeInt32BE(os, -2);
-    PersistenceElement::writeUnsignedInt32LE(os, 0xfedcba98U);
-    PersistenceElement::writeUnsignedInt32BE(os, 0xfedcba98U);
-    PersistenceElement::writeUnsignedShortLE(os, 0xbeef);
-    PersistenceElement::writeUnsignedShortBE(os, 0xbeef);
-    PersistenceElement::signedInt2byteArrayLE(arr, 0, -2);
+    FilePersistenceElement::writeInt32LE(os, -2);
+    FilePersistenceElement::writeInt32BE(os, -2);
+    FilePersistenceElement::writeUnsignedInt32LE(os, 0xfedcba98U);
+    FilePersistenceElement::writeUnsignedInt32BE(os, 0xfedcba98U);
+    FilePersistenceElement::writeUnsignedShortLE(os, 0xbeef);
+    FilePersistenceElement::writeUnsignedShortBE(os, 0xbeef);
+    FilePersistenceElement::signedInt2byteArrayLE(arr, 0, -2);
 
     // Assert
     ASSERT_EQ(20, os.size());
@@ -203,8 +203,8 @@ TEST(PersistenceElementTest, writeThenRead)
 
     // Action
     java::ByteArrayInputStream is(os.toByteArray(), os.size());
-    PersistenceElement::signedInt2byteArrayBE(arr, 0, -2);
-    const int int32Read = PersistenceElement::readInt32LE(is, &value);
+    FilePersistenceElement::signedInt2byteArrayBE(arr, 0, -2);
+    const int int32Read = FilePersistenceElement::readInt32LE(is, &value);
 
     // Assert
     EXPECT_EQ(0xff, arr[0]);
@@ -213,35 +213,35 @@ TEST(PersistenceElementTest, writeThenRead)
     EXPECT_EQ(-2, value);
 
     // Action
-    const int int32BERead = PersistenceElement::readInt32BE(is, &value);
+    const int int32BERead = FilePersistenceElement::readInt32BE(is, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, int32BERead);
     EXPECT_EQ(-2, value);
 
     // Action
-    const int unsignedInt32LERead = PersistenceElement::readUnsignedInt32LE(is, &bits);
+    const int unsignedInt32LERead = FilePersistenceElement::readUnsignedInt32LE(is, &bits);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt32LERead);
     EXPECT_EQ(0xfedcba98U, bits);
 
     // Action
-    const int unsignedInt32BERead = PersistenceElement::readUnsignedInt32BE(is, &bits);
+    const int unsignedInt32BERead = FilePersistenceElement::readUnsignedInt32BE(is, &bits);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt32BERead);
     EXPECT_EQ(0xfedcba98U, bits);
 
     // Action
-    const int unsignedInt16LERead = PersistenceElement::readUnsignedInt16LE(is, &value);
+    const int unsignedInt16LERead = FilePersistenceElement::readUnsignedInt16LE(is, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt16LERead);
     EXPECT_EQ(0xbeef, value);
 
     // Action
-    const int unsignedInt16BERead = PersistenceElement::readUnsignedInt16BE(is, &value);
+    const int unsignedInt16BERead = FilePersistenceElement::readUnsignedInt16BE(is, &value);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, unsignedInt16BERead);
@@ -250,7 +250,7 @@ TEST(PersistenceElementTest, writeThenRead)
 
 // Short reads are reported, with the number of bytes read
 
-TEST(PersistenceElementTest, shortRead)
+TEST(FilePersistenceElementTest, shortRead)
 {
     // 1. Arrange
     const unsigned char bytes[] = {1, 2, 3};
@@ -259,8 +259,8 @@ TEST(PersistenceElementTest, shortRead)
     int got = -1;
 
     // Action
-    const int bytesRead1 = PersistenceElement::readBytesChecked(is, buffer, 8, &got);
-    const int bytesRead2 = PersistenceElement::readBytesChecked(is, nullptr, 1);
+    const int bytesRead1 = FilePersistenceElement::readBytesChecked(is, buffer, 8, &got);
+    const int bytesRead2 = FilePersistenceElement::readBytesChecked(is, nullptr, 1);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_END_OF_STREAM, bytesRead1);
@@ -270,7 +270,7 @@ TEST(PersistenceElementTest, shortRead)
     EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, bytesRead2);
 }
 
-TEST(PersistenceElementTest, missingFileIsAnError)
+TEST(FilePersistenceElementTest, missingFileIsAnError)
 {
     // 1. Arrange
     java::FileInputStream is("/nonexistent/vitral/file");
@@ -278,25 +278,25 @@ TEST(PersistenceElementTest, missingFileIsAnError)
     java::FileOutputStream os("/nonexistent/vitral/file");
 
     // Action
-    const int bytesRead = PersistenceElement::readBytesChecked(is, buffer, 4);
+    const int bytesRead = FilePersistenceElement::readBytesChecked(is, buffer, 4);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_IO_ERROR, bytesRead);
 
     // Action
-    const int writeStatus = PersistenceElement::writeBytesChecked(os, buffer, 4);
+    const int writeStatus = FilePersistenceElement::writeBytesChecked(os, buffer, 4);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_IO_ERROR, writeStatus);
 
     // Action
-    const int flushStatus = PersistenceElement::flushChecked(os);
+    const int flushStatus = FilePersistenceElement::flushChecked(os);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_IO_ERROR, flushStatus);
 
     // Action
-    const int closeStatus = PersistenceElement::closeChecked(os);
+    const int closeStatus = FilePersistenceElement::closeChecked(os);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_IO_ERROR, closeStatus);
@@ -304,7 +304,7 @@ TEST(PersistenceElementTest, missingFileIsAnError)
 
 // A failed write (full device) is reported, not thrown
 
-TEST(PersistenceElementTest, writeErrorIsAnError)
+TEST(FilePersistenceElementTest, writeErrorIsAnError)
 {
     // 1. Arrange
     java::FileOutputStream os("/dev/full");
@@ -316,17 +316,17 @@ TEST(PersistenceElementTest, writeErrorIsAnError)
 
     // Action
     for ( int i = 0; i < 4 && status == PERSISTENCE_OK; i++ ) {
-        status = PersistenceElement::writeBytesChecked(os, buffer, 8192);
+        status = FilePersistenceElement::writeBytesChecked(os, buffer, 8192);
     }
     if ( status == PERSISTENCE_OK ) {
-        status = PersistenceElement::flushChecked(os);
+        status = FilePersistenceElement::flushChecked(os);
     }
 
     // Assert
     EXPECT_EQ(PERSISTENCE_IO_ERROR, status);
 
     // Action
-    PersistenceElement::closeChecked(os);
+    FilePersistenceElement::closeChecked(os);
     const bool valid = os.getFD().valid();
 
     // Assert
@@ -335,7 +335,7 @@ TEST(PersistenceElementTest, writeErrorIsAnError)
 
 // Positioning
 
-TEST(PersistenceElementTest, seekTellSkipLength)
+TEST(FilePersistenceElementTest, seekTellSkipLength)
 {
     // 1. Arrange
     const unsigned char bytes[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
@@ -350,50 +350,50 @@ TEST(PersistenceElementTest, seekTellSkipLength)
         java::InputStream &is = *streams[i];
         long where = -1;
         long total = -1;
-        ASSERT_EQ(PERSISTENCE_OK, PersistenceElement::length(is, &total));
+        ASSERT_EQ(PERSISTENCE_OK, FilePersistenceElement::length(is, &total));
         EXPECT_EQ(10, total);
-        ASSERT_EQ(PERSISTENCE_OK, PersistenceElement::seek(is, 6));
+        ASSERT_EQ(PERSISTENCE_OK, FilePersistenceElement::seek(is, 6));
         int value = 0;
-        ASSERT_EQ(PERSISTENCE_OK, PersistenceElement::readUnsignedInt8(is, &value));
+        ASSERT_EQ(PERSISTENCE_OK, FilePersistenceElement::readUnsignedInt8(is, &value));
         EXPECT_EQ(6, value);
-        ASSERT_EQ(PERSISTENCE_OK, PersistenceElement::tell(is, &where));
+        ASSERT_EQ(PERSISTENCE_OK, FilePersistenceElement::tell(is, &where));
         EXPECT_EQ(7, where);
-        ASSERT_EQ(PERSISTENCE_OK, PersistenceElement::skipBytes(is, 2));
-        ASSERT_EQ(PERSISTENCE_OK, PersistenceElement::readUnsignedInt8(is, &value));
+        ASSERT_EQ(PERSISTENCE_OK, FilePersistenceElement::skipBytes(is, 2));
+        ASSERT_EQ(PERSISTENCE_OK, FilePersistenceElement::readUnsignedInt8(is, &value));
         EXPECT_EQ(9, value);
-        EXPECT_EQ(PERSISTENCE_END_OF_STREAM, PersistenceElement::skipBytes(is, 1));
-        ASSERT_EQ(PERSISTENCE_OK, PersistenceElement::seek(is, 0));
-        ASSERT_EQ(PERSISTENCE_OK, PersistenceElement::readUnsignedInt8(is, &value));
+        EXPECT_EQ(PERSISTENCE_END_OF_STREAM, FilePersistenceElement::skipBytes(is, 1));
+        ASSERT_EQ(PERSISTENCE_OK, FilePersistenceElement::seek(is, 0));
+        ASSERT_EQ(PERSISTENCE_OK, FilePersistenceElement::readUnsignedInt8(is, &value));
         EXPECT_EQ(0, value);
-        EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, PersistenceElement::seek(is, -1));
+        EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, FilePersistenceElement::seek(is, -1));
     }
 }
 
-TEST(PersistenceElementTest, outputPosition)
+TEST(FilePersistenceElementTest, outputPosition)
 {
     // 1. Arrange
     TemporaryFile file;
     java::FileOutputStream os(file.name());
     long where = -1;
-    PersistenceElement::writeInt32LE(os, 7);
+    FilePersistenceElement::writeInt32LE(os, 7);
     java::ByteArrayOutputStream bos;
 
     // Action
-    const int told1 = PersistenceElement::tellOutput(os, &where);
+    const int told1 = FilePersistenceElement::tellOutput(os, &where);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, told1);
     EXPECT_EQ(4, where);
 
     // Action
-    const int sought1 = PersistenceElement::seekOutput(os, 1);
+    const int sought1 = FilePersistenceElement::seekOutput(os, 1);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, sought1);
 
     // Action
-    PersistenceElement::writeByte(os, 9);
-    const int told2 = PersistenceElement::tellOutput(os, &where);
+    FilePersistenceElement::writeByte(os, 9);
+    const int told2 = FilePersistenceElement::tellOutput(os, &where);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, told2);
@@ -401,21 +401,21 @@ TEST(PersistenceElementTest, outputPosition)
 
     // Action
     os.close();
-    const int told3 = PersistenceElement::tellOutput(os, &where);
+    const int told3 = FilePersistenceElement::tellOutput(os, &where);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_IO_ERROR, told3);
 
     // Action
-    PersistenceElement::writeUnsignedShortLE(bos, 1);
-    const int told4 = PersistenceElement::tellOutput(bos, &where);
+    FilePersistenceElement::writeUnsignedShortLE(bos, 1);
+    const int told4 = FilePersistenceElement::tellOutput(bos, &where);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, told4);
     EXPECT_EQ(2, where);
 
     // Action
-    const int sought2 = PersistenceElement::seekOutput(bos, 0);
+    const int sought2 = FilePersistenceElement::seekOutput(bos, 0);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_NOT_SEEKABLE, sought2);
@@ -424,7 +424,7 @@ TEST(PersistenceElementTest, outputPosition)
 // Lines: '\r' dropped, an empty line is not the end, the last line may lack
 // its '\n'
 
-TEST(PersistenceElementTest, asciiLines)
+TEST(FilePersistenceElementTest, asciiLines)
 {
     // 1. Arrange
     const char *text = "first\r\n\nlast";
@@ -432,29 +432,29 @@ TEST(PersistenceElementTest, asciiLines)
     java::String line;
 
     // Action
-    const int lineRead1 = PersistenceElement::readAsciiLineChecked(is, &line);
+    const int lineRead1 = FilePersistenceElement::readAsciiLineChecked(is, &line);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, lineRead1);
     EXPECT_TRUE(line.equals("first"));
 
     // Action
-    const int lineRead2 = PersistenceElement::readAsciiLineChecked(is, &line);
+    const int lineRead2 = FilePersistenceElement::readAsciiLineChecked(is, &line);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, lineRead2);
     EXPECT_TRUE(line.equals(""));
 
     // Action
-    const int lineRead3 = PersistenceElement::readAsciiLineChecked(is, &line);
+    const int lineRead3 = FilePersistenceElement::readAsciiLineChecked(is, &line);
 
     // Assert
     ASSERT_EQ(PERSISTENCE_OK, lineRead3);
     EXPECT_TRUE(line.equals("last"));
 
     // Action
-    const int lineRead4 = PersistenceElement::readAsciiLineChecked(is, &line);
-    const int lineRead5 = PersistenceElement::readAsciiLineChecked(is, nullptr);
+    const int lineRead4 = FilePersistenceElement::readAsciiLineChecked(is, &line);
+    const int lineRead5 = FilePersistenceElement::readAsciiLineChecked(is, nullptr);
 
     // Assert
     EXPECT_EQ(PERSISTENCE_END_OF_STREAM, lineRead4);
@@ -464,14 +464,14 @@ TEST(PersistenceElementTest, asciiLines)
 
 // Strings of fixed size: `size` bytes and one more that is skipped
 
-TEST(PersistenceElementTest, asciiFixedSizeString)
+TEST(FilePersistenceElementTest, asciiFixedSizeString)
 {
     // 1. Arrange
     const unsigned char bytes[] = {'w', 'h', 'e', 'e', 'l', 0, 'a', 'b', 0, 0, 7, 42};
     java::ByteArrayInputStream is(bytes, 12);
 
     // Action
-    char *text = PersistenceElement::readAsciiFixedSizeString(is, 5);
+    char *text = FilePersistenceElement::readAsciiFixedSizeString(is, 5);
 
     // Assert
     ASSERT_NE(nullptr, text);
@@ -481,7 +481,7 @@ TEST(PersistenceElementTest, asciiFixedSizeString)
     std::free(text);
     const int available = is.available();
     // Padded with null characters
-    text = PersistenceElement::readAsciiFixedSizeString(is, 4);
+    text = FilePersistenceElement::readAsciiFixedSizeString(is, 4);
 
     // Assert
     EXPECT_EQ(6, available);
@@ -496,14 +496,14 @@ TEST(PersistenceElementTest, asciiFixedSizeString)
     EXPECT_EQ(42, readValue);
 }
 
-TEST(PersistenceElementTest, asciiFixedSizeStringWithoutSize)
+TEST(FilePersistenceElementTest, asciiFixedSizeStringWithoutSize)
 {
     // 1. Arrange
     const unsigned char bytes[] = {1, 2};
     java::ByteArrayInputStream is(bytes, 2);
 
     // Action
-    char *text = PersistenceElement::readAsciiFixedSizeString(is, 0);
+    char *text = FilePersistenceElement::readAsciiFixedSizeString(is, 0);
 
     // Assert
     ASSERT_NE(nullptr, text);
@@ -511,7 +511,7 @@ TEST(PersistenceElementTest, asciiFixedSizeStringWithoutSize)
 
     // Action
     std::free(text);
-    text = PersistenceElement::readAsciiFixedSizeString(is, -1);
+    text = FilePersistenceElement::readAsciiFixedSizeString(is, -1);
 
     // Assert
     ASSERT_NE(nullptr, text);
@@ -527,14 +527,14 @@ TEST(PersistenceElementTest, asciiFixedSizeStringWithoutSize)
 
 // The bytes after the end of the stream are read as null characters
 
-TEST(PersistenceElementTest, asciiFixedSizeStringAtTheEndOfTheStream)
+TEST(FilePersistenceElementTest, asciiFixedSizeStringAtTheEndOfTheStream)
 {
     // 1. Arrange
     const unsigned char bytes[] = {'a', 'b', 'c'};
     java::ByteArrayInputStream is(bytes, 3);
 
     // Action
-    char *text = PersistenceElement::readAsciiFixedSizeString(is, 6);
+    char *text = FilePersistenceElement::readAsciiFixedSizeString(is, 6);
 
     // Assert
     ASSERT_NE(nullptr, text);
@@ -554,9 +554,9 @@ TEST(PersistenceElementTest, asciiFixedSizeStringAtTheEndOfTheStream)
 namespace {
 
 // Access to the protected `extractExtensionFromFile`
-class PersistenceElementFiles : public PersistenceElement {
+class PersistenceElementFiles : public FilePersistenceElement {
   public:
-    using PersistenceElement::extractExtensionFromFile;
+    using FilePersistenceElement::extractExtensionFromFile;
 };
 
 // A new empty directory in $TMPDIR (or /tmp), removed with the files and
@@ -606,22 +606,22 @@ std::string taken(char *text) {
 
 } // namespace
 
-TEST(PersistenceElementTest, given_numbers_when_writingThemInBothByteOrders_then_haveTheirBytesAndAreReadBack)
+TEST(FilePersistenceElementTest, given_numbers_when_writingThemInBothByteOrders_then_haveTheirBytesAndAreReadBack)
 {
     // 1. Arrange
     java::ByteArrayOutputStream os;
 
     // Action
-    PersistenceElement::writeSignedShortLE(os, 0x1234);
-    PersistenceElement::writeSignedShortBE(os, 0x1234);
-    PersistenceElement::writeInt32LE(os, 0x12345678);
-    PersistenceElement::writeLongBE(os, 0x01020304);
-    PersistenceElement::writeFloatLE(os, 1.5F);
-    PersistenceElement::writeFloatBE(os, -2.0F);
-    PersistenceElement::writeInt64LE(os, 0x0102030405060708LL);
-    PersistenceElement::writeDoubleLE(os, 0.1);
-    PersistenceElement::writeBool(os, true);
-    PersistenceElement::writeByte(os, 0x80);
+    FilePersistenceElement::writeSignedShortLE(os, 0x1234);
+    FilePersistenceElement::writeSignedShortBE(os, 0x1234);
+    FilePersistenceElement::writeInt32LE(os, 0x12345678);
+    FilePersistenceElement::writeLongBE(os, 0x01020304);
+    FilePersistenceElement::writeFloatLE(os, 1.5F);
+    FilePersistenceElement::writeFloatBE(os, -2.0F);
+    FilePersistenceElement::writeInt64LE(os, 0x0102030405060708LL);
+    FilePersistenceElement::writeDoubleLE(os, 0.1);
+    FilePersistenceElement::writeBool(os, true);
+    FilePersistenceElement::writeByte(os, 0x80);
 
     // Assert
     const std::vector<unsigned char> expected = {
@@ -637,20 +637,20 @@ TEST(PersistenceElementTest, given_numbers_when_writingThemInBothByteOrders_then
     java::ByteArrayInputStream is(os.toByteArray(), os.size());
 
     // Assert
-    EXPECT_EQ(0x1234, PersistenceElement::readSignedShortLE(is));
-    EXPECT_EQ(0x1234, PersistenceElement::readSignedShortBE(is));
-    EXPECT_EQ(0x12345678L, PersistenceElement::readLongLE(is));
-    EXPECT_EQ(0x01020304L, PersistenceElement::readLongBE(is));
-    EXPECT_EQ(1.5F, PersistenceElement::readFloatLE(is));
-    EXPECT_EQ(-2.0F, PersistenceElement::readFloatBE(is));
-    EXPECT_EQ(0x05060708L, PersistenceElement::readLongLE(is));
-    EXPECT_EQ(0x01020304L, PersistenceElement::readLongLE(is));
-    EXPECT_EQ(0.1, PersistenceElement::readDoubleLE(is));
-    EXPECT_EQ(1, PersistenceElement::readByteUnsignedInt(is));
-    EXPECT_EQ(-128, PersistenceElement::readByteInt(is));
+    EXPECT_EQ(0x1234, FilePersistenceElement::readSignedShortLE(is));
+    EXPECT_EQ(0x1234, FilePersistenceElement::readSignedShortBE(is));
+    EXPECT_EQ(0x12345678L, FilePersistenceElement::readLongLE(is));
+    EXPECT_EQ(0x01020304L, FilePersistenceElement::readLongBE(is));
+    EXPECT_EQ(1.5F, FilePersistenceElement::readFloatLE(is));
+    EXPECT_EQ(-2.0F, FilePersistenceElement::readFloatBE(is));
+    EXPECT_EQ(0x05060708L, FilePersistenceElement::readLongLE(is));
+    EXPECT_EQ(0x01020304L, FilePersistenceElement::readLongLE(is));
+    EXPECT_EQ(0.1, FilePersistenceElement::readDoubleLE(is));
+    EXPECT_EQ(1, FilePersistenceElement::readByteUnsignedInt(is));
+    EXPECT_EQ(-128, FilePersistenceElement::readByteInt(is));
 }
 
-TEST(PersistenceElementTest, given_bytesOfNumbers_when_convertingThem_then_giveTheNumbersInEachByteOrder)
+TEST(FilePersistenceElementTest, given_bytesOfNumbers_when_convertingThem_then_giveTheNumbersInEachByteOrder)
 {
     // 1. Arrange
     const unsigned char floatBE[] = {0x3f, 0x80, 0x00, 0x00};
@@ -662,32 +662,32 @@ TEST(PersistenceElementTest, given_bytesOfNumbers_when_convertingThem_then_giveT
     java::ByteArrayInputStream doubleStream(doubleBE, 8);
 
     // Action
-    PersistenceElement::float2byteArrayBE(written, 0, 1.0F);
-    PersistenceElement::float2byteArrayLE(written, 4, 1.0F);
+    FilePersistenceElement::float2byteArrayBE(written, 0, 1.0F);
+    FilePersistenceElement::float2byteArrayLE(written, 4, 1.0F);
 
     // Assert
-    EXPECT_EQ(1.0F, PersistenceElement::byteArray2floatBE(floatBE, 0));
-    EXPECT_EQ(1.0F, PersistenceElement::byteArray2floatLE(floatLE, 0));
-    EXPECT_EQ(1.0, PersistenceElement::byteArray2doubleBE(doubleBE, 0));
-    EXPECT_EQ(1.0, PersistenceElement::byteArray2doubleLE(doubleLE, 0));
-    EXPECT_EQ(0x01020304L, PersistenceElement::byteArray2longBE(integers, 0));
-    EXPECT_EQ(0x04030201L, PersistenceElement::byteArray2longLE(integers, 0));
-    EXPECT_EQ(0x0203, PersistenceElement::byteArray2signedShortBE(integers, 1));
-    EXPECT_EQ(0x0302, PersistenceElement::byteArray2signedShortLE(integers, 1));
-    EXPECT_EQ(1.0, PersistenceElement::readDoubleBE(doubleStream));
+    EXPECT_EQ(1.0F, FilePersistenceElement::byteArray2floatBE(floatBE, 0));
+    EXPECT_EQ(1.0F, FilePersistenceElement::byteArray2floatLE(floatLE, 0));
+    EXPECT_EQ(1.0, FilePersistenceElement::byteArray2doubleBE(doubleBE, 0));
+    EXPECT_EQ(1.0, FilePersistenceElement::byteArray2doubleLE(doubleLE, 0));
+    EXPECT_EQ(0x01020304L, FilePersistenceElement::byteArray2longBE(integers, 0));
+    EXPECT_EQ(0x04030201L, FilePersistenceElement::byteArray2longLE(integers, 0));
+    EXPECT_EQ(0x0203, FilePersistenceElement::byteArray2signedShortBE(integers, 1));
+    EXPECT_EQ(0x0302, FilePersistenceElement::byteArray2signedShortLE(integers, 1));
+    EXPECT_EQ(1.0, FilePersistenceElement::readDoubleBE(doubleStream));
     const unsigned char expected[] = {0x3f, 0x80, 0, 0, 0, 0, 0x80, 0x3f};
     EXPECT_EQ(0, std::memcmp(expected, written, 8));
 
     // Action
-    PersistenceElement::signedShort2byteArrayBE(written, 0, 0x0102);
-    PersistenceElement::signedShort2byteArrayLE(written, 2, 0x0102);
+    FilePersistenceElement::signedShort2byteArrayBE(written, 0, 0x0102);
+    FilePersistenceElement::signedShort2byteArrayLE(written, 2, 0x0102);
 
     // Assert
     const unsigned char shorts[] = {0x01, 0x02, 0x02, 0x01};
     EXPECT_EQ(0, std::memcmp(shorts, written, 4));
 }
 
-TEST(PersistenceElementTest, given_textLines_when_readingThem_then_dropTheirEndsAndKeepTheLastLineWithoutEnd)
+TEST(FilePersistenceElementTest, given_textLines_when_readingThem_then_dropTheirEndsAndKeepTheLastLineWithoutEnd)
 {
     // 1. Arrange
     const unsigned char text[] = {'f', 'i', 'r', 's', 't', '\r', '\n', '\n',
@@ -695,9 +695,9 @@ TEST(PersistenceElementTest, given_textLines_when_readingThem_then_dropTheirEnds
     java::ByteArrayInputStream is(text, 14);
 
     // Action
-    const std::string first = taken(PersistenceElement::readAsciiLine(is));
-    const std::string empty = taken(PersistenceElement::readAsciiLine(is));
-    const std::string last = taken(PersistenceElement::readAsciiLine(is));
+    const std::string first = taken(FilePersistenceElement::readAsciiLine(is));
+    const std::string empty = taken(FilePersistenceElement::readAsciiLine(is));
+    const std::string last = taken(FilePersistenceElement::readAsciiLine(is));
 
     // Assert
     EXPECT_EQ("first", first);
@@ -707,41 +707,41 @@ TEST(PersistenceElementTest, given_textLines_when_readingThem_then_dropTheirEnds
 
 // Java throws EOFException
 
-TEST(PersistenceElementTest, given_streamAtItsEnd_when_readingALine_then_givesAnEmptyLine)
+TEST(FilePersistenceElementTest, given_streamAtItsEnd_when_readingALine_then_givesAnEmptyLine)
 {
     // 1. Arrange
     const unsigned char nothing[1] = {0};
     java::ByteArrayInputStream is(nothing, 0);
 
     // Action
-    const std::string asciiLine = taken(PersistenceElement::readAsciiLine(is));
-    const std::string utf8Line = taken(PersistenceElement::readUtf8Line(is));
+    const std::string asciiLine = taken(FilePersistenceElement::readAsciiLine(is));
+    const std::string utf8Line = taken(FilePersistenceElement::readUtf8Line(is));
 
     // Assert
     EXPECT_EQ("", asciiLine);
     EXPECT_EQ("", utf8Line);
 }
 
-TEST(PersistenceElementTest, given_writtenTexts_when_readingThem_then_haveTheirCharacters)
+TEST(FilePersistenceElementTest, given_writtenTexts_when_readingThem_then_haveTheirCharacters)
 {
     // 1. Arrange
     java::ByteArrayOutputStream os;
-    PersistenceElement::writeUtf8Line(os, "a\xc3\xb1o 5\xe2\x82\xac");
-    PersistenceElement::writeUtf8String(os, "\xc3\xb1" "and\xc3\xba");
-    PersistenceElement::writeAsciiString(os, "abc");
-    PersistenceElement::writeAsciiLine(os, nullptr);
-    PersistenceElement::writeUtf8Line(os, nullptr);
+    FilePersistenceElement::writeUtf8Line(os, "a\xc3\xb1o 5\xe2\x82\xac");
+    FilePersistenceElement::writeUtf8String(os, "\xc3\xb1" "and\xc3\xba");
+    FilePersistenceElement::writeAsciiString(os, "abc");
+    FilePersistenceElement::writeAsciiLine(os, nullptr);
+    FilePersistenceElement::writeUtf8Line(os, nullptr);
     const unsigned char last[] = {0xc3, 0xa9, 't', 0xc3, 0xa9};
-    PersistenceElement::writeBytes(os, last, 5);
+    FilePersistenceElement::writeBytes(os, last, 5);
     java::ByteArrayInputStream is(os.toByteArray(), os.size());
 
     // Action
-    const std::string utf8Line = taken(PersistenceElement::readUtf8Line(is));
-    const std::string utf8String = taken(PersistenceElement::readUtf8String(is));
-    const std::string asciiString = taken(PersistenceElement::readAsciiString(is));
-    const std::string emptyAsciiLine = taken(PersistenceElement::readAsciiLine(is));
-    const std::string emptyUtf8Line = taken(PersistenceElement::readUtf8Line(is));
-    const std::string lastUtf8Line = taken(PersistenceElement::readUtf8Line(is));
+    const std::string utf8Line = taken(FilePersistenceElement::readUtf8Line(is));
+    const std::string utf8String = taken(FilePersistenceElement::readUtf8String(is));
+    const std::string asciiString = taken(FilePersistenceElement::readAsciiString(is));
+    const std::string emptyAsciiLine = taken(FilePersistenceElement::readAsciiLine(is));
+    const std::string emptyUtf8Line = taken(FilePersistenceElement::readUtf8Line(is));
+    const std::string lastUtf8Line = taken(FilePersistenceElement::readUtf8Line(is));
 
     // Assert
     EXPECT_EQ("a\xc3\xb1o 5\xe2\x82\xac", utf8Line);
@@ -754,7 +754,7 @@ TEST(PersistenceElementTest, given_writtenTexts_when_readingThem_then_haveTheirC
 
 // Java throws EOFException
 
-TEST(PersistenceElementTest, given_stringWithoutItsNullCharacter_when_readingIt_then_readsUpToTheEnd)
+TEST(FilePersistenceElementTest, given_stringWithoutItsNullCharacter_when_readingIt_then_readsUpToTheEnd)
 {
     // 1. Arrange
     const unsigned char text[] = {'a', 'b', 'c'};
@@ -762,15 +762,15 @@ TEST(PersistenceElementTest, given_stringWithoutItsNullCharacter_when_readingIt_
     java::ByteArrayInputStream utf8Stream(text, 3);
 
     // Action
-    const std::string ascii = taken(PersistenceElement::readAsciiString(asciiStream));
-    const std::string utf8 = taken(PersistenceElement::readUtf8String(utf8Stream));
+    const std::string ascii = taken(FilePersistenceElement::readAsciiString(asciiStream));
+    const std::string utf8 = taken(FilePersistenceElement::readUtf8String(utf8Stream));
 
     // Assert
     EXPECT_EQ("abc", ascii);
     EXPECT_EQ("abc", utf8);
 }
 
-TEST(PersistenceElementTest, given_separatedTokens_when_readingThem_then_stopAtEachSeparatorNullCharacterAndEnd)
+TEST(FilePersistenceElementTest, given_separatedTokens_when_readingThem_then_stopAtEachSeparatorNullCharacterAndEnd)
 {
     // 1. Arrange
     const unsigned char text[] = {'a', 'b', ' ', 'c', ';', 0xe9, ',', ',', 'e', 0, 'f'};
@@ -779,11 +779,11 @@ TEST(PersistenceElementTest, given_separatedTokens_when_readingThem_then_stopAtE
 
     // Action
     // The ';' is out of the first two separators
-    const std::string first = taken(PersistenceElement::readAsciiToken(is, separators, 1));
-    const std::string second = taken(PersistenceElement::readAsciiToken(is, separators, 2));
-    const std::string empty = taken(PersistenceElement::readAsciiToken(is, separators, 2));
-    const std::string beforeNull = taken(PersistenceElement::readAsciiToken(is, separators, 2));
-    const std::string last = taken(PersistenceElement::readAsciiToken(is, separators, 2));
+    const std::string first = taken(FilePersistenceElement::readAsciiToken(is, separators, 1));
+    const std::string second = taken(FilePersistenceElement::readAsciiToken(is, separators, 2));
+    const std::string empty = taken(FilePersistenceElement::readAsciiToken(is, separators, 2));
+    const std::string beforeNull = taken(FilePersistenceElement::readAsciiToken(is, separators, 2));
+    const std::string last = taken(FilePersistenceElement::readAsciiToken(is, separators, 2));
 
     // Assert
     EXPECT_EQ("ab", first);
@@ -793,7 +793,7 @@ TEST(PersistenceElementTest, given_separatedTokens_when_readingThem_then_stopAtE
     EXPECT_EQ("f", last);
 }
 
-TEST(PersistenceElementTest, given_fileNames_when_extractingTheirExtensions_then_giveTheTextAfterTheirLastDot)
+TEST(FilePersistenceElementTest, given_fileNames_when_extractingTheirExtensions_then_giveTheTextAfterTheirLastDot)
 {
     // 1. Arrange
     const java::File archive("dir.d/scene.tar.gz");
@@ -811,7 +811,7 @@ TEST(PersistenceElementTest, given_fileNames_when_extractingTheirExtensions_then
     EXPECT_EQ("README", withoutDotExtension);
 }
 
-TEST(PersistenceElementTest, given_directoryNames_when_checkingThem_then_createTheMissingOnesAndRejectFiles)
+TEST(FilePersistenceElementTest, given_directoryNames_when_checkingThem_then_createTheMissingOnesAndRejectFiles)
 {
     // 1. Arrange
     TemporaryDirectory temporary;
@@ -824,10 +824,10 @@ TEST(PersistenceElementTest, given_directoryNames_when_checkingThem_then_createT
     std::fclose(fd);
 
     // Action
-    const bool missingAccepted = PersistenceElement::checkDirectory(missing.c_str());
-    const bool existingAccepted = PersistenceElement::checkDirectory(temporary.name());
-    const bool fileAccepted = PersistenceElement::checkDirectory(file.c_str());
-    const bool emptyAccepted = PersistenceElement::checkDirectory("");
+    const bool missingAccepted = FilePersistenceElement::checkDirectory(missing.c_str());
+    const bool existingAccepted = FilePersistenceElement::checkDirectory(temporary.name());
+    const bool fileAccepted = FilePersistenceElement::checkDirectory(file.c_str());
+    const bool emptyAccepted = FilePersistenceElement::checkDirectory("");
 
     // Assert
     EXPECT_TRUE(missingAccepted);
@@ -837,13 +837,13 @@ TEST(PersistenceElementTest, given_directoryNames_when_checkingThem_then_createT
     EXPECT_FALSE(emptyAccepted);
 }
 
-TEST(PersistenceElementTest, given_libraryPath_when_verifyingLibraries_then_findOnlyTheFilesInIt)
+TEST(FilePersistenceElementTest, given_libraryPath_when_verifyingLibraries_then_findOnlyTheFilesInIt)
 {
     // 1. Arrange
     TemporaryDirectory temporary;
     ASSERT_NE('\0', temporary.name()[0]);
     const std::string directory = temporary.child("lib");
-    ASSERT_TRUE(PersistenceElement::checkDirectory(directory.c_str()));
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(directory.c_str()));
     std::FILE *fd = std::fopen((directory + "/libvtest.so").c_str(), "w");
     ASSERT_NE(nullptr, fd);
     std::fputs("x", fd);
@@ -854,8 +854,8 @@ TEST(PersistenceElementTest, given_libraryPath_when_verifyingLibraries_then_find
     setenv("JAVA_LIBRARY_PATH", paths.c_str(), 1);
 
     // Action
-    const bool present = PersistenceElement::verifyLibrary("vtest");
-    const bool missing = PersistenceElement::verifyLibrary("vmiss");
+    const bool present = FilePersistenceElement::verifyLibrary("vtest");
+    const bool missing = FilePersistenceElement::verifyLibrary("vmiss");
     if ( previous == nullptr ) {
         unsetenv("JAVA_LIBRARY_PATH");
     }

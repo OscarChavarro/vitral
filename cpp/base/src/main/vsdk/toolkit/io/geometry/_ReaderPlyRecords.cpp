@@ -5,7 +5,7 @@
 #include "java/lang/Double.h"
 #include "java/lang/Integer.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/_ReaderPlyRecords.h"
 
 _ReaderPlyRecords* _ReaderPlyRecords::of(const _ReaderPlyHeader& header, java::InputStream& input)
@@ -105,7 +105,7 @@ unsigned long long _ReaderPlyBinaryRecords::read(const java::String& type)
 {
     const int size = plyTypeSize(type);
     unsigned char bytes[8];
-    if ( PersistenceElement::readBytesChecked(input, bytes, size) != PERSISTENCE_OK ) {
+    if ( FilePersistenceElement::readBytesChecked(input, bytes, size) != PERSISTENCE_OK ) {
         throw java::IOException("PLY file ends before its data");
     }
     unsigned long long value = 0;

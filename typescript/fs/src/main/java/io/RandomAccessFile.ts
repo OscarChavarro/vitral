@@ -18,7 +18,7 @@ not truncate it (use `setLength(0)` for that). Failed operations throw
 `IOException`, as in Java; an unknown mode throws `IllegalArgumentException`.
 
 Of the `DataInput`/`DataOutput` methods, only `readFully` is ported:
-`vsdk/toolkit/io/PersistenceElement` reads and writes the values through the
+`vsdk/toolkit/io/FilePersistenceElement` reads and writes the values through the
 streams of the file.
 */
 export class RandomAccessFile {

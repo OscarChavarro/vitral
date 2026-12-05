@@ -1,6 +1,6 @@
 import {
     IOException,
-    PersistenceElement,
+    FilePersistenceElement,
     ReaderObj,
     SimpleScene,
     StringReader,
@@ -32,7 +32,7 @@ would have handed it.
 The PLY branch fetches the binary resource and waits for mesh assembly on the
 browser workers. Unknown extensions leave the scene untouched.
 */
-export class WebEnvironmentPersistence extends PersistenceElement {
+export class WebEnvironmentPersistence extends FilePersistenceElement {
     public static async importEnvironment(
         sceneUrl: string,
         inoutScene: SimpleScene,

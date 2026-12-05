@@ -9,7 +9,7 @@ namespace {
 
 void line(java::OutputStream& os, const java::String& text)
 {
-    PersistenceElement::writeAsciiLine(os, text.c_str());
+    FilePersistenceElement::writeAsciiLine(os, text.c_str());
 }
 
 java::String d(double value)

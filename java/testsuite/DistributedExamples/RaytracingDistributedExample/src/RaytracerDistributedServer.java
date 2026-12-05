@@ -9,7 +9,7 @@ import java.io.ObjectOutputStream;
 import java.io.IOException;
 
 // VitralSDK classes
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
 import vsdk.toolkit.environment.camera.CameraSnapshot;
@@ -34,7 +34,7 @@ class VitralVisualizationServerProtocol implements Runnable
 
     private int readInt32BE(InputStream is) throws Exception
     {
-        long value = PersistenceElement.readLongBE(is);
+        long value = FilePersistenceElement.readLongBE(is);
         if ( value < Integer.MIN_VALUE || value > Integer.MAX_VALUE ) {
             throw new IOException("Value out of 32-bit range: " + value);
         }
@@ -181,7 +181,7 @@ class VitralVisualizationServerProtocol implements Runnable
             is = socket.getInputStream();
             os = socket.getOutputStream();
             while ( true ) {
-                msg = PersistenceElement.readAsciiString(is);
+                msg = FilePersistenceElement.readAsciiString(is);
                 //System.out.println("Recieved: " + msg);
                 if ( msg != null && !msg.equals("") ) {
                     os.write(servePetition(msg, is, os));

@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/InputStream.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 class Widget;
 
@@ -23,7 +23,7 @@ turboc port note: it does not throw (Turbo C++ 3.0 has no exceptions). The
 errors that Java throws are reported to the `Logger`, and the import gives
 null.
 */
-class GuiPersistence : public PersistenceElement {
+class GuiPersistence : public FilePersistenceElement {
 public:
     /**
     Imports the Vitral widget GUI model from the modern JSON representation.

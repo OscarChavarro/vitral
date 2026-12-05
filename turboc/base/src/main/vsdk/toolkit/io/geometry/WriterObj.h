@@ -2,7 +2,7 @@
 #define __WRITER_OBJ__
 
 #include "java/io/OutputStream.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 class SimpleScene;
 class TriangleMesh;
@@ -21,7 +21,7 @@ numbers of the faces of an object continue from the vertices of the objects
 before it. A corner of a face refers to the texture coordinates and the
 normal of the same number as its vertex, when the mesh has them.
 */
-class WriterObj : public PersistenceElement {
+class WriterObj : public FilePersistenceElement {
 public:
     static void exportEnvironment(OutputStream& outputStream,
                                   SimpleScene* scene);

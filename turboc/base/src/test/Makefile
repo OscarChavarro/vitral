@@ -211,7 +211,8 @@ TESTS = \
     vsdk/toolkit/gui/widget/WidgetTest \
     vsdk/toolkit/gui/widget/variable/WidgetVariableTest \
     vsdk/toolkit/io/FileLocatorTest \
-    vsdk/toolkit/io/PersistenceElementTest \
+    vsdk/toolkit/io/FilePersistenceElementTest \
+    vsdk/toolkit/io/PersistenceElementContractTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
     vsdk/toolkit/io/image/ImagePersistenceTest \
     vsdk/toolkit/io/image/RGBColorPalettePersistenceTest \

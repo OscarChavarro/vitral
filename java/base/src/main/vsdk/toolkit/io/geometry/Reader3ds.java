@@ -17,7 +17,7 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 The class Reader3ds provides 3DStudio loading functionality.  The .3ds
@@ -36,7 +36,7 @@ branches that hold geometry: main, mesh, materials, object blocks and their
 triangle meshes. Each triangle mesh becomes a body with its own materials;
 other chunks (lights, cameras, keyframes, editor settings) are skipped.</p>
 */
-public class Reader3ds extends PersistenceElement
+public class Reader3ds extends FilePersistenceElement
 {
     private final _Reader3dsMaterialLibrary materials;
     private final ArrayList<SimpleBody> bodies;

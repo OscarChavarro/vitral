@@ -24,7 +24,7 @@ public:
 
 static void line(OutputStream& os, const String& text)
 {
-    PersistenceElement::writeAsciiLine(os, text.c_str());
+    FilePersistenceElement::writeAsciiLine(os, text.c_str());
 }
 
 static int addEdge(ArrayList<WriterGtsEdge>& edges, int from, int to)

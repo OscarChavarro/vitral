@@ -7,7 +7,7 @@ import type { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/Sim
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import type { File } from "../../../../java/io/File.js";
 import { FileReader } from "../../../../java/io/FileReader.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { _ImportedBody } from "@vitral/base/vsdk/toolkit/io/geometry/_ImportedBody";
 import { _ReaderAseLine } from "./_ReaderAseLine.js";
 import { _ReaderAseMeshBuilder } from "./_ReaderAseMeshBuilder.js";
@@ -23,7 +23,7 @@ geometry that `_ReaderAseMeshBuilder` makes from its vertex and face lists.
 The objects inside `*GROUP` blocks are read too. Materials,
 transformations, lights, cameras and animation are not imported.
 */
-export class ReaderAse extends PersistenceElement {
+export class ReaderAse extends FilePersistenceElement {
     private lineNumber = 0;
 
     private constructor(
@@ -69,12 +69,12 @@ export class ReaderAse extends PersistenceElement {
     }
 
     /** Skips the block that the line opens, if it opens one. */
-    private skip(line: _ReaderAseLine): void {
+    private skipBlock(line: _ReaderAseLine): void {
         let inner: _ReaderAseLine | null;
 
         if (line.opensBlock) {
             while ((inner = this.nextLineInBlock()) !== null) {
-                this.skip(inner);
+                this.skipBlock(inner);
             }
         }
     }
@@ -89,7 +89,7 @@ export class ReaderAse extends PersistenceElement {
             } else if (line.key === "*GROUP" && line.opensBlock) {
                 this.readNodes();
             } else {
-                this.skip(line);
+                this.skipBlock(line);
             }
         }
     }
@@ -105,7 +105,7 @@ export class ReaderAse extends PersistenceElement {
             } else if (line.key === "*MESH" && line.opensBlock) {
                 geometry = this.readMesh();
             } else {
-                this.skip(line);
+                this.skipBlock(line);
             }
         }
         if (geometry !== null) {
@@ -127,7 +127,7 @@ export class ReaderAse extends PersistenceElement {
             } else if (line.key === "*MESH_FACE_LIST" && line.opensBlock) {
                 this.readFaceList(mesh);
             } else {
-                this.skip(line);
+                this.skipBlock(line);
             }
         }
         return mesh.build();
@@ -139,7 +139,7 @@ export class ReaderAse extends PersistenceElement {
 
         while ((line = this.nextLineInBlock()) !== null) {
             if (line.key !== "*MESH_VERTEX") {
-                this.skip(line);
+                this.skipBlock(line);
                 continue;
             }
             if (line.intValue(0) !== mesh.numVertices()) {
@@ -161,7 +161,7 @@ export class ReaderAse extends PersistenceElement {
 
         while ((line = this.nextLineInBlock()) !== null) {
             if (line.key !== "*MESH_FACE") {
-                this.skip(line);
+                this.skipBlock(line);
                 continue;
             }
             const material = line.indexAfter("*MESH_MTLID") < 0 ? 0 : line.intValue(line.indexAfter("*MESH_MTLID"));

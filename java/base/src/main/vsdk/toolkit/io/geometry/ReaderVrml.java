@@ -14,7 +14,7 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 Reader of the geometry of VRML 97 files (.wrl), plain or compressed with
@@ -29,7 +29,7 @@ with its `translation` and `rotation`; its `scale`, `center` and
 `scaleOrientation` are not applied. Appearances, lights, cameras and the
 other geometry nodes are not imported.</p>
 */
-public class ReaderVrml extends PersistenceElement
+public class ReaderVrml extends FilePersistenceElement
 {
     private final ArrayList<SimpleBody> bodies;
 

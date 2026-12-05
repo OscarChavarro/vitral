@@ -14,7 +14,7 @@ import type { InputStream } from "@vitral/base/java/io/InputStream";
 import type { ArrayList } from "@vitral/base/java/util/ArrayList";
 import type { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleBody";
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { _ImportedBody } from "@vitral/base/vsdk/toolkit/io/geometry/_ImportedBody";
 import { _Reader3dsChunk } from "./_Reader3dsChunk.js";
 import { _Reader3dsMaterialLibrary } from "./_Reader3dsMaterialLibrary.js";
@@ -30,7 +30,7 @@ branches that hold geometry: main, mesh, materials, object blocks and their
 triangle meshes. Each triangle mesh becomes a body with its own materials;
 other chunks (lights, cameras, keyframes, editor settings) are skipped.
 */
-export class Reader3ds extends PersistenceElement {
+export class Reader3ds extends FilePersistenceElement {
     private readonly materials: _Reader3dsMaterialLibrary;
 
     private constructor(

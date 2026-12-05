@@ -30,7 +30,7 @@ import vsdk.toolkit.render.jogl.Jogl2CameraRenderer;
 import vsdk.toolkit.render.jogl.Jogl2LightRenderer;
 import vsdk.toolkit.render.jogl.Jogl2SimpleBodyGroupRenderer;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.processing.ImageProcessing;
 import vsdk.toolkit.environment.light.PointLight;
 
@@ -190,9 +190,9 @@ public class JoglPreviewGenerator
     {
         //- Create directory for current model previews set ---------------
         String dirName = "./output/previews/" + VSDK.formatNumberWithinZeroes(modelId, 7);
-        if ( !PersistenceElement.checkDirectory("./output") ||
-             !PersistenceElement.checkDirectory("./output/previews") ||
-             !PersistenceElement.checkDirectory(dirName) ) {
+        if ( !FilePersistenceElement.checkDirectory("./output") ||
+             !FilePersistenceElement.checkDirectory("./output/previews") ||
+             !FilePersistenceElement.checkDirectory(dirName) ) {
             System.err.println("Unable to create / find directories for preview generation!");
             System.err.println("Aborting preview generation.");
             return;

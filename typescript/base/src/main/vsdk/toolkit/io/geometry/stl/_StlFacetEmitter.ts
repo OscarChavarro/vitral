@@ -3,13 +3,13 @@ import { Double } from "../../../../../java/lang/Double.js";
 import { Float } from "../../../../../java/lang/Float.js";
 import { IllegalStateException } from "../../../../../java/lang/IllegalStateException.js";
 import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import { PersistenceElement } from "../../PersistenceElement.js";
+import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry.stl._StlFacetEmitter`, a package-private
 class of the Java module: the binary STL record layout — an eighty-byte
 header, a little-endian facet count, and per facet a normal, three vertices
-and a zero attribute word — written through the same `PersistenceElement`
+and a zero attribute word — written through the same `FilePersistenceElement`
 little-endian helpers. Java's `getBytes(US_ASCII)` replaces each character
 outside ASCII with `?`, which is spelled out here.
 */
@@ -31,8 +31,8 @@ export class _StlFacetEmitter {
         }
         const copyLength: number = Math.min(header.length, labelBytes.length);
         header.set(labelBytes.subarray(0, copyLength), 0);
-        PersistenceElement.writeBytes(outputStream, header);
-        PersistenceElement.writeLongLE(outputStream, facets.length);
+        FilePersistenceElement.writeBytes(outputStream, header);
+        FilePersistenceElement.writeLongLE(outputStream, facets.length);
 
         let i: number;
         for (i = 0; i < facets.length; i++) {
@@ -41,7 +41,7 @@ export class _StlFacetEmitter {
             _StlFacetEmitter.writeVector(outputStream, facet.vertex0, scaleFactor, "vertex a", i);
             _StlFacetEmitter.writeVector(outputStream, facet.vertex1, scaleFactor, "vertex b", i);
             _StlFacetEmitter.writeVector(outputStream, facet.vertex2, scaleFactor, "vertex c", i);
-            PersistenceElement.writeSignedShortLE(outputStream, 0);
+            FilePersistenceElement.writeSignedShortLE(outputStream, 0);
         }
     }
 
@@ -69,7 +69,7 @@ export class _StlFacetEmitter {
                     ")",
             );
         }
-        PersistenceElement.writeFloatLE(outputStream, Math.fround(value));
+        FilePersistenceElement.writeFloatLE(outputStream, Math.fround(value));
     }
 
     private static buildHeader(name: string | null): string {

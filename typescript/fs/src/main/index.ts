@@ -16,7 +16,7 @@ export { NodeWorkerExecutor } from "./java/concurrent/NodeWorkerExecutor.js";
 export { installNodeWorkerRuntime } from "./java/concurrent/NodeWorkerRuntime.js";
 export { MicrofacetCsvLoader } from "./vsdk/toolkit/environment/material/MicrofacetCsvLoader.js";
 export { ImagePersistence } from "./vsdk/toolkit/io/image/ImagePersistence.js";
-export { PersistenceElement } from "./vsdk/toolkit/io/PersistenceElement.js";
+export { FilePersistenceElement } from "./vsdk/toolkit/io/FilePersistenceElement.js";
 export { FileLocator } from "./vsdk/toolkit/io/FileLocator.js";
 export { EnvironmentPersistence } from "./vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
 export { ReaderObj } from "./vsdk/toolkit/io/geometry/ReaderObj.js";

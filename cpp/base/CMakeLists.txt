@@ -377,7 +377,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/shaders/ConstantTextureShader.cpp
     src/main/vsdk/toolkit/render/shaders/CookTorranceShader.cpp
     src/main/vsdk/toolkit/render/shaders/ShaderSelector.cpp
+    src/main/vsdk/toolkit/io/FilePersistenceElement.cpp
     src/main/vsdk/toolkit/io/PersistenceElement.cpp
+    src/main/vsdk/toolkit/io/PersistenceLabel.cpp
     src/main/vsdk/toolkit/io/FileLocator.cpp
     src/main/vsdk/toolkit/io/network/WebSocketClient.cpp
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp
@@ -894,7 +896,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/widget/variable/WidgetVariableTest.cpp
     src/test/vsdk/toolkit/gui/viewport/ViewportSetRenderModesTest.cpp
     src/test/vsdk/toolkit/io/FileLocatorTest.cpp
-    src/test/vsdk/toolkit/io/PersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/FilePersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/PersistenceElementContractTest.cpp
     src/test/vsdk/toolkit/io/geometry/EnvironmentPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp

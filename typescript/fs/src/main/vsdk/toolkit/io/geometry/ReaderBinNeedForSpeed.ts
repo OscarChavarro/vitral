@@ -9,7 +9,7 @@ import { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBAImage
 import { RGBAPixel } from "@vitral/base/vsdk/toolkit/media/RGBAPixel";
 import type { File } from "../../../../java/io/File.js";
 import { FileInputStream } from "../../../../java/io/FileInputStream.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { _ReaderBinNeedForSpeedPart } from "./_ReaderBinNeedForSpeedPart.js";
 import { _ReaderBinNeedForSpeedStream } from "./_ReaderBinNeedForSpeedStream.js";
 
@@ -24,7 +24,7 @@ parts are images that `setTextures` gives by identifier; a texture that is
 missing there becomes a 64x64 image of a color that `classifyTextureColor`
 chooses.
 */
-export class ReaderBinNeedForSpeed extends PersistenceElement {
+export class ReaderBinNeedForSpeed extends FilePersistenceElement {
     private static readonly MAGIC_FILE_START = 0x00134002;
     private static readonly MAGIC_PART_TABLE = 0x00134003;
     private static readonly MAGIC_SECOND_TABLE = 0x00134004;

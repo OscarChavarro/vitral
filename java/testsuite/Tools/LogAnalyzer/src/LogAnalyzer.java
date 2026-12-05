@@ -3,7 +3,7 @@ import java.io.InputStream;
 import java.io.FileInputStream;
 import java.io.BufferedInputStream;
 
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 This program reads a text file with AQUYNZA/VITRAL standard format for
@@ -75,7 +75,7 @@ public class LogAnalyzer
         int lineNumber;
 
         for ( lineNumber = 1; is.available() > 0; lineNumber++ ) {
-            line = PersistenceElement.readAsciiLine(is);
+            line = FilePersistenceElement.readAsciiLine(is);
             if ( line == null || line.length() <= 0 ) {
                 continue;
             }

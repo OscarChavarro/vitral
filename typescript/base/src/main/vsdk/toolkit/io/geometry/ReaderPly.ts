@@ -11,7 +11,7 @@ import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js
 import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import type { ReaderPlyWorkerFactory } from "./ReaderPlyMeshWorker.js";
 import { ReaderPlyResult } from "./ReaderPlyResult.js";
 import { _ReaderPlyHeader, type _ReaderPlyElement } from "./_ReaderPlyHeader.js";
@@ -30,7 +30,7 @@ of the faces are used; other properties and elements are skipped. The model
 is turned as `ReaderObj` turns its models: the y axis of the file becomes the
 z axis.
 */
-export class ReaderPly extends PersistenceElement {
+export class ReaderPly extends FilePersistenceElement {
     private static defaultMaterial(): SimpleMaterial {
         return new SimpleMaterial()
             .withAmbient(new ColorRgb(0.18, 0.18, 0.18))

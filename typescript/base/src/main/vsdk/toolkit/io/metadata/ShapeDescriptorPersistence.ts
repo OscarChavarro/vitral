@@ -4,7 +4,7 @@ import { FourierShapeDescriptor } from "../../media/FourierShapeDescriptor.js";
 import { GeometryMetadata } from "../../media/GeometryMetadata.js";
 import { PrimitiveCountShapeDescriptor } from "../../media/PrimitiveCountShapeDescriptor.js";
 import { ShapeDescriptor } from "../../media/ShapeDescriptor.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 Binary persistence of the `GeometryMetadata` of a model: its id (4 bytes, big
@@ -14,7 +14,7 @@ its type byte, its label, the number of bytes of its feature vector (2 bytes,
 big endian) and the vector, as 4-byte floats. Descriptors of other types are
 skipped when read, and the ones of a class without type are not written.
 */
-export class ShapeDescriptorPersistence extends PersistenceElement {
+export class ShapeDescriptorPersistence extends FilePersistenceElement {
     private static readonly TYPE_ENDING = 0x01;
     private static readonly TYPE_STRING = 0x02;
     private static readonly TYPE_FOURIER_DESCRIPTOR = 0x03;
