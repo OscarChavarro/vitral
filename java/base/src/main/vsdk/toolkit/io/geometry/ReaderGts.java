@@ -1,161 +1,160 @@
 package vsdk.toolkit.io.geometry;
 
-// Java basic classes
-import java.io.File;
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.FileReader;
-import java.util.ArrayList;
-import java.util.StringTokenizer;
+import java.io.IOException;
 
-// VSDK Classes
-import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.environment.material.SimpleMaterial;
-import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
-import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.PersistenceElement;
 
+/**
+Reader of GNU Triangulated Surface files (.gts), as WriterGts writes them.
+
+<p>The first line has the number of vertices, edges and triangles. Then come
+a line for each vertex (x y z), for each edge (the numbers of its two
+vertices, from 1) and for each triangle (the numbers of its three edges,
+from 1); a triangle starts at the vertex its third and first edges share.
+Lines that start with `#` are comments. The surface becomes a body with a
+triangle mesh.</p>
+*/
 public class ReaderGts extends PersistenceElement
 {
-    private static SimpleMaterial defaultMaterial()
-    {
-        SimpleMaterial m = new SimpleMaterial();
+    private final BufferedReader reader;
+    private int lineNumber = 0;
 
-        m = m.withAmbient(new ColorRgb(0.2, 0.2, 0.2));
-        m = m.withDiffuse(new ColorRgb(0.5, 0.9, 0.5));
-        m = m.withSpecular(new ColorRgb(1, 1, 1));
-        m = m.withDoubleSided(false);
-        return m;
+    private ReaderGts(BufferedReader reader)
+    {
+        this.reader = reader;
     }
 
-    private static void addThing(Geometry g,
-        ArrayList<SimpleBody> inoutSimpleBodiesArray)
-    {
-        if ( inoutSimpleBodiesArray == null ) return;
-
-        SimpleBody thing;
-
-        thing = new SimpleBody();
-        thing.setGeometry(g);
-        thing.setPosition(new Vector3Dd());
-        thing.setRotation(new Matrix4x4d());
-        thing.setRotationInverse(new Matrix4x4d());
-        thing.setMaterial(defaultMaterial());
-        inoutSimpleBodiesArray.add(thing);
-    }
-
-    private static int commonIndexBetweenEdgePair(int edges[][], int i, int j)
-    {
-        int a = edges[i][0];
-        int b = edges[i][1];
-        int c = edges[j][0];
-        int d = edges[j][1];
-
-        if ( a == c || a == d ) {
-            return a;
-        }
-        if ( b == c || b == d ) {
-            return b;
-        }
-        return -1;
-    }
-
+    /**
+    Adds to the scene a body with the surface of the file.
+    @throws IOException when a line is missing or malformed, or the edges of
+    a triangle do not close it
+    */
     public static void
     importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleScene)
         throws Exception
     {
-        TriangleMesh internalGeometry;
+        try ( BufferedReader in =
+                  new BufferedReader(new FileReader(inSceneFileFd)) ) {
+            TriangleMesh mesh = new ReaderGts(in).readSurface();
+            inoutSimpleScene.getSimpleBodies().add(
+                _ImportedBody.create(mesh,
+                    _ImportedBody.defaultMaterial(false)));
+        }
+    }
 
-        internalGeometry = new TriangleMesh();
-
-        //-----------------------------------------------------------------
-        BufferedReader br;
-        String lineOfText;
-
-        br = new BufferedReader(new FileReader(inSceneFileFd));
-
+    private TriangleMesh readSurface() throws IOException
+    {
+        long[] header = readIntegers(3);
+        int numVertices = (int)header[0];
+        int[][] edges = new int[(int)header[1]][];
+        int numTriangles = (int)header[2];
+        TriangleMesh mesh = new TriangleMesh();
         int i;
-        StringTokenizer auxStringTokenizer;
-        int numPoints = 0;
-        int numEdges = 0;
-        int numTriangles = 0;
-        double v[] = null;
-        int edges[][] = null; // Ne*2
-        int triangles[][] = null; // Nt*3
 
-        for ( i = 0; (lineOfText = br.readLine()) != null; i++ ) {
-            if ( i == 0 ) {
-                // Read file header
-                auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-                numPoints = Integer.parseInt(auxStringTokenizer.nextToken());
-                numEdges = Integer.parseInt(auxStringTokenizer.nextToken());
-                numTriangles = Integer.parseInt(auxStringTokenizer.nextToken());
-                internalGeometry.initVertexPositionsArray(numPoints);
-                v = internalGeometry.getVertexPositions();
-                edges = new int[numEdges][2];
-                triangles = new int[numTriangles][3];
-            }
-            else if ( i >= 1 && i < 1+numPoints ) {
-                // Reading a point
-                double x, y, z;
-
-                auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-                x = Double.parseDouble(auxStringTokenizer.nextToken());
-                y = Double.parseDouble(auxStringTokenizer.nextToken());
-                z = Double.parseDouble(auxStringTokenizer.nextToken());
-                v[3*(i-1)+0] = x;
-                v[3*(i-1)+1] = y;
-                v[3*(i-1)+2] = z;
-            }
-            else if ( i >= 1+numPoints && i < 1+numPoints+numEdges ) {
-                // Reading an edge
-                auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-
-                edges[i-(1+numPoints)][0] = Integer.parseInt(auxStringTokenizer.nextToken());
-                edges[i-(1+numPoints)][1] = Integer.parseInt(auxStringTokenizer.nextToken());
-            }
-            else if ( i >= 1+numPoints+numEdges && i < 1+numPoints+numEdges+numTriangles ) {
-                // Reading a triangle
-                auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-
-                triangles[i-(1+numPoints+numEdges)][0] = Integer.parseInt(auxStringTokenizer.nextToken());
-                triangles[i-(1+numPoints+numEdges)][1] = Integer.parseInt(auxStringTokenizer.nextToken());
-                triangles[i-(1+numPoints+numEdges)][2] = Integer.parseInt(auxStringTokenizer.nextToken());
+        mesh.initVertexPositionsArray(numVertices);
+        double[] positions = mesh.getVertexPositions();
+        for ( i = 0; i < numVertices; i++ ) {
+            String[] values = readValues(3);
+            for ( int axis = 0; axis < 3; axis++ ) {
+                positions[3 * i + axis] = parseDouble(values[axis]);
             }
         }
+        for ( i = 0; i < edges.length; i++ ) {
+            long[] ends = readIntegers(2);
+            edges[i] = new int[] {(int)ends[0] - 1, (int)ends[1] - 1};
+        }
 
-        //-----------------------------------------------------------------
-        int ie1;
-        int ie2;
-        int ie3;
-        int ip1;
-        int ip2;
-        int ip3;
-        int t[];
-
-        internalGeometry.initTriangleArrays(numTriangles);
-        t = internalGeometry.getTriangleIndexes();
-
+        mesh.initTriangleArrays(numTriangles);
+        int[] triangles = mesh.getTriangleIndexes();
         for ( i = 0; i < numTriangles; i++ ) {
-            ie1 = triangles[i][0]-1;
-            ie2 = triangles[i][1]-1;
-            ie3 = triangles[i][2]-1;
-
-            ip1 = commonIndexBetweenEdgePair(edges, ie1, ie2);
-            ip2 = commonIndexBetweenEdgePair(edges, ie2, ie3);
-            ip3 = commonIndexBetweenEdgePair(edges, ie3, ie1);
-
-            t[3*i+0] = ip1-1;
-            t[3*i+1] = ip2-1;
-            t[3*i+2] = ip3-1;
+            long[] sides = readIntegers(3);
+            int[] a = edge(edges, sides[0]);
+            int[] b = edge(edges, sides[1]);
+            int[] c = edge(edges, sides[2]);
+            triangles[3 * i] = sharedVertex(c, a);
+            triangles[3 * i + 1] = sharedVertex(a, b);
+            triangles[3 * i + 2] = sharedVertex(b, c);
         }
+        mesh.calculateNormals();
+        return mesh;
+    }
 
-        //-----------------------------------------------------------------
+    private int[] edge(int[][] edges, long number) throws IOException
+    {
+        if ( number < 1 || number > edges.length ) {
+            throw error("refers to edge " + number + " of " + edges.length);
+        }
+        return edges[(int)number - 1];
+    }
 
-        internalGeometry.calculateNormals();
-        addThing(internalGeometry, inoutSimpleScene.getSimpleBodies());
+    /** The vertex where two consecutive edges of a triangle meet. */
+    private int sharedVertex(int[] first, int[] second) throws IOException
+    {
+        for ( int vertex : first ) {
+            if ( vertex == second[0] || vertex == second[1] ) {
+                return vertex;
+            }
+        }
+        throw error("has two edges without a common vertex");
+    }
+
+    /** The first values of the next line that is not a comment. */
+    private String[] readValues(int count) throws IOException
+    {
+        String line;
+
+        do {
+            line = reader.readLine();
+            lineNumber++;
+            if ( line == null ) {
+                throw new IOException("GTS file ends at line " + lineNumber);
+            }
+            line = line.trim();
+        } while ( line.isEmpty() || line.startsWith("#") );
+
+        String[] values = line.split("\\s+");
+        if ( values.length < count ) {
+            throw error("has " + values.length + " values instead of " +
+                count);
+        }
+        return values;
+    }
+
+    private long[] readIntegers(int count) throws IOException
+    {
+        String[] values = readValues(count);
+        long[] integers = new long[count];
+        int i;
+
+        for ( i = 0; i < count; i++ ) {
+            try {
+                integers[i] = Long.parseLong(values[i]);
+            }
+            catch ( NumberFormatException e ) {
+                throw error("has \"" + values[i] +
+                    "\" where an integer is expected");
+            }
+        }
+        return integers;
+    }
+
+    private double parseDouble(String value) throws IOException
+    {
+        try {
+            return Double.parseDouble(value);
+        }
+        catch ( NumberFormatException e ) {
+            throw error("has \"" + value + "\" where a number is expected");
+        }
+    }
+
+    private IOException error(String problem)
+    {
+        return new IOException("GTS line " + lineNumber + " " + problem);
     }
 }

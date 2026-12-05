@@ -1,310 +1,245 @@
 package vsdk.toolkit.io.geometry;
 
-// Java basic classes
-import java.io.File;
-import java.io.InputStream;
 import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.File;
 import java.io.FileInputStream;
-import java.util.ArrayList;
-import java.util.StringTokenizer;
+import java.io.IOException;
+import java.util.Arrays;
 
-// VSDK Classes
-import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.logging.Logger;
+import vsdk.toolkit.common.dataStructures.ArrayListOfInts;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.Vertex;
-import vsdk.toolkit.environment.background.Background;
-import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleStripMesh;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.PersistenceElement;
 
+/**
+Reader of binary legacy VTK polygonal data files (.vtk), as WriterVtk writes
+them.
+
+<p>After the header (`# vtk DataFile Version`, a title, `BINARY` and a
+`DATASET` line) come sections that start with a text line: `POINTS n float`,
+`TRIANGLE_STRIPS n size`, `POLYGONS n size`, `CELL_DATA n` (ignored) and
+`POINT_DATA n` followed by `NORMALS name float`. Numbers are big endian;
+points are divided by 1000. The triangle strips become a body with a
+triangle strip mesh, and the polygons a body with a triangle mesh, where
+polygons of more than three points are split in fans of triangles. Vertex
+normals come from the file, or are computed when it has none.</p>
+*/
 public class ReaderVtk extends PersistenceElement
 {
-    private static Vector3Dd points[] = null;
-    private static Vector3Dd normals[] = null;
-    private static long stripData[] = null;
-    private static long polygonData[] = null;
-    private static int numPolygons;
+    private static final double UNITS_PER_COORDINATE = 1000.0;
 
-    private static boolean
-    importVtkFragment(InputStream fis) throws Exception
+    private final DataInputStream input;
+    private double[] points = new double[0];
+    private double[] normals = null;
+    private int[] strips = null;
+    private int[] polygons = null;
+
+    private ReaderVtk(DataInputStream input)
     {
-        String vtkDataFragment;
-        int numElements;
-        String elementType;
-        vtkDataFragment = readAsciiLine(fis);
-        int i, j;
-        long numPointsInStrip;
-        int numIndexesInStripSet;
-        int numIndexesInPolygonSet;
-        StringTokenizer auxStringTokenizer;
-
-        if ( vtkDataFragment != null && vtkDataFragment.startsWith("POINTS ") ) {
-            //System.out.print("Reading points... ");
-            auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
-            auxStringTokenizer.nextToken();
-            numElements = Integer.parseInt(auxStringTokenizer.nextToken());
-            elementType = auxStringTokenizer.nextToken();
-            if ( elementType.startsWith("float") ) {
-                points = new Vector3Dd[numElements];
-                for ( i = 0; i < numElements; i++ ) {
-                    points[i] = new Vector3Dd(
-                        readFloatBE(fis) / 1000.0,
-                        readFloatBE(fis) / 1000.0,
-                        readFloatBE(fis) / 1000.0);
-                }
-                //System.out.println("Ok.");
-            }
-            else {
-                Logger.reportMessage(null, VSDK.WARNING,
-                           "ReaderVtk.importVtkFragment",
-                           "Current implementation does not implement reading points from type " + elementType);
-                return false;
-            }
-            readAsciiLine(fis); // Closing string
-        }
-        else if ( vtkDataFragment != null && vtkDataFragment.startsWith("TRIANGLE_STRIPS ") ) {
-            //System.out.print("Reading triangle strips... ");
-            auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
-            auxStringTokenizer.nextToken();
-            /*numElements = */Integer.parseInt(auxStringTokenizer.nextToken());
-            numIndexesInStripSet = Integer.parseInt(auxStringTokenizer.nextToken());
-            stripData = new long[numIndexesInStripSet];
-            for ( i = 0; i < numIndexesInStripSet; i++ ) {
-                stripData[i] = readLongBE(fis);
-            }
-            readAsciiLine(fis); // Closing string
-            //System.out.println("Ok.");
-        }
-        else if ( vtkDataFragment != null && vtkDataFragment.startsWith("POLYGONS ") ) {
-            //System.out.print("Reading polygons... ");
-
-            auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
-            auxStringTokenizer.nextToken();
-            numPolygons = Integer.parseInt(auxStringTokenizer.nextToken());
-            numIndexesInPolygonSet = Integer.parseInt(auxStringTokenizer.nextToken());
-            polygonData = new long[numIndexesInPolygonSet];
-            for ( i = 0; i < numIndexesInPolygonSet; i++ ) {
-                polygonData[i] = readLongBE(fis);
-            }
-            readAsciiLine(fis); // Closing string
-
-            //System.out.println("Ok.");
-        }
-        else if ( vtkDataFragment != null && vtkDataFragment.startsWith("CELL_DATA ") ) {
-            // Just ignore...
-        }
-        else if ( vtkDataFragment != null && vtkDataFragment.startsWith("POINT_DATA ") ) {
-            auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
-            auxStringTokenizer.nextToken();
-            numElements = Integer.parseInt(auxStringTokenizer.nextToken());
-            vtkDataFragment = readAsciiLine(fis);
-            if ( vtkDataFragment != null && vtkDataFragment.startsWith("NORMALS ") ) {
-                auxStringTokenizer = new StringTokenizer(vtkDataFragment, " ");
-                auxStringTokenizer.nextToken();
-                auxStringTokenizer.nextToken();
-                elementType = auxStringTokenizer.nextToken();
-                if ( elementType.startsWith("float") ) {
-                    //System.out.print("Reading normals... ");
-                    normals = new Vector3Dd[numElements];
-                    for ( i = 0; i < numElements; i++ ) {
-                        normals[i] = new Vector3Dd(
-                            readFloatBE(fis),
-                            readFloatBE(fis),
-                            readFloatBE(fis));
-                    }
-                    readAsciiLine(fis); // Closing string
-                    //System.out.println("Ok.");
-                }
-                else {
-                    Logger.reportMessage(null, VSDK.WARNING,
-                           "ReaderVtk.importVtkFragment",
-                           "Current implementation can not read normals in data type " + elementType);
-                    return false;
-                }
-            }
-            else {
-                Logger.reportMessage(null, VSDK.WARNING,
-                           "ReaderVtk.importVtkFragment",
-                           "Current implementation does not implement reading point data from " + vtkDataFragment);
-                return false;
-            }
-        }
-        else {
-            Logger.reportMessage(null, VSDK.WARNING,
-                           "ReaderVtk.importVtkFragment",
-                           "Current implementation does not implement reading data from " + vtkDataFragment);
-            return false;
-        }
-        return true;
+        this.input = input;
     }
 
+    /**
+    Adds to the scene a body for the triangle strips and another for the
+    polygons of the file.
+    @throws IOException when the file is not binary VTK polygonal data or has
+    a section this reader does not know
+    */
     public static void
     importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleScene)
         throws Exception
     {
-        //-----------------------------------------------------------------
-        ArrayList<SimpleBody> simpleBodiesArray = inoutSimpleScene.getSimpleBodies();
-        ArrayList<Light> lightsArray = inoutSimpleScene.getLights();
-        ArrayList<Background> backgroundsArray = inoutSimpleScene.getBackgrounds();
-        ArrayList<Camera> camerasArray = inoutSimpleScene.getCameras();
-
-        //System.out.println("Reading " + inSceneFileFd.getAbsolutePath());
-
-        //-----------------------------------------------------------------
-        FileInputStream fis = new FileInputStream(inSceneFileFd);
-        BufferedInputStream bis = new BufferedInputStream(fis);
-
-        //-----------------------------------------------------------------
-        String header;
-
-        header = readAsciiLine(bis);
-
-        if ( header == null ||
-             header.length() < 1 ||
-             !header.startsWith("# vtk DataFile Version ") ) {
-            Logger.reportMessage(null, VSDK.WARNING,
-                           "ReaderVtk.importEnvironment",
-                           "Bad header, not in VTK format.");
-            return;
-        }
-
-        //-----------------------------------------------------------------
-        String vtkHeader;
-        String vtkBinaryMode;
-
-        /*header = */ readAsciiLine(bis);
-        vtkBinaryMode = readAsciiLine(bis);
-
-        if ( vtkBinaryMode == null ||
-             vtkBinaryMode.length() < 1 ||
-             !vtkBinaryMode.startsWith("BINARY") ) {
-            Logger.reportMessage(null, VSDK.WARNING,
-                           "ReaderVtk.importEnvironment",
-                           "Current reader implementation only supports BINARY data representation.\n" + vtkBinaryMode + " mode found and not supported.");
-            return;
-        }
-
-        //-----------------------------------------------------------------
-        String vtkDataset;
-
-
-        vtkDataset = readAsciiLine(bis);
-        if ( vtkDataset == null ||
-             vtkDataset.length() < 1 ||
-             !vtkDataset.startsWith("DATASET") ) {
-            Logger.reportMessage(null, VSDK.WARNING,
-                           "ReaderVtk.importEnvironment",
-                           "DATASET not defined!");
-            return;
-        }
-
-        String datasetType;
-        datasetType = vtkDataset.substring(8);
-
-        //-----------------------------------------------------------------
-        int resting;
-        do {
-            if ( !importVtkFragment(bis) ) return;
-            resting = bis.available();
-        } while ( resting > 0 );
-
-        //-----------------------------------------------------------------
-        int acum;
-        int i, j;
-        long deltaTam;
-
-        Vertex[] vertexes = new Vertex[points.length];
-        Vector3Dd n;
-        for ( i = 0; i < points.length; i++ ) {
-            if ( i < normals.length ) {
-                n = new Vector3Dd(normals[i]);
+        try ( DataInputStream input = new DataInputStream(new BufferedInputStream(
+                  new FileInputStream(inSceneFileFd))) ) {
+            ReaderVtk reader = new ReaderVtk(input);
+            reader.readHeader();
+            while ( input.available() > 0 ) {
+                reader.readSection(readAsciiLine(input));
             }
-            else {
-                n = new Vector3Dd(0, 0, 1);
-            }
-            vertexes[i] = new Vertex(points[i], n);
+            reader.addBodies(inoutSimpleScene);
         }
+    }
 
-        if ( stripData != null ) {
-            // Count strips
-            for ( acum = 0, i = 0; i < stripData.length; i++, acum++ ) {
-                deltaTam = stripData[i];
-                for ( j = 0; j < deltaTam; j++ ) {
-                    i++;
-                }
-            }
-
-            // Build strips
-            int strips[][];
-
-            strips = new int[acum][];
-
-            for ( acum = 0, i = 0; i < stripData.length; i++, acum++ ) {
-                deltaTam = stripData[i];
-                strips[acum] = new int[(int)deltaTam];
-                for ( j = 0; j < deltaTam; j++ ) {
-                    i++;
-                    strips[acum][j] = (int)stripData[i];
-                }
-            }
-
-            // Add triangle strip mesh
-            SimpleBody newThing = new SimpleBody();
-            TriangleStripMesh geometryStrip = new TriangleStripMesh();
-
-            geometryStrip.setVertexes(vertexes);
-            geometryStrip.setStrips(strips);
-            newThing.setGeometry(geometryStrip);
-            simpleBodiesArray.add(newThing);
+    private void readHeader() throws Exception
+    {
+        if ( !readAsciiLine(input).startsWith("# vtk DataFile Version ") ) {
+            throw new IOException("Not a VTK file: bad header");
         }
-
-        //-----------------------------------------------------------------
-        boolean warningDisplayed = false;
-
-        if ( polygonData != null ) {
-            TriangleMesh triangleMesh = new TriangleMesh();
-            triangleMesh.setVertexes(vertexes, true, false, false, false);
-
-            triangleMesh.initTriangleArrays(numPolygons);
-
-            int t[] = triangleMesh.getTriangleIndexes();
-            // 
-            long p;
-            int nn;
-            nn = 0;
-            for ( i = 0; i < polygonData.length; i++ ) {
-                p = polygonData[i];
-                if ( !warningDisplayed && p != 3  ) {
-                    Logger.reportMessage(null, VSDK.WARNING,
-                           "ReaderVtk.importEnvironment",
-                           "Current implementation does not manage general polygon meshes, only triangles being added");
-                    warningDisplayed = true;
-                    continue;
-                }
-                for ( j = 0; j < p; j++ ) {
-                    i++;
-                    t[nn] = (int)(polygonData[i]);
-                    nn++;
-                }
-            }
-            //triangleMesh.calculateNormals();
-
-            // Add triangle strip mesh
-            SimpleBody newThing = new SimpleBody();
-
-            newThing.setGeometry(triangleMesh);
-            simpleBodiesArray.add(newThing);
+        readAsciiLine(input);
+        String mode = readAsciiLine(input);
+        if ( !mode.startsWith("BINARY") ) {
+            throw new IOException("VTK data in " + mode +
+                " mode; only BINARY is supported");
         }
+        if ( !readAsciiLine(input).startsWith("DATASET") ) {
+            throw new IOException("VTK file without DATASET");
+        }
+    }
 
-        //-----------------------------------------------------------------
-        //System.out.println("VTK import done.");
-        bis.close();
-        fis.close();
+    private void readSection(String line) throws Exception
+    {
+        String[] words = line.trim().split("\\s+");
 
+        switch ( words[0] ) {
+          case "POINTS":
+            points = readFloats(3 * count(words, 1), words, 2);
+            for ( int i = 0; i < points.length; i++ ) {
+                points[i] /= UNITS_PER_COORDINATE;
+            }
+            break;
+          case "TRIANGLE_STRIPS":
+            strips = readIntegers(count(words, 2));
+            break;
+          case "POLYGONS":
+            polygons = readIntegers(count(words, 2));
+            break;
+          case "CELL_DATA":
+            break;
+          case "POINT_DATA":
+            int numNormals = count(words, 1);
+            String[] data = readAsciiLine(input).trim().split("\\s+");
+            if ( !data[0].equals("NORMALS") ) {
+                throw new IOException("VTK point data " + data[0] +
+                    " is not supported, only NORMALS");
+            }
+            normals = readFloats(3 * numNormals, data, 2);
+            break;
+          default:
+            throw new IOException("VTK section \"" + line +
+                "\" is not supported");
+        }
+    }
+
+    private static int count(String[] words, int index) throws IOException
+    {
+        if ( words.length <= index ) {
+            throw new IOException("VTK section " + words[0] +
+                " misses its size");
+        }
+        try {
+            return Integer.parseInt(words[index]);
+        }
+        catch ( NumberFormatException e ) {
+            throw new IOException("VTK section " + words[0] + " has the size " +
+                words[index]);
+        }
+    }
+
+    /** Floats, and the end of line after them. */
+    private double[] readFloats(int count, String[] words, int typeIndex)
+        throws Exception
+    {
+        if ( words.length <= typeIndex || !words[typeIndex].startsWith("float") ) {
+            throw new IOException("VTK section " + words[0] +
+                " is not of type float");
+        }
+        double[] values = new double[count];
+        for ( int i = 0; i < count; i++ ) {
+            values[i] = input.readFloat();
+        }
+        readAsciiLine(input);
+        return values;
+    }
+
+    /** 32-bit integers, and the end of line after them. */
+    private int[] readIntegers(int count) throws Exception
+    {
+        int[] values = new int[count];
+
+        for ( int i = 0; i < count; i++ ) {
+            values[i] = input.readInt();
+        }
+        readAsciiLine(input);
+        return values;
+    }
+
+    private void addBodies(SimpleScene scene)
+    {
+        if ( strips != null ) {
+            TriangleStripMesh mesh = new TriangleStripMesh();
+            mesh.setVertexes(vertices());
+            mesh.setStrips(cells(strips));
+            scene.getSimpleBodies().add(body(mesh));
+        }
+        if ( polygons != null ) {
+            scene.getSimpleBodies().add(body(triangleMesh()));
+        }
+    }
+
+    private static SimpleBody body(Geometry geometry)
+    {
+        SimpleBody body = new SimpleBody();
+
+        body.setGeometry(geometry);
+        return body;
+    }
+
+    /** Vertices with the normals of the file, or (0, 0, 1). */
+    private Vertex[] vertices()
+    {
+        Vertex[] vertices = new Vertex[points.length / 3];
+        int i;
+
+        for ( i = 0; i < vertices.length; i++ ) {
+            Vector3Dd normal = normals != null && 3 * i + 2 < normals.length ?
+                new Vector3Dd(normals[3 * i], normals[3 * i + 1],
+                    normals[3 * i + 2]) :
+                new Vector3Dd(0, 0, 1);
+            vertices[i] = new Vertex(new Vector3Dd(points[3 * i],
+                points[3 * i + 1], points[3 * i + 2]), normal);
+        }
+        return vertices;
+    }
+
+    /** The cells of a list made of a size and that many indexes each. */
+    private static int[][] cells(int[] list)
+    {
+        int count = 0;
+        int i;
+
+        for ( i = 0; i < list.length; i += Math.max(list[i], 0) + 1 ) {
+            count++;
+        }
+        int[][] cells = new int[count][];
+        for ( i = 0, count = 0; i < list.length;
+              i += Math.max(list[i], 0) + 1 ) {
+            cells[count++] = Arrays.copyOfRange(list, i + 1,
+                Math.min(list.length, i + 1 + Math.max(list[i], 0)));
+        }
+        return cells;
+    }
+
+    private TriangleMesh triangleMesh()
+    {
+        TriangleMesh mesh = new TriangleMesh();
+        ArrayListOfInts triangles = new ArrayListOfInts(
+            Math.max(polygons.length, 1));
+
+        for ( int[] polygon : cells(polygons) ) {
+            for ( int j = 1; j + 1 < polygon.length; j++ ) {
+                triangles.add(polygon[0]);
+                triangles.add(polygon[j]);
+                triangles.add(polygon[j + 1]);
+            }
+        }
+        mesh.setVertexes(vertices(), true, false, false, false);
+        double[] fileNormals = mesh.getVertexNormals().clone();
+        mesh.initTriangleArrays(triangles.size() / 3);
+        int[] indexes = mesh.getTriangleIndexes();
+        for ( int i = 0; i < indexes.length; i++ ) {
+            indexes[i] = triangles.get(i);
+        }
+        mesh.calculateNormals();
+        if ( normals != null ) {
+            System.arraycopy(fileNormals, 0, mesh.getVertexNormals(), 0,
+                fileNormals.length);
+        }
+        return mesh;
     }
 }

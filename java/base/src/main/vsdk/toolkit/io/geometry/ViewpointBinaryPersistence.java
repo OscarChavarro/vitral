@@ -1,130 +1,89 @@
 package vsdk.toolkit.io.geometry;
 
-// Java basic classes
 import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
 
-// VSDK Classes
-import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.environment.material.SimpleMaterial;
-import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.surface.QuadMesh;
-import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.PersistenceElement;
 
-public class ViewpointBinaryPersistence extends PersistenceElement {
+/**
+Reader of the binary polygon models of Viewpoint, which come in two
+streams: the geometry and the colors.
 
-    private static SimpleMaterial defaultMaterial()
-    {
-        SimpleMaterial m = new SimpleMaterial();
+<p>The geometry starts with five big endian 32-bit integers: the version 0,
+the primitive type 7 (quadrilaterals), the number of quads, the number of
+indexes (not used) and the number of vertices. Then come the position and
+the normal of each vertex (three floats each) and the four vertex numbers of
+each quad, from 1. The colors are four floats for each vertex: red, green,
+blue and one that is not used.</p>
+*/
+public class ViewpointBinaryPersistence extends PersistenceElement
+{
+    private static final int VERSION = 0;
+    private static final int QUADS = 0x07;
 
-        m = m.withAmbient(new ColorRgb(0.2, 0.2, 0.2));
-        m = m.withDiffuse(new ColorRgb(0.5, 0.9, 0.5));
-        m = m.withSpecular(new ColorRgb(1, 1, 1));
-        return m;
-    }
-
-    private static void addThing(Geometry g,
-        ArrayList<SimpleBody> inoutSimpleBodiesArray)
-    {
-        if ( inoutSimpleBodiesArray == null ) return;
-
-        SimpleBody thing;
-
-        thing = new SimpleBody();
-        thing.setGeometry(g);
-        thing.setPosition(new Vector3Dd());
-        thing.setRotation(new Matrix4x4d());
-        thing.setRotationInverse(new Matrix4x4d());
-        thing.setMaterial(defaultMaterial());
-        inoutSimpleBodiesArray.add(thing);
-    }
-
+    /**
+    Adds to the scene a body with the quad mesh of the two streams, which
+    are left open.
+    @throws IOException when the geometry is not a quad mesh of version 0,
+    or a stream ends before its data
+    */
     public static void
-    importViewpointPolygonBinary(InputStream inGeometryFd, InputStream inColorFd, SimpleScene inoutScene)
+    importViewpointPolygonBinary(InputStream inGeometryFd,
+        InputStream inColorFd, SimpleScene inoutScene)
         throws Exception
     {
-        long binVersion;
-        long primitiveType;
-        QuadMesh mesh;
-        BufferedInputStream gIs = new BufferedInputStream(inGeometryFd);
-        BufferedInputStream cIs = new BufferedInputStream(inColorFd);
+        DataInputStream geometry =
+            new DataInputStream(new BufferedInputStream(inGeometryFd));
+        DataInputStream colors =
+            new DataInputStream(new BufferedInputStream(inColorFd));
 
-        binVersion = readLongBE(gIs);
-        if ( binVersion != 0 ) {
-            Logger.reportMessage(null, VSDK.WARNING, "importViewpointPolygonBinary", "Wrong file format");
-            return;
+        int version = geometry.readInt();
+        if ( version != VERSION ) {
+            throw new IOException("Viewpoint geometry of version " + version +
+                " is not supported");
         }
-
-        primitiveType = readLongBE(gIs);
-        if ( primitiveType != 0x07 ) {
-            Logger.reportMessage(null, VSDK.WARNING, "importViewpointPolygonBinary", "Primitive type [" + primitiveType + "] not supported.");
-            return;
+        int primitiveType = geometry.readInt();
+        if ( primitiveType != QUADS ) {
+            throw new IOException("Viewpoint primitive type " +
+                primitiveType + " is not supported");
         }
+        int numQuads = geometry.readInt();
+        geometry.readInt();
+        int numVertices = geometry.readInt();
 
-        mesh = new QuadMesh();
-
-        long numIndexes;
-        long numQuads;
-        long numVertices;
-
-        numQuads = readLongBE(gIs);
-        numIndexes = readLongBE(gIs);
-        numVertices = readLongBE(gIs);
-
-        mesh.initVertexPositionsArray((int)numVertices);
+        QuadMesh mesh = new QuadMesh();
+        mesh.initVertexPositionsArray(numVertices);
         mesh.initVertexNormalsArray();
         mesh.initVertexColorsArray();
-        mesh.initQuadArrays((int)numQuads);
-
-        double v[];
-        double n[];
-        double c[];
-
-        v = mesh.getVertexPositions();
-        n = mesh.getVertexNormals();
-        c = mesh.getVertexColors();
-        int q[] = mesh.getQuadIndices();
-
-        int i;
-
-        for ( i = 0; i < numVertices; i++ ) {
-            v[3*i] = readFloatBE(gIs);
-            v[3*i+1] = readFloatBE(gIs);
-            v[3*i+2] = readFloatBE(gIs);
+        mesh.initQuadArrays(numQuads);
+        readFloats(geometry, mesh.getVertexPositions(), 3);
+        readFloats(geometry, mesh.getVertexNormals(), 3);
+        int[] quads = mesh.getQuadIndices();
+        for ( int i = 0; i < quads.length; i++ ) {
+            quads[i] = geometry.readInt() - 1;
         }
+        readFloats(colors, mesh.getVertexColors(), 4);
 
-        for ( i = 0; i < numVertices; i++ ) {
-            n[3*i] = readFloatBE(gIs);
-            n[3*i+1] = readFloatBE(gIs);
-            n[3*i+2] = readFloatBE(gIs);
+        inoutScene.getSimpleBodies().add(
+            _ImportedBody.create(mesh, _ImportedBody.defaultMaterial(true)));
+    }
+
+    /**
+    Fills the values with groups of three floats, each followed by the
+    floats of the stride that are left.
+    */
+    private static void readFloats(DataInputStream in, double[] values,
+        int stride) throws IOException
+    {
+        for ( int i = 0; i < values.length; i += 3 ) {
+            values[i] = in.readFloat();
+            values[i + 1] = in.readFloat();
+            values[i + 2] = in.readFloat();
+            in.skipNBytes(4L * (stride - 3));
         }
-
-        for ( i = 0; i < numQuads; i++ ) {
-            q[4*i] = (int)readLongBE(gIs);
-            q[4*i+1] = (int)readLongBE(gIs);
-            q[4*i+2] = (int)readLongBE(gIs);
-            q[4*i+3] = (int)readLongBE(gIs);
-            q[4*i]--;
-            q[4*i+1]--;
-            q[4*i+2]--;
-            q[4*i+3]--;
-        }
-
-        double dummy;
-        for ( i = 0; i < numVertices; i++ ) {
-            c[3*i] = readFloatBE(cIs);
-            c[3*i+1] = readFloatBE(cIs);
-            c[3*i+2] = readFloatBE(cIs);
-            dummy = readFloatBE(cIs);
-        }
-
-        addThing(mesh, inoutScene.getSimpleBodies());
     }
 }

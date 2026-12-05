@@ -1,0 +1,197 @@
+package vsdk.toolkit.io.geometry;
+
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+import org.junit.jupiter.api.Test;
+
+import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static vsdk.toolkit.GTestAssertions.removeFile;
+import static vsdk.toolkit.GTestAssertions.tempDir;
+import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
+
+class Md2PersistenceTest
+{
+    private static final String MD2_FOLDER = vitralRepositoryRoot() +
+        "/etc/md2/";
+
+    /**
+    A model of one skin of 32x32, two texture coordinates, one triangle, one
+    frame of two vertices, a triangle strip and a fan.
+    */
+    static byte[] smallModel(int numSkins)
+    {
+        ByteBuffer data = ByteBuffer.allocate(256)
+            .order(ByteOrder.LITTLE_ENDIAN);
+        int skins = 68;
+        int texCoords = skins + 64 * numSkins;
+        int triangles = texCoords + 8;
+        int frames = triangles + 12;
+        int commands = frames + 48;
+
+        data.putInt(844121161).putInt(8).putInt(32).putInt(32).putInt(48)
+            .putInt(numSkins).putInt(2).putInt(2).putInt(1).putInt(9)
+            .putInt(1).putInt(skins).putInt(texCoords).putInt(triangles)
+            .putInt(frames).putInt(commands).putInt(256);
+        for ( int i = 0; i < numSkins; i++ ) {
+            data.put(Arrays.copyOf(
+                "models/skin.pcx".getBytes(StandardCharsets.US_ASCII), 64));
+        }
+        data.putShort((short)-8).putShort((short)16)
+            .putShort((short)32).putShort((short)64);
+        data.putShort((short)0).putShort((short)1).putShort((short)65535)
+            .putShort((short)1).putShort((short)0).putShort((short)1);
+        data.putFloat(1).putFloat(2).putFloat(0.5f)
+            .putFloat(10).putFloat(0).putFloat(-1)
+            .put(Arrays.copyOf(
+                "stand01".getBytes(StandardCharsets.US_ASCII), 16))
+            .put(new byte[] {1, 2, (byte)255, 7, 0, 0, 0, (byte)161});
+        data.putInt(2).putFloat(0.25f).putFloat(0.5f).putInt(0)
+            .putFloat(0.75f).putFloat(1).putInt(1);
+        data.putInt(-1).putFloat(0).putFloat(0).putInt(1);
+        data.putInt(0);
+        return Arrays.copyOf(data.array(), data.position());
+    }
+
+    private static Md2Mesh read(byte[] model, String texture)
+        throws IOException
+    {
+        String path = tempDir() + "md2_" + Thread.currentThread().getId() +
+            ".md2";
+        Md2Mesh mesh = new Md2Mesh();
+
+        try ( FileOutputStream out = new FileOutputStream(path) ) {
+            out.write(model);
+        }
+        try {
+            assertThat(new Md2Persistence().read(path, texture, mesh))
+                .isTrue();
+        }
+        finally {
+            removeFile(path);
+        }
+        return mesh;
+    }
+
+    @Test
+    void given_sampleModel_when_reading_then_hasItsFramesAndCommands()
+        throws Exception
+    {
+        // 1. Arrange
+        Md2Mesh mesh = new Md2Mesh();
+
+        // Action
+        boolean read = new Md2Persistence().read(MD2_FOLDER + "samourai.md2",
+            MD2_FOLDER + "samourai.jpg", mesh, 2.0);
+
+        // Assert
+        assertThat(read).isTrue();
+        assertThat(mesh.numVertices).isEqualTo(365);
+        assertThat(mesh.texCoords).hasSize(2 * 307);
+        assertThat(mesh.triangles).hasNumberOfRows(2 * 634);
+        assertThat(mesh.frameVertices).hasSize(198);
+        assertThat(mesh.frameNames).hasSize(198);
+        assertThat(mesh.glCmdVertIndexStrip).hasSize(32);
+        assertThat(mesh.glCmdTexCoordsFan).hasSize(208);
+        assertThat(mesh.skins).hasSize(1);
+        assertThat(mesh.skins[0]).isNotNull();
+    }
+
+    @Test
+    void given_smallModel_when_reading_then_decodesEachPart()
+        throws Exception
+    {
+        // 1. Arrange
+        byte[] model = smallModel(1);
+
+        // Action
+        Md2Mesh mesh = read(model, "");
+
+        // Assert
+        assertThat(mesh.skinNames).containsExactly("models/skin.pcx");
+        assertThat(mesh.texCoords).containsExactly(-0.25f, 0.5f, 1, 2);
+        assertThat(mesh.triangles).isDeepEqualTo(
+            new int[][] {{0, 1, 65535}, {1, 0, 1}});
+        assertThat(mesh.frameNames).containsExactly("stand01");
+        assertThat(mesh.frameVertices.get(0)).containsExactly(
+            11, 4, 126.5f, 10, 0, -1);
+        assertThat(mesh.frameNormalIndices.get(0))
+            .containsExactly((short)7, (short)161);
+        assertThat(mesh.glCmdTexCoordsStrip.get(0))
+            .containsExactly(0.25f, 0.5f, 0.75f, 1);
+        assertThat(mesh.glCmdVertIndexStrip.get(0)).containsExactly(0, 1);
+        assertThat(mesh.glCmdVertIndexFan.get(0)).containsExactly(1);
+        assertThat(mesh.skins).hasSize(1);
+        assertThat(mesh.skins[0]).isNull();
+    }
+
+    @Test
+    void given_modelWithoutSkins_when_readingAMissingTexture_then_usesATestPattern()
+        throws Exception
+    {
+        // 1. Arrange
+        byte[] model = smallModel(0);
+
+        // Action
+        Md2Mesh mesh = read(model, MD2_FOLDER + "missing.dds");
+
+        // Assert
+        assertThat(mesh.skinNames).isEmpty();
+        assertThat(mesh.skins).hasSize(1);
+        assertThat(mesh.skins[0].getXSize()).isEqualTo(64);
+    }
+
+    @Test
+    void given_otherFiles_when_reading_then_answersFalse() throws Exception
+    {
+        // 1. Arrange
+        byte[] otherIdent = smallModel(1);
+        otherIdent[0] = 'X';
+        byte[] otherVersion = smallModel(1);
+        otherVersion[4] = 7;
+        String path = tempDir() + "md2_other_" +
+            Thread.currentThread().getId() + ".md2";
+
+        for ( byte[] model : new byte[][] {otherIdent, otherVersion} ) {
+            try ( FileOutputStream out = new FileOutputStream(path) ) {
+                out.write(model);
+            }
+
+            // Action
+            boolean read;
+            try {
+                read = new Md2Persistence().read(path, "", new Md2Mesh(),
+                    2.0);
+            }
+            finally {
+                removeFile(path);
+            }
+
+            // Assert
+            assertThat(read).isFalse();
+        }
+    }
+
+    @Test
+    void given_truncatedOrMissingFile_when_reading_then_throws()
+    {
+        // 1. Arrange
+        byte[] model = smallModel(1);
+        byte[] truncated = Arrays.copyOf(model, model.length - 6);
+
+        // Action / Assert
+        assertThatThrownBy(() -> read(truncated, ""))
+            .isInstanceOf(IOException.class)
+            .hasMessageContaining("ends before its data");
+        assertThatThrownBy(() -> new Md2Persistence().read(
+            MD2_FOLDER + "missing.md2", "", new Md2Mesh()))
+            .isInstanceOf(IOException.class);
+    }
+}

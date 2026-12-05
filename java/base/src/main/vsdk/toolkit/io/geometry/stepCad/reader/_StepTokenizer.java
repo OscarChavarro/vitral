@@ -94,32 +94,47 @@ public class _StepTokenizer {
     }
 
     /**
-    Splits the DATA section text into individual entity strings by
-    scanning for the `;` terminator at depth 0 (not inside string
-    literals or aggregate parentheses).
+    Splits the DATA section text into individual entity strings at the `;`
+    terminators that are at depth 0 (not inside string literals or
+    aggregate parentheses). Text after the last terminator is dropped.
     */
     private static List<String> splitEntities(String text)
     {
         List<String> entities = new ArrayList<>();
-        int len = text.length();
+        int start = 0;
+        for ( int end = topLevelIndexOf(text, start, ';'); end >= 0;
+              end = topLevelIndexOf(text, start, ';') ) {
+            entities.add(text.substring(start, end));
+            start = end + 1;
+        }
+        return entities;
+    }
+
+    /**
+    Index of the first `stop` character from `from` on that is outside
+    string literals and at parenthesis depth 0, counting from `from`, or -1.
+    A `)` stop is found when it closes the depth back to 0, so from an
+    opening parenthesis this finds its matching close. A quote inside a
+    string literal is written twice (`''`).
+    */
+    private static int topLevelIndexOf(String text, int from, char stop)
+    {
         int depth = 0;
         boolean inString = false;
-        int entityStart = 0;
-
-        int i;
-        for ( i = 0; i < len; i++ ) {
+        for ( int i = from; i < text.length(); i++ ) {
             char c = text.charAt(i);
             if ( inString ) {
                 if ( c == '\'' ) {
-                    if ( i + 1 < len && text.charAt(i + 1) == '\'' ) {
+                    if ( i + 1 < text.length() && text.charAt(i + 1) == '\'' ) {
                         i++;
                     }
                     else {
                         inString = false;
                     }
                 }
+                continue;
             }
-            else if ( c == '\'' ) {
+            if ( c == '\'' ) {
                 inString = true;
             }
             else if ( c == '(' ) {
@@ -128,12 +143,11 @@ public class _StepTokenizer {
             else if ( c == ')' ) {
                 depth--;
             }
-            else if ( c == ';' && depth == 0 ) {
-                entities.add(text.substring(entityStart, i));
-                entityStart = i + 1;
+            if ( c == stop && depth == 0 ) {
+                return i;
             }
         }
-        return entities;
+        return -1;
     }
 
     /**
@@ -174,7 +188,7 @@ public class _StepTokenizer {
         }
 
         String name = body.substring(0, parenOpen).strip().toUpperCase();
-        int parenClose = lastTopLevelClose(body, parenOpen);
+        int parenClose = topLevelIndexOf(body, parenOpen, ')');
         if ( parenClose < 0 ) {
             return null;
         }
@@ -182,43 +196,6 @@ public class _StepTokenizer {
         List<String> params = splitTopLevelParams(paramsText);
 
         return new _StepEntity(id, name, params);
-    }
-
-    /**
-    Finds the matching top-level closing parenthesis for the opening
-    parenthesis at `openPos` in `text`.
-    */
-    private static int lastTopLevelClose(String text, int openPos)
-    {
-        int depth = 0;
-        boolean inString = false;
-        int i;
-        for ( i = openPos; i < text.length(); i++ ) {
-            char c = text.charAt(i);
-            if ( inString ) {
-                if ( c == '\'' ) {
-                    if ( i + 1 < text.length() && text.charAt(i + 1) == '\'' ) {
-                        i++;
-                    }
-                    else {
-                        inString = false;
-                    }
-                }
-            }
-            else if ( c == '\'' ) {
-                inString = true;
-            }
-            else if ( c == '(' ) {
-                depth++;
-            }
-            else if ( c == ')' ) {
-                depth--;
-                if ( depth == 0 ) {
-                    return i;
-                }
-            }
-        }
-        return -1;
     }
 
     /**
@@ -230,39 +207,13 @@ public class _StepTokenizer {
     static List<String> splitTopLevelParams(String text)
     {
         List<String> params = new ArrayList<>();
-        int depth = 0;
-        boolean inString = false;
-        int tokenStart = 0;
-        int len = text.length();
-        int i;
-
-        for ( i = 0; i < len; i++ ) {
-            char c = text.charAt(i);
-            if ( inString ) {
-                if ( c == '\'' ) {
-                    if ( i + 1 < len && text.charAt(i + 1) == '\'' ) {
-                        i++;
-                    }
-                    else {
-                        inString = false;
-                    }
-                }
-            }
-            else if ( c == '\'' ) {
-                inString = true;
-            }
-            else if ( c == '(' ) {
-                depth++;
-            }
-            else if ( c == ')' ) {
-                depth--;
-            }
-            else if ( c == ',' && depth == 0 ) {
-                params.add(text.substring(tokenStart, i).strip());
-                tokenStart = i + 1;
-            }
+        int start = 0;
+        for ( int end = topLevelIndexOf(text, start, ','); end >= 0;
+              end = topLevelIndexOf(text, start, ',') ) {
+            params.add(text.substring(start, end).strip());
+            start = end + 1;
         }
-        String last = text.substring(tokenStart).strip();
+        String last = text.substring(start).strip();
         if ( !last.isEmpty() ) {
             params.add(last);
         }
@@ -308,7 +259,7 @@ public class _StepTokenizer {
             throw new IllegalArgumentException(
                 "Expected aggregate token starting with '(', got: '" + token + "'");
         }
-        int close = lastTopLevelClose(t, 0);
+        int close = topLevelIndexOf(t, 0, ')');
         if ( close < 0 ) {
             throw new IllegalArgumentException(
                 "Unterminated aggregate: '" + token + "'");

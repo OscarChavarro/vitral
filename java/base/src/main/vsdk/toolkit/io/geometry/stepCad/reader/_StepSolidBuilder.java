@@ -2,8 +2,11 @@ package vsdk.toolkit.io.geometry.stepCad.reader;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
@@ -41,7 +44,12 @@ issues inherent in the circular half-edge data structure:
             .T. half as rightHalf and the .F. half as leftHalf, and
             write parentEdge on both.
   Pass 4 — Emanating half-edge: for each vertex, set
-            `emanatingHalfEdge` to any half-edge that starts from it.
+            `emanatingHalfEdge` to the first half-edge built from it.
+
+Everything is numbered in the order the faces reach it: the faces in the
+order of the CLOSED_SHELL, the vertices in the order their EDGE_CURVEs are
+first reached (start vertices, then end vertices), and the edges in that
+same EDGE_CURVE order.
 
 Orientation assumptions (same as in the writer):
   - ORIENTED_EDGE .T. → the contributing vertex for the loop position
@@ -56,9 +64,8 @@ Edge geometry tolerance:
   is irrelevant to topological reconstruction and is accepted without
   validation.  Supported geometry types include:
     - LINE               — straight edge (produced by StepWriter)
-    - SURFACE_CURVE      — parametric wrapper; the builder unwraps the
-                           3D curve reference (param[1]) for logging
-                           only; topology is unaffected.
+    - SURFACE_CURVE      — parametric wrapper around a 3D curve;
+                           topology is unaffected.
     - B_SPLINE_CURVE_WITH_KNOTS (degree 1, two control points) —
                            treated as a straight-line segment.  This is
                            valid for faces that have been planarised
@@ -73,31 +80,33 @@ public class _StepSolidBuilder {
 
     private final Map<Integer, _StepEntity> entities;
 
-    private final Map<Integer, _PolyhedralBoundedSolidVertex> vertexByVpId;
-    private final Map<Integer, Integer> ecStartVpId;
-    private final Map<Integer, Integer> ecEndVpId;
-
-    /** Per half-edge: which STEP EDGE_CURVE id it references. */
-    private final Map<_PolyhedralBoundedSolidHalfEdge, Integer> heEdgeCurveId;
-
-    /** Per half-edge: true when the ORIENTED_EDGE had orientation .T. */
-    private final Map<_PolyhedralBoundedSolidHalfEdge, Boolean> heIsForward;
-
     /**
     Scale factor applied to every vertex coordinate to convert the file's
     length unit to metres.  Detected from the SI_UNIT length entity; defaults
     to 1.0 (metres) when the unit cannot be determined.
     */
-    private double unitToMetre;
+    private final double unitToMetre;
+
+    /** Start and end VERTEX_POINT of each EDGE_CURVE, in reaching order. */
+    private final Map<Integer, Integer> ecStartVpId = new LinkedHashMap<>();
+    private final Map<Integer, Integer> ecEndVpId = new LinkedHashMap<>();
+
+    private final Map<Integer, _PolyhedralBoundedSolidVertex> vertexByVpId =
+        new HashMap<>();
+
+    /** Per EDGE_CURVE: its half-edge of orientation .T. and of .F. */
+    private final Map<Integer, _PolyhedralBoundedSolidHalfEdge> forwardHalfEdge =
+        new HashMap<>();
+    private final Map<Integer, _PolyhedralBoundedSolidHalfEdge> reverseHalfEdge =
+        new HashMap<>();
+
+    /** Every half-edge, in the order they are built. */
+    private final List<_PolyhedralBoundedSolidHalfEdge> halfEdges =
+        new ArrayList<>();
 
     private _StepSolidBuilder(Map<Integer, _StepEntity> entities)
     {
         this.entities = entities;
-        this.vertexByVpId = new HashMap<>();
-        this.ecStartVpId = new HashMap<>();
-        this.ecEndVpId = new HashMap<>();
-        this.heEdgeCurveId = new HashMap<>();
-        this.heIsForward = new HashMap<>();
         this.unitToMetre = detectLengthUnitScale();
     }
 
@@ -110,19 +119,21 @@ public class _StepSolidBuilder {
 
     private PolyhedralBoundedSolid buildInternal()
     {
-        int closedShellId = findClosedShellId();
-        List<Integer> faceIds = collectFaceIds(closedShellId);
+        _StepEntity shell = require(findClosedShellId(), "CLOSED_SHELL");
+        List<_StepEntity> faces =
+            referenced(shell.params.get(1), "ADVANCED_FACE");
 
-        collectEdgeCurveEndpoints(faceIds);
+        collectEdgeCurveEndpoints(faces);
 
         PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
 
         pass1CreateVertices(solid);
-        pass2CreateFacesAndHalfEdges(solid, faceIds);
+        pass2CreateFacesAndHalfEdges(solid, faces);
         pass3WireEdges(solid);
         pass4SetEmanatingHalfEdges();
 
-        updateMaxIds(solid);
+        solid.setMaxVertexId(vertexByVpId.size());
+        solid.setMaxFaceId(faces.size());
         return solid;
     }
 
@@ -140,116 +151,68 @@ public class _StepSolidBuilder {
             "STEP file contains no MANIFOLD_SOLID_BREP entity.");
     }
 
-    private List<Integer> collectFaceIds(int closedShellId)
+    /** The entities of an aggregate of references, of the expected type. */
+    private List<_StepEntity> referenced(String aggregate, String expectedName)
     {
-        _StepEntity shell = require(closedShellId, "CLOSED_SHELL");
-        List<String> faceAgg = _StepTokenizer.parseAggregate(shell.params.get(1));
-        List<Integer> ids = new ArrayList<>(faceAgg.size());
-        for ( String tok : faceAgg ) {
-            ids.add(_StepTokenizer.parseRef(tok));
+        List<String> tokens = _StepTokenizer.parseAggregate(aggregate);
+        List<_StepEntity> referenced = new ArrayList<>(tokens.size());
+        for ( String token : tokens ) {
+            referenced.add(require(_StepTokenizer.parseRef(token), expectedName));
         }
-        return ids;
+        return referenced;
     }
 
     /**
-    Pre-collects the start/end VERTEX_POINT ids for every EDGE_CURVE
-    reachable from the given ADVANCED_FACE list so that Pass 2 can
-    resolve vertex references without re-traversal.
-
-    Vertex positions are taken exclusively from EDGE_CURVE params[1]
-    (start VERTEX_POINT) and params[2] (end VERTEX_POINT).  The
-    geometry entity in params[3] (LINE, SURFACE_CURVE,
-    B_SPLINE_CURVE_WITH_KNOTS, etc.) is inspected only for diagnostic
-    logging and does not affect topology reconstruction.
+    The EDGE_LOOPs of the FACE_OUTER_BOUNDs and FACE_BOUNDs of the face;
+    bounds that are not in the file are skipped.
     */
-    private void collectEdgeCurveEndpoints(List<Integer> faceIds)
+    private List<_StepEntity> loopsOf(_StepEntity face)
     {
-        for ( int faceId : faceIds ) {
-            _StepEntity face = require(faceId, "ADVANCED_FACE");
-            List<String> boundsAgg =
-                _StepTokenizer.parseAggregate(face.params.get(1));
-            for ( String boundTok : boundsAgg ) {
-                int boundId = _StepTokenizer.parseRef(boundTok);
-                _StepEntity bound = entities.get(boundId);
-                if ( bound == null ) {
-                    continue;
-                }
-                int loopId = _StepTokenizer.parseRef(bound.params.get(1));
-                _StepEntity loop = require(loopId, "EDGE_LOOP");
-                List<String> oeAgg =
-                    _StepTokenizer.parseAggregate(loop.params.get(1));
-                for ( String oeTok : oeAgg ) {
-                    int oeId = _StepTokenizer.parseRef(oeTok);
-                    _StepEntity oe = require(oeId, "ORIENTED_EDGE");
-                    int ecId = _StepTokenizer.parseRef(oe.params.get(3));
+        List<_StepEntity> loops = new ArrayList<>();
+        for ( String boundToken :
+                  _StepTokenizer.parseAggregate(face.params.get(1)) ) {
+            _StepEntity bound =
+                entities.get(_StepTokenizer.parseRef(boundToken));
+            if ( bound != null ) {
+                loops.add(require(_StepTokenizer.parseRef(bound.params.get(1)),
+                    "EDGE_LOOP"));
+            }
+        }
+        return loops;
+    }
+
+    private List<_StepEntity> orientedEdgesOf(_StepEntity loop)
+    {
+        return referenced(loop.params.get(1), "ORIENTED_EDGE");
+    }
+
+    private static int edgeCurveId(_StepEntity orientedEdge)
+    {
+        return _StepTokenizer.parseRef(orientedEdge.params.get(3));
+    }
+
+    /**
+    Collects the start and end VERTEX_POINT of every EDGE_CURVE of the faces,
+    so that Pass 2 can resolve vertex references without re-traversal.
+    Vertex positions come only from EDGE_CURVE params[1] and params[2]; the
+    geometry entity in params[3] does not affect the topology.
+    */
+    private void collectEdgeCurveEndpoints(List<_StepEntity> faces)
+    {
+        for ( _StepEntity face : faces ) {
+            for ( _StepEntity loop : loopsOf(face) ) {
+                for ( _StepEntity orientedEdge : orientedEdgesOf(loop) ) {
+                    int ecId = edgeCurveId(orientedEdge);
                     if ( ecStartVpId.containsKey(ecId) ) {
                         continue;
                     }
                     _StepEntity ec = require(ecId, "EDGE_CURVE");
-                    ecStartVpId.put(ecId, _StepTokenizer.parseRef(ec.params.get(1)));
-                    ecEndVpId.put(ecId, _StepTokenizer.parseRef(ec.params.get(2)));
-                    logEdgeGeometryType(ecId, ec);
+                    ecStartVpId.put(ecId,
+                        _StepTokenizer.parseRef(ec.params.get(1)));
+                    ecEndVpId.put(ecId,
+                        _StepTokenizer.parseRef(ec.params.get(2)));
                 }
             }
-        }
-    }
-
-    /**
-    Resolves and logs the effective 3D geometry type for the given
-    EDGE_CURVE.  SURFACE_CURVE wrappers are unwrapped one level to
-    expose the underlying curve (LINE or B_SPLINE_CURVE_WITH_KNOTS).
-    B_SPLINE edges are accepted and treated as straight-line segments
-    because the faces are assumed to be planarised.
-    */
-    private void logEdgeGeometryType(int ecId, _StepEntity ec)
-    {
-        if ( ec.params.size() < 4 ) {
-            return;
-        }
-        String geomTok = ec.params.get(3).strip();
-        if ( geomTok.isEmpty() || geomTok.charAt(0) != '#' ) {
-            return;
-        }
-        int geomId;
-        try {
-            geomId = _StepTokenizer.parseRef(geomTok);
-        }
-        catch ( IllegalArgumentException ignored ) {
-            return;
-        }
-        _StepEntity geomEntity = entities.get(geomId);
-        if ( geomEntity == null ) {
-            return;
-        }
-        String geomName = geomEntity.name;
-        if ( "SURFACE_CURVE".equals(geomName) && geomEntity.params.size() >= 2 ) {
-            String innerTok = geomEntity.params.get(1).strip();
-            if ( !innerTok.isEmpty() && innerTok.charAt(0) == '#' ) {
-                try {
-                    int innerGeomId = _StepTokenizer.parseRef(innerTok);
-                    _StepEntity innerGeom = entities.get(innerGeomId);
-                    if ( innerGeom != null ) {
-                        geomName = "SURFACE_CURVE->" + innerGeom.name;
-                        if ( "B_SPLINE_CURVE_WITH_KNOTS".equals(innerGeom.name) ) {
-                            System.err.println(
-                                "[StepReader] EDGE_CURVE #" + ecId
-                                + ": geometry is " + geomName
-                                + " — treating as straight-line segment"
-                                + " (planarised solid assumed).");
-                        }
-                    }
-                }
-                catch ( IllegalArgumentException ignored ) {
-                    // inner param is not a reference; keep geomName as-is
-                }
-            }
-        }
-        else if ( "B_SPLINE_CURVE_WITH_KNOTS".equals(geomName) ) {
-            System.err.println(
-                "[StepReader] EDGE_CURVE #" + ecId
-                + ": geometry is B_SPLINE_CURVE_WITH_KNOTS"
-                + " — treating as straight-line segment"
-                + " (planarised solid assumed).");
         }
     }
 
@@ -258,30 +221,15 @@ public class _StepSolidBuilder {
 
     private void pass1CreateVertices(PolyhedralBoundedSolid solid)
     {
+        Set<Integer> vpIds = new LinkedHashSet<>(ecStartVpId.values());
+        vpIds.addAll(ecEndVpId.values());
+
         int pbsId = 1;
-        for ( int vpId : collectAllVertexPointIds() ) {
-            Vector3Dd pos = resolveVertexPosition(vpId);
-            _PolyhedralBoundedSolidVertex v =
-                new _PolyhedralBoundedSolidVertex(solid, pos, pbsId);
-            vertexByVpId.put(vpId, v);
+        for ( int vpId : vpIds ) {
+            vertexByVpId.put(vpId, new _PolyhedralBoundedSolidVertex(
+                solid, resolveVertexPosition(vpId), pbsId));
             pbsId++;
         }
-    }
-
-    private List<Integer> collectAllVertexPointIds()
-    {
-        List<Integer> vpIds = new ArrayList<>(ecStartVpId.size() * 2);
-        for ( Map.Entry<Integer, Integer> e : ecStartVpId.entrySet() ) {
-            if ( !vpIds.contains(e.getValue()) ) {
-                vpIds.add(e.getValue());
-            }
-        }
-        for ( Map.Entry<Integer, Integer> e : ecEndVpId.entrySet() ) {
-            if ( !vpIds.contains(e.getValue()) ) {
-                vpIds.add(e.getValue());
-            }
-        }
-        return vpIds;
     }
 
     private Vector3Dd resolveVertexPosition(int vpId)
@@ -299,17 +247,9 @@ public class _StepSolidBuilder {
 
     /**
     Scans the entity map for a compound entity that declares both
-    LENGTH_UNIT and SI_UNIT, extracts the SI prefix, and returns the
-    corresponding scale factor to convert to metres.
-
-    Recognised SI prefixes and their scale factors:
-      .MILLI.  → 0.001    .CENTI.  → 0.01
-      .DECI.   → 0.1      (none/$) → 1.0
-      .DECA.   → 10       .HECTO.  → 100
-      .KILO.   → 1000
-
-    Returns 1.0 (metres assumed) when no matching entity is found or the
-    prefix is unrecognised.
+    LENGTH_UNIT and SI_UNIT, and returns the scale factor of its SI prefix
+    to convert to metres: 1.0 (metres) when there is no such entity or the
+    prefix is `$` or unrecognised.
     */
     private double detectLengthUnitScale()
     {
@@ -318,35 +258,20 @@ public class _StepSolidBuilder {
                 continue;
             }
             String body = e.params.get(0);
-            if ( !body.contains("LENGTH_UNIT") || !body.contains("SI_UNIT") ) {
-                continue;
-            }
-            // Extract the SI_UNIT prefix from the compound body.
-            // The SI_UNIT sub-entity has the form: SI_UNIT(prefix,name)
-            // where prefix may be $ (none) or an enum like .MILLI.
             int siPos = body.indexOf("SI_UNIT(");
-            if ( siPos < 0 ) {
+            if ( !body.contains("LENGTH_UNIT") || siPos < 0 ) {
                 continue;
             }
+            // SI_UNIT(prefix,name), where prefix is $ or an enum like .MILLI.
             int open = siPos + "SI_UNIT(".length();
             int close = body.indexOf(')', open);
             if ( close < 0 ) {
                 continue;
             }
-            String siParams = body.substring(open, close).strip();
-            // siParams = "prefix,name" e.g. ".MILLI.,.METRE." or "$,.METRE."
+            String siParams = body.substring(open, close);
             int comma = siParams.indexOf(',');
-            String prefix = comma >= 0
-                ? siParams.substring(0, comma).strip()
-                : siParams.strip();
-            double scale = siPrefixToScale(prefix);
-            if ( scale != 1.0 ) {
-                System.err.println(
-                    "[StepReader] Length unit prefix " + prefix
-                    + " detected — scaling all vertex coordinates by "
-                    + scale + " to convert to metres.");
-            }
-            return scale;
+            String prefix = comma >= 0 ? siParams.substring(0, comma) : siParams;
+            return siPrefixToScale(prefix.strip());
         }
         return 1.0;
     }
@@ -376,16 +301,17 @@ public class _StepSolidBuilder {
     //= PASS 2: FACES, LOOPS, HALF-EDGES ==============================
 
     private void pass2CreateFacesAndHalfEdges(PolyhedralBoundedSolid solid,
-                                              List<Integer> faceIds)
+                                              List<_StepEntity> faces)
     {
         int faceSeqId = 1;
-        for ( int faceId : faceIds ) {
-            _StepEntity faceEntity = require(faceId, "ADVANCED_FACE");
+        for ( _StepEntity faceEntity : faces ) {
             _PolyhedralBoundedSolidFace face =
                 new _PolyhedralBoundedSolidFace(solid, faceSeqId);
             faceSeqId++;
             boolean faceSameSense = parseFaceSameSense(faceEntity);
-            buildLoopsForFace(face, faceEntity, faceSameSense);
+            for ( _StepEntity loop : loopsOf(faceEntity) ) {
+                buildLoop(face, loop, faceSameSense);
+            }
         }
     }
 
@@ -395,30 +321,12 @@ public class _StepSolidBuilder {
     normal (.T.), false when it is reversed (.F.).  Any parse failure
     defaults to true (no flip).
     */
-    private boolean parseFaceSameSense(_StepEntity faceEntity)
+    private static boolean parseFaceSameSense(_StepEntity faceEntity)
     {
         if ( faceEntity.params.size() < 4 ) {
             return true;
         }
         return !".F.".equals(faceEntity.params.get(3).strip());
-    }
-
-    private void buildLoopsForFace(_PolyhedralBoundedSolidFace face,
-                                   _StepEntity faceEntity,
-                                   boolean faceSameSense)
-    {
-        List<String> boundsAgg =
-            _StepTokenizer.parseAggregate(faceEntity.params.get(1));
-        for ( String boundTok : boundsAgg ) {
-            int boundId = _StepTokenizer.parseRef(boundTok);
-            _StepEntity bound = entities.get(boundId);
-            if ( bound == null ) {
-                continue;
-            }
-            int loopId = _StepTokenizer.parseRef(bound.params.get(1));
-            _StepEntity loop = require(loopId, "EDGE_LOOP");
-            buildLoop(face, loop, faceSameSense);
-        }
     }
 
     private void buildLoop(_PolyhedralBoundedSolidFace face,
@@ -428,45 +336,30 @@ public class _StepSolidBuilder {
         _PolyhedralBoundedSolidLoop loop =
             new _PolyhedralBoundedSolidLoop(face);
 
-        List<String> oeAgg =
-            _StepTokenizer.parseAggregate(loopEntity.params.get(1));
-
-        List<_PolyhedralBoundedSolidHalfEdge> halfEdges =
-            new ArrayList<>(oeAgg.size());
-
-        for ( String oeTok : oeAgg ) {
-            int oeId = _StepTokenizer.parseRef(oeTok);
-            _StepEntity oe = require(oeId, "ORIENTED_EDGE");
-            int ecId = _StepTokenizer.parseRef(oe.params.get(3));
+        for ( _StepEntity oe : orientedEdgesOf(loopEntity) ) {
+            int ecId = edgeCurveId(oe);
             // When same_sense = .F. the face normal is flipped, which means
             // the loop traversal direction is also reversed.  XOR-flipping
             // isForward restores the canonical half-edge direction so that
             // pass3 always sees exactly one .T. (rightHalf) and one .F.
             // (leftHalf) per EDGE_CURVE.
-            boolean isForward = ".T.".equals(oe.params.get(4).strip());
-            if ( !faceSameSense ) {
-                isForward = !isForward;
-            }
+            boolean isForward =
+                ".T.".equals(oe.params.get(4).strip()) == faceSameSense;
 
             int vpId = isForward
                 ? ecStartVpId.get(ecId)
                 : ecEndVpId.get(ecId);
             _PolyhedralBoundedSolidVertex v = vertexByVpId.get(vpId);
-            if ( v == null ) {
-                throw new IllegalStateException(
-                    "Vertex not found for VERTEX_POINT id " + vpId);
-            }
 
             _PolyhedralBoundedSolidHalfEdge he =
                 new _PolyhedralBoundedSolidHalfEdge(
                     v, loop, face.parentSolid);
             loop.halfEdgesList.add(he);
-            heEdgeCurveId.put(he, ecId);
-            heIsForward.put(he, isForward);
+            (isForward ? forwardHalfEdge : reverseHalfEdge).put(ecId, he);
             halfEdges.add(he);
         }
 
-        if ( halfEdges.isEmpty() ) {
+        if ( loop.halfEdgesList.size() == 0 ) {
             return;
         }
 
@@ -474,8 +367,8 @@ public class _StepSolidBuilder {
         // direction (CW from outside).  The isForward flip above corrects
         // the rightHalf/leftHalf assignment for pass3, but the list order
         // still reflects the CW traversal.  Reversing the list here restores
-        // CCW winding for rendering without affecting the per-edge direction
-        // flags already recorded in heIsForward.
+        // CCW winding for rendering without affecting the per-edge
+        // orientations already recorded.
         if ( !faceSameSense ) {
             loop.halfEdgesList.reverse();
         }
@@ -488,27 +381,9 @@ public class _StepSolidBuilder {
 
     private void pass3WireEdges(PolyhedralBoundedSolid solid)
     {
-        Map<Integer, _PolyhedralBoundedSolidHalfEdge> forwardHe =
-            new HashMap<>();
-        Map<Integer, _PolyhedralBoundedSolidHalfEdge> reverseHe =
-            new HashMap<>();
-
-        for ( Map.Entry<_PolyhedralBoundedSolidHalfEdge, Integer> entry
-              : heEdgeCurveId.entrySet() ) {
-            _PolyhedralBoundedSolidHalfEdge he = entry.getKey();
-            int ecId = entry.getValue();
-            boolean forward = heIsForward.get(he);
-            if ( forward ) {
-                forwardHe.put(ecId, he);
-            }
-            else {
-                reverseHe.put(ecId, he);
-            }
-        }
-
         for ( int ecId : ecStartVpId.keySet() ) {
-            _PolyhedralBoundedSolidHalfEdge right = forwardHe.get(ecId);
-            _PolyhedralBoundedSolidHalfEdge left = reverseHe.get(ecId);
+            _PolyhedralBoundedSolidHalfEdge right = forwardHalfEdge.get(ecId);
+            _PolyhedralBoundedSolidHalfEdge left = reverseHalfEdge.get(ecId);
             if ( right == null || left == null ) {
                 throw new IllegalStateException(
                     "EDGE_CURVE #" + ecId
@@ -529,7 +404,7 @@ public class _StepSolidBuilder {
 
     private void pass4SetEmanatingHalfEdges()
     {
-        for ( _PolyhedralBoundedSolidHalfEdge he : heEdgeCurveId.keySet() ) {
+        for ( _PolyhedralBoundedSolidHalfEdge he : halfEdges ) {
             _PolyhedralBoundedSolidVertex v = he.startingVertex;
             if ( v.emanatingHalfEdge == null ) {
                 v.emanatingHalfEdge = he;
@@ -539,27 +414,6 @@ public class _StepSolidBuilder {
 
     //=================================================================
     //= UTILITIES =====================================================
-
-    private void updateMaxIds(PolyhedralBoundedSolid solid)
-    {
-        int maxV = 0;
-        int i;
-        for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
-            int vid = solid.getVerticesList().get(i).id;
-            if ( vid > maxV ) {
-                maxV = vid;
-            }
-        }
-        int maxF = 0;
-        for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            int fid = solid.getPolygonsList().get(i).id;
-            if ( fid > maxF ) {
-                maxF = fid;
-            }
-        }
-        solid.setMaxVertexId(maxV);
-        solid.setMaxFaceId(maxF);
-    }
 
     private _StepEntity require(int id, String expectedName)
     {

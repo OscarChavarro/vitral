@@ -1,900 +1,186 @@
 package vsdk.toolkit.io.geometry;
 
-// Java basic classes
+import java.io.BufferedInputStream;
 import java.io.File;
-import java.io.FileReader;
-import java.io.BufferedReader;
-import java.io.StreamTokenizer;
-import java.io.InputStreamReader;
 import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.zip.GZIPInputStream;
 
-// VSDK Classes
-import vsdk.toolkit.common.dataStructures.ArrayListOfDoubles;
 import vsdk.toolkit.common.dataStructures.ArrayListOfInts;
-import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.environment.background.Background;
-import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.environment.material.SimpleMaterial;
-import vsdk.toolkit.environment.light.Light;
-import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.PersistenceElement;
 
+/**
+Reader of the geometry of VRML 97 files (.wrl), plain or compressed with
+gzip.
+
+<p>Each `Shape` whose geometry is an `IndexedFaceSet` becomes a body with a
+triangle mesh: the polygons of `coordIndex` are split in fans of triangles,
+and the colors of a `Color` node are kept as vertex colors when there is one
+for each point. Shapes are found inside every node with `children`
+(`Transform`, `Group`, `Collision`...). A `Transform` places its children
+with its `translation` and `rotation`; its `scale`, `center` and
+`scaleOrientation` are not applied. Appearances, lights, cameras and the
+other geometry nodes are not imported.</p>
+*/
 public class ReaderVrml extends PersistenceElement
 {
-    private static BufferedReader processHeader(File inSceneFileFd)
-        throws Exception
+    private final ArrayList<SimpleBody> bodies;
+
+    private ReaderVrml(ArrayList<SimpleBody> bodies)
     {
-        BufferedReader br;
-
-        //-----------------------------------------------------------------
-        FileInputStream fis = new FileInputStream(inSceneFileFd);
-
-        byte magic[];
-        magic = new byte[1];
-        readBytes(fis, magic);
-
-        if ( magic[0] != '#' ) {
-            // Trying to process file as gzipped wrl
-            fis.close();
-
-            try {
-                fis = new FileInputStream(inSceneFileFd);
-                GZIPInputStream gis = new GZIPInputStream(fis);
-
-                readBytes(gis, magic);
-                if ( magic[0] != '#' ) {
-                    return null;
-                }
-
-                br = new BufferedReader(new InputStreamReader(gis));
-                return br;
-            }
-            catch ( Exception e ) {
-                System.out.println(inSceneFileFd.getAbsolutePath() + "*** - ERROR: Wrong format (not a gzipped file)!");
-                return null;
-            }
-        }
-        fis.close();
-
-        //-----------------------------------------------------------------
-        br = new BufferedReader(new FileReader(inSceneFileFd));
-        return br;
+        this.bodies = bodies;
     }
 
-    private static void skipGroup(StreamTokenizer parser)
-    {
-        int tokenType;
-        int level = 0;
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-            switch (tokenType) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD: break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '{' ) {
-                            level++;
-                          }
-                          else if ( content == '}' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 ) {
-                return;
-            }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-    }
-
-    private static boolean readVertexPositions(StreamTokenizer parser, TriangleMesh mesh)
-    {
-        //-----------------------------------------------------------------
-        int tokenType;
-        int level = 0;
-        boolean inside = false;
-
-        ArrayListOfDoubles vals = new ArrayListOfDoubles(100000);
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-
-            switch ( tokenType ) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                if ( parser.sval.toLowerCase().equals("point") ) {
-                    inside = true;
-                }
-                else if ( inside ) {
-                    double val;
-                    try {
-                        val = Double.parseDouble(parser.sval);
-                    }
-                    catch ( Exception e ) {
-                        System.out.println("Parse error trying to read double at readVertexPositions, number expected, recieved \"" + parser.sval + "\".");
-                        return false;
-                    }
-                    vals.add(val);
-                }
-                break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '{' ) {
-                            level++;
-                          }
-                          else if ( content == '}' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 && inside ) {
-                break;
-            }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-
-        //-----------------------------------------------------------------
-        int i;
-        double v[];
-
-        mesh.initVertexPositionsArray(vals.size());
-        v = mesh.getVertexPositions();
-        for ( i = 0; i < vals.size(); i++ ) {
-            v[i] = vals.get(i);
-        }
-        return true;
-    }
-
-    private static boolean readVertexColors(StreamTokenizer parser, TriangleMesh mesh)
-    {
-        //-----------------------------------------------------------------
-        int tokenType;
-        int level = 0;
-        int i = 0;
-        boolean inside = false;
-
-        ArrayListOfDoubles vals = new ArrayListOfDoubles(100000);
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-            switch ( tokenType ) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                if ( parser.sval.toLowerCase().equals("color") && i > 1 ) {
-                    inside = true;
-                }
-                else if ( inside && parser.sval.charAt(0) == 'e' ) {
-                    // Exponent!
-                }
-                else if ( inside ) {
-                    double val;
-                    try {
-                        val = Double.parseDouble(parser.sval);
-                    }
-                    catch ( Exception e ) {
-                        System.out.println("Parse error trying to read double at readVertexColors, number expected, recieved \"" + parser.sval + "\".");
-                        return false;
-                    }
-                    vals.add(val);
-                }
-                break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '{' ) {
-                            level++;
-                          }
-                          else if ( content == '}' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 && inside ) {
-                break;
-            }
-            i++;
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-
-        //-----------------------------------------------------------------
-        mesh.initVertexColorsArray();
-        double c[];
-        c = mesh.getVertexColors();
-        for ( i = 0; i < vals.size() && i < c.length; i++ ) {
-            c[i] = vals.get(i);
-        }
-        return true;
-    }
-
-    private static boolean readPolygons(StreamTokenizer parser, TriangleMesh mesh)
-    {
-        //-----------------------------------------------------------------
-        int tokenType;
-        int level = 0;
-        boolean inside = false;
-
-        ArrayListOfInts vals = new ArrayListOfInts(100000);
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-
-            switch ( tokenType ) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                int val;
-                try {
-                    val = Integer.parseInt(parser.sval);
-                }
-                catch ( Exception e ) {
-                    System.out.println("Parse error trying to read integer at readPolygons, number expected, recieved \"" + parser.sval + "\".");
-                    return false;
-                }
-                vals.add(val);
-                break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '[' ) {
-                            level++;
-                          }
-                          else if ( content == ']' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 && inside ) {
-                break;
-            }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-
-        //-----------------------------------------------------------------
-        int i;
-        int n;
-        int triangleCount;
-        int index;
-
-        for ( i = 0, n = 0, triangleCount = 0; i < vals.size(); i++ ) {
-            index = vals.get(i);
-            if ( index == -1 ) {
-                if ( n >= 3 ) {
-                    triangleCount += (n-2);
-                }
-                n = 0;
-            }
-            else {
-                n++;
-            }
-        }
-
-        int t[];
-        int p0 = 0;
-        int p1 = 0;
-        int p2;
-        int j;
-        int k;
-        int tindex;
-
-        mesh.initTriangleArrays(triangleCount);
-        t = mesh.getTriangleIndexes();
-
-        for ( i = 0, n = 0, tindex = 0; i < vals.size(); i++ ) {
-            index = vals.get(i);
-            if ( index == -1 ) {
-                for ( j = n, k = 0; n >=3 && j > 0; j--, k++ ) {
-                    index = vals.get(i-j);
-
-                    if( k == 0 ) {
-                        p0 = index;
-                    }
-                    else if( k == 1 ) {
-                        p1 = index;
-                    }
-                    else {
-                        p2 = index;
-                        // Add a triangle over <p0, p1, p2>
-                        t[3*tindex+0] = p0;
-                        t[3*tindex+1] = p1;
-                        t[3*tindex+2] = p2;
-                        tindex++;
-                        //
-                        p1 = index;
-                    }
-                }
-                n = 0;
-            }
-            else {
-                n++;
-            }
-        }
-        return true;
-    }
-
-    private static void processTransformationChildren(
-        StreamTokenizer parser,
-        ArrayList<SimpleBody> simpleBodiesArray,
-        ArrayList<Light> lightsArray,
-        ArrayList<Background> backgroundsArray,
-        ArrayList<Camera> camerasArray,
-        Matrix4x4d M)
-    {
-        int tokenType;
-        int level = 0;
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-            switch (tokenType) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                processGroup(parser, simpleBodiesArray, lightsArray, backgroundsArray, camerasArray, M);
-                break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '[' ) {
-                            level++;
-                          }
-                          else if ( content == ']' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 ) {
-                return;
-            }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-    }
-
-    private static Matrix4x4d processRotation(StreamTokenizer parser)
-    {
-        Matrix4x4d R = new Matrix4x4d();
-        int i = 0;
-        double vals[];
-        vals = new double[4];
-        int tokenType;
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                return R;
-            }
-            switch (tokenType) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                double val;
-                try {
-                    val = Double.parseDouble(parser.sval);
-                }
-                catch ( Exception e ) {
-                    System.out.println("Parse error trying to read double at processRotation, number expected, recieved \"" + parser.sval + "\".");
-                    return null;
-                }
-                vals[i] = val;
-                break;
-              default:
-                return R;
-            }
-            i++;
-        } while ( tokenType != StreamTokenizer.TT_EOF && i <= 3 );
-
-        R = R.axisRotation(vals[3], vals[0], vals[1], vals[2]);
-        return R;
-    }
-
-    private static void processTransformGroup(
-        StreamTokenizer parser,
-        ArrayList<SimpleBody> simpleBodiesArray,
-        ArrayList<Light> lightsArray,
-        ArrayList<Background> backgroundsArray,
-        ArrayList<Camera> camerasArray,
-        Matrix4x4d M)
-    {
-        int tokenType;
-        int level = 0;
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-            switch (tokenType) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                if ( parser.sval.equals("rotation") ) {
-                    Matrix4x4d R;
-                    R = processRotation(parser);
-                    if ( R == null ) {
-                        return;
-                    }
-                    M = M.multiply(R);
-                }
-                else if ( parser.sval.equals("children") ) {
-                    processTransformationChildren(parser, simpleBodiesArray, lightsArray, backgroundsArray, camerasArray, M);
-                }
-                break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '{' ) {
-                            level++;
-                          }
-                          else if ( content == '}' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 ) {
-                return;
-            }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-    }
-
-    private static boolean readBoolean(StreamTokenizer parser)
-    {
-        int tokenType;
-        boolean val = false;
-
-        try {
-            tokenType = parser.nextToken();
-        }
-        catch ( Exception e ) {
-            return false;
-        }
-        switch ( tokenType ) {
-          case StreamTokenizer.TT_EOL: break;
-          case StreamTokenizer.TT_EOF: break;
-          case StreamTokenizer.TT_WORD:
-            if ( parser.sval.toLowerCase().equals("true") ) {
-                val = true;
-            }
-            break;
-          default:
-            return false;
-        }
-        return val;
-    }
-
-    private static SimpleMaterial defaultMaterial()
-    {
-        SimpleMaterial m = new SimpleMaterial();
-
-        m = m.withAmbient(new ColorRgb(0.2, 0.2, 0.2));
-        m = m.withDiffuse(new ColorRgb(0.5, 0.9, 0.5));
-        m = m.withSpecular(new ColorRgb(1, 1, 1));
-        m = m.withDoubleSided(false);
-        return m;
-    }
-
-    private static TriangleMesh processIndexedFaceGroup(
-        StreamTokenizer parser)
-    {
-        int tokenType;
-        int level = 0;
-        TriangleMesh mesh;
-
-        mesh = new TriangleMesh();
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-            switch (tokenType) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                if ( parser.sval.equals("solid") ) {
-                    // Value ignored!
-                    readBoolean(parser);
-                }
-                if ( parser.sval.equals("colorPerVertex") ) {
-                    // Value ignored!
-                    readBoolean(parser);
-                }
-                else if ( parser.sval.equals("coord") ) {
-                    if ( !readVertexPositions(parser, mesh) ) {
-                        return null;
-                    }
-                }
-                else if ( parser.sval.equals("color") ) {
-                    if ( !readVertexColors(parser, mesh) ) {
-                        return null;
-                    }
-                }
-                else if ( parser.sval.equals("coordIndex") ) {
-                    if ( !readPolygons(parser, mesh) ) {
-                        return null;
-                    }
-                }
-                else {
-                    skipGroup(parser);
-                }
-                break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '{' ) {
-                            level++;
-                          }
-                          else if ( content == '}' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 ) {
-                break;
-            }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-
-        //-----------------------------------------------------------------
-        return mesh;
-    }
-
-    private static Geometry processGeometryGroup(
-        StreamTokenizer parser,
-        ArrayList<SimpleBody> simpleBodiesArray,
-        ArrayList<Light> lightsArray,
-        ArrayList<Background> backgroundsArray,
-        ArrayList<Camera> camerasArray,
-        Matrix4x4d M)
-    {
-        int tokenType;
-        int level = 0;
-        Geometry g = null;
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-            switch (tokenType) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                if ( parser.sval.equals("IndexedFaceSet") ) {
-                    g = processIndexedFaceGroup(parser);
-                }
-                else {
-                    skipGroup(parser);
-                }
-                break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '{' ) {
-                            level++;
-                          }
-                          else if ( content == '}' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 ) {
-                break;
-            }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-
-        //-----------------------------------------------------------------
-        return g;
-    }
-
-    private static void processShapeGroup(
-        StreamTokenizer parser,
-        ArrayList<SimpleBody> simpleBodiesArray,
-        ArrayList<Light> lightsArray,
-        ArrayList<Background> backgroundsArray,
-        ArrayList<Camera> camerasArray,
-        Matrix4x4d M)
-    {
-        int tokenType;
-        int level = 0;
-        SimpleBody thing;
-        Matrix4x4d R = new Matrix4x4d(M);
-        Vector3Dd position = M.extractTranslation();
-        Geometry g = null;
-
-        R = R.withoutTranslation();
-
-        thing = new SimpleBody();
-        thing.setPosition(position);
-        thing.setRotation(R);
-        thing.setRotationInverse(R.inverse());
-        thing.setMaterial(defaultMaterial());
-
-        do {
-            try {
-                tokenType = parser.nextToken();
-            }
-            catch ( Exception e ) {
-                break;
-            }
-            switch (tokenType) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                if ( parser.sval.equals("geometry") ) {
-                    g = processGeometryGroup(parser, simpleBodiesArray, lightsArray, backgroundsArray, camerasArray, M);
-                }
-                else {
-                    processGroup(parser, simpleBodiesArray, lightsArray, backgroundsArray, camerasArray, M);
-                }
-                break;
-              default:
-                if ( parser.ttype != '\"' ) {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '{' ) {
-                            level++;
-                          }
-                          else if ( content == '}' ) {
-                            level--;
-                        }
-                    }
-                }
-                break;
-            }
-            if ( level == 0 ) {
-                break;
-            }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-
-        //-----------------------------------------------------------------
-        if ( g != null ) {
-            thing.setGeometry(g);
-            simpleBodiesArray.add(thing);
-        }
-    }
-
-    private static void processGroup(
-        StreamTokenizer parser,
-        ArrayList<SimpleBody> simpleBodiesArray,
-        ArrayList<Light> lightsArray,
-        ArrayList<Background> backgroundsArray,
-        ArrayList<Camera> camerasArray,
-        Matrix4x4d M)
-    {
-        if ( parser.sval.equals("WorldInfo") ) {
-            skipGroup(parser);
-        }
-        else if ( parser.sval.equals("Transform") ) {
-            processTransformGroup(parser, simpleBodiesArray, lightsArray, backgroundsArray, camerasArray, M);
-        }
-        else if ( parser.sval.equals("Shape") ) {
-            processShapeGroup(parser, simpleBodiesArray, lightsArray, backgroundsArray, camerasArray, M);
-        }
-        else {
-            skipGroup(parser);
-        }
-    }
-
+    /**
+    Adds to the scene a body for each indexed face set of the file.
+    @throws IOException when the file is not VRML or its syntax is wrong
+    */
     public static void
     importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleScene)
         throws Exception
     {
-        BufferedReader br;
+        String text = readText(inSceneFileFd);
 
-        br = processHeader(inSceneFileFd);
+        if ( !text.startsWith("#") ) {
+            throw new IOException("\"" + inSceneFileFd +
+                "\" is not a VRML file: it does not start with a #VRML line");
+        }
+        ReaderVrml reader = new ReaderVrml(inoutSimpleScene.getSimpleBodies());
+        for ( _ReaderVrmlNode node : _ReaderVrmlParser.parse(text) ) {
+            reader.readNode(node, new Matrix4x4d());
+        }
+    }
 
-        if ( br == null ) {
+    /** The text of the file, which may be compressed with gzip. */
+    private static String readText(File file) throws IOException
+    {
+        try ( InputStream in =
+                  new BufferedInputStream(new FileInputStream(file)) ) {
+            in.mark(2);
+            boolean compressed = in.read() == 0x1F && in.read() == 0x8B;
+            in.reset();
+            InputStream content = compressed ? new GZIPInputStream(in) : in;
+            return new String(content.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** Reads a node placed by the transformation. */
+    private void readNode(_ReaderVrmlNode node, Matrix4x4d transformation)
+        throws IOException
+    {
+        if ( node.type.equals("Shape") ) {
+            readShape(node, transformation);
             return;
         }
+        Matrix4x4d placement = transformation;
+        if ( node.type.equals("Transform") ) {
+            double[] t = node.numbers("translation", 0, 0, 0);
+            double[] r = node.numbers("rotation", 0, 0, 1, 0);
+            placement = transformation
+                .multiply(new Matrix4x4d().translation(t[0], t[1], t[2]))
+                .multiply(new Matrix4x4d().axisRotation(r[3], r[0], r[1],
+                    r[2]));
+        }
+        for ( _ReaderVrmlNode child : node.nodes("children") ) {
+            readNode(child, placement);
+        }
+    }
 
-        //-----------------------------------------------------------------
-        ArrayList<SimpleBody> simpleBodiesArray;
-        ArrayList<Light> lightsArray;
-        ArrayList<Background> backgroundsArray;
-        ArrayList<Camera> camerasArray;
+    private void readShape(_ReaderVrmlNode shape, Matrix4x4d transformation)
+        throws IOException
+    {
+        _ReaderVrmlNode geometry = shape.node("geometry");
 
-        simpleBodiesArray = inoutSimpleScene.getSimpleBodies();
-        lightsArray = inoutSimpleScene.getLights();
-        backgroundsArray = inoutSimpleScene.getBackgrounds();
-        camerasArray = inoutSimpleScene.getCameras();
+        if ( geometry == null || !geometry.type.equals("IndexedFaceSet") ) {
+            return;
+        }
+        bodies.add(_ImportedBody.create(indexedFaceSet(geometry),
+            transformation, _ImportedBody.defaultMaterial(false)));
+    }
 
-        //-----------------------------------------------------------------
-        StreamTokenizer parser = new StreamTokenizer(br);
+    private static TriangleMesh indexedFaceSet(_ReaderVrmlNode faceSet)
+        throws IOException
+    {
+        TriangleMesh mesh = new TriangleMesh();
+        _ReaderVrmlNode coordinate = faceSet.node("coord");
+        _ReaderVrmlNode color = faceSet.node("color");
+        double[] points = coordinate == null ? new double[0] :
+            coordinate.numbers("point");
+        int numPoints = points.length / 3;
 
-        parser.resetSyntax();
-        parser.eolIsSignificant(true);
-        parser.slashSlashComments(false);
-        parser.slashStarComments(false);
-        parser.commentChar('#');
-        parser.quoteChar('\"');
-        parser.whitespaceChars(' ', ' ');
-        parser.whitespaceChars(',', ',');
-        parser.whitespaceChars('\t', '\t');
-        parser.whitespaceChars('\n', '\n');
-        parser.whitespaceChars('\r', '\r');
-        parser.wordChars('A', 'Z');
-        parser.wordChars('a', 'z');
-        parser.wordChars('0', '9');
-        parser.wordChars('&', '&');
-        parser.wordChars('(', '(');
-        parser.wordChars(')', ')');
-        parser.wordChars('-', '-');
-        parser.wordChars('_', '_');
-        parser.wordChars('.', '.');
-        parser.wordChars('/', '/');
-        parser.wordChars('!', '!');
-        parser.wordChars('$', '$');
-        parser.wordChars('%', '%');
-        parser.wordChars('\'', '\'');
-        parser.wordChars('*', '*');
-        parser.wordChars('+', '+');
-        parser.wordChars(':', ':');
-        parser.wordChars(';', ';');
-        parser.wordChars('<', '<');
-        parser.wordChars('=', '=');
-        parser.wordChars('>', '>');
-        parser.wordChars('?', '?');
-        parser.wordChars('@', '@');
-        parser.wordChars('|', '|');
-        parser.wordChars('\\', '\\');
-        parser.wordChars('~', '~');
-        parser.wordChars(169, 169); // Copyright
-        parser.wordChars('`', '`');
-        // Note that following delimiters are outsiders: '{', '}', '[', ']'.
-
-        // Important: do not use parsenumbers, as this functionality doesn't
-        // recognize numbers in scientific notation (with exponents)
-        //parser.parseNumbers();
-
-        int tokenType;
-        long line = 0;
-        int group = 0;
-        int level = 0;
-
-        do {
-            try {
-                tokenType = parser.nextToken();
+        mesh.initVertexPositionsArray(numPoints);
+        System.arraycopy(points, 0, mesh.getVertexPositions(), 0,
+            3 * numPoints);
+        if ( color != null && faceSet.bool("colorPerVertex", true) &&
+             !faceSet.hasField("colorIndex") ) {
+            double[] colors = color.numbers("color");
+            if ( colors.length == 3 * numPoints ) {
+                mesh.initVertexColorsArray();
+                System.arraycopy(colors, 0, mesh.getVertexColors(), 0,
+                    colors.length);
             }
-            catch ( Exception e ) {
-                break;
-            }
-            switch (tokenType) {
-              case StreamTokenizer.TT_EOL: break;
-              case StreamTokenizer.TT_EOF: break;
-              case StreamTokenizer.TT_WORD:
-                Matrix4x4d M;
+        }
 
-                M = new Matrix4x4d();
-                processGroup(parser, simpleBodiesArray, lightsArray, backgroundsArray, camerasArray, M);
-                break;
-              default:
-                if ( parser.ttype == '\"' ) {
-                    //System.out.println("STRING " + parser.sval);
-                  }
-                  else {
-                    // Only supposed to contain '{' or '}'
-                    String report;
-                    report = parser.toString();
-                    if ( report.length() >= 8 ) {
-                        char content = report.charAt(7);
-                        if ( content == '{' ) {
-                            //System.out.println("{ MARK");
-                            level++;
-                          }
-                          else if ( content == '}' ) {
-                            //System.out.println("} MARK");
-                            level--;
-                          } else {
-                            // Nothing is done, as this is and unknown token,
-                            // posibly corresponding to an empty token (i.e.
-                            // a comment line with no real information)
-                            //System.out.println("Other: " + content);
-                        }
-                    }
+        int[] triangles = fanTriangles(faceSet.numbers("coordIndex"),
+            numPoints);
+        mesh.initTriangleArrays(triangles.length / 3);
+        System.arraycopy(triangles, 0, mesh.getTriangleIndexes(), 0,
+            triangles.length);
+        mesh.calculateNormals();
+        return mesh;
+    }
+
+    /**
+    Splits each polygon of the index list in a fan of triangles around its
+    first point. Polygons end with -1 or with the list; polygons with less
+    than three points or with points that do not exist are left out.
+    */
+    private static int[] fanTriangles(double[] indexes, int numPoints)
+    {
+        ArrayListOfInts triangles = new ArrayListOfInts(
+            Math.max(3 * indexes.length, 1));
+        int start = 0;
+        int i;
+        int j;
+
+        for ( i = 0; i <= indexes.length; i++ ) {
+            if ( i < indexes.length && indexes[i] != -1 ) {
+                continue;
+            }
+            if ( i - start >= 3 && pointsExist(indexes, start, i, numPoints) ) {
+                for ( j = start + 1; j + 1 < i; j++ ) {
+                    triangles.add((int)indexes[start]);
+                    triangles.add((int)indexes[j]);
+                    triangles.add((int)indexes[j + 1]);
                 }
-                break;
             }
-        } while ( tokenType != StreamTokenizer.TT_EOF );
-
-/*
-        System.out.print(inSceneFileFd.getAbsolutePath());
-
-        if ( level == 0 ) { 
-            System.out.println(" OKOK!");
+            start = i + 1;
         }
-        else {
-            System.out.println(" BADBAD: Final level " + level);
+
+        int[] result = new int[triangles.size()];
+        for ( i = 0; i < result.length; i++ ) {
+            result[i] = triangles.get(i);
         }
-        System.exit(0);
-*/
+        return result;
+    }
+
+    private static boolean pointsExist(double[] indexes, int start, int end,
+        int numPoints)
+    {
+        int i;
+
+        for ( i = start; i < end; i++ ) {
+            if ( indexes[i] < 0 || indexes[i] >= numPoints ) {
+                return false;
+            }
+        }
+        return true;
     }
 }

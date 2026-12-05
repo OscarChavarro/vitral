@@ -15,6 +15,8 @@ import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.Map;
 
+import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidValidationEngine;
 import vsdk.toolkit.io.PersistenceElement;
@@ -49,9 +51,9 @@ The reader orchestrates three collaborators:
   - `PolyhedralBoundedSolidValidationEngine.validateIntermediate` — post-
                           construction integrity check.
 
-If validation fails after construction the solid is still returned, but
-a warning is printed to stderr so that callers can decide whether to
-proceed or abort.
+If validation fails after construction the solid is still returned, with
+a warning through `Logger`, so that callers can decide whether to proceed
+or abort.
 */
 public class StepReader extends PersistenceElement {
 
@@ -98,8 +100,8 @@ public class StepReader extends PersistenceElement {
         PolyhedralBoundedSolid solid = _StepSolidBuilder.build(entities);
 
         if ( !PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid) ) {
-            System.err.println(
-                "StepReader: reconstructed solid failed validateIntermediate. "
+            Logger.reportMessage(null, VSDK.WARNING, "StepReader.readSolid",
+                "The reconstructed solid failed validateIntermediate. "
                 + "The source STEP file may not satisfy manifold assumptions.");
         }
 
