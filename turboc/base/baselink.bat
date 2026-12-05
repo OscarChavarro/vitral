@@ -585,146 +585,247 @@ if errorlevel 1 goto L02017
 type TLIB.LOG
 goto error
 :L02017
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\PATH.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PATH.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\FILECHAN.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\FILECHAN.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02018
 type TLIB.LOG
 goto error
 :L02018
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\FILECHAN.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\FILECHAN.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\PERSELEM.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PERSELEM.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02019
 type TLIB.LOG
 goto error
 :L02019
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\PERSELEM.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PERSELEM.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\FILELOCA.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\FILELOCA.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02020
 type TLIB.LOG
 goto error
 :L02020
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\FILELOCA.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\FILELOCA.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\FILUNCWR.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\FILUNCWR.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02021
 type TLIB.LOG
 goto error
 :L02021
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\FILUNCWR.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\FILUNCWR.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\PIPINPST.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PIPINPST.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02022
 type TLIB.LOG
 goto error
 :L02022
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\PIPINPST.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PIPINPST.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\PIPOUTST.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PIPOUTST.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02023
 type TLIB.LOG
 goto error
 :L02023
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\PIPOUTST.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PIPOUTST.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\MAT2X2PR.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\MAT2X2PR.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02024
 type TLIB.LOG
 goto error
 :L02024
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\MAT2X2PR.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\MAT2X2PR.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\VEC3DPRI.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\VEC3DPRI.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02025
 type TLIB.LOG
 goto error
 :L02025
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\VEC3DPRI.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\VEC3DPRI.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\DIALPERS.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\DIALPERS.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02026
 type TLIB.LOG
 goto error
 :L02026
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\DIALPERS.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\DIALPERS.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\ENVIPERS.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\ENVIPERS.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02027
 type TLIB.LOG
 goto error
 :L02027
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\ENVIPERS.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\ENVIPERS.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\WRITEOBJ.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\WRITEOBJ.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02028
 type TLIB.LOG
 goto error
 :L02028
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\WRITEOBJ.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\WRITEOBJ.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\WRITEGTS.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\WRITEGTS.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02029
 type TLIB.LOG
 goto error
 :L02029
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\WRITEGTS.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\WRITEGTS.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\WRITEVTK.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\WRITEVTK.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02030
 type TLIB.LOG
 goto error
 :L02030
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\WRITEVTK.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\WRITEVTK.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\READEOBJ.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\READEOBJ.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02031
 type TLIB.LOG
 goto error
 :L02031
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\READEOBJ.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\READEOBJ.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\READEPLY.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\READEPLY.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02032
 type TLIB.LOG
 goto error
 :L02032
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\READEPLY.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\READEPLY.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\REAPLYRE.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\REAPLYRE.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02033
 type TLIB.LOG
 goto error
 :L02033
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\REAPLYRE.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\REAPLYRE.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\REAMITSC.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\REAMITSC.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02034
 type TLIB.LOG
 goto error
 :L02034
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\REAMITSC.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\REAMITSC.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\IMAGPERS.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\IMAGPERS.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02035
 type TLIB.LOG
 goto error
 :L02035
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\IMAGPERS.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\IMAGPERS.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\IMAGPRGB.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\IMAGPRGB.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02036
 type TLIB.LOG
 goto error
 :L02036
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\IMAGPRGB.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\IMAGPRGB.OBJ > TLIB.LOG
+=======
+echo BASEIO.LIB Adding BUILDTC\PARCURPE.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PARCURPE.OBJ > TLIB.LOG
+>>>>>>> Stashed changes
 find "Error:" TLIB.LOG > NUL
 if errorlevel 1 goto L02037
 type TLIB.LOG
 goto error
 :L02037
+<<<<<<< Updated upstream
 echo BASEIO.LIB Adding BUILDTC\PARCURPE.OBJ
 tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PARCURPE.OBJ > TLIB.LOG
 find "Error:" TLIB.LOG > NUL
@@ -767,6 +868,43 @@ if errorlevel 1 goto L02043
 type TLIB.LOG
 goto error
 :L02043
+=======
+echo BASEIO.LIB Adding BUILDTC\PABICUPP.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\PABICUPP.OBJ > TLIB.LOG
+find "Error:" TLIB.LOG > NUL
+if errorlevel 1 goto L02038
+type TLIB.LOG
+goto error
+:L02038
+echo BASEIO.LIB Adding BUILDTC\RGCOPAPE.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\RGCOPAPE.OBJ > TLIB.LOG
+find "Error:" TLIB.LOG > NUL
+if errorlevel 1 goto L02039
+type TLIB.LOG
+goto error
+:L02039
+echo BASEIO.LIB Adding BUILDTC\READALTI.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\READALTI.OBJ > TLIB.LOG
+find "Error:" TLIB.LOG > NUL
+if errorlevel 1 goto L02040
+type TLIB.LOG
+goto error
+:L02040
+echo BASEIO.LIB Adding BUILDTC\REMIQUGR.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\REMIQUGR.OBJ > TLIB.LOG
+find "Error:" TLIB.LOG > NUL
+if errorlevel 1 goto L02041
+type TLIB.LOG
+goto error
+:L02041
+echo BASEIO.LIB Adding BUILDTC\REMITRGR.OBJ
+tlib BUILD\BASEIO.LIB /C /E /P64 +BUILDTC\REMITRGR.OBJ > TLIB.LOG
+find "Error:" TLIB.LOG > NUL
+if errorlevel 1 goto L02042
+type TLIB.LOG
+goto error
+:L02042
+>>>>>>> Stashed changes
 del BUILD\BASEGUI.LIB > NUL
 echo BASEGUI.LIB Adding BUILDTC\CONTSPEC.OBJ
 tlib BUILD\BASEGUI.LIB /C /E /P64 +BUILDTC\CONTSPEC.OBJ > TLIB.LOG

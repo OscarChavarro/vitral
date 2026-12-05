@@ -59,12 +59,20 @@ Ray* SimpleBodyGroup::doIntersectionFirstHit(const Ray& inputRay)
     Ray* nearestHit = 0;
 
     for (long int i = 0; i < bodies.size(); i++) {
+<<<<<<< Updated upstream
         if ( bodies.get(i) == 0 ) continue;
         RayHit hit;
         if ( bodies.get(i)->doIntersectionFirstHit(myRay, &hit) && hit.getRay() != 0 ) {
             const double t = hit.getRay()->getT() / groupLength;
             if ( t < inOutRay.getT() ) {
                 inOutRay = inOutRay.withT(t);
+=======
+        if ( bodies.get(i) == 0 || bodies.get(i)->getGeometry() == 0 ) continue;
+        RayHit hit;
+        if ( bodies.get(i)->getGeometry()->doIntersectionFirstHit(myRay, &hit) && hit.getRay() != 0 ) {
+            if ( hit.getRay()->getT() < inOutRay.getT() ) {
+                inOutRay = inOutRay.withT(hit.getRay()->getT());
+>>>>>>> Stashed changes
                 if ( nearestHit != 0 ) delete nearestHit;
                 nearestHit = new Ray(inOutRay);
             }

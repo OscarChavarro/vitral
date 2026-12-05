@@ -1,6 +1,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
+<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.cpp
 #include "vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.h"
+=======
+#include "GeometryWorkspaceTestWorker.h"
+>>>>>>> Stashed changes:turboc/base/src/test/GeometryWorkspaceTestWorker.cpp
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"

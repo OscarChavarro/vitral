@@ -143,8 +143,16 @@ _PolyhedralBoundedSolidFace* Intersector::faceContactOf(
 {
     _PolyhedralBoundedSolidFace** found = faceContacts.get(v);
 
+<<<<<<< Updated upstream
     return found == NULL ? NULL : *found;
 }
+=======
+    for ( i = 0; i < sonv.size(); i++ ) {
+        if ( sonv.get(i).v == he->startingVertex && sonv.get(i).f == f ) {
+            return;
+        }
+    }
+>>>>>>> Stashed changes
 
 BOOLEAN Intersector::isFree(_PolyhedralBoundedSolidVertex* v)
 {
@@ -157,8 +165,17 @@ BOOLEAN Intersector::touches(_PolyhedralBoundedSolidVertex* v,
 {
     _PolyhedralBoundedSolidVertex* other = vertexContactOf(v);
 
+<<<<<<< Updated upstream
     if ( other == NULL ) {
         return faceContactOf(v) == face;
+=======
+    for ( i = 0; i < sonvv.size(); i++ ) {
+        const _PolyhedralBoundedSolidSetOperatorVertexVertex& elem = sonvv.get(i);
+        if ( (BvsA == 0 && elem.va == a && elem.vb == b) ||
+             (BvsA != 0 && elem.va == b && elem.vb == a) ) {
+            return;
+        }
+>>>>>>> Stashed changes
     }
     _PolyhedralBoundedSolidHalfEdge* he = other->emanatingHalfEdge;
     do {
@@ -281,6 +298,7 @@ void Intersector::joinVerticesWithEdges(int solid)
 
 void Intersector::joinVerticesWithFaces(int solid)
 {
+<<<<<<< Updated upstream
     PolyhedralBoundedSolid* other = solids[1 - solid];
     Faces faces;
     int i;
@@ -292,6 +310,17 @@ void Intersector::joinVerticesWithFaces(int solid)
         int nearest = -1;
         double best = reachDistance;
         if ( !isFree(v) ) {
+=======
+    _PolyhedralBoundedSolidFace* f;
+    _PolyhedralBoundedSolidEdge* generatedEdge;
+    long i;
+
+    for ( i = 0; i < faceSolid->getPolygonsList().size(); i++ ) {
+        if ( i < faceBoxes.size() &&
+             faceBoxes.get(i)->segmentSeparatedFrom(
+                 e->rightHalf->startingVertex->position,
+                 e->leftHalf->startingVertex->position, boxMargin) ) {
+>>>>>>> Stashed changes
             continue;
         }
         for ( j = 0; j < faces.size(); j++ ) {
@@ -325,6 +354,7 @@ BOOLEAN Intersector::isInside(_PolyhedralBoundedSolidFace* face,
 
 //= Edges ==================================================================
 
+<<<<<<< Updated upstream
 void Intersector::joinEdgesWithEdges()
 {
     int i;
@@ -339,6 +369,10 @@ void Intersector::joinEdgesWithEdges()
                 joinEdges(a, b);
             }
         }
+=======
+    for ( i = 0; i < faceBoxes.size(); i++ ) {
+        deviation = Math::max(deviation, faceBoxes.get(i)->getPlaneDeviation());
+>>>>>>> Stashed changes
     }
 }
 

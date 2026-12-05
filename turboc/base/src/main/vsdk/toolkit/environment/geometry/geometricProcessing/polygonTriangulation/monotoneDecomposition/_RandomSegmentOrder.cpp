@@ -1,6 +1,7 @@
 #include <math.h>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_RandomSegmentOrder.h"
 static const long INITIAL_SEED = 19910308L;
 
@@ -25,15 +26,32 @@ int _RandomSegmentOrder::generateRandomOrdering(int n) {
     nextPermutationIndex = 1;
     segmentPermutation.clear();
     segmentPermutation.ensureCapacity(n + 1);
+<<<<<<< Updated upstream
+=======
+    for (i = 0; i <= n; i++) {
+        segmentPermutation.add(0);
+    }
+
+>>>>>>> Stashed changes
     for (i = 0; i <= n; i++) {
         segmentPermutation.add(i);
     }
 
+<<<<<<< Updated upstream
     for (i = 1; i < n; i++) {
         int other = i + (int)floor(randomUnit() * (n + 1 - i));
         int segment = segmentPermutation.get(other);
         segmentPermutation.get(other) = segmentPermutation.get(i);
         segmentPermutation.get(i) = segment;
+=======
+    p = ArrayListStorage<int>::data(localPermutation);
+    for (i = 1; i <= n; i++, p++) {
+        m = (int)(floor((randomUnit() * 32000))) % (n + 1 - i) + 1;
+        segmentPermutation.get(i) = p[m];
+        if (m != 1) {
+            p[m] = p[1];
+        }
+>>>>>>> Stashed changes
     }
     return 0;
 }

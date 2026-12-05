@@ -82,11 +82,15 @@ SOURCES = \
     src/main/java/io/FileReader.cpp \
     src/main/java/io/StreamTokenizer.cpp \
     src/main/java/nio/file/Files.cpp \
+<<<<<<< Updated upstream
     src/main/java/nio/file/Path.cpp \
     src/main/java/nio/channels/FileChannel.cpp \
     src/main/java/net/DatagramPacket.cpp \
     src/main/java/net/DatagramSocket.cpp \
     src/main/java/net/InetAddress.cpp \
+=======
+    src/main/java/nio/channels/FileChannel.cpp \
+>>>>>>> Stashed changes
     src/main/java/net/ServerSocket.cpp \
     src/main/java/net/_SocketInputStream.cpp \
     src/main/java/net/_SocketOutputStream.cpp \

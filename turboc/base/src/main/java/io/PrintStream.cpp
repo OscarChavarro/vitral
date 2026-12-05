@@ -3,7 +3,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/IOException.h"
 #include "java/io/PrintStream.h"
+<<<<<<< Updated upstream
 #include "java/lang/IndexOutOfBoundsException.h"
+=======
+>>>>>>> Stashed changes
 #include "java/util/_CFormatter.h"
 
 PrintStream::PrintStream(OutputStream *stream):
@@ -198,6 +201,12 @@ PrintStream::println() const {
         recordTrouble();
     }
 #endif
+<<<<<<< Updated upstream
+}
+
+void
+PrintStream::flush() {
+=======
 }
 
 void
@@ -217,6 +226,27 @@ PrintStream::flush() {
 
 void
 PrintStream::close() {
+>>>>>>> Stashed changes
+    if ( stream == NULL ) {
+        return;
+    }
+    try {
+<<<<<<< Updated upstream
+        stream->flush();
+=======
+        stream->close();
+>>>>>>> Stashed changes
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const IOException & ) {
+        trouble = TRUE;
+    }
+#endif
+<<<<<<< Updated upstream
+}
+
+void
+PrintStream::close() {
     if ( stream == NULL ) {
         return;
     }
@@ -231,6 +261,11 @@ PrintStream::close() {
     stream = NULL;
 }
 
+=======
+    stream = NULL;
+}
+
+>>>>>>> Stashed changes
 BOOLEAN
 PrintStream::checkError() {
     flush();

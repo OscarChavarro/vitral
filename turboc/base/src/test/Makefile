@@ -47,6 +47,7 @@ HELPER_SOURCES = \
     vsdk/toolkit/processing/TessellationMeshCheck.cpp
 
 TESTS = \
+<<<<<<< Updated upstream
     java/io/BufferedReaderTest \
     java/io/ByteArrayStreamsTest \
     java/io/RandomAccessFileTest \
@@ -230,6 +231,75 @@ TESTS = \
     vsdk/toolkit/render/raytracing/RefractionRenderTest \
     vsdk/toolkit/render/raytracing/SnellRefractionTest \
     vsdk/toolkit/render/shaders/ShadowTransmittanceTest
+=======
+    boolean_composite_oracle_fuzz_gate_tests \
+    boolean_oracle_fuzz_gate_tests \
+    boolean_volume_identity_fuzz_gate_tests \
+    bounding_volume_hierarchy_tests \
+    camera_control_gizmo_2d_painter_tests \
+    camera_control_gizmo_tests \
+    certified_containment_tests \
+    circular_array_list_tests \
+    csg_evaluator_tests \
+    csg_kurlander_bowl_full_model_tests \
+    csg_placement_tests \
+    csg_point_workspace_tests \
+    euler_operator_sequence_fuzz_tests \
+    heightfield_solid_tests \
+    hidden_surface_renderer_tests \
+    implicit_solid_tests \
+    kd_tree_tests \
+    interior_overlap_predicate_tests \
+    java/io/ByteArrayStreamsTests \
+    java/io/RandomAccessFileTests \
+    java/lang/JdkLangApiTests \
+    java/util/JdkCollectionsApiTests \
+    java_array_list_tests \
+    java_hash_map_tests \
+    lamina_policy_tests \
+    microfaceted_material_csv_tests \
+    near_degenerate_boolean_fuzz_gate_tests \
+    parallel_raytracer_stress_tests \
+    parallel_raytracer_tests \
+    phong_material_tests \
+    phong_scattering_tests \
+    planar_face_tests \
+    polyhedral_bounded_solid_euler_operators_tests \
+    polyhedral_bounded_solid_face_geometry_tests \
+    polyhedral_bounded_solid_splitter_degenerate_plane_tests \
+    polyhedral_bounded_solid_structural_copy_tests \
+    ray_affine_contract_tests \
+    ray_crossing_tests \
+    reader_mit_scene_commands_tests \
+    reader_mit_triangles_tests \
+    refraction_tests \
+    render_ray_statistics_tests \
+    rigid_motion_invariance_gate_tests \
+    set_op_connect_no_loose_invariant_tests \
+    set_op_connect_ring_invariant_tests \
+    set_op_contract_tests \
+    set_op_determinism_tests \
+    set_op_finish_invariants_tests \
+    set_op_reentrancy_tests \
+    set_op_result_path_tests \
+    set_op_whole_shell_tests \
+    set_operand_aligner_tests \
+    solid_boundary_tessellator_tests \
+    spatial_index_tests \
+    splitter_general_plane_oracle_fuzz_tests \
+    splitter_oracle_fuzz_tests \
+    subdivided_bezier_patch_tests \
+    tone_mapping_tests \
+    triangle_acceleration_tests \
+    triangle_mesh_contract_tests \
+    tube_tests \
+    validation_does_not_modify_tests \
+    vector_tests \
+    vsdk/toolkit/io/PersistenceElementCheckedTests
+
+OTHER_PROGRAMS = \
+    build/DitheringTest
+>>>>>>> Stashed changes
 
 HELPER_OBJECTS = $(patsubst %.cpp,buildmk/%.o,$(HELPER_SOURCES))
 PROGRAMS = $(patsubst %,build/%,$(TESTS))

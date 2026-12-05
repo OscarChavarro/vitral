@@ -1,0 +1,464 @@
+#include <stdio.h>
+#include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/String.h"
+
+#include "java/lang/Boolean.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetOperatorSectorClassificationOnSector.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetVertexFaceClassifier.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/_PolyhedralBoundedSolidSetGeometricPredicateProcessor.h"
+#include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
+#include "vsdk/toolkit/common/Cpp98Support.h"
+#include "java/util/Collections.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidVertexNeighborhood.h"
+
+typedef _PolyhedralBoundedSolidSetVertexFaceClassifier Classifier;
+typedef _PolyhedralBoundedSolidSetOperatorSectorClassificationOnSector OnSector;
+
+int Classifier::debugFlags = 0;
+
+
+static const char* const TRACE_COPLANAR_TANGENTIAL_PROPERTY =
+    "vsdk.setop.traceCoplanarTangential";
+static const int DEBUG_01_STRUCTURE = 0x01;
+static const int DEBUG_03_VERTEX_FACE_CLASSIFIER = 0x04;
+static const int DEBUG_99_SHOW_OPERATIONS = 0x40;
+
+static BOOLEAN isCoplanarTangentialTraceEnabled()
+{
+    return Boolean::getBoolean(TRACE_COPLANAR_TANGENTIAL_PROPERTY);
+}
+
+static void traceCoplanarTangential(const String& message)
+{
+    if ( !isCoplanarTangentialTraceEnabled() ) {
+        return;
+    }
+    printf("[SetOpCoplanarTrace] %s\n", message.c_str());
+}
+
+static int classFor(int op, BOOLEAN inForUnion)
+{
+    if ( inForUnion ) {
+        return (op == _PolyhedralBoundedSolidOperator::UNION) ? OnSector::IN : OnSector::OUT;
+    }
+    return (op == _PolyhedralBoundedSolidOperator::UNION) ? OnSector::OUT : OnSector::IN;
+}
+
+
+_PolyhedralBoundedSolidSetVertexFaceClassifier::_PolyhedralBoundedSolidSetVertexFaceClassifier()
+    : sonea(NULL), soneb(NULL)
+{
+}
+
+void Classifier::classify(_PolyhedralBoundedSolidVertex* v,
+                          _PolyhedralBoundedSolidFace* f,
+                          int op,
+                          int BvsA,
+                          int flags,
+                          NullEdgeList* inSonea,
+                          NullEdgeList* inSoneb,
+                          PolyhedralBoundedSolid* inSolidA,
+                          PolyhedralBoundedSolid* inSolidB)
+{
+    debugFlags = flags;
+    sonea = inSonea;
+    soneb = inSoneb;
+    vertexFaceClassify(v, f, op, BvsA, inSolidA, inSolidB);
+}
+
+int Classifier::compareToZero(double value)
+{
+    return _PolyhedralBoundedSolidSetGeometricPredicateProcessor::compareToZero(value);
+}
+
+void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
+    ArrayList<SectorOnFace>& nbr,
+    _PolyhedralBoundedSolidFace* referenceFace,
+    InfinitePlane* referencePlane,
+    int BvsA,
+    int op,
+    BOOLEAN useMirrorFace)
+{
+    _PolyhedralBoundedSolidHalfEdge* he;
+    _PolyhedralBoundedSolidFace* localFace;
+    Vector3Dd c;
+    double d;
+    long i;
+    long nnbr;
+
+    nnbr = nbr.size();
+    ArrayList<SectorOnFace> backup(nbr);
+
+    for ( i = 0; i < nnbr; i++ ) {
+        he = nbr.get(i).sector;
+        if ( he == NULL || he->parentLoop == NULL ||
+             he->parentLoop->parentFace == NULL ) {
+            continue;
+        }
+
+        if ( useMirrorFace ) {
+            he = he->mirrorHalfEdge();
+            if ( he == NULL || he->parentLoop == NULL ||
+                 he->parentLoop->parentFace == NULL ) {
+                continue;
+            }
+        }
+        localFace = he->parentLoop->parentFace;
+        if ( localFace->hasContainingPlane() == FALSE ||
+             referencePlane == NULL ) {
+            continue;
+        }
+
+        c = localFace->containingPlaneNormal().crossProduct(
+            referencePlane->getNormal());
+        d = c.dotProduct(c);
+        if ( compareToZero(d) != 0 ) {
+            continue;
+        }
+
+        d = localFace->containingPlaneNormal().dotProduct(
+            referencePlane->getNormal());
+        if ( compareToZero(d) == 1 ) {
+            if ( BvsA != 0 ) {
+                nbr.get(i).classification = classFor(op, TRUE);
+                nbr.get((i + 1) % nnbr).classification = classFor(op, TRUE);
+            }
+            else {
+                nbr.get(i).classification = classFor(op, FALSE);
+                nbr.get((i + 1) % nnbr).classification = classFor(op, FALSE);
+            }
+        }
+        else {
+            nbr.get(i).classification = classFor(op, TRUE);
+            nbr.get((i + 1) % nnbr).classification = classFor(op, TRUE);
+        }
+
+        traceCoplanarTangential(
+            "vf legacy coplanar rule op=" + Cpp98Support::toString(op) +
+            " side=" + Cpp98Support::toString(BvsA) +
+            " face=" + Cpp98Support::toString(referenceFace->id) +
+            " localFace=" + Cpp98Support::toString(localFace->id) +
+            " sectorIndex=" + Cpp98Support::toString(i) +
+            " class=" + Cpp98Support::toString(nbr.get(i).classification));
+    }
+
+    long ins = 0;
+    long outs = 0;
+    for ( i = 0; i < nnbr; i++ ) {
+        if ( nbr.get(i).classification == OnSector::OUT ) {
+            outs++;
+        }
+        else {
+            ins++;
+        }
+    }
+    if ( outs == nnbr || ins == nnbr ) {
+        for ( i = 0; i < nnbr; i++ ) {
+            nbr.get(i).classification = backup.get(i).classification;
+        }
+    }
+}
+
+int Classifier::nextVertexId(PolyhedralBoundedSolid* current,
+                             PolyhedralBoundedSolid* other)
+{
+    int a;
+    int b;
+    int m;
+
+    a = current->getMaxVertexId();
+    b = other->getMaxVertexId();
+    m = a;
+    if ( b > a ) {
+        m = b;
+    }
+
+    return m + 1;
+}
+
+/**
+Current method is the first step for the initial vertex/face
+classification of sectors (vertex neighborhood) for `vtx`, as indicated on
+section [MANT1988].14.5.2 and program [MANT1988].14.4, but biased towards
+the set operator classifier as proposed on section [MANT1988].15.6.1 and
+problem [MANT1988].15.4.
+*/
+ArrayList<Classifier::SectorOnFace> Classifier::vertexFaceGetNeighborhood(
+    _PolyhedralBoundedSolidVertex* vtx,
+    InfinitePlane* referencePlane,
+    int /*BvsA*/)
+{
+    ArrayList<_PolyhedralBoundedSolidSectorClassification> entries;
+    ArrayList<SectorOnFace> neighborSectorsInfo;
+    long i;
+
+    _PolyhedralBoundedSolidVertexNeighborhood::classify(vtx, *referencePlane,
+        entries);
+    for ( i = 0; i < entries.size(); i++ ) {
+        SectorOnFace c(entries.get(i));
+        c.referencePlane = referencePlane;
+        neighborSectorsInfo.add(c);
+    }
+    return neighborSectorsInfo;
+}
+
+/**
+Reclassifies the vertex/face neighborhood per [MANT1988].14.5
+(sections 14.5.1 and 14.5.2), biased towards the set-operator classifier
+as proposed in section 15.6.1 and problem 15.4. The `useMirrorFace`
+flag of the underlying processor is always `false` here.
+*/
+void Classifier::vertexFaceReclassifyOnSectors(
+    ArrayList<SectorOnFace>& nbr,
+    _PolyhedralBoundedSolidFace* referenceFace,
+    InfinitePlane* referencePlane,
+    int BvsA,
+    int op)
+{
+    applyCoplanarRulesToVertexFaceNeighborhood(
+        nbr, referenceFace, referencePlane, BvsA, op, FALSE);
+}
+
+void Classifier::printNbr(const ArrayList<SectorOnFace>& neighborSectorsInfo)
+{
+    long i;
+
+    for ( i = 0; i < neighborSectorsInfo.size(); i++ ) {
+        printf("    . %s\n", neighborSectorsInfo.get(i).toString().c_str());
+    }
+}
+
+BOOLEAN Classifier::inplaneEdgesOn(const ArrayList<SectorOnFace>& nbr)
+{
+    long i;
+
+    for ( i = 0; i < nbr.size(); i++ ) {
+        if ( nbr.get(i).situation == SectorOnFace::INPLANE_EDGE ) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/**
+Current method implements the set of changes from table [MANT1988].15.3
+for the edge reclassification rules.
+*/
+void Classifier::vertexFaceReclassifyOnEdges(ArrayList<SectorOnFace>& nbr,
+                                             int op)
+{
+    long i;
+
+    for ( i = 0; i < nbr.size(); i++ ) {
+        nbr.get(i).applyRules(op);
+    }
+}
+
+
+static BOOLEAN isInClass(int cl)
+{
+    return cl == _PolyhedralBoundedSolidSetOperatorSectorClassificationOnFace::AinB ||
+        cl == _PolyhedralBoundedSolidSetOperatorSectorClassificationOnFace::BinA;
+}
+
+static BOOLEAN isOutClass(int cl)
+{
+    return cl == _PolyhedralBoundedSolidSetOperatorSectorClassificationOnFace::AoutB ||
+        cl == _PolyhedralBoundedSolidSetOperatorSectorClassificationOnFace::BoutA;
+}
+
+
+/**
+This method implements the third stage of the vertex/face classifier:
+given the previously reclassified list of vertex neighbors, insert a new
+vertex in the direction of the last "in" before an "out" sector of the
+sequence. This follows section [MANT1988].14.6.2 and program
+[MANT1988].14.7, biased for set operations as indicated by
+[MANT1988].15.6.1.
+*/
+void Classifier::vertexFaceInsertNullEdges(ArrayList<SectorOnFace>& nbr,
+                                           _PolyhedralBoundedSolidFace* f,
+                                           _PolyhedralBoundedSolidVertex* v,
+                                           int BvsA,
+                                           PolyhedralBoundedSolid* inSolidA,
+                                           PolyhedralBoundedSolid* inSolidB)
+{
+    long start;
+    long i;
+    _PolyhedralBoundedSolidHalfEdge* head;
+    _PolyhedralBoundedSolidHalfEdge* tail;
+    PolyhedralBoundedSolid* solida;
+    long nnbr = nbr.size();
+    NullEdgeList* sone = NULL;
+
+    solida = v->emanatingHalfEdge->parentLoop->parentFace->parentSolid;
+
+    if ( nnbr <= 0 ) {
+        return;
+    }
+
+    i = 0;
+    while ( !(isInClass(nbr.get(i).classification) && isOutClass(nbr.get((i + 1) % nnbr).classification)) ) {
+        i++;
+        if ( i >= nnbr ) {
+            return;
+        }
+    }
+    start = i;
+    head = nbr.get(i).sector;
+
+    while ( TRUE ) {
+        while ( !(isOutClass(nbr.get(i).classification) && isInClass(nbr.get((i + 1) % nnbr).classification)) ) {
+            i = (i + 1) % nnbr;
+        }
+        tail = nbr.get(i).sector;
+
+        if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 &&
+             (debugFlags & DEBUG_99_SHOW_OPERATIONS) != 0x00 ) {
+            printf("       -> LMEV (Vertex/face split):\n");
+            printf("          . (%ld) H1: %s\n", (long)start, head->toString().c_str());
+            printf("          . (%ld) H2: %s\n", (long)i, tail->toString().c_str());
+        }
+
+        PolyhedralBoundedSolidEulerOperators::lmev(solida, head, tail,
+            nextVertexId(inSolidA, inSolidB), head->startingVertex->position);
+
+        if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 &&
+             (debugFlags & DEBUG_99_SHOW_OPERATIONS) != 0x00 ) {
+            printf("          . New vertex: %d\n", head->startingVertex->id);
+        }
+
+        if ( BvsA != 0 ) {
+            sone = soneb;
+        }
+        else {
+            sone = sonea;
+        }
+        sone->add(_PolyhedralBoundedSolidSetOperatorNullEdge(
+            head->previous()->parentEdge));
+
+        makeRing(f, v, BvsA, inSolidA, inSolidB);
+
+        while ( !(isInClass(nbr.get(i).classification) && isOutClass(nbr.get((i + 1) % nnbr).classification)) ) {
+            i = (i + 1) % nnbr;
+            if ( i == start ) {
+                return;
+            }
+        }        // Next in->out transition: its sector heads the next null
+        // edge. The previous lmev moved the old head to the new
+        // vertex, so reusing it would split the wrong vertex when the
+        // neighbourhood alternates more than once (B-03).
+        head = nbr.get(i).sector;
+    }
+}
+
+void Classifier::vertexFaceClassify(_PolyhedralBoundedSolidVertex* v,
+                                    _PolyhedralBoundedSolidFace* f,
+                                    int op,
+                                    int BvsA,
+                                    PolyhedralBoundedSolid* inSolidA,
+                                    PolyhedralBoundedSolid* inSolidB)
+{
+    ArrayList<SectorOnFace> nbr;
+
+    if ( (debugFlags & DEBUG_01_STRUCTURE) != 0x00 ) {
+        if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 ) {
+            printf("  * ");
+        }
+        else {
+            printf("  - ");
+        }
+        printf("Vertex/face pair V[%d] / f[%d]\n", v->id, f->id);
+    }
+
+    InfinitePlane* neighborhoodPlane = f->getContainingPlane();
+    nbr = vertexFaceGetNeighborhood(v, neighborhoodPlane, BvsA);
+    if ( inplaneEdgesOn(nbr) ) {
+        Collections<SectorOnFace>::reverse(nbr);
+    }
+
+    if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 ) {
+        printf("   - Initial sector neigborhood by near end vertices:\n");
+        printNbr(nbr);
+    }
+
+    InfinitePlane* reclassifyPlane = f->getContainingPlane();
+    vertexFaceReclassifyOnSectors(nbr, f, reclassifyPlane, BvsA, op);
+
+    long i;
+    for ( i = 0; i < nbr.size(); i++ ) {
+        nbr.get(i).updateLabel(BvsA);
+    }
+
+    if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 ) {
+        printf("   - Sector neigborhood reclassified on sectors (8-way boundary classification):\n");
+        printNbr(nbr);
+    }
+
+    vertexFaceReclassifyOnEdges(nbr, op);
+
+    if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 ) {
+        printf("   - Sector neigborhood reclassified on edges:\n");
+        printNbr(nbr);
+    }
+
+    vertexFaceInsertNullEdges(nbr, f, v, BvsA, inSolidA, inSolidB);
+    // C++ port: the sectors of nbr keep these planes until here
+    delete neighborhoodPlane;
+    delete reclassifyPlane;
+}
+
+void Classifier::makeRing(_PolyhedralBoundedSolidFace* f,
+                          _PolyhedralBoundedSolidVertex* v,
+                          int type,
+                          PolyhedralBoundedSolid* inSolidA,
+                          PolyhedralBoundedSolid* inSolidB)
+{
+    PolyhedralBoundedSolid* solida;
+    PolyhedralBoundedSolid* solidb;
+    PolyhedralBoundedSolid* ringSolid;
+    _PolyhedralBoundedSolidHalfEdge* he;
+
+    solida = inSolidA;
+    solidb = inSolidB;
+    if ( type == 1 ) {
+        solida = inSolidB;
+        solidb = inSolidA;
+    }
+
+    he = f->boundariesList.get(0)->boundaryStartHalfEdge;
+    ringSolid = he->parentLoop->parentFace->parentSolid;
+
+    int vn1;
+    int vn2;
+    vn1 = nextVertexId(solida, solidb);
+    PolyhedralBoundedSolidEulerOperators::lmev(ringSolid, he, he, vn1, v->position);
+    he = he->previous();
+    PolyhedralBoundedSolidEulerOperators::lkemr(ringSolid, he->mirrorHalfEdge(), he);
+
+    vn2 = nextVertexId(solida, solidb);
+    PolyhedralBoundedSolidEulerOperators::lmev(ringSolid, he, he, vn2, v->position);
+
+    if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 &&
+         (debugFlags & DEBUG_99_SHOW_OPERATIONS) != 0x00 ) {
+        printf("       -> MAKE_RING (Vertex/face pierce):\n");
+        printf("          . New vertexes: %d/%d.\n", vn1, vn2);
+    }
+
+    NullEdgeList* sone = NULL;
+    if ( type == 1 ) {
+        sone = sonea;
+    }
+    else {
+        sone = soneb;
+    }
+    sone->add(_PolyhedralBoundedSolidSetOperatorNullEdge(he->parentEdge));
+}

@@ -54,6 +54,13 @@ void _Construct::prepareStorage(int nseg) {
         for (int i = 0; i < trapCapacity; ++i) {
             trapezoids.add(NULL);
         }
+<<<<<<< Updated upstream
+=======
+    } else {
+        for (long i = 0; i < trapezoids.size(); ++i) {
+            trapezoids.get(i) = NULL;
+        }
+>>>>>>> Stashed changes
     }
 
     if (queryNodes.size() != queryCapacity) {
@@ -62,6 +69,13 @@ void _Construct::prepareStorage(int nseg) {
         for (int i = 0; i < queryCapacity; ++i) {
             queryNodes.add(NULL);
         }
+<<<<<<< Updated upstream
+=======
+    } else {
+        for (long i = 0; i < queryNodes.size(); ++i) {
+            queryNodes.get(i) = NULL;
+        }
+>>>>>>> Stashed changes
     }
 }
 
@@ -96,6 +110,7 @@ BOOLEAN _Construct::isLeftOf(Vector2Dd *a, Vector2Dd *b, Vector2Dd *point) {
 
 _TriangulationSegment &_Construct::segmentAt(int index) { return segments.get(index); }
 
+<<<<<<< Updated upstream
 _TriangulationTrapezoid *_Construct::trapezoidAt(int index) {
     if (index <= 0 || index >= trapezoids.size() || trapezoids.get(index) == NULL) {
         rejectContours();
@@ -105,6 +120,12 @@ _TriangulationTrapezoid *_Construct::trapezoidAt(int index) {
 
 void _Construct::rejectContours() {
     throw VSDKFatalException("The polygon has contours that cross, overlap or touch");
+=======
+_TriangulationTrapezoid *_Construct::trapezoidAt(int index) { return trapezoids.get(index); }
+
+void _Construct::setTrapezoidAt(int index, _TriangulationTrapezoid *trapezoid) {
+    trapezoids.get(index) = trapezoid;
+>>>>>>> Stashed changes
 }
 
 _TriangulationTrapezoidQueryNode *_Construct::allocateQueryNode() {
@@ -155,35 +176,97 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
     resetTrapezoids();
     resetTrapezoidQueryNodes();
 
+<<<<<<< Updated upstream
     BOOLEAN isUpward = greaterThan(&s->endPoint, &s->startPoint);
     i1 = allocateQueryNode();
+=======
+    i1 = (nextQueryNodeIndex < QSIZE
+              ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
+              : (fprintf(stderr,
+                         "new TrapezoidQueryNode: Query-table overflow\n"),
+                 (_TriangulationTrapezoidQueryNode *)NULL));
+>>>>>>> Stashed changes
     i1->queryNodeType = T_Y;
     i1->splitPoint = isUpward ? s->endPoint : s->startPoint; /* root */
     root = i1;
 
+<<<<<<< Updated upstream
     i1->rightChild = i2 = allocateQueryNode();
     i2->queryNodeType = T_SINK;
     i2->parent = i1;
 
     i1->leftChild = i3 = allocateQueryNode();
+=======
+    i1->rightChild = i2 =
+        (nextQueryNodeIndex < QSIZE
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
+             : (fprintf(stderr,
+                        "new TrapezoidQueryNode: Query-table overflow\n"),
+                (_TriangulationTrapezoidQueryNode *)NULL));
+    i2->queryNodeType = T_SINK;
+    i2->parent = i1;
+
+    i1->leftChild = i3 =
+        (nextQueryNodeIndex < QSIZE
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
+             : (fprintf(stderr,
+                        "new TrapezoidQueryNode: Query-table overflow\n"),
+                (_TriangulationTrapezoidQueryNode *)NULL));
+>>>>>>> Stashed changes
     i3->queryNodeType = T_Y;
     i3->splitPoint = isUpward ? s->startPoint : s->endPoint;
     i3->parent = i1;
 
+<<<<<<< Updated upstream
     i3->leftChild = i4 = allocateQueryNode();
     i4->queryNodeType = T_SINK;
     i4->parent = i3;
 
     i3->rightChild = i5 = allocateQueryNode();
+=======
+    i3->leftChild = i4 =
+        (nextQueryNodeIndex < QSIZE
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
+             : (fprintf(stderr,
+                        "new TrapezoidQueryNode: Query-table overflow\n"),
+                (_TriangulationTrapezoidQueryNode *)NULL));
+    i4->queryNodeType = T_SINK;
+    i4->parent = i3;
+
+    i3->rightChild = i5 =
+        (nextQueryNodeIndex < QSIZE
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
+             : (fprintf(stderr,
+                        "new TrapezoidQueryNode: Query-table overflow\n"),
+                (_TriangulationTrapezoidQueryNode *)NULL));
+>>>>>>> Stashed changes
     i5->queryNodeType = T_X;
     i5->segmentIndex = segmentIndex;
     i5->parent = i3;
 
+<<<<<<< Updated upstream
     i5->leftChild = i6 = allocateQueryNode();
     i6->queryNodeType = T_SINK;
     i6->parent = i5;
 
     i5->rightChild = i7 = allocateQueryNode();
+=======
+    i5->leftChild = i6 =
+        (nextQueryNodeIndex < QSIZE
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
+             : (fprintf(stderr,
+                        "new TrapezoidQueryNode: Query-table overflow\n"),
+                (_TriangulationTrapezoidQueryNode *)NULL));
+    i6->queryNodeType = T_SINK;
+    i6->parent = i5;
+
+    i5->rightChild = i7 =
+        (nextQueryNodeIndex < QSIZE
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
+             : (fprintf(stderr,
+                        "new TrapezoidQueryNode: Query-table overflow\n"),
+                (_TriangulationTrapezoidQueryNode *)NULL));
+>>>>>>> Stashed changes
     i7->queryNodeType = T_SINK;
     i7->parent = i5;
 
@@ -233,6 +316,7 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
     return root;
 }
 
+<<<<<<< Updated upstream
 /* Returns the trapezoid that contains the end of the segment, next to the */
 /* segment. As the segment does not cross the ones of S, it only leaves each */
 /* trapezoid through its lower side, or through its upper one if the segment */
@@ -289,6 +373,22 @@ void _Construct::traceContours(int nseg) {
             s->endPointQueryNode = trapezoidAt(current)->sinkNode;
         }
     }
+=======
+int _Construct::findNewRoots(int segmentIndex) {
+    // [SEID1991].3 Endpoint root maintenance in the query DAG.
+    _TriangulationSegment *s = &segments.get(segmentIndex);
+    int trapezoidIndex;
+
+    if (s->hasBeenInserted)
+        return 0;
+
+    trapezoidIndex = s->startPointQueryNode->locateEndpoint(&s->startPoint, &s->endPoint);
+    s->startPointQueryNode = trapezoids.get(trapezoidIndex)->sinkNode;
+
+    trapezoidIndex = s->endPointQueryNode->locateEndpoint(&s->endPoint, &s->startPoint);
+    s->endPointQueryNode = trapezoids.get(trapezoidIndex)->sinkNode;
+    return 0;
+>>>>>>> Stashed changes
 }
 
 int _Construct::constructTrapezoids(int nseg) {

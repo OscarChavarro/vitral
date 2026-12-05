@@ -180,7 +180,31 @@ TEST(SolidBoundaryTessellatorTest, InvalidRequestsAndEmptyResults) {
     // Assert
     ASSERT_TRUE(moved);
     ASSERT_NE(NULL, mesh);
+<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/processing/SolidBoundaryTessellatorTest.cpp
     EXPECT_EQ(0, mesh->getNumTriangles());
+=======
+    EXPECT_EQ(7*10, mesh->getNumVertices());
+    EXPECT_EQ(2*6*9, mesh->getNumTriangles());
+    const ArrayList<double>& uvs = mesh->getVertexUvs();
+    const ArrayList<double>& faceNormals = mesh->getTriangleNormals();
+    const ArrayList<int>& indices = mesh->getTriangleIndexes();
+    for (int v = 0; v < mesh->getNumVertices(); v++) {
+        const Vector3Dd expected = patch.evaluate(uvs.get(v*2), uvs.get(v*2 + 1));
+        EXPECT_LT(TessellationMeshCheck::vertex(*mesh, v).subtract(expected).length(), 1e-12);
+    }
+    for (int t = 0; t < mesh->getNumTriangles(); t++) {
+        double u = 0, v = 0;
+        for (int k = 0; k < 3; k++) {
+            u += uvs.get(indices.get(t*3 + k)*2)/3.0;
+            v += uvs.get(indices.get(t*3 + k)*2 + 1)/3.0;
+        }
+        const Vector3Dd n(faceNormals.get(t*3), faceNormals.get(t*3 + 1), faceNormals.get(t*3 + 2));
+        EXPECT_GT(n.dotProduct(BezierPatchTessellator::surfaceNormal(patch, u, v)), 0.9);
+    }
+    // The vertex normals are S_u x S_v, here +z at the center of the flat-sided net.
+    const Vector3Dd center = BezierPatchTessellator::surfaceNormal(patch, 0.5, 0.5);
+    EXPECT_GT(center.z(), 0.9);
+>>>>>>> Stashed changes:turboc/base/src/test/solid_boundary_tessellator_tests.cpp
     delete mesh;
 }
 

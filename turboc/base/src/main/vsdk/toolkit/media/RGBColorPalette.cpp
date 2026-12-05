@@ -43,8 +43,13 @@ void RGBColorPalette::buildGrayLevelsTable() {
         if (colors.get(i) != NULL) {
             delete colors.get(i);
         }
+<<<<<<< Updated upstream
         double val = i == 0 ? 0.0 : ((double)i) / ((double)(colors.size() - 1));
         colors.get(i) = new ColorRgb(val, val, val);
+=======
+        colors.get(i) = new ColorRgb(val, val, val);
+        val += 1.0 / ((double)(colors.size() - 1));
+>>>>>>> Stashed changes
     }
 }
 

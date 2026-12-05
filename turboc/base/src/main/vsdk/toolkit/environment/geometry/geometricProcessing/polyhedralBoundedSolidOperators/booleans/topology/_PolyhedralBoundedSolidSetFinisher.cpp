@@ -45,6 +45,7 @@ static void tracePipelineSummary(const String& message)
     _SetOperationTrace::tracePipelineSummary(message);
 }
 
+<<<<<<< Updated upstream
 /**
 C++ port note: the face snapshots of a solid, made when they are first
 needed and released with this object (Java leaves them to the garbage
@@ -55,6 +56,62 @@ private:
     PolyhedralBoundedSolid* solid;
     BOOLEAN isMade;
     ArrayList<PolyhedralBoundedSolidFaceGeometry*> planes;
+=======
+int Finisher::sanitizePairedFaces(FaceList& sonfa, FaceList& sonfb,
+    const ConnectResult& pairs)
+{
+    FaceList matchedA;
+    FaceList matchedB;
+    long i;
+    long j;
+
+    ArrayList<BOOLEAN> usedB(Collections<BOOLEAN>::nCopies(sonfb.size(), FALSE));
+
+    for ( i = 0; i < sonfa.size(); i++ ) {
+        _PolyhedralBoundedSolidFace* faceA = sonfa.get(i);
+        int pairIndexA;
+        BOOLEAN validA = hasUsableIntegrationRing(faceA);
+
+        if ( !validA ) {
+            if ( isPipelineSummaryTraceEnabled() ) {
+                tracePipelineSummary(String("finish sanitize skip A ") +
+                    integrationRingSummary(faceA, pairs));
+            }
+            continue;
+        }
+
+        pairIndexA = pairs.pairIndexA(faceA);
+        for ( j = 0; j < sonfb.size(); j++ ) {
+            _PolyhedralBoundedSolidFace* faceB = sonfb.get(j);
+            int pairIndexB;
+            BOOLEAN validB;
+
+            if ( usedB.get(j) ) {
+                continue;
+            }
+            validB = hasUsableIntegrationRing(faceB);
+            if ( !validB ) {
+                if ( isPipelineSummaryTraceEnabled() ) {
+                    tracePipelineSummary(String("finish sanitize skip B ") +
+                        integrationRingSummary(faceB, pairs));
+                }
+                continue;
+            }
+            pairIndexB = pairs.pairIndexB(faceB);
+            if ( pairIndexA != -1 && pairIndexA == pairIndexB ) {
+                if ( isPipelineSummaryTraceEnabled() ) {
+                    tracePipelineSummary(String("finish sanitize match A ") +
+                        integrationRingSummary(faceA, pairs) + " B " +
+                        integrationRingSummary(faceB, pairs));
+                }
+                matchedA.add(faceA);
+                matchedB.add(faceB);
+                usedB.get(j) = TRUE;
+                break;
+            }
+        }
+    }
+>>>>>>> Stashed changes
 
     FacePlanes(const FacePlanes& other);
     FacePlanes& operator=(const FacePlanes& other);
@@ -166,10 +223,159 @@ void Finisher::triangulateNonPlanarFaces(PolyhedralBoundedSolid* solid)
             }
             continue;
         }
+<<<<<<< Updated upstream
         lastTriangulatedFaceCount +=
             _PolyhedralBoundedSolidFaceTriangulator::triangulate(solid,
                 face);
         i++;
+=======
+        scan = face->boundariesList.get(0)->boundaryStartHalfEdge;
+        if ( scan == 0 ) {
+            i++;
+            continue;
+        }
+        ToleranceContext context = PolyhedralBoundedSolidNumericPolicy::forFace(face);
+        ear = findNonDegenerateEar(scan, loopSize, context);
+        if ( ear == 0 ) {
+            i++;
+            continue;
+        }
+        next = ear->next();
+        prev = ear->previous();
+        if ( next == 0 || prev == 0 || next == prev ||
+             next->parentLoop != ear->parentLoop ||
+             prev->parentLoop != ear->parentLoop ) {
+            i++;
+            continue;
+        }
+        newFaceId = (idNamespace != 0) ?
+            idNamespace->nextFaceId(solid) :
+            solid->getMaxFaceId() + 1;
+        if ( PolyhedralBoundedSolidEulerOperators::lmef(solid, next, prev,
+                newFaceId) == 0 ) {
+            i++;
+        }
+        else {
+            lastTriangulatedFaceCount++;
+        }
+    }
+}
+
+void Finisher::exchange(FaceList& faces, int i, int j)
+{
+    _PolyhedralBoundedSolidFace* exchanged = faces.get(i);
+
+    faces.get(i) = faces.get(j);
+    faces.get(j) = exchanged;
+}
+
+/**
+Adds to `counts` the answer for one face: element 0 when a point of its
+interior is strictly inside `other`, element 1 when strictly outside.
+A face without such a point, or with it on the boundary of `other`,
+adds nothing.
+*/
+void Finisher::countSide(_PolyhedralBoundedSolidFace* face,
+    PolyhedralBoundedSolid* other, const FaceGeometryList& otherFaces,
+    int counts[2])
+{
+    Vector3Dd witness;
+
+    if ( !_PolyhedralBoundedSolidSetNonIntersectingClassifier
+              ::faceInteriorWitness(face, witness) ) {
+        return;
+    }
+    int status = _PolyhedralBoundedSolidSetNonIntersectingClassifier
+        ::classifyPointAgainstSolid(other, otherFaces, witness);
+    if ( status == Geometry::INSIDE ) {
+        counts[0]++;
+    }
+    else if ( status == Geometry::OUTSIDE ) {
+        counts[1]++;
+    }
+}
+
+/**
+`countSide` over the faces across the half-edges of `loop`, each
+face once.
+*/
+void Finisher::sidesAcross(_PolyhedralBoundedSolidLoop* loop,
+    PolyhedralBoundedSolid* other, const FaceGeometryList& otherFaces,
+    int counts[2])
+{
+    TreeSet<_PolyhedralBoundedSolidFace*> counted;
+    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* he = start;
+    long guard = loop->halfEdgesList.size();
+
+    counts[0] = 0;
+    counts[1] = 0;
+    if ( start == 0 ) {
+        return;
+    }
+    do {
+        _PolyhedralBoundedSolidHalfEdge* mate = he->mirrorHalfEdge();
+        if ( mate != 0 && mate->parentLoop != 0 &&
+             mate->parentLoop->parentFace != loop->parentFace &&
+             !counted.contains(mate->parentLoop->parentFace) ) {
+            counted.add(mate->parentLoop->parentFace);
+            countSide(mate->parentLoop->parentFace, other, otherFaces,
+                counts);
+        }
+        he = he->next();
+        guard--;
+    } while ( he != 0 && he != start && guard >= 0 );
+}
+
+/**
+True when the outer loop of `face` runs through the points of its ring
+and no others: the face is the null face between the two copies of a
+cut, without area of its own.
+*/
+BOOLEAN Finisher::isBand(_PolyhedralBoundedSolidFace* face)
+{
+    _PolyhedralBoundedSolidLoop* outer = face->boundariesList.get(0);
+    _PolyhedralBoundedSolidLoop* ring = face->boundariesList.get(1);
+    ToleranceContext context =
+        PolyhedralBoundedSolidNumericPolicy::forFace(face);
+    long i;
+    long j;
+
+    for ( i = 0; i < outer->halfEdgesList.size(); i++ ) {
+        BOOLEAN found = FALSE;
+        for ( j = 0; j < ring->halfEdgesList.size() && !found; j++ ) {
+            found = PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
+                outer->halfEdgesList.get(i)->startingVertex->position,
+                ring->halfEdgesList.get(j)->startingVertex->position,
+                context);
+        }
+        if ( !found ) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+/**
+`face` is a null face of connect: its ring is one copy of a cut. By
+convention the faces across the ring are the part of the solid inside
+`other`, and what lies on the side of the outer loop (the faces across
+it for a band, the face itself otherwise) is the part outside. True
+when both sides say the opposite and neither has a face that says
+otherwise.
+*/
+BOOLEAN Finisher::sidesAreSwapped(_PolyhedralBoundedSolidFace* face,
+    PolyhedralBoundedSolid* other, const FaceGeometryList& otherFaces,
+    int cut, const char* name)
+{
+    int inside[2];
+    int outside[2];
+
+    sidesAcross(face->boundariesList.get(1), other, otherFaces, inside);
+    if ( isBand(face) ) {
+        sidesAcross(face->boundariesList.get(0), other, otherFaces,
+            outside);
+>>>>>>> Stashed changes
     }
 }
 
@@ -186,10 +392,16 @@ void Finisher::flood(_PolyhedralBoundedSolidFace* seed, FaceSet& reached,
     reached.put(seed, TRUE);
     pending.add(seed);
     while ( !pending.isEmpty() ) {
+<<<<<<< Updated upstream
         _PolyhedralBoundedSolidFace* face =
             pending.get(pending.size() - 1);
         pending.remove((long)(pending.size() - 1));
         if ( component != NULL ) {
+=======
+        _PolyhedralBoundedSolidFace* face = pending.get(pending.size() - 1);
+        pending.remove(pending.size() - 1);
+        if ( component != 0 ) {
+>>>>>>> Stashed changes
             component->add(face);
         }
         for ( i = 0; i < face->boundariesList.size(); i++ ) {
@@ -238,7 +450,11 @@ Finisher::FaceList Finisher::shellsToKeep(int which,
     int i;
 
     for ( i = 0; i < cutFaces.size(); i++ ) {
+<<<<<<< Updated upstream
         flood(cutFaces.get(i), reached, NULL);
+=======
+        flood(cutFaces.get(i), reached, 0);
+>>>>>>> Stashed changes
     }
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
@@ -247,10 +463,37 @@ Finisher::FaceList Finisher::shellsToKeep(int which,
         }
         FaceList shell;
         flood(face, reached, &shell);
+<<<<<<< Updated upstream
         BOOLEAN inside = shellCountsAsInside(which, shell, other,
             otherFaces.list(), op);
         if ( _PolyhedralBoundedSolidSetNeighborhoodClassifier::isKept(
                  which, inside, op) ) {
+=======
+        if ( !haveOtherFaces ) {
+            ToleranceContext context =
+                PolyhedralBoundedSolidNumericPolicy::forSolids(solid, other);
+            setNumericContext(&context);
+            PolyhedralBoundedSolidFaceGeometry::of(other, otherFaces);
+            haveOtherFaces = TRUE;
+        }
+        int side = Geometry::LIMIT;
+        for ( j = 0; j < shell.size() && side == Geometry::LIMIT; j++ ) {
+            _PolyhedralBoundedSolidFace* member = shell.get(j);
+            for ( k = 0; k < member->boundariesList.size() &&
+                  side == Geometry::LIMIT; k++ ) {
+                _PolyhedralBoundedSolidHalfEdge* he = member
+                    ->boundariesList.get(k)->boundaryStartHalfEdge;
+                if ( he == 0 || he->startingVertex == 0 ) {
+                    continue;
+                }
+                side = _PolyhedralBoundedSolidSetNonIntersectingClassifier
+                    ::classifyPointAgainstSolid(other, otherFaces,
+                        he->startingVertex->position);
+            }
+        }
+        if ( (keepInside && side == Geometry::INSIDE) ||
+             (!keepInside && side == Geometry::OUTSIDE) ) {
+>>>>>>> Stashed changes
             seeds.add(face);
             tracePipelineSummary(String("finish keeps a whole shell of ") +
                 str(shell.size()) + " faces, counted as " +
@@ -296,6 +539,7 @@ BOOLEAN Finisher::shellCountsAsInside(int which,
             " faces lies";
         throw SolidOperationFailedException(message);
     }
+<<<<<<< Updated upstream
     return _PolyhedralBoundedSolidSetNeighborhoodClassifier
         ::sharedSurfaceCountsAsInside(which, sharedOrientation > 0, op);
 }
@@ -320,11 +564,47 @@ int Finisher::orientationOfSharedSurface(_PolyhedralBoundedSolidFace* face,
              other->getPolygonsList().get(i)->testPointInside(point,
                  tolerance, plane) != Geometry::OUTSIDE ) {
             return normal.dotProduct(plane->getNormal()) > 0.0 ? 1 : -1;
+=======
+    tracePipelineSummary(("finish start op=" + str(op) +
+        " sonfa=" + str((int)sonfa.size()) +
+        " sonfb=" + str((int)sonfb.size())).c_str());
+
+    int oldsize = sanitizePairedFaces(sonfa, sonfb, pairs);
+    inda = (op == INTERSECTION) ? (int)sonfa.size() : 0;
+    indb = (op == UNION) ? 0 : (int)sonfb.size();
+
+    // [MANT1988] Program 15.15 takes sonf[i] for the part of the solid
+    // outside the other one and the face lmfkrh makes from its ring
+    // for the part inside. That rests on the orientation every null
+    // edge got on its way here. The parts themselves say which is
+    // which: a point of the faces on each side of the cut is inside
+    // the other solid or outside it. When they say the opposite of the
+    // convention for a whole cut, the two faces are exchanged
+    // (plan-stage11 Phase F).
+    ArrayList<BOOLEAN> swappedA(Collections<BOOLEAN>::nCopies(oldsize, FALSE));
+    ArrayList<BOOLEAN> swappedB(Collections<BOOLEAN>::nCopies(oldsize, FALSE));
+    if ( oldsize > 0 ) {
+        // Nothing edits the two solids while the sides are read, so
+        // their face planes and boxes are computed once.
+        ToleranceContext context =
+            PolyhedralBoundedSolidNumericPolicy::forSolids(inSolidA, inSolidB);
+        setNumericContext(&context);
+        FaceGeometryList facesOfA;
+        FaceGeometryList facesOfB;
+        PolyhedralBoundedSolidFaceGeometry::of(inSolidA, facesOfA);
+        PolyhedralBoundedSolidFaceGeometry::of(inSolidB, facesOfB);
+        for ( i = 0; i < oldsize; i++ ) {
+            swappedA.get(i) = sidesAreSwapped(sonfa.get(i), inSolidB,
+                facesOfB, i, "A");
+            swappedB.get(i) = sidesAreSwapped(sonfb.get(i), inSolidA,
+                facesOfA, i, "B");
+>>>>>>> Stashed changes
         }
     }
     return 0;
 }
 
+<<<<<<< Updated upstream
 //= Answer integration =====================================================
 
 void Finisher::finishWithoutCurve(PolyhedralBoundedSolid* solidA,
@@ -354,6 +634,25 @@ void Finisher::finish(PolyhedralBoundedSolid* inSolidA,
             ctx.sonfa.get(i), ctx, op, cutA));
         keptB.add(openNullFace(_SetOperationCurveRay::B, inSolidB,
             ctx.sonfb.get(i), ctx, op, cutB));
+=======
+    for ( i = 0; i < oldsize; i++ ) {
+        f = PolyhedralBoundedSolidEulerOperators::lmfkrh(inSolidA,
+            sonfa.get(i)->boundariesList.get(1), inSolidA->getMaxFaceId()+1);
+        sonfa.add(f);
+
+        f = PolyhedralBoundedSolidEulerOperators::lmfkrh(inSolidB,
+            sonfb.get(i)->boundariesList.get(1), inSolidB->getMaxFaceId()+1);
+        sonfb.add(f);
+    }
+
+    for ( i = 0; i < oldsize; i++ ) {
+        if ( swappedA.get(i) ) {
+            exchange(sonfa, i, i + oldsize);
+        }
+        if ( swappedB.get(i) ) {
+            exchange(sonfb, i, i + oldsize);
+        }
+>>>>>>> Stashed changes
     }
 
     // Shells that the curve does not reach are not connected to any
@@ -366,6 +665,7 @@ void Finisher::finish(PolyhedralBoundedSolid* inSolidA,
     if ( op == SUBTRACT ) {
         inSolidB->revert();
     }
+<<<<<<< Updated upstream
     for ( i = 0; i < curves; i++ ) {
         movefac(keptA.get(i), outRes);
         movefac(keptB.get(i), outRes);
@@ -374,12 +674,30 @@ void Finisher::finish(PolyhedralBoundedSolid* inSolidA,
         movefac(wholeShellsOfA.get(i), outRes);
     }
     for ( i = 0; i < wholeShellsOfB.size(); i++ ) {
+=======
+
+    for ( i = 0; i < oldsize; i++ ) {
+        movefac(sonfa.get(i+inda), outRes);
+        movefac(sonfb.get(i+indb), outRes);
+    }
+    for ( i = 0; i < (int)wholeShellsOfA.size(); i++ ) {
+        movefac(wholeShellsOfA.get(i), outRes);
+    }
+    for ( i = 0; i < (int)wholeShellsOfB.size(); i++ ) {
+>>>>>>> Stashed changes
         movefac(wholeShellsOfB.get(i), outRes);
     }
     cleanup(outRes);
 
+<<<<<<< Updated upstream
     for ( i = 0; i < curves; i++ ) {
         glue(outRes, keptA.get(i), keptB.get(i));
+=======
+    for ( i = 0; i < oldsize; i++ ) {
+        PolyhedralBoundedSolidEulerOperators::lkfmrh(outRes, sonfa.get(i+inda),
+            sonfb.get(i+indb));
+        PolyhedralBoundedSolidTopologyEditing::loopGlue(outRes, sonfa.get(i+inda));
+>>>>>>> Stashed changes
     }
     cleanup(outRes);
     triangulateNonPlanarFaces(outRes);

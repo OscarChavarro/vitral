@@ -115,6 +115,7 @@ StringBuilder::setLength(int newLength) {
 StringBuilder &
 StringBuilder::append(const String &text) {
     return append(text.c_str());
+<<<<<<< Updated upstream
 }
 
 StringBuilder &
@@ -143,6 +144,8 @@ StringBuilder::appendCharacter(char ch) {
 StringBuilder *
 StringBuilder::asStringBuilder() {
     return this;
+=======
+>>>>>>> Stashed changes
 }
 
 StringBuilder &
@@ -168,7 +171,11 @@ StringBuilder::append(const char *text, int offset, int textLength) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
+<<<<<<< Updated upstream
     memcpy(value + lengthValue, text + offset, ((size_t)(textLength)));
+=======
+    memcpy(value + lengthValue, text, ((size_t)(textLength)));
+>>>>>>> Stashed changes
     lengthValue += textLength;
     value[lengthValue] = '\0';
     return *this;

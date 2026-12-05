@@ -6,8 +6,11 @@
 #include "java/lang/UnsupportedOperationException.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Comparator.h"
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 #include "java/util/Iterator.h"
 #include "java/util/NoSuchElementException.h"
+=======
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 /*
@@ -96,7 +99,11 @@ public:
     }
 };
 
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 TEST(ArrayListTest, DefaultListIsEmptyAndGrowsOnAdd)
+=======
+TEST(JavaArrayListTest, DefaultListIsEmptyAndGrowsOnAdd)
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
 {
     // Action
     int i;
@@ -106,8 +113,11 @@ TEST(ArrayListTest, DefaultListIsEmptyAndGrowsOnAdd)
     EXPECT_EQ(0, list.size());
     EXPECT_TRUE(list.isEmpty());
     EXPECT_EQ((int *)NULL, ArrayListStorage<int>::data(list));
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 
     // Action / Assert
+=======
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
     for ( i = 0; i < 1000; i++ ) {
         EXPECT_TRUE(list.add(i));
     }
@@ -218,6 +228,7 @@ TEST(ArrayListTest, RemoveElementRemovesTheFirstEqualOne)
     list.add("a");
     list.add("b");
     list.add("a");
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 
     // Action
     list.remove(String("a"));
@@ -231,6 +242,13 @@ TEST(ArrayListTest, RemoveElementRemovesTheFirstEqualOne)
     list.remove(String("missing"));
 
     // Assert
+=======
+    list.remove(String("a"));
+    ASSERT_EQ(2, list.size());
+    EXPECT_TRUE(list.get(0).equals("b"));
+    EXPECT_TRUE(list.get(1).equals("a"));
+    list.remove(String("missing"));
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
     EXPECT_EQ(2, list.size());
 }
 
@@ -280,8 +298,11 @@ TEST(ArrayListTest, OperatorBracketGivesAWritableReference)
     ArrayList<OwningItem> list;
     list.add(OwningItem(1));
     list.add(OwningItem(2));
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 
     // Action
+=======
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
     list.get(1).set(20);
     OwningItem &first = list.get(0);
     first.set(10);
@@ -310,8 +331,11 @@ TEST(ArrayListTest, CopiesAreIndependentForOwningElements)
         assigned = original;
         copy.get(0).set(100);
         assigned.get(1).set(200);
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 
         // Assert
+=======
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
         EXPECT_EQ(0, original.get(0).get());
         EXPECT_EQ(1, original.get(1).get());
         EXPECT_EQ(100, copy.get(0).get());
@@ -382,15 +406,23 @@ TEST(ArrayListTest, SortIsStable)
     }
 }
 
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 TEST(ArrayListTest, IteratorVisitsTheElementsInOrder)
 {
     // 1. Arrange
+=======
+TEST(JavaArrayListTest, IteratorVisitsTheElementsInOrder)
+{
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
     ArrayList<int> list = listOf(5);
     Iterator<int> iterator = list.iterator();
     int sum = 0;
     int expected = 0;
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 
     // Action / Assert
+=======
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
     while ( iterator.hasNext() ) {
         int value = iterator.next();
         EXPECT_EQ(expected++, value);
@@ -401,6 +433,7 @@ TEST(ArrayListTest, IteratorVisitsTheElementsInOrder)
     EXPECT_THROW(iterator.remove(), UnsupportedOperationException);
 }
 
+<<<<<<< Updated upstream:turboc/base/src/test/java/util/ArrayListTest.cpp
 /*
 C++ port note: `list.sort(_NaturalOrderComparator<T>())` stands for the
 `list.sort(nullptr)` of cpp, which needs a member template. The legacy
@@ -467,4 +500,6 @@ TEST(ArrayListTest, SortWithComparator)
     EXPECT_EQ(1, list.get(2));
 }
 
+=======
+>>>>>>> Stashed changes:turboc/base/src/test/java_array_list_tests.cpp
 VITRAL_TEST_MAIN()

@@ -85,7 +85,10 @@ base/src/main/java/io/ByteArrayInputStream.cpp,BASE/SRC/MAIN/JAVA/IO/BYARINST.CP
 base/src/main/java/io/ByteArrayInputStream.h,BASE/SRC/MAIN/JAVA/IO/BYARINST.H,ByteArrayInputStream.h,BYARINST.H
 base/src/main/java/io/ByteArrayOutputStream.cpp,BASE/SRC/MAIN/JAVA/IO/BYAROUST.CPP,ByteArrayOutputStream.cpp,BYAROUST.CPP
 base/src/main/java/io/ByteArrayOutputStream.h,BASE/SRC/MAIN/JAVA/IO/BYAROUST.H,ByteArrayOutputStream.h,BYAROUST.H
+<<<<<<< Updated upstream
 base/src/main/java/io/Closeable.h,BASE/SRC/MAIN/JAVA/IO/CLOSEABL.H,Closeable.h,CLOSEABL.H
+=======
+>>>>>>> Stashed changes
 base/src/main/java/io/File.cpp,BASE/SRC/MAIN/JAVA/IO/FILE.CPP,File.cpp,FILE.CPP
 base/src/main/java/io/File.h,BASE/SRC/MAIN/JAVA/IO/FILE.H,File.h,FILE.H
 base/src/main/java/io/FileDescriptor.h,BASE/SRC/MAIN/JAVA/IO/FILEDESC.H,FileDescriptor.h,FILEDESC.H
@@ -95,7 +98,10 @@ base/src/main/java/io/FileOutputStream.cpp,BASE/SRC/MAIN/JAVA/IO/FILOUTST.CPP,Fi
 base/src/main/java/io/FileOutputStream.h,BASE/SRC/MAIN/JAVA/IO/FILOUTST.H,FileOutputStream.h,FILOUTST.H
 base/src/main/java/io/FileReader.cpp,BASE/SRC/MAIN/JAVA/IO/FILEREAD.CPP,FileReader.cpp,FILEREAD.CPP
 base/src/main/java/io/FileReader.h,BASE/SRC/MAIN/JAVA/IO/FILEREAD.H,FileReader.h,FILEREAD.H
+<<<<<<< Updated upstream
 base/src/main/java/io/Flushable.h,BASE/SRC/MAIN/JAVA/IO/FLUSHABL.H,Flushable.h,FLUSHABL.H
+=======
+>>>>>>> Stashed changes
 base/src/main/java/io/IOException.h,BASE/SRC/MAIN/JAVA/IO/IOEXCEPT.H,IOException.h,IOEXCEPT.H
 base/src/main/java/io/InputStream.cpp,BASE/SRC/MAIN/JAVA/IO/INPUSTRE.CPP,InputStream.cpp,INPUSTRE.CPP
 base/src/main/java/io/InputStream.h,BASE/SRC/MAIN/JAVA/IO/INPUSTRE.H,InputStream.h,INPUSTRE.H
@@ -114,8 +120,11 @@ base/src/main/java/io/Reader.h,BASE/SRC/MAIN/JAVA/IO/READER.H,Reader.h,READER.H
 base/src/main/java/io/StreamTokenizer.cpp,BASE/SRC/MAIN/JAVA/IO/STRETOKE.CPP,StreamTokenizer.cpp,STRETOKE.CPP
 base/src/main/java/io/StreamTokenizer.h,BASE/SRC/MAIN/JAVA/IO/STRETOKE.H,StreamTokenizer.h,STRETOKE.H
 base/src/main/java/io/_FileDescriptorImpl.h,BASE/SRC/MAIN/JAVA/IO/_FIDESIM.H,_FileDescriptorImpl.h,_FIDESIM.H
+<<<<<<< Updated upstream
 base/src/main/java/lang/Appendable.h,BASE/SRC/MAIN/JAVA/LANG/APPENDAB.H,Appendable.h,APPENDAB.H
 base/src/main/java/lang/AutoCloseable.h,BASE/SRC/MAIN/JAVA/LANG/AUTOCLOS.H,AutoCloseable.h,AUTOCLOS.H
+=======
+>>>>>>> Stashed changes
 base/src/main/java/lang/Boolean.h,BASE/SRC/MAIN/JAVA/LANG/BOOLEAN.H,Boolean.h,BOOLEAN.H
 base/src/main/java/lang/Byte.h,BASE/SRC/MAIN/JAVA/LANG/BYTE.H,Byte.h,BYTE.H
 base/src/main/java/lang/Character.cpp,BASE/SRC/MAIN/JAVA/LANG/CHARACTE.CPP,Character.cpp,CHARACTE.CPP
@@ -156,6 +165,7 @@ base/src/main/java/lang/Thread.h,BASE/SRC/MAIN/JAVA/LANG/THREAD.H,Thread.h,THREA
 base/src/main/java/lang/Throwable.h,BASE/SRC/MAIN/JAVA/LANG/THROWABL.H,Throwable.h,THROWABL.H
 base/src/main/java/lang/UnsupportedOperationException.h,BASE/SRC/MAIN/JAVA/LANG/UNSOPEEX.H,UnsupportedOperationException.h,UNSOPEEX.H
 base/src/main/java/lang/Void.h,BASE/SRC/MAIN/JAVA/LANG/VOID.H,Void.h,VOID.H
+<<<<<<< Updated upstream
 base/src/main/java/net/BindException.h,BASE/SRC/MAIN/JAVA/NET/BINDEX.H,BindException.h,BINDEX.H
 base/src/main/java/net/DatagramPacket.cpp,BASE/SRC/MAIN/JAVA/NET/DATAPACK.CPP,DatagramPacket.cpp,DATAPACK.CPP
 base/src/main/java/net/DatagramPacket.h,BASE/SRC/MAIN/JAVA/NET/DATAPACK.H,DatagramPacket.h,DATAPACK.H
@@ -163,12 +173,17 @@ base/src/main/java/net/DatagramSocket.cpp,BASE/SRC/MAIN/JAVA/NET/DATASOCK.CPP,Da
 base/src/main/java/net/DatagramSocket.h,BASE/SRC/MAIN/JAVA/NET/DATASOCK.H,DatagramSocket.h,DATASOCK.H
 base/src/main/java/net/InetAddress.cpp,BASE/SRC/MAIN/JAVA/NET/INETADDR.CPP,InetAddress.cpp,INETADDR.CPP
 base/src/main/java/net/InetAddress.h,BASE/SRC/MAIN/JAVA/NET/INETADDR.H,InetAddress.h,INETADDR.H
+=======
+>>>>>>> Stashed changes
 base/src/main/java/net/ServerSocket.cpp,BASE/SRC/MAIN/JAVA/NET/SERVSOCK.CPP,ServerSocket.cpp,SERVSOCK.CPP
 base/src/main/java/net/ServerSocket.h,BASE/SRC/MAIN/JAVA/NET/SERVSOCK.H,ServerSocket.h,SERVSOCK.H
 base/src/main/java/net/Socket.cpp,BASE/SRC/MAIN/JAVA/NET/SOCKET.CPP,Socket.cpp,SOCKET.CPP
 base/src/main/java/net/Socket.h,BASE/SRC/MAIN/JAVA/NET/SOCKET.H,Socket.h,SOCKET.H
+<<<<<<< Updated upstream
 base/src/main/java/net/SocketException.h,BASE/SRC/MAIN/JAVA/NET/SOCKEX.H,SocketException.h,SOCKEX.H
 base/src/main/java/net/UnknownHostException.h,BASE/SRC/MAIN/JAVA/NET/UNKHOSEX.H,UnknownHostException.h,UNKHOSEX.H
+=======
+>>>>>>> Stashed changes
 base/src/main/java/net/_SocketInputStream.cpp,BASE/SRC/MAIN/JAVA/NET/_SOINPST.CPP,_SocketInputStream.cpp,_SOINPST.CPP
 base/src/main/java/net/_SocketInputStream.h,BASE/SRC/MAIN/JAVA/NET/_SOINPST.H,_SocketInputStream.h,_SOINPST.H
 base/src/main/java/net/_SocketOutputStream.cpp,BASE/SRC/MAIN/JAVA/NET/_SOOUTST.CPP,_SocketOutputStream.cpp,_SOOUTST.CPP
@@ -2230,6 +2245,7 @@ base/src/main/vsdk/toolkit/io/network/WebSocketClient.cpp,BASE/SRC/MAIN/V/T/IO/N
 base/src/main/vsdk/toolkit/io/network/WebSocketClient.h,BASE/SRC/MAIN/V/T/IO/NETWORK/WEBSOCCL.H,WebSocketClient.h,WEBSOCCL.H
 base/src/main/vsdk/toolkit/media/RGBImageFloatUncompressed.cpp,BASE/SRC/MAIN/V/T/MEDIA/RGBIMFLU.CPP,RGBImageFloatUncompressed.cpp,RGBIMFLU.CPP
 base/src/main/vsdk/toolkit/media/RGBImageFloatUncompressed.h,BASE/SRC/MAIN/V/T/MEDIA/RGBIMFLU.H,RGBImageFloatUncompressed.h,RGBIMFLU.H
+<<<<<<< Updated upstream
 base/src/main/java/nio/channels/FileChannel.cpp,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/FILECHAN.CPP,FileChannel.cpp,FILECHAN.CPP
 base/src/main/java/nio/channels/FileChannel.h,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/FILECHAN.H,FileChannel.h,FILECHAN.H
 base/src/main/java/nio/channels/_FileChannelImpl.h,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/_FICHAIM.H,_FileChannelImpl.h,_FICHAIM.H
@@ -2247,3 +2263,16 @@ base/src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.h,BASE/SRC/MAIN/V/T
 base/src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJVER.CPP,_ReaderObjVertex.cpp,_ROBJVER.CPP
 base/src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJVER.H,_ReaderObjVertex.h,_ROBJVER.H
 base/src/test/vsdk/toolkit/io/geometry/ReaderObjTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/REAOBJTE.CPP,ReaderObjTest.cpp,REAOBJTE.CPP
+=======
+base/src/test/java_array_list_tests.cpp,BASE/SRC/TEST/JAARLITE.CPP,java_array_list_tests.cpp,JAARLITE.CPP
+base/src/test/java_hash_map_tests.cpp,BASE/SRC/TEST/JAHAMATE.CPP,java_hash_map_tests.cpp,JAHAMATE.CPP
+base/src/main/java/nio/channels/FileChannel.cpp,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/FILECHAN.CPP,FileChannel.cpp,FILECHAN.CPP
+base/src/main/java/nio/channels/FileChannel.h,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/FILECHAN.H,FileChannel.h,FILECHAN.H
+base/src/main/java/nio/channels/_FileChannelImpl.h,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/_FICHAIM.H,_FileChannelImpl.h,_FICHAIM.H
+base/src/test/java/io/ByteArrayStreamsTests.cpp,BASE/SRC/TEST/JAVA/IO/BYARSTTE.CPP,ByteArrayStreamsTests.cpp,BYARSTTE.CPP
+base/src/test/java/io/RandomAccessFileTests.cpp,BASE/SRC/TEST/JAVA/IO/RAACFITE.CPP,RandomAccessFileTests.cpp,RAACFITE.CPP
+base/src/test/java/io/TemporaryFile.h,BASE/SRC/TEST/JAVA/IO/TEMPFILE.H,TemporaryFile.h,TEMPFILE.H
+base/src/test/java/lang/JdkLangApiTests.cpp,BASE/SRC/TEST/JAVA/LANG/JDLAAPTE.CPP,JdkLangApiTests.cpp,JDLAAPTE.CPP
+base/src/test/java/util/JdkCollectionsApiTests.cpp,BASE/SRC/TEST/JAVA/UTIL/JDCOAPTE.CPP,JdkCollectionsApiTests.cpp,JDCOAPTE.CPP
+base/src/test/vsdk/toolkit/io/PersistenceElementCheckedTests.cpp,BASE/SRC/TEST/V/T/IO/PEELCHTE.CPP,PersistenceElementCheckedTests.cpp,PEELCHTE.CPP
+>>>>>>> Stashed changes

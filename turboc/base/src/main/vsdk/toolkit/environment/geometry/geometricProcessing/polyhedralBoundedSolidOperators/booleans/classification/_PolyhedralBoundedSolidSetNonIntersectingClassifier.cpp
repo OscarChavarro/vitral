@@ -88,6 +88,7 @@ void Classifier::appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
     int i;
     int j;
 
+<<<<<<< Updated upstream
     for ( i = 0; i < inSolidA->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* faceA =
             inSolidA->getPolygonsList().get(i);
@@ -111,6 +112,18 @@ void Classifier::appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
                 // After merge the lamina is an empty shell
                 delete lamina;
             }
+=======
+    for ( i = 0; i < contactPolygons.size(); i++ ) {
+        if ( polygonArea(contactPolygons.get(i)) <
+             PolyhedralBoundedSolidGeometricValidator
+                 ::collapsedFaceAreaThreshold(numericContext) ) {
+            continue;
+        }
+        PolyhedralBoundedSolid* lamina =
+            createLaminaFromPolygon(contactPolygons.get(i));
+        if ( lamina->getPolygonsList().size() > 0 ) {
+            outRes->merge(lamina);
+>>>>>>> Stashed changes
         }
     }
     if ( laminae.getPolygonsList().size() > 0 &&
@@ -175,11 +188,17 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
         if ( facePlane == 0 ) {
             continue;
         }
+<<<<<<< Updated upstream
         if ( fabs(facePlane->pointDistance(point)) <=
                  surfaceTolerance &&
              !facePlanes.get(i)->projectionExcludes(point,
                  surfaceTolerance) &&
              face->testPointInside(point, surfaceTolerance, facePlane) !=
+=======
+        if ( fabs(facePlane->pointDistance(point)) <= eps &&
+             !facePlanes.get(i)->projectionExcludes(point, eps) ) {
+            if ( face->testPointInside(point, eps, facePlane) !=
+>>>>>>> Stashed changes
                  Geometry::OUTSIDE ) {
             return Geometry::LIMIT;
         }
@@ -379,6 +398,92 @@ BOOLEAN Classifier::faceInteriorWitness(_PolyhedralBoundedSolidFace* face,
     return found;
 }
 
+<<<<<<< Updated upstream
+=======
+int Classifier::classifyNoIntersectionRelation(int aInB, int bInA)
+{
+    if ( aInB == Geometry::INSIDE ) {
+        return NO_INT_RELATION_A_IN_B;
+    }
+    if ( bInA == Geometry::INSIDE ) {
+        return NO_INT_RELATION_B_IN_A;
+    }
+    if ( aInB == Geometry::LIMIT || bInA == Geometry::LIMIT ) {
+        return NO_INT_RELATION_TOUCHING;
+    }
+    return NO_INT_RELATION_DISJOINT;
+}
+
+BOOLEAN Classifier::hasProperEdgeFaceIntersection(
+    PolyhedralBoundedSolid* current,
+    PolyhedralBoundedSolid* other)
+{
+    long int i;
+    long int j;
+    _PolyhedralBoundedSolidEdge* edge;
+    _PolyhedralBoundedSolidFace* face;
+    _PolyhedralBoundedSolidVertex* v1;
+    _PolyhedralBoundedSolidVertex* v2;
+    double d1;
+    double d2;
+    double d3;
+    double t;
+    int s1;
+    int s2;
+    Vector3Dd p;
+
+    if ( current == 0 || other == 0 ) {
+        return FALSE;
+    }
+
+    FacePlanes otherFaces(other);
+    for ( i = 0; i < current->getEdgesList().size(); i++ ) {
+        edge = current->getEdgesList().get(i);
+        if ( edge == 0 || edge->rightHalf == 0 || edge->leftHalf == 0 ) {
+            continue;
+        }
+        v1 = edge->rightHalf->startingVertex;
+        v2 = edge->leftHalf->startingVertex;
+        if ( v1 == 0 || v2 == 0 ) {
+            continue;
+        }
+
+        for ( j = 0; j < other->getPolygonsList().size(); j++ ) {
+            face = other->getPolygonsList().get(j);
+            if ( face == 0 ) {
+                continue;
+            }
+            InfinitePlane* facePlane = otherFaces.all().get(j)->getPlane();
+            if ( facePlane == 0 ) {
+                continue;
+            }
+
+            d1 = facePlane->pointDistance(v1->position);
+            d2 = facePlane->pointDistance(v2->position);
+            s1 = compareToZero(d1);
+            s2 = compareToZero(d2);
+
+            if ( !((s1 == -1 && s2 == 1) || (s1 == 1 && s2 == -1)) ) {
+                continue;
+            }
+
+            t = d1 / (d1 - d2);
+            p = v1->position.add(
+                v2->position.subtract(v1->position).multiply(t));
+            d3 = facePlane->pointDistance(p);
+            if ( compareToZero(d3) != 0 ) {
+                continue;
+            }
+
+            if ( pointInFace(face, p) == Geometry::INSIDE ) {
+                return TRUE;
+            }
+        }
+    }
+    return FALSE;
+}
+
+>>>>>>> Stashed changes
 //= Coplanar faces overlap ==========================================
 
 BOOLEAN Classifier::coplanarFaces(_PolyhedralBoundedSolidFace* faceA,

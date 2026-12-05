@@ -64,11 +64,34 @@ static const int NUMBER_OF_REACH_FACTORS = 3;
 C++ port note: what ended an attempt. The first failure is thrown again when
 all the attempts fail, and C++98 cannot keep a caught exception.
 */
+<<<<<<< Updated upstream
 enum AttemptFailure {
     NO_FAILURE,
     NON_MANIFOLD_RESULT,
     INVALID_RESULT,
     OPERATION_FAILED
+=======
+class HalfEdgePair {
+public:
+    _PolyhedralBoundedSolidHalfEdge* from;
+    _PolyhedralBoundedSolidHalfEdge* to;
+
+    HalfEdgePair() : from(NULL), to(NULL) {}
+
+    HalfEdgePair(_PolyhedralBoundedSolidHalfEdge* from,
+                 _PolyhedralBoundedSolidHalfEdge* to) : from(from), to(to) {}
+
+    BOOLEAN operator<(const HalfEdgePair& other) const
+    {
+        return _naturalOrderLess(from, other.from) ||
+            (from == other.from && _naturalOrderLess(to, other.to));
+    }
+
+    BOOLEAN operator==(const HalfEdgePair& other) const
+    {
+        return from == other.from && to == other.to;
+    }
+>>>>>>> Stashed changes
 };
 
 static String str(long value)
@@ -127,6 +150,458 @@ void SetOperator::setOpGenerate(_SetOperationContext& ctx,
     ctx.sonvv = generation.sonvv();
     ctx.sonva = generation.sonva();
     ctx.sonvb = generation.sonvb();
+<<<<<<< Updated upstream
+=======
+
+    weldIntersectionVertices(ctx, inSolidA, inSolidB);
+}
+
+/**
+Post-Generate weld pass: collapses spatially coincident vertices introduced
+during setOpGenerate in each solid, then removes from sonva/sonvb any entry
+whose vertex was merged away by lkev.
+*/
+void SetOperator::weldIntersectionVertices(_SetOperationContext& ctx,
+    PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB)
+{
+    int weldedA = PolyhedralBoundedSolidTopologyEditing::weldCoincidentVertices(
+        inSolidA, numericContext);
+    int weldedB = PolyhedralBoundedSolidTopologyEditing::weldCoincidentVertices(
+        inSolidB, numericContext);
+
+    if ( weldedA > 0 ) {
+        Logger::reportMessage(String(), Logger::DEBUG,
+            "weldIntersectionVertices",
+            ("setOpGenerate weld: " + str(weldedA) +
+             " vertex pair(s) collapsed in solidA").c_str());
+        pruneStaleVertexFaceEntries(ctx.sonva, inSolidA);
+    }
+    if ( weldedB > 0 ) {
+        Logger::reportMessage(String(), Logger::DEBUG,
+            "weldIntersectionVertices",
+            ("setOpGenerate weld: " + str(weldedB) +
+             " vertex pair(s) collapsed in solidB").c_str());
+        pruneStaleVertexFaceEntries(ctx.sonvb, inSolidB);
+    }
+}
+
+/**
+Removes entries from `list` whose vertex is no longer present in `solid`
+(after lkev merges two vertices, the removed vertex is detached from the
+solid's vertices list).
+*/
+void SetOperator::pruneStaleVertexFaceEntries(
+    ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>& list,
+    PolyhedralBoundedSolid* solid)
+{
+    TreeSet<_PolyhedralBoundedSolidVertex*> present;
+    long int k;
+    long i;
+
+    for ( k = 0; k < solid->getVerticesList().size(); k++ ) {
+        present.add(solid->getVerticesList().get(k));
+    }
+    i = 0;
+    while ( i < list.size() ) {
+        if ( !present.contains(list.get(i).v) ) {
+            list.remove((long)i);
+        }
+        else {
+            i++;
+        }
+    }
+}
+
+Vector3Dd SetOperator::inside(_PolyhedralBoundedSolidHalfEdge* he)
+{
+    Vector3Dd middle;
+    Vector3Dd a;
+    Vector3Dd b;
+    Vector3Dd n;
+
+    a = (he->next())->startingVertex->position.subtract(he->startingVertex->position);
+    b = (he->previous())->startingVertex->position.subtract(he->startingVertex->position);
+    a = a.normalized();
+    b = b.normalized();
+
+    InfinitePlane* plane = he->parentLoop->parentFace->getContainingPlane();
+    n = plane->getNormal();
+    delete plane;
+
+    middle = n.crossProduct(a);
+    middle = middle.normalized();
+
+    return middle;
+}
+
+/**
+Checks if two coplanar sectors overlaps, following section [MANT1988].15.6.2.
+*/
+BOOLEAN SetOperator::sectoroverlap(
+    const _PolyhedralBoundedSolidSetOperatorSectorClassificationOnVertex& na,
+    const _PolyhedralBoundedSolidSetOperatorSectorClassificationOnVertex& nb)
+{
+    return _PolyhedralBoundedSolidSetGeometricPredicateProcessor
+        ::sectoroverlap(na, nb, (debugFlags & DEBUG_04_VERTEXVERTEXCLASIFFIER) != 0);
+}
+
+BOOLEAN SetOperator::colinearVectorsWithDirection(const Vector3Dd& a,
+    const Vector3Dd& b)
+{
+    return _PolyhedralBoundedSolidSetGeometricPredicateProcessor
+        ::colinearVectorsWithDirection(a, b);
+}
+
+/**
+Normalizes one endpoint for `separateEdgeSequence` when a previous null
+strut edge was already inserted on the same vertex neighborhood.
+*/
+_PolyhedralBoundedSolidHalfEdge* SetOperator::recoverEdgeSequenceEndpointFromStrut(
+    _PolyhedralBoundedSolidHalfEdge* endpoint, BOOLEAN isFromEndpoint)
+{
+    _PolyhedralBoundedSolidHalfEdge* prev;
+
+    if ( endpoint == 0 ) {
+        return 0;
+    }
+
+    prev = endpoint->previous();
+    if ( prev == 0 || prev->parentEdge == 0 ) {
+        return endpoint;
+    }
+
+    if ( !nulledge(prev) || !strutnulledge(prev) ) {
+        return endpoint;
+    }
+
+    if ( isFromEndpoint ) {
+        if ( prev == prev->parentEdge->leftHalf ) {
+            return prev->previous();
+        }
+    }
+    else {
+        if ( prev == prev->parentEdge->rightHalf ) {
+            return prev->previous();
+        }
+    }
+    return endpoint;
+}
+
+SetOperator::SeparateEdgeSequenceResult SetOperator::separateEdgeSequence(
+    _PolyhedralBoundedSolidHalfEdge* from,
+    _PolyhedralBoundedSolidHalfEdge* to,
+    int type,
+    PolyhedralBoundedSolid* inSolidA,
+    PolyhedralBoundedSolid* inSolidB)
+{
+    BOOLEAN trace = (debugFlags & DEBUG_04_VERTEXVERTEXCLASIFFIER) != 0x00;
+
+    //-----------------------------------------------------------------
+    if ( trace ) {
+        printf("      SEPARATEEDGESEQUENCE %d\n", type);
+        String fromText("null");
+        if ( from != 0 ) {
+            fromText = from->toString();
+        }
+        String toText("null");
+        if ( to != 0 ) {
+            toText = to->toString();
+        }
+        printf("        From: %s\n", fromText.c_str());
+        printf("        To: %s\n", toText.c_str());
+    }
+
+    if ( from == 0 || to == 0 ) {
+        Logger::reportMessage(String(), Logger::WARNING,
+            "separateEdgeSequence",
+            "Unexpected case: null halfedges; skipping LMEV.");
+        return FAILED_NULL_INPUT;
+    }
+
+    PolyhedralBoundedSolid* s = from->parentLoop->parentFace->parentSolid;
+
+    if ( s != to->parentLoop->parentFace->parentSolid ) {
+        Logger::reportMessage(String(), Logger::WARNING,
+            "separateEdgeSequence",
+            "Unexpected case: halfedges on different solids; skipping LMEV.");
+        return FAILED_DIFFERENT_SOLIDS;
+    }
+
+    //-----------------------------------------------------------------
+    // Recover from null edges already inserted. Cases A/B follow null-edge
+    // struts inserted previously; cases C/D/E step backwards in the loop
+    // until the two starts coincide. Each iteration must produce an unseen
+    // (from, to) pair - repeating a pair proves divergence.
+    TreeSet<HalfEdgePair> visitedConfigurations;
+    BOOLEAN changed;
+    do {
+        if ( !visitedConfigurations.add(HalfEdgePair(from, to)) ) {
+            Logger::reportMessage(String(), Logger::WARNING,
+                "separateEdgeSequence",
+                "Cycle detected in endpoint recovery (cases A-E "
+                "did not converge); skipping LMEV to keep B-rep valid.");
+            return FAILED_CYCLE_DETECTED;
+        }
+
+        changed = FALSE;
+
+        _PolyhedralBoundedSolidHalfEdge* recoveredFrom =
+            recoverEdgeSequenceEndpointFromStrut(from, TRUE);
+        if ( recoveredFrom != from ) {
+            from = recoveredFrom;
+            changed = TRUE;
+            if ( trace ) {
+                printf("        Recovered edge sequence case A\n");
+            }
+        }
+
+        _PolyhedralBoundedSolidHalfEdge* recoveredTo =
+            recoverEdgeSequenceEndpointFromStrut(to, FALSE);
+        if ( recoveredTo != to ) {
+            to = recoveredTo;
+            changed = TRUE;
+            if ( trace ) {
+                printf("        Recovered edge sequence case B\n");
+            }
+        }
+
+        if ( from->startingVertex != to->startingVertex ) {
+            _PolyhedralBoundedSolidHalfEdge* fromPrev = from->previous();
+            _PolyhedralBoundedSolidHalfEdge* toPrev = to->previous();
+
+            if ( fromPrev != 0 && toPrev != 0 &&
+                 fromPrev->parentEdge != 0 && toPrev->parentEdge != 0 &&
+                 fromPrev == toPrev->mirrorHalfEdge() ) {
+                from = fromPrev;
+                changed = TRUE;
+                if ( trace ) {
+                    printf("        Recovered edge sequence case C\n");
+                }
+            }
+            else if ( fromPrev != 0 &&
+                      fromPrev->startingVertex == to->startingVertex ) {
+                from = fromPrev;
+                changed = TRUE;
+                if ( trace ) {
+                    printf("        Recovered edge sequence case D\n");
+                }
+            }
+            else if ( toPrev != 0 &&
+                      toPrev->startingVertex == from->startingVertex ) {
+                to = toPrev;
+                changed = TRUE;
+                if ( trace ) {
+                    printf("        Recovered edge sequence case E\n");
+                }
+            }
+        }
+    } while ( changed );
+
+    if ( from->startingVertex != to->startingVertex ) {
+        Logger::reportMessage(String(), Logger::WARNING,
+            "separateEdgeSequence",
+            "Unable to recover endpoint pairing after A-E normalization; "
+            "skipping LMEV.");
+        return FAILED_NO_PAIRING_REACHED;
+    }
+
+    //-----------------------------------------------------------------
+    if ( trace && (debugFlags & DEBUG_99_SHOWOPERATIONS) != 0x00 ) {
+        printf("       -> LMEV (Separate edge sequence):\n");
+        printf("          . H1: %s\n", to->toString().c_str());
+        printf("          . H2: %s\n", from->toString().c_str());
+    }
+
+    int id = nextVertexId(inSolidA, inSolidB);
+
+    PolyhedralBoundedSolidEulerOperators::lmev(s, to, from, id,
+        to->startingVertex->position);
+
+    if ( trace && (debugFlags & DEBUG_99_SHOWOPERATIONS) != 0x00 ) {
+        printf("          . New vertex: %d\n", id);
+    }
+
+    // The live pipeline records the created null edge from within
+    // _PolyhedralBoundedSolidSetClassifier; this overload is retained only to
+    // validate the cycle-detection failure modes (as in Java).
+    return OK;
+}
+
+BOOLEAN SetOperator::nulledge(_PolyhedralBoundedSolidHalfEdge* he)
+{
+    return PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
+        he->startingVertex->position, he->next()->startingVertex->position,
+        numericContext);
+}
+
+/**
+Borrowed from [.wMANT2008].
+*/
+BOOLEAN SetOperator::strutnulledge(_PolyhedralBoundedSolidHalfEdge* he)
+{
+    return he == he->mirrorHalfEdge()->next() ||
+           he == he->mirrorHalfEdge()->previous();
+}
+
+/**
+Main control algorithm for the big phases 1 and 2, following section
+[MANT1988].16.6.1. and program [MANT1988].15.5.
+*/
+void SetOperator::setOpClassify(_SetOperationContext& ctx, int op,
+    PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB)
+{
+    _PolyhedralBoundedSolidSetClassifier::runSetOpClassify(
+        op, inSolidA, inSolidB, debugFlags, ctx);
+}
+
+/**
+Diagnostic: scans a solid for boundary loops whose vertices are
+coincident-but-distinct (self-touching / figure-8). Gated behind the
+pipeline-summary trace property.
+*/
+void SetOperator::traceSelfTouchingLoops(PolyhedralBoundedSolid* solid,
+    const char* label)
+{
+    if ( !isPipelineSummaryTraceEnabled() || solid == 0 ) {
+        return;
+    }
+    PolyhedralBoundedSolidNumericPolicy::ToleranceContext tol =
+        PolyhedralBoundedSolidNumericPolicy::forSolid(solid);
+    long int fi;
+    for ( fi = 0; fi < solid->getPolygonsList().size(); fi++ ) {
+        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(fi);
+        long int li;
+        for ( li = 0; li < face->boundariesList.size(); li++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(li);
+            long int sz = loop->halfEdgesList.size();
+            long int a;
+            for ( a = 0; a < sz; a++ ) {
+                long int b;
+                for ( b = a + 1; b < sz; b++ ) {
+                    _PolyhedralBoundedSolidHalfEdge* ha = loop->halfEdgesList.get(a);
+                    _PolyhedralBoundedSolidHalfEdge* hb = loop->halfEdgesList.get(b);
+                    if ( ha->startingVertex->id != hb->startingVertex->id &&
+                         PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
+                             ha->startingVertex->position,
+                             hb->startingVertex->position, tol) ) {
+                        long int gap = b - a;
+                        BOOLEAN adjacent = (gap == 1) || (gap == sz - 1);
+                        printf("[SelfTouch] %s face=%d loop=%d size=%d "
+                            "idx[%d]v%d==idx[%d]v%d%s at (%.4f,%.4f,%.4f)\n",
+                            label, face->id, (int)li, (int)sz,
+                            (int)a, ha->startingVertex->id,
+                            (int)b, hb->startingVertex->id,
+                            adjacent ? " ADJACENT(zero-len-edge)" :
+                                " NON-ADJACENT(pinch)",
+                            ha->startingVertex->position.x(),
+                            ha->startingVertex->position.y(),
+                            ha->startingVertex->position.z());
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+Splits every boundary loop that is self-touching (pinched) into simple loops
+via `lmef`. Run on each operand right after setOpGenerate and before
+setOpClassify; size-2 strut loops are excluded.
+*/
+void SetOperator::splitSelfTouchingLoops(PolyhedralBoundedSolid* solid)
+{
+    if ( solid == 0 ) {
+        return;
+    }
+    BOOLEAN tracing = isPipelineSummaryTraceEnabled();
+    int splitsFired = 0;
+    long int fi = 0;
+    while ( fi < solid->getPolygonsList().size() ) {
+        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(fi);
+        BOOLEAN splitDone = FALSE;
+        long int li = 0;
+        while ( li < face->boundariesList.size() && !splitDone ) {
+            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(li);
+            long int sz = loop->halfEdgesList.size();
+            if ( sz <= 2 ) {
+                li++;
+                continue;
+            }
+            long int a;
+            for ( a = 0; a < sz && !splitDone; a++ ) {
+                long int b;
+                for ( b = a + 2; b < sz; b++ ) {
+                    if ( a == 0 && b == sz - 1 ) {
+                        continue; // adjacent via wrap-around
+                    }
+                    _PolyhedralBoundedSolidHalfEdge* ha = loop->halfEdgesList.get(a);
+                    _PolyhedralBoundedSolidHalfEdge* hb = loop->halfEdgesList.get(b);
+                    if ( ha->startingVertex->id != hb->startingVertex->id &&
+                         PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
+                             ha->startingVertex->position,
+                             hb->startingVertex->position,
+                             numericContext) ) {
+                        int newId = (idNamespace != 0) ?
+                            idNamespace->nextFaceId(solid) :
+                            solid->getMaxFaceId() + 1;
+                        _PolyhedralBoundedSolidFace* newFace =
+                            PolyhedralBoundedSolidEulerOperators::lmef(
+                                solid, ha, hb, newId);
+                        if ( newFace != 0 ) {
+                            splitsFired++;
+                            if ( tracing ) {
+                                tracePipelineSummary(
+                                    "splitSelfTouchingLoops #" + str(splitsFired) +
+                                    " face=" + str(face->id) + " loop=" + str(li) +
+                                    " sz=" + str(sz) +
+                                    " idx[" + str(a) + "]v" + str(ha->startingVertex->id) +
+                                    "==idx[" + str(b) + "]v" + str(hb->startingVertex->id) +
+                                    " -> newFace=" + str(newFace->id));
+                            }
+                            splitDone = TRUE;
+                        }
+                        break;
+                    }
+                }
+            }
+            if ( !splitDone ) {
+                li++;
+            }
+        }
+        if ( !splitDone ) {
+            fi++;
+        }
+        // If splitDone: stay at the same fi so the modified face is
+        // re-examined for any remaining pinches.
+    }
+    if ( tracing && splitsFired > 0 ) {
+        tracePipelineSummary("splitSelfTouchingLoops total=" + str(splitsFired) +
+            " faces-after=" + str(solid->getPolygonsList().size()));
+    }
+}
+
+void SetOperator::setOpConnect(_SetOperationContext& ctx, int op)
+{
+    _PolyhedralBoundedSolidSetNullEdgesConnector connector;
+    _PolyhedralBoundedSolidSetNullEdgesConnector::ConnectResult result =
+        connector.connect(op, debugFlags, ctx.sonea, ctx.soneb);
+    ctx.sonfa = result.sonfa();
+    ctx.sonfb = result.sonfb();
+    ctx.connected = result;
+}
+
+/**
+Answer integrator for the set operations algorithm (big phase 4).
+Following program [MANT1988].15.15.
+*/
+void SetOperator::setOpFinish(_SetOperationContext& ctx,
+    PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB,
+    PolyhedralBoundedSolid* outRes, int op)
+{
+    _PolyhedralBoundedSolidSetFinisher::finish(
+        inSolidA, inSolidB, outRes, op, debugFlags, ctx.sonfa, ctx.sonfb,
+        ctx.connected);
+>>>>>>> Stashed changes
 }
 
 void SetOperator::weldCoincidentVerticesOfOperand(

@@ -2,8 +2,11 @@
 #define __OUTPUT_STREAM__
 
 #include "vsdk/toolkit/common/VSDK.h"
+<<<<<<< Updated upstream
 #include "java/io/Closeable.h"
 #include "java/io/Flushable.h"
+=======
+>>>>>>> Stashed changes
 #include "java/lang/Class.h"
 
 class OutputStream : public Closeable, public Flushable {

@@ -28,8 +28,11 @@ checkBaselinePair(const String& pairName, const String& opName, int op)
 {
     // 1. Arrange
     ArrayList<PolyhedralBoundedSolid*> pair = createPair(pairName);
+<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpConnectNoLooseInvariantTest.cpp
 
     // Action
+=======
+>>>>>>> Stashed changes:turboc/base/src/test/set_op_connect_no_loose_invariant_tests.cpp
     PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op,
         FALSE);
 

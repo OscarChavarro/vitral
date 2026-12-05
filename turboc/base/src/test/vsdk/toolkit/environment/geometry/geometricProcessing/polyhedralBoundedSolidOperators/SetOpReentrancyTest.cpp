@@ -67,7 +67,11 @@ TEST(SetOpReentrancyTest, given_failedBoolean_when_unrelatedBooleanFollows_then_
     // Assert
     EXPECT_TRUE(PolyhedralBoundedSolidTopologySummary::from(after)
         .toString().equals(expected));
+<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpReentrancyTest.cpp
     EXPECT_NEAR(expectedVolume, volume, 1.0e-9);
+=======
+    EXPECT_NEAR(expectedVolume, Oracle::solidVolume(after), 1.0e-9);
+>>>>>>> Stashed changes:turboc/base/src/test/set_op_reentrancy_tests.cpp
     delete reference;
     delete after;
 }

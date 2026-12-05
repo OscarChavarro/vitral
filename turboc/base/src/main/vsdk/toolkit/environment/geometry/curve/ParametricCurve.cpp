@@ -371,8 +371,13 @@ int ParametricCurve::doContainmentTest(const Vector3Dd& p, double distanceTolera
         }
 
         ArrayList<Vector3Dd> polyline = calculatePoints(i, FALSE);
+<<<<<<< Updated upstream
         for ( long int j = 0; j + 1 < polyline.size(); ++j ) {
             if ( distanceToSegment(polyline.get(j), polyline.get(j + 1), p) < distanceTolerance ) {
+=======
+        for ( long int j = 0; j < polyline.size(); ++j ) {
+            if ( polyline.get((long int)j).subtract(p).length() < distanceTolerance ) {
+>>>>>>> Stashed changes
                 return LIMIT;
             }
         }

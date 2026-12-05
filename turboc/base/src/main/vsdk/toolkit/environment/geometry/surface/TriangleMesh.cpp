@@ -660,6 +660,7 @@ void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit) con
     int index;
 
     if (outHit == 0) return;
+<<<<<<< Updated upstream
     if (materials.size() != 0) {
         outHit->material = materials.get(0);
         index = findRangeIndex(materialRanges, triangleIndex);
@@ -670,6 +671,32 @@ void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit) con
     // Texture indexes start at 1: 0 is for triangles without texture
     index = findRangeIndex(textureRanges, triangleIndex) - 1;
     if (index >= 0 && index < (int)textures.size()) outHit->texture = textures.get(index);
+=======
+    if (materials.size() != 0) outHit->material = materials.get(0);
+
+    if (materialRanges.size() != 0) {
+        for (long int i = 0; i + 1 < materialRanges.size(); i++) {
+            if (materialRanges.get(i).size() >= 1 && materialRanges.get(i+1).size() >= 2 &&
+                triangleIndex >= materialRanges.get(i).get(0) && triangleIndex < materialRanges.get(i+1).get(0)) {
+                int idx = materialRanges.get(i+1).get(1);
+                if (idx >= 0 && idx < (int)materials.size()) outHit->material = materials.get(idx);
+                break;
+            }
+        }
+    }
+
+    outHit->texture = 0;
+    if (textureRanges.size() != 0) {
+        for (long int i = 0; i + 1 < textureRanges.size(); i++) {
+            if (textureRanges.get(i).size() >= 1 && textureRanges.get(i+1).size() >= 2 &&
+                triangleIndex >= textureRanges.get(i).get(0) && triangleIndex < textureRanges.get(i+1).get(0)) {
+                int idx = textureRanges.get(i+1).get(1) - 1;
+                if (idx >= 0 && idx < (int)textures.size()) outHit->texture = textures.get(idx);
+                break;
+            }
+        }
+    }
+>>>>>>> Stashed changes
 }
 
 BOOLEAN TriangleMesh::doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
@@ -800,10 +827,30 @@ void TriangleMesh::compact()
     accelerationStructure.reset(0);
 
     int n = getNumVertices();
+<<<<<<< Updated upstream
     int nt = getNumTriangles();
     int i;
     int j;
     int k;
+=======
+    ArrayList<BOOLEAN> count;
+    count.ensureCapacity((long int)n);
+    long i;
+    for (i = 0; i < (long int)n; i++) count.add(FALSE);
+    for (i = 0; i < triangleIndexes.size(); i++) {
+        int a = triangleIndexes.get(i);
+        if (a >= 0 && a < n) count.get(a) = TRUE;
+    }
+
+    int j = 0;
+    ArrayList<int> map;
+    map.ensureCapacity((long int)n);
+    for (i = 0; i < (long int)n; i++) map.add(-1);
+    for (i = 0; i < n; i++) if (count.get(i)) map.get(i) = j++;
+
+    ArrayList<double> oldPos = vertexPositions;
+    ArrayList<double> oldNor = vertexNormals;
+>>>>>>> Stashed changes
 
     // Valid triangles, and vertices they use
     ArrayList<BOOLEAN> used;
@@ -814,6 +861,7 @@ void TriangleMesh::compact()
     ArrayList<int> triangleMap;
     triangleMap.ensureCapacity((long int)nt + 1);
     j = 0;
+<<<<<<< Updated upstream
     for (i = 0; i < nt; i++) {
         int a = triangleIndexes.get(3*i+0);
         int b = triangleIndexes.get(3*i+1);
@@ -823,6 +871,18 @@ void TriangleMesh::compact()
             used.get(a) = TRUE;
             used.get(b) = TRUE;
             used.get(c) = TRUE;
+=======
+    for (i = 0; i < n; i++) {
+        if (count.get(i)) {
+            vertexPositions.get(3*j+0) = oldPos.get(3*i+0);
+            vertexPositions.get(3*j+1) = oldPos.get(3*i+1);
+            vertexPositions.get(3*j+2) = oldPos.get(3*i+2);
+            if (oldNor.size() != 0) {
+                vertexNormals.get(3*j+0) = oldNor.get(3*i+0);
+                vertexNormals.get(3*j+1) = oldNor.get(3*i+1);
+                vertexNormals.get(3*j+2) = oldNor.get(3*i+2);
+            }
+>>>>>>> Stashed changes
             j++;
         }
     }
@@ -832,6 +892,7 @@ void TriangleMesh::compact()
     ArrayList<int> map;
     map.ensureCapacity((long int)n);
     j = 0;
+<<<<<<< Updated upstream
     for (i = 0; i < n; i++) map.add(used.get(i) ? j++ : -1);
 
     compactVertexArray(vertexPositions, 3, used, j);
@@ -858,6 +919,23 @@ void TriangleMesh::compact()
         for (k = 0; k < 3; k++) {
             triangleIndexes.get(3*j+k) = map.get(oldIndexes.get(3*i+k));
             if (3*i+k < (int)oldNormals.size()) triangleNormals.get(3*j+k) = oldNormals.get(3*i+k);
+=======
+    for (i = 0; i < (int)oldTri.size()/3; i++) {
+        int a = oldTri.get(3*i+0), b = oldTri.get(3*i+1), c = oldTri.get(3*i+2);
+        if (!(a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n)) j++;
+    }
+
+    initTriangleArrays(j);
+    j = 0;
+    for (i = 0; i < (int)oldTri.size()/3; i++) {
+        int a = oldTri.get(3*i+0), b = oldTri.get(3*i+1), c = oldTri.get(3*i+2);
+        if (a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n) {}
+        else {
+            triangleIndexes.get(3*j+0) = map.get(a);
+            triangleIndexes.get(3*j+1) = map.get(b);
+            triangleIndexes.get(3*j+2) = map.get(c);
+            j++;
+>>>>>>> Stashed changes
         }
     }
     moveRanges(materialRanges, triangleMap);
@@ -971,6 +1049,7 @@ void TriangleMesh::slice(InfinitePlane& p)
     accelerationStructure.reset(0);
 
     int nv = getNumVertices();
+<<<<<<< Updated upstream
     int nt = getNumTriangles();
     int i;
     int k;
@@ -995,6 +1074,35 @@ void TriangleMesh::slice(InfinitePlane& p)
             sides[k] = p.doContainmentTestHalfSpace(corners[k], VSDK::EPSILON);
             if (sides[k] == INSIDE) numInside++;
             if (sides[k] == OUTSIDE) numOutside++;
+=======
+
+    for (int i = 0; i < (int)triangleIndexes.size()/3; i++) {
+        int ia = triangleIndexes.get(3*i+0);
+        int ib = triangleIndexes.get(3*i+1);
+        int ic = triangleIndexes.get(3*i+2);
+        if (ia < 0 || ib < 0 || ic < 0 || ia >= getNumVertices() || ib >= getNumVertices() || ic >= getNumVertices()) continue;
+
+        Vector3Dd p1(vertexPositions.get(3*ia+0), vertexPositions.get(3*ia+1), vertexPositions.get(3*ia+2));
+        Vector3Dd p2(vertexPositions.get(3*ib+0), vertexPositions.get(3*ib+1), vertexPositions.get(3*ib+2));
+        Vector3Dd p3(vertexPositions.get(3*ic+0), vertexPositions.get(3*ic+1), vertexPositions.get(3*ic+2));
+
+        int t1 = p.doContainmentTestHalfSpace(p1, VSDK::EPSILON);
+        int t2 = p.doContainmentTestHalfSpace(p2, VSDK::EPSILON);
+        int t3 = p.doContainmentTestHalfSpace(p3, VSDK::EPSILON);
+
+        if ((t1 == OUTSIDE && t2 == OUTSIDE && t3 == OUTSIDE) ||
+            (t1 == LIMIT && t2 == OUTSIDE && t3 == OUTSIDE) ||
+            (t1 == OUTSIDE && t2 == LIMIT && t3 == OUTSIDE) ||
+            (t1 == OUTSIDE && t2 == OUTSIDE && t3 == LIMIT) ||
+            (t1 == LIMIT && t2 == LIMIT && t3 == OUTSIDE) ||
+            (t1 == LIMIT && t2 == OUTSIDE && t3 == LIMIT) ||
+            (t1 == OUTSIDE && t2 == LIMIT && t3 == LIMIT)) {
+            triangleIndexes.get(3*i+0) = triangleIndexes.get(3*i+1) = triangleIndexes.get(3*i+2) = -1;
+        }
+        else if (t1 == LIMIT && t2 == LIMIT && t3 == LIMIT) {
+            Vector3Dd n = p2.subtract(p1).crossProduct(p3.subtract(p1));
+            if (n.dotProduct(p.getNormal()) > 0) triangleIndexes.get(3*i+0) = triangleIndexes.get(3*i+1) = triangleIndexes.get(3*i+2) = -1;
+>>>>>>> Stashed changes
         }
         if (numInside == 0 && numOutside > 0) continue;
         if (numInside == 0 && corners[1].subtract(corners[0])

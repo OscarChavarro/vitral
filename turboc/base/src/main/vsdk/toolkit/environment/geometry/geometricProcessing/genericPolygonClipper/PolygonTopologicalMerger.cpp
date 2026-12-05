@@ -71,6 +71,19 @@ static BOOLEAN areEquivalentContours(const ArrayList<Vertex2D>& a, const ArrayLi
             }
         }
         if (forward) return TRUE;
+<<<<<<< Updated upstream
+=======
+        BOOLEAN backward = TRUE;
+        for (i = 0; i < n; ++i) {
+            int index = start - i;
+            while (index < 0) index += n;
+            if (!samePoint(a.get(i), b.get(index), epsilon)) {
+                backward = FALSE;
+                break;
+            }
+        }
+        if (backward) return TRUE;
+>>>>>>> Stashed changes
     }
     return FALSE;
 }
@@ -352,10 +365,20 @@ static ArrayList< ArrayList<Vertex2D> > weldInternalEdges(
     splitAndAccumulateSegments(segments, epsilon, edges, balances);
 
     ArrayList<DirectedEdge> boundaryEdges;
+<<<<<<< Updated upstream
     for (i = 0; i < (size_t)edges.size(); ++i) {
         const DirectedEdge& edge = edges.get(i);
         if (balances.get(i) > 0) boundaryEdges.add(edge);
         else if (balances.get(i) < 0) boundaryEdges.add(DirectedEdge(edge.end, edge.start));
+=======
+    for (i = 0; i < (size_t)segments.size(); ++i) {
+        const Segment2D& seg = segments.get(i);
+        EdgeKey key(seg.start, seg.end, epsilon);
+        const int* balance = signedUsage.get(key);
+        if (balance == 0 || *balance == 0) continue;
+        if (*balance > 0) boundaryEdges.add(DirectedEdge(key.start, key.end));
+        else boundaryEdges.add(DirectedEdge(key.end, key.start));
+>>>>>>> Stashed changes
     }
     if (boundaryEdges.size() == 0) return ArrayList< ArrayList<Vertex2D> >();
     return extractLoopsFromBoundaryEdges(boundaryEdges, epsilon);

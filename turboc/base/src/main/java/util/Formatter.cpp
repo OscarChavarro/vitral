@@ -1,4 +1,8 @@
 #include <stdarg.h>
+<<<<<<< Updated upstream
+=======
+#include <string.h>
+>>>>>>> Stashed changes
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/IOException.h"
@@ -6,6 +10,7 @@
 #include "java/io/PrintStream.h"
 #include "java/lang/StringBuilder.h"
 #include "java/util/Formatter.h"
+<<<<<<< Updated upstream
 #include "java/util/FormatterClosedException.h"
 #include "java/util/_CFormatter.h"
 
@@ -94,6 +99,31 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
         stream->close();
     }
 };
+=======
+#include "java/util/_CFormatter.h"
+
+String
+Formatter::appendText(const String &left, const String &right) {
+    const char *leftRaw = left.c_str();
+    const char *rightRaw = right.c_str();
+    const size_t leftLength = strlen(leftRaw);
+    const size_t rightLength = strlen(rightRaw);
+
+    char *joined = new char[leftLength + rightLength + 1];
+    memcpy(joined, leftRaw, leftLength);
+    memcpy(joined + leftLength, rightRaw, rightLength);
+    joined[leftLength + rightLength] = '\0';
+
+    String result(joined);
+    delete[] joined;
+    return result;
+}
+
+String
+Formatter::formatToString(const char *formatText, va_list arguments) {
+    return _CFormatter::toString(formatText, arguments);
+}
+>>>>>>> Stashed changes
 
 Formatter::Formatter():
     ownDestination(new StringBuilder()),
@@ -160,8 +190,14 @@ Formatter::format(const char *formatText, ...) {
     const String text = _CFormatter::toString(formatText, arguments);
     va_end(arguments);
 
+<<<<<<< Updated upstream
     try {
         destination->append(text);
+=======
+    content = appendText(content, text);
+    if ( outputStream != NULL && !text.isEmpty() ) {
+        outputStream->write(((const unsigned char *)(text.c_str())), 0, text.length());
+>>>>>>> Stashed changes
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException &exception ) {
@@ -171,6 +207,7 @@ Formatter::format(const char *formatText, ...) {
     return *this;
 }
 
+<<<<<<< Updated upstream
 Appendable *
 Formatter::out() const {
     checkOpen();
@@ -229,3 +266,13 @@ const IOException *
 Formatter::ioException() const {
     return lastException;
 }
+=======
+int
+Formatter::format(char *buffer, int bufferSize, const char *formatText, ...) {
+    va_list arguments;
+    va_start(arguments, formatText);
+    const int written = _CFormatter::vformat(buffer, bufferSize, formatText, arguments);
+    va_end(arguments);
+    return written;
+}
+>>>>>>> Stashed changes

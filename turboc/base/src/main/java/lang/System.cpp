@@ -108,6 +108,7 @@ System::getProperty(const String& key, const String& defaultValue) {
 
 String
 System::setProperty(const String& key, const String& value) {
+<<<<<<< Updated upstream
     String previous;
     propertiesLock().lock();
     try {
@@ -115,6 +116,10 @@ System::setProperty(const String& key, const String& value) {
         if ( found != NULL ) {
             previous = *found;
         }
+=======
+    propertiesLock().lock();
+    try {
+>>>>>>> Stashed changes
         properties().put(key, value);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -124,5 +129,8 @@ System::setProperty(const String& key, const String& value) {
     }
 #endif
     propertiesLock().unlock();
+<<<<<<< Updated upstream
     return previous;
+=======
+>>>>>>> Stashed changes
 }

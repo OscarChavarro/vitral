@@ -851,16 +851,28 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStric
     for ( i = 0; i < n; i++ ) {
         faces.add(solid->getPolygonsList().get(i));
         margin.add(geometry.get(i)->containmentMargin(
+<<<<<<< Updated upstream
             contact.bigEpsilon()));
+=======
+            numericContext.bigEpsilon()));
+>>>>>>> Stashed changes
     }
     for ( i = 0; i < n && ok; i++ ) {
         for ( j = i+1; j < n; j++ ) {
             if ( geometry.get(i)->boxSeparatedFrom(geometry.get(j),
+<<<<<<< Updated upstream
                      margin.get(i) + margin.get(j)) ) {
                 continue;
             }
             if ( facesHaveImproperIntersection(faces.get(i), faces.get(j),
                      geometry.get(i), geometry.get(j), contact, msg) ) {
+=======
+                     margin.get(i) + margin.get(j) + coplanarSlack) ) {
+                continue;
+            }
+            if ( facesHaveImproperIntersection(faces.get(i), faces.get(j),
+                     geometry.get(i), geometry.get(j), numericContext, msg) ) {
+>>>>>>> Stashed changes
                 ok = FALSE;
                 break;
             }

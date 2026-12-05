@@ -150,12 +150,17 @@ TEST(TubeTest, given_tube_when_rayCrossesHole_then_twoInteriorIntervals)
     Tube tube(1, 2, 3);
     RaySolidClassification c;
 
+<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/environment/geometry/volume/TubeTest.cpp
     // Action
     const RaySolidQueryStatus::Value status = tube.classifyRay(
         ray(-5, 0, 1, 1, 0, 0), RayCrossingQuery(0, 100), c);
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Supported, status);
+=======
+    EXPECT_EQ(RaySolidQueryStatus::Supported, tube.classifyRay(
+        ray(-5, 0, 1, 1, 0, 0), RayCrossingQuery(0, 100), c));
+>>>>>>> Stashed changes:turboc/base/src/test/tube_tests.cpp
     EXPECT_FALSE(c.insideSegments.get(0));
     ASSERT_EQ(4, c.boundaries.size());
     const double expected[4] = {3, 4, 6, 7};
@@ -173,8 +178,11 @@ TEST(TubeTest, given_tube_when_queryStartsInsideWall_then_startsInside)
 
     // Action
     tube.classifyRay(ray(-5, 0, 1, 1, 0, 0), RayCrossingQuery(3.5, 100), c);
+<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/environment/geometry/volume/TubeTest.cpp
 
     // Assert
+=======
+>>>>>>> Stashed changes:turboc/base/src/test/tube_tests.cpp
     EXPECT_TRUE(c.insideSegments.get(0));
     ASSERT_EQ(3, c.boundaries.size());
     EXPECT_NEAR(4, c.boundaries.get(0).t, EPS);
