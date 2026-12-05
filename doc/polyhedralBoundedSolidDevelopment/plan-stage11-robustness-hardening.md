@@ -388,10 +388,38 @@ unchanged. Four changes, none of which alters a decision:
    the face. It now starts from the last pair and stops at the first
    that gives a plane, which is the same plane.
 
+## After the stage: exact contacts (2026-12, done in the four ports)
+
+Solids made of cells of one grid (`BooleanCellSolidsTest`) have every kind of
+contact at the same time, and their volumes are known. They showed operations
+that threw and wrong volumes that passed strict validation. Generate,
+classify, connect and finish were written again around one idea: what is in
+contact is decided once, in generate, and every later stage uses that.
+
+1. **Generate** goes from the smallest elements to the largest ones; what has
+   a contact is not tested again, and both solids have one position there.
+2. **One neighbourhood classifier** replaces the vertex/face and vertex/vertex
+   ones, their sector tables, the predicate processor and `checkWideness`.
+3. **Connect** joins the two ends of each segment of the curve. The curve
+   builder, the node removal and `scanjoin` are gone.
+4. **Finish** takes the sides from the classifier and decides whole shells by
+   a point away from the other surface. The preflights of contact, identity
+   and containment are gone: the paths left are `normal-pipeline`,
+   `no-intersection-after-classify` and `rejected-non-manifold-union`.
+5. **A shorter reach** (0.1 and 0.01 of the usual one) is tried when no curve
+   agrees with the contacts, which happens between almost coincident faces.
+6. **Strict validation** looks for improper contacts with a tenth of the
+   tolerance, compares distances instead of areas and angles, and accepts a
+   boundary that passes twice through one vertex.
+
+Every ratchet kept its count. Sections above this one describe the kernel
+as it was then.
+
 ## Open
 
 1. **Efficiency** (`performance.md`): the next costs on the cylinders
    are the index updates of `CircularArrayList` when a long loop is
    edited and the point classifications of finish.
 2. **Concurrency**: the global state behind the lock.
-3. **The other ports.** Everything here is in the Java port only.
+3. **Operands turned by a tiny angle**: about 3% of the operations are
+   rejected with a typed failure; none has a wrong volume.

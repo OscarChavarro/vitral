@@ -52,25 +52,14 @@ THIRD_PARTY_PATHS = re.compile(
 # Mantyla's records keep the names of [MANT1988] (see CLAUDE.md); plane
 # coefficients and ray parameters keep the math notation of their API.
 NOTATION_EXEMPTIONS = {
-    # [MANT1988] ch. 15 records: sonvv{va, vb}, sonvf{v, f}, sector{he, wa,
-    # wb, cl}, null edges {e}, intersection coefficients.
+    # [MANT1988] ch. 15 records: sonvv{va, vb}, sonvf{v, f}, null edges {e},
+    # sector classes {cl}, intersection coefficients.
     "_PolyhedralBoundedSolidSetOperatorVertexVertex:va",
     "_PolyhedralBoundedSolidSetOperatorVertexVertex:vb",
     "_PolyhedralBoundedSolidSetOperatorVertexFace:v",
     "_PolyhedralBoundedSolidSetOperatorVertexFace:f",
-    "_PolyhedralBoundedSolidSetOperatorSectorClassificationOnVertex:he",
-    "_PolyhedralBoundedSolidSetOperatorSectorClassificationOnSector:wa",
-    "_PolyhedralBoundedSolidSetOperatorSectorClassificationOnSector:wb",
-    "_PolyhedralBoundedSolidSetOperatorSectorClassificationOnFace:cl",
     "_PolyhedralBoundedSolidSplitter:cl",
     "_PolyhedralBoundedSolidSplitter:e",
-    "_PolyhedralBoundedSolidSetOperatorNullEdge:e",
-    "_PolyhedralBoundedSolidSetNonIntersectingClassifier:a",
-    "_PolyhedralBoundedSolidSetNonIntersectingClassifier:b",
-    "_PolyhedralBoundedSolidSetGeometricPredicateProcessor:a1",
-    "_PolyhedralBoundedSolidSetGeometricPredicateProcessor:a2",
-    "_PolyhedralBoundedSolidSetGeometricPredicateProcessor:b1",
-    "_PolyhedralBoundedSolidSetGeometricPredicateProcessor:b2",
     # Plane equation a*x + b*y + c*z + d = 0.
     "InfinitePlane:a", "InfinitePlane:b", "InfinitePlane:c", "InfinitePlane:d",
     # Ray parameter: point = origin + t * direction (getT / withT API).

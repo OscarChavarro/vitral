@@ -11,11 +11,13 @@ Recovery should proceed by re-enabling one test or one fixture at a time after t
 Having a green check means test worked, red cross means test not working.
 The result path is what `PolyhedralBoundedSolidModeler.getLastSetOpResultPath()`
 reports for the operation with the default strict validation (measured
-2026-11-16, Java port): `normal-pipeline` is the [MANT1988] Ch. 15
-algorithm; any other value names the preflight that answered. The
+2026-12-04, the same in the four ports): `normal-pipeline` is the [MANT1988]
+Ch. 15 algorithm, and `no-intersection-after-classify` its case without an
+intersection curve (Sec. 15.4). The
 shape-specific fallbacks (axis-aligned cells, orthogonal profile, profile
 difference, offset cylinder) were retired on 2026-11-16: every answer now
-comes from the Chapter 15 pipeline or from one of its preflights.
+comes from the Chapter 15 pipeline. The decisions that were taken before
+generate (contact, containment, identity) were retired in December 2026.
 
 | model name / operation | current logic | result path |
 |---|:---:|---|
@@ -33,7 +35,7 @@ comes from the Chapter 15 pipeline or from one of its preflights.
 | MOON_BLOCK + B-A | ✅ | `normal-pipeline` |
 | CROSS_PAIR + UNION | ✅ | `normal-pipeline` |
 | CROSS_PAIR + INTERSECTION | ✅ | `normal-pipeline` |
-| CROSS_PAIR + A-B | ⚠️ | `normal-pipeline`, then `NonManifoldBooleanResultException` (see below) |
+| CROSS_PAIR + A-B | ⚠️ | `rejected-non-manifold-union`, with `NonManifoldBooleanResultException` (see below) |
 | CROSS_PAIR + B-A | ✅ | `normal-pipeline` |
 | HOLLOW_BRICK + UNION | ✅ | `normal-pipeline` |
 | HOLLOW_BRICK + INTERSECTION | ✅ | `normal-pipeline` |
@@ -84,10 +86,11 @@ this matrix and the box pairs do not cover, all at their totals:
 | `BooleanCompositeOracleFuzzGateTest` | L, U, step and frame shapes: axis-aligned, rotated at 10⁻³, 1 and 10³, with coplanar bottoms, and chains of three operations | 72 / 72 in each of the five pair families, 36 / 36 chains |
 | `BooleanVolumeIdentityFuzzGateTest` | Regular prisms and star prisms, rotated | 16 / 16 in each of the three families |
 | `NearDegenerateBooleanFuzzGateTest` | Box pairs in contact, displaced by −100 to 100 tolerances | 422 of 432 answered, 0 wrong; the 10 rejected are unions in edge contact (B-04) |
+| `BooleanCellSolidsTest` | Solids made of cells of one grid, with every kind of contact; also turned, and one operand turned by a tiny angle | Exact volume, or rejected when the result is not a manifold; with tiny angles, 0 wrong and about 3% rejected |
+| `BooleanContactPairsOracleTest` | 20 pairs of shapes made of boxes with many contacts | 20 / 20 |
 
 The result paths in use are `normal-pipeline`,
-`no-intersection-after-classify`, `touching-only-preflight`,
-`containment-only-preflight` and `geometric-identity-preflight`.
+`no-intersection-after-classify` and `rejected-non-manifold-union`.
 
 # The block and wedge case
 

@@ -94,8 +94,11 @@ Assessment: general in the sense of §14.1.
 ### 3.3 Set operations (`booleans/`)
 
 Strengths:
-- Pipeline aligned with Ch. 15 and split into intersector, classifiers,
-  connector and finisher. The intersection curve is an explicit object.
+- Pipeline aligned with Ch. 15 and split into intersector, neighbourhood
+  classifier, connector and finisher, with no decision taken before it. The
+  intersection curve is explicit: each ray knows the segment it belongs to.
+- Solids made of cells of one grid, which have every kind of contact, give
+  the exact volume or are rejected as non-manifold (`BooleanCellSolidsTest`).
 - Ring ownership (B-01), coplanar faces with crossing edges and tangent
   containment (B-02), edges lying in a face (B-03) are fixed. Face contact is
   glued by the pipeline (B-04).
@@ -127,8 +130,9 @@ Weaknesses:
   This is what makes 422 of the 432 operations of
   `NearDegenerateBooleanFuzzGateTest` answered (the other 10 are unions
   in edge contact, rejected by decision), and it means A ∪ B and B ∪ A
-  can differ by that displacement. Faces tilted by less than the
-  tolerance, not parallel, are not covered.
+  can differ by that displacement. Operands turned by a tiny angle are
+  tried with shorter reaches when no curve agrees with the usual one;
+  about 3% of them are still rejected with a typed failure.
 - Global state remains in the numeric context, the id namespace, the
   debug flags and the id counters; the connector itself is per instance.
   The public operations are serialized on one lock: thread-safe, not
@@ -140,8 +144,7 @@ at three scales, with coplanar bottoms and in chains of three operations:
 every check of `BooleanCompositeOracleFuzzGateTest` and
 `BooleanVolumeIdentityFuzzGateTest` is answered right since stage 11
 (`plan-stage11-robustness-hardening.md`). Every answer comes from the
-Chapter 15 pipeline or from the three general decisions taken before it
-(contact, identity, containment). The shape-specific fallbacks were retired on 2026-11-16 (B-05
+Chapter 15 pipeline, including its "no intersections found" case. The shape-specific fallbacks were retired on 2026-11-16 (B-05
 closed, rigid-motion gate 36 / 36).
 
 ### 3.4 Validation
@@ -294,16 +297,16 @@ band. The open work is concurrency and efficiency.
 | 13.2 (`dropcoord`) | face projection | Implemented | — |
 | 13.3 (`contfv`) | `testPointInside` | Implemented | — |
 | 13.5 (ring moving) | `laringmv`, `clearRingSide` in `join` | Implemented | — (rings are redistributed on both solids for every operation; the ring rescue is removed) |
-| 13.6 (wide sector) | `checkWideness` (signed angle) | Implemented | Tolerance-boundary tests |
+| 13.6 (wide sector) | `_SetOperationNeighborhood` (angle of each sector), `_PolyhedralBoundedSolidVertexNeighborhood` in the splitter | Implemented | — |
 | 13.3 text (volume) | only in the test oracle | Missing in production | A kernel utility |
 | 14.1 (`bisector`) | operator base | Implemented | Near-colinear case |
 | 14.2 (`cleanup`) | operator base | Implemented | Separate rebuild from repair |
 | 14.3 (slicing) | — | Missing | Section polygons as output |
-| 15.1 (containment) | non-intersecting classifier, preflights | Implemented | — |
+| 15.1 (containment) | whole shells in the finisher, non-intersecting classifier | Implemented | — |
 | 15.2 (`maximize_faces`) | `maximizeFaces` | Implemented | Test for a face inside another |
-| 15.3 (no recursion) | worklist in the intersector | Implemented | — |
-| 15.4 (vertex/face classifier) | `_SetVertexFaceClassifier`, `_PolyhedralBoundedSolidVertexNeighborhood` | Implemented | — (neighbourhood shared with the splitter) |
-| 15.5 (`sectoroverlap`) | predicate processor | Implemented | — (both interval ends tested since 2026-11-16) |
+| 15.3 (no recursion) | passes from vertices to faces in the intersector | Implemented | — |
+| 15.4 (vertex/face classifier) | `_SetNeighborhoodClassifier` | Implemented | — (one classifier for both kinds of contact) |
+| 15.5 (`sectoroverlap`) | `_SetNeighborhoodClassifier` | Implemented | — (contact facts of generate decide, not angles) |
 | 15.6 (`revert`) | solid core | Implemented | — |
 | 15.7 (both results at once) | — | Missing | Operand copy now exists |
 | 15.8 (2D set operations) | Weiler–Atherton clipper exists separately | Missing in the kernel | Use it for coplanar faces |
@@ -318,9 +321,9 @@ band. The open work is concurrency and efficiency.
 |---|---|---|---|
 | Container and Euler operators | Fixed; preconditions checked; O(1) half-edge neighbours | Intrusive links in the other ports | A trustworthy foundation |
 | Ring ownership in connect | Closed: `lmekr` keeps the outer loop first, rings are redistributed on both solids for every operation, joins follow the curve; no rescue | — | Simpler connect (done) |
-| Coplanar faces | B-02, B-04 and B-05 closed; fallbacks and the coplanar preflight retired; contact nodes removed before connect; coplanar non-convex family 72 / 72; B aligned with A inside the tolerance band (422 of 432 near-degenerate operations answered) | Faces tilted by less than the tolerance | No rejection near coincidence |
-| No-intersection decisions | One predicate set with interior witness points; B-03 closed; laminae allowed by policy | Reject only collapsed laminae (done) | Laminae as displayable results |
-| Splitter | Context object, S-01 closed, pinched sections split, neighbourhood shared with the vertex/face classifier, 256 / 256 fuzz | — | General splitting (done) |
+| Coplanar faces | B-02, B-04 and B-05 closed; fallbacks and preflights retired; contacts classified in exact neighbourhoods; coplanar non-convex family 72 / 72; B aligned with A inside the tolerance band (422 of 432 near-degenerate operations answered) | The 3% of rejections with operands turned by a tiny angle | No rejection near coincidence |
+| No-intersection decisions | Taken after classify, shell by shell, with interior witness points; B-03 closed; laminae allowed by policy | Reject only collapsed laminae (done) | Laminae as displayable results |
+| Splitter | Context object, S-01 closed, pinched sections split, 256 / 256 fuzz | — | General splitting (done) |
 | Operand contract | Copy on entry; `setOpDestructive`; typed failures | — | Safe failure (done) |
 | Static state | Connector per instance; numeric context, id namespace, debug flags, id counters still global; public operations behind a lock; tests parallel across JVMs | None outside constants | Concurrent operations |
 | Validation | Read-only; repair is `PolyhedralBoundedSolidRepair`, on request; non-manifold results and unclosed intersection curves rejected; invalid operands throw | — | Fail-fast, diagnosable (done) |
