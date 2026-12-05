@@ -24,3 +24,8 @@ target_include_directories(vitral_glut PUBLIC src/main)
 target_include_directories(vitral_glut PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../base/src/main)
 target_link_libraries(vitral_glut PUBLIC OpenGL::GL GLUT::GLUT)
 target_link_libraries(vitral_glut PRIVATE vitral_base)
+
+# The macOS SDK marks GLUT and OpenGL as deprecated, as in opengl1 and opengl4
+if(APPLE)
+    target_compile_definitions(vitral_glut PRIVATE GL_SILENCE_DEPRECATION)
+endif()

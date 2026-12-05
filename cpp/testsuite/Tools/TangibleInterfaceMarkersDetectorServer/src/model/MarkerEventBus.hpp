@@ -2,6 +2,7 @@
 #define __MARKER_EVENT_BUS__
 
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "java/util/concurrent/ConcurrentLinkedQueue.h"
 #include "java/util/concurrent/atomic/AtomicLong.h"
 #include "webservice/Protocol.hpp"

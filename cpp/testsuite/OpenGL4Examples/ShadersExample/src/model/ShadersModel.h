@@ -3,6 +3,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "ShaderOperationMode.h"
 #include "ShadersGeometry.h"
 #include "ShadersGeometryFixture.h"

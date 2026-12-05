@@ -580,9 +580,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
   # Without semantic interposition, PlanarFace's ray kernel (rayHit and the
   # functions it calls) is inlined inside the file instead of called through
-  # the PLT of the shared library; this changes no arithmetic
-  set_property(SOURCE src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
-    APPEND PROPERTY COMPILE_OPTIONS "-fno-semantic-interposition")
+  # the PLT of the shared library; this changes no arithmetic. Mach-O (macOS)
+  # has no interposition of this kind, and clang ignores the flag there
+  if(NOT APPLE)
+    set_property(SOURCE src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
+      APPEND PROPERTY COMPILE_OPTIONS "-fno-semantic-interposition")
+  endif()
 endif()
 add_library(vitral_base SHARED ${VITRAL_BASE_SOURCES})
 
@@ -878,6 +881,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderMitSceneTest.cpp
+    src/test/vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizerTest.cpp
     src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp

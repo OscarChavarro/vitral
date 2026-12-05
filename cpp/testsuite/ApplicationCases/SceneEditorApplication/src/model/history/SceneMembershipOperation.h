@@ -2,6 +2,7 @@
 #define __SCENE_MEMBERSHIP_OPERATION__
 
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "model/history/SceneElementKind.h"
 #include "model/history/UndoableOperation.h"
 
