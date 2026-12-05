@@ -130,13 +130,6 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         return PolyhedralBoundedSolidFaceGeometry.of(solid);
     }
 
-    private static int classifyPointAgainstSolid(PolyhedralBoundedSolid solid,
-        Vector3Dd point)
-    {
-        return classifyPointAgainstSolid(solid, precomputeFacePlanes(solid),
-            point);
-    }
-
     static int classifyPointAgainstSolid(PolyhedralBoundedSolid solid,
         PolyhedralBoundedSolidFaceGeometry[] facePlanes,
         Vector3Dd point)

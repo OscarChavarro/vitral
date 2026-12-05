@@ -97,19 +97,6 @@ public class _Triangulation2 extends _TriangulationCwCcw2 {
         return dataStructure.numberOfVertices() - 1;
     }
 
-    public int numberOfFaces() {
-        int count = dataStructure.numberOfFaces();
-        _TriangulationDsFaceCirculator2 fc = incidentFaces(infiniteVertex()),
-                                        done = new _TriangulationDsFaceCirculator2(fc);
-        if (!fc.isEmpty()) {
-            do {
-                --count;
-                fc.increment();
-            } while (!fc.equals(done));
-        }
-        return count;
-    }
-
     public _DelaunayMeshVertexBase2 infiniteVertex() {
         return infiniteVertexHandle;
     }
@@ -192,9 +179,6 @@ public class _Triangulation2 extends _TriangulationCwCcw2 {
     }
 
     // GEOMETRIC FEATURES AND CONSTRUCTION
-    public Vector2Dd point(_DelaunayMeshFaceBase2 f, int i) {
-        return f.vertex(i).point();
-    }
 
     public _PlanarSegment segment(_HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
         return new _PlanarSegment(

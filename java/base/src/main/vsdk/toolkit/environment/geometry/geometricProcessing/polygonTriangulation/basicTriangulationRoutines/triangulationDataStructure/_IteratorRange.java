@@ -31,10 +31,6 @@ public class _IteratorRange<Element> implements Iterable<Element> {
         return first.copy();
     }
 
-    public _SequenceIterator<Element> end() {
-        return pastTheEnd.copy();
-    }
-
     @Override
     public Iterator<Element> iterator() {
         _SequenceIterator<Element> position = begin();

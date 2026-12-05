@@ -60,7 +60,4 @@ public class _FilterIterator<Element> implements _SequenceIterator<Element> {
         return new _FilterIterator<>(pastTheEnd, isAccepted, position.copy());
     }
 
-    public _SequenceIterator<Element> base() {
-        return position;
-    }
 }

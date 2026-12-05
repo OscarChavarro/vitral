@@ -92,10 +92,6 @@ public class _CompactContainer<T extends _CompactContainerElement> {
         --numberOfElements;
     }
 
-    public void clear() {
-        init();
-    }
-
     Type type(int position) {
         return types.get(position);
     }

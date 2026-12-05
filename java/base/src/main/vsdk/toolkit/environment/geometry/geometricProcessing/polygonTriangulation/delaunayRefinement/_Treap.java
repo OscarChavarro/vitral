@@ -50,10 +50,6 @@ public class _Treap<T> {
         return root == null;
     }
 
-    public void clear() {
-        root = null;
-    }
-
     /** The sequence must not be empty. */
     public Node<T> first() {
         return leftmost(root);

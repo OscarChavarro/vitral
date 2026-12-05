@@ -65,12 +65,6 @@ public class _TriangulationDataStructure2 extends _TriangulationCwCcw2 {
         return vertices().size();
     }
 
-    public int numberOfFaces() {
-        if (dimension() < 2)
-            return 0;
-        return faces().size();
-    }
-
     /**
     assume va is a vertex of t
     returns true (false) if the line segment ab is (is not) an edge of t
@@ -545,12 +539,6 @@ public class _TriangulationDataStructure2 extends _TriangulationCwCcw2 {
     }
 
     // HELPING
-    public void clear() {
-        faces().clear();
-        vertices().clear();
-        setDimension(-2);
-        return;
-    }
 
     // SETTING (had to make them public for use in remove from Triangulations)
     public void setDimension(int n) {

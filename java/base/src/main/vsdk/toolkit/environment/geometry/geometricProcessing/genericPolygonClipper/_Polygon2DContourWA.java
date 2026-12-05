@@ -27,7 +27,4 @@ public class _Polygon2DContourWA {
         vertices.remove(ind);
     }
 
-    public void pushVertex(double x, double y) {
-        vertices.add(0, new _VertexNode2D(x, y));
-    }
 }

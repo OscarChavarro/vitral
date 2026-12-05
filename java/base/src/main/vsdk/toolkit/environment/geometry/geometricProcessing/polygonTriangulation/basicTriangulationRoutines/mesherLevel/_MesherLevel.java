@@ -93,11 +93,6 @@ public interface _MesherLevel<Element, Geometry> extends _PreviousMesherLevel<El
 
     // FUNCTIONS THAT CALL THE ONES OF EACH LEVEL
 
-    /** Access to the triangulation */
-    default _ConstrainedMesh triangulation() {
-        return triangulationRefImpl();
-    }
-
     default _DelaunayMeshVertexBase2 insert(Vector2Dd p, Zone z) {
         return insertImpl(p, z);
     }

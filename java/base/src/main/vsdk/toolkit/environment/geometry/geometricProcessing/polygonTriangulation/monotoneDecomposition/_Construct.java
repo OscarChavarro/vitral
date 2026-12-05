@@ -129,8 +129,6 @@ public final class _Construct {
         return trapezoids.get(index);
     }
 
-    public static void setTrapezoidAt(int index, _TriangulationTrapezoid trapezoid) { trapezoids.set(index, trapezoid); }
-
     public static _TriangulationTrapezoidQueryNode allocateQueryNode() {
         if (nextQueryNodeIndex < queryNodes.size()) {
             _TriangulationTrapezoidQueryNode n = new _TriangulationTrapezoidQueryNode();

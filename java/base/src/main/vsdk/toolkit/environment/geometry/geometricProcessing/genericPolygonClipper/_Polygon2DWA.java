@@ -124,10 +124,6 @@ public class _Polygon2DWA {
         currentLoop.addVertex(x, y);
     }
 
-    public void pushVertex(double x, double y) {
-        currentLoop.pushVertex(x, y);
-    }
-
     public final void nextLoop() {
         currentLoop = new _Polygon2DContourWA();
         loops.add(currentLoop);

@@ -127,4 +127,42 @@ class CubicSolverTest
         final double[] found = Arrays.copyOf(roots, count);
         assertThat(found).usingComparatorWithPrecision(1.0e-6).contains(single, twice);
     }
+
+    /// With an almost null leading coefficient there is a huge root, and the
+    /// other two are near the ones of the quadratic equation x^2 - 4 = 0
+    @ParameterizedTest
+    @CsvSource({"1e-7", "1e-10", "-1e-10", "1e-13", "-1e-30", "1e-51", "-1e-60"})
+    void given_almostNullLeadingCoefficient_when_solved_then_theSmallRootsAreKept(
+        double leading)
+    {
+        // 1. Arrange
+        final double[] coefficients = {leading, 1, 0, -4};
+        final double[] roots = new double[3];
+
+        // Action
+        final int count = CubicSolver.solve(coefficients, roots);
+
+        // Assert
+        final double[] found = Arrays.copyOf(roots, count);
+        assertThat(count).isEqualTo(3);
+        assertThat(found).usingComparatorWithPrecision(1.0e-6).contains(2.0, -2.0);
+    }
+
+    /// Like the previous one with x^2 + 4 = 0, which does not have real roots
+    @ParameterizedTest
+    @CsvSource({"1e-7", "1e-10", "-1e-10", "1e-13", "-1e-30", "1e-51", "-1e-60"})
+    void given_almostNullLeadingCoefficient_when_solved_then_noRootsAreInvented(
+        double leading)
+    {
+        // 1. Arrange
+        final double[] coefficients = {leading, 1, 0, 4};
+        final double[] roots = new double[3];
+
+        // Action
+        final int count = CubicSolver.solve(coefficients, roots);
+
+        // Assert
+        assertThat(count).isEqualTo(1);
+        assertThat(roots[0] * leading).isCloseTo(-1.0, Offset.offset(1.0e-6));
+    }
 }

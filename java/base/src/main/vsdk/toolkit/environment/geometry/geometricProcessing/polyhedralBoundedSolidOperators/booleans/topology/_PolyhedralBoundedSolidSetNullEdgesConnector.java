@@ -46,11 +46,6 @@ final class _PolyhedralBoundedSolidSetNullEdgesConnector
         return LAST_LOOSE_ENDS.get()[0];
     }
 
-    static void clearLastLooseEndCount()
-    {
-        LAST_LOOSE_ENDS.get()[0] = 0;
-    }
-
     /**
     Joins and cuts all the null edges of `ctx`, and fills `ctx.sonfa` and
     `ctx.sonfb` with the null faces: those with the same index belong to the

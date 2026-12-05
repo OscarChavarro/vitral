@@ -52,22 +52,6 @@ its documentation).
 */
 public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidOperator
 {
-    @FunctionalInterface
-    public interface DebugSolidExporter {
-        void export(PolyhedralBoundedSolid solid, String pattern) throws Exception;
-    }
-
-    /**
-    Optional callback used to export internal state in graphical form.
-    */
-    private static DebugSolidExporter debugSolidExporter = null;
-
-    public static void setDebugSolidExporter(DebugSolidExporter exporter)
-    {
-        debugSolidExporter = exporter;
-    }
-
-
     /**
     Procedure `updmaxnames` functionality is described on section
     [MANT1988].15.4. This method increments the face and vertex
@@ -132,10 +116,6 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
             File fd = new File(pattern + ".txt");
             FileOutputStream fos = new FileOutputStream(fd);
             BufferedOutputStream bos = new BufferedOutputStream(fos);
-
-            if ( debugSolidExporter != null ) {
-                debugSolidExporter.export(solid, pattern);
-            }
 
             PersistenceElement.writeAsciiLine(bos, solid.toString());
             bos.close();

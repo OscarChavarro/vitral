@@ -21,7 +21,6 @@ public class _StepUnitContextEmitter {
     private int planeAngleUnitId;
     private int solidAngleUnitId;
     private int uncertaintyId;
-    private int contextId;
 
     public _StepUnitContextEmitter(_StepEntityBuffer buffer,
                                    StepLengthUnit lengthUnit)
@@ -44,13 +43,7 @@ public class _StepUnitContextEmitter {
         planeAngleUnitId = emitPlaneAngleUnit();
         solidAngleUnitId = emitSolidAngleUnit();
         uncertaintyId = emitUncertainty(toleranceMeters * lengthUnit.metreScale);
-        contextId = emitGeometricRepresentationContext();
-        return contextId;
-    }
-
-    public int getContextId()
-    {
-        return contextId;
+        return emitGeometricRepresentationContext();
     }
 
     //=================================================================

@@ -63,7 +63,8 @@ class Vector3DdTest
         return Stream.of(
             Arguments.of(new Vector3Dd(3.0, 4.0, 12.0), new Vector3Dd(3.0, 4.0, 12.0).multiply(1.0 / 13.0), 1.0e-12),
             Arguments.of(new Vector3Dd(0.0, 0.0, 0.0), new Vector3Dd(0.0, 0.0, 0.0), 0.0),
-            Arguments.of(new Vector3Dd(VSDK.EPSILON / 2.0, 0.0, 0.0), new Vector3Dd(VSDK.EPSILON / 2.0, 0.0, 0.0), 0.0)
+            Arguments.of(new Vector3Dd(VSDK.EPSILON / 2.0, 0.0, 0.0), new Vector3Dd(VSDK.EPSILON / 2.0, 0.0, 0.0), 0.0),
+            Arguments.of(new Vector3Dd(0.0, 2.0 * VSDK.EPSILON, 0.0), new Vector3Dd(0.0, 1.0, 0.0), 1.0e-12)
         );
     }
 

@@ -546,24 +546,6 @@ public class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         return null;
     }
 
-    private static void printNbr(ArrayList<_PolyhedralBoundedSolidSplitterSectorClassification> neighborSectorsInfo)
-    {
-        int i;
-
-        for ( i = 0; i < neighborSectorsInfo.size(); i++ ) {
-            System.out.println("  - " + neighborSectorsInfo.get(i));
-        }
-    }
-
-    private static void printEnds(_SplitContext ctx)
-    {
-        int i;
-
-        for ( i = 0; i < ctx.ends.size(); i++ ) {
-            System.out.println("  - ends[" + i + "]: " + ctx.ends.get(i));
-        }
-    }
-
     /**
     Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
     */
