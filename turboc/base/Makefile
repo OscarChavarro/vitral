@@ -305,6 +305,12 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/ReaderObj.cpp \
     src/main/vsdk/toolkit/io/geometry/ReaderPly.cpp \
     src/main/vsdk/toolkit/io/geometry/ReaderPlyResult.cpp \
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjLines.cpp \
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjMaterialLibrary.cpp \
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.cpp \
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp \
+    src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.cpp \
+    src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.cpp \
     src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp \

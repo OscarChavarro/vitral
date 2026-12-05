@@ -75,6 +75,7 @@ export { InputStreamReader } from "./java/io/InputStreamReader.js";
 export { BufferedReader } from "./java/io/BufferedReader.js";
 export { BufferedOutputStream } from "./java/io/BufferedOutputStream.js";
 export { DataInputStream } from "./java/io/DataInputStream.js";
+export { PushbackInputStream } from "./java/io/PushbackInputStream.js";
 export { DataOutputStream } from "./java/io/DataOutputStream.js";
 export { ByteBuffer, type ByteOrder } from "./java/nio/ByteBuffer.js";
 export { DecimalFormat } from "./java/text/DecimalFormat.js";

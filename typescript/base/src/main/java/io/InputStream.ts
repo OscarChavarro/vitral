@@ -1,5 +1,6 @@
 import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
 import { CLOSEABLE, type Closeable } from "./Closeable.js";
+import { EOFException } from "./EOFException.js";
 import { IOException } from "./IOException.js";
 
 /**
@@ -61,6 +62,31 @@ export abstract class InputStream implements Closeable {
             offset += chunk.length;
         }
         return out;
+    }
+
+    /**
+    `InputStream.readNBytes(int)` (Java 11): up to the given number of bytes,
+    fewer only when the stream ends first.
+    */
+    public readNBytes(count: number): Uint8Array {
+        const out = new Uint8Array(count);
+        let offset = 0;
+        while (offset < count) {
+            const read = this.readBytes(out, offset, count - offset);
+            if (read < 0) break;
+            offset += read;
+        }
+        return offset === count ? out : out.slice(0, offset);
+    }
+
+    /**
+    `InputStream.skipNBytes(long)` (Java 12): skips exactly the given number
+    of bytes, or throws EOFException when the stream ends first.
+    */
+    public skipNBytes(count: number): void {
+        if (count > 0 && this.readNBytes(count).length < count) {
+            throw new EOFException();
+        }
     }
 
     public available(): number {

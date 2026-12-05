@@ -1,0 +1,71 @@
+#ifndef __READER_PLY_HEADER__
+#define __READER_PLY_HEADER__
+
+#include "vsdk/toolkit/common/VSDK.h"
+#include "java/io/InputStream.h"
+#include "java/lang/String.h"
+#include "java/util/ArrayList.h"
+
+// A property of an element: a scalar of a type, or a list of values of a
+// type preceded by their count, of the count type.
+class _ReaderPlyProperty {
+  public:
+    String name;
+    BOOLEAN list;
+    String countType;
+    String type;
+
+    _ReaderPlyProperty();
+    // A scalar property.
+    _ReaderPlyProperty(const String& name, const String& type);
+    // A list property.
+    _ReaderPlyProperty(const String& name, const String& countType, const String& type);
+
+    // True for the list of vertex indices of a face.
+    BOOLEAN isFaceIndexList() const;
+};
+
+class _ReaderPlyElement {
+  public:
+    String name;
+    int count;
+    ArrayList<_ReaderPlyProperty> properties;
+
+    _ReaderPlyElement();
+    _ReaderPlyElement(const String& name, int count);
+};
+
+// The header of a PLY file: its format and its elements, each with a number
+// of records and the properties of a record. Keywords are read in any case.
+class _ReaderPlyHeader {
+  public:
+    enum {
+        ASCII = 0,
+        BINARY_LITTLE_ENDIAN = 1,
+        BINARY_BIG_ENDIAN = 2
+    };
+
+    int format;
+    ArrayList<_ReaderPlyElement> elements;
+
+    _ReaderPlyHeader();
+
+    // Reads the header up to its `end_header` line. FALSE, with the problem,
+    // when the stream is not PLY, its format is not supported, or the header
+    // ends early or has a malformed line (Java throws for them).
+    static BOOLEAN read(InputStream& input, _ReaderPlyHeader* header, String* problem);
+
+    // The next line, without its end (`\n`, and `\r` anywhere); FALSE at the
+    // end of the stream. The bytes are read one by one, since binary data
+    // may follow.
+    static BOOLEAN readLine(InputStream& input, String* line);
+
+    static ArrayList<String> splitWhitespace(const String& line);
+
+    // Java's `Integer.parseInt` and `Double.parseDouble`, without
+    // exceptions: FALSE, with the problem, when the text is not a number.
+    static BOOLEAN parseInt(const String& text, int* value, String* problem);
+    static BOOLEAN parseDouble(const String& text, double* value, String* problem);
+};
+
+#endif

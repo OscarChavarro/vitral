@@ -89,40 +89,58 @@ export class _StepTokenizer {
     }
 
     /**
-    Splits the DATA section text into individual entity strings by
-    scanning for the `;` terminator at depth 0 (not inside string
-    literals or aggregate parentheses).
+    Splits the DATA section text into individual entity strings at the `;`
+    terminators that are at depth 0 (not inside string literals or
+    aggregate parentheses). Text after the last terminator is dropped.
     */
     private static splitEntities(text: string): string[] {
         const entities: string[] = [];
-        const len: number = text.length;
+        let start = 0;
+        for (
+            let end = _StepTokenizer.topLevelIndexOf(text, start, ";");
+            end >= 0;
+            end = _StepTokenizer.topLevelIndexOf(text, start, ";")
+        ) {
+            entities.push(text.substring(start, end));
+            start = end + 1;
+        }
+        return entities;
+    }
+
+    /**
+    Index of the first `stop` character from `from` on that is outside
+    string literals and at parenthesis depth 0, counting from `from`, or -1.
+    A `)` stop is found when it closes the depth back to 0, so from an
+    opening parenthesis this finds its matching close. A quote inside a
+    string literal is written twice (`''`).
+    */
+    private static topLevelIndexOf(text: string, from: number, stop: string): number {
         let depth = 0;
         let inString = false;
-        let entityStart = 0;
-
-        let i: number;
-        for (i = 0; i < len; i++) {
+        for (let i = from; i < text.length; i++) {
             const c: string = text.charAt(i);
             if (inString) {
                 if (c === "'") {
-                    if (i + 1 < len && text.charAt(i + 1) === "'") {
+                    if (i + 1 < text.length && text.charAt(i + 1) === "'") {
                         i++;
                     } else {
                         inString = false;
                     }
                 }
-            } else if (c === "'") {
+                continue;
+            }
+            if (c === "'") {
                 inString = true;
             } else if (c === "(") {
                 depth++;
             } else if (c === ")") {
                 depth--;
-            } else if (c === ";" && depth === 0) {
-                entities.push(text.substring(entityStart, i));
-                entityStart = i + 1;
+            }
+            if (c === stop && depth === 0) {
+                return i;
             }
         }
-        return entities;
+        return -1;
     }
 
     /**
@@ -164,7 +182,7 @@ export class _StepTokenizer {
         }
 
         const name: string = body.substring(0, parenOpen).trim().toUpperCase();
-        const parenClose: number = _StepTokenizer.lastTopLevelClose(body, parenOpen);
+        const parenClose: number = _StepTokenizer.topLevelIndexOf(body, parenOpen, ")");
         if (parenClose < 0) {
             return null;
         }
@@ -175,38 +193,6 @@ export class _StepTokenizer {
     }
 
     /**
-    Finds the matching top-level closing parenthesis for the opening
-    parenthesis at `openPos` in `text`.
-    */
-    private static lastTopLevelClose(text: string, openPos: number): number {
-        let depth = 0;
-        let inString = false;
-        let i: number;
-        for (i = openPos; i < text.length; i++) {
-            const c: string = text.charAt(i);
-            if (inString) {
-                if (c === "'") {
-                    if (i + 1 < text.length && text.charAt(i + 1) === "'") {
-                        i++;
-                    } else {
-                        inString = false;
-                    }
-                }
-            } else if (c === "'") {
-                inString = true;
-            } else if (c === "(") {
-                depth++;
-            } else if (c === ")") {
-                depth--;
-                if (depth === 0) {
-                    return i;
-                }
-            }
-        }
-        return -1;
-    }
-
-    /**
     Splits the parameter text (the content between the outermost
     parentheses of an entity) into individual parameter strings at
     commas that are at depth 0 and outside string literals.
@@ -214,34 +200,16 @@ export class _StepTokenizer {
     */
     public static splitTopLevelParams(text: string): string[] {
         const params: string[] = [];
-        let depth = 0;
-        let inString = false;
-        let tokenStart = 0;
-        const len: number = text.length;
-        let i: number;
-
-        for (i = 0; i < len; i++) {
-            const c: string = text.charAt(i);
-            if (inString) {
-                if (c === "'") {
-                    if (i + 1 < len && text.charAt(i + 1) === "'") {
-                        i++;
-                    } else {
-                        inString = false;
-                    }
-                }
-            } else if (c === "'") {
-                inString = true;
-            } else if (c === "(") {
-                depth++;
-            } else if (c === ")") {
-                depth--;
-            } else if (c === "," && depth === 0) {
-                params.push(text.substring(tokenStart, i).trim());
-                tokenStart = i + 1;
-            }
+        let start = 0;
+        for (
+            let end = _StepTokenizer.topLevelIndexOf(text, start, ",");
+            end >= 0;
+            end = _StepTokenizer.topLevelIndexOf(text, start, ",")
+        ) {
+            params.push(text.substring(start, end).trim());
+            start = end + 1;
         }
-        const last: string = text.substring(tokenStart).trim();
+        const last: string = text.substring(start).trim();
         if (last.length !== 0) {
             params.push(last);
         }
@@ -282,7 +250,7 @@ export class _StepTokenizer {
         if (t.length === 0 || t.charAt(0) !== "(") {
             throw new IllegalArgumentException("Expected aggregate token starting with '(', got: '" + token + "'");
         }
-        const close: number = _StepTokenizer.lastTopLevelClose(t, 0);
+        const close: number = _StepTokenizer.topLevelIndexOf(t, 0, ")");
         if (close < 0) {
             throw new IllegalArgumentException("Unterminated aggregate: '" + token + "'");
         }

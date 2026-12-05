@@ -11,6 +11,8 @@
 import type { InputStream } from "../../../../../../java/io/InputStream.js";
 import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArgumentException.js";
 import type { IntegerKeyHashMap } from "../../../../../../java/util/IntegerKeyHashMap.js";
+import { VSDK } from "../../../../common/VSDK.js";
+import { Logger } from "../../../../common/logging/Logger.js";
 import type { PolyhedralBoundedSolid } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidValidationEngine } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.js";
 import { PersistenceElement } from "../../../PersistenceElement.js";
@@ -48,9 +50,9 @@ The reader orchestrates three collaborators:
   - `PolyhedralBoundedSolidValidationEngine.validateIntermediate` — post-
                           construction integrity check.
 
-If validation fails after construction the solid is still returned, but
-a warning is printed to stderr so that callers can decide whether to
-proceed or abort.
+If validation fails after construction the solid is still returned, with
+a warning through `Logger`, so that callers can decide whether to proceed
+or abort.
 
 Port of `vsdk.toolkit.io.geometry.stepCad.reader.StepReader`. Java offers two
 overloads, `readSolid(File)` and `readSolid(InputStream)`, and the first only
@@ -82,8 +84,11 @@ export class StepReader extends PersistenceElement {
         const solid: PolyhedralBoundedSolid = _StepSolidBuilder.build(entities);
 
         if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)) {
-            console.error(
-                "StepReader: reconstructed solid failed validateIntermediate. " +
+            Logger.reportMessage(
+                null,
+                VSDK.WARNING,
+                "StepReader.readSolid",
+                "The reconstructed solid failed validateIntermediate. " +
                     "The source STEP file may not satisfy manifold assumptions.",
             );
         }

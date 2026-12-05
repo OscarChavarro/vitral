@@ -1,6 +1,5 @@
-import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArgumentException.js";
 import { IllegalStateException } from "../../../../../../java/lang/IllegalStateException.js";
-import { IntegerKeyHashMap } from "../../../../../../java/util/IntegerKeyHashMap.js";
+import type { IntegerKeyHashMap } from "../../../../../../java/util/IntegerKeyHashMap.js";
 import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { _PolyhedralBoundedSolidEdge } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
@@ -39,7 +38,12 @@ issues inherent in the circular half-edge data structure:
             .T. half as rightHalf and the .F. half as leftHalf, and
             write parentEdge on both.
   Pass 4 — Emanating half-edge: for each vertex, set
-            `emanatingHalfEdge` to any half-edge that starts from it.
+            `emanatingHalfEdge` to the first half-edge built from it.
+
+Everything is numbered in the order the faces reach it: the faces in the
+order of the CLOSED_SHELL, the vertices in the order their EDGE_CURVEs are
+first reached (start vertices, then end vertices), and the edges in that
+same EDGE_CURVE order.
 
 Orientation assumptions (same as in the writer):
   - ORIENTED_EDGE .T. → the contributing vertex for the loop position
@@ -54,9 +58,8 @@ Edge geometry tolerance:
   is irrelevant to topological reconstruction and is accepted without
   validation.  Supported geometry types include:
     - LINE               — straight edge (produced by StepWriter)
-    - SURFACE_CURVE      — parametric wrapper; the builder unwraps the
-                           3D curve reference (param[1]) for logging
-                           only; topology is unaffected.
+    - SURFACE_CURVE      — parametric wrapper around a 3D curve;
+                           topology is unaffected.
     - B_SPLINE_CURVE_WITH_KNOTS (degree 1, two control points) —
                            treated as a straight-line segment.  This is
                            valid for faces that have been planarised
@@ -67,34 +70,10 @@ Edge geometry tolerance:
 
 This is an internal collaborator of `StepReader`.
 
-Port of `vsdk.toolkit.io.geometry.stepCad.reader._StepSolidBuilder`. Two of
-the Java maps decide what the reconstructed solid looks like through the
-order they are iterated in: `ecStartVpId` and `ecEndVpId`, whose entry order
-numbers the vertices in Pass 1 and whose key order builds the edge list in
-Pass 3. Both are `HashMap<Integer, Integer>`, whose order a JVM fixes from the
-keys alone, so they are `IntegerKeyHashMap`s here and the vertex ids and edge
-order come out as Java's.
-
-The other two maps, `heEdgeCurveId` and `heIsForward`, are keyed by
-half-edge. `_PolyhedralBoundedSolidHalfEdge` does not override `hashCode`, so
-on a JVM their iteration order follows identity hashes and changes from run
-to run; the one thing it decides is which half-edge Pass 4 records as a
-vertex's `emanatingHalfEdge`, which Java leaves to that chance. They are
-insertion-ordered native `Map`s here, which is one of the orders a JVM run
-can produce: the first half-edge built from each vertex is the one kept.
+Port of `vsdk.toolkit.io.geometry.stepCad.reader._StepSolidBuilder`.
 */
 export class _StepSolidBuilder {
     private readonly entities: IntegerKeyHashMap<_StepEntity>;
-
-    private readonly vertexByVpId: IntegerKeyHashMap<_PolyhedralBoundedSolidVertex>;
-    private readonly ecStartVpId: IntegerKeyHashMap<number>;
-    private readonly ecEndVpId: IntegerKeyHashMap<number>;
-
-    /** Per half-edge: which STEP EDGE_CURVE id it references. */
-    private readonly heEdgeCurveId: Map<_PolyhedralBoundedSolidHalfEdge, number>;
-
-    /** Per half-edge: true when the ORIENTED_EDGE had orientation .T. */
-    private readonly heIsForward: Map<_PolyhedralBoundedSolidHalfEdge, boolean>;
 
     /**
     Scale factor applied to every vertex coordinate to convert the file's
@@ -103,13 +82,21 @@ export class _StepSolidBuilder {
     */
     private readonly unitToMetre: number;
 
+    /** Start and end VERTEX_POINT of each EDGE_CURVE, in reaching order. */
+    private readonly ecStartVpId = new Map<number, number>();
+    private readonly ecEndVpId = new Map<number, number>();
+
+    private readonly vertexByVpId = new Map<number, _PolyhedralBoundedSolidVertex>();
+
+    /** Per EDGE_CURVE: its half-edge of orientation .T. and of .F. */
+    private readonly forwardHalfEdge = new Map<number, _PolyhedralBoundedSolidHalfEdge>();
+    private readonly reverseHalfEdge = new Map<number, _PolyhedralBoundedSolidHalfEdge>();
+
+    /** Every half-edge, in the order they are built. */
+    private readonly halfEdges: _PolyhedralBoundedSolidHalfEdge[] = [];
+
     private constructor(entities: IntegerKeyHashMap<_StepEntity>) {
         this.entities = entities;
-        this.vertexByVpId = new IntegerKeyHashMap<_PolyhedralBoundedSolidVertex>();
-        this.ecStartVpId = new IntegerKeyHashMap<number>();
-        this.ecEndVpId = new IntegerKeyHashMap<number>();
-        this.heEdgeCurveId = new Map<_PolyhedralBoundedSolidHalfEdge, number>();
-        this.heIsForward = new Map<_PolyhedralBoundedSolidHalfEdge, boolean>();
         this.unitToMetre = this.detectLengthUnitScale();
     }
 
@@ -120,19 +107,20 @@ export class _StepSolidBuilder {
     //=================================================================
 
     private buildInternal(): PolyhedralBoundedSolid {
-        const closedShellId: number = this.findClosedShellId();
-        const faceIds: number[] = this.collectFaceIds(closedShellId);
+        const shell: _StepEntity = this.require(this.findClosedShellId(), "CLOSED_SHELL");
+        const faces: _StepEntity[] = this.referenced(shell.params[1]!, "ADVANCED_FACE");
 
-        this.collectEdgeCurveEndpoints(faceIds);
+        this.collectEdgeCurveEndpoints(faces);
 
         const solid = new PolyhedralBoundedSolid();
 
         this.pass1CreateVertices(solid);
-        this.pass2CreateFacesAndHalfEdges(solid, faceIds);
+        this.pass2CreateFacesAndHalfEdges(solid, faces);
         this.pass3WireEdges(solid);
         this.pass4SetEmanatingHalfEdges();
 
-        this.updateMaxIds(solid);
+        solid.setMaxVertexId(this.vertexByVpId.size);
+        solid.setMaxFaceId(faces.length);
         return solid;
     }
 
@@ -148,119 +136,55 @@ export class _StepSolidBuilder {
         throw new IllegalStateException("STEP file contains no MANIFOLD_SOLID_BREP entity.");
     }
 
-    private collectFaceIds(closedShellId: number): number[] {
-        const shell: _StepEntity = this.require(closedShellId, "CLOSED_SHELL");
-        const faceAgg: string[] = _StepTokenizer.parseAggregate(shell.params[1]!);
-        const ids: number[] = [];
-        for (const tok of faceAgg) {
-            ids.push(_StepTokenizer.parseRef(tok));
-        }
-        return ids;
+    /** The entities of an aggregate of references, of the expected type. */
+    private referenced(aggregate: string, expectedName: string): _StepEntity[] {
+        return _StepTokenizer
+            .parseAggregate(aggregate)
+            .map((token: string) => this.require(_StepTokenizer.parseRef(token), expectedName));
     }
 
     /**
-    Pre-collects the start/end VERTEX_POINT ids for every EDGE_CURVE
-    reachable from the given ADVANCED_FACE list so that Pass 2 can
-    resolve vertex references without re-traversal.
-
-    Vertex positions are taken exclusively from EDGE_CURVE params[1]
-    (start VERTEX_POINT) and params[2] (end VERTEX_POINT).  The
-    geometry entity in params[3] (LINE, SURFACE_CURVE,
-    B_SPLINE_CURVE_WITH_KNOTS, etc.) is inspected only for diagnostic
-    logging and does not affect topology reconstruction.
+    The EDGE_LOOPs of the FACE_OUTER_BOUNDs and FACE_BOUNDs of the face;
+    bounds that are not in the file are skipped.
     */
-    private collectEdgeCurveEndpoints(faceIds: number[]): void {
-        for (const faceId of faceIds) {
-            const face: _StepEntity = this.require(faceId, "ADVANCED_FACE");
-            const boundsAgg: string[] = _StepTokenizer.parseAggregate(face.params[1]!);
-            for (const boundTok of boundsAgg) {
-                const boundId: number = _StepTokenizer.parseRef(boundTok);
-                const bound: _StepEntity | undefined = this.entities.get(boundId);
-                if (bound === undefined) {
-                    continue;
-                }
-                const loopId: number = _StepTokenizer.parseRef(bound.params[1]!);
-                const loop: _StepEntity = this.require(loopId, "EDGE_LOOP");
-                const oeAgg: string[] = _StepTokenizer.parseAggregate(loop.params[1]!);
-                for (const oeTok of oeAgg) {
-                    const oeId: number = _StepTokenizer.parseRef(oeTok);
-                    const oe: _StepEntity = this.require(oeId, "ORIENTED_EDGE");
-                    const ecId: number = _StepTokenizer.parseRef(oe.params[3]!);
-                    if (this.ecStartVpId.containsKey(ecId)) {
+    private loopsOf(face: _StepEntity): _StepEntity[] {
+        const loops: _StepEntity[] = [];
+        for (const boundToken of _StepTokenizer.parseAggregate(face.params[1]!)) {
+            const bound: _StepEntity | undefined = this.entities.get(_StepTokenizer.parseRef(boundToken));
+            if (bound !== undefined) {
+                loops.push(this.require(_StepTokenizer.parseRef(bound.params[1]!), "EDGE_LOOP"));
+            }
+        }
+        return loops;
+    }
+
+    private orientedEdgesOf(loop: _StepEntity): _StepEntity[] {
+        return this.referenced(loop.params[1]!, "ORIENTED_EDGE");
+    }
+
+    private static edgeCurveId(orientedEdge: _StepEntity): number {
+        return _StepTokenizer.parseRef(orientedEdge.params[3]!);
+    }
+
+    /**
+    Collects the start and end VERTEX_POINT of every EDGE_CURVE of the faces,
+    so that Pass 2 can resolve vertex references without re-traversal.
+    Vertex positions come only from EDGE_CURVE params[1] and params[2]; the
+    geometry entity in params[3] does not affect the topology.
+    */
+    private collectEdgeCurveEndpoints(faces: _StepEntity[]): void {
+        for (const face of faces) {
+            for (const loop of this.loopsOf(face)) {
+                for (const orientedEdge of this.orientedEdgesOf(loop)) {
+                    const ecId: number = _StepSolidBuilder.edgeCurveId(orientedEdge);
+                    if (this.ecStartVpId.has(ecId)) {
                         continue;
                     }
                     const ec: _StepEntity = this.require(ecId, "EDGE_CURVE");
-                    this.ecStartVpId.put(ecId, _StepTokenizer.parseRef(ec.params[1]!));
-                    this.ecEndVpId.put(ecId, _StepTokenizer.parseRef(ec.params[2]!));
-                    this.logEdgeGeometryType(ecId, ec);
+                    this.ecStartVpId.set(ecId, _StepTokenizer.parseRef(ec.params[1]!));
+                    this.ecEndVpId.set(ecId, _StepTokenizer.parseRef(ec.params[2]!));
                 }
             }
-        }
-    }
-
-    /**
-    Resolves and logs the effective 3D geometry type for the given
-    EDGE_CURVE.  SURFACE_CURVE wrappers are unwrapped one level to
-    expose the underlying curve (LINE or B_SPLINE_CURVE_WITH_KNOTS).
-    B_SPLINE edges are accepted and treated as straight-line segments
-    because the faces are assumed to be planarised.
-    */
-    private logEdgeGeometryType(ecId: number, ec: _StepEntity): void {
-        if (ec.params.length < 4) {
-            return;
-        }
-        const geomTok: string = ec.params[3]!.trim();
-        if (geomTok.length === 0 || geomTok.charAt(0) !== "#") {
-            return;
-        }
-        let geomId: number;
-        try {
-            geomId = _StepTokenizer.parseRef(geomTok);
-        } catch (ignored) {
-            if (ignored instanceof IllegalArgumentException) {
-                return;
-            }
-            throw ignored;
-        }
-        const geomEntity: _StepEntity | undefined = this.entities.get(geomId);
-        if (geomEntity === undefined) {
-            return;
-        }
-        let geomName: string = geomEntity.name;
-        if ("SURFACE_CURVE" === geomName && geomEntity.params.length >= 2) {
-            const innerTok: string = geomEntity.params[1]!.trim();
-            if (innerTok.length !== 0 && innerTok.charAt(0) === "#") {
-                try {
-                    const innerGeomId: number = _StepTokenizer.parseRef(innerTok);
-                    const innerGeom: _StepEntity | undefined = this.entities.get(innerGeomId);
-                    if (innerGeom !== undefined) {
-                        geomName = "SURFACE_CURVE->" + innerGeom.name;
-                        if ("B_SPLINE_CURVE_WITH_KNOTS" === innerGeom.name) {
-                            console.error(
-                                "[StepReader] EDGE_CURVE #" +
-                                    ecId +
-                                    ": geometry is " +
-                                    geomName +
-                                    " — treating as straight-line segment" +
-                                    " (planarised solid assumed).",
-                            );
-                        }
-                    }
-                } catch (ignored) {
-                    // inner param is not a reference; keep geomName as-is
-                    if (!(ignored instanceof IllegalArgumentException)) {
-                        throw ignored;
-                    }
-                }
-            }
-        } else if ("B_SPLINE_CURVE_WITH_KNOTS" === geomName) {
-            console.error(
-                "[StepReader] EDGE_CURVE #" +
-                    ecId +
-                    ": geometry is B_SPLINE_CURVE_WITH_KNOTS" +
-                    " — treating as straight-line segment" +
-                    " (planarised solid assumed).",
-            );
         }
     }
 
@@ -268,28 +192,19 @@ export class _StepSolidBuilder {
     //= PASS 1: VERTICES ==============================================
 
     private pass1CreateVertices(solid: PolyhedralBoundedSolid): void {
+        const vpIds = new Set<number>(this.ecStartVpId.values());
+        for (const vpId of this.ecEndVpId.values()) {
+            vpIds.add(vpId);
+        }
+
         let pbsId = 1;
-        for (const vpId of this.collectAllVertexPointIds()) {
-            const pos: Vector3Dd = this.resolveVertexPosition(vpId);
-            const v = new _PolyhedralBoundedSolidVertex(solid, pos, pbsId);
-            this.vertexByVpId.put(vpId, v);
+        for (const vpId of vpIds) {
+            this.vertexByVpId.set(
+                vpId,
+                new _PolyhedralBoundedSolidVertex(solid, this.resolveVertexPosition(vpId), pbsId),
+            );
             pbsId++;
         }
-    }
-
-    private collectAllVertexPointIds(): number[] {
-        const vpIds: number[] = [];
-        for (const e of this.ecStartVpId.entrySet()) {
-            if (!vpIds.includes(e.value)) {
-                vpIds.push(e.value);
-            }
-        }
-        for (const e of this.ecEndVpId.entrySet()) {
-            if (!vpIds.includes(e.value)) {
-                vpIds.push(e.value);
-            }
-        }
-        return vpIds;
     }
 
     private resolveVertexPosition(vpId: number): Vector3Dd {
@@ -305,17 +220,9 @@ export class _StepSolidBuilder {
 
     /**
     Scans the entity map for a compound entity that declares both
-    LENGTH_UNIT and SI_UNIT, extracts the SI prefix, and returns the
-    corresponding scale factor to convert to metres.
-
-    Recognised SI prefixes and their scale factors:
-      .MILLI.  → 0.001    .CENTI.  → 0.01
-      .DECI.   → 0.1      (none/$) → 1.0
-      .DECA.   → 10       .HECTO.  → 100
-      .KILO.   → 1000
-
-    Returns 1.0 (metres assumed) when no matching entity is found or the
-    prefix is unrecognised.
+    LENGTH_UNIT and SI_UNIT, and returns the scale factor of its SI prefix
+    to convert to metres: 1.0 (metres) when there is no such entity or the
+    prefix is `$` or unrecognised.
     */
     private detectLengthUnitScale(): number {
         for (const e of this.entities.values()) {
@@ -323,36 +230,20 @@ export class _StepSolidBuilder {
                 continue;
             }
             const body: string = e.params[0]!;
-            if (!body.includes("LENGTH_UNIT") || !body.includes("SI_UNIT")) {
-                continue;
-            }
-            // Extract the SI_UNIT prefix from the compound body.
-            // The SI_UNIT sub-entity has the form: SI_UNIT(prefix,name)
-            // where prefix may be $ (none) or an enum like .MILLI.
             const siPos: number = body.indexOf("SI_UNIT(");
-            if (siPos < 0) {
+            if (!body.includes("LENGTH_UNIT") || siPos < 0) {
                 continue;
             }
+            // SI_UNIT(prefix,name), where prefix is $ or an enum like .MILLI.
             const open: number = siPos + "SI_UNIT(".length;
             const close: number = body.indexOf(")", open);
             if (close < 0) {
                 continue;
             }
-            const siParams: string = body.substring(open, close).trim();
-            // siParams = "prefix,name" e.g. ".MILLI.,.METRE." or "$,.METRE."
+            const siParams: string = body.substring(open, close);
             const comma: number = siParams.indexOf(",");
-            const prefix: string = comma >= 0 ? siParams.substring(0, comma).trim() : siParams.trim();
-            const scale: number = _StepSolidBuilder.siPrefixToScale(prefix);
-            if (scale !== 1.0) {
-                console.error(
-                    "[StepReader] Length unit prefix " +
-                        prefix +
-                        " detected — scaling all vertex coordinates by " +
-                        scale +
-                        " to convert to metres.",
-                );
-            }
-            return scale;
+            const prefix: string = comma >= 0 ? siParams.substring(0, comma) : siParams;
+            return _StepSolidBuilder.siPrefixToScale(prefix.trim());
         }
         return 1.0;
     }
@@ -395,14 +286,15 @@ export class _StepSolidBuilder {
     //=================================================================
     //= PASS 2: FACES, LOOPS, HALF-EDGES ==============================
 
-    private pass2CreateFacesAndHalfEdges(solid: PolyhedralBoundedSolid, faceIds: number[]): void {
+    private pass2CreateFacesAndHalfEdges(solid: PolyhedralBoundedSolid, faces: _StepEntity[]): void {
         let faceSeqId = 1;
-        for (const faceId of faceIds) {
-            const faceEntity: _StepEntity = this.require(faceId, "ADVANCED_FACE");
+        for (const faceEntity of faces) {
             const face = new _PolyhedralBoundedSolidFace(solid, faceSeqId);
             faceSeqId++;
-            const faceSameSense: boolean = this.parseFaceSameSense(faceEntity);
-            this.buildLoopsForFace(face, faceEntity, faceSameSense);
+            const faceSameSense: boolean = _StepSolidBuilder.parseFaceSameSense(faceEntity);
+            for (const loop of this.loopsOf(faceEntity)) {
+                this.buildLoop(face, loop, faceSameSense);
+            }
         }
     }
 
@@ -412,66 +304,35 @@ export class _StepSolidBuilder {
     normal (.T.), false when it is reversed (.F.).  Any parse failure
     defaults to true (no flip).
     */
-    private parseFaceSameSense(faceEntity: _StepEntity): boolean {
+    private static parseFaceSameSense(faceEntity: _StepEntity): boolean {
         if (faceEntity.params.length < 4) {
             return true;
         }
         return ".F." !== faceEntity.params[3]!.trim();
     }
 
-    private buildLoopsForFace(
-        face: _PolyhedralBoundedSolidFace,
-        faceEntity: _StepEntity,
-        faceSameSense: boolean,
-    ): void {
-        const boundsAgg: string[] = _StepTokenizer.parseAggregate(faceEntity.params[1]!);
-        for (const boundTok of boundsAgg) {
-            const boundId: number = _StepTokenizer.parseRef(boundTok);
-            const bound: _StepEntity | undefined = this.entities.get(boundId);
-            if (bound === undefined) {
-                continue;
-            }
-            const loopId: number = _StepTokenizer.parseRef(bound.params[1]!);
-            const loop: _StepEntity = this.require(loopId, "EDGE_LOOP");
-            this.buildLoop(face, loop, faceSameSense);
-        }
-    }
-
     private buildLoop(face: _PolyhedralBoundedSolidFace, loopEntity: _StepEntity, faceSameSense: boolean): void {
         const loop = new _PolyhedralBoundedSolidLoop(face);
 
-        const oeAgg: string[] = _StepTokenizer.parseAggregate(loopEntity.params[1]!);
-
-        const halfEdges: _PolyhedralBoundedSolidHalfEdge[] = [];
-
-        for (const oeTok of oeAgg) {
-            const oeId: number = _StepTokenizer.parseRef(oeTok);
-            const oe: _StepEntity = this.require(oeId, "ORIENTED_EDGE");
-            const ecId: number = _StepTokenizer.parseRef(oe.params[3]!);
+        for (const oe of this.orientedEdgesOf(loopEntity)) {
+            const ecId: number = _StepSolidBuilder.edgeCurveId(oe);
             // When same_sense = .F. the face normal is flipped, which means
             // the loop traversal direction is also reversed.  XOR-flipping
             // isForward restores the canonical half-edge direction so that
             // pass3 always sees exactly one .T. (rightHalf) and one .F.
             // (leftHalf) per EDGE_CURVE.
-            let isForward: boolean = ".T." === oe.params[4]!.trim();
-            if (!faceSameSense) {
-                isForward = !isForward;
-            }
+            const isForward: boolean = (".T." === oe.params[4]!.trim()) === faceSameSense;
 
             const vpId: number = isForward ? this.ecStartVpId.get(ecId)! : this.ecEndVpId.get(ecId)!;
-            const v: _PolyhedralBoundedSolidVertex | undefined = this.vertexByVpId.get(vpId);
-            if (v === undefined) {
-                throw new IllegalStateException("Vertex not found for VERTEX_POINT id " + vpId);
-            }
+            const v: _PolyhedralBoundedSolidVertex = this.vertexByVpId.get(vpId)!;
 
             const he = new _PolyhedralBoundedSolidHalfEdge(v, loop, face.parentSolid);
             loop.halfEdgesList.add(he);
-            this.heEdgeCurveId.set(he, ecId);
-            this.heIsForward.set(he, isForward);
-            halfEdges.push(he);
+            (isForward ? this.forwardHalfEdge : this.reverseHalfEdge).set(ecId, he);
+            this.halfEdges.push(he);
         }
 
-        if (halfEdges.length === 0) {
+        if (loop.halfEdgesList.size() === 0) {
             return;
         }
 
@@ -479,8 +340,8 @@ export class _StepSolidBuilder {
         // direction (CW from outside).  The isForward flip above corrects
         // the rightHalf/leftHalf assignment for pass3, but the list order
         // still reflects the CW traversal.  Reversing the list here restores
-        // CCW winding for rendering without affecting the per-edge direction
-        // flags already recorded in heIsForward.
+        // CCW winding for rendering without affecting the per-edge
+        // orientations already recorded.
         if (!faceSameSense) {
             loop.halfEdgesList.reverse();
         }
@@ -492,21 +353,9 @@ export class _StepSolidBuilder {
     //= PASS 3: EDGE WIRING ===========================================
 
     private pass3WireEdges(solid: PolyhedralBoundedSolid): void {
-        const forwardHe = new IntegerKeyHashMap<_PolyhedralBoundedSolidHalfEdge>();
-        const reverseHe = new IntegerKeyHashMap<_PolyhedralBoundedSolidHalfEdge>();
-
-        for (const [he, ecId] of this.heEdgeCurveId) {
-            const forward: boolean = this.heIsForward.get(he)!;
-            if (forward) {
-                forwardHe.put(ecId, he);
-            } else {
-                reverseHe.put(ecId, he);
-            }
-        }
-
-        for (const ecId of this.ecStartVpId.keySet()) {
-            const right: _PolyhedralBoundedSolidHalfEdge | undefined = forwardHe.get(ecId);
-            const left: _PolyhedralBoundedSolidHalfEdge | undefined = reverseHe.get(ecId);
+        for (const ecId of this.ecStartVpId.keys()) {
+            const right: _PolyhedralBoundedSolidHalfEdge | undefined = this.forwardHalfEdge.get(ecId);
+            const left: _PolyhedralBoundedSolidHalfEdge | undefined = this.reverseHalfEdge.get(ecId);
             if (right === undefined || left === undefined) {
                 throw new IllegalStateException(
                     "EDGE_CURVE #" +
@@ -527,7 +376,7 @@ export class _StepSolidBuilder {
     //= PASS 4: EMANATING HALF-EDGE ===================================
 
     private pass4SetEmanatingHalfEdges(): void {
-        for (const he of this.heEdgeCurveId.keys()) {
+        for (const he of this.halfEdges) {
             const v: _PolyhedralBoundedSolidVertex = he.startingVertex;
             if (v.emanatingHalfEdge === null) {
                 v.emanatingHalfEdge = he;
@@ -537,26 +386,6 @@ export class _StepSolidBuilder {
 
     //=================================================================
     //= UTILITIES =====================================================
-
-    private updateMaxIds(solid: PolyhedralBoundedSolid): void {
-        let maxV = 0;
-        let i: number;
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            const vid: number = solid.getVerticesList().get(i)!.id;
-            if (vid > maxV) {
-                maxV = vid;
-            }
-        }
-        let maxF = 0;
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const fid: number = solid.getPolygonsList().get(i)!.id;
-            if (fid > maxF) {
-                maxF = fid;
-            }
-        }
-        solid.setMaxVertexId(maxV);
-        solid.setMaxFaceId(maxF);
-    }
 
     private require(id: number, expectedName: string): _StepEntity {
         const e: _StepEntity | undefined = this.entities.get(id);

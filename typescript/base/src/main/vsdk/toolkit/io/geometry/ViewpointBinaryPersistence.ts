@@ -1,122 +1,79 @@
 import { BufferedInputStream } from "../../../../java/io/BufferedInputStream.js";
+import { DataInputStream } from "../../../../java/io/DataInputStream.js";
+import { IOException } from "../../../../java/io/IOException.js";
 import type { InputStream } from "../../../../java/io/InputStream.js";
-import type { ArrayList } from "../../../../java/util/ArrayList.js";
-import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { VSDK } from "../../common/VSDK.js";
-import { Logger } from "../../common/logging/Logger.js";
-import type { Geometry } from "../../environment/geometry/Geometry.js";
 import { QuadMesh } from "../../environment/geometry/surface/QuadMesh.js";
-import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
-import { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
 import { PersistenceElement } from "../PersistenceElement.js";
+import { _ImportedBody } from "./_ImportedBody.js";
 
-/** Port of `vsdk.toolkit.io.geometry.ViewpointBinaryPersistence`. */
+/**
+Port of `vsdk.toolkit.io.geometry.ViewpointBinaryPersistence`, the reader of
+the binary polygon models of Viewpoint, which come in two streams: the
+geometry and the colors.
+
+The geometry starts with five big endian 32-bit integers: the version 0, the
+primitive type 7 (quadrilaterals), the number of quads, the number of
+indexes (not used) and the number of vertices. Then come the position and
+the normal of each vertex (three floats each) and the four vertex numbers of
+each quad, from 1. The colors are four floats for each vertex: red, green,
+blue and one that is not used.
+*/
 export class ViewpointBinaryPersistence extends PersistenceElement {
-    private static defaultMaterial(): SimpleMaterial {
-        let m = new SimpleMaterial();
-        m = m.withAmbient(new ColorRgb(0.2, 0.2, 0.2));
-        m = m.withDiffuse(new ColorRgb(0.5, 0.9, 0.5));
-        m = m.withSpecular(new ColorRgb(1, 1, 1));
-        return m;
-    }
+    private static readonly VERSION = 0;
+    private static readonly QUADS = 0x07;
 
-    private static addThing(g: Geometry, inoutSimpleBodiesArray: ArrayList<SimpleBody> | null): void {
-        if (inoutSimpleBodiesArray === null) return;
-        let thing: SimpleBody;
-        thing = new SimpleBody();
-        thing.setGeometry(g);
-        thing.setPosition(new Vector3Dd());
-        thing.setRotation(new Matrix4x4d());
-        thing.setRotationInverse(new Matrix4x4d());
-        thing.setMaterial(ViewpointBinaryPersistence.defaultMaterial());
-        inoutSimpleBodiesArray.add(thing);
-    }
-
+    /**
+    Adds to the scene a body with the quad mesh of the two streams, which
+    are left open. Throws IOException when the geometry is not a quad mesh of
+    version 0, or a stream ends before its data.
+    */
     public static importViewpointPolygonBinary(
         inGeometryFd: InputStream,
         inColorFd: InputStream,
         inoutScene: SimpleScene,
     ): void {
-        let binVersion: number;
-        let primitiveType: number;
-        let mesh: QuadMesh;
-        const gIs = new BufferedInputStream(inGeometryFd);
-        const cIs = new BufferedInputStream(inColorFd);
+        const geometry = new DataInputStream(new BufferedInputStream(inGeometryFd));
+        const colors = new DataInputStream(new BufferedInputStream(inColorFd));
 
-        binVersion = PersistenceElement.readLongBE(gIs);
-        if (binVersion !== 0) {
-            Logger.reportMessage(null, VSDK.WARNING, "importViewpointPolygonBinary", "Wrong file format");
-            return;
+        const version = geometry.readInt();
+        if (version !== ViewpointBinaryPersistence.VERSION) {
+            throw new IOException("Viewpoint geometry of version " + version + " is not supported");
         }
-
-        primitiveType = PersistenceElement.readLongBE(gIs);
-        if (primitiveType !== 0x07) {
-            Logger.reportMessage(
-                null,
-                VSDK.WARNING,
-                "importViewpointPolygonBinary",
-                "Primitive type [" + primitiveType + "] not supported.",
-            );
-            return;
+        const primitiveType = geometry.readInt();
+        if (primitiveType !== ViewpointBinaryPersistence.QUADS) {
+            throw new IOException("Viewpoint primitive type " + primitiveType + " is not supported");
         }
+        const numQuads = geometry.readInt();
+        geometry.readInt();
+        const numVertices = geometry.readInt();
 
-        mesh = new QuadMesh();
-
-        let numIndexes: number;
-        let numQuads: number;
-        let numVertices: number;
-        numQuads = PersistenceElement.readLongBE(gIs);
-        numIndexes = PersistenceElement.readLongBE(gIs);
-        void numIndexes;
-        numVertices = PersistenceElement.readLongBE(gIs);
-
-        mesh.initVertexPositionsArray(numVertices | 0);
+        const mesh = new QuadMesh();
+        mesh.initVertexPositionsArray(numVertices);
         mesh.initVertexNormalsArray();
         mesh.initVertexColorsArray();
-        mesh.initQuadArrays(numQuads | 0);
-
-        let v: Float64Array;
-        let n: Float64Array;
-        let c: Float64Array;
-        v = mesh.getVertexPositions()!;
-        n = mesh.getVertexNormals()!;
-        c = mesh.getVertexColors()!;
-        const q = mesh.getQuadIndices()!;
-        let i: number;
-
-        for (i = 0; i < numVertices; i++) {
-            v[3 * i] = PersistenceElement.readFloatBE(gIs);
-            v[3 * i + 1] = PersistenceElement.readFloatBE(gIs);
-            v[3 * i + 2] = PersistenceElement.readFloatBE(gIs);
+        mesh.initQuadArrays(numQuads);
+        ViewpointBinaryPersistence.readFloats(geometry, mesh.getVertexPositions()!, 3);
+        ViewpointBinaryPersistence.readFloats(geometry, mesh.getVertexNormals()!, 3);
+        const quads = mesh.getQuadIndices()!;
+        for (let i = 0; i < quads.length; i++) {
+            quads[i] = geometry.readInt() - 1;
         }
-        for (i = 0; i < numVertices; i++) {
-            n[3 * i] = PersistenceElement.readFloatBE(gIs);
-            n[3 * i + 1] = PersistenceElement.readFloatBE(gIs);
-            n[3 * i + 2] = PersistenceElement.readFloatBE(gIs);
-        }
-        for (i = 0; i < numQuads; i++) {
-            q[4 * i] = PersistenceElement.readLongBE(gIs) | 0;
-            q[4 * i + 1] = PersistenceElement.readLongBE(gIs) | 0;
-            q[4 * i + 2] = PersistenceElement.readLongBE(gIs) | 0;
-            q[4 * i + 3] = PersistenceElement.readLongBE(gIs) | 0;
-            q[4 * i]!--;
-            q[4 * i + 1]!--;
-            q[4 * i + 2]!--;
-            q[4 * i + 3]!--;
-        }
+        ViewpointBinaryPersistence.readFloats(colors, mesh.getVertexColors()!, 4);
 
-        let dummy: number;
-        for (i = 0; i < numVertices; i++) {
-            c[3 * i] = PersistenceElement.readFloatBE(cIs);
-            c[3 * i + 1] = PersistenceElement.readFloatBE(cIs);
-            c[3 * i + 2] = PersistenceElement.readFloatBE(cIs);
-            dummy = PersistenceElement.readFloatBE(cIs);
-            void dummy;
-        }
+        inoutScene.getSimpleBodies().add(_ImportedBody.create(mesh, _ImportedBody.defaultMaterial(true)));
+    }
 
-        ViewpointBinaryPersistence.addThing(mesh, inoutScene.getSimpleBodies());
+    /**
+    Fills the values with groups of three floats, each followed by the floats
+    of the stride that are left.
+    */
+    private static readFloats(input: DataInputStream, values: Float64Array, stride: number): void {
+        for (let i = 0; i < values.length; i += 3) {
+            values[i] = input.readFloat();
+            values[i + 1] = input.readFloat();
+            values[i + 2] = input.readFloat();
+            input.skipNBytes(4 * (stride - 3));
+        }
     }
 }

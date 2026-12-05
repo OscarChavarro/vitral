@@ -393,6 +393,12 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/ReaderObj.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderPly.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderPlyResult.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjLines.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjMaterialLibrary.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderAltimetry.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.cpp
@@ -881,6 +887,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderMitSceneTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ReaderObjTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ReaderPlyTest.cpp
     src/test/vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizerTest.cpp
     src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp

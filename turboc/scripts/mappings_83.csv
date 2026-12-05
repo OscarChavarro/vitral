@@ -2233,3 +2233,17 @@ base/src/main/vsdk/toolkit/media/RGBImageFloatUncompressed.h,BASE/SRC/MAIN/V/T/M
 base/src/main/java/nio/channels/FileChannel.cpp,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/FILECHAN.CPP,FileChannel.cpp,FILECHAN.CPP
 base/src/main/java/nio/channels/FileChannel.h,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/FILECHAN.H,FileChannel.h,FILECHAN.H
 base/src/main/java/nio/channels/_FileChannelImpl.h,BASE/SRC/MAIN/JAVA/NIO/CHANNELS/_FICHAIM.H,_FileChannelImpl.h,_FICHAIM.H
+base/src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_RPLYHEA.CPP,_ReaderPlyHeader.cpp,_RPLYHEA.CPP
+base/src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_RPLYHEA.H,_ReaderPlyHeader.h,_RPLYHEA.H
+base/src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_RPLYREC.CPP,_ReaderPlyRecords.cpp,_RPLYREC.CPP
+base/src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_RPLYREC.H,_ReaderPlyRecords.h,_RPLYREC.H
+base/src/test/vsdk/toolkit/io/geometry/ReaderPlyTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/REAPLYTE.CPP,ReaderPlyTest.cpp,REAPLYTE.CPP
+base/src/main/vsdk/toolkit/io/geometry/_ReaderObjLines.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJLIN.CPP,_ReaderObjLines.cpp,_ROBJLIN.CPP
+base/src/main/vsdk/toolkit/io/geometry/_ReaderObjLines.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJLIN.H,_ReaderObjLines.h,_ROBJLIN.H
+base/src/main/vsdk/toolkit/io/geometry/_ReaderObjMaterialLibrary.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJMAT.CPP,_ReaderObjMaterialLibrary.cpp,_ROBJMAT.CPP
+base/src/main/vsdk/toolkit/io/geometry/_ReaderObjMaterialLibrary.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJMAT.H,_ReaderObjMaterialLibrary.h,_ROBJMAT.H
+base/src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJMES.CPP,_ReaderObjMeshBuilder.cpp,_ROBJMES.CPP
+base/src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJMES.H,_ReaderObjMeshBuilder.h,_ROBJMES.H
+base/src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJVER.CPP,_ReaderObjVertex.cpp,_ROBJVER.CPP
+base/src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_ROBJVER.H,_ReaderObjVertex.h,_ROBJVER.H
+base/src/test/vsdk/toolkit/io/geometry/ReaderObjTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/REAOBJTE.CPP,ReaderObjTest.cpp,REAOBJTE.CPP

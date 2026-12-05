@@ -1,146 +1,150 @@
 import { BufferedReader } from "@vitral/base/java/io/BufferedReader";
+import { IOException } from "@vitral/base/java/io/IOException";
 import { Double } from "@vitral/base/java/lang/Double";
-import { Integer } from "@vitral/base/java/lang/Integer";
-import { JavaArray } from "@vitral/base/java/lang/JavaArray";
-import type { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { StringTokenizer } from "@vitral/base/java/util/StringTokenizer";
-import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
-import { Matrix4x4d } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import type { Geometry } from "@vitral/base/vsdk/toolkit/environment/geometry/Geometry";
+import { Long } from "@vitral/base/java/lang/Long";
+import { NumberFormatException } from "@vitral/base/java/lang/NumberFormatException";
 import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMesh";
-import { SimpleMaterial } from "@vitral/base/vsdk/toolkit/environment/material/SimpleMaterial";
-import { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleBody";
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import type { File } from "../../../../java/io/File.js";
 import { FileReader } from "../../../../java/io/FileReader.js";
 import { PersistenceElement } from "../PersistenceElement.js";
+import { _ImportedBody } from "@vitral/base/vsdk/toolkit/io/geometry/_ImportedBody";
 
-/** Port of `vsdk.toolkit.io.geometry.ReaderGts`, the reader of GNU Triangulated Surface files. */
+/**
+Port of `vsdk.toolkit.io.geometry.ReaderGts`, the reader of GNU Triangulated
+Surface files (.gts), as WriterGts writes them.
+
+The first line has the number of vertices, edges and triangles. Then come a
+line for each vertex (x y z), for each edge (the numbers of its two
+vertices, from 1) and for each triangle (the numbers of its three edges,
+from 1); a triangle starts at the vertex its third and first edges share.
+Lines that start with `#` are comments. The surface becomes a body with a
+triangle mesh.
+*/
 export class ReaderGts extends PersistenceElement {
-    private static defaultMaterial(): SimpleMaterial {
-        let m = new SimpleMaterial();
-        m = m.withAmbient(new ColorRgb(0.2, 0.2, 0.2));
-        m = m.withDiffuse(new ColorRgb(0.5, 0.9, 0.5));
-        m = m.withSpecular(new ColorRgb(1, 1, 1));
-        m = m.withDoubleSided(false);
-        return m;
+    private lineNumber = 0;
+
+    private constructor(private readonly reader: BufferedReader) {
+        super();
     }
 
-    private static addThing(g: Geometry, inoutSimpleBodiesArray: ArrayList<SimpleBody> | null): void {
-        if (inoutSimpleBodiesArray === null) return;
-        let thing: SimpleBody;
-        thing = new SimpleBody();
-        thing.setGeometry(g);
-        thing.setPosition(new Vector3Dd());
-        thing.setRotation(new Matrix4x4d());
-        thing.setRotationInverse(new Matrix4x4d());
-        thing.setMaterial(ReaderGts.defaultMaterial());
-        inoutSimpleBodiesArray.add(thing);
-    }
-
-    private static commonIndexBetweenEdgePair(edges: (number[] | null)[], i: number, j: number): number {
-        const a = JavaArray.get(JavaArray.get(edges, i), 0);
-        const b = JavaArray.get(JavaArray.get(edges, i), 1);
-        const c = JavaArray.get(JavaArray.get(edges, j), 0);
-        const d = JavaArray.get(JavaArray.get(edges, j), 1);
-
-        if (a === c || a === d) {
-            return a;
-        }
-        if (b === c || b === d) {
-            return b;
-        }
-        return -1;
-    }
-
+    /**
+    Adds to the scene a body with the surface of the file. Throws
+    IOException when a line is missing or malformed, or the edges of a
+    triangle do not close it.
+    */
     public static importEnvironment(inSceneFileFd: File, inoutSimpleScene: SimpleScene): void {
-        let internalGeometry: TriangleMesh;
-        internalGeometry = new TriangleMesh();
+        const input = new BufferedReader(new FileReader(inSceneFileFd));
+        try {
+            const mesh = new ReaderGts(input).readSurface();
+            inoutSimpleScene.getSimpleBodies().add(_ImportedBody.create(mesh, _ImportedBody.defaultMaterial(false)));
+        } finally {
+            input.close();
+        }
+    }
 
-        //-----------------------------------------------------------------
-        let br: BufferedReader;
-        let lineOfText: string | null;
-
-        br = new BufferedReader(new FileReader(inSceneFileFd));
-
+    private readSurface(): TriangleMesh {
+        const header = this.readIntegers(3);
+        const numVertices = header[0]!;
+        const edges: number[][] = new Array<number[]>(header[1]!);
+        const numTriangles = header[2]!;
+        const mesh = new TriangleMesh();
         let i: number;
-        let auxStringTokenizer: StringTokenizer;
-        let numPoints = 0;
-        let numEdges = 0;
-        let numTriangles = 0;
-        let v: Float64Array | null = null;
-        let edges: (number[] | null)[] | null = null; // Ne*2
-        let triangles: (number[] | null)[] | null = null; // Nt*3
 
-        const newMatrix = (rows: number, columns: number): number[][] =>
-            Array.from({ length: JavaArray.checkLength(rows) }, () => new Array<number>(columns).fill(0));
-
-        for (i = 0; (lineOfText = br.readLine()) !== null; i++) {
-            if (i === 0) {
-                // Read file header
-                auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-                numPoints = Integer.parseInt(auxStringTokenizer.nextToken().toString());
-                numEdges = Integer.parseInt(auxStringTokenizer.nextToken().toString());
-                numTriangles = Integer.parseInt(auxStringTokenizer.nextToken().toString());
-                internalGeometry.initVertexPositionsArray(numPoints);
-                v = internalGeometry.getVertexPositions();
-                edges = newMatrix(numEdges, 2);
-                triangles = newMatrix(numTriangles, 3);
-            } else if (i >= 1 && i < 1 + numPoints) {
-                // Reading a point
-                let x: number;
-                let y: number;
-                let z: number;
-                auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-                x = Double.parseDouble(auxStringTokenizer.nextToken().toString());
-                y = Double.parseDouble(auxStringTokenizer.nextToken().toString());
-                z = Double.parseDouble(auxStringTokenizer.nextToken().toString());
-                JavaArray.set(v, 3 * (i - 1) + 0, x);
-                JavaArray.set(v, 3 * (i - 1) + 1, y);
-                JavaArray.set(v, 3 * (i - 1) + 2, z);
-            } else if (i >= 1 + numPoints && i < 1 + numPoints + numEdges) {
-                // Reading an edge
-                auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-                const edge = JavaArray.get(edges, i - (1 + numPoints))!;
-                edge[0] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
-                edge[1] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
-            } else if (i >= 1 + numPoints + numEdges && i < 1 + numPoints + numEdges + numTriangles) {
-                // Reading a triangle
-                auxStringTokenizer = new StringTokenizer(lineOfText, " ");
-                const triangle = JavaArray.get(triangles, i - (1 + numPoints + numEdges))!;
-                triangle[0] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
-                triangle[1] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
-                triangle[2] = Integer.parseInt(auxStringTokenizer.nextToken().toString());
+        mesh.initVertexPositionsArray(numVertices);
+        const positions = mesh.getVertexPositions()!;
+        for (i = 0; i < numVertices; i++) {
+            const values = this.readValues(3);
+            for (let axis = 0; axis < 3; axis++) {
+                positions[3 * i + axis] = this.parseDouble(values[axis]!);
             }
         }
-
-        //-----------------------------------------------------------------
-        let ie1: number;
-        let ie2: number;
-        let ie3: number;
-        let ip1: number;
-        let ip2: number;
-        let ip3: number;
-        let t: Int32Array | null;
-
-        internalGeometry.initTriangleArrays(numTriangles);
-        t = internalGeometry.getTriangleIndexes();
-        for (i = 0; i < numTriangles; i++) {
-            const triangle = JavaArray.get(triangles, i)!;
-            ie1 = triangle[0]! - 1;
-            ie2 = triangle[1]! - 1;
-            ie3 = triangle[2]! - 1;
-            ip1 = ReaderGts.commonIndexBetweenEdgePair(edges!, ie1, ie2);
-            ip2 = ReaderGts.commonIndexBetweenEdgePair(edges!, ie2, ie3);
-            ip3 = ReaderGts.commonIndexBetweenEdgePair(edges!, ie3, ie1);
-            JavaArray.set(t, 3 * i + 0, ip1 - 1);
-            JavaArray.set(t, 3 * i + 1, ip2 - 1);
-            JavaArray.set(t, 3 * i + 2, ip3 - 1);
+        for (i = 0; i < edges.length; i++) {
+            const ends = this.readIntegers(2);
+            edges[i] = [ends[0]! - 1, ends[1]! - 1];
         }
 
-        //-----------------------------------------------------------------
-        internalGeometry.calculateNormals();
-        ReaderGts.addThing(internalGeometry, inoutSimpleScene.getSimpleBodies());
+        mesh.initTriangleArrays(numTriangles);
+        const triangles = mesh.getTriangleIndexes()!;
+        for (i = 0; i < numTriangles; i++) {
+            const sides = this.readIntegers(3);
+            const a = this.edge(edges, sides[0]!);
+            const b = this.edge(edges, sides[1]!);
+            const c = this.edge(edges, sides[2]!);
+            triangles[3 * i] = this.sharedVertex(c, a);
+            triangles[3 * i + 1] = this.sharedVertex(a, b);
+            triangles[3 * i + 2] = this.sharedVertex(b, c);
+        }
+        mesh.calculateNormals();
+        return mesh;
+    }
+
+    private edge(edges: number[][], index: number): number[] {
+        if (index < 1 || index > edges.length) {
+            throw this.error("refers to edge " + index + " of " + edges.length);
+        }
+        return edges[index - 1]!;
+    }
+
+    /** The vertex where two consecutive edges of a triangle meet. */
+    private sharedVertex(first: number[], second: number[]): number {
+        for (const vertex of first) {
+            if (vertex === second[0] || vertex === second[1]) {
+                return vertex;
+            }
+        }
+        throw this.error("has two edges without a common vertex");
+    }
+
+    /** The first values of the next line that is not a comment. */
+    private readValues(count: number): string[] {
+        let line: string | null;
+
+        do {
+            line = this.reader.readLine();
+            this.lineNumber++;
+            if (line === null) {
+                throw new IOException("GTS file ends at line " + this.lineNumber);
+            }
+            line = line.trim();
+        } while (line.length === 0 || line.startsWith("#"));
+
+        const values = line.split(/\s+/);
+        if (values.length < count) {
+            throw this.error("has " + values.length + " values instead of " + count);
+        }
+        return values;
+    }
+
+    private readIntegers(count: number): number[] {
+        const values = this.readValues(count);
+        const integers: number[] = [];
+
+        for (let i = 0; i < count; i++) {
+            try {
+                integers.push(Number(Long.parseLong(values[i]!)));
+            } catch (e) {
+                if (e instanceof NumberFormatException) {
+                    throw this.error('has "' + values[i]! + '" where an integer is expected');
+                }
+                throw e;
+            }
+        }
+        return integers;
+    }
+
+    private parseDouble(value: string): number {
+        try {
+            return Double.parseDouble(value);
+        } catch (e) {
+            if (e instanceof NumberFormatException) {
+                throw this.error('has "' + value + '" where a number is expected');
+            }
+            throw e;
+        }
+    }
+
+    private error(problem: string): IOException {
+        return new IOException("GTS line " + this.lineNumber + " " + problem);
     }
 }

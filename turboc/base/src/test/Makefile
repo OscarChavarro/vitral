@@ -202,6 +202,8 @@ TESTS = \
     vsdk/toolkit/io/PersistenceElementTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
     vsdk/toolkit/io/geometry/ReaderMitSceneTest \
+    vsdk/toolkit/io/geometry/ReaderObjTest \
+    vsdk/toolkit/io/geometry/ReaderPlyTest \
     vsdk/toolkit/media/GrayScalePaletteTest \
     vsdk/toolkit/media/ImageTest \
     vsdk/toolkit/media/IndexedColorImageUncompressedTest \

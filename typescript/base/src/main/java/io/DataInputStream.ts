@@ -1,15 +1,21 @@
 import { EOFException } from "./EOFException.js";
 import { InputStream } from "./InputStream.js";
-export class DataInputStream {
-    public constructor(private readonly input: InputStream) {}
+/** `java.io.DataInputStream`: big endian primitive values of a stream. */
+export class DataInputStream extends InputStream {
+    public constructor(private readonly input: InputStream) {
+        super();
+    }
     public readUnsignedByte(): number {
         const value = this.input.read();
         if (value < 0) throw new EOFException();
         return value;
     }
     /** `FilterInputStream.read()`: the next unsigned byte, or -1 at the end of the stream. */
-    public read(): number {
+    public override read(): number {
         return this.input.read();
+    }
+    public override readBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): number {
+        return this.input.readBytes(buffer, offset, length);
     }
     public readShort(): number {
         const high = this.readUnsignedByte();
@@ -31,6 +37,11 @@ export class DataInputStream {
             this.readUnsignedByte()
         );
     }
+    public readFloat(): number {
+        const view = new DataView(new ArrayBuffer(4));
+        view.setInt32(0, this.readInt());
+        return view.getFloat32(0);
+    }
     public readLong(): bigint {
         let value = 0n;
         for (let i = 0; i < 8; i++) value = (value << 8n) | BigInt(this.readUnsignedByte());
@@ -45,10 +56,10 @@ export class DataInputStream {
         }
     }
     /** `FilterInputStream.available()`, which `DataInputStream` inherits. */
-    public available(): number {
+    public override available(): number {
         return this.input.available();
     }
-    public close(): void {
+    public override close(): void {
         this.input.close();
     }
 }
