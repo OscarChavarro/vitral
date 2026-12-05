@@ -145,9 +145,8 @@ public:
 
     /**
     Reports which path produced the last `setOp` result: "normal-pipeline"
-    when the [MANT1988] Ch. 15 pipeline answered, otherwise the name of the
-    preflight that did (for example "touching-only-preflight" or
-    "no-intersection-after-classify").
+    when the [MANT1988] Ch. 15 pipeline answered,
+    "no-intersection-after-classify" when the boundaries do not cross.
     @return the path, or NULL (Java null) before the first call or when the
     last call failed before producing a result
     */

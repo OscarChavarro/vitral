@@ -28,20 +28,6 @@ _Triangulation2()
   infiniteVertexHandle = dataStructure.insertFirst();
 }
 
-long
-_Triangulation2::
-numberOfFaces() const
-{
-  long count = dataStructure.numberOfFaces();
-  FaceCirculator fc = incidentFaces(infiniteVertex()), done(fc);
-  if ( ! fc.isEmpty() ) {
-    do {
-      --count; ++fc;
-    } while (fc != done);
-  }
-  return count;
-}
-
 _Triangulation2::VertexHandle
 _Triangulation2::
 infiniteVertex() const

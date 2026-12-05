@@ -98,7 +98,6 @@ public:
 
   int  dimension() const { return currentDimension;  }
   long numberOfVertices() const {return vertices().size();}
-  long numberOfFaces() const ;
 
   BOOLEAN isEdge(VertexHandle va, VertexHandle vb,
               FaceHandle& fr,  int& i) const;

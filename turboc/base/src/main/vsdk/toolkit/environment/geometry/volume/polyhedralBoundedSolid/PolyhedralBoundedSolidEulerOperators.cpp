@@ -990,6 +990,10 @@ void PolyhedralBoundedSolidEulerOperators::lmekr(
         he->parentLoop = he1->parentLoop;
         he1->parentLoop->halfEdgesList.insertBefore(he, heLast);
     }
+    if ( migratedHalfEdges.size() == 1 ) {
+        // The solid keeps the unlinked node
+        solid->retireHalfEdge(he2);
+    }
     // heLast starts at v2 and is always in the merged loop; a lone ring
     // vertex had its edge-less half-edge dropped above (defect E-03).
     v2->emanatingHalfEdge = heLast;

@@ -52,7 +52,7 @@ public:
     inline Vector3Dd normalized() const
     {
         double t = x_ * x_ + y_ * y_ + z_ * z_;
-        if (Cpp98Support::abs(t) < VSDK::EPSILON) {
+        if (t <= VSDK::EPSILON * VSDK::EPSILON) {
             return *this;
         }
         if (t != 0.0 && t != 1.0) {

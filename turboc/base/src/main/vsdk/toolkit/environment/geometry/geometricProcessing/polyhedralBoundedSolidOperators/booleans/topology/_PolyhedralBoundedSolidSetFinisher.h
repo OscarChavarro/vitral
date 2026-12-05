@@ -2,23 +2,21 @@
 //= [MANT1988] Mantyla Martti. "An Introduction To Solid Modeling",         =
 //=     Computer Science Press, 1988.                                       =
 
-#ifndef ___PBS_SET_FINISHER__
-#define ___PBS_SET_FINISHER__
+#ifndef ___PBS_ST_FNSHR__
+#define ___PBS_ST_FNSHR__
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
+#include "java/util/HashMap.h"
 
-#include "java/lang/String.h"
-#include "java/util/TreeSet.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetNullEdgesConnector.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.h"
-#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.h"
 
 class PolyhedralBoundedSolid;
+class PolyhedralBoundedSolidFaceGeometry;
 class _PolyhedralBoundedSolidFace;
 class _PolyhedralBoundedSolidHalfEdge;
-class _PolyhedralBoundedSolidLoop;
-class PolyhedralBoundedSolidFaceGeometry;
+class _SetOperationContext;
 
 /**
 Finish stage (big phase 4) for set operations, corresponding to the answer
@@ -26,91 +24,72 @@ integration step of program [MANT1988].15.15.
 
 C++ counterpart of Java's `_PolyhedralBoundedSolidSetFinisher`.
 */
-class _PolyhedralBoundedSolidSetFinisher : public _PolyhedralBoundedSolidOperator {
+class _PolyhedralBoundedSolidSetFinisher
+    : public _PolyhedralBoundedSolidOperator {
 public:
-    typedef ArrayList<_PolyhedralBoundedSolidFace*> FaceList;
-    typedef _PolyhedralBoundedSolidSetNullEdgesConnector::ConnectResult
-        ConnectResult;
-    typedef ArrayList<PolyhedralBoundedSolidFaceGeometry*> FaceGeometryList;
-
-    /**
-    @return faces triangulated in the most recent finish (section 9.2
-    instrumentation)
-    */
     static int getLastTriangulatedFaceCount();
 
     /**
-    Restores the planar-face invariant of [MANT1988].10.2.1 after the answer
-    integration step, fanning each non-planar face into triangles with the
-    `lmef(scan.next, scan.previous, newId)` split.
-    @param solid solid to fix
+    Restores the planar-face invariant of [MANT1988].10.2.1. The vertices
+    that the operation adds to a face are on its plane up to the tolerance
+    only, and the faces that it joins can have different normals, so some
+    faces of the result need to be divided in triangles.
     */
     static void triangulateNonPlanarFaces(PolyhedralBoundedSolid* solid);
 
     /**
-    Answer integrator for the set-operations pipeline.
-    Following program [MANT1988].15.15.
-    @param inSolidA first operand, its result faces are moved to `outRes`
-    @param inSolidB second operand, its result faces are moved to `outRes`
-    @param outRes result solid
-    @param op UNION, INTERSECTION or SUBTRACT
-    @param debugFlags debug flags
-    @param sonfa faces cut from A by the connect stage (updated in place)
-    @param sonfb faces cut from B by the connect stage (updated in place)
-    @param pairs pair indices of the null faces, as connect matched them
+    Answer of the operation when the surfaces of the solids do not cross
+    ([MANT1988] Sec. 15.4): the shells of each one that the result takes.
+    The solids must not have been edited.
+    */
+    static void finishWithoutCurve(PolyhedralBoundedSolid* solidA,
+        PolyhedralBoundedSolid* solidB, PolyhedralBoundedSolid* outRes,
+        int op);
+
+    /**
+    Answer integrator for the set operations ([MANT1988] Program 15.15):
+    separates the solids along the null faces left by connect, takes from
+    each one the parts that belong to the result and glues them.
+    @param originalA solid A before the operation edited it
+    @param originalB solid B before the operation edited it
     */
     static void finish(PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
-        PolyhedralBoundedSolid* outRes,
-        int op,
-        int debugFlags,
-        FaceList& sonfa,
-        FaceList& sonfb,
-        const ConnectResult& pairs);
+        PolyhedralBoundedSolid* inSolidB, PolyhedralBoundedSolid* originalA,
+        PolyhedralBoundedSolid* originalB, PolyhedralBoundedSolid* outRes,
+        int op, _SetOperationContext& ctx);
 
 private:
-    enum {
-        DEBUG_01_STRUCTURE = 0x01,
-        DEBUG_06_FINISH = 0x20
-    };
+    typedef ArrayList<_PolyhedralBoundedSolidFace*> FaceList;
+    typedef HashMap<_PolyhedralBoundedSolidFace*, BOOLEAN> FaceSet;
+    typedef ArrayList<PolyhedralBoundedSolidFaceGeometry*>
+        FaceGeometries;
 
+    /** Section 9.2 instrumentation: faces triangulated in the last finish. */
     static int lastTriangulatedFaceCount;
 
     _PolyhedralBoundedSolidSetFinisher();
 
-    static BOOLEAN isPipelineSummaryTraceEnabled();
-    static void tracePipelineSummary(const String& message);
-    static BOOLEAN hasUsableIntegrationRing(_PolyhedralBoundedSolidFace* face);
-    static BOOLEAN hasCompleteHalfEdgeConnectivity(_PolyhedralBoundedSolidFace* face);
-    static String integrationRingSummary(_PolyhedralBoundedSolidFace* face,
-        const ConnectResult& pairs);
-    static int sanitizePairedFaces(FaceList& sonfa, FaceList& sonfb,
-        const ConnectResult& pairs);
-    static void exchange(FaceList& faces, int i, int j);
-    static void countSide(_PolyhedralBoundedSolidFace* face,
-        PolyhedralBoundedSolid* other, const FaceGeometryList& otherFaces,
-        int counts[2]);
-    static void sidesAcross(_PolyhedralBoundedSolidLoop* loop,
-        PolyhedralBoundedSolid* other, const FaceGeometryList& otherFaces,
-        int counts[2]);
-    static BOOLEAN isBand(_PolyhedralBoundedSolidFace* face);
-    static BOOLEAN sidesAreSwapped(_PolyhedralBoundedSolidFace* face,
-        PolyhedralBoundedSolid* other, const FaceGeometryList& otherFaces,
-        int cut, const char* name);
-    static void flood(_PolyhedralBoundedSolidFace* seed,
-        TreeSet<_PolyhedralBoundedSolidFace*>& reached,
+    static void flood(_PolyhedralBoundedSolidFace* seed, FaceSet& reached,
         FaceList* component);
-    static void untouchedShellsToKeep(PolyhedralBoundedSolid* solid,
-        const FaceList& cutFaces, PolyhedralBoundedSolid* other,
-        BOOLEAN keepInside, FaceList& seeds);
-    static _PolyhedralBoundedSolidHalfEdge* findNonDegenerateEar(
-        _PolyhedralBoundedSolidHalfEdge* start,
-        int loopSize,
-        const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& context);
-    static BOOLEAN hasSelfTouchingVertex(_PolyhedralBoundedSolidLoop* loop,
-        const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& tol);
-    static void extractInnerLoopsOfNonPlanarFace(PolyhedralBoundedSolid* solid,
-        _PolyhedralBoundedSolidFace* face);
+    static FaceList shellsToKeep(
+        int which, PolyhedralBoundedSolid* solid,
+        FaceList& cutFaces,
+        PolyhedralBoundedSolid* other, int op);
+    static BOOLEAN shellCountsAsInside(int which,
+        FaceList& shell,
+        PolyhedralBoundedSolid* other, const FaceGeometries& otherFaces, int op);
+    static int orientationOfSharedSurface(_PolyhedralBoundedSolidFace* face,
+        const Vector3Dd& point, PolyhedralBoundedSolid* other,
+        const FaceGeometries& otherFaces);
+    static _PolyhedralBoundedSolidFace* openNullFace(int which,
+        PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* nullFace,
+        _SetOperationContext& ctx, int op,
+        FaceList& cutFaces);
+    static void glue(PolyhedralBoundedSolid* solid,
+        _PolyhedralBoundedSolidFace* faceA,
+        _PolyhedralBoundedSolidFace* faceB);
+    static BOOLEAN isSegmentOf(_PolyhedralBoundedSolidHalfEdge* he,
+        _PolyhedralBoundedSolidHalfEdge* back);
 };
 
 #endif

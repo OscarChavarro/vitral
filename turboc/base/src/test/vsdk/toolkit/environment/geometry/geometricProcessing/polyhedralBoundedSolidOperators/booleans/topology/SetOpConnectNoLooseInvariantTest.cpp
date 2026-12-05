@@ -33,22 +33,21 @@ checkBaselinePair(const String& pairName, const String& opName, int op)
     PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op,
         FALSE);
 
-    int looseA = Connector::getLastLooseACount();
-    int looseB = Connector::getLastLooseBCount();
+    int loose = Connector::getLastLooseEndCount();
 
     // Assert
-    // looseA and looseB after Connect must be 0 per [MANT1988] Program 15.14
+    // Loose ends after Connect must be 0 per [MANT1988] Program 15.14
     printf("[%s + %s]\n", pairName.c_str(), opName.c_str());
-    EXPECT_EQ(0, looseA);
-    EXPECT_EQ(0, looseB);
+    EXPECT_EQ(0, loose);
     delete result;
     PolyhedralBoundedSolidTestFixtures::dispose(pair);
 }
 
 /**
-Cases where the current connector already satisfies Program 15.14:
-looseA == looseB == 0 after Connect. Locked in as regression guard; do not
-move to "pending" without an investigation.
+Acceptance test for the setopconnect contract from [MANT1988] 15.7, Program
+15.14: when it ends, every end of a null edge has been joined and none is
+"loose". This invariant is the contract of the connect phase: it allows
+setopfinish to use sonfa and sonfb as they are.
 C++ port note: the Java parameterized test is a loop over its rows.
 */
 TEST(SetOpConnectNoLooseInvariantTest, given_baselinePair_when_setopRuns_then_connectLeavesNoLooseEndpoints)
@@ -58,9 +57,6 @@ TEST(SetOpConnectNoLooseInvariantTest, given_baselinePair_when_setopRuns_then_co
     checkBaselinePair("STACKED_BLOCKS", "UNION", Modeler::UNION);
     checkBaselinePair("STACKED_BLOCKS", "INTERSECTION", Modeler::INTERSECTION);
     checkBaselinePair("STACKED_BLOCKS", "SUBTRACT", Modeler::SUBTRACT);
-    // These two left four loose ends (an isolated strut on each
-    // solid at a coplanar boundary-ray contact) until connect
-    // learned to drop isolated struts (2026-11-16).
     checkBaselinePair("MANT1988_15_1", "INTERSECTION", Modeler::INTERSECTION);
     checkBaselinePair("MANT1988_15_1", "SUBTRACT", Modeler::SUBTRACT);
 }

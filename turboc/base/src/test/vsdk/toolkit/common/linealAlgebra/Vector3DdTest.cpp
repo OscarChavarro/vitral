@@ -6,6 +6,23 @@
 // The double precision operations of Vector3Dd that the radiosity clients
 // use (the cases of cpp/base/src/test/vsdk/toolkit/common/linealAlgebra/Vector3DdTest.cpp)
 
+TEST(Vector3DdTest, NormalizeHandlesZerosAndSmallValues) {
+    // 1. Arrange
+    const Vector3Dd zero(0.0, 0.0, 0.0);
+    const Vector3Dd tiny(VSDK::EPSILON / 2.0, 0.0, 0.0);
+    const Vector3Dd small(0.0, 2.0 * VSDK::EPSILON, 0.0);
+
+    // Action
+    const Vector3Dd ofZero = zero.normalized();
+    const Vector3Dd ofTiny = tiny.normalized();
+    const Vector3Dd ofSmall = small.normalized();
+
+    // Assert
+    EXPECT_TRUE(ofZero == zero);
+    EXPECT_TRUE(ofTiny == tiny);
+    EXPECT_TRUE(ofSmall.epsilonEquals(Vector3Dd(0.0, 1.0, 0.0), 1e-12));
+}
+
 TEST(Vector3DdTest, LengthsAndDistances) {
     // 1. Arrange
     const Vector3Dd a(1.0, -2.0, 2.0);

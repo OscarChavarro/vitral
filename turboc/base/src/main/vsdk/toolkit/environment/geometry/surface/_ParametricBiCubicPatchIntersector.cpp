@@ -118,11 +118,6 @@ _ParametricBiCubicPatchIntersector::~_ParametricBiCubicPatchIntersector()
     delete root;
 }
 
-int _ParametricBiCubicPatchIntersector::getSubdivisionDepth() const
-{
-    return subdivisionDepth;
-}
-
 Vector3Dd _ParametricBiCubicPatchIntersector::getBezierControlPoint(
     int i, int j) const
 {

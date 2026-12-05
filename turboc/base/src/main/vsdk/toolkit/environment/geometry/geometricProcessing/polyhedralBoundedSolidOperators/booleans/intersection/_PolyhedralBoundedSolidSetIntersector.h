@@ -2,14 +2,13 @@
 //= [MANT1988] Mantyla Martti. "An Introduction To Solid Modeling",         =
 //=     Computer Science Press, 1988.                                       =
 
-#ifndef ___PBS_SET_INTERSECTOR__
-#define ___PBS_SET_INTERSECTOR__
+#ifndef ___PBS_ST_INTRSCTR__
+#define ___PBS_ST_INTRSCTR__
 
-#include <stddef.h>
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
+#include "java/util/HashMap.h"
 
-#include "java/lang/String.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetOperatorVertexFace.h"
@@ -19,28 +18,38 @@ class PolyhedralBoundedSolid;
 class PolyhedralBoundedSolidFaceGeometry;
 class _PolyhedralBoundedSolidEdge;
 class _PolyhedralBoundedSolidFace;
-class _PolyhedralBoundedSolidHalfEdge;
 class _PolyhedralBoundedSolidVertex;
 
 /**
-Helper for set operation big phase 0: generation of vertex/face and
-vertex/vertex intersections, following the initial detection phase from
-program [MANT1988].15.2.
+Big phase 0 of the set operations: finds the points where the boundaries of
+the two solids touch and makes each one a vertex, so that only vertex/vertex
+and vertex/face contacts are left ([MANT1988] Sec. 15.3, Program 15.2).
+
+The book tests every edge with every face and finds the contacts with the
+boundary of the face on the way. Inside the tolerance such tests can
+disagree: a vertex can be on an edge, and next to it the edge of that vertex
+can cross a face of that edge. Here the contacts are found from the smallest
+element to the largest one, and what has a contact already is not tested
+again: vertices with vertices, vertices with edges, edges with edges,
+vertices with faces and edges with faces. Both solids are given the same
+position at a contact.
 
 C++ counterpart of Java's `_PolyhedralBoundedSolidSetIntersector`.
 */
-class _PolyhedralBoundedSolidSetIntersector : public _PolyhedralBoundedSolidOperator {
+class _PolyhedralBoundedSolidSetIntersector
+    : public _PolyhedralBoundedSolidOperator {
 public:
-    typedef ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> VertexVertexList;
-    typedef ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> VertexFaceList;
+    typedef ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex>
+        VertexVertexList;
+    typedef ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>
+        VertexFaceList;
 
-    /** Diagnostic trace: one entry per vertex created during intersection.
-    Cleared at the start of each `setOpGenerate` call. */
-    static ArrayList<String> intersectionTrace;
+    enum {
+        A = 0,
+        B = 1
+    };
 
-    /**
-    Coincidences found by `setOpGenerate`.
-    */
+    /** Lists of contacts, as in program [MANT1988].15.1. */
     class GenerationResult {
     private:
         VertexVertexList sonvvList;
@@ -48,86 +57,74 @@ public:
         VertexFaceList sonvbList;
 
     public:
-        GenerationResult(const VertexVertexList& sonvv,
-                         const VertexFaceList& sonva,
-                         const VertexFaceList& sonvb)
-            : sonvvList(sonvv), sonvaList(sonva), sonvbList(sonvb) {}
-
-        const VertexVertexList& sonvv() const { return sonvvList; }
-        const VertexFaceList& sonva() const { return sonvaList; }
-        const VertexFaceList& sonvb() const { return sonvbList; }
+        VertexVertexList& sonvv() { return sonvvList; }
+        VertexFaceList& sonva() { return sonvaList; }
+        VertexFaceList& sonvb() { return sonvbList; }
     };
 
     /**
-    Initial vertex intersection detector for the set operations algorithm
-    (big phase 0).
-    Following program [MANT1988].15.2.
+    Distance under which two elements touch.
+    @param factor part of the usual one
     */
+    static double reach(double factor);
+
     static GenerationResult setOpGenerate(PolyhedralBoundedSolid* inSolidA,
-                                          PolyhedralBoundedSolid* inSolidB);
+        PolyhedralBoundedSolid* inSolidB, double reachFactor);
 
 private:
-    /**
-    Point of a face boundary near a given point: on a half edge (`halfEdge`
-    set) or at a vertex (`vertex` set). Java returns null for no hit.
-    */
-    struct BoundaryHit {
-        BOOLEAN found;
-        _PolyhedralBoundedSolidHalfEdge* halfEdge;
-        _PolyhedralBoundedSolidVertex* vertex;
-        Vector3Dd point;
+    PolyhedralBoundedSolid* solids[2];
+    double reachDistance;
+    GenerationResult result;
 
-        BoundaryHit() : found(FALSE), halfEdge(NULL), vertex(NULL) {}
-        BoundaryHit(_PolyhedralBoundedSolidHalfEdge* halfEdge,
-                    _PolyhedralBoundedSolidVertex* vertex,
-                    const Vector3Dd& point)
-            : found(TRUE), halfEdge(halfEdge), vertex(vertex), point(point) {}
-    };
+    /** Vertex or face of the other solid that each vertex touches. */
+    HashMap<_PolyhedralBoundedSolidVertex*,
+        _PolyhedralBoundedSolidVertex*> vertexContacts;
+    HashMap<_PolyhedralBoundedSolidVertex*,
+        _PolyhedralBoundedSolidFace*> faceContacts;
 
-    static int compareToZero(double value);
-    static BOOLEAN isZero(double value);
-    static BOOLEAN isZeroBig(double value);
-    static BoundaryHit findNearbyBoundaryHit(_PolyhedralBoundedSolidFace* face,
-                                             const Vector3Dd& point);
-    static BoundaryHit findNearbyBoundaryHit(_PolyhedralBoundedSolidHalfEdge* halfEdge,
-                                             const Vector3Dd& point,
-                                             double tolerance);
-    static int nextVertexId(PolyhedralBoundedSolid* current,
-                            PolyhedralBoundedSolid* other);
-    static void addsovf(_PolyhedralBoundedSolidHalfEdge* he,
-                        _PolyhedralBoundedSolidFace* f, int BvsA,
-                        VertexFaceList& sonva, VertexFaceList& sonvb);
-    static void addsovv(_PolyhedralBoundedSolidVertex* a,
-                        _PolyhedralBoundedSolidVertex* b, int BvsA,
-                        VertexVertexList& sonvv);
-    static void doVertexOnFace(_PolyhedralBoundedSolidVertex* v,
-                               _PolyhedralBoundedSolidFace* f,
-                               int BvsA,
-                               PolyhedralBoundedSolid* edgeSolid,
-                               PolyhedralBoundedSolid* faceSolid,
-                               VertexVertexList& sonvv,
-                               VertexFaceList& sonva,
-                               VertexFaceList& sonvb);
-    static _PolyhedralBoundedSolidEdge* doSetOpGenerate(
-        _PolyhedralBoundedSolidEdge* e,
-        _PolyhedralBoundedSolidFace* f,
-        int BvsA,
-        PolyhedralBoundedSolid* edgeSolid,
-        PolyhedralBoundedSolid* faceSolid,
-        VertexVertexList& sonvv,
-        VertexFaceList& sonva,
-        VertexFaceList& sonvb);
-    static void processEdge(_PolyhedralBoundedSolidEdge* e,
-                            PolyhedralBoundedSolid* edgeSolid,
-                            PolyhedralBoundedSolid* faceSolid,
-                            ArrayList<PolyhedralBoundedSolidFaceGeometry*>& faceBoxes,
-                            double boxMargin,
-                            int BvsA,
-                            VertexVertexList& sonvv,
-                            VertexFaceList& sonva,
-                            VertexFaceList& sonvb);
-    static double generateBoxMargin(
-        const ArrayList<PolyhedralBoundedSolidFaceGeometry*>& faceBoxes);
+    /** Elements of each solid that are in the box of the other one. */
+    ArrayList<_PolyhedralBoundedSolidVertex*> vertices[2];
+    ArrayList<_PolyhedralBoundedSolidEdge*> edges[2];
+
+    // C++ port note: Java's `get` of the maps above, null when missing
+    _PolyhedralBoundedSolidVertex* vertexContactOf(
+        _PolyhedralBoundedSolidVertex* v);
+    _PolyhedralBoundedSolidFace* faceContactOf(
+        _PolyhedralBoundedSolidVertex* v);
+
+    _PolyhedralBoundedSolidSetIntersector(PolyhedralBoundedSolid* a,
+        PolyhedralBoundedSolid* b, double reach);
+    void selectElements();
+    static void box(PolyhedralBoundedSolid* solid, Vector3Dd corners[2]);
+    static _PolyhedralBoundedSolidVertex* start(
+        _PolyhedralBoundedSolidEdge* e);
+    static _PolyhedralBoundedSolidVertex* end(_PolyhedralBoundedSolidEdge* e);
+    BOOLEAN boxesTouch(const Vector3Dd& a, const Vector3Dd& b, const Vector3Dd& c,
+        const Vector3Dd& d);
+    BOOLEAN intervalsTouch(double a, double b, double c, double d);
+    BOOLEAN isFree(_PolyhedralBoundedSolidVertex* v);
+    BOOLEAN touches(_PolyhedralBoundedSolidVertex* v,
+        _PolyhedralBoundedSolidFace* face);
+    void join(int solid, _PolyhedralBoundedSolidVertex* v,
+        _PolyhedralBoundedSolidVertex* other);
+    void join(int solid, _PolyhedralBoundedSolidVertex* v,
+        _PolyhedralBoundedSolidFace* face);
+    _PolyhedralBoundedSolidVertex* divide(int solid,
+        _PolyhedralBoundedSolidEdge* e, const Vector3Dd& position);
+    void joinVerticesWithVertices();
+    void joinVerticesWithEdges(int solid);
+    void joinVerticesWithFaces(int solid);
+    BOOLEAN isInside(_PolyhedralBoundedSolidFace* face,
+        PolyhedralBoundedSolidFaceGeometry* geometry, const Vector3Dd& point);
+    void joinEdgesWithEdges();
+    void joinEdges(_PolyhedralBoundedSolidEdge* a,
+        _PolyhedralBoundedSolidEdge* b);
+    BOOLEAN shareContact(_PolyhedralBoundedSolidEdge* a,
+        _PolyhedralBoundedSolidEdge* b);
+    void joinEdgesWithFaces(int solid);
+    void joinEdgeWithFace(int solid, _PolyhedralBoundedSolidEdge* e,
+        _PolyhedralBoundedSolidFace* face,
+        PolyhedralBoundedSolidFaceGeometry* geometry);
 };
 
 #endif

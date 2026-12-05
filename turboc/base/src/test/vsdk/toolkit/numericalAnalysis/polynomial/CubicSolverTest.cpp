@@ -67,4 +67,52 @@ TEST(CubicSolverTest, DoubleRootsAreNotLost) {
     }
 }
 
+// With an almost null leading coefficient there is a huge root, and the other
+// two are near the ones of the quadratic equation x^2 - 4 = 0
+TEST(CubicSolverTest, SmallRootsAreKeptWithAlmostNullLeadingCoefficient) {
+    // 1. Arrange
+    const double values[] = {1.0e-7, 1.0e-10, -1.0e-10, 1.0e-13, -1.0e-30, 1.0e-51, -1.0e-60};
+    int k;
+
+    for ( k = 0; k < 7; k++ ) {
+        double coefficients[4];
+        coefficients[0] = values[k];
+        coefficients[1] = 1;
+        coefficients[2] = 0;
+        coefficients[3] = -4;
+        double roots[3];
+
+        // Action
+        const int count = CubicSolver::solve(coefficients, roots);
+
+        // Assert
+        EXPECT_EQ(count, 3);
+        EXPECT_TRUE(containsRoot(roots, count, 2, 1.0e-6));
+        EXPECT_TRUE(containsRoot(roots, count, -2, 1.0e-6));
+    }
+}
+
+// Like the previous one with x^2 + 4 = 0, which does not have real roots
+TEST(CubicSolverTest, NoRootsAreInventedWithAlmostNullLeadingCoefficient) {
+    // 1. Arrange
+    const double values[] = {1.0e-7, 1.0e-10, -1.0e-10, 1.0e-13, -1.0e-30, 1.0e-51, -1.0e-60};
+    int k;
+
+    for ( k = 0; k < 7; k++ ) {
+        double coefficients[4];
+        coefficients[0] = values[k];
+        coefficients[1] = 1;
+        coefficients[2] = 0;
+        coefficients[3] = 4;
+        double roots[3];
+
+        // Action
+        const int count = CubicSolver::solve(coefficients, roots);
+
+        // Assert
+        EXPECT_EQ(count, 1);
+        EXPECT_NEAR(roots[0] * values[k], -1, 1.0e-6);
+    }
+}
+
 VITRAL_TEST_MAIN()

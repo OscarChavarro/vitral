@@ -83,14 +83,6 @@ clear()
 }
 
 //ACCESS FUNCTIONS
-long
-_TriangulationDataStructure2 ::
-numberOfFaces() const
-{
-  if (dimension() < 2) return 0;
-  return faces().size();
-}
-
 BOOLEAN
 _TriangulationDataStructure2::
 isEdge(VertexHandle va, VertexHandle vb,

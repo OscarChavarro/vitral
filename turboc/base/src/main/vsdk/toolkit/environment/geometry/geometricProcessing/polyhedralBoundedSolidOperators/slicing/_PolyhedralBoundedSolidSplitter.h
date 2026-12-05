@@ -143,8 +143,6 @@ private:
                               const InfinitePlane& inSplittingPlane);
     static _PolyhedralBoundedSolidHalfEdge* canJoin(_SplitContext& ctx,
         _PolyhedralBoundedSolidHalfEdge* he);
-    static void printNbr(const ArrayList<SectorClassification>& neighborSectorsInfo);
-    static void printEnds(_SplitContext& ctx);
     static void cut(_SplitContext& ctx, _PolyhedralBoundedSolidHalfEdge* he);
     static BOOLEAN isLoose(_SplitContext& ctx,
                            _PolyhedralBoundedSolidHalfEdge* he);

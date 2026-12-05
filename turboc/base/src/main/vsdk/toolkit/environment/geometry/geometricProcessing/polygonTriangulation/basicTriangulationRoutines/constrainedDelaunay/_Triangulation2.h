@@ -167,7 +167,6 @@ public:
   Tds & tds() { return dataStructure;}
   int dimension() const { return dataStructure.dimension();}
   long numberOfVertices() const {return dataStructure.numberOfVertices() - 1;}
-  long numberOfFaces() const;
   VertexHandle infiniteVertex() const;
   VertexHandle finiteVertex() const;
   FaceHandle infiniteFace() const;

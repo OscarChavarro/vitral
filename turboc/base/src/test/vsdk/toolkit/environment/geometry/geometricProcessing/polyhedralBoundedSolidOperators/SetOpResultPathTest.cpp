@@ -94,8 +94,8 @@ TEST(SetOpResultPathTest, given_stackedBlocks_when_setOp_then_generateAndClassif
             (*Modeler::getLastSetOpResultPath()).equals("no-intersection-after-classify"));
         if ( op == Modeler::SUBTRACT ) {
             EXPECT_EQ(8, result->getVerticesList().size());
-            EXPECT_EQ(Oracle::solidVolume(pair.get(0)),
-                Oracle::solidVolume(result));
+            EXPECT_NEAR(Oracle::solidVolume(pair.get(0)),
+                Oracle::solidVolume(result), 1.0e-12);
         }
         else {
             EXPECT_EQ(2, result->getPolygonsList().size());

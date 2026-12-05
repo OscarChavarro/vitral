@@ -136,6 +136,14 @@ double PolyhedralBoundedSolidVolumeOracle::convexVolume(
                  fabs(p.v[3] - q.v[3]) < 1e-12 ) {
                 duplicate = TRUE;
             }
+            if ( fabs(p.v[0] + q.v[0]) < 1e-12 &&
+                 fabs(p.v[1] + q.v[1]) < 1e-12 &&
+                 fabs(p.v[2] + q.v[2]) < 1e-12 &&
+                 fabs(p.v[3] + q.v[3]) < 1e-12 ) {
+                // The polytope is flat: with rounding noise only one of
+                // its two coincident faces could survive the clipping.
+                return 0.0;
+            }
         }
         if ( !duplicate ) {
             planes.add(p);

@@ -21,137 +21,23 @@ class _PolyhedralBoundedSolidLoop;
 class _PolyhedralBoundedSolidVertex;
 
 /**
-Encapsulates preflight classification and no-intersection resolution for
-Boolean set operations. This keeps containment/touching policy separate from
-the main intersection/splitting pipeline.
+Containment of points and shells, and contacts of area, for the set
+operations: what decides a part of a solid that no intersection curve
+crosses ([MANT1988] Sec. 15.4).
 
 C++ counterpart of Java's `_PolyhedralBoundedSolidSetNonIntersectingClassifier`.
-Java methods returning a null solid return a null pointer here; the result
-solid is `outRes` itself, owned by the caller.
 */
 class _PolyhedralBoundedSolidSetNonIntersectingClassifier
     : public _PolyhedralBoundedSolidOperator {
 public:
-    /**
-    Per-setOp memo for the expensive, order-independent preflight
-    predicates. Within a single Boolean operation the operand solids are not
-    mutated until the Mantyla generate stage runs, so each predicate is a pure
-    function of `(a, b)` and may be computed once and reused across
-    runTouchingOnlyPreflightCase,
-    runContainmentOnlyPreflightCase and runSetOpNoIntersectionCase. The cache
-    does not change any decision.
-    */
-    // Keep this nested name short: Turbo C++ 3.0 truncates long C++ public
-    // names while mangling them, which otherwise makes the AB and BA methods
-    // collide in the object module.
-    class Pfc {
-    public:
-        Pfc(PolyhedralBoundedSolid* a, PolyhedralBoundedSolid* b);
-
-        int aInB();
-        int bInA();
-        BOOLEAN hasInteriorOverlap();
-        BOOLEAN hasEfa();
-        BOOLEAN hasEfb();
-
-    private:
-        static const int UNSET;
-
-        PolyhedralBoundedSolid* a;
-        PolyhedralBoundedSolid* b;
-        int aInBValue;
-        int bInAValue;
-        signed char interiorOverlap;
-        signed char edgeFaceAB;
-        signed char edgeFaceBA;
-    };
-
-    /**
-    Builds a fresh per-setOp preflight memo for the operand pair. The caller
-    is responsible for using it only while `inSolidA`/`inSolidB` remain
-    unmutated (i.e. across the preflight block, before the generate stage).
-    @param inSolidA first operand
-    @param inSolidB second operand
-    @return new memo
-    */
-    static Pfc newPreflightCache(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB);
-
-    /**
-    Section 7.3.1.D preflight: detects the case where one solid is strictly
-    contained in the other (A in B or B in A) without any real edge/face
-    intersection, where the regular pipeline would produce an empty result
-    although the result must be one of the operands per [MANT1988].15.1.
-    @param inSolidA first operand
-    @param inSolidB second operand
-    @return true when the no-intersection dispatch applies
-    */
-    static BOOLEAN runContainmentOnlyPreflightCase(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB);
-    static BOOLEAN runContainmentOnlyPreflightCase(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
-        Pfc& cache);
-
-    /**
-    Detects solids that only touch each other (no interior overlap, no proper
-    edge/face crossing and no partial coplanar face overlap).
-    @param inSolidA first operand
-    @param inSolidB second operand
-    @return true when the no-intersection dispatch applies
-    */
-    static BOOLEAN runTouchingOnlyPreflightCase(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB);
-    static BOOLEAN runTouchingOnlyPreflightCase(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
-        Pfc& cache);
-
-    /**
-    Table 15.1 dispatch of [MANT1988] for operands without intersections
-    (disjoint, touching, A in B, B in A). Operand parts are merged into
-    `outRes`, so the operands are emptied.
-    @param inSolidA first operand
-    @param inSolidB second operand
-    @param outRes result solid
-    @param op UNION, INTERSECTION or SUBTRACT
-    @return `outRes`
-    */
-    static PolyhedralBoundedSolid* runSetOpNoIntersectionCase(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
-        PolyhedralBoundedSolid* outRes,
-        int op);
-    static PolyhedralBoundedSolid* runSetOpNoIntersectionCase(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
-        PolyhedralBoundedSolid* outRes,
-        int op,
-        Pfc& cache);
-
     typedef ArrayList<PolyhedralBoundedSolidFaceGeometry*> FaceGeometryList;
 
     /**
-    Containing planes and boxes of every face of a solid, indexed by face
-    position, owned by this holder. Only valid while the solid is not
-    mutated. C++ port note: Java's precomputeFacePlanes returns an array.
+    Lamina policy for the intersection of solids that share part of a face
+    and nothing else: adds the shared parts to `outRes` as laminae.
     */
-    class FacePlanes {
-    public:
-        explicit FacePlanes(PolyhedralBoundedSolid* solid);
-        ~FacePlanes();
-        const FaceGeometryList& all() const;
-    private:
-        FaceGeometryList geometry;
-        FacePlanes(const FacePlanes&);
-        FacePlanes& operator=(const FacePlanes&);
-    };
-
-    static int classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
-        const FaceGeometryList& facePlanes, const Vector3Dd& point);
+    static void appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
+        PolyhedralBoundedSolid* inSolidB, PolyhedralBoundedSolid* outRes);
 
     /**
     Witness test used to tell a right empty result from a lost solid: true
@@ -168,25 +54,27 @@ public:
         PolyhedralBoundedSolid* solidB);
 
     /**
-    True when some vertex of `inner`, or a point inside one of its faces,
-    lies on the boundary of `outer`.
-    */
-    static BOOLEAN touchesBoundaryFromInside(PolyhedralBoundedSolid* inner,
-        PolyhedralBoundedSolid* outer);
-
-    /**
-    A point strictly inside the face, to `out`.
-    @return false (Java null) when no such point is found
+    A point strictly inside the face (see the implementation).
+    @return false when there is none (Java null)
     */
     static BOOLEAN faceInteriorWitness(_PolyhedralBoundedSolidFace* face,
         Vector3Dd& out);
 
     /**
-    True when a face of A and a face of B lie on the same plane with
-    opposite orientation and share a region of positive area.
+    Classifies `point` against `solid` (INSIDE, OUTSIDE or LIMIT), with the
+    face snapshots `facePlanes` of `solid`.
     */
-    static BOOLEAN hasOppositeCoplanarFaceAreaContact(
-        PolyhedralBoundedSolid* solidA, PolyhedralBoundedSolid* solidB);
+    static int classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
+        const FaceGeometryList& facePlanes,
+        const Vector3Dd& point);
+
+    /**
+    @param surfaceTolerance distance to the surface of the solid up to which
+           the answer is LIMIT
+    */
+    static int classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
+        const FaceGeometryList& facePlanes,
+        const Vector3Dd& point, double surfaceTolerance);
 
 #ifdef __TURBOC__
 public:
@@ -195,37 +83,31 @@ private:
 #endif
     typedef ArrayList<Vector3Dd> Polygon;
 
-    enum {
-        NO_INT_RELATION_DISJOINT = 0,
-        NO_INT_RELATION_TOUCHING = 1,
-        NO_INT_RELATION_A_IN_B = 2,
-        NO_INT_RELATION_B_IN_A = 3
+    /**
+    Face snapshots of every face of a solid, indexed by face position,
+    owned by this holder (the Java `precomputeFacePlanes` array). Only
+    valid while the solid is not mutated.
+    */
+    class FacePlanes {
+    public:
+        explicit FacePlanes(PolyhedralBoundedSolid* solid);
+        ~FacePlanes();
+        const FaceGeometryList& all() const;
+    private:
+        FaceGeometryList geometry;
+        FacePlanes(const FacePlanes&);
+        FacePlanes& operator=(const FacePlanes&);
     };
 
     _PolyhedralBoundedSolidSetNonIntersectingClassifier();
 
-    static int compareToZero(double value);
-    static int pointInFace(_PolyhedralBoundedSolidFace* face,
-        const Vector3Dd& point);
-    static int classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
-        const FacePlanes& facePlanes, const Vector3Dd& point);
-    static void appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB, PolyhedralBoundedSolid* outRes);
+    static BOOLEAN isConvex(_PolyhedralBoundedSolidFace* face);
     static BOOLEAN hasConfirmedInteriorOverlap(PolyhedralBoundedSolid* solidA,
         PolyhedralBoundedSolid* solidB);
-    static int classifySolidAgainstSolid(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB);
-    static BOOLEAN isTangentlyContained(PolyhedralBoundedSolid* inner,
-        PolyhedralBoundedSolid* outer);
     static BOOLEAN someFaceWitnessIsOutside(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB, const FacePlanes& planesB);
-    static int classifyNoIntersectionRelation(int aInB, int bInA);
-    static BOOLEAN hasProperEdgeFaceIntersection(PolyhedralBoundedSolid* current,
-        PolyhedralBoundedSolid* other);
-    static BOOLEAN witnessInsideFace(_PolyhedralBoundedSolidFace* source,
-        _PolyhedralBoundedSolidFace* target);
-    static ArrayList<Polygon> partialCoplanarFaceAreaOverlapPolygons(
-        PolyhedralBoundedSolid* solidA, PolyhedralBoundedSolid* solidB);
+        PolyhedralBoundedSolid* solidB,
+        const FaceGeometryList& planesB);
+    static double polygonArea(const Polygon& points);
     static BOOLEAN coplanarFaces(_PolyhedralBoundedSolidFace* faceA,
         _PolyhedralBoundedSolidFace* faceB);
     static BOOLEAN partialCoplanarFaceAreaOverlap(
@@ -253,7 +135,6 @@ private:
     static void sortCoplanarPolygon(Polygon& points, const Vector3Dd& normal);
     static double coplanarPolygonAreaMagnitude(const Polygon& points,
         const Vector3Dd& normal);
-    static double polygonArea(const Polygon& points);
     static PolyhedralBoundedSolid* createLaminaFromPolygon(
         const Polygon& points);
     static BOOLEAN faceHasInteriorVertexOrEdgeMidpoint(
