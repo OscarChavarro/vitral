@@ -237,19 +237,8 @@ static InfinitePlane* getWorldContainingPlane(
     Vector3Dd localNormal = localPlane->getNormal();
     delete localPlane;
 
-    Vector3Dd worldNormal;
-    if (body == 0) {
-        worldNormal = localNormal;
-    }
-    else {
-        Vector3Dd scale = body->getScale();
-        Vector3Dd scaledNormal(
-            Cpp98Support::abs(scale.x()) > VSDK::EPSILON ? localNormal.x() / scale.x() : 0.0,
-            Cpp98Support::abs(scale.y()) > VSDK::EPSILON ? localNormal.y() / scale.y() : 0.0,
-            Cpp98Support::abs(scale.z()) > VSDK::EPSILON ? localNormal.z() / scale.z() : 0.0);
-        worldNormal = body->getRotation().withoutTranslation().transformDirection(
-            scaledNormal).normalized();
-    }
+    Vector3Dd worldNormal = body == 0 ?
+        localNormal : body->transformNormalToWorld(localNormal);
 
     if (worldNormal.length() <= VSDK::EPSILON) {
         return 0;
@@ -397,16 +386,14 @@ static int computeMidpointQuantitativeInvisibility(
 {
     int qi = 0;
     for (long int i = 0; i < solids.size(); ++i) {
-        HiddenLineQuerySolid& querySolid = solids.get(i);
-        if (querySolid.body == 0 || querySolid.solid == 0) {
+        // As Java, through the body: its own world to object transform
+        // (and the quantitative invisibility of its own geometry)
+        SimpleBody* body = solids.get(i).body;
+        if (body == 0) {
             continue;
         }
-        Vector3Dd localEye =
-            transformToLocal(querySolid.body, camera->getPosition());
-        Vector3Dd localPoint =
-            transformToLocal(querySolid.body, midpoint);
-        qi += querySolid.solid->computeQuantitativeInvisibility(
-            localEye, localPoint);
+        qi += body->computeQuantitativeInvisibility(
+            camera->getPosition(), midpoint);
     }
     return qi;
 }
@@ -443,10 +430,18 @@ static void addContourCrossings(
             continue;
         }
 
-        Ray ray(
-            cl->start.add(cl->direction.multiply(3 * VSDK::EPSILON)),
-            cl->direction);
-        double t0 = ray.getDirection().length() - 6 * VSDK::EPSILON;
+        // The contour is extended by a tolerance at both ends: a contour
+        // that crosses the edge in the image at one of its vertices (where
+        // it meets the next contour) must still split the edge, and neither
+        // of the two contours would if they were shortened. A split at an end
+        // of the edge, as from a contour that shares a vertex with it, is
+        // dropped by isUnitInterval. As Java, `withDirection` keeps the
+        // contour direction unnormalized (the constructors normalize it), so
+        // `t0` is the contour length
+        Ray ray = Ray()
+            .withOrigin(cl->start.subtract(cl->direction.multiply(3 * VSDK::EPSILON)))
+            .withDirection(cl->direction);
+        double t0 = ray.getDirection().length() + 6 * VSDK::EPSILON;
         ray = ray.withDirection(ray.getDirection().normalized());
         Intersection* hit = Triangle::doIntersectionWithTriangle(
             ray, sp1a, sp1b, sp1c);

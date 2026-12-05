@@ -12,11 +12,7 @@ C++ port of `java.io.PrintStream`. As in Java, it never throws
 `IOException`: a failed write, flush or close of the wrapped stream is
 recorded, and `checkError` reports it.
 */
-<<<<<<< Updated upstream
 class PrintStream : public OutputStream, public Appendable {
-=======
-class PrintStream : public OutputStream {
->>>>>>> Stashed changes
   private:
     OutputStream *stream;
     BOOLEAN autoFlush;

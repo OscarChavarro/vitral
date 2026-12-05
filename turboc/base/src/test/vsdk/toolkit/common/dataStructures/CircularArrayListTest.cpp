@@ -45,13 +45,8 @@ TEST(CircularArrayListTest, given_threeElements_when_traversed_then_orderAndNeig
     EXPECT_EQ(3, list.size());
     EXPECT_TRUE(list.get(0).equals("a"));
     EXPECT_TRUE(list.get(2).equals("c"));
-<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/common/dataStructures/CircularArrayListTest.cpp
     EXPECT_TRUE(next.equals("a"));
     EXPECT_TRUE(previous.equals("c"));
-=======
-    EXPECT_TRUE(list.nextOf("c").equals("a"));
-    EXPECT_TRUE(list.previousOf("a").equals("c"));
->>>>>>> Stashed changes:turboc/base/src/test/circular_array_list_tests.cpp
 }
 
 TEST(CircularArrayListTest, given_threeElements_when_insertBeforeHead_then_newElementBecomesHead)
@@ -79,10 +74,7 @@ TEST(CircularArrayListTest, given_threeElements_when_reverse_then_orderIsMirrore
     // Action
     list.reverse();
 
-<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/common/dataStructures/CircularArrayListTest.cpp
     // Assert
-=======
->>>>>>> Stashed changes:turboc/base/src/test/circular_array_list_tests.cpp
     EXPECT_TRUE(list.get(0).equals("c"));
     EXPECT_TRUE(list.get(1).equals("b"));
     EXPECT_TRUE(list.get(2).equals("a"));
@@ -381,7 +373,6 @@ TEST(CircularArrayListTest, given_cursor_when_iteratedBothWays_then_itWrapsAroun
     CircularArrayList<String> list;
     abc(list);
 
-<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/common/dataStructures/CircularArrayListTest.cpp
     // Action
     const String first = list.next();
     const String second = list.next();
@@ -408,17 +399,6 @@ TEST(CircularArrayListTest, given_cursor_when_iteratedBothWays_then_itWrapsAroun
     list.push("z");
 
     // Assert
-=======
-    EXPECT_TRUE(list.next().equals("a"));
-    EXPECT_TRUE(list.next().equals("b"));
-    EXPECT_TRUE(list.next().equals("c"));
-    EXPECT_TRUE(list.next().equals("a"));
-    list.locateWindowAtIndex(0);
-    EXPECT_TRUE(list.previous().equals("a"));
-    EXPECT_TRUE(list.previous().equals("c"));
-    EXPECT_TRUE(list.getWindow().equals("b"));
-    list.push("z");
->>>>>>> Stashed changes:turboc/base/src/test/circular_array_list_tests.cpp
     EXPECT_TRUE(list.get(0).equals("z"));
     EXPECT_TRUE(list.getWindow().equals("a"));
 }

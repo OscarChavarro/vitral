@@ -19,33 +19,8 @@
 #include "vsdk/toolkit/render/raytracing/RefractionTestFactory.h"
 #include "vsdk/toolkit/render/raytracing/SimpleRaytracer.h"
 
-<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/render/raytracing/RefractionRenderTest.cpp
 TEST(RefractionRenderTest, given_glassWithIndexOfAir_when_raytracing_then_sphereIsInvisible) {
     // 1. Arrange
-=======
-    // One glass body before the light.
-    EXPECT_DOUBLE_EQ(0.9, ShadowTransmittance::evaluate(shadowRay, 4.5, bodies, &workspace, FALSE));
-    // Two glass bodies multiply their transmission coefficients.
-    EXPECT_DOUBLE_EQ(0.45, ShadowTransmittance::evaluate(shadowRay, 10.0, bodies, &workspace, FALSE));
-    // An opaque body stops the light.
-    EXPECT_DOUBLE_EQ(0.0, ShadowTransmittance::evaluate(shadowRay, 30.0, bodies, &workspace, FALSE));
-    // Bodies behind the light do not cast shadows.
-    EXPECT_DOUBLE_EQ(1.0, ShadowTransmittance::evaluate(shadowRay, 1.0, bodies, &workspace, FALSE));
-}
-
-TEST(RefractionReader, given_mitSurfaceWithIndex_when_reading_then_materialKeepsIt) {
-    SimpleScene scene;
-    ReaderMitScene reader;
-    reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/glass_lens.ray", &scene);
-    ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
-    ASSERT_EQ(3, bodies.size());
-    EXPECT_DOUBLE_EQ(0.0, bodies.get(1)->getMaterial()->getRefractionCoefficient());
-    EXPECT_DOUBLE_EQ(0.9, bodies.get(2)->getMaterial()->getRefractionCoefficient());
-    EXPECT_DOUBLE_EQ(1.5, bodies.get(2)->getMaterial()->getIndexOfRefraction());
-}
-
-TEST(RefractionRender, given_glassWithIndexOfAir_when_raytracing_then_sphereIsInvisible) {
->>>>>>> Stashed changes:turboc/base/src/test/refraction_tests.cpp
     int width = 41;
     int height = 41;
     SimpleScene scene;

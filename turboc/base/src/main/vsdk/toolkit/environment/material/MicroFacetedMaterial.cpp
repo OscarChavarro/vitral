@@ -194,12 +194,8 @@ static MicrofacetConfig loadFromCsv(const String& csvFileName, const String& mat
 
         d.name = rowName;
         if ( iRoughness >= 0 && iRoughness < (int)cols.size() ) d.roughness = clamp01(parseDoubleOr(cols.get((long int)iRoughness), d.roughness));
-<<<<<<< Updated upstream
         d.alpha = d.roughness * d.roughness;
         if ( iAlpha >= 0 && iAlpha < (int)cols.size() ) d.alpha = clamp01(parseDoubleOr(cols.get((long int)iAlpha), d.alpha));
-=======
-        if ( iAlpha >= 0 && iAlpha < (int)cols.size() ) d.alpha = clamp01(parseDoubleOr(cols.get((long int)iAlpha), d.roughness * d.roughness));
->>>>>>> Stashed changes
         if ( iKd >= 0 && iKd < (int)cols.size() ) d.kd = clamp01(parseDoubleOr(cols.get((long int)iKd), d.kd));
         if ( iKs >= 0 && iKs < (int)cols.size() ) d.ks = clamp01(parseDoubleOr(cols.get((long int)iKs), d.ks));
         d.diffuse = ColorRgb(

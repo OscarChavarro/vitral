@@ -35,11 +35,7 @@ class System {
     @return its previous value, or an empty string if it was not set (Java
     returns null)
     */
-<<<<<<< Updated upstream
     static String setProperty(const String& key, const String& value);
-=======
-    static void setProperty(const String& key, const String& value);
->>>>>>> Stashed changes
 };
 
 

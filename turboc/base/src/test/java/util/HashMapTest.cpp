@@ -181,26 +181,18 @@ TEST(HashMapTest, TryGetAndGetOrDefault)
     // 1. Arrange
     HashMap<String, int> map;
     map.put(String("present"), 9);
-<<<<<<< Updated upstream:turboc/base/src/test/java/util/HashMapTest.cpp
 
     // Action
     const int present = map.getOrDefault(String("present"), -1);
     const int absent = map.getOrDefault(String("absent"), -1);
 
     // Assert
-=======
->>>>>>> Stashed changes:turboc/base/src/test/java_hash_map_tests.cpp
     EXPECT_TRUE(map.containsKey(String("present")));
     EXPECT_EQ(9, *map.get(String("present")));
     EXPECT_FALSE(map.containsKey(String("absent")));
     EXPECT_EQ((int *)NULL, map.get(String("absent")));
-<<<<<<< Updated upstream:turboc/base/src/test/java/util/HashMapTest.cpp
     EXPECT_EQ(9, present);
     EXPECT_EQ(-1, absent);
-=======
-    EXPECT_EQ(9, map.getOrDefault(String("present"), -1));
-    EXPECT_EQ(-1, map.getOrDefault(String("absent"), -1));
->>>>>>> Stashed changes:turboc/base/src/test/java_hash_map_tests.cpp
 }
 
 TEST(HashMapTest, PointerValuesAreNotOwnedByTheMap)

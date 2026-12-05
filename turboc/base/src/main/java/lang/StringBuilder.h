@@ -16,7 +16,6 @@ ensureCapacity(int requiredLength);
 
 void
 assignText(const char *text, int textLength);
-<<<<<<< Updated upstream
 
   protected:
 void
@@ -27,8 +26,6 @@ appendRange(const String &text, int start, int end);
 
 void
 appendCharacter(char ch);
-=======
->>>>>>> Stashed changes
 
   public:
 StringBuilder();
@@ -56,12 +53,9 @@ string).
 */
 void
 setLength(int newLength);
-<<<<<<< Updated upstream
 
 StringBuilder *
 asStringBuilder();
-=======
->>>>>>> Stashed changes
 
 StringBuilder &
 append(const String &text);

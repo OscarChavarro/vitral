@@ -583,29 +583,6 @@ _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidSplitter::canJoin(
     return NULL;
 }
 
-<<<<<<< Updated upstream
-=======
-void _PolyhedralBoundedSolidSplitter::printNbr(
-    const ArrayList<SectorClassification>& neighborSectorsInfo)
-{
-    long i;
-
-    for ( i = 0; i < neighborSectorsInfo.size(); i++ ) {
-        printf("  - %s\n", neighborSectorsInfo.get(i).toString().c_str());
-    }
-}
-
-void _PolyhedralBoundedSolidSplitter::printEnds(_SplitContext& ctx)
-{
-    long i;
-
-    for ( i = 0; i < ctx.ends.size(); i++ ) {
-        printf("  - ends[%ld]: %s\n", (long)i,
-            ctx.ends.get(i)->toString().c_str());
-    }
-}
-
->>>>>>> Stashed changes
 /**
 Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
 */

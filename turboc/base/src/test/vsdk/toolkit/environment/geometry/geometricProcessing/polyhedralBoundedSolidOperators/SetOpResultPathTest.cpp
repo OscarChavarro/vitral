@@ -85,10 +85,6 @@ TEST(SetOpResultPathTest, given_stackedBlocks_when_setOp_then_generateAndClassif
         int op = ops[k];
         ArrayList<PolyhedralBoundedSolid*> pair =
             CsgSampleCorpusFixtures::createPair(STACKED_BLOCKS);
-<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpResultPathTest.cpp
-=======
-        PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op);
->>>>>>> Stashed changes:turboc/base/src/test/set_op_result_path_tests.cpp
 
         // Action
         PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op);
@@ -98,13 +94,8 @@ TEST(SetOpResultPathTest, given_stackedBlocks_when_setOp_then_generateAndClassif
             (*Modeler::getLastSetOpResultPath()).equals("no-intersection-after-classify"));
         if ( op == Modeler::SUBTRACT ) {
             EXPECT_EQ(8, result->getVerticesList().size());
-<<<<<<< Updated upstream:turboc/base/src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpResultPathTest.cpp
             EXPECT_NEAR(Oracle::solidVolume(pair.get(0)),
                 Oracle::solidVolume(result), 1.0e-12);
-=======
-            EXPECT_EQ(Oracle::solidVolume(pair.get(0)),
-                Oracle::solidVolume(result));
->>>>>>> Stashed changes:turboc/base/src/test/set_op_result_path_tests.cpp
         }
         else {
             EXPECT_EQ(2, result->getPolygonsList().size());

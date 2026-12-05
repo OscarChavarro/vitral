@@ -68,7 +68,6 @@ class Formatter : public Closeable, public Flushable {
     Appendable *
     out() const;
 
-<<<<<<< Updated upstream
     /**
     @return the text of the destination when it is a `StringBuilder`; an
     empty string for the others, whose text in Java is the name of their class
@@ -78,11 +77,6 @@ class Formatter : public Closeable, public Flushable {
 
     void
     flush();
-=======
-  private:
-    static String
-    appendText(const String &left, const String &right);
->>>>>>> Stashed changes
 
     /**
     Closes also the destination, when it is `Closeable`.

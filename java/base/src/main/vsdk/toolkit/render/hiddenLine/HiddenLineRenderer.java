@@ -608,9 +608,15 @@ public class HiddenLineRenderer extends RenderingElement
                 // Do not break an edge with itself.
                 continue;
             }
-            ray = ray.withOrigin(cl.start.add(cl.direction.multiply(3*VSDK.EPSILON)));
+            // The contour is extended by a tolerance at both ends: a contour
+            // that crosses the edge in the image at one of its vertices
+            // (where it meets the next contour) must still split the edge,
+            // and neither of the two contours would if they were shortened.
+            // A split at an end of the edge, as from a contour that shares a
+            // vertex with it, is dropped by isUnitInterval.
+            ray = ray.withOrigin(cl.start.subtract(cl.direction.multiply(3*VSDK.EPSILON)));
             ray = ray.withDirection(cl.direction);
-            t0 = ray.getDirection().length() - 6*VSDK.EPSILON;
+            t0 = ray.getDirection().length() + 6*VSDK.EPSILON;
             ray = ray.withDirection(ray.getDirection().normalized());
             Intersection hit =
                 Triangle.doIntersectionWithTriangle(ray, sp1a, sp1b, sp1c);

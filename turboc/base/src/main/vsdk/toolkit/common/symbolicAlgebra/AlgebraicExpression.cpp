@@ -308,7 +308,6 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
             operandExpected = FALSE;
             continue;
         }
-<<<<<<< Updated upstream
         if ( level != 0 ) {
             continue;
         }
@@ -345,18 +344,6 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
         mainConnector = lastMultiplicative;
     }
     if ( mainConnector < 0 && tokens.get(0).charAt(0) == '-' ) {
-=======
-        if ( level == 0 && isOperator(tokens.get(i)) ) {
-            topLevelConnectorIndexes.add(i);
-        }
-    }
-
-    // Determine the top level connector
-    if ( topLevelConnectorIndexes.size() <= 0 ) {
-        // Try a funcional form expression
-        _AlgebraicExpressionUnaryOperatorNode* uo;
-        uo = new _AlgebraicExpressionUnaryOperatorNode(this, tokens.get(0));
->>>>>>> Stashed changes
         tokens.remove((long)0);
         if ( tokens.size() == 1 && isNumber(tokens.get(0)) ) {
             return new _AlgebraicExpressionConstantNode(
@@ -369,7 +356,6 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
         guard.release();
         return uo;
     }
-<<<<<<< Updated upstream
     if ( mainConnector < 0 ) {
         mainConnector = firstPower;
     }
@@ -382,42 +368,6 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
                 String("Parse error, missing operator after \"") +
                 functionName + "\"");
         }
-=======
-
-    int mainConnector = 0;
-
-    // '^' goes with lower priority, will be overwritten if lower
-    // precedent operator is later founded
-    for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-        if ( c == '^' ) {
-            mainConnector = topLevelConnectorIndexes.get(i);
-            break;
-        }
-    }
-
-    // '*' y '/' goes before `^`
-    for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-        if ( c == '*' || c == '/' ) {
-            mainConnector = topLevelConnectorIndexes.get(i);
-            break;
-        }
-    }
-
-    // '+' y '-' goes before the others
-    for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-        if ( c == '+' || c == '-' ) {
-            mainConnector = topLevelConnectorIndexes.get(i);
-            break;
-        }
-    }
-
-    char op = tokens.get(mainConnector).charAt(0);
-
-    if ( op == '-' && mainConnector == 0 ) {
->>>>>>> Stashed changes
         _AlgebraicExpressionUnaryOperatorNode* uo;
         uo = new _AlgebraicExpressionUnaryOperatorNode(this, functionName);
         tokens.remove((long)0);

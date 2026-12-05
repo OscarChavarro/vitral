@@ -1,6 +1,9 @@
 package vsdk.toolkit.render.hiddenLine;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
@@ -20,6 +23,7 @@ import vsdk.toolkit.io.geometry.stepCad.reader.StepReader;
 import vsdk.toolkit.media.Calligraphic2DBuffer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
 
 /**
 Regression test for APPEL hidden-line rendering over a polyhedral bounded
@@ -952,6 +956,282 @@ class HiddenLineRendererTest
             return first ? v.z() : v.x();
         }
         return first ? v.x() : v.y();
+    }
+
+    /** Rotations of the Kurlander bowl, about z, x and y in degrees. */
+    private static final int[][] BOWL_ROTATIONS = {
+        {0, 0, 0}, {45, 0, 0}, {37, 180, 0}, {0, 90, 0}, {37, -30, 0}
+    };
+
+    /**
+    Every segment of the Kurlander bowl, at rotations that once drew hidden
+    segments as visible, is visible if and only if an oracle that does not
+    use the kernel sees its midpoint. Those segments were behind thin walls
+    (the kernel pulled the point back a thousandth of its distance to the
+    eye), seen through the solid almost along the face of the point (taken
+    as running on the surface), or behind the vertex shared by two contours
+    (neither of them split the edge). Segments too short to be seen, and
+    those whose line of sight passes by the boundary of a face, are not
+    checked.
+    */
+    @Test
+    void given_rotatedKurlanderBowl_when_classifyingSegments_then_visibilityMatchesAnIndependentOracle()
+        throws Exception
+    {
+        // 1. Arrange
+        PolyhedralBoundedSolid solid =
+            StepReader.readSolid(resolveKurlanderBowlStep());
+        Camera camera = createFeaturedCamera();
+        int checked = 0;
+
+        for ( int[] angles : BOWL_ROTATIONS ) {
+            Matrix4x4d rotation = bowlRotation(angles);
+            Matrix4x4d inverse = rotation.inverse();
+            Vector3Dd eye = inverse.multiply(camera.getPosition());
+
+            // Action
+            HiddenLineRenderer.AppelAlgorithmDump dump =
+                HiddenLineRenderer.executeAppelAlgorithmWithDiagnostics(
+                    createSingleBodyScene(createBody(solid, rotation)), camera,
+                    new Calligraphic2DBuffer(), new Calligraphic2DBuffer(),
+                    new Calligraphic2DBuffer());
+
+            // Assert
+            for ( HiddenLineRenderer.AppelEdgeDump edge : dump.edges ) {
+                for ( HiddenLineRenderer.AppelSegmentDump segment :
+                          edge.segments ) {
+                    if ( segment.end.subtract(segment.start).length() < 1e-4 ) {
+                        continue;
+                    }
+                    int qi = oracleQi(solid, eye,
+                        inverse.multiply(segment.midpoint));
+                    if ( qi < 0 ) {
+                        continue;
+                    }
+                    checked++;
+                    assertThat("visible".equals(segment.classification))
+                        .as("rotation %d %d %d, edge %d (%s), segment " +
+                            "[%.6f, %.6f] with oracle QI %d", angles[0],
+                            angles[1], angles[2], edge.edgeIndex,
+                            edge.edgeTypeName, segment.tStart, segment.tEnd,
+                            qi)
+                        .isEqualTo(qi == 0);
+                }
+            }
+        }
+        assertThat(checked).isGreaterThan(BOWL_ROTATIONS.length * 3000);
+    }
+
+    /**
+    The line sets of the Kurlander bowl at four rotations are the saved ones
+    of etc/solids/kurlanderBowlHiddenLines.txt (to 6 decimals, in any order
+    and either direction): no line is added or lost. They were saved from
+    this port, and the other ports draw the same lines.
+    */
+    @Test
+    void given_rotatedKurlanderBowl_when_executingAppelAlgorithm_then_drawsTheSavedLines()
+        throws Exception
+    {
+        // 1. Arrange
+        PolyhedralBoundedSolid solid =
+            StepReader.readSolid(resolveKurlanderBowlStep());
+        ArrayList<SavedView> views = readSavedViews(vitralRepositoryRoot() +
+            "/etc/solids/kurlanderBowlHiddenLines.txt");
+        String[] names = {"contour", "visible", "hidden"};
+
+        for ( SavedView view : views ) {
+            Calligraphic2DBuffer[] lines = {new Calligraphic2DBuffer(),
+                new Calligraphic2DBuffer(), new Calligraphic2DBuffer()};
+
+            // Action
+            HiddenLineRenderer.executeAppelAlgorithm(
+                createSingleBodyScene(createBody(solid,
+                    bowlRotation(view.angles()))), createFeaturedCamera(),
+                lines[0], lines[1], lines[2]);
+
+            // Assert
+            for ( int set = 0; set < 3; set++ ) {
+                String what = String.format("rotation %d %d %d, %s lines",
+                    view.angles()[0], view.angles()[1], view.angles()[2],
+                    names[set]);
+                assertThat(lines[set].getNumLines()).as(what)
+                    .isEqualTo(view.lines()[set].length);
+                assertThat(unmatchedSavedLines(view.lines()[set], lines[set]))
+                    .as(what).isZero();
+            }
+        }
+        assertThat(views).hasSize(4);
+    }
+
+    /** The rotation Rz * Rx * Ry of the angles about z, x and y, in degrees. */
+    private static Matrix4x4d bowlRotation(int[] angles)
+    {
+        return new Matrix4x4d().axisRotation(Math.toRadians(angles[0]), 0, 0, 1)
+            .multiply(new Matrix4x4d().axisRotation(
+                Math.toRadians(angles[1]), 1, 0, 0))
+            .multiply(new Matrix4x4d().axisRotation(
+                Math.toRadians(angles[2]), 0, 1, 0));
+    }
+
+    /**
+    The quantitative invisibility of a point on the surface of the solid by
+    an oracle that does not use the kernel's: the number of faces turned to
+    the eye whose polygon the line of sight crosses strictly between the eye
+    and the point, all in the coordinates of the solid; or -1 when it is not
+    clear, as the line of sight passes by the boundary of one of them.
+    */
+    private static int oracleQi(PolyhedralBoundedSolid solid, Vector3Dd eye,
+        Vector3Dd point)
+    {
+        double tolerance = 1e-9;
+        int qi = 0;
+
+        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
+            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
+            InfinitePlane plane = face.getContainingPlane();
+            if ( plane == null ) {
+                continue;
+            }
+            double eyeDistance = plane.pointDistance(eye);
+            double pointDistance = plane.pointDistance(point);
+            if ( eyeDistance <= tolerance || pointDistance >= -tolerance ) {
+                continue;
+            }
+            Vector3Dd crossing = eye.add(point.subtract(eye).multiply(
+                eyeDistance / (eyeDistance - pointDistance)));
+            Vector3Dd n = plane.getNormal();
+            if ( oracleDistanceToFaceBoundary(face, n, crossing) <=
+                 tolerance ) {
+                return -1;
+            }
+            if ( oraclePointInFace(face, n, crossing) ) {
+                qi++;
+            }
+        }
+        return qi;
+    }
+
+    /**
+    The distance from the point to the boundary of the face (all of its
+    loops), in its projection on the plane of the axes closest to the face.
+    */
+    private static double oracleDistanceToFaceBoundary(
+        _PolyhedralBoundedSolidFace face, Vector3Dd n, Vector3Dd p)
+    {
+        double ax = Math.abs(n.x());
+        double ay = Math.abs(n.y());
+        double az = Math.abs(n.z());
+        int drop = (ax >= ay && ax >= az) ? 0 : ((ay >= az) ? 1 : 2);
+        double pu = oracleProj(p, drop, true);
+        double pv = oracleProj(p, drop, false);
+        double best = Double.MAX_VALUE;
+
+        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+                continue;
+            }
+            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge start = he;
+            do {
+                _PolyhedralBoundedSolidHalfEdge nx = he.next();
+                if ( nx == null ) {
+                    break;
+                }
+                Vector3Dd a = he.startingVertex.position;
+                Vector3Dd b = nx.startingVertex.position;
+                best = Math.min(best, pointSegmentDistance2D(pu, pv,
+                    oracleProj(a, drop, true), oracleProj(a, drop, false),
+                    oracleProj(b, drop, true), oracleProj(b, drop, false)));
+                he = nx;
+            } while ( he != start );
+        }
+        return best;
+    }
+
+    /** A rotation of the solid and its three saved line sets. */
+    private record SavedView(int[] angles, double[][][] lines)
+    {
+    }
+
+    /**
+    The views of a file of saved line sets. Lines from # are comments; each
+    view is `VIEW z x y` and its contour, visible and hidden line sets, each
+    its name, its number of lines and those lines, `x0 y0 x1 y1`.
+    */
+    private static ArrayList<SavedView> readSavedViews(String path)
+        throws IOException
+    {
+        ArrayList<SavedView> views = new ArrayList<SavedView>();
+
+        try ( BufferedReader in = new BufferedReader(new FileReader(path)) ) {
+            for ( String line = in.readLine(); line != null;
+                  line = in.readLine() ) {
+                if ( line.startsWith("#") ) {
+                    continue;
+                }
+                String[] tokens = line.trim().split("\\s+");
+                int[] angles = {Integer.parseInt(tokens[1]),
+                    Integer.parseInt(tokens[2]), Integer.parseInt(tokens[3])};
+                double[][][] sets = new double[3][][];
+                for ( int set = 0; set < 3; set++ ) {
+                    String[] header = in.readLine().trim().split("\\s+");
+                    sets[set] = new double[Integer.parseInt(header[1])][4];
+                    for ( int i = 0; i < sets[set].length; i++ ) {
+                        String[] values = in.readLine().trim().split("\\s+");
+                        for ( int k = 0; k < 4; k++ ) {
+                            sets[set][i][k] = Double.parseDouble(values[k]);
+                        }
+                    }
+                }
+                views.add(new SavedView(angles, sets));
+            }
+        }
+        return views;
+    }
+
+    /**
+    The number of saved lines that no line of the buffer matches, each
+    line of the buffer matching one at most: the same ends to 2e-6, in
+    either direction.
+    */
+    private static int unmatchedSavedLines(double[][] saved,
+        Calligraphic2DBuffer lines)
+    {
+        double[][] drawn = new double[lines.getNumLines()][];
+        for ( int i = 0; i < drawn.length; i++ ) {
+            Vector3Dd[] line = lines.get2DLine(i);
+            drawn[i] = new double[] {line[0].x(), line[0].y(), line[1].x(),
+                line[1].y()};
+        }
+        boolean[] used = new boolean[drawn.length];
+        int unmatched = 0;
+
+        for ( double[] line : saved ) {
+            boolean found = false;
+            for ( int i = 0; i < drawn.length && !found; i++ ) {
+                if ( !used[i] && sameLine(line, drawn[i], 2e-6) ) {
+                    used[i] = true;
+                    found = true;
+                }
+            }
+            if ( !found ) {
+                unmatched++;
+            }
+        }
+        return unmatched;
+    }
+
+    private static boolean sameLine(double[] a, double[] b, double tolerance)
+    {
+        return (Math.abs(a[0] - b[0]) <= tolerance &&
+                Math.abs(a[1] - b[1]) <= tolerance &&
+                Math.abs(a[2] - b[2]) <= tolerance &&
+                Math.abs(a[3] - b[3]) <= tolerance) ||
+            (Math.abs(a[0] - b[2]) <= tolerance &&
+                Math.abs(a[1] - b[3]) <= tolerance &&
+                Math.abs(a[2] - b[0]) <= tolerance &&
+                Math.abs(a[3] - b[1]) <= tolerance);
     }
 
     private static boolean allLineCoordinatesAreFinite(Calligraphic2DBuffer lines)

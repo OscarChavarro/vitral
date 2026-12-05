@@ -189,20 +189,7 @@ void XawFileDialog::showFolder(const String& newFolder)
     for ( i = 0; i < entries.size(); i++ ) {
         entryTexts.add(entries.get(i).c_str());
     }
-<<<<<<< Updated upstream
     XawListEntries xawEntries(ArrayListStorage<const char*>::data(entryTexts));
-=======
-    // XawInit.h defines the version. Older Xaw (i.e. 1.0.3, XawVersion 6700002, of Ubuntu 7.04 and
-    // XQuartz) declares String* (XtString* here), whereas current Xaw uses
-    // const char**. XawListChange only reads the entries in either API.
-#if !defined(XawVersion) || XawVersion <= 6700002L
-    XtString* xawEntries = (XtString*)(&entryTexts[0]);
-#else
-    // ArrayList's legacy data() declaration exposes this as char** even
-    // though its elements are const char*.  Xaw only reads the list.
-    const char** xawEntries = (const char**)(ArrayListStorage<const char*>::data(entryTexts));
-#endif
->>>>>>> Stashed changes
     XawListChange(list, xawEntries,
                   ((int)(entryTexts.size())), 0, True);
 }

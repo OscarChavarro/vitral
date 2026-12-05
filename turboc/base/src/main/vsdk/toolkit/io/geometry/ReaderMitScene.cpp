@@ -484,13 +484,7 @@ public:
         }
         else if ( cmd.equals("f") && inTriangles ) {
             if (!triangleGroup.addFace(javaLine.c_str() + 1)) {
-<<<<<<< Updated upstream
                 fail("ReaderMitScene: invalid triangle face");
-=======
-                fclose(file);
-                delete currentMaterial;
-                throw VSDKFatalException("ReaderMitScene: invalid triangle face");
->>>>>>> Stashed changes
             }
         }
         else if ( cmd.equals("end") && inTriangles ) {
