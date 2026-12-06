@@ -1,6 +1,6 @@
 # GUI controllers plan: `GuiViewerController`
 
-Status: **done** for TypeScript (steps 1–11). The webgl workspace has no test runner, so `Md2ViewerElementPath` and `Md2ViewerSelectionGeometry` were checked in the browser (hexViewer) instead of with tests. Section 6 is left for later plans.
+Status: **done** for TypeScript (steps 1–11); the Java, C++ and Turbo C++ parts of section 6 (interface, `glCmdIsStrip` and the MD2 example as an implementation) are done by `doc/modularVisualizerPluginsPlan.md`, stage 1. The webgl workspace has no test runner, so `Md2ViewerElementPath` and `Md2ViewerSelectionGeometry` were checked in the browser (hexViewer) instead of with tests. The rest of section 6 (more MD2 elements, other viewers) is left for later plans.
 
 This plan covers the Vitral part. The hexViewer part (how the selections of its overlay tree and hex viewer become calls to the viewer) is in `hexViewer/doc/guiControllersPlan.md`.
 
@@ -115,7 +115,7 @@ Tests:
 - extend the test of `Md2Persistence`: the length and the kinds of `glCmdIsStrip` match the strips and fans;
 - add a test of the mapping (see 4.4).
 
-**Port note:** `Md2Mesh` and `Md2Persistence` exist in Java, C++ and Turbo C++. The later port plans add the same field there (`boolean[] glCmdIsStrip`, `std::vector<bool>`…) so that the ports keep the same structure.
+**Port note:** the other ports have the same field: `ArrayList<Boolean>` in Java and the `ArrayList` of the port in C++ and Turbo C++ (which also got `Md2Persistence`).
 
 ### 4.3 Element paths of the MD2 viewer
 

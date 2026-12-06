@@ -136,6 +136,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/dithering/ColorCube.cpp
     src/main/vsdk/toolkit/render/dithering/Dithering.cpp
     src/main/vsdk/toolkit/animation/AnimationEventGenerator.cpp
+    src/main/vsdk/toolkit/animation/Md2AnimationListener.cpp
     src/main/vsdk/toolkit/common/VSDK.cpp
     src/main/vsdk/toolkit/common/SystemProperties.cpp
     src/main/vsdk/toolkit/common/Entity.cpp
@@ -361,6 +362,14 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/CameraControllerOrbiter.cpp
     src/main/vsdk/toolkit/gui/CameraControllerBlender.cpp
     src/main/vsdk/toolkit/gui/CameraControllerGoogleEarth.cpp
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerController.cpp
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommand.cpp
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.cpp
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.cpp
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.cpp
     src/main/vsdk/toolkit/render/TraceWorkspace.cpp
     src/main/vsdk/toolkit/render/SpherePolyhedralCache.cpp
     src/main/vsdk/toolkit/render/ClipSpaceLineProjector.cpp
@@ -398,6 +407,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/PersistenceEventSink.cpp
     src/main/vsdk/toolkit/io/MonitoredPersistenceElement.cpp
     src/main/vsdk/toolkit/io/ConcurrentPersistenceEventQueue.cpp
+    src/main/vsdk/toolkit/io/SocketGuiViewerCommandReceiver.cpp
     src/main/vsdk/toolkit/io/FileLocator.cpp
     src/main/vsdk/toolkit/io/network/WebSocketClient.cpp
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp
@@ -408,6 +418,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/gui/DialogPersistence.cpp
     src/main/vsdk/toolkit/io/gui/GuiPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp
+    src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp
     src/main/vsdk/toolkit/io/geometry/WriterObj.cpp
     src/main/vsdk/toolkit/io/geometry/WriterGts.cpp
     src/main/vsdk/toolkit/io/geometry/WriterVtk.cpp
@@ -938,6 +949,12 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/CameraControllerGoogleEarthTest.cpp
     src/test/vsdk/toolkit/gui/CameraControllerInteractionTest.cpp
     src/test/vsdk/toolkit/gui/CameraControllerOrbiterTest.cpp
+    src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePollerTest.cpp
+    src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandQueueTest.cpp
+    src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandTest.cpp
+    src/test/vsdk/toolkit/gui/controllers/GuiViewerControllerTest.cpp
+    src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest.cpp
+    src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest.cpp
     src/test/vsdk/toolkit/gui/KeyEventTest.cpp
     src/test/vsdk/toolkit/gui/HudIconTest.cpp
     src/test/vsdk/toolkit/gui/TextVisualConfigurationTest.cpp
@@ -971,6 +988,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/FilePersistenceElementTest.cpp
     src/test/vsdk/toolkit/io/PersistenceElementContractTest.cpp
     src/test/vsdk/toolkit/io/MonitoredPersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/geometry/Md2PersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/EnvironmentPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp

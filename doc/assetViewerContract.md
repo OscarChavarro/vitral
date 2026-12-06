@@ -74,3 +74,15 @@ An element path names an element from the root of the file: segments joined by d
 - Keys: `1`/`2` previous and next animation, `3`/`4` cycle the object (camera, lights), `x`/`X`/`y`/`Y`/`z`/`Z` move the selected light, `I` prints the renderer configuration; the other keys go to the camera controller and to the renderer configuration controller (F1..F10). Mouse: orbit, wheel to zoom.
 
 The testsuite `WebGLExamples/MD2Example` is a host of it: it opens the URL of its dialog with `WebPersistenceElement.open(new HttpRangeByteSource(url))`, resolves companions as URLs next to the model (or the texture URL of the dialog), and turns `Escape` into its `deactivate` output.
+
+## The MD2 viewer in Java, C++ and Turbo C++
+
+The other ports have the same `GuiViewerController`, element paths and behavior, and add a message channel so that the host can be another process. The shared contract is in `doc/modularVisualizerPluginsPlan.md`, section 2:
+
+| Port | Controller | Viewer component | Host |
+|---|---|---|---|
+| Java | `vsdk.toolkit.gui.controllers.GuiViewerController`, an interface with default methods | `java/testsuite/Jogl4Examples/MD2Example/src/viewer/Md2AssetViewer.java` (JOGL 4, a `GLEventListener` for a `GLCanvas` or `GLJPanel`) | `Md2MeshExample` (Swing) |
+| C++ | `cpp/base/.../gui/controllers/GuiViewerController.h`, empty virtual methods | `cpp/testsuite/OpenGL4Examples/MD2Example/src/viewer/Md2AssetViewer` (OpenGL 4) | `Md2MeshExample.cpp` (GLFW) |
+| Turbo C++ | `turboc/base/.../gui/controllers/GuiViewerController.h` | `turboc/testsuite/OpenGL1Examples/MD2Example/src/viewer/Md2AssetViewer` (OpenGL 1) | `Md2MeshExample.cpp` (GLUT) |
+
+`Md2ViewerSelection`, `Md2ViewerElementPath` and `Md2ViewerSelectionGeometry` are in base there (`vsdk/toolkit/gui/viewer/md2/`), with unit tests. The hosts take `--events <file>` (the NDJSON events of reading the model through `MonitoredPersistenceElement`), `--commands <file>` (a file of `GuiViewerCommand` lines, polled), `--connect <host>:<port>` (Java and C++: events out and commands in on one socket) and `--select <elementName> <type>`. A command line is `{"command":"selectElement","elementName":"md2.triangles.triangle[66]","type":"int[][]"}` or `{"command":"unselectAllElements"}`.

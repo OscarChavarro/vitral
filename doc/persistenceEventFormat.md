@@ -53,7 +53,7 @@ Java and TypeScript write floating point values with the shortest round-trip con
 
 ## Labels of `Md2Persistence`
 
-The Java and TypeScript MD2 readers give the same labels:
+The MD2 readers of the four ports (Java, TypeScript, C++ and Turbo C++) give the same labels:
 
 | Label | Type | Around |
 |---|---|---|

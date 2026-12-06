@@ -25,6 +25,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/curve/OpenGL4ParametricCurveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/surface/OpenGL4FunctionalExplicitSurfaceRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/surface/OpenGL4InfinitePlaneRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/surface/OpenGL4Md2MeshRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/surface/OpenGL4ParametricBiCubicPatchRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/surface/OpenGL4QuadMeshRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/surface/OpenGL4SubdividedBezierPatchRenderer.cpp
