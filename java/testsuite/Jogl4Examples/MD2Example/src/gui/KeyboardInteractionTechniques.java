@@ -43,10 +43,6 @@ public class KeyboardInteractionTechniques {
             cycleSelectedObject(1);
             return true;
         }
-        if ( keyEvent.keycode == vsdk.toolkit.gui.KeyEvent.KEY_ESC ) {
-            System.exit(0);
-            return true;
-        }
         if ( keyEvent.keycode == vsdk.toolkit.gui.KeyEvent.KEY_I ) {
             System.out.println(model.qualitySelection);
             return true;

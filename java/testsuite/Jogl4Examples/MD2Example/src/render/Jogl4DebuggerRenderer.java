@@ -4,10 +4,19 @@ import com.jogamp.opengl.GL4;
 import com.jogamp.opengl.GLAutoDrawable;
 import model.DebuggerModel;
 import vsdk.toolkit.environment.light.Light;
+import vsdk.toolkit.gui.viewer.md2.Md2ViewerSelection;
+import vsdk.toolkit.gui.viewer.md2.Md2ViewerSelectionGeometry;
 import vsdk.toolkit.render.jogl.Jogl4LightRenderer;
 import vsdk.toolkit.gui.gizmo.LightGizmoStyle;
 import vsdk.toolkit.render.jogl.surface.Jogl4Md2MeshRenderer;
 
+/**
+Draws the scene of `Md2AssetViewer`: the MD2 mesh lit by the first light,
+the element of the model the host selected, the lights as billboards, and
+the HUD. While an element is selected, the mesh is drawn with an opacity of
+`Jogl4Md2ViewerSelectionRenderer.SURFACE_OPACITY` over a first pass of the
+selection, so the parts of the selection that the model hides show through.
+*/
 public class Jogl4DebuggerRenderer {
     private final DebuggerModel model;
     private final Jogl4DebuggerHudRenderer hudRenderer;
@@ -32,7 +41,16 @@ public class Jogl4DebuggerRenderer {
         gl.glClearColor(0.5f, 0.5f, 0.9f, 1.0f);
         gl.glClear(GL4.GL_COLOR_BUFFER_BIT);
         gl.glClear(GL4.GL_DEPTH_BUFFER_BIT);
-        if ( model.lights != null && !model.lights.isEmpty() ) {
+        Md2ViewerSelection selection = model.selection;
+        Md2ViewerSelectionGeometry geometry = selection == null ? null :
+            Md2ViewerSelectionGeometry.build(model.md2Mesh, selection);
+        if ( model.lights != null && !model.lights.isEmpty() &&
+             model.md2Mesh.numFrames > 0 ) {
+            if ( geometry != null ) {
+                Jogl4Md2ViewerSelectionRenderer.drawUnderlay(gl,
+                    model.camera, geometry);
+                Jogl4Md2ViewerSelectionRenderer.beginTranslucentSurface(gl);
+            }
             Jogl4Md2MeshRenderer.draw(
                 gl,
                 model.md2Mesh,
@@ -40,6 +58,11 @@ public class Jogl4DebuggerRenderer {
                 model.lights.get(0),
                 model.qualitySelection,
                 model.x);
+            if ( geometry != null ) {
+                Jogl4Md2ViewerSelectionRenderer.endTranslucentSurface(gl);
+                Jogl4Md2ViewerSelectionRenderer.draw(gl, model.camera,
+                    geometry);
+            }
 
             for ( Light light : model.lights ) {
                 if ( light != null ) {
@@ -47,7 +70,7 @@ public class Jogl4DebuggerRenderer {
                 }
             }
         }
-        hudRenderer.draw(drawable);
+        hudRenderer.draw(drawable, geometry);
     }
 
     public void reshape(GLAutoDrawable drawable, int width, int height)

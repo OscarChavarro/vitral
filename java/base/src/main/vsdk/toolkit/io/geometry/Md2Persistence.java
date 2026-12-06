@@ -322,6 +322,7 @@ public class Md2Persistence
                 .add(texCoords);
             (strip ? mesh.glCmdVertIndexStrip : mesh.glCmdVertIndexFan)
                 .add(vertIndices);
+            mesh.glCmdIsStrip.add(strip);
             return true;
         }
     }

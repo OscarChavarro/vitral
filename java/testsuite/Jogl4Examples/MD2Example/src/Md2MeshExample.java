@@ -1,100 +1,100 @@
 // AWT GUI java classes
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
-import java.awt.event.KeyListener;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.MouseMotionListener;
-import java.awt.event.MouseWheelEvent;
-import java.awt.event.MouseWheelListener;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
 
 // Swing GUI java classes
 import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 // JOGL classes
-import com.jogamp.opengl.GL4;
-import com.jogamp.opengl.GLAutoDrawable;
 import com.jogamp.opengl.GLCapabilities;
-import com.jogamp.opengl.GLEventListener;
-import com.jogamp.opengl.GLException;
 import com.jogamp.opengl.GLProfile;
 import com.jogamp.opengl.awt.GLCanvas;
 
 // VSDK classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.gui.CameraController;
-import vsdk.toolkit.gui.CameraControllerOrbiter;
-import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.gui.AwtSystem;
+import vsdk.toolkit.gui.controllers.GuiViewerCommand;
+import vsdk.toolkit.gui.controllers.GuiViewerCommandFilePoller;
+import vsdk.toolkit.gui.controllers.GuiViewerCommandQueue;
+import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.MonitoredPersistenceElement;
+import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.PersistenceEvent;
+import vsdk.toolkit.io.QueuePersistenceEventSink;
+import vsdk.toolkit.io.SocketGuiViewerCommandReceiver;
+import vsdk.toolkit.io.SocketPersistenceEventReporter;
 
 // Application
-import model.DebuggerModel;
-import gui.KeyboardInteractionTechniques;
-import gui.MouseInteractionTechniques;
-import render.Jogl4DebuggerRenderer;
-import animation.DebuggerAnimationController;
-import io.DebuggerReader;
+import viewer.Md2AssetViewer;
 
-public class Md2MeshExample
-    extends JFrame implements GLEventListener, MouseListener,
-                   MouseMotionListener, MouseWheelListener, KeyListener {
+/**
+A window that shows a Quake II MD2 model with `Md2AssetViewer`, and connects
+it to external tools (`doc/modularVisualizerPluginsPlan.md`):
+
+<pre>
+Md2MeshExample [model.md2] [--events file] [--commands file]
+               [--connect host:port] [--select elementName type]
+</pre>
+
+- `--events file`: reads the model through a `MonitoredPersistenceElement`
+  and writes its events as NDJSON to the file
+  (`doc/persistenceEventFormat.md`).
+- `--commands file`: polls the file for `GuiViewerCommand` lines.
+- `--connect host:port`: connects to an external tool; the events go out
+  and the commands come in on the same socket.
+- `--select elementName type`: applies one command at start.
+
+Without a model, it shows `etc/md2/samourai.md2`. Escape ends it.
+*/
+public class Md2MeshExample extends JFrame {
     private static final String ASSETS_PATH = "../../../../";
+    private static final String DEFAULT_MODEL = ASSETS_PATH + "etc/md2/samourai.md2";
+    private static final int COMMAND_POLL_MILLISECONDS = 100;
 
-    private CameraController cameraController;
-    private RendererConfigurationController qualityController;
-    private KeyboardInteractionTechniques keyboardInteractionTechniques;
-    private MouseInteractionTechniques mouseInteractionTechniques;
-    private Jogl4DebuggerRenderer renderer;
-    public GLCanvas canvas;
+    /** The command line, parsed. */
+    private static final class Options {
+        private String modelPath = DEFAULT_MODEL;
+        private String eventsPath;
+        private String commandsPath;
+        private String connectHost;
+        private int connectPort;
+        private String selectElementName;
+        private String selectType;
+    }
 
-    private final DebuggerModel model;
-    private DebuggerReader reader;
-    private DebuggerAnimationController animationController;
+    private final Md2AssetViewer viewer;
+    private final GLCanvas canvas;
+    private final List<AutoCloseable> transports;
 
-    public Md2MeshExample(String fileName) {
+    public Md2MeshExample(Md2AssetViewer viewer) {
         super("VITRAL Quake MD2 mesh test - JOGL");
-        model = new DebuggerModel();
-        init();
-    }
+        this.viewer = viewer;
+        this.transports = new ArrayList<>();
 
-    private void init() throws GLException {
-        reader = new DebuggerReader();
-
-        try {
-            reader.readMd2WithTexture(
-                ASSETS_PATH + "etc/md2/samourai.md2",
-                ASSETS_PATH + "etc/md2/samourai.jpg",
-                model.md2Mesh
-            );
-        } catch ( IOException ex ) {
-            Logger.reportMessageWithException(this, VSDK.FATAL_ERROR, "Md2MeshExample",
-                "Input/Output error", ex);
-            System.exit(0);
-        }
-
-        cameraController = new CameraControllerOrbiter(model.camera);
-        cameraController.setDeltaMovement(10);
-        qualityController = new RendererConfigurationController(model.qualitySelection);
-        keyboardInteractionTechniques = new KeyboardInteractionTechniques(model);
-        mouseInteractionTechniques = new MouseInteractionTechniques(model);
-        renderer = new Jogl4DebuggerRenderer(model);
-        animationController = new DebuggerAnimationController();
-
-        initGui();
-    }
-
-    private void initGui() {
         GLCapabilities glCaps = new GLCapabilities(GLProfile.get(GLProfile.GL4));
         glCaps.setDepthBits(64);
 
         canvas = new GLCanvas(glCaps);
-        canvas.addGLEventListener(this);
-        canvas.addMouseListener(this);
-        canvas.addMouseMotionListener(this);
-        canvas.addKeyListener(this);
+        viewer.attachTo(canvas);
+        canvas.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if ( AwtSystem.awt2vsdkEvent(e).keycode == vsdk.toolkit.gui.KeyEvent.KEY_ESC ) {
+                    System.exit(0);
+                }
+            }
+        });
         this.add(canvas, BorderLayout.CENTER);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     }
@@ -104,172 +104,162 @@ public class Md2MeshExample
         return new Dimension(640, 480);
     }
 
-    public static void main(String[] args) {
-        JFrame f;
-
-        if ( args.length == 1 ) {
-            f = new Md2MeshExample(args[0]);
-        }
-        else {
-            f = new Md2MeshExample(null);
-        }
-
-        f.pack();
-        f.setVisible(true);
-    }
-
-    @Override
-    public void display(GLAutoDrawable drawable) {
-        renderer.display(drawable);
-    }
-
-    @Override
-    public void init(GLAutoDrawable drawable) {
-        GL4 gl = drawable.getGL().getGL4();
-        if ( gl.isGL4() ) {
-            String version = gl.glGetString(GL4.GL_VERSION);
-            String[] parts = version.split("[ .]", 3);
-            try {
-                int major = Integer.parseInt(parts[0]);
-                int minor = Integer.parseInt(parts[1]);
-                if ( major < 4 || (major == 4 && minor < 1) ) {
-                    throw new IllegalStateException(
-                        "Md2MeshExample requires OpenGL 4.1+. Current context is " + version);
+    private static Options parse(String[] args) {
+        Options options = new Options();
+        boolean modelGiven = false;
+        for ( int i = 0; i < args.length; i++ ) {
+            switch ( args[i] ) {
+              case "--events" -> options.eventsPath = value(args, ++i, "--events");
+              case "--commands" -> options.commandsPath = value(args, ++i, "--commands");
+              case "--connect" -> {
+                String address = value(args, ++i, "--connect");
+                int colon = address.lastIndexOf(':');
+                if ( colon <= 0 ) {
+                    usage("--connect needs host:port");
                 }
-            } catch ( RuntimeException ex ) {
-                throw new IllegalStateException(
-                    "Unable to parse OpenGL version string: " + version, ex);
+                options.connectHost = address.substring(0, colon);
+                try {
+                    options.connectPort = Integer.parseInt(address.substring(colon + 1));
+                }
+                catch ( NumberFormatException e ) {
+                    usage("--connect needs a numeric port");
+                }
+              }
+              case "--select" -> {
+                options.selectElementName = value(args, ++i, "--select");
+                options.selectType = value(args, ++i, "--select");
+              }
+              default -> {
+                if ( args[i].startsWith("--") || modelGiven ) {
+                    usage("unknown argument " + args[i]);
+                }
+                options.modelPath = args[i];
+                modelGiven = true;
+              }
             }
         }
-        renderer.init(drawable);
-        animationController.start(model.md2Mesh, canvas);
-    }
-    
-    public void displayChanged(GLAutoDrawable drawable, boolean a, boolean b) {
+        return options;
     }
 
-    @Override
-    public void reshape(GLAutoDrawable drawable, int x, int y, int width, int height) {
-        renderer.reshape(drawable, width, height);
+    private static String value(String[] args, int i, String option) {
+        if ( i >= args.length ) {
+            usage(option + " needs a value");
+        }
+        return args[i];
     }
 
-    @Override
-    public void mouseEntered(MouseEvent e) {
-        vsdk.toolkit.gui.MouseEvent mouseEvent = AwtSystem.awt2vsdkEvent(e);
-        mouseInteractionTechniques.processMouseEnteredEvent(mouseEvent);
-        canvas.requestFocusInWindow();
+    private static void usage(String problem) {
+        System.err.println("Md2MeshExample: " + problem);
+        System.err.println("Usage: Md2MeshExample [model.md2] [--events file] " +
+            "[--commands file] [--connect host:port] [--select elementName type]");
+        System.exit(1);
     }
 
-    @Override
-    public void mouseExited(MouseEvent e) {
-        vsdk.toolkit.gui.MouseEvent mouseEvent = AwtSystem.awt2vsdkEvent(e);
-        mouseInteractionTechniques.processMouseExitedEvent(mouseEvent);
-    }
+    /**
+    Reads the model, through a monitor that reports its events when `--events`
+    or `--connect` ask for them.
+    */
+    private void loadModel(Options options, Socket socket) throws IOException {
+        File modelFile = new File(options.modelPath);
+        List<QueuePersistenceEventSink> sinks = new ArrayList<>();
+        SocketPersistenceEventReporter fileReporter = null;
 
-    @Override
-    public void mousePressed(MouseEvent e) {
-        vsdk.toolkit.gui.MouseEvent mouseEvent = AwtSystem.awt2vsdkEvent(e);
-        if (mouseInteractionTechniques.processMousePressedEvent(mouseEvent)) {
-            canvas.repaint();
+        if ( options.eventsPath != null ) {
+            QueuePersistenceEventSink sink = new QueuePersistenceEventSink();
+            fileReporter = new SocketPersistenceEventReporter(sink,
+                new FileOutputStream(options.eventsPath));
+            fileReporter.start();
+            sinks.add(sink);
         }
-        if (cameraController.processMousePressedEvent(mouseEvent)) {
-            canvas.repaint();
+        if ( socket != null ) {
+            QueuePersistenceEventSink sink = new QueuePersistenceEventSink();
+            SocketPersistenceEventReporter socketReporter =
+                new SocketPersistenceEventReporter(sink, socket);
+            socketReporter.start();
+            transports.add(socketReporter);
+            sinks.add(sink);
         }
-    }
 
-    @Override
-    public void mouseReleased(MouseEvent e) {
-        vsdk.toolkit.gui.MouseEvent mouseEvent = AwtSystem.awt2vsdkEvent(e);
-        if (mouseInteractionTechniques.processMouseReleasedEvent(mouseEvent)) {
-            canvas.repaint();
+        try ( PersistenceElement file = new FilePersistenceElement(modelFile);
+              PersistenceElement source = sinks.isEmpty() ? null :
+                  new MonitoredPersistenceElement(file, (PersistenceEvent e) -> {
+                      for ( QueuePersistenceEventSink sink : sinks ) {
+                          sink.accept(e);
+                      }
+                  }) ) {
+            viewer.load(source != null ? source : file, modelFile.getName(),
+                modelFile.getAbsoluteFile().getParentFile());
         }
-        if (cameraController.processMouseReleasedEvent(mouseEvent)) {
-            canvas.repaint();
-        }
-    }
-
-    @Override
-    public void mouseClicked(MouseEvent e) {
-        vsdk.toolkit.gui.MouseEvent mouseEvent = AwtSystem.awt2vsdkEvent(e);
-        if (mouseInteractionTechniques.processMouseClickedEvent(mouseEvent)) {
-            canvas.repaint();
-        }
-        if (cameraController.processMouseClickedEvent(mouseEvent)) {
-            canvas.repaint();
-        }
-    }
-
-    @Override
-    public void mouseMoved(MouseEvent e) {
-        vsdk.toolkit.gui.MouseEvent mouseEvent = AwtSystem.awt2vsdkEvent(e);
-        if (mouseInteractionTechniques.processMouseMovedEvent(mouseEvent)) {
-            canvas.repaint();
-        }
-        if (cameraController.processMouseMovedEvent(mouseEvent)) {
-            canvas.repaint();
+        finally {
+            if ( fileReporter != null ) {
+                fileReporter.close();
+            }
         }
     }
 
-    @Override
-    public void mouseDragged(MouseEvent e) {
-        vsdk.toolkit.gui.MouseEvent mouseEvent = AwtSystem.awt2vsdkEvent(e);
-        if (mouseInteractionTechniques.processMouseDraggedEvent(mouseEvent)) {
-            canvas.repaint();
+    /** Connects the transports of the commands and reads the model. */
+    private void start(Options options) throws IOException {
+        GuiViewerCommandQueue queue = viewer.getCommandQueue();
+        Socket socket = null;
+
+        if ( options.connectHost != null ) {
+            socket = new Socket(options.connectHost, options.connectPort);
+            SocketGuiViewerCommandReceiver receiver =
+                new SocketGuiViewerCommandReceiver(queue, socket);
+            receiver.start();
+            transports.add(receiver);
         }
-        if (cameraController.processMouseDraggedEvent(mouseEvent)) {
-            canvas.repaint();
+        if ( options.selectElementName != null ) {
+            queue.push(GuiViewerCommand.selectElement(options.selectElementName,
+                options.selectType));
         }
+        loadModel(options, socket);
+        if ( options.commandsPath != null ) {
+            GuiViewerCommandFilePoller poller =
+                new GuiViewerCommandFilePoller(new File(options.commandsPath));
+            Timer timer = new Timer(COMMAND_POLL_MILLISECONDS, (e) -> {
+                try {
+                    if ( poller.poll(queue) > 0 ) {
+                        canvas.repaint();
+                    }
+                }
+                catch ( IOException ex ) {
+                    Logger.reportMessageWithException(this, VSDK.WARNING,
+                        "Md2MeshExample", "Cannot read the commands", ex);
+                }
+            });
+            timer.start();
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(this::closeTransports));
     }
 
-    @Override
-    public void mouseWheelMoved(MouseWheelEvent e) {
-        vsdk.toolkit.gui.MouseEvent mouseEvent = AwtSystem.awt2vsdkEvent(e);
-        if (mouseInteractionTechniques.processMouseWheelEvent(mouseEvent)) {
-            canvas.repaint();
+    private void closeTransports() {
+        for ( AutoCloseable transport : transports ) {
+            try {
+                transport.close();
+            }
+            catch ( Exception e ) {
+                System.err.println("Md2MeshExample: " + e.getMessage());
+            }
         }
-        if (cameraController.processMouseWheelEvent(mouseEvent)) {
-            canvas.repaint();
-        }
+        transports.clear();
     }
 
-    @Override
-    public void keyPressed(KeyEvent e) {
-        vsdk.toolkit.gui.KeyEvent keyEvent = AwtSystem.awt2vsdkEvent(e);
-
-        if ( keyboardInteractionTechniques.processKeyPressedEvent(keyEvent) ) {
-            canvas.repaint();
-        }
-        boolean redirectToCamera = !(KeyboardInteractionTechniques.isMovementKey(keyEvent) &&
-            model.selectedObject >= 0);
-        if ( redirectToCamera && cameraController.processKeyPressedEvent(keyEvent) ) {
-            canvas.repaint();
-        }
-        if ( qualityController.processKeyPressedEvent(keyEvent) ) {
-            canvas.repaint();
-        }
-    }
-
-    @Override
-    public void keyReleased(KeyEvent e) {
-        vsdk.toolkit.gui.KeyEvent keyEvent = AwtSystem.awt2vsdkEvent(e);
-
-        if (keyboardInteractionTechniques.processKeyReleasedEvent(keyEvent)) {
-            canvas.repaint();
-        }
-        if (cameraController.processKeyReleasedEvent(keyEvent)) {
-            canvas.repaint();
-        }
-        if (qualityController.processKeyReleasedEvent(keyEvent)) {
-            canvas.repaint();
-        }
-    }
-
-    @Override
-    public void keyTyped(KeyEvent e) {
-    }
-
-    @Override
-    public void dispose(GLAutoDrawable drawable) {
-        renderer.dispose(drawable);
+    public static void main(String[] args) {
+        Options options = parse(args);
+        SwingUtilities.invokeLater(() -> {
+            Md2MeshExample f = new Md2MeshExample(new Md2AssetViewer());
+            try {
+                f.start(options);
+            }
+            catch ( IOException ex ) {
+                Logger.reportMessageWithException(f, VSDK.ERROR, "Md2MeshExample",
+                    "Input/Output error", ex);
+                f.closeTransports();
+                System.exit(1);
+            }
+            f.pack();
+            f.setVisible(true);
+        });
     }
 }

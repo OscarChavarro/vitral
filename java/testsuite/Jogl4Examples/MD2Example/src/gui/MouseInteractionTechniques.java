@@ -48,7 +48,6 @@ public class MouseInteractionTechniques {
 
     public boolean processMouseWheelEvent(MouseEvent mouseEvent)
     {
-        System.out.println(".");
         return false;
     }
 }

@@ -12,7 +12,14 @@ import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.gui.viewer.md2.Md2ViewerSelection;
 
+/**
+The state of `Md2AssetViewer`: the MD2 mesh, the camera looking at it from a
+hundred units along -Y, three white point lights, the renderer configuration
+the quality keys edit, the index of the object the XYZ keys move (-1 for the
+camera), and the element of the model the host selected (null for none).
+*/
 public class DebuggerModel {
     public Camera camera;
     public List<Light> lights;
@@ -25,6 +32,7 @@ public class DebuggerModel {
     public Vertex2D point1;
     public Vertex2D point2;
     public int selectedObject;
+    public Md2ViewerSelection selection;
 
     public DebuggerModel() {
         scene = new SimpleScene();
@@ -49,5 +57,6 @@ public class DebuggerModel {
         lights.add(lightThree);
 
         selectedObject = -1;
+        selection = null;
     }
 }

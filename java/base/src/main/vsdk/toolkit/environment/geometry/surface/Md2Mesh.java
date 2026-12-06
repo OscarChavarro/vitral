@@ -44,6 +44,11 @@ public class Md2Mesh {
     public ArrayList<int[]> glCmdVertIndexStrip = new ArrayList<int[]>();
     public ArrayList<float[]> glCmdTexCoordsFan = new ArrayList<float[]>();
     public ArrayList<int[]> glCmdVertIndexFan = new ArrayList<int[]>();
+    /**
+    One entry per OpenGL command, in the order of the file: true for a
+    strip, false for a fan.
+    */
+    public ArrayList<Boolean> glCmdIsStrip = new ArrayList<Boolean>();
     public float[]  texCoords;
     public int[][] triangles;
     private ArrayList<_AnimationInfo> aniInfos = new ArrayList<_AnimationInfo>();

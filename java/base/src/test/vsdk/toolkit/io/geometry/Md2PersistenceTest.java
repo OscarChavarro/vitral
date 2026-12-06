@@ -69,6 +69,55 @@ class Md2PersistenceTest
         return Arrays.copyOf(data.array(), data.position());
     }
 
+    private static final int HEADER_SIZE = 68;
+    private static final int FRAME_SIZE = 12 + 12 + 16 + 3 * 4;
+
+    /**
+    An MD2 file of three vertices and one frame, without skins, texture
+    coordinates or triangles, whose OpenGL commands are a fan, then a strip,
+    then the count of zero that ends them.
+    */
+    static byte[] fanThenStripModel()
+    {
+        int glCommandsSize = 4 + 3 * 12 + 4 + 3 * 12 + 4;
+        int size = HEADER_SIZE + FRAME_SIZE + glCommandsSize;
+        ByteBuffer data = ByteBuffer.allocate(size)
+            .order(ByteOrder.LITTLE_ENDIAN);
+        int[] header = {
+            844121161,
+            8,
+            64,
+            64,
+            FRAME_SIZE,
+            0,
+            3,
+            0,
+            0,
+            glCommandsSize / 4,
+            1,
+            HEADER_SIZE,
+            HEADER_SIZE,
+            HEADER_SIZE,
+            HEADER_SIZE,
+            HEADER_SIZE + FRAME_SIZE,
+            size
+        };
+        for ( int value : header ) {
+            data.putInt(value);
+        }
+        for ( int k = 0; k < 3; k++ ) {
+            data.putFloat(HEADER_SIZE + 4 * k, 1);
+        }
+        data.position(HEADER_SIZE + FRAME_SIZE);
+        for ( int count : new int[] {-3, 3, 0} ) {
+            data.putInt(count);
+            for ( int i = 0; i < Math.abs(count); i++ ) {
+                data.putFloat(0).putFloat(0).putInt(i);
+            }
+        }
+        return data.array();
+    }
+
     private static Md2Mesh read(byte[] model, String texture)
         throws IOException
     {
@@ -314,5 +363,24 @@ class Md2PersistenceTest
         assertThatThrownBy(() -> new Md2Persistence().read(
             MD2_FOLDER + "missing.md2", "", new Md2Mesh()))
             .isInstanceOf(IOException.class);
+    }
+
+    @Test
+    void given_aFanThenAStrip_when_read_then_theOrderOfTheCommandsIsKept()
+        throws Exception
+    {
+        // 1. Arrange
+        Md2Mesh mesh = new Md2Mesh();
+
+        // Action
+        boolean read = new Md2Persistence().read(
+            FilePersistenceElement.ofBytes(fanThenStripModel()), null, mesh);
+
+        // Assert
+        assertThat(read).isTrue();
+        assertThat(mesh.glCmdIsStrip).containsExactly(false, true);
+        assertThat(mesh.glCmdVertIndexFan).hasSize(1);
+        assertThat(mesh.glCmdVertIndexStrip).hasSize(1);
+        assertThat(mesh.glCmdVertIndexStrip.get(0)).containsExactly(0, 1, 2);
     }
 }
