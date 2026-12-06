@@ -23,6 +23,7 @@ SOURCES = \
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1PrismRenderer.cpp \
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1VolumeRenderer.cpp \
     src/main/vsdk/toolkit/render/opengl1/OpenGL1MeshRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/surface/OpenGL1Md2MeshRenderer.cpp \
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RendererConfigurationStateSelector.cpp \
     src/main/vsdk/toolkit/render/opengl1/OpenGL1BackgroundRenderer.cpp \
     src/main/vsdk/toolkit/render/opengl1/OpenGL1FrameBufferReader.cpp \

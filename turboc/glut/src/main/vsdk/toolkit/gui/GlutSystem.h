@@ -43,7 +43,8 @@ public:
     coverage, over a transparent background (the counterpart of
     `AwtSystem.calculateLabelImage`). With X11, the core font closest to
     Helvetica of the given pixel size is used; without it, or if no font is
-    found, a transparent 1x1 image is returned.
+    found, a transparent 1x1 image is returned. The text is UTF-8: the core
+    fonts are ISO 8859-1, so the characters after U+00FF are drawn as '?'.
     @return a new image, owned by the caller
     */
     static RGBAImageUncompressed* calculateLabelImage(

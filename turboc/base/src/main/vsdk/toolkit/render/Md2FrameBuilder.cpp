@@ -128,7 +128,7 @@ int Md2FrameBuilder::countVertices(const Md2Mesh* mesh)
         }
         return count;
     }
-    return mesh->numTriangles * 3;
+    return (int)(mesh->numTriangles * 3);
 }
 
 Md2FrameBuilder::Interpolation::Interpolation(

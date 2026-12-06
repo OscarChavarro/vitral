@@ -213,6 +213,12 @@ TESTS = \
     vsdk/toolkit/gui/CameraControllerInteractionTest \
     vsdk/toolkit/gui/CameraControllerOrbiterTest \
     vsdk/toolkit/gui/KeyEventTest \
+    vsdk/toolkit/gui/controllers/GuiViewerCommandFilePollerTest \
+    vsdk/toolkit/gui/controllers/GuiViewerCommandQueueTest \
+    vsdk/toolkit/gui/controllers/GuiViewerCommandTest \
+    vsdk/toolkit/gui/controllers/GuiViewerControllerTest \
+    vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest \
+    vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest \
     vsdk/toolkit/gui/RendererConfigurationControllerTest \
     vsdk/toolkit/gui/HudIconTest \
     vsdk/toolkit/gui/TextVisualConfigurationTest \
@@ -235,6 +241,7 @@ TESTS = \
     vsdk/toolkit/io/FilePersistenceElementTest \
     vsdk/toolkit/io/PersistenceElementContractTest \
     vsdk/toolkit/io/MonitoredPersistenceElementTest \
+    vsdk/toolkit/io/geometry/Md2PersistenceTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
     vsdk/toolkit/io/image/ImagePersistenceTest \
     vsdk/toolkit/io/image/RGBColorPalettePersistenceTest \

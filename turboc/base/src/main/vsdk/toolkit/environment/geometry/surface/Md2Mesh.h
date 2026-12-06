@@ -1,6 +1,7 @@
 #ifndef __MD_2_MESH__
 #define __MD_2_MESH__
 
+#include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 class Image;
@@ -16,25 +17,32 @@ public:
     _AnimationInfo(const _AnimationInfo& ai);
 };
 
+/**
+An animated model of Quake II (.md2), as read by `Md2Persistence`.
+
+C++ port note: the 17 integers of the header are `long` here (`int` in the
+cpp port), since `int` has 16 bits on Turbo C++ and the identifier and the
+offsets of a file do not fit in it.
+*/
 class Md2Mesh {
 public:
-    int ident;
-    int version;
-    int skinWidth;
-    int skinHeight;
-    int frameSize;
-    int numSkins;
-    int numVertices;
-    int numTexCoords;
-    int numTriangles;
-    int numGlCommands;
-    int numFrames;
-    int offsetSkins;
-    int offsetTexCoords;
-    int offsetTriangles;
-    int offsetFrames;
-    int offsetGlCommands;
-    int offsetEnd;
+    long ident;
+    long version;
+    long skinWidth;
+    long skinHeight;
+    long frameSize;
+    long numSkins;
+    long numVertices;
+    long numTexCoords;
+    long numTriangles;
+    long numGlCommands;
+    long numFrames;
+    long offsetSkins;
+    long offsetTexCoords;
+    long offsetTriangles;
+    long offsetFrames;
+    long offsetGlCommands;
+    long offsetEnd;
 
     ArrayList<String> skinNames;
     ArrayList<Image*> skins;
@@ -45,6 +53,8 @@ public:
     ArrayList< ArrayList<int> > glCmdVertIndexStrip;
     ArrayList< ArrayList<float> > glCmdTexCoordsFan;
     ArrayList< ArrayList<int> > glCmdVertIndexFan;
+    /// One entry per OpenGL command, in the order of the file: TRUE for a strip, FALSE for a fan
+    ArrayList<BOOLEAN> glCmdIsStrip;
     ArrayList<float> texCoords;
     ArrayList< ArrayList<int> > triangles;
 
@@ -81,6 +91,12 @@ public:
 
     void returnStartEndAnim(short inIndex, short outStartEnd[2]);
     void returnStartEndAnim(const String& inNameAnim, short outStartEnd[2]);
+
+    /**
+    @param index index of an animation (clamped to the animations there are)
+    @return its name, or an empty string when the model has no frames
+    */
+    String getAnimationName(short index);
 
     static const float anorms[162][3];
 };

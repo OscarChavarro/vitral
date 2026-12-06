@@ -24,6 +24,7 @@ CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
 PROGRAMS = \
     CameraExample/build/CameraExample \
     ImageExample/build/ImageExample \
+    MD2Example/build/Md2MeshExample \
     MeshExample/build/MeshExample \
     PolygonClippingExample/build/PolygonClippingExample
 
@@ -32,6 +33,16 @@ CAMERAEXAMPLE_OBJECTS = \
 
 IMAGEEXAMPLE_OBJECTS = \
     buildmk/ImageExample/src/ImageExample.o
+
+MD2EXAMPLE_OBJECTS = \
+    buildmk/MD2Example/src/Md2MeshExample.o \
+    buildmk/MD2Example/src/gui/KeyboardInteractionTechniques.o \
+    buildmk/MD2Example/src/io/NdjsonFilePersistenceEventSink.o \
+    buildmk/MD2Example/src/model/DebuggerModel.o \
+    buildmk/MD2Example/src/render/OpenGL1DebuggerHudRenderer.o \
+    buildmk/MD2Example/src/render/OpenGL1DebuggerRenderer.o \
+    buildmk/MD2Example/src/render/OpenGL1Md2ViewerSelectionRenderer.o \
+    buildmk/MD2Example/src/viewer/Md2AssetViewer.o
 
 MESHEXAMPLE_OBJECTS = \
     buildmk/MeshExample/src/MeshExample.o \
@@ -59,6 +70,10 @@ CameraExample/build/CameraExample: $(CAMERAEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 ImageExample/build/ImageExample: $(IMAGEEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
 	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(IMAGEEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
+
+MD2Example/build/Md2MeshExample: $(MD2EXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
+	@mkdir -p $(dir $@)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(MD2EXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 MeshExample/build/MeshExample: $(MESHEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)

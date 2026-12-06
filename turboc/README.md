@@ -843,6 +843,7 @@ GLUT and the OpenGL 1.2 fixed function pipeline of `opengl1`:
 ```bash
 testsuite/OpenGL1Examples/CameraExample/run.sh
 testsuite/OpenGL1Examples/ImageExample/run.sh
+testsuite/OpenGL1Examples/MD2Example/run.sh             # etc/md2/samourai.md2 by default
 testsuite/OpenGL1Examples/MeshExample/run.sh            # etc/geometry/cow.obj by default
 testsuite/OpenGL1Examples/PolygonClippingExample/run.sh [--offline] [--fixture N]
 ```
@@ -871,6 +872,27 @@ Changes from the OpenGL 4 versions:
 - `PolygonClippingExample --offline` draws once in the back buffer of a
   normal window (GLUT has no hidden windows) and writes `output.png`.
 - Windows are limited to the size of the screen (i.e. 800x600 displays).
+
+`MD2Example` is the OpenGL 1 port of the Java `Jogl4Examples/MD2Example`: a
+reusable `Md2AssetViewer` (a `GuiViewerController`, without a window) and a
+thin GLUT host, `Md2MeshExample`, with the options of
+`doc/modularVisualizerPluginsPlan.md`:
+
+```bash
+testsuite/OpenGL1Examples/MD2Example/run.sh [model.md2] [--events file] \
+    [--commands file] [--select elementName type]
+```
+
+- `--events file` reads the model through a `MonitoredPersistenceElement`
+  and writes its events as NDJSON (`doc/persistenceEventFormat.md`), through
+  a `RingBufferPersistenceEventSink` emptied into the file when it fills up.
+- `--commands file` polls the file for `GuiViewerCommand` lines
+  (`GuiViewerCommandFilePoller`) at each frame; `--select` applies one at
+  start. There is no `--connect`: the base library of this port has no
+  socket transport.
+- The selected triangle or OpenGL command is drawn in red before and after
+  the model, which is drawn with an opacity of 0.8 (`glBlendColor` of the
+  imaging subset; opaque on Windows), with a HUD strip and vertex labels.
 
 ### Scene editor (`testsuite/ApplicationCases/SceneEditorApplication`)
 

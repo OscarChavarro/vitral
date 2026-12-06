@@ -305,11 +305,46 @@ static XFontStruct* getLabelFont(Display* display, int pixelSize)
     return font;
 }
 
+/**
+The labels are UTF-8, and the core fonts ISO 8859-1: the characters up to
+U+00FF become their byte, the others a '?'.
+@return the text in ISO 8859-1, to be deleted by the caller (delete[])
+*/
+static char* utf8ToLatin1(const char* text)
+{
+    int length = (int)strlen(text);
+    char* latin1 = new char[length + 1];
+    int i = 0;
+    int j = 0;
+
+    while ( i < length ) {
+        unsigned char c = (unsigned char)text[i];
+        int extra = c >= 0xf0 ? 3 : (c >= 0xe0 ? 2 : (c >= 0xc0 ? 1 : 0));
+        if ( c < 0x80 ) {
+            latin1[j++] = (char)c;
+            i++;
+            continue;
+        }
+        if ( extra == 1 && i + 1 < length && c <= 0xc3 ) {
+            latin1[j++] = (char)(((c & 0x03) << 6) |
+                ((unsigned char)text[i + 1] & 0x3f));
+        }
+        else {
+            latin1[j++] = '?';
+        }
+        // A continuation byte alone, or a sequence: skip it whole
+        i += 1 + extra;
+    }
+    latin1[j] = '\0';
+    return latin1;
+}
+
 RGBAImageUncompressed* GlutSystem::calculateLabelImage(
-    const char* text, const ColorRgb& color, int fontSize)
+    const char* utf8Text, const ColorRgb& color, int fontSize)
 {
     RGBAImageUncompressed* image = new RGBAImageUncompressed();
     Display* display = openLabelDisplay();
+    char* text = utf8Text != NULL ? utf8ToLatin1(utf8Text) : NULL;
     int textLength = text != NULL ? (int)strlen(text) : 0;
     XFontStruct* font = display != NULL && textLength > 0 ?
         getLabelFont(display, fontSize > 0 ? fontSize : 1) : NULL;
@@ -317,6 +352,7 @@ RGBAImageUncompressed* GlutSystem::calculateLabelImage(
     // Renderers use the image without checking it: an empty text (or a
     // missing font) gives a transparent pixel
     if ( font == NULL ) {
+        delete[] text;
         image->init(1, 1);
         return image;
     }
@@ -340,6 +376,7 @@ RGBAImageUncompressed* GlutSystem::calculateLabelImage(
     XFillRectangle(display, pixmap, gc, 0, 0, width, height);
     XSetForeground(display, gc, WhitePixel(display, screen));
     XDrawString(display, pixmap, gc, 0, ascent, text, textLength);
+    delete[] text;
     XImage* coverage = XGetImage(display, pixmap, 0, 0, width, height,
         AllPlanes, ZPixmap);
     XFreeGC(display, gc);

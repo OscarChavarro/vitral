@@ -3,8 +3,8 @@
 # glut and the Xt layer: xt, with its Athena and Motif widget sets xaw and
 # xm), and then the testsuite projects of the port, so each one can be run
 # from its own folder with ./run.sh:
-#   - testsuite/OpenGL1Examples (CameraExample, ImageExample, MeshExample,
-#     PolygonClippingExample)
+#   - testsuite/OpenGL1Examples (CameraExample, ImageExample, MD2Example,
+#     MeshExample, PolygonClippingExample)
 #   - testsuite/_APITests (_OpenGL1HelloWorld, _OpenGL1PbufferExample)
 #   - testsuite/OfflineExamples (AlgebraicExpressionExample,
 #     ImageOfflineExample, PolygonTriangulation, Rasterizer2DExample,

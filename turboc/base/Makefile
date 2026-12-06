@@ -363,6 +363,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp \
     src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.cpp \
     src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.cpp \
+    src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp \
     src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp \
@@ -477,6 +478,14 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/CameraController.cpp \
     src/main/vsdk/toolkit/gui/CommandListener.cpp \
     src/main/vsdk/toolkit/gui/Controller.cpp \
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerController.cpp \
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommand.cpp \
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.cpp \
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.cpp \
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp \
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp \
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp \
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.cpp \
     src/main/vsdk/toolkit/gui/gizmo/Gizmo.cpp \
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitor.cpp \
     src/main/vsdk/toolkit/gui/widget/WidgetElement.cpp \

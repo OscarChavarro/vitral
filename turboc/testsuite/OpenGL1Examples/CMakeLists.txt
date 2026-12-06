@@ -48,5 +48,6 @@ set(VITRAL_OPENGL1_EXAMPLES_LIBRARIES
 
 add_subdirectory(CameraExample)
 add_subdirectory(ImageExample)
+add_subdirectory(MD2Example)
 add_subdirectory(MeshExample)
 add_subdirectory(PolygonClippingExample)
