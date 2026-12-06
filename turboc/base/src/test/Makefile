@@ -198,6 +198,9 @@ TESTS = \
     vsdk/toolkit/environment/scene/csg/CsgStructureTest \
     vsdk/toolkit/environment/scene/csg/CsgTreeTest \
     vsdk/toolkit/environment/scene/csg/CsgVersionStampTest \
+    vsdk/toolkit/gui/gizmo/RayGizmoPresentationTest \
+    vsdk/toolkit/gui/gizmo/RayGizmoRollIndicatorTest \
+    vsdk/toolkit/gui/gizmo/RayGizmoViewThicknessTest \
     vsdk/toolkit/gui/dialog/components/DialogFileFilterTest \
     vsdk/toolkit/gui/dialog/components/DialogTreeNodeTest \
     vsdk/toolkit/gui/dialog/runtime/DialogSessionTest \
@@ -262,7 +265,19 @@ TESTS = \
     vsdk/toolkit/processing/ImageProcessingTest \
     vsdk/toolkit/processing/SolidBoundaryTessellatorTest \
     vsdk/toolkit/render/dithering/DitheringTest \
+    vsdk/toolkit/render/ClipSpaceLineProjectorTest \
+    vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest \
+    vsdk/toolkit/render/HomogeneousClipperTest \
+    vsdk/toolkit/render/LabelImageCacheTest \
+    vsdk/toolkit/render/ThickLineTessellatorTest \
     vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest \
+    vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainterTest \
+    vsdk/toolkit/render/gizmo/Gizmo3DDrawListTest \
+    vsdk/toolkit/render/gizmo/InfinitePlaneGizmo3DPainterTest \
+    vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainterTest \
+    vsdk/toolkit/render/gizmo/RotateGizmo3DPainterTest \
+    vsdk/toolkit/render/gizmo/ScaleGizmo3DPainterTest \
+    vsdk/toolkit/render/gizmo/TranslateGizmo3DPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \
     vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest \
     vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest \

@@ -114,7 +114,25 @@ public class CameraControlGizmo2DPainter
         addLines(list, gizmo, visibleLines, lineColor, lineWidth);
         addLines(list, gizmo, contourLines, lineColor, 1.5 * lineWidth);
 
-        //- Labels --------------------------------------------------------
+        paintLabels(list, gizmo, scaler);
+    }
+
+    /**
+    Adds only the labels of the faces that are seen enough (see
+    `CameraControlGizmo.faceVisibility`), centered at their faces, for the
+    presentations that draw the gizmo in 3D.
+    @param list list receiving the labels
+    @param gizmo gizmo to present, already placed (see
+    `CameraControlGizmo.placeInViewport`) and with its HUD camera updated
+    @param scaler scaler of the viewport set (size of the labels), or null
+    for the base size
+    */
+    public static void paintLabels(Gizmo2DDrawList list, CameraControlGizmo gizmo,
+                                   ViewportElementScaler scaler)
+    {
+        if ( list == null || gizmo == null || !gizmo.isVisible() ) {
+            return;
+        }
         int fontSize = scaler != null ? scaler.scaleSize(BASE_LABEL_FONT_SIZE) :
             BASE_LABEL_FONT_SIZE;
         for ( int face : gizmo.getFaceRegions() ) {

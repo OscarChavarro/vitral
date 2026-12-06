@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.jogamp.opengl.GL4;
 
+import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.render.jogl.Jogl4ColoredPrimitiveRenderer;
 import vsdk.toolkit.gui.viewport.Viewport;
@@ -31,11 +32,11 @@ public class Jogl4ViewportSetRenderer
 
     private final ViewportSet viewportSet;
     private final ViewRenderer viewRenderer;
-    private final Jogl4LabelImageProvider labelImageProvider;
+    private final LabelImageProvider labelImageProvider;
     private final Map<Viewport, Jogl4ViewportWindow> windows;
 
     public Jogl4ViewportSetRenderer(ViewportSet viewportSet,
-                                   Jogl4LabelImageProvider labelImageProvider,
+                                   LabelImageProvider labelImageProvider,
                                    ViewRenderer viewRenderer)
     {
         this.viewportSet = viewportSet;

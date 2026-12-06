@@ -8,6 +8,8 @@
 
 package render;
 
+import vsdk.toolkit.render.ClipSpaceLineProjector;
+
 import java.util.ArrayList;
 import java.util.List;
 

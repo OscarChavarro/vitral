@@ -16,7 +16,7 @@ class BodyEditFeedbackProvider;
 class GuiState;
 class KeyEvent;
 class MouseEvent;
-class OpenGL1LabelImageProvider;
+class LabelImageProvider;
 class RGBImageUncompressed;
 class SimpleBody;
 class Vector3Dd;
@@ -142,7 +142,7 @@ public:
     (referenced, not owned)
     @param listener presents the interaction requests (referenced)
     */
-    XtOpenGL1SceneBridge(OpenGL1LabelImageProvider* labels,
+    XtOpenGL1SceneBridge(LabelImageProvider* labels,
                          Listener* listener);
     ~XtOpenGL1SceneBridge();
 

@@ -32,7 +32,7 @@ import vsdk.toolkit.render.jogl.Jogl4LightRenderer;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
 import vsdk.toolkit.render.jogl.gizmo.Jogl4RayGizmoRenderer;
 import vsdk.toolkit.render.jogl.Jogl4RendererConfigurationShaderSelector;
-import vsdk.toolkit.render.jogl.viewport.Jogl4LabelImageProvider;
+import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.render.jogl.viewport.Jogl4ViewportWindow;
 
 public class Jogl4DebuggerRenderer implements GLEventListener {
@@ -55,7 +55,7 @@ public class Jogl4DebuggerRenderer implements GLEventListener {
     private int vertexCount;
 
     public Jogl4DebuggerRenderer(MeshModel model,
-                                 Jogl4LabelImageProvider labelImageProvider) {
+                                 LabelImageProvider labelImageProvider) {
         this.model = model;
         viewportSet = new ViewportSet();
         viewport = new Viewport();

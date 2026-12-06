@@ -363,7 +363,12 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/CameraControllerGoogleEarth.cpp
     src/main/vsdk/toolkit/render/TraceWorkspace.cpp
     src/main/vsdk/toolkit/render/SpherePolyhedralCache.cpp
+    src/main/vsdk/toolkit/render/ClipSpaceLineProjector.cpp
+    src/main/vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.cpp
+    src/main/vsdk/toolkit/render/HomogeneousClipper.cpp
+    src/main/vsdk/toolkit/render/LabelImageCache.cpp
     src/main/vsdk/toolkit/render/SelectionCorners.cpp
+    src/main/vsdk/toolkit/render/ThickLineTessellator.cpp
     src/main/vsdk/toolkit/render/raytracing/DepthBufferEncoder.cpp
     src/main/vsdk/toolkit/render/raytracing/ParallelRaytracer.cpp
     src/main/vsdk/toolkit/render/raytracing/RasterTileArea.cpp
@@ -516,8 +521,16 @@ set(VITRAL_BASE_SOURCES
     src/main/jackson/databind/ObjectMapper.cpp
     src/main/vsdk/toolkit/gui/framebuffer/Framebuffer.cpp
     src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.cpp
+    src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/Gizmo2DDrawList.cpp
     src/main/vsdk/toolkit/render/gizmo/Gizmo2DProjector.cpp
+    src/main/vsdk/toolkit/render/gizmo/Gizmo3DDrawList.cpp
+    src/main/vsdk/toolkit/render/gizmo/InfinitePlaneGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/RotateGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/ScaleGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/TranslateGizmo3DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/InputGizmo2DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/RotateGizmo2DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.cpp
@@ -913,6 +926,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/dialog/runtime/DialogSessionTest.cpp
     src/test/vsdk/toolkit/gui/editor/GenericEditorTest.cpp
     src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.cpp
+    src/test/vsdk/toolkit/gui/gizmo/RayGizmoPresentationTest.cpp
+    src/test/vsdk/toolkit/gui/gizmo/RayGizmoRollIndicatorTest.cpp
+    src/test/vsdk/toolkit/gui/gizmo/RayGizmoViewThicknessTest.cpp
     src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEventTest.cpp
     src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceGizmoMapperTest.cpp
     src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClientTest.cpp
@@ -965,8 +981,20 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/processing/SolidBoundaryTessellatorTest.cpp
     src/test/vsdk/toolkit/processing/TessellationMeshCheck.cpp
     src/test/vsdk/toolkit/render/hiddenLine/WireframeRendererTest.cpp
+    src/test/vsdk/toolkit/render/ClipSpaceLineProjectorTest.cpp
+    src/test/vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest.cpp
+    src/test/vsdk/toolkit/render/HomogeneousClipperTest.cpp
+    src/test/vsdk/toolkit/render/LabelImageCacheTest.cpp
     src/test/vsdk/toolkit/render/SpherePolyhedralCacheTest.cpp
+    src/test/vsdk/toolkit/render/ThickLineTessellatorTest.cpp
     src/test/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/Gizmo3DDrawListTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/InfinitePlaneGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/RotateGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/ScaleGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/TranslateGizmo3DPainterTest.cpp
     src/test/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest.cpp
     src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest.cpp
     src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerTest.cpp

@@ -13,7 +13,7 @@ one label).
 
 C++ counterpart of Java's `Jogl4PolyhedralBoundedSolidDebugHUDRenderer`. C++
 port note: the texts are written on an `OpenGL4LabelCanvas` (rasterized by
-an `OpenGL4LabelImageProvider`) instead of a `java.awt.Graphics2D`.
+an `LabelImageProvider`) instead of a `java.awt.Graphics2D`.
 */
 class OpenGL4PolyhedralBoundedSolidDebugHUDRenderer {
 public:

@@ -36,7 +36,7 @@ static java::String l2s(long long value)
 }
 
 Jogl4DebuggerHudRenderer::Jogl4DebuggerHudRenderer(DebuggerModel* model,
-    OpenGL4LabelImageProvider* labels)
+    LabelImageProvider* labels)
     : model(model), labels(labels), overlay(nullptr), viewportWidth(0),
       viewportHeight(0)
 {

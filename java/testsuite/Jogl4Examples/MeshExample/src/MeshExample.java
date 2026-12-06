@@ -33,7 +33,7 @@ import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerOrbiter;
 import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.gui.AwtSystem;
-import vsdk.toolkit.render.jogl.viewport.Jogl4LabelImageProvider;
+import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.gui.tangibleInterfaces.TangibleInterfaceNetworkClient;
 
 // Application classes
@@ -110,7 +110,7 @@ public class MeshExample
         keyboardInteractionTechniques =
             new MeshKeyboardInteractionTechniques(model, cameraController, qualityController);
 
-        Jogl4LabelImageProvider labelImageProvider = AwtSystem::calculateLabelImage;
+        LabelImageProvider labelImageProvider = AwtSystem::calculateLabelImage;
         renderer = new Jogl4DebuggerRenderer(model, labelImageProvider);
         // Overlay texts (input gizmo boxes) follow the screen resolution
         GraphicsConfiguration configuration = GraphicsEnvironment

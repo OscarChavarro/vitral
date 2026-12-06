@@ -1,5 +1,6 @@
 package vsdk.toolkit.render.jogl.gizmo;
 
+import static vsdk.toolkit.render.jogl.Jogl4ShaderUniforms.*;
 import java.nio.FloatBuffer;
 import java.util.List;
 
@@ -15,7 +16,6 @@ import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.volume.Arrow;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
 import vsdk.toolkit.environment.light.Light;
-import vsdk.toolkit.environment.light.PointLight;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.SimpleBody;
@@ -23,7 +23,6 @@ import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.gui.gizmo.RayGizmo;
 import vsdk.toolkit.render.jogl.volume.Jogl4ArrowRenderer;
 import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
-import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 import vsdk.toolkit.render.jogl.Jogl4RendererConfigurationShaderSelector;
 import vsdk.toolkit.render.jogl.volume.Jogl4SphereRenderer;
@@ -77,11 +76,8 @@ public class Jogl4RayGizmoRenderer extends Jogl4Renderer {
         if ( !gizmo.isVisible() ) {
             return;
         }
-        List<Light> activeLights = (lights == null || lights.isEmpty()) ?
-            List.of(new PointLight(camera.getPosition(), new ColorRgb(1, 1, 1))) :
-            lights;
-
-        RendererConfiguration quality = buildSurfaceQuality();
+        List<Light> activeLights = RayGizmo.selectLights(lights, camera);
+        RendererConfiguration quality = RayGizmo.createSurfaceQuality();
         Matrix4x4d projection = Jogl4CameraRenderer.activate(gl, camera);
 
         SimpleScene scene = gizmo.buildScene(camera);
@@ -102,9 +98,8 @@ public class Jogl4RayGizmoRenderer extends Jogl4Renderer {
 
         if ( gizmo.isRollIndicatorEnabled() ) {
             ensureRollIndicatorMesh(gl);
-            drawRollIndicator(gl, gizmo.getRotationAngleInRadians(),
-                gizmo.getRollIndicatorModelMatrix(camera), projection, camera,
-                activeLights, quality);
+            drawRollIndicator(gl, gizmo.getRollIndicatorTransformation(camera),
+                projection, camera, activeLights, quality);
         }
 
         gl.glDepthMask(true);
@@ -140,28 +135,14 @@ public class Jogl4RayGizmoRenderer extends Jogl4Renderer {
         rollIndicatorMeshInitialized = false;
     }
 
-    private static RendererConfiguration buildSurfaceQuality() {
-        RendererConfiguration quality = new RendererConfiguration();
-        quality.setSurfaces(true);
-        quality.setWires(false);
-        quality.setPoints(false);
-        quality.setTexture(false);
-        quality.setBumpMap(false);
-        return quality;
-    }
-
     private static void drawRollIndicator(
         GL4 gl,
-        double rollAngleRadians,
-        Matrix4x4d arrowModelMatrix,
+        Matrix4x4d rollIndicatorModelMatrix,
         Matrix4x4d projection,
         Camera camera,
         List<Light> lights,
         RendererConfiguration quality)
     {
-        Matrix4x4d rollRotation = new Matrix4x4d().axisRotation(
-            rollAngleRadians, 0, 0, 1);
-        Matrix4x4d rollIndicatorModelMatrix = arrowModelMatrix.multiply(rollRotation);
         Matrix4x4d rollIndicatorMvp = projection.multiply(rollIndicatorModelMatrix);
         Matrix4x4d rollIndicatorModelIt = rollIndicatorModelMatrix.invert().transpose();
 
@@ -169,7 +150,8 @@ public class Jogl4RayGizmoRenderer extends Jogl4Renderer {
             gl, quality, false, false);
 
         configureProgram(gl, program, rollIndicatorMvp, rollIndicatorModelMatrix,
-            rollIndicatorModelIt, camera, lights, rollIndicatorMaterial(), quality);
+            rollIndicatorModelIt, camera, lights, RayGizmo.createRollIndicatorMaterial(),
+            quality);
 
         gl.glEnable(GL.GL_DEPTH_TEST);
         gl.glDepthMask(true);
@@ -256,15 +238,6 @@ public class Jogl4RayGizmoRenderer extends Jogl4Renderer {
         setInt(gl, programId, "withBumpMap", 0);
     }
 
-    private static SimpleMaterial rollIndicatorMaterial() {
-        SimpleMaterial m = new SimpleMaterial();
-        m = m.withAmbient(new ColorRgb(0.3, 0.3, 0.0));
-        m = m.withDiffuse(new ColorRgb(1.0, 0.9, 0.0));
-        m = m.withSpecular(new ColorRgb(1.0, 1.0, 0.8));
-        m = m.withPhongExponent(64.0);
-        return m;
-    }
-
     private static void uploadBuffer(GL4 gl, int bufferId, int attrib, int size, float[] data) {
         FloatBuffer buf = Buffers.newDirectFloatBuffer(data);
         gl.glBindBuffer(GL.GL_ARRAY_BUFFER, bufferId);
@@ -273,39 +246,4 @@ public class Jogl4RayGizmoRenderer extends Jogl4Renderer {
         gl.glVertexAttribPointer(attrib, size, GL.GL_FLOAT, false, 0, 0L);
     }
 
-    private static void setMatrix(GL4 gl, int programId, String name, Matrix4x4d matrix) {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniformMatrix4fv(loc, 1, false,
-                    Jogl4MatrixRenderer.toColumnMajorFloatArray(matrix), 0);
-        }
-    }
-
-    private static void setVector3(GL4 gl, int programId, String name, Vector3Dd value) {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform3f(loc, (float)value.x(), (float)value.y(), (float)value.z());
-        }
-    }
-
-    private static void setVector3(GL4 gl, int programId, String name, ColorRgb value) {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform3f(loc, (float)value.r(), (float)value.g(), (float)value.b());
-        }
-    }
-
-    private static void setInt(GL4 gl, int programId, String name, int value) {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform1i(loc, value);
-        }
-    }
-
-    private static void setFloat(GL4 gl, int programId, String name, float value) {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform1f(loc, value);
-        }
-    }
 }

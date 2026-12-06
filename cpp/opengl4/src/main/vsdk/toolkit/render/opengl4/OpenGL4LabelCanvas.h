@@ -4,14 +4,14 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 
-class OpenGL4LabelImageProvider;
+class LabelImageProvider;
 class RGBAImageUncompressed;
 
 /**
 Transparent overlay of the size of a viewport where texts are written, as
 the subset of `java.awt.Graphics2D` over a `BufferedImage` that the Java GL4
 HUDs use (`setColor`, `drawString`). Each text is rasterized by an
-`OpenGL4LabelImageProvider` (i.e. GTK4/Pango or Xlib) and composited over
+`LabelImageProvider` (i.e. GTK4/Pango or Xlib) and composited over
 the overlay, which is then drawn over the viewport with `draw` (as Java
 draws its `BufferedImage` with `Jogl4ImageRenderer`).
 
@@ -27,7 +27,7 @@ public:
     @param width width of the overlay in pixels
     @param height height of the overlay in pixels
     */
-    OpenGL4LabelCanvas(OpenGL4LabelImageProvider* labels, int width,
+    OpenGL4LabelCanvas(LabelImageProvider* labels, int width,
                        int height);
     ~OpenGL4LabelCanvas();
 
@@ -82,7 +82,7 @@ public:
     void unload();
 
 private:
-    OpenGL4LabelImageProvider* labels;
+    LabelImageProvider* labels;
     RGBAImageUncompressed* image;
     ColorRgb color;
     int fontSize;

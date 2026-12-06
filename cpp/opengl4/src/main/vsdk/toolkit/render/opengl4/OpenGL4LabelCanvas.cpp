@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/media/RGBAPixel.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LabelCanvas.h"
-#include "vsdk/toolkit/render/opengl4/OpenGL4LabelImageProvider.h"
+#include "vsdk/toolkit/render/LabelImageProvider.h"
 
 namespace {
 /// Margin the label providers leave around the text
@@ -13,10 +13,10 @@ const int LABEL_MARGIN = 2;
 const double ASCENT_FRACTION = 0.8;
 }
 
-OpenGL4LabelCanvas::OpenGL4LabelCanvas(OpenGL4LabelImageProvider* labels,
+OpenGL4LabelCanvas::OpenGL4LabelCanvas(LabelImageProvider* labels,
                                        int width, int height)
     : labels(labels), image(new RGBAImageUncompressed()), color(1, 1, 1),
-      fontSize(OpenGL4LabelImageProvider::DEFAULT_FONT_SIZE)
+      fontSize(LabelImageProvider::DEFAULT_FONT_SIZE)
 {
     clear(width, height);
 }

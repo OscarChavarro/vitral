@@ -30,7 +30,7 @@
 static const double HUD_INSET_DEPTH = 2.8;
 
 Jogl4DebuggerRenderer::Jogl4DebuggerRenderer(DebuggerModel* model,
-    OpenGL4LabelImageProvider* labels)
+    LabelImageProvider* labels)
     : model(model),
       hudRenderer(model, labels),
       csgOperandMaterialA(createInsetMaterial(1.0, 0.502, 0.502)),

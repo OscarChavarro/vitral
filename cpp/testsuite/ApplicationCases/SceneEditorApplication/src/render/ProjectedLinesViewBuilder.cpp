@@ -4,7 +4,7 @@
 #include "model/Scene.h"
 #include "model/selection/SelectionSet.h"
 #include "render/BodyEditFeedbackProvider.h"
-#include "render/ClipSpaceLineProjector.h"
+#include "vsdk/toolkit/render/ClipSpaceLineProjector.h"
 #include "render/ProjectedLinesViewBuilder.h"
 #include "render/RenderPrimitive.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"

@@ -17,11 +17,9 @@ import vsdk.toolkit.gui.gizmo.TranslateGizmo;
 import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.gui.viewport.ViewportSet;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
-import vsdk.toolkit.render.jogl.gizmo.Jogl4RotateGizmoRenderer;
 import vsdk.toolkit.render.jogl.gizmo.Jogl4RayGizmoRenderer;
-import vsdk.toolkit.render.jogl.gizmo.Jogl4ScaleGizmoRenderer;
-import vsdk.toolkit.render.jogl.gizmo.Jogl4TranslateGizmoRenderer;
-import vsdk.toolkit.render.jogl.viewport.Jogl4LabelImageProvider;
+import vsdk.toolkit.render.jogl.gizmo.Jogl4Gizmo3DDrawListRenderer;
+import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.render.jogl.viewport.Jogl4ViewportWindow;
 import vsdk.toolkit.render.jogl.viewport.Jogl4ViewportSetRenderer;
 
@@ -74,7 +72,7 @@ public class Jogl4DrawingAreaRenderer implements GLEventListener
     */
     public Jogl4DrawingAreaRenderer(ApplicationModel model,
                                     DrawingAreaHost host,
-                                    Jogl4LabelImageProvider labelImageProvider,
+                                    LabelImageProvider labelImageProvider,
                                     Consumer<Viewport> selectedViewportListener,
                                     TranslateGizmo translationGizmo,
                                     RotateGizmo rotateGizmo,
@@ -121,15 +119,15 @@ public class Jogl4DrawingAreaRenderer implements GLEventListener
 
         switch ( gizmoDrawn ) {
           case TRANSLATE:
-            Jogl4TranslateGizmoRenderer.draw(gl,
+            Jogl4Gizmo3DDrawListRenderer.drawTranslateGizmo(gl,
                 gizmoPresenter.getTranslationGizmo(), theScene.activeCamera);
             break;
           case ROTATE:
-            Jogl4RotateGizmoRenderer.draw(gl,
+            Jogl4Gizmo3DDrawListRenderer.drawRotateGizmo(gl,
                 gizmoPresenter.getRotateGizmo(), theScene.activeCamera);
             break;
           case SCALE:
-            Jogl4ScaleGizmoRenderer.draw(gl,
+            Jogl4Gizmo3DDrawListRenderer.drawScaleGizmo(gl,
                 gizmoPresenter.getScaleGizmo(), theScene.activeCamera);
             break;
           default:

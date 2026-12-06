@@ -5,21 +5,21 @@
 
 class DebuggerModel;
 class OpenGL4LabelCanvas;
-class OpenGL4LabelImageProvider;
+class LabelImageProvider;
 
 /**
 C++ port of Java's `render.Jogl4DebuggerHudRenderer` (the Java name is
 kept, as in the other OpenGL4 examples).
 
 C++ port notes: the texts are written on an `OpenGL4LabelCanvas`, whose
-rasterizer (`OpenGL4LabelImageProvider`) stands for the AWT fonts; there
+rasterizer (`LabelImageProvider`) stands for the AWT fonts; there
 are no bold fonts, so the "SansSerif" bold 18 of the HUD is a font of size
 18. `fillRect` writes the overlay pixels directly.
 */
 class Jogl4DebuggerHudRenderer {
 public:
     Jogl4DebuggerHudRenderer(DebuggerModel* model,
-        OpenGL4LabelImageProvider* labels);
+        LabelImageProvider* labels);
     ~Jogl4DebuggerHudRenderer();
 
     /// Java: `init(GLAutoDrawable)`, with the size of the drawable
@@ -30,7 +30,7 @@ public:
 
 private:
     DebuggerModel* model;
-    OpenGL4LabelImageProvider* labels;
+    LabelImageProvider* labels;
     /// Java: `overlayImage` and `bufferedOverlay`
     OpenGL4LabelCanvas* overlay;
     int viewportWidth;

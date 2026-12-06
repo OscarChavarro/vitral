@@ -29,25 +29,15 @@ private:
     static bool ensureIndicatorProgram();
     static void uploadIndicatorMesh();
     static void drawIndicator(
-        double rollAngleRadians,
-        const Matrix4x4d& arrowModelMatrix,
+        const Matrix4x4d& indicatorModelMatrix,
         const Matrix4x4d& projection,
         const Camera* camera,
-        const java::ArrayList<Light*>& lights,
-        const RendererConfiguration* quality);
-    static RendererConfiguration buildSurfaceQuality();
-    static SimpleMaterial indicatorMaterial();
+        const java::ArrayList<Light*>& lights);
     static void uploadBuffer(unsigned int bufferId, int attrib, int size, const float* data, int count);
-    static void computeNormals(float normals[9]);
     static unsigned int buildProgram(const char* vsFile, const char* fsFile);
     static unsigned int compileShader(unsigned int type, const char* source);
     static java::String readTextFile(const java::String& path);
     static java::String findShaderSource(const java::String& shaderFileName);
-    static void setMatrix(unsigned int programId, const char* name, const Matrix4x4d& matrix);
-    static void setVector3(unsigned int programId, const char* name, const Vector3Dd& value);
-    static void setVector3(unsigned int programId, const char* name, const ColorRgb& value);
-    static void setInt(unsigned int programId, const char* name, int value);
-    static void setFloat(unsigned int programId, const char* name, float value);
 };
 
 #endif

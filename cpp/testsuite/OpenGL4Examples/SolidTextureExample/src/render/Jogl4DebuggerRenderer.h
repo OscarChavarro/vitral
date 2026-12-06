@@ -5,7 +5,7 @@
 #include "render/Jogl4SolidTexturePlanesRenderer.h"
 
 class SolidTextureModel;
-class OpenGL4LabelImageProvider;
+class LabelImageProvider;
 class OpenGL4ViewportWindow;
 class Viewport;
 class ViewportSet;
@@ -27,7 +27,7 @@ private:
 
 public:
     Jogl4DebuggerRenderer(SolidTextureModel* model,
-                          OpenGL4LabelImageProvider* labelImageProvider);
+                          LabelImageProvider* labelImageProvider);
     ~Jogl4DebuggerRenderer();
 
     /**

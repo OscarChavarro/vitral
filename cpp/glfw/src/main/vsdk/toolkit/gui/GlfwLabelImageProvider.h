@@ -2,7 +2,7 @@
 #define __GLFW_LABEL_IMAGE_PROVIDER__
 
 #include "vsdk/toolkit/gui/GlfwSystem.h"
-#include "vsdk/toolkit/render/opengl4/OpenGL4LabelImageProvider.h"
+#include "vsdk/toolkit/render/LabelImageProvider.h"
 
 /**
 Rasterizes OpenGL4 labels for GLFW applications with
@@ -13,7 +13,7 @@ as a `Jogl4LabelImageProvider`.
 Only the header is needed: clients that use it must also see the OpenGL4
 module headers.
 */
-class GlfwLabelImageProvider : public OpenGL4LabelImageProvider {
+class GlfwLabelImageProvider : public LabelImageProvider {
 public:
     virtual RGBAImageUncompressed* createLabelImage(
         const java::String& text, const ColorRgb& color,

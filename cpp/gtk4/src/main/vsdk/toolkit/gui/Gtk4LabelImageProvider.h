@@ -4,7 +4,7 @@
 #include "java/lang/String.h"
 #include "java/util/TreeMap.h"
 
-#include "vsdk/toolkit/render/opengl4/OpenGL4LabelImageProvider.h"
+#include "vsdk/toolkit/render/LabelImageProvider.h"
 
 class RGBAImageUncompressed;
 
@@ -12,7 +12,7 @@ class RGBAImageUncompressed;
 Rasterizes OpenGL4 labels with Pango/Cairo, using the same provider contract
 as the Xlib implementation but without any X11 dependency.
 */
-class Gtk4LabelImageProvider : public OpenGL4LabelImageProvider {
+class Gtk4LabelImageProvider : public LabelImageProvider {
 private:
     /** Key of a cached label: its text, font size and color */
     class Key {

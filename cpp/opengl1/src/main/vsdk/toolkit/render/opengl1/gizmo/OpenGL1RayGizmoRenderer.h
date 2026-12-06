@@ -17,15 +17,11 @@ public:
 
 private:
     static void drawIndicator(
-        double rollAngleRadians,
-        const Matrix4x4d& arrowModelMatrix,
+        const Matrix4x4d& indicatorModelMatrix,
         const Matrix4x4d& projection,
         const Camera* camera,
         const java::ArrayList<Light*>& lights,
         const RendererConfiguration* quality);
-    static RendererConfiguration buildSurfaceQuality();
-    static SimpleMaterial indicatorMaterial();
-    static void computeNormals(float normals[9]);
 };
 
 #endif

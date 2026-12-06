@@ -17,6 +17,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.h"
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LineRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
@@ -32,7 +33,6 @@ const float POINTS_DEPTH_BIAS = -2.0e-4f;
 const float HIGHLIGHT_DEPTH_BIAS = -3.0e-4f;
 const double EDGE_ARROW_SIZE = 0.5;
 const double EDGE_ARROW_CURVE_OFFSET = 0.1;
-const int CURVED_ARROW_SEGMENTS = 10;
 
 /**
 Lines (and points) of an overlay, as (x, y, z) positions and (r, g, b)
@@ -131,33 +131,6 @@ ColorRgb colorForIndex(int index)
     }
 }
 
-double curveFactor(double axisDistance, double fullLength,
-                   double curveOffsetPercent)
-{
-    double percent = axisDistance / fullLength;
-    return curveOffsetPercent * fullLength * std::sin(percent * M_PI);
-}
-
-double curveSlope(double axisDistance, double fullLength,
-                  double curveOffsetPercent)
-{
-    double percent = axisDistance / fullLength;
-    return curveOffsetPercent * M_PI * std::cos(percent * M_PI);
-}
-
-Vector3Dd curvedArrowPoint(const Vector3Dd& startPoint,
-                           const Vector3Dd& tangentAxis,
-                           const Vector3Dd& curveAxis,
-                           double invert,
-                           double axisDistance,
-                           double fullLength,
-                           double curveOffsetPercent)
-{
-    return startPoint.add(tangentAxis.multiply(axisDistance).add(
-        curveAxis.multiply(invert *
-            curveFactor(axisDistance, fullLength, curveOffsetPercent))));
-}
-
 void appendCurvedArrowOverPlane(
     java::ArrayList<float>& positions,
     java::ArrayList<float>& colors,
@@ -169,58 +142,14 @@ void appendCurvedArrowOverPlane(
     double curveOffsetPercent,
     const ColorRgb& color)
 {
-    Vector3Dd axis = endPoint.subtract(startPoint);
-    double fullLength = axis.length();
-    if ( fullLength <= 1e-12 ) {
-        return;
+    java::ArrayList<Vector3Dd> segments =
+        CurvedArrowOverPlaneBuilder::buildSegments(startPoint, endPoint,
+            planeNormal, invert, sizePercent, curveOffsetPercent);
+
+    for ( long i = 0; i + 1 < segments.size(); i += 2 ) {
+        appendLine(positions, colors, segments.get(i), segments.get(i + 1),
+                   color);
     }
-
-    sizePercent = java::Math::min(1.0, java::Math::max(VSDK::EPSILON, sizePercent));
-    curveOffsetPercent = java::Math::min(1.0, java::Math::max(0.0, curveOffsetPercent));
-
-    double factor = fullLength * sizePercent;
-    double delta = factor / CURVED_ARROW_SEGMENTS;
-    Vector3Dd tangentAxis = axis.normalized();
-    Vector3Dd curveAxis = tangentAxis.crossProduct(planeNormal);
-    if ( curveAxis.length() <= 1e-12 ) {
-        appendLine(positions, colors, startPoint, endPoint, color);
-        return;
-    }
-    curveAxis = curveAxis.normalized();
-
-    for ( int i = 0; i < CURVED_ARROW_SEGMENTS; i++ ) {
-        double t0 = i * delta;
-        double t1 = t0 + delta;
-        Vector3Dd p0 = curvedArrowPoint(startPoint, tangentAxis, curveAxis,
-            invert, t0, fullLength, curveOffsetPercent);
-        Vector3Dd p1 = curvedArrowPoint(startPoint, tangentAxis, curveAxis,
-            invert, t1, fullLength, curveOffsetPercent);
-        appendLine(positions, colors, p0, p1, color);
-    }
-
-    Vector3Dd tip = curvedArrowPoint(startPoint, tangentAxis, curveAxis,
-        invert, factor, fullLength, curveOffsetPercent);
-    Vector3Dd tangent = tangentAxis.add(curveAxis.multiply(invert *
-        curveSlope(factor, fullLength, curveOffsetPercent)));
-    if ( tangent.length() <= 1e-12 ) {
-        tangent = tangentAxis;
-    }
-    tangent = tangent.normalized();
-
-    Vector3Dd headSide = tangent.crossProduct(planeNormal);
-    if ( headSide.length() <= 1e-12 ) {
-        headSide = curveAxis;
-    }
-    headSide = headSide.normalized();
-
-    double headLength = factor * 0.1;
-    double headHalfWidth = fullLength * curveOffsetPercent * 0.5;
-    Vector3Dd headBase = tip.subtract(tangent.multiply(headLength));
-
-    appendLine(positions, colors, tip,
-        headBase.add(headSide.multiply(headHalfWidth)), color);
-    appendLine(positions, colors, tip,
-        headBase.add(headSide.multiply(-headHalfWidth)), color);
 }
 
 void appendFaceBoundaryArrow(

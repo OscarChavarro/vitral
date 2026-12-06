@@ -8,16 +8,15 @@
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/gui/gizmo/CameraControlGizmo.h"
+#include "vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainter.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1GeometryRenderer.h"
-#include "vsdk/toolkit/render/opengl1/OpenGL1LineRenderer.h"
 #include "vsdk/toolkit/render/opengl1/gizmo/OpenGL1CameraControlGizmoRenderer.h"
-
-const float OpenGL1CameraControlGizmoRenderer::EDGE_DEPTH_BIAS = -0.0005f;
-const double OpenGL1CameraControlGizmoRenderer::MIN_LABEL_VISIBILITY = 0.3;
+#include "vsdk/toolkit/render/opengl1/gizmo/OpenGL1Gizmo3DDrawListRenderer.h"
 
 void OpenGL1CameraControlGizmoRenderer::draw(CameraControlGizmo* gizmo,
     int viewportStartX, int viewportStartY, int viewportSizeY,
-    float lineWidth, LabelPainter* labelPainter)
+    float lineWidth)
 {
     if ( gizmo == nullptr || !gizmo->isVisible() ) {
         return;
@@ -54,16 +53,9 @@ void OpenGL1CameraControlGizmoRenderer::draw(CameraControlGizmo* gizmo,
 
     //-----------------------------------------------------------------
     Camera* hud = gizmo->getHudCamera();
-    RendererConfiguration quality;
-    quality.setSurfaces(true);
-    quality.setWires(false);
-    quality.setTexture(false);
-    quality.setBumpMap(false);
-    quality.setNormals(false);
-    quality.setShadingType(RendererConfiguration::SHADING_TYPE_GOURAUD);
-
+    RendererConfiguration quality =
+        CameraControlGizmo3DPainter::createPartsQuality();
     Matrix4x4d projection = hud->calculateProjectionMatrix();
-    const ColorRgb& lineColor = gizmo->getLineColor();
 
     // All the surfaces first, so their depth hides the edges behind them
     for ( int p = 0; p < CameraControlGizmo::NUMBER_OF_PARTS; p++ ) {
@@ -75,17 +67,9 @@ void OpenGL1CameraControlGizmoRenderer::draw(CameraControlGizmo* gizmo,
             (const java::ArrayList<Light*>*)nullptr, part->getMaterial(),
             &quality, nullptr, nullptr, local);
     }
-    for ( int p = 0; p < CameraControlGizmo::NUMBER_OF_PARTS; p++ ) {
-        java::ArrayList<float> positions = gizmo->getEdgeSegments(p);
-        java::ArrayList<float> colors;
-        for ( long i = 0; i < positions.size(); i += 3 ) {
-            colors.add((float)lineColor.r());
-            colors.add((float)lineColor.g());
-            colors.add((float)lineColor.b());
-        }
-        OpenGL1LineRenderer::drawLines(projection, positions, colors,
-            lineWidth, EDGE_DEPTH_BIAS);
-    }
+    Gizmo3DDrawList edges;
+    CameraControlGizmo3DPainter::paintEdges(&edges, gizmo, lineWidth);
+    OpenGL1Gizmo3DDrawListRenderer::draw(edges, projection);
 
     //-----------------------------------------------------------------
     glViewport(previousViewport[0], previousViewport[1],
@@ -102,18 +86,5 @@ void OpenGL1CameraControlGizmoRenderer::draw(CameraControlGizmo* gizmo,
         }
     }
 
-    if ( labelPainter != nullptr ) {
-        int faces[6];
-        gizmo->getFaceRegions(faces);
-        for ( int i = 0; i < 6; i++ ) {
-            int face = faces[i];
-            if ( gizmo->faceVisibility(face) < MIN_LABEL_VISIBILITY ) {
-                continue;
-            }
-            double c[2];
-            gizmo->projectToViewport(gizmo->getFaceLabelPosition(face), c);
-            labelPainter->drawLabel(gizmo->getFaceLabel(face), c[0], c[1]);
-        }
-    }
     glEnable(GL_DEPTH_TEST);
 }

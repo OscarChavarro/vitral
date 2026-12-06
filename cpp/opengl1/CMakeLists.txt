@@ -64,12 +64,10 @@ add_library(vitral_opengl1 SHARED
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBAImageCompressedRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1LightRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1ArrowRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1InputGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1RayGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1TranslateGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1RotateGizmoRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1CameraControlGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1ScaleGizmoRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1Gizmo2DDrawListRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1Gizmo3DDrawListRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1RayGizmoRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/surface/polygon/OpenGL1Polygon2DRenderer.cpp
     src/main/vsdk/toolkit/fixtures/OpenGL1SimpleCorridorSample.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1SphereRenderer.cpp

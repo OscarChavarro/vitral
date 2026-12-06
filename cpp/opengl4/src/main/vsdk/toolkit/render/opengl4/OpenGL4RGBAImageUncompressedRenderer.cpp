@@ -54,6 +54,12 @@ void OpenGL4RGBAImageUncompressedRenderer::unload(RGBAImageUncompressed* img) {
     compiledImages.remove(img);
 }
 
+void OpenGL4RGBAImageUncompressedRenderer::forget(RGBAImageUncompressed* img) {
+    if (img != nullptr) {
+        compiledImages.remove(img);
+    }
+}
+
 void OpenGL4RGBAImageUncompressedRenderer::draw(RGBAImageUncompressed* img) {
     if (img == nullptr) {
         return;

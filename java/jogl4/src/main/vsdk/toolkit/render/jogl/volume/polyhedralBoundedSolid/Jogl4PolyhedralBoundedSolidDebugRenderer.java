@@ -9,6 +9,7 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.render.CurvedArrowOverPlaneBuilder;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators._PolyhedralBoundedSolidFaceValidator;
@@ -33,7 +34,6 @@ public class Jogl4PolyhedralBoundedSolidDebugRenderer
     private static final float HIGHLIGHT_DEPTH_BIAS = -3.0e-4f;
     private static final double EDGE_ARROW_SIZE = 0.5;
     private static final double EDGE_ARROW_CURVE_OFFSET = 0.1;
-    private static final int CURVED_ARROW_SEGMENTS = 10;
 
     public static void drawDebugOverlays(
         GL4 gl,
@@ -502,90 +502,14 @@ public class Jogl4PolyhedralBoundedSolidDebugRenderer
         double curveOffsetPercent,
         ColorRgb color)
     {
-        Vector3Dd axis = endPoint.subtract(startPoint);
-        double fullLength = axis.length();
-        if ( fullLength <= 1e-12 ) {
-            return;
+        ArrayList<Vector3Dd> segments = CurvedArrowOverPlaneBuilder.buildSegments(
+            startPoint, endPoint, planeNormal, invert, sizePercent,
+            curveOffsetPercent);
+
+        for ( int i = 0; i + 1 < segments.size(); i += 2 ) {
+            appendLine(positions, colors, segments.get(i), segments.get(i + 1),
+                color);
         }
-
-        sizePercent = Math.min(1.0, Math.max(VSDK.EPSILON, sizePercent));
-        curveOffsetPercent = Math.min(1.0, Math.max(0.0, curveOffsetPercent));
-
-        double factor = fullLength * sizePercent;
-        double delta = factor / CURVED_ARROW_SEGMENTS;
-        Vector3Dd tangentAxis = axis.normalized();
-        Vector3Dd curveAxis = tangentAxis.crossProduct(planeNormal);
-        if ( curveAxis.length() <= 1e-12 ) {
-            appendLine(positions, colors, startPoint, endPoint, color);
-            return;
-        }
-        curveAxis = curveAxis.normalized();
-
-        for ( int i = 0; i < CURVED_ARROW_SEGMENTS; i++ ) {
-            double t0 = i * delta;
-            double t1 = t0 + delta;
-            Vector3Dd p0 = curvedArrowPoint(startPoint, tangentAxis, curveAxis,
-                invert, t0, fullLength, curveOffsetPercent);
-            Vector3Dd p1 = curvedArrowPoint(startPoint, tangentAxis, curveAxis,
-                invert, t1, fullLength, curveOffsetPercent);
-            appendLine(positions, colors, p0, p1, color);
-        }
-
-        Vector3Dd tip = curvedArrowPoint(startPoint, tangentAxis, curveAxis,
-            invert, factor, fullLength, curveOffsetPercent);
-        Vector3Dd tangent = tangentAxis.add(curveAxis.multiply(invert *
-            curveSlope(factor, fullLength, curveOffsetPercent)));
-        if ( tangent.length() <= 1e-12 ) {
-            tangent = tangentAxis;
-        }
-        tangent = tangent.normalized();
-
-        Vector3Dd headSide = tangent.crossProduct(planeNormal);
-        if ( headSide.length() <= 1e-12 ) {
-            headSide = curveAxis;
-        }
-        headSide = headSide.normalized();
-
-        double headLength = factor * 0.1;
-        double headHalfWidth = fullLength * curveOffsetPercent * 0.5;
-        Vector3Dd headBase = tip.subtract(tangent.multiply(headLength));
-
-        appendLine(positions, colors, tip,
-            headBase.add(headSide.multiply(headHalfWidth)), color);
-        appendLine(positions, colors, tip,
-            headBase.add(headSide.multiply(-headHalfWidth)), color);
-    }
-
-    private static Vector3Dd curvedArrowPoint(
-        Vector3Dd startPoint,
-        Vector3Dd tangentAxis,
-        Vector3Dd curveAxis,
-        double invert,
-        double axisDistance,
-        double fullLength,
-        double curveOffsetPercent)
-    {
-        return startPoint.add(tangentAxis.multiply(axisDistance).add(
-            curveAxis.multiply(invert *
-                curveFactor(axisDistance, fullLength, curveOffsetPercent))));
-    }
-
-    private static double curveFactor(
-        double axisDistance,
-        double fullLength,
-        double curveOffsetPercent)
-    {
-        double percent = axisDistance / fullLength;
-        return curveOffsetPercent * fullLength * Math.sin(percent * Math.PI);
-    }
-
-    private static double curveSlope(
-        double axisDistance,
-        double fullLength,
-        double curveOffsetPercent)
-    {
-        double percent = axisDistance / fullLength;
-        return curveOffsetPercent * Math.PI * Math.cos(percent * Math.PI);
     }
 
     private static void appendLine(List<Float> positions, List<Float> colors,

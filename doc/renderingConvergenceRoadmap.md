@@ -591,12 +591,14 @@ Do not:
 ## 8. The MGF reader in VITRAL `io`
 
 MGF belongs with VITRAL's other scene readers. Today RPK's C++ reader is
-69 source files:
+77 source files:
 
-- 29 in `io/mgf`, for the MGF entities and the builder interface;
-- 40 in `io/context`, for the parse contexts.
+- 26 in `io/mgf`, for the MGF entities;
+- 5 in `io/mgfBuilder`, for the builder interface that the parser feeds;
+- 40 in `io/context`, for the parse contexts;
+- 6 in `io/bin`, for the scene build file (see item 1).
 
-RPK's own builder adds 4 files in `io/mgfRpk`.
+RPK's own builder adds 2 files in `io/mgfRpk`.
 
 Until item 1 below, it built `Patch`, `RpkVertex`, `RpkGeometry` and
 `RpkMaterial` directly, and it reached `RadianceMethod`; it now hands its
@@ -614,8 +616,9 @@ Recommendation:
    export (`-obf`) byte-identical, plus the corpus.
 
    Done on 2026-12-06 in the four RPK ports (rpkCpp
-   `doc/rpkMgfSeparationPlan.md`). The interface is `io/mgf/MgfSceneBuilder`
-   with `MgfMaterialDefinition`; RPK's builder is
+   `doc/rpkMgfSeparationPlan.md`). The interface is
+   `io/mgfBuilder/MgfSceneBuilder` with `MgfMaterialDefinition`, in a
+   package of its own that the parser feeds; RPK's builder is
    `io/mgfRpk/MgfRpkSceneBuilder`. `io/mgf` and `io/context` now reach only
    the `java` layer and VITRAL. Every `-obf` model stayed byte-identical
    against its port's baseline, and the corpus matches in every port. Two
@@ -623,6 +626,20 @@ Recommendation:
    followed by a face, an object end at top level), and an object still
    open at the end of the file is now reported as an error and closed, so
    the geometry read before it is kept.
+
+   The binary file was then decoupled from RPK as well (rpkCpp plan steps
+   S8–S11, 2026-12-06). It used to be a dump of RPK's patches, vertices,
+   geometries and materials plus the parser state. It is now a scene build
+   file: the calls the parser made on its `MgfSceneBuilder`, in order
+   (`io/bin/MgfSceneBuildFormat`, `MgfSceneBuildWriter`,
+   `MgfSceneBuildReader`), with every number as a binary64 double and
+   nothing derived. Reading it replays the calls into any builder, so the
+   `SimpleScene` builder of item 2 will read these files too; `io/bin`
+   reaches only the `java` layer, VITRAL and `io/mgfBuilder`, not the
+   parser. `-obf` writes it while parsing, through
+   `io/mgfBuilder/MgfSceneBuilderPair`. The gate changed
+   accordingly: reading a `.bin` back must give the same model as reading
+   its MGF file, and the four ports must write the same bytes.
 2. **Move the parser and contexts to `io/geometry/mgf`** (or
    `io/scene/mgf`), with a second builder that produces a `SimpleScene`:
    - a `TriangleMesh` or planar `QuadMesh` body per MGF object;

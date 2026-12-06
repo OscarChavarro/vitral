@@ -12,12 +12,13 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4LightRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ViewportWindow.h"
+#include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4Gizmo3DDrawListRenderer.h"
 #include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4RayGizmoRenderer.h"
 #include "model/SolidTextureModel.h"
 #include "render/Jogl4DebuggerRenderer.h"
 
 Jogl4DebuggerRenderer::Jogl4DebuggerRenderer(
-    SolidTextureModel* model, OpenGL4LabelImageProvider* labelImageProvider)
+    SolidTextureModel* model, LabelImageProvider* labelImageProvider)
     : model(model), solidTextureRenderer("../../../../etc/glslShaders")
 {
     viewportSet = new ViewportSet();
@@ -78,6 +79,7 @@ void Jogl4DebuggerRenderer::dispose()
     OpenGL4RendererConfigurationShaderSelector::dispose();
     OpenGL4CameraRenderer::dispose();
     OpenGL4RayGizmoRenderer::dispose();
+    OpenGL4Gizmo3DDrawListRenderer::dispose();
     planesRenderer.dispose();
     solidTextureRenderer.dispose();
     viewportWindow->disposeGlResources();
@@ -111,6 +113,9 @@ void Jogl4DebuggerRenderer::drawGizmos()
     if ( rayGizmo->isVisible() ) {
         viewportWindow->drawInputGizmo(rayGizmo->getInputGizmo());
     }
+
+    OpenGL4Gizmo3DDrawListRenderer::drawInfinitePlaneGizmo(
+        model->getInfinitePlaneGizmo(), model->getCamera());
 }
 
 void Jogl4DebuggerRenderer::acquireGizmoSnapshots()

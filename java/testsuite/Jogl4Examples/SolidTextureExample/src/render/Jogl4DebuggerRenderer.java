@@ -31,13 +31,13 @@ import vsdk.toolkit.gui.viewport.ViewportSet;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
-import vsdk.toolkit.render.jogl.gizmo.Jogl4InfinitePlaneGizmoRenderer;
+import vsdk.toolkit.render.jogl.gizmo.Jogl4Gizmo3DDrawListRenderer;
 import vsdk.toolkit.render.jogl.Jogl4LightRenderer;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
 import vsdk.toolkit.render.jogl.gizmo.Jogl4RayGizmoRenderer;
 import vsdk.toolkit.render.jogl.Jogl4RendererConfigurationShaderSelector;
 import vsdk.toolkit.render.jogl.Jogl4SolidTextureRenderer;
-import vsdk.toolkit.render.jogl.viewport.Jogl4LabelImageProvider;
+import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.render.jogl.viewport.Jogl4ViewportWindow;
 
 public class Jogl4DebuggerRenderer implements GLEventListener {
@@ -63,7 +63,7 @@ public class Jogl4DebuggerRenderer implements GLEventListener {
     private Jogl4SolidTextureRenderer solidTextureRenderer;
 
     public Jogl4DebuggerRenderer(SolidTextureModel model, Path shaderDirectory,
-                                 Jogl4LabelImageProvider labelImageProvider) {
+                                 LabelImageProvider labelImageProvider) {
         this.model = model;
         viewportSet = new ViewportSet();
         viewport = new Viewport();
@@ -139,7 +139,7 @@ public class Jogl4DebuggerRenderer implements GLEventListener {
         Jogl4RendererConfigurationShaderSelector.dispose(gl);
         Jogl4CameraRenderer.dispose(gl);
         Jogl4RayGizmoRenderer.dispose(gl);
-        Jogl4InfinitePlaneGizmoRenderer.dispose(gl);
+        Jogl4Gizmo3DDrawListRenderer.dispose(gl);
         hudRenderer.dispose(gl);
         planesRenderer.dispose(gl);
         solidTextureRenderer.dispose(gl);
@@ -203,7 +203,7 @@ public class Jogl4DebuggerRenderer implements GLEventListener {
             viewportWindow.drawInputGizmo(gl, rayGizmo.getInputGizmo());
         }
 
-        Jogl4InfinitePlaneGizmoRenderer.draw(gl, model.getInfinitePlaneGizmo(), model.getCamera());
+        Jogl4Gizmo3DDrawListRenderer.drawInfinitePlaneGizmo(gl, model.getInfinitePlaneGizmo(), model.getCamera());
     }
 
     private void acquireGizmoSnapshots()

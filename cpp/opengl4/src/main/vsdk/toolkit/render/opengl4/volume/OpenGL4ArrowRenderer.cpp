@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4ShaderUniforms.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4MeshBuilder.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4ArrowRenderer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
@@ -45,10 +46,10 @@ void OpenGL4ArrowRenderer::draw(
     Matrix4x4d modelIt = modelMatrix.invert().transpose();
 
     glUseProgram(program);
-    setMatrix(program, "modelViewProjectionLocal", mvp);
-    setMatrix(program, "modelViewLocal", modelMatrix);
-    setMatrix(program, "modelViewITLocal", modelIt);
-    setVector3(program, "cameraPositionGlobal", camera->getPosition());
+    OpenGL4ShaderUniforms::setMatrix(program, "modelViewProjectionLocal", mvp);
+    OpenGL4ShaderUniforms::setMatrix(program, "modelViewLocal", modelMatrix);
+    OpenGL4ShaderUniforms::setMatrix(program, "modelViewITLocal", modelIt);
+    OpenGL4ShaderUniforms::setVector3(program, "cameraPositionGlobal", camera->getPosition());
 
     int lightCount = 0;
     for ( long i = 0; i < lights.size(); i++ ) {
@@ -58,20 +59,20 @@ void OpenGL4ArrowRenderer::draw(
         }
         char name[64];
         std::snprintf(name, sizeof(name), "lightPositionsGlobal[%d]", lightCount);
-        setVector3(program, name, light->getPosition());
+        OpenGL4ShaderUniforms::setVector3(program, name, light->getPosition());
         std::snprintf(name, sizeof(name), "lightColorsGlobal[%d]", lightCount);
-        setVector3(program, name, light->getEmission());
+        OpenGL4ShaderUniforms::setVector3(program, name, light->getEmission());
         lightCount++;
     }
 
-    setInt(program, "numberOfLights", lightCount);
-    setVector3(program, "ambientColor", material->getAmbient());
-    setVector3(program, "diffuseColor", material->getDiffuse());
-    setVector3(program, "specularColor", material->getSpecular());
-    setFloat(program, "phongExponent", (float)material->getPhongExponent());
-    setInt(program, "withTexture", 0);
-    setInt(program, "withBumpMap", 0);
-    setInt(program, "withVertexColors", 0);
+    OpenGL4ShaderUniforms::setInt(program, "numberOfLights", lightCount);
+    OpenGL4ShaderUniforms::setVector3(program, "ambientColor", material->getAmbient());
+    OpenGL4ShaderUniforms::setVector3(program, "diffuseColor", material->getDiffuse());
+    OpenGL4ShaderUniforms::setVector3(program, "specularColor", material->getSpecular());
+    OpenGL4ShaderUniforms::setFloat(program, "phongExponent", (float)material->getPhongExponent());
+    OpenGL4ShaderUniforms::setInt(program, "withTexture", 0);
+    OpenGL4ShaderUniforms::setInt(program, "withBumpMap", 0);
+    OpenGL4ShaderUniforms::setInt(program, "withVertexColors", 0);
 
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
@@ -351,38 +352,6 @@ void OpenGL4ArrowRenderer::uploadBuffer(unsigned int bufferId, int attrib, int s
     glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(data.size() * sizeof(float)), ArrayListStorage::data(data), GL_STATIC_DRAW);
     glEnableVertexAttribArray((GLuint)attrib);
     glVertexAttribPointer((GLuint)attrib, size, GL_FLOAT, GL_FALSE, 0, 0);
-}
-
-void OpenGL4ArrowRenderer::setMatrix(unsigned int programId, const char* name, const Matrix4x4d& matrix)
-{
-    float* values = matrix.exportToFloatArrayColumnOrder();
-    int loc = glGetUniformLocation(programId, name);
-    if ( loc >= 0 ) glUniformMatrix4fv(loc, 1, GL_FALSE, values);
-    delete[] values;
-}
-
-void OpenGL4ArrowRenderer::setVector3(unsigned int programId, const char* name, const Vector3Dd& value)
-{
-    int loc = glGetUniformLocation(programId, name);
-    if ( loc >= 0 ) glUniform3f(loc, (float)value.x(), (float)value.y(), (float)value.z());
-}
-
-void OpenGL4ArrowRenderer::setVector3(unsigned int programId, const char* name, const ColorRgb& value)
-{
-    int loc = glGetUniformLocation(programId, name);
-    if ( loc >= 0 ) glUniform3f(loc, (float)value.r(), (float)value.g(), (float)value.b());
-}
-
-void OpenGL4ArrowRenderer::setInt(unsigned int programId, const char* name, int value)
-{
-    int loc = glGetUniformLocation(programId, name);
-    if ( loc >= 0 ) glUniform1i(loc, value);
-}
-
-void OpenGL4ArrowRenderer::setFloat(unsigned int programId, const char* name, float value)
-{
-    int loc = glGetUniformLocation(programId, name);
-    if ( loc >= 0 ) glUniform1f(loc, value);
 }
 
 java::String OpenGL4ArrowRenderer::meshKey(const Arrow& arrow)

@@ -10,15 +10,11 @@ import java.util.List;
 import com.jogamp.opengl.GL4;
 
 // VSDK classes
-import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.environment.geometry.Geometry;
-import vsdk.toolkit.environment.geometry.volume.Arrow;
-import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.gui.gizmo.CameraControlGizmo;
 import vsdk.toolkit.gui.gizmo.InputGizmo;
@@ -28,8 +24,14 @@ import vsdk.toolkit.gui.gizmo.TranslateGizmo;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 import vsdk.toolkit.render.jogl.Jogl4LineRenderer;
 import vsdk.toolkit.render.jogl.gizmo.Jogl4CameraControlGizmoRenderer;
-import vsdk.toolkit.render.jogl.gizmo.Jogl4InputGizmoRenderer;
-import vsdk.toolkit.render.jogl.gizmo.Jogl4ReferenceFrameGizmoRenderer;
+import vsdk.toolkit.render.jogl.gizmo.Jogl4Gizmo2DDrawListRenderer;
+import vsdk.toolkit.render.jogl.gizmo.Jogl4Gizmo3DDrawListRenderer;
+import vsdk.toolkit.render.gizmo.CameraControlGizmo2DPainter;
+import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
+import vsdk.toolkit.render.gizmo.InputGizmo2DPainter;
+import vsdk.toolkit.render.gizmo.ReferenceFrameGizmo2DPainter;
+import vsdk.toolkit.render.gizmo.RotateGizmo2DPainter;
+import vsdk.toolkit.render.gizmo.TranslateGizmo2DPainter;
 
 // Framework classes
 import vsdk.toolkit.gui.viewport.ViewportElementScaler;
@@ -42,7 +44,7 @@ title and gizmo labels. It holds the JOGL/image resources needed for that
 drawing, and reads everything else (cameras, areas, selection) from the
 injected model. It does not depend on AWT/Swing: user interaction is processed
 in the `application.gui` package, and label images are provided by the
-injected `Jogl4LabelImageProvider`.
+injected `LabelImageProvider`.
 */
 public class Jogl4ViewportWindow
 {
@@ -51,20 +53,10 @@ public class Jogl4ViewportWindow
     private static final int BASE_TITLE_FONT_SIZE = 14;
     private static final int BASE_TITLE_BORDER_X = 4;
     private static final int BASE_TITLE_BORDER_Y = 1;
-    // A bit smaller than the titles
-    private static final int BASE_REFERENCE_FRAME_LABEL_FONT_SIZE = 12;
-    private static final int BASE_CAMERA_CONTROL_GIZMO_LABEL_FONT_SIZE = 9;
-    private static final int BASE_TRANSLATE_GIZMO_LABEL_FONT_SIZE = Jogl4LabelImageProvider.DEFAULT_FONT_SIZE;
-    // Position of the labels of the translate gizmo, with respect to the tip
-    // of its arrows
-    private static final int BASE_TRANSLATE_GIZMO_LABEL_OFFSET_X = -3;
-    private static final int BASE_TRANSLATE_GIZMO_LABEL_OFFSET_Y = 12;
-    // Text of the angle of the arc of the rotate gizmo
-    private static final int BASE_ROTATE_GIZMO_ARC_LABEL_FONT_SIZE = 16;
 
     private final ViewportSet viewportSet;
     private final Viewport viewport;
-    private final Jogl4LabelImageProvider labelImageProvider;
+    private final LabelImageProvider labelImageProvider;
 
     private String title;
     private ColorRgb titleColor;
@@ -74,23 +66,14 @@ public class Jogl4ViewportWindow
     private final List<RGBAImageUncompressed> discardedLabelImages =
         new ArrayList<RGBAImageUncompressed>();
     private final ReferenceFrameGizmo referenceFrameGizmo = new ReferenceFrameGizmo();
-    private RGBAImageUncompressed[] referenceFrameLabelImages;
-    private int referenceFrameLabelFontSize;
-    // Labels of the translate gizmo, by axis, normal and selected (yellow)
-    private RGBAImageUncompressed[] translateGizmoLabelImages;
-    private RGBAImageUncompressed[] translateGizmoSelectedLabelImages;
-    private int translateGizmoLabelFontSize;
-    // Label with the angle of the rotation arc of the rotate gizmo, that
-    // changes as the arc does: it is created again when its text changes
-    private RGBAImageUncompressed rotateGizmoArcLabelImage;
-    private String rotateGizmoArcLabelText;
-    private ColorRgb rotateGizmoArcLabelColor;
-    private int rotateGizmoArcLabelFontSize;
-    private final Jogl4InputGizmoRenderer inputGizmoRenderer;
-    // Labels of the faces of the camera control gizmo, by text
-    private final java.util.Map<String, RGBAImageUncompressed> cameraControlGizmoLabelImages =
-        new java.util.HashMap<String, RGBAImageUncompressed>();
-    private int cameraControlGizmoLabelFontSize;
+    // Presentations of the 2D primitives (labels, input gizmo) drawn over
+    // this viewport, one for each list drawn in a frame, as each one keeps
+    // the label images of its list
+    private final Jogl4Gizmo2DDrawListRenderer referenceFrameOverlay;
+    private final Jogl4Gizmo2DDrawListRenderer translateGizmoOverlay;
+    private final Jogl4Gizmo2DDrawListRenderer rotateGizmoOverlay;
+    private final Jogl4Gizmo2DDrawListRenderer inputGizmoOverlay;
+    private final Jogl4Gizmo2DDrawListRenderer cameraControlGizmoOverlay;
 
     // Each Jogl4ViewportWindow can call a different visualization algorithm
     public static final int RENDER_MODE_ZBUFFER = Viewport.RENDER_MODE_Z_BUFFER;
@@ -98,28 +81,16 @@ public class Jogl4ViewportWindow
 
     public Jogl4ViewportWindow(ViewportSet viewportSet,
                                Viewport viewport,
-                               Jogl4LabelImageProvider labelImageProvider)
+                               LabelImageProvider labelImageProvider)
     {
         this.viewportSet = viewportSet;
         this.viewport = viewport;
         this.labelImageProvider = labelImageProvider;
-        this.inputGizmoRenderer = new Jogl4InputGizmoRenderer(
-            new Jogl4InputGizmoRenderer.Host() {
-                @Override
-                public RGBAImageUncompressed createLabelImage(String text, ColorRgb color, int fontSize) {
-                    return Jogl4ViewportWindow.this.labelImageProvider.createLabelImage(text, color, fontSize);
-                }
-
-                @Override
-                public void drawLabelImage(GL4 gl, RGBAImageUncompressed image, int x, int y) {
-                    drawLabelImageInViewport(gl, image, x, y);
-                }
-
-                @Override
-                public void discardLabelImage(RGBAImageUncompressed image) {
-                    discardedLabelImages.add(image);
-                }
-            }, viewportSet, viewport);
+        this.referenceFrameOverlay = new Jogl4Gizmo2DDrawListRenderer(labelImageProvider);
+        this.translateGizmoOverlay = new Jogl4Gizmo2DDrawListRenderer(labelImageProvider);
+        this.rotateGizmoOverlay = new Jogl4Gizmo2DDrawListRenderer(labelImageProvider);
+        this.inputGizmoOverlay = new Jogl4Gizmo2DDrawListRenderer(labelImageProvider);
+        this.cameraControlGizmoOverlay = new Jogl4Gizmo2DDrawListRenderer(labelImageProvider);
 
         updateTitleImage();
     }
@@ -184,74 +155,29 @@ public class Jogl4ViewportWindow
         ViewportElementScaler elementScaler = viewportSet.getElementScaler();
 
         referenceFrameGizmo.applyScale(elementScaler);
-        updateReferenceFrameLabelImages(elementScaler);
 
-        Jogl4ReferenceFrameGizmoRenderer.draw(gl, referenceFrameGizmo,
-            viewport.getActiveCamera().getRotation(),
-            viewport.getPixelStartX(), viewport.getPixelStartY(),
-            (glContext, axis, label, windowX, windowY) ->
-                drawLabelImage(glContext, referenceFrameLabelImages[axis],
-                    windowX, windowY));
+        Matrix4x4d cameraRotation = viewport.getActiveCamera().getRotation();
+        Gizmo2DDrawList labels = new Gizmo2DDrawList();
+
+        Jogl4Gizmo3DDrawListRenderer.drawReferenceFrameGizmo(gl,
+            referenceFrameGizmo, cameraRotation,
+            viewport.getPixelStartX(), viewport.getPixelStartY());
+        ReferenceFrameGizmo2DPainter.paintLabels(labels, referenceFrameGizmo,
+            cameraRotation, viewport.getPixelSizeY(), elementScaler);
+        drawOverlay(gl, referenceFrameOverlay, labels);
     }
 
     /**
-    The label images of the reference frame depend on the screen resolution,
-    so they are regenerated when the font size they need changes.
+    Draws 2D primitives (in pixels from the upper left corner of this
+    viewport) over this viewport.
     */
-    private void updateReferenceFrameLabelImages(ViewportElementScaler elementScaler)
+    private void drawOverlay(GL4 gl, Jogl4Gizmo2DDrawListRenderer overlay,
+                             Gizmo2DDrawList list)
     {
-        int currentFontSize = elementScaler.scaleSize(BASE_REFERENCE_FRAME_LABEL_FONT_SIZE);
-
-        if ( referenceFrameLabelImages != null &&
-             currentFontSize == referenceFrameLabelFontSize ) {
-            return;
-        }
-        if ( referenceFrameLabelImages != null ) {
-            for ( RGBAImageUncompressed image : referenceFrameLabelImages ) {
-                discardedLabelImages.add(image);
-            }
-        }
-        referenceFrameLabelFontSize = currentFontSize;
-        referenceFrameLabelImages = new RGBAImageUncompressed[ReferenceFrameGizmo.NUMBER_OF_AXES];
-        for ( int axis = 0; axis < ReferenceFrameGizmo.NUMBER_OF_AXES; axis++ ) {
-            referenceFrameLabelImages[axis] = labelImageProvider.createLabelImage(
-                referenceFrameGizmo.getAxisLabel(axis),
-                referenceFrameGizmo.getAxisColor(axis),
-                currentFontSize);
-        }
-    }
-
-    /**
-    The label images of the translate gizmo depend on the screen resolution,
-    so they are regenerated when the font size they need changes.
-    */
-    private void updateTranslateGizmoLabelImages(ViewportElementScaler elementScaler)
-    {
-        int currentFontSize = elementScaler.scaleSize(BASE_TRANSLATE_GIZMO_LABEL_FONT_SIZE);
-
-        if ( translateGizmoLabelImages != null &&
-             currentFontSize == translateGizmoLabelFontSize ) {
-            return;
-        }
-        if ( translateGizmoLabelImages != null ) {
-            for ( int axis = 0; axis < ReferenceFrameGizmo.NUMBER_OF_AXES; axis++ ) {
-                discardedLabelImages.add(translateGizmoLabelImages[axis]);
-                discardedLabelImages.add(translateGizmoSelectedLabelImages[axis]);
-            }
-        }
-        translateGizmoLabelFontSize = currentFontSize;
-        translateGizmoLabelImages = new RGBAImageUncompressed[ReferenceFrameGizmo.NUMBER_OF_AXES];
-        translateGizmoSelectedLabelImages = new RGBAImageUncompressed[ReferenceFrameGizmo.NUMBER_OF_AXES];
-        for ( int axis = 0; axis < ReferenceFrameGizmo.NUMBER_OF_AXES; axis++ ) {
-            translateGizmoLabelImages[axis] = labelImageProvider.createLabelImage(
-                referenceFrameGizmo.getAxisLabel(axis),
-                referenceFrameGizmo.getAxisColor(axis),
-                currentFontSize);
-            translateGizmoSelectedLabelImages[axis] = labelImageProvider.createLabelImage(
-                referenceFrameGizmo.getAxisLabel(axis),
-                new ColorRgb(1, 1, 0),
-                currentFontSize);
-        }
+        overlay.draw(gl, list, viewport.getPixelStartX(),
+            viewport.getPixelStartY(), viewport.getPixelSizeX(),
+            viewport.getPixelSizeY(), viewportSet.getSizeXInPixels(),
+            viewportSet.getSizeYInPixels());
     }
 
     private void drawGridRectangle(GL4 gl)
@@ -426,15 +352,6 @@ public class Jogl4ViewportWindow
     }
 
     /**
-    Draws a label image with its lower left corner at a position of the
-    viewport, measured in pixels from its lower left corner.
-    */
-    private void drawLabelImageInViewport(GL4 gl, RGBAImageUncompressed image, int x, int y)
-    {
-        drawLabelImage(gl, image, viewport.getPixelStartX() + x, viewport.getPixelStartY() + y);
-    }
-
-    /**
     Releases the textures of the label images that are no longer used.
     */
     private void releaseDiscardedLabelTextures(GL4 gl)
@@ -454,24 +371,14 @@ public class Jogl4ViewportWindow
     public void disposeGlResources(GL4 gl)
     {
         releaseDiscardedLabelTextures(gl);
-        inputGizmoRenderer.disposeGlResources(gl);
+        referenceFrameOverlay.disposeGlResources(gl);
+        translateGizmoOverlay.disposeGlResources(gl);
+        rotateGizmoOverlay.disposeGlResources(gl);
+        inputGizmoOverlay.disposeGlResources(gl);
         if ( titleImage != null ) {
             Jogl4ImageRenderer.unload(gl, titleImage);
         }
-        if ( referenceFrameLabelImages != null ) {
-            for ( RGBAImageUncompressed image : referenceFrameLabelImages ) {
-                Jogl4ImageRenderer.unload(gl, image);
-            }
-        }
-        if ( translateGizmoLabelImages != null ) {
-            for ( int axis = 0; axis < translateGizmoLabelImages.length; axis++ ) {
-                Jogl4ImageRenderer.unload(gl, translateGizmoLabelImages[axis]);
-                Jogl4ImageRenderer.unload(gl, translateGizmoSelectedLabelImages[axis]);
-            }
-        }
-        if ( rotateGizmoArcLabelImage != null ) {
-            Jogl4ImageRenderer.unload(gl, rotateGizmoArcLabelImage);
-        }
+        cameraControlGizmoOverlay.disposeGlResources(gl);
     }
 
     /**
@@ -482,6 +389,11 @@ public class Jogl4ViewportWindow
     public void invalidateGlResources()
     {
         discardedLabelImages.clear();
+        referenceFrameOverlay.invalidateGlResources();
+        translateGizmoOverlay.invalidateGlResources();
+        rotateGizmoOverlay.invalidateGlResources();
+        inputGizmoOverlay.invalidateGlResources();
+        cameraControlGizmoOverlay.invalidateGlResources();
     }
 
     public void drawTitle(GL4 gl)
@@ -536,131 +448,59 @@ public class Jogl4ViewportWindow
     public void drawCameraControlGizmo(GL4 gl, CameraControlGizmo gizmo)
     {
         ViewportElementScaler elementScaler = viewportSet.getElementScaler();
-        int fontSize = elementScaler.scaleSize(BASE_CAMERA_CONTROL_GIZMO_LABEL_FONT_SIZE);
+        Gizmo2DDrawList labels = new Gizmo2DDrawList();
 
-        if ( fontSize != cameraControlGizmoLabelFontSize ) {
-            discardedLabelImages.addAll(cameraControlGizmoLabelImages.values());
-            cameraControlGizmoLabelImages.clear();
-            cameraControlGizmoLabelFontSize = fontSize;
-        }
         Jogl4CameraControlGizmoRenderer.draw(gl, gizmo,
             viewport.getPixelStartX(), viewport.getPixelStartY(),
-            viewport.getPixelSizeY(),
-            (float)elementScaler.scaleLength(1.0),
-            (glContext, label, x, y) -> {
-                RGBAImageUncompressed image = cameraControlGizmoLabelImages
-                    .computeIfAbsent(label, text -> labelImageProvider
-                        .createLabelImage(text, gizmo.getLabelColor(), fontSize));
-                // Centered; the y given is the lower edge of the image
-                drawTextureString2D(glContext,
-                    (int)Math.round(x - image.getXSize() / 2.0),
-                    (int)Math.round(y + image.getYSize() / 2.0), image);
-            });
+            viewport.getPixelSizeY(), (float)elementScaler.scaleLength(1.0));
+        CameraControlGizmo2DPainter.paintLabels(labels, gizmo, elementScaler);
+        drawOverlay(gl, cameraControlGizmoOverlay, labels);
     }
 
+    /**
+    Draws the labels of the axes of a translate gizmo next to their tips
+    (see `TranslateGizmo2DPainter.paintLabels`).
+    @param gl OpenGL context
+    @param gizmo the gizmo
+    */
     public void drawLabelsForTranslateGizmo(GL4 gl, TranslateGizmo gizmo)
     {
-        ViewportElementScaler elementScaler = viewportSet.getElementScaler();
-        int offsetX = (int)Math.round(elementScaler.scaleLength(BASE_TRANSLATE_GIZMO_LABEL_OFFSET_X));
-        int offsetY = (int)Math.round(elementScaler.scaleLength(BASE_TRANSLATE_GIZMO_LABEL_OFFSET_Y));
+        Gizmo2DDrawList labels = new Gizmo2DDrawList();
 
-        updateTranslateGizmoLabelImages(elementScaler);
-
-        ArrayList<SimpleBody> things = gizmo.getElements();
-        int i;
-        Vector3Dd lv = new Vector3Dd();
-        Vector3Dd p;
-        Vector3Dd tp;
-        Matrix4x4d R;
-        boolean yellow;
-        ColorRgb c = new ColorRgb(1, 1, 0);
-
-        for ( i = 0; i < things.size() && i < 3; i++ ) {
-            SimpleBody r = things.get(i);
-            Geometry g = r.getGeometry();
-            Vector3Dd position;
-
-            if ( g != null ) {
-                lv = new Vector3Dd(0, 0, lv.z());
-                if ( g instanceof Arrow ) {
-                    Arrow a = ((Arrow)g);
-                    lv = lv.withZ((a.getHeadLength() + a.getBaseLength()) * 1.1);
-                }
-                else {
-                    lv = lv.withZ(1);
-                }
-
-                R = new Matrix4x4d();
-                R = R.translation(r.getPosition());
-                R = R.multiply(r.getRotation());
-                p = R.multiply(lv);
-                tp = viewport.getActiveCamera().projectPointUsingRayMethod(p);
-
-                if ( tp != null ) {
-                    yellow = ColorRgb.distance(c, r.getMaterial().getDiffuse()) <
-                        VSDK.EPSILON;
-
-                    drawTextureString2D(gl,
-                        (int)tp.x() + offsetX,
-                        (int)tp.y() + offsetY,
-                        yellow ? translateGizmoSelectedLabelImages[i] : translateGizmoLabelImages[i]);
-                }
-            }
-        }
+        TranslateGizmo2DPainter.paintLabels(labels, gizmo,
+            viewport.getActiveCamera(), viewportSet.getElementScaler());
+        drawOverlay(gl, translateGizmoOverlay, labels);
     }
 
     /**
     Draws the label with the angle, in degrees, of the rotation arc of a
     rotate gizmo (if it is showing one), next to the middle of the arc and
-    with its color.
+    with its color (see `RotateGizmo2DPainter.paintArcLabel`).
     @param gl OpenGL context
     @param gizmo the gizmo
     */
     public void drawLabelForRotateGizmoArc(GL4 gl, RotateGizmo gizmo)
     {
-        Vector3Dd anchor = gizmo.getArcLabelPosition();
+        Gizmo2DDrawList labels = new Gizmo2DDrawList();
 
-        if ( anchor == null ) {
-            if ( rotateGizmoArcLabelImage != null ) {
-                discardedLabelImages.add(rotateGizmoArcLabelImage);
-                rotateGizmoArcLabelImage = null;
-                rotateGizmoArcLabelText = null;
-            }
-            return;
-        }
-
-        Vector3Dd projected = viewport.getActiveCamera().projectPointUsingRayMethod(anchor);
-        int fontSize = viewportSet.getElementScaler().scaleSize(BASE_ROTATE_GIZMO_ARC_LABEL_FONT_SIZE);
-        String text = InputGizmo.format(gizmo.getArcSweepInDegrees(), RotateGizmo.ANGLE_DECIMALS) + "\u00b0";
-        ColorRgb color = gizmo.getArcColor();
-
-        if ( rotateGizmoArcLabelImage == null || fontSize != rotateGizmoArcLabelFontSize ||
-             !text.equals(rotateGizmoArcLabelText) || !color.equals(rotateGizmoArcLabelColor) ) {
-            if ( rotateGizmoArcLabelImage != null ) {
-                discardedLabelImages.add(rotateGizmoArcLabelImage);
-            }
-            rotateGizmoArcLabelImage = labelImageProvider.createLabelImage(text, color, fontSize);
-            rotateGizmoArcLabelText = text;
-            rotateGizmoArcLabelColor = color;
-            rotateGizmoArcLabelFontSize = fontSize;
-        }
-        if ( projected != null ) {
-            // Centered at the projected point
-            drawTextureString2D(gl,
-                (int)projected.x() - rotateGizmoArcLabelImage.getXSize() / 2,
-                (int)projected.y() + rotateGizmoArcLabelImage.getYSize() / 2,
-                rotateGizmoArcLabelImage);
-        }
+        RotateGizmo2DPainter.paintArcLabel(labels, gizmo,
+            viewport.getActiveCamera(), viewportSet.getElementScaler());
+        drawOverlay(gl, rotateGizmoOverlay, labels);
     }
 
     /**
     Draws an input gizmo (numeric boxes the user can edit) at the lower right
-    corner of the viewport.
+    corner of the viewport (see `InputGizmo2DPainter`).
     @param gl OpenGL context
     @param gizmo the gizmo
     */
     public void drawInputGizmo(GL4 gl, InputGizmo gizmo)
     {
-        inputGizmoRenderer.draw(gl, gizmo);
+        Gizmo2DDrawList list = new Gizmo2DDrawList();
+
+        InputGizmo2DPainter.paint(list, gizmo, viewport.getPixelSizeX(),
+            viewport.getPixelSizeY(), viewportSet.getElementScaler(),
+            inputGizmoOverlay.getLabelImageCache());
+        drawOverlay(gl, inputGizmoOverlay, list);
     }
 }

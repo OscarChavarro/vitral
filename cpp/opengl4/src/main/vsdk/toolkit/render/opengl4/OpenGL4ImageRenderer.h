@@ -19,6 +19,12 @@ public:
     static int activate(Image* img);
     static void deactivate(Image* img);
     static void unload(Image* img);
+    /**
+    Forgets the texture of an image without deleting it, because the
+    context that owned it is gone (only for `RGBAImageUncompressed`, the
+    images of the labels).
+    */
+    static void forget(Image* img);
     static void draw(Image* img);
 
     static void drawTexturedQuad(

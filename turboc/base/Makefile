@@ -271,6 +271,19 @@ SOURCES = \
     src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.cpp \
     src/main/vsdk/toolkit/render/gizmo/Gizmo2DDrawList.cpp \
     src/main/vsdk/toolkit/render/gizmo/Gizmo2DProjector.cpp \
+    src/main/vsdk/toolkit/render/HomogeneousClipper.cpp \
+    src/main/vsdk/toolkit/render/ThickLineTessellator.cpp \
+    src/main/vsdk/toolkit/render/ClipSpaceLineProjector.cpp \
+    src/main/vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.cpp \
+    src/main/vsdk/toolkit/render/LabelImageCache.cpp \
+    src/main/vsdk/toolkit/render/gizmo/Gizmo3DDrawList.cpp \
+    src/main/vsdk/toolkit/render/gizmo/TranslateGizmo3DPainter.cpp \
+    src/main/vsdk/toolkit/render/gizmo/RotateGizmo3DPainter.cpp \
+    src/main/vsdk/toolkit/render/gizmo/ScaleGizmo3DPainter.cpp \
+    src/main/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo3DPainter.cpp \
+    src/main/vsdk/toolkit/render/gizmo/InfinitePlaneGizmo3DPainter.cpp \
+    src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainter.cpp \
+    src/main/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainter.cpp \
     src/main/vsdk/toolkit/render/gizmo/InputGizmo2DPainter.cpp \
     src/main/vsdk/toolkit/render/gizmo/RotateGizmo2DPainter.cpp \
     src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.cpp \

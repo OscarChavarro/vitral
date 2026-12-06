@@ -4,7 +4,11 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
+/**
+Draws sets of colored segments with the GL4 core pipeline. Lines wider than
+one pixel are drawn as the triangles of `ThickLineTessellator`, as the core
+profile only draws lines of one pixel.
+*/
 class OpenGL4LineRenderer {
 public:
     static void drawLines(
@@ -32,18 +36,6 @@ private:
     static bool initializeIfNeeded();
     static java::String readShaderFile(const java::String& filename);
     static unsigned int compileShader(const java::String& source, unsigned int type);
-    static double evaluateClipPlane(const double plane[4], const Vector4Dd& point);
-    static Vector4Dd interpolate(const Vector4Dd& start, const Vector4Dd& end, double t);
-    static bool clipLineToClipVolume(
-        const Vector4Dd& start,
-        const Vector4Dd& end,
-        Vector4Dd& outStart,
-        Vector4Dd& outEnd);
-    static void addVertex(
-        java::ArrayList<float>& positions,
-        java::ArrayList<float>& colors,
-        const float point[3],
-        const float color[3]);
     static void drawThinLines(
         const Matrix4x4d& modelViewProjection,
         const java::ArrayList<float>& positions,
@@ -57,13 +49,6 @@ private:
         unsigned int primitiveType,
         float depthBiasNdc,
         float lineWidth);
-    static void buildThickLineMesh(
-        const Matrix4x4d& modelViewProjection,
-        const java::ArrayList<float>& positions,
-        const java::ArrayList<float>& colors,
-        float lineWidth,
-        java::ArrayList<float>& trianglePositions,
-        java::ArrayList<float>& triangleColors);
 };
 
 #endif

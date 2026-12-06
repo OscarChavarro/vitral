@@ -59,6 +59,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ViewportWindow.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ViewportSetRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4LineRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/OpenGL4ShaderUniforms.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4CameraRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4MatrixRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.cpp
@@ -69,12 +70,10 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/OpenGL4RGBAImageCompressedRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4LightRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/volume/OpenGL4ArrowRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4InputGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4RayGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4TranslateGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4RotateGizmoRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4CameraControlGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4ScaleGizmoRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4Gizmo2DDrawListRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4Gizmo3DDrawListRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/gizmo/OpenGL4RayGizmoRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/surface/polygon/OpenGL4Polygon2DRenderer.cpp
     src/main/vsdk/toolkit/fixtures/OpenGL4SimpleCorridorSample.cpp
     src/main/vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.cpp

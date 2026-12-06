@@ -83,6 +83,13 @@ void OpenGL1ImageRenderer::unload(Image* img) {
     }
 }
 
+void OpenGL1ImageRenderer::forget(Image* img) {
+    RGBAImageUncompressed* rgbaUncomp = dynamic_cast<RGBAImageUncompressed*>(img);
+    if (rgbaUncomp != nullptr) {
+        OpenGL1RGBAImageUncompressedRenderer::forget(rgbaUncomp);
+    }
+}
+
 void OpenGL1ImageRenderer::draw(Image* img) {
     if (img == nullptr) {
         return;

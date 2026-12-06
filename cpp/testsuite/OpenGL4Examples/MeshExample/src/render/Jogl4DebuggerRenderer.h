@@ -2,7 +2,7 @@
 #define __JOGL_4_DEBUGGER_RENDERER__
 
 class MeshModel;
-class OpenGL4LabelImageProvider;
+class LabelImageProvider;
 class OpenGL4ViewportWindow;
 class Viewport;
 class ViewportSet;
@@ -69,7 +69,7 @@ private:
 
 public:
     Jogl4DebuggerRenderer(MeshModel* model,
-                          OpenGL4LabelImageProvider* labelImageProvider);
+                          LabelImageProvider* labelImageProvider);
     ~Jogl4DebuggerRenderer();
 
     /**

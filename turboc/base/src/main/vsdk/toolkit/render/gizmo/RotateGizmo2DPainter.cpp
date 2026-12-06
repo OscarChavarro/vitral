@@ -7,8 +7,8 @@
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DProjector.h"
 #include "vsdk/toolkit/render/gizmo/RotateGizmo2DPainter.h"
+#include "vsdk/toolkit/render/gizmo/RotateGizmo3DPainter.h"
 
-static const double ARC_OPACITY = 0.35;
 // Size, in pixels, designed for legacy resolutions
 enum { BASE_ARC_LABEL_FONT_SIZE = 16 };
 /// The degree sign, in UTF-8
@@ -26,31 +26,33 @@ void RotateGizmo2DPainter::paint(Gizmo2DDrawList* out,
         return;
     }
     Gizmo2DProjector projector(camera, out);
-    int ring;
-    long i;
 
-    for ( ring = 0; ring < RotateGizmo::RING_COUNT; ring++ ) {
-        ColorRgb color = gizmo->getRingColor(ring);
-        ArrayList<ArrayList<Vector3Dd> > strips =
-            gizmo->buildRingStrips(ring);
+    RotateGizmo3DPainter::paint(&projector, gizmo);
+    paintArcLabel(projector, gizmo, scaler);
+}
 
-        for ( i = 0; i < strips.size(); i++ ) {
-            projector.addStrip(strips.get(i), color, 1.0);
-        }
+void RotateGizmo2DPainter::paintArcLabel(Gizmo2DDrawList* out,
+    const RotateGizmo* gizmo, const Camera* camera,
+    const ViewportElementScaler* scaler)
+{
+    if ( out == NULL || gizmo == NULL || camera == NULL ) {
+        return;
     }
-    projector.addStrip(gizmo->buildCameraRingStrip(),
-                       gizmo->getCameraRingColor(), 1.0);
+    Gizmo2DProjector projector(camera, out);
+    paintArcLabel(projector, gizmo, scaler);
+}
 
-    //- Translucent arc and its label -------------------------------------
-    projector.addFanAsPolygon(gizmo->buildArcFan(), gizmo->getArcColor(),
-                              ARC_OPACITY);
-
+void RotateGizmo2DPainter::paintArcLabel(Gizmo2DProjector& projector,
+    const RotateGizmo* gizmo, const ViewportElementScaler* scaler)
+{
     Vector3Dd anchor;
+
     if ( gizmo->getArcLabelPosition(&anchor) ) {
         double p[2];
 
         if ( projector.projectPoint(anchor, p) ) {
-            out->addOverlayLabel((int)p[0], (int)p[1],
+            projector.getGizmo2DDrawList()->addOverlayLabel((int)p[0],
+                (int)p[1],
                 InputGizmo::format(gizmo->getArcSweepInDegrees(),
                     RotateGizmo::ANGLE_DECIMALS) + DEGREE_SIGN,
                 gizmo->getArcColor(),

@@ -143,7 +143,7 @@ static void setUniform1f(unsigned int program, const char* name, float v)
 }
 
 Jogl4DebuggerRenderer::Jogl4DebuggerRenderer(
-    MeshModel* model, OpenGL4LabelImageProvider* labelImageProvider)
+    MeshModel* model, LabelImageProvider* labelImageProvider)
     : model(model),
       vaoId(0), positionVboId(0), normalVboId(0), uvVboId(0), vertexCount(0),
       constantProgram(0), constantTexturedProgram(0), flatProgram(0), flatTexturedProgram(0),

@@ -54,16 +54,6 @@ private:
                                      const char* fsFile);
     static unsigned int compileShader(unsigned int type, const char* source);
     static java::String readTextFile(const java::String& path);
-    static void setMatrix(unsigned int programId, const char* name,
-                          const class Matrix4x4d& matrix);
-    static void setVector3(unsigned int programId, const char* name,
-                           const class Vector3Dd& value);
-    static void setColor(unsigned int programId, const char* name,
-                         const class ColorRgb& value);
-    static void setVector4(unsigned int programId, const char* name,
-                           const class Vector4Dd& value);
-    static void setInt(unsigned int programId, const char* name, int value);
-    static void setFloat(unsigned int programId, const char* name, float value);
 
 public:
     explicit OpenGL4SolidTextureRenderer(const java::String& shaderDirectory);

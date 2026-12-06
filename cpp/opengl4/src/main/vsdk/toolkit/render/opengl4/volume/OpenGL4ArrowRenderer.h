@@ -84,11 +84,6 @@ private:
     static void addNorm(java::ArrayList<float>& buf, float x, float y, float z);
     static void addUv(java::ArrayList<float>& buf, float u, float v);
     static void uploadBuffer(unsigned int bufferId, int attrib, int size, const java::ArrayList<float>& data);
-    static void setMatrix(unsigned int programId, const char* name, const Matrix4x4d& matrix);
-    static void setVector3(unsigned int programId, const char* name, const Vector3Dd& value);
-    static void setVector3(unsigned int programId, const char* name, const ColorRgb& value);
-    static void setInt(unsigned int programId, const char* name, int value);
-    static void setFloat(unsigned int programId, const char* name, float value);
 };
 
 #endif

@@ -11,7 +11,7 @@
 class Calligraphic2DBuffer;
 class Camera;
 class DebuggerModel;
-class OpenGL4LabelImageProvider;
+class LabelImageProvider;
 class PolyhedralBoundedSolid;
 class RGBImageUncompressed;
 
@@ -26,7 +26,7 @@ current one. The pending screenshot is a path (Java: a `File`, or null).
 class Jogl4DebuggerRenderer {
 public:
     Jogl4DebuggerRenderer(DebuggerModel* model,
-        OpenGL4LabelImageProvider* labels);
+        LabelImageProvider* labels);
 
     void requestScreenshot(const java::String& outputFile);
     void refreshCanvasAfterWindowModeChange();

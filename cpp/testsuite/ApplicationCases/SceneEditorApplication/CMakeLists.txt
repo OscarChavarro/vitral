@@ -338,7 +338,6 @@ set(SCENE_EDITOR_SHARED_SOURCES
     src/render/RaytracedViewportFrames.cpp
     src/render/ProjectedViewsDebugger.cpp
     src/render/BrepExportCache.cpp
-    src/render/ClipSpaceLineProjector.cpp
     src/render/ProjectedLinesViewBuilder.cpp
     src/render/ProjectedPolygonScanConverter.cpp
     src/render/ProjectedSurfacesViewBuilder.cpp

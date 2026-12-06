@@ -2,15 +2,15 @@ package vsdk.toolkit.render.jogl.gizmo;
 
 import com.jogamp.opengl.GL4;
 
-import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.gui.gizmo.CameraControlGizmo;
+import vsdk.toolkit.render.gizmo.CameraControlGizmo3DPainter;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 import vsdk.toolkit.render.jogl.Jogl4GeometryRenderer;
-import vsdk.toolkit.render.jogl.Jogl4LineRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 
 /**
@@ -21,33 +21,15 @@ The parts of the gizmo (26 boxes and the compass tube) are drawn with
 `Jogl4GeometryRenderer`, lit from the HUD camera and seen through it, in a
 GL viewport restricted to the area of the gizmo, with its own depth buffer
 (the depth of that area is cleared). Their edges are drawn as lines from
-their boundary representations (see `CameraControlGizmo.getEdgeSegments`).
+their boundary representations (see `CameraControlGizmo3DPainter`).
 An inactive gizmo is translucent: the fragments are blended with a constant
 alpha (the opacity of the gizmo), as the mesh shaders of the pipeline do not
-handle the opacity of materials. Labels depend on the way images are created
-and cached by the application, so they are delegated to a `LabelPainter`.
+handle the opacity of materials. The labels of the faces are drawn by the
+viewport window (see `CameraControlGizmo2DPainter.paintLabels`).
 
 All the OpenGL state changed is restored.
 */
 public class Jogl4CameraControlGizmoRenderer extends Jogl4Renderer {
-
-    /**
-    Draws the text of the label of a face of the cube.
-    */
-    public interface LabelPainter {
-        /**
-        @param gl OpenGL context
-        @param label text of the label
-        @param x horizontal pixel of the viewport (from its left) of the
-        center of the label
-        @param y vertical pixel of the viewport (from its top) of the center
-        of the label
-        */
-        void drawLabel(GL4 gl, String label, double x, double y);
-    }
-
-    private static final float EDGE_DEPTH_BIAS = -0.0005f;
-    private static final double MIN_LABEL_VISIBILITY = 0.3;
 
     private Jogl4CameraControlGizmoRenderer() {
     }
@@ -62,8 +44,6 @@ public class Jogl4CameraControlGizmoRenderer extends Jogl4Renderer {
     the bottom), of the lower left corner of the viewport
     @param viewportSizeY height of the viewport, in pixels
     @param lineWidth width of the edges, in pixels
-    @param labelPainter object that draws the labels of the faces; can be
-    null
     */
     public static void draw(
         GL4 gl,
@@ -71,8 +51,7 @@ public class Jogl4CameraControlGizmoRenderer extends Jogl4Renderer {
         int viewportStartX,
         int viewportStartY,
         int viewportSizeY,
-        float lineWidth,
-        LabelPainter labelPainter)
+        float lineWidth)
     {
         if ( gl == null || gizmo == null || !gizmo.isVisible() ) {
             return;
@@ -107,16 +86,8 @@ public class Jogl4CameraControlGizmoRenderer extends Jogl4Renderer {
 
         //-----------------------------------------------------------------
         Camera hud = gizmo.getHudCamera();
-        RendererConfiguration quality = new RendererConfiguration();
-        quality.setSurfaces(true);
-        quality.setWires(false);
-        quality.setTexture(false);
-        quality.setBumpMap(false);
-        quality.setNormals(false);
-        quality.setShadingType(RendererConfiguration.SHADING_TYPE_GOURAUD);
-
+        RendererConfiguration quality = CameraControlGizmo3DPainter.createPartsQuality();
         Matrix4x4d projection = hud.calculateProjectionMatrix();
-        ColorRgb lineColor = gizmo.getLineColor();
 
         // All the surfaces first, so their depth hides the edges behind them
         for ( int p = 0; p < CameraControlGizmo.NUMBER_OF_PARTS; p++ ) {
@@ -128,18 +99,9 @@ public class Jogl4CameraControlGizmoRenderer extends Jogl4Renderer {
                 (java.util.List<Light>)null,
                 part.getMaterial(), quality, null, null, local);
         }
-        for ( int p = 0; p < CameraControlGizmo.NUMBER_OF_PARTS; p++ ) {
-            float[] positions = gizmo.getEdgeSegments(p);
-            float[] colors = new float[positions.length];
-            for ( int i = 0; i < colors.length; i += 3 ) {
-                colors[i] = (float)lineColor.r();
-                colors[i + 1] = (float)lineColor.g();
-                colors[i + 2] = (float)lineColor.b();
-            }
-            Jogl4LineRenderer.drawLines(gl, projection, positions, colors,
-                lineWidth, EDGE_DEPTH_BIAS);
-        }
-
+        Gizmo3DDrawList edges = new Gizmo3DDrawList();
+        CameraControlGizmo3DPainter.paintEdges(edges, gizmo, lineWidth);
+        Jogl4Gizmo3DDrawListRenderer.draw(gl, edges, projection);
         //-----------------------------------------------------------------
         gl.glViewport(previousViewport[0], previousViewport[1],
             previousViewport[2], previousViewport[3]);
@@ -155,15 +117,6 @@ public class Jogl4CameraControlGizmoRenderer extends Jogl4Renderer {
             }
         }
 
-        if ( labelPainter != null ) {
-            for ( int face : gizmo.getFaceRegions() ) {
-                if ( gizmo.faceVisibility(face) < MIN_LABEL_VISIBILITY ) {
-                    continue;
-                }
-                double[] c = gizmo.projectToViewport(gizmo.getFaceLabelPosition(face));
-                labelPainter.drawLabel(gl, gizmo.getFaceLabel(face), c[0], c[1]);
-            }
-        }
         gl.glEnable(GL4.GL_DEPTH_TEST);
     }
 }

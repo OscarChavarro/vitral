@@ -13,7 +13,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.render.jogl.viewport.Jogl4LabelImageProvider;
+import vsdk.toolkit.render.LabelImageProvider;
 
 import gui.awt.AwtDrawingAreaController;
 import gui.awt.AwtDrawingAreaFeedback;
@@ -114,7 +114,7 @@ public class AwtJogl4ApplicationController
         Jogl4DrawingAreaRenderer renderer = new Jogl4DrawingAreaRenderer(
             model,
             awtFeedback,
-            new Jogl4LabelImageProvider() {
+            new LabelImageProvider() {
                 @Override
                 public RGBAImageUncompressed createLabelImage(String text, ColorRgb color, int fontSize) {
                     return AwtSystem.calculateLabelImage(text, color, fontSize);

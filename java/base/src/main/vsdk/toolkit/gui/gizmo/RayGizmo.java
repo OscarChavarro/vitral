@@ -12,10 +12,13 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.light.Light;
+import vsdk.toolkit.environment.light.PointLight;
 import vsdk.toolkit.environment.geometry.element.Intersection;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.volume.Arrow;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
+import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
@@ -519,6 +522,58 @@ public class RayGizmo extends Gizmo {
         Matrix4x4d thickness = new Matrix4x4d().scale(
             thicknessScale, thicknessScale, 1.0);
         return body.getTransformationMatrix().multiply(thickness);
+    }
+
+    /**
+     * Model matrix of the roll indicator fin (see
+     * {@link #buildRollIndicatorMesh()}): the one of the arrow (see
+     * {@link #getRollIndicatorModelMatrix(Camera)}), turned by the roll
+     * angle of the gizmo around the ray direction.
+     */
+    public Matrix4x4d getRollIndicatorTransformation(Camera camera) {
+        return getRollIndicatorModelMatrix(camera).multiply(
+            new Matrix4x4d().axisRotation(getRotationAngleInRadians(), 0, 0, 1));
+    }
+
+    /**
+     * @return the material of the roll indicator fin: a bright yellow
+     */
+    public static SimpleMaterial createRollIndicatorMaterial() {
+        SimpleMaterial m = new SimpleMaterial();
+        m = m.withAmbient(new ColorRgb(0.3, 0.3, 0.0));
+        m = m.withDiffuse(new ColorRgb(1.0, 0.9, 0.0));
+        m = m.withSpecular(new ColorRgb(1.0, 1.0, 0.8));
+        m = m.withPhongExponent(64.0);
+        return m;
+    }
+
+    /**
+     * @return the configuration the bodies of the gizmo are drawn with:
+     * lit surfaces, without wires, points nor textures
+     */
+    public static RendererConfiguration createSurfaceQuality() {
+        RendererConfiguration quality = new RendererConfiguration();
+        quality.setSurfaces(true);
+        quality.setWires(false);
+        quality.setPoints(false);
+        quality.setTexture(false);
+        quality.setBumpMap(false);
+        return quality;
+    }
+
+    /**
+     * @param lights lights of the scene, or null
+     * @param camera camera that views the gizmo
+     * @return the lights the gizmo is lit with: the ones of the scene, or a
+     * white light at the camera if there are none
+     */
+    public static List<Light> selectLights(List<Light> lights, Camera camera) {
+        if ( lights == null || lights.isEmpty() ) {
+            List<Light> headLight = new ArrayList<Light>();
+            headLight.add(new PointLight(camera.getPosition(), new ColorRgb(1, 1, 1)));
+            return headLight;
+        }
+        return lights;
     }
 
     private static SimpleMaterial materialFromColor(ColorRgb color) {

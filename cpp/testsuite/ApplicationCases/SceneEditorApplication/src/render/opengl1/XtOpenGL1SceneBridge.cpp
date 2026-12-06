@@ -65,7 +65,7 @@ public:
     /// An animation of the cameras is in course
     bool animationInCourse;
 
-    Impl(OpenGL1LabelImageProvider* labels,
+    Impl(LabelImageProvider* labels,
          XtOpenGL1SceneBridge::Listener* listener)
         : listener(listener), model(new ApplicationModel()),
           techniques(nullptr), renderer(nullptr), xlibRenderer(nullptr),
@@ -362,7 +362,7 @@ public:
 };
 
 XtOpenGL1SceneBridge::XtOpenGL1SceneBridge(
-    OpenGL1LabelImageProvider* labels, Listener* listener)
+    LabelImageProvider* labels, Listener* listener)
     : impl(new Impl(labels, listener))
 {
 }

@@ -6,11 +6,7 @@
 
 #include <X11/Xlib.h>
 
-#ifdef VITRAL_SCENE_EDITOR_OPENGL1
-#include "vsdk/toolkit/render/opengl1/OpenGL1LabelImageProvider.h"
-#else
-#include "vsdk/toolkit/render/opengl4/OpenGL4LabelImageProvider.h"
-#endif
+#include "vsdk/toolkit/render/LabelImageProvider.h"
 #include "application/XtSceneEditorOpenGLVariant.h"
 
 class RGBAImageUncompressed;
@@ -23,7 +19,7 @@ as the `Jogl4LabelImageProvider` of `AwtJogl4ApplicationController` does
 with `AwtSystem`. The images are cached, since the renderers ask for the
 same labels every frame.
 */
-class XlibLabelImageProvider : public XtOpenGLLabelImageProvider {
+class XlibLabelImageProvider : public LabelImageProvider {
 private:
     /** Key of a cached label: its text, font size and color */
     class Key {

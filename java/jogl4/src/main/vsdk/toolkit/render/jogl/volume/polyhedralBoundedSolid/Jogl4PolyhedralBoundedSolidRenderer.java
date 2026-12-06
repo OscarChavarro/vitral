@@ -1,5 +1,6 @@
 package vsdk.toolkit.render.jogl.volume.polyhedralBoundedSolid;
 
+import static vsdk.toolkit.render.jogl.Jogl4ShaderUniforms.*;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -767,53 +768,6 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
             return 1.0;
         }
         return value;
-    }
-
-    private static void setMatrix(GL4 gl, int programId, String name,
-                                  Matrix4x4d matrix)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniformMatrix4fv(loc, 1, false,
-                Jogl4MatrixRenderer.toColumnMajorFloatArray(matrix), 0);
-        }
-    }
-
-    private static void setVector3(GL4 gl, int programId, String name,
-                                   Vector3Dd value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform3f(loc, (float)value.x(), (float)value.y(),
-                (float)value.z());
-        }
-    }
-
-    private static void setVector3(GL4 gl, int programId, String name,
-                                   ColorRgb value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform3f(loc, (float)value.r(), (float)value.g(),
-                (float)value.b());
-        }
-    }
-
-    private static void setInt(GL4 gl, int programId, String name, int value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform1i(loc, value);
-        }
-    }
-
-    private static void setFloat(GL4 gl, int programId, String name,
-                                 float value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform1f(loc, value);
-        }
     }
 
     private static double clamp(double value, double min, double max)

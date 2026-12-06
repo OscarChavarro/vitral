@@ -4,17 +4,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
+#include "vsdk/toolkit/render/HomogeneousClipper.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DProjector.h"
-
-enum { NUMBER_OF_CLIP_PLANES = 6 };
-static const double CLIP_PLANES[NUMBER_OF_CLIP_PLANES][4] = {
-    { 1.0, 0.0, 0.0, 1.0 },
-    { -1.0, 0.0, 0.0, 1.0 },
-    { 0.0, 1.0, 0.0, 1.0 },
-    { 0.0, -1.0, 0.0, 1.0 },
-    { 0.0, 0.0, 1.0, 1.0 },
-    { 0.0, 0.0, -1.0, 1.0 }
-};
 
 Gizmo2DProjector::Gizmo2DProjector(const Camera* camera,
                                    Gizmo2DDrawList* gizmo2DDrawList)
@@ -22,6 +13,17 @@ Gizmo2DProjector::Gizmo2DProjector(const Camera* camera,
       width(camera->getViewportXSize()),
       height(camera->getViewportYSize()),
       gizmo2DDrawList(gizmo2DDrawList)
+{
+}
+
+Gizmo2DProjector::Gizmo2DProjector(const Matrix4x4d& projection,
+    double width, double height, Gizmo2DDrawList* gizmo2DDrawList)
+    : projection(projection), width(width), height(height),
+      gizmo2DDrawList(gizmo2DDrawList)
+{
+}
+
+Gizmo2DProjector::~Gizmo2DProjector()
 {
 }
 
@@ -37,17 +39,14 @@ void Gizmo2DProjector::addPolygon(const ArrayList<Vector3Dd>& vertices,
 {
     ArrayList<Vector4Dd> polygon;
     long i;
-    int p;
 
     polygon.ensureCapacity(vertices.size() + 6);
     for ( i = 0; i < vertices.size(); i++ ) {
         polygon.add(projection.multiply(Vector4Dd(vertices.get(i))));
     }
-    for ( p = 0; p < NUMBER_OF_CLIP_PLANES; p++ ) {
-        polygon = clip(polygon, CLIP_PLANES[p]);
-        if ( polygon.size() < 3 ) {
-            return;
-        }
+    polygon = HomogeneousClipper::clipPolygon(polygon);
+    if ( polygon.size() < 3 ) {
+        return;
     }
 
     long n = polygon.size();
@@ -70,9 +69,8 @@ void Gizmo2DProjector::addStrip(const ArrayList<Vector3Dd>& strip,
     const ColorRgb& color, double opacity)
 {
     long n = strip.size();
-    long i;
 
-    for ( i = 0; i + 3 < n; i += 2 ) {
+    for ( long i = 0; i + 3 < n; i += 2 ) {
         ArrayList<Vector3Dd> quad;
         quad.add(strip.get(i));
         quad.add(strip.get(i + 1));
@@ -93,9 +91,7 @@ void Gizmo2DProjector::addStrip(const ArrayList<Vector3Dd>& strip,
 void Gizmo2DProjector::addFanTriangles(const ArrayList<Vector3Dd>& fan,
     const ColorRgb& color, double opacity)
 {
-    long i;
-
-    for ( i = 1; i + 1 < fan.size(); i++ ) {
+    for ( long i = 1; i + 1 < fan.size(); i++ ) {
         ArrayList<Vector3Dd> triangle;
         triangle.add(fan.get(0));
         triangle.add(fan.get(i));
@@ -112,12 +108,11 @@ void Gizmo2DProjector::addFanAsPolygon(const ArrayList<Vector3Dd>& fan,
     }
 }
 
-void Gizmo2DProjector::addTriangles(const ArrayList<Vector3Dd>& triangles,
-    const ColorRgb& color, double opacity)
+void Gizmo2DProjector::addTriangles(
+    const ArrayList<Vector3Dd>& triangles, const ColorRgb& color,
+    double opacity)
 {
-    long i;
-
-    for ( i = 0; i + 2 < triangles.size(); i += 3 ) {
+    for ( long i = 0; i + 2 < triangles.size(); i += 3 ) {
         ArrayList<Vector3Dd> triangle;
         triangle.add(triangles.get(i));
         triangle.add(triangles.get(i + 1));
@@ -131,30 +126,12 @@ void Gizmo2DProjector::addTriangles(const ArrayList<Vector3Dd>& triangles,
 void Gizmo2DProjector::addSegment(const Vector3Dd& p0, const Vector3Dd& p1,
     const ColorRgb& color, double lineWidth, double depthBias)
 {
-    Vector4Dd start = projection.multiply(Vector4Dd(p0));
-    Vector4Dd end = projection.multiply(Vector4Dd(p1));
-    int i;
+    Vector4Dd start;
+    Vector4Dd end;
 
-    for ( i = 0; i < NUMBER_OF_CLIP_PLANES; i++ ) {
-        double d0 = evaluate(CLIP_PLANES[i], start);
-        double d1 = evaluate(CLIP_PLANES[i], end);
-
-        if ( d0 < 0.0 && d1 < 0.0 ) {
-            return;
-        }
-        if ( d0 < 0.0 || d1 < 0.0 ) {
-            double denominator = d0 - d1;
-            if ( fabs(denominator) < VSDK::EPSILON ) {
-                return;
-            }
-            Vector4Dd intersection = interpolate(start, end, d0 / denominator);
-            if ( d0 < 0.0 ) {
-                start = intersection;
-            }
-            else {
-                end = intersection;
-            }
-        }
+    if ( !HomogeneousClipper::clipSegment(projection.multiply(Vector4Dd(p0)),
+             projection.multiply(Vector4Dd(p1)), start, end) ) {
+        return;
     }
     Vector4Dd a = start.dividedByW();
     Vector4Dd b = end.dividedByW();
@@ -163,7 +140,7 @@ void Gizmo2DProjector::addSegment(const Vector3Dd& p0, const Vector3Dd& p1,
 }
 
 BOOLEAN Gizmo2DProjector::projectPoint(const Vector3Dd& p,
-                                       double outPixel[2]) const
+                                    double outPixel[2]) const
 {
     Vector4Dd clipped = projection.multiply(Vector4Dd(p));
 
@@ -187,45 +164,4 @@ double Gizmo2DProjector::toPixelX(double ndcX) const
 double Gizmo2DProjector::toPixelY(double ndcY) const
 {
     return (1.0 - ndcY) / 2.0 * height;
-}
-
-/**
-Sutherland-Hodgman clipping of a polygon against one plane of the
-homogeneous view volume.
-*/
-ArrayList<Vector4Dd> Gizmo2DProjector::clip(
-    const ArrayList<Vector4Dd>& polygon, const double plane[4])
-{
-    ArrayList<Vector4Dd> result;
-    long n = polygon.size();
-    long i;
-
-    result.ensureCapacity(n + 2);
-    for ( i = 0; i < n; i++ ) {
-        const Vector4Dd& current = polygon.get(i);
-        const Vector4Dd& next = polygon.get((i + 1) % n);
-        double dc = evaluate(plane, current);
-        double dn = evaluate(plane, next);
-
-        if ( dc >= 0.0 ) {
-            result.add(current);
-        }
-        if ( (dc >= 0.0) != (dn >= 0.0) ) {
-            result.add(interpolate(current, next, dc / (dc - dn)));
-        }
-    }
-    return result;
-}
-
-Vector4Dd Gizmo2DProjector::interpolate(const Vector4Dd& a,
-                                        const Vector4Dd& b, double t)
-{
-    return a.multiply(1.0 - t).add(b.multiply(t));
-}
-
-double Gizmo2DProjector::evaluate(const double plane[4],
-                                  const Vector4Dd& point)
-{
-    return plane[0] * point.x() + plane[1] * point.y() +
-        plane[2] * point.z() + plane[3] * point.w();
 }

@@ -9,26 +9,22 @@ CMakeLists.txt): `VITRAL_SCENE_EDITOR_OPENGL1` selects the OpenGL 1.2 fixed
 function pipeline, otherwise the OpenGL 4.1 core profile is used.
 */
 #ifdef VITRAL_SCENE_EDITOR_OPENGL1
-class OpenGL1LabelImageProvider;
 class XtOpenGL1ApplicationController;
 class XtOpenGL1GuiEventExecutor;
 class XtOpenGL1SceneBridge;
 class XtOpenGL1SceneEditorApplication;
 class XtOpenGL1VitralEditorMCP;
-typedef OpenGL1LabelImageProvider XtOpenGLLabelImageProvider;
 typedef XtOpenGL1ApplicationController XtOpenGLApplicationController;
 typedef XtOpenGL1GuiEventExecutor XtOpenGLGuiEventExecutor;
 typedef XtOpenGL1SceneBridge XtOpenGLSceneBridge;
 typedef XtOpenGL1SceneEditorApplication XtOpenGLSceneEditorApplication;
 typedef XtOpenGL1VitralEditorMCP XtOpenGLVitralEditorMCP;
 #else
-class OpenGL4LabelImageProvider;
 class XtOpenGL4ApplicationController;
 class XtOpenGL4GuiEventExecutor;
 class XtOpenGL4SceneBridge;
 class XtOpenGL4SceneEditorApplication;
 class XtOpenGL4VitralEditorMCP;
-typedef OpenGL4LabelImageProvider XtOpenGLLabelImageProvider;
 typedef XtOpenGL4ApplicationController XtOpenGLApplicationController;
 typedef XtOpenGL4GuiEventExecutor XtOpenGLGuiEventExecutor;
 typedef XtOpenGL4SceneBridge XtOpenGLSceneBridge;

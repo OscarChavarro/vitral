@@ -16,7 +16,7 @@ public:
     C++ counterpart of Java's `AwtSystem.calculateLabelImage`: rasterizes a
     text with FreeType 2 (GLFW has no text facilities of its own), so GLFW
     applications can feed OpenGL4 label renderers (i.e. through an
-    `OpenGL4LabelImageProvider`). Like the GTK4 provider, the first row of
+    `LabelImageProvider`). Like the GTK4 provider, the first row of
     the image is the bottom one, as OpenGL expects.
     Without FreeType support, or when no font is found, the image is a
     single transparent pixel.

@@ -1,147 +1,353 @@
-#include <cstdio>
+#include <cmath>
+
+#include <glad/gl.h>
+
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/camera/Camera.h"
-#include "vsdk/toolkit/environment/geometry/volume/Arrow.h"
-#include "vsdk/toolkit/environment/scene/SimpleBody.h"
-#include "java/lang/Math.h"
 #include "vsdk/toolkit/gui/gizmo/CameraControlGizmo.h"
 #include "vsdk/toolkit/gui/gizmo/InputGizmo.h"
-#include "vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.h"
 #include "vsdk/toolkit/gui/gizmo/RotateGizmo.h"
 #include "vsdk/toolkit/gui/gizmo/TranslateGizmo.h"
-#include "vsdk/toolkit/gui/viewport/ViewportElementScaler.h"
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
+#include "vsdk/toolkit/gui/viewport/ViewportElementScaler.h"
 #include "vsdk/toolkit/gui/viewport/ViewportSet.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/render/LabelImageProvider.h"
+#include "vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
+#include "vsdk/toolkit/render/gizmo/InputGizmo2DPainter.h"
+#include "vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainter.h"
+#include "vsdk/toolkit/render/gizmo/RotateGizmo2DPainter.h"
+#include "vsdk/toolkit/render/gizmo/TranslateGizmo2DPainter.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
-#include "vsdk/toolkit/render/opengl4/OpenGL4LabelImageProvider.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LineRenderer.h"
-#include "vsdk/toolkit/render/opengl4/OpenGL4ColoredPrimitiveRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ViewportWindow.h"
 #include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4CameraControlGizmoRenderer.h"
-#include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4InputGizmoRenderer.h"
+#include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4Gizmo2DDrawListRenderer.h"
+#include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4Gizmo3DDrawListRenderer.h"
 
-/**
-Services of a viewport window for the renderer of its input gizmo: label
-images from the provider of the window, drawn relative to the viewport.
-*/
-class OpenGL4InputGizmoHost : public OpenGL4InputGizmoRenderer::Host {
-private:
-    OpenGL4ViewportWindow* window;
-    OpenGL4LabelImageProvider* labels;
+OpenGL4ViewportWindow::OpenGL4ViewportWindow(ViewportSet* set,
+    Viewport* viewport, LabelImageProvider* labels)
+    : set(set), viewport(viewport), labels(labels), titleImage(nullptr),
+      titleFontSize(0),
+      referenceFrameOverlay(new OpenGL4Gizmo2DDrawListRenderer(labels)),
+      translateGizmoOverlay(new OpenGL4Gizmo2DDrawListRenderer(labels)),
+      rotateGizmoOverlay(new OpenGL4Gizmo2DDrawListRenderer(labels)),
+      inputGizmoOverlay(new OpenGL4Gizmo2DDrawListRenderer(labels)),
+      cameraControlGizmoOverlay(new OpenGL4Gizmo2DDrawListRenderer(labels))
+{
+}
 
-public:
-    OpenGL4InputGizmoHost(OpenGL4ViewportWindow* window,
-                          OpenGL4LabelImageProvider* labels)
-        : window(window), labels(labels) {}
+OpenGL4ViewportWindow::~OpenGL4ViewportWindow()
+{
+    delete referenceFrameOverlay;
+    delete translateGizmoOverlay;
+    delete rotateGizmoOverlay;
+    delete inputGizmoOverlay;
+    delete cameraControlGizmoOverlay;
+    delete titleImage;
+}
 
-    RGBAImageUncompressed* createLabelImage(const java::String& text,
-        const ColorRgb& color, int fontSize) override
-    {
-        return labels->createLabelImage(text, color, fontSize);
+Viewport* OpenGL4ViewportWindow::getViewport() const
+{
+    return viewport;
+}
+
+int OpenGL4ViewportWindow::getRenderMode() const
+{
+    return viewport->getRenderMode();
+}
+
+int OpenGL4ViewportWindow::getViewportStartX() const
+{
+    return viewport->getPixelStartX();
+}
+
+int OpenGL4ViewportWindow::getViewportStartY() const
+{
+    return viewport->getPixelStartY();
+}
+
+int OpenGL4ViewportWindow::getViewportSizeX() const
+{
+    return viewport->getPixelSizeX();
+}
+
+int OpenGL4ViewportWindow::getViewportSizeY() const
+{
+    return viewport->getPixelSizeY();
+}
+
+bool OpenGL4ViewportWindow::isSelected() const
+{
+    return set->isSelected(viewport);
+}
+
+bool OpenGL4ViewportWindow::isActive() const
+{
+    return viewport->isActive();
+}
+
+Camera* OpenGL4ViewportWindow::getCamera() const
+{
+    return viewport->getActiveCamera();
+}
+
+RendererConfiguration* OpenGL4ViewportWindow::getRendererConfiguration() const
+{
+    return viewport->getRendererConfiguration();
+}
+
+void OpenGL4ViewportWindow::toggleGrid()
+{
+    viewport->toggleGrid();
+}
+
+void OpenGL4ViewportWindow::drawReferenceBase()
+{
+    ViewportElementScaler* elementScaler = set->getElementScaler();
+
+    referenceFrameGizmo.applyScale(elementScaler);
+
+    Matrix4x4d cameraRotation = getCamera()->getRotation();
+    Gizmo2DDrawList labelList;
+
+    OpenGL4Gizmo3DDrawListRenderer::drawReferenceFrameGizmo(
+        &referenceFrameGizmo, cameraRotation, viewport->getPixelStartX(),
+        viewport->getPixelStartY());
+    if ( labels != nullptr ) {
+        ReferenceFrameGizmo2DPainter::paintLabels(&labelList,
+            &referenceFrameGizmo, cameraRotation, viewport->getPixelSizeY(),
+            elementScaler);
+        drawOverlay(referenceFrameOverlay, labelList);
     }
+}
 
-    void drawLabelImage(RGBAImageUncompressed* image, int x, int y) override
-    {
-        window->drawLabel(image, window->getViewportStartX() + x,
-            window->getViewportStartY() + y);
+void OpenGL4ViewportWindow::drawOverlay(
+    OpenGL4Gizmo2DDrawListRenderer* overlay, const Gizmo2DDrawList& list)
+{
+    overlay->draw(list, viewport->getPixelStartX(), viewport->getPixelStartY(),
+        viewport->getPixelSizeX(), viewport->getPixelSizeY(),
+        set->getSizeXInPixels(), set->getSizeYInPixels());
+}
+
+void OpenGL4ViewportWindow::drawGrid()
+{
+    if ( !viewport->isShowGrid() || getCamera() == nullptr ) {
+        return;
     }
+    java::ArrayList<float> p;
+    java::ArrayList<float> c;
 
-    void discardLabelImage(RGBAImageUncompressed* image) override
-    {
-        OpenGL4ImageRenderer::unload(image);
-        delete image;
-    }
-};
-OpenGL4ViewportWindow::OpenGL4ViewportWindow(ViewportSet*s,Viewport*v,OpenGL4LabelImageProvider*l):set(s),viewport(v),labels(l),titleImage(0),cameraControlGizmoLabelFontSize(0),inputGizmoHost(0),inputGizmoRenderer(0){if(l){inputGizmoHost=new OpenGL4InputGizmoHost(this,l);inputGizmoRenderer=new OpenGL4InputGizmoRenderer(inputGizmoHost,s,v);}}OpenGL4ViewportWindow::~OpenGL4ViewportWindow(){for(long k=0;k<cameraControlGizmoLabelImageList.size();k++)delete cameraControlGizmoLabelImageList.get(k);delete inputGizmoRenderer;delete inputGizmoHost;delete titleImage;}Viewport*OpenGL4ViewportWindow::getViewport()const{return viewport;}int OpenGL4ViewportWindow::getRenderMode()const{return viewport->getRenderMode();}int OpenGL4ViewportWindow::getViewportStartX()const{return viewport->getPixelStartX();}int OpenGL4ViewportWindow::getViewportStartY()const{return viewport->getPixelStartY();}int OpenGL4ViewportWindow::getViewportSizeX()const{return viewport->getPixelSizeX();}int OpenGL4ViewportWindow::getViewportSizeY()const{return viewport->getPixelSizeY();}bool OpenGL4ViewportWindow::isSelected()const{return set->isSelected(viewport);}bool OpenGL4ViewportWindow::isActive()const{return viewport->isActive();}Camera*OpenGL4ViewportWindow::getCamera()const{return viewport->getActiveCamera();}RendererConfiguration*OpenGL4ViewportWindow::getRendererConfiguration()const{return viewport->getRendererConfiguration();}void OpenGL4ViewportWindow::toggleGrid(){viewport->toggleGrid();}
-void OpenGL4ViewportWindow::drawGrid(){if(!viewport->isShowGrid()||!getCamera())return;java::ArrayList<float>p,c;for(int i=-7;i<=7;i++){p.add(i);p.add(-7);p.add(0);p.add(i);p.add(7);p.add(0);p.add(-7);p.add(i);p.add(0);p.add(7);p.add(i);p.add(0);for(int k=0;k<4;k++){float x=i?0.37f:0;c.add(x);c.add(x);c.add(x);} }OpenGL4LineRenderer::drawLines(getCamera()->calculateProjectionMatrix(),p,c,1);}
-void OpenGL4ViewportWindow::drawLabel(RGBAImageUncompressed*i,int x,int y){if(!i)return;GLint old[4];glGetIntegerv(GL_VIEWPORT,old);int sw=set->getSizeXInPixels(),sh=set->getSizeYInPixels();float x0=x,y0=y,x1=x+i->getXSize(),y1=y+i->getYSize();float p[]={x0,y0,0,x1,y0,0,x1,y1,0,x0,y0,0,x1,y1,0,x0,y1,0};float uv[]={0,0,1,0,1,1,0,0,1,1,0,1};Matrix4x4d m=Matrix4x4d::identityMatrix().withVal(0,0,2.0/sw).withVal(0,3,-1).withVal(1,1,2.0/sh).withVal(1,3,-1);float*mf=m.exportToFloatArrayColumnOrder();glViewport(0,0,sw,sh);glEnable(GL_SCISSOR_TEST);glScissor(viewport->getPixelStartX(),viewport->getPixelStartY(),viewport->getPixelSizeX(),viewport->getPixelSizeY());glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);OpenGL4ImageRenderer::drawTexturedQuad(OpenGL4ImageRenderer::activate(i),mf,p,6,uv,6,1,1,1);delete[]mf;glDisable(GL_BLEND);glDisable(GL_SCISSOR_TEST);glEnable(GL_DEPTH_TEST);glViewport(old[0],old[1],old[2],old[3]);}
-void OpenGL4ViewportWindow::drawReferenceBase(){ReferenceFrameGizmo g;g.applyScale(set->getElementScaler());if(!g.isVisible())return;GLint old[4];glGetIntegerv(GL_VIEWPORT,old);int size=g.getSizeInPixels();glViewport(viewport->getPixelStartX(),viewport->getPixelStartY(),size,size);glDisable(GL_DEPTH_TEST);for(int a=0;a<ReferenceFrameGizmo::NUMBER_OF_AXES;a++){Vector3Dd strip[4];g.buildAxisStrip(a,getCamera()->getRotation(),strip);java::ArrayList<float>p,c;ColorRgb color=g.getAxisColor(a);for(int i=0;i<4;i++){p.add(strip[i].x());p.add(strip[i].y());p.add(strip[i].z());c.add(color.r());c.add(color.g());c.add(color.b());c.add(1);}OpenGL4ColoredPrimitiveRenderer::draw(Matrix4x4d::identityMatrix(),GL_TRIANGLE_STRIP,p,c);}glViewport(old[0],old[1],old[2],old[3]);glEnable(GL_DEPTH_TEST);if(labels){Matrix4x4d orientation=g.estimateOrientation(getCamera()->getRotation());int font=set->getElementScaler()->scaleSize(12);for(int a=0;a<ReferenceFrameGizmo::NUMBER_OF_AXES;a++){Vector3Dd p=orientation.multiply(g.getLabelPosition(a));RGBAImageUncompressed*i=labels->createLabelImage(g.getAxisLabel(a),g.getAxisColor(a),font);drawLabel(i,viewport->getPixelStartX()+(int)((p.x()+1)*size/2),viewport->getPixelStartY()+(int)((p.y()+1)*size/2));OpenGL4ImageRenderer::unload(i);delete i;}}}
-void OpenGL4ViewportWindow::drawTitle(){if(!labels)return;java::String text=set->getTitleFor(viewport);if(!titleImage||!text.equals(titleText)){if(titleImage){OpenGL4ImageRenderer::unload(titleImage);delete titleImage;}titleText=text;titleImage=labels->createLabelImage(text,set->getTitleColorFor(viewport),set->getElementScaler()->scaleSize(14));}if(titleImage){int x=viewport->getPixelStartX()+4,y=viewport->getPixelStartY()+viewport->getPixelSizeY()-titleImage->getYSize()-1;drawLabel(titleImage,x,y);viewport->setTitleArea(4,1,titleImage->getXSize(),titleImage->getYSize());}}
-void OpenGL4ViewportWindow::drawLabelsForTranslateGizmo(TranslateGizmo*g){if(!labels||!g)return;java::ArrayList<SimpleBody*>&b=g->getElements();for(int a=0;a<3&&a<b.size();a++){SimpleBody*body=b.get(a);if(!body||!body->getGeometry())continue;double z=1;Arrow*arrow=dynamic_cast<Arrow*>(body->getGeometry());if(arrow)z=(arrow->getHeadLength()+arrow->getBaseLength())*1.1;Vector3Dd world=body->getTransformationMatrix().multiply(Vector3Dd(0,0,z)),projected;if(!getCamera()->projectPointUsingRayMethod(world,&projected))continue;ColorRgb color=g->isAxisHighlighted(a)?ColorRgb(1,1,0):ColorRgb(a==0, a==1, a==2);const char*axis=a==0?"X":(a==1?"Y":"Z");RGBAImageUncompressed*i=labels->createLabelImage(axis,color,set->getElementScaler()->scaleSize(12));int wx=viewport->getPixelStartX()+(int)projected.x()-3;int wy=viewport->getPixelStartY()+viewport->getPixelSizeY()-(int)projected.y()-i->getYSize()+12;drawLabel(i,wx,wy);OpenGL4ImageRenderer::unload(i);delete i;}}
-void OpenGL4ViewportWindow::drawLabelForRotateGizmoArc(RotateGizmo*g){if(!labels||!g)return;Vector3Dd anchor,projected;if(!g->getArcLabelPosition(&anchor)||!getCamera()->projectPointUsingRayMethod(anchor,&projected))return;char text[64];snprintf(text,sizeof(text),"%.*f deg",RotateGizmo::ANGLE_DECIMALS,g->getArcSweepInDegrees());RGBAImageUncompressed*i=labels->createLabelImage(text,g->getArcColor(),set->getElementScaler()->scaleSize(16));int wx=viewport->getPixelStartX()+(int)projected.x()-i->getXSize()/2;int wy=viewport->getPixelStartY()+viewport->getPixelSizeY()-(int)projected.y()-i->getYSize()/2;drawLabel(i,wx,wy);OpenGL4ImageRenderer::unload(i);delete i;}
-void OpenGL4ViewportWindow::drawInputGizmo(InputGizmo*g){if(inputGizmoRenderer)inputGizmoRenderer->draw(g);}
-void OpenGL4ViewportWindow::disposeGlResources(){for(long k=0;k<cameraControlGizmoLabelImageList.size();k++)OpenGL4ImageRenderer::unload(cameraControlGizmoLabelImageList.get(k));if(titleImage)OpenGL4ImageRenderer::unload(titleImage);if(inputGizmoRenderer)inputGizmoRenderer->disposeGlResources();}void OpenGL4ViewportWindow::invalidateGlResources(){}
+    for ( int i = -7; i <= 7; i++ ) {
+        float gray = i != 0 ? 0.37f : 0.0f;
 
-namespace {
-
-/**
-Draws the labels of the faces of a camera control gizmo with the cached
-label images of a viewport window, centered at the given positions.
-*/
-class OpenGL4CameraControlGizmoLabelPainter :
-    public OpenGL4CameraControlGizmoRenderer::LabelPainter {
-private:
-    OpenGL4ViewportWindow* window;
-    CameraControlGizmo* gizmo;
-    Viewport* viewport;
-
-public:
-    OpenGL4CameraControlGizmoLabelPainter(OpenGL4ViewportWindow* w,
-        CameraControlGizmo* g, Viewport* v) : window(w), gizmo(g), viewport(v)
-    {
-    }
-
-    virtual void drawLabel(const java::String& label, double x, double y)
-    {
-        RGBAImageUncompressed* image =
-            window->cameraControlGizmoLabelImage(label, gizmo);
-        if ( image == nullptr ) {
-            return;
+        p.add(i); p.add(-7); p.add(0);
+        p.add(i); p.add(7); p.add(0);
+        p.add(-7); p.add(i); p.add(0);
+        p.add(7); p.add(i); p.add(0);
+        for ( int k = 0; k < 4; k++ ) {
+            c.add(gray); c.add(gray); c.add(gray);
         }
-        // Centered; the y given (from the top) is the lower edge of the
-        // image, and drawLabel takes the lower left corner in pixels of the
-        // surface (from the bottom)
-        int ix = (int)java::Math::round(x - image->getXSize() / 2.0);
-        int iy = (int)java::Math::round(y + image->getYSize() / 2.0);
-        window->drawLabel(image, viewport->getPixelStartX() + ix,
-            viewport->getPixelStartY() + viewport->getPixelSizeY() - iy);
     }
-};
-
+    OpenGL4LineRenderer::drawLines(getCamera()->calculateProjectionMatrix(),
+                                   p, c, 1);
 }
 
-void OpenGL4ViewportWindow::clearCameraControlGizmoLabelImages()
+/**
+Draws a label image with its lower left corner at a position of the
+surface, in window coordinates, as a textured quad over the whole surface of
+the viewport set, clipped to the area of this viewport with the scissor
+test. The state changed is restored.
+*/
+void OpenGL4ViewportWindow::drawLabelImage(RGBAImageUncompressed* image,
+    double windowX, double windowY)
 {
-    for ( long k = 0; k < cameraControlGizmoLabelImageList.size(); k++ ) {
-        OpenGL4ImageRenderer::unload(cameraControlGizmoLabelImageList.get(k));
-        delete cameraControlGizmoLabelImageList.get(k);
+    if ( image == nullptr ) {
+        return;
     }
-    cameraControlGizmoLabelImageList.clear();
-    cameraControlGizmoLabelImages.clear();
+    GLint currentViewport[4];
+    GLint previousScissor[4];
+
+    glGetIntegerv(GL_VIEWPORT, currentViewport);
+    int surfaceWidth = set->getSizeXInPixels();
+    int surfaceHeight = set->getSizeYInPixels();
+    if ( surfaceWidth <= 0 || surfaceHeight <= 0 ) {
+        surfaceWidth = currentViewport[0] + currentViewport[2];
+        surfaceHeight = currentViewport[1] + currentViewport[3];
+    }
+
+    int texture = OpenGL4ImageRenderer::activate(image);
+    // As Java Math.round
+    float x0 = (float)std::floor(windowX + 0.5);
+    float y0 = (float)std::floor(windowY + 0.5);
+    float x1 = x0 + image->getXSize();
+    float y1 = y0 + image->getYSize();
+
+    // Window coordinates to clip space
+    Matrix4x4d toClip = Matrix4x4d::identityMatrix()
+        .withVal(0, 0, 2.0 / surfaceWidth).withVal(0, 3, -1.0)
+        .withVal(1, 1, 2.0 / surfaceHeight).withVal(1, 3, -1.0);
+    float positions[18] = {
+        x0, y0, 0,  x1, y0, 0,  x1, y1, 0,
+        x0, y0, 0,  x1, y1, 0,  x0, y1, 0
+    };
+    float uvs[12] = {
+        0, 0,  1, 0,  1, 1,
+        0, 0,  1, 1,  0, 1
+    };
+    GLboolean scissorWasEnabled = glIsEnabled(GL_SCISSOR_TEST);
+    glGetIntegerv(GL_SCISSOR_BOX, previousScissor);
+
+    glViewport(0, 0, surfaceWidth, surfaceHeight);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(viewport->getPixelStartX(), viewport->getPixelStartY(),
+              viewport->getPixelSizeX(), viewport->getPixelSizeY());
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    float* matrix = toClip.exportToFloatArrayColumnOrder();
+    OpenGL4ImageRenderer::drawTexturedQuad(texture, matrix, positions, 6, uvs,
+                                           6, 1.0f, 1.0f, 1.0f);
+    delete[] matrix;
+
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+    glScissor(previousScissor[0], previousScissor[1], previousScissor[2],
+              previousScissor[3]);
+    if ( !scissorWasEnabled ) {
+        glDisable(GL_SCISSOR_TEST);
+    }
+    glViewport(currentViewport[0], currentViewport[1], currentViewport[2],
+               currentViewport[3]);
 }
 
-RGBAImageUncompressed* OpenGL4ViewportWindow::cameraControlGizmoLabelImage(
-    const java::String& label, CameraControlGizmo* gizmo)
+void OpenGL4ViewportWindow::drawTitle()
 {
-    RGBAImageUncompressed** cached = cameraControlGizmoLabelImages.get(label);
-    if ( cached != nullptr ) {
-        return *cached;
-    }
     if ( labels == nullptr ) {
-        return nullptr;
+        return;
     }
-    RGBAImageUncompressed* image = labels->createLabelImage(label,
-        gizmo->getLabelColor(), cameraControlGizmoLabelFontSize);
-    if ( image != nullptr ) {
-        cameraControlGizmoLabelImages.put(label, image);
-        cameraControlGizmoLabelImageList.add(image);
+    updateTitleImage();
+    if ( titleImage == nullptr ) {
+        return;
     }
-    return image;
+
+    ViewportElementScaler* elementScaler = set->getElementScaler();
+    int borderx = elementScaler->scaleSize(BASE_TITLE_BORDER_X);
+    int bordery = elementScaler->scaleSize(BASE_TITLE_BORDER_Y);
+
+    // The area of the title (its border included, so it can be easily
+    // pointed) is informed to the model, for interaction
+    viewport->setTitleArea(0, 0, titleImage->getXSize() + 2*borderx,
+                           titleImage->getYSize() + 2*bordery);
+
+    drawLabelImage(titleImage, viewport->getPixelStartX() + borderx,
+        viewport->getPixelStartY() + viewport->getPixelSizeY() -
+        (titleImage->getYSize() + bordery));
+}
+
+/**
+The title is given by the viewport set (it follows the active camera and the
+language selected by the user), its color is configured in the viewport set
+(it depends on whether the viewport is selected) and its size depends on the
+screen resolution (see `ViewportElementScaler`), so the image is regenerated
+whenever any of them changes.
+*/
+void OpenGL4ViewportWindow::updateTitleImage()
+{
+    java::String currentTitle = set->getTitleFor(viewport);
+    ColorRgb currentColor = set->getTitleColorFor(viewport);
+    int currentFontSize =
+        set->getElementScaler()->scaleSize(BASE_TITLE_FONT_SIZE);
+
+    if ( titleImage == nullptr || !currentTitle.equals(title) ||
+         currentColor.distance(titleColor) > 0.0 ||
+         currentFontSize != titleFontSize ) {
+        title = currentTitle;
+        titleColor = currentColor;
+        titleFontSize = currentFontSize;
+        if ( titleImage != nullptr ) {
+            OpenGL4ImageRenderer::unload(titleImage);
+            delete titleImage;
+        }
+        titleImage = labels->createLabelImage(title, titleColor,
+                                              titleFontSize);
+    }
 }
 
 void OpenGL4ViewportWindow::drawCameraControlGizmo(CameraControlGizmo* gizmo)
 {
     ViewportElementScaler* elementScaler = set->getElementScaler();
-    int fontSize = elementScaler->scaleSize(BASE_CAMERA_CONTROL_GIZMO_LABEL_FONT_SIZE);
+    Gizmo2DDrawList labelList;
 
-    if ( fontSize != cameraControlGizmoLabelFontSize ) {
-        clearCameraControlGizmoLabelImages();
-        cameraControlGizmoLabelFontSize = fontSize;
-    }
-    OpenGL4CameraControlGizmoLabelPainter painter(this, gizmo, viewport);
     OpenGL4CameraControlGizmoRenderer::draw(gizmo,
         viewport->getPixelStartX(), viewport->getPixelStartY(),
-        viewport->getPixelSizeY(), (float)elementScaler->scaleLength(1.0),
-        &painter);
+        viewport->getPixelSizeY(), (float)elementScaler->scaleLength(1.0));
+    if ( labels != nullptr ) {
+        CameraControlGizmo2DPainter::paintLabels(&labelList, gizmo,
+                                                 elementScaler);
+        drawOverlay(cameraControlGizmoOverlay, labelList);
+    }
+}
+
+void OpenGL4ViewportWindow::drawLabelsForTranslateGizmo(TranslateGizmo* gizmo)
+{
+    if ( labels == nullptr ) {
+        return;
+    }
+    Gizmo2DDrawList labelList;
+
+    TranslateGizmo2DPainter::paintLabels(&labelList, gizmo, getCamera(),
+                                         set->getElementScaler());
+    drawOverlay(translateGizmoOverlay, labelList);
+}
+
+void OpenGL4ViewportWindow::drawLabelForRotateGizmoArc(RotateGizmo* gizmo)
+{
+    if ( labels == nullptr ) {
+        return;
+    }
+    Gizmo2DDrawList labelList;
+
+    RotateGizmo2DPainter::paintArcLabel(&labelList, gizmo, getCamera(),
+                                        set->getElementScaler());
+    drawOverlay(rotateGizmoOverlay, labelList);
+}
+
+void OpenGL4ViewportWindow::drawInputGizmo(InputGizmo* gizmo)
+{
+    if ( labels == nullptr || gizmo == nullptr ) {
+        return;
+    }
+    Gizmo2DDrawList list;
+
+    InputGizmo2DPainter::paint(&list, gizmo, viewport->getPixelSizeX(),
+        viewport->getPixelSizeY(), set->getElementScaler(),
+        *inputGizmoOverlay->getLabelImageCache());
+    drawOverlay(inputGizmoOverlay, list);
+}
+
+void OpenGL4ViewportWindow::disposeGlResources()
+{
+    referenceFrameOverlay->disposeGlResources();
+    translateGizmoOverlay->disposeGlResources();
+    rotateGizmoOverlay->disposeGlResources();
+    inputGizmoOverlay->disposeGlResources();
+    cameraControlGizmoOverlay->disposeGlResources();
+    if ( titleImage != nullptr ) {
+        OpenGL4ImageRenderer::unload(titleImage);
+    }
+}
+
+void OpenGL4ViewportWindow::invalidateGlResources()
+{
+    referenceFrameOverlay->invalidateGlResources();
+    translateGizmoOverlay->invalidateGlResources();
+    rotateGizmoOverlay->invalidateGlResources();
+    inputGizmoOverlay->invalidateGlResources();
+    cameraControlGizmoOverlay->invalidateGlResources();
+    if ( titleImage != nullptr ) {
+        OpenGL4ImageRenderer::forget(titleImage);
+    }
 }

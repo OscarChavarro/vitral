@@ -1,5 +1,6 @@
 package vsdk.toolkit.render.jogl;
 
+import static vsdk.toolkit.render.jogl.Jogl4ShaderUniforms.*;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2ES2;
 import com.jogamp.opengl.GL2GL3;
@@ -119,7 +120,7 @@ public final class Jogl4SolidTextureRenderer {
             Light light = lights.get(i);
             if ( light != null ) {
                 setVector3(gl, programId, "lightPositionsGlobal[" + i + "]", light.getPosition());
-                setColor(gl, programId, "lightColorsGlobal[" + i + "]", light.getEmission());
+                setVector3(gl, programId, "lightColorsGlobal[" + i + "]", light.getEmission());
             }
         }
 
@@ -228,7 +229,7 @@ public final class Jogl4SolidTextureRenderer {
 
         if ( quality.isWiresSet() ) {
             setInt(gl, programId, "constantColorEnabled", 1);
-            setColor(gl, programId, "constantColor", quality.getWireColor());
+            setVector3(gl, programId, "constantColor", quality.getWireColor());
             gl.glEnable(GL2GL3.GL_POLYGON_OFFSET_LINE);
             gl.glPolygonOffset(LINE_POLYGON_OFFSET_FACTOR, LINE_POLYGON_OFFSET_UNITS);
             gl.glPolygonMode(GL.GL_FRONT_AND_BACK, GL2GL3.GL_LINE);
@@ -241,7 +242,7 @@ public final class Jogl4SolidTextureRenderer {
 
         if ( quality.isPointsSet() ) {
             setInt(gl, programId, "constantColorEnabled", 1);
-            setColor(gl, programId, "constantColor", POINT_COLOR);
+            setVector3(gl, programId, "constantColor", POINT_COLOR);
             gl.glPolygonMode(GL.GL_FRONT_AND_BACK, GL2GL3.GL_FILL);
             gl.glPointSize(POINT_SIZE);
             gl.glDepthMask(false);
@@ -421,47 +422,6 @@ public final class Jogl4SolidTextureRenderer {
         return buffer;
     }
 
-    private static void setMatrix(GL4 gl, int programId, String name, Matrix4x4d matrix)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniformMatrix4fv(loc, 1, false,
-                Jogl4MatrixRenderer.toColumnMajorFloatArray(matrix), 0);
-        }
-    }
-
-    private static void setVector3(GL4 gl, int programId, String name, Vector3Dd value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform3f(loc, (float)value.x(), (float)value.y(), (float)value.z());
-        }
-    }
-
-    private static void setColor(GL4 gl, int programId, String name, ColorRgb value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform3f(loc, (float)value.r(), (float)value.g(), (float)value.b());
-        }
-    }
-
-    private static void setInt(GL4 gl, int programId, String name, int value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform1i(loc, value);
-        }
-    }
-
-    private static void setFloat(GL4 gl, int programId, String name, float value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform1f(loc, value);
-        }
-    }
-
     private void configureClippingPlane(GL4 gl, InfinitePlane clippingPlane)
     {
         if ( clippingPlane == null ) {
@@ -477,15 +437,6 @@ public final class Jogl4SolidTextureRenderer {
             clippingPlane.getB(),
             clippingPlane.getC(),
             clippingPlane.getD()));
-    }
-
-    private static void setVector4(GL4 gl, int programId, String name, Vector4Dd value)
-    {
-        int loc = gl.glGetUniformLocation(programId, name);
-        if ( loc >= 0 ) {
-            gl.glUniform4f(loc, (float)value.x(), (float)value.y(),
-                (float)value.z(), (float)value.w());
-        }
     }
 
     private record MeshFrame(float[] positions, float[] normals) {
