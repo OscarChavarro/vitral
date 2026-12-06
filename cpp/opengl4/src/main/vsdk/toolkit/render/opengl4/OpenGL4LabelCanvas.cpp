@@ -5,6 +5,8 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LabelCanvas.h"
 #include "vsdk/toolkit/render/LabelImageProvider.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
+#include "java/util/ArrayList.txx"
 
 namespace {
 /// Margin the label providers leave around the text
@@ -147,4 +149,27 @@ void OpenGL4LabelCanvas::draw()
 void OpenGL4LabelCanvas::unload()
 {
     OpenGL4ImageRenderer::unload(image);
+}
+
+void OpenGL4LabelCanvas::drawLabels(const Gizmo2DDrawList& list)
+{
+    java::ArrayList<Gizmo2DDrawList::Primitive> primitives =
+        list.getPrimitivesInDrawingOrder();
+    ColorRgb previousColor = color;
+    int previousFontSize = fontSize;
+
+    for ( long i = 0; i < (long)primitives.size(); i++ ) {
+        const Gizmo2DDrawList::Primitive& p = primitives.get(i);
+
+        if ( p.getKind() != Gizmo2DDrawList::Kind::LABEL ) {
+            continue;
+        }
+        setColor(p.getColor());
+        setFontSize(p.getFontSize());
+        // As Java Math.round
+        drawString(p.getText(), (int)std::floor(p.getX(0) + 0.5),
+                   (int)std::floor(p.getY(0) + 0.5));
+    }
+    color = previousColor;
+    fontSize = previousFontSize;
 }

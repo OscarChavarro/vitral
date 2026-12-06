@@ -15,7 +15,7 @@ class SimpleMaterial;
 
 /**
 Renders a `QuadMesh` with the GL4 pipeline: its quads are copied by
-`buildMesh` (as two triangles each), visible from both sides, with the
+`GeometryTessellator` (as two triangles each), visible from both sides, with the
 normals of its vertices or, when it has none, the normal of each quad. The
 mesh is cached by `OpenGL4GeometryRenderer`, identified by the quad mesh, as
 they are not edited while shown.
@@ -41,19 +41,6 @@ public:
         const java::ArrayList<Light*>* lights, const SimpleMaterial* material,
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
-
-    /**
-    @param mesh a mesh
-    @return a string that identifies the mesh of the mesh
-    */
-    static java::String meshKey(QuadMesh& mesh);
-
-    /**
-    @param mesh mesh to tessellate
-    @return a new mesh (owned by the caller), or null if the mesh can not
-    be tessellated
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(QuadMesh& mesh);
 
 private:
     OpenGL4QuadMeshRenderer();

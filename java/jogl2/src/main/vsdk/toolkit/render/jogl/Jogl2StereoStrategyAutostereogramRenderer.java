@@ -9,6 +9,7 @@ import com.jogamp.opengl.GL2;
 import vsdk.toolkit.media.ZBuffer;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.render.AutoStereogramGenerator;
+import vsdk.toolkit.render.stereo.AutoStereogramParameters;
 
 public class Jogl2StereoStrategyAutostereogramRenderer extends Jogl2StereoStrategyRenderer
 {
@@ -21,23 +22,8 @@ public class Jogl2StereoStrategyAutostereogramRenderer extends Jogl2StereoStrate
     /// Resulting image of the autostereogram generation to be displayed
     private RGBImageUncompressed stereogramResult;
 
-    /// A parameter for AutoStereogramGenerator, in inches
-    private double observationDistanceSIRD;
-
-    /// A parameter for AutoStereogramGenerator, in inches
-    private double eyeSeparationDistanceSIRD;
-
-    /// A parameter for AutoStereogramGenerator, in inches
-    private double maxDistanceSIRD;
-
-    /// A parameter for AutoStereogramGenerator, in inches
-    private double minDistanceSIRD;
-
-    /// A parameter for AutoStereogramGenerator, in points per inch
-    private int horizontalPPISIRD;
-
-    /// A parameter for AutoStereogramGenerator, in points per inch
-    private int verticalPPISIRD;
+    /// Parameters for AutoStereogramGenerator
+    private final AutoStereogramParameters parameters;
 
     public Jogl2StereoStrategyAutostereogramRenderer(RGBImageUncompressed stereogramTilePattern)
     {
@@ -46,14 +32,7 @@ public class Jogl2StereoStrategyAutostereogramRenderer extends Jogl2StereoStrate
 
         randomNumberGenerator = null;
         stereogramResult = null;
-
-        // Set some common default values for SIRD parameters
-        observationDistanceSIRD = 14.0;
-        eyeSeparationDistanceSIRD = 2.3228;
-        maxDistanceSIRD = 12;
-        minDistanceSIRD = 6;
-        horizontalPPISIRD = 112;
-        verticalPPISIRD = 112;
+        parameters = new AutoStereogramParameters();
     }
 
     public Jogl2StereoStrategyAutostereogramRenderer(
@@ -71,86 +50,80 @@ public class Jogl2StereoStrategyAutostereogramRenderer extends Jogl2StereoStrate
 
         randomNumberGenerator = null;
         stereogramResult = null;
-
-        // Set some common default values for SIRD parameters
-        this.observationDistanceSIRD = observationDistanceSIRD;
-        this.eyeSeparationDistanceSIRD = eyeSeparationDistanceSIRD;
-        this.maxDistanceSIRD = maxDistanceSIRD;
-        this.minDistanceSIRD = minDistanceSIRD;
-        this.horizontalPPISIRD = horizontalPPISIRD;
-        this.verticalPPISIRD = verticalPPISIRD;
+        parameters = new AutoStereogramParameters(observationDistanceSIRD,
+            eyeSeparationDistanceSIRD, maxDistanceSIRD, minDistanceSIRD,
+            horizontalPPISIRD, verticalPPISIRD);
     }
 
-    private double
-    getObservationDistanceSIRD()
+    public AutoStereogramParameters getParameters()
     {
-        return observationDistanceSIRD;
+        return parameters;
     }
 
     public void
     setObservationDistanceSIRD(double observationDistanceSIRD)
     {
-        this.observationDistanceSIRD = observationDistanceSIRD;
+        parameters.setObservationDistance(observationDistanceSIRD);
     }
 
     public double
     getEyeSeparationDistanceSIRD()
     {
-        return eyeSeparationDistanceSIRD;
+        return parameters.getEyeSeparationDistance();
     }
 
     public void
     setEyeSeparationDistanceSIRD(double eyeSeparationDistanceSIRD)
     {
-        this.eyeSeparationDistanceSIRD = eyeSeparationDistanceSIRD;
+        parameters.setEyeSeparationDistance(eyeSeparationDistanceSIRD);
     }
 
     public double
     getMaxDistanceSIRD()
     {
-        return maxDistanceSIRD;
+        return parameters.getMaxDistance();
     }
 
     public void
     setMaxDistanceSIRD(double maxDistanceSIRD)
     {
-        this.maxDistanceSIRD = maxDistanceSIRD;
+        parameters.setMaxDistance(maxDistanceSIRD);
     }
 
     public double
     getMinDistanceSIRD()
     {
-        return minDistanceSIRD;
+        return parameters.getMinDistance();
     }
 
     public void
     setMinDistanceSIRD(double minDistanceSIRD)
     {
-        this.minDistanceSIRD = minDistanceSIRD;
+        parameters.setMinDistance(minDistanceSIRD);
     }
 
     public int
     getHorizontalPPISIRD()
     {
-        return horizontalPPISIRD;
+        return parameters.getHorizontalPPI();
     }
 
     public void
     setHorizontalPPISIRD(int horizontalPPISIRD)
     {
-        this.horizontalPPISIRD = horizontalPPISIRD;
+        parameters.setHorizontalPPI(horizontalPPISIRD);
     }
 
     public int
     getVerticalPPISIRD()
     {
-        return verticalPPISIRD;
+        return parameters.getVerticalPPI();
     }
 
     public void
     setVerticalPPISIRD(int verticalPPISIRD)
     {
-        this.verticalPPISIRD = verticalPPISIRD;
+        parameters.setVerticalPPI(verticalPPISIRD);
     }
 
     @Override
@@ -192,7 +165,9 @@ public class Jogl2StereoStrategyAutostereogramRenderer extends Jogl2StereoStrate
 
         if ( stereogramTilePattern == null ) {
             stereogramTilePattern = new RGBImageUncompressed();
-            stereogramTilePattern.initNoFill(64, 64);
+            stereogramTilePattern.initNoFill(
+                AutoStereogramParameters.DEFAULT_TILE_PATTERN_SIZE,
+                AutoStereogramParameters.DEFAULT_TILE_PATTERN_SIZE);
             stereogramTilePattern.createTestPattern();
         }
 
@@ -200,9 +175,10 @@ public class Jogl2StereoStrategyAutostereogramRenderer extends Jogl2StereoStrate
 
         AutoStereogramGenerator.generate(
             stereogramResult, stereogramTilePattern, zbuffer,
-            observationDistanceSIRD, eyeSeparationDistanceSIRD,
-            maxDistanceSIRD, minDistanceSIRD,
-            horizontalPPISIRD, verticalPPISIRD, 
+            parameters.getObservationDistance(),
+            parameters.getEyeSeparationDistance(),
+            parameters.getMaxDistance(), parameters.getMinDistance(),
+            parameters.getHorizontalPPI(), parameters.getVerticalPPI(),
             randomNumberGenerator.nextInt(),
             randomNumberGenerator.nextInt());
 

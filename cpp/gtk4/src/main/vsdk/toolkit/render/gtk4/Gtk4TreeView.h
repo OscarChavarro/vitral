@@ -86,7 +86,7 @@ private:
     ContextMenuListener contextMenuListener;
 
     void buildRows();
-    void addRows(const DialogTreeNode* node, int depth);
+    void addRow(const DialogTreeNode* node, int depth);
     static const DialogTreeNode* nodeOf(GtkListBoxRow* row);
     void notifySelection();
 

@@ -18,7 +18,7 @@ import vsdk.toolkit.render.jogl.Jogl4Renderer;
 /**
 Renders a `HeightFieldSolid` with the GL4 pipeline, from the
 `SolidBoundaryTessellator` mesh of its bounds (see
-`_Jogl4SolidBoundaryMeshBuilder`), cached by `Jogl4GeometryRenderer`,
+`GeometryTessellator.tessellateSolidBoundary`), cached by `Jogl4GeometryRenderer`,
 identified by the height field, as they are not edited while shown.
 */
 public class Jogl4HeightFieldSolidRenderer extends Jogl4Renderer {
@@ -52,24 +52,5 @@ public class Jogl4HeightFieldSolidRenderer extends Jogl4Renderer {
     {
         Jogl4GeometryRenderer.draw(gl, solid, camera, lights, material, quality,
             textureMap, normalMap, localTransform);
-    }
-
-    /**
-    @param solid a height field
-    @return a string that identifies the mesh of the height field
-    */
-    public static String meshKey(HeightFieldSolid solid)
-    {
-        return "tessellatedsolid/" + System.identityHashCode(solid) + "/" +
-            _Jogl4SolidBoundaryMeshBuilder.RESOLUTION;
-    }
-
-    /**
-    @param solid height field to tessellate
-    @return the mesh of its boundary, or null if it can not be tessellated
-    */
-    public static Jogl4MeshRenderer.Mesh buildMesh(HeightFieldSolid solid)
-    {
-        return _Jogl4SolidBoundaryMeshBuilder.buildMesh(solid);
     }
 }

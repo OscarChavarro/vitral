@@ -7,14 +7,17 @@ import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 
 // VitralSDK classes
-import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.light.Light;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
+import vsdk.toolkit.render.gizmo.LightGizmo3DPainter;
+import vsdk.toolkit.render.jogl.gizmo.Jogl2Gizmo3DDrawListRenderer;
 
 public class Jogl2LightRenderer extends Jogl2Renderer {
 
     public static int supportedLightsInOpenGL = 8;
     private static double scale = 1.0;
+    /// Half size of the cross of `draw`, before the scale
+    private static final double CROSS_HALF_SIZE = 0.1;
     
     public static void deactivate(GL2 gl, Light l)
     {
@@ -72,28 +75,18 @@ public class Jogl2LightRenderer extends Jogl2Renderer {
         gl.glPopMatrix();
     }
 
+    /**
+    Draws the light as a cross of half size 0.1 times the scale, in its
+    emission color (see `LightGizmo3DPainter.paintCross`).
+    */
     public static void draw(GL2 gl, Light l)
     {
-        Vector3Dd p = l.getPosition();
-        ColorRgb c = l.getEmission();
-        double delta = 0.1;
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
 
-        gl.glPushMatrix();
-        gl.glTranslated(p.x(), p.y(), p.z());
-        gl.glScaled(scale, scale, scale);
-        gl.glDisable(GL2.GL_LIGHTING);
-        gl.glDisable(GL.GL_TEXTURE_2D);
-        gl.glLineWidth(2.0f);
-        gl.glBegin(GL.GL_LINES);
-            gl.glColor3d(c.r(), c.g(), c.b());
-            gl.glVertex3d(0 - delta, 0, 0);
-            gl.glVertex3d(0 + delta, 0, 0);
-            gl.glVertex3d(0, 0 - delta, 0);
-            gl.glVertex3d(0, 0 + delta, 0);
-            gl.glVertex3d(0, 0, 0 - delta);
-            gl.glVertex3d(0, 0, 0 + delta);
-        gl.glEnd();
-        gl.glPopMatrix();
+        LightGizmo3DPainter.paintCross(lines, l.getPosition(),
+            CROSS_HALF_SIZE * scale, l.getEmission(),
+            LightGizmo3DPainter.LINE_WIDTH);
+        Jogl2Gizmo3DDrawListRenderer.drawWithCurrentMatrices(gl, lines);
     }
 
     public static void turnOffAllLights(GL2 gl)

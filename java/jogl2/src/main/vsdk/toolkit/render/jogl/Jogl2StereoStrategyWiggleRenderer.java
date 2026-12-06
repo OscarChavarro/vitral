@@ -2,75 +2,43 @@ package vsdk.toolkit.render.jogl;
 
 import com.jogamp.opengl.GL2;
 
-import vsdk.toolkit.processing.StopWatch;
+import vsdk.toolkit.render.stereo.StereoWiggleSchedule;
 
+/**
+Wiggle stereo: the frames alternate between the channels, as scheduled by a
+`StereoWiggleSchedule`.
+*/
 public class Jogl2StereoStrategyWiggleRenderer extends Jogl2StereoStrategyRenderer
 {
-    private StopWatch clock;
-    private int channelToShow;
-    private boolean inFrame;
-    private double timeLimit;
+    private final StereoWiggleSchedule schedule;
 
     public Jogl2StereoStrategyWiggleRenderer(double timeLimit)
     {
         swapChannels = false;
-        clock = new StopWatch();
-        clock.start();
-        channelToShow = 1;
-        inFrame = false;
-        this.timeLimit = timeLimit;
+        schedule = new StereoWiggleSchedule(timeLimit);
     }
-
-    private void checkTime()
-    {
-        clock.stop();
-        if ( clock.getElapsedRealTime() > timeLimit ) {
-            clock.start();
-            if ( channelToShow == 1 ) {
-                channelToShow = 2;
-            }
-            else {
-                channelToShow = 1;
-            }
-        }
-    }
-
 
     @Override
     public boolean configureDefaultLeftChannel(GL2 gl)
     {
-        if ( !inFrame || channelToShow != 1 ) {
-            return false;
-        }
-        else {
-            inFrame = false;
-            checkTime();
-            return true;
-        }
+        return schedule.showChannel(StereoWiggleSchedule.LEFT_CHANNEL);
     }
 
     @Override
     public boolean configureDefaultRightChannel(GL2 gl)
     {
-        if ( !inFrame || channelToShow != 2 ) {
-            return false;
-        }
-        else {
-            inFrame = false;
-            checkTime();
-            return true;
-        }
+        return schedule.showChannel(StereoWiggleSchedule.RIGHT_CHANNEL);
     }
 
     @Override
     public void activateStereoMode(GL2 gl)
     {
-        inFrame = true;
+        schedule.beginFrame();
     }
 
     @Override
     public void deactivateStereoMode(GL2 gl)
     {
-        inFrame = false;
+        schedule.endFrame();
     }
 }

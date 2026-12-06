@@ -8,6 +8,11 @@ static String lowerCase(const char* text)
     return String(text != NULL ? text : "").toLowerCase();
 }
 
+DialogFileFilter::DialogFileFilter()
+    : suffix(""), text("")
+{
+}
+
 DialogFileFilter::DialogFileFilter(const String& suffix,
                                    const String& description)
     : suffix(lowerCase(suffix.c_str())), text(description)

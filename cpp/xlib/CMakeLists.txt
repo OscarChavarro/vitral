@@ -8,6 +8,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
     add_compile_options(-fno-fast-math -ffp-contract=off)
 endif()
 
+
 # Xlib backend of the framebuffer GUI of the base library
 # (vsdk/toolkit/gui/framebuffer): one top-level window drawn with Xlib
 # primitives and core fonts, and its keyboard and pointer input. It depends
@@ -32,4 +33,11 @@ target_link_libraries(vitral_xlib PUBLIC ${X11_LIBRARIES})
 target_link_libraries(vitral_xlib PRIVATE vitral_base)
 if(NOT APPLE)
     target_link_options(vitral_xlib PRIVATE "-Wl,--no-undefined")
+endif()
+
+if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
+    add_executable(vitral_xlib_tests src/test/XlibFramebufferTest.cpp)
+    target_link_libraries(vitral_xlib_tests PRIVATE vitral_xlib vitral_base GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(vitral_xlib_tests PROPERTIES LABELS graphics)
 endif()

@@ -8,6 +8,7 @@ import com.jogamp.opengl.GL2GL3;
 // VitralSDK classes
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
 import vsdk.toolkit.environment.material.RendererConfiguration;
+import vsdk.toolkit.render.Md2FrameBuilder;
 
 import vsdk.toolkit.render.jogl.Jogl2GeometryRenderer;
 import vsdk.toolkit.render.jogl.Jogl2ImageRenderer;
@@ -34,49 +35,10 @@ public class Jogl2Md2MeshRenderer extends Jogl2Renderer {
     }
     
     public static void draw(GL2 gl, Md2Mesh md2Mesh, RendererConfiguration quality){
-        int numFrame;
-        int i,j, numFrameNext;
-        float[] frameVerts,frameVertsNext;
-        float[] glCmdTexCoords;
-        short[] frameNormalInds,frameNormalIndsNext;
-        int vertInd;
-        float[] normal;
-        float[] normalN;
-        float[][] normals;
-        float frameTimeSeg;
-        float elapsedTimeSeg;
-        boolean animLoop;
-        float t;
-        short[] animStartEnd = new short[2];
-        
-//        try {
-//            Thread.sleep(1000/24);
-//        } catch ( InterruptedException ex ) {
-//            Logger.getLogger(Jogl2Md2MeshRenderer.class.getName()).log(Level.SEVERE, null, ex);
-//        }
-        
-        normals = Md2Mesh.anorms;
-        md2Mesh.returnStartEndAnim(md2Mesh.getCurrentAnimationInd(), animStartEnd);
-        frameTimeSeg = md2Mesh.getFrameTimeSeg();
-        elapsedTimeSeg = md2Mesh.getElapsedTimeSeg();
-        t = elapsedTimeSeg/frameTimeSeg;
-//t = t+frameTimeSeg;
-        numFrame = ((int)t % (animStartEnd[1]-animStartEnd[0]+1)) + animStartEnd[0];
-        t = t-(int)t;
-        // We assume, for this animation, that the last frame connects with the first,
-        // note that this is not always the case(ej. death animation).
-        animLoop = true;
-        if(numFrame == animStartEnd[1])
-            if(animLoop)
-                numFrameNext = animStartEnd[0];
-            else
-                numFrameNext = numFrame;
-        else
-            numFrameNext = numFrame + 1;
-        frameVerts          = md2Mesh.frameVertices.get(numFrame);
-        frameNormalInds     = md2Mesh.frameNormalIndices.get(numFrame);
-        frameVertsNext      = md2Mesh.frameVertices.get(numFrameNext);
-        frameNormalIndsNext = md2Mesh.frameNormalIndices.get(numFrameNext);
+        Md2FrameBuilder.Frame frame = Md2FrameBuilder.buildFrame(md2Mesh);
+        if ( frame == null ) {
+            return;
+        }
         gl.glEnable(GL2.GL_NORMALIZE);
         boolean withTexture = md2Mesh.skins != null &&
             md2Mesh.skins.length > 0 &&
@@ -93,8 +55,7 @@ public class Jogl2Md2MeshRenderer extends Jogl2Renderer {
                 gl.glDisable(GL2.GL_TEXTURE_2D);
             }
             gl.glColor3d(0.8, 0.8, 0.8);
-            drawGeometry(gl, md2Mesh, frameVerts, frameVertsNext, frameNormalInds,
-                frameNormalIndsNext, normals, t);
+            drawGeometry(gl, frame);
         }
 
         if ( quality.isWiresSet() ) {
@@ -112,8 +73,7 @@ public class Jogl2Md2MeshRenderer extends Jogl2Renderer {
             gl.glDepthFunc(GL.GL_LEQUAL);
             gl.glDepthMask(false);
             gl.glDepthRange(0.0, LINES_DEPTH_RANGE_FAR);
-            drawGeometry(gl, md2Mesh, frameVerts, frameVertsNext, frameNormalInds,
-                frameNormalIndsNext, normals, t);
+            drawGeometry(gl, frame);
             gl.glDepthRange(0.0, 1.0);
             gl.glDepthMask(true);
             gl.glPopAttrib();
@@ -134,79 +94,29 @@ public class Jogl2Md2MeshRenderer extends Jogl2Renderer {
             gl.glDepthFunc(GL.GL_LEQUAL);
             gl.glDepthMask(false);
             gl.glDepthRange(0.0, POINTS_DEPTH_RANGE_FAR);
-            drawGeometry(gl, md2Mesh, frameVerts, frameVertsNext, frameNormalInds,
-                frameNormalIndsNext, normals, t);
+            drawGeometry(gl, frame);
             gl.glDepthRange(0.0, 1.0);
             gl.glDepthMask(true);
             gl.glPopAttrib();
         }
     }
 
-    private static void drawGeometry(GL2 gl, Md2Mesh md2Mesh, float[] frameVerts,
-        float[] frameVertsNext, short[] frameNormalInds, short[] frameNormalIndsNext,
-        float[][] normals, float t)
+    /**
+    Draws the triangles of a pose, with their normals and texture
+    coordinates.
+    */
+    private static void drawGeometry(GL2 gl, Md2FrameBuilder.Frame frame)
     {
-        int i, j, vertInd;
-        float[] glCmdTexCoords;
-        float[] normal;
-        float[] normalN;
+        float[] p = frame.getPositions();
+        float[] n = frame.getNormals();
+        float[] uv = frame.getUvs();
 
-        if(!md2Mesh.glCmdVertIndexStrip.isEmpty() || !md2Mesh.glCmdVertIndexFan.isEmpty()) {
-            for(i=0; i < md2Mesh.glCmdVertIndexStrip.size(); ++i) {
-                int[] vertIndexStrip = md2Mesh.glCmdVertIndexStrip.get(i);
-                glCmdTexCoords = md2Mesh.glCmdTexCoordsStrip.get(i);
-                gl.glBegin(GL2.GL_TRIANGLE_STRIP);
-                    for(j=0;j<vertIndexStrip.length;++j) {
-                        normal = normals[frameNormalInds[vertIndexStrip[j]]];
-                        normalN = normals[frameNormalIndsNext[vertIndexStrip[j]]];
-                        gl.glNormal3d(normal[0] + t*(normalN[0]-normal[0]),
-                            normal[1] + t*(normalN[1]-normal[1]),
-                            normal[2] + t*(normalN[2]-normal[2]));
-                        gl.glTexCoord2d(glCmdTexCoords[j*2], 1-glCmdTexCoords[j*2+1]);
-                        vertInd = vertIndexStrip[j]*3;
-                        gl.glVertex3d(frameVerts[vertInd] + t*(frameVertsNext[vertInd]-frameVerts[vertInd]),
-                            frameVerts[vertInd+1] + t*(frameVertsNext[vertInd+1]-frameVerts[vertInd+1]),
-                            frameVerts[vertInd+2] + t*(frameVertsNext[vertInd+2]-frameVerts[vertInd+2]));
-                    }
-                gl.glEnd();
-            }
-            for(i=0; i < md2Mesh.glCmdVertIndexFan.size(); ++i) {
-                int[] vertIndexFan = md2Mesh.glCmdVertIndexFan.get(i);
-                glCmdTexCoords = md2Mesh.glCmdTexCoordsFan.get(i);
-                gl.glBegin(GL2.GL_TRIANGLE_FAN);
-                    for(j=0;j<vertIndexFan.length;++j) {
-                        normal = normals[frameNormalInds[vertIndexFan[j]]];
-                        normalN = normals[frameNormalIndsNext[vertIndexFan[j]]];
-                        gl.glNormal3d(normal[0] + t*(normalN[0]-normal[0]),
-                            normal[1] + t*(normalN[1]-normal[1]),
-                            normal[2] + t*(normalN[2]-normal[2]));
-                        gl.glTexCoord2d(glCmdTexCoords[j*2], 1-glCmdTexCoords[j*2+1]);
-                        vertInd = vertIndexFan[j]*3;
-                        gl.glVertex3d(frameVerts[vertInd] + t*(frameVertsNext[vertInd]-frameVerts[vertInd]),
-                            frameVerts[vertInd+1] + t*(frameVertsNext[vertInd+1]-frameVerts[vertInd+1]),
-                            frameVerts[vertInd+2] + t*(frameVertsNext[vertInd+2]-frameVerts[vertInd+2]));
-                    }
-                gl.glEnd();
-            }
+        gl.glBegin(GL2.GL_TRIANGLES);
+        for ( int i = 0; i < frame.getVertexCount(); i++ ) {
+            gl.glNormal3d(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]);
+            gl.glTexCoord2d(uv[i * 2], uv[i * 2 + 1]);
+            gl.glVertex3d(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
         }
-        else {
-            gl.glBegin(GL2.GL_TRIANGLES);
-                for(i=0;i<md2Mesh.numTriangles;++i){
-                    for(j=0;j<3;++j){
-                        normal = normals[frameNormalInds[md2Mesh.triangles[i*2][j]]];
-                        normalN = normals[frameNormalIndsNext[md2Mesh.triangles[i*2][j]]];
-                        gl.glNormal3d(normal[0] + t*(normalN[0]-normal[0]),
-                            normal[1] + t*(normalN[1]-normal[1]),
-                            normal[2] + t*(normalN[2]-normal[2]));
-                        gl.glTexCoord2d(md2Mesh.texCoords[md2Mesh.triangles[i*2+1][j]*2],
-                            1 - md2Mesh.texCoords[md2Mesh.triangles[i*2+1][j]*2 + 1]);
-                        vertInd = md2Mesh.triangles[i*2][j]*3;
-                        gl.glVertex3d(frameVerts[vertInd] + t*(frameVertsNext[vertInd]-frameVerts[vertInd]),
-                            frameVerts[vertInd+1] + t*(frameVertsNext[vertInd+1]-frameVerts[vertInd+1]),
-                            frameVerts[vertInd+2] + t*(frameVertsNext[vertInd+2]-frameVerts[vertInd+2]));
-                    }
-                }
-            gl.glEnd();
-        }
+        gl.glEnd();
     }
 }

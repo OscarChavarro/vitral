@@ -1,4 +1,4 @@
-import { Matrix4x4d, SelectionCorners, type Camera, type ColorRgb, type Geometry, type Vector3Dd } from "@vitral/base";
+import { BoundingBoxPainter, Gizmo3DDrawList, Matrix4x4d, type Camera, type Geometry } from "@vitral/base";
 import { WebGLLineRenderer } from "./WebGLLineRenderer.js";
 
 /**
@@ -46,31 +46,14 @@ export class WebGLSelectionCornersRenderer {
         if (camera === null) {
             return;
         }
-        const segments: Vector3Dd[] = SelectionCorners.buildSegments(minmax);
+        const lines = new Gizmo3DDrawList();
 
-        if (segments.length === 0) {
+        BoundingBoxPainter.paintSelectionCorners(lines, minmax);
+        if (lines.getPrimitives().length === 0) {
             return;
-        }
-        const c: ColorRgb = SelectionCorners.getDefaultColor();
-        const positions = new Float32Array(segments.length * 3);
-        const colors = new Float32Array(segments.length * 3);
-
-        for (let i = 0; i < segments.length; i++) {
-            positions[3 * i] = segments[i]!.x();
-            positions[3 * i + 1] = segments[i]!.y();
-            positions[3 * i + 2] = segments[i]!.z();
-            colors[3 * i] = c.r();
-            colors[3 * i + 1] = c.g();
-            colors[3 * i + 2] = c.b();
         }
         const local: Matrix4x4d = localTransform !== null ? localTransform : Matrix4x4d.identityMatrix();
 
-        await WebGLLineRenderer.drawLines(
-            gl,
-            camera.calculateProjectionMatrix().multiply(local),
-            positions,
-            colors,
-            1.0,
-        );
+        await WebGLLineRenderer.drawLineList(gl, camera.calculateProjectionMatrix().multiply(local), lines);
     }
 }

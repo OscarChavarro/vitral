@@ -1,4 +1,4 @@
-import { Camera, Matrix4x4d } from "@vitral/base";
+import { Camera, CameraVolumePainter, Gizmo3DDrawList, Matrix4x4d } from "@vitral/base";
 import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 interface LineRendererResources {
@@ -10,8 +10,6 @@ interface LineRendererResources {
 }
 
 export class WebGLCameraRenderer {
-    private static readonly CAMERA_ORIGIN_COLOR = [1.0, 0.5, 0.5] as const;
-    private static readonly FRUSTUM_COLOR = [0.0, 1.0, 1.0] as const;
     private static readonly resources = new _WebGLContextCache<LineRendererResources>();
 
     public static activate(_gl: WebGL2RenderingContext, camera: Camera): Matrix4x4d {
@@ -33,230 +31,27 @@ export class WebGLCameraRenderer {
         WebGLCameraRenderer.drawVolume(gl, camera, modelViewProjection);
     }
 
+    /**
+    Draws the viewing volume of a camera (see `CameraVolumePainter`).
+    */
     public static drawVolume(gl: WebGL2RenderingContext, camera: Camera, mvp: Matrix4x4d): void {
-        const nearPlaneDistance = camera.getNearPlaneDistance();
-        const farPlaneDistance = camera.getFarPlaneDistance();
-        let nearWidth: number;
-        let nearHeight: number;
-        let farWidth: number;
-        let farHeight: number;
+        const lines = new Gizmo3DDrawList();
 
-        if (camera.getProjectionMode() !== Camera.PROJECTION_MODE_ORTHOGONAL) {
-            nearHeight = 2 * nearPlaneDistance * Math.tan((camera.getFov() * Math.PI) / 360);
-            nearWidth = nearHeight * (camera.getViewportXSize() / camera.getViewportYSize());
-        } else if (camera.getViewportXSize() > camera.getViewportYSize()) {
-            nearWidth = 1;
-            nearHeight = camera.getViewportYSize() / camera.getViewportXSize();
-        } else {
-            nearWidth = camera.getViewportXSize() / camera.getViewportYSize();
-            nearHeight = 1;
+        CameraVolumePainter.paint(lines, camera);
+        WebGLCameraRenderer.drawLineList(gl, mvp, lines);
+    }
+
+    /**
+    Draws the line primitives of a list (as the painters of
+    `vsdk/toolkit/render` build them), each with its width, in the order
+    they were added; its other primitives are ignored.
+    */
+    public static drawLineList(gl: WebGL2RenderingContext, mvp: Matrix4x4d, lines: Gizmo3DDrawList): void {
+        for (const p of lines.getPrimitives()) {
+            if (p.getKind() === Gizmo3DDrawList.Kind.LINES) {
+                WebGLCameraRenderer.drawLines(gl, mvp, p.buildPositions(), p.buildRgbColors(), p.getLineWidth());
+            }
         }
-
-        farWidth = nearWidth;
-        farHeight = nearHeight;
-        if (camera.getProjectionMode() !== Camera.PROJECTION_MODE_ORTHOGONAL) {
-            farHeight = 2 * farPlaneDistance * Math.tan((camera.getFov() * Math.PI) / 360);
-            farWidth = farHeight * (camera.getViewportXSize() / camera.getViewportYSize());
-        }
-
-        const originPositions: number[] = [];
-        const originColors: number[] = [];
-        const delta = 0.1;
-        WebGLCameraRenderer.addLine(
-            originPositions,
-            originColors,
-            0,
-            0,
-            0,
-            delta,
-            0,
-            0,
-            WebGLCameraRenderer.CAMERA_ORIGIN_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            originPositions,
-            originColors,
-            0,
-            -delta,
-            0,
-            0,
-            delta,
-            0,
-            WebGLCameraRenderer.CAMERA_ORIGIN_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            originPositions,
-            originColors,
-            0,
-            0,
-            -delta,
-            0,
-            0,
-            delta,
-            WebGLCameraRenderer.CAMERA_ORIGIN_COLOR,
-        );
-
-        const frustumPositions: number[] = [];
-        const frustumColors: number[] = [];
-        WebGLCameraRenderer.addLoopRectangle(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            nearWidth,
-            nearHeight,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            -nearWidth / 10,
-            -nearHeight / 10,
-            nearPlaneDistance,
-            nearWidth / 10,
-            nearHeight / 10,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            nearWidth / 10,
-            -nearHeight / 10,
-            nearPlaneDistance,
-            -nearWidth / 10,
-            nearHeight / 10,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            -nearWidth / 10,
-            nearHeight / 2,
-            nearPlaneDistance,
-            0,
-            nearHeight / 2 + nearHeight / 10,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            0,
-            nearHeight / 2 + nearHeight / 10,
-            nearPlaneDistance,
-            nearWidth / 10,
-            nearHeight / 2,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-
-        WebGLCameraRenderer.addLoopRectangle(
-            frustumPositions,
-            frustumColors,
-            farPlaneDistance,
-            farWidth,
-            farHeight,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            farPlaneDistance,
-            -farWidth / 10,
-            -farHeight / 10,
-            farPlaneDistance,
-            farWidth / 10,
-            farHeight / 10,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            farPlaneDistance,
-            farWidth / 10,
-            -farHeight / 10,
-            farPlaneDistance,
-            -farWidth / 10,
-            farHeight / 10,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            farPlaneDistance,
-            -farWidth / 10,
-            farHeight / 2,
-            farPlaneDistance,
-            0,
-            farHeight / 2 + farHeight / 10,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            farPlaneDistance,
-            0,
-            farHeight / 2 + farHeight / 10,
-            farPlaneDistance,
-            farWidth / 10,
-            farHeight / 2,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            -nearWidth / 2,
-            -nearHeight / 2,
-            farPlaneDistance,
-            -farWidth / 2,
-            -farHeight / 2,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            nearWidth / 2,
-            -nearHeight / 2,
-            farPlaneDistance,
-            farWidth / 2,
-            -farHeight / 2,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            nearWidth / 2,
-            nearHeight / 2,
-            farPlaneDistance,
-            farWidth / 2,
-            farHeight / 2,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-        WebGLCameraRenderer.addLine(
-            frustumPositions,
-            frustumColors,
-            nearPlaneDistance,
-            -nearWidth / 2,
-            nearHeight / 2,
-            farPlaneDistance,
-            -farWidth / 2,
-            farHeight / 2,
-            WebGLCameraRenderer.FRUSTUM_COLOR,
-        );
-
-        WebGLCameraRenderer.drawLines(gl, mvp, new Float32Array(originPositions), new Float32Array(originColors), 1.0);
-        WebGLCameraRenderer.drawLines(
-            gl,
-            mvp,
-            new Float32Array(frustumPositions),
-            new Float32Array(frustumColors),
-            2.0,
-        );
     }
 
     public static drawLines(
@@ -368,46 +163,5 @@ void main() {
             throw new Error(`WebGL camera renderer shader compile error: ${log}`);
         }
         return shader;
-    }
-
-    private static addLoopRectangle(
-        positions: number[],
-        colors: number[],
-        x: number,
-        width: number,
-        height: number,
-        rgb: readonly number[],
-    ): void {
-        WebGLCameraRenderer.addLine(positions, colors, x, -width / 2, -height / 2, x, width / 2, -height / 2, rgb);
-        WebGLCameraRenderer.addLine(positions, colors, x, width / 2, -height / 2, x, width / 2, height / 2, rgb);
-        WebGLCameraRenderer.addLine(positions, colors, x, width / 2, height / 2, x, -width / 2, height / 2, rgb);
-        WebGLCameraRenderer.addLine(positions, colors, x, -width / 2, height / 2, x, -width / 2, -height / 2, rgb);
-    }
-
-    private static addLine(
-        positions: number[],
-        colors: number[],
-        x1: number,
-        y1: number,
-        z1: number,
-        x2: number,
-        y2: number,
-        z2: number,
-        rgb: readonly number[],
-    ): void {
-        WebGLCameraRenderer.addVertex(positions, colors, x1, y1, z1, rgb);
-        WebGLCameraRenderer.addVertex(positions, colors, x2, y2, z2, rgb);
-    }
-
-    private static addVertex(
-        positions: number[],
-        colors: number[],
-        x: number,
-        y: number,
-        z: number,
-        rgb: readonly number[],
-    ): void {
-        positions.push(x, y, z);
-        colors.push(rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0);
     }
 }

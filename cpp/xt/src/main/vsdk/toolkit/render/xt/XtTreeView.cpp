@@ -139,29 +139,12 @@ void XtTreeView::setRoot(const DialogTreeNode* root)
     redraw();
 }
 
-void XtTreeView::addRows(const DialogTreeNode* node, int depth)
-{
-    const java::ArrayList<DialogTreeNode>& children = node->getChildren();
-    for ( size_t i = 0; i < children.size(); i++ ) {
-        Row row;
-        row.node = &children.get(i);
-        row.depth = depth;
-        rows.add(row);
-        if ( expanded.contains(&children.get(i)) ) {
-            addRows(&children.get(i), depth + 1);
-        }
-    }
-}
-
 void XtTreeView::buildRows()
 {
-    rows.clear();
-    if ( root != nullptr ) {
-        addRows(root, 0);
-    }
+    rows = DialogTreeRows::flatten(root, &expanded);
     // Rows that are not shown are not selected (as collapsing in a JTree)
     java::TreeSet<const DialogTreeNode*> shown;
-    for ( size_t i = 0; i < rows.size(); i++ ) shown.add(rows.get(i).node);
+    for ( size_t i = 0; i < rows.size(); i++ ) shown.add(rows.get(i).getNode());
     const java::ArrayList<const DialogTreeNode*> selectedNodes(selected);
     for ( long i = 0; i < selectedNodes.size(); i++ ) {
         if ( !shown.contains(selectedNodes.get(i)) ) selected.remove(selectedNodes.get(i));
@@ -180,7 +163,7 @@ java::ArrayList<const DialogTreeNode*> XtTreeView::getSelection() const
 {
     java::ArrayList<const DialogTreeNode*> result;
     for ( size_t i = 0; i < rows.size(); i++ ) {
-        if ( selected.contains(rows.get(i).node) ) result.add(rows.get(i).node);
+        if ( selected.contains(rows.get(i).getNode()) ) result.add(rows.get(i).getNode());
     }
     return result;
 }
@@ -190,7 +173,7 @@ void XtTreeView::selectOnly(const DialogTreeNode* node)
     selected.clear();
     anchor = -1;
     for ( size_t i = 0; node != nullptr && i < rows.size(); i++ ) {
-        if ( rows.get(i).node == node ) {
+        if ( rows.get(i).getNode() == node ) {
             selected.add(node);
             anchor = static_cast<int>(i);
             ensureVisible(anchor);
@@ -275,11 +258,11 @@ void XtTreeView::redraw()
 
     int count = visibleRows();
     for ( int i = 0; i < count && scrollTop + i < static_cast<int>(rows.size()); i++ ) {
-        const Row& row = rows.get(scrollTop + i);
+        const DialogTreeRows::Row& row = rows.get(scrollTop + i);
         int y = MARGIN / 2 + i * rowHeight;
-        int x = MARGIN + row.depth * INDENT;
-        bool isSelected = selected.contains(row.node);
-        java::String label = row.node->getLabel().c_str();
+        int x = MARGIN + row.getDepth() * INDENT;
+        bool isSelected = selected.contains(row.getNode());
+        java::String label = row.getNode()->getLabel().c_str();
         int labelX = x + INDENT;
         if ( isSelected ) {
             int labelWidth = fontSet != nullptr ?
@@ -290,11 +273,11 @@ void XtTreeView::redraw()
             XFillRectangle(display, window, graphicsContext, labelX - 2, y,
                            labelWidth + 4, rowHeight);
         }
-        if ( !row.node->getChildren().isEmpty() ) {
+        if ( !row.getNode()->getChildren().isEmpty() ) {
             // Expansion triangle: down when expanded, right when collapsed
             XPoint points[3];
             int cx = x + 4, cy = y + rowHeight / 2;
-            if ( expanded.contains(row.node) ) {
+            if ( expanded.contains(row.getNode()) ) {
                 points[0].x = cx; points[0].y = cy - 3;
                 points[1].x = cx + TOGGLE_SIZE; points[1].y = cy - 3;
                 points[2].x = cx + TOGGLE_SIZE / 2; points[2].y = cy + 4;
@@ -340,12 +323,12 @@ void XtTreeView::click(int x, int y, unsigned int button, unsigned int state)
 
     if ( button == Button1 ) {
         if ( !onRow ) return;
-        const Row& row = rows.get(index);
-        int toggleX = MARGIN + row.depth * INDENT;
-        if ( !row.node->getChildren().isEmpty() && x >= toggleX &&
+        const DialogTreeRows::Row& row = rows.get(index);
+        int toggleX = MARGIN + row.getDepth() * INDENT;
+        if ( !row.getNode()->getChildren().isEmpty() && x >= toggleX &&
              x < toggleX + INDENT ) {
-            if ( expanded.contains(row.node) ) expanded.remove(row.node);
-            else expanded.add(row.node);
+            if ( expanded.contains(row.getNode()) ) expanded.remove(row.getNode());
+            else expanded.add(row.getNode());
             java::TreeSet<const DialogTreeNode*> before = selected;
             buildRows();
             clampScroll();
@@ -356,26 +339,26 @@ void XtTreeView::click(int x, int y, unsigned int button, unsigned int state)
         if ( (state & ShiftMask) != 0 && anchor >= 0 ) {
             selected.clear();
             for ( int i = java::Math::min(anchor, index); i <= java::Math::max(anchor, index); i++ ) {
-                selected.add(rows.get(i).node);
+                selected.add(rows.get(i).getNode());
             }
         }
         else if ( (state & ControlMask) != 0 ) {
-            if ( selected.contains(row.node) ) selected.remove(row.node);
-            else selected.add(row.node);
+            if ( selected.contains(row.getNode()) ) selected.remove(row.getNode());
+            else selected.add(row.getNode());
             anchor = index;
         }
         else {
             selected.clear();
-            selected.add(row.node);
+            selected.add(row.getNode());
             anchor = index;
         }
         redraw();
         notifySelection();
     }
     else if ( button == Button3 ) {
-        if ( onRow && !selected.contains(rows.get(index).node) ) {
+        if ( onRow && !selected.contains(rows.get(index).getNode()) ) {
             selected.clear();
-            selected.add(rows.get(index).node);
+            selected.add(rows.get(index).getNode());
             anchor = index;
             redraw();
             notifySelection();
@@ -401,7 +384,7 @@ void XtTreeView::key(XKeyEvent* event)
         int next = keysym == XK_Up ? java::Math::max(0, current - 1) :
             java::Math::min(static_cast<int>(rows.size()) - 1, current + 1);
         selected.clear();
-        selected.add(rows.get(next).node);
+        selected.add(rows.get(next).getNode());
         anchor = next;
         ensureVisible(next);
         redraw();

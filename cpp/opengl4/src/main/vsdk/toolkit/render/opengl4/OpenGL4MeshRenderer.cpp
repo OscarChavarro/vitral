@@ -15,6 +15,7 @@
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LineRenderer.h"
+#include "vsdk/toolkit/render/MeshNormalLines.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4MeshRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4MinMaxRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
@@ -29,12 +30,7 @@ const float SURFACE_POLYGON_OFFSET_FACTOR = 1.0f;
 const float SURFACE_POLYGON_OFFSET_UNITS = 1.0f;
 const float LINE_POLYGON_OFFSET_FACTOR = -1.0f;
 const float LINE_POLYGON_OFFSET_UNITS = -1.0f;
-const float VERTEX_NORMAL_SCALE = 0.10f;
-const float TRIANGLE_NORMAL_SCALE = 0.12f;
-const float NORMAL_START_EPSILON = 0.002f;
 const float NORMAL_LINE_DEPTH_BIAS_NDC = -1.0e-4f;
-const float VERTEX_NORMAL_COLOR[3] = { 1.0f, 1.0f, 0.0f };
-const float TRIANGLE_NORMAL_COLOR[3] = { 0.0f, 1.0f, 1.0f };
 
 void setMatrix(unsigned int programId, const char* name, const Matrix4x4d& matrix)
 {
@@ -116,28 +112,6 @@ void configureMicroFacetUniforms(unsigned int programId,
     setInt(programId, "cookFresnelModel", fresnelModel);
     setInt(programId, "cookNdfModel", ndfModel);
     setInt(programId, "cookGeometryModel", geometryModel);
-}
-
-void addUniformColors(java::ArrayList<float>& colors, long vertexCount,
-                      const float color[3])
-{
-    colors.ensureCapacity(vertexCount * 3);
-    for ( long i = 0; i < vertexCount; i++ ) {
-        colors.add(color[0]);
-        colors.add(color[1]);
-        colors.add(color[2]);
-    }
-}
-
-void addLine(java::ArrayList<float>& lines, float sx, float sy, float sz,
-             float nx, float ny, float nz, float length)
-{
-    lines.add(sx);
-    lines.add(sy);
-    lines.add(sz);
-    lines.add(sx + nx * length);
-    lines.add(sy + ny * length);
-    lines.add(sz + nz * length);
 }
 
 }
@@ -439,8 +413,6 @@ void OpenGL4MeshRenderer::drawNormalOverlays(
     if ( mesh->positions.isEmpty() || mesh->normals.isEmpty() ) {
         return;
     }
-    double size = mesh->characteristicSize > 1e-6 ? mesh->characteristicSize : 1e-6;
-    float epsilon = (float)size * NORMAL_START_EPSILON;
 
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
@@ -449,17 +421,13 @@ void OpenGL4MeshRenderer::drawNormalOverlays(
 
     if ( quality->isNormalsSet() ) {
         if ( mesh->vertexNormalLinePositions.size() == 0 ) {
-            float length = (float)size * VERTEX_NORMAL_SCALE;
-            java::ArrayList<float>& lines = mesh->vertexNormalLinePositions;
-            lines.ensureCapacity((long)mesh->frontVertexCount * 6);
-            for ( int i = 0; i < mesh->frontVertexCount; i++ ) {
-                const float* p = &mesh->positions.get(i * 3);
-                const float* n = &mesh->normals.get(i * 3);
-                addLine(lines, p[0] + n[0] * epsilon, p[1] + n[1] * epsilon,
-                        p[2] + n[2] * epsilon, n[0], n[1], n[2], length);
-            }
-            addUniformColors(mesh->vertexNormalLineColors,
-                             lines.size() / 3, VERTEX_NORMAL_COLOR);
+            mesh->vertexNormalLinePositions =
+                MeshNormalLines::buildVertexNormalLines(mesh->positions,
+                    mesh->normals, mesh->frontVertexCount,
+                    mesh->characteristicSize);
+            mesh->vertexNormalLineColors = MeshNormalLines::buildUniformColors(
+                (int)(mesh->vertexNormalLinePositions.size() / 3),
+                MeshNormalLines::VERTEX_NORMAL_COLOR);
         }
         OpenGL4LineRenderer::drawLines(modelViewProjection,
             mesh->vertexNormalLinePositions, mesh->vertexNormalLineColors,
@@ -468,35 +436,13 @@ void OpenGL4MeshRenderer::drawNormalOverlays(
 
     if ( quality->isTrianglesNormalsSet() ) {
         if ( mesh->triangleNormalLinePositions.size() == 0 ) {
-            float length = (float)size * TRIANGLE_NORMAL_SCALE;
-            java::ArrayList<float>& lines = mesh->triangleNormalLinePositions;
-            int triangleCount = mesh->frontVertexCount / 3;
-            lines.ensureCapacity((long)triangleCount * 6);
-            for ( int t = 0; t < triangleCount; t++ ) {
-                const float* p = &mesh->positions.get(t * 9);
-                float cx = (p[0] + p[3] + p[6]) / 3.0f;
-                float cy = (p[1] + p[4] + p[7]) / 3.0f;
-                float cz = (p[2] + p[5] + p[8]) / 3.0f;
-                float ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2];
-                float vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2];
-                float nx = uy * vz - uz * vy;
-                float ny = uz * vx - ux * vz;
-                float nz = ux * vy - uy * vx;
-                float norm = std::sqrt(nx * nx + ny * ny + nz * nz);
-                if ( norm <= 1e-12f ) {
-                    nx = 0.0f; ny = 0.0f; nz = 1.0f;
-                }
-                else {
-                    nx /= norm; ny /= norm; nz /= norm;
-                }
-                if ( nx * cx + ny * cy + nz * cz < 0.0f ) {
-                    nx = -nx; ny = -ny; nz = -nz;
-                }
-                addLine(lines, cx + nx * epsilon, cy + ny * epsilon,
-                        cz + nz * epsilon, nx, ny, nz, length);
-            }
-            addUniformColors(mesh->triangleNormalLineColors,
-                             lines.size() / 3, TRIANGLE_NORMAL_COLOR);
+            mesh->triangleNormalLinePositions =
+                MeshNormalLines::buildTriangleNormalLines(mesh->positions,
+                    mesh->frontVertexCount, mesh->characteristicSize);
+            mesh->triangleNormalLineColors =
+                MeshNormalLines::buildUniformColors(
+                    (int)(mesh->triangleNormalLinePositions.size() / 3),
+                    MeshNormalLines::TRIANGLE_NORMAL_COLOR);
         }
         OpenGL4LineRenderer::drawLines(modelViewProjection,
             mesh->triangleNormalLinePositions, mesh->triangleNormalLineColors,

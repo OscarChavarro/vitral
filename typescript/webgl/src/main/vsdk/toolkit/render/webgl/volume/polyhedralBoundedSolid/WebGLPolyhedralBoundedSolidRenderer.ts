@@ -4,19 +4,18 @@ import {
     Light,
     Matrix4x4d,
     MonotoneDecompositionTriangulator,
+    PolyhedralBoundedSolidShading,
     Polygon2D,
     RendererConfiguration,
     SimpleMaterial,
-    VSDK,
     Vector3Dd,
-    Vector4Dd,
     type InfinitePlane,
     type PolyhedralBoundedSolid,
-    _PolyhedralBoundedSolidFaceValidator,
     type _PolyhedralBoundedSolidFace,
     type _PolyhedralBoundedSolidHalfEdge,
     type _PolyhedralBoundedSolidLoop,
 } from "@vitral/base";
+import { WebGLShaderUniforms } from "../../WebGLShaderUniforms.js";
 import { WebGLLightRenderer } from "../../WebGLLightRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../../WebGLRendererConfigurationShaderSelector.js";
 import { WebGLSelectionCornersRenderer } from "../../WebGLSelectionCornersRenderer.js";
@@ -82,7 +81,6 @@ for the context being drawn into — plus one that is specific to this renderer:
 export class WebGLPolyhedralBoundedSolidRenderer {
     private static readonly SURFACE_POLYGON_OFFSET_FACTOR = 2.0;
     private static readonly SURFACE_POLYGON_OFFSET_UNITS = 2.0;
-    private static readonly VERTEX_KEY_QUANTIZATION = 1.0e6;
 
     private static readonly resources = new _WebGLContextCache<PolyhedralBoundedSolidRendererResources>();
 
@@ -292,20 +290,22 @@ export class WebGLPolyhedralBoundedSolidRenderer {
             }
 
             if (quality.getShadingType() === RendererConfiguration.SHADING_TYPE_FLAT) {
-                const flatSurfaces = WebGLPolyhedralBoundedSolidRenderer.buildFlatShadedSurfaceTriangles(
-                    mesh,
-                    modelMatrix,
-                    modelViewITLocal,
-                    material,
-                    activeLights,
-                    cameraPosition,
-                );
-                if (flatSurfaces.positions.length > 0) {
+                const flatSurfaces: PolyhedralBoundedSolidShading.FlatShadedTriangles =
+                    PolyhedralBoundedSolidShading.buildFlatShadedTriangles(
+                        mesh.positions,
+                        mesh.normals,
+                        modelMatrix,
+                        modelViewITLocal,
+                        material,
+                        activeLights,
+                        cameraPosition,
+                    );
+                if (flatSurfaces.getPositions().length > 0) {
                     await WebGLPolyhedralBoundedSolidRenderer.drawColoredPrimitives(
                         gl,
                         modelViewProjection,
-                        flatSurfaces.positions,
-                        flatSurfaces.colors,
+                        flatSurfaces.getPositions(),
+                        flatSurfaces.getColors(),
                         gl.TRIANGLES,
                         1.0,
                         0.0,
@@ -444,41 +444,26 @@ export class WebGLPolyhedralBoundedSolidRenderer {
             kd.b(),
         );
 
-        WebGLPolyhedralBoundedSolidRenderer.setMatrix(gl, programId, "modelViewLocal", modelViewLocal);
-        WebGLPolyhedralBoundedSolidRenderer.setMatrix(gl, programId, "modelViewITLocal", modelViewITLocal);
-        WebGLPolyhedralBoundedSolidRenderer.setVector3(gl, programId, "cameraPositionGlobal", cameraPosition);
-        WebGLPolyhedralBoundedSolidRenderer.setColor3(gl, programId, "ambientColor", material.getAmbient());
-        WebGLPolyhedralBoundedSolidRenderer.setColor3(gl, programId, "diffuseColor", material.getDiffuse());
-        WebGLPolyhedralBoundedSolidRenderer.setColor3(gl, programId, "specularColor", material.getSpecular());
-        WebGLPolyhedralBoundedSolidRenderer.setFloat(
-            gl,
-            programId,
-            "phongExponent",
-            Math.fround(material.getPhongExponent()),
-        );
-        WebGLPolyhedralBoundedSolidRenderer.setInt(gl, programId, "withTexture", 0);
-        WebGLPolyhedralBoundedSolidRenderer.setInt(gl, programId, "withBumpMap", 0);
+        WebGLShaderUniforms.setMatrix(gl, programId, "modelViewLocal", modelViewLocal);
+        WebGLShaderUniforms.setMatrix(gl, programId, "modelViewITLocal", modelViewITLocal);
+        WebGLShaderUniforms.setVector3(gl, programId, "cameraPositionGlobal", cameraPosition);
+        WebGLShaderUniforms.setVector3(gl, programId, "ambientColor", material.getAmbient());
+        WebGLShaderUniforms.setVector3(gl, programId, "diffuseColor", material.getDiffuse());
+        WebGLShaderUniforms.setVector3(gl, programId, "specularColor", material.getSpecular());
+        WebGLShaderUniforms.setFloat(gl, programId, "phongExponent", Math.fround(material.getPhongExponent()));
+        WebGLShaderUniforms.setInt(gl, programId, "withTexture", 0);
+        WebGLShaderUniforms.setInt(gl, programId, "withBumpMap", 0);
 
         let lightCount = 0;
         if (lights !== null) {
             lightCount = Math.min(lights.length, 8);
             for (let i = 0; i < lightCount; i++) {
                 const light: Light = lights[i]!;
-                WebGLPolyhedralBoundedSolidRenderer.setVector3(
-                    gl,
-                    programId,
-                    "lightPositionsGlobal[" + i + "]",
-                    light.getPosition(),
-                );
-                WebGLPolyhedralBoundedSolidRenderer.setColor3(
-                    gl,
-                    programId,
-                    "lightColorsGlobal[" + i + "]",
-                    light.getEmission(),
-                );
+                WebGLShaderUniforms.setVector3(gl, programId, "lightPositionsGlobal[" + i + "]", light.getPosition());
+                WebGLShaderUniforms.setVector3(gl, programId, "lightColorsGlobal[" + i + "]", light.getEmission());
             }
         }
-        WebGLPolyhedralBoundedSolidRenderer.setInt(gl, programId, "numberOfLights", lightCount);
+        WebGLShaderUniforms.setInt(gl, programId, "numberOfLights", lightCount);
     }
 
     /** Package-private in Java; shared with the debug renderer. */
@@ -554,7 +539,7 @@ export class WebGLPolyhedralBoundedSolidRenderer {
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
 
         if (mode === gl.POINTS) {
-            WebGLPolyhedralBoundedSolidRenderer.setFloat(gl, colorProgramId, "pointSizeLocal", size);
+            WebGLShaderUniforms.setFloat(gl, colorProgramId, "pointSizeLocal", size);
         } else if (mode === gl.LINES) {
             gl.lineWidth(size);
         }
@@ -580,7 +565,7 @@ export class WebGLPolyhedralBoundedSolidRenderer {
         const normals: number[] = [];
         const uvs: number[] = [];
         const vertexNormals: Map<string, Vector3Dd[]> | null = smoothNormals
-            ? WebGLPolyhedralBoundedSolidRenderer.buildSmoothedVertexNormals(solid)
+            ? PolyhedralBoundedSolidShading.buildSmoothedVertexNormals(solid)
             : null;
 
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
@@ -635,21 +620,16 @@ export class WebGLPolyhedralBoundedSolidRenderer {
         vertexNormals: Map<string, Vector3Dd[]> | null,
         smoothingThresholdDegrees: number,
     ): void {
-        if (face === null || _PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate(face)) {
+        if (face === null || !PolyhedralBoundedSolidShading.isShadedFace(face)) {
             return;
         }
-
-        const plane: InfinitePlane | null = face.getContainingPlane();
-        if (plane === null) {
-            return;
-        }
-        const normal: Vector3Dd = plane.getNormal().normalized();
+        const normal: Vector3Dd = PolyhedralBoundedSolidShading.calculateFaceNormal(face);
         const faceTriangles: number[] = WebGLPolyhedralBoundedSolidRenderer.tessellateFace(face);
         for (let i = 0; i + 3 < faceTriangles.length; i += 4) {
             const px: number = faceTriangles[i]!;
             const py: number = faceTriangles[i + 1]!;
             const pz: number = faceTriangles[i + 2]!;
-            const vertexNormal: Vector3Dd = WebGLPolyhedralBoundedSolidRenderer.resolveVertexNormal(
+            const vertexNormal: Vector3Dd = PolyhedralBoundedSolidShading.resolveVertexNormal(
                 vertexNormals,
                 px,
                 py,
@@ -667,124 +647,6 @@ export class WebGLPolyhedralBoundedSolidRenderer {
             uvs.push(0.0);
             uvs.push(0.0);
         }
-    }
-
-    /**
-    Java keys a `HashMap` by `VertexCoordinateKey`, the three quantized
-    coordinates with `equals` and `hashCode` over them. The map is only ever
-    looked up, never iterated, so a native `Map` keyed by the same three
-    integers joined into a string answers every lookup the Java one does.
-    */
-    private static buildSmoothedVertexNormals(solid: PolyhedralBoundedSolid | null): Map<string, Vector3Dd[]> {
-        const incidentNormals = new Map<string, Vector3Dd[]>();
-
-        if (solid === null || solid.getPolygonsList() === null) {
-            return incidentNormals;
-        }
-
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(i);
-            if (
-                face === null ||
-                face.getContainingPlane() === null ||
-                _PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate(face)
-            ) {
-                continue;
-            }
-
-            let faceNormal: Vector3Dd | null = face.getContainingPlane()!.getNormal();
-            if (faceNormal === null || faceNormal.length() <= VSDK.EPSILON) {
-                continue;
-            }
-            faceNormal = faceNormal.normalized();
-
-            for (let j = 0; j < face.boundariesList.size(); j++) {
-                const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(j);
-                if (loop === null || loop.boundaryStartHalfEdge === null) {
-                    continue;
-                }
-                const start: _PolyhedralBoundedSolidHalfEdge = loop.boundaryStartHalfEdge;
-                let he: _PolyhedralBoundedSolidHalfEdge | null = start;
-                do {
-                    if (he.startingVertex !== null && he.startingVertex.position !== null) {
-                        const key: string = WebGLPolyhedralBoundedSolidRenderer.vertexCoordinateKeyFrom(
-                            he.startingVertex.position,
-                        );
-                        let current: Vector3Dd[] | undefined = incidentNormals.get(key);
-                        if (current === undefined) {
-                            current = [];
-                            incidentNormals.set(key, current);
-                        }
-                        current.push(faceNormal);
-                    }
-                    he = he.next();
-                } while (he !== null && he !== start);
-            }
-        }
-        return incidentNormals;
-    }
-
-    private static resolveVertexNormal(
-        vertexNormals: Map<string, Vector3Dd[]> | null,
-        px: number,
-        py: number,
-        pz: number,
-        fallback: Vector3Dd,
-        smoothingThresholdDegrees: number,
-    ): Vector3Dd {
-        if (vertexNormals === null || vertexNormals.size === 0) {
-            return fallback;
-        }
-        const incidentNormals: Vector3Dd[] | undefined = vertexNormals.get(
-            WebGLPolyhedralBoundedSolidRenderer.vertexCoordinateKey(
-                WebGLPolyhedralBoundedSolidRenderer.quantizeCoordinate(px),
-                WebGLPolyhedralBoundedSolidRenderer.quantizeCoordinate(py),
-                WebGLPolyhedralBoundedSolidRenderer.quantizeCoordinate(pz),
-            ),
-        );
-        if (incidentNormals === undefined || incidentNormals.length === 0) {
-            return fallback;
-        }
-
-        const clampedThreshold: number = Math.max(0.0, Math.min(180.0, smoothingThresholdDegrees));
-        const cosineThreshold: number = Math.cos((clampedThreshold * Math.PI) / 180.0);
-        let sum: Vector3Dd = new Vector3Dd(0, 0, 0);
-        let count = 0;
-
-        for (let i = 0; i < incidentNormals.length; i++) {
-            const candidate: Vector3Dd | undefined = incidentNormals[i];
-            if (candidate === undefined || candidate.length() <= VSDK.EPSILON) {
-                continue;
-            }
-            const normalizedCandidate: Vector3Dd = candidate.normalized();
-            if (fallback.dotProduct(normalizedCandidate) >= cosineThreshold) {
-                sum = sum.add(normalizedCandidate);
-                count++;
-            }
-        }
-
-        if (count === 0 || sum.length() <= VSDK.EPSILON) {
-            return fallback;
-        }
-        return sum.normalized();
-    }
-
-    /** `Math.round(value * VERTEX_KEY_QUANTIZATION)`, Java's `long` rounding. */
-    private static quantizeCoordinate(value: number): number {
-        return Math.round(value * WebGLPolyhedralBoundedSolidRenderer.VERTEX_KEY_QUANTIZATION);
-    }
-
-    /** Java's `VertexCoordinateKey.from(Vector3Dd)`. */
-    private static vertexCoordinateKeyFrom(point: Vector3Dd): string {
-        return WebGLPolyhedralBoundedSolidRenderer.vertexCoordinateKey(
-            WebGLPolyhedralBoundedSolidRenderer.quantizeCoordinate(point.x()),
-            WebGLPolyhedralBoundedSolidRenderer.quantizeCoordinate(point.y()),
-            WebGLPolyhedralBoundedSolidRenderer.quantizeCoordinate(point.z()),
-        );
-    }
-
-    private static vertexCoordinateKey(xBits: number, yBits: number, zBits: number): string {
-        return xBits + "," + yBits + "," + zBits;
     }
 
     /**
@@ -886,201 +748,6 @@ export class WebGLPolyhedralBoundedSolidRenderer {
             return new Vector3Dd(0.0, 1.0, 0.0);
         }
         return new Vector3Dd(0.0, 0.0, 1.0);
-    }
-
-    private static buildFlatShadedSurfaceTriangles(
-        mesh: WebGLPolyhedralBoundedSolidRenderer.MeshData | null,
-        modelMatrix: Matrix4x4d | null,
-        modelViewITLocal: Matrix4x4d | null,
-        material: SimpleMaterial,
-        activeLights: Light[] | null,
-        cameraPosition: Vector3Dd | null,
-    ): { positions: Float32Array; colors: Float32Array } {
-        const positions: number[] = [];
-        const colors: number[] = [];
-
-        if (
-            mesh === null ||
-            modelMatrix === null ||
-            modelViewITLocal === null ||
-            mesh.positions.length < 12 ||
-            mesh.normals.length < 9
-        ) {
-            return { positions: new Float32Array(positions), colors: new Float32Array(colors) };
-        }
-
-        for (
-            let pos = 0, normal = 0;
-            pos + 11 < mesh.positions.length && normal + 8 < mesh.normals.length;
-            pos += 12, normal += 9
-        ) {
-            const p0 = new Vector3Dd(mesh.positions[pos]!, mesh.positions[pos + 1]!, mesh.positions[pos + 2]!);
-            const p1 = new Vector3Dd(mesh.positions[pos + 4]!, mesh.positions[pos + 5]!, mesh.positions[pos + 6]!);
-            const p2 = new Vector3Dd(mesh.positions[pos + 8]!, mesh.positions[pos + 9]!, mesh.positions[pos + 10]!);
-
-            const centroidLocal: Vector3Dd = p0
-                .add(p1)
-                .add(p2)
-                .multiply(1.0 / 3.0);
-            const centroidGlobal: Vector3Dd = modelMatrix.multiply(centroidLocal);
-            const normalLocal: Vector3Dd = new Vector3Dd(
-                mesh.normals[normal]!,
-                mesh.normals[normal + 1]!,
-                mesh.normals[normal + 2]!,
-            ).normalized();
-            const normalGlobal4: Vector4Dd = modelViewITLocal.multiply(
-                new Vector4Dd(normalLocal.x(), normalLocal.y(), normalLocal.z(), 0.0),
-            );
-            const normalGlobal: Vector3Dd = new Vector3Dd(
-                normalGlobal4.x(),
-                normalGlobal4.y(),
-                normalGlobal4.z(),
-            ).normalized();
-
-            const color: ColorRgb = WebGLPolyhedralBoundedSolidRenderer.evaluateFlatColor(
-                centroidGlobal,
-                normalGlobal,
-                material,
-                activeLights,
-                cameraPosition,
-            );
-
-            WebGLPolyhedralBoundedSolidRenderer.appendTriangleVertex(positions, colors, p0, color);
-            WebGLPolyhedralBoundedSolidRenderer.appendTriangleVertex(positions, colors, p1, color);
-            WebGLPolyhedralBoundedSolidRenderer.appendTriangleVertex(positions, colors, p2, color);
-        }
-
-        return { positions: new Float32Array(positions), colors: new Float32Array(colors) };
-    }
-
-    private static appendTriangleVertex(
-        positions: number[],
-        colors: number[],
-        point: Vector3Dd,
-        color: ColorRgb,
-    ): void {
-        positions.push(point.x());
-        positions.push(point.y());
-        positions.push(point.z());
-        WebGLPolyhedralBoundedSolidRenderer.appendColor(colors, color);
-    }
-
-    private static appendColor(colors: number[], color: ColorRgb): void {
-        colors.push(color.r());
-        colors.push(color.g());
-        colors.push(color.b());
-    }
-
-    private static evaluateFlatColor(
-        pointGlobal: Vector3Dd,
-        normalGlobal: Vector3Dd,
-        material: SimpleMaterial,
-        activeLights: Light[] | null,
-        cameraPosition: Vector3Dd | null,
-    ): ColorRgb {
-        let normal: Vector3Dd = normalGlobal;
-        let viewDir: Vector3Dd =
-            cameraPosition !== null ? cameraPosition.subtract(pointGlobal) : new Vector3Dd(0, 0, 1);
-        if (viewDir.length() > VSDK.EPSILON) {
-            viewDir = viewDir.normalized();
-            if (normal.dotProduct(viewDir) < 0.0) {
-                normal = normal.multiply(-1.0);
-            }
-        }
-
-        const ambient: ColorRgb = material.getAmbient();
-        const diffuse: ColorRgb = material.getDiffuse();
-        const specular: ColorRgb = material.getSpecular();
-        let r: number = ambient.r();
-        let g: number = ambient.g();
-        let b: number = ambient.b();
-
-        if (activeLights !== null) {
-            for (let i = 0; i < activeLights.length; i++) {
-                const light: Light = activeLights[i]!;
-                let lightDir: Vector3Dd = light.getPosition().subtract(pointGlobal);
-                if (lightDir.length() <= VSDK.EPSILON) {
-                    continue;
-                }
-                lightDir = lightDir.normalized();
-                const ndotl: number = Math.max(normal.dotProduct(lightDir), 0.0);
-                const reflection: Vector3Dd = normal.multiply(2.0 * ndotl).subtract(lightDir);
-                let spec = 0.0;
-                if (ndotl > 0.0 && viewDir.length() > VSDK.EPSILON && reflection.length() > VSDK.EPSILON) {
-                    spec = Math.pow(
-                        Math.max(reflection.normalized().dotProduct(viewDir), 0.0),
-                        material.getPhongExponent(),
-                    );
-                }
-
-                const lightColor: ColorRgb = light.getEmission();
-                r += lightColor.r() * diffuse.r() * ndotl + lightColor.r() * specular.r() * spec;
-                g += lightColor.g() * diffuse.g() * ndotl + lightColor.g() * specular.g() * spec;
-                b += lightColor.b() * diffuse.b() * ndotl + lightColor.b() * specular.b() * spec;
-            }
-        }
-
-        return new ColorRgb(
-            WebGLPolyhedralBoundedSolidRenderer.clamp01(r),
-            WebGLPolyhedralBoundedSolidRenderer.clamp01(g),
-            WebGLPolyhedralBoundedSolidRenderer.clamp01(b),
-        );
-    }
-
-    private static clamp01(value: number): number {
-        if (value < 0.0) {
-            return 0.0;
-        }
-        if (value > 1.0) {
-            return 1.0;
-        }
-        return value;
-    }
-
-    private static setMatrix(
-        gl: WebGL2RenderingContext,
-        programId: WebGLProgram,
-        name: string,
-        matrix: Matrix4x4d,
-    ): void {
-        const loc = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniformMatrix4fv(loc, false, matrix.exportToFloatArrayColumnOrder());
-        }
-    }
-
-    private static setVector3(
-        gl: WebGL2RenderingContext,
-        programId: WebGLProgram,
-        name: string,
-        value: Vector3Dd,
-    ): void {
-        const loc = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.x(), value.y(), value.z());
-        }
-    }
-
-    /** Java's `setVector3(GL4, int, String, ColorRgb)` overload. */
-    private static setColor3(gl: WebGL2RenderingContext, programId: WebGLProgram, name: string, value: ColorRgb): void {
-        const loc = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.r(), value.g(), value.b());
-        }
-    }
-
-    private static setInt(gl: WebGL2RenderingContext, programId: WebGLProgram, name: string, value: number): void {
-        const loc = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniform1i(loc, value);
-        }
-    }
-
-    private static setFloat(gl: WebGL2RenderingContext, programId: WebGLProgram, name: string, value: number): void {
-        const loc = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniform1f(loc, value);
-        }
     }
 }
 

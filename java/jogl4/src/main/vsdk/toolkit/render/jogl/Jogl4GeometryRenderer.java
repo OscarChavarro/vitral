@@ -41,6 +41,7 @@ import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.render.GeometryTessellator;
 import vsdk.toolkit.render.jogl.curve.Jogl4ParametricCurveRenderer;
 import vsdk.toolkit.render.jogl.surface.Jogl4FunctionalExplicitSurfaceRenderer;
 import vsdk.toolkit.render.jogl.surface.Jogl4InfinitePlaneRenderer;
@@ -263,123 +264,22 @@ public class Jogl4GeometryRenderer extends Jogl4Renderer {
     }
 
     /**
-    @return a string that identifies the mesh of the geometry (given by the
-    `meshKey` of its renderer), or null if the geometry is not tessellated to
-    a mesh
+    @return a string that identifies the mesh of the geometry (see
+    `GeometryTessellator.meshKey`), or null if the geometry is not
+    tessellated to a mesh
     */
     private static String keyOf(Geometry geometry)
     {
-        if ( geometry instanceof Cone c ) {
-            return Jogl4ConeRenderer.meshKey(c);
-        }
-        if ( geometry instanceof Arrow a ) {
-            return Jogl4ArrowRenderer.meshKey(a);
-        }
-        if ( geometry instanceof Box b ) {
-            return Jogl4BoxRenderer.meshKey(b);
-        }
-        if ( geometry instanceof Torus t ) {
-            return Jogl4TorusRenderer.meshKey(t);
-        }
-        if ( geometry instanceof Tube t ) {
-            return Jogl4TubeRenderer.meshKey(t);
-        }
-        if ( geometry instanceof Prism p ) {
-            return Jogl4PrismRenderer.meshKey(p);
-        }
-        if ( geometry instanceof TriangleMesh m ) {
-            return Jogl4TriangleMeshRenderer.meshKey(m);
-        }
-        if ( geometry instanceof QuadMesh m ) {
-            return Jogl4QuadMeshRenderer.meshKey(m);
-        }
-        if ( geometry instanceof TriangleStripMesh m ) {
-            return Jogl4TriangleStripMeshRenderer.meshKey(m);
-        }
-        if ( geometry instanceof FunctionalExplicitSurface f ) {
-            return Jogl4FunctionalExplicitSurfaceRenderer.meshKey(f);
-        }
-        if ( geometry instanceof ParametricBiCubicPatch p ) {
-            return Jogl4ParametricBiCubicPatchRenderer.meshKey(p);
-        }
-        if ( geometry instanceof SubdividedBezierPatch p ) {
-            return Jogl4SubdividedBezierPatchRenderer.meshKey(p);
-        }
-        if ( geometry instanceof InfinitePlane p ) {
-            return Jogl4InfinitePlaneRenderer.meshKey(p);
-        }
-        if ( geometry instanceof VoxelVolume v ) {
-            return Jogl4VoxelVolumeRenderer.meshKey(v);
-        }
-        if ( geometry instanceof QuadricSurface q ) {
-            return Jogl4QuadricSurfaceRenderer.meshKey(q);
-        }
-        if ( geometry instanceof ImplicitSolid s ) {
-            return Jogl4ImplicitSolidRenderer.meshKey(s);
-        }
-        if ( geometry instanceof HeightFieldSolid h ) {
-            return Jogl4HeightFieldSolidRenderer.meshKey(h);
-        }
-        return null;
+        return GeometryTessellator.meshKey(geometry);
     }
 
     /**
-    @return the mesh of the geometry, built by its renderer, or null if it
-    can not be tessellated
+    @return the mesh of the geometry (see `GeometryTessellator.tessellate`),
+    or null if it can not be tessellated
     */
     private static Jogl4MeshRenderer.Mesh buildMesh(Geometry geometry)
     {
-        if ( geometry instanceof Cone c ) {
-            return Jogl4ConeRenderer.buildMesh(c);
-        }
-        if ( geometry instanceof Arrow a ) {
-            return Jogl4ArrowRenderer.buildMesh(a);
-        }
-        if ( geometry instanceof Box b ) {
-            return Jogl4BoxRenderer.buildMesh(b);
-        }
-        if ( geometry instanceof Torus t ) {
-            return Jogl4TorusRenderer.buildMesh(t);
-        }
-        if ( geometry instanceof Tube t ) {
-            return Jogl4TubeRenderer.buildMesh(t);
-        }
-        if ( geometry instanceof Prism p ) {
-            return Jogl4PrismRenderer.buildMesh(p);
-        }
-        if ( geometry instanceof TriangleMesh m ) {
-            return Jogl4TriangleMeshRenderer.buildMesh(m);
-        }
-        if ( geometry instanceof QuadMesh m ) {
-            return Jogl4QuadMeshRenderer.buildMesh(m);
-        }
-        if ( geometry instanceof TriangleStripMesh m ) {
-            return Jogl4TriangleStripMeshRenderer.buildMesh(m);
-        }
-        if ( geometry instanceof FunctionalExplicitSurface f ) {
-            return Jogl4FunctionalExplicitSurfaceRenderer.buildMesh(f);
-        }
-        if ( geometry instanceof ParametricBiCubicPatch p ) {
-            return Jogl4ParametricBiCubicPatchRenderer.buildMesh(p);
-        }
-        if ( geometry instanceof SubdividedBezierPatch p ) {
-            return Jogl4SubdividedBezierPatchRenderer.buildMesh(p);
-        }
-        if ( geometry instanceof InfinitePlane p ) {
-            return Jogl4InfinitePlaneRenderer.buildMesh(p);
-        }
-        if ( geometry instanceof VoxelVolume v ) {
-            return Jogl4VoxelVolumeRenderer.buildMesh(v);
-        }
-        if ( geometry instanceof QuadricSurface q ) {
-            return Jogl4QuadricSurfaceRenderer.buildMesh(q);
-        }
-        if ( geometry instanceof ImplicitSolid s ) {
-            return Jogl4ImplicitSolidRenderer.buildMesh(s);
-        }
-        if ( geometry instanceof HeightFieldSolid h ) {
-            return Jogl4HeightFieldSolidRenderer.buildMesh(h);
-        }
-        return null;
+        return Jogl4MeshBuilder.toMesh(
+            GeometryTessellator.tessellate(geometry, true));
     }
 }

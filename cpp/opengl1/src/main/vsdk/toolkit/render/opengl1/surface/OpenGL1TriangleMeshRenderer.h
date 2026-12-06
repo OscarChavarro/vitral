@@ -8,7 +8,6 @@
 
 class Camera;
 class Light;
-class OpenGL1MeshBuilder;
 class RGBImageUncompressed;
 class RendererConfiguration;
 class SimpleMaterial;
@@ -16,7 +15,7 @@ class TriangleMesh;
 
 /**
 Renders a `TriangleMesh` with the OpenGL 1.2 pipeline: its triangles are copied
-by `buildMesh` with their normals and texture coordinates, and the mesh is
+by `GeometryTessellator` with their normals and texture coordinates, and the mesh is
 cached by `OpenGL1GeometryRenderer`, identified by the triangle mesh, as they
 are not edited while shown. It is also the way to draw the triangle meshes
 that other geometries are tessellated to.
@@ -44,31 +43,8 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param mesh a mesh
-    @return a string that identifies the mesh of the mesh
-    */
-    static java::String meshKey(TriangleMesh& mesh);
-
-    /**
-    @param mesh mesh to tessellate
-    @return a new mesh (owned by the caller), or null if the mesh can not
-    be tessellated
-    */
-    static OpenGL1MeshRenderer::Mesh* buildMesh(TriangleMesh& mesh);
-
-    /**
-    @param mesh mesh to copy
-    @param doubleSided true to make the mesh visible from both sides
-    @return a new mesh (owned by the caller), or null if it has no vertices
-    or triangles
-    */
-    static OpenGL1MeshRenderer::Mesh* buildMesh(TriangleMesh& mesh,
-                                                bool doubleSided);
-
 private:
     OpenGL1TriangleMeshRenderer();
-    static void addTriangles(OpenGL1MeshBuilder& builder, TriangleMesh& mesh);
 };
 
 #endif

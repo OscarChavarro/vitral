@@ -1,10 +1,12 @@
 package vsdk.toolkit.render.jogl;
 
 // JOGL classes
-import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.render.MatrixAxesPainter;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
+import vsdk.toolkit.render.jogl.gizmo.Jogl2Gizmo3DDrawListRenderer;
 
 /**
 This class is meant to support rendering operations in the JOGL API from
@@ -70,36 +72,18 @@ public class Jogl2MatrixRenderer extends Jogl2Renderer {
 
     THIS METHOD WILL BE CHANGED TO ALLOW CUSTOMIZATION
     */
+    /**
+    Draws the axes of a matrix (see `MatrixAxesPainter`) with the current
+    matrices of OpenGL.
+    @param gl OpenGL context
+    @param A the matrix
+    */
     public static void draw(GL2 gl, Matrix4x4d A)
     {
-        gl.glPushMatrix();
-        gl.glDisable(GL2.GL_LIGHTING);
-        gl.glBegin(GL.GL_LINES);
-            gl.glColor3d(1, 0, 0);
-            gl.glVertex3d(A.get(0, 3),
-                          A.get(1, 3),
-                          A.get(2, 3)); 
-            gl.glVertex3d(A.get(0, 3) + A.get(0, 0),
-                          A.get(1, 3) + A.get(1, 0),
-                          A.get(2, 3) + A.get(2, 0));
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
 
-            gl.glColor3d(0, 1, 0);
-            gl.glVertex3d(A.get(0, 3),
-                          A.get(1, 3),
-                          A.get(2, 3)); 
-            gl.glVertex3d(A.get(0, 3) + A.get(0, 1),
-                          A.get(1, 3) + A.get(1, 1),
-                          A.get(2, 3) + A.get(2, 1));
-
-            gl.glColor3d(0, 0, 1);
-            gl.glVertex3d(A.get(0, 3),
-                          A.get(1, 3),
-                          A.get(2, 3)); 
-            gl.glVertex3d(A.get(0, 3) + A.get(0, 2),
-                          A.get(1, 3) + A.get(1, 2),
-                          A.get(2, 3) + A.get(2, 2));
-        gl.glEnd();
-        gl.glPopMatrix();
+        MatrixAxesPainter.paint(lines, A);
+        Jogl2Gizmo3DDrawListRenderer.drawWithCurrentMatrices(gl, lines);
     }
     
 }

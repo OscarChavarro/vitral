@@ -26,7 +26,7 @@ void OpenGL1Gizmo3DDrawListRenderer::draw(const Gizmo3DDrawList& list,
     bool translucentPass = false;
 
     glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT |
-                 GL_LINE_BIT | GL_POLYGON_BIT);
+                 GL_LINE_BIT | GL_POINT_BIT | GL_POLYGON_BIT);
     glDisable(GL_LIGHTING);
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_CULL_FACE);
@@ -54,6 +54,9 @@ void OpenGL1Gizmo3DDrawListRenderer::draw(const Gizmo3DDrawList& list,
         if ( p.getKind() == Gizmo3DDrawList::Kind::LINES ) {
             glLineWidth((float)p.getLineWidth());
         }
+        else if ( p.getKind() == Gizmo3DDrawList::Kind::POINTS ) {
+            glPointSize((float)p.getPointSize());
+        }
         glBegin(primitiveType(p.getKind()));
         for ( int i = 0; i < p.getNumberOfVertices(); i++ ) {
             const ColorRgb& c = p.getColor(i);
@@ -78,6 +81,7 @@ unsigned int OpenGL1Gizmo3DDrawListRenderer::primitiveType(
       case Gizmo3DDrawList::Kind::TRIANGLE_STRIP: return GL_TRIANGLE_STRIP;
       case Gizmo3DDrawList::Kind::TRIANGLE_FAN: return GL_TRIANGLE_FAN;
       case Gizmo3DDrawList::Kind::LINES: return GL_LINES;
+      case Gizmo3DDrawList::Kind::POINTS: return GL_POINTS;
     }
     return GL_TRIANGLES;
 }

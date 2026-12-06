@@ -13,6 +13,7 @@ import {
     Vector4Dd,
     type Geometry,
 } from "@vitral/base";
+import { WebGLShaderUniforms } from "./WebGLShaderUniforms.js";
 import { WebGLCameraRenderer } from "./WebGLCameraRenderer.js";
 import { WebGLShaderProgramUtil } from "./WebGLShaderProgramUtil.js";
 import { _webGLContextGeneration } from "./_WebGLContextCache.js";
@@ -126,30 +127,30 @@ export class WebGLSolidTextureRenderer {
         WebGLSolidTextureRenderer.configureClippingPlane(gl, program, clippingPlane);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_3D, this.solidTexture);
-        WebGLSolidTextureRenderer.setInt(gl, program, "sSolidTexture", 0);
-        WebGLSolidTextureRenderer.setInt(
+        WebGLShaderUniforms.setInt(gl, program, "sSolidTexture", 0);
+        WebGLShaderUniforms.setInt(
             gl,
             program,
             "solidTextureDisabled",
             quality.isTextureSet() && this.solidTexture !== null ? 0 : 1,
         );
-        WebGLSolidTextureRenderer.setInt(gl, program, "shadingTypeSelected", 1);
-        WebGLSolidTextureRenderer.setInt(gl, program, "shadingType", quality.getShadingType());
-        WebGLSolidTextureRenderer.setInt(
+        WebGLShaderUniforms.setInt(gl, program, "shadingTypeSelected", 1);
+        WebGLShaderUniforms.setInt(gl, program, "shadingType", quality.getShadingType());
+        WebGLShaderUniforms.setInt(
             gl,
             program,
             "numberOfLights",
             Math.min(lights.length, WebGLSolidTextureRenderer.MAX_LIGHTS),
         );
-        WebGLSolidTextureRenderer.setFloat(gl, program, "phongExponent", 24.0);
+        WebGLShaderUniforms.setFloat(gl, program, "phongExponent", 24.0);
 
         for (let i = 0; i < lights.length && i < WebGLSolidTextureRenderer.MAX_LIGHTS; i++) {
             const light: Light = lights[i]!;
-            WebGLSolidTextureRenderer.setVector3(gl, program, "lightPositionsGlobal[" + i + "]", light.getPosition());
-            WebGLSolidTextureRenderer.setColor(gl, program, "lightColorsGlobal[" + i + "]", light.getEmission());
+            WebGLShaderUniforms.setVector3(gl, program, "lightPositionsGlobal[" + i + "]", light.getPosition());
+            WebGLShaderUniforms.setVector3(gl, program, "lightColorsGlobal[" + i + "]", light.getEmission());
         }
 
-        WebGLSolidTextureRenderer.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
+        WebGLShaderUniforms.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
 
         const bodies = scene.getSimpleBodies();
         for (let i = 0; i < bodies.size(); i++) {
@@ -241,16 +242,16 @@ export class WebGLSolidTextureRenderer {
         }
         const min = new Vector3Dd(bounds[0]!, bounds[1]!, bounds[2]!);
         const max = new Vector3Dd(bounds[3]!, bounds[4]!, bounds[5]!);
-        WebGLSolidTextureRenderer.setVector3(gl, program, "boundingBoxMinObject", min);
-        WebGLSolidTextureRenderer.setVector3(gl, program, "boundingBoxMaxObject", max);
+        WebGLShaderUniforms.setVector3(gl, program, "boundingBoxMinObject", min);
+        WebGLShaderUniforms.setVector3(gl, program, "boundingBoxMaxObject", max);
 
         const modelMatrix: Matrix4x4d = body.getTransformationMatrix();
         const projection: Matrix4x4d = WebGLCameraRenderer.activate(gl, camera);
         const modelViewProjection: Matrix4x4d = projection.multiply(modelMatrix);
         const modelIt: Matrix4x4d = modelMatrix.invert().transpose();
-        WebGLSolidTextureRenderer.setMatrix(gl, program, "modelViewProjectionLocal", modelViewProjection);
-        WebGLSolidTextureRenderer.setMatrix(gl, program, "modelViewLocal", modelMatrix);
-        WebGLSolidTextureRenderer.setMatrix(gl, program, "modelViewITLocal", modelIt);
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewProjectionLocal", modelViewProjection);
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewLocal", modelMatrix);
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewITLocal", modelIt);
 
         for (const mesh of WebGLSolidTextureRenderer.meshesOf(geometry)) {
             const frame: SolidTextureMeshFrame | null = WebGLSolidTextureRenderer.buildFrame(mesh);
@@ -268,7 +269,7 @@ export class WebGLSolidTextureRenderer {
     */
     private drawMesh(gl: WebGL2RenderingContext, program: WebGLProgram, quality: RendererConfiguration): void {
         if (quality.isSurfacesSet()) {
-            WebGLSolidTextureRenderer.setInt(gl, program, "constantColorEnabled", 0);
+            WebGLShaderUniforms.setInt(gl, program, "constantColorEnabled", 0);
             gl.enable(gl.POLYGON_OFFSET_FILL);
             gl.polygonOffset(
                 WebGLSolidTextureRenderer.SURFACE_POLYGON_OFFSET_FACTOR,
@@ -282,8 +283,8 @@ export class WebGLSolidTextureRenderer {
         }
 
         if (quality.isWiresSet()) {
-            WebGLSolidTextureRenderer.setInt(gl, program, "constantColorEnabled", 1);
-            WebGLSolidTextureRenderer.setColor(gl, program, "constantColor", quality.getWireColor());
+            WebGLShaderUniforms.setInt(gl, program, "constantColorEnabled", 1);
+            WebGLShaderUniforms.setVector3(gl, program, "constantColor", quality.getWireColor());
             // Java outlines the filled triangles with glPolygonMode(GL_LINE),
             // biased by POLYGON_OFFSET_LINE; see the class documentation.
             gl.depthMask(false);
@@ -293,14 +294,14 @@ export class WebGLSolidTextureRenderer {
         }
 
         if (quality.isPointsSet()) {
-            WebGLSolidTextureRenderer.setInt(gl, program, "constantColorEnabled", 1);
-            WebGLSolidTextureRenderer.setColor(gl, program, "constantColor", WebGLSolidTextureRenderer.POINT_COLOR);
-            WebGLSolidTextureRenderer.setFloat(gl, program, "pointSizeLocal", WebGLSolidTextureRenderer.POINT_SIZE);
+            WebGLShaderUniforms.setInt(gl, program, "constantColorEnabled", 1);
+            WebGLShaderUniforms.setVector3(gl, program, "constantColor", WebGLSolidTextureRenderer.POINT_COLOR);
+            WebGLShaderUniforms.setFloat(gl, program, "pointSizeLocal", WebGLSolidTextureRenderer.POINT_SIZE);
             gl.depthMask(false);
             gl.depthFunc(gl.LEQUAL);
             gl.bindVertexArray(this.vertexArray);
             gl.drawArrays(gl.POINTS, 0, this.vertexCount);
-            WebGLSolidTextureRenderer.setFloat(gl, program, "pointSizeLocal", 0.0);
+            WebGLShaderUniforms.setFloat(gl, program, "pointSizeLocal", 0.0);
         }
 
         gl.depthMask(true);
@@ -512,63 +513,16 @@ export class WebGLSolidTextureRenderer {
         clippingPlane: InfinitePlane | null,
     ): void {
         if (clippingPlane === null) {
-            WebGLSolidTextureRenderer.setInt(gl, program, "clippingPlaneEnabled", 0);
+            WebGLShaderUniforms.setInt(gl, program, "clippingPlaneEnabled", 0);
             return;
         }
 
-        WebGLSolidTextureRenderer.setInt(gl, program, "clippingPlaneEnabled", 1);
-        WebGLSolidTextureRenderer.setVector4(
+        WebGLShaderUniforms.setInt(gl, program, "clippingPlaneEnabled", 1);
+        WebGLShaderUniforms.setVector4(
             gl,
             program,
             "clippingPlaneGlobal",
             new Vector4Dd(clippingPlane.getA(), clippingPlane.getB(), clippingPlane.getC(), clippingPlane.getD()),
         );
-    }
-
-    private static setMatrix(
-        gl: WebGL2RenderingContext,
-        program: WebGLProgram,
-        name: string,
-        matrix: Matrix4x4d,
-    ): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniformMatrix4fv(loc, false, matrix.exportToFloatArrayColumnOrder());
-        }
-    }
-
-    private static setVector3(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: Vector3Dd): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.x(), value.y(), value.z());
-        }
-    }
-
-    private static setVector4(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: Vector4Dd): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform4f(loc, value.x(), value.y(), value.z(), value.w());
-        }
-    }
-
-    private static setColor(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: ColorRgb): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.r(), value.g(), value.b());
-        }
-    }
-
-    private static setInt(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: number): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform1i(loc, value);
-        }
-    }
-
-    private static setFloat(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: number): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform1f(loc, value);
-        }
     }
 }

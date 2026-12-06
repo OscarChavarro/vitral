@@ -11,7 +11,8 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LabelCanvas.h"
-#include "vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidDebugHUDRenderer.h"
+#include "vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainter.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
 #include "models/DebuggerModel.h"
 
 static const int LINE_HEIGHT = 34;
@@ -212,17 +213,22 @@ void Jogl4DebuggerHudRenderer::drawDebugVertexLabels(OpenGL4LabelCanvas* g)
     if ( model->notDebugVertices() || solid == nullptr ) {
         return;
     }
-    g->setFontSize(LABEL_FONT_SIZE);
-    OpenGL4PolyhedralBoundedSolidDebugHUDRenderer::drawDebugVertexLabels(g,
-        solid, model->getCamera(), viewportWidth, viewportHeight);
+    Gizmo2DDrawList labels;
+
+    PolyhedralBoundedSolidDebugHUDPainter::paintDebugVertexLabels(&labels,
+        solid, model->getCamera(), viewportWidth, viewportHeight,
+        LABEL_FONT_SIZE);
+    g->drawLabels(labels);
 }
 
 void Jogl4DebuggerHudRenderer::drawSelectedFaceLabel(OpenGL4LabelCanvas* g)
 {
-    g->setFontSize(LABEL_FONT_SIZE);
-    OpenGL4PolyhedralBoundedSolidDebugHUDRenderer::drawSelectedFaceLabel(g,
+    Gizmo2DDrawList labels;
+
+    PolyhedralBoundedSolidDebugHUDPainter::paintSelectedFaceLabel(&labels,
         model->getSolid(), model->getFaceIndex(), model->getCamera(),
-        viewportWidth, viewportHeight);
+        viewportWidth, viewportHeight, LABEL_FONT_SIZE);
+    g->drawLabels(labels);
 }
 
 java::String Jogl4DebuggerHudRenderer::formatFaceLoopLabel() const

@@ -5,7 +5,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
@@ -22,6 +21,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
+#include "vsdk/toolkit/render/ClipSpaceLineProjector.h"
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 
@@ -101,60 +101,10 @@ public:
 /// `edgeIndex` of the free lines, which are not edges of any solid
 static const int FREE_LINE_EDGE_INDEX = -2;
 
-static const double CLIP_PLANES[][4] = {
-    { 1.0, 0.0, 0.0, 1.0 },
-    { -1.0, 0.0, 0.0, 1.0 },
-    { 0.0, 1.0, 0.0, 1.0 },
-    { 0.0, -1.0, 0.0, 1.0 },
-    { 0.0, 0.0, 1.0, 1.0 },
-    { 0.0, 0.0, -1.0, 1.0 }
-};
-
-static double evaluateClipPlane(const double plane[4], const Vector4Dd& point)
-{
-    return plane[0] * point.x() + plane[1] * point.y() +
-        plane[2] * point.z() + plane[3] * point.w();
-}
-
-static Vector4Dd interpolate(const Vector4Dd& start, const Vector4Dd& end, double t)
-{
-    return start.multiply(1.0 - t).add(end.multiply(t));
-}
-
-static BOOLEAN clipLineToClipVolume(
-    const Vector4Dd& start,
-    const Vector4Dd& end,
-    Vector4Dd& outStart,
-    Vector4Dd& outEnd)
-{
-    outStart = start;
-    outEnd = end;
-
-    for (int i = 0; i < 6; ++i) {
-        double d0 = evaluateClipPlane(CLIP_PLANES[i], outStart);
-        double d1 = evaluateClipPlane(CLIP_PLANES[i], outEnd);
-
-        if (d0 < 0.0 && d1 < 0.0) {
-            return FALSE;
-        }
-        if (d0 < 0.0 || d1 < 0.0) {
-            double denominator = d0 - d1;
-            if (Cpp98Support::abs(denominator) < VSDK::EPSILON) {
-                return FALSE;
-            }
-            double t = d0 / denominator;
-            Vector4Dd intersection = interpolate(outStart, outEnd, t);
-            if (d0 < 0.0) {
-                outStart = intersection;
-            }
-            else {
-                outEnd = intersection;
-            }
-        }
-    }
-    return TRUE;
-}
-
+/**
+Projects a segment to the normalized device coordinates of the camera and
+adds the part of it inside the view volume to a line set.
+*/
 static void addProjectedLine(
     Calligraphic2DBuffer* lineSet,
     const Vector3Dd& point0,
@@ -164,19 +114,7 @@ static void addProjectedLine(
     if (lineSet == 0 || camera == 0) {
         return;
     }
-
-    Matrix4x4d projection = camera->calculateProjectionMatrix();
-    Vector4Dd clip0 = projection.multiply(Vector4Dd(point0));
-    Vector4Dd clip1 = projection.multiply(Vector4Dd(point1));
-    Vector4Dd clipped0(0.0, 0.0, 0.0, 1.0);
-    Vector4Dd clipped1(0.0, 0.0, 0.0, 1.0);
-    if (!clipLineToClipVolume(clip0, clip1, clipped0, clipped1)) {
-        return;
-    }
-
-    Vector4Dd ndc0 = clipped0.dividedByW();
-    Vector4Dd ndc1 = clipped1.dividedByW();
-    lineSet->add2DLine(ndc0.x(), ndc0.y(), ndc1.x(), ndc1.y());
+    ClipSpaceLineProjector(camera).addSegment(lineSet, point0, point1);
 }
 
 static Vector3Dd transformToWorld(SimpleBody* body, const Vector3Dd& localPoint)

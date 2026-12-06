@@ -57,6 +57,11 @@ double Gizmo3DDrawList::Primitive::getLineWidth() const
     return lineWidth;
 }
 
+double Gizmo3DDrawList::Primitive::getPointSize() const
+{
+    return lineWidth;
+}
+
 double Gizmo3DDrawList::Primitive::getDepthBias() const
 {
     return depthBias;
@@ -209,4 +214,17 @@ void Gizmo3DDrawList::addSegment(const Vector3Dd& p0, const Vector3Dd& p1,
     Primitive& last = primitives.get(primitives.size() - 1);
     last.addVertex(p0, color);
     last.addVertex(p1, color);
+}
+
+void Gizmo3DDrawList::addPoint(const Vector3Dd& p, const ColorRgb& color,
+    double pointSize, double depthBias)
+{
+    if ( primitives.isEmpty() ||
+         primitives.get(primitives.size() - 1).getKind() != Kind::POINTS ||
+         primitives.get(primitives.size() - 1).getPointSize() != pointSize ||
+         primitives.get(primitives.size() - 1).getDepthBias() != depthBias ) {
+        primitives.add(Primitive(Kind::POINTS, 1.0, pointSize, depthBias));
+    }
+    Primitive& last = primitives.get(primitives.size() - 1);
+    last.addVertex(p, color);
 }

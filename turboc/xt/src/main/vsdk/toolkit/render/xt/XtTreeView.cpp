@@ -139,30 +139,13 @@ void XtTreeView::setRoot(const DialogTreeNode* root)
     redraw();
 }
 
-void XtTreeView::addRows(const DialogTreeNode* node, int depth)
-{
-    const ArrayList<DialogTreeNode>& children = node->getChildren();
-    for ( long i = 0; i < children.size(); i++ ) {
-        Row row;
-        row.node = &children.get(i);
-        row.depth = depth;
-        rows.add(row);
-        if ( expanded.contains(&children.get(i)) ) {
-            addRows(&children.get(i), depth + 1);
-        }
-    }
-}
-
 void XtTreeView::buildRows()
 {
-    rows.clear();
-    if ( root != NULL ) {
-        addRows(root, 0);
-    }
+    rows = DialogTreeRows::flatten(root, &expanded);
     // Rows that are not shown are not selected (as collapsing in a JTree)
     TreeSet<const DialogTreeNode*> shown;
     long i;
-    for ( i = 0; i < rows.size(); i++ ) shown.add(rows.get(i).node);
+    for ( i = 0; i < rows.size(); i++ ) shown.add(rows.get(i).getNode());
     ArrayList<const DialogTreeNode*> selectedNodes(selected.iterator());
     for ( i = 0; i < selectedNodes.size(); i++ ) {
         if ( !shown.contains(selectedNodes.get(i)) ) selected.remove(selectedNodes.get(i));
@@ -181,7 +164,7 @@ ArrayList<const DialogTreeNode*> XtTreeView::getSelection() const
 {
     ArrayList<const DialogTreeNode*> result;
     for ( long i = 0; i < rows.size(); i++ ) {
-        if ( selected.contains(rows.get(i).node) ) result.add(rows.get(i).node);
+        if ( selected.contains(rows.get(i).getNode()) ) result.add(rows.get(i).getNode());
     }
     return result;
 }
@@ -191,7 +174,7 @@ void XtTreeView::selectOnly(const DialogTreeNode* node)
     selected.clear();
     anchor = -1;
     for ( long i = 0; node != NULL && i < rows.size(); i++ ) {
-        if ( rows.get(i).node == node ) {
+        if ( rows.get(i).getNode() == node ) {
             selected.add(node);
             anchor = (int)i;
             ensureVisible(anchor);
@@ -275,11 +258,11 @@ void XtTreeView::redraw()
 
     int count = visibleRows();
     for ( int i = 0; i < count && scrollTop + i < ((int)(rows.size())); i++ ) {
-        const Row& row = rows.get(scrollTop + i);
+        const DialogTreeRows::Row& row = rows.get(scrollTop + i);
         int y = MARGIN / 2 + i * rowHeight;
-        int x = MARGIN + row.depth * INDENT;
-        BOOLEAN isSelected = selected.contains(row.node);
-        String label = XtTextEncoding::toLocale(row.node->getLabel());
+        int x = MARGIN + row.getDepth() * INDENT;
+        BOOLEAN isSelected = selected.contains(row.getNode());
+        String label = XtTextEncoding::toLocale(row.getNode()->getLabel());
         int labelX = x + INDENT;
         if ( isSelected ) {
             int labelWidth = fontSet != NULL ?
@@ -290,11 +273,11 @@ void XtTreeView::redraw()
             XFillRectangle(display, window, graphicsContext, labelX - 2, y,
                            labelWidth + 4, rowHeight);
         }
-        if ( !row.node->getChildren().isEmpty() ) {
+        if ( !row.getNode()->getChildren().isEmpty() ) {
             // Expansion triangle: down when expanded, right when collapsed
             XPoint points[3];
             int cx = x + 4, cy = y + rowHeight / 2;
-            if ( expanded.contains(row.node) ) {
+            if ( expanded.contains(row.getNode()) ) {
                 points[0].x = cx; points[0].y = cy - 3;
                 points[1].x = cx + TOGGLE_SIZE; points[1].y = cy - 3;
                 points[2].x = cx + TOGGLE_SIZE / 2; points[2].y = cy + 4;
@@ -340,12 +323,12 @@ void XtTreeView::click(int x, int y, unsigned int button, unsigned int state)
 
     if ( button == Button1 ) {
         if ( !onRow ) return;
-        const Row& row = rows.get(index);
-        int toggleX = MARGIN + row.depth * INDENT;
-        if ( !row.node->getChildren().isEmpty() && x >= toggleX &&
+        const DialogTreeRows::Row& row = rows.get(index);
+        int toggleX = MARGIN + row.getDepth() * INDENT;
+        if ( !row.getNode()->getChildren().isEmpty() && x >= toggleX &&
              x < toggleX + INDENT ) {
-            if ( expanded.contains(row.node) ) expanded.remove(row.node);
-            else expanded.add(row.node);
+            if ( expanded.contains(row.getNode()) ) expanded.remove(row.getNode());
+            else expanded.add(row.getNode());
             TreeSet<const DialogTreeNode*> before = selected;
             buildRows();
             clampScroll();
@@ -356,26 +339,26 @@ void XtTreeView::click(int x, int y, unsigned int button, unsigned int state)
         if ( (state & ShiftMask) != 0 && anchor >= 0 ) {
             selected.clear();
             for ( int i = Math::min(anchor, index); i <= Math::max(anchor, index); i++ ) {
-                selected.add(rows.get(i).node);
+                selected.add(rows.get(i).getNode());
             }
         }
         else if ( (state & ControlMask) != 0 ) {
-            if ( selected.contains(row.node) ) selected.remove(row.node);
-            else selected.add(row.node);
+            if ( selected.contains(row.getNode()) ) selected.remove(row.getNode());
+            else selected.add(row.getNode());
             anchor = index;
         }
         else {
             selected.clear();
-            selected.add(row.node);
+            selected.add(row.getNode());
             anchor = index;
         }
         redraw();
         notifySelection();
     }
     else if ( button == Button3 ) {
-        if ( onRow && !selected.contains(rows.get(index).node) ) {
+        if ( onRow && !selected.contains(rows.get(index).getNode()) ) {
             selected.clear();
-            selected.add(rows.get(index).node);
+            selected.add(rows.get(index).getNode());
             anchor = index;
             redraw();
             notifySelection();
@@ -400,7 +383,7 @@ void XtTreeView::key(XKeyEvent* event)
         int next = keysym == XK_Up ? Math::max(0, current - 1) :
             Math::min(((int)(rows.size())) - 1, current + 1);
         selected.clear();
-        selected.add(rows.get(next).node);
+        selected.add(rows.get(next).getNode());
         anchor = next;
         ensureVisible(next);
         redraw();

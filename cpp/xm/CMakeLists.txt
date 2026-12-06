@@ -8,6 +8,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
     add_compile_options(-fno-fast-math -ffp-contract=off)
 endif()
 
+
 # Motif widget set of the Xt layer: implementations of XtWidgetSet,
 # XtPanelWidgets and XtGuiRenderer (vitral_xt) with the Motif widgets.
 # It never uses Athena: an application links either vitral_xm or vitral_xaw.
@@ -36,4 +37,11 @@ target_link_libraries(vitral_xm PUBLIC ${MOTIF_LIBRARIES} vitral_xt)
 target_link_libraries(vitral_xm PRIVATE vitral_base)
 if(NOT APPLE)
     target_link_options(vitral_xm PRIVATE "-Wl,--no-undefined")
+endif()
+
+if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
+    add_executable(vitral_xm_tests ../testsuite/UnitTests/WidgetSetTest.cpp)
+    target_link_libraries(vitral_xm_tests PRIVATE vitral_xm vitral_base GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(vitral_xm_tests TEST_PREFIX "Xm." PROPERTIES LABELS graphics)
 endif()

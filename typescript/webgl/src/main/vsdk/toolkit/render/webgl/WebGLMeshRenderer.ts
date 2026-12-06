@@ -2,6 +2,7 @@ import {
     ColorRgb,
     Logger,
     Matrix4x4d,
+    MeshNormalLines,
     MicroFacetedMaterial,
     PointLight,
     RendererConfiguration,
@@ -13,6 +14,7 @@ import {
     type Light,
     type RGBImageUncompressed,
 } from "@vitral/base";
+import { WebGLShaderUniforms } from "./WebGLShaderUniforms.js";
 import { WebGLImageRenderer } from "./WebGLImageRenderer.js";
 import { WebGLLineRenderer } from "./WebGLLineRenderer.js";
 import { WebGLMinMaxRenderer } from "./WebGLMinMaxRenderer.js";
@@ -126,14 +128,9 @@ asynchronous.
 export class WebGLMeshRenderer {
     private static readonly SURFACE_POLYGON_OFFSET_FACTOR = 1.0;
     private static readonly SURFACE_POLYGON_OFFSET_UNITS = 1.0;
-    private static readonly VERTEX_NORMAL_SCALE = Math.fround(0.1);
-    private static readonly TRIANGLE_NORMAL_SCALE = Math.fround(0.12);
-    private static readonly NORMAL_START_EPSILON = Math.fround(0.002);
     private static readonly NORMAL_LINE_DEPTH_BIAS_NDC = Math.fround(-1.0e-4);
     // [BLIN1978b] bump scales used by both shader and raytracer examples.
     private static readonly DEFAULT_BUMP_SCALE = new Vector3Dd(1.0, 1.0, 1.0);
-    private static readonly VERTEX_NORMAL_COLOR: readonly number[] = [1.0, 1.0, 0.0];
-    private static readonly TRIANGLE_NORMAL_COLOR: readonly number[] = [0.0, 1.0, 1.0];
 
     /// Size of the light arrays of the GLSL programs
     public static readonly MAX_LIGHTS = 8;
@@ -375,7 +372,7 @@ export class WebGLMeshRenderer {
             gl.depthMask(false);
             gl.depthFunc(gl.LEQUAL);
             gl.disable(gl.CULL_FACE);
-            WebGLMeshRenderer.setFloat(gl, pointsProgram, "pointSizeLocal", 4.0);
+            WebGLShaderUniforms.setFloat(gl, pointsProgram, "pointSizeLocal", 4.0);
             gl.bindVertexArray(resources.vertexArray);
             gl.drawArrays(gl.POINTS, 0, mesh.getFrontVertexCount());
             gl.bindVertexArray(null);
@@ -480,10 +477,10 @@ export class WebGLMeshRenderer {
             kd.b(),
         );
 
-        WebGLMeshRenderer.setMatrix(gl, program, "modelViewLocal", modelViewLocal);
-        WebGLMeshRenderer.setMatrix(gl, program, "modelViewITLocal", modelViewITLocal);
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewLocal", modelViewLocal);
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewITLocal", modelViewITLocal);
 
-        WebGLMeshRenderer.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
+        WebGLShaderUniforms.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
         let lightCount = 0;
         for (const light of lights) {
             if (light === null) {
@@ -493,20 +490,25 @@ export class WebGLMeshRenderer {
                 WebGLMeshRenderer.reportTooManyLights(lights.length);
                 break;
             }
-            WebGLMeshRenderer.setVector3(gl, program, "lightPositionsGlobal[" + lightCount + "]", light.getPosition());
-            WebGLMeshRenderer.setColor(gl, program, "lightColorsGlobal[" + lightCount + "]", light.getEmission());
+            WebGLShaderUniforms.setVector3(
+                gl,
+                program,
+                "lightPositionsGlobal[" + lightCount + "]",
+                light.getPosition(),
+            );
+            WebGLShaderUniforms.setVector3(gl, program, "lightColorsGlobal[" + lightCount + "]", light.getEmission());
             lightCount++;
         }
-        WebGLMeshRenderer.setInt(gl, program, "numberOfLights", lightCount);
+        WebGLShaderUniforms.setInt(gl, program, "numberOfLights", lightCount);
 
-        WebGLMeshRenderer.setColor(gl, program, "ambientColor", material.getAmbient());
-        WebGLMeshRenderer.setColor(gl, program, "diffuseColor", material.getDiffuse());
-        WebGLMeshRenderer.setColor(gl, program, "specularColor", material.getSpecular());
-        WebGLMeshRenderer.setVector3(gl, program, "bumpScale", WebGLMeshRenderer.DEFAULT_BUMP_SCALE);
-        WebGLMeshRenderer.setFloat(gl, program, "phongExponent", material.getPhongExponent());
+        WebGLShaderUniforms.setVector3(gl, program, "ambientColor", material.getAmbient());
+        WebGLShaderUniforms.setVector3(gl, program, "diffuseColor", material.getDiffuse());
+        WebGLShaderUniforms.setVector3(gl, program, "specularColor", material.getSpecular());
+        WebGLShaderUniforms.setVector3(gl, program, "bumpScale", WebGLMeshRenderer.DEFAULT_BUMP_SCALE);
+        WebGLShaderUniforms.setFloat(gl, program, "phongExponent", material.getPhongExponent());
         WebGLMeshRenderer.configureMicroFacetUniforms(gl, program, material);
-        WebGLMeshRenderer.setInt(gl, program, "withTexture", quality.isTextureSet() && textureId !== null ? 1 : 0);
-        WebGLMeshRenderer.setInt(gl, program, "withBumpMap", quality.isBumpMapSet() && normalMapId !== null ? 1 : 0);
+        WebGLShaderUniforms.setInt(gl, program, "withTexture", quality.isTextureSet() && textureId !== null ? 1 : 0);
+        WebGLShaderUniforms.setInt(gl, program, "withBumpMap", quality.isBumpMapSet() && normalMapId !== null ? 1 : 0);
 
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, textureId !== null ? textureId : WebGLMeshRenderer.ensureDummyTexture(gl));
@@ -515,46 +517,6 @@ export class WebGLMeshRenderer {
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(gl.TEXTURE_2D, normalMapId);
             gl.activeTexture(gl.TEXTURE0);
-        }
-    }
-
-    private static setMatrix(
-        gl: WebGL2RenderingContext,
-        program: WebGLProgram,
-        name: string,
-        matrix: Matrix4x4d,
-    ): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniformMatrix4fv(loc, false, matrix.exportToFloatArrayColumnOrder());
-        }
-    }
-
-    private static setVector3(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: Vector3Dd): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.x(), value.y(), value.z());
-        }
-    }
-
-    private static setColor(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: ColorRgb): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.r(), value.g(), value.b());
-        }
-    }
-
-    private static setInt(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: number): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform1i(loc, value);
-        }
-    }
-
-    private static setFloat(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: number): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform1f(loc, value);
         }
     }
 
@@ -587,16 +549,16 @@ export class WebGLMeshRenderer {
             kappa = material.getKappa();
         }
 
-        WebGLMeshRenderer.setFloat(gl, program, "cookRoughness", roughness);
-        WebGLMeshRenderer.setFloat(gl, program, "cookAlpha", alpha);
-        WebGLMeshRenderer.setFloat(gl, program, "cookKd", kd);
-        WebGLMeshRenderer.setFloat(gl, program, "cookKs", ks);
-        WebGLMeshRenderer.setColor(gl, program, "cookF0", fresnelF0);
-        WebGLMeshRenderer.setColor(gl, program, "cookEta", eta);
-        WebGLMeshRenderer.setColor(gl, program, "cookKappa", kappa);
-        WebGLMeshRenderer.setInt(gl, program, "cookFresnelModel", fresnelModel);
-        WebGLMeshRenderer.setInt(gl, program, "cookNdfModel", ndfModel);
-        WebGLMeshRenderer.setInt(gl, program, "cookGeometryModel", geometryModel);
+        WebGLShaderUniforms.setFloat(gl, program, "cookRoughness", roughness);
+        WebGLShaderUniforms.setFloat(gl, program, "cookAlpha", alpha);
+        WebGLShaderUniforms.setFloat(gl, program, "cookKd", kd);
+        WebGLShaderUniforms.setFloat(gl, program, "cookKs", ks);
+        WebGLShaderUniforms.setVector3(gl, program, "cookF0", fresnelF0);
+        WebGLShaderUniforms.setVector3(gl, program, "cookEta", eta);
+        WebGLShaderUniforms.setVector3(gl, program, "cookKappa", kappa);
+        WebGLShaderUniforms.setInt(gl, program, "cookFresnelModel", fresnelModel);
+        WebGLShaderUniforms.setInt(gl, program, "cookNdfModel", ndfModel);
+        WebGLShaderUniforms.setInt(gl, program, "cookGeometryModel", geometryModel);
     }
 
     private static renderMesh(gl: WebGL2RenderingContext, mesh: WebGLMesh, resources: MeshGpuResources): void {
@@ -686,20 +648,17 @@ export class WebGLMeshRenderer {
         gl.depthFunc(gl.LEQUAL);
         gl.disable(gl.CULL_FACE);
 
-        const size: number = Math.fround(Math.max(1e-6, mesh.characteristicSize));
-
         if (quality.isNormalsSet()) {
             if (mesh.vertexNormalLinePositions === null || mesh.vertexNormalLineColors === null) {
-                const length: number = Math.fround(size * WebGLMeshRenderer.VERTEX_NORMAL_SCALE);
-                const epsilon: number = Math.fround(size * WebGLMeshRenderer.NORMAL_START_EPSILON);
-                mesh.vertexNormalLinePositions = WebGLMeshRenderer.buildVertexNormalLinePositions(
-                    mesh,
-                    length,
-                    epsilon,
+                mesh.vertexNormalLinePositions = MeshNormalLines.buildVertexNormalLines(
+                    mesh.positions,
+                    mesh.normals,
+                    mesh.getFrontVertexCount(),
+                    mesh.characteristicSize,
                 );
-                mesh.vertexNormalLineColors = WebGLMeshRenderer.buildUniformColors(
+                mesh.vertexNormalLineColors = MeshNormalLines.buildUniformColors(
                     mesh.vertexNormalLinePositions.length / 3,
-                    WebGLMeshRenderer.VERTEX_NORMAL_COLOR,
+                    MeshNormalLines.VERTEX_NORMAL_COLOR,
                 );
             }
             await WebGLLineRenderer.drawLines(
@@ -714,16 +673,14 @@ export class WebGLMeshRenderer {
 
         if (quality.isTrianglesNormalsSet()) {
             if (mesh.triangleNormalLinePositions === null || mesh.triangleNormalLineColors === null) {
-                const length: number = Math.fround(size * WebGLMeshRenderer.TRIANGLE_NORMAL_SCALE);
-                const epsilon: number = Math.fround(size * WebGLMeshRenderer.NORMAL_START_EPSILON);
-                mesh.triangleNormalLinePositions = WebGLMeshRenderer.buildTriangleNormalLinePositions(
-                    mesh,
-                    length,
-                    epsilon,
+                mesh.triangleNormalLinePositions = MeshNormalLines.buildTriangleNormalLines(
+                    mesh.positions,
+                    mesh.getFrontVertexCount(),
+                    mesh.characteristicSize,
                 );
-                mesh.triangleNormalLineColors = WebGLMeshRenderer.buildUniformColors(
+                mesh.triangleNormalLineColors = MeshNormalLines.buildUniformColors(
                     mesh.triangleNormalLinePositions.length / 3,
-                    WebGLMeshRenderer.TRIANGLE_NORMAL_COLOR,
+                    MeshNormalLines.TRIANGLE_NORMAL_COLOR,
                 );
             }
             await WebGLLineRenderer.drawLines(
@@ -735,116 +692,5 @@ export class WebGLMeshRenderer {
                 WebGLMeshRenderer.NORMAL_LINE_DEPTH_BIAS_NDC,
             );
         }
-    }
-
-    private static buildVertexNormalLinePositions(mesh: WebGLMesh, length: number, epsilon: number): Float32Array {
-        const f = Math.fround;
-        const vertexCountLocal: number = mesh.getFrontVertexCount();
-        const lines = new Float32Array(vertexCountLocal * 2 * 3);
-        let out = 0;
-        for (let i = 0; i < vertexCountLocal; i++) {
-            const base: number = i * 3;
-            const px: number = mesh.positions[base]!;
-            const py: number = mesh.positions[base + 1]!;
-            const pz: number = mesh.positions[base + 2]!;
-            const nx: number = mesh.normals[base]!;
-            const ny: number = mesh.normals[base + 1]!;
-            const nz: number = mesh.normals[base + 2]!;
-
-            const sx: number = f(px + f(nx * epsilon));
-            const sy: number = f(py + f(ny * epsilon));
-            const sz: number = f(pz + f(nz * epsilon));
-            const ex: number = f(sx + f(nx * length));
-            const ey: number = f(sy + f(ny * length));
-            const ez: number = f(sz + f(nz * length));
-
-            lines[out++] = sx;
-            lines[out++] = sy;
-            lines[out++] = sz;
-            lines[out++] = ex;
-            lines[out++] = ey;
-            lines[out++] = ez;
-        }
-        return lines;
-    }
-
-    private static buildTriangleNormalLinePositions(mesh: WebGLMesh, length: number, epsilon: number): Float32Array {
-        const f = Math.fround;
-        const triangleCount: number = Math.trunc(mesh.getFrontVertexCount() / 3);
-        const lines = new Float32Array(triangleCount * 2 * 3);
-        let out = 0;
-
-        for (let tri = 0; tri < triangleCount; tri++) {
-            const base: number = tri * 9;
-            const p0x: number = mesh.positions[base]!;
-            const p0y: number = mesh.positions[base + 1]!;
-            const p0z: number = mesh.positions[base + 2]!;
-            const p1x: number = mesh.positions[base + 3]!;
-            const p1y: number = mesh.positions[base + 4]!;
-            const p1z: number = mesh.positions[base + 5]!;
-            const p2x: number = mesh.positions[base + 6]!;
-            const p2y: number = mesh.positions[base + 7]!;
-            const p2z: number = mesh.positions[base + 8]!;
-
-            const cx: number = f(f(f(p0x + p1x) + p2x) / 3.0);
-            const cy: number = f(f(f(p0y + p1y) + p2y) / 3.0);
-            const cz: number = f(f(f(p0z + p1z) + p2z) / 3.0);
-
-            const ux: number = f(p1x - p0x);
-            const uy: number = f(p1y - p0y);
-            const uz: number = f(p1z - p0z);
-            const vx: number = f(p2x - p0x);
-            const vy: number = f(p2y - p0y);
-            const vz: number = f(p2z - p0z);
-
-            let nx: number = f(f(uy * vz) - f(uz * vy));
-            let ny: number = f(f(uz * vx) - f(ux * vz));
-            let nz: number = f(f(ux * vy) - f(uy * vx));
-
-            const norm: number = f(Math.sqrt(f(f(f(nx * nx) + f(ny * ny)) + f(nz * nz))));
-            if (norm <= Math.fround(1e-12)) {
-                nx = 0.0;
-                ny = 0.0;
-                nz = 1.0;
-            } else {
-                nx = f(nx / norm);
-                ny = f(ny / norm);
-                nz = f(nz / norm);
-            }
-
-            const outward: number = f(f(f(nx * cx) + f(ny * cy)) + f(nz * cz));
-            if (outward < 0.0) {
-                nx = -nx;
-                ny = -ny;
-                nz = -nz;
-            }
-
-            const sx: number = f(cx + f(nx * epsilon));
-            const sy: number = f(cy + f(ny * epsilon));
-            const sz: number = f(cz + f(nz * epsilon));
-            const ex: number = f(sx + f(nx * length));
-            const ey: number = f(sy + f(ny * length));
-            const ez: number = f(sz + f(nz * length));
-
-            lines[out++] = sx;
-            lines[out++] = sy;
-            lines[out++] = sz;
-            lines[out++] = ex;
-            lines[out++] = ey;
-            lines[out++] = ez;
-        }
-
-        return lines;
-    }
-
-    private static buildUniformColors(vertexCountLocal: number, rgb: readonly number[]): Float32Array {
-        const colors = new Float32Array(vertexCountLocal * 3);
-        for (let i = 0; i < vertexCountLocal; i++) {
-            const base: number = i * 3;
-            colors[base] = rgb[0]!;
-            colors[base + 1] = rgb[1]!;
-            colors[base + 2] = rgb[2]!;
-        }
-        return colors;
     }
 }

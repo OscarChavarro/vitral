@@ -12,10 +12,9 @@ class RGBImageUncompressed;
 class RendererConfiguration;
 class SimpleMaterial;
 class Torus;
-class Vector3Dd;
 
 /**
-Renders a `Torus` with the GL4 pipeline: it is tessellated by `buildMesh`
+Renders a `Torus` with the GL4 pipeline: it is tessellated by `GeometryTessellator`
 into a grid of quads along its two angles, and the mesh is cached by
 `OpenGL4GeometryRenderer`, identified by the radii of the torus.
 
@@ -41,28 +40,8 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param torus a torus
-    @return a string that identifies the mesh of the torus
-    */
-    static java::String meshKey(const Torus& torus);
-
-    /**
-    @param torus torus to tessellate
-    @return a new mesh (owned by the caller), or null if the torus can not
-    be tessellated
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(const Torus& torus);
-
-    /// Divisions along the major circle
-    static const int MAJOR_SEGMENTS = 48;
-    /// Divisions along the minor circle
-    static const int MINOR_SEGMENTS = 24;
-
 private:
     OpenGL4TorusRenderer();
-    static Vector3Dd point(double bigR, double smallR, double w, double v);
-    static Vector3Dd normal(double w, double v);
 };
 
 #endif

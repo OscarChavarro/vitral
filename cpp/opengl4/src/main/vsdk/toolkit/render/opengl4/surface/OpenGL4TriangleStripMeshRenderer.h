@@ -16,7 +16,7 @@ class TriangleStripMesh;
 /**
 Renders a `TriangleStripMesh` with the GL4 pipeline: the triangles of its
 strips (see `TriangleStripMesh::exportToTriangleMesh`) are copied by
-`buildMesh`, visible from both sides, with the normals of its vertexes or,
+`GeometryTessellator`, visible from both sides, with the normals of its vertexes or,
 when they have none, the normal of each triangle. The mesh is cached by
 `OpenGL4GeometryRenderer`, identified by the strip mesh, as they are not
 edited while shown.
@@ -42,19 +42,6 @@ public:
         const java::ArrayList<Light*>* lights, const SimpleMaterial* material,
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
-
-    /**
-    @param strips a strip mesh
-    @return a string that identifies the mesh of the strip mesh
-    */
-    static java::String meshKey(TriangleStripMesh& strips);
-
-    /**
-    @param strips strip mesh to tessellate
-    @return a new mesh (owned by the caller), or null if the strip mesh can not
-    be tessellated
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(TriangleStripMesh& strips);
 
 private:
     OpenGL4TriangleStripMeshRenderer();

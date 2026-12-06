@@ -10,6 +10,8 @@ class Camera;
 #include "java/util/ArrayList.h"
 
 
+class Gizmo3DDrawList;
+
 class OpenGL4LightRenderer {
 public:
     /**
@@ -65,20 +67,7 @@ private:
 
     static bool initIfNeeded();
     static unsigned int compileShader(unsigned int type, const char* source);
-    static double calculateHalfAxisLength(const Light* light, Camera* camera, int viewportWidth, int viewportHeight);
-    static Vector3Dd mapPatternPointToWorld(
-        const Vector3Dd& point,
-        const Vector3Dd& center,
-        const Vector3Dd& right,
-        const Vector3Dd& up,
-        double worldSize);
-    static void drawLines(const Matrix4x4d& mvp,
-                          const java::ArrayList<float>& positions,
-                          const java::ArrayList<float>& colors,
-                          float lineWidth);
-    static void drawCross(const Light* light, Camera* camera, bool selected);
-    static void drawOmniBillboard(const Light* light, Camera* camera,
-                                  bool selected);
+    static void drawLines(const Matrix4x4d& mvp, const Gizmo3DDrawList& lines);
 };
 
 #endif

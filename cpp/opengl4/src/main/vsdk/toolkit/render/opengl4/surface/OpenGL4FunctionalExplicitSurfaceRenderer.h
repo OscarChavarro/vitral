@@ -41,19 +41,6 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param surface a surface
-    @return a string that identifies the mesh of the surface
-    */
-    static java::String meshKey(FunctionalExplicitSurface& surface);
-
-    /**
-    @param surface surface to tessellate
-    @return a new mesh (owned by the caller), or null if the surface can not
-    be tessellated
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(FunctionalExplicitSurface& surface);
-
 private:
     OpenGL4FunctionalExplicitSurfaceRenderer();
 };

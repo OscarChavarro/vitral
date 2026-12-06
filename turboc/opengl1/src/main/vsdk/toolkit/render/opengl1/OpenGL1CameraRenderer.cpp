@@ -3,11 +3,10 @@
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
+#include "vsdk/toolkit/render/CameraVolumePainter.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1CameraRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1LineRenderer.h"
-
-static const float CAMERA_ORIGIN_COLOR[3] = { 1.0f, 0.5f, 0.5f };
-static const float FRUSTUM_COLOR[3] = { 0.0f, 1.0f, 1.0f };
 
 Matrix4x4d OpenGL1CameraRenderer::activate(const Camera* cam)
 {
@@ -36,117 +35,18 @@ void OpenGL1CameraRenderer::draw(const Camera* cam, const Matrix4x4d& projection
     drawVolume(cam, modelViewProjection);
 }
 
+/**
+Draws the viewing volume of a camera (see `CameraVolumePainter`).
+*/
 void OpenGL1CameraRenderer::drawVolume(const Camera* cam, const Matrix4x4d& mvp)
 {
-    double npd = cam->getNearPlaneDistance();
-    double fpd = cam->getFarPlaneDistance();
+    Gizmo3DDrawList lines;
 
-    double xn;
-    double yn;
-    double xf;
-    double yf;
-
-    if ( cam->getProjectionMode() != Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        yn = 2 * npd * Math::tan(Math::toRadians(cam->getFov()) / 2);
-        xn = yn * (cam->getViewportXSize() / cam->getViewportYSize());
-    }
-    else {
-        if ( cam->getViewportXSize() > cam->getViewportYSize() ) {
-            xn = 1;
-            yn = cam->getViewportYSize() / cam->getViewportXSize();
-        }
-        else {
-            xn = cam->getViewportXSize() / cam->getViewportYSize();
-            yn = 1;
-        }
-    }
-
-    xf = xn;
-    yf = yn;
-    if ( cam->getProjectionMode() != Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        yf = 2 * fpd * Math::tan(Math::toRadians(cam->getFov()) / 2);
-        xf = yf * (cam->getViewportXSize() / cam->getViewportYSize());
-    }
-
-    ArrayList<float> originPositions;
-    ArrayList<float> originColors;
-
-    double delta = 0.1;
-    addLine(originPositions, originColors, 0, 0, 0, delta, 0, 0, CAMERA_ORIGIN_COLOR);
-    addLine(originPositions, originColors, 0, -delta, 0, 0, delta, 0, CAMERA_ORIGIN_COLOR);
-    addLine(originPositions, originColors, 0, 0, -delta, 0, 0, delta, CAMERA_ORIGIN_COLOR);
-
-    ArrayList<float> frustumPositions;
-    ArrayList<float> frustumColors;
-
-    addLoopRectangle(frustumPositions, frustumColors, npd, xn, yn, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, npd, -xn/10, -yn/10, npd, xn/10, yn/10, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, npd, xn/10, -yn/10, npd, -xn/10, yn/10, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, npd, -xn/10, yn/2, npd, 0, yn/2 + yn/10, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, npd, 0, yn/2 + yn/10, npd, xn/10, yn/2, FRUSTUM_COLOR);
-
-    addLoopRectangle(frustumPositions, frustumColors, fpd, xf, yf, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, fpd, -xf/10, -yf/10, fpd, xf/10, yf/10, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, fpd, xf/10, -yf/10, fpd, -xf/10, yf/10, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, fpd, -xf/10, yf/2, fpd, 0, yf/2 + yf/10, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, fpd, 0, yf/2 + yf/10, fpd, xf/10, yf/2, FRUSTUM_COLOR);
-
-    addLine(frustumPositions, frustumColors, npd, -xn/2, -yn/2, fpd, -xf/2, -yf/2, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, npd, xn/2, -yn/2, fpd, xf/2, -yf/2, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, npd, xn/2, yn/2, fpd, xf/2, yf/2, FRUSTUM_COLOR);
-    addLine(frustumPositions, frustumColors, npd, -xn/2, yn/2, fpd, -xf/2, yf/2, FRUSTUM_COLOR);
-
-    OpenGL1LineRenderer::drawLines(mvp, originPositions, originColors, 1.0f);
-    OpenGL1LineRenderer::drawLines(mvp, frustumPositions, frustumColors, 2.0f);
+    CameraVolumePainter::paint(&lines, cam);
+    OpenGL1LineRenderer::drawLineList(mvp, lines);
 }
 
 void OpenGL1CameraRenderer::dispose()
 {
     OpenGL1LineRenderer::release();
-}
-
-void OpenGL1CameraRenderer::addLoopRectangle(
-    ArrayList<float>& positions,
-    ArrayList<float>& colors,
-    double x,
-    double w,
-    double h,
-    const float* rgb)
-{
-    addLine(positions, colors, x, -w/2, -h/2, x, w/2, -h/2, rgb);
-    addLine(positions, colors, x, w/2, -h/2, x, w/2, h/2, rgb);
-    addLine(positions, colors, x, w/2, h/2, x, -w/2, h/2, rgb);
-    addLine(positions, colors, x, -w/2, h/2, x, -w/2, -h/2, rgb);
-}
-
-void OpenGL1CameraRenderer::addLine(
-    ArrayList<float>& positions,
-    ArrayList<float>& colors,
-    double x1,
-    double y1,
-    double z1,
-    double x2,
-    double y2,
-    double z2,
-    const float* rgb)
-{
-    addVertex(positions, colors, x1, y1, z1, rgb);
-    addVertex(positions, colors, x2, y2, z2, rgb);
-}
-
-void OpenGL1CameraRenderer::addVertex(
-    ArrayList<float>& positions,
-    ArrayList<float>& colors,
-    double x,
-    double y,
-    double z,
-    const float* rgb)
-{
-    positions.add((float)x);
-    positions.add((float)y);
-    positions.add((float)z);
-
-    colors.add(rgb[0]);
-    colors.add(rgb[1]);
-    colors.add(rgb[2]);
 }

@@ -10,7 +10,6 @@ import java.util.WeakHashMap;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GLContext;
 import com.jogamp.opengl.GL2;
-import vsdk.toolkit.common.color.ColorRgb;
 
 // VSDK classes
 import vsdk.toolkit.common.VSDK;
@@ -38,6 +37,10 @@ import vsdk.toolkit.environment.geometry.surface.TriangleStripMesh;
 import vsdk.toolkit.environment.geometry.surface.QuadMesh;
 import vsdk.toolkit.environment.geometry.volume.VoxelVolume;
 
+import vsdk.toolkit.render.BoundingBoxPainter;
+import vsdk.toolkit.render.GeometryTessellator;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
+import vsdk.toolkit.render.jogl.gizmo.Jogl2Gizmo3DDrawListRenderer;
 import vsdk.toolkit.render.jogl.curve.Jogl2ParametricCurveRenderer;
 import vsdk.toolkit.render.jogl.surface.Jogl2FunctionalExplicitSurfaceRenderer;
 import vsdk.toolkit.render.jogl.surface.Jogl2InfinitePlaneRenderer;
@@ -104,38 +107,17 @@ public class Jogl2GeometryRenderer extends Jogl2Renderer
                       position.z() + (normal.z() * l));
     }
 
+    /**
+    Draws the edges of a bounding box in the configured color (see
+    `BoundingBoxPainter.paintEdges`).
+    */
     public static void drawMinMaxBox(GL2 gl, double minmax[], RendererConfiguration q)
     {
-        ColorRgb c = q.getBoundingVolumeColor();
-        gl.glPushAttrib(GL2.GL_LIGHTING_BIT);
-        gl.glDisable(GL2.GL_LIGHTING);
-        gl.glDisable(GL.GL_TEXTURE_2D);
-        // Warning: Change with configured color for bounding volume
-        gl.glColor3d(c.r(), c.g(), c.b());
-        gl.glLineWidth(1.0f);
-        gl.glBegin(GL.GL_LINE_LOOP);
-            gl.glVertex3d(minmax[0], minmax[1], minmax[5]); // 6
-            gl.glVertex3d(minmax[3], minmax[1], minmax[5]); // 5
-            gl.glVertex3d(minmax[3], minmax[4], minmax[5]); // 8
-            gl.glVertex3d(minmax[0], minmax[4], minmax[5]); // 7
-            gl.glVertex3d(minmax[0], minmax[1], minmax[5]); // 6
-            gl.glVertex3d(minmax[0], minmax[1], minmax[2]); // 1
-            gl.glVertex3d(minmax[0], minmax[4], minmax[2]); // 2
-            gl.glVertex3d(minmax[0], minmax[4], minmax[5]); // 7
-        gl.glEnd();
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
 
-        gl.glBegin(GL.GL_LINE_LOOP);
-            gl.glVertex3d(minmax[3], minmax[1], minmax[2]); // 4
-            gl.glVertex3d(minmax[3], minmax[4], minmax[2]); // 3
-            gl.glVertex3d(minmax[0], minmax[4], minmax[2]); // 2
-            gl.glVertex3d(minmax[0], minmax[1], minmax[2]); // 1
-            gl.glVertex3d(minmax[3], minmax[1], minmax[2]); // 4
-            gl.glVertex3d(minmax[3], minmax[1], minmax[5]); // 5
-            gl.glVertex3d(minmax[3], minmax[4], minmax[5]); // 8
-            gl.glVertex3d(minmax[3], minmax[4], minmax[2]); // 3
-        gl.glEnd();
-
-        gl.glPopAttrib();
+        BoundingBoxPainter.paintEdges(lines, minmax, q.getBoundingVolumeColor(),
+            0.0);
+        Jogl2Gizmo3DDrawListRenderer.drawWithCurrentMatrices(gl, lines);
     }
 
     public static void drawMinMaxBox(GL2 gl, Geometry g, RendererConfiguration q)
@@ -143,86 +125,16 @@ public class Jogl2GeometryRenderer extends Jogl2Renderer
         drawMinMaxBox(gl, g.getMinMax(), q);
     }
 
+    /**
+    Draws the selection mark around a bounding box (see
+    `BoundingBoxPainter.paintSelectionCorners`).
+    */
     public static void drawSelectionCorners(GL2 gl, double minmax[], RendererConfiguration q)
     {
-        double borderPercent = 0.01;
-        double linePercent = 0.25;
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
 
-        Vector3Dd min, max, delta;
-        min = new Vector3Dd(minmax[0], minmax[1], minmax[2]);
-        max = new Vector3Dd(minmax[3], minmax[4], minmax[5]);
-        delta = max.subtract(min);
-        min = min.subtract(delta.multiply(borderPercent));
-        max = max.add(delta.multiply(borderPercent));
-        delta = delta.multiply(linePercent);
-
-        gl.glPushAttrib(GL2.GL_LIGHTING_BIT);
-        gl.glDisable(GL2.GL_LIGHTING);
-        gl.glDisable(GL.GL_TEXTURE_2D);
-        // Warning: Change with configured color for bounding volume
-        gl.glColor3d(1, 1, 1);
-        gl.glLineWidth(1.0f);
-        gl.glBegin(GL.GL_LINES);
-
-            gl.glVertex3d(min.x(), min.y(), min.z());
-            gl.glVertex3d(min.x()+delta.x(), min.y(), min.z());
-            gl.glVertex3d(min.x(), min.y(), min.z());
-            gl.glVertex3d(min.x(), min.y()+delta.y(), min.z());
-            gl.glVertex3d(min.x(), min.y(), min.z());
-            gl.glVertex3d(min.x(), min.y(), min.z()+delta.z());
-
-            gl.glVertex3d(max.x(), min.y(), min.z());
-            gl.glVertex3d(max.x()-delta.x(), min.y(), min.z());
-            gl.glVertex3d(max.x(), min.y(), min.z());
-            gl.glVertex3d(max.x(), min.y()+delta.y(), min.z());
-            gl.glVertex3d(max.x(), min.y(), min.z());
-            gl.glVertex3d(max.x(), min.y(), min.z()+delta.z());
-
-            gl.glVertex3d(min.x(), max.y(), min.z());
-            gl.glVertex3d(min.x()+delta.x(), max.y(), min.z());
-            gl.glVertex3d(min.x(), max.y(), min.z());
-            gl.glVertex3d(min.x(), max.y()-delta.y(), min.z());
-            gl.glVertex3d(min.x(), max.y(), min.z());
-            gl.glVertex3d(min.x(), max.y(), min.z()+delta.z());
-
-            gl.glVertex3d(min.x(), min.y(), max.z());
-            gl.glVertex3d(min.x()+delta.x(), min.y(), max.z());
-            gl.glVertex3d(min.x(), min.y(), max.z());
-            gl.glVertex3d(min.x(), min.y()+delta.y(), max.z());
-            gl.glVertex3d(min.x(), min.y(), max.z());
-            gl.glVertex3d(min.x(), min.y(), max.z()-delta.z());
-
-            gl.glVertex3d(max.x(), max.y(), min.z());
-            gl.glVertex3d(max.x()-delta.x(), max.y(), min.z());
-            gl.glVertex3d(max.x(), max.y(), min.z());
-            gl.glVertex3d(max.x(), max.y()-delta.y(), min.z());
-            gl.glVertex3d(max.x(), max.y(), min.z());
-            gl.glVertex3d(max.x(), max.y(), min.z()+delta.z());
-
-            gl.glVertex3d(max.x(), min.y(), max.z());
-            gl.glVertex3d(max.x()-delta.x(), min.y(), max.z());
-            gl.glVertex3d(max.x(), min.y(), max.z());
-            gl.glVertex3d(max.x(), min.y()+delta.y(), max.z());
-            gl.glVertex3d(max.x(), min.y(), max.z());
-            gl.glVertex3d(max.x(), min.y(), max.z()-delta.z());
-
-            gl.glVertex3d(min.x(), max.y(), max.z());
-            gl.glVertex3d(min.x()+delta.x(), max.y(), max.z());
-            gl.glVertex3d(min.x(), max.y(), max.z());
-            gl.glVertex3d(min.x(), max.y()-delta.y(), max.z());
-            gl.glVertex3d(min.x(), max.y(), max.z());
-            gl.glVertex3d(min.x(), max.y(), max.z()-delta.z());
-
-            gl.glVertex3d(max.x(), max.y(), max.z());
-            gl.glVertex3d(max.x()-delta.x(), max.y(), max.z());
-            gl.glVertex3d(max.x(), max.y(), max.z());
-            gl.glVertex3d(max.x(), max.y()-delta.y(), max.z());
-            gl.glVertex3d(max.x(), max.y(), max.z());
-            gl.glVertex3d(max.x(), max.y(), max.z()-delta.z());
-
-        gl.glEnd();
-
-        gl.glPopAttrib();
+        BoundingBoxPainter.paintSelectionCorners(lines, minmax);
+        Jogl2Gizmo3DDrawListRenderer.drawWithCurrentMatrices(gl, lines);
     }
 
     public static void drawSelectionCorners(GL2 gl, Geometry g, RendererConfiguration q)
@@ -370,11 +282,8 @@ public class Jogl2GeometryRenderer extends Jogl2Renderer
     */
     private static String keyOf(Geometry geometry)
     {
-        if ( geometry instanceof Tube t ) {
-            return Jogl2TubeRenderer.meshKey(t);
-        }
-        if ( geometry instanceof Prism p ) {
-            return Jogl2PrismRenderer.meshKey(p);
+        if ( geometry instanceof Tube || geometry instanceof Prism ) {
+            return GeometryTessellator.meshKey(geometry);
         }
         return null;
     }
@@ -385,11 +294,9 @@ public class Jogl2GeometryRenderer extends Jogl2Renderer
     */
     private static Jogl2MeshRenderer.Mesh buildMesh(Geometry geometry)
     {
-        if ( geometry instanceof Tube t ) {
-            return Jogl2TubeRenderer.buildMesh(t);
-        }
-        if ( geometry instanceof Prism p ) {
-            return Jogl2PrismRenderer.buildMesh(p);
+        if ( geometry instanceof Tube || geometry instanceof Prism ) {
+            return Jogl2MeshBuilder.toMesh(
+                GeometryTessellator.tessellate(geometry, false));
         }
         return null;
     }

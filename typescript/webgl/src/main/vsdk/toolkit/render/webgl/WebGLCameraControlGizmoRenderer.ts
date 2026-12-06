@@ -1,22 +1,13 @@
-import { CameraControlGizmo, Matrix4x4d, RendererConfiguration, type Camera, type ColorRgb } from "@vitral/base";
+import {
+    CameraControlGizmo,
+    CameraControlGizmo3DPainter,
+    Gizmo3DDrawList,
+    Matrix4x4d,
+    type Camera,
+    type RendererConfiguration,
+} from "@vitral/base";
 import { WebGLGeometryRenderer } from "./WebGLGeometryRenderer.js";
-import { WebGLLineRenderer } from "./WebGLLineRenderer.js";
-
-/**
-Draws the text of the label of a face of the cube (Java's nested interface
-`Jogl4CameraControlGizmoRenderer.LabelPainter`).
-*/
-export interface WebGLCameraControlGizmoLabelPainter {
-    /**
-    @param gl WebGL context
-    @param label text of the label
-    @param x horizontal pixel of the viewport (from its left) of the
-    center of the label
-    @param y vertical pixel of the viewport (from its top) of the center
-    of the label
-    */
-    drawLabel(gl: WebGL2RenderingContext, label: string, x: number, y: number): Promise<void>;
-}
+import { WebGLGizmo3DDrawListRenderer } from "./WebGLGizmo3DDrawListRenderer.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.gizmo.Jogl4CameraControlGizmoRenderer`.
@@ -28,19 +19,16 @@ The parts of the gizmo (26 boxes and the compass tube) are drawn with
 `WebGLGeometryRenderer`, lit from the HUD camera and seen through it, in a
 WebGL viewport restricted to the area of the gizmo, with its own depth buffer
 (the depth of that area is cleared). Their edges are drawn as lines from
-their boundary representations (see `CameraControlGizmo.getEdgeSegments`).
+their boundary representations (see `CameraControlGizmo3DPainter`).
 An inactive gizmo is translucent: the fragments are blended with a constant
 alpha (the opacity of the gizmo), as the mesh shaders of the pipeline do not
-handle the opacity of materials. Labels depend on the way images are created
-and cached by the application, so they are delegated to a label painter.
+handle the opacity of materials. The labels of the faces are drawn by the
+viewport window (see `CameraControlGizmo2DPainter.paintLabels`).
 
 All the WebGL state changed is restored. Drawing is asynchronous, as every
 WebGL renderer of the toolkit is.
 */
 export class WebGLCameraControlGizmoRenderer {
-    private static readonly EDGE_DEPTH_BIAS: number = -0.0005;
-    private static readonly MIN_LABEL_VISIBILITY: number = 0.3;
-
     private constructor() {}
 
     /**
@@ -53,8 +41,6 @@ export class WebGLCameraControlGizmoRenderer {
     the bottom), of the lower left corner of the viewport
     @param viewportSizeY height of the viewport, in pixels
     @param lineWidth width of the edges, in pixels
-    @param labelPainter object that draws the labels of the faces; can be
-    null
     */
     public static async draw(
         gl: WebGL2RenderingContext | null,
@@ -63,7 +49,6 @@ export class WebGLCameraControlGizmoRenderer {
         viewportStartY: number,
         viewportSizeY: number,
         lineWidth: number,
-        labelPainter: WebGLCameraControlGizmoLabelPainter | null,
     ): Promise<void> {
         if (gl === null || gizmo === null || !gizmo.isVisible()) {
             return;
@@ -95,16 +80,8 @@ export class WebGLCameraControlGizmoRenderer {
 
         //-----------------------------------------------------------------
         const hud: Camera = gizmo.getHudCamera();
-        const quality: RendererConfiguration = new RendererConfiguration();
-        quality.setSurfaces(true);
-        quality.setWires(false);
-        quality.setTexture(false);
-        quality.setBumpMap(false);
-        quality.setNormals(false);
-        quality.setShadingType(RendererConfiguration.SHADING_TYPE_GOURAUD);
-
+        const quality: RendererConfiguration = CameraControlGizmo3DPainter.createPartsQuality();
         const projection: Matrix4x4d = hud.calculateProjectionMatrix();
-        const lineColor: ColorRgb = gizmo.getLineColor();
 
         // All the surfaces first, so their depth hides the edges behind them
         for (let p: number = 0; p < CameraControlGizmo.NUMBER_OF_PARTS; p++) {
@@ -124,24 +101,9 @@ export class WebGLCameraControlGizmoRenderer {
                 local,
             );
         }
-        for (let p: number = 0; p < CameraControlGizmo.NUMBER_OF_PARTS; p++) {
-            const positions: Float32Array = gizmo.getEdgeSegments(p);
-            const colors: Float32Array = new Float32Array(positions.length);
-            for (let i: number = 0; i < colors.length; i += 3) {
-                colors[i] = lineColor.r();
-                colors[i + 1] = lineColor.g();
-                colors[i + 2] = lineColor.b();
-            }
-            await WebGLLineRenderer.drawLines(
-                gl,
-                projection,
-                positions,
-                colors,
-                lineWidth,
-                WebGLCameraControlGizmoRenderer.EDGE_DEPTH_BIAS,
-            );
-        }
-
+        const edges = new Gizmo3DDrawList();
+        CameraControlGizmo3DPainter.paintEdges(edges, gizmo, lineWidth);
+        await WebGLGizmo3DDrawListRenderer.draw(gl, edges, projection);
         //-----------------------------------------------------------------
         gl.viewport(previousViewport[0]!, previousViewport[1]!, previousViewport[2]!, previousViewport[3]!);
         gl.scissor(previousScissor[0]!, previousScissor[1]!, previousScissor[2]!, previousScissor[3]!);
@@ -155,15 +117,6 @@ export class WebGLCameraControlGizmoRenderer {
             }
         }
 
-        if (labelPainter !== null) {
-            for (const face of gizmo.getFaceRegions()) {
-                if (gizmo.faceVisibility(face) < WebGLCameraControlGizmoRenderer.MIN_LABEL_VISIBILITY) {
-                    continue;
-                }
-                const c: number[] = gizmo.projectToViewport(gizmo.getFaceLabelPosition(face));
-                await labelPainter.drawLabel(gl, gizmo.getFaceLabel(face)!, c[0]!, c[1]!);
-            }
-        }
         gl.enable(gl.DEPTH_TEST);
     }
 }

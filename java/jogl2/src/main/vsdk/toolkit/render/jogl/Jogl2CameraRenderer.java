@@ -8,6 +8,9 @@ import com.jogamp.opengl.GL2;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.render.CameraVolumePainter;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
+import vsdk.toolkit.render.jogl.gizmo.Jogl2Gizmo3DDrawListRenderer;
 
 public class Jogl2CameraRenderer extends Jogl2Renderer
 {
@@ -39,24 +42,6 @@ public class Jogl2CameraRenderer extends Jogl2Renderer
         gl.glMatrixMode(GL2.GL_MODELVIEW);
     }
 
-    private static void drawBase(GL2 gl)
-    {
-        gl.glLineWidth((float)1.0);
-        gl.glBegin(GL.GL_LINES);
-            gl.glColor3d(1, 0, 0);
-            gl.glVertex3d(0, 0, 0);
-            gl.glVertex3d(1, 0, 0);
-
-            gl.glColor3d(0, 1, 0);
-            gl.glVertex3d(0, 0, 0);
-            gl.glVertex3d(0, 1, 0);
-
-            gl.glColor3d(0, 0, 1);
-            gl.glVertex3d(0, 0, 0);
-            gl.glVertex3d(0, 0, 1);
-        gl.glEnd();
-    }
-
     public static void drawVolume(GL2 gl, Camera cam)
     {
         // This line causes problems on some drivers!
@@ -65,100 +50,11 @@ public class Jogl2CameraRenderer extends Jogl2Renderer
         gl.glDisable(GL.GL_TEXTURE_2D);
         gl.glShadeModel(GL2.GL_FLAT);
 
-        //- Calculate the bounds of the viewing volume ---------------------
-        double xn;
-        double yn;
-        double xf;
-        double yf;
-        double npd; // Near plane distance
-        double fpd; // Far plane distance
+        // Viewing volume (see `CameraVolumePainter`)
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
 
-        npd = cam.getNearPlaneDistance();
-        fpd = cam.getFarPlaneDistance();
-
-        if ( cam.getProjectionMode() != Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            yn = 2 * npd * Math.tan(Math.toRadians(cam.getFov()) / 2);
-            xn = yn * (cam.getViewportXSize() / cam.getViewportYSize());
-        }
-        else {
-            if ( cam.getViewportXSize() > cam.getViewportYSize() ) {
-                xn = 1;
-                yn = cam.getViewportYSize() / cam.getViewportXSize();
-              }
-              else {
-                xn = cam.getViewportXSize() / cam.getViewportYSize();
-                yn = 1;
-            }
-        }
-
-        xf = xn;
-        yf = yn;
-        if ( cam.getProjectionMode() != Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            yf = 2 * fpd * Math.tan(Math.toRadians(cam.getFov()) / 2);
-            xf = yf * (cam.getViewportXSize()/cam.getViewportYSize());
-        }
-
-        //- Generate the primitives that show the viewing volume -----------
-        double delta = 0.1;
-        gl.glColor3d(1, 0.5, 0.5);   // Camera origin
-        gl.glLineWidth((float)1.0);
-        gl.glBegin(GL.GL_LINES);
-            gl.glVertex3d(0, 0, 0);
-            gl.glVertex3d(delta, 0, 0);
-            gl.glVertex3d(0, -delta, 0);
-            gl.glVertex3d(0, delta, 0);
-            gl.glVertex3d(0, 0, -delta);
-            gl.glVertex3d(0, 0, delta);
-        gl.glEnd();
-
-        gl.glDisable(GL2.GL_LIGHTING);
-        gl.glColor3f(0, 1, 1);       // Projection plane
-        gl.glLineWidth((float)2.0);
-        gl.glBegin(GL.GL_LINE_LOOP);
-            gl.glVertex3d(npd, -xn/2, -yn/2);
-            gl.glVertex3d(npd, xn/2, -yn/2);
-            gl.glVertex3d(npd, xn/2, yn/2);
-            gl.glVertex3d(npd, -xn/2, yn/2);
-        gl.glEnd();
-        gl.glBegin(GL.GL_LINES);
-            gl.glVertex3d(npd, -xn/10, -yn/10);
-            gl.glVertex3d(npd, xn/10, yn/10);
-            gl.glVertex3d(npd, xn/10, -yn/10);
-            gl.glVertex3d(npd, -xn/10, yn/10);
-            gl.glVertex3d(npd, -xn/10, yn/2);
-            gl.glVertex3d(npd, 0, yn/2+yn/10);
-            gl.glVertex3d(npd, 0, yn/2+yn/10);
-            gl.glVertex3d(npd, xn/10, yn/2);
-        gl.glEnd();
-
-        gl.glColor3f(0, 1, 1);       // Far plane
-        gl.glBegin(GL.GL_LINE_LOOP);
-            gl.glVertex3d(fpd, -xf/2, -yf/2);
-            gl.glVertex3d(fpd, xf/2, -yf/2);
-            gl.glVertex3d(fpd, xf/2, yf/2);
-            gl.glVertex3d(fpd, -xf/2, yf/2);
-        gl.glEnd();
-        gl.glBegin(GL.GL_LINES);
-            gl.glVertex3d(fpd, -xf/10, -yf/10);
-            gl.glVertex3d(fpd, xf/10, yf/10);
-            gl.glVertex3d(fpd, xf/10, -yf/10);
-            gl.glVertex3d(fpd, -xf/10, yf/10);
-            gl.glVertex3d(fpd, -xf/10, yf/2);
-            gl.glVertex3d(fpd, 0, yf/2+yf/10);
-            gl.glVertex3d(fpd, 0, yf/2+yf/10);
-            gl.glVertex3d(fpd, xf/10, yf/2);
-        gl.glEnd();
-
-        gl.glBegin(GL.GL_LINES);  // Edge lines
-            gl.glVertex3d(npd, -xn/2, -yn/2);
-            gl.glVertex3d(fpd, -xf/2, -yf/2);
-            gl.glVertex3d(npd, xn/2, -yn/2);
-            gl.glVertex3d(fpd, xf/2, -yf/2);
-            gl.glVertex3d(npd, xn/2, yn/2);
-            gl.glVertex3d(fpd, xf/2, yf/2);
-            gl.glVertex3d(npd, -xn/2, yn/2);
-            gl.glVertex3d(fpd, -xf/2, yf/2);
-        gl.glEnd();
+        CameraVolumePainter.paint(lines, cam);
+        Jogl2Gizmo3DDrawListRenderer.drawWithCurrentMatrices(gl, lines);
     }
 
     public static void draw(GL2 gl, Camera cam)
@@ -171,7 +67,6 @@ public class Jogl2CameraRenderer extends Jogl2Renderer
         R = R.withTranslation(p);
 
         Jogl2MatrixRenderer.activate(gl, R);
-        //drawBase(gl);
         drawVolume(gl, cam);
         gl.glPopMatrix();
     }

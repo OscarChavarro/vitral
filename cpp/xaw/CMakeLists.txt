@@ -8,6 +8,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
     add_compile_options(-fno-fast-math -ffp-contract=off)
 endif()
 
+
 # Athena (Xaw) widget set of the Xt layer: implementations of XtWidgetSet,
 # XtPanelWidgets and XtGuiRenderer (vitral_xt) with the Athena widgets.
 # It never uses Motif: an application links either vitral_xaw or vitral_xm.
@@ -34,4 +35,12 @@ target_link_libraries(vitral_xaw PUBLIC ${X11_Xaw_LIB} ${X11_Xmu_LIB} vitral_xt)
 target_link_libraries(vitral_xaw PRIVATE vitral_base)
 if(NOT APPLE)
     target_link_options(vitral_xaw PRIVATE "-Wl,--no-undefined")
+endif()
+
+if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
+    add_executable(vitral_xaw_tests ../testsuite/UnitTests/WidgetSetTest.cpp)
+    target_compile_definitions(vitral_xaw_tests PRIVATE VITRAL_TEST_XAW)
+    target_link_libraries(vitral_xaw_tests PRIVATE vitral_xaw vitral_base GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(vitral_xaw_tests TEST_PREFIX "Xaw." PROPERTIES LABELS graphics)
 endif()

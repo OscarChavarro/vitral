@@ -32,6 +32,9 @@ KeyEvent Gtk4System::keyEvent(guint keyval, GdkModifierType state)
     else if ( unicode >= '0' && unicode <= '9' ) {
         code = KeyEvent::KEY_0 + static_cast<int>(unicode - '0');
     }
+    else if ( keyval >= GDK_KEY_F1 && keyval <= GDK_KEY_F12 ) {
+        code = KeyEvent::KEY_F1 + static_cast<int>(keyval - GDK_KEY_F1);
+    }
     else {
         switch ( keyval ) {
         case GDK_KEY_Escape: code = KeyEvent::KEY_ESC; break;
@@ -43,7 +46,11 @@ KeyEvent Gtk4System::keyEvent(guint keyval, GdkModifierType state)
         case GDK_KEY_Right: code = KeyEvent::KEY_RIGHT; break;
         case GDK_KEY_Up: code = KeyEvent::KEY_UP; break;
         case GDK_KEY_Down: code = KeyEvent::KEY_DOWN; break;
-        case GDK_KEY_F10: code = KeyEvent::KEY_F10; break;
+        case GDK_KEY_Home: code = KeyEvent::KEY_HOME; break;
+        case GDK_KEY_End: code = KeyEvent::KEY_END; break;
+        case GDK_KEY_Page_Up: code = KeyEvent::KEY_PAGEUP; break;
+        case GDK_KEY_Page_Down: code = KeyEvent::KEY_PAGEDOWN; break;
+        case GDK_KEY_Insert: code = KeyEvent::KEY_INSERT; break;
         case GDK_KEY_minus: code = KeyEvent::KEY_MINUS; break;
         case GDK_KEY_equal: code = KeyEvent::KEY_EQUALS; break;
         case GDK_KEY_period: code = KeyEvent::KEY_PERIOD; break;

@@ -9,7 +9,6 @@
 
 class Camera;
 class Light;
-class OpenGL4MeshBuilder;
 class RendererConfiguration;
 class RGBImageUncompressed;
 class SimpleMaterial;
@@ -28,7 +27,7 @@ the volume and its threshold: as triangle meshes, volumes are not expected
 to be edited while shown.
 
 C++ counterpart of Java's `Jogl4VoxelVolumeRenderer`. C++ port note:
-`meshKey` and `buildMesh` are package private in Java, and public here.
+`meshKey` and `GeometryTessellator` are package private in Java, and public here.
 */
 class OpenGL4VoxelVolumeRenderer {
 public:
@@ -50,25 +49,8 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param volume a volume
-    @return a string that identifies the mesh of the volume with its current
-    threshold
-    */
-    static java::String meshKey(const VoxelVolume& volume);
-
-    /**
-    @param volume volume to tessellate
-    @return a new mesh (owned by the caller) of the boundary faces of the
-    filled voxels, or null if the volume has no filled voxels
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(const VoxelVolume& volume);
-
 private:
     OpenGL4VoxelVolumeRenderer();
-
-    static void addVoxelFace(OpenGL4MeshBuilder& builder, const int cell[3],
-        const double step[3], int axis, bool positive);
 };
 
 #endif

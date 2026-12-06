@@ -16,12 +16,15 @@ and WebGL adapters). A renderer only walks the list (see
   writes, and then the translucent ones (opacity less than 1), blended over
   them and without depth writes.
 - The triangle primitives come with the RGBA colors of their vertices, the
-  lines with their RGB colors, their width and their depth bias (see
+  lines and points with their RGB colors, their width (or size) and their
+  depth bias (see
   `Primitive::buildPositions`, `Primitive::buildRgbaColors` and
   `Primitive::buildRgbColors`).
 
-Consecutive segments of the same width, depth bias and opacity are kept in
-one primitive, so they are drawn at once.
+Consecutive segments of the same width and depth bias are kept in one
+primitive, so they are drawn at once; the same for the points of the same
+size and depth bias (`addPoint`, only for the depth buffer adapters: the
+painters that write to any `GizmoPrimitiveSink` use segments and polygons).
 */
 class Gizmo3DDrawList : public GizmoPrimitiveSink {
 public:
@@ -38,7 +41,9 @@ public:
             TRIANGLE_STRIP,
             TRIANGLE_FAN,
             /** Independent segments, two vertices each */
-            LINES
+            LINES,
+            /** Independent points, one vertex each */
+            POINTS
         };
         Kind() : value(TRIANGLES) {}
         Kind(Value v) : value(v) {}
@@ -78,9 +83,16 @@ public:
         BOOLEAN isTranslucent() const;
 
         /**
-        @return width of the lines, in pixels (1 for the triangles)
+        @return width of the lines, in pixels (1 for the triangles, the size
+        for the points)
         */
         double getLineWidth() const;
+
+        /**
+        @return size of the points, in pixels (the same value as
+        `getLineWidth`)
+        */
+        double getPointSize() const;
 
         /**
         @return depth bias, in normalized device coordinates (negative is
@@ -174,6 +186,18 @@ public:
     virtual void addSegment(const Vector3Dd& p0, const Vector3Dd& p1,
                             const ColorRgb& color, double lineWidth,
                             double depthBias);
+
+    /**
+    Adds a point, to the last primitive if it is made of points of the same
+    size and depth bias.
+    @param p the point
+    @param color its color
+    @param pointSize size, in pixels
+    @param depthBias added to its depth, in normalized device coordinates
+    (negative is towards the viewer)
+    */
+    void addPoint(const Vector3Dd& p, const ColorRgb& color,
+                  double pointSize, double depthBias);
 };
 
 #endif

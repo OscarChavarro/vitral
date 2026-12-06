@@ -23,6 +23,7 @@ import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.material.MicroFacetedMaterial;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.render.MeshNormalLines;
 
 /**
 Renders any triangle mesh (given as non indexed arrays of positions, normals,
@@ -55,14 +56,9 @@ public class Jogl4MeshRenderer extends Jogl4Renderer {
     private static final float SURFACE_POLYGON_OFFSET_UNITS = 1.0f;
     private static final float LINE_POLYGON_OFFSET_FACTOR = -1.0f;
     private static final float LINE_POLYGON_OFFSET_UNITS = -1.0f;
-    private static final float VERTEX_NORMAL_SCALE = 0.10f;
-    private static final float TRIANGLE_NORMAL_SCALE = 0.12f;
-    private static final float NORMAL_START_EPSILON = 0.002f;
     private static final float NORMAL_LINE_DEPTH_BIAS_NDC = -1.0e-4f;
     // [BLIN1978b] bump scales used by both shader and raytracer examples.
     private static final Vector3Dd DEFAULT_BUMP_SCALE = new Vector3Dd(1.0, 1.0, 1.0);
-    private static final float[] VERTEX_NORMAL_COLOR = new float[] { 1.0f, 1.0f, 0.0f };
-    private static final float[] TRIANGLE_NORMAL_COLOR = new float[] { 0.0f, 1.0f, 1.0f };
 
     /// Size of the light arrays of the GLSL programs
     public static final int MAX_LIGHTS = 8;
@@ -645,12 +641,12 @@ public class Jogl4MeshRenderer extends Jogl4Renderer {
 
         if ( quality.isNormalsSet() ) {
             if ( mesh.vertexNormalLinePositions == null || mesh.vertexNormalLineColors == null ) {
-                float length = (float)Math.max(1e-6, mesh.characteristicSize) * VERTEX_NORMAL_SCALE;
-                float epsilon = (float)Math.max(1e-6, mesh.characteristicSize) * NORMAL_START_EPSILON;
-                mesh.vertexNormalLinePositions = buildVertexNormalLinePositions(mesh, length, epsilon);
-                mesh.vertexNormalLineColors = buildUniformColors(
+                mesh.vertexNormalLinePositions = MeshNormalLines.buildVertexNormalLines(
+                    mesh.positions, mesh.normals, mesh.frontVertexCount,
+                    mesh.characteristicSize);
+                mesh.vertexNormalLineColors = MeshNormalLines.buildUniformColors(
                     mesh.vertexNormalLinePositions.length / 3,
-                    VERTEX_NORMAL_COLOR);
+                    MeshNormalLines.VERTEX_NORMAL_COLOR);
             }
             Jogl4LineRenderer.drawLines(
                 gl,
@@ -663,12 +659,11 @@ public class Jogl4MeshRenderer extends Jogl4Renderer {
 
         if ( quality.isTrianglesNormalsSet() ) {
             if ( mesh.triangleNormalLinePositions == null || mesh.triangleNormalLineColors == null ) {
-                float length = (float)Math.max(1e-6, mesh.characteristicSize) * TRIANGLE_NORMAL_SCALE;
-                float epsilon = (float)Math.max(1e-6, mesh.characteristicSize) * NORMAL_START_EPSILON;
-                mesh.triangleNormalLinePositions = buildTriangleNormalLinePositions(mesh, length, epsilon);
-                mesh.triangleNormalLineColors = buildUniformColors(
+                mesh.triangleNormalLinePositions = MeshNormalLines.buildTriangleNormalLines(
+                    mesh.positions, mesh.frontVertexCount, mesh.characteristicSize);
+                mesh.triangleNormalLineColors = MeshNormalLines.buildUniformColors(
                     mesh.triangleNormalLinePositions.length / 3,
-                    TRIANGLE_NORMAL_COLOR);
+                    MeshNormalLines.TRIANGLE_NORMAL_COLOR);
             }
             Jogl4LineRenderer.drawLines(
                 gl,
@@ -678,118 +673,5 @@ public class Jogl4MeshRenderer extends Jogl4Renderer {
                 1.0f,
                 NORMAL_LINE_DEPTH_BIAS_NDC);
         }
-    }
-
-    private static float[] buildVertexNormalLinePositions(Mesh mesh, float length, float epsilon)
-    {
-        int vertexCountLocal = mesh.frontVertexCount;
-        float[] lines = new float[vertexCountLocal * 2 * 3];
-        int out = 0;
-        for ( int i = 0; i < vertexCountLocal; i++ ) {
-            int base = i * 3;
-            float px = mesh.positions[base];
-            float py = mesh.positions[base + 1];
-            float pz = mesh.positions[base + 2];
-            float nx = mesh.normals[base];
-            float ny = mesh.normals[base + 1];
-            float nz = mesh.normals[base + 2];
-
-            float sx = px + nx * epsilon;
-            float sy = py + ny * epsilon;
-            float sz = pz + nz * epsilon;
-            float ex = sx + nx * length;
-            float ey = sy + ny * length;
-            float ez = sz + nz * length;
-
-            lines[out++] = sx;
-            lines[out++] = sy;
-            lines[out++] = sz;
-            lines[out++] = ex;
-            lines[out++] = ey;
-            lines[out++] = ez;
-        }
-        return lines;
-    }
-
-    private static float[] buildTriangleNormalLinePositions(Mesh mesh, float length, float epsilon)
-    {
-        int triangleCount = mesh.frontVertexCount / 3;
-        float[] lines = new float[triangleCount * 2 * 3];
-        int out = 0;
-
-        for ( int tri = 0; tri < triangleCount; tri++ ) {
-            int base = tri * 9;
-            float p0x = mesh.positions[base];
-            float p0y = mesh.positions[base + 1];
-            float p0z = mesh.positions[base + 2];
-            float p1x = mesh.positions[base + 3];
-            float p1y = mesh.positions[base + 4];
-            float p1z = mesh.positions[base + 5];
-            float p2x = mesh.positions[base + 6];
-            float p2y = mesh.positions[base + 7];
-            float p2z = mesh.positions[base + 8];
-
-            float cx = (p0x + p1x + p2x) / 3.0f;
-            float cy = (p0y + p1y + p2y) / 3.0f;
-            float cz = (p0z + p1z + p2z) / 3.0f;
-
-            float ux = p1x - p0x;
-            float uy = p1y - p0y;
-            float uz = p1z - p0z;
-            float vx = p2x - p0x;
-            float vy = p2y - p0y;
-            float vz = p2z - p0z;
-
-            float nx = uy * vz - uz * vy;
-            float ny = uz * vx - ux * vz;
-            float nz = ux * vy - uy * vx;
-
-            float norm = (float)Math.sqrt(nx * nx + ny * ny + nz * nz);
-            if ( norm <= 1e-12f ) {
-                nx = 0.0f;
-                ny = 0.0f;
-                nz = 1.0f;
-            }
-            else {
-                nx /= norm;
-                ny /= norm;
-                nz /= norm;
-            }
-
-            float outward = nx * cx + ny * cy + nz * cz;
-            if ( outward < 0.0f ) {
-                nx = -nx;
-                ny = -ny;
-                nz = -nz;
-            }
-
-            float sx = cx + nx * epsilon;
-            float sy = cy + ny * epsilon;
-            float sz = cz + nz * epsilon;
-            float ex = sx + nx * length;
-            float ey = sy + ny * length;
-            float ez = sz + nz * length;
-
-            lines[out++] = sx;
-            lines[out++] = sy;
-            lines[out++] = sz;
-            lines[out++] = ex;
-            lines[out++] = ey;
-            lines[out++] = ez;
-        }
-
-        return lines;
-    }
-
-    private static float[] buildUniformColors(int vertexCountLocal, float[] rgb)
-    {
-        float[] colors = new float[vertexCountLocal * 3];
-        for ( int i = 0; i < vertexCountLocal; i++ ) {
-            int base = i * 3;
-            colors[base] = rgb[0];
-            colors[base + 1] = rgb[1];
-            colors[base + 2] = rgb[2];
-        }
-        return colors;
     }
 }

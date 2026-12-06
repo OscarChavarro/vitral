@@ -1,5 +1,5 @@
-#ifndef __REFERENCE_FRAME_GIZMO_2D_PAINTER__
-#define __REFERENCE_FRAME_GIZMO_2D_PAINTER__
+#ifndef __RFRNC_FRM_GZM_2D_PNTR__
+#define __RFRNC_FRM_GZM_2D_PNTR__
 
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 
@@ -18,7 +18,7 @@ class ReferenceFrameGizmo2DPainter {
 private:
     // Size, in pixels, designed for legacy resolutions; a bit smaller than
     // the titles of the viewports
-    static const int BASE_LABEL_FONT_SIZE = 12;
+    enum { BASE_LABEL_FONT_SIZE = 12 };
 
     ReferenceFrameGizmo2DPainter();
 

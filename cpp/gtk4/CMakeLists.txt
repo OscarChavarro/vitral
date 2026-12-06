@@ -38,3 +38,10 @@ target_include_directories(vitral_gtk4 PRIVATE
 )
 target_link_libraries(vitral_gtk4 PUBLIC PkgConfig::GTK4)
 target_link_libraries(vitral_gtk4 PRIVATE vitral_base vitral_opengl4)
+
+if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
+    add_executable(vitral_gtk4_tests src/test/Gtk4SystemTest.cpp)
+    target_link_libraries(vitral_gtk4_tests PRIVATE vitral_gtk4 vitral_base GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(vitral_gtk4_tests)
+endif()

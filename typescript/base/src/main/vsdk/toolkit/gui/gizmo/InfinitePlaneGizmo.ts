@@ -1,7 +1,9 @@
+import { Math as JavaMath } from "../../../../java/lang/Math.js";
 import { Date as JavaDate } from "../../../../java/util/Date.js";
 import { VSDK } from "../../common/VSDK.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Camera } from "../../environment/camera/Camera.js";
 import { InfinitePlane } from "../../environment/geometry/surface/InfinitePlane.js";
 import { Gizmo } from "./Gizmo.js";
 
@@ -52,6 +54,13 @@ unchanged. This is the same reading recorded for `RayGizmo`.
 export class InfinitePlaneGizmo extends Gizmo {
     public static readonly DEFAULT_DISABLE_TIME = 2.0;
     public static readonly DEFAULT_FRAME_COLOR = new ColorRgb(1, 1, 1);
+    /// Fraction of the visible area of the viewport the frame of the plane
+    /// should cover
+    private static readonly VIEWPORT_AREA_FRACTION = 0.125;
+    /// Lower bound for the cosine of the angle between the normal of the
+    /// plane and the front vector of the camera, so the frame does not grow
+    /// without bound when the plane is seen edge-on
+    private static readonly MIN_PROJECTED_COSINE = 0.1;
 
     private pendingSnapshot: PlaneSnapshot | null = null;
 
@@ -170,6 +179,90 @@ export class InfinitePlaneGizmo extends Gizmo {
         if (frameColor !== null) {
             this.frameColor = frameColor;
         }
+    }
+
+    /**
+    Builds the square frame that represents the plane of this gizmo, as seen
+    from a camera: a square centered at the point of the plane, contained in
+    it, oriented so one of its sides is as parallel as possible to the screen,
+    and sized so it covers a fixed fraction of the area of the viewport (the
+    more the plane is seen edge-on, the larger it is, up to a limit).
+
+    @param camera camera that views the gizmo; its vectors are updated
+    @return the 4 corners of the frame, in the order they are drawn as a
+    closed contour, or null if the plane is degenerate
+    */
+    public buildFrameCorners(camera: Camera | null): Vector3Dd[] | null {
+        if (camera === null || this.currentNormal.length() < VSDK.EPSILON) {
+            return null;
+        }
+
+        camera.updateVectors();
+
+        const p = this.currentPoint;
+        const n = this.currentNormal.normalized();
+        const u = InfinitePlaneGizmo.buildTangent(n, camera);
+        const v = n.crossProduct(u).normalized();
+        const halfSide = InfinitePlaneGizmo.calculateHalfSide(camera, p, n);
+
+        return [
+            p.add(u.multiply(-halfSide)).add(v.multiply(-halfSide)),
+            p.add(u.multiply(halfSide)).add(v.multiply(-halfSide)),
+            p.add(u.multiply(halfSide)).add(v.multiply(halfSide)),
+            p.add(u.multiply(-halfSide)).add(v.multiply(halfSide)),
+        ];
+    }
+
+    /**
+    @param normal normal of the plane, normalized
+    @param camera camera that views the gizmo
+    @return a unit vector contained in the plane, as aligned with the screen
+    as the orientation of the plane allows
+    */
+    private static buildTangent(normal: Vector3Dd, camera: Camera): Vector3Dd {
+        let tangent = normal.crossProduct(camera.getFront());
+
+        if (tangent.length() < VSDK.EPSILON) {
+            tangent = normal.crossProduct(camera.getUp());
+        }
+        if (tangent.length() < VSDK.EPSILON) {
+            tangent = normal.crossProduct(camera.getLeft());
+        }
+        if (tangent.length() < VSDK.EPSILON) {
+            tangent = new Vector3Dd(1, 0, 0);
+        }
+        return tangent.normalized();
+    }
+
+    /**
+    @param camera camera that views the gizmo, with its vectors updated
+    @param center center of the frame
+    @param normal normal of the plane, normalized
+    @return half of the length of the side of the frame
+    */
+    private static calculateHalfSide(camera: Camera, center: Vector3Dd, normal: Vector3Dd): number {
+        const aspect = Math.max(1.0e-6, camera.getViewportXSize() / camera.getViewportYSize());
+        let visibleHeight: number;
+
+        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+            visibleHeight = 2.0 / Math.max(camera.getOrthogonalZoom(), 1.0e-6);
+        } else {
+            let depth = center.subtract(camera.getPosition()).dotProduct(camera.getFront());
+
+            depth = Math.max(camera.getNearPlaneDistance(), Math.abs(depth));
+            visibleHeight = 2.0 * depth * Math.tan(JavaMath.toRadians(camera.getFov()) / 2.0);
+        }
+        const visibleWidth = visibleHeight * aspect;
+
+        let projectedCosine = Math.abs(normal.dotProduct(camera.getFront().normalized()));
+
+        projectedCosine = Math.max(InfinitePlaneGizmo.MIN_PROJECTED_COSINE, projectedCosine);
+
+        const side = Math.sqrt(
+            (visibleWidth * visibleHeight * InfinitePlaneGizmo.VIEWPORT_AREA_FRACTION) / projectedCosine,
+        );
+
+        return side * 0.5;
     }
 
     private recordDataArrival(): void {

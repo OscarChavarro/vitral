@@ -1,6 +1,12 @@
-import { Matrix4x4d, type Viewport, type ViewportSet } from "@vitral/base";
-import { WebGLColoredPrimitiveRenderer } from "../WebGLColoredPrimitiveRenderer.js";
-import type { WebGLLabelImageProvider } from "./WebGLLabelImageProvider.js";
+import {
+    Gizmo3DDrawList,
+    Matrix4x4d,
+    ViewportDecorationPainter,
+    type LabelImageProvider,
+    type Viewport,
+    type ViewportSet,
+} from "@vitral/base";
+import { WebGLGizmo3DDrawListRenderer } from "../WebGLGizmo3DDrawListRenderer.js";
 import { WebGLViewportWindow } from "./WebGLViewportWindow.js";
 
 /**
@@ -30,12 +36,12 @@ every WebGL renderer of the toolkit is.
 export class WebGLViewportSetRenderer {
     private readonly viewportSet: ViewportSet;
     private readonly viewRenderer: WebGLViewRenderer;
-    private readonly labelImageProvider: WebGLLabelImageProvider;
+    private readonly labelImageProvider: LabelImageProvider;
     private readonly windows: Map<Viewport, WebGLViewportWindow>;
 
     public constructor(
         viewportSet: ViewportSet,
-        labelImageProvider: WebGLLabelImageProvider,
+        labelImageProvider: LabelImageProvider,
         viewRenderer: WebGLViewRenderer,
     ) {
         this.viewportSet = viewportSet;
@@ -168,72 +174,18 @@ export class WebGLViewportSetRenderer {
 
     /**
     Draws the line bordering a viewport, in a highlight color if the viewport
-    is the selected one.
+    is the selected one (see `ViewportDecorationPainter.paintBorder`).
     PRE: the GL viewport is set to the full set area.
     */
     private async drawBorder(gl: WebGL2RenderingContext, viewport: Viewport): Promise<void> {
-        if (!viewport.isActive() || viewport.getBorder() <= 0) {
+        const border = new Gizmo3DDrawList();
+
+        ViewportDecorationPainter.paintBorder(border, this.viewportSet, viewport);
+        if (border.getPrimitives().length === 0) {
             return;
         }
-        const epsilonx: number = 2.0 / this.viewportSet.getSizeXInPixels();
-        const epsilony: number = 2.0 / this.viewportSet.getSizeYInPixels();
-        const dx: number = viewport.getBorder() * epsilonx;
-        const dy: number = viewport.getBorder() * epsilony;
-        const x1: number = viewport.getStartXPercent() * 2 - 1;
-        const y1: number = viewport.getStartYPercent() * 2 - 1;
-        const x2: number = x1 + viewport.getSizeXPercent() * 2;
-        const y2: number = y1 + viewport.getSizeYPercent() * 2;
-        const outer: number[] = this.viewportSet.isSelected(viewport) ? [1.0, 0.96, 0.0] : [0.21, 0.25, 0.29];
-        const positions: Float32Array = new Float32Array([
-            x1,
-            y1,
-            0,
-            x2,
-            y1,
-            0,
-            x2,
-            y2,
-            0,
-            x1,
-            y1,
-            0,
-            x2,
-            y2,
-            0,
-            x1,
-            y2,
-            0,
-            x1 + 2 * dx,
-            y1 + 2 * dy,
-            0,
-            x2 - 2 * dx,
-            y1 + 2 * dy,
-            0,
-            x2 - 2 * dx,
-            y2 - 2 * dy,
-            0,
-            x1 + 2 * dx,
-            y1 + 2 * dy,
-            0,
-            x2 - 2 * dx,
-            y2 - 2 * dy,
-            0,
-            x1 + 2 * dx,
-            y2 - 2 * dy,
-            0,
-        ]);
-        const colors: Float32Array = new Float32Array(12 * 4);
-
-        for (let i: number = 0; i < 12; i++) {
-            const c: number[] = i < 6 ? outer : [0, 0, 0];
-            colors[4 * i] = c[0]!;
-            colors[4 * i + 1] = c[1]!;
-            colors[4 * i + 2] = c[2]!;
-            colors[4 * i + 3] = 1.0;
-        }
         gl.disable(gl.DEPTH_TEST);
-        gl.disable(gl.CULL_FACE);
-        await WebGLColoredPrimitiveRenderer.draw(gl, Matrix4x4d.identityMatrix(), gl.TRIANGLES, positions, colors);
+        await WebGLGizmo3DDrawListRenderer.draw(gl, border, Matrix4x4d.identityMatrix());
         gl.enable(gl.DEPTH_TEST);
     }
 }

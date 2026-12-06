@@ -17,10 +17,8 @@ interface S3tcExtension {
 Port of `vsdk.toolkit.render.jogl.Jogl4RGBAImageCompressedRenderer`.
 
 This is the renderer that keeps a DXT-compressed image compressed all the way
-to the GPU, and its CPU decompressor is the fallback for contexts where the
-hardware cannot. Both paths are ported literally, including the block
-arithmetic, the DXT1 `c0 > c1` colour rule, the DXT3 4-bit alpha nibbles and
-the DXT5 interpolated alpha table.
+to the GPU; for contexts where the hardware cannot, the image is decoded in
+CPU by `RGBAImageCompressed.decompressToRgba`.
 
 Runtime boundaries:
 
@@ -36,10 +34,8 @@ Runtime boundaries:
     is present in the file, so the compressed path uploads level 0 and uses a
     non-mipmapped minification filter. The CPU-decoded fallback path is
     uncompressed and keeps Java's `glGenerateMipmap` plus its filter choice.
-  - Java's decompressor builds the DXT5 alpha index from a 48-bit `long`
-    shifted by up to 45 bits. Numbers carry only 32 bits through JavaScript
-    bitwise operators, so those six bytes are read and shifted as a `BigInt`,
-    which reproduces the Java arithmetic exactly.
+  - The decoded bytes (Java's `byte[]`, an `Int8Array`) are uploaded through
+    an unsigned view of the same buffer.
 */
 export class WebGLRGBAImageCompressedRenderer {
     private static readonly compiledImages = new _WebGLContextCache<WeakMap<RGBAImageCompressed, WebGLTexture>>();
@@ -166,8 +162,8 @@ export class WebGLRGBAImageCompressedRenderer {
                 "WebGLRGBAImageCompressedRenderer.upload",
                 "S3TC extension not available; decoding compressed texture in CPU.",
             );
-            const rgba = WebGLRGBAImageCompressedRenderer.decompressToRGBA(img);
-            if (rgba === null) {
+            const decoded: Int8Array | null = img.decompressToRgba();
+            if (decoded === null) {
                 gl.deleteTexture(texture);
                 gl.bindTexture(gl.TEXTURE_2D, null);
                 return null;
@@ -181,7 +177,7 @@ export class WebGLRGBAImageCompressedRenderer {
                 0,
                 gl.RGBA,
                 gl.UNSIGNED_BYTE,
-                rgba,
+                new Uint8Array(decoded.buffer, decoded.byteOffset, decoded.length),
             );
             gl.generateMipmap(gl.TEXTURE_2D);
 
@@ -195,175 +191,6 @@ export class WebGLRGBAImageCompressedRenderer {
         gl.bindTexture(gl.TEXTURE_2D, null);
 
         return texture;
-    }
-
-    /**
-    Decodes a DXT1/DXT3/DXT5 compressed image to a flat RGBA byte array
-    (top-left origin, row-major). Returns null on unsupported format.
-    */
-    private static decompressToRGBA(img: RGBAImageCompressed): Uint8Array | null {
-        const fmt = img.getCompressionFormat();
-        if (
-            fmt !== RGBAImageCompressed.COMPRESSION_DXT1 &&
-            fmt !== RGBAImageCompressed.COMPRESSION_DXT3 &&
-            fmt !== RGBAImageCompressed.COMPRESSION_DXT5
-        ) {
-            Logger.reportMessage(
-                null,
-                VSDK.ERROR,
-                "WebGLRGBAImageCompressedRenderer.decompressToRGBA",
-                "Cannot decompress format: " + fmt,
-            );
-            return null;
-        }
-
-        const width = img.getXSize();
-        const height = img.getYSize();
-        const src = img.getRawImage();
-        if (src === null) {
-            return null;
-        }
-        const rgba = new Uint8Array(width * height * 4);
-
-        const blockSize = fmt === RGBAImageCompressed.COMPRESSION_DXT1 ? 8 : 16;
-        const blockCountX = Math.max(1, Math.trunc((width + 3) / 4));
-        const blockCountY = Math.max(1, Math.trunc((height + 3) / 4));
-        let srcOffset = 0;
-
-        for (let by = 0; by < blockCountY; by++) {
-            for (let bx = 0; bx < blockCountX; bx++) {
-                const alphaOffset = srcOffset;
-                const colorOffset = fmt === RGBAImageCompressed.COMPRESSION_DXT1 ? srcOffset : srcOffset + 8;
-
-                // Decode the 4x4 colour block (DXT1 core)
-                const c0 = WebGLRGBAImageCompressedRenderer.readUShort(src, colorOffset);
-                const c1 = WebGLRGBAImageCompressedRenderer.readUShort(src, colorOffset + 2);
-                const lookup = WebGLRGBAImageCompressedRenderer.readInt(src, colorOffset + 4);
-
-                const cr = new Int32Array(4);
-                const cg = new Int32Array(4);
-                const cb = new Int32Array(4);
-                const ca = new Int32Array(4);
-                WebGLRGBAImageCompressedRenderer.decodeRgb565(c0, cr, cg, cb, 0);
-                WebGLRGBAImageCompressedRenderer.decodeRgb565(c1, cr, cg, cb, 1);
-                ca[0] = 255;
-                ca[1] = 255;
-                ca[2] = 255;
-                ca[3] = 255;
-
-                if (fmt === RGBAImageCompressed.COMPRESSION_DXT1) {
-                    if (c0 > c1) {
-                        cr[2] = Math.trunc((2 * cr[0]! + cr[1]!) / 3);
-                        cg[2] = Math.trunc((2 * cg[0]! + cg[1]!) / 3);
-                        cb[2] = Math.trunc((2 * cb[0]! + cb[1]!) / 3);
-                        cr[3] = Math.trunc((cr[0]! + 2 * cr[1]!) / 3);
-                        cg[3] = Math.trunc((cg[0]! + 2 * cg[1]!) / 3);
-                        cb[3] = Math.trunc((cb[0]! + 2 * cb[1]!) / 3);
-                    } else {
-                        cr[2] = Math.trunc((cr[0]! + cr[1]!) / 2);
-                        cg[2] = Math.trunc((cg[0]! + cg[1]!) / 2);
-                        cb[2] = Math.trunc((cb[0]! + cb[1]!) / 2);
-                        cr[3] = 0;
-                        cg[3] = 0;
-                        cb[3] = 0;
-                        ca[3] = 0;
-                    }
-                } else {
-                    cr[2] = Math.trunc((2 * cr[0]! + cr[1]!) / 3);
-                    cg[2] = Math.trunc((2 * cg[0]! + cg[1]!) / 3);
-                    cb[2] = Math.trunc((2 * cb[0]! + cb[1]!) / 3);
-                    cr[3] = Math.trunc((cr[0]! + 2 * cr[1]!) / 3);
-                    cg[3] = Math.trunc((cg[0]! + 2 * cg[1]!) / 3);
-                    cb[3] = Math.trunc((cb[0]! + 2 * cb[1]!) / 3);
-                }
-
-                for (let py = 0; py < 4; py++) {
-                    for (let px = 0; px < 4; px++) {
-                        const pixX = bx * 4 + px;
-                        const pixY = by * 4 + py;
-                        if (pixX >= width || pixY >= height) {
-                            continue;
-                        }
-                        const idx = (lookup >> (2 * (py * 4 + px))) & 0x3;
-                        const dstBase = (pixY * width + pixX) * 4;
-
-                        rgba[dstBase + 0] = cr[idx]! & 0xff;
-                        rgba[dstBase + 1] = cg[idx]! & 0xff;
-                        rgba[dstBase + 2] = cb[idx]! & 0xff;
-
-                        if (fmt === RGBAImageCompressed.COMPRESSION_DXT1) {
-                            rgba[dstBase + 3] = ca[idx]! & 0xff;
-                        } else if (fmt === RGBAImageCompressed.COMPRESSION_DXT3) {
-                            // 4-bit alpha per pixel packed in first 8 bytes
-                            const alphaShift = (py * 4 + px) * 4;
-                            const alphaVal = (src[alphaOffset + Math.trunc(alphaShift / 8)]! >> (alphaShift % 8)) & 0xf;
-                            rgba[dstBase + 3] = ((alphaVal << 4) | alphaVal) & 0xff;
-                        } else {
-                            // DXT5: interpolated alpha
-                            const a0 = src[alphaOffset]! & 0xff;
-                            const a1 = src[alphaOffset + 1]! & 0xff;
-                            const aTable = WebGLRGBAImageCompressedRenderer.buildAlphaTable(a0, a1);
-                            const alphaBits = WebGLRGBAImageCompressedRenderer.readAlphaBits(src, alphaOffset + 2);
-                            const aIdx = Number((alphaBits >> BigInt(3 * (py * 4 + px))) & 0x7n);
-                            rgba[dstBase + 3] = aTable[aIdx]! & 0xff;
-                        }
-                    }
-                }
-
-                srcOffset += blockSize;
-            }
-        }
-
-        return rgba;
-    }
-
-    private static readUShort(data: Int8Array, offset: number): number {
-        return (data[offset]! & 0xff) | ((data[offset + 1]! & 0xff) << 8);
-    }
-
-    private static readInt(data: Int8Array, offset: number): number {
-        return (
-            (data[offset]! & 0xff) |
-            ((data[offset + 1]! & 0xff) << 8) |
-            ((data[offset + 2]! & 0xff) << 16) |
-            ((data[offset + 3]! & 0xff) << 24)
-        );
-    }
-
-    private static readAlphaBits(data: Int8Array, offset: number): bigint {
-        let v = 0n;
-        for (let i = 0; i < 6; i++) {
-            v |= BigInt(data[offset + i]! & 0xff) << BigInt(8 * i);
-        }
-        return v;
-    }
-
-    private static decodeRgb565(packed: number, r: Int32Array, g: Int32Array, b: Int32Array, idx: number): void {
-        r[idx] = Math.trunc((((packed >> 11) & 0x1f) * 255) / 31);
-        g[idx] = Math.trunc((((packed >> 5) & 0x3f) * 255) / 63);
-        b[idx] = Math.trunc(((packed & 0x1f) * 255) / 31);
-    }
-
-    private static buildAlphaTable(a0: number, a1: number): Int32Array {
-        const t = new Int32Array(8);
-        t[0] = a0;
-        t[1] = a1;
-        if (a0 > a1) {
-            t[2] = Math.trunc((6 * a0 + 1 * a1) / 7);
-            t[3] = Math.trunc((5 * a0 + 2 * a1) / 7);
-            t[4] = Math.trunc((4 * a0 + 3 * a1) / 7);
-            t[5] = Math.trunc((3 * a0 + 4 * a1) / 7);
-            t[6] = Math.trunc((2 * a0 + 5 * a1) / 7);
-            t[7] = Math.trunc((1 * a0 + 6 * a1) / 7);
-        } else {
-            t[2] = Math.trunc((4 * a0 + 1 * a1) / 5);
-            t[3] = Math.trunc((3 * a0 + 2 * a1) / 5);
-            t[4] = Math.trunc((2 * a0 + 3 * a1) / 5);
-            t[5] = Math.trunc((1 * a0 + 4 * a1) / 5);
-            t[6] = 0;
-            t[7] = 255;
-        }
-        return t;
     }
 
     private static toOpenGlInternalFormat(s3tc: S3tcExtension | null, compressionFormat: number): number {

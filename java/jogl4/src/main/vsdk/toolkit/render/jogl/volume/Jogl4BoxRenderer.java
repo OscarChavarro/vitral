@@ -18,7 +18,7 @@ import vsdk.toolkit.render.jogl.Jogl4MeshRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 
 /**
-Renders a `Box` with the GL4 pipeline: it is tessellated by `buildMesh`
+Renders a `Box` with the GL4 pipeline: it is tessellated by `GeometryTessellator`
 into its six faces, with the texture layout of `Jogl2BoxRenderer`, and the
 mesh is cached by `Jogl4GeometryRenderer`, identified by the size of the
 box.
@@ -54,72 +54,5 @@ public class Jogl4BoxRenderer extends Jogl4Renderer {
     {
         Jogl4GeometryRenderer.draw(gl, box, camera, lights, material, quality,
             textureMap, normalMap, localTransform);
-    }
-
-    /**
-    @param box a box
-    @return a string that identifies the mesh of the box
-    */
-    public static String meshKey(Box box)
-    {
-        Vector3Dd s = box.getSize();
-        return "box/" + s.x() + "/" + s.y() + "/" + s.z();
-    }
-
-    /**
-    @param box box to tessellate
-    @return the mesh of the faces of the box
-    */
-    public static Jogl4MeshRenderer.Mesh buildMesh(Box box)
-    {
-        Vector3Dd size = box.getSize();
-        double hx = size.x() / 2;
-        double hy = size.y() / 2;
-        double hz = size.z() / 2;
-        Jogl4MeshBuilder builder = new Jogl4MeshBuilder(Math.max(hx, Math.max(hy, hz)) * 2);
-
-        // Each face is given counterclockwise seen from outside
-        addFace(builder, new Vector3Dd(0, 0, -1),
-            new Vector3Dd(-hx, -hy, -hz), new Vector3Dd(-hx, hy, -hz),
-            new Vector3Dd(hx, hy, -hz), new Vector3Dd(hx, -hy, -hz));
-        addFace(builder, new Vector3Dd(0, 0, 1),
-            new Vector3Dd(-hx, -hy, hz), new Vector3Dd(hx, -hy, hz),
-            new Vector3Dd(hx, hy, hz), new Vector3Dd(-hx, hy, hz));
-        addFace(builder, new Vector3Dd(0, -1, 0),
-            new Vector3Dd(-hx, -hy, hz), new Vector3Dd(-hx, -hy, -hz),
-            new Vector3Dd(hx, -hy, -hz), new Vector3Dd(hx, -hy, hz));
-        addFace(builder, new Vector3Dd(-1, 0, 0),
-            new Vector3Dd(-hx, hy, hz), new Vector3Dd(-hx, hy, -hz),
-            new Vector3Dd(-hx, -hy, -hz), new Vector3Dd(-hx, -hy, hz));
-        addFace(builder, new Vector3Dd(0, 1, 0),
-            new Vector3Dd(hx, hy, hz), new Vector3Dd(hx, hy, -hz),
-            new Vector3Dd(-hx, hy, -hz), new Vector3Dd(-hx, hy, hz));
-        addFace(builder, new Vector3Dd(1, 0, 0),
-            new Vector3Dd(hx, -hy, hz), new Vector3Dd(hx, -hy, -hz),
-            new Vector3Dd(hx, hy, -hz), new Vector3Dd(hx, hy, hz));
-        return builder.build();
-    }
-
-    /**
-    Adds a face whose vertices are given in the order upper left, lower left,
-    lower right, upper right as seen from outside (the Jogl2 texture layout),
-    and which is wound so its front side looks outside.
-    */
-    private static void addFace(
-        Jogl4MeshBuilder builder,
-        Vector3Dd n,
-        Vector3Dd a,
-        Vector3Dd b,
-        Vector3Dd c,
-        Vector3Dd d)
-    {
-        Vector3Dd winding = b.subtract(a).crossProduct(c.subtract(b));
-
-        if ( winding.dotProduct(n) >= 0 ) {
-            builder.addQuad(a, n, 0, 1, b, n, 0, 0, c, n, 1, 0, d, n, 1, 1);
-        }
-        else {
-            builder.addQuad(d, n, 1, 1, c, n, 1, 0, b, n, 0, 0, a, n, 0, 1);
-        }
     }
 }

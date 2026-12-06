@@ -2,12 +2,11 @@ package vsdk.toolkit.render.jogl;
 
 import com.jogamp.opengl.GL4;
 
-import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.Geometry;
-import vsdk.toolkit.render.SelectionCorners;
+import vsdk.toolkit.render.BoundingBoxPainter;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 
 /**
 Draws the "selection corners" mark around an object (see
@@ -53,26 +52,15 @@ public final class Jogl4SelectionCornersRenderer extends Jogl4Renderer {
         if ( gl == null || camera == null ) {
             return;
         }
-        Vector3Dd[] segments = SelectionCorners.buildSegments(minmax);
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
 
-        if ( segments.length == 0 ) {
+        BoundingBoxPainter.paintSelectionCorners(lines, minmax);
+        if ( lines.getPrimitives().isEmpty() ) {
             return;
-        }
-        ColorRgb c = SelectionCorners.getDefaultColor();
-        float[] positions = new float[segments.length * 3];
-        float[] colors = new float[segments.length * 3];
-
-        for ( int i = 0; i < segments.length; i++ ) {
-            positions[3*i] = (float)segments[i].x();
-            positions[3*i + 1] = (float)segments[i].y();
-            positions[3*i + 2] = (float)segments[i].z();
-            colors[3*i] = (float)c.r();
-            colors[3*i + 1] = (float)c.g();
-            colors[3*i + 2] = (float)c.b();
         }
         Matrix4x4d local = (localTransform != null) ? localTransform : Matrix4x4d.identityMatrix();
 
-        Jogl4LineRenderer.drawLines(gl, camera.calculateProjectionMatrix().multiply(local),
-            positions, colors, 1.0f);
+        Jogl4LineRenderer.drawLineList(gl,
+            camera.calculateProjectionMatrix().multiply(local), lines);
     }
 }

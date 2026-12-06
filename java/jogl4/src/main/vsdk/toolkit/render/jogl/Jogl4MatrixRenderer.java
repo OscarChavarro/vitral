@@ -3,6 +3,8 @@ package vsdk.toolkit.render.jogl;
 import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.render.MatrixAxesPainter;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 
 public class Jogl4MatrixRenderer extends Jogl4Renderer {
 
@@ -48,35 +50,18 @@ public class Jogl4MatrixRenderer extends Jogl4Renderer {
         draw(gl, Matrix4x4d.identityMatrix(), A);
     }
 
+    /**
+    Draws the axes of a matrix (see `MatrixAxesPainter`).
+    @param gl OpenGL context
+    @param modelViewProjection matrix that takes them to clip space
+    @param A the matrix
+    */
     public static void draw(GL4 gl, Matrix4x4d modelViewProjection, Matrix4x4d A)
     {
-        float ox = (float)A.get(0, 3);
-        float oy = (float)A.get(1, 3);
-        float oz = (float)A.get(2, 3);
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
 
-        float[] positions = new float[] {
-            ox, oy, oz,
-            ox + (float)A.get(0, 0), oy + (float)A.get(1, 0), oz + (float)A.get(2, 0),
-
-            ox, oy, oz,
-            ox + (float)A.get(0, 1), oy + (float)A.get(1, 1), oz + (float)A.get(2, 1),
-
-            ox, oy, oz,
-            ox + (float)A.get(0, 2), oy + (float)A.get(1, 2), oz + (float)A.get(2, 2)
-        };
-
-        float[] colors = new float[] {
-            1f, 0f, 0f,
-            1f, 0f, 0f,
-
-            0f, 1f, 0f,
-            0f, 1f, 0f,
-
-            0f, 0f, 1f,
-            0f, 0f, 1f
-        };
-
-        Jogl4LineRenderer.drawLines(gl, modelViewProjection, positions, colors, 1.0f);
+        MatrixAxesPainter.paint(lines, A);
+        Jogl4LineRenderer.drawLineList(gl, modelViewProjection, lines);
     }
 
     static void release(GL4 gl)

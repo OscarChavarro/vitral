@@ -6,275 +6,79 @@ import com.jogamp.opengl.GL2;
 
 // VSDK Classes
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.volume.Torus;
-
+import vsdk.toolkit.render.GeometryTessellator;
+import vsdk.toolkit.render.TorusPainter;
+import vsdk.toolkit.render.TriangleArrayBuilder;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 import vsdk.toolkit.render.jogl.Jogl2GeometryRenderer;
 import vsdk.toolkit.render.jogl.Jogl2Renderer;
+import vsdk.toolkit.render.jogl.gizmo.Jogl2Gizmo3DDrawListRenderer;
 
 /**
+Renders a `Torus` with the fixed function pipeline (OpenGL 2): the surface
+comes from `GeometryTessellator.tessellateTorus`, and the points, wires and
+vertex normals from `TorusPainter`, on a grid of N (along the major circle)
+x n (along the minor circle) points.
+
 @author Leidy Alexandra Lozano Jacome
 */
-
 public class Jogl2TorusRenderer extends Jogl2Renderer {
-    //= PROGRAM PART 1/2: ATTRIBUTES ==========================================
+    /// Default divisions along each circle
+    private static final int DEFAULT_SEGMENTS = 10;
+
     /**
     Generate OpenGL/JOGL primitives needed for the rendering of recieved
     Geometry object.
     */
     public static void
     draw(GL2 gl, Torus t, Camera c, RendererConfiguration q) {
-        // Parameters to draw de torus (slices  and stacks)
-        int N=10;
-        int n=10;
-        
-        draw(gl, t, c, q, n, N);
-    }  
-    
+        draw(gl, t, c, q, DEFAULT_SEGMENTS, DEFAULT_SEGMENTS);
+    }
+
+    /**
+    @param n divisions along the minor circle
+    @param N divisions along the major circle
+    */
     public static void draw(GL2 gl, Torus t, Camera c, RendererConfiguration q,
                             int n, int N)
     {
         if ( q.isSurfacesSet() ) {
-            drawQuads(gl,t, n,N);
+            drawSurface(gl, GeometryTessellator.tessellateTorus(t, N, n, false));
         }
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
         if ( q.isWiresSet() ) {
-            drawLines (gl,t, n,N);
+            TorusPainter.paintWires(lines, t, N, n);
         }
         if ( q.isPointsSet() ) {
-            drawPoint (gl,t, n,N);
+            TorusPainter.paintPoints(lines, t, N, n);
         }
         if ( q.isNormalsSet() ) {
-            drawVertexNormals(gl,t, n,N);
+            TorusPainter.paintVertexNormals(lines, t, N, n);
+        }
+        if ( !lines.getPrimitives().isEmpty() ) {
+            Jogl2Gizmo3DDrawListRenderer.drawWithCurrentMatrices(gl, lines);
         }
         if ( q.isBoundingVolumeSet() ) {
-            drawBox(gl,t, n,N);
+            Jogl2GeometryRenderer.drawMinMaxBox(gl, t, q);
         }
         if ( q.isSelectionCornersSet() ) {
             Jogl2GeometryRenderer.drawSelectionCorners(gl, t, q);
         }
     }
 
-    //= PROGRAM PART 2/2: PROCEDURES ==========================================
-    private static void drawPoint(GL2 gl,Torus t, int n,int N)
+    private static void drawSurface(GL2 gl,
+                                    TriangleArrayBuilder.TriangleArrays mesh)
     {
-        double R = t.getMajorRadius();
-        double r = t.getMinorRadius();
-        double dv = 2*Math.PI/n;
-        double dw = 2*Math.PI/N;
-        double v = 0.0f;
-        double w;
+        float[] p = mesh.getPositions();
+        float[] n = mesh.getNormals();
 
-        gl.glDisable(GL2.GL_LIGHTING);
-        gl.glColor3d(1, 0, 0);
-
-        for ( w = 0.0; w < 2 * Math.PI + dw; w+=dw ) {
-            v=0.0f;
-            gl.glBegin(GL.GL_POINTS);
-            for ( v = 0.0f; v < 2 * Math.PI + dv; v += dv ) {
-                gl.glColor3d(1, 0, 0);
-                gl.glVertex3d((R+r*Math.cos(v))*Math.cos(w),
-                              (R+r*Math.cos(v))*Math.sin(w),
-                              r*Math.sin(v));                             
-            }
-            gl.glEnd();
+        gl.glBegin(GL.GL_TRIANGLES);
+        for ( int i = 0; i < mesh.getVertexCount(); i++ ) {
+            gl.glNormal3f(n[3 * i], n[3 * i + 1], n[3 * i + 2]);
+            gl.glVertex3f(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
         }
-    }
-    
-    private static void drawLines (GL2 gl,Torus t, int n,int N)
-    {
-        double R = t.getMajorRadius();
-        double r = t.getMinorRadius();
-        
-        gl.glColor3d(1, 1, 1);
-        gl.glLineWidth(1.0f);
-        gl.glDisable(GL2.GL_LIGHTING);
-
-        double dv = 2*Math.PI/n;
-        double dw = 2*Math.PI/N;
-        double v = 0.0f;
-        double w;
-        
-        for ( w = 0.0; w < 2 * Math.PI + dw; w += dw ) {
-            gl.glBegin(GL.GL_LINES);
-            for (v=0.0f; v<2*Math.PI+dv; v+=dv) {
-                gl.glVertex3d((R+r*Math.cos(v))*Math.cos(w),
-                              (R+r*Math.cos(v))*Math.sin(w),
-                              r*Math.sin(v));
-                gl.glVertex3d((R+r*Math.cos(v+dv))*Math.cos(w),
-                              (R+r*Math.cos(v+dv))*Math.sin(w),
-                              r*Math.sin(v+dv));                
-                gl.glVertex3d((R+r*Math.cos(v))*Math.cos(w),
-                              (R+r*Math.cos(v))*Math.sin(w),
-                              r*Math.sin(v));
-                gl.glVertex3d((R+r*Math.cos(v))*Math.cos(w+dw),
-                              (R+r*Math.cos(v))*Math.sin(w+dw),
-                              r*Math.sin(v));
-            }                
-            gl.glEnd();
-        }
-    }
-    
-    private static void drawQuads(GL2 gl,Torus t, int n,int N)
-    {
-        double R=t.getMajorRadius();
-        double r=t.getMinorRadius();
-
-        double rr=1.5f*r;
-
-        double dv=2*Math.PI/n;
-        double dw=2*Math.PI/N;
-        double v=0.0f;
-        double w;
-        
-        Vector3Dd normal = new Vector3Dd();
-
-        //--------------------------------------------------------------------
-        for ( w = 0.0; w<2*Math.PI+dw; w+=dw ) {
-            v=0.0f;
-            //gl.glPolygonMode(GL2.GL_FRONT_AND_BACK, GL2.GL_LINE);
-           
-            gl.glBegin(GL2.GL_QUADS);
-            for ( v = 0.0f; v < 2*Math.PI + dv; v += dv ) {              
-                normal = normal.withX((R+rr*Math.cos(v))*Math.cos(w) -
-                           (R+r*Math.cos(v))*Math.cos(w));
-                normal = normal.withY((R+rr*Math.cos(v))*Math.sin(w) - 
-                           (R+r*Math.cos(v))*Math.sin(w));
-                normal = normal.withZ((rr*Math.sin(v)-r*Math.sin(v)));
-                normal = normal.normalized();
-                gl.glNormal3d(normal.x(), normal.y(), normal.z());
-                gl.glVertex3d((R+r*Math.cos(v))*Math.cos(w),
-                              (R+r*Math.cos(v))*Math.sin(w),
-                              r*Math.sin(v));
-
-                normal = normal.withX((R+rr*Math.cos(v))*Math.cos(w+dw) - 
-                           (R+r*Math.cos(v))*Math.cos(w+dw));
-                normal = normal.withY((R+rr*Math.cos(v))*Math.sin(w+dw) -
-                           (R+r*Math.cos(v))*Math.sin(w+dw));
-                normal = normal.withZ((rr*Math.sin(v)-r*Math.sin(v)));
-                normal = normal.normalized();
-                gl.glNormal3d(normal.x(), normal.y(), normal.z());
-                gl.glVertex3d((R+r*Math.cos(v))*Math.cos(w+dw),
-                              (R+r*Math.cos(v))*Math.sin(w+dw),
-                              r*Math.sin(v));
-                
-                normal = normal.withX((R+rr*Math.cos(v+dv))*Math.cos(w+dw) -
-                           (R+r*Math.cos(v+dv))*Math.cos(w+dw));
-                normal = normal.withY((R+rr*Math.cos(v+dv))*Math.sin(w+dw) - 
-                           (R+r*Math.cos(v+dv))*Math.sin(w+dw));
-                normal = normal.withZ((rr*Math.sin(v+dv)-r*Math.sin(v+dv)));
-                normal = normal.normalized();
-                gl.glNormal3d(normal.x(), normal.y(), normal.z());
-                gl.glVertex3d((R+r*Math.cos(v+dv))*Math.cos(w+dw),
-                              (R+r*Math.cos(v+dv))*Math.sin(w+dw),
-                              r*Math.sin(v+dv));
-
-                normal = normal.withX((R+rr*Math.cos(v+dv))*Math.cos(w) - 
-                           (R+r*Math.cos(v+dv))*Math.cos(w));
-                normal = normal.withY((R+rr*Math.cos(v+dv))*Math.sin(w) -
-                           (R+r*Math.cos(v+dv))*Math.sin(w));
-                normal = normal.withZ((rr*Math.sin(v+dv)-r*Math.sin(v+dv)));
-                normal = normal.normalized();
-                gl.glNormal3d(normal.x(), normal.y(), normal.z());
-            
-                gl.glVertex3d((R+r*Math.cos(v+dv))*Math.cos(w),
-                              (R+r*Math.cos(v+dv))*Math.sin(w),
-                              r*Math.sin(v+dv));
-            }
-            gl.glEnd();
-            
-        }
-    }
-    
-    private static void drawBox(GL2 gl,Torus t, int n,int N)
-    {
-        double R=t.getMajorRadius() + t.getMinorRadius();
-        double r=t.getMinorRadius();
-        
-        gl.glColor3d(1, 1, 0);
-        gl.glLineWidth(1.0f);
-        gl.glDisable(GL2.GL_LIGHTING);
-        
-        gl.glBegin(GL2.GL_LINE_STRIP);
-        gl.glVertex3d(-R, -R, -r);
-        gl.glVertex3d( R, -R, -r);
-        gl.glVertex3d( R,  R, -r);
-        gl.glVertex3d(-R,  R, -r);
-        gl.glVertex3d(-R, -R, -r);
-
         gl.glEnd();
-
-        gl.glBegin(GL2.GL_LINE_STRIP);
-        gl.glVertex3d(-R, -R, r);
-        gl.glVertex3d( R, -R, r);
-        gl.glVertex3d( R,  R, r);
-        gl.glVertex3d(-R,  R, r);
-        gl.glVertex3d(-R, -R, r);
-        gl.glEnd();
-
-
-        gl.glBegin(GL2.GL_LINE_STRIP);
-        gl.glVertex3d(-R, -R,  r);
-        gl.glVertex3d( R, -R,  r);
-        gl.glVertex3d( R, -R, -r);
-        gl.glVertex3d(-R, -R, -r);
-        gl.glVertex3d(-R, -R,  r);
-        gl.glEnd();
-
-        gl.glBegin(GL2.GL_LINE_STRIP);
-        gl.glVertex3d( R, R,  r);
-        gl.glVertex3d(-R, R,  r);
-        gl.glVertex3d(-R, R, -r);
-        gl.glVertex3d( R, R, -r);
-        gl.glVertex3d( R, R,  r);
-        gl.glEnd();
-    }
-    
-    /**
-    <IMG ="torusNormals.jpg"></IMG>
-    */
-    private static void drawVertexNormals(GL2 gl,Torus t, int n,int N) {        
-        double R=t.getMajorRadius();
-        double r=t.getMinorRadius();
-        
-        gl.glColor3d(1, 1, 0);
-        gl.glLineWidth(1.0f);
-        gl.glDisable(GL2.GL_LIGHTING);
-
-        int maxn= 1000; // max precision
-        n=Math.min(n,maxn-1);
-        N=Math.min(N,maxn-1);
-        double rr=1.5f*r;
-        double dv=2*Math.PI/n;
-        double dw=2*Math.PI/N;
-        double v=0.0f;
-        double w;
-                
-        Vector3Dd normal = new Vector3Dd();
-        Vector3Dd p = new Vector3Dd();
-
-        double f=10;
-        
-        // outer loop
-        for ( w = 0.0; w < 2 * Math.PI + dw; w += dw ) {
-            gl.glBegin(GL.GL_LINES);//_STRIP);
-          
-            for ( v = 0.0f; v < 2 * Math.PI + dv; v += dv ) {
-                normal = normal.withX((R+rr*Math.cos(v))*Math.cos(w) - 
-                           (R+r*Math.cos(v))*Math.cos(w));              
-                normal = normal.withY((R+rr*Math.cos(v))*Math.sin(w) - 
-                           (R+r*Math.cos(v))*Math.sin(w));
-                normal = normal.withZ((rr*Math.sin(v)-r*Math.sin(v)));
-                normal = normal.normalized();
-                
-                p = p.withX((R+r*Math.cos(v))*Math.cos(w));
-                p = p.withY((R+r*Math.cos(v))*Math.sin(w));
-                p = p.withZ(r*Math.sin(v));
-                
-                gl.glVertex3d(p.x(),p.y(),p.z());
-                gl.glVertex3d(p.x()+normal.x()/f, p.y()+normal.y()/f, p.z()+normal.z()/f);
-            }
-            gl.glEnd();
-        }
     }
 }

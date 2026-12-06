@@ -23,7 +23,7 @@ import vsdk.toolkit.render.jogl.Jogl4Renderer;
 Draws the world space primitives of the gizmos (see `Gizmo3DDrawList`, built
 by the 3D painters of `vsdk.toolkit.render.gizmo`) with the GL4 core
 pipeline: the triangles with `Jogl4ColoredPrimitiveRenderer` and the lines
-with `Jogl4LineRenderer`, the opaque ones first and then the translucent
+and points with `Jogl4LineRenderer`, the opaque ones first and then the translucent
 ones, blended and without depth writes.
 
 Usage (render thread, once per frame, after the transformation matrix of the
@@ -69,6 +69,11 @@ public class Jogl4Gizmo3DDrawListRenderer extends Jogl4Renderer
                     p.buildPositions(), p.buildRgbColors(),
                     (float)p.getLineWidth(), (float)p.getDepthBias());
             }
+            else if ( p.getKind() == Gizmo3DDrawList.Kind.POINTS ) {
+                Jogl4LineRenderer.drawPoints(gl, modelViewProjection,
+                    p.buildPositions(), p.buildRgbColors(),
+                    (float)p.getPointSize(), (float)p.getDepthBias());
+            }
             else {
                 Jogl4ColoredPrimitiveRenderer.draw(gl, modelViewProjection,
                     primitiveType(p.getKind()), p.buildPositions(),
@@ -88,6 +93,7 @@ public class Jogl4Gizmo3DDrawListRenderer extends Jogl4Renderer
             case TRIANGLE_STRIP -> GL4.GL_TRIANGLE_STRIP;
             case TRIANGLE_FAN -> GL4.GL_TRIANGLE_FAN;
             case LINES -> GL4.GL_LINES;
+            case POINTS -> GL4.GL_POINTS;
         };
     }
 

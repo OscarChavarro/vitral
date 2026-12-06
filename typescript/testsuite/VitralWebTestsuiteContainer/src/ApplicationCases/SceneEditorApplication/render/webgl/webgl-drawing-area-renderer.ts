@@ -1,5 +1,6 @@
 import type {
   InputGizmo,
+  LabelImageProvider,
   RotateGizmo,
   ScaleGizmo,
   TranslateGizmo,
@@ -7,15 +8,12 @@ import type {
   ViewportSet,
 } from '@vitral/base';
 import {
+  WebGLGizmo3DDrawListRenderer,
   WebGLOffscreenFrameBuffer,
   WebGLRayGizmoRenderer,
   WebGLRenderer,
-  WebGLRotateGizmoRenderer,
-  WebGLScaleGizmoRenderer,
   WebGLSimpleCorridorSample,
-  WebGLTranslateGizmoRenderer,
   WebGLViewportSetRenderer,
-  type WebGLLabelImageProvider,
   type WebGLViewportWindow,
 } from '@vitral/webgl';
 import type { ApplicationModel } from '../../model/application-model';
@@ -82,7 +80,7 @@ export class WebGLDrawingAreaRenderer {
   constructor(
     model: ApplicationModel,
     host: DrawingAreaHost,
-    labelImageProvider: WebGLLabelImageProvider,
+    labelImageProvider: LabelImageProvider,
     selectedViewportListener: (viewport: Viewport) => void,
     translationGizmo: TranslateGizmo,
     rotateGizmo: RotateGizmo,
@@ -126,21 +124,21 @@ export class WebGLDrawingAreaRenderer {
 
     switch (this.gizmoDrawn) {
       case GizmoKind.TRANSLATE:
-        await WebGLTranslateGizmoRenderer.draw(
+        await WebGLGizmo3DDrawListRenderer.drawTranslateGizmo(
           gl,
           this.gizmoPresenter.getTranslationGizmo(),
           this.theScene.activeCamera,
         );
         break;
       case GizmoKind.ROTATE:
-        await WebGLRotateGizmoRenderer.draw(
+        await WebGLGizmo3DDrawListRenderer.drawRotateGizmo(
           gl,
           this.gizmoPresenter.getRotateGizmo(),
           this.theScene.activeCamera,
         );
         break;
       case GizmoKind.SCALE:
-        await WebGLScaleGizmoRenderer.draw(
+        await WebGLGizmo3DDrawListRenderer.drawScaleGizmo(
           gl,
           this.gizmoPresenter.getScaleGizmo(),
           this.theScene.activeCamera,

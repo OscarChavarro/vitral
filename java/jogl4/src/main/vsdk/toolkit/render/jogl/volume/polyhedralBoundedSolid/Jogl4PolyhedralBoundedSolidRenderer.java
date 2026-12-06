@@ -5,7 +5,6 @@ import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.jogamp.common.nio.Buffers;
 import com.jogamp.opengl.GL4;
@@ -17,10 +16,7 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector4Dd;
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators._PolyhedralBoundedSolidFaceValidator;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidEdge;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidFace;
@@ -30,6 +26,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
+import vsdk.toolkit.render.PolyhedralBoundedSolidShading;
 import vsdk.toolkit.render.jogl.Jogl4LightRenderer;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
@@ -42,7 +39,6 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
 {
     private static final float SURFACE_POLYGON_OFFSET_FACTOR = 2.0f;
     private static final float SURFACE_POLYGON_OFFSET_UNITS = 2.0f;
-    private static final double VERTEX_KEY_QUANTIZATION = 1.0e6;
 
     private static boolean initialized;
     private static int meshVaoId;
@@ -190,12 +186,14 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
 
             if ( quality.getShadingType() ==
                  RendererConfiguration.SHADING_TYPE_FLAT ) {
-                FlatShadedMesh flatSurfaces = buildFlatShadedSurfaceTriangles(mesh,
-                    modelMatrix, modelViewITLocal, material, activeLights,
-                    cameraPosition);
-                if ( flatSurfaces.positions.length > 0 ) {
+                PolyhedralBoundedSolidShading.FlatShadedTriangles flatSurfaces =
+                    PolyhedralBoundedSolidShading.buildFlatShadedTriangles(
+                        mesh.positions, mesh.normals, modelMatrix,
+                        modelViewITLocal, material, activeLights,
+                        cameraPosition);
+                if ( flatSurfaces.getPositions().length > 0 ) {
                     drawColoredPrimitives(gl, modelViewProjection,
-                        flatSurfaces.positions, flatSurfaces.colors,
+                        flatSurfaces.getPositions(), flatSurfaces.getColors(),
                         GL4.GL_TRIANGLES, 1.0f, 0.0f);
                 }
             }
@@ -433,8 +431,9 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         ArrayList<Float> positions = new ArrayList<Float>();
         ArrayList<Float> normals = new ArrayList<Float>();
         ArrayList<Float> uvs = new ArrayList<Float>();
-        Map<VertexCoordinateKey, List<Vector3Dd>> vertexNormals =
-            smoothNormals ? buildSmoothedVertexNormals(solid) : null;
+        HashMap<String, ArrayList<Vector3Dd>> vertexNormals = smoothNormals
+            ? PolyhedralBoundedSolidShading.buildSmoothedVertexNormals(solid)
+            : null;
 
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
@@ -463,27 +462,21 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         List<Float> positions,
         List<Float> normals,
         List<Float> uvs,
-        Map<VertexCoordinateKey, List<Vector3Dd>> vertexNormals,
+        HashMap<String, ArrayList<Vector3Dd>> vertexNormals,
         double smoothingThresholdDegrees)
     {
-        if ( face == null ||
-             _PolyhedralBoundedSolidFaceValidator
-                 .isSurfaceDegenerate(face) ) {
+        if ( !PolyhedralBoundedSolidShading.isShadedFace(face) ) {
             return;
         }
-
-        InfinitePlane plane = face.getContainingPlane();
-        if ( plane == null ) {
-            return;
-        }
-        Vector3Dd normal = plane.getNormal().normalized();
+        Vector3Dd normal = PolyhedralBoundedSolidShading.calculateFaceNormal(face);
         TessellatedFace faceTriangles = tessellateFace(face);
         for ( int i = 0; i + 3 < faceTriangles.positions.size(); i += 4 ) {
             float px = faceTriangles.positions.get(i);
             float py = faceTriangles.positions.get(i + 1);
             float pz = faceTriangles.positions.get(i + 2);
-            Vector3Dd vertexNormal = resolveVertexNormal(vertexNormals,
-                px, py, pz, normal, smoothingThresholdDegrees);
+            Vector3Dd vertexNormal = PolyhedralBoundedSolidShading
+                .resolveVertexNormal(vertexNormals, px, py, pz, normal,
+                    smoothingThresholdDegrees);
             positions.add(faceTriangles.positions.get(i));
             positions.add(faceTriangles.positions.get(i + 1));
             positions.add(faceTriangles.positions.get(i + 2));
@@ -494,104 +487,6 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
             uvs.add(0.0f);
             uvs.add(0.0f);
         }
-    }
-
-    private static Map<VertexCoordinateKey, List<Vector3Dd>> buildSmoothedVertexNormals(
-        PolyhedralBoundedSolid solid)
-    {
-        Map<VertexCoordinateKey, List<Vector3Dd>> incidentNormals =
-            new HashMap<VertexCoordinateKey, List<Vector3Dd>>();
-
-        if ( solid == null || solid.getPolygonsList() == null ) {
-            return incidentNormals;
-        }
-
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            if ( face == null || face.getContainingPlane() == null ||
-                 _PolyhedralBoundedSolidFaceValidator
-                     .isSurfaceDegenerate(face) ) {
-                continue;
-            }
-
-            Vector3Dd faceNormal = face.getContainingPlane().getNormal();
-            if ( faceNormal == null || faceNormal.length() <= VSDK.EPSILON ) {
-                continue;
-            }
-            faceNormal = faceNormal.normalized();
-
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
-                if ( loop == null || loop.boundaryStartHalfEdge == null ) {
-                    continue;
-                }
-                _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
-                _PolyhedralBoundedSolidHalfEdge he = start;
-                do {
-                    if ( he.startingVertex != null &&
-                        he.startingVertex.position != null ) {
-                        VertexCoordinateKey key = VertexCoordinateKey.from(
-                            he.startingVertex.position);
-                        List<Vector3Dd> current = incidentNormals.get(key);
-                        if ( current == null ) {
-                            current = new ArrayList<Vector3Dd>();
-                            incidentNormals.put(key, current);
-                        }
-                        current.add(faceNormal);
-                    }
-                    he = he.next();
-                } while ( he != null && he != start );
-            }
-        }
-        return incidentNormals;
-    }
-
-    private static Vector3Dd resolveVertexNormal(
-        Map<VertexCoordinateKey, List<Vector3Dd>> vertexNormals,
-        float px,
-        float py,
-        float pz,
-        Vector3Dd fallback,
-        double smoothingThresholdDegrees)
-    {
-        if ( vertexNormals == null || vertexNormals.isEmpty() ) {
-            return fallback;
-        }
-        List<Vector3Dd> incidentNormals = vertexNormals.get(new VertexCoordinateKey(
-            quantizeCoordinate(px),
-            quantizeCoordinate(py),
-            quantizeCoordinate(pz)));
-        if ( incidentNormals == null || incidentNormals.isEmpty() ) {
-            return fallback;
-        }
-
-        double clampedThreshold = Math.max(0.0,
-            Math.min(180.0, smoothingThresholdDegrees));
-        double cosineThreshold = Math.cos(Math.toRadians(clampedThreshold));
-        Vector3Dd sum = new Vector3Dd(0, 0, 0);
-        int count = 0;
-
-        for ( int i = 0; i < incidentNormals.size(); i++ ) {
-            Vector3Dd candidate = incidentNormals.get(i);
-            if ( candidate == null || candidate.length() <= VSDK.EPSILON ) {
-                continue;
-            }
-            Vector3Dd normalizedCandidate = candidate.normalized();
-            if ( fallback.dotProduct(normalizedCandidate) >= cosineThreshold ) {
-                sum = sum.add(normalizedCandidate);
-                count++;
-            }
-        }
-
-        if ( count == 0 || sum.length() <= VSDK.EPSILON ) {
-            return fallback;
-        }
-        return sum.normalized();
-    }
-
-    private static long quantizeCoordinate(double value)
-    {
-        return Math.round(value * VERTEX_KEY_QUANTIZATION);
     }
 
     private static TessellatedFace tessellateFace(_PolyhedralBoundedSolidFace face)
@@ -636,151 +531,6 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         return new TessellatedFace(out);
     }
 
-    private static FlatShadedMesh buildFlatShadedSurfaceTriangles(
-        MeshData mesh,
-        Matrix4x4d modelMatrix,
-        Matrix4x4d modelViewITLocal,
-        SimpleMaterial material,
-        List<Light> activeLights,
-        Vector3Dd cameraPosition)
-    {
-        ArrayList<Float> positions = new ArrayList<Float>();
-        ArrayList<Float> colors = new ArrayList<Float>();
-
-        if ( mesh == null || modelMatrix == null || modelViewITLocal == null ||
-             mesh.positions.length < 12 || mesh.normals.length < 9 ) {
-            return new FlatShadedMesh(toArray(positions), toArray(colors));
-        }
-
-        for ( int pos = 0, normal = 0;
-              pos + 11 < mesh.positions.length && normal + 8 < mesh.normals.length;
-              pos += 12, normal += 9 ) {
-            Vector3Dd p0 = new Vector3Dd(mesh.positions[pos],
-                mesh.positions[pos + 1], mesh.positions[pos + 2]);
-            Vector3Dd p1 = new Vector3Dd(mesh.positions[pos + 4],
-                mesh.positions[pos + 5], mesh.positions[pos + 6]);
-            Vector3Dd p2 = new Vector3Dd(mesh.positions[pos + 8],
-                mesh.positions[pos + 9], mesh.positions[pos + 10]);
-
-            Vector3Dd centroidLocal = p0.add(p1).add(p2).multiply(1.0 / 3.0);
-            Vector3Dd centroidGlobal = modelMatrix.multiply(centroidLocal);
-            Vector3Dd normalLocal = new Vector3Dd(mesh.normals[normal],
-                mesh.normals[normal + 1], mesh.normals[normal + 2]).normalized();
-            Vector4Dd normalGlobal4 = modelViewITLocal.multiply(
-                new Vector4Dd(normalLocal.x(), normalLocal.y(), normalLocal.z(),
-                    0.0));
-            Vector3Dd normalGlobal = new Vector3Dd(normalGlobal4.x(),
-                normalGlobal4.y(), normalGlobal4.z()).normalized();
-
-            ColorRgb color = evaluateFlatColor(centroidGlobal, normalGlobal,
-                material, activeLights, cameraPosition);
-
-            appendTriangleVertex(positions, colors, p0, color);
-            appendTriangleVertex(positions, colors, p1, color);
-            appendTriangleVertex(positions, colors, p2, color);
-        }
-
-        return new FlatShadedMesh(toArray(positions), toArray(colors));
-    }
-
-    private static void appendTriangleVertex(
-        List<Float> positions,
-        List<Float> colors,
-        Vector3Dd point,
-        ColorRgb color)
-    {
-        positions.add((float)point.x());
-        positions.add((float)point.y());
-        positions.add((float)point.z());
-        appendColor(colors, color);
-    }
-
-    private static void appendColor(List<Float> colors, ColorRgb color)
-    {
-        colors.add((float)color.r());
-        colors.add((float)color.g());
-        colors.add((float)color.b());
-    }
-
-    private static ColorRgb evaluateFlatColor(
-        Vector3Dd pointGlobal,
-        Vector3Dd normalGlobal,
-        SimpleMaterial material,
-        List<Light> activeLights,
-        Vector3Dd cameraPosition)
-    {
-        Vector3Dd normal = normalGlobal;
-        Vector3Dd viewDir = cameraPosition != null
-            ? cameraPosition.subtract(pointGlobal)
-            : new Vector3Dd(0, 0, 1);
-        if ( viewDir.length() > VSDK.EPSILON ) {
-            viewDir = viewDir.normalized();
-            if ( normal.dotProduct(viewDir) < 0.0 ) {
-                normal = normal.multiply(-1.0);
-            }
-        }
-
-        ColorRgb ambient = material.getAmbient();
-        ColorRgb diffuse = material.getDiffuse();
-        ColorRgb specular = material.getSpecular();
-        double r = ambient.r();
-        double g = ambient.g();
-        double b = ambient.b();
-
-        if ( activeLights != null ) {
-            for ( int i = 0; i < activeLights.size(); i++ ) {
-                Light light = activeLights.get(i);
-                Vector3Dd lightDir = light.getPosition().subtract(pointGlobal);
-                if ( lightDir.length() <= VSDK.EPSILON ) {
-                    continue;
-                }
-                lightDir = lightDir.normalized();
-                double ndotl = Math.max(normal.dotProduct(lightDir), 0.0);
-                Vector3Dd reflection = normal.multiply(2.0 * ndotl)
-                    .subtract(lightDir);
-                double spec = 0.0;
-                if ( ndotl > 0.0 && viewDir.length() > VSDK.EPSILON &&
-                     reflection.length() > VSDK.EPSILON ) {
-                    spec = Math.pow(Math.max(reflection.normalized()
-                        .dotProduct(viewDir), 0.0),
-                        material.getPhongExponent());
-                }
-
-                ColorRgb lightColor = light.getEmission();
-                r += lightColor.r() * diffuse.r() * ndotl +
-                    lightColor.r() * specular.r() * spec;
-                g += lightColor.g() * diffuse.g() * ndotl +
-                    lightColor.g() * specular.g() * spec;
-                b += lightColor.b() * diffuse.b() * ndotl +
-                    lightColor.b() * specular.b() * spec;
-            }
-        }
-
-        return new ColorRgb(clamp01(r), clamp01(g), clamp01(b));
-    }
-
-    private static double clamp01(double value)
-    {
-        if ( value < 0.0 ) {
-            return 0.0;
-        }
-        if ( value > 1.0 ) {
-            return 1.0;
-        }
-        return value;
-    }
-
-    private static double clamp(double value, double min, double max)
-    {
-        if ( value < min ) {
-            return min;
-        }
-        if ( value > max ) {
-            return max;
-        }
-        return value;
-    }
-
     private static float[] toArray(List<Float> values)
     {
         float[] out = new float[values.size()];
@@ -806,18 +556,6 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         }
     }
 
-    private static final class FlatShadedMesh
-    {
-        private final float[] positions;
-        private final float[] colors;
-
-        private FlatShadedMesh(float[] positions, float[] colors)
-        {
-            this.positions = positions;
-            this.colors = colors;
-        }
-    }
-
     private static final class TessellatedFace
     {
         private final ArrayList<Float> positions;
@@ -825,51 +563,6 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         private TessellatedFace(ArrayList<Float> positions)
         {
             this.positions = positions;
-        }
-    }
-
-    private static final class VertexCoordinateKey
-    {
-        private final long xBits;
-        private final long yBits;
-        private final long zBits;
-
-        private VertexCoordinateKey(long xBits, long yBits, long zBits)
-        {
-            this.xBits = xBits;
-            this.yBits = yBits;
-            this.zBits = zBits;
-        }
-
-        private static VertexCoordinateKey from(Vector3Dd point)
-        {
-            return new VertexCoordinateKey(
-                quantizeCoordinate(point.x()),
-                quantizeCoordinate(point.y()),
-                quantizeCoordinate(point.z()));
-        }
-
-        @Override
-        public boolean equals(Object other)
-        {
-            if ( this == other ) {
-                return true;
-            }
-            if ( !(other instanceof VertexCoordinateKey) ) {
-                return false;
-            }
-            VertexCoordinateKey key = (VertexCoordinateKey)other;
-            return xBits == key.xBits &&
-                yBits == key.yBits &&
-                zBits == key.zBits;
-        }
-
-        @Override
-        public int hashCode()
-        {
-            return Long.hashCode(xBits) * 31 * 31 +
-                Long.hashCode(yBits) * 31 +
-                Long.hashCode(zBits);
         }
     }
 

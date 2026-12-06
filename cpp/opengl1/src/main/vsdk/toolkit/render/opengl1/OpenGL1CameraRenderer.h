@@ -15,33 +15,6 @@ public:
     static void drawVolume(const Camera* cam, const Matrix4x4d& mvp);
     static void dispose();
 
-private:
-    static void addLoopRectangle(
-        java::ArrayList<float>& positions,
-        java::ArrayList<float>& colors,
-        double x,
-        double w,
-        double h,
-        const float* rgb);
-
-    static void addLine(
-        java::ArrayList<float>& positions,
-        java::ArrayList<float>& colors,
-        double x1,
-        double y1,
-        double z1,
-        double x2,
-        double y2,
-        double z2,
-        const float* rgb);
-
-    static void addVertex(
-        java::ArrayList<float>& positions,
-        java::ArrayList<float>& colors,
-        double x,
-        double y,
-        double z,
-        const float* rgb);
 };
 
 #endif

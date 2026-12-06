@@ -49,7 +49,7 @@ import vsdk.toolkit.media.PrimitiveCountShapeDescriptor;
 import vsdk.toolkit.media.ShapeDescriptor;
 import vsdk.toolkit.processing.ImageProcessing;
 import vsdk.framework.shapeMatching.ShapeDescriptor2DGenerator;
-import vsdk.framework.shapeMatching.ShapeDescriptor3DGenerator;
+import vsdk.framework.shapeMatching.Jogl2ShapeDescriptor3DGenerator;
 import vsdk.framework.shapeMatching.Jogl2ShapeMatchingOfflineRenderer;
 import vsdk.framework.shapeMatching.Jogl2ProjectedViewRenderer;
 
@@ -119,7 +119,7 @@ public class SearchEngine
             System.out.println("  - Processing " + bodySet.getBodies().size() +
                 " geometries:");
 
-            ShapeDescriptor3DGenerator component = new ShapeDescriptor3DGenerator();
+            Jogl2ShapeDescriptor3DGenerator component = new Jogl2ShapeDescriptor3DGenerator();
 
             //- Calculate spherical harmonics shape descriptor ----------------
             System.out.print("    . Primitive count shape descriptor ... ");

@@ -14,6 +14,7 @@ import java.awt.font.LineMetrics;
 import java.awt.geom.Rectangle2D;
 
 // VitralSDK classes
+import vsdk.toolkit.render.LabelImageComposer;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.render.awt.AwtRGBAImageUncompressedRenderer;
@@ -556,12 +557,16 @@ public class AwtSystem extends PresentationElement
         //- Calculate label image -----------------------------------------
         RGBAImageUncompressed labelImage;
         labelImage = new RGBAImageUncompressed();
-        labelImage.init(ri.width+2, ri.height+2);
-        labelImage = fillImageWithText(labelImage, colorBg, label, 0, up+1);
-        labelImage = fillImageWithText(labelImage, colorBg, label, 2, up+1);
-        labelImage = fillImageWithText(labelImage, colorBg, label, 1, up);
-        labelImage = fillImageWithText(labelImage, colorBg, label, 1, up+2);
-        labelImage = fillImageWithText(labelImage, colorFg, label, 1, up+1);
+        // Passes of `LabelImageComposer`: the border, then the text
+        labelImage.init(ri.width + LabelImageComposer.BORDER_GROWTH,
+            ri.height + LabelImageComposer.BORDER_GROWTH);
+        for ( int[] offset : LabelImageComposer.BORDER_PASS_OFFSETS ) {
+            labelImage = fillImageWithText(labelImage, colorBg, label,
+                offset[0], up + offset[1]);
+        }
+        labelImage = fillImageWithText(labelImage, colorFg, label,
+            LabelImageComposer.BORDER_FOREGROUND_OFFSET[0],
+            up + LabelImageComposer.BORDER_FOREGROUND_OFFSET[1]);
 
         return labelImage;
     }

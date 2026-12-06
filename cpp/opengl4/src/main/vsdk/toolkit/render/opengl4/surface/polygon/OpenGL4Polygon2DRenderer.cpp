@@ -7,7 +7,8 @@
 #endif
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
-void OpenGL4Polygon2DRenderer::push3(java::ArrayList<float>& a, float x, float y, float z) { a.add(x); a.add(y); a.add(z); }
+#include "vsdk/toolkit/render/Polygon2DPainter.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 void OpenGL4Polygon2DRenderer::push4(java::ArrayList<float>& a, float x, float y, float z, float w) { a.add(x); a.add(y); a.add(z); a.add(w); }
 void OpenGL4Polygon2DRenderer::toColumnMajor(const Matrix4x4d& m, float out[16])
 {
@@ -101,8 +102,9 @@ void OpenGL4Polygon2DRenderer::tessellatePolygonToTriangles(Polygon2D* polygon, 
         gluTessBeginContour(tess);
         for (long int j = 0; j < contour->vertices.size(); ++j) {
             Vertex2D v = contour->vertices.get(j);
+            Vector3Dd s = Polygon2DPainter::toSpace(v.x, v.y);
             double* p = new double[3];
-            p[0] = v.x; p[1] = 0.0; p[2] = v.y;
+            p[0] = s.x(); p[1] = s.y(); p[2] = s.z();
             c.allocs.add(p);
             gluTessVertex(tess, p, p);
         }
@@ -156,40 +158,94 @@ void OpenGL4Polygon2DRenderer::draw(const Matrix4x4d& mvp, Polygon2D* polygon, R
         }
     }
 
+    Gizmo3DDrawList list;
+
+    Polygon2DPainter::paint(&list, polygon, quality,
+        ColorRgb(lineR, lineG, lineB));
+    for ( long int i = 0; i < list.getPrimitives().size(); i++ ) {
+        const Gizmo3DDrawList::Primitive& p = list.getPrimitives().get(i);
+        if ( p.getKind() == Gizmo3DDrawList::Kind::LINES ) {
+            drawLines(mvp, p.buildPositions(), p.buildRgbColors(),
+                (float)p.getLineWidth(), lineProgramId, vaoId,
+                positionVboId, colorVboId);
+        }
+        else if ( p.getKind() == Gizmo3DDrawList::Kind::POINTS ) {
+            drawPoints(mvp, p.buildPositions(), p.buildRgbColors(),
+                (float)p.getPointSize(), lineProgramId, vaoId,
+                positionVboId, colorVboId);
+        }
+    }
+}
+
+void OpenGL4Polygon2DRenderer::drawLines(const Matrix4x4d& mvp,
+    const java::ArrayList<float>& positions,
+    const java::ArrayList<float>& colors, float lineWidth,
+    GLuint lineProgramId, GLuint vaoId, GLuint positionVboId,
+    GLuint colorVboId)
+{
+    if ( positions.size() == 0 ) {
+        return;
+    }
+    bindLineAttributes(mvp, positions, colors, lineProgramId, vaoId,
+        positionVboId, colorVboId);
+    glLineWidth(lineWidth);
+    glDrawArrays(GL_LINES, 0, (GLsizei)(positions.size() / 3));
+    unbind();
+}
+
+void OpenGL4Polygon2DRenderer::drawPoints(const Matrix4x4d& mvp,
+    const java::ArrayList<float>& positions,
+    const java::ArrayList<float>& colors, float pointSize,
+    GLuint lineProgramId, GLuint vaoId, GLuint positionVboId,
+    GLuint colorVboId)
+{
+    if ( positions.size() == 0 ) {
+        return;
+    }
+    bindLineAttributes(mvp, positions, colors, lineProgramId, vaoId,
+        positionVboId, colorVboId);
+    glPointSize(pointSize);
+    glDrawArrays(GL_POINTS, 0, (GLsizei)(positions.size() / 3));
+    unbind();
+}
+
+/**
+Activates the line program (transformation, no depth bias) and uploads the
+positions and colors to the buffers of the caller.
+*/
+void OpenGL4Polygon2DRenderer::bindLineAttributes(const Matrix4x4d& mvp,
+    const java::ArrayList<float>& positions,
+    const java::ArrayList<float>& colors, GLuint lineProgramId,
+    GLuint vaoId, GLuint positionVboId, GLuint colorVboId)
+{
     glUseProgram(lineProgramId);
     GLint mvpLoc = glGetUniformLocation(lineProgramId, "modelViewProjectionLocal");
-    if (mvpLoc >= 0) {
+    if ( mvpLoc >= 0 ) {
         float m[16];
         toColumnMajor(mvp, m);
         glUniformMatrix4fv(mvpLoc, 1, GL_FALSE, m);
     }
-
-    glBindVertexArray(vaoId);
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* contour = polygon->loops.get(i);
-        if (contour->vertices.size() <= 0) continue;
-        java::ArrayList<float> pos;
-        java::ArrayList<float> col;
-        for (long int j = 0; j < contour->vertices.size(); ++j) {
-            Vertex2D v = contour->vertices.get(j);
-            push3(pos, (float)v.x, 0.0f, (float)v.y);
-            push3(col, lineR, lineG, lineB);
-        }
-
-        glBindBuffer(GL_ARRAY_BUFFER, positionVboId);
-        glBufferData(GL_ARRAY_BUFFER, pos.size() * sizeof(float), &pos.get(0), GL_STREAM_DRAW);
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
-
-        glBindBuffer(GL_ARRAY_BUFFER, colorVboId);
-        glBufferData(GL_ARRAY_BUFFER, col.size() * sizeof(float), &col.get(0), GL_STREAM_DRAW);
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
-
-        if (quality->isWiresSet()) glDrawArrays(GL_LINE_LOOP, 0, contour->vertices.size());
-        if (quality->isPointsSet()) glDrawArrays(GL_POINTS, 0, contour->vertices.size());
+    GLint depthBiasLoc = glGetUniformLocation(lineProgramId, "depthBiasNdc");
+    if ( depthBiasLoc >= 0 ) {
+        glUniform1f(depthBiasLoc, 0.0f);
     }
 
+    glBindVertexArray(vaoId);
+    glBindBuffer(GL_ARRAY_BUFFER, positionVboId);
+    glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float),
+        &positions.get(0), GL_STREAM_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, colorVboId);
+    glBufferData(GL_ARRAY_BUFFER, colors.size() * sizeof(float),
+        &colors.get(0), GL_STREAM_DRAW);
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
+}
+
+void OpenGL4Polygon2DRenderer::unbind()
+{
     glDisableVertexAttribArray(0);
     glDisableVertexAttribArray(1);
     glBindBuffer(GL_ARRAY_BUFFER, 0);

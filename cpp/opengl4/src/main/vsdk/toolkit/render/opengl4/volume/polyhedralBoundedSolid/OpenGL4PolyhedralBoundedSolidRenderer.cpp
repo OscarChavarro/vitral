@@ -1,6 +1,5 @@
 #include "java/lang/Math.h"
 #include "java/lang/String.h"
-#include "java/util/TreeMap.txx"
 #include <glad/gl.h>
 #ifdef __APPLE__
 #include <OpenGL/glu.h>
@@ -24,6 +23,7 @@
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/render/PolyhedralBoundedSolidShading.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LightRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ShaderProgramUtil.h"
@@ -43,45 +43,6 @@ namespace {
 
 const float SURFACE_POLYGON_OFFSET_FACTOR = 2.0f;
 const float SURFACE_POLYGON_OFFSET_UNITS = 2.0f;
-const double VERTEX_KEY_QUANTIZATION = 1.0e6;
-
-/// Quantized coordinates of a vertex (Java `VertexCoordinateKey`)
-class VertexCoordinateKey {
-  public:
-    long long x;
-    long long y;
-    long long z;
-
-    VertexCoordinateKey() : x(0), y(0), z(0) {}
-    VertexCoordinateKey(long long x, long long y, long long z)
-        : x(x), y(y), z(z) {}
-
-    bool operator<(const VertexCoordinateKey& other) const
-    {
-        if ( x != other.x ) {
-            return x < other.x;
-        }
-        if ( y != other.y ) {
-            return y < other.y;
-        }
-        return z < other.z;
-    }
-};
-typedef java::TreeMap<VertexCoordinateKey, java::ArrayList<Vector3Dd> > VertexNormalsMap;
-
-/**
-As Java `Math.round`.
-*/
-long long quantizeCoordinate(double value)
-{
-    return (long long)std::floor(value * VERTEX_KEY_QUANTIZATION + 0.5);
-}
-
-VertexCoordinateKey keyFrom(const Vector3Dd& point)
-{
-    return VertexCoordinateKey(quantizeCoordinate(point.x()),
-        quantizeCoordinate(point.y()), quantizeCoordinate(point.z()));
-}
 
 /**
 Collects the triangles given by the GLU tessellator for a face (Java
@@ -236,114 +197,27 @@ void tessellateFace(_PolyhedralBoundedSolidFace* face,
     gluDeleteTess(tess);
 }
 
-void buildSmoothedVertexNormals(PolyhedralBoundedSolid* solid,
-                                VertexNormalsMap& incidentNormals)
-{
-    if ( solid == nullptr ) {
-        return;
-    }
-
-    for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        if ( face == nullptr || face->hasContainingPlane() == false ||
-             _PolyhedralBoundedSolidFaceValidator::isSurfaceDegenerate(face) ) {
-            continue;
-        }
-
-        Vector3Dd faceNormal = face->containingPlaneNormal();
-        if ( faceNormal.length() <= VSDK::EPSILON ) {
-            continue;
-        }
-        faceNormal = faceNormal.normalized();
-
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-            if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
-                continue;
-            }
-            _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
-            _PolyhedralBoundedSolidHalfEdge* he = start;
-            do {
-                if ( he->startingVertex != nullptr ) {
-                    incidentNormals.putIfAbsent(
-                        keyFrom(he->startingVertex->position),
-                        java::ArrayList<Vector3Dd>()).add(faceNormal);
-                }
-                he = he->next();
-            } while ( he != nullptr && he != start );
-        }
-    }
-}
-
-Vector3Dd resolveVertexNormal(
-    const VertexNormalsMap* vertexNormals,
-    float px,
-    float py,
-    float pz,
-    const Vector3Dd& fallback,
-    double smoothingThresholdDegrees)
-{
-    if ( vertexNormals == nullptr || vertexNormals->isEmpty() ) {
-        return fallback;
-    }
-    const java::ArrayList<Vector3Dd>* found = vertexNormals->get(
-        VertexCoordinateKey(quantizeCoordinate(px), quantizeCoordinate(py),
-                            quantizeCoordinate(pz)));
-    if ( found == nullptr || found->isEmpty() ) {
-        return fallback;
-    }
-    const java::ArrayList<Vector3Dd>& incidentNormals = *found;
-
-    double clampedThreshold = java::Math::max(0.0,
-        java::Math::min(180.0, smoothingThresholdDegrees));
-    double cosineThreshold = std::cos(clampedThreshold * M_PI / 180.0);
-    Vector3Dd sum(0, 0, 0);
-    int count = 0;
-
-    for ( size_t i = 0; i < incidentNormals.size(); i++ ) {
-        const Vector3Dd& candidate = incidentNormals.get(i);
-        if ( candidate.length() <= VSDK::EPSILON ) {
-            continue;
-        }
-        Vector3Dd normalizedCandidate = candidate.normalized();
-        if ( fallback.dotProduct(normalizedCandidate) >= cosineThreshold ) {
-            sum = sum.add(normalizedCandidate);
-            count++;
-        }
-    }
-
-    if ( count == 0 || sum.length() <= VSDK::EPSILON ) {
-        return fallback;
-    }
-    return sum.normalized();
-}
-
 void appendFaceMesh(
     _PolyhedralBoundedSolidFace* face,
     java::ArrayList<float>& positions,
     java::ArrayList<float>& normals,
     java::ArrayList<float>& uvs,
-    const VertexNormalsMap* vertexNormals,
+    const PolyhedralBoundedSolidShading::VertexNormals* vertexNormals,
     double smoothingThresholdDegrees)
 {
-    if ( face == nullptr ||
-         _PolyhedralBoundedSolidFaceValidator::isSurfaceDegenerate(face) ) {
+    if ( !PolyhedralBoundedSolidShading::isShadedFace(face) ) {
         return;
     }
-
-    InfinitePlane* plane = face->getContainingPlane();
-    if ( plane == nullptr ) {
-        return;
-    }
-    Vector3Dd normal = plane->getNormal().normalized();
+    Vector3Dd normal = PolyhedralBoundedSolidShading::calculateFaceNormal(face);
     java::ArrayList<float> faceTriangles;
     tessellateFace(face, faceTriangles);
     for ( long i = 0; i + 3 < faceTriangles.size(); i += 4 ) {
         float px = faceTriangles.get(i);
         float py = faceTriangles.get(i + 1);
         float pz = faceTriangles.get(i + 2);
-        Vector3Dd vertexNormal = resolveVertexNormal(vertexNormals,
-            px, py, pz, normal, smoothingThresholdDegrees);
+        Vector3Dd vertexNormal = PolyhedralBoundedSolidShading
+            ::resolveVertexNormal(vertexNormals, px, py, pz, normal,
+                smoothingThresholdDegrees);
         positions.add(faceTriangles.get(i));
         positions.add(faceTriangles.get(i + 1));
         positions.add(faceTriangles.get(i + 2));
@@ -360,9 +234,10 @@ void buildMesh(PolyhedralBoundedSolid* solid, bool smoothNormals,
                const RendererConfiguration* quality,
                OpenGL4PolyhedralBoundedSolidRenderer::MeshData& mesh)
 {
-    VertexNormalsMap vertexNormals;
+    PolyhedralBoundedSolidShading::VertexNormals vertexNormals;
     if ( smoothNormals ) {
-        buildSmoothedVertexNormals(solid, vertexNormals);
+        vertexNormals =
+            PolyhedralBoundedSolidShading::buildSmoothedVertexNormals(solid);
     }
 
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
@@ -372,126 +247,6 @@ void buildMesh(PolyhedralBoundedSolid* solid, bool smoothNormals,
             quality->getVertexNormalSmoothingThresholdDegrees());
     }
     mesh.vertexCount = (int)(mesh.positions.size() / 4);
-}
-
-double clamp01(double value)
-{
-    if ( value < 0.0 ) {
-        return 0.0;
-    }
-    if ( value > 1.0 ) {
-        return 1.0;
-    }
-    return value;
-}
-
-ColorRgb evaluateFlatColor(
-    const Vector3Dd& pointGlobal,
-    const Vector3Dd& normalGlobal,
-    const SimpleMaterial& material,
-    const java::ArrayList<Light*>& activeLights,
-    const Vector3Dd& cameraPosition)
-{
-    Vector3Dd normal = normalGlobal;
-    Vector3Dd viewDir = cameraPosition.subtract(pointGlobal);
-    if ( viewDir.length() > VSDK::EPSILON ) {
-        viewDir = viewDir.normalized();
-        if ( normal.dotProduct(viewDir) < 0.0 ) {
-            normal = normal.multiply(-1.0);
-        }
-    }
-
-    ColorRgb ambient = material.getAmbient();
-    ColorRgb diffuse = material.getDiffuse();
-    ColorRgb specular = material.getSpecular();
-    double r = ambient.r();
-    double g = ambient.g();
-    double b = ambient.b();
-
-    for ( long i = 0; i < activeLights.size(); i++ ) {
-        Light* light = activeLights.get(i);
-        Vector3Dd lightDir = light->getPosition().subtract(pointGlobal);
-        if ( lightDir.length() <= VSDK::EPSILON ) {
-            continue;
-        }
-        lightDir = lightDir.normalized();
-        double ndotl = java::Math::max(normal.dotProduct(lightDir), 0.0);
-        Vector3Dd reflection = normal.multiply(2.0 * ndotl).subtract(lightDir);
-        double spec = 0.0;
-        if ( ndotl > 0.0 && viewDir.length() > VSDK::EPSILON &&
-             reflection.length() > VSDK::EPSILON ) {
-            spec = std::pow(java::Math::max(reflection.normalized()
-                .dotProduct(viewDir), 0.0), material.getPhongExponent());
-        }
-
-        ColorRgb lightColor = light->getEmission();
-        r += lightColor.r() * diffuse.r() * ndotl +
-            lightColor.r() * specular.r() * spec;
-        g += lightColor.g() * diffuse.g() * ndotl +
-            lightColor.g() * specular.g() * spec;
-        b += lightColor.b() * diffuse.b() * ndotl +
-            lightColor.b() * specular.b() * spec;
-    }
-
-    return ColorRgb(clamp01(r), clamp01(g), clamp01(b));
-}
-
-void appendTriangleVertex(java::ArrayList<float>& positions,
-                          java::ArrayList<float>& colors,
-                          const Vector3Dd& point, const ColorRgb& color)
-{
-    positions.add((float)point.x());
-    positions.add((float)point.y());
-    positions.add((float)point.z());
-    colors.add((float)color.r());
-    colors.add((float)color.g());
-    colors.add((float)color.b());
-}
-
-/**
-Java `buildFlatShadedSurfaceTriangles`: one color per triangle, evaluated at
-its centroid.
-*/
-void buildFlatShadedSurfaceTriangles(
-    const OpenGL4PolyhedralBoundedSolidRenderer::MeshData& mesh,
-    const Matrix4x4d& modelMatrix,
-    const Matrix4x4d& modelViewITLocal,
-    const SimpleMaterial& material,
-    const java::ArrayList<Light*>& activeLights,
-    const Vector3Dd& cameraPosition,
-    java::ArrayList<float>& positions,
-    java::ArrayList<float>& colors)
-{
-    if ( mesh.positions.size() < 12 || mesh.normals.size() < 9 ) {
-        return;
-    }
-
-    for ( long pos = 0, normal = 0;
-          pos + 11 < mesh.positions.size() && normal + 8 < mesh.normals.size();
-          pos += 12, normal += 9 ) {
-        Vector3Dd p0(mesh.positions.get(pos), mesh.positions.get(pos + 1),
-            mesh.positions.get(pos + 2));
-        Vector3Dd p1(mesh.positions.get(pos + 4), mesh.positions.get(pos + 5),
-            mesh.positions.get(pos + 6));
-        Vector3Dd p2(mesh.positions.get(pos + 8), mesh.positions.get(pos + 9),
-            mesh.positions.get(pos + 10));
-
-        Vector3Dd centroidLocal = p0.add(p1).add(p2).multiply(1.0 / 3.0);
-        Vector3Dd centroidGlobal = modelMatrix.multiply(centroidLocal);
-        Vector3Dd normalLocal = Vector3Dd(mesh.normals.get(normal),
-            mesh.normals.get(normal + 1), mesh.normals.get(normal + 2)).normalized();
-        Vector4Dd normalGlobal4 = modelViewITLocal.multiply(
-            Vector4Dd(normalLocal.x(), normalLocal.y(), normalLocal.z(), 0.0));
-        Vector3Dd normalGlobal = Vector3Dd(normalGlobal4.x(),
-            normalGlobal4.y(), normalGlobal4.z()).normalized();
-
-        ColorRgb color = evaluateFlatColor(centroidGlobal, normalGlobal,
-            material, activeLights, cameraPosition);
-
-        appendTriangleVertex(positions, colors, p0, color);
-        appendTriangleVertex(positions, colors, p1, color);
-        appendTriangleVertex(positions, colors, p2, color);
-    }
 }
 
 void upload(const java::ArrayList<float>& data)
@@ -680,14 +435,15 @@ void OpenGL4PolyhedralBoundedSolidRenderer::draw(
 
         if ( quality->getShadingType() ==
              RendererConfiguration::SHADING_TYPE_FLAT ) {
-            java::ArrayList<float> flatPositions;
-            java::ArrayList<float> flatColors;
-            buildFlatShadedSurfaceTriangles(mesh, modelMatrix,
-                modelViewITLocal, material, activeLights, cameraPosition,
-                flatPositions, flatColors);
-            if ( flatPositions.size() > 0 ) {
-                drawColoredPrimitives(modelViewProjection, flatPositions,
-                    flatColors, GL_TRIANGLES, 1.0f, 0.0f);
+            PolyhedralBoundedSolidShading::FlatShadedTriangles flatSurfaces =
+                PolyhedralBoundedSolidShading::buildFlatShadedTriangles(
+                    mesh.positions, mesh.normals, modelMatrix,
+                    modelViewITLocal, material, &activeLights,
+                    &cameraPosition);
+            if ( flatSurfaces.getPositions().size() > 0 ) {
+                drawColoredPrimitives(modelViewProjection,
+                    flatSurfaces.getPositions(), flatSurfaces.getColors(),
+                    GL_TRIANGLES, 1.0f, 0.0f);
             }
         }
         else {

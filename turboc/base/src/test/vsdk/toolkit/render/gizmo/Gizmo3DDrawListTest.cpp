@@ -138,4 +138,34 @@ TEST(Gizmo3DDrawListTest, given_list_when_cleared_then_isEmpty)
     EXPECT_EQ(list.getPrimitives().size(), 0);
 }
 
+TEST(Gizmo3DDrawListTest, given_pointsOfTwoSizes_when_added_then_consecutiveEqualOnesShareAPrimitive)
+{
+    // 1. Arrange
+    Gizmo3DDrawList list;
+    Vector3Dd a(0, 0, 0);
+    Vector3Dd b(1, 0, 0);
+
+    // Action
+    list.addPoint(a, RED, 4.0, -0.001);
+    list.addPoint(b, GREEN, 4.0, -0.001);
+    list.addPoint(a, RED, 2.0, -0.001);
+    list.addSegment(a, b, RED, 2.0, -0.001);
+    list.addPoint(b, RED, 2.0, -0.001);
+
+    // Assert
+    const ArrayList<Gizmo3DDrawList::Primitive>& primitives =
+        list.getPrimitives();
+    ASSERT_EQ(primitives.size(), 4);
+    const Gizmo3DDrawList::Primitive& first = primitives.get(0);
+    EXPECT_EQ(first.getKind(), Gizmo3DDrawList::Kind::POINTS);
+    EXPECT_EQ(first.getNumberOfVertices(), 2);
+    EXPECT_EQ(first.getPointSize(), 4.0);
+    EXPECT_EQ(first.getDepthBias(), -0.001);
+    EXPECT_FALSE(first.isTranslucent());
+    EXPECT_EQ(first.getColor(1).distance(GREEN), 0.0);
+    EXPECT_EQ(primitives.get(1).getPointSize(), 2.0);
+    EXPECT_EQ(primitives.get(2).getKind(), Gizmo3DDrawList::Kind::LINES);
+    EXPECT_EQ(primitives.get(3).getNumberOfVertices(), 1);
+}
+
 VITRAL_TEST_MAIN()

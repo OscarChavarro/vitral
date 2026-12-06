@@ -9,6 +9,9 @@ import { Intersection } from "../../environment/geometry/element/Intersection.js
 import { Ray } from "../../environment/geometry/element/Ray.js";
 import { Arrow } from "../../environment/geometry/volume/Arrow.js";
 import { Sphere } from "../../environment/geometry/volume/Sphere.js";
+import type { Light } from "../../environment/light/Light.js";
+import { PointLight } from "../../environment/light/PointLight.js";
+import { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
 import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import { SimpleScene } from "../../environment/scene/SimpleScene.js";
@@ -557,6 +560,56 @@ export class RayGizmo extends Gizmo {
     public getRollIndicatorModelMatrix(camera: Camera | null): Matrix4x4d {
         const scale = RayGizmo.calculateViewThicknessScale(camera);
         return this.body.getTransformationMatrix().multiply(new Matrix4x4d().scale(scale, scale, 1.0));
+    }
+
+    /**
+    Model matrix of the roll indicator fin (see `buildRollIndicatorMesh`):
+    the one of the arrow (see `getRollIndicatorModelMatrix`), turned by the
+    roll angle of the gizmo around the ray direction.
+    */
+    public getRollIndicatorTransformation(camera: Camera | null): Matrix4x4d {
+        return this.getRollIndicatorModelMatrix(camera).multiply(
+            new Matrix4x4d().axisRotation(this.getRotationAngleInRadians(), 0, 0, 1),
+        );
+    }
+
+    /**
+    @return the material of the roll indicator fin: a bright yellow
+    */
+    public static createRollIndicatorMaterial(): SimpleMaterial {
+        let m = new SimpleMaterial();
+        m = m.withAmbient(new ColorRgb(0.3, 0.3, 0.0));
+        m = m.withDiffuse(new ColorRgb(1.0, 0.9, 0.0));
+        m = m.withSpecular(new ColorRgb(1.0, 1.0, 0.8));
+        m = m.withPhongExponent(64.0);
+        return m;
+    }
+
+    /**
+    @return the configuration the bodies of the gizmo are drawn with: lit
+    surfaces, without wires, points nor textures
+    */
+    public static createSurfaceQuality(): RendererConfiguration {
+        const quality = new RendererConfiguration();
+        quality.setSurfaces(true);
+        quality.setWires(false);
+        quality.setPoints(false);
+        quality.setTexture(false);
+        quality.setBumpMap(false);
+        return quality;
+    }
+
+    /**
+    @param lights lights of the scene, or null
+    @param camera camera that views the gizmo
+    @return the lights the gizmo is lit with: the ones of the scene, or a
+    white light at the camera if there are none
+    */
+    public static selectLights(lights: readonly (Light | null)[] | null, camera: Camera): readonly (Light | null)[] {
+        if (lights === null || lights.length === 0) {
+            return [new PointLight(camera.getPosition(), new ColorRgb(1, 1, 1))];
+        }
+        return lights;
     }
 
     private static materialFromColor(color: ColorRgb): SimpleMaterial {

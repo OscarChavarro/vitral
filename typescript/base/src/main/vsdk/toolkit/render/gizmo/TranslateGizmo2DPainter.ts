@@ -5,28 +5,23 @@ import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import { Arrow } from "../../environment/geometry/volume/Arrow.js";
-import { Box } from "../../environment/geometry/volume/Box.js";
-import { Cone } from "../../environment/geometry/volume/Cone.js";
-import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
-import { GizmoSolidTessellator } from "../../gui/gizmo/GizmoSolidTessellator.js";
 import { ReferenceFrameGizmo } from "../../gui/gizmo/ReferenceFrameGizmo.js";
 import type { TranslateGizmo } from "../../gui/gizmo/TranslateGizmo.js";
 import type { ViewportElementScaler } from "../../gui/viewport/ViewportElementScaler.js";
 import { Gizmo2DDrawList } from "./Gizmo2DDrawList.js";
 import { Gizmo2DProjector } from "./Gizmo2DProjector.js";
+import { TranslateGizmo3DPainter } from "./TranslateGizmo3DPainter.js";
 
 /**
 Port of `vsdk.toolkit.render.gizmo.TranslateGizmo2DPainter`.
 
-Presents a {@link TranslateGizmo} as 2D primitives (see `Gizmo2DDrawList`),
-with the same elements `Jogl4TranslateGizmoRenderer` draws: the lines of the
-axes and plane handles (as quads facing the camera), the cones of the axis
-heads (with a darker base) and the translucent quad of the selected plane
-handle; plus the labels of the axes `Jogl4ViewportWindow` draws next to their
-tips (yellow when the axis is highlighted).
+Presents a {@link TranslateGizmo} as 2D primitives (see `Gizmo2DDrawList`):
+the primitives of `TranslateGizmo3DPainter`, the same the OpenGL renderers
+draw, projected to the pixels of the viewport (see `Gizmo2DProjector`), plus
+the labels of the axes next to their tips, which the OpenGL presentations
+draw too (see `paintLabels`).
 */
 export class TranslateGizmo2DPainter {
-    private static readonly CONE_BASE_SHADE = 0.5;
     private static readonly HIGHLIGHT_COLOR = new ColorRgb(1, 1, 0);
     // Sizes, in pixels, designed for legacy resolutions
     private static readonly BASE_LABEL_FONT_SIZE = 14;
@@ -52,54 +47,34 @@ export class TranslateGizmo2DPainter {
             return;
         }
         const projector = new Gizmo2DProjector(camera, out);
-        const elements = gizmo.getElements3dsmax();
-
-        //- Opaque elements -----------------------------------------------
-        for (const segment of gizmo.getLineSegments()) {
-            const strip = gizmo.buildLineStrip(segment);
-            if (strip !== null) {
-                projector.addStrip(strip, segment.color(), 1.0);
-            }
-        }
-        for (const element of elements) {
-            const g = element.getGeometry();
-            if (g instanceof Cone) {
-                TranslateGizmo2DPainter.addCone(projector, element, g);
-            }
-        }
-
-        //- Translucent elements ------------------------------------------
-        for (const element of elements) {
-            const g = element.getGeometry();
-            if (g instanceof Box) {
-                const box = g;
-                const quad = GizmoSolidTessellator.buildPlaneQuad(
-                    GizmoSolidTessellator.localTransform(element),
-                    box.getSize().x(),
-                    box.getSize().y(),
-                );
-                projector.addStrip(quad, element.getMaterial()!.getDiffuse(), element.getMaterial()!.getOpacity());
-            }
-        }
-
+        TranslateGizmo3DPainter.paint(projector, gizmo);
         TranslateGizmo2DPainter.addLabels(projector, gizmo, scaler);
     }
 
-    private static addCone(projector: Gizmo2DProjector, element: SimpleBody, cone: Cone): void {
-        const radius = cone.getBottomRadius();
-        const c = element.getMaterial()!.getDiffuse();
-        const local = GizmoSolidTessellator.localTransform(element);
-        const shade = TranslateGizmo2DPainter.CONE_BASE_SHADE;
-        const dark = new ColorRgb(c.r() * shade, c.g() * shade, c.b() * shade);
-        const baseFan = GizmoSolidTessellator.buildConeBaseFan(local, radius);
-        const perimeter = baseFan.slice(1);
-
-        projector.addPolygon(perimeter, dark, 1.0);
-        projector.addFanTriangles(GizmoSolidTessellator.buildConeSideFan(local, radius, cone.getHeight()), c, 1.0);
+    /**
+    Adds only the labels of the axes, a little beyond the tip of each one
+    (yellow when the axis is highlighted), for the presentations that draw
+    the gizmo in 3D (see `TranslateGizmo3DPainter`).
+    @param out list receiving the labels
+    @param gizmo gizmo, with its camera and transformation matrix set
+    @param camera camera of the viewport, with its viewport size updated
+    @param scaler sizes of the elements for the resolution of the screen
+    */
+    public static paintLabels(
+        out: Gizmo2DDrawList | null,
+        gizmo: TranslateGizmo | null,
+        camera: Camera | null,
+        scaler: ViewportElementScaler,
+    ): void {
+        if (out === null || gizmo === null || camera === null) {
+            return;
+        }
+        TranslateGizmo2DPainter.addLabels(new Gizmo2DProjector(camera, out), gizmo, scaler);
     }
 
     /**
-    Labels of the axes, a little beyond the tip of each one.
+    Labels of the axes, a little beyond the tip of each one (Java's private
+    `paintLabels` overload).
     */
     private static addLabels(projector: Gizmo2DProjector, gizmo: TranslateGizmo, scaler: ViewportElementScaler): void {
         const fontSize = scaler.scaleSize(TranslateGizmo2DPainter.BASE_LABEL_FONT_SIZE);

@@ -37,6 +37,7 @@
 #include "vsdk/toolkit/gui/Gtk4System.h"
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/gui/dialog/components/DialogFileFilter.h"
+#include "vsdk/toolkit/gui/dialog/runtime/DialogFormLayout.h"
 #include "vsdk/toolkit/gui/widget/WidgetButtonGroup.h"
 #include "vsdk/toolkit/gui/widget/WidgetCommand.h"
 #include "vsdk/toolkit/gui/widget/WidgetDialog.h"
@@ -1461,19 +1462,15 @@ private:
         Widget* context = i18nContext();
         const WidgetDialog* definition = context != nullptr ?
             context->getDialogById("scene.import") : nullptr;
-        for ( size_t i = 0; definition != nullptr &&
-                            i < definition->getElements().size(); i++ ) {
-            const WidgetDialogElement& chooserElement = definition->getElements().get(i);
-            if ( !chooserElement.getKind().equals("fileChooser") ) continue;
-            for ( size_t j = 0; j < chooserElement.getChildren().size(); j++ ) {
-                const WidgetDialogElement& element = chooserElement.getChildren().get(j);
-                if ( !element.getKind().equals("fileFilter") ) continue;
-                DialogFileFilter policy(element.getBinding(), element.getLabelKey());
-                GtkFileFilter* filter = gtk_file_filter_new();
-                gtk_file_filter_set_name(filter, policy.description().c_str());
-                gtk_file_filter_add_suffix(filter, policy.getSuffix().c_str());
-                gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(chooser), filter);
-            }
+        java::ArrayList<DialogFileFilter> policies = definition != nullptr ?
+            DialogFormLayout::collectFileFilters(definition) :
+            java::ArrayList<DialogFileFilter>();
+        for ( long i = 0; i < policies.size(); i++ ) {
+            const DialogFileFilter& policy = policies.get(i);
+            GtkFileFilter* filter = gtk_file_filter_new();
+            gtk_file_filter_set_name(filter, policy.description().c_str());
+            gtk_file_filter_add_suffix(filter, policy.getSuffix().c_str());
+            gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(chooser), filter);
         }
         g_signal_connect(chooser, "response", G_CALLBACK(importDialogResponseThunk), this);
         gtk_native_dialog_show(GTK_NATIVE_DIALOG(chooser));

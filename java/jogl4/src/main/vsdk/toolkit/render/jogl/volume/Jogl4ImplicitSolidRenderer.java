@@ -23,7 +23,7 @@ import vsdk.toolkit.render.jogl.Jogl4Renderer;
 /**
 Renders an `ImplicitSolid` (i.e. a `BlobSolid` or a `PolynomialSurface`)
 with the GL4 pipeline, from the `SolidBoundaryTessellator` mesh of its bounds
-(see `_Jogl4SolidBoundaryMeshBuilder`), cached by `Jogl4GeometryRenderer`.
+(see `GeometryTessellator.tessellateSolidBoundary`), cached by `Jogl4GeometryRenderer`.
 Blobs and polynomial surfaces are identified by their parameters (so editing
 them produces a new mesh), other implicit solids by identity.
 */
@@ -58,46 +58,5 @@ public class Jogl4ImplicitSolidRenderer extends Jogl4Renderer {
     {
         Jogl4GeometryRenderer.draw(gl, solid, camera, lights, material, quality,
             textureMap, normalMap, localTransform);
-    }
-
-    /**
-    @param solid an implicit solid
-    @return a string that identifies the mesh of the solid
-    */
-    public static String meshKey(ImplicitSolid solid)
-    {
-        if ( solid instanceof BlobSolid b ) {
-            StringBuilder key = new StringBuilder("blob/");
-            key.append(b.getThreshold());
-            for ( long i = 0; i < b.getComponentCount(); i++ ) {
-                BlobComponent c = b.getComponent(i);
-                key.append('/').append(keyOf(c.getCenter())).append('/')
-                    .append(c.getRadius()).append('/').append(c.getStrength());
-            }
-            return key.append('/').append(_Jogl4SolidBoundaryMeshBuilder.RESOLUTION)
-                .toString();
-        }
-        if ( solid instanceof PolynomialSurface p ) {
-            return "polynomial/" + p.getOrder() + "/" +
-                Arrays.toString(p.getCoefficients()) + "/" +
-                _Jogl4SolidBoundaryMeshBuilder.RESOLUTION;
-        }
-        return "tessellatedsolid/" + System.identityHashCode(solid) + "/" +
-            _Jogl4SolidBoundaryMeshBuilder.RESOLUTION;
-    }
-
-    /**
-    @param solid solid to tessellate
-    @return the mesh of its boundary, or null if it can not be tessellated
-    */
-    public static Jogl4MeshRenderer.Mesh buildMesh(ImplicitSolid solid)
-    {
-        return _Jogl4SolidBoundaryMeshBuilder.buildMesh(solid);
-    }
-
-    /** Exact text of the coordinates, as `Vector3Dd.toString` rounds them */
-    private static String keyOf(Vector3Dd v)
-    {
-        return v.x() + "," + v.y() + "," + v.z();
     }
 }

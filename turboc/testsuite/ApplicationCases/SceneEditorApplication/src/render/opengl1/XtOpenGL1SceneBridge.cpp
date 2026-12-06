@@ -94,7 +94,7 @@ public:
     BOOLEAN pointerGestureInCourse;
     AnimationFrame animationFrame;
 
-    Impl(OpenGL1LabelImageProvider* labels,
+    Impl(LabelImageProvider* labels,
          XtOpenGL1SceneBridge::Listener* listener)
         : listener(listener), model(new ApplicationModel()),
           techniques(NULL), renderer(NULL), xlibRenderer(NULL),
@@ -414,7 +414,7 @@ BOOLEAN XtOpenGL1SceneBridge::Impl::AnimationFrame::getAsBoolean()
 }
 
 XtOpenGL1SceneBridge::XtOpenGL1SceneBridge(
-    OpenGL1LabelImageProvider* labels, Listener* listener)
+    LabelImageProvider* labels, Listener* listener)
     : impl(new Impl(labels, listener))
 {
 }

@@ -1,5 +1,5 @@
-#ifndef __INFINITE_PLANE_GIZMO_3D_PAINTER__
-#define __INFINITE_PLANE_GIZMO_3D_PAINTER__
+#ifndef __INFNT_PLN_GZM_3D_PNTR__
+#define __INFNT_PLN_GZM_3D_PNTR__
 
 class Camera;
 class GizmoPrimitiveSink;

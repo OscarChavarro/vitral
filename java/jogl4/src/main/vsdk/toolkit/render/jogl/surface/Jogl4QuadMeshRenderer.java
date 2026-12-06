@@ -19,7 +19,7 @@ import vsdk.toolkit.render.jogl.Jogl4Renderer;
 
 /**
 Renders a `QuadMesh` with the GL4 pipeline: its quads are copied by
-`buildMesh` (as two triangles each), visible from both sides, with the
+`GeometryTessellator` (as two triangles each), visible from both sides, with the
 normals of its vertices or, when it has none, the normal of each quad. The
 mesh is cached by `Jogl4GeometryRenderer`, identified by the quad mesh, as
 they are not edited while shown.
@@ -55,74 +55,5 @@ public class Jogl4QuadMeshRenderer extends Jogl4Renderer {
     {
         Jogl4GeometryRenderer.draw(gl, mesh, camera, lights, material, quality,
             textureMap, normalMap, localTransform);
-    }
-
-    /**
-    @param mesh a quad mesh
-    @return a string that identifies the mesh
-    */
-    public static String meshKey(QuadMesh mesh)
-    {
-        return "quadmesh/" + System.identityHashCode(mesh);
-    }
-
-    /**
-    @param mesh quad mesh to copy
-    @return its mesh, or null if it has no vertices or quads
-    */
-    public static Jogl4MeshRenderer.Mesh buildMesh(QuadMesh mesh)
-    {
-        double[] p = mesh.getVertexPositions();
-        double[] n = mesh.getVertexNormals();
-        double[] uv = mesh.getVertexUvs();
-        int[] idx = mesh.getQuadIndices();
-        int numVertices = p != null ? p.length / 3 : 0;
-
-        if ( p == null || idx == null || mesh.getNumQuads() <= 0 ) {
-            return null;
-        }
-        Jogl4MeshBuilder builder = new Jogl4MeshBuilder(
-            Jogl4MeshBuilder.characteristicSize(mesh.getMinMax()));
-        builder.setDoubleSided(true);
-        for ( int q = 0; q < mesh.getNumQuads() && 4 * q + 3 < idx.length; q++ ) {
-            Vector3Dd[] pos = new Vector3Dd[4];
-            Vector3Dd[] nor = new Vector3Dd[4];
-            double[] u = new double[4];
-            double[] v = new double[4];
-            boolean valid = true;
-
-            for ( int k = 0; k < 4; k++ ) {
-                int i = idx[4 * q + k];
-                if ( i < 0 || i >= numVertices ) {
-                    valid = false;
-                    break;
-                }
-                pos[k] = new Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
-                nor[k] = (n != null && n.length >= 3 * i + 3)
-                    ? new Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2])
-                    : null;
-                if ( uv != null && uv.length >= 2 * i + 2 ) {
-                    u[k] = uv[2 * i];
-                    v[k] = uv[2 * i + 1];
-                }
-            }
-            if ( !valid ) {
-                continue;
-            }
-            // Normal of the quad: cross product of its diagonals
-            Vector3Dd face = pos[2].subtract(pos[0]).crossProduct(
-                pos[3].subtract(pos[1]));
-            if ( !(face.length() > 0) ) {
-                face = new Vector3Dd(0, 0, 1);
-            }
-            for ( int k = 0; k < 4; k++ ) {
-                if ( nor[k] == null || !(nor[k].length() > 0) ) {
-                    nor[k] = face;
-                }
-            }
-            builder.addQuad(pos[0], nor[0], u[0], v[0], pos[1], nor[1], u[1], v[1],
-                pos[2], nor[2], u[2], v[2], pos[3], nor[3], u[3], v[3]);
-        }
-        return builder.build();
     }
 }

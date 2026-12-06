@@ -7,7 +7,7 @@
 
 #include <X11/Xlib.h>
 
-#include "vsdk/toolkit/render/opengl1/OpenGL1LabelImageProvider.h"
+#include "vsdk/toolkit/render/LabelImageProvider.h"
 #include "application/XtSceneEditorOpenGLVariant.h"
 
 class RGBAImageUncompressed;
@@ -42,7 +42,7 @@ as the `Jogl4LabelImageProvider` of `AwtJogl4ApplicationController` does
 with `AwtSystem`. The images are cached, since the renderers ask for the
 same labels every frame.
 */
-class XlibLabelImageProvider : public XtOpenGLLabelImageProvider {
+class XlibLabelImageProvider : public LabelImageProvider {
 private:
     typedef XlibLabelImageKey Key;
 

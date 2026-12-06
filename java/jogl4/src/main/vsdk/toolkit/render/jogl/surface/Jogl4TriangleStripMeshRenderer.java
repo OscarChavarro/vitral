@@ -21,7 +21,7 @@ import vsdk.toolkit.render.jogl.Jogl4Renderer;
 /**
 Renders a `TriangleStripMesh` with the GL4 pipeline: the triangles of its
 strips (see `TriangleStripMesh.exportToTriangleMesh`) are copied by
-`buildMesh`, visible from both sides, with the normals of its vertexes or,
+`GeometryTessellator`, visible from both sides, with the normals of its vertexes or,
 when they have none, the normal of each triangle. The mesh is cached by
 `Jogl4GeometryRenderer`, identified by the strip mesh, as they are not edited
 while shown.
@@ -57,54 +57,5 @@ public class Jogl4TriangleStripMeshRenderer extends Jogl4Renderer {
     {
         Jogl4GeometryRenderer.draw(gl, strips, camera, lights, material, quality,
             textureMap, normalMap, localTransform);
-    }
-
-    /**
-    @param strips a strip mesh
-    @return a string that identifies the mesh
-    */
-    public static String meshKey(TriangleStripMesh strips)
-    {
-        return "trianglestripmesh/" + System.identityHashCode(strips);
-    }
-
-    /**
-    @param strips strip mesh to copy
-    @return its mesh, or null if it has no triangles
-    */
-    public static Jogl4MeshRenderer.Mesh buildMesh(TriangleStripMesh strips)
-    {
-        TriangleMesh mesh = strips.exportToTriangleMesh();
-        if ( mesh == null || mesh.getNumTriangles() <= 0 ) {
-            return null;
-        }
-        double[] p = mesh.getVertexPositions();
-        int[] idx = mesh.getTriangleIndexes();
-        Jogl4MeshBuilder builder = new Jogl4MeshBuilder(
-            Jogl4MeshBuilder.characteristicSize(strips.getMinMax()));
-        builder.setDoubleSided(true);
-        for ( int t = 0; t + 2 < idx.length; t += 3 ) {
-            Vector3Dd[] pos = new Vector3Dd[3];
-            Vector3Dd[] nor = new Vector3Dd[3];
-
-            for ( int k = 0; k < 3; k++ ) {
-                int i = idx[t + k];
-                pos[k] = new Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
-                nor[k] = strips.getVertexAt(i).getNormal();
-            }
-            Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(
-                pos[2].subtract(pos[0]));
-            if ( !(face.length() > 0) ) {
-                continue;
-            }
-            for ( int k = 0; k < 3; k++ ) {
-                if ( nor[k] == null || !(nor[k].length() > 0) ) {
-                    nor[k] = face;
-                }
-            }
-            builder.addTriangle(pos[0], nor[0], 0, 0, pos[1], nor[1], 0, 0,
-                pos[2], nor[2], 0, 0);
-        }
-        return builder.build();
     }
 }

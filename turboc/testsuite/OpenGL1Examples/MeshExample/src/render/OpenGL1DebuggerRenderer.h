@@ -2,7 +2,7 @@
 #define __OPEN_GL_1_DEBUGGER_RENDERER__
 
 class MeshModel;
-class OpenGL1LabelImageProvider;
+class LabelImageProvider;
 class OpenGL1ViewportWindow;
 class Viewport;
 class ViewportSet;
@@ -48,7 +48,7 @@ private:
 
 public:
     OpenGL1DebuggerRenderer(MeshModel* model,
-                            OpenGL1LabelImageProvider* labelImageProvider);
+                            LabelImageProvider* labelImageProvider);
     ~OpenGL1DebuggerRenderer();
 
     /**

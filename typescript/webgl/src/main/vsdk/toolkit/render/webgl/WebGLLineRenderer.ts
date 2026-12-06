@@ -1,4 +1,4 @@
-import { Matrix4x4d, Vector4Dd } from "@vitral/base";
+import { Gizmo3DDrawList, Matrix4x4d, ThickLineTessellator } from "@vitral/base";
 import { WebGLShaderProgramUtil } from "./WebGLShaderProgramUtil.js";
 import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
@@ -9,16 +9,16 @@ interface LineRendererResources {
     colorBuffer: WebGLBuffer;
     mvpLocation: WebGLUniformLocation;
     depthBiasLocation: WebGLUniformLocation;
+    pointSizeLocation: WebGLUniformLocation | null;
 }
 
 /**
 Port of `vsdk.toolkit.render.jogl.Jogl4LineRenderer`.
 
-The two drawing paths are the Java ones: a line one pixel wide or thinner goes
-straight to `GL_LINES`, and a thicker one is expanded on the host into screen
-space quads, because a wide `glLineWidth` is not portable. The clip-volume
-clipping, the pixel-space perpendicular offset, and the six-plane test are the
-Java code unchanged.
+Draws sets of colored segments (and points). The two drawing paths of the
+segments are the Java ones: a line one pixel wide or thinner goes
+straight to `GL_LINES`, and a thicker one is drawn as the triangles of
+`ThickLineTessellator`, because a wide `glLineWidth` is not portable.
 
 Three runtime boundaries are crossed:
 
@@ -37,20 +37,13 @@ Three runtime boundaries are crossed:
 WebGL2 keeps `gl.lineWidth`, but the specification permits an implementation to
 support only the value 1.0, and every browser engine in practice does exactly
 that. The call is issued where Java issues it, and the thick path above is what
-actually delivers a wide line.
+actually delivers a wide line. Java's `glPointSize` travels as the
+`pointSizeLocal` uniform `WebGLShaderPreprocessor` injects, set where Java
+calls `glPointSize`.
 */
 export class WebGLLineRenderer {
     private static readonly VERTEX_SHADER_FILE = "lineVertexShader.glsl";
     private static readonly FRAGMENT_SHADER_FILE = "linePixelShader.glsl";
-    private static readonly CLIP_PLANES: readonly (readonly number[])[] = [
-        [1.0, 0.0, 0.0, 1.0],
-        [-1.0, 0.0, 0.0, 1.0],
-        [0.0, 1.0, 0.0, 1.0],
-        [0.0, -1.0, 0.0, 1.0],
-        [0.0, 0.0, 1.0, 1.0],
-        [0.0, 0.0, -1.0, 1.0],
-    ];
-
     private static readonly resources = new _WebGLContextCache<LineRendererResources>();
 
     private constructor() {}
@@ -62,6 +55,74 @@ export class WebGLLineRenderer {
     */
     public static async prepare(gl: WebGL2RenderingContext): Promise<void> {
         await WebGLLineRenderer.ensureInitialized(gl);
+    }
+
+    /**
+    Draws the line and point primitives of a list (as the painters of
+    `vsdk/toolkit/render` build them), each with its width (or size) and
+    depth bias, in the order they were added; its other primitives are
+    ignored. No other state is changed.
+    */
+    public static async drawLineList(
+        gl: WebGL2RenderingContext,
+        modelViewProjection: Matrix4x4d,
+        lines: Gizmo3DDrawList,
+    ): Promise<void> {
+        for (const p of lines.getPrimitives()) {
+            if (p.getKind() === Gizmo3DDrawList.Kind.LINES) {
+                await WebGLLineRenderer.drawLines(
+                    gl,
+                    modelViewProjection,
+                    p.buildPositions(),
+                    p.buildRgbColors(),
+                    p.getLineWidth(),
+                    p.getDepthBias(),
+                );
+            } else if (p.getKind() === Gizmo3DDrawList.Kind.POINTS) {
+                await WebGLLineRenderer.drawPoints(
+                    gl,
+                    modelViewProjection,
+                    p.buildPositions(),
+                    p.buildRgbColors(),
+                    p.getPointSize(),
+                    p.getDepthBias(),
+                );
+            }
+        }
+    }
+
+    /**
+    Draws a set of colored points.
+    @param gl WebGL context
+    @param modelViewProjection matrix that takes the points to clip space
+    @param positions x, y, z of each point
+    @param colors r, g, b of each point
+    @param pointSize size, in pixels
+    @param depthBiasNdc depth bias, in normalized device coordinates
+    */
+    public static async drawPoints(
+        gl: WebGL2RenderingContext,
+        modelViewProjection: Matrix4x4d,
+        positions: Float32Array | null,
+        colors: Float32Array | null,
+        pointSize: number,
+        depthBiasNdc: number,
+    ): Promise<void> {
+        if (positions === null || colors === null || positions.length === 0) {
+            return;
+        }
+        if (positions.length !== colors.length) {
+            throw new Error("positions/colors length mismatch");
+        }
+        await WebGLLineRenderer.drawPrimitives(
+            gl,
+            modelViewProjection,
+            positions,
+            colors,
+            gl.POINTS,
+            depthBiasNdc,
+            pointSize,
+        );
     }
 
     public static async drawLines(
@@ -91,16 +152,24 @@ export class WebGLLineRenderer {
             return;
         }
 
-        const thickLines = WebGLLineRenderer.buildThickLineMesh(gl, modelViewProjection, positions, colors, lineWidth);
-        if (thickLines.positions.length === 0) {
+        const viewport = gl.getParameter(gl.VIEWPORT) as Int32Array;
+        const thickLines = new ThickLineTessellator(
+            modelViewProjection,
+            positions,
+            colors,
+            lineWidth,
+            viewport[2] ?? 1,
+            viewport[3] ?? 1,
+        );
+        if (thickLines.getPositions().length === 0) {
             return;
         }
 
         await WebGLLineRenderer.drawPrimitives(
             gl,
             Matrix4x4d.identityMatrix(),
-            thickLines.positions,
-            thickLines.colors,
+            thickLines.getPositions(),
+            thickLines.getColors(),
             gl.TRIANGLES,
             depthBiasNdc,
             1.0,
@@ -141,6 +210,8 @@ export class WebGLLineRenderer {
 
         if (primitiveType === gl.LINES) {
             gl.lineWidth(lineWidth);
+        } else if (primitiveType === gl.POINTS && resources.pointSizeLocation !== null) {
+            gl.uniform1f(resources.pointSizeLocation, lineWidth);
         }
         gl.drawArrays(primitiveType, 0, positions.length / 3);
 
@@ -200,6 +271,7 @@ export class WebGLLineRenderer {
             colorBuffer,
             mvpLocation,
             depthBiasLocation,
+            pointSizeLocation: gl.getUniformLocation(program, "pointSizeLocal"),
         };
         WebGLLineRenderer.resources.set(gl, resources);
         return resources;
@@ -210,109 +282,5 @@ export class WebGLLineRenderer {
         gl.bindTexture(gl.TEXTURE_2D, null);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, null);
-    }
-
-    private static buildThickLineMesh(
-        gl: WebGL2RenderingContext,
-        modelViewProjection: Matrix4x4d,
-        positions: Float32Array,
-        colors: Float32Array,
-        lineWidth: number,
-    ): { positions: Float32Array; colors: Float32Array } {
-        const trianglePositions: number[] = [];
-        const triangleColors: number[] = [];
-        const viewport = gl.getParameter(gl.VIEWPORT) as Int32Array;
-        const viewportWidth: number = Math.max(1.0, viewport[2] ?? 1);
-        const viewportHeight: number = Math.max(1.0, viewport[3] ?? 1);
-        const halfWidth: number = lineWidth / 2.0;
-
-        for (let i = 0; i + 5 < positions.length; i += 6) {
-            const clip0: Vector4Dd = modelViewProjection.multiply(
-                new Vector4Dd(positions[i]!, positions[i + 1]!, positions[i + 2]!, 1.0),
-            );
-            const clip1: Vector4Dd = modelViewProjection.multiply(
-                new Vector4Dd(positions[i + 3]!, positions[i + 4]!, positions[i + 5]!, 1.0),
-            );
-            const clipped: Vector4Dd[] | null = WebGLLineRenderer.clipLineToClipVolume(clip0, clip1);
-            if (clipped === null) {
-                continue;
-            }
-
-            const ndc0: Vector4Dd = clipped[0]!.dividedByW();
-            const ndc1: Vector4Dd = clipped[1]!.dividedByW();
-            const dxPixels: number = ((ndc1.x() - ndc0.x()) * viewportWidth) / 2.0;
-            const dyPixels: number = ((ndc1.y() - ndc0.y()) * viewportHeight) / 2.0;
-            const lengthPixels: number = Math.hypot(dxPixels, dyPixels);
-            if (lengthPixels <= 1.0e-9) {
-                continue;
-            }
-
-            const perpX: number = -dyPixels / lengthPixels;
-            const perpY: number = dxPixels / lengthPixels;
-            const offsetNdcX: number = (perpX * halfWidth * 2.0) / viewportWidth;
-            const offsetNdcY: number = (perpY * halfWidth * 2.0) / viewportHeight;
-
-            const p0Plus: number[] = [ndc0.x() + offsetNdcX, ndc0.y() + offsetNdcY, ndc0.z()];
-            const p0Minus: number[] = [ndc0.x() - offsetNdcX, ndc0.y() - offsetNdcY, ndc0.z()];
-            const p1Plus: number[] = [ndc1.x() + offsetNdcX, ndc1.y() + offsetNdcY, ndc1.z()];
-            const p1Minus: number[] = [ndc1.x() - offsetNdcX, ndc1.y() - offsetNdcY, ndc1.z()];
-
-            const c0: number[] = [colors[i]!, colors[i + 1]!, colors[i + 2]!];
-            const c1: number[] = [colors[i + 3]!, colors[i + 4]!, colors[i + 5]!];
-
-            WebGLLineRenderer.addVertex(trianglePositions, triangleColors, p0Plus, c0);
-            WebGLLineRenderer.addVertex(trianglePositions, triangleColors, p0Minus, c0);
-            WebGLLineRenderer.addVertex(trianglePositions, triangleColors, p1Plus, c1);
-
-            WebGLLineRenderer.addVertex(trianglePositions, triangleColors, p1Plus, c1);
-            WebGLLineRenderer.addVertex(trianglePositions, triangleColors, p0Minus, c0);
-            WebGLLineRenderer.addVertex(trianglePositions, triangleColors, p1Minus, c1);
-        }
-
-        return {
-            positions: new Float32Array(trianglePositions),
-            colors: new Float32Array(triangleColors),
-        };
-    }
-
-    private static addVertex(positions: number[], colors: number[], point: number[], color: number[]): void {
-        positions.push(point[0]!, point[1]!, point[2]!);
-        colors.push(color[0]!, color[1]!, color[2]!);
-    }
-
-    private static evaluateClipPlane(plane: readonly number[], point: Vector4Dd): number {
-        return plane[0]! * point.x() + plane[1]! * point.y() + plane[2]! * point.z() + plane[3]! * point.w();
-    }
-
-    private static interpolate(start: Vector4Dd, end: Vector4Dd, t: number): Vector4Dd {
-        return start.multiply(1.0 - t).add(end.multiply(t));
-    }
-
-    private static clipLineToClipVolume(start: Vector4Dd, end: Vector4Dd): Vector4Dd[] | null {
-        let clippedStart: Vector4Dd = start;
-        let clippedEnd: Vector4Dd = end;
-
-        for (const plane of WebGLLineRenderer.CLIP_PLANES) {
-            const d0: number = WebGLLineRenderer.evaluateClipPlane(plane, clippedStart);
-            const d1: number = WebGLLineRenderer.evaluateClipPlane(plane, clippedEnd);
-
-            if (d0 < 0.0 && d1 < 0.0) {
-                return null;
-            }
-            if (d0 < 0.0 || d1 < 0.0) {
-                const denominator: number = d0 - d1;
-                if (Math.abs(denominator) < 1.0e-12) {
-                    return null;
-                }
-                const t: number = d0 / denominator;
-                const intersection: Vector4Dd = WebGLLineRenderer.interpolate(clippedStart, clippedEnd, t);
-                if (d0 < 0.0) {
-                    clippedStart = intersection;
-                } else {
-                    clippedEnd = intersection;
-                }
-            }
-        }
-        return [clippedStart, clippedEnd];
     }
 }

@@ -20,6 +20,9 @@ int OpenGL4RGBImageUncompressedRenderer::activate(RGBImageUncompressed* img) {
     }
     else {
         textureId = upload(img);
+        if (textureId == 0) {
+            return -1;
+        }
         compiledImages.put(img, textureId);
         compiledTextureIds.add(textureId);
     }

@@ -1,6 +1,6 @@
 import {
+  DialogFormLayout,
   DialogSession,
-  IllegalArgumentException,
   Logger,
   VSDK,
   type WidgetDialog,
@@ -170,15 +170,19 @@ export class HtmlWebGLGuiEventExecutor implements HtmlCommandExecutor {
    * HTML counterpart of `SwingDialogHost.fileChooser`: a chooser with one
    * filter per `fileFilter` child of the `fileChooser` elements of the
    * definition (its binding is the suffix and its label the description).
+   * Java takes them from `DialogFormLayout.collectFileFilters`; the
+   * `DialogFileFilter`s it gives do not tell their suffix, which
+   * `HtmlFileChooser` needs (for the `accept` attribute of the input of
+   * local files), so the elements are walked here, with the same kinds.
    */
   private static fileChooser(definition: WidgetDialog | null, folder: string): HtmlFileChooser {
     if (definition === null) throw new TypeError('Missing dialog definition');
     const chooser: HtmlFileChooser = new HtmlFileChooser(folder);
     chooser.setAcceptAllFileFilterUsed(false);
     for (const element of definition.getElements()) {
-      if (element.kind !== 'fileChooser') continue;
+      if (element.kind !== DialogFormLayout.KIND_FILE_CHOOSER) continue;
       for (const filter of element.children) {
-        if (filter.kind !== 'fileFilter') continue;
+        if (filter.kind !== DialogFormLayout.KIND_FILE_FILTER) continue;
         // HtmlFileFilter applies the suffix policy of DialogFileFilter
         chooser.addChoosableFileFilter(
           new HtmlFileFilter(filter.binding!.toLowerCase(), filter.labelKey!),
@@ -192,8 +196,9 @@ export class HtmlWebGLGuiEventExecutor implements HtmlCommandExecutor {
    * HTML counterpart of `SwingDialogHost.form` and of Java's
    * `showTangibleInterfaceDialog` for the shared `tangible.connect`
    * definition: a text field per `textInput` element (labelled by its
-   * `labelKey`) and a button per `button` element, whose action is handled as
-   * in Java. Closing the window closes the dialog session.
+   * `labelKey`) and a button per `button` element (see
+   * `DialogFormLayout.flattenFormElements`), whose action is handled as in
+   * Java. Closing the window closes the dialog session.
    */
   private showTangibleInterfaceDialog(): void {
     const messages = this.parent.getApplicationModel().getI18nContext()!;
@@ -233,38 +238,27 @@ export class HtmlWebGLGuiEventExecutor implements HtmlCommandExecutor {
       });
     };
     const addElement = (element: WidgetDialogElement): void => {
-      switch (element.kind) {
-        case 'textInput': {
-          const label = document.createElement('label');
-          label.textContent = messages.getMessage(element.labelKey!);
-          const field = document.createElement('input');
-          field.type = 'text';
-          field.size = 36;
-          field.name = element.binding!;
-          fields.set(element.binding!, field);
-          label.appendChild(field);
-          content.appendChild(label);
-          break;
-        }
-        case 'button': {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.textContent = messages.getMessage(element.labelKey!);
-          button.name = element.action!;
-          actions.set(element.action!, button);
-          button.onclick = (): void => onAction(element.action!);
-          buttonsPanel.appendChild(button);
-          break;
-        }
-        case 'row':
-        case 'column':
-          for (const child of element.children) addElement(child);
-          break;
-        default:
-          throw new IllegalArgumentException('Unsupported form element: ' + element.kind);
+      if (element.kind === DialogFormLayout.KIND_TEXT_INPUT) {
+        const label = document.createElement('label');
+        label.textContent = messages.getMessage(element.labelKey!);
+        const field = document.createElement('input');
+        field.type = 'text';
+        field.size = 36;
+        field.name = element.binding!;
+        fields.set(element.binding!, field);
+        label.appendChild(field);
+        content.appendChild(label);
+      } else {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = messages.getMessage(element.labelKey!);
+        button.name = element.action!;
+        actions.set(element.action!, button);
+        button.onclick = (): void => onAction(element.action!);
+        buttonsPanel.appendChild(button);
       }
     };
-    for (const element of definition!.getElements()) addElement(element);
+    for (const element of DialogFormLayout.flattenFormElements(definition!)) addElement(element);
     dialog.content.append(content, buttonsPanel);
     dialog.addCloseListener((): void => session.close());
     fields.get('serviceUrl')!.value = this.parent.getTangibleServiceUrl();

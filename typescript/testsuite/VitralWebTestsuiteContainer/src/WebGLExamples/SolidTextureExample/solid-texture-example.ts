@@ -14,11 +14,12 @@ import {
   CameraControllerOrbiter,
   type ColorRgb,
   JavaMath,
+  type LabelImageProvider,
   type RGBAImageUncompressed,
   SimpleScene,
   TangibleInterfaceNetworkClient,
 } from '@vitral/base';
-import { WebEnvironmentPersistence, WebSystem, type WebGLLabelImageProvider } from '@vitral/webgl';
+import { WebEnvironmentPersistence, WebSystem } from '@vitral/webgl';
 import { createPlyWorker } from '../../ply-mesh-worker';
 import { ExampleCameraInteraction } from '../_shared/example-camera-interaction';
 import { ExampleRendererConfigurationInteraction } from '../_shared/example-renderer-configuration-interaction';
@@ -109,7 +110,7 @@ export class SolidTextureExample implements OnChanges, OnDestroy {
     this.cameraController,
     this.qualityController,
   );
-  private readonly labelImageProvider: WebGLLabelImageProvider = {
+  private readonly labelImageProvider: LabelImageProvider = {
     createLabelImage: (text: string, color: ColorRgb, fontSize: number): RGBAImageUncompressed =>
       WebSystem.calculateLabelImage(text, color, fontSize),
   };

@@ -1,0 +1,1155 @@
+package vsdk.toolkit.render;
+
+// Java basic classes
+import java.util.ArrayList;
+import java.util.Arrays;
+
+// VSDK classes
+import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.geometry.Geometry;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
+import vsdk.toolkit.environment.geometry.surface.FunctionalExplicitSurface;
+import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
+import vsdk.toolkit.environment.geometry.surface.ParametricBiCubicPatch;
+import vsdk.toolkit.environment.geometry.surface.QuadMesh;
+import vsdk.toolkit.environment.geometry.surface.SubdividedBezierPatch;
+import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
+import vsdk.toolkit.environment.geometry.surface.TriangleStripMesh;
+import vsdk.toolkit.environment.geometry.volume.Arrow;
+import vsdk.toolkit.environment.geometry.volume.BlobComponent;
+import vsdk.toolkit.environment.geometry.volume.BlobSolid;
+import vsdk.toolkit.environment.geometry.volume.Box;
+import vsdk.toolkit.environment.geometry.volume.Cone;
+import vsdk.toolkit.environment.geometry.volume.HeightFieldSolid;
+import vsdk.toolkit.environment.geometry.volume.ImplicitSolid;
+import vsdk.toolkit.environment.geometry.volume.PolynomialSurface;
+import vsdk.toolkit.environment.geometry.volume.Prism;
+import vsdk.toolkit.environment.geometry.volume.QuadricSurface;
+import vsdk.toolkit.environment.geometry.volume.Torus;
+import vsdk.toolkit.environment.geometry.volume.Tube;
+import vsdk.toolkit.environment.geometry.volume.VoxelVolume;
+import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.processing.BezierPatchTessellator;
+import vsdk.toolkit.processing.SolidBoundaryTessellationReport;
+import vsdk.toolkit.processing.SolidBoundaryTessellator;
+
+/**
+Tessellation of the geometries drawn as triangle meshes, shared by every
+adapter that caches GPU meshes (the mesh based renderers of `jogl2`,
+`jogl4`, `opengl1`, `opengl4` and `webgl`):
+
+- `meshKey` gives a string that identifies the mesh of a geometry (equal
+  keys give equal meshes), so the adapters keep one GPU mesh per key.
+- `tessellate` gives the triangle arrays of the geometry (see
+  `TriangleArrayBuilder`), which the adapters only upload.
+
+Both dispatch on the class of the geometry to the methods of each kind
+(`coneMeshKey`/`tessellateCone`...), and give null for the geometries that
+are not tessellated here. The solids with no parametric tessellation
+(quadrics, implicit solids and height fields) are tessellated by
+`SolidBoundaryTessellator` within their finite bounds (the unbounded ones
+clipped by the cube of `ImplicitSolid.DEFAULT_CLIPPING_HALF_SIZE`).
+*/
+public final class GeometryTessellator
+{
+    /// Divisions around the axis of cones, tubes and arrows
+    public static final int SLICES = 32;
+    /// Divisions along the major circle of a torus
+    public static final int TORUS_MAJOR_SEGMENTS = 48;
+    /// Divisions along the minor circle of a torus
+    public static final int TORUS_MINOR_SEGMENTS = 24;
+    /// Steps along each parameter of a subdivided Bezier patch
+    public static final int BEZIER_TESSELLATION_STEPS = 24;
+    /// Cells along the longest side of the bounds of a tessellated solid
+    public static final int SOLID_BOUNDARY_RESOLUTION = 64;
+    /// Side of the square shown for an infinite plane
+    public static final double INFINITE_PLANE_SIZE = 20.0;
+    /// Tiles along each side of the square shown for an infinite plane
+    public static final int INFINITE_PLANE_TILES = 10;
+
+    private GeometryTessellator()
+    {
+    }
+
+    //= Dispatch ===========================================================
+
+    /**
+    @param geometry a geometry
+    @return a string that identifies its mesh, or null if it is not
+    tessellated here
+    */
+    public static String meshKey(Geometry geometry)
+    {
+        if ( geometry instanceof Cone c ) {
+            return coneMeshKey(c);
+        }
+        if ( geometry instanceof Arrow a ) {
+            return arrowMeshKey(a);
+        }
+        if ( geometry instanceof Box b ) {
+            return boxMeshKey(b);
+        }
+        if ( geometry instanceof Torus t ) {
+            return torusMeshKey(t);
+        }
+        if ( geometry instanceof Tube t ) {
+            return tubeMeshKey(t);
+        }
+        if ( geometry instanceof Prism p ) {
+            return prismMeshKey(p);
+        }
+        if ( geometry instanceof TriangleMesh m ) {
+            return triangleMeshMeshKey(m);
+        }
+        if ( geometry instanceof QuadMesh m ) {
+            return quadMeshMeshKey(m);
+        }
+        if ( geometry instanceof TriangleStripMesh m ) {
+            return triangleStripMeshMeshKey(m);
+        }
+        if ( geometry instanceof FunctionalExplicitSurface f ) {
+            return functionalExplicitSurfaceMeshKey(f);
+        }
+        if ( geometry instanceof ParametricBiCubicPatch p ) {
+            return parametricBiCubicPatchMeshKey(p);
+        }
+        if ( geometry instanceof SubdividedBezierPatch p ) {
+            return subdividedBezierPatchMeshKey(p);
+        }
+        if ( geometry instanceof InfinitePlane p ) {
+            return infinitePlaneMeshKey(p);
+        }
+        if ( geometry instanceof VoxelVolume v ) {
+            return voxelVolumeMeshKey(v);
+        }
+        if ( geometry instanceof QuadricSurface q ) {
+            return quadricSurfaceMeshKey(q);
+        }
+        if ( geometry instanceof ImplicitSolid s ) {
+            return implicitSolidMeshKey(s);
+        }
+        if ( geometry instanceof HeightFieldSolid h ) {
+            return heightFieldSolidMeshKey(h);
+        }
+        return null;
+    }
+
+    /**
+    @param geometry a geometry
+    @param withTangentFrames true to build the tangents and binormals
+    @return its triangle arrays, or null if it is not tessellated here or it
+    can not be tessellated
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellate(
+        Geometry geometry, boolean withTangentFrames)
+    {
+        if ( geometry instanceof Cone c ) {
+            return tessellateCone(c, withTangentFrames);
+        }
+        if ( geometry instanceof Arrow a ) {
+            return tessellateArrow(a, SLICES, withTangentFrames);
+        }
+        if ( geometry instanceof Box b ) {
+            return tessellateBox(b, withTangentFrames);
+        }
+        if ( geometry instanceof Torus t ) {
+            return tessellateTorus(t, TORUS_MAJOR_SEGMENTS,
+                TORUS_MINOR_SEGMENTS, withTangentFrames);
+        }
+        if ( geometry instanceof Tube t ) {
+            return tessellateTube(t, withTangentFrames);
+        }
+        if ( geometry instanceof Prism p ) {
+            return tessellatePrism(p, withTangentFrames);
+        }
+        if ( geometry instanceof TriangleMesh m ) {
+            return tessellateTriangleMesh(m, m.isDoubleSided(),
+                withTangentFrames);
+        }
+        if ( geometry instanceof QuadMesh m ) {
+            return tessellateQuadMesh(m, withTangentFrames);
+        }
+        if ( geometry instanceof TriangleStripMesh m ) {
+            return tessellateTriangleStripMesh(m, withTangentFrames);
+        }
+        if ( geometry instanceof FunctionalExplicitSurface f ) {
+            return tessellateFunctionalExplicitSurface(f, withTangentFrames);
+        }
+        if ( geometry instanceof ParametricBiCubicPatch p ) {
+            return tessellateParametricBiCubicPatch(p, withTangentFrames);
+        }
+        if ( geometry instanceof SubdividedBezierPatch p ) {
+            return tessellateSubdividedBezierPatch(p, withTangentFrames);
+        }
+        if ( geometry instanceof InfinitePlane p ) {
+            return tessellateInfinitePlane(p, withTangentFrames);
+        }
+        if ( geometry instanceof VoxelVolume v ) {
+            return tessellateVoxelVolume(v, withTangentFrames);
+        }
+        if ( geometry instanceof QuadricSurface || geometry instanceof ImplicitSolid ||
+             geometry instanceof HeightFieldSolid ) {
+            return tessellateSolidBoundary(geometry, withTangentFrames);
+        }
+        return null;
+    }
+
+    /** Exact text of the coordinates, as `Vector3Dd.toString` rounds them */
+    private static String keyOf(Vector3Dd v)
+    {
+        return v.x() + "," + v.y() + "," + v.z();
+    }
+
+    //= Volumes ============================================================
+
+    public static String coneMeshKey(Cone cone)
+    {
+        return "cone/" + cone.getBottomRadius() + "/" + cone.getTopRadius() +
+            "/" + cone.getHeight();
+    }
+
+    /**
+    @return the side and the caps of the cone (the top one if its radius is
+    not zero), `SLICES` divisions around its axis
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateCone(
+        Cone cone, boolean withTangentFrames)
+    {
+        double r1 = cone.getBottomRadius();
+        double r2 = cone.getTopRadius();
+        double h = cone.getHeight();
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            Math.max(Math.max(r1, r2), h), withTangentFrames);
+
+        builder.addFrustum(0, r1, h, r2, SLICES);
+        builder.addDisk(0, 0, r1, false, SLICES);
+        if ( r2 > 0.0 ) {
+            builder.addDisk(h, 0, r2, true, SLICES);
+        }
+        return builder.buildArrays();
+    }
+
+    public static String arrowMeshKey(Arrow arrow)
+    {
+        return "arrow/" + arrow.getBaseLength() + "/" + arrow.getHeadLength() +
+            "/" + arrow.getBaseRadius() + "/" + arrow.getHeadRadius();
+    }
+
+    /**
+    @param slices divisions around the axis (`SLICES` for the meshes of
+    `tessellate`, fewer for the arrows of the gizmos)
+    @return the base cylinder (side and bottom cap) and the head cone (side
+    and the ring under it) of the arrow
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateArrow(
+        Arrow arrow, int slices, boolean withTangentFrames)
+    {
+        double h1 = arrow.getBaseLength();
+        double h2 = arrow.getHeadLength();
+        double r1 = arrow.getBaseRadius();
+        double r2 = arrow.getHeadRadius();
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(h1 + h2,
+            withTangentFrames);
+
+        builder.addFrustum(0, r1, h1, r1, slices);
+        builder.addDisk(0, 0, r1, false, slices);
+        builder.addFrustum(h1, r2, h1 + h2, 0, slices);
+        builder.addDisk(h1, r1, r2, false, slices);
+        return builder.buildArrays();
+    }
+
+    public static String boxMeshKey(Box box)
+    {
+        Vector3Dd s = box.getSize();
+        return "box/" + s.x() + "/" + s.y() + "/" + s.z();
+    }
+
+    /**
+    @return the six faces of the box
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateBox(
+        Box box, boolean withTangentFrames)
+    {
+        Vector3Dd size = box.getSize();
+        double hx = size.x() / 2;
+        double hy = size.y() / 2;
+        double hz = size.z() / 2;
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            Math.max(hx, Math.max(hy, hz)) * 2, withTangentFrames);
+
+        // Each face is given counterclockwise seen from outside
+        addBoxFace(builder, new Vector3Dd(0, 0, -1),
+            new Vector3Dd(-hx, -hy, -hz), new Vector3Dd(-hx, hy, -hz),
+            new Vector3Dd(hx, hy, -hz), new Vector3Dd(hx, -hy, -hz));
+        addBoxFace(builder, new Vector3Dd(0, 0, 1),
+            new Vector3Dd(-hx, -hy, hz), new Vector3Dd(hx, -hy, hz),
+            new Vector3Dd(hx, hy, hz), new Vector3Dd(-hx, hy, hz));
+        addBoxFace(builder, new Vector3Dd(0, -1, 0),
+            new Vector3Dd(-hx, -hy, hz), new Vector3Dd(-hx, -hy, -hz),
+            new Vector3Dd(hx, -hy, -hz), new Vector3Dd(hx, -hy, hz));
+        addBoxFace(builder, new Vector3Dd(-1, 0, 0),
+            new Vector3Dd(-hx, hy, hz), new Vector3Dd(-hx, hy, -hz),
+            new Vector3Dd(-hx, -hy, -hz), new Vector3Dd(-hx, -hy, hz));
+        addBoxFace(builder, new Vector3Dd(0, 1, 0),
+            new Vector3Dd(hx, hy, hz), new Vector3Dd(hx, hy, -hz),
+            new Vector3Dd(-hx, hy, -hz), new Vector3Dd(-hx, hy, hz));
+        addBoxFace(builder, new Vector3Dd(1, 0, 0),
+            new Vector3Dd(hx, -hy, hz), new Vector3Dd(hx, -hy, -hz),
+            new Vector3Dd(hx, hy, -hz), new Vector3Dd(hx, hy, hz));
+        return builder.buildArrays();
+    }
+
+    /**
+    Adds a face whose vertices are given in the order upper left, lower left,
+    lower right, upper right as seen from outside (the Jogl2 texture layout),
+    and which is wound so its front side looks outside.
+    */
+    private static void addBoxFace(TriangleArrayBuilder builder, Vector3Dd n,
+                                   Vector3Dd a, Vector3Dd b, Vector3Dd c,
+                                   Vector3Dd d)
+    {
+        Vector3Dd winding = b.subtract(a).crossProduct(c.subtract(b));
+
+        if ( winding.dotProduct(n) >= 0 ) {
+            builder.addQuad(a, n, 0, 1, b, n, 0, 0, c, n, 1, 0, d, n, 1, 1);
+        }
+        else {
+            builder.addQuad(d, n, 1, 1, c, n, 1, 0, b, n, 0, 0, a, n, 0, 1);
+        }
+    }
+
+    public static String torusMeshKey(Torus torus)
+    {
+        return "torus/" + torus.getMajorRadius() + "/" + torus.getMinorRadius();
+    }
+
+    /**
+    @param majorSegments divisions along the major circle
+    (`TORUS_MAJOR_SEGMENTS` for the meshes of `tessellate`)
+    @param minorSegments divisions along the minor circle
+    (`TORUS_MINOR_SEGMENTS` for the meshes of `tessellate`)
+    @return the surface of the torus, majorSegments x minorSegments quads
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateTorus(
+        Torus torus, int majorSegments, int minorSegments,
+        boolean withTangentFrames)
+    {
+        double bigR = torus.getMajorRadius();
+        double smallR = torus.getMinorRadius();
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(bigR + smallR,
+            withTangentFrames);
+        int nw = majorSegments;
+        int nv = minorSegments;
+
+        for ( int i = 0; i < nw; i++ ) {
+            double w0 = 2 * Math.PI * i / nw;
+            double w1 = 2 * Math.PI * (i + 1) / nw;
+
+            for ( int j = 0; j < nv; j++ ) {
+                double v0 = 2 * Math.PI * j / nv;
+                double v1 = 2 * Math.PI * (j + 1) / nv;
+
+                builder.addQuad(
+                    torusPoint(bigR, smallR, w0, v0), torusNormal(w0, v0),
+                    (double)i / nw, (double)j / nv,
+                    torusPoint(bigR, smallR, w1, v0), torusNormal(w1, v0),
+                    (double)(i + 1) / nw, (double)j / nv,
+                    torusPoint(bigR, smallR, w1, v1), torusNormal(w1, v1),
+                    (double)(i + 1) / nw, (double)(j + 1) / nv,
+                    torusPoint(bigR, smallR, w0, v1), torusNormal(w0, v1),
+                    (double)i / nw, (double)(j + 1) / nv);
+            }
+        }
+        return builder.buildArrays();
+    }
+
+    /**
+    @param bigR major radius
+    @param smallR minor radius
+    @param w angle along the major circle
+    @param v angle along the minor circle
+    @return the point of the torus at those angles
+    */
+    public static Vector3Dd torusPoint(double bigR, double smallR, double w,
+                                       double v)
+    {
+        return new Vector3Dd(
+            (bigR + smallR * Math.cos(v)) * Math.cos(w),
+            (bigR + smallR * Math.cos(v)) * Math.sin(w),
+            smallR * Math.sin(v));
+    }
+
+    /**
+    @return the unit normal of the torus at the angles w and v
+    */
+    public static Vector3Dd torusNormal(double w, double v)
+    {
+        return new Vector3Dd(Math.cos(v) * Math.cos(w),
+            Math.cos(v) * Math.sin(w), Math.sin(v));
+    }
+
+    public static String tubeMeshKey(Tube tube)
+    {
+        return "tube/" + tube.getInternalRadius() + "/" +
+            tube.getExternalRadius() + "/" + tube.getHeight();
+    }
+
+    /**
+    @return the walls and caps of the tube (a ring visible from both sides,
+    if it is a washer)
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateTube(
+        Tube tube, boolean withTangentFrames)
+    {
+        double ri = tube.getInternalRadius();
+        double re = tube.getExternalRadius();
+        double h = tube.getHeight();
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            Math.max(re, h), withTangentFrames);
+
+        if ( tube.isWasher() ) {
+            builder.addDisk(0, ri, re, true, SLICES);
+            builder.setDoubleSided(true);
+            return builder.buildArrays();
+        }
+        builder.addFrustum(0, re, h, re, SLICES);
+        if ( ri > 0.0 ) {
+            addTubeInternalWall(builder, ri, h);
+        }
+        builder.addDisk(0, ri, re, false, SLICES);
+        builder.addDisk(h, ri, re, true, SLICES);
+        return builder.buildArrays();
+    }
+
+    /**
+    The internal wall faces the axis: its quads go clockwise seen from
+    outside the hole, with normals pointing to the axis.
+    */
+    private static void addTubeInternalWall(TriangleArrayBuilder builder,
+                                            double r, double h)
+    {
+        for ( int i = 0; i < SLICES; i++ ) {
+            double a0 = 2 * Math.PI * i / SLICES;
+            double a1 = 2 * Math.PI * (i + 1) / SLICES;
+            double c0 = Math.cos(a0);
+            double s0 = Math.sin(a0);
+            double c1 = Math.cos(a1);
+            double s1 = Math.sin(a1);
+            Vector3Dd n0 = new Vector3Dd(-c0, -s0, 0);
+            Vector3Dd n1 = new Vector3Dd(-c1, -s1, 0);
+            double u0 = (double)i / SLICES;
+            double u1 = (double)(i + 1) / SLICES;
+
+            builder.addQuad(
+                new Vector3Dd(r * c1, r * s1, 0), n1, u1, 0,
+                new Vector3Dd(r * c0, r * s0, 0), n0, u0, 0,
+                new Vector3Dd(r * c0, r * s0, h), n0, u0, 1,
+                new Vector3Dd(r * c1, r * s1, h), n1, u1, 1);
+        }
+    }
+
+    public static String prismMeshKey(Prism prism)
+    {
+        ArrayList<Vector2Dd> base = prism.getBase();
+        StringBuilder key = new StringBuilder();
+        key.append("prism/").append(prism.getHeight()).append('/')
+            .append(base.size());
+        for ( int i = 0; i < base.size(); i++ ) {
+            key.append('/').append(base.get(i).x).append('/')
+                .append(base.get(i).y);
+        }
+        return key.toString();
+    }
+
+    /**
+    @return the walls and the caps of the prism, or null if it has no valid
+    parameters
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellatePrism(
+        Prism prism, boolean withTangentFrames)
+    {
+        ArrayList<Integer> triangles = new ArrayList<Integer>();
+        if ( !prism.hasValidParameters() || prism.triangulateBase(triangles) <= 0 ) {
+            return null;
+        }
+        ArrayList<Vector2Dd> base = prism.getBase();
+        int n = base.size();
+        double h = prism.getHeight();
+        double r = prism.getCircumradius();
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            Math.max(2 * r, h), withTangentFrames);
+
+        // Texture coordinates as `Prism.doExtraInformation`: the caps are
+        // mapped from the box of the base, the walls around the perimeter
+        double minX = base.get(0).x;
+        double minY = base.get(0).y;
+        double maxX = minX;
+        double maxY = minY;
+        for ( int i = 1; i < n; i++ ) {
+            minX = Math.min(minX, base.get(i).x);
+            minY = Math.min(minY, base.get(i).y);
+            maxX = Math.max(maxX, base.get(i).x);
+            maxY = Math.max(maxY, base.get(i).y);
+        }
+        double width = maxX - minX;
+        double depth = maxY - minY;
+
+        //- Walls: the base is counterclockwise, the exterior on the right -
+        for ( int i = 0; i < n; i++ ) {
+            Vector2Dd a = base.get(i);
+            Vector2Dd b = base.get((i + 1) % n);
+            double ex = b.x - a.x;
+            double ey = b.y - a.y;
+            double length = Math.sqrt(ex * ex + ey * ey);
+            Vector3Dd normal = new Vector3Dd(ey / length, -ex / length, 0);
+            double u0 = ((double)i) / ((double)n);
+            double u1 = ((double)(i + 1)) / ((double)n);
+            builder.addQuad(
+                new Vector3Dd(a.x, a.y, 0), normal, u0, 0,
+                new Vector3Dd(b.x, b.y, 0), normal, u1, 0,
+                new Vector3Dd(b.x, b.y, h), normal, u1, 1,
+                new Vector3Dd(a.x, a.y, h), normal, u0, 1);
+        }
+
+        //- Caps -----------------------------------------------------------
+        Vector3Dd up = new Vector3Dd(0, 0, 1);
+        Vector3Dd down = new Vector3Dd(0, 0, -1);
+        for ( int i = 0; i < triangles.size(); i += 3 ) {
+            Vector2Dd a = base.get(triangles.get(i));
+            Vector2Dd b = base.get(triangles.get(i + 1));
+            Vector2Dd c = base.get(triangles.get(i + 2));
+            double ua = (a.x - minX) / width;
+            double va = (a.y - minY) / depth;
+            double ub = (b.x - minX) / width;
+            double vb = (b.y - minY) / depth;
+            double uc = (c.x - minX) / width;
+            double vc = (c.y - minY) / depth;
+            builder.addTriangle(
+                new Vector3Dd(a.x, a.y, h), up, ua, va,
+                new Vector3Dd(b.x, b.y, h), up, ub, vb,
+                new Vector3Dd(c.x, c.y, h), up, uc, vc);
+            builder.addTriangle(
+                new Vector3Dd(a.x, a.y, 0), down, ua, va,
+                new Vector3Dd(c.x, c.y, 0), down, uc, vc,
+                new Vector3Dd(b.x, b.y, 0), down, ub, vb);
+        }
+        return builder.buildArrays();
+    }
+
+    public static String voxelVolumeMeshKey(VoxelVolume volume)
+    {
+        return "voxelvolume/" + System.identityHashCode(volume) + "/" +
+            volume.getThreshold();
+    }
+
+    /**
+    @return the boundary faces of the filled voxels (the volume fills the
+    cube from -1 to 1), or null if no voxel is filled
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateVoxelVolume(
+        VoxelVolume volume, boolean withTangentFrames)
+    {
+        int[] size = { volume.getXSize(), volume.getYSize(), volume.getZSize() };
+        double[] step = { 2.0 / size[0], 2.0 / size[1], 2.0 / size[2] };
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(2.0,
+            withTangentFrames);
+        int faceCount = 0;
+
+        for ( int z = 0; z < size[2]; z++ ) {
+            for ( int y = 0; y < size[1]; y++ ) {
+                for ( int x = 0; x < size[0]; x++ ) {
+                    if ( !volume.isFilled(x, y, z) ) {
+                        continue;
+                    }
+                    int[] cell = { x, y, z };
+                    for ( int axis = 0; axis < 3; axis++ ) {
+                        for ( int side = -1; side <= 1; side += 2 ) {
+                            int[] neighbor = { x, y, z };
+                            neighbor[axis] += side;
+                            if ( !volume.isFilled(neighbor[0], neighbor[1],
+                                     neighbor[2]) ) {
+                                addVoxelFace(builder, cell, step, axis,
+                                    side > 0);
+                                faceCount++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if ( faceCount == 0 ) {
+            return null;
+        }
+        return builder.buildArrays();
+    }
+
+    /**
+    Adds the face of a voxel perpendicular to an axis (0: x, 1: y, 2: z),
+    on its positive side or not, counterclockwise seen from outside.
+    */
+    private static void addVoxelFace(TriangleArrayBuilder builder, int[] cell,
+                                     double[] step, int axis, boolean positive)
+    {
+        // The other two axes, in cyclic order, so u x v points along +axis
+        int uAxis = (axis + 1) % 3;
+        int vAxis = (axis + 2) % 3;
+        double[] base = new double[3];
+        double[] u = new double[3];
+        double[] v = new double[3];
+        double[] n = new double[3];
+
+        for ( int i = 0; i < 3; i++ ) {
+            base[i] = cell[i] * step[i] - 1;
+        }
+        if ( positive ) {
+            base[axis] += step[axis];
+        }
+        u[uAxis] = step[uAxis];
+        v[vAxis] = step[vAxis];
+        n[axis] = positive ? 1 : -1;
+
+        Vector3Dd p0 = new Vector3Dd(base[0], base[1], base[2]);
+        Vector3Dd p1 = new Vector3Dd(base[0] + u[0], base[1] + u[1], base[2] + u[2]);
+        Vector3Dd p2 = new Vector3Dd(base[0] + u[0] + v[0], base[1] + u[1] + v[1],
+            base[2] + u[2] + v[2]);
+        Vector3Dd p3 = new Vector3Dd(base[0] + v[0], base[1] + v[1], base[2] + v[2]);
+        Vector3Dd normal = new Vector3Dd(n[0], n[1], n[2]);
+
+        if ( positive ) {
+            builder.addQuad(p0, normal, 0, 0, p1, normal, 1, 0,
+                p2, normal, 1, 1, p3, normal, 0, 1);
+        }
+        else {
+            builder.addQuad(p0, normal, 0, 0, p3, normal, 0, 1,
+                p2, normal, 1, 1, p1, normal, 1, 0);
+        }
+    }
+
+    public static String quadricSurfaceMeshKey(QuadricSurface quadric)
+    {
+        return "quadric/" + keyOf(quadric.squareCoefficients()) + "/" +
+            keyOf(quadric.mixedCoefficients()) + "/" +
+            keyOf(quadric.linearCoefficients()) + "/" +
+            quadric.constantCoefficient() + "/" + SOLID_BOUNDARY_RESOLUTION;
+    }
+
+    public static String implicitSolidMeshKey(ImplicitSolid solid)
+    {
+        if ( solid instanceof BlobSolid b ) {
+            StringBuilder key = new StringBuilder("blob/");
+            key.append(b.getThreshold());
+            for ( long i = 0; i < b.getComponentCount(); i++ ) {
+                BlobComponent c = b.getComponent(i);
+                key.append('/').append(keyOf(c.getCenter())).append('/')
+                    .append(c.getRadius()).append('/').append(c.getStrength());
+            }
+            return key.append('/').append(SOLID_BOUNDARY_RESOLUTION).toString();
+        }
+        if ( solid instanceof PolynomialSurface p ) {
+            return "polynomial/" + p.getOrder() + "/" +
+                Arrays.toString(p.getCoefficients()) + "/" +
+                SOLID_BOUNDARY_RESOLUTION;
+        }
+        return "tessellatedsolid/" + System.identityHashCode(solid) + "/" +
+            SOLID_BOUNDARY_RESOLUTION;
+    }
+
+    public static String heightFieldSolidMeshKey(HeightFieldSolid solid)
+    {
+        return "tessellatedsolid/" + System.identityHashCode(solid) + "/" +
+            SOLID_BOUNDARY_RESOLUTION;
+    }
+
+    /**
+    @param geometry solid with no parametric tessellation
+    @return the boundary of the solid, built by `SolidBoundaryTessellator`
+    with `SOLID_BOUNDARY_RESOLUTION` cells along the longest side of its
+    bounds, or null if its bounds can not be determined or it is empty
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateSolidBoundary(
+        Geometry geometry, boolean withTangentFrames)
+    {
+        GeometryBounds bounds = new GeometryBounds();
+        geometry.getBounds(bounds);
+        if ( bounds.getKind() == GeometryBounds.Kind.Unbounded ) {
+            double c = ImplicitSolid.DEFAULT_CLIPPING_HALF_SIZE;
+            bounds.setFinite(new Vector3Dd(-c, -c, -c), new Vector3Dd(c, c, c));
+        }
+        if ( bounds.getKind() != GeometryBounds.Kind.Finite ) {
+            return null;
+        }
+        SimpleBody body = new SimpleBody();
+        // cpp setGeometryReference (borrowed); the same under garbage collection.
+        body.setGeometry(geometry);
+        SolidBoundaryTessellationReport report = new SolidBoundaryTessellationReport();
+        double size = TriangleArrayBuilder.characteristicSize(new double[] {
+            bounds.getMinimum().x(), bounds.getMinimum().y(),
+            bounds.getMinimum().z(), bounds.getMaximum().x(),
+            bounds.getMaximum().y(), bounds.getMaximum().z()});
+        // The margin keeps the extreme points of the solid inside the region
+        TriangleMesh mesh = SolidBoundaryTessellator.tessellate(body,
+            bounds.inflated(1e-3 * size), SOLID_BOUNDARY_RESOLUTION, report);
+        if ( mesh == null ) {
+            return null;
+        }
+        return tessellateTriangleMesh(mesh, mesh.isDoubleSided(),
+            withTangentFrames);
+    }
+
+    //= Surfaces ===========================================================
+
+    public static String triangleMeshMeshKey(TriangleMesh mesh)
+    {
+        return "trianglemesh/" + System.identityHashCode(mesh);
+    }
+
+    /**
+    @param doubleSided true to make it visible from both sides
+    @return a copy of the triangles of the mesh (normal +z where it has no
+    normals, texture coordinates 0 where it has none), or null if it has no
+    vertices or triangles
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateTriangleMesh(
+        TriangleMesh mesh, boolean doubleSided, boolean withTangentFrames)
+    {
+        if ( mesh.getVertexPositions() == null || mesh.getTriangleIndexes() == null ) {
+            return null;
+        }
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            TriangleArrayBuilder.characteristicSize(mesh.getMinMax()),
+            withTangentFrames);
+        double[] p = mesh.getVertexPositions();
+        double[] n = mesh.getVertexNormals();
+        double[] uv = mesh.getVertexUvs();
+        int[] idx = mesh.getTriangleIndexes();
+
+        builder.setDoubleSided(doubleSided);
+        for ( int t = 0; t + 2 < idx.length; t += 3 ) {
+            Vector3Dd[] pos = new Vector3Dd[3];
+            Vector3Dd[] nor = new Vector3Dd[3];
+            double[] u = new double[3];
+            double[] v = new double[3];
+
+            for ( int k = 0; k < 3; k++ ) {
+                int i = idx[t + k];
+                pos[k] = new Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+                nor[k] = (n != null && n.length >= 3 * i + 3)
+                    ? new Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2])
+                    : new Vector3Dd(0, 0, 1);
+                if ( uv != null && uv.length >= 2 * i + 2 ) {
+                    u[k] = uv[2 * i];
+                    v[k] = uv[2 * i + 1];
+                }
+            }
+            builder.addTriangle(pos[0], nor[0], u[0], v[0], pos[1], nor[1],
+                u[1], v[1], pos[2], nor[2], u[2], v[2]);
+        }
+        return builder.buildArrays();
+    }
+
+    public static String quadMeshMeshKey(QuadMesh mesh)
+    {
+        return "quadmesh/" + System.identityHashCode(mesh);
+    }
+
+    /**
+    @return the quads of the mesh, visible from both sides (the normal of a
+    quad, the cross product of its diagonals, where it has no normals), or
+    null if it has no vertices or quads; quads with indexes out of range are
+    skipped
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateQuadMesh(
+        QuadMesh mesh, boolean withTangentFrames)
+    {
+        double[] p = mesh.getVertexPositions();
+        double[] n = mesh.getVertexNormals();
+        double[] uv = mesh.getVertexUvs();
+        int[] idx = mesh.getQuadIndices();
+        int numVertices = p != null ? p.length / 3 : 0;
+
+        if ( p == null || idx == null || mesh.getNumQuads() <= 0 ) {
+            return null;
+        }
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            TriangleArrayBuilder.characteristicSize(mesh.getMinMax()),
+            withTangentFrames);
+        builder.setDoubleSided(true);
+        for ( int q = 0; q < mesh.getNumQuads() && 4 * q + 3 < idx.length; q++ ) {
+            Vector3Dd[] pos = new Vector3Dd[4];
+            Vector3Dd[] nor = new Vector3Dd[4];
+            double[] u = new double[4];
+            double[] v = new double[4];
+            boolean valid = true;
+
+            for ( int k = 0; k < 4; k++ ) {
+                int i = idx[4 * q + k];
+                if ( i < 0 || i >= numVertices ) {
+                    valid = false;
+                    break;
+                }
+                pos[k] = new Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+                nor[k] = (n != null && n.length >= 3 * i + 3)
+                    ? new Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2])
+                    : null;
+                if ( uv != null && uv.length >= 2 * i + 2 ) {
+                    u[k] = uv[2 * i];
+                    v[k] = uv[2 * i + 1];
+                }
+            }
+            if ( !valid ) {
+                continue;
+            }
+            // Normal of the quad: cross product of its diagonals
+            Vector3Dd face = pos[2].subtract(pos[0]).crossProduct(
+                pos[3].subtract(pos[1]));
+            if ( !(face.length() > 0) ) {
+                face = new Vector3Dd(0, 0, 1);
+            }
+            for ( int k = 0; k < 4; k++ ) {
+                if ( nor[k] == null || !(nor[k].length() > 0) ) {
+                    nor[k] = face;
+                }
+            }
+            builder.addQuad(pos[0], nor[0], u[0], v[0], pos[1], nor[1], u[1], v[1],
+                pos[2], nor[2], u[2], v[2], pos[3], nor[3], u[3], v[3]);
+        }
+        return builder.buildArrays();
+    }
+
+    public static String triangleStripMeshMeshKey(TriangleStripMesh strips)
+    {
+        return "trianglestripmesh/" + System.identityHashCode(strips);
+    }
+
+    /**
+    @return the triangles of the strips, visible from both sides (the
+    normal of a triangle where a vertex has no normal; degenerate triangles
+    skipped), or null if it has no triangles
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateTriangleStripMesh(
+        TriangleStripMesh strips, boolean withTangentFrames)
+    {
+        TriangleMesh mesh = strips.exportToTriangleMesh();
+        if ( mesh == null || mesh.getNumTriangles() <= 0 ) {
+            return null;
+        }
+        double[] p = mesh.getVertexPositions();
+        int[] idx = mesh.getTriangleIndexes();
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            TriangleArrayBuilder.characteristicSize(strips.getMinMax()),
+            withTangentFrames);
+        builder.setDoubleSided(true);
+        for ( int t = 0; t + 2 < idx.length; t += 3 ) {
+            Vector3Dd[] pos = new Vector3Dd[3];
+            Vector3Dd[] nor = new Vector3Dd[3];
+
+            for ( int k = 0; k < 3; k++ ) {
+                int i = idx[t + k];
+                pos[k] = new Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+                nor[k] = strips.getVertexAt(i).getNormal();
+            }
+            Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(
+                pos[2].subtract(pos[0]));
+            if ( !(face.length() > 0) ) {
+                continue;
+            }
+            for ( int k = 0; k < 3; k++ ) {
+                if ( nor[k] == null || !(nor[k].length() > 0) ) {
+                    nor[k] = face;
+                }
+            }
+            builder.addTriangle(pos[0], nor[0], 0, 0, pos[1], nor[1], 0, 0,
+                pos[2], nor[2], 0, 0);
+        }
+        return builder.buildArrays();
+    }
+
+    public static String functionalExplicitSurfaceMeshKey(
+        FunctionalExplicitSurface surface)
+    {
+        return "functionalexplicitsurface/" + System.identityHashCode(surface) +
+            "/" + System.identityHashCode(surface.getInternalTriangleMesh());
+    }
+
+    /**
+    @return the triangles of the internal mesh of the surface, visible from
+    both sides, with texture coordinates from its x and y bounds, or null if
+    it has no valid tessellation (i.e. its function could not be evaluated)
+    */
+    public static TriangleArrayBuilder.TriangleArrays
+    tessellateFunctionalExplicitSurface(FunctionalExplicitSurface surface,
+                                        boolean withTangentFrames)
+    {
+        TriangleMesh mesh = surface.getInternalTriangleMesh();
+
+        if ( mesh == null ) {
+            return null;
+        }
+        double[] p = mesh.getVertexPositions();
+        double[] n = mesh.getVertexNormals();
+        int[] idx = mesh.getTriangleIndexes();
+
+        if ( p == null || idx == null || idx.length < 3 ) {
+            return null;
+        }
+        double sizeX = surface.getMaxXBound() - surface.getMinXBound();
+        double sizeY = surface.getMaxYBound() - surface.getMinYBound();
+        double sizeZ = surface.getMaxZBound() - surface.getMinZBound();
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            Math.max(Math.abs(sizeX), Math.max(Math.abs(sizeY), Math.abs(sizeZ))),
+            withTangentFrames);
+        Vector3Dd[] pos = new Vector3Dd[3];
+        Vector3Dd[] nor = new Vector3Dd[3];
+        double[] u = new double[3];
+        double[] v = new double[3];
+
+        builder.setDoubleSided(true);
+        for ( int t = 0; t + 2 < idx.length; t += 3 ) {
+            for ( int k = 0; k < 3; k++ ) {
+                int i = idx[t + k];
+
+                pos[k] = new Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+                nor[k] = (n != null && n.length >= 3 * i + 3)
+                    ? new Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2])
+                    : null;
+                u[k] = sizeX != 0 ? (pos[k].x() - surface.getMinXBound()) / sizeX : 0;
+                v[k] = sizeY != 0 ? (pos[k].y() - surface.getMinYBound()) / sizeY : 0;
+            }
+            Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(pos[2].subtract(pos[0]));
+
+            if ( face.length() < 1e-15 ) {
+                continue;
+            }
+            for ( int k = 0; k < 3; k++ ) {
+                if ( nor[k] == null || !(nor[k].length() > 1e-12) ) {
+                    nor[k] = face;
+                }
+            }
+            // The front side is the one the normals point to
+            if ( nor[0].add(nor[1]).add(nor[2]).dotProduct(face) >= 0 ) {
+                builder.addTriangle(pos[0], nor[0], u[0], v[0], pos[1], nor[1],
+                    u[1], v[1], pos[2], nor[2], u[2], v[2]);
+            }
+            else {
+                builder.addTriangle(pos[2], nor[2], u[2], v[2], pos[1], nor[1],
+                    u[1], v[1], pos[0], nor[0], u[0], v[0]);
+            }
+        }
+        return builder.buildArrays();
+    }
+
+    public static String parametricBiCubicPatchMeshKey(
+        ParametricBiCubicPatch patch)
+    {
+        return "parametricbicubicpatch/" + System.identityHashCode(patch) + "/" +
+            patch.getType() + "/" + patch.getApproximationSteps() + "/" +
+            patch.geometryMatrixX.hashCode() + "/" +
+            patch.geometryMatrixY.hashCode() + "/" +
+            patch.geometryMatrixZ.hashCode();
+    }
+
+    /**
+    @return the grid of `getApproximationSteps()` x `getApproximationSteps()`
+    cells of the patch, visible from both sides
+    */
+    public static TriangleArrayBuilder.TriangleArrays
+    tessellateParametricBiCubicPatch(ParametricBiCubicPatch patch,
+                                     boolean withTangentFrames)
+    {
+        int steps = Math.max(1, patch.getApproximationSteps());
+        int n = steps + 1;
+        Vector3Dd[][] points = new Vector3Dd[n][n];
+        Vector3Dd[][] normals = new Vector3Dd[n][n];
+
+        for ( int i = 0; i < n; i++ ) {
+            double s = (double)i / steps;
+
+            for ( int j = 0; j < n; j++ ) {
+                double t = (double)j / steps;
+                points[i][j] = patch.evaluate(s, t);
+                normals[i][j] = patch.evaluateNormal(s, t);
+            }
+        }
+
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            TriangleArrayBuilder.characteristicSize(patch.getMinMax()),
+            withTangentFrames);
+
+        builder.setDoubleSided(true);
+        for ( int i = 0; i < steps; i++ ) {
+            for ( int j = 0; j < steps; j++ ) {
+                addPatchCell(builder, points, normals, i, j, steps);
+            }
+        }
+        return builder.buildArrays();
+    }
+
+    /**
+    Adds the cell between the grid points (i, j) and (i + 1, j + 1). Normals
+    that the patch can not give (degenerate points, i.e. a corner with null
+    tangents) are replaced by the normal of the cell, and the cell is wound so
+    its front side is the one its normals point to.
+    */
+    private static void addPatchCell(TriangleArrayBuilder builder,
+                                     Vector3Dd[][] points,
+                                     Vector3Dd[][] normals, int i, int j,
+                                     int steps)
+    {
+        Vector3Dd p00 = points[i][j];
+        Vector3Dd p10 = points[i + 1][j];
+        Vector3Dd p11 = points[i + 1][j + 1];
+        Vector3Dd p01 = points[i][j + 1];
+        Vector3Dd face = p11.subtract(p00).crossProduct(p01.subtract(p10));
+
+        if ( !(face.length() > 1e-15) ) {
+            return;
+        }
+        Vector3Dd n00 = validNormal(normals[i][j], face);
+        Vector3Dd n10 = validNormal(normals[i + 1][j], face);
+        Vector3Dd n11 = validNormal(normals[i + 1][j + 1], face);
+        Vector3Dd n01 = validNormal(normals[i][j + 1], face);
+        double u0 = (double)i / steps;
+        double u1 = (double)(i + 1) / steps;
+        double v0 = (double)j / steps;
+        double v1 = (double)(j + 1) / steps;
+        Vector3Dd average = n00.add(n10).add(n11).add(n01);
+
+        if ( average.dotProduct(face) >= 0 ) {
+            builder.addQuad(p00, n00, u0, v0, p10, n10, u1, v0,
+                p11, n11, u1, v1, p01, n01, u0, v1);
+        }
+        else {
+            builder.addQuad(p01, n01, u0, v1, p11, n11, u1, v1,
+                p10, n10, u1, v0, p00, n00, u0, v0);
+        }
+    }
+
+    private static Vector3Dd validNormal(Vector3Dd normal, Vector3Dd fallback)
+    {
+        if ( normal == null || !(normal.length() > 1e-12) ) {
+            return fallback.normalized();
+        }
+        return normal;
+    }
+
+    public static String subdividedBezierPatchMeshKey(
+        SubdividedBezierPatch patch)
+    {
+        return "subdividedbezierpatch/" + System.identityHashCode(patch) + "/" +
+            BEZIER_TESSELLATION_STEPS;
+    }
+
+    /**
+    @return the patch tessellated by `BezierPatchTessellator` in
+    `BEZIER_TESSELLATION_STEPS` x `BEZIER_TESSELLATION_STEPS` steps, visible
+    from both sides, or null if it can not be tessellated
+    */
+    public static TriangleArrayBuilder.TriangleArrays
+    tessellateSubdividedBezierPatch(SubdividedBezierPatch patch,
+                                    boolean withTangentFrames)
+    {
+        TriangleMesh mesh = BezierPatchTessellator.tessellate(patch,
+            BEZIER_TESSELLATION_STEPS, BEZIER_TESSELLATION_STEPS);
+        if ( mesh == null ) {
+            return null;
+        }
+        return tessellateTriangleMesh(mesh, true, withTangentFrames);
+    }
+
+    public static String infinitePlaneMeshKey(InfinitePlane plane)
+    {
+        return "infiniteplane/" + plane.getA() + "/" + plane.getB() + "/" +
+            plane.getC() + "/" + plane.getD();
+    }
+
+    /**
+    @return the point of the plane closest to the origin, two orthonormal
+    directions (u, v) on it and its normal n, with (u, v, n) right handed
+    */
+    public static Vector3Dd[] calculateInfinitePlaneFrame(InfinitePlane plane)
+    {
+        Vector3Dd n = plane.getNormal();
+        double length = Math.sqrt(plane.getA() * plane.getA() +
+            plane.getB() * plane.getB() + plane.getC() * plane.getC());
+        // The plane is a x + b y + c z + d = 0; (a, b, c) may not be unitary
+        Vector3Dd center = n.multiply(length > 0 ? -plane.getD() / length : 0);
+        Vector3Dd reference = Math.abs(n.z()) < 0.9 ? new Vector3Dd(0, 0, 1) :
+            new Vector3Dd(1, 0, 0);
+        Vector3Dd u = reference.crossProduct(n).normalized();
+        Vector3Dd v = n.crossProduct(u).normalized();
+
+        return new Vector3Dd[] { center, u, v, n };
+    }
+
+    /**
+    @return the bounding box (as given by `Geometry.getMinMax()`) of the
+    square of side `INFINITE_PLANE_SIZE` shown for the plane, centered at its
+    point closest to the origin
+    */
+    public static double[] calculateInfinitePlaneShownMinMax(InfinitePlane plane)
+    {
+        Vector3Dd[] frame = calculateInfinitePlaneFrame(plane);
+        double[] minmax = new double[] {
+            Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE,
+            -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE
+        };
+        double h = INFINITE_PLANE_SIZE / 2;
+
+        for ( int i = -1; i <= 1; i += 2 ) {
+            for ( int j = -1; j <= 1; j += 2 ) {
+                Vector3Dd p = frame[0].add(frame[1].multiply(i * h))
+                    .add(frame[2].multiply(j * h));
+                double[] c = new double[] { p.x(), p.y(), p.z() };
+
+                for ( int k = 0; k < 3; k++ ) {
+                    minmax[k] = Math.min(minmax[k], c[k]);
+                    minmax[k + 3] = Math.max(minmax[k + 3], c[k]);
+                }
+            }
+        }
+        return minmax;
+    }
+
+    /**
+    @return the square shown for the plane, `INFINITE_PLANE_TILES` x
+    `INFINITE_PLANE_TILES` quads, visible from both sides
+    */
+    public static TriangleArrayBuilder.TriangleArrays tessellateInfinitePlane(
+        InfinitePlane plane, boolean withTangentFrames)
+    {
+        Vector3Dd[] frame = calculateInfinitePlaneFrame(plane);
+        Vector3Dd center = frame[0];
+        Vector3Dd u = frame[1];
+        Vector3Dd v = frame[2];
+        Vector3Dd n = frame[3];
+        int tiles = INFINITE_PLANE_TILES;
+        double h = INFINITE_PLANE_SIZE / 2;
+        double d = INFINITE_PLANE_SIZE / tiles;
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            INFINITE_PLANE_SIZE, withTangentFrames);
+
+        builder.setDoubleSided(true);
+        for ( int i = 0; i < tiles; i++ ) {
+            double a0 = -h + i * d;
+            double a1 = a0 + d;
+
+            for ( int j = 0; j < tiles; j++ ) {
+                double b0 = -h + j * d;
+                double b1 = b0 + d;
+
+                // (u, v, n) is right handed: counterclockwise seen from n
+                builder.addQuad(
+                    center.add(u.multiply(a0)).add(v.multiply(b0)), n,
+                    (double)i / tiles, (double)j / tiles,
+                    center.add(u.multiply(a1)).add(v.multiply(b0)), n,
+                    (double)(i + 1) / tiles, (double)j / tiles,
+                    center.add(u.multiply(a1)).add(v.multiply(b1)), n,
+                    (double)(i + 1) / tiles, (double)(j + 1) / tiles,
+                    center.add(u.multiply(a0)).add(v.multiply(b1)), n,
+                    (double)i / tiles, (double)(j + 1) / tiles);
+            }
+        }
+        return builder.buildArrays();
+    }
+}

@@ -4,16 +4,15 @@ import {
     ColorRgb,
     Light,
     Matrix4x4d,
-    PointLight,
     RayGizmo,
     RendererConfiguration,
     SimpleMaterial,
     SimpleScene,
     Sphere,
-    Vector3Dd,
     type Geometry,
     type RollIndicatorMesh,
 } from "@vitral/base";
+import { WebGLShaderUniforms } from "./WebGLShaderUniforms.js";
 import { WebGLArrowRenderer } from "./volume/WebGLArrowRenderer.js";
 import { WebGLCameraRenderer } from "./WebGLCameraRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "./WebGLRendererConfigurationShaderSelector.js";
@@ -89,15 +88,9 @@ export class WebGLRayGizmoRenderer {
         if (!gizmo.isVisible()) {
             return;
         }
-        const activeLights: readonly (Light | null)[] =
-            lights === null || lights.length === 0
-                ? [new PointLight(camera.getPosition(), new ColorRgb(1, 1, 1))]
-                : lights;
+        const activeLights: readonly (Light | null)[] = RayGizmo.selectLights(lights, camera);
 
-        const indicator: IndicatorResources = WebGLRayGizmoRenderer.ensureMesh(gl);
-
-        const quality: RendererConfiguration = WebGLRayGizmoRenderer.buildSurfaceQuality();
-        const primaryModelMatrix: Matrix4x4d = gizmo.getRollIndicatorModelMatrix(camera);
+        const quality: RendererConfiguration = RayGizmo.createSurfaceQuality();
         const projection: Matrix4x4d = WebGLCameraRenderer.activate(gl, camera);
 
         const scene: SimpleScene = gizmo.buildScene(camera);
@@ -138,11 +131,11 @@ export class WebGLRayGizmoRenderer {
         }
 
         if (gizmo.isRollIndicatorEnabled()) {
+            const indicator: IndicatorResources = WebGLRayGizmoRenderer.ensureMesh(gl);
             await WebGLRayGizmoRenderer.drawIndicator(
                 gl,
                 indicator,
-                gizmo.getRotationAngleInRadians(),
-                primaryModelMatrix,
+                gizmo.getRollIndicatorTransformation(camera),
                 projection,
                 camera,
                 activeLights,
@@ -170,28 +163,15 @@ export class WebGLRayGizmoRenderer {
         WebGLRayGizmoRenderer.resources.delete(gl);
     }
 
-    private static buildSurfaceQuality(): RendererConfiguration {
-        const quality = new RendererConfiguration();
-        quality.setSurfaces(true);
-        quality.setWires(false);
-        quality.setPoints(false);
-        quality.setTexture(false);
-        quality.setBumpMap(false);
-        return quality;
-    }
-
     private static async drawIndicator(
         gl: WebGL2RenderingContext,
         indicator: IndicatorResources,
-        rollAngleRadians: number,
-        arrowModelMatrix: Matrix4x4d,
+        indicatorModelMatrix: Matrix4x4d,
         projection: Matrix4x4d,
         camera: Camera,
         lights: readonly (Light | null)[],
         quality: RendererConfiguration,
     ): Promise<void> {
-        const rollRotation: Matrix4x4d = new Matrix4x4d().axisRotation(rollAngleRadians, 0, 0, 1);
-        const indicatorModelMatrix: Matrix4x4d = arrowModelMatrix.multiply(rollRotation);
         const indicatorMvp: Matrix4x4d = projection.multiply(indicatorModelMatrix);
         const indicatorModelIt: Matrix4x4d = indicatorModelMatrix.invert().transpose();
 
@@ -210,7 +190,7 @@ export class WebGLRayGizmoRenderer {
             indicatorModelIt,
             camera,
             lights,
-            WebGLRayGizmoRenderer.indicatorMaterial(),
+            RayGizmo.createRollIndicatorMaterial(),
             quality,
         );
 
@@ -280,40 +260,31 @@ export class WebGLRayGizmoRenderer {
             kd.b(),
         );
 
-        WebGLRayGizmoRenderer.setMatrix(gl, program, "modelViewLocal", modelViewLocal);
-        WebGLRayGizmoRenderer.setMatrix(gl, program, "modelViewITLocal", modelViewITLocal);
-        WebGLRayGizmoRenderer.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewLocal", modelViewLocal);
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewITLocal", modelViewITLocal);
+        WebGLShaderUniforms.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
 
         let lightCount = 0;
         for (const light of lights) {
             if (light === null) {
                 continue;
             }
-            WebGLRayGizmoRenderer.setVector3(
+            WebGLShaderUniforms.setVector3(
                 gl,
                 program,
                 "lightPositionsGlobal[" + lightCount + "]",
                 light.getPosition(),
             );
-            WebGLRayGizmoRenderer.setColor(gl, program, "lightColorsGlobal[" + lightCount + "]", light.getEmission());
+            WebGLShaderUniforms.setVector3(gl, program, "lightColorsGlobal[" + lightCount + "]", light.getEmission());
             lightCount++;
         }
-        WebGLRayGizmoRenderer.setInt(gl, program, "numberOfLights", lightCount);
-        WebGLRayGizmoRenderer.setColor(gl, program, "ambientColor", material.getAmbient());
-        WebGLRayGizmoRenderer.setColor(gl, program, "diffuseColor", material.getDiffuse());
-        WebGLRayGizmoRenderer.setColor(gl, program, "specularColor", material.getSpecular());
-        WebGLRayGizmoRenderer.setFloat(gl, program, "phongExponent", material.getPhongExponent());
-        WebGLRayGizmoRenderer.setInt(gl, program, "withTexture", 0);
-        WebGLRayGizmoRenderer.setInt(gl, program, "withBumpMap", 0);
-    }
-
-    private static indicatorMaterial(): SimpleMaterial {
-        let m = new SimpleMaterial();
-        m = m.withAmbient(new ColorRgb(0.3, 0.3, 0.0));
-        m = m.withDiffuse(new ColorRgb(1.0, 0.9, 0.0));
-        m = m.withSpecular(new ColorRgb(1.0, 1.0, 0.8));
-        m = m.withPhongExponent(64.0);
-        return m;
+        WebGLShaderUniforms.setInt(gl, program, "numberOfLights", lightCount);
+        WebGLShaderUniforms.setVector3(gl, program, "ambientColor", material.getAmbient());
+        WebGLShaderUniforms.setVector3(gl, program, "diffuseColor", material.getDiffuse());
+        WebGLShaderUniforms.setVector3(gl, program, "specularColor", material.getSpecular());
+        WebGLShaderUniforms.setFloat(gl, program, "phongExponent", material.getPhongExponent());
+        WebGLShaderUniforms.setInt(gl, program, "withTexture", 0);
+        WebGLShaderUniforms.setInt(gl, program, "withBumpMap", 0);
     }
 
     private static uploadBuffer(
@@ -327,45 +298,5 @@ export class WebGLRayGizmoRenderer {
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
         gl.enableVertexAttribArray(attrib);
         gl.vertexAttribPointer(attrib, size, gl.FLOAT, false, 0, 0);
-    }
-
-    private static setMatrix(
-        gl: WebGL2RenderingContext,
-        program: WebGLProgram,
-        name: string,
-        matrix: Matrix4x4d,
-    ): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniformMatrix4fv(loc, false, matrix.exportToFloatArrayColumnOrder());
-        }
-    }
-
-    private static setVector3(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: Vector3Dd): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.x(), value.y(), value.z());
-        }
-    }
-
-    private static setColor(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: ColorRgb): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.r(), value.g(), value.b());
-        }
-    }
-
-    private static setInt(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: number): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform1i(loc, value);
-        }
-    }
-
-    private static setFloat(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, value: number): void {
-        const loc = gl.getUniformLocation(program, name);
-        if (loc !== null) {
-            gl.uniform1f(loc, value);
-        }
     }
 }

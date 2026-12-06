@@ -41,6 +41,10 @@ KeyEvent GlutSystem::glut2vsdkKeyEvent(unsigned char glutKey, int modifiers)
         case 32:  // Space
             event.keycode = KeyEvent::KEY_SPACE;
             break;
+        case ',': event.keycode = KeyEvent::KEY_COMMA; break;
+        case '.': event.keycode = KeyEvent::KEY_PERIOD; break;
+        case '-': event.keycode = KeyEvent::KEY_MINUS; break;
+        case '=': event.keycode = KeyEvent::KEY_EQUALS; break;
         case 'A': case 'B': case 'C': case 'D': case 'E':
         case 'F': case 'G': case 'H': case 'I': case 'J':
         case 'K': case 'L': case 'M': case 'N': case 'O':

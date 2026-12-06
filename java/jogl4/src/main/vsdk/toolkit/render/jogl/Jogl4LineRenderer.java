@@ -7,9 +7,10 @@ import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.render.ThickLineTessellator;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 
 /**
-Draws sets of colored segments with the GL4 core pipeline. Lines wider than
+Draws sets of colored segments (and points) with the GL4 core pipeline. Lines wider than
 one pixel are drawn as the triangles of `ThickLineTessellator`, as the core
 profile only draws lines of one pixel.
 */
@@ -25,6 +26,61 @@ public final class Jogl4LineRenderer {
     private static int depthBiasLocation;
 
     private Jogl4LineRenderer() {
+    }
+
+    /**
+    Draws the line and point primitives of a list (as the painters of
+    `vsdk.toolkit.render` build them), each with its width (or size) and
+    depth bias, in the order they were added; its other primitives are
+    ignored. No other state is changed.
+    @param gl OpenGL context
+    @param modelViewProjection matrix that takes the lines to clip space
+    @param lines the list
+    */
+    public static void drawLineList(
+        GL4 gl,
+        Matrix4x4d modelViewProjection,
+        Gizmo3DDrawList lines)
+    {
+        for ( Gizmo3DDrawList.Primitive p : lines.getPrimitives() ) {
+            if ( p.getKind() == Gizmo3DDrawList.Kind.LINES ) {
+                drawLines(gl, modelViewProjection, p.buildPositions(),
+                    p.buildRgbColors(), (float)p.getLineWidth(),
+                    (float)p.getDepthBias());
+            }
+            else if ( p.getKind() == Gizmo3DDrawList.Kind.POINTS ) {
+                drawPoints(gl, modelViewProjection, p.buildPositions(),
+                    p.buildRgbColors(), (float)p.getPointSize(),
+                    (float)p.getDepthBias());
+            }
+        }
+    }
+
+    /**
+    Draws a set of colored points.
+    @param gl OpenGL context
+    @param modelViewProjection matrix that takes the points to clip space
+    @param positions x, y, z of each point
+    @param colors r, g, b of each point
+    @param pointSize size, in pixels
+    @param depthBiasNdc depth bias, in normalized device coordinates
+    */
+    public static void drawPoints(
+        GL4 gl,
+        Matrix4x4d modelViewProjection,
+        float[] positions,
+        float[] colors,
+        float pointSize,
+        float depthBiasNdc)
+    {
+        if ( positions == null || colors == null || positions.length == 0 ) {
+            return;
+        }
+        if ( positions.length != colors.length ) {
+            throw new IllegalArgumentException("positions/colors length mismatch");
+        }
+        drawPrimitives(gl, modelViewProjection, positions, colors,
+            GL4.GL_POINTS, depthBiasNdc, pointSize);
     }
 
     public static void drawLines(
@@ -143,6 +199,9 @@ public final class Jogl4LineRenderer {
 
         if ( primitiveType == GL4.GL_LINES ) {
             gl.glLineWidth(lineWidth);
+        }
+        else if ( primitiveType == GL4.GL_POINTS ) {
+            gl.glPointSize(lineWidth);
         }
         gl.glDrawArrays(primitiveType, 0, positions.length / 3);
 

@@ -159,4 +159,120 @@ class RGBAImageCompressedTest
             .hasMessageContaining("not implemented for RGBAImageCompressed");
         assertThat(image.getRawImage()).isEqualTo(BLOCK);
     }
+
+    /**
+    @return a DXT1 block of colors c0 and c1 (RGB 565), with the given 2 bit
+    indexes for its first and second rows, the rest 0
+    */
+    private static byte[] dxt1Block(int c0, int c1, int firstRow, int secondRow)
+    {
+        return new byte[] {
+            (byte)(c0 & 0xFF), (byte)(c0 >> 8),
+            (byte)(c1 & 0xFF), (byte)(c1 >> 8),
+            (byte)firstRow, (byte)secondRow, 0, 0
+        };
+    }
+
+    private static int[] pixel(byte[] rgba, int i)
+    {
+        return new int[] {
+            rgba[4 * i] & 0xFF, rgba[4 * i + 1] & 0xFF,
+            rgba[4 * i + 2] & 0xFF, rgba[4 * i + 3] & 0xFF
+        };
+    }
+
+    @Test
+    void given_opaqueDxt1Block_when_decompressed_then_fourColorsInterpolatedInThirds()
+    {
+        // 1. Arrange
+        RGBAImageCompressed image = new RGBAImageCompressed();
+        // Indexes of the first four pixels: 0, 1, 2, 3
+        image.initCompressed(4, 4, RGBAImageCompressed.COMPRESSION_DXT1,
+            dxt1Block(0xF800, 0x001F, 0xE4, 0));
+
+        // Action
+        byte[] rgba = image.decompressToRgba();
+
+        // Assert
+        assertThat(rgba).hasSize(4 * 4 * 4);
+        assertThat(pixel(rgba, 0)).containsExactly(255, 0, 0, 255);
+        assertThat(pixel(rgba, 1)).containsExactly(0, 0, 255, 255);
+        assertThat(pixel(rgba, 2)).containsExactly(170, 0, 85, 255);
+        assertThat(pixel(rgba, 3)).containsExactly(85, 0, 170, 255);
+        assertThat(pixel(rgba, 15)).containsExactly(255, 0, 0, 255);
+    }
+
+    @Test
+    void given_dxt1BlockWithTransparency_when_decompressed_then_halfwayAndTransparentBlack()
+    {
+        // 1. Arrange
+        RGBAImageCompressed image = new RGBAImageCompressed();
+        image.initCompressed(2, 2, RGBAImageCompressed.COMPRESSION_DXT1,
+            dxt1Block(0x001F, 0xF800, 0x04, 0x0E));
+
+        // Action
+        byte[] rgba = image.decompressToRgba();
+
+        // Assert
+        // A 2 x 2 image takes the upper left pixels of the block
+        assertThat(rgba).hasSize(2 * 2 * 4);
+        assertThat(pixel(rgba, 0)).containsExactly(0, 0, 255, 255);
+        assertThat(pixel(rgba, 1)).containsExactly(255, 0, 0, 255);
+        assertThat(pixel(rgba, 2)).containsExactly(127, 0, 127, 255);
+        assertThat(pixel(rgba, 3)).containsExactly(0, 0, 0, 0);
+    }
+
+    @Test
+    void given_dxt3Block_when_decompressed_then_explicitFourBitAlpha()
+    {
+        // 1. Arrange
+        byte[] block = new byte[16];
+        block[0] = 0x0F;
+        System.arraycopy(dxt1Block(0xF800, 0x001F, 0, 0), 0, block, 8, 8);
+        RGBAImageCompressed image = new RGBAImageCompressed();
+        image.initCompressed(4, 4, RGBAImageCompressed.COMPRESSION_DXT3, block);
+
+        // Action
+        byte[] rgba = image.decompressToRgba();
+
+        // Assert
+        assertThat(pixel(rgba, 0)).containsExactly(255, 0, 0, 255);
+        assertThat(pixel(rgba, 1)).containsExactly(255, 0, 0, 0);
+    }
+
+    @Test
+    void given_dxt5Block_when_decompressed_then_interpolatedAlpha()
+    {
+        // 1. Arrange
+        byte[] block = new byte[16];
+        block[0] = (byte)200;
+        block[1] = 100;
+        // Alpha indexes of the first two pixels: 1, 2
+        block[2] = 0x11;
+        System.arraycopy(dxt1Block(0xF800, 0x001F, 0, 0), 0, block, 8, 8);
+        RGBAImageCompressed image = new RGBAImageCompressed();
+        image.initCompressed(4, 4, RGBAImageCompressed.COMPRESSION_DXT5, block);
+
+        // Action
+        byte[] rgba = image.decompressToRgba();
+
+        // Assert
+        assertThat(pixel(rgba, 0)[3]).isEqualTo(100);
+        assertThat(pixel(rgba, 1)[3]).isEqualTo((6 * 200 + 100) / 7);
+        assertThat(pixel(rgba, 2)[3]).isEqualTo(200);
+    }
+
+    @Test
+    void given_unknownFormat_when_decompressed_then_isNull()
+    {
+        // 1. Arrange
+        RGBAImageCompressed image = new RGBAImageCompressed();
+        image.initCompressed(4, 4, RGBAImageCompressed.COMPRESSION_UNKNOWN, BLOCK);
+
+        // Action
+        byte[] rgba = image.decompressToRgba();
+
+        // Assert
+        assertThat(rgba).isNull();
+    }
 }

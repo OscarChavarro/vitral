@@ -1,5 +1,5 @@
-#ifndef __CAMERA_CONTROL_GIZMO_3D_PAINTER__
-#define __CAMERA_CONTROL_GIZMO_3D_PAINTER__
+#ifndef __CMR_CNTRL_GZM_3D_PNTR__
+#define __CMR_CNTRL_GZM_3D_PNTR__
 
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 

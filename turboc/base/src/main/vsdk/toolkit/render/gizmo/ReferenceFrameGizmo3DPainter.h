@@ -1,5 +1,5 @@
-#ifndef __REFERENCE_FRAME_GIZMO_3D_PAINTER__
-#define __REFERENCE_FRAME_GIZMO_3D_PAINTER__
+#ifndef __RFRNC_FRM_GZM_3D_PNTR__
+#define __RFRNC_FRM_GZM_3D_PNTR__
 
 class GizmoPrimitiveSink;
 class Matrix4x4d;

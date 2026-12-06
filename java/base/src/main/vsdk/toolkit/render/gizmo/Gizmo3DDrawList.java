@@ -16,12 +16,15 @@ and WebGL adapters). A renderer only walks the list (see
   writes, and then the translucent ones (opacity less than 1), blended over
   them and without depth writes.
 - The triangle primitives come with the RGBA colors of their vertices, the
-  lines with their RGB colors, their width and their depth bias (see
+  lines and points with their RGB colors, their width (or size) and their
+  depth bias (see
   `Primitive.buildPositions`, `Primitive.buildRgbaColors` and
   `Primitive.buildRgbColors`).
 
-Consecutive segments of the same width, depth bias and opacity are kept in
-one primitive, so they are drawn at once.
+Consecutive segments of the same width and depth bias are kept in one
+primitive, so they are drawn at once; the same for the points of the same
+size and depth bias (`addPoint`, only for the depth buffer adapters: the
+painters that write to any `GizmoPrimitiveSink` use segments and polygons).
 */
 public class Gizmo3DDrawList implements GizmoPrimitiveSink
 {
@@ -35,7 +38,9 @@ public class Gizmo3DDrawList implements GizmoPrimitiveSink
         TRIANGLE_STRIP,
         TRIANGLE_FAN,
         /** Independent segments, two vertices each */
-        LINES
+        LINES,
+        /** Independent points, one vertex each */
+        POINTS
     }
 
     /**
@@ -102,9 +107,19 @@ public class Gizmo3DDrawList implements GizmoPrimitiveSink
         }
 
         /**
-        @return width of the lines, in pixels (1 for the triangles)
+        @return width of the lines, in pixels (1 for the triangles, the size
+        for the points)
         */
         public double getLineWidth()
+        {
+            return lineWidth;
+        }
+
+        /**
+        @return size of the points, in pixels (the same value as
+        `getLineWidth`)
+        */
+        public double getPointSize()
         {
             return lineWidth;
         }
@@ -293,5 +308,29 @@ public class Gizmo3DDrawList implements GizmoPrimitiveSink
         }
         last.addVertex(p0, color);
         last.addVertex(p1, color);
+    }
+
+    /**
+    Adds a point, to the last primitive if it is made of points of the same
+    size and depth bias.
+    @param p the point
+    @param color its color
+    @param pointSize size, in pixels
+    @param depthBias added to its depth, in normalized device coordinates
+    (negative is towards the viewer)
+    */
+    public void addPoint(Vector3Dd p, ColorRgb color, double pointSize,
+                         double depthBias)
+    {
+        Primitive last = primitives.isEmpty() ? null :
+            primitives.get(primitives.size() - 1);
+
+        if ( last == null || last.getKind() != Kind.POINTS ||
+             last.getPointSize() != pointSize ||
+             last.getDepthBias() != depthBias ) {
+            last = new Primitive(Kind.POINTS, 1.0, pointSize, depthBias);
+            primitives.add(last);
+        }
+        last.addVertex(p, color);
     }
 }

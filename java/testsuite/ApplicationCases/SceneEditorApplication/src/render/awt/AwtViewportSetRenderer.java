@@ -1,7 +1,6 @@
 package render.awt;
 
 // AWT classes
-import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -11,6 +10,7 @@ import java.awt.Shape;
 import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.gui.viewport.ViewportElementScaler;
 import vsdk.toolkit.gui.viewport.ViewportSet;
+import vsdk.toolkit.render.viewport.ViewportDecorationPainter;
 
 /**
 AWT presentation of a `ViewportSet`, the 2D counterpart of
@@ -49,12 +49,6 @@ public class AwtViewportSetRenderer
         void drawView(Graphics2D g, Viewport viewport, int x, int y, int width,
                       int height);
     }
-
-    private static final int BASE_TITLE_FONT_SIZE = 14;
-    private static final int BASE_TITLE_BORDER_X = 4;
-    private static final int BASE_TITLE_BORDER_Y = 1;
-    private static final Color SELECTED_BORDER_COLOR = new Color(1.0f, 0.96f, 0.0f);
-    private static final Color BORDER_COLOR = new Color(0.21f, 0.25f, 0.29f);
 
     private final ViewportSet viewportSet;
     private final ViewRenderer viewRenderer;
@@ -151,7 +145,10 @@ public class AwtViewportSetRenderer
             viewport.getSizeYPercent()) * setHeight));
         int y2 = toAwtY((int)Math.round(viewport.getStartYPercent() * setHeight));
 
-        g.setColor(viewportSet.isSelected(viewport) ? SELECTED_BORDER_COLOR : BORDER_COLOR);
+        g.setColor(AwtProjectedLineLayerRenderer.toAwtColor(
+            viewportSet.isSelected(viewport) ?
+            ViewportDecorationPainter.SELECTED_BORDER_COLOR :
+            ViewportDecorationPainter.BORDER_COLOR));
         g.fillRect(x1, y1, x2 - x1, y2 - y1);
     }
 
@@ -162,9 +159,12 @@ public class AwtViewportSetRenderer
     private void drawTitle(Graphics2D g, Viewport viewport, int x, int y)
     {
         ViewportElementScaler elementScaler = viewportSet.getElementScaler();
-        int borderX = elementScaler.scaleSize(BASE_TITLE_BORDER_X);
-        int borderY = elementScaler.scaleSize(BASE_TITLE_BORDER_Y);
-        int fontSize = elementScaler.scaleSize(BASE_TITLE_FONT_SIZE);
+        int borderX = elementScaler.scaleSize(
+            ViewportDecorationPainter.BASE_TITLE_BORDER_X);
+        int borderY = elementScaler.scaleSize(
+            ViewportDecorationPainter.BASE_TITLE_BORDER_Y);
+        int fontSize = elementScaler.scaleSize(
+            ViewportDecorationPainter.BASE_TITLE_FONT_SIZE);
         String title = viewportSet.getTitleFor(viewport);
 
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, fontSize));

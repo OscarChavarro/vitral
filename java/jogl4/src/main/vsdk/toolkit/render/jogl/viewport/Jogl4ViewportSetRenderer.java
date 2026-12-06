@@ -7,7 +7,9 @@ import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.render.jogl.Jogl4ColoredPrimitiveRenderer;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
+import vsdk.toolkit.render.jogl.gizmo.Jogl4Gizmo3DDrawListRenderer;
+import vsdk.toolkit.render.viewport.ViewportDecorationPainter;
 import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.gui.viewport.ViewportSet;
 
@@ -174,53 +176,19 @@ public class Jogl4ViewportSetRenderer
 
     /**
     Draws the line bordering a viewport, in a highlight color if the viewport
-    is the selected one.
+    is the selected one (see `ViewportDecorationPainter.paintBorder`).
     PRE: glViewport is set to the full set area.
     */
     private void drawBorder(GL4 gl, Viewport viewport)
     {
-        if ( !viewport.isActive() || viewport.getBorder() <= 0 ) {
+        Gizmo3DDrawList border = new Gizmo3DDrawList();
+
+        ViewportDecorationPainter.paintBorder(border, viewportSet, viewport);
+        if ( border.getPrimitives().isEmpty() ) {
             return;
         }
-        double epsilonx = 2.0 / ((double)viewportSet.getSizeXInPixels());
-        double epsilony = 2.0 / ((double)viewportSet.getSizeYInPixels());
-        double dx = viewport.getBorder() * epsilonx;
-        double dy = viewport.getBorder() * epsilony;
-        double x1 = viewport.getStartXPercent()*2 - 1;
-        double y1 = viewport.getStartYPercent()*2 - 1;
-        double x2 = x1 + viewport.getSizeXPercent()*2;
-        double y2 = y1 + viewport.getSizeYPercent()*2;
-        float[] outer = viewportSet.isSelected(viewport)
-            ? new float[] {1.0f, 0.96f, 0.0f}
-            : new float[] {0.21f, 0.25f, 0.29f};
-        float[] positions = new float[] {
-            (float)x1, (float)y1, 0,
-            (float)x2, (float)y1, 0,
-            (float)x2, (float)y2, 0,
-            (float)x1, (float)y1, 0,
-            (float)x2, (float)y2, 0,
-            (float)x1, (float)y2, 0,
-            (float)(x1+2*dx), (float)(y1+2*dy), 0,
-            (float)(x2-2*dx), (float)(y1+2*dy), 0,
-            (float)(x2-2*dx), (float)(y2-2*dy), 0,
-            (float)(x1+2*dx), (float)(y1+2*dy), 0,
-            (float)(x2-2*dx), (float)(y2-2*dy), 0,
-            (float)(x1+2*dx), (float)(y2-2*dy), 0
-        };
-        float[] colors = new float[12 * 4];
-
-        for ( int i = 0; i < 12; i++ ) {
-            float[] c = i < 6 ? outer : new float[] {0, 0, 0};
-            colors[4*i] = c[0];
-            colors[4*i + 1] = c[1];
-            colors[4*i + 2] = c[2];
-            colors[4*i + 3] = 1.0f;
-        }
         gl.glDisable(GL4.GL_DEPTH_TEST);
-        gl.glDisable(GL4.GL_CULL_FACE);
-        gl.glPolygonMode(GL4.GL_FRONT_AND_BACK, GL4.GL_FILL);
-        Jogl4ColoredPrimitiveRenderer.draw(gl, Matrix4x4d.identityMatrix(),
-            GL4.GL_TRIANGLES, positions, colors);
+        Jogl4Gizmo3DDrawListRenderer.draw(gl, border, Matrix4x4d.identityMatrix());
         gl.glEnable(GL4.GL_DEPTH_TEST);
     }
 }

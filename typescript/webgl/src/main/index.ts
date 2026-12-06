@@ -26,7 +26,6 @@ export { WebGLMinMaxRenderer } from "./vsdk/toolkit/render/webgl/WebGLMinMaxRend
 export { WebGLArrowRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLArrowRenderer.js";
 export { WebGLSphereRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLSphereRenderer.js";
 export { WebGLRayGizmoRenderer } from "./vsdk/toolkit/render/webgl/WebGLRayGizmoRenderer.js";
-export { WebGLInfinitePlaneGizmoRenderer } from "./vsdk/toolkit/render/webgl/WebGLInfinitePlaneGizmoRenderer.js";
 export { WebGLSolidTextureRenderer } from "./vsdk/toolkit/render/webgl/WebGLSolidTextureRenderer.js";
 export { WebGLMd2MeshRenderer } from "./vsdk/toolkit/render/webgl/surface/WebGLMd2MeshRenderer.js";
 export { WebMd2Persistence } from "./vsdk/toolkit/io/geometry/WebMd2Persistence.js";
@@ -41,11 +40,11 @@ export { AssetViewerRegistry } from "./vsdk/toolkit/gui/viewer/AssetViewerRegist
 export { WebGLSimpleMaterialRenderer } from "./vsdk/toolkit/render/webgl/WebGLSimpleMaterialRenderer.js";
 export { WebGLPolyhedralBoundedSolidRenderer } from "./vsdk/toolkit/render/webgl/volume/polyhedralBoundedSolid/WebGLPolyhedralBoundedSolidRenderer.js";
 export { WebGLPolyhedralBoundedSolidDebugRenderer } from "./vsdk/toolkit/render/webgl/volume/polyhedralBoundedSolid/WebGLPolyhedralBoundedSolidDebugRenderer.js";
-export { WebGLPolyhedralBoundedSolidDebugHUDRenderer } from "./vsdk/toolkit/render/webgl/volume/polyhedralBoundedSolid/WebGLPolyhedralBoundedSolidDebugHUDRenderer.js";
 export { WebFontReader } from "./vsdk/toolkit/io/geometry/WebFontReader.js";
 export { WebGLMesh, WebGLMeshRenderer } from "./vsdk/toolkit/render/webgl/WebGLMeshRenderer.js";
 export { WebGLMeshBuilder } from "./vsdk/toolkit/render/webgl/WebGLMeshBuilder.js";
 export { WebGLColoredPrimitiveRenderer } from "./vsdk/toolkit/render/webgl/WebGLColoredPrimitiveRenderer.js";
+export { WebGLPointCloudRenderer } from "./vsdk/toolkit/render/webgl/WebGLPointCloudRenderer.js";
 export { WebGLSelectionCornersRenderer } from "./vsdk/toolkit/render/webgl/WebGLSelectionCornersRenderer.js";
 export { WebGLGeometryRenderer } from "./vsdk/toolkit/render/webgl/WebGLGeometryRenderer.js";
 export { WebGLFunctionalExplicitSurfaceRenderer } from "./vsdk/toolkit/render/webgl/surface/WebGLFunctionalExplicitSurfaceRenderer.js";
@@ -68,30 +67,14 @@ export { WebGLTorusRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLToru
 export { WebGLTubeRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLTubeRenderer.js";
 export { WebGLPrismRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLPrismRenderer.js";
 export { WebGLVolumeRenderer } from "./vsdk/toolkit/render/webgl/volume/WebGLVolumeRenderer.js";
-export { _WebGLSolidBoundaryMeshBuilder } from "./vsdk/toolkit/render/webgl/volume/_WebGLSolidBoundaryMeshBuilder.js";
 export { WebGLBackgroundRenderer } from "./vsdk/toolkit/render/webgl/WebGLBackgroundRenderer.js";
 export { WebGLFrameBufferReader } from "./vsdk/toolkit/render/webgl/WebGLFrameBufferReader.js";
 export { WebGLOffscreenFrameBuffer } from "./vsdk/toolkit/render/webgl/WebGLOffscreenFrameBuffer.js";
 export { WebGLRenderer } from "./vsdk/toolkit/render/webgl/WebGLRenderer.js";
-export {
-    WebGLInputGizmoRenderer,
-    type WebGLInputGizmoRendererHost,
-} from "./vsdk/toolkit/render/webgl/WebGLInputGizmoRenderer.js";
-export {
-    WebGLReferenceFrameGizmoRenderer,
-    type WebGLReferenceFrameGizmoLabelPainter,
-} from "./vsdk/toolkit/render/webgl/WebGLReferenceFrameGizmoRenderer.js";
-export { WebGLTranslateGizmoRenderer } from "./vsdk/toolkit/render/webgl/WebGLTranslateGizmoRenderer.js";
-export { WebGLRotateGizmoRenderer } from "./vsdk/toolkit/render/webgl/WebGLRotateGizmoRenderer.js";
-export { WebGLScaleGizmoRenderer } from "./vsdk/toolkit/render/webgl/WebGLScaleGizmoRenderer.js";
-export {
-    WebGLCameraControlGizmoRenderer,
-    type WebGLCameraControlGizmoLabelPainter,
-} from "./vsdk/toolkit/render/webgl/WebGLCameraControlGizmoRenderer.js";
-export {
-    WEBGL_LABEL_DEFAULT_FONT_SIZE,
-    type WebGLLabelImageProvider,
-} from "./vsdk/toolkit/render/webgl/viewport/WebGLLabelImageProvider.js";
+export { WebGLGizmo3DDrawListRenderer } from "./vsdk/toolkit/render/webgl/WebGLGizmo3DDrawListRenderer.js";
+export { WebGLGizmo2DDrawListRenderer } from "./vsdk/toolkit/render/webgl/WebGLGizmo2DDrawListRenderer.js";
+export { WebGLShaderUniforms } from "./vsdk/toolkit/render/webgl/WebGLShaderUniforms.js";
+export { WebGLCameraControlGizmoRenderer } from "./vsdk/toolkit/render/webgl/WebGLCameraControlGizmoRenderer.js";
 export { WebGLViewportWindow } from "./vsdk/toolkit/render/webgl/viewport/WebGLViewportWindow.js";
 export {
     WebGLViewportSetRenderer,

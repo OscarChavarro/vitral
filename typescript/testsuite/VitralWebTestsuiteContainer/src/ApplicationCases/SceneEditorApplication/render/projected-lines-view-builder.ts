@@ -10,6 +10,7 @@ import {
   ArrayList,
   Calligraphic3DBuffer,
   Camera,
+  ClipSpaceLineProjector,
   ColorRgb,
   GeometryCalligraphicExporter,
   GeometryTriangulator,
@@ -33,7 +34,6 @@ import {
 import type { Scene } from '../model/scene';
 import type { BodyEditFeedbackProvider } from './body-edit-feedback-provider';
 import { BrepExportCache } from './brep-export-cache';
-import { ClipSpaceLineProjector } from './clip-space-line-projector';
 import { ProjectedLineLayer, ProjectedLineLayerStyle } from './projected-line-layer';
 
 /**

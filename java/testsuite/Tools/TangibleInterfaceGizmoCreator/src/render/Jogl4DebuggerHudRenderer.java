@@ -15,7 +15,9 @@ import models.TangibleInterfaceGizmosModel;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
-import vsdk.toolkit.render.jogl.volume.polyhedralBoundedSolid.Jogl4PolyhedralBoundedSolidDebugHUDRenderer;
+import vsdk.toolkit.render.PolyhedralBoundedSolidDebugHUDPainter;
+import vsdk.toolkit.render.awt.AwtGizmo2DDrawListRenderer;
+import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
 
 public class Jogl4DebuggerHudRenderer
 {
@@ -136,17 +138,22 @@ public class Jogl4DebuggerHudRenderer
         if ( model.notDebugVertices() || solid == null || solid.getVerticesList() == null ) {
             return;
         }
-        g.setFont(labelFont);
-        Jogl4PolyhedralBoundedSolidDebugHUDRenderer.drawDebugVertexLabels(g,
-            solid, model.getCamera(), viewportWidth, viewportHeight);
+        Gizmo2DDrawList labels = new Gizmo2DDrawList();
+
+        PolyhedralBoundedSolidDebugHUDPainter.paintDebugVertexLabels(labels,
+            solid, model.getCamera(), viewportWidth, viewportHeight,
+            labelFont.getSize());
+        AwtGizmo2DDrawListRenderer.draw(g, labels, 0, 0);
     }
 
     private void drawSelectedFaceLabel(Graphics2D g)
     {
-        g.setFont(labelFont);
-        Jogl4PolyhedralBoundedSolidDebugHUDRenderer.drawSelectedFaceLabel(g,
+        Gizmo2DDrawList labels = new Gizmo2DDrawList();
+
+        PolyhedralBoundedSolidDebugHUDPainter.paintSelectedFaceLabel(labels,
             model.getSolid(), model.getFaceIndex(), model.getCamera(),
-            viewportWidth, viewportHeight);
+            viewportWidth, viewportHeight, labelFont.getSize());
+        AwtGizmo2DDrawListRenderer.draw(g, labels, 0, 0);
     }
 
     private String formatFaceLoopLabel()

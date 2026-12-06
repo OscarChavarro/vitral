@@ -15,7 +15,7 @@ class TranslateGizmo;
 Draws the world space primitives of the gizmos (see `Gizmo3DDrawList`, built
 by the 3D painters of `vsdk/toolkit/render/gizmo`) with the GL4 core
 pipeline: the triangles with `OpenGL4ColoredPrimitiveRenderer` and the lines
-with `OpenGL4LineRenderer`, the opaque ones first and then the translucent
+and points with `OpenGL4LineRenderer`, the opaque ones first and then the translucent
 ones, blended and without depth writes.
 
 Usage (render thread, once per frame, after the transformation matrix of the

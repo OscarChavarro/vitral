@@ -2,6 +2,7 @@
 #include <cstdio>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MatrixState.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1LineRenderer.h"
@@ -73,6 +74,43 @@ void OpenGL1LineRenderer::addVertex(
     colors.add(color[2]);
 }
 
+void OpenGL1LineRenderer::drawLineList(
+    const Matrix4x4d& modelViewProjection,
+    const Gizmo3DDrawList& lines)
+{
+    for ( long i = 0; i < lines.getPrimitives().size(); i++ ) {
+        const Gizmo3DDrawList::Primitive& p = lines.getPrimitives().get(i);
+        if ( p.getKind() == Gizmo3DDrawList::Kind::LINES ) {
+            drawLines(modelViewProjection, p.buildPositions(),
+                p.buildRgbColors(), (float)p.getLineWidth(),
+                (float)p.getDepthBias());
+        }
+        else if ( p.getKind() == Gizmo3DDrawList::Kind::POINTS ) {
+            drawPoints(modelViewProjection, p.buildPositions(),
+                p.buildRgbColors(), (float)p.getPointSize(),
+                (float)p.getDepthBias());
+        }
+    }
+}
+
+void OpenGL1LineRenderer::drawPoints(
+    const Matrix4x4d& modelViewProjection,
+    const java::ArrayList<float>& positions,
+    const java::ArrayList<float>& colors,
+    float pointSize,
+    float depthBiasNdc)
+{
+    if ( positions.size() == 0 || colors.size() == 0 ) {
+        return;
+    }
+    if ( positions.size() != colors.size() ) {
+        fprintf(stderr, "OpenGL1LineRenderer positions/colors length mismatch\n");
+        return;
+    }
+    drawPrimitives(modelViewProjection, positions, colors, GL_POINTS,
+        depthBiasNdc, pointSize);
+}
+
 void OpenGL1LineRenderer::drawLines(
     const Matrix4x4d& modelViewProjection,
     const java::ArrayList<float>& positions,
@@ -137,7 +175,7 @@ void OpenGL1LineRenderer::drawPrimitives(
     if ( positions.size() == 0 || colors.size() == 0 ) {
         return;
     }
-    glPushAttrib(GL_ENABLE_BIT | GL_LINE_BIT);
+    glPushAttrib(GL_ENABLE_BIT | GL_LINE_BIT | GL_POINT_BIT);
     glDisable(GL_LIGHTING);
     glDisable(GL_TEXTURE_2D);
     OpenGL1MatrixState::push(
@@ -150,6 +188,9 @@ void OpenGL1LineRenderer::drawPrimitives(
 
     if ( primitiveType == GL_LINES ) {
         glLineWidth(lineWidth);
+    }
+    else if ( primitiveType == GL_POINTS ) {
+        glPointSize(lineWidth);
     }
     glDrawArrays(primitiveType, 0, (GLsizei)(positions.size() / 3));
 

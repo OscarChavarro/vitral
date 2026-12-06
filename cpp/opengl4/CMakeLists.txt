@@ -41,13 +41,11 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/volume/OpenGL4TubeRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/volume/OpenGL4PrismRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/volume/OpenGL4VolumeRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl4/volume/_OpenGL4SolidBoundaryMeshBuilder.cpp
     src/main/vsdk/toolkit/render/opengl4/volume/OpenGL4VoxelVolumeRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4SimpleMaterialRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ShaderProgramUtil.cpp
     src/main/vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidDebugRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidDebugHUDRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4LabelCanvas.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4MeshBuilder.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4MeshRenderer.cpp
@@ -90,4 +88,23 @@ target_link_libraries(vitral_opengl4 PRIVATE vitral_base)
 
 if(APPLE)
     target_compile_definitions(vitral_opengl4 PRIVATE GL_SILENCE_DEPRECATION)
+endif()
+
+if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
+    add_executable(vitral_opengl4_tests src/test/OpenGL4MeshBuilderTest.cpp
+        src/test/OpenGL4TriangleMeshRendererTest.cpp src/test/OpenGL4PrimitiveMeshTest.cpp)
+    target_link_libraries(vitral_opengl4_tests PRIVATE vitral_opengl4 vitral_base GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(vitral_opengl4_tests)
+    find_package(glfw3 QUIET)
+    if(TARGET glfw)
+        add_executable(vitral_opengl4_context_tests src/test/OpenGL4ContextTest.cpp)
+        target_link_libraries(vitral_opengl4_context_tests PRIVATE vitral_opengl4 vitral_base glfw GTest::gtest_main)
+        set(_context_dir "${CMAKE_CURRENT_BINARY_DIR}/context-test")
+        file(COPY "${CMAKE_CURRENT_LIST_DIR}/../../etc/glslShaders"
+            DESTINATION "${_context_dir}/etc")
+        file(COPY src/test/shaders/ DESTINATION "${_context_dir}/etc/glslShaders")
+        gtest_discover_tests(vitral_opengl4_context_tests
+            WORKING_DIRECTORY "${_context_dir}" PROPERTIES LABELS graphics)
+    endif()
 endif()

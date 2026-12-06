@@ -55,15 +55,28 @@ cmake -DWITH_JPEG=ON -DWITH_PNG=ON -DVITRAL_BUILD_TESTS=ON ..
 - `WITH_JPEG` (ON/OFF): Enable JPEG image format support
 - `WITH_PNG` (ON/OFF): Enable PNG image format support
 - `VITRAL_BUILD_TESTS` (ON/OFF): Build test suites
-- `VITRAL_COVERAGE` (OFF by default): Instrument `base/` and its tests for gcov
+- `VITRAL_COVERAGE` (OFF by default): Instrument the libraries and their tests for gcov
 
 ### Tests and coverage
 
 The unit tests of `base/` are in `base/src/test`, in folders that mirror
 `base/src/main`, one `*Test` class per file; `scripts/compile.sh` builds and
-runs them in parallel. `scripts/coverage.sh [jobs]` makes an instrumented build
-of `base/` in `build-coverage/` and writes the line and branch coverage of
-`base/src/main` to `build-coverage/report/index.html` (needs `gcovr`).
+runs them in parallel. The adapter libraries also have tests under their
+`src/test` folders. Build `vitral_unit_tests` from the root C++ project to
+compile all enabled libraries and tests without the interactive examples.
+
+`scripts/coverage.sh [jobs] [CMake options...]` makes an instrumented build
+of all enabled libraries in `build-coverage-all/` and writes line and branch
+coverage to `build-coverage-all/report/index.html`, `summary.json` and a full
+`coverage.json` suitable for merging runs with gcovr (needs
+`gcovr`). Set `VITRAL_COVERAGE_BUILD_DIR` to choose another build directory.
+On headless Linux use `xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' ./scripts/coverage.sh 6`: tests labeled
+`graphics` need an X display, and the OpenGL tests require a 4.1 core context.
+They report a skip when that environment is unavailable. Use
+`-DVITRAL_XT_WIDGET_SET=xaw` in a separate build directory to test Athena;
+the default tests Motif. Both widget sets are kept in separate processes.
+The indexed palette cases need an additional run on an 8-bit X server:
+`xvfb-run -a -s '-screen 0 640x480x8 -noreset' ctest --test-dir build-coverage-all -R '^XtDisplayTest' --output-on-failure`.
 
 ## Requirements
 

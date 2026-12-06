@@ -13,7 +13,6 @@ import { Collections } from "../../../../java/util/Collections.js";
 // VitralSDK classes
 import { VSDK } from "../../common/VSDK.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { Vector4Dd } from "../../common/linealAlgebra/Vector4Dd.js";
 import { Ray } from "../../environment/geometry/element/Ray.js";
 import type { Intersection } from "../../environment/geometry/element/Intersection.js";
 import { Triangle } from "../../environment/geometry/element/Triangle.js";
@@ -30,6 +29,7 @@ import type { _PolyhedralBoundedSolidHalfEdge } from "../../environment/geometry
 import type { Calligraphic2DBuffer } from "../../media/Calligraphic2DBuffer.js";
 import type { Calligraphic3DBuffer } from "../../media/Calligraphic3DBuffer.js";
 import type { List } from "../../../../java/util/List.js";
+import { ClipSpaceLineProjector } from "../ClipSpaceLineProjector.js";
 import { RenderingElement } from "../RenderingElement.js";
 
 /**
@@ -434,78 +434,16 @@ export class HiddenLineRenderer extends RenderingElement {
     }
 
     /**
-    This method takes an edge that is candidate to be visible, breaks it into
-    segments and for each segment determines visibility. Visible segments
-    are reported in `outVisibleContourLineSet` and
-    `outVisibleNonContourLineSet`, and hidden segments are reported on
-    `outHiddenLineSet`.
-    PRE:
-      - Current edge is known to correspond to a material line (normal or
-        contour)
-      - `contourCache` contains the list of contour lines
+    Projects a segment to the normalized device coordinates of the camera
+    and adds the part of it inside the view volume to a line set.
     */
-    private static readonly CLIP_PLANES: readonly (readonly number[])[] = [
-        [1.0, 0.0, 0.0, 1.0],
-        [-1.0, 0.0, 0.0, 1.0],
-        [0.0, 1.0, 0.0, 1.0],
-        [0.0, -1.0, 0.0, 1.0],
-        [0.0, 0.0, 1.0, 1.0],
-        [0.0, 0.0, -1.0, 1.0],
-    ];
-
-    private static evaluateClipPlane(plane: readonly number[], point: Vector4Dd): number {
-        return plane[0]! * point.x() + plane[1]! * point.y() + plane[2]! * point.z() + plane[3]! * point.w();
-    }
-
-    private static interpolate(start: Vector4Dd, end: Vector4Dd, t: number): Vector4Dd {
-        return start.multiply(1.0 - t).add(end.multiply(t));
-    }
-
-    private static clipLineToClipVolume(start: Vector4Dd, end: Vector4Dd): Vector4Dd[] | null {
-        let clippedStart: Vector4Dd = start;
-        let clippedEnd: Vector4Dd = end;
-
-        for (let i = 0; i < HiddenLineRenderer.CLIP_PLANES.length; i++) {
-            const plane: readonly number[] = HiddenLineRenderer.CLIP_PLANES[i]!;
-            const d0: number = HiddenLineRenderer.evaluateClipPlane(plane, clippedStart);
-            const d1: number = HiddenLineRenderer.evaluateClipPlane(plane, clippedEnd);
-
-            if (d0 < 0.0 && d1 < 0.0) {
-                return null;
-            }
-            if (d0 < 0.0 || d1 < 0.0) {
-                const denominator: number = d0 - d1;
-                if (Math.abs(denominator) < VSDK.EPSILON) {
-                    return null;
-                }
-                const t: number = d0 / denominator;
-                const intersection: Vector4Dd = HiddenLineRenderer.interpolate(clippedStart, clippedEnd, t);
-                if (d0 < 0.0) {
-                    clippedStart = intersection;
-                } else {
-                    clippedEnd = intersection;
-                }
-            }
-        }
-        return [clippedStart, clippedEnd];
-    }
-
     private static addProjectedLine(
         lineSet: Calligraphic2DBuffer,
         point0: Vector3Dd,
         point1: Vector3Dd,
         camera: Camera,
     ): void {
-        const clip0: Vector4Dd = camera.calculateProjectionMatrix().multiply(new Vector4Dd(point0));
-        const clip1: Vector4Dd = camera.calculateProjectionMatrix().multiply(new Vector4Dd(point1));
-        const clipped: Vector4Dd[] | null = HiddenLineRenderer.clipLineToClipVolume(clip0, clip1);
-        if (clipped === null) {
-            return;
-        }
-
-        const ndc0: Vector4Dd = clipped[0]!.dividedByW();
-        const ndc1: Vector4Dd = clipped[1]!.dividedByW();
-        lineSet.add2DLine(ndc0.x(), ndc0.y(), ndc1.x(), ndc1.y());
+        new ClipSpaceLineProjector(camera).addSegment(lineSet, point0, point1);
     }
 
     /**
@@ -769,6 +707,17 @@ export class HiddenLineRenderer extends RenderingElement {
         }
     }
 
+    /**
+    This method takes an edge that is candidate to be visible, breaks it into
+    segments and for each segment determines visibility. Visible segments
+    are reported in `outVisibleContourLineSet` and
+    `outVisibleNonContourLineSet`, and hidden segments are reported on
+    `outHiddenLineSet`.
+    PRE:
+      - Current edge is known to correspond to a material line (normal or
+        contour)
+      - `contourCache` contains the list of contour lines
+    */
     private static processLineToBeDrawn(
         solids: ArrayList<SimpleBody>,
         inEdge: _AppelEdgeCache,

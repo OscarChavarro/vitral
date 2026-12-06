@@ -1,9 +1,11 @@
 import {
+  Gizmo2DDrawList,
+  PolyhedralBoundedSolidDebugHUDPainter,
   PolyhedralBoundedSolidStatistics,
   RGBAImageUncompressed,
   type PolyhedralBoundedSolid,
 } from '@vitral/base';
-import { WebGLImageRenderer, WebGLPolyhedralBoundedSolidDebugHUDRenderer } from '@vitral/webgl';
+import { HtmlGizmo2DDrawListRenderer, WebGLImageRenderer } from '@vitral/webgl';
 import { appelDisplayModeLabel } from '../models/appel-display-mode';
 import { csgOperationLabel } from '../models/csg-operation-names';
 import {
@@ -28,8 +30,8 @@ import {
  * frame and hidden-line switches, and the two subdivision counts on the
  * right; the build error in red along the bottom; the CSG statistics issues
  * above it when a set operation ran and reported any; and, drawn by
- * `WebGLPolyhedralBoundedSolidDebugHUDRenderer`, the selected face's id and
- * the vertex ids. The block height, the paddings, the line height, the colours,
+ * `PolyhedralBoundedSolidDebugHUDPainter` and `HtmlGizmo2DDrawListRenderer`,
+ * the selected face's id and the vertex ids. The block height, the paddings, the line height, the colours,
  * the two faces and every message string are Java's.
  *
  * The boundary is `java.awt.Graphics2D`, crossed the way the container's other
@@ -49,7 +51,7 @@ export class WebGLDebuggerHudRenderer {
   private static readonly HUD_LEFT_PADDING = 16;
   private static readonly HUD_BOTTOM_PADDING = 16;
   private static readonly HUD_FONT = 'bold 18px sans-serif';
-  private static readonly LABEL_FONT = '12px sans-serif';
+  private static readonly LABEL_FONT_SIZE = 12;
 
   private overlayImage: RGBAImageUncompressed | null;
   private bufferedOverlay: CanvasRenderingContext2D | null;
@@ -235,26 +237,32 @@ export class WebGLDebuggerHudRenderer {
     if (this.model.notDebugVertices() || solid === null || solid.getVerticesList() === null) {
       return;
     }
-    g.font = WebGLDebuggerHudRenderer.LABEL_FONT;
-    WebGLPolyhedralBoundedSolidDebugHUDRenderer.drawDebugVertexLabels(
-      g,
+    const labels = new Gizmo2DDrawList();
+
+    PolyhedralBoundedSolidDebugHUDPainter.paintDebugVertexLabels(
+      labels,
       solid,
       this.model.getCamera(),
       this.viewportWidth,
       this.viewportHeight,
+      WebGLDebuggerHudRenderer.LABEL_FONT_SIZE,
     );
+    HtmlGizmo2DDrawListRenderer.draw(g, labels, 0, 0);
   }
 
   private drawSelectedFaceLabel(g: CanvasRenderingContext2D): void {
-    g.font = WebGLDebuggerHudRenderer.LABEL_FONT;
-    WebGLPolyhedralBoundedSolidDebugHUDRenderer.drawSelectedFaceLabel(
-      g,
+    const labels = new Gizmo2DDrawList();
+
+    PolyhedralBoundedSolidDebugHUDPainter.paintSelectedFaceLabel(
+      labels,
       this.model.getSolid(),
       this.model.getFaceIndex(),
       this.model.getCamera(),
       this.viewportWidth,
       this.viewportHeight,
+      WebGLDebuggerHudRenderer.LABEL_FONT_SIZE,
     );
+    HtmlGizmo2DDrawListRenderer.draw(g, labels, 0, 0);
   }
 
   private formatFaceLoopLabel(): string {

@@ -13,6 +13,7 @@ import vsdk.toolkit.common.statistics.RenderingStatistics;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.material.RendererConfiguration;
+import vsdk.toolkit.render.MeshNormalLines;
 
 /**
 Renders any triangle mesh (given as non indexed arrays of positions, normals
@@ -39,11 +40,6 @@ public class Jogl2MeshRenderer extends Jogl2Renderer {
     private static final float SURFACE_POLYGON_OFFSET_UNITS = 1.0f;
     private static final float LINE_POLYGON_OFFSET_FACTOR = -1.0f;
     private static final float LINE_POLYGON_OFFSET_UNITS = -1.0f;
-    private static final float VERTEX_NORMAL_SCALE = 0.10f;
-    private static final float TRIANGLE_NORMAL_SCALE = 0.12f;
-    private static final float NORMAL_START_EPSILON = 0.002f;
-    private static final float[] VERTEX_NORMAL_COLOR = new float[] { 1.0f, 1.0f, 0.0f };
-    private static final float[] TRIANGLE_NORMAL_COLOR = new float[] { 0.0f, 1.0f, 1.0f };
 
     private Jogl2MeshRenderer() {
     }
@@ -306,25 +302,14 @@ public class Jogl2MeshRenderer extends Jogl2Renderer {
         gl.glEndList();
     }
 
-    private static void drawLines(GL2 gl, float[] lines, float[] color)
+    private static void drawLines(GL2 gl, float[] lines, ColorRgb color)
     {
-        gl.glColor3f(color[0], color[1], color[2]);
+        gl.glColor3d(color.getR(), color.getG(), color.getB());
         gl.glBegin(GL.GL_LINES);
         for ( int i = 0; i + 2 < lines.length; i += 3 ) {
             gl.glVertex3f(lines[i], lines[i + 1], lines[i + 2]);
         }
         gl.glEnd();
-    }
-
-    private static void addLine(float[] lines, int at, float sx, float sy,
-        float sz, float nx, float ny, float nz, float length)
-    {
-        lines[at] = sx;
-        lines[at + 1] = sy;
-        lines[at + 2] = sz;
-        lines[at + 3] = sx + nx * length;
-        lines[at + 4] = sy + ny * length;
-        lines[at + 5] = sz + nz * length;
     }
 
     private static void drawNormalOverlays(GL2 gl, Mesh mesh,
@@ -333,9 +318,6 @@ public class Jogl2MeshRenderer extends Jogl2Renderer {
         if ( mesh.positions.length == 0 || mesh.normals.length == 0 ) {
             return;
         }
-        double size = Math.max(mesh.characteristicSize, 1e-6);
-        float epsilon = (float)size * NORMAL_START_EPSILON;
-
         gl.glDisable(GL2.GL_LIGHTING);
         gl.glDisable(GL.GL_TEXTURE_2D);
         gl.glEnable(GL.GL_DEPTH_TEST);
@@ -346,64 +328,21 @@ public class Jogl2MeshRenderer extends Jogl2Renderer {
 
         if ( quality.isNormalsSet() ) {
             if ( mesh.vertexNormalLinePositions == null ) {
-                float length = (float)size * VERTEX_NORMAL_SCALE;
-                float[] lines = new float[mesh.frontVertexCount * 6];
-                for ( int i = 0; i < mesh.frontVertexCount; i++ ) {
-                    float[] p = mesh.positions;
-                    float[] n = mesh.normals;
-                    int k = i * 3;
-                    addLine(lines, i * 6, p[k] + n[k] * epsilon,
-                        p[k + 1] + n[k + 1] * epsilon,
-                        p[k + 2] + n[k + 2] * epsilon,
-                        n[k], n[k + 1], n[k + 2], length);
-                }
-                mesh.vertexNormalLinePositions = lines;
+                mesh.vertexNormalLinePositions = MeshNormalLines.buildVertexNormalLines(
+                    mesh.positions, mesh.normals, mesh.frontVertexCount,
+                    mesh.characteristicSize);
             }
-            drawLines(gl, mesh.vertexNormalLinePositions, VERTEX_NORMAL_COLOR);
+            drawLines(gl, mesh.vertexNormalLinePositions,
+                MeshNormalLines.VERTEX_NORMAL_COLOR);
         }
 
         if ( quality.isTrianglesNormalsSet() ) {
             if ( mesh.triangleNormalLinePositions == null ) {
-                float length = (float)size * TRIANGLE_NORMAL_SCALE;
-                int triangleCount = mesh.frontVertexCount / 3;
-                float[] lines = new float[triangleCount * 6];
-                float[] p = mesh.positions;
-                for ( int t = 0; t < triangleCount; t++ ) {
-                    int k = t * 9;
-                    float cx = (p[k] + p[k + 3] + p[k + 6]) / 3.0f;
-                    float cy = (p[k + 1] + p[k + 4] + p[k + 7]) / 3.0f;
-                    float cz = (p[k + 2] + p[k + 5] + p[k + 8]) / 3.0f;
-                    float ux = p[k + 3] - p[k];
-                    float uy = p[k + 4] - p[k + 1];
-                    float uz = p[k + 5] - p[k + 2];
-                    float vx = p[k + 6] - p[k];
-                    float vy = p[k + 7] - p[k + 1];
-                    float vz = p[k + 8] - p[k + 2];
-                    float nx = uy * vz - uz * vy;
-                    float ny = uz * vx - ux * vz;
-                    float nz = ux * vy - uy * vx;
-                    float norm = (float)Math.sqrt(nx * nx + ny * ny + nz * nz);
-                    if ( norm <= 1e-12f ) {
-                        nx = 0.0f;
-                        ny = 0.0f;
-                        nz = 1.0f;
-                    }
-                    else {
-                        nx /= norm;
-                        ny /= norm;
-                        nz /= norm;
-                    }
-                    if ( nx * cx + ny * cy + nz * cz < 0.0f ) {
-                        nx = -nx;
-                        ny = -ny;
-                        nz = -nz;
-                    }
-                    addLine(lines, t * 6, cx + nx * epsilon, cy + ny * epsilon,
-                        cz + nz * epsilon, nx, ny, nz, length);
-                }
-                mesh.triangleNormalLinePositions = lines;
+                mesh.triangleNormalLinePositions = MeshNormalLines.buildTriangleNormalLines(
+                    mesh.positions, mesh.frontVertexCount, mesh.characteristicSize);
             }
-            drawLines(gl, mesh.triangleNormalLinePositions, TRIANGLE_NORMAL_COLOR);
+            drawLines(gl, mesh.triangleNormalLinePositions,
+                MeshNormalLines.TRIANGLE_NORMAL_COLOR);
         }
     }
 }

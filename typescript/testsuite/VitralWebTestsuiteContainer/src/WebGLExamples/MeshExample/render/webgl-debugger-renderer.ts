@@ -1,6 +1,9 @@
 import {
   Camera,
   ColorRgb,
+  type Geometry,
+  type Image,
+  type LabelImageProvider,
   Light,
   LightGizmoStyle,
   Matrix4x4d,
@@ -13,8 +16,6 @@ import {
   Vector3Dd,
   Viewport,
   ViewportSet,
-  type Geometry,
-  type Image,
 } from '@vitral/base';
 import {
   WebGLCameraRenderer,
@@ -23,7 +24,6 @@ import {
   WebGLRayGizmoRenderer,
   WebGLRendererConfigurationShaderSelector,
   WebGLViewportWindow,
-  type WebGLLabelImageProvider,
 } from '@vitral/webgl';
 import { MeshModel } from '../model/mesh-model';
 
@@ -79,7 +79,7 @@ export class WebGLDebuggerRenderer {
 
   constructor(
     private readonly model: MeshModel,
-    labelImageProvider: WebGLLabelImageProvider,
+    labelImageProvider: LabelImageProvider,
   ) {
     this.viewportSet = new ViewportSet();
     this.viewport = new Viewport();

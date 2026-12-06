@@ -1,7 +1,6 @@
 #ifndef __OGL1_PRISM_RNDR__
 #define __OGL1_PRISM_RNDR__
 
-#include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MeshRenderer.h"
@@ -14,11 +13,11 @@ class RendererConfiguration;
 class SimpleMaterial;
 
 /**
-Renders a `Prism` with the OpenGL 1.2 pipeline: it is tessellated by `buildMesh` into
-its walls (one flat quadrilateral per edge of the base) and its two caps (the
-base triangulated by `Prism::triangulateBase`, so concave bases work), and
-the mesh is cached by `OpenGL1GeometryRenderer`, identified by the
-parameters of the prism.
+Renders a `Prism` with the OpenGL 1.2 pipeline: it is tessellated by
+`GeometryTessellator::tessellatePrism` into its walls (one flat
+quadrilateral per edge of the base) and its two caps (the base triangulated
+by `Prism::triangulateBase`, so concave bases work), and the mesh is cached
+by `OpenGL1GeometryRenderer`, identified by the parameters of the prism.
 */
 class OpenGL1PrismRenderer {
 public:
@@ -39,19 +38,6 @@ public:
         const ArrayList<Light*>* lights, const SimpleMaterial* material,
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
-
-    /**
-    @param prism a prism
-    @return a string that identifies the mesh of the prism
-    */
-    static String meshKey(const Prism& prism);
-
-    /**
-    @param prism prism to tessellate
-    @return a new mesh (owned by the caller) of the walls and the caps of the
-    prism, or null if the prism has no valid parameters
-    */
-    static OpenGL1MeshRenderer::Mesh* buildMesh(const Prism& prism);
 
 private:
     OpenGL1PrismRenderer();

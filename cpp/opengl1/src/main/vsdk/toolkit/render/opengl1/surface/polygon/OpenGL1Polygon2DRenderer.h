@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 class OpenGL1Polygon2DRenderer {
 public:
     static void draw(
@@ -29,7 +30,8 @@ private:
         TessCollector() : out(0), mode(GL_TRIANGLES) {}
     };
 
-    static void push3(java::ArrayList<float>& a, float x, float y, float z);
+    static void drawVertices(const Gizmo3DDrawList::Primitive& p,
+                             GLenum primitiveType);
     static void tessBegin(GLenum which, void* userData);
     static void tessVertex(void* vertexData, void* userData);
     static void tessEnd(void* userData);

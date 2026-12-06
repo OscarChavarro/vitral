@@ -204,6 +204,8 @@ TESTS = \
     vsdk/toolkit/gui/dialog/components/DialogFileFilterTest \
     vsdk/toolkit/gui/dialog/components/DialogTreeNodeTest \
     vsdk/toolkit/gui/dialog/runtime/DialogSessionTest \
+    vsdk/toolkit/gui/dialog/components/DialogTreeRowsTest \
+    vsdk/toolkit/gui/dialog/runtime/DialogFormLayoutTest \
     vsdk/toolkit/gui/gizmo/CameraControlGizmoTest \
     vsdk/toolkit/gui/CameraControllerAquynzaTest \
     vsdk/toolkit/gui/CameraControllerBlenderTest \
@@ -251,6 +253,7 @@ TESTS = \
     vsdk/toolkit/media/ImageTest \
     vsdk/toolkit/media/IndexedColorImageUncompressedTest \
     vsdk/toolkit/media/NormalMapTest \
+    vsdk/toolkit/media/RGBAImageCompressedTest \
     vsdk/toolkit/media/RGBColorPaletteTest \
     vsdk/toolkit/media/ZBufferTest \
     vsdk/toolkit/media/solidTexture/TextureUtilsTest \
@@ -269,15 +272,39 @@ TESTS = \
     vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest \
     vsdk/toolkit/render/HomogeneousClipperTest \
     vsdk/toolkit/render/LabelImageCacheTest \
+    vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainterTest \
+    vsdk/toolkit/render/MeshNormalLinesTest \
+    vsdk/toolkit/render/TorusPainterTest \
+    vsdk/toolkit/render/ParametricCurvePainterTest \
+    vsdk/toolkit/render/PolyhedralBoundedSolidShadingTest \
+    vsdk/toolkit/render/LabelImageComposerTest \
+    vsdk/toolkit/render/stereo/StereoChannelTest \
+    vsdk/toolkit/render/stereo/StereoAnaglyphModelTest \
+    vsdk/toolkit/render/stereo/StereoWiggleScheduleTest \
+    vsdk/toolkit/render/stereo/AutoStereogramParametersTest \
+    vsdk/toolkit/render/GeometryTessellatorTest \
+    vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainterTest \
+    vsdk/toolkit/render/Polygon2DPainterTest \
+    vsdk/toolkit/render/Md2FrameBuilderTest \
+    vsdk/toolkit/fixtures/SimpleCorridorSampleTest \
     vsdk/toolkit/render/ThickLineTessellatorTest \
     vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest \
     vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainterTest \
+    vsdk/toolkit/render/gizmo/LightGizmo3DPainterTest \
     vsdk/toolkit/render/gizmo/Gizmo3DDrawListTest \
     vsdk/toolkit/render/gizmo/InfinitePlaneGizmo3DPainterTest \
     vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainterTest \
     vsdk/toolkit/render/gizmo/RotateGizmo3DPainterTest \
     vsdk/toolkit/render/gizmo/ScaleGizmo3DPainterTest \
     vsdk/toolkit/render/gizmo/TranslateGizmo3DPainterTest \
+    vsdk/toolkit/render/viewport/ViewportDecorationPainterTest \
+    vsdk/toolkit/render/feedback/ProgressMonitorPainterTest \
+    vsdk/toolkit/render/TriangleArrayBuilderTest \
+    vsdk/toolkit/render/CameraVolumePainterTest \
+    vsdk/toolkit/render/BoundingBoxPainterTest \
+    vsdk/toolkit/render/MatrixAxesPainterTest \
+    vsdk/toolkit/render/SelectionCornersTest \
+    vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \
     vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest \
     vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest \

@@ -15,7 +15,7 @@ class SimpleMaterial;
 
 /**
 Renders a `Cone` (also cylinders and truncated cones) with the GL4
-pipeline: it is tessellated by `buildMesh` into its side and its caps, and
+pipeline: it is tessellated by `GeometryTessellator` into its side and its caps, and
 the mesh is cached by `OpenGL1GeometryRenderer`, identified by the parameters
 of the cone.
 
@@ -41,22 +41,6 @@ public:
         const java::ArrayList<Light*>* lights, const SimpleMaterial* material,
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
-
-    /**
-    @param cone a cone
-    @return a string that identifies the mesh of the cone
-    */
-    static java::String meshKey(const Cone& cone);
-
-    /**
-    @param cone cone to tessellate
-    @return a new mesh (owned by the caller), or null if the cone can not
-    be tessellated
-    */
-    static OpenGL1MeshRenderer::Mesh* buildMesh(const Cone& cone);
-
-    /// Divisions around the axis
-    static const int SLICES = 32;
 
 private:
     OpenGL1ConeRenderer();

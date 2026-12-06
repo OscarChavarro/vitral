@@ -11,13 +11,22 @@ import com.jogamp.opengl.glu.GLU;
 import com.jogamp.opengl.glu.GLUtessellator;
 import com.jogamp.opengl.glu.GLUtessellatorCallbackAdapter;
 
+import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 import vsdk.toolkit.environment.material.RendererConfiguration;
+import vsdk.toolkit.render.Polygon2DPainter;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
 
+/**
+Draws a `Polygon2D` with the GL4 pipeline and the programs and buffers of
+the caller: its surface as the triangles of the GLU tessellator, and its
+contours and vertices as painted by `Polygon2DPainter`.
+*/
 public class Jogl4Polygon2DRenderer extends Jogl4Renderer
 {
     public static void draw(
@@ -48,55 +57,36 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
                 constantProgramId, vaoId, positionVboId);
         }
 
-        List<Float> pointPositions = quality.isPointsSet() ? new ArrayList<>() : null;
-        List<Float> pointColors = quality.isPointsSet() ? new ArrayList<>() : null;
+        Gizmo3DDrawList list = new Gizmo3DDrawList();
 
-        for ( int i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContour contour = polygon.loops.get(i);
-            if ( contour.vertices == null || contour.vertices.isEmpty() ) {
-                continue;
-            }
-
-            if ( quality.isWiresSet() && contour.vertices.size() > 1 ) {
-                List<Float> linePositions = new ArrayList<>();
-                List<Float> lineColors = new ArrayList<>();
-                for ( int j = 0; j < contour.vertices.size(); j++ ) {
-                    int next = (j + 1) % contour.vertices.size();
-                    addSegment(linePositions, lineColors,
-                        contour.vertices.get(j).x, 0.0, contour.vertices.get(j).y,
-                        contour.vertices.get(next).x, 0.0, contour.vertices.get(next).y,
-                        lineR, lineG, lineB);
-                }
-                drawLines(gl, mvp, linePositions, lineColors, lineProgramId, vaoId,
+        Polygon2DPainter.paint(list, polygon, quality,
+            new ColorRgb(lineR, lineG, lineB));
+        for ( Gizmo3DDrawList.Primitive p : list.getPrimitives() ) {
+            if ( p.getKind() == Gizmo3DDrawList.Kind.LINES ) {
+                drawLines(gl, mvp, p.buildPositions(), p.buildRgbColors(),
+                    (float)p.getLineWidth(), lineProgramId, vaoId,
                     positionVboId, colorVboId);
             }
-
-            if ( quality.isPointsSet() ) {
-                for ( int j = 0; j < contour.vertices.size(); j++ ) {
-                    addPoint(pointPositions, pointColors,
-                        contour.vertices.get(j).x, 0.0, contour.vertices.get(j).y,
-                        lineR, lineG, lineB);
-                }
+            else if ( p.getKind() == Gizmo3DDrawList.Kind.POINTS ) {
+                drawPoints(gl, mvp, p.buildPositions(), p.buildRgbColors(),
+                    (float)p.getPointSize(), lineProgramId, vaoId,
+                    positionVboId, colorVboId);
             }
-        }
-
-        if ( quality.isPointsSet() ) {
-            drawPoints(gl, mvp, pointPositions, pointColors, lineProgramId, vaoId,
-                positionVboId, colorVboId);
         }
     }
 
     private static void drawLines(
         GL4 gl,
         Matrix4x4d mvp,
-        List<Float> positions,
-        List<Float> colors,
+        float[] positions,
+        float[] colors,
+        float lineWidth,
         int lineProgramId,
         int vaoId,
         int positionVboId,
         int colorVboId)
     {
-        if ( positions.isEmpty() ) {
+        if ( positions.length == 0 ) {
             return;
         }
 
@@ -107,10 +97,10 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
             gl.glUniform1f(depthBiasLoc, 0.0f);
         }
 
-        bindLineAttributes(gl, toArray(positions), toArray(colors), vaoId,
-            positionVboId, colorVboId);
-        gl.glLineWidth(2.0f);
-        gl.glDrawArrays(GL4.GL_LINES, 0, positions.size() / 3);
+        bindLineAttributes(gl, positions, colors, vaoId, positionVboId,
+            colorVboId);
+        gl.glLineWidth(lineWidth);
+        gl.glDrawArrays(GL4.GL_LINES, 0, positions.length / 3);
         unbind(gl);
     }
 
@@ -153,14 +143,15 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
     private static void drawPoints(
         GL4 gl,
         Matrix4x4d mvp,
-        List<Float> positions,
-        List<Float> colors,
+        float[] positions,
+        float[] colors,
+        float pointSize,
         int lineProgramId,
         int vaoId,
         int positionVboId,
         int colorVboId)
     {
-        if ( positions.isEmpty() ) {
+        if ( positions.length == 0 ) {
             return;
         }
 
@@ -171,10 +162,10 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
             gl.glUniform1f(depthBiasLoc, 0.0f);
         }
 
-        bindLineAttributes(gl, toArray(positions), toArray(colors), vaoId,
-            positionVboId, colorVboId);
-        gl.glPointSize(8.0f);
-        gl.glDrawArrays(GL4.GL_POINTS, 0, positions.size() / 3);
+        bindLineAttributes(gl, positions, colors, vaoId, positionVboId,
+            colorVboId);
+        gl.glPointSize(pointSize);
+        gl.glDrawArrays(GL4.GL_POINTS, 0, positions.length / 3);
         unbind(gl);
     }
 
@@ -202,11 +193,9 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
             }
             GLU.gluTessBeginContour(tess);
             for ( int j = 0; j < contour.vertices.size(); j++ ) {
-                double[] vertex = new double[] {
-                    contour.vertices.get(j).x,
-                    0.0,
-                    contour.vertices.get(j).y
-                };
+                Vector3Dd p = Polygon2DPainter.toSpace(
+                    contour.vertices.get(j).x, contour.vertices.get(j).y);
+                double[] vertex = new double[] { p.x(), p.y(), p.z() };
                 collector.keepReference(vertex);
                 GLU.gluTessVertex(tess, vertex, 0, vertex);
             }
@@ -282,42 +271,6 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
                 Jogl4MatrixRenderer.toColumnMajorFloatArray(mvp),
                 0);
         }
-    }
-
-    private static void addSegment(
-        List<Float> positions,
-        List<Float> colors,
-        double x1,
-        double y1,
-        double z1,
-        double x2,
-        double y2,
-        double z2,
-        float r,
-        float g,
-        float b)
-    {
-        addPoint(positions, colors, x1, y1, z1, r, g, b);
-        addPoint(positions, colors, x2, y2, z2, r, g, b);
-    }
-
-    private static void addPoint(
-        List<Float> positions,
-        List<Float> colors,
-        double x,
-        double y,
-        double z,
-        float r,
-        float g,
-        float b)
-    {
-        positions.add((float)x);
-        positions.add((float)y);
-        positions.add((float)z);
-
-        colors.add(r);
-        colors.add(g);
-        colors.add(b);
     }
 
     private static void addVertex3(List<Float> out, double x, double y,

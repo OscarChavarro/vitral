@@ -19,13 +19,11 @@ import vsdk.toolkit.render.jogl.Jogl4Renderer;
 
 /**
 Renders a `SubdividedBezierPatch` with the GL4 pipeline: its surface is
-tessellated by `BezierPatchTessellator` into a grid of `TESSELLATION_STEPS`
-x `TESSELLATION_STEPS` steps of its parameters, visible from both sides, and
+tessellated by `BezierPatchTessellator` into a grid of `GeometryTessellator.BEZIER_TESSELLATION_STEPS`
+x `GeometryTessellator.BEZIER_TESSELLATION_STEPS` steps of its parameters, visible from both sides, and
 the mesh is cached by `Jogl4GeometryRenderer`, identified by the patch.
 */
 public class Jogl4SubdividedBezierPatchRenderer extends Jogl4Renderer {
-    /// Parameter steps of the tessellated patch along u and v
-    public static final int TESSELLATION_STEPS = 24;
 
     private Jogl4SubdividedBezierPatchRenderer() {
     }
@@ -57,29 +55,5 @@ public class Jogl4SubdividedBezierPatchRenderer extends Jogl4Renderer {
     {
         Jogl4GeometryRenderer.draw(gl, patch, camera, lights, material, quality,
             textureMap, normalMap, localTransform);
-    }
-
-    /**
-    @param patch a patch
-    @return a string that identifies the mesh of the patch
-    */
-    public static String meshKey(SubdividedBezierPatch patch)
-    {
-        return "subdividedbezierpatch/" + System.identityHashCode(patch) + "/" +
-            TESSELLATION_STEPS;
-    }
-
-    /**
-    @param patch patch to tessellate
-    @return the mesh of the patch, or null if it can not be tessellated
-    */
-    public static Jogl4MeshRenderer.Mesh buildMesh(SubdividedBezierPatch patch)
-    {
-        TriangleMesh mesh = BezierPatchTessellator.tessellate(patch,
-            TESSELLATION_STEPS, TESSELLATION_STEPS);
-        if ( mesh == null ) {
-            return null;
-        }
-        return Jogl4TriangleMeshRenderer.buildMesh(mesh, true);
     }
 }

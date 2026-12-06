@@ -1,0 +1,63 @@
+package vsdk.toolkit.render.feedback;
+
+// VSDK classes
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.gui.feedback.ProgressMonitor;
+import vsdk.toolkit.render.gizmo.GizmoPrimitiveSink;
+
+/**
+Presentation of a `ProgressMonitor` as a bar, shared by every adapter that
+draws it: a frame in `FRAME_COLOR`, its interior (`FRAME_BORDER` inside it)
+in `BACKGROUND_COLOR` and, over the interior, the bar in `BAR_COLOR`, as long
+as the percent of the monitor.
+*/
+public final class ProgressMonitorPainter
+{
+    public static final ColorRgb FRAME_COLOR = new ColorRgb(
+        0, (float)0x51/(float)0xFF, (float)0x5B/(float)0xFF);
+    public static final ColorRgb BACKGROUND_COLOR = new ColorRgb(
+        (float)0xFD/(float)0xFF, (float)0x98/(float)0xFF,
+        (float)0xA1/(float)0xFF);
+    public static final ColorRgb BAR_COLOR = new ColorRgb(0, 1, 0);
+    /// Width of the frame, in the units of the area of the bar
+    public static final double FRAME_BORDER = 0.05;
+
+    private ProgressMonitorPainter()
+    {
+    }
+
+    /**
+    Adds the three rectangles of the bar, in that order, over the plane z = 0.
+    @param out sink receiving the polygons
+    @param monitor monitor whose percent is presented
+    @param x0 left of the area of the bar
+    @param y0 bottom of the area of the bar
+    @param xSize width of the area of the bar
+    @param ySize height of the area of the bar
+    */
+    public static void paint(GizmoPrimitiveSink out, ProgressMonitor monitor,
+                             double x0, double y0, double xSize, double ySize)
+    {
+        if ( out == null || monitor == null ) {
+            return;
+        }
+        addRectangle(out, x0, y0, xSize, ySize, 0.0, FRAME_COLOR);
+        addRectangle(out, x0, y0, xSize, ySize, FRAME_BORDER, BACKGROUND_COLOR);
+        addRectangle(out, x0 + FRAME_BORDER, y0 + FRAME_BORDER,
+            (xSize - 2*FRAME_BORDER)*monitor.getCurrentPercent()/100.0,
+            ySize - 2*FRAME_BORDER, 0.0, BAR_COLOR);
+    }
+
+    private static void addRectangle(GizmoPrimitiveSink out, double x0,
+                                     double y0, double xSize, double ySize,
+                                     double border, ColorRgb color)
+    {
+        out.addPolygon(new Vector3Dd[] {
+            new Vector3Dd(x0 + border, y0 + border, 0),
+            new Vector3Dd(x0 + xSize - border, y0 + border, 0),
+            new Vector3Dd(x0 + xSize - border, y0 + ySize - border, 0),
+            new Vector3Dd(x0 + border, y0 + ySize - border, 0)
+        }, color, 1.0);
+    }
+}

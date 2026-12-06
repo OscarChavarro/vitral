@@ -3,6 +3,7 @@
 #include "java/util/Collections.h"
 #include "GlfwSystem.h"
 #include <cstdio>
+#include <cstring>
 #include <GLFW/glfw3.h>
 #ifdef VITRAL_GLFW_WITH_FREETYPE
 #include <ft2build.h>
@@ -10,6 +11,7 @@
 #endif
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/render/LabelImageComposer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #ifdef __APPLE__
 #define GLFW_INCLUDE_GLCOREARB
@@ -197,6 +199,18 @@ KeyEvent GlfwSystem::glfw2vsdkKeyEvent(int glfwKey, int glfwMods) {
         case GLFW_KEY_PERIOD:
             event.keycode = KeyEvent::KEY_PERIOD;
             event.unicodeId = '.';
+            break;
+        case GLFW_KEY_COMMA:
+            event.keycode = KeyEvent::KEY_COMMA;
+            event.unicodeId = ',';
+            break;
+        case GLFW_KEY_MINUS:
+            event.keycode = KeyEvent::KEY_MINUS;
+            event.unicodeId = '-';
+            break;
+        case GLFW_KEY_EQUAL:
+            event.keycode = KeyEvent::KEY_EQUALS;
+            event.unicodeId = '=';
             break;
 
         case GLFW_KEY_F1:
@@ -413,43 +427,19 @@ FT_Face labelFace()
     return face;
 }
 
-/** Decodes an UTF-8 text into its code points (malformed bytes are kept). */
-java::ArrayList<unsigned long> decodeUtf8(const char* text)
-{
-    java::ArrayList<unsigned long> codePoints;
-    const unsigned char* p = reinterpret_cast<const unsigned char*>(text);
-    while ( p != 0 && *p != 0 ) {
-        unsigned long c = *p;
-        int extra = 0;
-        if ( (c & 0xE0) == 0xC0 ) { c &= 0x1F; extra = 1; }
-        else if ( (c & 0xF0) == 0xE0 ) { c &= 0x0F; extra = 2; }
-        else if ( (c & 0xF8) == 0xF0 ) { c &= 0x07; extra = 3; }
-        p++;
-        for ( ; extra > 0 && (*p & 0xC0) == 0x80; extra--, p++ ) {
-            c = (c << 6) | (*p & 0x3F);
-        }
-        codePoints.add(c);
-    }
-    return codePoints;
-}
-
 } // namespace
 #endif
 
 RGBAImageUncompressed* GlfwSystem::calculateLabelImage(
     const char* text, const ColorRgb& color, int fontSize)
 {
-    RGBAImageUncompressed* image = new RGBAImageUncompressed();
-    const char r = static_cast<char>(color.r() * 255.0);
-    const char g = static_cast<char>(color.g() * 255.0);
-    const char b = static_cast<char>(color.b() * 255.0);
-
 #ifdef VITRAL_GLFW_WITH_FREETYPE
     FT_Face face = labelFace();
     if ( face != 0 &&
          FT_Set_Pixel_Sizes(face, 0, java::Math::max(1, fontSize)) == 0 ) {
-        const int margin = 2;
-        const java::ArrayList<unsigned long> codePoints = decodeUtf8(text);
+        const java::ArrayList<long> codePoints =
+            LabelImageComposer::decodeUtf8(text,
+                text != nullptr ? (long)std::strlen(text) : 0L);
         const int ascender = static_cast<int>((face->size->metrics.ascender + 63) >> 6);
         const int descender = static_cast<int>(-(face->size->metrics.descender >> 6));
 
@@ -460,51 +450,41 @@ RGBAImageUncompressed* GlfwSystem::calculateLabelImage(
                 textWidth += static_cast<int>((face->glyph->advance.x + 63) >> 6);
             }
         }
-        const int width = java::Math::max(1, textWidth + 2 * margin);
-        const int height = java::Math::max(1, ascender + descender + 2 * margin);
-        java::ArrayList<unsigned char> alpha = java::Collections::nCopies<unsigned char>(width * height, 0);
+        const int width = LabelImageComposer::calculateLabelWidth(textWidth);
+        const int height = LabelImageComposer::calculateLabelHeight(ascender, descender);
+        java::ArrayList<int> coverage = java::Collections::nCopies<int>(width * height, 0);
 
-        int penX = margin;
-        const int baseline = margin + ascender;
+        int penX = LabelImageComposer::MARGIN;
+        const int baseline = LabelImageComposer::MARGIN + ascender;
         for ( size_t i = 0; i < codePoints.size(); i++ ) {
             if ( FT_Load_Char(face, codePoints.get(i), FT_LOAD_RENDER) != 0 ) {
                 continue;
             }
             const FT_GlyphSlot glyph = face->glyph;
             const FT_Bitmap& bitmap = glyph->bitmap;
-            for ( int y = 0; y < static_cast<int>(bitmap.rows); y++ ) {
-                const int ty = baseline - glyph->bitmap_top + y;
-                if ( ty < 0 || ty >= height ) continue;
-                for ( int x = 0; x < static_cast<int>(bitmap.width); x++ ) {
-                    const int tx = penX + glyph->bitmap_left + x;
-                    if ( tx < 0 || tx >= width ) continue;
-                    unsigned char a = bitmap.buffer[y * bitmap.pitch + x];
-                    unsigned char& target = alpha.get(ty * width + tx);
-                    target = java::Math::max(target, a);
-                }
-            }
+            LabelImageComposer::addGlyphCoverage(
+                ArrayListStorage::data(coverage), width, height,
+                bitmap.buffer, static_cast<int>(bitmap.width),
+                static_cast<int>(bitmap.rows), bitmap.pitch,
+                penX + glyph->bitmap_left, baseline - glyph->bitmap_top);
             penX += static_cast<int>((glyph->advance.x + 63) >> 6);
         }
 
-        java::ArrayList<char> rgba = java::Collections::nCopies<char>(width * height * 4, '\0');
-        for ( int y = 0; y < height; y++ ) {
-            for ( int x = 0; x < width; x++ ) {
-                const int out = ((height - 1 - y) * width + x) * 4;
-                rgba.get(out + 0) = r;
-                rgba.get(out + 1) = g;
-                rgba.get(out + 2) = b;
-                rgba.get(out + 3) = static_cast<char>(alpha.get(y * width + x));
-            }
-        }
-        image->setRawImage(width, height, ArrayListStorage::data(rgba));
-        return image;
+        return LabelImageComposer::composeCoverageImage(
+            ArrayListStorage::data(coverage), width, height, color);
     }
 #else
     (void)text;
     (void)fontSize;
 #endif
 
-    char transparent[4] = { r, g, b, 0 };
+    char transparent[4] = {
+        static_cast<char>(color.r() * 255.0),
+        static_cast<char>(color.g() * 255.0),
+        static_cast<char>(color.b() * 255.0),
+        0
+    };
+    RGBAImageUncompressed* image = new RGBAImageUncompressed();
     image->setRawImage(1, 1, transparent);
     return image;
 }

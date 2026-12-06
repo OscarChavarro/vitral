@@ -19,7 +19,7 @@ import vsdk.toolkit.render.jogl.Jogl4Renderer;
 /**
 Renders a `QuadricSurface` with the GL4 pipeline, from the
 `SolidBoundaryTessellator` mesh of its bounds (see
-`_Jogl4SolidBoundaryMeshBuilder`), cached by `Jogl4GeometryRenderer`,
+`GeometryTessellator.tessellateSolidBoundary`), cached by `Jogl4GeometryRenderer`,
 identified by the coefficients of the quadric.
 */
 public class Jogl4QuadricSurfaceRenderer extends Jogl4Renderer {
@@ -53,33 +53,5 @@ public class Jogl4QuadricSurfaceRenderer extends Jogl4Renderer {
     {
         Jogl4GeometryRenderer.draw(gl, quadric, camera, lights, material, quality,
             textureMap, normalMap, localTransform);
-    }
-
-    /**
-    @param quadric a quadric
-    @return a string that identifies the mesh of the quadric
-    */
-    public static String meshKey(QuadricSurface quadric)
-    {
-        return "quadric/" + keyOf(quadric.squareCoefficients()) + "/" +
-            keyOf(quadric.mixedCoefficients()) + "/" +
-            keyOf(quadric.linearCoefficients()) + "/" +
-            quadric.constantCoefficient() + "/" +
-            _Jogl4SolidBoundaryMeshBuilder.RESOLUTION;
-    }
-
-    /**
-    @param quadric quadric to tessellate
-    @return the mesh of its boundary, or null if it can not be tessellated
-    */
-    public static Jogl4MeshRenderer.Mesh buildMesh(QuadricSurface quadric)
-    {
-        return _Jogl4SolidBoundaryMeshBuilder.buildMesh(quadric);
-    }
-
-    /** Exact text of the coordinates, as `Vector3Dd.toString` rounds them */
-    private static String keyOf(Vector3Dd v)
-    {
-        return v.x() + "," + v.y() + "," + v.z();
     }
 }

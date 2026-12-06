@@ -130,4 +130,34 @@ class Gizmo3DDrawListTest
         // Assert
         assertThat(list.getPrimitives()).isEmpty();
     }
+
+    @Test
+    void given_pointsOfTwoSizes_when_added_then_consecutiveEqualOnesShareAPrimitive()
+    {
+        // 1. Arrange
+        Gizmo3DDrawList list = new Gizmo3DDrawList();
+        Vector3Dd a = new Vector3Dd(0, 0, 0);
+        Vector3Dd b = new Vector3Dd(1, 0, 0);
+
+        // Action
+        list.addPoint(a, RED, 4.0, -0.001);
+        list.addPoint(b, GREEN, 4.0, -0.001);
+        list.addPoint(a, RED, 2.0, -0.001);
+        list.addSegment(a, b, RED, 2.0, -0.001);
+        list.addPoint(b, RED, 2.0, -0.001);
+
+        // Assert
+        ArrayList<Gizmo3DDrawList.Primitive> primitives = list.getPrimitives();
+        assertThat(primitives).hasSize(4);
+        Gizmo3DDrawList.Primitive first = primitives.get(0);
+        assertThat(first.getKind()).isEqualTo(Gizmo3DDrawList.Kind.POINTS);
+        assertThat(first.getNumberOfVertices()).isEqualTo(2);
+        assertThat(first.getPointSize()).isEqualTo(4.0);
+        assertThat(first.getDepthBias()).isEqualTo(-0.001);
+        assertThat(first.isTranslucent()).isFalse();
+        assertThat(first.getColor(1)).isEqualTo(GREEN);
+        assertThat(primitives.get(1).getPointSize()).isEqualTo(2.0);
+        assertThat(primitives.get(2).getKind()).isEqualTo(Gizmo3DDrawList.Kind.LINES);
+        assertThat(primitives.get(3).getNumberOfVertices()).isEqualTo(1);
+    }
 }

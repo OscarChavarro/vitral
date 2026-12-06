@@ -34,7 +34,24 @@ private:
         TessCollector() : out(0), mode(GL_TRIANGLES) {}
     };
 
-    static void push3(java::ArrayList<float>& a, float x, float y, float z);
+    static void drawLines(const Matrix4x4d& mvp,
+                          const java::ArrayList<float>& positions,
+                          const java::ArrayList<float>& colors,
+                          float lineWidth, GLuint lineProgramId,
+                          GLuint vaoId, GLuint positionVboId,
+                          GLuint colorVboId);
+    static void drawPoints(const Matrix4x4d& mvp,
+                           const java::ArrayList<float>& positions,
+                           const java::ArrayList<float>& colors,
+                           float pointSize, GLuint lineProgramId,
+                           GLuint vaoId, GLuint positionVboId,
+                           GLuint colorVboId);
+    static void bindLineAttributes(const Matrix4x4d& mvp,
+                                   const java::ArrayList<float>& positions,
+                                   const java::ArrayList<float>& colors,
+                                   GLuint lineProgramId, GLuint vaoId,
+                                   GLuint positionVboId, GLuint colorVboId);
+    static void unbind();
     static void push4(java::ArrayList<float>& a, float x, float y, float z, float w);
     static void toColumnMajor(const Matrix4x4d& m, float out[16]);
     static void tessBegin(GLenum which, void* userData);

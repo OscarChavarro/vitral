@@ -1,8 +1,6 @@
 #ifndef __OPEN_GL_4_VIEWPORT_WINDOW__
 #define __OPEN_GL_4_VIEWPORT_WINDOW__
 
-#include "java/lang/String.h"
-#include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.h"
 
 class Camera;
@@ -12,7 +10,6 @@ class InputGizmo;
 class LabelImageProvider;
 class OpenGL4Gizmo2DDrawListRenderer;
 class RendererConfiguration;
-class RGBAImageUncompressed;
 class RotateGizmo;
 class TranslateGizmo;
 class Viewport;
@@ -30,21 +27,12 @@ C++ counterpart of Java's `Jogl4ViewportWindow`.
 */
 class OpenGL4ViewportWindow {
 private:
-    // Sizes, in pixels, designed for legacy resolutions
-    static const int BASE_TITLE_FONT_SIZE = 14;
-    static const int BASE_TITLE_BORDER_X = 4;
-    static const int BASE_TITLE_BORDER_Y = 1;
-
     ViewportSet* set;
     Viewport* viewport;
     LabelImageProvider* labels;
     ReferenceFrameGizmo referenceFrameGizmo;
 
-    RGBAImageUncompressed* titleImage;
-    java::String title;
-    ColorRgb titleColor;
-    int titleFontSize;
-
+    OpenGL4Gizmo2DDrawListRenderer* titleOverlay;
     OpenGL4Gizmo2DDrawListRenderer* referenceFrameOverlay;
     OpenGL4Gizmo2DDrawListRenderer* translateGizmoOverlay;
     OpenGL4Gizmo2DDrawListRenderer* rotateGizmoOverlay;
@@ -53,9 +41,6 @@ private:
 
     void drawOverlay(OpenGL4Gizmo2DDrawListRenderer* overlay,
                      const Gizmo2DDrawList& list);
-    void drawLabelImage(RGBAImageUncompressed* image, double windowX,
-                        double windowY);
-    void updateTitleImage();
 
     OpenGL4ViewportWindow(const OpenGL4ViewportWindow& other);
     OpenGL4ViewportWindow& operator=(const OpenGL4ViewportWindow& other);

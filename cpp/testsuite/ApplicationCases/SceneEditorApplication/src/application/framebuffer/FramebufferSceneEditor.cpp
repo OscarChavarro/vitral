@@ -25,6 +25,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/gui/dialog/components/DialogFileFilter.h"
+#include "vsdk/toolkit/gui/dialog/runtime/DialogFormLayout.h"
 #include "vsdk/toolkit/gui/dialog/components/DialogTreeNode.h"
 #include "vsdk/toolkit/gui/framebuffer/Framebuffer.h"
 #include "vsdk/toolkit/gui/framebuffer/FramebufferButton.h"
@@ -969,21 +970,11 @@ bool FramebufferSceneEditor::chooseFile(const java::String& title, bool save,
     const WidgetDialog* definition = dialogId != nullptr ?
         model->getI18nContext()->getDialogById(dialogId) : nullptr;
     if ( definition != nullptr ) {
-        const java::ArrayList<WidgetDialogElement>& elements = definition->getElements();
-        for ( long i = 0; i < elements.size(); i++ ) {
-            const WidgetDialogElement& element = elements.get(i);
-            if ( !element.getKind().equals("fileChooser") ) {
-                continue;
-            }
-            // The label of a filter is its description, as in Java.
-            const java::ArrayList<WidgetDialogElement>& filters = element.getChildren();
-            for ( long j = 0; j < filters.size(); j++ ) {
-                const WidgetDialogElement& filter = filters.get(j);
-                if ( filter.getKind().equals("fileFilter") ) {
-                    dialog.addFilter(DialogFileFilter(filter.getBinding(),
-                                                      filter.getLabelKey()));
-                }
-            }
+        // The label of a filter is its description, as in Java.
+        java::ArrayList<DialogFileFilter> filters =
+            DialogFormLayout::collectFileFilters(definition);
+        for ( long i = 0; i < filters.size(); i++ ) {
+            dialog.addFilter(filters.get(i));
         }
     }
     if ( suffix != nullptr ) {

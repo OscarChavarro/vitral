@@ -35,17 +35,9 @@ set(VITRAL_OPENGL1_SOURCES
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ColoredPrimitiveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1GeometryRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1MeshBuilder.cpp
-    src/main/vsdk/toolkit/render/opengl1/surface/OpenGL1SubdividedBezierPatchRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/surface/OpenGL1TriangleMeshRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/surface/OpenGL1TriangleStripMeshRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1HeightFieldSolidRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1ImplicitSolidRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1PlanarHalfSpaceRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1QuadricSurfaceRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1TubeRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1PrismRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1VolumeRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/volume/_OpenGL1SolidBoundaryMeshBuilder.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1MeshRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RendererConfigurationStateSelector.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1BackgroundRenderer.cpp
@@ -64,12 +56,10 @@ set(VITRAL_OPENGL1_SOURCES
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBAImageCompressedRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1LightRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ArrowRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1InputGizmoRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1RayGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1TranslateGizmoRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1CameraControlGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1RotateGizmoRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1ScaleGizmoRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1Gizmo2DDrawListRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/gizmo/OpenGL1Gizmo3DDrawListRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1Polygon2DRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1GluTessellator.cpp
     src/main/vsdk/toolkit/fixtures/OpenGL1SimpleCorridorSample.cpp

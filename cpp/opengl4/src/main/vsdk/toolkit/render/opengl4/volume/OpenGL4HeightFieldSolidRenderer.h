@@ -16,7 +16,7 @@ class SimpleMaterial;
 /**
 Renders a `HeightFieldSolid` with the GL4 pipeline, from the
 `SolidBoundaryTessellator` mesh of its bounds (see
-`_OpenGL4SolidBoundaryMeshBuilder`), cached by `OpenGL4GeometryRenderer`,
+`GeometryTessellator::tessellateSolidBoundary`), cached by `OpenGL4GeometryRenderer`,
 identified by the height field, as they are not edited while shown.
 
 C++ counterpart of Java's `Jogl4HeightFieldSolidRenderer`.
@@ -40,19 +40,6 @@ public:
         const java::ArrayList<Light*>* lights, const SimpleMaterial* material,
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
-
-    /**
-    @param solid a solid
-    @return a string that identifies the mesh of the solid
-    */
-    static java::String meshKey(HeightFieldSolid& solid);
-
-    /**
-    @param solid solid to tessellate
-    @return a new mesh (owned by the caller), or null if the solid can not
-    be tessellated
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(HeightFieldSolid& solid);
 
 private:
     OpenGL4HeightFieldSolidRenderer();

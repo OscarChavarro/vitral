@@ -4,6 +4,7 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/gui/dialog/components/DialogTreeNode.h"
+#include "vsdk/toolkit/gui/dialog/components/DialogTreeRows.h"
 #include "vsdk/toolkit/render/gtk4/Gtk4TreeView.h"
 
 namespace {
@@ -85,8 +86,10 @@ void Gtk4TreeView::buildRows()
         child = next;
     }
     rows.clear();
-    if ( root != nullptr ) {
-        addRows(root, 0);
+    java::ArrayList<DialogTreeRows::Row> shown =
+        DialogTreeRows::flatten(root, &expanded);
+    for ( long i = 0; i < shown.size(); i++ ) {
+        addRow(shown.get(i).getNode(), shown.get(i).getDepth());
     }
     if ( anchor >= static_cast<int>(rows.size()) ) {
         anchor = -1;
@@ -105,42 +108,35 @@ void Gtk4TreeView::buildRows()
     updating = false;
 }
 
-void Gtk4TreeView::addRows(const DialogTreeNode* node, int depth)
+void Gtk4TreeView::addRow(const DialogTreeNode* childNode, int depth)
 {
-    const java::ArrayList<DialogTreeNode>& children = node->getChildren();
-    for ( size_t i = 0; i < children.size(); i++ ) {
-        const DialogTreeNode* childNode = &children.get(i);
-        GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
-        gtk_widget_set_margin_start(box, depth * INDENT);
-        // Expansion triangle (down when expanded), or a space of its size
-        GtkWidget* toggle = gtk_label_new(
-            childNode->getChildren().isEmpty() ? "" :
-            expanded.contains(childNode) ? "\xe2\x96\xbc" : "\xe2\x96\xb6");
-        gtk_widget_set_size_request(toggle, INDENT, -1);
-        gtk_widget_add_css_class(toggle, "dim-label");
-        if ( !childNode->getChildren().isEmpty() ) {
-            // A click over it expands or collapses (see primaryPressed)
-            g_object_set_data(G_OBJECT(toggle), NODE_KEY,
-                              const_cast<DialogTreeNode*>(childNode));
-        }
-        gtk_box_append(GTK_BOX(box), toggle);
-        GtkWidget* label = gtk_label_new(childNode->getLabel().c_str());
-        gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
-        gtk_box_append(GTK_BOX(box), label);
-
-        GtkWidget* row = gtk_list_box_row_new();
-        gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), box);
-        // Focusable rows make the list select the first one when the
-        // window gives it the focus; the list itself takes the keys
-        gtk_widget_set_focusable(row, FALSE);
-        g_object_set_data(G_OBJECT(row), NODE_KEY,
+    GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
+    gtk_widget_set_margin_start(box, depth * INDENT);
+    // Expansion triangle (down when expanded), or a space of its size
+    GtkWidget* toggle = gtk_label_new(
+        childNode->getChildren().isEmpty() ? "" :
+        expanded.contains(childNode) ? "\xe2\x96\xbc" : "\xe2\x96\xb6");
+    gtk_widget_set_size_request(toggle, INDENT, -1);
+    gtk_widget_add_css_class(toggle, "dim-label");
+    if ( !childNode->getChildren().isEmpty() ) {
+        // A click over it expands or collapses (see primaryPressed)
+        g_object_set_data(G_OBJECT(toggle), NODE_KEY,
                           const_cast<DialogTreeNode*>(childNode));
-        gtk_list_box_append(GTK_LIST_BOX(list), row);
-        rows.add(row);
-        if ( expanded.contains(childNode) ) {
-            addRows(childNode, depth + 1);
-        }
     }
+    gtk_box_append(GTK_BOX(box), toggle);
+    GtkWidget* label = gtk_label_new(childNode->getLabel().c_str());
+    gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
+    gtk_box_append(GTK_BOX(box), label);
+
+    GtkWidget* row = gtk_list_box_row_new();
+    gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), box);
+    // Focusable rows make the list select the first one when the
+    // window gives it the focus; the list itself takes the keys
+    gtk_widget_set_focusable(row, FALSE);
+    g_object_set_data(G_OBJECT(row), NODE_KEY,
+                      const_cast<DialogTreeNode*>(childNode));
+    gtk_list_box_append(GTK_LIST_BOX(list), row);
+    rows.add(row);
 }
 
 const DialogTreeNode* Gtk4TreeView::nodeOf(GtkListBoxRow* row)

@@ -4,47 +4,59 @@ import type { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
 import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { Vector4Dd } from "../../common/linealAlgebra/Vector4Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
+import { HomogeneousClipper } from "../HomogeneousClipper.js";
 import type { Gizmo2DDrawList } from "./Gizmo2DDrawList.js";
+import type { GizmoPrimitiveSink } from "./GizmoPrimitiveSink.js";
 
 /**
 Port of `vsdk.toolkit.render.gizmo.Gizmo2DProjector`.
 
 Geometric stage of the 2D gizmo pipeline [FOLE1992].6: takes the world space
-primitives the gizmos build for the OpenGL renderers (triangle strips, fans,
-segments, see `GizmoSolidTessellator`), transforms them with the projection
-matrix of a camera, clips them in homogeneous coordinates against the six
-planes `-w <= x, y, z <= w` (Sutherland-Hodgman for polygons) and maps the
-result to the pixels of the viewport of the camera, adding them to a
-`Gizmo2DDrawList`.
+primitives the 3D painters of the gizmos build (triangle strips, fans,
+segments, see `GizmoPrimitiveSink`), transforms them with the projection
+matrix of a camera, clips them in homogeneous coordinates (see
+`HomogeneousClipper`) and maps the result to the pixels of the viewport of
+the camera, adding them to a `Gizmo2DDrawList`.
 
 Pixels have the origin at the upper left corner of the viewport and grow
 downwards; the viewport size is the one of the camera (see
 `Camera.updateViewportResize`).
-*/
-export class Gizmo2DProjector {
-    private static readonly CLIP_PLANES: readonly (readonly number[])[] = [
-        [1.0, 0.0, 0.0, 1.0],
-        [-1.0, 0.0, 0.0, 1.0],
-        [0.0, 1.0, 0.0, 1.0],
-        [0.0, -1.0, 0.0, 1.0],
-        [0.0, 0.0, 1.0, 1.0],
-        [0.0, 0.0, -1.0, 1.0],
-    ];
 
+Java's two constructors are one: `new Gizmo2DProjector(camera, list)` and
+`new Gizmo2DProjector(projection, width, height, list)`.
+*/
+export class Gizmo2DProjector implements GizmoPrimitiveSink {
     private readonly projection: Matrix4x4d;
     private readonly width: number;
     private readonly height: number;
     private readonly gizmo2DDrawList: Gizmo2DDrawList;
 
     /**
-    @param camera camera viewing the gizmo, with its viewport size updated
+    @param camera camera viewing the gizmo, with its viewport size updated,
+    or the matrix that takes the primitives to clip space, followed by the
+    width and height of the viewport, in pixels
     @param gizmo2DDrawList list receiving the projected primitives
     */
-    public constructor(camera: Camera, gizmo2DDrawList: Gizmo2DDrawList) {
-        this.projection = camera.calculateProjectionMatrix();
-        this.width = camera.getViewportXSize();
-        this.height = camera.getViewportYSize();
-        this.gizmo2DDrawList = gizmo2DDrawList;
+    public constructor(camera: Camera, gizmo2DDrawList: Gizmo2DDrawList);
+    public constructor(projection: Matrix4x4d, width: number, height: number, gizmo2DDrawList: Gizmo2DDrawList);
+    public constructor(
+        a: Camera | Matrix4x4d,
+        b: Gizmo2DDrawList | number,
+        height?: number,
+        gizmo2DDrawList?: Gizmo2DDrawList,
+    ) {
+        if (typeof b !== "number") {
+            const camera = a as Camera;
+            this.projection = camera.calculateProjectionMatrix();
+            this.width = camera.getViewportXSize();
+            this.height = camera.getViewportYSize();
+            this.gizmo2DDrawList = b;
+        } else {
+            this.projection = a as Matrix4x4d;
+            this.width = b;
+            this.height = height!;
+            this.gizmo2DDrawList = gizmo2DDrawList!;
+        }
     }
 
     public getGizmo2DDrawList(): Gizmo2DDrawList {
@@ -62,13 +74,10 @@ export class Gizmo2DProjector {
         for (const v of vertices) {
             polygon.push(this.projection.multiply(new Vector4Dd(v)));
         }
-        for (const plane of Gizmo2DProjector.CLIP_PLANES) {
-            polygon = Gizmo2DProjector.clip(polygon, plane);
-            if (polygon.length < 3) {
-                return;
-            }
+        polygon = HomogeneousClipper.clipPolygon(polygon);
+        if (polygon.length === 0) {
+            return;
         }
-
         const n = polygon.length;
         const x: number[] = new Array<number>(n);
         const y: number[] = new Array<number>(n);
@@ -134,31 +143,15 @@ export class Gizmo2DProjector {
     @param depthBias added to its depth (negative is towards the viewer)
     */
     public addSegment(p0: Vector3Dd, p1: Vector3Dd, color: ColorRgb, lineWidth: number, depthBias: number): void {
-        let start = this.projection.multiply(new Vector4Dd(p0));
-        let end = this.projection.multiply(new Vector4Dd(p1));
-
-        for (const plane of Gizmo2DProjector.CLIP_PLANES) {
-            const d0 = Gizmo2DProjector.evaluate(plane, start);
-            const d1 = Gizmo2DProjector.evaluate(plane, end);
-
-            if (d0 < 0.0 && d1 < 0.0) {
-                return;
-            }
-            if (d0 < 0.0 || d1 < 0.0) {
-                const denominator = d0 - d1;
-                if (Math.abs(denominator) < VSDK.EPSILON) {
-                    return;
-                }
-                const intersection = Gizmo2DProjector.interpolate(start, end, d0 / denominator);
-                if (d0 < 0.0) {
-                    start = intersection;
-                } else {
-                    end = intersection;
-                }
-            }
+        const clipped = HomogeneousClipper.clipSegment(
+            this.projection.multiply(new Vector4Dd(p0)),
+            this.projection.multiply(new Vector4Dd(p1)),
+        );
+        if (clipped === null) {
+            return;
         }
-        const a = start.dividedByW();
-        const b = end.dividedByW();
+        const a = clipped[0]!.dividedByW();
+        const b = clipped[1]!.dividedByW();
         this.gizmo2DDrawList.addLine(
             this.toPixelX(a.x()),
             this.toPixelY(a.y()),
@@ -194,37 +187,5 @@ export class Gizmo2DProjector {
 
     private toPixelY(ndcY: number): number {
         return ((1.0 - ndcY) / 2.0) * this.height;
-    }
-
-    /**
-    Sutherland-Hodgman clipping of a polygon against one plane of the
-    homogeneous view volume.
-    */
-    private static clip(polygon: Vector4Dd[], plane: readonly number[]): Vector4Dd[] {
-        const result: Vector4Dd[] = [];
-        const n = polygon.length;
-
-        for (let i = 0; i < n; i++) {
-            const current = polygon[i]!;
-            const next = polygon[(i + 1) % n]!;
-            const dc = Gizmo2DProjector.evaluate(plane, current);
-            const dn = Gizmo2DProjector.evaluate(plane, next);
-
-            if (dc >= 0.0) {
-                result.push(current);
-            }
-            if (dc >= 0.0 !== dn >= 0.0) {
-                result.push(Gizmo2DProjector.interpolate(current, next, dc / (dc - dn)));
-            }
-        }
-        return result;
-    }
-
-    private static interpolate(a: Vector4Dd, b: Vector4Dd, t: number): Vector4Dd {
-        return a.multiply(1.0 - t).add(b.multiply(t));
-    }
-
-    private static evaluate(plane: readonly number[], point: Vector4Dd): number {
-        return plane[0]! * point.x() + plane[1]! * point.y() + plane[2]! * point.z() + plane[3]! * point.w();
     }
 }

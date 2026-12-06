@@ -1,5 +1,6 @@
 import {
   InfinitePlane,
+  type LabelImageProvider,
   Light,
   LightGizmoStyle,
   RayGizmo,
@@ -8,13 +9,12 @@ import {
 } from '@vitral/base';
 import {
   WebGLCameraRenderer,
-  WebGLInfinitePlaneGizmoRenderer,
+  WebGLGizmo3DDrawListRenderer,
   WebGLLightRenderer,
   WebGLRayGizmoRenderer,
   WebGLRendererConfigurationShaderSelector,
   WebGLSolidTextureRenderer,
   WebGLViewportWindow,
-  type WebGLLabelImageProvider,
 } from '@vitral/webgl';
 import { OperationMode } from '../model/operation-mode';
 import type { SolidTextureModel } from '../model/solid-texture-model';
@@ -61,7 +61,7 @@ export class WebGLDebuggerRenderer {
 
   constructor(
     private readonly model: SolidTextureModel,
-    labelImageProvider: WebGLLabelImageProvider,
+    labelImageProvider: LabelImageProvider,
   ) {
     this.viewportSet = new ViewportSet();
     this.viewport = new Viewport();
@@ -133,7 +133,7 @@ export class WebGLDebuggerRenderer {
     WebGLRendererConfigurationShaderSelector.dispose(gl);
     WebGLCameraRenderer.dispose(gl);
     WebGLRayGizmoRenderer.dispose(gl);
-    WebGLInfinitePlaneGizmoRenderer.dispose(gl);
+    WebGLGizmo3DDrawListRenderer.dispose(gl);
     this.hudRenderer.dispose(gl);
     this.planesRenderer.dispose(gl);
     this.solidTextureRenderer.dispose(gl);
@@ -177,7 +177,7 @@ export class WebGLDebuggerRenderer {
       await this.viewportWindow.drawInputGizmo(gl, rayGizmo.getInputGizmo());
     }
 
-    await WebGLInfinitePlaneGizmoRenderer.draw(
+    await WebGLGizmo3DDrawListRenderer.drawInfinitePlaneGizmo(
       gl,
       this.model.getInfinitePlaneGizmo(),
       this.model.getCamera(),

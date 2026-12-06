@@ -2,7 +2,6 @@ package vsdk.toolkit.render.jogl.surface;
 
 import static vsdk.toolkit.render.jogl.Jogl4ShaderUniforms.*;
 import java.nio.FloatBuffer;
-import java.util.ArrayList;
 
 import com.jogamp.common.nio.Buffers;
 import com.jogamp.opengl.GL4;
@@ -16,11 +15,16 @@ import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.media.Image;
+import vsdk.toolkit.render.Md2FrameBuilder;
 import vsdk.toolkit.render.jogl.Jogl4RendererConfigurationShaderSelector;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
 
+/**
+Draws the current pose of an animated `Md2Mesh` (built by
+`Md2FrameBuilder`) with the GL4 pipeline: surfaces, wires and points.
+*/
 public class Jogl4Md2MeshRenderer extends Jogl4Renderer
 {
     private static final float SURFACE_POLYGON_OFFSET_FACTOR = 1.0f;
@@ -69,8 +73,8 @@ public class Jogl4Md2MeshRenderer extends Jogl4Renderer
         }
         initGL(gl, md2Mesh);
 
-        InterpolatedFrame frame = buildFrame(md2Mesh);
-        if ( frame == null || frame.positions.length == 0 ) {
+        Md2FrameBuilder.Frame frame = Md2FrameBuilder.buildFrame(md2Mesh);
+        if ( frame == null || frame.getVertexCount() == 0 ) {
             return;
         }
         uploadFrame(gl, frame);
@@ -250,16 +254,16 @@ public class Jogl4Md2MeshRenderer extends Jogl4Renderer
         return textureId;
     }
 
-    private static void uploadFrame(GL4 gl, InterpolatedFrame frame)
+    private static void uploadFrame(GL4 gl, Md2FrameBuilder.Frame frame)
     {
-        vertexCount = frame.positions.length / 3;
+        vertexCount = frame.getPositions().length / 3;
         gl.glBindVertexArray(vaoId);
 
         gl.glBindBuffer(GL4.GL_ARRAY_BUFFER, positionVboId);
         gl.glBufferData(
             GL4.GL_ARRAY_BUFFER,
-            (long)frame.positions.length * Float.BYTES,
-            toBuffer(frame.positions),
+            (long)frame.getPositions().length * Float.BYTES,
+            toBuffer(frame.getPositions()),
             GL4.GL_STREAM_DRAW);
         gl.glEnableVertexAttribArray(0);
         gl.glVertexAttribPointer(0, 3, GL4.GL_FLOAT, false, 0, 0L);
@@ -267,8 +271,8 @@ public class Jogl4Md2MeshRenderer extends Jogl4Renderer
         gl.glBindBuffer(GL4.GL_ARRAY_BUFFER, normalVboId);
         gl.glBufferData(
             GL4.GL_ARRAY_BUFFER,
-            (long)frame.normals.length * Float.BYTES,
-            toBuffer(frame.normals),
+            (long)frame.getNormals().length * Float.BYTES,
+            toBuffer(frame.getNormals()),
             GL4.GL_STREAM_DRAW);
         gl.glEnableVertexAttribArray(1);
         gl.glVertexAttribPointer(1, 3, GL4.GL_FLOAT, false, 0, 0L);
@@ -276,8 +280,8 @@ public class Jogl4Md2MeshRenderer extends Jogl4Renderer
         gl.glBindBuffer(GL4.GL_ARRAY_BUFFER, uvVboId);
         gl.glBufferData(
             GL4.GL_ARRAY_BUFFER,
-            (long)frame.uvs.length * Float.BYTES,
-            toBuffer(frame.uvs),
+            (long)frame.getUvs().length * Float.BYTES,
+            toBuffer(frame.getUvs()),
             GL4.GL_STREAM_DRAW);
         gl.glEnableVertexAttribArray(2);
         gl.glVertexAttribPointer(2, 2, GL4.GL_FLOAT, false, 0, 0L);
@@ -296,146 +300,5 @@ public class Jogl4Md2MeshRenderer extends Jogl4Renderer
         gl.glBindVertexArray(vaoId);
         gl.glDrawArrays(GL4.GL_TRIANGLES, 0, vertexCount);
         gl.glBindVertexArray(0);
-    }
-
-    private static InterpolatedFrame buildFrame(Md2Mesh md2Mesh)
-    {
-        if ( md2Mesh.frameVertices.isEmpty() || md2Mesh.frameNormalIndices.isEmpty() ) {
-            return null;
-        }
-
-        float[][] normalsTable = Md2Mesh.anorms;
-        short[] animStartEnd = new short[2];
-        md2Mesh.returnStartEndAnim(md2Mesh.getCurrentAnimationInd(), animStartEnd);
-        float frameTimeSeg = md2Mesh.getFrameTimeSeg();
-        float elapsedTimeSeg = md2Mesh.getElapsedTimeSeg();
-        float t = elapsedTimeSeg / frameTimeSeg;
-        int length = (animStartEnd[1] - animStartEnd[0] + 1);
-        if ( length <= 0 ) {
-            length = 1;
-        }
-        int frame = ((int)t % length) + animStartEnd[0];
-        t = t - (int)t;
-        int nextFrame = (frame == animStartEnd[1]) ? animStartEnd[0] : frame + 1;
-
-        float[] verts = md2Mesh.frameVertices.get(frame);
-        float[] nextVerts = md2Mesh.frameVertices.get(nextFrame);
-        short[] normalIdx = md2Mesh.frameNormalIndices.get(frame);
-        short[] nextNormalIdx = md2Mesh.frameNormalIndices.get(nextFrame);
-
-        ArrayList<Float> positionsList = new ArrayList<Float>();
-        ArrayList<Float> normalsList = new ArrayList<Float>();
-        ArrayList<Float> uvsList = new ArrayList<Float>();
-
-        if ( !md2Mesh.glCmdVertIndexStrip.isEmpty() || !md2Mesh.glCmdVertIndexFan.isEmpty() ) {
-            for ( int i = 0; i < md2Mesh.glCmdVertIndexStrip.size(); i++ ) {
-                int[] strip = md2Mesh.glCmdVertIndexStrip.get(i);
-                float[] stripUv = md2Mesh.glCmdTexCoordsStrip.get(i);
-                for ( int j = 2; j < strip.length; j++ ) {
-                    int ia;
-                    int ib;
-                    int ic = j;
-                    if ( (j & 1) == 0 ) {
-                        ia = j - 2;
-                        ib = j - 1;
-                    }
-                    else {
-                        ia = j - 1;
-                        ib = j - 2;
-                    }
-                    appendVertex(positionsList, normalsList, uvsList,
-                        strip[ia], stripUv[ia * 2], stripUv[ia * 2 + 1],
-                        verts, nextVerts, normalIdx, nextNormalIdx, normalsTable, t);
-                    appendVertex(positionsList, normalsList, uvsList,
-                        strip[ib], stripUv[ib * 2], stripUv[ib * 2 + 1],
-                        verts, nextVerts, normalIdx, nextNormalIdx, normalsTable, t);
-                    appendVertex(positionsList, normalsList, uvsList,
-                        strip[ic], stripUv[ic * 2], stripUv[ic * 2 + 1],
-                        verts, nextVerts, normalIdx, nextNormalIdx, normalsTable, t);
-                }
-            }
-            for ( int i = 0; i < md2Mesh.glCmdVertIndexFan.size(); i++ ) {
-                int[] fan = md2Mesh.glCmdVertIndexFan.get(i);
-                float[] fanUv = md2Mesh.glCmdTexCoordsFan.get(i);
-                for ( int j = 2; j < fan.length; j++ ) {
-                    appendVertex(positionsList, normalsList, uvsList,
-                        fan[0], fanUv[0], fanUv[1],
-                        verts, nextVerts, normalIdx, nextNormalIdx, normalsTable, t);
-                    appendVertex(positionsList, normalsList, uvsList,
-                        fan[j - 1], fanUv[(j - 1) * 2], fanUv[(j - 1) * 2 + 1],
-                        verts, nextVerts, normalIdx, nextNormalIdx, normalsTable, t);
-                    appendVertex(positionsList, normalsList, uvsList,
-                        fan[j], fanUv[j * 2], fanUv[j * 2 + 1],
-                        verts, nextVerts, normalIdx, nextNormalIdx, normalsTable, t);
-                }
-            }
-        }
-        else {
-            int triCount = md2Mesh.numTriangles;
-            for ( int i = 0; i < triCount; i++ ) {
-                for ( int j = 0; j < 3; j++ ) {
-                    int vIndex = md2Mesh.triangles[i * 2][j];
-                    int tIndex = md2Mesh.triangles[i * 2 + 1][j];
-                    int ti2 = tIndex * 2;
-                    appendVertex(positionsList, normalsList, uvsList,
-                        vIndex, md2Mesh.texCoords[ti2], md2Mesh.texCoords[ti2 + 1],
-                        verts, nextVerts, normalIdx, nextNormalIdx, normalsTable, t);
-                }
-            }
-        }
-
-        float[] positions = toFloatArray(positionsList);
-        float[] normals = toFloatArray(normalsList);
-        float[] uvs = toFloatArray(uvsList);
-
-        InterpolatedFrame out = new InterpolatedFrame();
-        out.positions = positions;
-        out.normals = normals;
-        out.uvs = uvs;
-        return out;
-    }
-
-    private static void appendVertex(
-        ArrayList<Float> positionsList,
-        ArrayList<Float> normalsList,
-        ArrayList<Float> uvsList,
-        int vIndex,
-        float u,
-        float v,
-        float[] verts,
-        float[] nextVerts,
-        short[] normalIdx,
-        short[] nextNormalIdx,
-        float[][] normalsTable,
-        float t)
-    {
-        int vi3 = vIndex * 3;
-        positionsList.add(verts[vi3] + t * (nextVerts[vi3] - verts[vi3]));
-        positionsList.add(verts[vi3 + 1] + t * (nextVerts[vi3 + 1] - verts[vi3 + 1]));
-        positionsList.add(verts[vi3 + 2] + t * (nextVerts[vi3 + 2] - verts[vi3 + 2]));
-
-        float[] normal = normalsTable[normalIdx[vIndex]];
-        float[] normalN = normalsTable[nextNormalIdx[vIndex]];
-        normalsList.add(normal[0] + t * (normalN[0] - normal[0]));
-        normalsList.add(normal[1] + t * (normalN[1] - normal[1]));
-        normalsList.add(normal[2] + t * (normalN[2] - normal[2]));
-
-        uvsList.add(u);
-        uvsList.add(1.0f - v);
-    }
-
-    private static float[] toFloatArray(ArrayList<Float> list)
-    {
-        float[] out = new float[list.size()];
-        for ( int i = 0; i < list.size(); i++ ) {
-            out[i] = list.get(i);
-        }
-        return out;
-    }
-
-    private static final class InterpolatedFrame {
-        private float[] positions;
-        private float[] normals;
-        private float[] uvs;
     }
 }

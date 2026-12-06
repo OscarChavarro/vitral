@@ -1,13 +1,13 @@
 import {
     Camera,
     ColorRgb,
-    LightGizmoOmniBillboard,
+    Gizmo3DDrawList,
+    LightGizmo3DPainter,
     LightGizmoStyle,
     Light,
     Matrix4x4d,
     PointLight,
     Vector3Dd,
-    type Calligraphic2DBuffer,
 } from "@vitral/base";
 import { WebGLLineRenderer } from "./WebGLLineRenderer.js";
 import { _WebGLContextCache } from "./_WebGLContextCache.js";
@@ -38,9 +38,6 @@ draws into, so `WebGL2RenderingContext` is already the narrowed type.
 */
 export class WebGLLightRenderer {
     private static readonly activeLights = new _WebGLContextCache<Map<number, Light>>();
-    private static readonly SELECTED_COLOR: ColorRgb = new ColorRgb(1, 1, 0);
-    private static readonly LINE_WIDTH: number = 2.0;
-    private static readonly SELECTED_LINE_WIDTH: number = 4.0;
     private static scale = 1.0;
 
     private constructor() {}
@@ -86,13 +83,28 @@ export class WebGLLightRenderer {
         if (light === null) {
             return;
         }
+        const viewport = gl.getParameter(gl.VIEWPORT) as Int32Array;
+        const viewportWidth: number = Math.max(viewport[2] ?? 1, 1);
+        const viewportHeight: number = Math.max(viewport[3] ?? 1, 1);
+        let modelViewProjection: Matrix4x4d = Matrix4x4d.identityMatrix();
 
-        if (lightGizmoStyle === LightGizmoStyle.OMNI_BILLBOARD) {
-            await WebGLLightRenderer.drawOmniBillboard(gl, light, camera, selected);
-            return;
+        if (camera !== null) {
+            camera.updateViewportResize(viewportWidth, viewportHeight);
+            modelViewProjection = camera.calculateProjectionMatrix();
         }
+        const lines = new Gizmo3DDrawList();
 
-        await WebGLLightRenderer.drawCross(gl, light, camera, selected);
+        LightGizmo3DPainter.paint(
+            lines,
+            light,
+            camera,
+            lightGizmoStyle,
+            selected,
+            viewportWidth,
+            viewportHeight,
+            WebGLLightRenderer.scale,
+        );
+        await WebGLLineRenderer.drawLineList(gl, modelViewProjection, lines);
     }
 
     public static getScale(): number {
@@ -114,190 +126,6 @@ export class WebGLLightRenderer {
             out.push(light.copy());
         }
         return out;
-    }
-
-    private static async drawCross(
-        gl: WebGL2RenderingContext,
-        light: Light,
-        camera: Camera | null,
-        selected: boolean,
-    ): Promise<void> {
-        const viewport = gl.getParameter(gl.VIEWPORT) as Int32Array;
-
-        const viewportWidth: number = Math.max(viewport[2] ?? 1, 1);
-        const viewportHeight: number = Math.max(viewport[3] ?? 1, 1);
-
-        let modelViewProjection: Matrix4x4d = Matrix4x4d.identityMatrix();
-        if (camera !== null) {
-            camera.updateViewportResize(viewportWidth, viewportHeight);
-            modelViewProjection = camera.calculateProjectionMatrix();
-        }
-
-        const halfAxisLength: number =
-            WebGLLightRenderer.calculateHalfAxisLength(light, camera, viewportWidth, viewportHeight) *
-            WebGLLightRenderer.scale;
-
-        const p: Vector3Dd = light.getPosition();
-        const c: ColorRgb = selected ? WebGLLightRenderer.SELECTED_COLOR : light.getEmission();
-
-        const px: number = p.x();
-        const py: number = p.y();
-        const pz: number = p.z();
-        const d: number = halfAxisLength;
-
-        const positions = new Float32Array([
-            px - d,
-            py,
-            pz,
-            px + d,
-            py,
-            pz,
-
-            px,
-            py - d,
-            pz,
-            px,
-            py + d,
-            pz,
-
-            px,
-            py,
-            pz - d,
-            px,
-            py,
-            pz + d,
-        ]);
-
-        const colors: Float32Array = WebGLLightRenderer.buildUniformColorArray(c, positions.length / 3);
-
-        await WebGLLineRenderer.drawLines(
-            gl,
-            modelViewProjection,
-            positions,
-            colors,
-            selected ? WebGLLightRenderer.SELECTED_LINE_WIDTH : WebGLLightRenderer.LINE_WIDTH,
-        );
-    }
-
-    private static async drawOmniBillboard(
-        gl: WebGL2RenderingContext,
-        light: Light,
-        camera: Camera | null,
-        selected: boolean,
-    ): Promise<void> {
-        const viewport = gl.getParameter(gl.VIEWPORT) as Int32Array;
-
-        const viewportWidth: number = Math.max(viewport[2] ?? 1, 1);
-        const viewportHeight: number = Math.max(viewport[3] ?? 1, 1);
-
-        if (camera === null) {
-            await WebGLLightRenderer.drawCross(gl, light, null, selected);
-            return;
-        }
-
-        camera.updateViewportResize(viewportWidth, viewportHeight);
-        const modelViewProjection: Matrix4x4d = camera.calculateProjectionMatrix();
-
-        const worldHalfSize: number =
-            WebGLLightRenderer.calculateHalfAxisLength(light, camera, viewportWidth, viewportHeight) *
-            WebGLLightRenderer.scale;
-        const worldFullSize: number = 2.0 * worldHalfSize;
-
-        const lightPosition: Vector3Dd = light.getPosition();
-        const right: Vector3Dd = camera.getLeft().multiply(-1.0).normalized();
-        const up: Vector3Dd = camera.getUp().normalized();
-
-        const pattern: Calligraphic2DBuffer = LightGizmoOmniBillboard.createLinePattern();
-
-        const lineCount: number = pattern.getNumLines();
-        if (lineCount <= 0) {
-            return;
-        }
-
-        const positions = new Float32Array(lineCount * 2 * 3);
-        let write = 0;
-        for (let i = 0; i < lineCount; i++) {
-            const line: readonly Vector3Dd[] = pattern.get2DLine(i);
-
-            const p0: Vector3Dd = WebGLLightRenderer.mapPatternPointToWorld(
-                line[0]!,
-                lightPosition,
-                right,
-                up,
-                worldFullSize,
-            );
-            const p1: Vector3Dd = WebGLLightRenderer.mapPatternPointToWorld(
-                line[1]!,
-                lightPosition,
-                right,
-                up,
-                worldFullSize,
-            );
-
-            positions[write++] = p0.x();
-            positions[write++] = p0.y();
-            positions[write++] = p0.z();
-            positions[write++] = p1.x();
-            positions[write++] = p1.y();
-            positions[write++] = p1.z();
-        }
-
-        const colors: Float32Array = WebGLLightRenderer.buildUniformColorArray(
-            selected ? WebGLLightRenderer.SELECTED_COLOR : light.getEmission(),
-            positions.length / 3,
-        );
-        await WebGLLineRenderer.drawLines(
-            gl,
-            modelViewProjection,
-            positions,
-            colors,
-            selected ? WebGLLightRenderer.SELECTED_LINE_WIDTH : WebGLLightRenderer.LINE_WIDTH,
-        );
-    }
-
-    private static mapPatternPointToWorld(
-        point: Vector3Dd,
-        center: Vector3Dd,
-        right: Vector3Dd,
-        up: Vector3Dd,
-        worldSize: number,
-    ): Vector3Dd {
-        const localX: number = (point.x() - 0.5) * worldSize;
-        const localY: number = (point.y() - 0.5) * worldSize;
-
-        const rightContribution: Vector3Dd = right.multiply(localX);
-        const upContribution: Vector3Dd = up.multiply(localY);
-
-        return center.add(rightContribution).add(upContribution);
-    }
-
-    private static buildUniformColorArray(c: ColorRgb, vertexCount: number): Float32Array {
-        const cr: number = c.r();
-        const cg: number = c.g();
-        const cb: number = c.b();
-
-        const colors = new Float32Array(vertexCount * 3);
-        for (let i = 0; i < vertexCount; i++) {
-            const base: number = i * 3;
-            colors[base] = cr;
-            colors[base + 1] = cg;
-            colors[base + 2] = cb;
-        }
-        return colors;
-    }
-
-    private static calculateHalfAxisLength(
-        light: Light,
-        camera: Camera | null,
-        viewportWidth: number,
-        viewportHeight: number,
-    ): number {
-        return LightGizmoOmniBillboard.calculateWorldHalfSize(
-            camera,
-            light.getPosition(),
-            viewportWidth,
-            viewportHeight,
-        );
     }
 
     private static defaultLight(): Light {

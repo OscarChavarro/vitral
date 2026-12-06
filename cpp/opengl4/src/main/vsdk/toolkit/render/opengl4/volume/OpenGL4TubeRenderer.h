@@ -8,14 +8,13 @@
 
 class Camera;
 class Light;
-class OpenGL4MeshBuilder;
 class RGBImageUncompressed;
 class RendererConfiguration;
 class SimpleMaterial;
 class Tube;
 
 /**
-Renders a `Tube` with the GL4 pipeline: it is tessellated by `buildMesh` into
+Renders a `Tube` with the GL4 pipeline: it is tessellated by `GeometryTessellator` into
 its external wall, its internal wall (with normals towards the axis) and its
 annular caps, and the mesh is cached by `OpenGL4GeometryRenderer`, identified by
 the parameters of the tube. A washer (height 0) is a double sided annulus.
@@ -24,9 +23,6 @@ C++ counterpart of Java's `Jogl4TubeRenderer`.
 */
 class OpenGL4TubeRenderer {
 public:
-    /// Divisions around the axis
-    static const int SLICES = 32;
-
     /**
     Draws the tube, with the passes selected by the configuration (see
     `OpenGL4MeshRenderer`).
@@ -45,28 +41,8 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param tube a tube
-    @return a string that identifies the mesh of the tube
-    */
-    static java::String meshKey(const Tube& tube);
-
-    /**
-    @param tube tube to tessellate
-    @return a new mesh (owned by the caller) of the walls and the caps of the
-    tube
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(const Tube& tube);
-
 private:
     OpenGL4TubeRenderer();
-
-    /**
-    The internal wall faces the axis: its quads go clockwise seen from
-    outside the hole, with normals pointing to the axis.
-    */
-    static void addInternalWall(OpenGL4MeshBuilder& builder, double r,
-        double h);
 };
 
 #endif

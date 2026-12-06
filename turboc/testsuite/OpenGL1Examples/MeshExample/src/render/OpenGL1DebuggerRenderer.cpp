@@ -33,7 +33,7 @@ const float OpenGL1DebuggerRenderer::LINE_POLYGON_OFFSET_FACTOR = -1.0f;
 const float OpenGL1DebuggerRenderer::LINE_POLYGON_OFFSET_UNITS = -1.0f;
 
 OpenGL1DebuggerRenderer::OpenGL1DebuggerRenderer(
-    MeshModel* model, OpenGL1LabelImageProvider* labelImageProvider)
+    MeshModel* model, LabelImageProvider* labelImageProvider)
     : model(model)
 {
     viewportSet = new ViewportSet();

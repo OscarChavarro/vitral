@@ -13,7 +13,6 @@ import vsdk.toolkit.media.Image;
 
 // VitralSDK classes
 import vsdk.toolkit.render.RenderingElement;
-import static vsdk.toolkit.render.jogl.Jogl2HudIconRenderer.activateDefaultTextureParameters;
 
 /**
 The Jogl2Renderer abstract class provides an interface for Jogl*Renderer

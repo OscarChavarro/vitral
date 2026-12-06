@@ -9,14 +9,12 @@
 class Box;
 class Camera;
 class Light;
-class OpenGL4MeshBuilder;
 class RGBImageUncompressed;
 class RendererConfiguration;
 class SimpleMaterial;
-class Vector3Dd;
 
 /**
-Renders a `Box` with the GL4 pipeline: it is tessellated by `buildMesh`
+Renders a `Box` with the GL4 pipeline: it is tessellated by `GeometryTessellator`
 into its six faces, with the texture layout of `Jogl2BoxRenderer`, and the
 mesh is cached by `OpenGL4GeometryRenderer`, identified by the size of the
 box.
@@ -43,30 +41,8 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param box a box
-    @return a string that identifies the mesh of the box
-    */
-    static java::String meshKey(const Box& box);
-
-    /**
-    @param box box to tessellate
-    @return a new mesh (owned by the caller), or null if the box can not
-    be tessellated
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(const Box& box);
-
 private:
     OpenGL4BoxRenderer();
-
-    /**
-    Adds a face whose vertices are given in the order upper left, lower left,
-    lower right, upper right as seen from outside (the Jogl2 texture layout),
-    and which is wound so its front side looks outside.
-    */
-    static void addFace(OpenGL4MeshBuilder& builder, const Vector3Dd& n,
-        const Vector3Dd& a, const Vector3Dd& b, const Vector3Dd& c,
-        const Vector3Dd& d);
 };
 
 #endif

@@ -54,7 +54,8 @@ public class Jogl2Gizmo3DDrawListRenderer extends Jogl2Renderer
         boolean translucentPass = false;
 
         gl.glPushAttrib(GL2.GL_ENABLE_BIT | GL2.GL_COLOR_BUFFER_BIT |
-            GL2.GL_DEPTH_BUFFER_BIT | GL2.GL_LINE_BIT | GL2.GL_POLYGON_BIT);
+            GL2.GL_DEPTH_BUFFER_BIT | GL2.GL_LINE_BIT | GL2.GL_POINT_BIT |
+            GL2.GL_POLYGON_BIT);
         gl.glDisable(GL2.GL_LIGHTING);
         gl.glDisable(GL.GL_TEXTURE_2D);
         gl.glDisable(GL.GL_CULL_FACE);
@@ -81,6 +82,9 @@ public class Jogl2Gizmo3DDrawListRenderer extends Jogl2Renderer
             if ( p.getKind() == Gizmo3DDrawList.Kind.LINES ) {
                 gl.glLineWidth((float)p.getLineWidth());
             }
+            else if ( p.getKind() == Gizmo3DDrawList.Kind.POINTS ) {
+                gl.glPointSize((float)p.getPointSize());
+            }
             gl.glBegin(primitiveType(p.getKind()));
             for ( int i = 0; i < p.getNumberOfVertices(); i++ ) {
                 ColorRgb c = p.getColor(i);
@@ -97,6 +101,36 @@ public class Jogl2Gizmo3DDrawListRenderer extends Jogl2Renderer
         gl.glPopAttrib();
     }
 
+    /**
+    Draws the primitives of a list as `draw` does, with the current
+    projection and modelview matrices of OpenGL.
+    @param gl OpenGL context
+    @param list primitives to draw
+    */
+    public static void drawWithCurrentMatrices(GL2 gl, Gizmo3DDrawList list)
+    {
+        if ( gl == null || list == null ) {
+            return;
+        }
+        double[] projection = new double[16];
+        double[] modelView = new double[16];
+
+        gl.glGetDoublev(GL2.GL_PROJECTION_MATRIX, projection, 0);
+        gl.glGetDoublev(GL2.GL_MODELVIEW_MATRIX, modelView, 0);
+        draw(gl, list, fromColumnOrder(projection).multiply(
+            fromColumnOrder(modelView)));
+    }
+
+    private static Matrix4x4d fromColumnOrder(double[] values)
+    {
+        Matrix4x4d m = new Matrix4x4d();
+
+        for ( int i = 0; i < 16; i++ ) {
+            m = m.withVal(i % 4, i / 4, values[i]);
+        }
+        return m;
+    }
+
     private static int primitiveType(Gizmo3DDrawList.Kind kind)
     {
         return switch ( kind ) {
@@ -104,6 +138,7 @@ public class Jogl2Gizmo3DDrawListRenderer extends Jogl2Renderer
             case TRIANGLE_STRIP -> GL.GL_TRIANGLE_STRIP;
             case TRIANGLE_FAN -> GL.GL_TRIANGLE_FAN;
             case LINES -> GL.GL_LINES;
+            case POINTS -> GL.GL_POINTS;
         };
     }
 

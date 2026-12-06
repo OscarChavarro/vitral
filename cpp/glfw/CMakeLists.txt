@@ -8,6 +8,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
     add_compile_options(-fno-fast-math -ffp-contract=off)
 endif()
 
+
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -31,4 +32,11 @@ if(FREETYPE_FOUND)
     target_compile_definitions(vitral_glfw PRIVATE VITRAL_GLFW_WITH_FREETYPE)
 else()
     message(WARNING "FreeType 2 library not found. GLFW text labels will be empty.")
+endif()
+
+if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
+    add_executable(vitral_glfw_tests src/test/GlfwSystemTest.cpp)
+    target_link_libraries(vitral_glfw_tests PRIVATE vitral_glfw vitral_base GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(vitral_glfw_tests)
 endif()

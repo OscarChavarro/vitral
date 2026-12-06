@@ -12,12 +12,11 @@ class QuadricSurface;
 class RGBImageUncompressed;
 class RendererConfiguration;
 class SimpleMaterial;
-class Vector3Dd;
 
 /**
 Renders a `QuadricSurface` with the GL4 pipeline, from the
 `SolidBoundaryTessellator` mesh of its bounds (see
-`_OpenGL4SolidBoundaryMeshBuilder`), cached by `OpenGL4GeometryRenderer`,
+`GeometryTessellator::tessellateSolidBoundary`), cached by `OpenGL4GeometryRenderer`,
 identified by the coefficients of the quadric.
 
 C++ counterpart of Java's `Jogl4QuadricSurfaceRenderer`.
@@ -42,24 +41,8 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param quadric a quadric
-    @return a string that identifies the mesh of the quadric
-    */
-    static java::String meshKey(QuadricSurface& quadric);
-
-    /**
-    @param quadric quadric to tessellate
-    @return a new mesh (owned by the caller), or null if the quadric can not
-    be tessellated
-    */
-    static OpenGL4MeshRenderer::Mesh* buildMesh(QuadricSurface& quadric);
-
 private:
     OpenGL4QuadricSurfaceRenderer();
-
-    /** Exact text of the coordinates, as `Vector3Dd` printing rounds them */
-    static java::String keyOf(const Vector3Dd& v);
 };
 
 #endif

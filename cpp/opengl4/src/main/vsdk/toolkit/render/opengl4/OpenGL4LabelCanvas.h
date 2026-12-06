@@ -4,6 +4,7 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 
+class Gizmo2DDrawList;
 class LabelImageProvider;
 class RGBAImageUncompressed;
 
@@ -64,6 +65,16 @@ public:
     label provider (Java `FontMetrics.stringWidth`)
     */
     int stringWidth(const java::String& text);
+
+    /**
+    Writes the labels of a list (its other primitives are ignored), each one
+    with its color and font size and the y of its position as the baseline.
+    The current color and font size are kept.
+    C++ port note: counterpart, for the labels, of Java's
+    `AwtGizmo2DDrawListRenderer.draw` over a `Graphics2D`.
+    @param list primitives, in pixels of the overlay
+    */
+    void drawLabels(const Gizmo2DDrawList& list);
 
     /**
     @return the overlay image (owned by the canvas)

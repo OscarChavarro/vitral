@@ -1,5 +1,5 @@
-#ifndef __CURVED_ARROW_OVER_PLANE_BUILDER__
-#define __CURVED_ARROW_OVER_PLANE_BUILDER__
+#ifndef __CRVD_ARRW_OVR_PLN_BLDR__
+#define __CRVD_ARRW_OVR_PLN_BLDR__
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
@@ -22,7 +22,7 @@ private:
 
 public:
     /// Number of segments of the body of the arrow
-    static const int SEGMENTS = 10;
+    enum { SEGMENTS = 10 };
 
     /**
     @return how far from the straight line the arrow is, at a distance along

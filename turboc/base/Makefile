@@ -278,6 +278,7 @@ SOURCES = \
     src/main/vsdk/toolkit/render/LabelImageCache.cpp \
     src/main/vsdk/toolkit/render/gizmo/Gizmo3DDrawList.cpp \
     src/main/vsdk/toolkit/render/gizmo/TranslateGizmo3DPainter.cpp \
+    src/main/vsdk/toolkit/render/gizmo/LightGizmo3DPainter.cpp \
     src/main/vsdk/toolkit/render/gizmo/RotateGizmo3DPainter.cpp \
     src/main/vsdk/toolkit/render/gizmo/ScaleGizmo3DPainter.cpp \
     src/main/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo3DPainter.cpp \
@@ -289,6 +290,29 @@ SOURCES = \
     src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.cpp \
     src/main/vsdk/toolkit/render/gizmo/ScaleGizmo2DPainter.cpp \
     src/main/vsdk/toolkit/render/gizmo/TranslateGizmo2DPainter.cpp \
+    src/main/vsdk/toolkit/render/viewport/ViewportDecorationPainter.cpp \
+    src/main/vsdk/toolkit/render/feedback/ProgressMonitorPainter.cpp \
+    src/main/vsdk/toolkit/render/TriangleArrayBuilder.cpp \
+    src/main/vsdk/toolkit/render/CameraVolumePainter.cpp \
+    src/main/vsdk/toolkit/render/BoundingBoxPainter.cpp \
+    src/main/vsdk/toolkit/render/MatrixAxesPainter.cpp \
+    src/main/vsdk/toolkit/render/SelectionCorners.cpp \
+    src/main/vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainter.cpp \
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainter.cpp \
+    src/main/vsdk/toolkit/render/MeshNormalLines.cpp \
+    src/main/vsdk/toolkit/render/TorusPainter.cpp \
+    src/main/vsdk/toolkit/render/ParametricCurvePainter.cpp \
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidShading.cpp \
+    src/main/vsdk/toolkit/render/LabelImageComposer.cpp \
+    src/main/vsdk/toolkit/render/stereo/StereoChannel.cpp \
+    src/main/vsdk/toolkit/render/stereo/StereoAnaglyphModel.cpp \
+    src/main/vsdk/toolkit/render/stereo/StereoWiggleSchedule.cpp \
+    src/main/vsdk/toolkit/render/stereo/AutoStereogramParameters.cpp \
+    src/main/vsdk/toolkit/render/GeometryTessellator.cpp \
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainter.cpp \
+    src/main/vsdk/toolkit/render/Polygon2DPainter.cpp \
+    src/main/vsdk/toolkit/render/Md2FrameBuilder.cpp \
+    src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp \
     src/main/vsdk/toolkit/render/raytracing/DepthBufferEncoder.cpp \
     src/main/vsdk/toolkit/render/raytracing/ParallelRaytracer.cpp \
     src/main/vsdk/toolkit/render/raytracing/RasterTileArea.cpp \
@@ -423,6 +447,8 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/dialog/components/DialogFileFilter.cpp \
     src/main/vsdk/toolkit/gui/dialog/components/DialogTreeNode.cpp \
     src/main/vsdk/toolkit/gui/dialog/runtime/DialogSession.cpp \
+    src/main/vsdk/toolkit/gui/dialog/components/DialogTreeRows.cpp \
+    src/main/vsdk/toolkit/gui/dialog/runtime/DialogFormLayout.cpp \
     src/main/vsdk/toolkit/gui/widget/WidgetMenu.cpp \
     src/main/vsdk/toolkit/gui/widget/WidgetMenuElement.cpp \
     src/main/vsdk/toolkit/gui/widget/WidgetMenuItem.cpp \

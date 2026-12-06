@@ -1,8 +1,6 @@
 #ifndef __OPEN_GL_1_VIEWPORT_WINDOW__
 #define __OPEN_GL_1_VIEWPORT_WINDOW__
 
-#include "java/lang/String.h"
-#include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.h"
 
 class Camera;
@@ -12,7 +10,6 @@ class InputGizmo;
 class LabelImageProvider;
 class OpenGL1Gizmo2DDrawListRenderer;
 class RendererConfiguration;
-class RGBAImageUncompressed;
 class RotateGizmo;
 class TranslateGizmo;
 class Viewport;
@@ -31,21 +28,12 @@ C++ port note: counterpart, for the fixed function pipeline, of Java's
 */
 class OpenGL1ViewportWindow {
 private:
-    // Sizes, in pixels, designed for legacy resolutions
-    static const int BASE_TITLE_FONT_SIZE = 14;
-    static const int BASE_TITLE_BORDER_X = 4;
-    static const int BASE_TITLE_BORDER_Y = 1;
-
     ViewportSet* set;
     Viewport* viewport;
     LabelImageProvider* labels;
     ReferenceFrameGizmo referenceFrameGizmo;
 
-    RGBAImageUncompressed* titleImage;
-    java::String title;
-    ColorRgb titleColor;
-    int titleFontSize;
-
+    OpenGL1Gizmo2DDrawListRenderer* titleOverlay;
     OpenGL1Gizmo2DDrawListRenderer* referenceFrameOverlay;
     OpenGL1Gizmo2DDrawListRenderer* translateGizmoOverlay;
     OpenGL1Gizmo2DDrawListRenderer* rotateGizmoOverlay;
@@ -54,9 +42,6 @@ private:
 
     void drawOverlay(OpenGL1Gizmo2DDrawListRenderer* overlay,
                      const Gizmo2DDrawList& list);
-    void drawLabelImage(RGBAImageUncompressed* image, double windowX,
-                        double windowY);
-    void updateTitleImage();
 
     OpenGL1ViewportWindow(const OpenGL1ViewportWindow& other);
     OpenGL1ViewportWindow& operator=(const OpenGL1ViewportWindow& other);

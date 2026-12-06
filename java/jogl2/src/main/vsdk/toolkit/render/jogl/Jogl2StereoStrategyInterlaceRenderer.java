@@ -6,6 +6,8 @@ import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.glu.GLU;
 import com.jogamp.opengl.GLCapabilities;
 
+import vsdk.toolkit.render.stereo.StereoChannel;
+
 public class Jogl2StereoStrategyInterlaceRenderer extends Jogl2StereoStrategyRenderer
 {
     private boolean stencilReady;
@@ -22,7 +24,6 @@ public class Jogl2StereoStrategyInterlaceRenderer extends Jogl2StereoStrategyRen
     createHorizontalInterlaceStencil(GL2 gl,
         int viewportXSize, int viewportYSize)
     {
-        int i;
         GLU glu = new GLU();
 
         /* setring screen-corresponding geometry */
@@ -54,9 +55,9 @@ public class Jogl2StereoStrategyInterlaceRenderer extends Jogl2StereoStrategyRen
         gl.glLineWidth(1.0f);
 
         gl.glBegin(GL.GL_LINES);
-        for ( i = 0; i < viewportYSize; i += 2 ) {
-            gl.glVertex2f(0, i);
-            gl.glVertex2f(viewportXSize, i);
+        for ( int row : StereoChannel.calculateInterlaceMarkedRows(viewportYSize) ) {
+            gl.glVertex2f(0, row);
+            gl.glVertex2f(viewportXSize, row);
         }
         gl.glEnd();     
 
@@ -77,29 +78,31 @@ public class Jogl2StereoStrategyInterlaceRenderer extends Jogl2StereoStrategyRen
         viewportYSize = -1;
     }
 
+    /**
+    Draws the eye on the marked rows of the stencil (stencil == 1) or on the
+    other ones (see `StereoChannel.isDrawnOnMarkedRows`).
+    */
+    private static void configureEye(GL2 gl, boolean leftEye)
+    {
+        if ( StereoChannel.isDrawnOnMarkedRows(leftEye) ) {
+            gl.glStencilFunc(GL.GL_EQUAL, 1, 1);
+        }
+        else {
+            gl.glStencilFunc(GL.GL_NOTEQUAL, 1, 1);
+        }
+    }
+
     @Override
     public boolean configureDefaultLeftChannel(GL2 gl)
     {
-        /* following comand replace glDrawBuffer(GL_BACK_LEFT); */
-        if ( swapChannels  ) {
-            gl.glStencilFunc(GL.GL_EQUAL, 1, 1); /* draws if stencil != 1 */
-        }
-        else {
-            gl.glStencilFunc(GL.GL_NOTEQUAL, 1, 1); /* draws if stencil != 1 */
-        }
+        configureEye(gl, StereoChannel.isLeftEye(true, swapChannels));
         return true;
     }
 
     @Override
     public boolean configureDefaultRightChannel(GL2 gl)
     {
-        /* following comand replace glDrawBuffer(GL_BACK_RIGHT); */
-        if ( swapChannels  ) {
-            gl.glStencilFunc(GL.GL_NOTEQUAL, 1, 1); /* draws if stencil == 1 */
-        }
-        else {
-            gl.glStencilFunc(GL.GL_EQUAL, 1, 1); /* draws if stencil == 1 */
-        }
+        configureEye(gl, StereoChannel.isLeftEye(false, swapChannels));
         return true;
     }
 

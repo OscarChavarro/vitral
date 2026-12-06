@@ -10,6 +10,8 @@ class Camera;
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "java/util/ArrayList.h"
 
+class Gizmo3DDrawList;
+
 class OpenGL1LightRenderer {
 public:
     static void draw(const Light* light);
@@ -26,20 +28,7 @@ public:
 private:
     static double scale;
 
-    static double calculateHalfAxisLength(const Light* light, Camera* camera, int viewportWidth, int viewportHeight);
-    static Vector3Dd mapPatternPointToWorld(
-        const Vector3Dd& point,
-        const Vector3Dd& center,
-        const Vector3Dd& right,
-        const Vector3Dd& up,
-        double worldSize);
-    static void drawLines(const Matrix4x4d& mvp,
-                          const ArrayList<float>& positions,
-                          const ArrayList<float>& colors,
-                          float lineWidth);
-    static void drawCross(const Light* light, Camera* camera, BOOLEAN selected);
-    static void drawOmniBillboard(const Light* light, Camera* camera,
-                                  BOOLEAN selected);
+    static void drawLines(const Matrix4x4d& mvp, const Gizmo3DDrawList& lines);
 };
 
 #endif

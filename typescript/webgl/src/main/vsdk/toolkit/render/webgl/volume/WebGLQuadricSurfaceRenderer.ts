@@ -1,6 +1,5 @@
 import {
     type QuadricSurface,
-    type Vector3Dd,
     type Camera,
     type Light,
     type Matrix4x4d,
@@ -9,15 +8,13 @@ import {
     type SimpleMaterial,
 } from "@vitral/base";
 import { WebGLGeometryRenderer } from "../WebGLGeometryRenderer.js";
-import type { WebGLMesh } from "../WebGLMeshRenderer.js";
-import { _WebGLSolidBoundaryMeshBuilder } from "./_WebGLSolidBoundaryMeshBuilder.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.volume.Jogl4QuadricSurfaceRenderer`.
 
 Renders a `QuadricSurface` with the WebGL pipeline, from the
 `SolidBoundaryTessellator` mesh of its bounds (see
-`_WebGLSolidBoundaryMeshBuilder`), cached by `WebGLGeometryRenderer`,
+`GeometryTessellator.tessellateSolidBoundary`), cached by `WebGLGeometryRenderer`,
 identified by the coefficients of the quadric.
 
 Java's overloads for a single light and for a list of lights are one method
@@ -54,37 +51,5 @@ export class WebGLQuadricSurfaceRenderer {
             normalMap,
             localTransform,
         );
-    }
-
-    /**
-    @param quadric a quadric
-    @return a string that identifies the mesh of the quadric
-    */
-    public static meshKey(quadric: QuadricSurface): string {
-        return (
-            "quadric/" +
-            WebGLQuadricSurfaceRenderer.keyOf(quadric.squareCoefficients()) +
-            "/" +
-            WebGLQuadricSurfaceRenderer.keyOf(quadric.mixedCoefficients()) +
-            "/" +
-            WebGLQuadricSurfaceRenderer.keyOf(quadric.linearCoefficients()) +
-            "/" +
-            quadric.constantCoefficient() +
-            "/" +
-            _WebGLSolidBoundaryMeshBuilder.RESOLUTION
-        );
-    }
-
-    /**
-    @param quadric quadric to tessellate
-    @return the mesh of its boundary, or null if it can not be tessellated
-    */
-    public static buildMesh(quadric: QuadricSurface): WebGLMesh | null {
-        return _WebGLSolidBoundaryMeshBuilder.buildMesh(quadric);
-    }
-
-    /** Exact text of the coordinates, as `Vector3Dd.toString` rounds them */
-    private static keyOf(v: Vector3Dd): string {
-        return v.x() + "," + v.y() + "," + v.z();
     }
 }

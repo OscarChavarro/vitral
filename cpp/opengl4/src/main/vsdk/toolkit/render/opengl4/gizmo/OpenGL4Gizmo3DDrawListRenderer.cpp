@@ -44,6 +44,11 @@ void OpenGL4Gizmo3DDrawListRenderer::draw(const Gizmo3DDrawList& list,
                 p.buildPositions(), p.buildRgbColors(),
                 (float)p.getLineWidth(), (float)p.getDepthBias());
         }
+        else if ( p.getKind() == Gizmo3DDrawList::Kind::POINTS ) {
+            OpenGL4LineRenderer::drawPoints(modelViewProjection,
+                p.buildPositions(), p.buildRgbColors(),
+                (float)p.getPointSize(), (float)p.getDepthBias());
+        }
         else {
             OpenGL4ColoredPrimitiveRenderer::draw(modelViewProjection,
                 primitiveType(p.getKind()), p.buildPositions(),
@@ -64,6 +69,7 @@ unsigned int OpenGL4Gizmo3DDrawListRenderer::primitiveType(
       case Gizmo3DDrawList::Kind::TRIANGLE_STRIP: return GL_TRIANGLE_STRIP;
       case Gizmo3DDrawList::Kind::TRIANGLE_FAN: return GL_TRIANGLE_FAN;
       case Gizmo3DDrawList::Kind::LINES: return GL_LINES;
+      case Gizmo3DDrawList::Kind::POINTS: return GL_POINTS;
     }
     return GL_TRIANGLES;
 }

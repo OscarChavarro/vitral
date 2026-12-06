@@ -12,12 +12,11 @@ class Light;
 class RGBImageUncompressed;
 class RendererConfiguration;
 class SimpleMaterial;
-class Vector3Dd;
 
 /**
 Renders an `ImplicitSolid` (i.e. a `BlobSolid` or a `PolynomialSurface`)
 with the OpenGL 1.2 pipeline, from the `SolidBoundaryTessellator` mesh of its bounds
-(see `_OpenGL1SolidBoundaryMeshBuilder`), cached by `OpenGL1GeometryRenderer`.
+(see `GeometryTessellator::tessellateSolidBoundary`), cached by `OpenGL1GeometryRenderer`.
 Blobs and polynomial surfaces are identified by their parameters (so editing
 them produces a new mesh), other implicit solids by identity.
 
@@ -44,24 +43,8 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param solid a solid
-    @return a string that identifies the mesh of the solid
-    */
-    static java::String meshKey(ImplicitSolid& solid);
-
-    /**
-    @param solid solid to tessellate
-    @return a new mesh (owned by the caller), or null if the solid can not
-    be tessellated
-    */
-    static OpenGL1MeshRenderer::Mesh* buildMesh(ImplicitSolid& solid);
-
 private:
     OpenGL1ImplicitSolidRenderer();
-
-    /** Exact text of the coordinates, as `Vector3Dd` printing rounds them */
-    static java::String keyOf(const Vector3Dd& v);
 };
 
 #endif

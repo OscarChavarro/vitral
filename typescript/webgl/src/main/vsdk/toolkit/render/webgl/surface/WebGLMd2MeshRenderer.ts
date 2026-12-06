@@ -3,12 +3,13 @@ import {
     ColorRgb,
     Light,
     Matrix4x4d,
+    Md2FrameBuilder,
     Md2Mesh,
     RendererConfiguration,
     SimpleMaterial,
-    Vector3Dd,
     type Image,
 } from "@vitral/base";
+import { WebGLShaderUniforms } from "../WebGLShaderUniforms.js";
 import { WebGLImageRenderer } from "../WebGLImageRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../WebGLRendererConfigurationShaderSelector.js";
 import { _WebGLContextCache } from "../_WebGLContextCache.js";
@@ -17,13 +18,10 @@ import { _WebGLContextCache } from "../_WebGLContextCache.js";
 Port of `vsdk.toolkit.render.jogl.surface.Jogl4Md2MeshRenderer`.
 
 An MD2 model is a stack of vertex frames plus a list of OpenGL commands
-(triangle strips and fans) that index into them. Every draw call interpolates
-between the current frame and the next by the fraction of a frame period the
-mesh's elapsed time has reached, expands the strips and fans into an
-independent triangle list, and streams that list into three buffers. All of
-that is Java's, `buildFrame` and `appendVertex` included, down to the
-`1.0 - v` flip of the texture coordinate and the even/odd winding correction
-of the strip expansion.
+(triangle strips and fans) that index into them. Every draw call takes the
+triangles of the current pose from `Md2FrameBuilder` (the interpolation
+between the current frame and the next, with the strips and fans expanded into
+an independent triangle list) and streams them into three buffers.
 
 Four boundaries are crossed, three of them the ones every ported JOGL4
 renderer crosses:
@@ -100,8 +98,8 @@ export class WebGLMd2MeshRenderer {
         WebGLMd2MeshRenderer.initGL(gl, md2Mesh);
         const state: _Md2RendererState = WebGLMd2MeshRenderer.state.get(gl)!;
 
-        const frame: _InterpolatedFrame | null = WebGLMd2MeshRenderer.buildFrame(md2Mesh);
-        if (frame === null || frame.positions.length === 0) {
+        const frame: Md2FrameBuilder.Frame | null = Md2FrameBuilder.buildFrame(md2Mesh);
+        if (frame === null || frame.getVertexCount() === 0) {
             return;
         }
         WebGLMd2MeshRenderer.uploadFrame(gl, state, frame);
@@ -227,7 +225,7 @@ export class WebGLMd2MeshRenderer {
             gl.depthFunc(gl.LEQUAL);
             gl.disable(gl.CULL_FACE);
             // Java's glPointSize(4.0f), as the preprocessor-installed uniform.
-            WebGLMd2MeshRenderer.setFloat(gl, program, "pointSizeLocal", 4.0);
+            WebGLShaderUniforms.setFloat(gl, program, "pointSizeLocal", 4.0);
             gl.bindVertexArray(state.surfaceBuffers.vertexArray);
             gl.drawArrays(gl.POINTS, 0, state.vertexCount);
             gl.bindVertexArray(null);
@@ -280,67 +278,22 @@ export class WebGLMd2MeshRenderer {
         const kd: ColorRgb = material.getDiffuse();
         WebGLRendererConfigurationShaderSelector.activateShader(gl, program, mvp, quality, kd.r(), kd.g(), kd.b());
 
-        WebGLMd2MeshRenderer.setMatrix(gl, program, "modelViewLocal", model);
-        WebGLMd2MeshRenderer.setMatrix(gl, program, "modelViewITLocal", modelIT);
-        WebGLMd2MeshRenderer.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
-        WebGLMd2MeshRenderer.setVector3(gl, program, "lightPositionsGlobal[0]", light.getPosition());
-        WebGLMd2MeshRenderer.setColor(gl, program, "lightColorsGlobal[0]", light.getEmission());
-        WebGLMd2MeshRenderer.setInt(gl, program, "numberOfLights", 1);
-        WebGLMd2MeshRenderer.setColor(gl, program, "ambientColor", material.getAmbient());
-        WebGLMd2MeshRenderer.setColor(gl, program, "diffuseColor", material.getDiffuse());
-        WebGLMd2MeshRenderer.setColor(gl, program, "specularColor", material.getSpecular());
-        WebGLMd2MeshRenderer.setFloat(gl, program, "phongExponent", material.getPhongExponent());
-        WebGLMd2MeshRenderer.setInt(gl, program, "withTexture", withTexture ? 1 : 0);
-        WebGLMd2MeshRenderer.setInt(gl, program, "withBumpMap", 0);
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewLocal", model);
+        WebGLShaderUniforms.setMatrix(gl, program, "modelViewITLocal", modelIT);
+        WebGLShaderUniforms.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
+        WebGLShaderUniforms.setVector3(gl, program, "lightPositionsGlobal[0]", light.getPosition());
+        WebGLShaderUniforms.setVector3(gl, program, "lightColorsGlobal[0]", light.getEmission());
+        WebGLShaderUniforms.setInt(gl, program, "numberOfLights", 1);
+        WebGLShaderUniforms.setVector3(gl, program, "ambientColor", material.getAmbient());
+        WebGLShaderUniforms.setVector3(gl, program, "diffuseColor", material.getDiffuse());
+        WebGLShaderUniforms.setVector3(gl, program, "specularColor", material.getSpecular());
+        WebGLShaderUniforms.setFloat(gl, program, "phongExponent", material.getPhongExponent());
+        WebGLShaderUniforms.setInt(gl, program, "withTexture", withTexture ? 1 : 0);
+        WebGLShaderUniforms.setInt(gl, program, "withBumpMap", 0);
 
         if (withTexture) {
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, textureId);
-        }
-    }
-
-    private static setMatrix(
-        gl: WebGL2RenderingContext,
-        programId: WebGLProgram,
-        name: string,
-        matrix: Matrix4x4d,
-    ): void {
-        const loc: WebGLUniformLocation | null = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniformMatrix4fv(loc, false, matrix.exportToFloatArrayColumnOrder());
-        }
-    }
-
-    private static setVector3(
-        gl: WebGL2RenderingContext,
-        programId: WebGLProgram,
-        name: string,
-        value: Vector3Dd,
-    ): void {
-        const loc: WebGLUniformLocation | null = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.x(), value.y(), value.z());
-        }
-    }
-
-    private static setColor(gl: WebGL2RenderingContext, programId: WebGLProgram, name: string, value: ColorRgb): void {
-        const loc: WebGLUniformLocation | null = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniform3f(loc, value.r(), value.g(), value.b());
-        }
-    }
-
-    private static setInt(gl: WebGL2RenderingContext, programId: WebGLProgram, name: string, value: number): void {
-        const loc: WebGLUniformLocation | null = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniform1i(loc, value);
-        }
-    }
-
-    private static setFloat(gl: WebGL2RenderingContext, programId: WebGLProgram, name: string, value: number): void {
-        const loc: WebGLUniformLocation | null = gl.getUniformLocation(programId, name);
-        if (loc !== null) {
-            gl.uniform1f(loc, value);
         }
     }
 
@@ -362,30 +315,34 @@ export class WebGLMd2MeshRenderer {
         return state.texture;
     }
 
-    private static uploadFrame(gl: WebGL2RenderingContext, state: _Md2RendererState, frame: _InterpolatedFrame): void {
-        state.vertexCount = Math.trunc(frame.positions.length / 3);
+    private static uploadFrame(
+        gl: WebGL2RenderingContext,
+        state: _Md2RendererState,
+        frame: Md2FrameBuilder.Frame,
+    ): void {
+        state.vertexCount = frame.getVertexCount();
         WebGLMd2MeshRenderer.uploadInto(gl, state.surfaceBuffers, frame);
 
-        const wireFrame: _InterpolatedFrame = WebGLMd2MeshRenderer.buildWireFrame(frame);
-        state.wireVertexCount = Math.trunc(wireFrame.positions.length / 3);
+        const wireFrame: Md2FrameBuilder.Frame = WebGLMd2MeshRenderer.buildWireFrame(frame);
+        state.wireVertexCount = wireFrame.getVertexCount();
         WebGLMd2MeshRenderer.uploadInto(gl, state.wireBuffers, wireFrame);
     }
 
-    private static uploadInto(gl: WebGL2RenderingContext, buffers: _Md2Buffers, frame: _InterpolatedFrame): void {
+    private static uploadInto(gl: WebGL2RenderingContext, buffers: _Md2Buffers, frame: Md2FrameBuilder.Frame): void {
         gl.bindVertexArray(buffers.vertexArray);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers.positionBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, frame.positions, gl.STREAM_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, frame.getPositions(), gl.STREAM_DRAW);
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers.normalBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, frame.normals, gl.STREAM_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, frame.getNormals(), gl.STREAM_DRAW);
         gl.enableVertexAttribArray(1);
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uvBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, frame.uvs, gl.STREAM_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, frame.getUvs(), gl.STREAM_DRAW);
         gl.enableVertexAttribArray(2);
         gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
 
@@ -399,210 +356,17 @@ export class WebGLMd2MeshRenderer {
         gl.bindVertexArray(null);
     }
 
-    private static buildFrame(md2Mesh: Md2Mesh): _InterpolatedFrame | null {
-        if (md2Mesh.frameVertices.length === 0 || md2Mesh.frameNormalIndices.length === 0) {
-            return null;
-        }
-
-        const normalsTable: readonly (readonly number[])[] = Md2Mesh.anorms;
-        const animStartEnd: Int16Array = new Int16Array(2);
-        md2Mesh.returnStartEndAnim(md2Mesh.getCurrentAnimationInd(), animStartEnd);
-        const frameTimeSeg: number = md2Mesh.getFrameTimeSeg();
-        const elapsedTimeSeg: number = md2Mesh.getElapsedTimeSeg();
-        let t: number = elapsedTimeSeg / frameTimeSeg;
-        let length: number = animStartEnd[1]! - animStartEnd[0]! + 1;
-        if (length <= 0) {
-            length = 1;
-        }
-        const frame: number = (Math.trunc(t) % length) + animStartEnd[0]!;
-        t = t - Math.trunc(t);
-        const nextFrame: number = frame === animStartEnd[1]! ? animStartEnd[0]! : frame + 1;
-
-        const verts: Float32Array = md2Mesh.frameVertices[frame]!;
-        const nextVerts: Float32Array = md2Mesh.frameVertices[nextFrame]!;
-        const normalIdx: Int16Array = md2Mesh.frameNormalIndices[frame]!;
-        const nextNormalIdx: Int16Array = md2Mesh.frameNormalIndices[nextFrame]!;
-
-        const positionsList: number[] = [];
-        const normalsList: number[] = [];
-        const uvsList: number[] = [];
-
-        if (md2Mesh.glCmdVertIndexStrip.length !== 0 || md2Mesh.glCmdVertIndexFan.length !== 0) {
-            for (let i = 0; i < md2Mesh.glCmdVertIndexStrip.length; i++) {
-                const strip: Int32Array = md2Mesh.glCmdVertIndexStrip[i]!;
-                const stripUv: Float32Array = md2Mesh.glCmdTexCoordsStrip[i]!;
-                for (let j = 2; j < strip.length; j++) {
-                    let ia: number;
-                    let ib: number;
-                    const ic: number = j;
-                    if ((j & 1) === 0) {
-                        ia = j - 2;
-                        ib = j - 1;
-                    } else {
-                        ia = j - 1;
-                        ib = j - 2;
-                    }
-                    WebGLMd2MeshRenderer.appendVertex(
-                        positionsList,
-                        normalsList,
-                        uvsList,
-                        strip[ia]!,
-                        stripUv[ia * 2]!,
-                        stripUv[ia * 2 + 1]!,
-                        verts,
-                        nextVerts,
-                        normalIdx,
-                        nextNormalIdx,
-                        normalsTable,
-                        t,
-                    );
-                    WebGLMd2MeshRenderer.appendVertex(
-                        positionsList,
-                        normalsList,
-                        uvsList,
-                        strip[ib]!,
-                        stripUv[ib * 2]!,
-                        stripUv[ib * 2 + 1]!,
-                        verts,
-                        nextVerts,
-                        normalIdx,
-                        nextNormalIdx,
-                        normalsTable,
-                        t,
-                    );
-                    WebGLMd2MeshRenderer.appendVertex(
-                        positionsList,
-                        normalsList,
-                        uvsList,
-                        strip[ic]!,
-                        stripUv[ic * 2]!,
-                        stripUv[ic * 2 + 1]!,
-                        verts,
-                        nextVerts,
-                        normalIdx,
-                        nextNormalIdx,
-                        normalsTable,
-                        t,
-                    );
-                }
-            }
-            for (let i = 0; i < md2Mesh.glCmdVertIndexFan.length; i++) {
-                const fan: Int32Array = md2Mesh.glCmdVertIndexFan[i]!;
-                const fanUv: Float32Array = md2Mesh.glCmdTexCoordsFan[i]!;
-                for (let j = 2; j < fan.length; j++) {
-                    WebGLMd2MeshRenderer.appendVertex(
-                        positionsList,
-                        normalsList,
-                        uvsList,
-                        fan[0]!,
-                        fanUv[0]!,
-                        fanUv[1]!,
-                        verts,
-                        nextVerts,
-                        normalIdx,
-                        nextNormalIdx,
-                        normalsTable,
-                        t,
-                    );
-                    WebGLMd2MeshRenderer.appendVertex(
-                        positionsList,
-                        normalsList,
-                        uvsList,
-                        fan[j - 1]!,
-                        fanUv[(j - 1) * 2]!,
-                        fanUv[(j - 1) * 2 + 1]!,
-                        verts,
-                        nextVerts,
-                        normalIdx,
-                        nextNormalIdx,
-                        normalsTable,
-                        t,
-                    );
-                    WebGLMd2MeshRenderer.appendVertex(
-                        positionsList,
-                        normalsList,
-                        uvsList,
-                        fan[j]!,
-                        fanUv[j * 2]!,
-                        fanUv[j * 2 + 1]!,
-                        verts,
-                        nextVerts,
-                        normalIdx,
-                        nextNormalIdx,
-                        normalsTable,
-                        t,
-                    );
-                }
-            }
-        } else {
-            const triCount: number = md2Mesh.numTriangles;
-            for (let i = 0; i < triCount; i++) {
-                for (let j = 0; j < 3; j++) {
-                    const vIndex: number = md2Mesh.triangles![i * 2]![j]!;
-                    const tIndex: number = md2Mesh.triangles![i * 2 + 1]![j]!;
-                    const ti2: number = tIndex * 2;
-                    WebGLMd2MeshRenderer.appendVertex(
-                        positionsList,
-                        normalsList,
-                        uvsList,
-                        vIndex,
-                        md2Mesh.texCoords![ti2]!,
-                        md2Mesh.texCoords![ti2 + 1]!,
-                        verts,
-                        nextVerts,
-                        normalIdx,
-                        nextNormalIdx,
-                        normalsTable,
-                        t,
-                    );
-                }
-            }
-        }
-
-        return {
-            positions: new Float32Array(positionsList),
-            normals: new Float32Array(normalsList),
-            uvs: new Float32Array(uvsList),
-        };
-    }
-
-    private static appendVertex(
-        positionsList: number[],
-        normalsList: number[],
-        uvsList: number[],
-        vIndex: number,
-        u: number,
-        v: number,
-        verts: Float32Array,
-        nextVerts: Float32Array,
-        normalIdx: Int16Array,
-        nextNormalIdx: Int16Array,
-        normalsTable: readonly (readonly number[])[],
-        t: number,
-    ): void {
-        const vi3: number = vIndex * 3;
-        positionsList.push(verts[vi3]! + t * (nextVerts[vi3]! - verts[vi3]!));
-        positionsList.push(verts[vi3 + 1]! + t * (nextVerts[vi3 + 1]! - verts[vi3 + 1]!));
-        positionsList.push(verts[vi3 + 2]! + t * (nextVerts[vi3 + 2]! - verts[vi3 + 2]!));
-
-        const normal: readonly number[] = normalsTable[normalIdx[vIndex]!]!;
-        const normalN: readonly number[] = normalsTable[nextNormalIdx[vIndex]!]!;
-        normalsList.push(normal[0]! + t * (normalN[0]! - normal[0]!));
-        normalsList.push(normal[1]! + t * (normalN[1]! - normal[1]!));
-        normalsList.push(normal[2]! + t * (normalN[2]! - normal[2]!));
-
-        uvsList.push(u);
-        uvsList.push(1.0 - v);
-    }
-
     /**
     The edge list that stands in for `glPolygonMode(..., GL_LINE)`: every
     triangle of the interpolated frame becomes its three edges, so the
     wireframe pass can draw `LINES` over exactly the geometry the surface pass
     filled. No Java counterpart; see the class documentation.
     */
-    private static buildWireFrame(frame: _InterpolatedFrame): _InterpolatedFrame {
-        const triangleCount: number = Math.trunc(frame.positions.length / 9);
+    private static buildWireFrame(frame: Md2FrameBuilder.Frame): Md2FrameBuilder.Frame {
+        const framePositions = frame.getPositions();
+        const frameNormals = frame.getNormals();
+        const frameUvs = frame.getUvs();
+        const triangleCount: number = Math.trunc(framePositions.length / 9);
         const positions = new Float32Array(triangleCount * 6 * 3);
         const normals = new Float32Array(triangleCount * 6 * 3);
         const uvs = new Float32Array(triangleCount * 6 * 2);
@@ -620,19 +384,19 @@ export class WebGLMd2MeshRenderer {
             for (const edge of edges) {
                 for (const corner of edge) {
                     const vertex: number = triangle * 3 + corner;
-                    positions[p++] = frame.positions[vertex * 3]!;
-                    positions[p++] = frame.positions[vertex * 3 + 1]!;
-                    positions[p++] = frame.positions[vertex * 3 + 2]!;
-                    normals[n++] = frame.normals[vertex * 3]!;
-                    normals[n++] = frame.normals[vertex * 3 + 1]!;
-                    normals[n++] = frame.normals[vertex * 3 + 2]!;
-                    uvs[t++] = frame.uvs[vertex * 2]!;
-                    uvs[t++] = frame.uvs[vertex * 2 + 1]!;
+                    positions[p++] = framePositions[vertex * 3]!;
+                    positions[p++] = framePositions[vertex * 3 + 1]!;
+                    positions[p++] = framePositions[vertex * 3 + 2]!;
+                    normals[n++] = frameNormals[vertex * 3]!;
+                    normals[n++] = frameNormals[vertex * 3 + 1]!;
+                    normals[n++] = frameNormals[vertex * 3 + 2]!;
+                    uvs[t++] = frameUvs[vertex * 2]!;
+                    uvs[t++] = frameUvs[vertex * 2 + 1]!;
                 }
             }
         }
 
-        return { positions, normals, uvs };
+        return new Md2FrameBuilder.Frame(positions, normals, uvs);
     }
 
     private static createBuffers(gl: WebGL2RenderingContext): _Md2Buffers {
@@ -672,13 +436,4 @@ interface _Md2RendererState {
     wireVertexCount: number;
     texture: WebGLTexture | null;
     textureOwner: Image | null;
-}
-
-/**
-Java's private `InterpolatedFrame`.
-*/
-interface _InterpolatedFrame {
-    readonly positions: Float32Array;
-    readonly normals: Float32Array;
-    readonly uvs: Float32Array;
 }

@@ -42,7 +42,6 @@ add_library(vitral_opengl1 SHARED
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1TubeRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1PrismRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1VolumeRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/volume/_OpenGL1SolidBoundaryMeshBuilder.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1VoxelVolumeRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/polyhedralBoundedSolid/OpenGL1PolyhedralBoundedSolidRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1MeshBuilder.cpp
@@ -81,4 +80,18 @@ target_link_libraries(vitral_opengl1 PRIVATE vitral_base)
 
 if(APPLE)
     target_compile_definitions(vitral_opengl1 PRIVATE GL_SILENCE_DEPRECATION)
+endif()
+
+if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
+    add_executable(vitral_opengl1_tests src/test/OpenGL1MeshBuilderTest.cpp
+        src/test/OpenGL1TriangleMeshRendererTest.cpp src/test/OpenGL1PrimitiveMeshTest.cpp)
+    target_link_libraries(vitral_opengl1_tests PRIVATE vitral_opengl1 vitral_base GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(vitral_opengl1_tests)
+    find_package(glfw3 QUIET)
+    if(TARGET glfw)
+        add_executable(vitral_opengl1_context_tests src/test/OpenGL1ContextTest.cpp)
+        target_link_libraries(vitral_opengl1_context_tests PRIVATE vitral_opengl1 vitral_base glfw GTest::gtest_main)
+        gtest_discover_tests(vitral_opengl1_context_tests PROPERTIES LABELS graphics)
+    endif()
 endif()

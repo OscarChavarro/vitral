@@ -12,13 +12,12 @@ class Light;
 class RGBImageUncompressed;
 class RendererConfiguration;
 class SimpleMaterial;
-class Vector3Dd;
 
 /**
 Renders an `InfinitePlane` with the OpenGL 1.2 pipeline. As in
 `Jogl2InfinitePlaneRenderer`, a finite part of the plane is shown: a square
-of `SIZE` units centered at the point of the plane closest to the origin,
-divided into `TILES` x `TILES` cells. The square is visible from both sides.
+of `GeometryTessellator::INFINITE_PLANE_SIZE` units centered at the point of the plane closest to the origin,
+divided into `GeometryTessellator::INFINITE_PLANE_TILES` squared cells. The square is visible from both sides.
 The bounding volume of an infinite plane is infinite, so the bounding volume
 and the selection corners are drawn around the square shown.
 
@@ -46,29 +45,11 @@ public:
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
     /**
-    @param plane a plane
-    @return a string that identifies the mesh of the plane
-    */
-    static java::String meshKey(const InfinitePlane& plane);
-
-    /**
-    @param plane plane to tessellate
-    @return a new mesh (owned by the caller), or null if the plane can not
-    be tessellated
-    */
-    static OpenGL1MeshRenderer::Mesh* buildMesh(const InfinitePlane& plane);
-
-    /// Side of the square of the plane that is shown
-    static constexpr double SIZE = 20.0;
-    /// Number of cells along each side of the square
-    static const int TILES = 10;
-
-    /**
     Draws the mesh of the square shown for a plane. Its bounding volume is
     infinite, so the bounding volume and the selection corners are drawn
     around the square instead.
 
-    @param mesh mesh of the plane, built by `buildMesh`
+    @param mesh mesh of the plane, built by `GeometryTessellator`
     @param plane plane to draw
     @param camera camera that views the plane
     @param lights lights of the scene, or null or empty to use a light at the camera
@@ -94,13 +75,6 @@ public:
 
 private:
     OpenGL1InfinitePlaneRenderer();
-
-    /**
-    @param outFrame the point of the plane closest to the origin, two
-    orthonormal directions (u, v) on it and its normal n, with (u, v, n)
-    right handed
-    */
-    static void calculateFrame(const InfinitePlane& plane, Vector3Dd outFrame[4]);
 };
 
 #endif

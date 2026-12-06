@@ -16,7 +16,7 @@ provided by the caller (see `LabelImageCache`).
 class LabelImageProvider {
 public:
     /** Font size, in pixels, of the labels created without giving one. */
-    static const int DEFAULT_FONT_SIZE = 14;
+    enum { DEFAULT_FONT_SIZE = 14 };
 
     virtual ~LabelImageProvider() {}
 

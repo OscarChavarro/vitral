@@ -1,25 +1,22 @@
 package vsdk.toolkit.fixtures;
 
 import java.nio.FloatBuffer;
-import java.util.ArrayList;
-import java.util.List;
 
 import com.jogamp.common.nio.Buffers;
 import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
 import vsdk.toolkit.render.jogl.Jogl4ShaderProgramUtil;
 
+/**
+Draws the `SimpleCorridorSample` of `base` with the GL4 pipeline, from one
+vertex buffer of its triangles and their colors.
+*/
 public class Jogl4SimpleCorridorSample
 {
-    private double width;
-    private int widthTiles;
-    private double length;
-    private int lengthTiles;
-    private double height;
-    private int heightTiles;
-    private double interSpace;
+    private final SimpleCorridorSample corridor;
 
     private boolean initialized;
     private int shaderProgramId;
@@ -34,13 +31,7 @@ public class Jogl4SimpleCorridorSample
 
     public Jogl4SimpleCorridorSample()
     {
-        width = 6;
-        widthTiles = 6;
-        length = 20;
-        lengthTiles = 20;
-        height = 4;
-        heightTiles = 4;
-        interSpace = 0.05;
+        corridor = new SimpleCorridorSample();
     }
 
     public void drawGL(GL4 gl, Matrix4x4d modelViewProjection)
@@ -163,279 +154,28 @@ public class Jogl4SimpleCorridorSample
         initialized = true;
     }
 
+    /**
+    @return the positions and the RGB colors of the triangles of the
+    corridor (see `SimpleCorridorSample.paint`)
+    */
     private float[][] buildGeometry()
     {
-        List<Float> positions = new ArrayList<>();
-        List<Float> colors = new ArrayList<>();
+        Gizmo3DDrawList list = new Gizmo3DDrawList();
+        int count = 0;
 
-        appendTilesCenter(positions, colors, 0.5f, 0.5f, 0.9f, 0, false, 0);
-        for ( int i = 0; i < 4; i++ ) {
-            appendTilesLong(positions, colors, 0.5f, 0.5f, 0.9f, 90 * i, false, 0);
+        corridor.paint(list);
+        for ( Gizmo3DDrawList.Primitive p : list.getPrimitives() ) {
+            count += p.getNumberOfVertices();
         }
-
-        appendTilesCenter(positions, colors, 0.0f, 0.0f, 1.0f, 0, true, height);
-        for ( int i = 0; i < 4; i++ ) {
-            appendTilesLong(positions, colors, 0.0f, 0.0f, 1.0f, 90 * i, true, height);
+        float[] positions = new float[count * 3];
+        float[] colors = new float[count * 3];
+        int offset = 0;
+        for ( Gizmo3DDrawList.Primitive p : list.getPrimitives() ) {
+            float[] pp = p.buildPositions();
+            System.arraycopy(pp, 0, positions, offset, pp.length);
+            System.arraycopy(p.buildRgbColors(), 0, colors, offset, pp.length);
+            offset += pp.length;
         }
-
-        for ( int i = 0; i < 4; i++ ) {
-            switch ( i ) {
-                case 0 -> appendTilesWallA(positions, colors, 0.9f, 0.5f, 0.5f, 90 * i);
-                case 1 -> appendTilesWallA(positions, colors, 0.5f, 0.9f, 0.5f, 90 * i);
-                case 2 -> appendTilesWallA(positions, colors, 1.0f, 0.0f, 0.0f, 90 * i);
-                default -> appendTilesWallA(positions, colors, 0.0f, 1.0f, 0.0f, 90 * i);
-            }
-        }
-
-        for ( int i = 0; i < 4; i++ ) {
-            appendTilesWallB(positions, colors, 0.9f, 0.5f, 0.8f, 90 * i);
-            appendTilesWallC(positions, colors, 0.9f, 0.5f, 0.8f, 90 * i);
-        }
-
-        return new float[][] { toArray(positions), toArray(colors) };
-    }
-
-    private void appendTilesCenter(
-        List<Float> positions,
-        List<Float> colors,
-        float r,
-        float g,
-        float bColor,
-        double rotZDeg,
-        boolean flipYZ,
-        double translateZ)
-    {
-        double da = width / ((double)widthTiles);
-        double epsilon = 0.005;
-
-        for ( int i = 0; i < widthTiles; i++ ) {
-            double x = -width/2 + i * da;
-            for ( int j = 0; j < widthTiles; j++ ) {
-                double y = -width/2 + j * da;
-                addQuad(
-                    positions,
-                    colors,
-                    r,
-                    g,
-                    bColor,
-                    x + interSpace/2, y + interSpace/2, -epsilon,
-                    x + da - interSpace/2, y + interSpace/2, -epsilon,
-                    x + da - interSpace/2, y + da - interSpace/2, -epsilon,
-                    x + interSpace/2, y + da - interSpace/2, -epsilon,
-                    rotZDeg,
-                    flipYZ,
-                    translateZ);
-            }
-        }
-    }
-
-    private void appendTilesLong(
-        List<Float> positions,
-        List<Float> colors,
-        float r,
-        float g,
-        float bColor,
-        double rotZDeg,
-        boolean flipYZ,
-        double translateZ)
-    {
-        double da = width / ((double)widthTiles);
-        double db = length / ((double)lengthTiles);
-        double epsilon = 0.001;
-
-        for ( int i = 0; i < lengthTiles; i++ ) {
-            double x = -width/2 - length + i * db;
-            for ( int j = 0; j < widthTiles; j++ ) {
-                double y = -width/2 + j * da;
-                addQuad(
-                    positions,
-                    colors,
-                    r,
-                    g,
-                    bColor,
-                    x + interSpace/2, y + interSpace/2, -epsilon,
-                    x + da - interSpace/2, y + interSpace/2, -epsilon,
-                    x + da - interSpace/2, y + da - interSpace/2, -epsilon,
-                    x + interSpace/2, y + da - interSpace/2, -epsilon,
-                    rotZDeg,
-                    flipYZ,
-                    translateZ);
-            }
-        }
-    }
-
-    private void appendTilesWallA(
-        List<Float> positions,
-        List<Float> colors,
-        float r,
-        float g,
-        float bColor,
-        double rotZDeg)
-    {
-        double da = width / ((double)widthTiles);
-        double dc = height / ((double)heightTiles);
-
-        for ( int i = 0; i < heightTiles; i++ ) {
-            double z = i * dc;
-            for ( int j = 0; j < widthTiles; j++ ) {
-                double y = -width/2 + j * da;
-                addQuad(
-                    positions,
-                    colors,
-                    r,
-                    g,
-                    bColor,
-                    -width/2 - length, y + interSpace/2, z + dc - interSpace/2,
-                    -width/2 - length, y + interSpace/2, z + interSpace/2,
-                    -width/2 - length, y + da - interSpace/2, z + interSpace/2,
-                    -width/2 - length, y + da - interSpace/2, z + dc - interSpace/2,
-                    rotZDeg,
-                    false,
-                    0);
-            }
-        }
-    }
-
-    private void appendTilesWallB(
-        List<Float> positions,
-        List<Float> colors,
-        float r,
-        float g,
-        float bColor,
-        double rotZDeg)
-    {
-        double db = length / ((double)lengthTiles);
-        double dc = height / ((double)heightTiles);
-
-        for ( int i = 0; i < heightTiles; i++ ) {
-            double z = i * dc;
-            for ( int j = 0; j < lengthTiles; j++ ) {
-                double y = width/2 + j * db;
-                addQuad(
-                    positions,
-                    colors,
-                    r,
-                    g,
-                    bColor,
-                    -width/2, y + interSpace/2, z + dc - interSpace/2,
-                    -width/2, y + interSpace/2, z + interSpace/2,
-                    -width/2, y + db - interSpace/2, z + interSpace/2,
-                    -width/2, y + db - interSpace/2, z + dc - interSpace/2,
-                    rotZDeg,
-                    false,
-                    0);
-            }
-        }
-    }
-
-    private void appendTilesWallC(
-        List<Float> positions,
-        List<Float> colors,
-        float r,
-        float g,
-        float bColor,
-        double rotZDeg)
-    {
-        double db = length / ((double)lengthTiles);
-        double dc = height / ((double)heightTiles);
-
-        for ( int i = 0; i < lengthTiles; i++ ) {
-            double x = -width/2 - length + i * db;
-            for ( int j = 0; j < heightTiles; j++ ) {
-                double z = j * dc;
-                addQuad(
-                    positions,
-                    colors,
-                    r,
-                    g,
-                    bColor,
-                    x + interSpace/2, width/2, z + interSpace/2,
-                    x + db - interSpace/2, width/2, z + interSpace/2,
-                    x + db - interSpace/2, width/2, z + dc - interSpace/2,
-                    x + interSpace/2, width/2, z + dc - interSpace/2,
-                    rotZDeg,
-                    false,
-                    0);
-            }
-        }
-    }
-
-    private void addQuad(
-        List<Float> positions,
-        List<Float> colors,
-        float r,
-        float g,
-        float bColor,
-        double x1,
-        double y1,
-        double z1,
-        double x2,
-        double y2,
-        double z2,
-        double x3,
-        double y3,
-        double z3,
-        double x4,
-        double y4,
-        double z4,
-        double rotZDeg,
-        boolean flipYZ,
-        double translateZ)
-    {
-        addVertex(positions, colors, x1, y1, z1, r, g, bColor, rotZDeg, flipYZ, translateZ);
-        addVertex(positions, colors, x2, y2, z2, r, g, bColor, rotZDeg, flipYZ, translateZ);
-        addVertex(positions, colors, x3, y3, z3, r, g, bColor, rotZDeg, flipYZ, translateZ);
-
-        addVertex(positions, colors, x1, y1, z1, r, g, bColor, rotZDeg, flipYZ, translateZ);
-        addVertex(positions, colors, x3, y3, z3, r, g, bColor, rotZDeg, flipYZ, translateZ);
-        addVertex(positions, colors, x4, y4, z4, r, g, bColor, rotZDeg, flipYZ, translateZ);
-    }
-
-    private void addVertex(
-        List<Float> positions,
-        List<Float> colors,
-        double x,
-        double y,
-        double z,
-        float r,
-        float g,
-        float bColor,
-        double rotZDeg,
-        boolean flipYZ,
-        double translateZ)
-    {
-        double tx = x;
-        double ty = y;
-        double tz = z;
-
-        if ( flipYZ ) {
-            ty = -ty;
-            tz = -tz;
-        }
-
-        double angle = Math.toRadians(rotZDeg);
-        double cos = Math.cos(angle);
-        double sin = Math.sin(angle);
-
-        double rx = tx * cos - ty * sin;
-        double ry = tx * sin + ty * cos;
-        double rz = tz + translateZ;
-
-        positions.add((float)rx);
-        positions.add((float)ry);
-        positions.add((float)rz);
-
-        colors.add(r);
-        colors.add(g);
-        colors.add(bColor);
-    }
-
-    private static float[] toArray(List<Float> input)
-    {
-        float[] out = new float[input.size()];
-        for ( int i = 0; i < input.size(); i++ ) {
-            out[i] = input.get(i);
-        }
-        return out;
+        return new float[][] { positions, colors };
     }
 }

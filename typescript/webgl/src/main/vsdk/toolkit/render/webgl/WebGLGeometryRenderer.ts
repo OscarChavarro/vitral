@@ -1,29 +1,14 @@
 import {
-    Arrow,
-    Box,
-    Cone,
-    FunctionalExplicitSurface,
-    HeightFieldSolid,
-    ImplicitSolid,
     InfinitePlane,
     Logger,
-    ParametricBiCubicPatch,
     ParametricCurve,
     PlanarHalfSpace,
     PolyhedralBoundedSolid,
-    Prism,
-    QuadMesh,
-    QuadricSurface,
     Sphere,
-    SubdividedBezierPatch,
-    Torus,
-    Tube,
-    TriangleMesh,
     TriangleMeshGroup,
-    TriangleStripMesh,
     Volume,
-    VoxelVolume,
     VSDK,
+    GeometryTessellator,
     type Camera,
     type Geometry,
     type Light,
@@ -33,38 +18,23 @@ import {
     type SimpleMaterial,
 } from "@vitral/base";
 import { WebGLParametricCurveRenderer } from "./curve/WebGLParametricCurveRenderer.js";
-import { WebGLFunctionalExplicitSurfaceRenderer } from "./surface/WebGLFunctionalExplicitSurfaceRenderer.js";
 import { WebGLInfinitePlaneRenderer } from "./surface/WebGLInfinitePlaneRenderer.js";
-import { WebGLParametricBiCubicPatchRenderer } from "./surface/WebGLParametricBiCubicPatchRenderer.js";
-import { WebGLQuadMeshRenderer } from "./surface/WebGLQuadMeshRenderer.js";
-import { WebGLSubdividedBezierPatchRenderer } from "./surface/WebGLSubdividedBezierPatchRenderer.js";
 import { WebGLTriangleMeshGroupRenderer } from "./surface/WebGLTriangleMeshGroupRenderer.js";
-import { WebGLTriangleMeshRenderer } from "./surface/WebGLTriangleMeshRenderer.js";
-import { WebGLTriangleStripMeshRenderer } from "./surface/WebGLTriangleStripMeshRenderer.js";
+import { WebGLMeshBuilder } from "./WebGLMeshBuilder.js";
 import { WebGLMeshRenderer, type WebGLMesh } from "./WebGLMeshRenderer.js";
-import { WebGLArrowRenderer } from "./volume/WebGLArrowRenderer.js";
-import { WebGLBoxRenderer } from "./volume/WebGLBoxRenderer.js";
-import { WebGLConeRenderer } from "./volume/WebGLConeRenderer.js";
-import { WebGLHeightFieldSolidRenderer } from "./volume/WebGLHeightFieldSolidRenderer.js";
-import { WebGLImplicitSolidRenderer } from "./volume/WebGLImplicitSolidRenderer.js";
 import { WebGLPlanarHalfSpaceRenderer } from "./volume/WebGLPlanarHalfSpaceRenderer.js";
-import { WebGLPrismRenderer } from "./volume/WebGLPrismRenderer.js";
 import { WebGLPolyhedralBoundedSolidRenderer } from "./volume/polyhedralBoundedSolid/WebGLPolyhedralBoundedSolidRenderer.js";
-import { WebGLQuadricSurfaceRenderer } from "./volume/WebGLQuadricSurfaceRenderer.js";
 import { WebGLSphereRenderer } from "./volume/WebGLSphereRenderer.js";
-import { WebGLTorusRenderer } from "./volume/WebGLTorusRenderer.js";
-import { WebGLTubeRenderer } from "./volume/WebGLTubeRenderer.js";
 import { WebGLVolumeRenderer } from "./volume/WebGLVolumeRenderer.js";
-import { WebGLVoxelVolumeRenderer } from "./volume/WebGLVoxelVolumeRenderer.js";
 
 /**
 Port of `vsdk.toolkit.render.jogl.Jogl4GeometryRenderer`.
 
 Renders the geometries of the toolkit with the WebGL pipeline, dispatching
 each one to the renderer of its class (in the `curve`, `surface` and `volume`
-subpackages). Most of them are tessellated once into a mesh by the
-`buildMesh` of their renderer, cached here by the `meshKey` the renderer
-gives, and drawn by `WebGLMeshRenderer`, so every geometry honors every bit
+subpackages). Most of them are tessellated once into a mesh by
+`GeometryTessellator`, cached here by `GeometryTessellator.meshKey`, and
+drawn by `WebGLMeshRenderer`, so every geometry honors every bit
 of the `RendererConfiguration` in the same way (surfaces, wires, points,
 normals, bounding volume, texture, bump map and shading). A `Sphere` keeps
 its own mesh cache, a `ParametricCurve` is drawn as lines, a
@@ -283,121 +253,19 @@ export class WebGLGeometryRenderer {
     }
 
     /**
-    @return a string that identifies the mesh of the geometry (given by the
-    `meshKey` of its renderer), or null if the geometry is not tessellated to
-    a mesh
+    @return a string that identifies the mesh of the geometry (see
+    `GeometryTessellator.meshKey`), or null if the geometry is not
+    tessellated to a mesh
     */
     private static keyOf(geometry: Geometry): string | null {
-        if (geometry instanceof Cone) {
-            return WebGLConeRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof Arrow) {
-            return WebGLArrowRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof Box) {
-            return WebGLBoxRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof Torus) {
-            return WebGLTorusRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof Tube) {
-            return WebGLTubeRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof Prism) {
-            return WebGLPrismRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof TriangleMesh) {
-            return WebGLTriangleMeshRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof QuadMesh) {
-            return WebGLQuadMeshRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof TriangleStripMesh) {
-            return WebGLTriangleStripMeshRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof FunctionalExplicitSurface) {
-            return WebGLFunctionalExplicitSurfaceRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof ParametricBiCubicPatch) {
-            return WebGLParametricBiCubicPatchRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof SubdividedBezierPatch) {
-            return WebGLSubdividedBezierPatchRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof InfinitePlane) {
-            return WebGLInfinitePlaneRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof VoxelVolume) {
-            return WebGLVoxelVolumeRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof QuadricSurface) {
-            return WebGLQuadricSurfaceRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof ImplicitSolid) {
-            return WebGLImplicitSolidRenderer.meshKey(geometry);
-        }
-        if (geometry instanceof HeightFieldSolid) {
-            return WebGLHeightFieldSolidRenderer.meshKey(geometry);
-        }
-        return null;
+        return GeometryTessellator.meshKey(geometry);
     }
 
     /**
-    @return the mesh of the geometry, built by its renderer, or null if it
-    can not be tessellated
+    @return the mesh of the geometry (see `GeometryTessellator.tessellate`),
+    or null if it can not be tessellated
     */
     private static buildMesh(geometry: Geometry): WebGLMesh | null {
-        if (geometry instanceof Cone) {
-            return WebGLConeRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof Arrow) {
-            return WebGLArrowRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof Box) {
-            return WebGLBoxRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof Torus) {
-            return WebGLTorusRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof Tube) {
-            return WebGLTubeRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof Prism) {
-            return WebGLPrismRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof TriangleMesh) {
-            return WebGLTriangleMeshRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof QuadMesh) {
-            return WebGLQuadMeshRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof TriangleStripMesh) {
-            return WebGLTriangleStripMeshRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof FunctionalExplicitSurface) {
-            return WebGLFunctionalExplicitSurfaceRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof ParametricBiCubicPatch) {
-            return WebGLParametricBiCubicPatchRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof SubdividedBezierPatch) {
-            return WebGLSubdividedBezierPatchRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof InfinitePlane) {
-            return WebGLInfinitePlaneRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof VoxelVolume) {
-            return WebGLVoxelVolumeRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof QuadricSurface) {
-            return WebGLQuadricSurfaceRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof ImplicitSolid) {
-            return WebGLImplicitSolidRenderer.buildMesh(geometry);
-        }
-        if (geometry instanceof HeightFieldSolid) {
-            return WebGLHeightFieldSolidRenderer.buildMesh(geometry);
-        }
-        return null;
+        return WebGLMeshBuilder.toMesh(GeometryTessellator.tessellate(geometry, true));
     }
 }

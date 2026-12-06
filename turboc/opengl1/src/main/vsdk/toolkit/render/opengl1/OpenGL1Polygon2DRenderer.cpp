@@ -5,7 +5,8 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1MatrixState.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
-void OpenGL1Polygon2DRenderer::push3(ArrayList<float>& a, float x, float y, float z) { a.add(x); a.add(y); a.add(z); }
+#include "vsdk/toolkit/render/Polygon2DPainter.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 void OpenGL1Polygon2DRenderer::tessBegin(GLenum which, void* userData)
 {
     TessCollector* c = (TessCollector*)userData;
@@ -92,7 +93,8 @@ void OpenGL1Polygon2DRenderer::tessellatePolygonToTriangles(Polygon2D* polygon, 
         for (long int j = 0; j < contour->vertices.size(); ++j) {
             Vertex2D v = contour->vertices.get(j);
             double* p = new double[3];
-            p[0] = v.x; p[1] = 0.0; p[2] = v.y;
+            Vector3Dd s = Polygon2DPainter::toSpace(v.x, v.y);
+            p[0] = s.x(); p[1] = s.y(); p[2] = s.z();
             c.allocs.add(p);
             gluTessVertex(tess, p, p);
         }
@@ -108,7 +110,7 @@ void OpenGL1Polygon2DRenderer::draw(const Matrix4x4d& mvp, Polygon2D* polygon, R
 {
     if (polygon == 0 || quality == 0) return;
 
-    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_LINE_BIT | GL_POINT_BIT);
     glDisable(GL_LIGHTING);
     glDisable(GL_TEXTURE_2D);
     OpenGL1MatrixState::push(mvp);
@@ -126,28 +128,39 @@ void OpenGL1Polygon2DRenderer::draw(const Matrix4x4d& mvp, Polygon2D* polygon, R
         }
     }
 
-    glColor3f(lineR, lineG, lineB);
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* contour = polygon->loops.get(i);
-        if (contour->vertices.size() <= 0) continue;
-        if (quality->isWiresSet()) {
-            glBegin(GL_LINE_LOOP);
-            for (long int j = 0; j < contour->vertices.size(); ++j) {
-                Vertex2D v = contour->vertices.get(j);
-                glVertex3f((float)v.x, 0.0f, (float)v.y);
-            }
-            glEnd();
+    Gizmo3DDrawList list;
+
+    Polygon2DPainter::paint(&list, polygon, quality,
+        ColorRgb(lineR, lineG, lineB));
+    for ( long int i = 0; i < list.getPrimitives().size(); i++ ) {
+        const Gizmo3DDrawList::Primitive& p = list.getPrimitives().get(i);
+        if ( p.getKind() == Gizmo3DDrawList::Kind::LINES ) {
+            glLineWidth((float)p.getLineWidth());
+            drawVertices(p, GL_LINES);
         }
-        if (quality->isPointsSet()) {
-            glBegin(GL_POINTS);
-            for (long int j = 0; j < contour->vertices.size(); ++j) {
-                Vertex2D v = contour->vertices.get(j);
-                glVertex3f((float)v.x, 0.0f, (float)v.y);
-            }
-            glEnd();
+        else if ( p.getKind() == Gizmo3DDrawList::Kind::POINTS ) {
+            glPointSize((float)p.getPointSize());
+            drawVertices(p, GL_POINTS);
         }
     }
 
     OpenGL1MatrixState::pop();
     glPopAttrib();
+}
+
+/**
+Draws the vertices of a line or point primitive of the painter, each in its
+color.
+*/
+void OpenGL1Polygon2DRenderer::drawVertices(
+    const Gizmo3DDrawList::Primitive& p, GLenum primitiveType)
+{
+    glBegin(primitiveType);
+    for ( int i = 0; i < p.getNumberOfVertices(); i++ ) {
+        const ColorRgb& c = p.getColor(i);
+        const Vector3Dd& v = p.getVertex(i);
+        glColor3d(c.r(), c.g(), c.b());
+        glVertex3d(v.x(), v.y(), v.z());
+    }
+    glEnd();
 }

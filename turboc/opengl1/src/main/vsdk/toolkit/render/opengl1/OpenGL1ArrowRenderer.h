@@ -3,7 +3,10 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
+#include "java/lang/String.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/render/TriangleArrayBuilder.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1MeshRenderer.h"
 
 class Arrow;
 class Camera;
@@ -11,6 +14,17 @@ class Light;
 class RendererConfiguration;
 class SimpleMaterial;
 
+/**
+Renders an `Arrow` with the OpenGL 1.2 pipeline, in two ways: `draw` with its
+own mesh of `SLICES` divisions (as needed by the gizmos, see
+`GeometryTessellator::tessellateArrow`), and, through
+`OpenGL1GeometryRenderer`, from the mesh built by `GeometryTessellator`
+(cached by its parameters), that honors every bit of the
+`RendererConfiguration` as the other geometries.
+
+OpenGL 1.2 (fixed function) counterpart of Java's `Jogl4ArrowRenderer`,
+mirroring `OpenGL4ArrowRenderer`.
+*/
 class OpenGL1ArrowRenderer {
 public:
     static void draw(
@@ -25,29 +39,13 @@ public:
     static void dispose();
 
 private:
-    struct ArrowMesh {
-        ArrayList<float> positions;
-        ArrayList<float> normals;
-        ArrayList<float> uvs;
-        int vertexCount;
-    };
-
     static const int SLICES;
     static unsigned int displayListId;
     static int vertexCount;
     static BOOLEAN initialized;
 
     static BOOLEAN ensureMesh(const Arrow* arrow);
-    static ArrowMesh buildArrowMesh(
-        double baseRadius,
-        double headRadius,
-        double baseLength,
-        double headLength,
-        int slices);
-    static void uploadMesh(const ArrowMesh& mesh);
-    static void addPos(ArrayList<float>& buf, float x, float y, float z);
-    static void addNorm(ArrayList<float>& buf, float x, float y, float z);
-    static void addUv(ArrayList<float>& buf, float u, float v);
+    static void uploadMesh(const TriangleArrayBuilder::TriangleArrays& mesh);
 };
 
 #endif

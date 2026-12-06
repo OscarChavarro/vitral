@@ -36,6 +36,12 @@ void OpenGL1RGBAImageUncompressedRenderer::deactivate(RGBAImageUncompressed* img
     }
 }
 
+void OpenGL1RGBAImageUncompressedRenderer::forget(RGBAImageUncompressed* img) {
+    if (img != NULL) {
+        compiledImages.remove(img);
+    }
+}
+
 void OpenGL1RGBAImageUncompressedRenderer::unload(RGBAImageUncompressed* img) {
     if (img == NULL) {
         return;

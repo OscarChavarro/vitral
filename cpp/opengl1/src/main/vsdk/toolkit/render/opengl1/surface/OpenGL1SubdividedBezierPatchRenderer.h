@@ -15,8 +15,11 @@ class SubdividedBezierPatch;
 
 /**
 Renders a `SubdividedBezierPatch` with the OpenGL 1.2 pipeline: its surface is
-tessellated by `BezierPatchTessellator` into a grid of `TESSELLATION_STEPS`
-x `TESSELLATION_STEPS` steps of its parameters, visible from both sides, and
+tessellated (see `GeometryTessellator::tessellateSubdividedBezierPatch`)
+by `BezierPatchTessellator` into a grid of
+`GeometryTessellator::BEZIER_TESSELLATION_STEPS` x
+`GeometryTessellator::BEZIER_TESSELLATION_STEPS` steps of its parameters,
+visible from both sides, and
 the mesh is cached by `OpenGL1GeometryRenderer`, identified by the patch.
 
 OpenGL 1.2 (fixed function) counterpart of Java's `Jogl4SubdividedBezierPatchRenderer`, mirroring
@@ -41,22 +44,6 @@ public:
         const java::ArrayList<Light*>* lights, const SimpleMaterial* material,
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
-
-    /**
-    @param patch a patch
-    @return a string that identifies the mesh of the patch
-    */
-    static java::String meshKey(const SubdividedBezierPatch& patch);
-
-    /**
-    @param patch patch to tessellate
-    @return a new mesh (owned by the caller), or null if the patch can not
-    be tessellated
-    */
-    static OpenGL1MeshRenderer::Mesh* buildMesh(const SubdividedBezierPatch& patch);
-
-    /// Parameter steps of the tessellated patch along u and v
-    static const int TESSELLATION_STEPS = 24;
 
 private:
     OpenGL1SubdividedBezierPatchRenderer();

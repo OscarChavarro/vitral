@@ -9,7 +9,6 @@
 
 class Camera;
 class Light;
-class OpenGL1MeshBuilder;
 class RendererConfiguration;
 class RGBImageUncompressed;
 class SimpleMaterial;
@@ -29,7 +28,7 @@ to be edited while shown.
 
 OpenGL 1.2 (fixed function) counterpart of Java's `Jogl4VoxelVolumeRenderer`, mirroring
 `OpenGL1VoxelVolumeRenderer`. C++ port note:
-`meshKey` and `buildMesh` are package private in Java, and public here.
+`meshKey` and `GeometryTessellator` are package private in Java, and public here.
 */
 class OpenGL1VoxelVolumeRenderer {
 public:
@@ -51,25 +50,8 @@ public:
         const RendererConfiguration* quality, RGBImageUncompressed* textureMap,
         RGBImageUncompressed* normalMap, const Matrix4x4d& localTransform);
 
-    /**
-    @param volume a volume
-    @return a string that identifies the mesh of the volume with its current
-    threshold
-    */
-    static java::String meshKey(const VoxelVolume& volume);
-
-    /**
-    @param volume volume to tessellate
-    @return a new mesh (owned by the caller) of the boundary faces of the
-    filled voxels, or null if the volume has no filled voxels
-    */
-    static OpenGL1MeshRenderer::Mesh* buildMesh(const VoxelVolume& volume);
-
 private:
     OpenGL1VoxelVolumeRenderer();
-
-    static void addVoxelFace(OpenGL1MeshBuilder& builder, const int cell[3],
-        const double step[3], int axis, bool positive);
 };
 
 #endif

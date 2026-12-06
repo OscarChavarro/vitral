@@ -18,14 +18,6 @@ public:
 private:
     static java::HashMap<RGBAImageCompressed*, GLuint> compiledImages;
     static GLuint upload(RGBAImageCompressed* img);
-
-    static java::ArrayList<unsigned char> decompressToRGBA(const RGBAImageCompressed* img);
-
-    static int readUShort(const unsigned char* data, int offset);
-    static int readInt(const unsigned char* data, int offset);
-    static unsigned long long readAlphaBits(const unsigned char* data, int offset);
-    static void decodeRgb565(int packed, int& r, int& g, int& b);
-    static void buildAlphaTable(int a0, int a1, int outTable[8]);
 };
 
 #endif

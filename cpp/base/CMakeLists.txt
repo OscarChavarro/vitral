@@ -367,6 +367,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.cpp
     src/main/vsdk/toolkit/render/HomogeneousClipper.cpp
     src/main/vsdk/toolkit/render/LabelImageCache.cpp
+    src/main/vsdk/toolkit/render/LabelImageComposer.cpp
     src/main/vsdk/toolkit/render/SelectionCorners.cpp
     src/main/vsdk/toolkit/render/ThickLineTessellator.cpp
     src/main/vsdk/toolkit/render/raytracing/DepthBufferEncoder.cpp
@@ -516,6 +517,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/widget/WidgetDialogElement.cpp
     src/main/vsdk/toolkit/gui/dialog/components/DialogFileFilter.cpp
     src/main/vsdk/toolkit/gui/dialog/components/DialogTreeNode.cpp
+    src/main/vsdk/toolkit/gui/dialog/components/DialogTreeRows.cpp
+    src/main/vsdk/toolkit/gui/dialog/runtime/DialogFormLayout.cpp
     src/main/vsdk/toolkit/gui/dialog/runtime/DialogSession.cpp
     src/main/jackson/databind/JsonNode.cpp
     src/main/jackson/databind/ObjectMapper.cpp
@@ -536,6 +539,28 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/ScaleGizmo2DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/TranslateGizmo2DPainter.cpp
+    src/main/vsdk/toolkit/render/viewport/ViewportDecorationPainter.cpp
+    src/main/vsdk/toolkit/render/feedback/ProgressMonitorPainter.cpp
+    src/main/vsdk/toolkit/render/TriangleArrayBuilder.cpp
+    src/main/vsdk/toolkit/render/CameraVolumePainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/LightGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/BoundingBoxPainter.cpp
+    src/main/vsdk/toolkit/render/MatrixAxesPainter.cpp
+    src/main/vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainter.cpp
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainter.cpp
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainter.cpp
+    src/main/vsdk/toolkit/render/Polygon2DPainter.cpp
+    src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp
+    src/main/vsdk/toolkit/render/Md2FrameBuilder.cpp
+    src/main/vsdk/toolkit/render/GeometryTessellator.cpp
+    src/main/vsdk/toolkit/render/MeshNormalLines.cpp
+    src/main/vsdk/toolkit/render/TorusPainter.cpp
+    src/main/vsdk/toolkit/render/stereo/AutoStereogramParameters.cpp
+    src/main/vsdk/toolkit/render/stereo/StereoAnaglyphModel.cpp
+    src/main/vsdk/toolkit/render/stereo/StereoChannel.cpp
+    src/main/vsdk/toolkit/render/stereo/StereoWiggleSchedule.cpp
+    src/main/vsdk/toolkit/render/ParametricCurvePainter.cpp
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidShading.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferMenuBar.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferMenuReader.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferPainter.cpp
@@ -672,9 +697,9 @@ if(WITH_POSIX_THREADS)
     target_link_libraries(vitral_base PUBLIC pthread)
 endif()
 
-# Coverage build (GCC or Clang), see cpp/scripts/coverage.sh. PUBLIC, so that
-# the inline code of the headers is also counted where the tests use it
-option(VITRAL_COVERAGE "Instrument the base library and its tests for gcov" OFF)
+# Coverage build (GCC or Clang), see cpp/scripts/coverage.sh. PUBLIC, so
+# adapters linked to base and inline code used by tests are counted too.
+option(VITRAL_COVERAGE "Instrument base and its linked adapters/tests for gcov" OFF)
 if(VITRAL_COVERAGE)
     target_compile_options(vitral_base PUBLIC --coverage -O0)
     target_link_libraries(vitral_base PUBLIC --coverage)
@@ -718,6 +743,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.cpp
   )
   add_executable(vitral_base_tests
+    src/test/vsdk/toolkit/common/linealAlgebra/ComplexTest.cpp
+    src/test/vsdk/toolkit/environment/background/CubemapBackgroundTest.cpp
     src/test/java/io/BufferedReaderTest.cpp
     src/test/java/io/ByteArrayStreamsTest.cpp
     src/test/java/io/PrintWriterTest.cpp
@@ -923,6 +950,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/RendererConfigurationControllerTest.cpp
     src/test/vsdk/toolkit/gui/dialog/components/DialogFileFilterTest.cpp
     src/test/vsdk/toolkit/gui/dialog/components/DialogTreeNodeTest.cpp
+    src/test/vsdk/toolkit/gui/dialog/components/DialogTreeRowsTest.cpp
+    src/test/vsdk/toolkit/gui/dialog/runtime/DialogFormLayoutTest.cpp
     src/test/vsdk/toolkit/gui/dialog/runtime/DialogSessionTest.cpp
     src/test/vsdk/toolkit/gui/editor/GenericEditorTest.cpp
     src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.cpp
@@ -965,6 +994,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/IndexedColorImageUncompressedTest.cpp
     src/test/vsdk/toolkit/media/NormalMapTest.cpp
     src/test/vsdk/toolkit/media/NormalMapTextureTest.cpp
+    src/test/vsdk/toolkit/media/RGBAImageCompressedTest.cpp
     src/test/vsdk/toolkit/media/RGBColorPaletteTest.cpp
     src/test/vsdk/toolkit/media/RGBImageFloatUncompressedTest.cpp
     src/test/vsdk/toolkit/media/ZBufferTest.cpp
@@ -985,6 +1015,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest.cpp
     src/test/vsdk/toolkit/render/HomogeneousClipperTest.cpp
     src/test/vsdk/toolkit/render/LabelImageCacheTest.cpp
+    src/test/vsdk/toolkit/render/LabelImageComposerTest.cpp
     src/test/vsdk/toolkit/render/SpherePolyhedralCacheTest.cpp
     src/test/vsdk/toolkit/render/ThickLineTessellatorTest.cpp
     src/test/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest.cpp
@@ -995,6 +1026,29 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/gizmo/RotateGizmo3DPainterTest.cpp
     src/test/vsdk/toolkit/render/gizmo/ScaleGizmo3DPainterTest.cpp
     src/test/vsdk/toolkit/render/gizmo/TranslateGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/viewport/ViewportDecorationPainterTest.cpp
+    src/test/vsdk/toolkit/render/feedback/ProgressMonitorPainterTest.cpp
+    src/test/vsdk/toolkit/render/TriangleArrayBuilderTest.cpp
+    src/test/vsdk/toolkit/render/CameraVolumePainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/LightGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/BoundingBoxPainterTest.cpp
+    src/test/vsdk/toolkit/render/MatrixAxesPainterTest.cpp
+    src/test/vsdk/toolkit/render/SelectionCornersTest.cpp
+    src/test/vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest.cpp
+    src/test/vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainterTest.cpp
+    src/test/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainterTest.cpp
+    src/test/vsdk/toolkit/render/Polygon2DPainterTest.cpp
+    src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp
+    src/test/vsdk/toolkit/render/Md2FrameBuilderTest.cpp
+    src/test/vsdk/toolkit/render/GeometryTessellatorTest.cpp
+    src/test/vsdk/toolkit/render/MeshNormalLinesTest.cpp
+    src/test/vsdk/toolkit/render/TorusPainterTest.cpp
+    src/test/vsdk/toolkit/render/stereo/AutoStereogramParametersTest.cpp
+    src/test/vsdk/toolkit/render/stereo/StereoAnaglyphModelTest.cpp
+    src/test/vsdk/toolkit/render/stereo/StereoChannelTest.cpp
+    src/test/vsdk/toolkit/render/stereo/StereoWiggleScheduleTest.cpp
+    src/test/vsdk/toolkit/render/ParametricCurvePainterTest.cpp
+    src/test/vsdk/toolkit/render/PolyhedralBoundedSolidShadingTest.cpp
     src/test/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest.cpp
     src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest.cpp
     src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerTest.cpp

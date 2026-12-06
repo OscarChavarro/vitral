@@ -27,6 +27,8 @@ public:
     static int activate(Image* img);
     static void deactivate(Image* img);
     static void unload(Image* img);
+    /** Forgets the texture of an image without a GL call (its context is gone) */
+    static void forget(Image* img);
     static void draw(Image* img);
 
     static void drawTexturedQuad(

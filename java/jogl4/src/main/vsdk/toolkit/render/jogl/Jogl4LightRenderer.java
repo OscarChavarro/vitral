@@ -13,17 +13,14 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.light.PointLight;
-import vsdk.toolkit.gui.gizmo.LightGizmoOmniBillboard;
 import vsdk.toolkit.gui.gizmo.LightGizmoStyle;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
+import vsdk.toolkit.render.gizmo.LightGizmo3DPainter;
 
 public class Jogl4LightRenderer extends Jogl4Renderer
 {
     private static final LinkedHashMap<Integer, Light> ACTIVE_LIGHTS =
         new LinkedHashMap<Integer, Light>();
-    private static final ColorRgb SELECTED_COLOR = new ColorRgb(1, 1, 0);
-    private static final float LINE_WIDTH = 2.0f;
-    private static final float SELECTED_LINE_WIDTH = 4.0f;
     private static double scale = 1.0;
 
     public static void activate(GL gl, Light light)
@@ -89,13 +86,22 @@ public class Jogl4LightRenderer extends Jogl4Renderer
         if ( gl == null || light == null ) {
             return;
         }
+        int[] viewport = new int[4];
+        gl.glGetIntegerv(GL4.GL_VIEWPORT, viewport, 0);
 
-        if ( lightGizmoStyle == LightGizmoStyle.OMNI_BILLBOARD ) {
-            drawOmniBillboard(gl, light, camera, selected);
-            return;
+        int viewportWidth = Math.max(viewport[2], 1);
+        int viewportHeight = Math.max(viewport[3], 1);
+        Matrix4x4d modelViewProjection = Matrix4x4d.identityMatrix();
+
+        if ( camera != null ) {
+            camera.updateViewportResize(viewportWidth, viewportHeight);
+            modelViewProjection = camera.calculateProjectionMatrix();
         }
+        Gizmo3DDrawList lines = new Gizmo3DDrawList();
 
-        drawCross(gl, light, camera, selected);
+        LightGizmo3DPainter.paint(lines, light, camera, lightGizmoStyle,
+            selected, viewportWidth, viewportHeight, scale);
+        Jogl4LineRenderer.drawLineList(gl, modelViewProjection, lines);
     }
 
     public static double getScale()
@@ -121,142 +127,6 @@ public class Jogl4LightRenderer extends Jogl4Renderer
             out.add(light.copy());
         }
         return out;
-    }
-
-    private static void drawCross(GL4 gl, Light light, Camera camera, boolean selected)
-    {
-        int[] viewport = new int[4];
-        gl.glGetIntegerv(GL4.GL_VIEWPORT, viewport, 0);
-
-        int viewportWidth = Math.max(viewport[2], 1);
-        int viewportHeight = Math.max(viewport[3], 1);
-
-        Matrix4x4d modelViewProjection = Matrix4x4d.identityMatrix();
-        if ( camera != null ) {
-            camera.updateViewportResize(viewportWidth, viewportHeight);
-            modelViewProjection = camera.calculateProjectionMatrix();
-        }
-
-        double halfAxisLength = calculateHalfAxisLength(light, camera,
-            viewportWidth, viewportHeight) * scale;
-
-        Vector3Dd p = light.getPosition();
-        ColorRgb c = selected ? SELECTED_COLOR : light.getEmission();
-
-        float px = (float)p.x();
-        float py = (float)p.y();
-        float pz = (float)p.z();
-        float d = (float)halfAxisLength;
-
-        float[] positions = new float[] {
-            px - d, py, pz,
-            px + d, py, pz,
-
-            px, py - d, pz,
-            px, py + d, pz,
-
-            px, py, pz - d,
-            px, py, pz + d
-        };
-
-        float[] colors = buildUniformColorArray(c, positions.length / 3);
-
-        Jogl4LineRenderer.drawLines(gl, modelViewProjection, positions, colors,
-            selected ? SELECTED_LINE_WIDTH : LINE_WIDTH);
-    }
-
-    private static void drawOmniBillboard(GL4 gl, Light light, Camera camera, boolean selected)
-    {
-        int[] viewport = new int[4];
-        gl.glGetIntegerv(GL4.GL_VIEWPORT, viewport, 0);
-
-        int viewportWidth = Math.max(viewport[2], 1);
-        int viewportHeight = Math.max(viewport[3], 1);
-
-        if ( camera == null ) {
-            drawCross(gl, light, null, selected);
-            return;
-        }
-
-        camera.updateViewportResize(viewportWidth, viewportHeight);
-        Matrix4x4d modelViewProjection = camera.calculateProjectionMatrix();
-
-        double worldHalfSize = calculateHalfAxisLength(light, camera,
-            viewportWidth, viewportHeight) * scale;
-        double worldFullSize = 2.0 * worldHalfSize;
-
-        Vector3Dd lightPosition = light.getPosition();
-        Vector3Dd right = camera.getLeft().multiply(-1.0).normalized();
-        Vector3Dd up = camera.getUp().normalized();
-
-        Calligraphic2DBuffer pattern = LightGizmoOmniBillboard.createLinePattern();
-
-        int lineCount = pattern.getNumLines();
-        if ( lineCount <= 0 ) {
-            return;
-        }
-
-        float[] positions = new float[lineCount * 2 * 3];
-        int write = 0;
-        for ( int i = 0; i < lineCount; i++ ) {
-            Vector3Dd[] line = pattern.get2DLine(i);
-
-            Vector3Dd p0 = mapPatternPointToWorld(line[0], lightPosition, right, up,
-                worldFullSize);
-            Vector3Dd p1 = mapPatternPointToWorld(line[1], lightPosition, right, up,
-                worldFullSize);
-
-            positions[write++] = (float)p0.x();
-            positions[write++] = (float)p0.y();
-            positions[write++] = (float)p0.z();
-            positions[write++] = (float)p1.x();
-            positions[write++] = (float)p1.y();
-            positions[write++] = (float)p1.z();
-        }
-
-        float[] colors = buildUniformColorArray(
-            selected ? SELECTED_COLOR : light.getEmission(), positions.length / 3);
-        Jogl4LineRenderer.drawLines(gl, modelViewProjection, positions, colors,
-            selected ? SELECTED_LINE_WIDTH : LINE_WIDTH);
-    }
-
-    private static Vector3Dd mapPatternPointToWorld(Vector3Dd point,
-                                                     Vector3Dd center,
-                                                     Vector3Dd right,
-                                                     Vector3Dd up,
-                                                     double worldSize)
-    {
-        double localX = (point.x() - 0.5) * worldSize;
-        double localY = (point.y() - 0.5) * worldSize;
-
-        Vector3Dd rightContribution = right.multiply(localX);
-        Vector3Dd upContribution = up.multiply(localY);
-
-        return center.add(rightContribution).add(upContribution);
-    }
-
-    private static float[] buildUniformColorArray(ColorRgb c, int vertexCount)
-    {
-        float cr = (float)c.r();
-        float cg = (float)c.g();
-        float cb = (float)c.b();
-
-        float[] colors = new float[vertexCount * 3];
-        for ( int i = 0; i < vertexCount; i++ ) {
-            int base = i * 3;
-            colors[base] = cr;
-            colors[base + 1] = cg;
-            colors[base + 2] = cb;
-        }
-        return colors;
-    }
-
-    private static double calculateHalfAxisLength(Light light, Camera camera,
-                                                   int viewportWidth,
-                                                   int viewportHeight)
-    {
-        return LightGizmoOmniBillboard.calculateWorldHalfSize(camera,
-            light.getPosition(), viewportWidth, viewportHeight);
     }
 
     private static Light defaultLight()

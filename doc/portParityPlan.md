@@ -364,12 +364,11 @@ methods (`LightDirection`, `LocalShadingResult`, `RollIndicatorMesh`).
 
 | Java class | `cpp/opengl4` | `cpp/opengl1` | `turboc/opengl1` | `typescript/webgl` |
 |---|---|---|---|---|
-| `Jogl4InfinitePlaneGizmoRenderer` | missing | missing | missing | |
-| `Jogl4ReferenceFrameGizmoRenderer` | missing | missing | missing | |
 | `Jogl4Md2MeshRenderer` | missing | missing | missing | |
 | `Jogl4ShaderLoader` | missing | n/a (no shaders) | n/a | |
+| `Jogl4ShaderUniforms` | | n/a (no shaders) | n/a | |
 | `Jogl4ShaderProgramUtil`, `Jogl4RendererConfigurationShaderSelector` | | n/a (no shaders) | n/a | |
-| `Jogl4PolyhedralBoundedSolidDebugRenderer`, `Jogl4PolyhedralBoundedSolidDebugHUDRenderer` | | missing | missing | |
+| `Jogl4PolyhedralBoundedSolidDebugRenderer` | | missing | missing | |
 | `Jogl4SimpleMaterialRenderer`, `Jogl4SolidTextureRenderer` | | missing | missing | |
 | `Jogl4VoxelVolumeRenderer` | | | missing | missing |
 | `Jogl4BoxRenderer`, `Jogl4ConeRenderer`, `Jogl4TorusRenderer`, `Jogl4InfinitePlaneRenderer` | | | missing | |
@@ -406,7 +405,9 @@ to `jogl4`, so no port has them either:
   `Jogl2FixedBackgroundRenderer`, `Jogl2SimpleBackgroundRenderer`.
 - Widgets and HUD: `Jogl2HudIconRenderer`,
   `Jogl2PercentageWheelWidgetRenderer`, `Jogl2ProgressMonitorRenderer`,
-  `Jogl2CurvedArrowOverPlaneRenderer`.
+  `Jogl2CurvedArrowOverPlaneRenderer` (the presentation of the wheel and of
+  the progress monitor is in `base`, in every port:
+  `PercentageWheelWidgetPainter` and `ProgressMonitorPainter`).
 - Shape matching: `ShapeDescriptor3DGenerator`,
   `ShapeDescriptor3DGeneratorSphericalHarmonics`,
   `Jogl2ShapeMatchingOfflineRenderer`,

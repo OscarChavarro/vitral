@@ -36,33 +36,19 @@
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ColoredPrimitiveRenderer.h"
+#include "vsdk/toolkit/render/GeometryTessellator.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4GeometryRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4MeshBuilder.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LineRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4MeshRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4MinMaxRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4SelectionCornersRenderer.h"
 #include "vsdk/toolkit/render/opengl4/curve/OpenGL4ParametricCurveRenderer.h"
-#include "vsdk/toolkit/render/opengl4/surface/OpenGL4FunctionalExplicitSurfaceRenderer.h"
 #include "vsdk/toolkit/render/opengl4/surface/OpenGL4InfinitePlaneRenderer.h"
-#include "vsdk/toolkit/render/opengl4/surface/OpenGL4ParametricBiCubicPatchRenderer.h"
-#include "vsdk/toolkit/render/opengl4/surface/OpenGL4QuadMeshRenderer.h"
-#include "vsdk/toolkit/render/opengl4/surface/OpenGL4SubdividedBezierPatchRenderer.h"
 #include "vsdk/toolkit/render/opengl4/surface/OpenGL4TriangleMeshGroupRenderer.h"
-#include "vsdk/toolkit/render/opengl4/surface/OpenGL4TriangleMeshRenderer.h"
-#include "vsdk/toolkit/render/opengl4/surface/OpenGL4TriangleStripMeshRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4ArrowRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4BoxRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4ConeRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4HeightFieldSolidRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4ImplicitSolidRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4PlanarHalfSpaceRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4PrismRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4QuadricSurfaceRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4TorusRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4TubeRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4VolumeRenderer.h"
-#include "vsdk/toolkit/render/opengl4/volume/OpenGL4VoxelVolumeRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidRenderer.h"
 
 namespace {
@@ -83,124 +69,27 @@ void releaseMeshes()
 }
 
 /**
-@return a string that identifies the mesh of the geometry (given by the
-`meshKey` of its renderer), or an empty one (Java's null) if the geometry is
-not tessellated to a mesh
+@return a string that identifies the mesh of the geometry (see
+`GeometryTessellator::meshKey`), or an empty one (Java's null) if the
+geometry is not tessellated to a mesh
 */
 java::String keyOf(Geometry* geometry)
 {
-    if ( Cone* c = dynamic_cast<Cone*>(geometry) ) {
-        return OpenGL4ConeRenderer::meshKey(*c);
-    }
-    if ( Arrow* a = dynamic_cast<Arrow*>(geometry) ) {
-        return OpenGL4ArrowRenderer::meshKey(*a);
-    }
-    if ( Box* b = dynamic_cast<Box*>(geometry) ) {
-        return OpenGL4BoxRenderer::meshKey(*b);
-    }
-    if ( Torus* t = dynamic_cast<Torus*>(geometry) ) {
-        return OpenGL4TorusRenderer::meshKey(*t);
-    }
-    if ( Tube* t = dynamic_cast<Tube*>(geometry) ) {
-        return OpenGL4TubeRenderer::meshKey(*t);
-    }
-    if ( Prism* p = dynamic_cast<Prism*>(geometry) ) {
-        return OpenGL4PrismRenderer::meshKey(*p);
-    }
-    if ( TriangleMesh* m = dynamic_cast<TriangleMesh*>(geometry) ) {
-        return OpenGL4TriangleMeshRenderer::meshKey(*m);
-    }
-    if ( QuadMesh* m = dynamic_cast<QuadMesh*>(geometry) ) {
-        return OpenGL4QuadMeshRenderer::meshKey(*m);
-    }
-    if ( TriangleStripMesh* m = dynamic_cast<TriangleStripMesh*>(geometry) ) {
-        return OpenGL4TriangleStripMeshRenderer::meshKey(*m);
-    }
-    if ( FunctionalExplicitSurface* f = dynamic_cast<FunctionalExplicitSurface*>(geometry) ) {
-        return OpenGL4FunctionalExplicitSurfaceRenderer::meshKey(*f);
-    }
-    if ( ParametricBiCubicPatch* p = dynamic_cast<ParametricBiCubicPatch*>(geometry) ) {
-        return OpenGL4ParametricBiCubicPatchRenderer::meshKey(*p);
-    }
-    if ( SubdividedBezierPatch* p = dynamic_cast<SubdividedBezierPatch*>(geometry) ) {
-        return OpenGL4SubdividedBezierPatchRenderer::meshKey(*p);
-    }
-    if ( InfinitePlane* p = dynamic_cast<InfinitePlane*>(geometry) ) {
-        return OpenGL4InfinitePlaneRenderer::meshKey(*p);
-    }
-    if ( VoxelVolume* v = dynamic_cast<VoxelVolume*>(geometry) ) {
-        return OpenGL4VoxelVolumeRenderer::meshKey(*v);
-    }
-    if ( QuadricSurface* q = dynamic_cast<QuadricSurface*>(geometry) ) {
-        return OpenGL4QuadricSurfaceRenderer::meshKey(*q);
-    }
-    if ( ImplicitSolid* s = dynamic_cast<ImplicitSolid*>(geometry) ) {
-        return OpenGL4ImplicitSolidRenderer::meshKey(*s);
-    }
-    if ( HeightFieldSolid* h = dynamic_cast<HeightFieldSolid*>(geometry) ) {
-        return OpenGL4HeightFieldSolidRenderer::meshKey(*h);
-    }
-    return java::String();
+    return GeometryTessellator::meshKey(geometry);
 }
 
 /**
-@return the mesh of the geometry, built by its renderer, or null if it
-can not be tessellated
+@return the mesh of the geometry (see `GeometryTessellator::tessellate`),
+or null if it can not be tessellated
 */
 OpenGL4MeshRenderer::Mesh* buildMesh(Geometry* geometry)
 {
-    if ( Cone* c = dynamic_cast<Cone*>(geometry) ) {
-        return OpenGL4ConeRenderer::buildMesh(*c);
-    }
-    if ( Arrow* a = dynamic_cast<Arrow*>(geometry) ) {
-        return OpenGL4ArrowRenderer::buildMesh(*a);
-    }
-    if ( Box* b = dynamic_cast<Box*>(geometry) ) {
-        return OpenGL4BoxRenderer::buildMesh(*b);
-    }
-    if ( Torus* t = dynamic_cast<Torus*>(geometry) ) {
-        return OpenGL4TorusRenderer::buildMesh(*t);
-    }
-    if ( Tube* t = dynamic_cast<Tube*>(geometry) ) {
-        return OpenGL4TubeRenderer::buildMesh(*t);
-    }
-    if ( Prism* p = dynamic_cast<Prism*>(geometry) ) {
-        return OpenGL4PrismRenderer::buildMesh(*p);
-    }
-    if ( TriangleMesh* m = dynamic_cast<TriangleMesh*>(geometry) ) {
-        return OpenGL4TriangleMeshRenderer::buildMesh(*m);
-    }
-    if ( QuadMesh* m = dynamic_cast<QuadMesh*>(geometry) ) {
-        return OpenGL4QuadMeshRenderer::buildMesh(*m);
-    }
-    if ( TriangleStripMesh* m = dynamic_cast<TriangleStripMesh*>(geometry) ) {
-        return OpenGL4TriangleStripMeshRenderer::buildMesh(*m);
-    }
-    if ( FunctionalExplicitSurface* f = dynamic_cast<FunctionalExplicitSurface*>(geometry) ) {
-        return OpenGL4FunctionalExplicitSurfaceRenderer::buildMesh(*f);
-    }
-    if ( ParametricBiCubicPatch* p = dynamic_cast<ParametricBiCubicPatch*>(geometry) ) {
-        return OpenGL4ParametricBiCubicPatchRenderer::buildMesh(*p);
-    }
-    if ( SubdividedBezierPatch* p = dynamic_cast<SubdividedBezierPatch*>(geometry) ) {
-        return OpenGL4SubdividedBezierPatchRenderer::buildMesh(*p);
-    }
-    if ( InfinitePlane* p = dynamic_cast<InfinitePlane*>(geometry) ) {
-        return OpenGL4InfinitePlaneRenderer::buildMesh(*p);
-    }
-    if ( VoxelVolume* v = dynamic_cast<VoxelVolume*>(geometry) ) {
-        return OpenGL4VoxelVolumeRenderer::buildMesh(*v);
-    }
-    if ( QuadricSurface* q = dynamic_cast<QuadricSurface*>(geometry) ) {
-        return OpenGL4QuadricSurfaceRenderer::buildMesh(*q);
-    }
-    if ( ImplicitSolid* s = dynamic_cast<ImplicitSolid*>(geometry) ) {
-        return OpenGL4ImplicitSolidRenderer::buildMesh(*s);
-    }
-    if ( HeightFieldSolid* h = dynamic_cast<HeightFieldSolid*>(geometry) ) {
-        return OpenGL4HeightFieldSolidRenderer::buildMesh(*h);
-    }
-    return nullptr;
+    TriangleArrayBuilder::TriangleArrays* arrays =
+        GeometryTessellator::tessellate(geometry, true);
+    OpenGL4MeshRenderer::Mesh* mesh = OpenGL4MeshBuilder::toMesh(arrays);
+
+    delete arrays;
+    return mesh;
 }
 
 OpenGL4MeshRenderer::Mesh* obtainMesh(Geometry* geometry)

@@ -8,6 +8,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
     add_compile_options(-fno-fast-math -ffp-contract=off)
 endif()
 
+
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -28,4 +29,11 @@ target_link_libraries(vitral_glut PRIVATE vitral_base)
 # The macOS SDK marks GLUT and OpenGL as deprecated, as in opengl1 and opengl4
 if(APPLE)
     target_compile_definitions(vitral_glut PRIVATE GL_SILENCE_DEPRECATION)
+endif()
+
+if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
+    add_executable(vitral_glut_tests src/test/GlutSystemTest.cpp)
+    target_link_libraries(vitral_glut_tests PRIVATE vitral_glut vitral_base GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(vitral_glut_tests)
 endif()

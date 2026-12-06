@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/TreeSet.h"
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/gui/dialog/components/DialogTreeRows.h"
 
 #include <X11/Xlib.h>
 
@@ -96,11 +97,6 @@ public:
     void widgetDestroyed();
 
 private:
-    struct Row {
-        const DialogTreeNode* node;
-        int depth;
-    };
-
     XtWidget widget;
     XFontSet fontSet;
     GC graphicsContext;
@@ -113,13 +109,12 @@ private:
     const DialogTreeNode* root;
     TreeSet<const DialogTreeNode*> expanded;
     TreeSet<const DialogTreeNode*> selected;
-    ArrayList<Row> rows;
+    ArrayList<DialogTreeRows::Row> rows;
     Listener* selectionListener;
     Listener* deleteListener;
     ContextMenuListener* contextMenuListener;
 
     void buildRows();
-    void addRows(const DialogTreeNode* node, int depth);
     int visibleRows() const;
     void clampScroll();
     void ensureVisible(int row);

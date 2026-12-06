@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 #ifdef __APPLE__
 #include <OpenGL/gl3.h>
 #else
@@ -124,6 +125,43 @@ bool OpenGL4LineRenderer::initializeIfNeeded()
     return true;
 }
 
+void OpenGL4LineRenderer::drawLineList(
+    const Matrix4x4d& modelViewProjection,
+    const Gizmo3DDrawList& lines)
+{
+    for ( long i = 0; i < lines.getPrimitives().size(); i++ ) {
+        const Gizmo3DDrawList::Primitive& p = lines.getPrimitives().get(i);
+        if ( p.getKind() == Gizmo3DDrawList::Kind::LINES ) {
+            drawLines(modelViewProjection, p.buildPositions(),
+                p.buildRgbColors(), (float)p.getLineWidth(),
+                (float)p.getDepthBias());
+        }
+        else if ( p.getKind() == Gizmo3DDrawList::Kind::POINTS ) {
+            drawPoints(modelViewProjection, p.buildPositions(),
+                p.buildRgbColors(), (float)p.getPointSize(),
+                (float)p.getDepthBias());
+        }
+    }
+}
+
+void OpenGL4LineRenderer::drawPoints(
+    const Matrix4x4d& modelViewProjection,
+    const java::ArrayList<float>& positions,
+    const java::ArrayList<float>& colors,
+    float pointSize,
+    float depthBiasNdc)
+{
+    if ( positions.size() == 0 || colors.size() == 0 ) {
+        return;
+    }
+    if ( positions.size() != colors.size() ) {
+        fprintf(stderr, "OpenGL4LineRenderer positions/colors length mismatch\n");
+        return;
+    }
+    drawPrimitives(modelViewProjection, positions, colors, GL_POINTS,
+        depthBiasNdc, pointSize);
+}
+
 void OpenGL4LineRenderer::drawLines(
     const Matrix4x4d& modelViewProjection,
     const java::ArrayList<float>& positions,
@@ -220,6 +258,9 @@ void OpenGL4LineRenderer::drawPrimitives(
 
     if ( primitiveType == GL_LINES ) {
         glLineWidth(lineWidth);
+    }
+    else if ( primitiveType == GL_POINTS ) {
+        glPointSize(lineWidth);
     }
     glDrawArrays(primitiveType, 0, (GLsizei)(positions.size() / 3));
 

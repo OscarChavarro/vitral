@@ -1,4 +1,11 @@
-import { Matrix4x4d, Polygon2D, RendererConfiguration } from "@vitral/base";
+import {
+    ColorRgb,
+    Gizmo3DDrawList,
+    Matrix4x4d,
+    Polygon2D,
+    Polygon2DPainter,
+    RendererConfiguration,
+} from "@vitral/base";
 import { _Polygon2DOddWindingTessellator } from "./_Polygon2DOddWindingTessellator.js";
 
 /**
@@ -19,12 +26,12 @@ export interface WebGLPolygon2DRendererResources {
 /**
 Port of `vsdk.toolkit.render.jogl.surface.polygon.Jogl4Polygon2DRenderer`.
 
-The three passes are the Java ones and run in the Java order: the filled
-surface first, then one wire loop per contour, then every contour vertex as a
-point, each guarded by the matching `RendererConfiguration` flag. The uniform
-names, the point size, the line width and the two attribute layouts -- a `vec4`
-position alone for the constant program, a `vec3` position beside a `vec3`
-colour for the line program -- are unchanged.
+Draws a `Polygon2D` with the WebGL2 pipeline and the programs and buffers of
+the caller: its surface as triangles of a tessellation, and its contours and
+vertices as painted by `Polygon2DPainter`. The uniform names and the two
+attribute layouts -- a `vec4` position alone for the constant program, a
+`vec3` position beside a `vec3` colour for the line program -- are the Java
+ones.
 
 Four runtime boundaries are crossed:
 
@@ -69,62 +76,38 @@ export class WebGLPolygon2DRenderer {
             WebGLPolygon2DRenderer.drawTriangles(gl, mvp, fillPositions, fillR, fillG, fillB, resources);
         }
 
-        const pointPositions: number[] | null = quality.isPointsSet() ? [] : null;
-        const pointColors: number[] | null = quality.isPointsSet() ? [] : null;
+        const list = new Gizmo3DDrawList();
 
-        for (const contour of polygon.loops) {
-            if (contour.vertices.length === 0) {
-                continue;
+        Polygon2DPainter.paint(list, polygon, quality, new ColorRgb(lineR, lineG, lineB));
+        for (const p of list.getPrimitives()) {
+            if (p.getKind() === Gizmo3DDrawList.Kind.LINES) {
+                WebGLPolygon2DRenderer.drawLines(
+                    gl,
+                    mvp,
+                    p.buildPositions(),
+                    p.buildRgbColors(),
+                    p.getLineWidth(),
+                    resources,
+                );
+            } else if (p.getKind() === Gizmo3DDrawList.Kind.POINTS) {
+                WebGLPolygon2DRenderer.drawPoints(
+                    gl,
+                    mvp,
+                    p.buildPositions(),
+                    p.buildRgbColors(),
+                    p.getPointSize(),
+                    resources,
+                );
             }
-
-            if (quality.isWiresSet() && contour.vertices.length > 1) {
-                const linePositions: number[] = [];
-                const lineColors: number[] = [];
-                for (let j = 0; j < contour.vertices.length; j++) {
-                    const next: number = (j + 1) % contour.vertices.length;
-                    WebGLPolygon2DRenderer.addSegment(
-                        linePositions,
-                        lineColors,
-                        contour.vertices[j]!.x,
-                        0.0,
-                        contour.vertices[j]!.y,
-                        contour.vertices[next]!.x,
-                        0.0,
-                        contour.vertices[next]!.y,
-                        lineR,
-                        lineG,
-                        lineB,
-                    );
-                }
-                WebGLPolygon2DRenderer.drawLines(gl, mvp, linePositions, lineColors, resources);
-            }
-
-            if (quality.isPointsSet()) {
-                for (const vertex of contour.vertices) {
-                    WebGLPolygon2DRenderer.addPoint(
-                        pointPositions!,
-                        pointColors!,
-                        vertex.x,
-                        0.0,
-                        vertex.y,
-                        lineR,
-                        lineG,
-                        lineB,
-                    );
-                }
-            }
-        }
-
-        if (quality.isPointsSet()) {
-            WebGLPolygon2DRenderer.drawPoints(gl, mvp, pointPositions!, pointColors!, resources);
         }
     }
 
     private static drawLines(
         gl: WebGL2RenderingContext,
         mvp: Matrix4x4d,
-        positions: number[],
-        colors: number[],
+        positions: Float32Array,
+        colors: Float32Array,
+        lineWidth: number,
         resources: WebGLPolygon2DRendererResources,
     ): void {
         if (positions.length === 0) {
@@ -136,7 +119,7 @@ export class WebGLPolygon2DRenderer {
         WebGLPolygon2DRenderer.setFloat(gl, resources.lineProgram, "depthBiasNdc", 0.0);
 
         WebGLPolygon2DRenderer.bindLineAttributes(gl, positions, colors, resources);
-        gl.lineWidth(2.0);
+        gl.lineWidth(lineWidth);
         gl.drawArrays(gl.LINES, 0, positions.length / 3);
         WebGLPolygon2DRenderer.unbind(gl);
     }
@@ -171,8 +154,9 @@ export class WebGLPolygon2DRenderer {
     private static drawPoints(
         gl: WebGL2RenderingContext,
         mvp: Matrix4x4d,
-        positions: number[],
-        colors: number[],
+        positions: Float32Array,
+        colors: Float32Array,
+        pointSize: number,
         resources: WebGLPolygon2DRendererResources,
     ): void {
         if (positions.length === 0) {
@@ -184,26 +168,26 @@ export class WebGLPolygon2DRenderer {
         WebGLPolygon2DRenderer.setFloat(gl, resources.lineProgram, "depthBiasNdc", 0.0);
 
         WebGLPolygon2DRenderer.bindLineAttributes(gl, positions, colors, resources);
-        WebGLPolygon2DRenderer.setFloat(gl, resources.lineProgram, "pointSizeLocal", 8.0);
+        WebGLPolygon2DRenderer.setFloat(gl, resources.lineProgram, "pointSizeLocal", pointSize);
         gl.drawArrays(gl.POINTS, 0, positions.length / 3);
         WebGLPolygon2DRenderer.unbind(gl);
     }
 
     private static bindLineAttributes(
         gl: WebGL2RenderingContext,
-        positions: number[],
-        colors: number[],
+        positions: Float32Array,
+        colors: Float32Array,
         resources: WebGLPolygon2DRendererResources,
     ): void {
         gl.bindVertexArray(resources.vertexArray);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, resources.positionBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STREAM_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STREAM_DRAW);
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, resources.colorBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colors), gl.STREAM_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, colors, gl.STREAM_DRAW);
         gl.enableVertexAttribArray(1);
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
     }
@@ -255,37 +239,6 @@ export class WebGLPolygon2DRenderer {
         if (location !== null) {
             gl.uniform1i(location, value);
         }
-    }
-
-    private static addSegment(
-        positions: number[],
-        colors: number[],
-        x1: number,
-        y1: number,
-        z1: number,
-        x2: number,
-        y2: number,
-        z2: number,
-        r: number,
-        g: number,
-        b: number,
-    ): void {
-        WebGLPolygon2DRenderer.addPoint(positions, colors, x1, y1, z1, r, g, b);
-        WebGLPolygon2DRenderer.addPoint(positions, colors, x2, y2, z2, r, g, b);
-    }
-
-    private static addPoint(
-        positions: number[],
-        colors: number[],
-        x: number,
-        y: number,
-        z: number,
-        r: number,
-        g: number,
-        b: number,
-    ): void {
-        positions.push(x, y, z);
-        colors.push(r, g, b);
     }
 
     private static toVec4Array(xyz: number[]): Float32Array {

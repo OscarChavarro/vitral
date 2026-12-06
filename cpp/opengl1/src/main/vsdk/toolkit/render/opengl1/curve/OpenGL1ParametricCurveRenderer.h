@@ -49,32 +49,7 @@ public:
         const ColorRgb& color);
 
 private:
-    static const float POINT_SIZE;
-    static const float POINT_RGB[3];
-
     OpenGL1ParametricCurveRenderer();
-
-    /**
-    @param outPositions x,y,z of the ends of the line segments of the
-    polylines of the segments of the curve
-    */
-    static void buildSegmentPositions(const ParametricCurve& curve,
-        java::ArrayList<Vector3Dd>& vertices,
-        java::ArrayList<float>& outPositions);
-
-    /**
-    Draws the vertices of the polylines as small crosses, as the points of
-    `Jogl2ParametricCurveRenderer` are, sized in world units relative to the
-    curve.
-    */
-    static void drawPoints(const Matrix4x4d& mvp,
-        const java::ArrayList<Vector3Dd>& vertices);
-
-    static void boundsOf(const java::ArrayList<Vector3Dd>& vertices,
-        double outMinMax[6]);
-
-    static void buildUniformColors(long vertexCount, float r, float g,
-        float b, java::ArrayList<float>& outColors);
 };
 
 #endif
