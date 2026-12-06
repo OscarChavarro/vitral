@@ -3,8 +3,7 @@ package vsdk.toolkit.gui.visualAnalytics;
 import vsdk.toolkit.gui.PresentationElement;
 
 /**
-A visual variable contains information needed to display it on visual
-analytics widgets.
+A named value, with its description, as shown by visual analytics widgets.
 */
 public class VisualDoubleVariable extends PresentationElement {
     private String name;

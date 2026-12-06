@@ -45,9 +45,9 @@ work, not a proof: each item is confirmed when it is taken.
 
 | | cpp | turboc | typescript |
 |---|---|---|---|
-| Java classes without a file of their own | 91 | 104 | 53 |
+| Java classes without a file of their own | 83 | 96 | 42 |
 | ... of which the type exists in another file (merged) | 17 | 17 | 1 |
-| ... absent | 74 | 87 | 52 |
+| ... absent | 66 | 79 | 41 |
 | Public methods missing in the classes present | 123 of 3172 (3.9%) | 141 of 3157 (4.5%) | 39 of 3226 (1.2%) |
 | Classes with at least one missing method | 58 | 65 | 22 |
 
@@ -110,20 +110,9 @@ Columns show the port where the class is absent.
 | `common/statistics` | `RenderingStatistics` | absent | absent |  |
 | `environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/construction` | `_BoundaryRepresentationFromCurveBuildState` | absent | absent |  |
 | `environment/geometry/surface` | `_ParametricBiCubicPatchIntersector` |  |  | absent |
-| `gui` | `CameraControllerBlender` |  |  | absent |
-| `gui` | `CameraControllerGoogleEarth` |  |  | absent |
-| `gui` | `CameraControllerOrbiter` |  |  | absent |
-| `gui` | `HudIcon` | absent | absent | absent |
-| `gui` | `TextVisualConfiguration` | absent | absent | absent |
-| `gui` | `ViewportWindow` | absent | absent | absent |
-| `gui` | `ViewportWindowSetManager` | absent | absent | absent |
 | `gui/dialog` | `InformationDialog` | absent | absent | absent |
 | `gui/dialog/components` | `DialogFileFilter` |  |  | absent |
 | `gui/dialog/components` | `DialogTreeNode` |  |  | absent |
-| `gui/visualAnalytics` | `PercentageWheelWidget` | absent | absent | absent |
-| `gui/visualAnalytics` | `PercentageWheelWidgetController` | absent | absent | absent |
-| `gui/visualAnalytics` | `VisualDoubleVariable` | absent | absent | absent |
-| `gui/visualAnalytics` | `VisualVariableSet` | absent | absent | absent |
 | `gui/widget` | `ExceptionWidgetParseError` | absent | absent |  |
 | `gui/widget` | `WidgetCommandExecutor` | absent | absent |  |
 | `io` | `FileLocator` |  |  | absent |
@@ -543,14 +532,13 @@ TypeScript the canvas of the browser or a Node library in `@vitral/fs`.
 
 ### Stage 4. Toolkit widgets of the core
 
-`WidgetCommandExecutor`, `ExceptionWidgetParseError`, `InformationDialog`, `HudIcon`, `TextVisualConfiguration`,
-`ViewportWindow`, `ViewportWindowSetManager`, the visual analytics
-classes, and the four missing accessors of `WidgetDialog`. They are model
-classes without window system code; their drawing belongs to stage 5.
+`WidgetCommandExecutor`, `ExceptionWidgetParseError`, `InformationDialog`
+and the four missing accessors of `WidgetDialog`. They are model classes
+without window system code; their drawing belongs to stage 5. `HudIcon`,
+`TextVisualConfiguration`, `ViewportWindow`, `ViewportWindowSetManager` and
+the visual analytics classes are present in the four ports.
 
-TypeScript has the widget variables; it lacks `HudIcon`,
-`TextVisualConfiguration`, `InformationDialog`, `ViewportWindow`,
-`ViewportWindowSetManager`, the visual analytics classes, the dialog
+TypeScript has the widget variables; it lacks `InformationDialog`, the dialog
 components (`DialogFileFilter`, `DialogTreeNode`), `FileLocator` (a
 candidate for `@vitral/fs`) and the `WidgetDialog` accessors.
 

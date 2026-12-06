@@ -5,6 +5,13 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.PresentationElement;
 
+/**
+A wheel of sectors, one per variable of a `VisualVariableSet`, each filled
+in proportion to its value, as used by visual analytics displays. Holds the
+geometry (radii, border, position and scale), the selected and highlighted
+sectors and the colors; renderers draw it and
+`PercentageWheelWidgetController` changes its selection.
+*/
 public class PercentageWheelWidget extends PresentationElement {
     private VisualVariableSet dataset;
     

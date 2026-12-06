@@ -19,27 +19,40 @@ file access, so each runtime that has one registers its reader with
 export type HudIconImageImporter = (imageFilename: string) => RGBAImageUncompressed;
 
 /**
-Class used to manage HUD based interactions based on button like images with
-interaction area.
+A button-like image of a head-up display: an image at a position of the
+viewport, with an interaction area and the key that a click on it means.
+
+The position follows the X11 geometry style: a negative coordinate is the
+distance from the right (or bottom) border of the viewport to the right (or
+bottom) border of the icon. The size of the interaction area is the given
+one, or that of the image when it is 0 or less.
 */
 export class HudIcon extends PresentationElement {
     private static imageImporter: HudIconImageImporter | null = null;
 
     /// Image to show, can be null
-    private image: RGBAImageUncompressed | null = null;
+    private image: RGBAImageUncompressed | null;
 
-    /// Image coordinate to locate inside framebuffer. Can be negative following
-    /// X11 geometry style
-    private x = 0;
-    private y = 0;
+    /// Position in the viewport, with 0, 0 at its top left corner; a
+    /// negative value is measured from the right or bottom border
+    private x: number;
+    private y: number;
 
-    /// Can be 0, in that case size is taken from image size
-    private xSize = 0;
-    private ySize = 0;
+    /// Size of the interaction area; 0 or less means the size of the image
+    private xSize: number;
+    private ySize: number;
 
-    /// URL to link when user does it click
-    private keyEvent = 0;
+    /// Key code (see `KeyEvent`) that a click on the icon means
+    private readonly keyEvent: number;
 
+    /**
+    @param x horizontal position, negative from the right border
+    @param y vertical position, negative from the bottom border
+    @param xSize width of the interaction area, 0 for that of the image
+    @param ySize height of the interaction area, 0 for that of the image
+    @param imageFilename image to show, or null for none
+    @param keyEvent key code that a click on the icon means
+    */
     public constructor(
         x: number,
         y: number,
@@ -49,7 +62,15 @@ export class HudIcon extends PresentationElement {
         keyEvent: number,
     ) {
         super();
-        this.init(x, y, xSize, ySize, keyEvent, imageFilename);
+        this.x = x;
+        this.y = y;
+        this.xSize = xSize;
+        this.ySize = ySize;
+        this.keyEvent = keyEvent;
+        this.image = null;
+        if (imageFilename !== null) {
+            this.loadImage(imageFilename);
+        }
     }
 
     /**
@@ -60,40 +81,80 @@ export class HudIcon extends PresentationElement {
         HudIcon.imageImporter = importer;
     }
 
+    private loadImage(imageFilename: string): void {
+        let image: RGBAImageUncompressed;
+        try {
+            const importer: HudIconImageImporter | null = HudIcon.imageImporter;
+            if (importer === null) {
+                throw new IOException("No image importer registered for " + imageFilename);
+            }
+            image = importer(imageFilename);
+        } catch (e) {
+            Logger.reportMessageWithException(
+                this,
+                VSDK.WARNING,
+                "HudIcon",
+                "Image not found",
+                e instanceof Error ? e : null,
+            );
+            this.image = null;
+            return;
+        }
+        this.image = image;
+        if (this.xSize === 0) {
+            this.xSize = image.getXSize();
+        }
+        if (this.ySize === 0) {
+            this.ySize = image.getYSize();
+        }
+    }
+
+    /**
+    @return the width of the interaction area: the given one, or that of the
+    image when it is 0 or less (0 without image)
+    */
+    private effectiveXSize(): number {
+        if (this.xSize > 0 || this.image === null) {
+            return Math.max(this.xSize, 0);
+        }
+        return this.image.getXSize();
+    }
+
+    /**
+    @return the height of the interaction area: the given one, or that of the
+    image when it is 0 or less (0 without image)
+    */
+    private effectiveYSize(): number {
+        if (this.ySize > 0 || this.image === null) {
+            return Math.max(this.ySize, 0);
+        }
+        return this.image.getYSize();
+    }
+
+    /**
+    @return the coordinate of the left (or top) border of the icon in a
+    viewport of the given size, resolving a negative position from the
+    right (or bottom) border
+    */
+    private static resolve(position: number, size: number, viewportSize: number): number {
+        if (position < 0) {
+            return viewportSize - size + position;
+        }
+        return position;
+    }
+
     /**
     Given a (x, y) coordinate in screen reference system (with 0, 0 coordinate
     on top left corner of screen), this method determines if that coordinate
     falls between current hud icon.
-    @param inX
-    @param inY
+    @param inX horizontal coordinate
+    @param inY vertical coordinate
+    @param c camera whose viewport holds the icon
     @return true if current coordinate lies inside HudIcon with respect to
     camera's viewport configuration, false otherwise
     */
     public doIntersection(inX: number, inY: number, c: Camera): boolean {
-        let currentXSize: number = this.xSize;
-        let currentYSize: number = this.ySize;
-
-        if (currentXSize <= 0) {
-            currentXSize = this.image!.getXSize();
-        }
-
-        if (currentYSize <= 0) {
-            currentYSize = this.image!.getYSize();
-        }
-
-        let xx: number = this.x;
-        let yy: number = this.y;
-
-        if (xx < 0) {
-            xx = -xx;
-            xx = Math.trunc(c.getViewportXSize()) - this.image!.getXSize() - xx;
-        }
-        if (yy < 0) {
-            yy = -yy;
-            yy = Math.trunc(c.getViewportYSize()) - this.image!.getYSize() - yy;
-        }
-
-        return inX >= xx && inX <= xx + currentXSize && inY >= yy && inY <= yy + currentYSize;
+        return this.doIntersectionWithMargin(inX, inY, 0, c);
     }
 
     /**
@@ -101,52 +162,35 @@ export class HudIcon extends PresentationElement {
     on top left corner of screen), this method determines if that coordinate
     falls between current hud icon. This version takes into account a gravity
     range around base rectangles.
-    @param inX
-    @param inY
-    @param gravity
-    @param c
+    @param inX horizontal coordinate
+    @param inY vertical coordinate
+    @param gravity pixels added around the interaction area
+    @param c camera whose viewport holds the icon
     @return true if current coordinate lies inside HudIcon with respect to
     camera's viewport configuration, false otherwise
     */
     public doIntersectionWithGravity(inX: number, inY: number, gravity: number, c: Camera): boolean {
-        if (this.doIntersection(inX, inY, c)) {
-            return true;
-        }
-        let currentXSize: number = this.xSize;
-        let currentYSize: number = this.ySize;
+        return this.doIntersection(inX, inY, c) || this.doIntersectionWithMargin(inX, inY, gravity, c);
+    }
 
-        if (currentXSize <= 0) {
-            currentXSize = this.image!.getXSize();
-        }
-
-        if (currentYSize <= 0) {
-            currentYSize = this.image!.getYSize();
-        }
-
-        let xx: number = this.x;
-        let yy: number = this.y;
-
-        if (xx < 0) {
-            xx = -xx;
-            xx = Math.trunc(c.getViewportXSize()) - this.image!.getXSize() - xx;
-        }
-        if (yy < 0) {
-            yy = -yy;
-            yy = Math.trunc(c.getViewportYSize()) - this.image!.getYSize() - yy;
-        }
+    private doIntersectionWithMargin(inX: number, inY: number, margin: number, c: Camera): boolean {
+        const currentXSize: number = this.effectiveXSize();
+        const currentYSize: number = this.effectiveYSize();
+        const xx: number = HudIcon.resolve(this.x, currentXSize, Math.trunc(c.getViewportXSize()));
+        const yy: number = HudIcon.resolve(this.y, currentYSize, Math.trunc(c.getViewportYSize()));
 
         return (
-            inX >= xx - gravity &&
-            inX <= xx + gravity + currentXSize &&
-            inY >= yy - gravity &&
-            inY <= yy + gravity + currentYSize
+            inX >= xx - margin &&
+            inX <= xx + margin + currentXSize &&
+            inY >= yy - margin &&
+            inY <= yy + margin + currentYSize
         );
     }
 
     /**
     Generates a segment of HTML1 code to encode current icon over a map for
     simple image interaction.
-    @param baseUrl
+    @param baseUrl prefix of the link, followed by the name of the key
     @return a string representing contents
     */
     public getMapTag(baseUrl: string): string {
@@ -169,74 +213,41 @@ export class HudIcon extends PresentationElement {
     }
 
     /**
-    Modifies output image to add current image over it in the corresponding
-    coordinates
+    Draws the opaque pixels of the image (alpha over 250) over an output
+    image, at the position of the icon in it; the pixels that fall outside
+    the output image are skipped.
     @param output Image to where pixels will be drawn
     */
     public overWritePixels(output: Image): void {
-        const image: RGBAImageUncompressed | null = this.image;
-        if (image === null) {
+        if (this.image === null) {
             return;
         }
 
-        const myXSize: number = image.getXSize();
-        const myYSize: number = image.getYSize();
-        let xi: number, yi: number;
+        const myXSize: number = this.image.getXSize();
+        const myYSize: number = this.image.getYSize();
+        const left: number = HudIcon.resolve(this.x, myXSize, output.getXSize());
+        const top: number = HudIcon.resolve(this.y, myYSize, output.getYSize());
         const origin: RGBAPixel = new RGBAPixel();
         const target: RGBPixel = new RGBPixel();
 
-        for (xi = 0; xi < myXSize; xi++) {
-            for (yi = 0; yi < myYSize; yi++) {
-                image.getPixelRgba(xi, yi, origin);
-                target.r = origin.r;
-                target.g = origin.g;
-                target.b = origin.b;
+        for (let xi = 0; xi < myXSize; xi++) {
+            const outX: number = xi + left;
+            if (outX < 0 || outX >= output.getXSize()) {
+                continue;
+            }
+            for (let yi = 0; yi < myYSize; yi++) {
+                const outY: number = yi + top;
+                if (outY < 0 || outY >= output.getYSize()) {
+                    continue;
+                }
+                this.image.getPixelRgba(xi, yi, origin);
                 if (VSDK.signedByte2unsignedInteger(origin.a) > 250) {
-                    output.putPixelRgb(xi + this.getX(), yi + this.getY(), target);
+                    target.r = origin.r;
+                    target.g = origin.g;
+                    target.b = origin.b;
+                    output.putPixelRgb(outX, outY, target);
                 }
             }
-        }
-    }
-
-    private init(
-        x: number,
-        y: number,
-        xSize: number,
-        ySize: number,
-        keyEvent: number,
-        imageFilename: string | null,
-    ): void {
-        this.setX(x);
-        this.setY(y);
-        this.xSize = xSize;
-        this.ySize = ySize;
-        this.keyEvent = keyEvent;
-
-        try {
-            this.image = null;
-
-            if (imageFilename !== null) {
-                const importer: HudIconImageImporter | null = HudIcon.imageImporter;
-                if (importer === null) {
-                    throw new IOException("No image importer registered for " + imageFilename);
-                }
-                const image: RGBAImageUncompressed = importer(imageFilename);
-                this.image = image;
-                if (xSize === 0) {
-                    this.xSize = image.getXSize();
-                }
-                if (ySize === 0) {
-                    this.ySize = image.getYSize();
-                }
-            }
-        } catch (e) {
-            Logger.reportMessageWithException(
-                this,
-                VSDK.WARNING,
-                "WebIcon",
-                "Image not found",
-                e instanceof Error ? e : null,
-            );
         }
     }
 
@@ -255,37 +266,21 @@ export class HudIcon extends PresentationElement {
     }
 
     public override toString(): string {
-        let msg: string;
-
-        if (this.image !== null) {
-            msg =
-                "ICON -> x:" +
-                this.getX() +
-                " y: " +
-                this.getY() +
-                " xSize: " +
-                this.xSize +
-                " ySize: " +
-                this.ySize +
-                " img: LOADED keyEvent: " +
-                KeyEvent.getKeyName(this.getKeyEvent()) +
-                "\n";
-        } else {
-            msg =
-                "ICON -> x:" +
-                this.getX() +
-                " y: " +
-                this.getY() +
-                " xSize: " +
-                this.xSize +
-                " ySize: " +
-                this.ySize +
-                " img: null keyEvent: " +
-                KeyEvent.getKeyName(this.getKeyEvent()) +
-                "\n";
-        }
-
-        return msg;
+        return (
+            "ICON -> x:" +
+            this.getX() +
+            " y: " +
+            this.getY() +
+            " xSize: " +
+            this.xSize +
+            " ySize: " +
+            this.ySize +
+            " img: " +
+            (this.image !== null ? "LOADED" : "null") +
+            " keyEvent: " +
+            KeyEvent.getKeyName(this.getKeyEvent()) +
+            "\n"
+        );
     }
 
     /**
@@ -317,8 +312,8 @@ export class HudIcon extends PresentationElement {
     }
 
     /**
-     * @return the keyEvent
-     */
+    @return the key code that a click on the icon means
+    */
     public getKeyEvent(): number {
         return this.keyEvent;
     }

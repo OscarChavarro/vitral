@@ -2,6 +2,12 @@ import { RendererConfiguration } from "../environment/material/RendererConfigura
 import { Controller } from "./Controller.js";
 import { KeyEvent } from "./KeyEvent.js";
 
+/**
+ * Changes a `RendererConfiguration` from the function keys: F1 to F6 toggle
+ * the points, wires, surfaces, bounding volume, normals and triangle normals,
+ * F7 goes to the next shading type, and F8 to F10 toggle the texture, the
+ * bump map and the shadows.
+ */
 export class RendererConfigurationController extends Controller {
     private qualitySelection: RendererConfiguration | null;
 
@@ -14,88 +20,76 @@ export class RendererConfigurationController extends Controller {
         this.qualitySelection = q;
     }
 
-    public processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        let updated = false;
-        let st: number;
-        const qualitySelection = this.qualitySelection;
+    /**
+     * @return the shading type after the given one: no light, flat, Gouraud,
+     * Phong, Cook-Torrance, and no light again (also after an unknown type)
+     */
+    private static nextShadingType(shadingType: number): number {
+        switch (shadingType) {
+            case RendererConfiguration.SHADING_TYPE_NOLIGHT:
+                return RendererConfiguration.SHADING_TYPE_FLAT;
+            case RendererConfiguration.SHADING_TYPE_FLAT:
+                return RendererConfiguration.SHADING_TYPE_GOURAUD;
+            case RendererConfiguration.SHADING_TYPE_GOURAUD:
+                return RendererConfiguration.SHADING_TYPE_PHONG;
+            case RendererConfiguration.SHADING_TYPE_PHONG:
+                return RendererConfiguration.SHADING_TYPE_COOK_TERRANCE;
+            default:
+                return RendererConfiguration.SHADING_TYPE_NOLIGHT;
+        }
+    }
 
+    /**
+     * @return true if the key changed the configuration; false for the other
+     * keys, or without a configuration
+     */
+    public processKeyPressedEvent(keyEvent: KeyEvent): boolean {
+        const qualitySelection = this.qualitySelection;
         if (qualitySelection === null) {
-            // Java dereferences the missing configuration only for the keys
-            // it handles; the same keys fail here
-            switch (keyEvent.keycode) {
-                case KeyEvent.KEY_F1:
-                case KeyEvent.KEY_F2:
-                case KeyEvent.KEY_F3:
-                case KeyEvent.KEY_F4:
-                case KeyEvent.KEY_F5:
-                case KeyEvent.KEY_F6:
-                case KeyEvent.KEY_F7:
-                case KeyEvent.KEY_F8:
-                case KeyEvent.KEY_F9:
-                case KeyEvent.KEY_F10:
-                    throw new TypeError("RendererConfigurationController has no RendererConfiguration");
-                default:
-                    return false;
-            }
+            return false;
         }
 
         switch (keyEvent.keycode) {
             case KeyEvent.KEY_F1:
                 qualitySelection.changePoints();
-                updated = true;
-                break;
+                return true;
             case KeyEvent.KEY_F2:
                 qualitySelection.changeWires();
-                updated = true;
-                break;
+                return true;
             case KeyEvent.KEY_F3:
                 qualitySelection.changeSurfaces();
-                updated = true;
-                break;
+                return true;
             case KeyEvent.KEY_F4:
                 qualitySelection.changeBoundingVolume();
-                updated = true;
-                break;
+                return true;
             case KeyEvent.KEY_F5:
                 qualitySelection.changeNormals();
-                updated = true;
-                break;
+                return true;
             case KeyEvent.KEY_F6:
                 qualitySelection.changeTrianglesNormals();
-                updated = true;
-                break;
+                return true;
             case KeyEvent.KEY_F7:
-                st = qualitySelection.getShadingType();
-                if (st === RendererConfiguration.SHADING_TYPE_NOLIGHT) {
-                    st = RendererConfiguration.SHADING_TYPE_FLAT;
-                } else if (st === RendererConfiguration.SHADING_TYPE_FLAT) {
-                    st = RendererConfiguration.SHADING_TYPE_GOURAUD;
-                } else if (st === RendererConfiguration.SHADING_TYPE_GOURAUD) {
-                    st = RendererConfiguration.SHADING_TYPE_PHONG;
-                } else if (st === RendererConfiguration.SHADING_TYPE_PHONG) {
-                    st = RendererConfiguration.SHADING_TYPE_COOK_TERRANCE;
-                } else {
-                    st = RendererConfiguration.SHADING_TYPE_NOLIGHT;
-                }
-                qualitySelection.setShadingType(st);
-                updated = true;
-                break;
+                qualitySelection.setShadingType(
+                    RendererConfigurationController.nextShadingType(qualitySelection.getShadingType()),
+                );
+                return true;
             case KeyEvent.KEY_F8:
                 qualitySelection.changeTexture();
-                updated = true;
-                break;
+                return true;
             case KeyEvent.KEY_F9:
                 qualitySelection.changeBumpMap();
-                updated = true;
-                break;
+                return true;
             case KeyEvent.KEY_F10:
                 qualitySelection.changeWithShadows();
-                updated = true;
-                break;
+                return true;
+            default:
+                return false;
         }
-        return updated;
     }
 
+    /**
+     * @return false: releasing a key changes nothing
+     */
     public processKeyReleasedEvent(_keyEvent: KeyEvent): boolean {
         return false;
     }

@@ -590,14 +590,17 @@ Do not:
 
 ## 8. The MGF reader in VITRAL `io`
 
-MGF belongs with VITRAL's other scene readers. Today RPK's reader is 66
-source files:
+MGF belongs with VITRAL's other scene readers. Today RPK's C++ reader is
+69 source files:
 
-- 22 in `io/mgf`, for the MGF entities;
-- 44 in `io/context`, for the parse contexts.
+- 29 in `io/mgf`, for the MGF entities and the builder interface;
+- 40 in `io/context`, for the parse contexts.
 
-It builds `Patch`, `RpkVertex`, `RpkGeometry` and `RpkMaterial` directly,
-and it reaches `RadianceMethod`. Its primitives (sphere, cone, ring, prism,
+RPK's own builder adds 4 files in `io/mgfRpk`.
+
+Until item 1 below, it built `Patch`, `RpkVertex`, `RpkGeometry` and
+`RpkMaterial` directly, and it reached `RadianceMethod`; it now hands its
+results to a builder. Its primitives (sphere, cone, ring, prism,
 torus) already tessellate with VITRAL classes since the 2026-11 migration.
 
 Recommendation:
@@ -609,6 +612,17 @@ Recommendation:
 
    RPK's patch building becomes the first builder. Gate: RPK's binary model
    export (`-obf`) byte-identical, plus the corpus.
+
+   Done on 2026-12-06 in the four RPK ports (rpkCpp
+   `doc/rpkMgfSeparationPlan.md`). The interface is `io/mgf/MgfSceneBuilder`
+   with `MgfMaterialDefinition`; RPK's builder is
+   `io/mgfRpk/MgfRpkSceneBuilder`. `io/mgf` and `io/context` now reach only
+   the `java` layer and VITRAL. Every `-obf` model stayed byte-identical
+   against its port's baseline, and the corpus matches in every port. Two
+   reader crashes found by the new fixtures were fixed (an empty object
+   followed by a face, an object end at top level), and an object still
+   open at the end of the file is now reported as an error and closed, so
+   the geometry read before it is kept.
 2. **Move the parser and contexts to `io/geometry/mgf`** (or
    `io/scene/mgf`), with a second builder that produces a `SimpleScene`:
    - a `TriangleMesh` or planar `QuadMesh` body per MGF object;
@@ -730,7 +744,7 @@ different lines of the table can run in parallel.
 | 4 | VITRAL | `RayQueryBackend` with the CPU backend, used by the Whitted integrator (§5) | Same as step 3 |
 | 5 | VITRAL | `embree4` module, user geometry first, native triangles second (§5.3) | User geometry: same images (verify); native: bounded difference |
 | 6 | VK, then VITRAL | VK P1–P4, reuse items, move of `vulkan14` (§9.1–9.2), Vulkan backends of step 4 | VK reference image; GPU vs CPU PSNR / coverage |
-| 7 | RPK, then VITRAL | MGF parse / build split, then move to `io` with a `SimpleScene` builder (§8) | `-obf` byte-identical; RPK corpus |
+| 7 | RPK, then VITRAL | MGF parse / build split (done 2026-12-06, all RPK ports), then move to `io` with a `SimpleScene` builder (§8) | `-obf` byte-identical; RPK corpus |
 | 8 | VITRAL, RPK, POV | Radiometric material, stages 2–6 of `materialToVitralPlan.md` | As listed there |
 | 9 | RPK, then VITRAL | Alignment plan steps 1–4, Galerkin into `globalIllumination`, `RadianceSolution`, Cornell box example (§7) | RPK corpus AE = 0; T4; Cornell box from two cameras |
 | 10 | RPK, then VITRAL | Sampling sequences, then path tracing and bidirectional integrators, readout modes (§6, §7) | RPK scenes 10–17 AE = 0 (13 within its bound) |

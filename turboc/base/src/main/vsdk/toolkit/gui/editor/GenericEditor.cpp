@@ -6,7 +6,6 @@
 #include "java/lang/Float.h"
 #include "java/lang/Integer.h"
 #include "java/lang/Long.h"
-#include "java/lang/NumberFormatException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/Entity.h"
 #include "vsdk/toolkit/common/EntityControlAccessor.h"
@@ -23,24 +22,44 @@ static BOOLEAN typeIsSupported(const String &type)
 }
 
 /**
-@return the value of the text for a supported type, as a double
-@throws java::NumberFormatException if the text is not a value of the type
+Reads the value of a text for a supported type.
+C++ port note: an invalid text is reported with the result instead of a
+java::NumberFormatException, as Turbo C++ 3.0 has no exceptions (there a
+throw would end the program).
+@param outValue the value, as a double
+@return false if the text is not a value of the type
 */
-static double parseValue(const String &type, const String &text)
+static BOOLEAN parseValue(const String &type, const String &text,
+    double *outValue)
 {
     if ( type.equals("double") ) {
-        return Double::parseDouble(text);
+        return Double::parseDouble(text, outValue);
     }
     if ( type.equals("float") ) {
-        return Float::parseFloat(text);
+        float value = 0.0f;
+        if ( !Float::parseFloat(text, &value) ) {
+            return FALSE;
+        }
+        *outValue = value;
+        return TRUE;
     }
     if ( type.equals("int") ) {
-        return Integer::parseInt(text);
+        int value = 0;
+        if ( !Integer::parseInt(text, &value) ) {
+            return FALSE;
+        }
+        *outValue = value;
+        return TRUE;
     }
     if ( type.equals("long") ) {
-        return (double)Long::parseLong(text);
+        long long value = 0;
+        if ( !Long::parseLong(text, &value) ) {
+            return FALSE;
+        }
+        *outValue = (double)value;
+        return TRUE;
     }
-    throw NumberFormatException(String("Unsupported type ") + type);
+    return FALSE;
 }
 
 
@@ -211,17 +230,12 @@ GenericEditor::updateValue(const ControlSpecification *specification,
     }
     String trimmed = text.substring(begin, end);
 
-    double numeric;
-    try {
-        numeric = parseValue(specification->getType(), trimmed);
-    }
-#ifndef VSDK_WITHOUT_EXCEPTIONS
-    catch ( const NumberFormatException & ) {
+    double numeric = 0.0;
+    if ( !parseValue(specification->getType(), trimmed, &numeric) ) {
         showValidationMessage((specification->getLabel() + ": \"" + text +
             "\" is not a valid " + specification->getType() + ".").c_str());
         return FALSE;
     }
-#endif
 
     if ( !specification->contains(numeric) ) {
         showValidationMessage((specification->getLabel() + " must be in " +

@@ -1,379 +1,121 @@
 package vsdk.toolkit.gui;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 
+/**
+Moves the camera with the numeric keypad, in the style of Blender.
+
+Keys: 4 and 6 turn the camera, and its position, 5 degrees around the z
+axis, 2 and 8 around its left axis; with Ctrl they move it instead along
+its left axis (4 and 6) or its up axis (2 and 8). + and - move it along its
+front axis, 1 resets its rotation and 5 switches between the perspective
+and the orthogonal projections. The moves are of `STEP` units (the delta
+movement is not used), and after a key the orthogonal zoom follows the
+distance from the camera to the origin. The mouse does not change it.
+*/
 public class CameraControllerBlender extends CameraController {
+    /** Distance that the keys move the camera */
+    private static final double STEP = 100.0;
 
     private Camera camera;
-    
 
-    public CameraControllerBlender(Camera camera) {
+    public CameraControllerBlender(Camera camera)
+    {
         this.camera = camera;
     }
 
-    private double augmentLogarithmic(double val, double EPSILON)
+    /**
+    Turns the camera, and its position around the origin, by the angle
+    (radians) around the axis.
+    */
+    private void turnAroundOrigin(double angle, Vector3Dd rotationAxis)
     {
-        if ( val < 0.001 ) val += 0.0001;
-        else if ( val < 0.01 ) val += 0.001;
-        else if ( val < 0.1 - EPSILON ) val += 0.01;
-        else if ( val < 1 - EPSILON ) val += 0.1;
-        else if ( val < 10 - EPSILON ) val += 1;
-        else if ( val < 100 - EPSILON ) val += 10;
-        else if ( val < 1000 - EPSILON ) val += 100;
-        else if ( val < 10000 - EPSILON ) val += 1000;
-        else if ( val < 100000 - EPSILON ) val += 10000;
-        else if ( val < 1000000 - EPSILON ) val += 100000;
-        else if ( val < 10000000 - EPSILON ) val *= 2;
-        else val = 10000000;
-  
-        return val;
+        Matrix4x4d turn = new Matrix4x4d().axisRotation(angle, rotationAxis);
+        setPose(camera, turn.multiply(camera.getPosition()),
+            camera.getFocusedPosition(), turn.multiply(camera.getRotation()));
     }
-  
-    private double diminishLogarithmic(double val, double EPSILON)
+
+    /**
+    Moves the camera, and its focused position, by the given vector.
+    */
+    private void move(Vector3Dd translation)
     {
-        if ( val > 10000000 + EPSILON ) val /= 2;
-        else if ( val > 1000000 + EPSILON ) val -= 1000000;
-        else if ( val > 100000 + EPSILON ) val -= 100000;
-        else if ( val > 10000 + EPSILON ) val -= 10000;
-        else if ( val > 1000 + EPSILON ) val -= 1000;
-        else if ( val > 100 + EPSILON ) val -= 100;
-        else if ( val > 10 + EPSILON ) val -= 10;
-        else if ( val > 1 + EPSILON ) val -= 1;
-        else if ( val > 0.1 + EPSILON ) val -= 0.1;
-        else if ( val > 0.01 + EPSILON ) val -= 0.01;
-        else if ( val > 0.001 + EPSILON ) val -= 0.001;
-        else if ( val > 0.0001 + EPSILON ) val -= 0.0001;
-        else val = 0.0001;
-        return val;
+        setPose(camera, camera.getPosition().add(translation),
+            camera.getFocusedPosition().add(translation), camera.getRotation());
     }
-  
 
-    @Override
-    public boolean processKeyPressedEvent(KeyEvent keyEvent) {
-        // Local copy of the Camera's internal parameters
-        Vector3Dd eyePosition;
-        Vector3Dd focusedPosition;
-        Matrix4x4d R; // Camera rotation matrix
-        int projectionMode;
-        double fov;
-        double orthogonalZoom;
-        double nearPlaneDistance;
-        double farPlaneDistance;
-
-        // Internal variables to control the interaction
-        char unicodeId;
-        int keycode;
-        double deltaMov = 100.0;
-        double angleInc;
-        boolean updated = false;
-        double EPSILON = 0.0001;
-        int mask;
-        int SHIFT_MASK = 1;//java.awt.event.KeyEvent.SHIFT_DOWN_MASK;
-        int CTRL_MASK = 2;//java.awt.event.KeyEvent.CTRL_DOWN_MASK;
-        Vector3Dd u, v, w;
-        Matrix4x4d DR, T1, T2, COMPUESTA;
-        //LRR16ene2015.
-        Matrix4x4d tranMat = new Matrix4x4d();
-        double angRot;
-
-        angRot = Math.toRadians(5);
-        // 1. Obtain a copy of the camera's internal parameters
-        eyePosition = camera.getPosition();
-        focusedPosition = camera.getFocusedPosition();
-        R = camera.getRotation();
-        projectionMode = camera.getProjectionMode();
-        fov = camera.getFov();
-        nearPlaneDistance = camera.getNearPlaneDistance();
-        farPlaneDistance = camera.getFarPlaneDistance();
-
-        // 2. Calculate variables used for interaction manipulation
-        unicodeId = keyEvent.unicodeId;
-        keycode = keyEvent.keycode;
-        mask = keyEvent.modifierMask;
-
-        u = new Vector3Dd(R.get(0, 0), R.get(1, 0), R.get(2, 0));
-        v = new Vector3Dd(R.get(0, 1), R.get(1, 1), R.get(2, 1));
-        w = new Vector3Dd(R.get(0, 2), R.get(1, 2), R.get(2, 2));
-
-        if ( fov > 90 ) angleInc = Math.toRadians(10);
-        else if ( fov > 45 ) angleInc = Math.toRadians(5);
-        else if ( fov > 15 ) angleInc = Math.toRadians(2.5);
-        else if ( fov > 5 ) angleInc = Math.toRadians(1);
-        else angleInc = Math.toRadians(0.1);
-
-        // 3. Event processing: update the copy of the camera's internal parameters
-//        if ( unicodeId == keyEvent.CHAR_UNDEFINED ) {
-
-            switch ( keycode ) {
-              case KeyEvent.KEY_X:
-//                if ( (mask & SHIFT_MASK) == 0 ) {
-//                    // Minuscula
-//                    eyePosition.x -= deltaMov; focusedPosition.x -= deltaMov;
-//                    updated = true;
-//                }
-//                else if ( (mask & SHIFT_MASK) != 0 ) {
-//                    // Mayuscula
-//                    eyePosition.x += deltaMov; focusedPosition.x += deltaMov;
-//                    updated = true;
-//                }
-                break;
-
-              case KeyEvent.KEY_NUM5: // Rote el modo de proyeccion
-                switch ( projectionMode ) {
-                  case Camera.PROJECTION_MODE_PERSPECTIVE:
-                    projectionMode = Camera.PROJECTION_MODE_ORTHOGONAL;
-                    break;
-                  default:
-                    projectionMode = Camera.PROJECTION_MODE_PERSPECTIVE;
-                    break;
-                }
-                updated = true;
-                break;
-
-              case KeyEvent.KEY_NUM4:
-                if ( (mask & CTRL_MASK) == 0 ) {
-                    // Rotation
-//                    T1 = new Matrix4x4d();
-//                    DR = new Matrix4x4d();
-//                    T2 = new Matrix4x4d();
-//                    T1 = T1.translation(focusedPosition.multiply(-1));
-//                    DR = R = R.axisRotation(-Math.toRadians(15), 0, 0, 1);
-//                    T2 = T2.translation(focusedPosition);
-//                    COMPUESTA = T2.multiply(DR.multiply(T1));
-//                    eyePosition = COMPUESTA.multiply(eyePosition);
-//                    R = COMPUESTA.multiply(R);
-                    //tranMat = tranMat.axisRotation(ang, w);
-                    tranMat = tranMat.axisRotation(-angRot, 0, 0, 1);
-                    R = tranMat.multiply(R);
-                    eyePosition = tranMat.multiply(eyePosition);
-                    updated = true;
-                }
-                else if ( (mask & CTRL_MASK) != 0 ) {
-                    // Translation
-                    eyePosition = 
-                        eyePosition.add(v.multiply(deltaMov));
-                    focusedPosition = 
-                        focusedPosition.add(v.multiply(deltaMov));
-                    updated = true;
-                }
-                break;
-
-              case KeyEvent.KEY_NUM6:
-                if ( (mask & CTRL_MASK) == 0 ) {
-                    // Rotation
-//                    T1 = new Matrix4x4d();
-//                    DR = new Matrix4x4d();
-//                    T2 = new Matrix4x4d();
-//                    T1 = T1.translation(focusedPosition.multiply(-1));
-//                    DR = R = R.axisRotation(Math.toRadians(15), 0, 0, 1);
-//                    T2 = T2.translation(focusedPosition);
-//                    COMPUESTA = T2.multiply(DR.multiply(T1));
-//                    eyePosition = COMPUESTA.multiply(eyePosition);
-//                    R = COMPUESTA.multiply(R);
-                    //tranMat = tranMat.axisRotation(ang, w);
-                    tranMat = tranMat.axisRotation(angRot, 0, 0, 1);
-                    R = tranMat.multiply(R);
-                    eyePosition = tranMat.multiply(eyePosition);
-                    updated = true;
-                }
-                else if ( (mask & CTRL_MASK) != 0 ) {
-                    // Translation
-                    eyePosition = 
-                        eyePosition.subtract(v.multiply(deltaMov));
-                    focusedPosition = 
-                        focusedPosition.subtract(v.multiply(deltaMov));
-                    updated = true;
-                }
-                break;
-
-              case KeyEvent.KEY_NUM2:
-                if ( (mask & CTRL_MASK) == 0 ) {
-                    // Rotation
-//                    T1 = new Matrix4x4d();
-//                    DR = new Matrix4x4d();
-//                    T2 = new Matrix4x4d();
-//                    T1 = T1.translation(focusedPosition.multiply(-1));
-//                    DR = R = R.axisRotation(-Math.toRadians(15), v.x, v.y, v.z);
-//                    T2 = T2.translation(focusedPosition);
-//                    COMPUESTA = T2.multiply(DR.multiply(T1));
-//                    eyePosition = COMPUESTA.multiply(eyePosition);
-//                    R = COMPUESTA.multiply(R);
-                    tranMat = tranMat.axisRotation(-angRot, v);
-                    R = tranMat.multiply(R);
-                    eyePosition = tranMat.multiply(eyePosition);                    
-                    updated = true;
-                }
-                else if ( (mask & CTRL_MASK) != 0 ) {
-                    // Translation
-                    eyePosition = 
-                        eyePosition.subtract(w.multiply(deltaMov));
-                    focusedPosition = 
-                        focusedPosition.subtract(w.multiply(deltaMov));
-                    updated = true;
-                }
-                break;
-
-              case KeyEvent.KEY_NUM8:
-                if ( (mask & CTRL_MASK) == 0 ) {
-                    // Rotation
-//                    T1 = new Matrix4x4d();
-//                    DR = new Matrix4x4d();
-//                    T2 = new Matrix4x4d();
-//                    T1 = T1.translation(focusedPosition.multiply(-1));
-//                    DR = R = R.axisRotation(Math.toRadians(15), v.x, v.y, v.z);
-//                    T2 = T2.translation(focusedPosition);
-//                    COMPUESTA = T2.multiply(DR.multiply(T1));
-//                    eyePosition = COMPUESTA.multiply(eyePosition);
-//                    R = COMPUESTA.multiply(R);
-                    tranMat = tranMat.axisRotation(angRot, v);
-                    R = tranMat.multiply(R);
-                    eyePosition = tranMat.multiply(eyePosition);                    
-                    updated = true;
-                }
-                else if ( (mask & CTRL_MASK) != 0 ) {
-                    // Translation
-                    eyePosition = 
-                        eyePosition.add(w.multiply(deltaMov));
-                    focusedPosition = 
-                        focusedPosition.add(w.multiply(deltaMov));
-                    updated = true;
-                }
-                break;
-
-              case KeyEvent.KEY_NUM1:
-                updated = true;
-                R = R.axisRotation(0, 0, 0, 1);
-                break;
-
-              case 107: // Warning: How to tell java.awt.event.KeyEvent.VK_NUMPAD_PLUS: ?
-                // Translation
-                eyePosition = 
-                    eyePosition.add(u.multiply(deltaMov));
-                focusedPosition = 
-                    focusedPosition.add(u.multiply(deltaMov));
-                updated = true;
-                break;
-
-              case 109: // Warning: How to tell java.awt.event.KeyEvent.VK_NUMPAD_LESS: ?
-                // Translation
-                eyePosition = 
-                    eyePosition.subtract(u.multiply(deltaMov));
-                focusedPosition = 
-                    focusedPosition.subtract(u.multiply(deltaMov));
-                updated = true;
-                break;
-
-            }
-
-
-/*
+    /**
+    Turns the camera by the angle around the axis, or with Ctrl moves it by
+    `STEP` along the direction.
+    */
+    private void turnOrMove(boolean control, double angle,
+        Vector3Dd rotationAxis, Vector3Dd direction)
+    {
+        if ( control ) {
+            move(direction.multiply(STEP));
         }
         else {
-            switch ( unicodeId ) {
-              // Position
-              case 'y':
-                eyePosition.y -= deltaMov; focusedPosition.y -= deltaMov;
-                updated = true;
-                break;
-              case 'Y':
-                eyePosition.y += deltaMov; focusedPosition.y += deltaMov;
-                updated = true;
-                break;
-              case 'z':
-                eyePosition.z -= deltaMov; focusedPosition.z -= deltaMov;
-                updated = true;
-                break;
-              case 'Z':
-                eyePosition.z += deltaMov; focusedPosition.z += deltaMov;
-                updated = true;
-                break; 
-              // Rotation
-              case 'S':
-                roll -= Math.toRadians(5);
-                while ( roll < 0 ) roll += Math.toRadians(360);
-                updated = true;
-                break;
-              case 's':
-                roll += Math.toRadians(5);
-                while ( roll > Math.toRadians(360) ) roll -= Math.toRadians(360);
-                updated = true;
-                break;
-  
-              // View volume modification
-              case 'A':
-                if ( camera.getProjectionMode() == camera.PROJECTION_MODE_ORTHOGONAL ) {
-                    orthogonalZoom /= 2;
-                  }
-                  else {
-                    if ( fov < 0.1 - EPSILON ) fov += 0.1;
-                    else if ( fov < 1 - EPSILON ) fov++;
-                    else if ( fov < 175 - EPSILON ) fov += 5;
-                }
-                updated = true;
-                break;
-              case 'a':
-                if ( camera.getProjectionMode() == camera.PROJECTION_MODE_ORTHOGONAL ) {
-                    orthogonalZoom *= 2;
-                  }
-                  else {
-                    if ( fov > 5 + EPSILON ) fov -= 5;
-                    else if ( fov > 1 + EPSILON  ) fov--;
-                    else if ( fov > 0.1 + EPSILON  ) fov -= 0.1;
-                }
-                updated = true;
-                break;
-  
-            case 'N':
-                nearPlaneDistance = augmentLogarithmic(nearPlaneDistance, EPSILON);
-                updated = true;
-              break;
-            case 'n':
-                nearPlaneDistance = diminishLogarithmic(nearPlaneDistance, EPSILON);
-                updated = true;
-              break;
-  
-            case 'F':
-                farPlaneDistance = augmentLogarithmic(farPlaneDistance, EPSILON);
-                updated = true;
-              break;
-            case 'f':
-                farPlaneDistance = diminishLogarithmic(farPlaneDistance, EPSILON);
-                updated = true;
-              break;
-    
-              // Queries
-              case 'i':
-                System.out.println(camera);
-                break;
-            }
+            turnAroundOrigin(angle, rotationAxis);
         }
-*/
-        // Heuristic to simulate Blender's orthogonal behavior
-        double d = eyePosition.length();
-        if ( d < 0.1 ) {
-            orthogonalZoom = 10;
-          }
-          else {
-            orthogonalZoom = 1 / d;
-        }
-
-        // 4. Update camera's internal parameters from local copy
-        camera.setPosition(eyePosition);
-        camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-        camera.setRotation(R);
-        camera.setOrthogonalZoom(orthogonalZoom);
-        camera.setFov(fov);
-        camera.setProjectionMode(projectionMode);
-        camera.setNearPlaneDistance(nearPlaneDistance);
-        camera.setFarPlaneDistance(farPlaneDistance);
-  
-        return updated;
     }
 
     @Override
-    public boolean processKeyReleasedEvent(KeyEvent keyEvent) {
+    public boolean processKeyPressedEvent(KeyEvent keyEvent)
+    {
+        Matrix4x4d R = camera.getRotation();
+        Vector3Dd front = axis(R, 0);
+        Vector3Dd left = axis(R, 1);
+        Vector3Dd up = axis(R, 2);
+        Vector3Dd zAxis = new Vector3Dd(0, 0, 1);
+        double angle = Math.toRadians(5);
+        boolean control = (keyEvent.modifierMask & KeyEvent.MASK_CTRL) != 0;
+
+        switch ( keyEvent.keycode ) {
+          case KeyEvent.KEY_NUM5:
+            camera.setProjectionMode(otherProjectionMode(camera.getProjectionMode()));
+            break;
+          case KeyEvent.KEY_NUM4:
+            turnOrMove(control, -angle, zAxis, left);
+            break;
+          case KeyEvent.KEY_NUM6:
+            turnOrMove(control, angle, zAxis, left.multiply(-1));
+            break;
+          case KeyEvent.KEY_NUM2:
+            turnOrMove(control, -angle, left, up.multiply(-1));
+            break;
+          case KeyEvent.KEY_NUM8:
+            turnOrMove(control, angle, left, up);
+            break;
+          case KeyEvent.KEY_NUM1:
+            setPose(camera, camera.getPosition(), camera.getFocusedPosition(),
+                new Matrix4x4d());
+            break;
+          case KeyEvent.KEY_NUMPLUS:
+            move(front.multiply(STEP));
+            break;
+          case KeyEvent.KEY_NUMMINUS:
+            move(front.multiply(-STEP));
+            break;
+          default:
+            return false;
+        }
+
+        // Heuristic to simulate Blender's orthogonal behavior
+        double distance = camera.getPosition().length();
+        if ( distance < 0.1 ) {
+            camera.setOrthogonalZoom(10);
+        }
+        else {
+            camera.setOrthogonalZoom(1 / distance);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean processKeyReleasedEvent(KeyEvent keyEvent)
+    {
         return false;
     }
 
@@ -425,9 +167,11 @@ public class CameraControllerBlender extends CameraController {
         this.camera = camera;
     }
 
+    /**
+    The keys move the camera by `STEP`: the delta movement is not used.
+    */
     @Override
     public void setDeltaMovement(double factor)
     {
-
     }
 }

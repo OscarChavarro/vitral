@@ -8,6 +8,13 @@ import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 import vsdk.toolkit.gui.Controller;
 import vsdk.toolkit.gui.MouseEvent;
 
+/**
+Selects and highlights the sectors of a `PercentageWheelWidget` with the
+mouse: the ray of the pixel hits the plane z = position of the widget, and
+the angle of the hit point around the position gives the sector, counted
+counterclockwise from the x axis, when its distance to the position (in
+units of the scale) is between the inner radius and the outer border.
+*/
 public class PercentageWheelWidgetController extends Controller {
     
     private final PercentageWheelWidget controlledWidget;
@@ -57,7 +64,15 @@ public class PercentageWheelWidgetController extends Controller {
         return true;   
     }
 
+    /**
+    @return the sector under the pixel, or -1 if the pixel is not over the
+    wheel or the wheel has no sectors
+    */
     private int selectSector(int x, int y, Camera c) {
+        VisualVariableSet dataset = controlledWidget.getDataset();
+        if ( dataset == null || dataset.getDoubles().isEmpty() ) {
+            return -1;
+        }
         int i;
         Vector3Dd p = controlledWidget.getPosition();
         Ray ray;
@@ -91,10 +106,10 @@ public class PercentageWheelWidgetController extends Controller {
         }
 
         int N;
-        N = controlledWidget.getDataset().getDoubles().size();
+        N = dataset.getDoubles().size();
 
         i = (int)Math.floor(angle * (((double)N) / 360.0));
-        return i;
+        return Math.min(i, N - 1);
     }
 
     /**

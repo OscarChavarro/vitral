@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { Float } from "java/lang/Float.js";
 import { Entity } from "vsdk/toolkit/common/Entity.js";
+import { EntityEvent, EntityEventType } from "vsdk/toolkit/common/EntityEvent.js";
 import { Cone } from "vsdk/toolkit/environment/geometry/volume/Cone.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { ControlSpecification } from "vsdk/toolkit/gui/editor/ControlSpecification.js";
@@ -50,6 +52,45 @@ class RecordingEditor extends GenericEditor {
     public specificationAt(index: number): ControlSpecification {
         return this.specifications[index]!;
     }
+}
+
+/**
+Entity with accessors of every supported type, and specifications that
+the editor skips: an attribute without accessors, an unsupported type and a
+malformed specification.
+
+TypeScript port note: every Java numeric type is a `number`, so the editor
+cannot see that a getter returns another type than the declared one; the
+Java "int;weight" specification of a double attribute is not declared here.
+*/
+class Counters extends Entity {
+    private count: number;
+    private total: number;
+    private ratio: number;
+    private weight: number;
+
+    public constructor() {
+        super();
+        this.count = 1;
+        this.total = 10;
+        this.ratio = Float.parseFloat("0.1");
+        this.weight = 0.0;
+        this.getControlSpecifications().push("int;count;[1, 10]");
+        this.getControlSpecifications().push("long;total");
+        this.getControlSpecifications().push("float;ratio;[0, 1]");
+        this.getControlSpecifications().push("double;missing");
+        this.getControlSpecifications().push("string;label");
+        this.getControlSpecifications().push("double");
+    }
+
+    public getCount(): number { return this.count; }
+    public setCount(value: number): void { this.count = value; }
+    public getTotal(): number { return this.total; }
+    public setTotal(value: number): void { this.total = value; }
+    public getRatio(): number { return this.ratio; }
+    public setRatio(value: number): void { this.ratio = value; }
+    public getWeight(): number { return this.weight; }
+    public setWeight(value: number): void { this.weight = value; }
 }
 
 describe("GenericEditorTest", () => {
@@ -237,5 +278,129 @@ describe("GenericEditorTest", () => {
         // Assert
         expect(editor.controls.length).toBe(0);
         expect(editor.message).not.toBeNull();
+    });
+
+    it("rejectsMoreMalformedSpecifications", () => {
+        // Action
+        const nullParsed = ControlSpecification.parse(null);
+        const fourParts = ControlSpecification.parse("double;radius;[0, 1];x");
+        const emptyType = ControlSpecification.parse(" ;radius");
+        const emptyName = ControlSpecification.parse("double; ;[0, 1]");
+        const oneLimit = ControlSpecification.parse("double;radius;(0)");
+        const threeLimits = ControlSpecification.parse("double;radius;[0, 1, 2]");
+
+        // Assert
+        expect(nullParsed).toBeNull();
+        expect(fourParts).toBeNull();
+        expect(emptyType).toBeNull();
+        expect(emptyName).toBeNull();
+        expect(oneLimit).toBeNull();
+        expect(threeLimits).toBeNull();
+    });
+
+    it("acceptsNegativeInfinityAndRejectsNotANumber", () => {
+        // Action
+        const below = ControlSpecification.parse("double;offset;[-INFINITE, 0]");
+        const above = ControlSpecification.parse("double;offset;(0, +INFINITE)");
+        const unbounded = ControlSpecification.parse("double;offset;");
+
+        // Assert
+        expect(below).not.toBeNull();
+        expect(below!.getIntervalText()).toBe("[-INFINITE, 0]");
+        expect(below!.contains(-1e300)).toBe(true);
+        expect(below!.contains(0)).toBe(true);
+        expect(below!.contains(1)).toBe(false);
+        expect(below!.contains(Number.NaN)).toBe(false);
+        expect(above).not.toBeNull();
+        expect(above!.contains(1e300)).toBe(true);
+        expect(unbounded).not.toBeNull();
+        expect(unbounded!.getIntervalText()).toBe("");
+        expect(unbounded!.contains(Number.NaN)).toBe(false);
+    });
+
+    it("editsEveryAccessorType", () => {
+        // 1. Arrange
+        const counters = new Counters();
+        const editor = new RecordingEditor();
+
+        // Action
+        editor.build(counters);
+
+        // Assert
+        expect(editor.controls).toEqual(["Count=1", "Total=10", "Ratio=0.1"]);
+
+        // Action
+        const updated1 = editor.updateValue(editor.specificationAt(0), " 7 ");
+        const updated2 = editor.updateValue(editor.specificationAt(0), "11");
+        const outOfInterval = editor.message;
+        const updated3 = editor.updateValue(editor.specificationAt(0), "2.5");
+        const notAnInt = editor.message;
+        const updated4 = editor.updateValue(editor.specificationAt(1), "-9000000000");
+        const updated5 = editor.updateValue(editor.specificationAt(2), "0.25");
+        const updated6 = editor.updateValue(editor.specificationAt(2), "2");
+
+        // Assert
+        expect(updated1).toBe(true);
+        expect(updated2).toBe(false);
+        expect(outOfInterval).toBe("Count must be in [1, 10].");
+        expect(updated3).toBe(false);
+        expect(notAnInt).toBe('Count: "2.5" is not a valid int.');
+        expect(updated4).toBe(true);
+        expect(updated5).toBe(true);
+        expect(updated6).toBe(false);
+        expect(counters.getCount()).toBe(7);
+        expect(counters.getTotal()).toBe(-9000000000);
+        expect(counters.getRatio()).toBe(0.25);
+        expect(editor.controls).toEqual(["Count=7", "Total=-9000000000", "Ratio=0.25"]);
+    });
+
+    it("buildsAnEmptyEditorForANullEntity", () => {
+        // 1. Arrange
+        const editor = new RecordingEditor();
+
+        // Action
+        editor.build(null);
+
+        // Assert
+        expect(editor.controls.length).toBe(0);
+        expect(editor.message).toBe("No object to edit.");
+        expect(editor.getEntity()).toBeNull();
+    });
+
+    it("reportsAttributesThatCannotBeChanged", () => {
+        // 1. Arrange
+        const sphere = new Sphere(1.0);
+        const editor = new RecordingEditor();
+        editor.build(sphere);
+
+        // Action
+        const withoutSetter = editor.updateValue(ControlSpecification.parse("double;mass;[0, 10]"), "1");
+        const message = editor.message;
+        const withoutSpecification = editor.updateValue(null, "1");
+        const withoutText = editor.updateValue(editor.first(), null);
+
+        // Assert
+        expect(withoutSetter).toBe(false);
+        expect(message).toBe("Mass cannot be changed.");
+        expect(withoutSpecification).toBe(false);
+        expect(withoutText).toBe(false);
+        expect(sphere.getRadius()).toBe(1.0);
+    });
+
+    it("ignoresEventsOfOtherEntities", () => {
+        // 1. Arrange
+        const sphere = new Sphere(1.0);
+        const other = new Sphere(2.0);
+        const editor = new RecordingEditor();
+        editor.build(sphere);
+
+        // Action
+        editor.notifyEntityEvent(null);
+        editor.notifyEntityEvent(new EntityEvent(other, EntityEventType.DELETED));
+
+        // Assert
+        expect(editor.isEntityDeleted()).toBe(false);
+        expect(editor.getEntity()).toBe(sphere);
+        expect(editor.controls).toEqual(["Radius=1.0"]);
     });
 });

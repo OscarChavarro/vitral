@@ -14,7 +14,7 @@ the triangle attributes) shared by the sphere renderers.
 class SpherePolyhedralCacheTest
 {
     @Test
-    void given_aSphere_when_obtainingItsTessellation_then_everyFaceIsAnOutwardTriangleOnTheSphere()
+    void given_aSphere_when_obtainingItsTessellation_then_everyTriangleIsOutwardOnTheSphere()
     {
         // 1. Arrange
         Sphere sphere = new Sphere(2.0);
@@ -23,8 +23,9 @@ class SpherePolyhedralCacheTest
         SpherePolyhedralCache.Entry entry = SpherePolyhedralCache.obtain(sphere, 32, 15);
 
         // Assert
-        assertThat(entry.getVertexCount())
-            .isEqualTo(3 * entry.getSolid().getPolygonsList().size());
+        // A triangle per face at the poles, two per quadrilateral of the
+        // other bands
+        assertThat(entry.getVertexCount()).isEqualTo(3 * 2 * 32 * (15 - 1));
         float[] p = entry.getPositions();
         float[] n = entry.getNormals();
         for ( int i = 0; i < entry.getVertexCount(); i++ ) {

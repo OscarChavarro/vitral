@@ -9,6 +9,11 @@ import vsdk.toolkit.environment.camera.Camera;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+/**
+Drags and keys of the Orbiter and Aquynza camera controllers that build on
+the state left by a previous event: the pressed position, the original
+rotation and the point of interest.
+*/
 class CameraControllerInteractionTest
 {
     private static final double EPSILON = 1.0e-12;

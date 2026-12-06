@@ -120,14 +120,11 @@ export class ViewportWindow extends PresentationElement {
     if the point is inside the viewport window.
     */
     public inside(x: number, y: number): boolean {
-        if (
+        return (
             x >= this.viewportStartXPercent &&
             x <= this.viewportStartXPercent + this.viewportSizeXPercent &&
             y >= this.viewportStartYPercent &&
             y <= this.viewportStartYPercent + this.viewportSizeYPercent
-        ) {
-            return true;
-        }
-        return false;
+        );
     }
 }

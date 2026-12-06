@@ -16,7 +16,7 @@ import type { _PolyhedralBoundedSolidLoop } from "vsdk/toolkit/environment/geome
 
 /**
 Variants of the boundary representations exported by the primitives: a
-sphere made of quadrilaterals (besides the default triangles) and the open
+sphere made of quadrilaterals (triangles only at the poles) and the open
 lamina of the lateral surface of a cylinder, a frustum and a cone (besides
 the default closed solid), and a washer (or a disk) split into
 quadrilaterals (or triangles) instead of two faces with a hole.
@@ -95,7 +95,7 @@ describe("BrepExportVariantsTest", () => {
         }
     }
 
-    it("given_sphere_when_exportedByDefault_then_bandsAreTriangles", () => {
+    it("given_sphere_when_exported_then_onlyTheFacesAtThePolesAreTriangles", () => {
         // 1. Arrange
         const sphere = new Sphere(2.0);
 
@@ -104,14 +104,23 @@ describe("BrepExportVariantsTest", () => {
 
         // Assert
         // 2 poles + 3 parallels of 8 vertices; 2 fans of 8 triangles and 2 bands
-        // of 8 quadrilaterals split into 16 triangles
-        expectTopology(solid, 26, 72, 48);
+        // of 8 quadrilaterals
+        expectTopology(solid, 26, 56, 32);
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            expect(loopSize(solid.getPolygonsList().get(i)!.boundariesList.get(0)!)).toBe(3);
+            // 1. Arrange
+            const face = solid.getPolygonsList().get(i)!;
+            const topZ = Math.abs(faceCentroid(face).z());
+
+            // Action
+            const size = loopSize(face.boundariesList.get(0)!);
+
+            // Assert
+            // The centroids of the fans are the farthest from the equator
+            expect(size).toBe(topZ > 1.5 ? 3 : 4);
         }
     });
 
-    it("given_sphere_when_exportedWithQuadrilaterals_then_bandsArePlanarQuads", () => {
+    it("given_sphere_when_exported_then_bandsArePlanarQuads", () => {
         // 1. Arrange
         const meridians = 16;
         const parallels = 8;
@@ -123,7 +132,7 @@ describe("BrepExportVariantsTest", () => {
         let quadrilaterals = 0;
 
         // Action
-        const solid = sphere.exportToPolyhedralBoundedSolid(meridians, parallels, true);
+        const solid = sphere.exportToPolyhedralBoundedSolid(meridians, parallels);
 
         // Assert
         expectTopology(solid, vertices, vertices + faces - 2, faces);

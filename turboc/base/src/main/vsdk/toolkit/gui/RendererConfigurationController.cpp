@@ -2,8 +2,9 @@
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
+
 RendererConfigurationController::RendererConfigurationController()
-    : qualitySelection(0)
+    : qualitySelection(NULL)
 {
 }
 
@@ -17,77 +18,76 @@ void RendererConfigurationController::setRendererConfiguration(RendererConfigura
     qualitySelection = q;
 }
 
-BOOLEAN RendererConfigurationController::processKeyPressedEvent(const KeyEvent& keyEvent)
+/**
+@return the shading type after the given one: no light, flat, Gouraud,
+Phong, Cook-Torrance, and no light again (also after an unknown type)
+*/
+static int nextShadingType(int shadingType)
 {
-    if (qualitySelection == 0) return FALSE;
-
-    BOOLEAN updated = FALSE;
-    int st;
-
-    switch (keyEvent.keycode) {
-        case KeyEvent::KEY_F1:
-            qualitySelection->changePoints();
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F2:
-            qualitySelection->changeWires();
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F3:
-            qualitySelection->changeSurfaces();
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F4:
-            qualitySelection->changeBoundingVolume();
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F5:
-            qualitySelection->changeNormals();
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F6:
-            qualitySelection->changeTrianglesNormals();
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F7:
-            st = qualitySelection->getShadingType();
-            if (st == RendererConfiguration::SHADING_TYPE_NOLIGHT) {
-                st = RendererConfiguration::SHADING_TYPE_FLAT;
-            }
-            else if (st == RendererConfiguration::SHADING_TYPE_FLAT) {
-                st = RendererConfiguration::SHADING_TYPE_GOURAUD;
-            }
-            else if (st == RendererConfiguration::SHADING_TYPE_GOURAUD) {
-                st = RendererConfiguration::SHADING_TYPE_PHONG;
-            }
-            else if (st == RendererConfiguration::SHADING_TYPE_PHONG) {
-                st = RendererConfiguration::SHADING_TYPE_COOK_TERRANCE;
-            }
-            else {
-                st = RendererConfiguration::SHADING_TYPE_NOLIGHT;
-            }
-            qualitySelection->setShadingType(st);
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F8:
-            qualitySelection->changeTexture();
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F9:
-            qualitySelection->changeBumpMap();
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_F10:
-            qualitySelection->changeWithShadows();
-            updated = TRUE;
-            break;
-        default:
-            break;
+    switch ( shadingType ) {
+      case RendererConfiguration::SHADING_TYPE_NOLIGHT:
+        return RendererConfiguration::SHADING_TYPE_FLAT;
+      case RendererConfiguration::SHADING_TYPE_FLAT:
+        return RendererConfiguration::SHADING_TYPE_GOURAUD;
+      case RendererConfiguration::SHADING_TYPE_GOURAUD:
+        return RendererConfiguration::SHADING_TYPE_PHONG;
+      case RendererConfiguration::SHADING_TYPE_PHONG:
+        return RendererConfiguration::SHADING_TYPE_COOK_TERRANCE;
+      default:
+        return RendererConfiguration::SHADING_TYPE_NOLIGHT;
     }
-
-    return updated;
 }
 
+/**
+@return true if the key changed the configuration; false for the other
+keys, or without a configuration
+*/
+BOOLEAN RendererConfigurationController::processKeyPressedEvent(const KeyEvent& keyEvent)
+{
+    if ( qualitySelection == NULL ) {
+        return FALSE;
+    }
+
+    switch ( keyEvent.keycode ) {
+      case KeyEvent::KEY_F1:
+        qualitySelection->changePoints();
+        return TRUE;
+      case KeyEvent::KEY_F2:
+        qualitySelection->changeWires();
+        return TRUE;
+      case KeyEvent::KEY_F3:
+        qualitySelection->changeSurfaces();
+        return TRUE;
+      case KeyEvent::KEY_F4:
+        qualitySelection->changeBoundingVolume();
+        return TRUE;
+      case KeyEvent::KEY_F5:
+        qualitySelection->changeNormals();
+        return TRUE;
+      case KeyEvent::KEY_F6:
+        qualitySelection->changeTrianglesNormals();
+        return TRUE;
+      case KeyEvent::KEY_F7:
+        qualitySelection->setShadingType(
+            nextShadingType(qualitySelection->getShadingType()));
+        return TRUE;
+      case KeyEvent::KEY_F8:
+        qualitySelection->changeTexture();
+        return TRUE;
+      case KeyEvent::KEY_F9:
+        qualitySelection->changeBumpMap();
+        return TRUE;
+      case KeyEvent::KEY_F10:
+        qualitySelection->changeWithShadows();
+        return TRUE;
+      default:
+        return FALSE;
+    }
+}
+
+/**
+@return false: releasing a key changes nothing
+*/
 BOOLEAN RendererConfigurationController::processKeyReleasedEvent(const KeyEvent&)
 {
     return FALSE;

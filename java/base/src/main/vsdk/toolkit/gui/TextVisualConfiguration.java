@@ -5,7 +5,8 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 
 /**
-This class is used to set visual characteristics for text rendering.
+Visual characteristics for text rendering: font, colors, border and the
+images of the characters already drawn with them.
 */
 public class TextVisualConfiguration extends PresentationElement {
     private String fontName;
@@ -18,6 +19,7 @@ public class TextVisualConfiguration extends PresentationElement {
     public TextVisualConfiguration()
     {
         characterSprites = new HashMap<String, RGBAImageUncompressed>();
+        fontName = null;
         fontSize = 16;
         borderSize = 1;
         foregroundColor = new ColorRgb(1, 1, 1);

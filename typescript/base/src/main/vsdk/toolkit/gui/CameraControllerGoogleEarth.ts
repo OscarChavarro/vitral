@@ -1,22 +1,39 @@
 import { Math as JavaMath } from "../../../java/lang/Math.js";
-import type { Ray } from "../environment/geometry/element/Ray.js";
-import type { Matrix4x4d } from "../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
-import { Camera } from "../environment/camera/Camera.js";
+import type { Camera } from "../environment/camera/Camera.js";
 import { InfinitePlane } from "../environment/geometry/surface/InfinitePlane.js";
 import { CameraController } from "./CameraController.js";
 import { KeyEvent } from "./KeyEvent.js";
 import type { MouseEvent } from "./MouseEvent.js";
 
+/**
+ * Flies the camera over the ground plane z = 0, in the style of Google Earth.
+ *
+ * Mouse: dragging moves the camera so the point of the ground under the
+ * mouse follows it; the wheel raises (forward) or lowers (backward) it.
+ *
+ * Keys: z and Z lower and raise it, the arrows turn it (yaw and pitch, by an
+ * angle that depends on the field of view), S and s roll it 5 degrees, x/X
+ * and y/Y move it along the axes by the last height step, N/n and F/f move
+ * the near and far planes by 0.5, A/a and p change the view volume as in
+ * `CameraController`, and i prints it.
+ *
+ * A height step is a tenth of the power of ten nearest to the height, and
+ * the camera stays between `MINIMUM_HEIGHT` and `MAXIMUM_HEIGHT`; when its
+ * height changes, the near and far planes follow the height before it.
+ */
 export class CameraControllerGoogleEarth extends CameraController {
+    /** Lowest height that the camera goes down to */
+    public static readonly MINIMUM_HEIGHT = 12;
+
+    /** Height that the camera stays under */
+    public static readonly MAXIMUM_HEIGHT = 1.0e24;
+
     private camera: Camera;
     private jumpStep: number;
     private xOld = 0;
     private yOld = 0;
 
-    /**
-    @param camera
-    */
     public constructor(camera: Camera) {
         super();
         this.camera = camera;
@@ -24,528 +41,232 @@ export class CameraControllerGoogleEarth extends CameraController {
     }
 
     /**
-    @param mouseEvent
-    @return true if current event leads to a model update, false if not.
-    */
-    public processMouseEvent(_mouseEvent: MouseEvent): boolean {
-        return false; //To change body of generated methods, choose Tools | Templates.
+     * @return the distance that the keys x/X and y/Y move the camera: the
+     * last height step
+     */
+    public getJumpStep(): number {
+        return this.jumpStep;
     }
 
-    /**
-    @param e
-    @return true if current event leads to a model update, false if not.
-    */
     public override processMousePressedEvent(e: MouseEvent): boolean {
-        this.setxOld(e.getX());
-        this.setyOld(e.getY());
-
-        // Procedure for line selection (Java discards the generated ray)
+        this.xOld = e.getX();
+        this.yOld = e.getY();
         this.camera.updateVectors();
-        this.camera.generateRay(this.getxOld(), this.getyOld());
-
         return false;
     }
 
-    /**
-    @param e
-    @return true if current event leads to a model update, false if not.
-    */
     public override processMouseReleasedEvent(_e: MouseEvent): boolean {
         return false;
     }
 
-    /**
-    @param e
-    @return true if current event leads to a model update, false if not.
-    */
     public override processMouseClickedEvent(_e: MouseEvent): boolean {
         return false;
     }
 
-    /**
-    @param e
-    @return true if current event leads to a model update, false if not.
-    */
     public override processMouseMovedEvent(_e: MouseEvent): boolean {
         return false;
     }
 
     /**
-    @param e
-    @return true if current event leads to a model update, false if not.
-    */
+     * @return the point where the ray of the pixel hits the ground plane, or
+     * null if it does not
+     */
+    private groundPoint(x: number, y: number): Vector3Dd | null {
+        const ground = new InfinitePlane(new Vector3Dd(0, 0, 1), new Vector3Dd(0, 0, 0));
+        const hit = ground.doIntersectionFirstHit(this.camera.generateRay(x, y));
+        if (hit === null) {
+            return null;
+        }
+        return hit.getOrigin().add(hit.getDirection().multiply(hit.getT()));
+    }
+
     public override processMouseDraggedEvent(e: MouseEvent): boolean {
-        //---------------------------------------------------------------------
-        // 1. Initial and final position
-        const PrevX: number = this.getxOld();
-        const PrevY: number = this.getyOld();
-
-        const x: number = e.getX();
-        const y: number = e.getY();
-
-        //---------------------------------------------------------------------
-        // 2. Ray 1 and 2 calculation
-        const RayA: Ray = this.camera.generateRay(PrevX, PrevY);
-        const RayB: Ray = this.camera.generateRay(x, y);
-
-        //----------------------------------------------------------------------
-        // 3. Intersection with the infinite plane
-        const infinitePlane = new InfinitePlane(new Vector3Dd(0, 0, 1), new Vector3Dd(0, 0, 0));
-        const hitA: Ray | null = infinitePlane.doIntersectionFirstHit(RayA);
-        const hitB: Ray | null = infinitePlane.doIntersectionFirstHit(RayB);
-        if (hitA === null || hitB === null) {
+        const pointA = this.groundPoint(this.xOld, this.yOld);
+        const pointB = this.groundPoint(e.getX(), e.getY());
+        if (pointA === null || pointB === null) {
             return false;
         }
 
-        //----------------------------------------------------------------------
-        // 4. Distance between RayA and RayB
-        let pA: Vector3Dd = new Vector3Dd();
-        let pB: Vector3Dd = new Vector3Dd();
-
-        pA = pA.withX(hitA.getOrigin().x() + hitA.getDirection().x() * hitA.getT());
-        pA = pA.withY(hitA.getOrigin().y() + hitA.getDirection().y() * hitA.getT());
-        pA = pA.withZ(hitA.getOrigin().z() + hitA.getDirection().z() * hitA.getT());
-
-        pB = pB.withX(hitB.getOrigin().x() + hitB.getDirection().x() * hitB.getT());
-        pB = pB.withY(hitB.getOrigin().y() + hitB.getDirection().y() * hitB.getT());
-        pB = pB.withZ(hitB.getOrigin().z() + hitB.getDirection().z() * hitB.getT());
-
-        const d: Vector3Dd = pB.subtract(pA);
-
-        //----------------------------------------------------------------------
-        // 5. Move the camera
-        const currentPosition: Vector3Dd = this.camera.getPosition();
+        const d = pointB.subtract(pointA);
+        const currentPosition = this.camera.getPosition();
         this.camera.setPosition(
             new Vector3Dd(currentPosition.x() - d.x(), currentPosition.y() - d.y(), currentPosition.z()),
         );
 
-        this.setxOld(x);
-        this.setyOld(y);
-
+        this.xOld = e.getX();
+        this.yOld = e.getY();
         return true;
     }
 
     /**
-    @param e
-    @return true if current event leads to a model update, false if not.
-    */
-    public override processMouseWheelEvent(e: MouseEvent): boolean {
-        // Local copy of the Camera's internal parameters
-        let eyePosition: Vector3Dd;
-        let focusedPosition: Vector3Dd;
-        let R: Matrix4x4d; // Camera rotation matrix
-        let projectionMode: number;
-        let fov: number;
-        let orthogonalZoom: number;
-        let nearPlaneDistance: number;
-        let farPlaneDistance: number;
-
-        // 1. Obtain a copy of the camera's internal parameters
-        eyePosition = this.camera.getPosition();
-        focusedPosition = this.camera.getFocusedPosition();
-        R = this.camera.getRotation();
-        projectionMode = this.camera.getProjectionMode();
-        fov = this.camera.getFov();
-        orthogonalZoom = this.camera.getOrthogonalZoom();
-        nearPlaneDistance = this.camera.getNearPlaneDistance();
-        farPlaneDistance = this.camera.getFarPlaneDistance();
-
-        const clicks: number = e.getClicks(); //();
-        let updated = false;
-        let altura: number = eyePosition.z();
-        //------------------------------------------------------------
-        if (clicks < 0) {
-            // Adjust the delta so the zoom matches the image size
-            const expo: number = JavaMath.round(JavaMath.log10(eyePosition.z())) - 1;
-            this.jumpStep = Math.pow(10, expo); //
-
-            // Lower limit
-            if (eyePosition.z() - this.jumpStep <= 12) {
-                return false;
-            } // Photos 0.0000000000000000000001
-
-            nearPlaneDistance = altura * 0.1;
-            farPlaneDistance = altura * 110;
-
-            eyePosition = eyePosition.withZ(eyePosition.z() - this.jumpStep);
-            focusedPosition = focusedPosition.withZ(focusedPosition.z() - this.jumpStep);
-
-            updated = true;
-        } else if (clicks > 0) {
-            // Upper limit
-            if (eyePosition.z() + this.jumpStep >= Math.pow(10, 24)) {
-                return false;
-            } // For photos Math.pow(10, 25)
-
-            // Adjust the delta so the zoom matches the image size
-            this.jumpStep = Math.pow(10, JavaMath.round(JavaMath.log10(eyePosition.z())) - 1);
-
-            altura = eyePosition.z();
-
-            nearPlaneDistance = altura * 0.1;
-            farPlaneDistance = altura * 110;
-
-            eyePosition = eyePosition.withZ(eyePosition.z() + this.jumpStep);
-            focusedPosition = focusedPosition.withZ(focusedPosition.z() + this.jumpStep);
-            updated = true;
-        }
-
-        // 4. Update camera's internal parameters from local copy
-        //      R = R.eulerAnglesRotation(yaw, pitch, roll);
-        this.camera.setPosition(eyePosition);
-        this.camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-        this.camera.setRotation(R);
-        this.camera.setOrthogonalZoom(orthogonalZoom);
-        this.camera.setFov(fov);
-        this.camera.setProjectionMode(projectionMode);
-        this.camera.setNearPlaneDistance(nearPlaneDistance);
-        this.camera.setFarPlaneDistance(farPlaneDistance);
-
-        return updated;
+     * @return a tenth of the power of ten nearest to the height (which must
+     * be positive)
+     */
+    private static heightStep(height: number): number {
+        return Math.pow(10, Math.floor(Math.log10(height) + 0.5) - 1);
     }
 
     /**
-    @return current camera being under control
-    */
+     * Moves the camera, and its focused position, up by the given distance
+     * (down for a negative one), and sets the near and far planes to 0.1 and
+     * 110 times the height before the change.
+     */
+    private changeHeight(change: number): void {
+        const eyePosition = this.camera.getPosition();
+        const focusedPosition = this.camera.getFocusedPosition();
+        const height = eyePosition.z();
+
+        this.camera.setNearPlaneDistance(height * 0.1);
+        this.camera.setFarPlaneDistance(height * 110);
+        CameraController.setPose(
+            this.camera,
+            eyePosition.withZ(height + change),
+            focusedPosition.withZ(focusedPosition.z() + change),
+            this.camera.getRotation(),
+        );
+    }
+
+    /**
+     * Raises (for a positive direction) or lowers the camera by one height
+     * step.
+     * @return false, changing nothing, if the camera is not over the ground,
+     * or if it would leave the range of heights
+     */
+    private stepHeight(direction: number): boolean {
+        const height = this.camera.getPosition().z();
+        if (!(height > 0)) {
+            return false;
+        }
+        this.jumpStep = CameraControllerGoogleEarth.heightStep(height);
+        const newHeight = height + direction * this.jumpStep;
+        if (newHeight < CameraControllerGoogleEarth.MINIMUM_HEIGHT || newHeight >= CameraControllerGoogleEarth.MAXIMUM_HEIGHT) {
+            return false;
+        }
+        this.changeHeight(direction * this.jumpStep);
+        return true;
+    }
+
+    public override processMouseWheelEvent(e: MouseEvent): boolean {
+        if (e.getClicks() > 0) {
+            return this.stepHeight(1);
+        }
+        if (e.getClicks() < 0) {
+            return this.stepHeight(-1);
+        }
+        return false;
+    }
+
     public override getCamera(): Camera {
         return this.camera;
     }
 
-    /**
-    @param camera
-    */
     public override setCamera(camera: Camera): void {
         this.camera = camera;
     }
 
     /**
-    @param keyEvent
-    @return true if current event leads to a model update, false if not.
-    */
+     * Turns the camera, in place, by the given changes of its Euler angles.
+     */
+    private turn(yawChange: number, pitchChange: number, rollChange: number): void {
+        CameraController.setPose(
+            this.camera,
+            this.camera.getPosition(),
+            this.camera.getFocusedPosition(),
+            CameraController.turned(this.camera.getRotation(), yawChange, pitchChange, rollChange),
+        );
+    }
+
     public override processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        // Local copy of the Camera's internal parameters
-        let eyePosition: Vector3Dd;
-        let focusedPosition: Vector3Dd;
-        let R: Matrix4x4d; // Camera rotation matrix
-        let projectionMode: number;
-        let fov: number;
-        let orthogonalZoom: number;
-        let nearPlaneDistance: number;
-        let farPlaneDistance: number;
+        const angleStep = CameraController.angleStepForFov(this.camera.getFov());
+        const camera = this.camera;
+        const step = this.jumpStep;
 
-        // Internal variables to control the interaction
-        let yaw: number;
-        let pitch: number;
-        let roll: number;
-        let angleInc: number;
-        let updated = false;
-        const EPSILON = 0.0001;
-        // Java declares `expo` and `altura` inside the switch, shared by
-        // the KEY_z and KEY_Z cases.
-        let expo: number;
-        let altura: number;
-
-        // 1. Obtain a copy of the camera's internal parameters
-        eyePosition = this.camera.getPosition();
-        focusedPosition = this.camera.getFocusedPosition();
-        R = this.camera.getRotation();
-        projectionMode = this.camera.getProjectionMode();
-        fov = this.camera.getFov();
-        orthogonalZoom = this.camera.getOrthogonalZoom();
-        nearPlaneDistance = this.camera.getNearPlaneDistance();
-        farPlaneDistance = this.camera.getFarPlaneDistance();
-
-        // 2. Calculate variables used for interaction manipulation
-        yaw = R.obtainEulerYawAngle();
-        pitch = R.obtainEulerPitchAngle();
-        roll = R.obtainEulerRollAngle();
-
-        if (fov > 90) {
-            angleInc = JavaMath.toRadians(10);
-        } else if (fov > 45) {
-            angleInc = JavaMath.toRadians(5);
-        } else if (fov > 15) {
-            angleInc = JavaMath.toRadians(2.5);
-        } else if (fov > 5) {
-            angleInc = JavaMath.toRadians(1);
-        } else {
-            angleInc = JavaMath.toRadians(0.1);
-        }
-
-        // 3. Event processing: update the copy of the camera's internal parameters
         switch (keyEvent.keycode) {
             case KeyEvent.KEY_UP:
-                pitch -= angleInc;
-                if (pitch < JavaMath.toRadians(-90)) {
-                    pitch = JavaMath.toRadians(-90);
-                }
-                updated = true;
-                break;
+                this.turn(0, -angleStep, 0);
+                return true;
             case KeyEvent.KEY_DOWN:
-                pitch += angleInc;
-                if (pitch > JavaMath.toRadians(90)) {
-                    pitch = JavaMath.toRadians(90);
-                }
-                updated = true;
-                break;
+                this.turn(0, angleStep, 0);
+                return true;
             case KeyEvent.KEY_LEFT:
-                yaw += angleInc;
-                while (yaw >= JavaMath.toRadians(360)) {
-                    yaw -= JavaMath.toRadians(360);
-                }
-                updated = true;
-                break;
+                this.turn(angleStep, 0, 0);
+                return true;
             case KeyEvent.KEY_RIGHT:
-                yaw -= angleInc;
-                while (yaw < 0) {
-                    yaw += JavaMath.toRadians(360);
-                }
-                updated = true;
-                break;
-
-            // Position
-            case KeyEvent.KEY_x:
-                eyePosition = eyePosition.withX(eyePosition.x() - this.jumpStep);
-                focusedPosition = focusedPosition.withX(focusedPosition.x() - this.jumpStep);
-                updated = true;
-                break;
-            case KeyEvent.KEY_X:
-                eyePosition = eyePosition.withX(eyePosition.x() + this.jumpStep);
-                focusedPosition = focusedPosition.withX(focusedPosition.x() + this.jumpStep);
-                updated = true;
-                break;
-            case KeyEvent.KEY_y:
-                eyePosition = eyePosition.withY(eyePosition.y() - this.jumpStep);
-                focusedPosition = focusedPosition.withY(focusedPosition.y() - this.jumpStep);
-                updated = true;
-                break;
-            case KeyEvent.KEY_Y:
-                eyePosition = eyePosition.withY(eyePosition.y() + this.jumpStep); //focusedPosition.y() += deltaMov;
-                updated = true;
-                break;
-            case KeyEvent.KEY_z:
-                // Adjust the delta so the zoom matches the image size
-                expo = JavaMath.round(JavaMath.log10(eyePosition.z())) - 1;
-                this.jumpStep = Math.pow(10, expo); //
-
-                altura = eyePosition.z();
-
-                // Lower limit
-                if (eyePosition.z() - this.jumpStep <= 12) {
-                    break;
-                } // Photos 0.0000000000000000000001
-
-                nearPlaneDistance = altura * 0.1;
-                farPlaneDistance = altura * 110;
-
-                eyePosition = eyePosition.withZ(eyePosition.z() - this.jumpStep);
-                focusedPosition = focusedPosition.withZ(focusedPosition.z() - this.jumpStep);
-                updated = true;
-                break;
-            //---------------------------------------------------------------
-
-            case KeyEvent.KEY_Z:
-                // Upper limit
-                if (eyePosition.z() + this.jumpStep >= Math.pow(10, 4)) {
-                    break;
-                } // For photos Math.pow(10, 25)
-
-                // Adjust the delta so the zoom matches the image size
-                this.jumpStep = Math.pow(10, JavaMath.round(JavaMath.log10(eyePosition.z())) - 1);
-
-                altura = eyePosition.z();
-
-                nearPlaneDistance = altura * 0.1;
-                farPlaneDistance = altura * 110;
-
-                eyePosition = eyePosition.withZ(eyePosition.z() + this.jumpStep);
-                focusedPosition = focusedPosition.withZ(focusedPosition.z() + this.jumpStep);
-                updated = true;
-                break;
-            // Rotation
+                this.turn(-angleStep, 0, 0);
+                return true;
             case KeyEvent.KEY_S:
-                roll -= JavaMath.toRadians(5);
-                while (roll < 0) {
-                    roll += JavaMath.toRadians(360);
-                }
-                updated = true;
-                break;
+                this.turn(0, 0, -JavaMath.toRadians(5));
+                return true;
             case KeyEvent.KEY_s:
-                roll += JavaMath.toRadians(5);
-                while (roll > JavaMath.toRadians(360)) {
-                    roll -= JavaMath.toRadians(360);
-                }
-                updated = true;
-                break;
+                this.turn(0, 0, JavaMath.toRadians(5));
+                return true;
 
-            // View volume modification
-            case KeyEvent.KEY_A:
-                if (this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-                    orthogonalZoom /= 2;
-                } else {
-                    if (fov < 0.1 - EPSILON) {
-                        fov += 0.1;
-                    } else if (fov < 1 - EPSILON) {
-                        fov++;
-                    } else if (fov < 175 - EPSILON) {
-                        fov += 5;
-                    }
-                }
-                updated = true;
-                break;
-            case KeyEvent.KEY_a:
-                if (this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-                    orthogonalZoom *= 2;
-                } else {
-                    if (fov > 5 + EPSILON) {
-                        fov -= 5;
-                    } else if (fov > 1 + EPSILON) {
-                        fov--;
-                    } else if (fov > 0.1 + EPSILON) {
-                        fov -= 0.1;
-                    }
-                }
-                updated = true;
-                break;
+            case KeyEvent.KEY_x:
+                CameraController.translate(camera, -step, 0, 0);
+                return true;
+            case KeyEvent.KEY_X:
+                CameraController.translate(camera, step, 0, 0);
+                return true;
+            case KeyEvent.KEY_y:
+                CameraController.translate(camera, 0, -step, 0);
+                return true;
+            case KeyEvent.KEY_Y:
+                CameraController.translate(camera, 0, step, 0);
+                return true;
+            case KeyEvent.KEY_z:
+                return this.stepHeight(-1);
+            case KeyEvent.KEY_Z:
+                return this.stepHeight(1);
 
             case KeyEvent.KEY_N:
-                nearPlaneDistance = nearPlaneDistance + 0.5; // augmentLogarithmic(nearPlaneDistance, EPSILON);
-                updated = true;
-                break;
+                camera.setNearPlaneDistance(camera.getNearPlaneDistance() + 0.5);
+                return true;
             case KeyEvent.KEY_n:
-                nearPlaneDistance = nearPlaneDistance - 0.5; //diminishLogarithmic(nearPlaneDistance, EPSILON);
-                updated = true;
-                break;
-
+                camera.setNearPlaneDistance(camera.getNearPlaneDistance() - 0.5);
+                return true;
             case KeyEvent.KEY_F:
-                farPlaneDistance = farPlaneDistance + 0.5; //augmentLogarithmic(farPlaneDistance, EPSILON);
-                updated = true;
-                break;
+                camera.setFarPlaneDistance(camera.getFarPlaneDistance() + 0.5);
+                return true;
             case KeyEvent.KEY_f:
-                farPlaneDistance = farPlaneDistance - 0.5; //diminishLogarithmic(farPlaneDistance, EPSILON);
-                updated = true;
-                break;
+                camera.setFarPlaneDistance(camera.getFarPlaneDistance() - 0.5);
+                return true;
 
-            case KeyEvent.KEY_p: // Rote el modo de proyeccion
-                switch (projectionMode) {
-                    case Camera.PROJECTION_MODE_PERSPECTIVE:
-                        projectionMode = Camera.PROJECTION_MODE_ORTHOGONAL;
-                        break;
-                    default:
-                        projectionMode = Camera.PROJECTION_MODE_PERSPECTIVE;
-                        break;
-                }
-                updated = true;
-                break;
-
-            // Queries
             case KeyEvent.KEY_i:
-                console.log(String(this.camera));
-                break;
+                console.log(String(camera));
+                return false;
+
+            default:
+                return CameraController.changeViewVolumeWithKey(camera, keyEvent.keycode);
         }
-
-        // 4. Update camera's internal parameters from local copy
-        R = R.eulerAnglesRotation(yaw, pitch, roll);
-
-        this.camera.setPosition(eyePosition);
-        this.camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-        this.camera.setRotation(R);
-        this.camera.setOrthogonalZoom(orthogonalZoom);
-        this.camera.setFov(fov);
-        this.camera.setProjectionMode(projectionMode);
-        this.camera.setNearPlaneDistance(nearPlaneDistance);
-        this.camera.setFarPlaneDistance(farPlaneDistance);
-
-        return updated;
     }
 
-    /**
-    @param keyEvent
-    @return true if current event leads to a model update, false if not.
-    */
     public override processKeyReleasedEvent(_keyEvent: KeyEvent): boolean {
-        return false; //To change body of generated methods, choose Tools | Templates.
+        return false;
     }
 
     /**
-    @param factor
-    */
+     * The keys move the camera by the height step: the delta movement is not
+     * used.
+     */
     public override setDeltaMovement(_factor: number): void {}
 
     /**
-    @return the xOld
-    */
-    public getxOld(): number {
-        return this.xOld;
-    }
-
-    /**
-    @param xOld the xOld to set
-    */
-    public setxOld(xOld: number): void {
-        this.xOld = xOld;
-    }
-
-    /**
-    @return the yOld
-    */
-    public getyOld(): number {
-        return this.yOld;
-    }
-
-    /**
-    @param yOld the yOld to set
-    */
-    public setyOld(yOld: number): void {
-        this.yOld = yOld;
-    }
-
-    /**
-    @param jumpValue
-    */
+     * Raises the camera by the given distance, below `MAXIMUM_HEIGHT`, and
+     * fits the near and far planes to the height before it.
+     */
     public zoomOut(jumpValue: number): void {
-        let eyePosition: Vector3Dd;
-        let focusedPosition: Vector3Dd;
-
-        eyePosition = this.camera.getPosition();
-        focusedPosition = this.camera.getFocusedPosition();
-
-        const altura: number = eyePosition.z();
-
-        const nearPlaneDistance: number = altura * 0.1;
-        const farPlaneDistance: number = altura * 110;
-
-        eyePosition = eyePosition.withZ(eyePosition.z() + jumpValue);
-        focusedPosition = focusedPosition.withZ(focusedPosition.z() + jumpValue);
-
-        this.camera.setPosition(eyePosition);
-        this.camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-        this.camera.setNearPlaneDistance(nearPlaneDistance);
-        this.camera.setFarPlaneDistance(farPlaneDistance);
+        if (this.camera.getPosition().z() + jumpValue < CameraControllerGoogleEarth.MAXIMUM_HEIGHT) {
+            this.changeHeight(jumpValue);
+        }
     }
 
     /**
-    @param jumpValue
-    */
+     * Lowers the camera by the given distance, down to `MINIMUM_HEIGHT`, and
+     * fits the near and far planes to the height before it.
+     */
     public zoomIn(jumpValue: number): void {
-        let eyePosition: Vector3Dd;
-        let focusedPosition: Vector3Dd;
-
-        eyePosition = this.camera.getPosition();
-        focusedPosition = this.camera.getFocusedPosition();
-
-        const altura: number = eyePosition.z();
-        if (eyePosition.z() - jumpValue >= 12) {
-            const nearPlaneDistance: number = altura * 0.1;
-            const farPlaneDistance: number = altura * 110;
-
-            eyePosition = eyePosition.withZ(eyePosition.z() - jumpValue);
-            focusedPosition = focusedPosition.withZ(focusedPosition.z() - jumpValue);
-
-            this.camera.setPosition(eyePosition);
-            this.camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-            this.camera.setNearPlaneDistance(nearPlaneDistance);
-            this.camera.setFarPlaneDistance(farPlaneDistance);
+        if (this.camera.getPosition().z() - jumpValue >= CameraControllerGoogleEarth.MINIMUM_HEIGHT) {
+            this.changeHeight(-jumpValue);
         }
     }
 }

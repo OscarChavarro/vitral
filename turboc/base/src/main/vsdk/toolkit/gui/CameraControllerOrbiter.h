@@ -6,6 +6,23 @@
 #include "vsdk/toolkit/gui/CameraController.h"
 class Camera;
 
+/**
+Orbits the camera around a point of interest.
+
+Keys: the arrows orbit it (by an angle that depends on the field of view),
+S and s roll it 5 degrees, x/X, y/Y and z/Z move it by the delta movement
+along the axes (and the point of interest to its focused position), the
+view volume keys of `CameraController` (A/a, N/n, F/f and p) change its
+view volume, and i prints it.
+
+Mouse: dragging with button 1 orbits it, with button 2 moves it sideways
+and up or down (and the point of interest to its focused position), and
+with button 3 advances and rolls it; the wheel widens or narrows its view
+volume.
+
+Turbo C++ port note: Java takes a null point of interest as the origin; here the
+point is a value.
+*/
 class CameraControllerOrbiter : public CameraController {
 public:
     static const Class CLASS;
@@ -18,7 +35,7 @@ public:
     void setDeltaMovement(double val);
 
     Vector3Dd getPointOfInterest() const;
-    void setPointOfInterest(const Vector3Dd& poi);
+    void setPointOfInterest(const Vector3Dd& pointOfInterest);
 
     BOOLEAN processKeyPressedEvent(const KeyEvent& keyEvent);
     BOOLEAN processKeyReleasedEvent(const KeyEvent& keyEvent);
@@ -31,7 +48,6 @@ public:
 
     Camera* getCamera();
     void setCamera(Camera* camera);
-    void tick(double inCurrentTime) {}
 
 private:
     Camera* camera;
@@ -40,9 +56,8 @@ private:
     double deltaMovement;
     Vector3Dd pointOfInterest;
 
-    double augmentLogarithmic(double val, double epsilon);
-    double diminishLogarithmic(double val, double epsilon);
     BOOLEAN orbitAroundPointOfInterest(double yawDelta, double pitchDelta);
+    void translateWithPointOfInterest(double dx, double dy, double dz);
 };
 
 #endif

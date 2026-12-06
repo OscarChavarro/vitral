@@ -327,6 +327,8 @@ export abstract class GenericEditor implements EntityListener {
             case "int":
             case "long":
                 return String(Math.trunc(value));
+            case "float":
+                return Float.toString(value);
             default:
                 return Double.toString(value);
         }

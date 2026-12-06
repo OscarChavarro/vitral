@@ -4,9 +4,111 @@
 import { ArrayList } from "../../../java/util/ArrayList.js";
 
 // VitralSDK classes
+import { VSDK } from "../common/VSDK.js";
+import { Logger } from "../common/logging/Logger.js";
 import { PresentationElement } from "./PresentationElement.js";
 import type { ViewportWindow } from "./ViewportWindow.js";
 
+const THIRD: number = 1.0 / 3.0;
+const TWO_THIRDS: number = 2.0 / 3.0;
+
+/**
+Arrangements of two views: for each style, the start x, start y, size x and
+size y of each view
+*/
+const LAYOUTS_2: readonly (readonly (readonly number[])[])[] = [
+    [
+        [0, 0, 0.5, 1],
+        [0.5, 0, 0.5, 1],
+    ],
+    [
+        [0, 0.5, 1, 0.5],
+        [0, 0, 1, 0.5],
+    ],
+];
+
+/** Arrangements of three views, as `LAYOUTS_2` */
+const LAYOUTS_3: readonly (readonly (readonly number[])[])[] = [
+    [
+        [0, 0, 0.5, 0.5],
+        [0, 0.5, 0.5, 0.5],
+        [0.5, 0, 0.5, 1],
+    ],
+    [
+        [0, 0, 0.5, 1],
+        [0.5, 0, 0.5, 0.5],
+        [0.5, 0.5, 0.5, 0.5],
+    ],
+    [
+        [0, 0, 0.5, 0.5],
+        [0.5, 0, 0.5, 0.5],
+        [0, 0.5, 1, 0.5],
+    ],
+    [
+        [0, 0, 1, 0.5],
+        [0, 0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5, 0.5],
+    ],
+    [
+        [0, 0, THIRD, 1],
+        [THIRD, 0, THIRD, 1],
+        [TWO_THIRDS, 0, THIRD, 1],
+    ],
+    [
+        [0, 0, 1, THIRD],
+        [0, THIRD, 1, THIRD],
+        [0, TWO_THIRDS, 1, THIRD],
+    ],
+];
+
+/** Arrangements of four views, as `LAYOUTS_2` */
+const LAYOUTS_4: readonly (readonly (readonly number[])[])[] = [
+    [
+        [0, 0, THIRD, THIRD],
+        [THIRD, 0, TWO_THIRDS, 1],
+        [0, TWO_THIRDS, THIRD, THIRD],
+        [0, THIRD, THIRD, THIRD],
+    ],
+    [
+        [0, 0, 0.5, 0.5],
+        [0.5, 0, 0.5, 0.5],
+        [0, 0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5, 0.5],
+    ],
+    [
+        [0, 0, 0.5, 1],
+        [0.5, 0, 0.5, THIRD],
+        [0.5, THIRD, 0.5, THIRD],
+        [0.5, TWO_THIRDS, 0.5, THIRD],
+    ],
+    [
+        [0, 0, THIRD, 0.5],
+        [THIRD, 0, THIRD, 0.5],
+        [TWO_THIRDS, 0, THIRD, 0.5],
+        [0, 0.5, 1, 0.5],
+    ],
+    [
+        [0, 0, 1, 0.5],
+        [0, 0.5, THIRD, 0.5],
+        [THIRD, 0.5, THIRD, 0.5],
+        [TWO_THIRDS, 0.5, THIRD, 0.5],
+    ],
+];
+
+const FULL: readonly number[] = [0, 0, 1, 1];
+
+/**
+Arranges a set of `ViewportWindow`s over a canvas, and tracks which of them
+is selected.
+
+The layout depends on the number of views (1 to 4) and on the view order
+style, which chooses among the arrangements for that number: 2 for two
+views, 6 for three and 5 for four (the style wraps around). In full
+viewport mode only the selected view is active, covering the canvas.
+
+Positions are fractions of the canvas, with y growing upwards; pointer
+positions are pixels with y growing downwards.
+*/
 export class ViewportWindowSetManager extends PresentationElement {
     private selectedViewIndex: number;
     private globalViewportXSize: number;
@@ -46,11 +148,7 @@ export class ViewportWindowSetManager extends PresentationElement {
     }
 
     public toogleFullViewportScreen(): void {
-        if (this.fullViewport) {
-            this.fullViewport = false;
-        } else {
-            this.fullViewport = true;
-        }
+        this.fullViewport = !this.fullViewport;
     }
 
     public getSelectedViewIndex(): number {
@@ -77,365 +175,126 @@ export class ViewportWindowSetManager extends PresentationElement {
         return this.globalViewportYSize;
     }
 
+    /**
+    Finds the active view under a pointer position.
+    @param x horizontal pixel, from the left border of the canvas
+    @param y vertical pixel, from the top border of the canvas
+    @param changeSelection if true, the view found (the last one, when
+    several overlap) becomes the selected one and the others are deselected
+    @return the view under the position, or null if no active view is there
+    */
     public getSelectedViewFromPointerPosition(x: number, y: number, changeSelection: boolean): ViewportWindow | null {
-        let view: ViewportWindow;
         let theView: ViewportWindow | null = null;
+        const xpercent: number = x / this.getGlobalViewportXSize();
+        const ypercent: number = 1 - y / this.getGlobalViewportYSize();
 
-        //-----------------------------------------------------------------
-        let i: number;
-        let xpercent: number;
-        let ypercent: number;
-
-        xpercent = x / this.getGlobalViewportXSize();
-        ypercent = 1 - y / this.getGlobalViewportYSize();
-
-        for (i = 0; i < this.views.size(); i++) {
-            view = this.views.get(i);
-            if (view.isActive() && view.inside(xpercent, ypercent)) {
-                if (changeSelection) {
-                    view.setSelected(true);
-                    this.setSelectedViewIndex(i);
-                }
+        for (let i = 0; i < this.views.size(); i++) {
+            const view: ViewportWindow = this.views.get(i);
+            const under: boolean = view.isActive() && view.inside(xpercent, ypercent);
+            if (under) {
                 theView = view;
-            } else {
-                if (changeSelection) {
-                    view.setSelected(false);
+            }
+            if (changeSelection) {
+                view.setSelected(under);
+                if (under) {
+                    this.setSelectedViewIndex(i);
                 }
             }
         }
         return theView;
     }
 
-    private static doLayout1(view: ViewportWindow): void {
+    private static place(view: ViewportWindow, rectangle: readonly number[]): void {
         view.setActive(true);
-        view.setViewportStartXPercent(0.0);
-        view.setViewportStartYPercent(0.0);
-        view.setViewportSizeXPercent(1.0);
-        view.setViewportSizeYPercent(1.0);
+        view.setViewportStartXPercent(rectangle[0]!);
+        view.setViewportStartYPercent(rectangle[1]!);
+        view.setViewportSizeXPercent(rectangle[2]!);
+        view.setViewportSizeYPercent(rectangle[3]!);
     }
 
-    private static doLayout2(views: ArrayList<ViewportWindow>, style: number): void {
-        views.get(0).setActive(true);
-        views.get(1).setActive(true);
-        if (style === 0) {
-            views.get(0).setViewportStartXPercent(0.0);
-            views.get(0).setViewportStartYPercent(0.0);
-            views.get(0).setViewportSizeXPercent(0.5);
-            views.get(0).setViewportSizeYPercent(1.0);
-
-            views.get(1).setViewportStartXPercent(0.5);
-            views.get(1).setViewportStartYPercent(0.0);
-            views.get(1).setViewportSizeXPercent(0.5);
-            views.get(1).setViewportSizeYPercent(1.0);
-        } else {
-            views.get(0).setViewportStartXPercent(0.0);
-            views.get(0).setViewportStartYPercent(0.5);
-            views.get(0).setViewportSizeXPercent(1.0);
-            views.get(0).setViewportSizeYPercent(0.5);
-
-            views.get(1).setViewportStartXPercent(0.0);
-            views.get(1).setViewportStartYPercent(0.0);
-            views.get(1).setViewportSizeXPercent(1.0);
-            views.get(1).setViewportSizeYPercent(0.5);
+    private static placeAll(
+        views: ArrayList<ViewportWindow>,
+        layouts: readonly (readonly (readonly number[])[])[],
+        style: number,
+    ): void {
+        // Java's Math.floorMod
+        const layout = layouts[((style % layouts.length) + layouts.length) % layouts.length]!;
+        for (let i = 0; i < layout.length; i++) {
+            ViewportWindowSetManager.place(views.get(i), layout[i]!);
         }
     }
 
-    /** Java's `new double[n][2]`: rows of zeros. */
-    private static zeroMatrix(n: number): number[][] {
-        const m: number[][] = [];
-        for (let i = 0; i < n; i++) {
-            m.push([0, 0]);
+    /**
+    Leaves selected only the first selected view, or the first view if none
+    is.
+    @return the index of the selected view
+    */
+    private static keepOneSelected(views: ArrayList<ViewportWindow>): number {
+        let selected = -1;
+        for (let i = 0; i < views.size(); i++) {
+            const view: ViewportWindow = views.get(i);
+            if (selected < 0 && view.getSelected()) {
+                selected = i;
+            } else {
+                view.setSelected(false);
+            }
         }
-        return m;
-    }
-
-    private static doLayout3(views: ArrayList<ViewportWindow>, style: number): void {
-        //-----------------------------------------------------------------
-        const Pstart: number[][] = ViewportWindowSetManager.zeroMatrix(3);
-        const Psize: number[][] = ViewportWindowSetManager.zeroMatrix(3);
-        const p00 = 0;
-        const p50 = 0.5;
-        const p33 = 1.0 / 3.0;
-        const p66 = 2.0 / 3.0;
-        const p100 = 1;
-        let i: number;
-
-        //-----------------------------------------------------------------
-        switch (style % 6) {
-            case 0:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p00;
-                Pstart[1]![1] = p50;
-                Pstart[2]![0] = p50;
-                Pstart[2]![1] = p00;
-                Psize[0]![0] = p50;
-                Psize[0]![1] = p50;
-                Psize[1]![0] = p50;
-                Psize[1]![1] = p50;
-                Psize[2]![0] = p50;
-                Psize[2]![1] = p100;
-                break;
-            case 1:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p50;
-                Pstart[1]![1] = p00;
-                Pstart[2]![0] = p50;
-                Pstart[2]![1] = p50;
-                Psize[0]![0] = p50;
-                Psize[0]![1] = p100;
-                Psize[1]![0] = p50;
-                Psize[1]![1] = p50;
-                Psize[2]![0] = p50;
-                Psize[2]![1] = p50;
-                break;
-            case 2:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p50;
-                Pstart[1]![1] = p00;
-                Pstart[2]![0] = p00;
-                Pstart[2]![1] = p50;
-                Psize[0]![0] = p50;
-                Psize[0]![1] = p50;
-                Psize[1]![0] = p50;
-                Psize[1]![1] = p50;
-                Psize[2]![0] = p100;
-                Psize[2]![1] = p50;
-                break;
-            case 3:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p00;
-                Pstart[1]![1] = p50;
-                Pstart[2]![0] = p50;
-                Pstart[2]![1] = p50;
-                Psize[0]![0] = p100;
-                Psize[0]![1] = p50;
-                Psize[1]![0] = p50;
-                Psize[1]![1] = p50;
-                Psize[2]![0] = p50;
-                Psize[2]![1] = p50;
-                break;
-            case 4:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p33;
-                Pstart[1]![1] = p00;
-                Pstart[2]![0] = p66;
-                Pstart[2]![1] = p00;
-                Psize[0]![0] = p33;
-                Psize[0]![1] = p100;
-                Psize[1]![0] = p33;
-                Psize[1]![1] = p100;
-                Psize[2]![0] = p33;
-                Psize[2]![1] = p100;
-                break;
-            case 5:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p00;
-                Pstart[1]![1] = p33;
-                Pstart[2]![0] = p00;
-                Pstart[2]![1] = p66;
-                Psize[0]![0] = p100;
-                Psize[0]![1] = p33;
-                Psize[1]![0] = p100;
-                Psize[1]![1] = p33;
-                Psize[2]![0] = p100;
-                Psize[2]![1] = p33;
-                break;
+        if (selected < 0 && !views.isEmpty()) {
+            views.get(0).setSelected(true);
+            selected = 0;
         }
-        //-----------------------------------------------------------------
-        for (i = 0; i < 3; i++) {
-            views.get(i).setActive(true);
-            views.get(i).setViewportStartXPercent(Pstart[i]![0]!);
-            views.get(i).setViewportStartYPercent(Pstart[i]![1]!);
-            views.get(i).setViewportSizeXPercent(Psize[i]![0]!);
-            views.get(i).setViewportSizeYPercent(Psize[i]![1]!);
-        }
-    }
-
-    private static doLayout4(views: ArrayList<ViewportWindow>, style: number): void {
-        //-----------------------------------------------------------------
-        const Pstart: number[][] = ViewportWindowSetManager.zeroMatrix(4);
-        const Psize: number[][] = ViewportWindowSetManager.zeroMatrix(4);
-        const p00 = 0;
-        // Java also declares `p25 = 0.25` and `p75 = 0.25`, which no layout uses.
-        const p33 = 1.0 / 3.0;
-        const p50 = 0.5;
-        const p66 = 2.0 / 3.0;
-        const p100 = 1;
-        let i: number;
-
-        //-----------------------------------------------------------------
-        // The caller passes `style % 5`, so cases 5 and 6 of Java's `% 7`
-        // never arise; an unmatched style leaves the views at zero, as in Java.
-        switch (style % 7) {
-            case 0:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[3]![0] = p00;
-                Pstart[3]![1] = p33;
-                Pstart[2]![0] = p00;
-                Pstart[2]![1] = p66;
-                Pstart[1]![0] = p33;
-                Pstart[1]![1] = p00;
-                Psize[0]![0] = p33;
-                Psize[0]![1] = p33;
-                Psize[3]![0] = p33;
-                Psize[3]![1] = p33;
-                Psize[2]![0] = p33;
-                Psize[2]![1] = p33;
-                Psize[1]![0] = p66;
-                Psize[1]![1] = p100;
-                break;
-            case 1:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p50;
-                Pstart[1]![1] = p00;
-                Pstart[2]![0] = p00;
-                Pstart[2]![1] = p50;
-                Pstart[3]![0] = p50;
-                Pstart[3]![1] = p50;
-                Psize[0]![0] = p50;
-                Psize[0]![1] = p50;
-                Psize[1]![0] = p50;
-                Psize[1]![1] = p50;
-                Psize[2]![0] = p50;
-                Psize[2]![1] = p50;
-                Psize[3]![0] = p50;
-                Psize[3]![1] = p50;
-                break;
-            case 2:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p50;
-                Pstart[1]![1] = p00;
-                Pstart[2]![0] = p50;
-                Pstart[2]![1] = p33;
-                Pstart[3]![0] = p50;
-                Pstart[3]![1] = p66;
-                Psize[0]![0] = p50;
-                Psize[0]![1] = p100;
-                Psize[1]![0] = p50;
-                Psize[1]![1] = p33;
-                Psize[2]![0] = p50;
-                Psize[2]![1] = p33;
-                Psize[3]![0] = p50;
-                Psize[3]![1] = p33;
-                break;
-            case 3:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p33;
-                Pstart[1]![1] = p00;
-                Pstart[2]![0] = p66;
-                Pstart[2]![1] = p00;
-                Pstart[3]![0] = p00;
-                Pstart[3]![1] = p50;
-                Psize[0]![0] = p33;
-                Psize[0]![1] = p50;
-                Psize[1]![0] = p33;
-                Psize[1]![1] = p50;
-                Psize[2]![0] = p33;
-                Psize[2]![1] = p50;
-                Psize[3]![0] = p100;
-                Psize[3]![1] = p50;
-                break;
-            case 4:
-                Pstart[0]![0] = p00;
-                Pstart[0]![1] = p00;
-                Pstart[1]![0] = p00;
-                Pstart[1]![1] = p50;
-                Pstart[2]![0] = p33;
-                Pstart[2]![1] = p50;
-                Pstart[3]![0] = p66;
-                Pstart[3]![1] = p50;
-                Psize[0]![0] = p100;
-                Psize[0]![1] = p50;
-                Psize[1]![0] = p33;
-                Psize[1]![1] = p50;
-                Psize[2]![0] = p33;
-                Psize[2]![1] = p50;
-                Psize[3]![0] = p33;
-                Psize[3]![1] = p50;
-                break;
-        }
-        //-----------------------------------------------------------------
-        for (i = 0; i < 4; i++) {
-            views.get(i).setActive(true);
-            views.get(i).setViewportStartXPercent(Pstart[i]![0]!);
-            views.get(i).setViewportStartYPercent(Pstart[i]![1]!);
-            views.get(i).setViewportSizeXPercent(Psize[i]![0]!);
-            views.get(i).setViewportSizeYPercent(Psize[i]![1]!);
-        }
+        return Math.max(selected, 0);
     }
 
     private static doLayout(views: ArrayList<ViewportWindow>, selectedForFullScreen: number, style: number): number {
-        let i: number,
-            selected = 0;
-        let view: ViewportWindow;
-
         if (selectedForFullScreen >= 0 && selectedForFullScreen < views.size()) {
-            for (i = 0; i < views.size(); i++) {
-                view = views.get(i);
-                if (i === selectedForFullScreen) {
-                    view.setActive(true);
-                    view.setSelected(true);
-                    ViewportWindowSetManager.doLayout1(view);
-                    selected = i;
-                } else {
-                    view.setActive(false);
-                    view.setSelected(false);
+            for (let i = 0; i < views.size(); i++) {
+                const view: ViewportWindow = views.get(i);
+                const full: boolean = i === selectedForFullScreen;
+                view.setActive(full);
+                view.setSelected(full);
+                if (full) {
+                    ViewportWindowSetManager.place(view, FULL);
                 }
             }
-        } else {
-            //-----------------------------------------------------------------
-            let isSelected = false;
-            for (i = 0; i < views.size(); i++) {
-                view = views.get(i);
-                if (!isSelected && view.getSelected()) {
-                    isSelected = true;
-                    selected = i;
-                    continue;
-                } else if (isSelected) {
-                    view.setSelected(false);
-                }
-            }
-            if (!isSelected && views.size() > 0) {
-                views.get(0).setSelected(true);
-                selected = 0;
-            }
+            return selectedForFullScreen;
+        }
 
-            //-----------------------------------------------------------------
-            switch (views.size()) {
-                case 0:
-                    console.log("Warning: NO VIEWS TO ORDER!");
-                    break;
-                case 1:
-                    ViewportWindowSetManager.doLayout1(views.get(0));
-                    break;
-                case 2:
-                    ViewportWindowSetManager.doLayout2(views, style % 2);
-                    break;
-                case 3:
-                    ViewportWindowSetManager.doLayout3(views, style % 6);
-                    break;
-                case 4:
-                    ViewportWindowSetManager.doLayout4(views, style % 5);
-                    break;
-                default:
-                    console.log("Warning: Not supported layout, selecting first view full screen!");
-                    ViewportWindowSetManager.doLayout1(views.get(0));
-                    break;
-            }
+        const selected: number = ViewportWindowSetManager.keepOneSelected(views);
+        switch (views.size()) {
+            case 0:
+                Logger.reportMessage(null, VSDK.WARNING, "ViewportWindowSetManager.updateLayout", "No views to order.");
+                break;
+            case 1:
+                ViewportWindowSetManager.place(views.get(0), FULL);
+                break;
+            case 2:
+                ViewportWindowSetManager.placeAll(views, LAYOUTS_2, style);
+                break;
+            case 3:
+                ViewportWindowSetManager.placeAll(views, LAYOUTS_3, style);
+                break;
+            case 4:
+                ViewportWindowSetManager.placeAll(views, LAYOUTS_4, style);
+                break;
+            default:
+                Logger.reportMessage(
+                    null,
+                    VSDK.WARNING,
+                    "ViewportWindowSetManager.updateLayout",
+                    "No layout for " + views.size() + " views, the first one covers the canvas.",
+                );
+                ViewportWindowSetManager.place(views.get(0), FULL);
+                break;
         }
         return selected;
     }
 
+    /**
+    Arranges the views for their number and the view order style, or only
+    the selected one in full viewport mode, and updates the selected view
+    index.
+    */
     public updateLayout(): void {
         this.setSelectedViewIndex(
             ViewportWindowSetManager.doLayout(
@@ -446,15 +305,13 @@ export class ViewportWindowSetManager extends PresentationElement {
         );
     }
 
+    /**
+    @return the number of active views
+    */
     public countActiveViews(): number {
-        let i: number;
-        let view: ViewportWindow;
         let n = 0;
-
-        for (i = 0; i < this.getViews().size(); i++) {
-            view = this.getViews().get(i);
-
-            if (view.isActive()) {
+        for (let i = 0; i < this.views.size(); i++) {
+            if (this.views.get(i).isActive()) {
                 n++;
             }
         }

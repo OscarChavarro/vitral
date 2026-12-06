@@ -157,6 +157,14 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.cpp
     src/main/vsdk/toolkit/io/network/WebSocketClient.cpp
     src/main/vsdk/toolkit/gui/RendererConfigurationController.cpp
+    src/main/vsdk/toolkit/gui/HudIcon.cpp
+    src/main/vsdk/toolkit/gui/TextVisualConfiguration.cpp
+    src/main/vsdk/toolkit/gui/ViewportWindow.cpp
+    src/main/vsdk/toolkit/gui/ViewportWindowSetManager.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidget.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetController.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/VisualDoubleVariable.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/VisualVariableSet.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorConsole.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorConsoleLongFormat.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorInRam.cpp

@@ -223,6 +223,13 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2RayGizmoMapper.cpp
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.cpp
     src/main/vsdk/toolkit/gui/RendererConfigurationController.cpp
+    src/main/vsdk/toolkit/gui/HudIcon.cpp
+    src/main/vsdk/toolkit/gui/TextVisualConfiguration.cpp
+    src/main/vsdk/toolkit/gui/ViewportWindow.cpp
+    src/main/vsdk/toolkit/gui/ViewportWindowSetManager.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidget.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetController.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/VisualVariableSet.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorConsole.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorConsoleLongFormat.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorInRam.cpp
@@ -349,6 +356,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidNodesToString.cpp
+    src/main/vsdk/toolkit/gui/CameraController.cpp
     src/main/vsdk/toolkit/gui/CameraControllerAquynza.cpp
     src/main/vsdk/toolkit/gui/CameraControllerOrbiter.cpp
     src/main/vsdk/toolkit/gui/CameraControllerBlender.cpp
@@ -881,6 +889,21 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/csg/CsgTreeTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgVersionStampTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/UncertifiedTestBody.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerAquynzaTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerBlenderTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerGoogleEarthTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerInteractionTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerOrbiterTest.cpp
+    src/test/vsdk/toolkit/gui/KeyEventTest.cpp
+    src/test/vsdk/toolkit/gui/HudIconTest.cpp
+    src/test/vsdk/toolkit/gui/TextVisualConfigurationTest.cpp
+    src/test/vsdk/toolkit/gui/ViewportWindowTest.cpp
+    src/test/vsdk/toolkit/gui/ViewportWindowSetManagerTest.cpp
+    src/test/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetTest.cpp
+    src/test/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetControllerTest.cpp
+    src/test/vsdk/toolkit/gui/visualAnalytics/VisualDoubleVariableTest.cpp
+    src/test/vsdk/toolkit/gui/visualAnalytics/VisualVariableSetTest.cpp
+    src/test/vsdk/toolkit/gui/RendererConfigurationControllerTest.cpp
     src/test/vsdk/toolkit/gui/dialog/components/DialogFileFilterTest.cpp
     src/test/vsdk/toolkit/gui/dialog/components/DialogTreeNodeTest.cpp
     src/test/vsdk/toolkit/gui/dialog/runtime/DialogSessionTest.cpp

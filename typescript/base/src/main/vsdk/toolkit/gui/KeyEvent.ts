@@ -160,367 +160,51 @@ export class KeyEvent extends PresentationElement {
         return character.charCodeAt(0);
     }
 
+    /**
+     * @return the name of the constant of the key code, or "KEY_NONE" for a
+     * code without a key
+     */
     public static getKeyName(key: number): string {
-        let msg = "KEY_NONE";
-        switch (key) {
-            case KeyEvent.KEY_A:
-                msg = "KEY_A";
-                break;
-            case KeyEvent.KEY_B:
-                msg = "KEY_B";
-                break;
-            case KeyEvent.KEY_C:
-                msg = "KEY_C";
-                break;
-            case KeyEvent.KEY_D:
-                msg = "KEY_D";
-                break;
-            case KeyEvent.KEY_E:
-                msg = "KEY_E";
-                break;
-            case KeyEvent.KEY_F:
-                msg = "KEY_F";
-                break;
-            case KeyEvent.KEY_G:
-                msg = "KEY_G";
-                break;
-            case KeyEvent.KEY_H:
-                msg = "KEY_H";
-                break;
-            case KeyEvent.KEY_I:
-                msg = "KEY_I";
-                break;
-            case KeyEvent.KEY_J:
-                msg = "KEY_J";
-                break;
-            case KeyEvent.KEY_K:
-                msg = "KEY_K";
-                break;
-            case KeyEvent.KEY_L:
-                msg = "KEY_L";
-                break;
-            case KeyEvent.KEY_M:
-                msg = "KEY_M";
-                break;
-            case KeyEvent.KEY_N:
-                msg = "KEY_N";
-                break;
-            case KeyEvent.KEY_O:
-                msg = "KEY_O";
-                break;
-            case KeyEvent.KEY_P:
-                msg = "KEY_P";
-                break;
-            case KeyEvent.KEY_Q:
-                msg = "KEY_Q";
-                break;
-            case KeyEvent.KEY_R:
-                msg = "KEY_R";
-                break;
-            case KeyEvent.KEY_S:
-                msg = "KEY_S";
-                break;
-            case KeyEvent.KEY_T:
-                msg = "KEY_T";
-                break;
-            case KeyEvent.KEY_U:
-                msg = "KEY_U";
-                break;
-            case KeyEvent.KEY_V:
-                msg = "KEY_V";
-                break;
-            case KeyEvent.KEY_W:
-                msg = "KEY_W";
-                break;
-            case KeyEvent.KEY_X:
-                msg = "KEY_X";
-                break;
-            case KeyEvent.KEY_Y:
-                msg = "KEY_Y";
-                break;
-            case KeyEvent.KEY_Z:
-                msg = "KEY_Z";
-                break;
-            case KeyEvent.KEY_a:
-                msg = "KEY_a";
-                break;
-            case KeyEvent.KEY_b:
-                msg = "KEY_b";
-                break;
-            case KeyEvent.KEY_c:
-                msg = "KEY_c";
-                break;
-            case KeyEvent.KEY_d:
-                msg = "KEY_d";
-                break;
-            case KeyEvent.KEY_e:
-                msg = "KEY_e";
-                break;
-            case KeyEvent.KEY_f:
-                msg = "KEY_f";
-                break;
-            case KeyEvent.KEY_g:
-                msg = "KEY_g";
-                break;
-            case KeyEvent.KEY_h:
-                msg = "KEY_h";
-                break;
-            case KeyEvent.KEY_i:
-                msg = "KEY_i";
-                break;
-            case KeyEvent.KEY_j:
-                msg = "KEY_j";
-                break;
-            case KeyEvent.KEY_k:
-                msg = "KEY_k";
-                break;
-            case KeyEvent.KEY_l:
-                msg = "KEY_l";
-                break;
-            case KeyEvent.KEY_m:
-                msg = "KEY_m";
-                break;
-            case KeyEvent.KEY_n:
-                msg = "KEY_n";
-                break;
-            case KeyEvent.KEY_o:
-                msg = "KEY_o";
-                break;
-            case KeyEvent.KEY_p:
-                msg = "KEY_p";
-                break;
-            case KeyEvent.KEY_q:
-                msg = "KEY_q";
-                break;
-            case KeyEvent.KEY_r:
-                msg = "KEY_r";
-                break;
-            case KeyEvent.KEY_s:
-                msg = "KEY_s";
-                break;
-            case KeyEvent.KEY_t:
-                msg = "KEY_t";
-                break;
-            case KeyEvent.KEY_u:
-                msg = "KEY_u";
-                break;
-            case KeyEvent.KEY_v:
-                msg = "KEY_v";
-                break;
-            case KeyEvent.KEY_w:
-                msg = "KEY_w";
-                break;
-            case KeyEvent.KEY_x:
-                msg = "KEY_x";
-                break;
-            case KeyEvent.KEY_y:
-                msg = "KEY_y";
-                break;
-            case KeyEvent.KEY_z:
-                msg = "KEY_z";
-                break;
-            case KeyEvent.KEY_0:
-                msg = "KEY_0";
-                break;
-            case KeyEvent.KEY_1:
-                msg = "KEY_1";
-                break;
-            case KeyEvent.KEY_2:
-                msg = "KEY_2";
-                break;
-            case KeyEvent.KEY_3:
-                msg = "KEY_3";
-                break;
-            case KeyEvent.KEY_4:
-                msg = "KEY_4";
-                break;
-            case KeyEvent.KEY_5:
-                msg = "KEY_5";
-                break;
-            case KeyEvent.KEY_6:
-                msg = "KEY_6";
-                break;
-            case KeyEvent.KEY_7:
-                msg = "KEY_7";
-                break;
-            case KeyEvent.KEY_8:
-                msg = "KEY_8";
-                break;
-            case KeyEvent.KEY_9:
-                msg = "KEY_9";
-                break;
-            case KeyEvent.KEY_NUM0:
-                msg = "KEY_NUM0";
-                break;
-            case KeyEvent.KEY_NUM1:
-                msg = "KEY_NUM1";
-                break;
-            case KeyEvent.KEY_NUM2:
-                msg = "KEY_NUM2";
-                break;
-            case KeyEvent.KEY_NUM3:
-                msg = "KEY_NUM3";
-                break;
-            case KeyEvent.KEY_NUM4:
-                msg = "KEY_NUM4";
-                break;
-            case KeyEvent.KEY_NUM5:
-                msg = "KEY_NUM5";
-                break;
-            case KeyEvent.KEY_NUM6:
-                msg = "KEY_NUM6";
-                break;
-            case KeyEvent.KEY_NUM7:
-                msg = "KEY_NUM7";
-                break;
-            case KeyEvent.KEY_NUM8:
-                msg = "KEY_NUM8";
-                break;
-            case KeyEvent.KEY_NUM9:
-                msg = "KEY_NUM9";
-                break;
-            case KeyEvent.KEY_F1:
-                msg = "KEY_F1";
-                break;
-            case KeyEvent.KEY_F2:
-                msg = "KEY_F2";
-                break;
-            case KeyEvent.KEY_F3:
-                msg = "KEY_F3";
-                break;
-            case KeyEvent.KEY_F4:
-                msg = "KEY_F4";
-                break;
-            case KeyEvent.KEY_F5:
-                msg = "KEY_F5";
-                break;
-            case KeyEvent.KEY_F6:
-                msg = "KEY_F6";
-                break;
-            case KeyEvent.KEY_F7:
-                msg = "KEY_F7";
-                break;
-            case KeyEvent.KEY_F8:
-                msg = "KEY_F8";
-                break;
-            case KeyEvent.KEY_F9:
-                msg = "KEY_F9";
-                break;
-            case KeyEvent.KEY_F10:
-                msg = "KEY_F10";
-                break;
-            case KeyEvent.KEY_F11:
-                msg = "KEY_F11";
-                break;
-            case KeyEvent.KEY_F12:
-                msg = "KEY_F12";
-                break;
-            case KeyEvent.KEY_ESC:
-                msg = "KEY_ESC";
-                break;
-            case KeyEvent.KEY_PRINTSCREEN:
-                msg = "KEY_PRINTSCREEN";
-                break;
-            case KeyEvent.KEY_BACKSPACE:
-                msg = "KEY_BACKSPACE";
-                break;
-            case KeyEvent.KEY_INSERT:
-                msg = "KEY_INSERT";
-                break;
-            case KeyEvent.KEY_DELETE:
-                msg = "KEY_DELETE";
-                break;
-            case KeyEvent.KEY_PAGEUP:
-                msg = "KEY_PAGEUP";
-                break;
-            case KeyEvent.KEY_PAGEDOWN:
-                msg = "KEY_PAGEDOWN";
-                break;
-            case KeyEvent.KEY_HOME:
-                msg = "KEY_HOME";
-                break;
-            case KeyEvent.KEY_END:
-                msg = "KEY_END";
-                break;
-            case KeyEvent.KEY_SPACE:
-                msg = "KEY_SPACE";
-                break;
-            case KeyEvent.KEY_LSHIFT:
-                msg = "KEY_LSHIFT";
-                break;
-            case KeyEvent.KEY_RSHIFT:
-                msg = "KEY_RSHIFT";
-                break;
-            case KeyEvent.KEY_LALT:
-                msg = "KEY_LALT";
-                break;
-            case KeyEvent.KEY_RALT:
-                msg = "KEY_RALT";
-                break;
-            case KeyEvent.KEY_ALTGR:
-                msg = "KEY_ALTGR";
-                break;
-            case KeyEvent.KEY_LCTRL:
-                msg = "KEY_LCTRL";
-                break;
-            case KeyEvent.KEY_RCTRL:
-                msg = "KEY_RCTRL";
-                break;
-            case KeyEvent.KEY_UP:
-                msg = "KEY_UP";
-                break;
-            case KeyEvent.KEY_DOWN:
-                msg = "KEY_DOWN";
-                break;
-            case KeyEvent.KEY_LEFT:
-                msg = "KEY_LEFT";
-                break;
-            case KeyEvent.KEY_RIGHT:
-                msg = "KEY_RIGHT";
-                break;
-            case KeyEvent.KEY_NUMSLASH:
-                msg = "KEY_NUMSLASH";
-                break;
-            case KeyEvent.KEY_NUMASTERISK:
-                msg = "KEY_NUMASTERISK";
-                break;
-            case KeyEvent.KEY_NUMMINUS:
-                msg = "KEY_NUMMINUS";
-                break;
-            case KeyEvent.KEY_NUMPLUS:
-                msg = "KEY_NUMPLUS";
-                break;
-            case KeyEvent.KEY_NUMLOCK:
-                msg = "KEY_NUMLOCK";
-                break;
-            case KeyEvent.KEY_NUMENTER:
-                msg = "KEY_NUMENTER";
-                break;
-            case KeyEvent.KEY_ENTER:
-                msg = "KEY_ENTER";
-                break;
-            case KeyEvent.KEY_CAPSLOCK:
-                msg = "KEY_CAPSLOCK";
-                break;
-            case KeyEvent.KEY_TAB:
-                msg = "KEY_TAB";
-                break;
-            case KeyEvent.KEY_COMMA:
-                msg = "KEY_COMMA";
-                break;
-            case KeyEvent.KEY_PERIOD:
-                msg = "KEY_PERIOD";
-                break;
-            case KeyEvent.KEY_NUMPERIOD:
-                msg = "KEY_NUMPERIOD";
-                break;
-            case KeyEvent.KEY_EQUALS:
-                msg = "KEY_EQUALS";
-                break;
-            case KeyEvent.KEY_MINUS:
-                msg = "KEY_MINUS";
-                break;
+        if (!Number.isInteger(key)) {
+            return "KEY_NONE";
         }
-        return msg;
+        return KEY_NAMES[key] ?? "KEY_NONE";
     }
 }
+
+/**
+ * The names of the keys, indexed by their codes (from KEY_NONE, 0, to
+ * KEY_MINUS, without gaps).
+ */
+const KEY_NAMES: readonly string[] = [
+    "KEY_NONE", "KEY_A", "KEY_B", "KEY_C",
+    "KEY_D", "KEY_E", "KEY_F", "KEY_G",
+    "KEY_H", "KEY_I", "KEY_J", "KEY_K",
+    "KEY_L", "KEY_M", "KEY_N", "KEY_O",
+    "KEY_P", "KEY_Q", "KEY_R", "KEY_S",
+    "KEY_T", "KEY_U", "KEY_V", "KEY_W",
+    "KEY_X", "KEY_Y", "KEY_Z", "KEY_a",
+    "KEY_b", "KEY_c", "KEY_d", "KEY_e",
+    "KEY_f", "KEY_g", "KEY_h", "KEY_i",
+    "KEY_j", "KEY_k", "KEY_l", "KEY_m",
+    "KEY_n", "KEY_o", "KEY_p", "KEY_q",
+    "KEY_r", "KEY_s", "KEY_t", "KEY_u",
+    "KEY_v", "KEY_w", "KEY_x", "KEY_y",
+    "KEY_z", "KEY_0", "KEY_1", "KEY_2",
+    "KEY_3", "KEY_4", "KEY_5", "KEY_6",
+    "KEY_7", "KEY_8", "KEY_9", "KEY_NUM0",
+    "KEY_NUM1", "KEY_NUM2", "KEY_NUM3", "KEY_NUM4",
+    "KEY_NUM5", "KEY_NUM6", "KEY_NUM7", "KEY_NUM8",
+    "KEY_NUM9", "KEY_F1", "KEY_F2", "KEY_F3",
+    "KEY_F4", "KEY_F5", "KEY_F6", "KEY_F7",
+    "KEY_F8", "KEY_F9", "KEY_F10", "KEY_F11",
+    "KEY_F12", "KEY_ESC", "KEY_PRINTSCREEN", "KEY_BACKSPACE",
+    "KEY_INSERT", "KEY_DELETE", "KEY_PAGEUP", "KEY_PAGEDOWN",
+    "KEY_HOME", "KEY_END", "KEY_SPACE", "KEY_LSHIFT",
+    "KEY_RSHIFT", "KEY_LALT", "KEY_RALT", "KEY_ALTGR",
+    "KEY_LCTRL", "KEY_RCTRL", "KEY_UP", "KEY_DOWN",
+    "KEY_LEFT", "KEY_RIGHT", "KEY_NUMSLASH", "KEY_NUMASTERISK",
+    "KEY_NUMMINUS", "KEY_NUMPLUS", "KEY_NUMLOCK", "KEY_NUMENTER",
+    "KEY_ENTER", "KEY_CAPSLOCK", "KEY_TAB", "KEY_COMMA",
+    "KEY_PERIOD", "KEY_NUMPERIOD", "KEY_EQUALS", "KEY_MINUS",
+];

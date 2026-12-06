@@ -1,17 +1,14 @@
 package vsdk.toolkit.io.geometry;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
-import java.nio.BufferUnderflowException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
 import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.RGBImageUncompressed;
@@ -29,8 +26,11 @@ the frames of the animation and the OpenGL commands, which draw the model
 with triangle strips and fans. A frame has a scale and a translation, a name
 of 16 bytes, and for each vertex its three coordinates and the index of its
 normal in `Md2Mesh.anorms`, one byte each.</p>
+
+<p>The model is read from a `PersistenceElement`, so the same code reads a
+local file, a memory buffer or any other source of bytes.</p>
 */
-public class Md2Persistence extends FilePersistenceElement
+public class Md2Persistence
 {
     /** "IDP2" as a little endian integer. */
     private static final int MD2_IDENT = 844121161;
@@ -53,26 +53,36 @@ public class Md2Persistence extends FilePersistenceElement
     public final boolean read(String inFileName, String inTexture,
         Md2Mesh outMd2Mesh) throws IOException
     {
-        ByteBuffer data = ByteBuffer.wrap(
-            Files.readAllBytes(new File(inFileName).toPath()))
-            .order(ByteOrder.LITTLE_ENDIAN);
-
-        try {
-            if ( !readHeader(data, outMd2Mesh) ) {
-                return false;
-            }
-            readSkinNames(data, outMd2Mesh);
-            readTexCoords(data, outMd2Mesh);
-            readTriangles(data, outMd2Mesh);
-            readFrames(data, outMd2Mesh);
-            readGlCommands(data, outMd2Mesh);
+        try ( PersistenceElement source =
+            new FilePersistenceElement(new File(inFileName)) ) {
+            return read(source, loadImagefile(inTexture), outMd2Mesh);
         }
-        catch ( BufferUnderflowException | IllegalArgumentException e ) {
+        catch ( EOFException e ) {
             throw new IOException("MD2 file \"" + inFileName +
                 "\" ends before its data", e);
         }
+    }
+
+    /**
+    Reads the model of the source, from its start, into the mesh.
+    @param skin the only skin of the mesh, or null
+    @return false when the data are not an MD2 file of version 8
+    @throws java.io.EOFException when the data end before the model
+    */
+    public final boolean read(PersistenceElement source, Image skin,
+        Md2Mesh outMd2Mesh) throws IOException
+    {
+        source.seek(0);
+        if ( !readHeader(source, outMd2Mesh) ) {
+            return false;
+        }
+        readSkinNames(source, outMd2Mesh);
+        readTexCoords(source, outMd2Mesh);
+        readTriangles(source, outMd2Mesh);
+        readFrames(source, outMd2Mesh);
+        readGlCommands(source, outMd2Mesh);
         outMd2Mesh.skins = new Image[Math.max(outMd2Mesh.numSkins, 1)];
-        outMd2Mesh.skins[0] = loadImagefile(inTexture);
+        outMd2Mesh.skins[0] = skin;
         return true;
     }
 
@@ -94,57 +104,58 @@ public class Md2Persistence extends FilePersistenceElement
     }
 
     /** False when the data are not an MD2 file of version 8. */
-    private static boolean readHeader(ByteBuffer data, Md2Mesh mesh)
+    private static boolean readHeader(PersistenceElement data, Md2Mesh mesh)
+        throws IOException
     {
-        mesh.ident = data.getInt();
-        mesh.version = data.getInt();
+        mesh.ident = data.readInt32LE();
+        mesh.version = data.readInt32LE();
         if ( mesh.ident != MD2_IDENT || mesh.version != MD2_VERSION ) {
             return false;
         }
-        mesh.skinWidth = data.getInt();
-        mesh.skinHeight = data.getInt();
-        mesh.frameSize = data.getInt();
-        mesh.numSkins = data.getInt();
-        mesh.numVertices = data.getInt();
-        mesh.numTexCoords = data.getInt();
-        mesh.numTriangles = data.getInt();
-        mesh.numGlCommands = data.getInt();
-        mesh.numFrames = data.getInt();
-        mesh.offsetSkins = data.getInt();
-        mesh.offsetTexCoords = data.getInt();
-        mesh.offsetTriangles = data.getInt();
-        mesh.offsetFrames = data.getInt();
-        mesh.offsetGlCommands = data.getInt();
-        mesh.offsetEnd = data.getInt();
+        mesh.skinWidth = data.readInt32LE();
+        mesh.skinHeight = data.readInt32LE();
+        mesh.frameSize = data.readInt32LE();
+        mesh.numSkins = data.readInt32LE();
+        mesh.numVertices = data.readInt32LE();
+        mesh.numTexCoords = data.readInt32LE();
+        mesh.numTriangles = data.readInt32LE();
+        mesh.numGlCommands = data.readInt32LE();
+        mesh.numFrames = data.readInt32LE();
+        mesh.offsetSkins = data.readInt32LE();
+        mesh.offsetTexCoords = data.readInt32LE();
+        mesh.offsetTriangles = data.readInt32LE();
+        mesh.offsetFrames = data.readInt32LE();
+        mesh.offsetGlCommands = data.readInt32LE();
+        mesh.offsetEnd = data.readInt32LE();
         return true;
     }
 
     /** A name padded with zeros, without the padding. */
-    private static String readName(ByteBuffer data, int size)
+    private static String readName(PersistenceElement data, int size)
+        throws IOException
     {
-        byte[] name = new byte[size];
-
-        data.get(name);
-        return new String(name, StandardCharsets.US_ASCII).trim();
+        return data.readFixedSizeAsciiString(size).trim();
     }
 
-    private static void readSkinNames(ByteBuffer data, Md2Mesh mesh)
+    private static void readSkinNames(PersistenceElement data, Md2Mesh mesh)
+        throws IOException
     {
-        data.position(mesh.offsetSkins);
+        data.seek(mesh.offsetSkins);
         for ( int i = 0; i < mesh.numSkins; i++ ) {
             mesh.skinNames.add(readName(data, SKIN_NAME_SIZE));
         }
     }
 
     /** Pixel positions in the skin, as fractions of its size. */
-    private static void readTexCoords(ByteBuffer data, Md2Mesh mesh)
+    private static void readTexCoords(PersistenceElement data, Md2Mesh mesh)
+        throws IOException
     {
         mesh.texCoords = new float[2 * mesh.numTexCoords];
-        data.position(mesh.offsetTexCoords);
+        data.seek(mesh.offsetTexCoords);
         for ( int i = 0; i < mesh.numTexCoords; i++ ) {
-            mesh.texCoords[2 * i] = data.getShort() / (float)mesh.skinWidth;
+            mesh.texCoords[2 * i] = data.readInt16LE() / (float)mesh.skinWidth;
             mesh.texCoords[2 * i + 1] =
-                data.getShort() / (float)mesh.skinHeight;
+                data.readInt16LE() / (float)mesh.skinHeight;
         }
     }
 
@@ -152,42 +163,44 @@ public class Md2Persistence extends FilePersistenceElement
     Triangle i has its vertex indices in `triangles[2 * i]` and its texture
     coordinate indices in `triangles[2 * i + 1]`.
     */
-    private static void readTriangles(ByteBuffer data, Md2Mesh mesh)
+    private static void readTriangles(PersistenceElement data, Md2Mesh mesh)
+        throws IOException
     {
         mesh.triangles = new int[2 * mesh.numTriangles][3];
-        data.position(mesh.offsetTriangles);
+        data.seek(mesh.offsetTriangles);
         for ( int[] indices : mesh.triangles ) {
             for ( int j = 0; j < 3; j++ ) {
-                indices[j] = Short.toUnsignedInt(data.getShort());
+                indices[j] = data.readUInt16LE();
             }
         }
     }
 
-    private static void readFrames(ByteBuffer data, Md2Mesh mesh)
+    private static void readFrames(PersistenceElement data, Md2Mesh mesh)
+        throws IOException
     {
         float[] scale = new float[3];
         float[] translate = new float[3];
         int k;
 
-        data.position(mesh.offsetFrames);
+        data.seek(mesh.offsetFrames);
         for ( int i = 0; i < mesh.numFrames; i++ ) {
             float[] vertices = new float[3 * mesh.numVertices];
             short[] normalIndices = new short[mesh.numVertices];
 
             for ( k = 0; k < 3; k++ ) {
-                scale[k] = data.getFloat();
+                scale[k] = data.readFloat32LE();
             }
             for ( k = 0; k < 3; k++ ) {
-                translate[k] = data.getFloat();
+                translate[k] = data.readFloat32LE();
             }
             mesh.frameNames.add(readName(data, FRAME_NAME_SIZE));
             for ( int j = 0; j < mesh.numVertices; j++ ) {
                 for ( k = 0; k < 3; k++ ) {
                     vertices[3 * j + k] =
-                        Byte.toUnsignedInt(data.get()) * scale[k] +
+                        data.readUInt8() * scale[k] +
                         translate[k];
                 }
-                normalIndices[j] = (short)Byte.toUnsignedInt(data.get());
+                normalIndices[j] = (short)data.readUInt8();
             }
             mesh.frameVertices.add(vertices);
             mesh.frameNormalIndices.add(normalIndices);
@@ -199,19 +212,20 @@ public class Md2Persistence extends FilePersistenceElement
     negative for a fan, followed by the texture coordinates and the index of
     each vertex. A count of zero ends the list.
     */
-    private static void readGlCommands(ByteBuffer data, Md2Mesh mesh)
+    private static void readGlCommands(PersistenceElement data, Md2Mesh mesh)
+        throws IOException
     {
-        data.position(mesh.offsetGlCommands);
-        for ( int count = data.getInt(); count != 0; count = data.getInt() ) {
+        data.seek(mesh.offsetGlCommands);
+        for ( int count = data.readInt32LE(); count != 0; count = data.readInt32LE() ) {
             boolean strip = count > 0;
             int numVertices = Math.abs(count);
             float[] texCoords = new float[2 * numVertices];
             int[] vertIndices = new int[numVertices];
 
             for ( int i = 0; i < numVertices; i++ ) {
-                texCoords[2 * i] = data.getFloat();
-                texCoords[2 * i + 1] = data.getFloat();
-                vertIndices[i] = data.getInt();
+                texCoords[2 * i] = data.readFloat32LE();
+                texCoords[2 * i + 1] = data.readFloat32LE();
+                vertIndices[i] = data.readInt32LE();
             }
             (strip ? mesh.glCmdTexCoordsStrip : mesh.glCmdTexCoordsFan)
                 .add(texCoords);

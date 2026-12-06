@@ -7,6 +7,12 @@ import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { MouseEvent } from "vsdk/toolkit/gui/MouseEvent.js";
 import { KeyEvent } from "vsdk/toolkit/gui/KeyEvent.js";
 
+/**
+Translation of `java/base/src/test/vsdk/toolkit/gui/CameraControllerInteractionTest.java`.
+Drags and keys of the Orbiter and Aquynza camera controllers that build on
+the state left by a previous event: the pressed position, the original
+rotation and the point of interest.
+*/
 describe("CameraControllerInteractionTest", () => {
     function closeTo(actual: number, expected: number, offset: number): void {
         expect(Math.abs(actual - expected)).toBeLessThanOrEqual(offset);

@@ -118,7 +118,7 @@ class BrepExportVariantsTest
     }
 
     @Test
-    void given_sphere_when_exportedByDefault_then_bandsAreTriangles()
+    void given_sphere_when_exported_then_onlyTheFacesAtThePolesAreTriangles()
     {
         // 1. Arrange
         Sphere sphere = new Sphere(2.0);
@@ -128,20 +128,25 @@ class BrepExportVariantsTest
 
         // Assert
         // 2 poles + 3 parallels of 8 vertices; 2 fans of 8 triangles and 2 bands
-        // of 8 quadrilaterals split into 16 triangles
-        expectTopology(solid, 26, 72, 48);
+        // of 8 quadrilaterals
+        expectTopology(solid, 26, 56, 32);
 
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
+            // 1. Arrange
+            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
+            double topZ = Math.abs(faceCentroid(face).z());
+
             // Action
-            int loopSize = loopSize(solid.getPolygonsList().get(i).boundariesList.get(0));
+            int loopSize = loopSize(face.boundariesList.get(0));
 
             // Assert
-            expectEq(loopSize, 3);
+            // The centroids of the fans are the farthest from the equator
+            expectEq(loopSize, topZ > 1.5 ? 3 : 4);
         }
     }
 
     @Test
-    void given_sphere_when_exportedWithQuadrilaterals_then_bandsArePlanarQuads()
+    void given_sphere_when_exported_then_bandsArePlanarQuads()
     {
         // 1. Arrange
         int meridians = 16;
@@ -155,7 +160,7 @@ class BrepExportVariantsTest
 
         // Action
         PolyhedralBoundedSolid solid = sphere.exportToPolyhedralBoundedSolid(
-            meridians, parallels, true);
+            meridians, parallels);
 
         // Assert
         expectTopology(solid, vertices, vertices + faces - 2, faces);

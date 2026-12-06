@@ -3,21 +3,22 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
-#include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/gui/CameraControllerGoogleEarth.h"
-#include "vsdk/toolkit/common/Cpp98Support.h"
-#ifdef PI
-#undef PI
-#endif
-static const double PI = 3.14159265358979323846;
+
+const double CameraControllerGoogleEarth::MINIMUM_HEIGHT = 12;
+const double CameraControllerGoogleEarth::MAXIMUM_HEIGHT = 1.0e24;
 
 CameraControllerGoogleEarth::CameraControllerGoogleEarth(Camera* camera)
-    : camera(camera), jumpStep(1e-17), xOld(0), yOld(0)
+    : camera(camera), jumpStep(0.00000000000000001), xOld(0), yOld(0)
 {
+}
+
+double CameraControllerGoogleEarth::getJumpStep() const
+{
+    return jumpStep;
 }
 
 BOOLEAN CameraControllerGoogleEarth::processMousePressedEvent(const MouseEvent& e)
@@ -25,8 +26,6 @@ BOOLEAN CameraControllerGoogleEarth::processMousePressedEvent(const MouseEvent& 
     xOld = e.getX();
     yOld = e.getY();
     camera->updateVectors();
-    Ray rayA = camera->generateRay(xOld, yOld);
-    (void)rayA;
     return FALSE;
 }
 
@@ -45,104 +44,100 @@ BOOLEAN CameraControllerGoogleEarth::processMouseMovedEvent(const MouseEvent&)
     return FALSE;
 }
 
+/**
+Finds the point where the ray of the pixel hits the ground plane.
+Turbo C++ port note: Java returns the point, or null if the ray does not hit;
+here the point goes to `point` and the result tells if it hits.
+*/
+BOOLEAN CameraControllerGoogleEarth::groundPoint(int x, int y, Vector3Dd* point) const
+{
+    InfinitePlane ground(Vector3Dd(0, 0, 1), Vector3Dd(0, 0, 0));
+    Ray* hit = ground.doIntersectionFirstHit(camera->generateRay(x, y));
+    if ( hit == NULL ) {
+        return FALSE;
+    }
+    *point = hit->getOrigin().add(hit->getDirection().multiply(hit->getT()));
+    delete hit;
+    return TRUE;
+}
+
 BOOLEAN CameraControllerGoogleEarth::processMouseDraggedEvent(const MouseEvent& e)
 {
-    int prevX = xOld;
-    int prevY = yOld;
-    int x = e.getX();
-    int y = e.getY();
-
-    Ray rayA = camera->generateRay(prevX, prevY);
-    Ray rayB = camera->generateRay(x, y);
-    InfinitePlane infinitePlane(Vector3Dd(0, 0, 1), Vector3Dd(0, 0, 0));
-    Ray* hitA = infinitePlane.doIntersectionFirstHit(rayA);
-    Ray* hitB = infinitePlane.doIntersectionFirstHit(rayB);
-    if ( hitA == NULL || hitB == NULL ) {
-        delete hitA;
-        delete hitB;
+    Vector3Dd pointA;
+    Vector3Dd pointB;
+    if ( !groundPoint(xOld, yOld, &pointA) ||
+         !groundPoint(e.getX(), e.getY(), &pointB) ) {
         return FALSE;
     }
 
-    Vector3Dd pA(
-        hitA->getOrigin().x() + hitA->getDirection().x() * hitA->getT(),
-        hitA->getOrigin().y() + hitA->getDirection().y() * hitA->getT(),
-        hitA->getOrigin().z() + hitA->getDirection().z() * hitA->getT());
-    Vector3Dd pB(
-        hitB->getOrigin().x() + hitB->getDirection().x() * hitB->getT(),
-        hitB->getOrigin().y() + hitB->getDirection().y() * hitB->getT(),
-        hitB->getOrigin().z() + hitB->getDirection().z() * hitB->getT());
-    Vector3Dd d = pB.subtract(pA);
-
+    Vector3Dd d = pointB.subtract(pointA);
     Vector3Dd currentPosition = camera->getPosition();
     camera->setPosition(Vector3Dd(
         currentPosition.x() - d.x(),
         currentPosition.y() - d.y(),
         currentPosition.z()));
 
-    xOld = x;
-    yOld = y;
-    delete hitA;
-    delete hitB;
+    xOld = e.getX();
+    yOld = e.getY();
+    return TRUE;
+}
 
+/**
+@return a tenth of the power of ten nearest to the height (which must be
+positive)
+*/
+double CameraControllerGoogleEarth::heightStep(double height)
+{
+    return pow(10.0, floor(log10(height) + 0.5) - 1);
+}
+
+/**
+Moves the camera, and its focused position, up by the given distance
+(down for a negative one), and sets the near and far planes to 0.1 and 110
+times the height before the change.
+*/
+void CameraControllerGoogleEarth::changeHeight(double change)
+{
+    Vector3Dd eyePosition = camera->getPosition();
+    Vector3Dd focusedPosition = camera->getFocusedPosition();
+    double height = eyePosition.z();
+
+    camera->setNearPlaneDistance(height * 0.1);
+    camera->setFarPlaneDistance(height * 110);
+    setPose(camera, eyePosition.withZ(height + change),
+        focusedPosition.withZ(focusedPosition.z() + change),
+        camera->getRotation());
+}
+
+/**
+Raises (for a positive direction) or lowers the camera by one height step.
+@return FALSE, changing nothing, if the camera is not over the ground, or
+if it would leave the range of heights
+*/
+BOOLEAN CameraControllerGoogleEarth::stepHeight(int direction)
+{
+    double height = camera->getPosition().z();
+    if ( !(height > 0) ) {
+        return FALSE;
+    }
+    jumpStep = heightStep(height);
+    double newHeight = height + direction * jumpStep;
+    if ( newHeight < MINIMUM_HEIGHT || newHeight >= MAXIMUM_HEIGHT ) {
+        return FALSE;
+    }
+    changeHeight(direction * jumpStep);
     return TRUE;
 }
 
 BOOLEAN CameraControllerGoogleEarth::processMouseWheelEvent(const MouseEvent& e)
 {
-    Vector3Dd eyePosition = camera->getPosition();
-    Vector3Dd focusedPosition = camera->getFocusedPosition();
-    Matrix4x4d R = camera->getRotation();
-    int projectionMode = camera->getProjectionMode();
-    double fov = camera->getFov();
-    double orthogonalZoom = camera->getOrthogonalZoom();
-    double nearPlaneDistance = camera->getNearPlaneDistance();
-    double farPlaneDistance = camera->getFarPlaneDistance();
-
-    int clicks = e.getClicks();
-    BOOLEAN updated = FALSE;
-
-    if ( clicks < 0 ) {
-        double expo = Cpp98Support::round(log10(Math::max(eyePosition.z(), 1e-9))) - 1;
-        jumpStep = pow(10, expo);
-
-        if ( (eyePosition.z() - jumpStep) <= 12 ) {
-            return FALSE;
-        }
-
-        double h = eyePosition.z();
-        nearPlaneDistance = h * 0.1;
-        farPlaneDistance = h * 110;
-
-        eyePosition = eyePosition.withZ(eyePosition.z() - jumpStep);
-        focusedPosition = focusedPosition.withZ(focusedPosition.z() - jumpStep);
-        updated = TRUE;
+    if ( e.getClicks() > 0 ) {
+        return stepHeight(1);
     }
-    else if ( clicks > 0 ) {
-        if ( (eyePosition.z() + jumpStep) >= pow(10.0, 24.0) ) {
-            return FALSE;
-        }
-
-        jumpStep = pow(10, Cpp98Support::round(log10(Math::max(eyePosition.z(), 1e-9))) - 1);
-
-        double h = eyePosition.z();
-        nearPlaneDistance = h * 0.1;
-        farPlaneDistance = h * 110;
-
-        eyePosition = eyePosition.withZ(eyePosition.z() + jumpStep);
-        focusedPosition = focusedPosition.withZ(focusedPosition.z() + jumpStep);
-        updated = TRUE;
+    if ( e.getClicks() < 0 ) {
+        return stepHeight(-1);
     }
-
-    camera->setPosition(eyePosition);
-    camera->setFocusedPositionMaintainingOrthogonality(focusedPosition);
-    camera->setRotation(R);
-    camera->setOrthogonalZoom(orthogonalZoom);
-    camera->setFov(fov);
-    camera->setProjectionMode(projectionMode);
-    camera->setNearPlaneDistance(nearPlaneDistance);
-    camera->setFarPlaneDistance(farPlaneDistance);
-
-    return updated;
+    return FALSE;
 }
 
 Camera* CameraControllerGoogleEarth::getCamera()
@@ -155,180 +150,76 @@ void CameraControllerGoogleEarth::setCamera(Camera* camera)
     this->camera = camera;
 }
 
+/**
+Turns the camera, in place, by the given changes of its Euler angles.
+*/
+void CameraControllerGoogleEarth::turn(double yawChange, double pitchChange, double rollChange)
+{
+    setPose(camera, camera->getPosition(), camera->getFocusedPosition(),
+        turned(camera->getRotation(), yawChange, pitchChange, rollChange));
+}
+
 BOOLEAN CameraControllerGoogleEarth::processKeyPressedEvent(const KeyEvent& keyEvent)
 {
-    Vector3Dd eyePosition = camera->getPosition();
-    Vector3Dd focusedPosition = camera->getFocusedPosition();
-    Matrix4x4d R = camera->getRotation();
-    int projectionMode = camera->getProjectionMode();
-    double fov = camera->getFov();
-    double orthogonalZoom = camera->getOrthogonalZoom();
-    double nearPlaneDistance = camera->getNearPlaneDistance();
-    double farPlaneDistance = camera->getFarPlaneDistance();
+    double angleStep = angleStepForFov(camera->getFov());
 
-    double yaw = R.obtainEulerYawAngle();
-    double pitch = R.obtainEulerPitchAngle();
-    double roll = R.obtainEulerRollAngle();
+    switch ( keyEvent.keycode ) {
+      case KeyEvent::KEY_UP:
+        turn(0, -angleStep, 0);
+        return TRUE;
+      case KeyEvent::KEY_DOWN:
+        turn(0, angleStep, 0);
+        return TRUE;
+      case KeyEvent::KEY_LEFT:
+        turn(angleStep, 0, 0);
+        return TRUE;
+      case KeyEvent::KEY_RIGHT:
+        turn(-angleStep, 0, 0);
+        return TRUE;
+      case KeyEvent::KEY_S:
+        turn(0, 0, -Math::toRadians(5));
+        return TRUE;
+      case KeyEvent::KEY_s:
+        turn(0, 0, Math::toRadians(5));
+        return TRUE;
 
-    double angleInc;
-    BOOLEAN updated = FALSE;
-    double epsilon = 0.0001;
+      case KeyEvent::KEY_x:
+        translate(camera, -jumpStep, 0, 0);
+        return TRUE;
+      case KeyEvent::KEY_X:
+        translate(camera, jumpStep, 0, 0);
+        return TRUE;
+      case KeyEvent::KEY_y:
+        translate(camera, 0, -jumpStep, 0);
+        return TRUE;
+      case KeyEvent::KEY_Y:
+        translate(camera, 0, jumpStep, 0);
+        return TRUE;
+      case KeyEvent::KEY_z:
+        return stepHeight(-1);
+      case KeyEvent::KEY_Z:
+        return stepHeight(1);
 
-    if (fov > 90) angleInc = PI * 10.0 / 180.0;
-    else if (fov > 45) angleInc = PI * 5.0 / 180.0;
-    else if (fov > 15) angleInc = PI * 2.5 / 180.0;
-    else if (fov > 5) angleInc = PI * 1.0 / 180.0;
-    else angleInc = PI * 0.1 / 180.0;
+      case KeyEvent::KEY_N:
+        camera->setNearPlaneDistance(camera->getNearPlaneDistance() + 0.5);
+        return TRUE;
+      case KeyEvent::KEY_n:
+        camera->setNearPlaneDistance(camera->getNearPlaneDistance() - 0.5);
+        return TRUE;
+      case KeyEvent::KEY_F:
+        camera->setFarPlaneDistance(camera->getFarPlaneDistance() + 0.5);
+        return TRUE;
+      case KeyEvent::KEY_f:
+        camera->setFarPlaneDistance(camera->getFarPlaneDistance() - 0.5);
+        return TRUE;
 
-    switch (keyEvent.keycode) {
-        case KeyEvent::KEY_UP:
-            pitch -= angleInc;
-            if (pitch < -PI / 2.0) pitch = -PI / 2.0;
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_DOWN:
-            pitch += angleInc;
-            if (pitch > PI / 2.0) pitch = PI / 2.0;
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_LEFT:
-            yaw += angleInc;
-            while (yaw >= 2.0 * PI) yaw -= 2.0 * PI;
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_RIGHT:
-            yaw -= angleInc;
-            while (yaw < 0) yaw += 2.0 * PI;
-            updated = TRUE;
-            break;
+      case KeyEvent::KEY_i:
+        fprintf(stdout, "%s\n", camera->toString().c_str());
+        return FALSE;
 
-        case KeyEvent::KEY_x:
-            eyePosition = eyePosition.withX(eyePosition.x() - jumpStep);
-            focusedPosition = focusedPosition.withX(focusedPosition.x() - jumpStep);
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_X:
-            eyePosition = eyePosition.withX(eyePosition.x() + jumpStep);
-            focusedPosition = focusedPosition.withX(focusedPosition.x() + jumpStep);
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_y:
-            eyePosition = eyePosition.withY(eyePosition.y() - jumpStep);
-            focusedPosition = focusedPosition.withY(focusedPosition.y() - jumpStep);
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_Y:
-            eyePosition = eyePosition.withY(eyePosition.y() + jumpStep);
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_z: {
-            double expo = Cpp98Support::round(log10(Math::max(eyePosition.z(), 1e-9))) - 1;
-            jumpStep = pow(10, expo);
-
-            double h = eyePosition.z();
-            if ( (eyePosition.z() - jumpStep) <= 12 ) {
-                break;
-            }
-
-            nearPlaneDistance = h * 0.1;
-            farPlaneDistance = h * 110;
-
-            eyePosition = eyePosition.withZ(eyePosition.z() - jumpStep);
-            focusedPosition = focusedPosition.withZ(focusedPosition.z() - jumpStep);
-            updated = TRUE;
-            break;
-        }
-        case KeyEvent::KEY_Z: {
-            if ( (eyePosition.z() + jumpStep) >= pow(10.0, 4.0) ) {
-                break;
-            }
-
-            jumpStep = pow(10, Cpp98Support::round(log10(Math::max(eyePosition.z(), 1e-9))) - 1);
-            double h = eyePosition.z();
-            nearPlaneDistance = h * 0.1;
-            farPlaneDistance = h * 110;
-
-            eyePosition = eyePosition.withZ(eyePosition.z() + jumpStep);
-            focusedPosition = focusedPosition.withZ(focusedPosition.z() + jumpStep);
-            updated = TRUE;
-            break;
-        }
-        case KeyEvent::KEY_S:
-            roll -= PI * 5.0 / 180.0;
-            while (roll < 0) roll += 2.0 * PI;
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_s:
-            roll += PI * 5.0 / 180.0;
-            while (roll > 2.0 * PI) roll -= 2.0 * PI;
-            updated = TRUE;
-            break;
-
-        case KeyEvent::KEY_A:
-            if (camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL) {
-                orthogonalZoom /= 2;
-            }
-            else {
-                if (fov < 0.1 - epsilon) fov += 0.1;
-                else if (fov < 1 - epsilon) fov++;
-                else if (fov < 175 - epsilon) fov += 5;
-            }
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_a:
-            if (camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL) {
-                orthogonalZoom *= 2;
-            }
-            else {
-                if (fov > 5 + epsilon) fov -= 5;
-                else if (fov > 1 + epsilon) fov--;
-                else if (fov > 0.1 + epsilon) fov -= 0.1;
-            }
-            updated = TRUE;
-            break;
-
-        case KeyEvent::KEY_N:
-            nearPlaneDistance += 0.5;
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_n:
-            nearPlaneDistance -= 0.5;
-            updated = TRUE;
-            break;
-
-        case KeyEvent::KEY_F:
-            farPlaneDistance += 0.5;
-            updated = TRUE;
-            break;
-        case KeyEvent::KEY_f:
-            farPlaneDistance -= 0.5;
-            updated = TRUE;
-            break;
-
-        case KeyEvent::KEY_p:
-            projectionMode = (projectionMode == Camera::PROJECTION_MODE_PERSPECTIVE)
-                ? Camera::PROJECTION_MODE_ORTHOGONAL
-                : Camera::PROJECTION_MODE_PERSPECTIVE;
-            updated = TRUE;
-            break;
-
-        case KeyEvent::KEY_i:
-            fprintf(stdout, "%s\n", camera->toString().c_str());
-            break;
+      default:
+        return changeViewVolumeWithKey(camera, keyEvent.keycode);
     }
-
-    R = R.eulerAnglesRotation(yaw, pitch, roll);
-
-    camera->setPosition(eyePosition);
-    camera->setFocusedPositionMaintainingOrthogonality(focusedPosition);
-    camera->setRotation(R);
-    camera->setOrthogonalZoom(orthogonalZoom);
-    camera->setFov(fov);
-    camera->setProjectionMode(projectionMode);
-    camera->setNearPlaneDistance(nearPlaneDistance);
-    camera->setFarPlaneDistance(farPlaneDistance);
-
-    return updated;
 }
 
 BOOLEAN CameraControllerGoogleEarth::processKeyReleasedEvent(const KeyEvent&)
@@ -336,48 +227,21 @@ BOOLEAN CameraControllerGoogleEarth::processKeyReleasedEvent(const KeyEvent&)
     return FALSE;
 }
 
-void CameraControllerGoogleEarth::setDeltaMovement(double factor)
+void CameraControllerGoogleEarth::setDeltaMovement(double)
 {
-    if ( factor > 0 ) {
-        jumpStep = factor;
-    }
 }
 
 void CameraControllerGoogleEarth::zoomOut(double jumpValue)
 {
-    Vector3Dd eyePosition = camera->getPosition();
-    Vector3Dd focusedPosition = camera->getFocusedPosition();
-
-    double h = eyePosition.z();
-    double nearPlaneDistance = h * 0.1;
-    double farPlaneDistance = h * 110;
-
-    eyePosition = eyePosition.withZ(eyePosition.z() + jumpValue);
-    focusedPosition = focusedPosition.withZ(focusedPosition.z() + jumpValue);
-
-    camera->setPosition(eyePosition);
-    camera->setFocusedPositionMaintainingOrthogonality(focusedPosition);
-    camera->setNearPlaneDistance(nearPlaneDistance);
-    camera->setFarPlaneDistance(farPlaneDistance);
+    if ( camera->getPosition().z() + jumpValue < MAXIMUM_HEIGHT ) {
+        changeHeight(jumpValue);
+    }
 }
 
 void CameraControllerGoogleEarth::zoomIn(double jumpValue)
 {
-    Vector3Dd eyePosition = camera->getPosition();
-    Vector3Dd focusedPosition = camera->getFocusedPosition();
-
-    double h = eyePosition.z();
-    if ( (eyePosition.z() - jumpValue) >= 12 ) {
-        double nearPlaneDistance = h * 0.1;
-        double farPlaneDistance = h * 110;
-
-        eyePosition = eyePosition.withZ(eyePosition.z() - jumpValue);
-        focusedPosition = focusedPosition.withZ(focusedPosition.z() - jumpValue);
-
-        camera->setPosition(eyePosition);
-        camera->setFocusedPositionMaintainingOrthogonality(focusedPosition);
-        camera->setNearPlaneDistance(nearPlaneDistance);
-        camera->setFarPlaneDistance(farPlaneDistance);
+    if ( camera->getPosition().z() - jumpValue >= MINIMUM_HEIGHT ) {
+        changeHeight(-jumpValue);
     }
 }
 

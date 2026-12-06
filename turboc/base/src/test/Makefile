@@ -202,6 +202,22 @@ TESTS = \
     vsdk/toolkit/gui/dialog/components/DialogTreeNodeTest \
     vsdk/toolkit/gui/dialog/runtime/DialogSessionTest \
     vsdk/toolkit/gui/gizmo/CameraControlGizmoTest \
+    vsdk/toolkit/gui/CameraControllerAquynzaTest \
+    vsdk/toolkit/gui/CameraControllerBlenderTest \
+    vsdk/toolkit/gui/CameraControllerGoogleEarthTest \
+    vsdk/toolkit/gui/CameraControllerInteractionTest \
+    vsdk/toolkit/gui/CameraControllerOrbiterTest \
+    vsdk/toolkit/gui/KeyEventTest \
+    vsdk/toolkit/gui/RendererConfigurationControllerTest \
+    vsdk/toolkit/gui/HudIconTest \
+    vsdk/toolkit/gui/TextVisualConfigurationTest \
+    vsdk/toolkit/gui/ViewportWindowTest \
+    vsdk/toolkit/gui/ViewportWindowSetManagerTest \
+    vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetTest \
+    vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetControllerTest \
+    vsdk/toolkit/gui/visualAnalytics/VisualDoubleVariableTest \
+    vsdk/toolkit/gui/visualAnalytics/VisualVariableSetTest \
+    vsdk/toolkit/gui/editor/GenericEditorTest \
     vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEventTest \
     vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceGizmoMapperTest \
     vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClientTest \

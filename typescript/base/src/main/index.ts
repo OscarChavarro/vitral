@@ -621,6 +621,12 @@ export { SnellRefraction } from "./vsdk/toolkit/render/raytracing/SnellRefractio
 export { FilePersistenceElement } from "./vsdk/toolkit/io/FilePersistenceElement.js";
 export type { PersistenceElement, PersistenceLabelType } from "./vsdk/toolkit/io/PersistenceElement.js";
 export { PersistenceLabel } from "./vsdk/toolkit/io/PersistenceLabel.js";
+export type { RandomAccessByteSource } from "./vsdk/toolkit/io/RandomAccessByteSource.js";
+export { ByteArraySource } from "./vsdk/toolkit/io/ByteArraySource.js";
+export { HttpRangeByteSource } from "./vsdk/toolkit/io/HttpRangeByteSource.js";
+export { PersistenceDataNotLoadedException } from "./vsdk/toolkit/io/PersistenceDataNotLoadedException.js";
+export { WebPersistenceElement } from "./vsdk/toolkit/io/WebPersistenceElement.js";
+export type { WebPersistenceElementOptions } from "./vsdk/toolkit/io/WebPersistenceElement.js";
 export { PersistenceStatus } from "./vsdk/toolkit/io/PersistenceStatus.js";
 export { XmlException } from "./vsdk/toolkit/io/XmlException.js";
 export { ShapeDescriptorPersistence } from "./vsdk/toolkit/io/metadata/ShapeDescriptorPersistence.js";
@@ -663,7 +669,7 @@ export { ReaderMitTriangleGroup } from "./vsdk/toolkit/io/geometry/ReaderMitTria
 export type { ObjResourceProvider } from "./vsdk/toolkit/io/geometry/ObjResourceProvider.js";
 export { ReaderMitScene } from "./vsdk/toolkit/io/geometry/ReaderMitScene.js";
 export type { MitSceneResourceProvider } from "./vsdk/toolkit/io/geometry/MitSceneResourceProvider.js";
-export { Md2Persistence, _Md2ByteCursor } from "./vsdk/toolkit/io/geometry/Md2Persistence.js";
+export { Md2Persistence } from "./vsdk/toolkit/io/geometry/Md2Persistence.js";
 export { AnimationEvent } from "./vsdk/toolkit/animation/AnimationEvent.js";
 export { AnimationListener } from "./vsdk/toolkit/animation/AnimationListener.js";
 export { AnimationEventGenerator } from "./vsdk/toolkit/animation/AnimationEventGenerator.js";

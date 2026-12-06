@@ -1,0 +1,80 @@
+package vsdk.toolkit.gui;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+The keys of the toolkit, their names and the modifier masks.
+*/
+class KeyEventTest
+{
+    @Test
+    void given_newEvent_when_created_then_hasNoKeyNoCharacterAndNoModifiers()
+    {
+        // Action
+        KeyEvent event = new KeyEvent();
+
+        // Assert
+        assertThat(event.keycode).isEqualTo(KeyEvent.KEY_NONE);
+        assertThat((int)event.unicodeId).isEqualTo(KeyEvent.KEY_NONE);
+        assertThat(event.modifierMask).isZero();
+    }
+
+    @Test
+    void given_keyCodes_when_namingThem_then_giveTheNamesOfTheirConstants()
+    {
+        // 1. Arrange
+        int[] keys = {KeyEvent.KEY_NONE, KeyEvent.KEY_A, KeyEvent.KEY_z,
+            KeyEvent.KEY_0, KeyEvent.KEY_NUM9, KeyEvent.KEY_F12,
+            KeyEvent.KEY_ESC, KeyEvent.KEY_SPACE, KeyEvent.KEY_ALTGR,
+            KeyEvent.KEY_RIGHT, KeyEvent.KEY_NUMENTER, KeyEvent.KEY_MINUS};
+        String[] names = {"KEY_NONE", "KEY_A", "KEY_z", "KEY_0", "KEY_NUM9",
+            "KEY_F12", "KEY_ESC", "KEY_SPACE", "KEY_ALTGR", "KEY_RIGHT",
+            "KEY_NUMENTER", "KEY_MINUS"};
+
+        for ( int i = 0; i < keys.length; i++ ) {
+            // Action / Assert
+            assertThat(KeyEvent.getKeyName(keys[i])).isEqualTo(names[i]);
+        }
+    }
+
+    @Test
+    void given_everyKeyCodeAndCodesWithoutKey_when_namingThem_then_namesAreDistinctOrNone()
+    {
+        // 1. Arrange
+        Set<String> names = new HashSet<String>();
+
+        // Action
+        for ( int key = KeyEvent.KEY_NONE; key <= KeyEvent.KEY_MINUS; key++ ) {
+            names.add(KeyEvent.getKeyName(key));
+        }
+
+        // Assert
+        assertThat(names).hasSize(KeyEvent.KEY_MINUS + 1);
+        assertThat(KeyEvent.getKeyName(KeyEvent.KEY_MINUS + 1)).isEqualTo("KEY_NONE");
+        assertThat(KeyEvent.getKeyName(-1)).isEqualTo("KEY_NONE");
+    }
+
+    @Test
+    void given_modifierMasks_when_combined_then_eachOneIsItsOwnBit()
+    {
+        // 1. Arrange
+        int[] masks = {KeyEvent.MASK_CTRL, KeyEvent.MASK_LCTRL,
+            KeyEvent.MASK_RCTRL, KeyEvent.MASK_ALT, KeyEvent.MASK_LALT,
+            KeyEvent.MASK_RALT, KeyEvent.MASK_ALTGR, KeyEvent.MASK_SHIFT,
+            KeyEvent.MASK_LSHIFT, KeyEvent.MASK_RSHIFT, KeyEvent.MASK_WINKEY};
+        int all = 0;
+
+        for ( int i = 0; i < masks.length; i++ ) {
+            // Action / Assert
+            assertThat(Integer.bitCount(masks[i])).isEqualTo(1);
+            assertThat(all & masks[i]).isZero();
+            all |= masks[i];
+        }
+        assertThat(all).isEqualTo(0x07FF);
+    }
+}

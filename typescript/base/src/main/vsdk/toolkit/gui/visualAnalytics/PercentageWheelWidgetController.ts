@@ -7,7 +7,15 @@ import { InfinitePlane } from "../../environment/geometry/surface/InfinitePlane.
 import { Controller } from "../Controller.js";
 import type { MouseEvent } from "../MouseEvent.js";
 import type { PercentageWheelWidget } from "./PercentageWheelWidget.js";
+import type { VisualVariableSet } from "./VisualVariableSet.js";
 
+/**
+Selects and highlights the sectors of a `PercentageWheelWidget` with the
+mouse: the ray of the pixel hits the plane z = position of the widget, and
+the angle of the hit point around the position gives the sector, counted
+counterclockwise from the x axis, when its distance to the position (in
+units of the scale) is between the inner radius and the outer border.
+*/
 export class PercentageWheelWidgetController extends Controller {
     private readonly controlledWidget: PercentageWheelWidget;
 
@@ -52,7 +60,15 @@ export class PercentageWheelWidgetController extends Controller {
         return true;
     }
 
+    /**
+    @return the sector under the pixel, or -1 if the pixel is not over the
+    wheel or the wheel has no sectors
+    */
     private selectSector(x: number, y: number, c: Camera): number {
+        const dataset: VisualVariableSet | null = this.controlledWidget.getDataset();
+        if (dataset === null || dataset.getDoubles().isEmpty()) {
+            return -1;
+        }
         let i: number;
         const p: Vector3Dd = this.controlledWidget.getPosition();
         let ray: Ray;
@@ -84,11 +100,11 @@ export class PercentageWheelWidgetController extends Controller {
         }
 
         let N: number;
-        N = this.controlledWidget.getDataset().getDoubles().size();
+        N = dataset.getDoubles().size();
 
         // Java's `(int)Math.floor(...)` narrows a double to int
         i = Math.trunc(Math.floor(angle * (N / 360.0)));
-        return i;
+        return Math.min(i, N - 1);
     }
 
     /**

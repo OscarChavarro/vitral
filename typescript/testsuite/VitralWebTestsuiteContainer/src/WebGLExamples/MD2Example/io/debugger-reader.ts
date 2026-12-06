@@ -7,9 +7,9 @@ import { WebMd2Persistence } from '@vitral/webgl';
  * Java names two files under `../../../../etc/md2/`, reads them with
  * `Md2Persistence.read(md2Path, texturePath, md2Mesh, 2.0)` and selects the
  * first animation. A browser names the same two resources by URL and reads
- * them with `WebMd2Persistence`, which fetches both and hands the bytes to the
- * same parser; the gamma exponent and the `setCurrentAnimationInd(0)` that
- * follows are Java's.
+ * them with `WebMd2Persistence`, which reads the model through a
+ * `WebPersistenceElement` with the same parser; the gamma exponent and the
+ * `setCurrentAnimationInd(0)` that follows are Java's.
  */
 export class DebuggerReader {
   private static readonly TEXTURE_GAMMA_CORRECTION = 2.0;

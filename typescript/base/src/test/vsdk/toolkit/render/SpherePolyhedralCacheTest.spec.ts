@@ -7,7 +7,7 @@ Exercises the conversion of a `Sphere` into the polyhedral bounded solid (and
 the triangle attributes) shared by the sphere renderers.
 */
 describe("SpherePolyhedralCacheTest", () => {
-    it("given a sphere when obtaining its tessellation then every face is an outward triangle on the sphere", () => {
+    it("given a sphere when obtaining its tessellation then every triangle is outward on the sphere", () => {
         // 1. Arrange
         const sphere: Sphere = new Sphere(2.0);
 
@@ -15,7 +15,9 @@ describe("SpherePolyhedralCacheTest", () => {
         const entry: SpherePolyhedralCacheEntry = SpherePolyhedralCache.obtain(sphere, 32, 15);
 
         // Assert
-        expect(entry.getVertexCount()).toBe(3 * entry.getSolid().getPolygonsList().size());
+        // A triangle per face at the poles, two per quadrilateral of the other
+        // bands
+        expect(entry.getVertexCount()).toBe(3 * 2 * 32 * (15 - 1));
         const p: Float32Array = entry.getPositions();
         const n: Float32Array = entry.getNormals();
         for (let i: number = 0; i < entry.getVertexCount(); i++) {

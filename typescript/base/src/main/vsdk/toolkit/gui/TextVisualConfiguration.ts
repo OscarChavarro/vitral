@@ -4,7 +4,8 @@ import type { RGBAImageUncompressed } from "../media/RGBAImageUncompressed.js";
 import { PresentationElement } from "./PresentationElement.js";
 
 /**
-This class is used to set visual characteristics for text rendering.
+Visual characteristics for text rendering: font, colors, border and the
+images of the characters already drawn with them.
 */
 export class TextVisualConfiguration extends PresentationElement {
     private fontName: string | null = null;

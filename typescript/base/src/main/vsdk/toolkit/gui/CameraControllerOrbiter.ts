@@ -1,11 +1,25 @@
 import { Math as JavaMath } from "../../../java/lang/Math.js";
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
 import { Matrix4x4d } from "../common/linealAlgebra/Matrix4x4d.js";
-import { Camera } from "../environment/camera/Camera.js";
+import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import type { Camera } from "../environment/camera/Camera.js";
 import { CameraController } from "./CameraController.js";
 import { KeyEvent } from "./KeyEvent.js";
 import { MouseEvent } from "./MouseEvent.js";
 
+/**
+ * Orbits the camera around a point of interest.
+ *
+ * Keys: the arrows orbit it (by an angle that depends on the field of view),
+ * S and s roll it 5 degrees, x/X, y/Y and z/Z move it by the delta movement
+ * along the axes (and the point of interest to its focused position), the
+ * view volume keys of `CameraController` (A/a, N/n, F/f and p) change its
+ * view volume, and i prints it.
+ *
+ * Mouse: dragging with button 1 orbits it, with button 2 moves it sideways
+ * and up or down (and the point of interest to its focused position), and
+ * with button 3 advances and rolls it; the wheel widens or narrows its view
+ * volume.
+ */
 export class CameraControllerOrbiter extends CameraController {
     private camera: Camera;
     private oldMouseX: number;
@@ -34,6 +48,9 @@ export class CameraControllerOrbiter extends CameraController {
         return new Vector3Dd(this.pointOfInterest);
     }
 
+    /**
+     * @param pointOfInterest the point to orbit around; null means the origin
+     */
     public setPointOfInterest(pointOfInterest: Vector3Dd | null): void {
         if (pointOfInterest === null) {
             this.pointOfInterest = new Vector3Dd(0, 0, 0);
@@ -42,73 +59,37 @@ export class CameraControllerOrbiter extends CameraController {
         this.pointOfInterest = Vector3Dd.copyOf(pointOfInterest);
     }
 
-    private syncPointOfInterestWithFocusedPosition(focusedPosition: Vector3Dd): void {
-        this.pointOfInterest = Vector3Dd.copyOf(focusedPosition);
-    }
-
-    private augmentLogarithmic(val: number, EPSILON: number): number {
-        if (val < 0.001) val += 0.0001;
-        else if (val < 0.01) val += 0.001;
-        else if (val < 0.1 - EPSILON) val += 0.01;
-        else if (val < 1 - EPSILON) val += 0.1;
-        else if (val < 10 - EPSILON) val += 1;
-        else if (val < 100 - EPSILON) val += 10;
-        else if (val < 1000 - EPSILON) val += 100;
-        else if (val < 10000 - EPSILON) val += 1000;
-        else if (val < 100000 - EPSILON) val += 10000;
-        else if (val < 1000000 - EPSILON) val += 100000;
-        else if (val < 10000000 - EPSILON) val *= 2;
-        else val = 10000000;
-
-        return val;
-    }
-
-    private diminishLogarithmic(val: number, EPSILON: number): number {
-        if (val > 10000000 + EPSILON) val /= 2;
-        else if (val > 1000000 + EPSILON) val -= 1000000;
-        else if (val > 100000 + EPSILON) val -= 100000;
-        else if (val > 10000 + EPSILON) val -= 10000;
-        else if (val > 1000 + EPSILON) val -= 1000;
-        else if (val > 100 + EPSILON) val -= 100;
-        else if (val > 10 + EPSILON) val -= 10;
-        else if (val > 1 + EPSILON) val -= 1;
-        else if (val > 0.1 + EPSILON) val -= 0.1;
-        else if (val > 0.01 + EPSILON) val -= 0.01;
-        else if (val > 0.001 + EPSILON) val -= 0.001;
-        else if (val > 0.0001 + EPSILON) val -= 0.0001;
-        else val = 0.0001;
-        return val;
-    }
-
+    /**
+     * Turns the camera position around the point of interest: by the pitch
+     * change around its left axis, then by the yaw change around its up axis,
+     * and makes it look at the point.
+     * @return false, changing nothing, when the camera is at the point of
+     * interest or would look along its up axis
+     */
     private orbitAroundPointOfInterest(yawDelta: number, pitchDelta: number): boolean {
-        const eyePosition: Vector3Dd = this.camera.getPosition();
-        let offset: Vector3Dd = eyePosition.subtract(this.pointOfInterest);
+        const eyePosition = this.camera.getPosition();
+        let offset = eyePosition.subtract(this.pointOfInterest);
 
         if (offset.length() < 1e-9) {
             return false;
         }
 
-        const R: Matrix4x4d = this.camera.getRotation();
-        let DR: Matrix4x4d = new Matrix4x4d();
-        let axisLeft: Vector3Dd = new Vector3Dd(R.get(0, 1), R.get(1, 1), R.get(2, 1));
-        let axisUp: Vector3Dd = new Vector3Dd(R.get(0, 2), R.get(1, 2), R.get(2, 2));
-        axisLeft = axisLeft.normalized();
-        axisUp = axisUp.normalized();
+        const R = this.camera.getRotation();
+        const axisLeft = CameraController.axis(R, 1).normalized();
+        const axisUp = CameraController.axis(R, 2).normalized();
 
         if (Math.abs(pitchDelta) > 0) {
-            DR = new Matrix4x4d().axisRotation(pitchDelta, axisLeft.x(), axisLeft.y(), axisLeft.z());
-            offset = DR.multiply(offset);
+            offset = new Matrix4x4d()
+                .axisRotation(pitchDelta, axisLeft.x(), axisLeft.y(), axisLeft.z())
+                .multiply(offset);
         }
         if (Math.abs(yawDelta) > 0) {
-            DR = new Matrix4x4d().axisRotation(yawDelta, axisUp.x(), axisUp.y(), axisUp.z());
-            offset = DR.multiply(offset);
+            offset = new Matrix4x4d().axisRotation(yawDelta, axisUp.x(), axisUp.y(), axisUp.z()).multiply(offset);
         }
 
-        const newEyePosition: Vector3Dd = this.pointOfInterest.add(offset);
-        let newFrontDirection: Vector3Dd = this.pointOfInterest.subtract(newEyePosition);
-        newFrontDirection = newFrontDirection.normalized();
-        const upHint: Vector3Dd = this.camera.getUp();
-        if (Math.abs(newFrontDirection.dotProduct(upHint)) > 0.99999) {
+        const newEyePosition = this.pointOfInterest.add(offset);
+        const newFrontDirection = this.pointOfInterest.subtract(newEyePosition).normalized();
+        if (Math.abs(newFrontDirection.dotProduct(this.camera.getUp())) > 0.99999) {
             return false;
         }
 
@@ -117,189 +98,72 @@ export class CameraControllerOrbiter extends CameraController {
         return true;
     }
 
+    /**
+     * Moves the camera by the given distances along the axes, and the point
+     * of interest to its new focused position.
+     */
+    private translateWithPointOfInterest(dx: number, dy: number, dz: number): void {
+        this.pointOfInterest = CameraController.translate(this.camera, dx, dy, dz);
+    }
+
+    /**
+     * Rolls the camera, in place, by the given angle (radians).
+     */
+    private roll(rollChange: number): void {
+        CameraController.setPose(
+            this.camera,
+            this.camera.getPosition(),
+            this.camera.getFocusedPosition(),
+            CameraController.turned(this.camera.getRotation(), 0, 0, rollChange),
+        );
+    }
+
     public override processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        // Local copy of the Camera's internal parameters
-        let eyePosition: Vector3Dd;
-        let focusedPosition: Vector3Dd;
-        let R: Matrix4x4d; // Camera rotation matrix
-        let projectionMode: number;
-        let fov: number;
-        let orthogonalZoom: number;
-        let nearPlaneDistance: number;
-        let farPlaneDistance: number;
+        const angleStep = CameraController.angleStepForFov(this.camera.getFov());
+        const delta = this.deltaMovement;
 
-        // Internal variables to control the interaction
-        let angleInc: number;
-        let updated = false;
-        const EPSILON = 0.0001;
-        let roll: number;
-
-        // 1. Obtain a copy of the camera's internal parameters
-        eyePosition = this.camera.getPosition();
-        focusedPosition = this.camera.getFocusedPosition();
-        R = this.camera.getRotation();
-        projectionMode = this.camera.getProjectionMode();
-        fov = this.camera.getFov();
-        orthogonalZoom = this.camera.getOrthogonalZoom();
-        nearPlaneDistance = this.camera.getNearPlaneDistance();
-        farPlaneDistance = this.camera.getFarPlaneDistance();
-
-        // 2. Calculate variables used for interaction manipulation
-        roll = R.obtainEulerRollAngle();
-
-        if (fov > 90) angleInc = JavaMath.toRadians(10);
-        else if (fov > 45) angleInc = JavaMath.toRadians(5);
-        else if (fov > 15) angleInc = JavaMath.toRadians(2.5);
-        else if (fov > 5) angleInc = JavaMath.toRadians(1);
-        else angleInc = JavaMath.toRadians(0.1);
-
-        // 3. Event processing: update the copy of the camera's internal parameters
         switch (keyEvent.keycode) {
             case KeyEvent.KEY_UP:
-                updated = this.orbitAroundPointOfInterest(0, -angleInc);
-                break;
+                return this.orbitAroundPointOfInterest(0, -angleStep);
             case KeyEvent.KEY_DOWN:
-                updated = this.orbitAroundPointOfInterest(0, angleInc);
-                break;
+                return this.orbitAroundPointOfInterest(0, angleStep);
             case KeyEvent.KEY_LEFT:
-                updated = this.orbitAroundPointOfInterest(angleInc, 0);
-                break;
+                return this.orbitAroundPointOfInterest(angleStep, 0);
             case KeyEvent.KEY_RIGHT:
-                updated = this.orbitAroundPointOfInterest(-angleInc, 0);
-                break;
-
-            // Position
-            case KeyEvent.KEY_x:
-                eyePosition = eyePosition.withX(eyePosition.x() - this.deltaMovement);
-                focusedPosition = focusedPosition.withX(focusedPosition.x() - this.deltaMovement);
-                updated = true;
-                break;
-            case KeyEvent.KEY_X:
-                eyePosition = eyePosition.withX(eyePosition.x() + this.deltaMovement);
-                focusedPosition = focusedPosition.withX(focusedPosition.x() + this.deltaMovement);
-                updated = true;
-                break;
-            case KeyEvent.KEY_y:
-                eyePosition = eyePosition.withY(eyePosition.y() - this.deltaMovement);
-                focusedPosition = focusedPosition.withY(focusedPosition.y() - this.deltaMovement);
-                updated = true;
-                break;
-            case KeyEvent.KEY_Y:
-                eyePosition = eyePosition.withY(eyePosition.y() + this.deltaMovement);
-                focusedPosition = focusedPosition.withY(focusedPosition.y() + this.deltaMovement);
-                updated = true;
-                break;
-            case KeyEvent.KEY_z:
-                eyePosition = eyePosition.withZ(eyePosition.z() - this.deltaMovement);
-                focusedPosition = focusedPosition.withZ(focusedPosition.z() - this.deltaMovement);
-                updated = true;
-                break;
-            case KeyEvent.KEY_Z:
-                eyePosition = eyePosition.withZ(eyePosition.z() + this.deltaMovement);
-                focusedPosition = focusedPosition.withZ(focusedPosition.z() + this.deltaMovement);
-                updated = true;
-                break;
-            // Rotation
+                return this.orbitAroundPointOfInterest(-angleStep, 0);
             case KeyEvent.KEY_S:
-                roll -= JavaMath.toRadians(5);
-                while (roll < 0) roll += JavaMath.toRadians(360);
-                R = R.eulerAnglesRotation(R.obtainEulerYawAngle(), R.obtainEulerPitchAngle(), roll);
-                updated = true;
-                break;
+                this.roll(-JavaMath.toRadians(5));
+                return true;
             case KeyEvent.KEY_s:
-                roll += JavaMath.toRadians(5);
-                while (roll > JavaMath.toRadians(360)) roll -= JavaMath.toRadians(360);
-                R = R.eulerAnglesRotation(R.obtainEulerYawAngle(), R.obtainEulerPitchAngle(), roll);
-                updated = true;
-                break;
+                this.roll(JavaMath.toRadians(5));
+                return true;
 
-            // View volume modification
-            case KeyEvent.KEY_A:
-                if (this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-                    orthogonalZoom /= 2;
-                } else {
-                    if (fov < 0.1 - EPSILON) fov += 0.1;
-                    else if (fov < 1 - EPSILON) fov++;
-                    else if (fov < 175 - EPSILON) fov += 5;
-                }
-                updated = true;
-                break;
-            case KeyEvent.KEY_a:
-                if (this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-                    orthogonalZoom *= 2;
-                } else {
-                    if (fov > 5 + EPSILON) fov -= 5;
-                    else if (fov > 1 + EPSILON) fov--;
-                    else if (fov > 0.1 + EPSILON) fov -= 0.1;
-                }
-                updated = true;
-                break;
+            case KeyEvent.KEY_x:
+                this.translateWithPointOfInterest(-delta, 0, 0);
+                return true;
+            case KeyEvent.KEY_X:
+                this.translateWithPointOfInterest(delta, 0, 0);
+                return true;
+            case KeyEvent.KEY_y:
+                this.translateWithPointOfInterest(0, -delta, 0);
+                return true;
+            case KeyEvent.KEY_Y:
+                this.translateWithPointOfInterest(0, delta, 0);
+                return true;
+            case KeyEvent.KEY_z:
+                this.translateWithPointOfInterest(0, 0, -delta);
+                return true;
+            case KeyEvent.KEY_Z:
+                this.translateWithPointOfInterest(0, 0, delta);
+                return true;
 
-            case KeyEvent.KEY_N:
-                nearPlaneDistance = this.augmentLogarithmic(nearPlaneDistance, EPSILON);
-                updated = true;
-                break;
-            case KeyEvent.KEY_n:
-                nearPlaneDistance = this.diminishLogarithmic(nearPlaneDistance, EPSILON);
-                updated = true;
-                break;
-
-            case KeyEvent.KEY_F:
-                farPlaneDistance = this.augmentLogarithmic(farPlaneDistance, EPSILON);
-                updated = true;
-                break;
-            case KeyEvent.KEY_f:
-                farPlaneDistance = this.diminishLogarithmic(farPlaneDistance, EPSILON);
-                updated = true;
-                break;
-
-            case KeyEvent.KEY_p: // Rotate projection mode
-                switch (projectionMode) {
-                    case Camera.PROJECTION_MODE_PERSPECTIVE:
-                        projectionMode = Camera.PROJECTION_MODE_ORTHOGONAL;
-                        break;
-                    default:
-                        projectionMode = Camera.PROJECTION_MODE_PERSPECTIVE;
-                        break;
-                }
-                updated = true;
-                break;
-
-            // Queries
             case KeyEvent.KEY_i:
                 console.log(String(this.camera));
-                break;
+                return false;
+
+            default:
+                return CameraController.changeViewVolumeWithKey(this.camera, keyEvent.keycode);
         }
-
-        // 4. Update camera's internal parameters from local copy
-        if (
-            keyEvent.keycode !== KeyEvent.KEY_UP &&
-            keyEvent.keycode !== KeyEvent.KEY_DOWN &&
-            keyEvent.keycode !== KeyEvent.KEY_LEFT &&
-            keyEvent.keycode !== KeyEvent.KEY_RIGHT
-        ) {
-            this.camera.setPosition(eyePosition);
-            this.camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-            this.camera.setRotation(R);
-
-            if (
-                keyEvent.keycode === KeyEvent.KEY_x ||
-                keyEvent.keycode === KeyEvent.KEY_X ||
-                keyEvent.keycode === KeyEvent.KEY_y ||
-                keyEvent.keycode === KeyEvent.KEY_Y ||
-                keyEvent.keycode === KeyEvent.KEY_z ||
-                keyEvent.keycode === KeyEvent.KEY_Z
-            ) {
-                this.syncPointOfInterestWithFocusedPosition(focusedPosition);
-            }
-        }
-        this.camera.setOrthogonalZoom(orthogonalZoom);
-        this.camera.setFov(fov);
-        this.camera.setProjectionMode(projectionMode);
-        this.camera.setNearPlaneDistance(nearPlaneDistance);
-        this.camera.setFarPlaneDistance(farPlaneDistance);
-
-        return updated;
     }
 
     public override processKeyReleasedEvent(_keyEvent: KeyEvent): boolean {
@@ -325,115 +189,30 @@ export class CameraControllerOrbiter extends CameraController {
     }
 
     public override processMouseDraggedEvent(e: MouseEvent): boolean {
-        //------------------------------------------------------------
-        let deltaX: number;
-        let deltaY: number;
-        let updated = false;
-        const senseFactor: number = this.deltaMovement / 5;
+        const deltaX = CameraController.clampDragDelta(e.getX() - this.oldMouseX);
+        const deltaY = CameraController.clampDragDelta(e.getY() - this.oldMouseY);
+        const modifiers = e.getModifiers();
 
-        deltaX = e.getX() - this.oldMouseX;
-        deltaY = e.getY() - this.oldMouseY;
-
-        if (deltaX > 5) deltaX = 5;
-        if (deltaX < -5) deltaX = -5;
-        if (deltaY > 5) deltaY = 5;
-        if (deltaY < -5) deltaY = -5;
-
-        //------------------------------------------------------------
-        let R: Matrix4x4d; // Camera rotation matrix
-        let DR: Matrix4x4d;
-        let eyePosition: Vector3Dd;
-        let focusedPosition: Vector3Dd;
-        let ax: number, ay: number;
-
-        // Obtain a copy of the camera's internal parameters
-        eyePosition = this.camera.getPosition();
-        focusedPosition = this.camera.getFocusedPosition();
-
-        let modifiers: number;
-
-        modifiers = e.getModifiers();
-
-        R = this.camera.getRotation();
-        const u: Vector3Dd = new Vector3Dd(R.get(0, 0), R.get(1, 0), R.get(2, 0));
-        const v: Vector3Dd = new Vector3Dd(R.get(0, 1), R.get(1, 1), R.get(2, 1));
-        const w: Vector3Dd = new Vector3Dd(R.get(0, 2), R.get(1, 2), R.get(2, 2));
-
-        if ((modifiers & MouseEvent.BUTTON1_DOWN_MASK) !== 0) {
-            // Orbit around point of interest
-            ax = -Math.min(2, 0.01 * deltaX);
-            ay = Math.min(2, 0.01 * deltaY);
-            updated = this.orbitAroundPointOfInterest(ax, ay);
-        } else if ((modifiers & MouseEvent.BUTTON2_DOWN_MASK) !== 0) {
-            // Move
-            eyePosition = eyePosition.subtract(v.multiply(senseFactor * deltaX));
-            eyePosition = eyePosition.subtract(w.multiply(senseFactor * deltaY));
-            focusedPosition = focusedPosition.subtract(v.multiply(senseFactor * deltaX));
-            focusedPosition = focusedPosition.subtract(w.multiply(senseFactor * deltaY));
-            updated = true;
-        } else if ((modifiers & MouseEvent.BUTTON3_DOWN_MASK) !== 0) {
-            // Advance
-            eyePosition = eyePosition.subtract(u.multiply(senseFactor * deltaY));
-            ax = Math.min(2, 0.01 * deltaX);
-            DR = new Matrix4x4d().axisRotation(ax, u.x(), u.y(), u.z());
-            R = DR.multiply(R);
-            updated = true;
-        }
-
-        // Update camera's internal parameters from local copy
-        if ((modifiers & MouseEvent.BUTTON1_DOWN_MASK) === 0) {
-            this.camera.setPosition(eyePosition);
-            this.camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-            this.camera.setRotation(R);
-
-            if ((modifiers & MouseEvent.BUTTON2_DOWN_MASK) !== 0) {
-                this.syncPointOfInterestWithFocusedPosition(focusedPosition);
-            }
-        }
-
-        //------------------------------------------------------------
         this.oldMouseX = e.getX();
         this.oldMouseY = e.getY();
-        return updated;
+
+        if ((modifiers & MouseEvent.BUTTON1_DOWN_MASK) !== 0) {
+            return this.orbitAroundPointOfInterest(-0.01 * deltaX, 0.01 * deltaY);
+        }
+        if ((modifiers & MouseEvent.BUTTON2_DOWN_MASK) !== 0) {
+            this.pointOfInterest = CameraController.moveWithDrag(this.camera, deltaX, deltaY, this.deltaMovement / 5);
+            return true;
+        }
+        if ((modifiers & MouseEvent.BUTTON3_DOWN_MASK) !== 0) {
+            CameraController.advanceWithDrag(this.camera, deltaX, deltaY, this.deltaMovement / 5);
+            return true;
+        }
+        return false;
     }
 
     public override processMouseWheelEvent(e: MouseEvent): boolean {
-        //------------------------------------------------------------
-        let fov: number;
-        const EPSILON = 0.0001;
-        let orthogonalZoom: number;
-
-        fov = this.camera.getFov();
-        orthogonalZoom = this.camera.getOrthogonalZoom();
-
-        // Java computes an unused `angleInc` here from the field of view.
-
-        const clicks: number = e.getClicks();
-
-        //------------------------------------------------------------
-        if (clicks > 0) {
-            if (this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-                orthogonalZoom /= 2 * clicks;
-            } else {
-                if (fov < 0.1 - EPSILON) fov += 0.1 * clicks;
-                else if (fov < 1 - EPSILON) fov += clicks;
-                else if (fov < 175 - EPSILON) fov += 5 * clicks;
-            }
-        } else if (clicks < 0) {
-            if (this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-                orthogonalZoom *= 2 * clicks;
-            } else {
-                if (fov > 5 + EPSILON) fov += 5 * clicks;
-                else if (fov > 1 + EPSILON) fov += clicks;
-                else if (fov > 0.1 + EPSILON) fov += 0.1 * clicks;
-            }
-        }
-
-        //------------------------------------------------------------
-        this.camera.setFov(fov);
-        this.camera.setOrthogonalZoom(orthogonalZoom);
-
-        return true;
+        CameraController.changeViewVolume(this.camera, e.getClicks());
+        return e.getClicks() !== 0;
     }
 
     public override getCamera(): Camera {

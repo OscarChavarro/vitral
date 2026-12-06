@@ -4,6 +4,13 @@ import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { PresentationElement } from "../PresentationElement.js";
 import type { VisualVariableSet } from "./VisualVariableSet.js";
 
+/**
+A wheel of sectors, one per variable of a `VisualVariableSet`, each filled
+in proportion to its value, as used by visual analytics displays. Holds the
+geometry (radii, border, position and scale), the selected and highlighted
+sectors and the colors; renderers draw it and
+`PercentageWheelWidgetController` changes its selection.
+*/
 export class PercentageWheelWidget extends PresentationElement {
     private dataset: VisualVariableSet;
 

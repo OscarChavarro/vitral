@@ -1,4 +1,13 @@
-import { IOException, Md2Persistence, RGBImageUncompressed, type Image, type Md2Mesh } from "@vitral/base";
+import {
+    EOFException,
+    HttpRangeByteSource,
+    IOException,
+    Md2Persistence,
+    RGBImageUncompressed,
+    WebPersistenceElement,
+    type Image,
+    type Md2Mesh,
+} from "@vitral/base";
 import { WebImagePersistence } from "../image/WebImagePersistence.js";
 
 /**
@@ -8,10 +17,11 @@ counterpart of the `RandomAccessFile` reader in `@vitral/base`.
 A browser has no local file system, so an MD2 model and its skin are two URLs
 fetched over HTTP. Java's `Md2Persistence.read(String, String, Md2Mesh)` opens
 the model with `RandomAccessFile` and the skin with
-`ImagePersistence.importRGB(File)`; this class fetches the model's bytes and
-decodes the skin through {@link WebImagePersistence}, then hands both to the
-platform-neutral parser, which is where every byte of the Java control flow
-lives.
+`ImagePersistence.importRGB(File)`; this class opens the model as a
+`WebPersistenceElement` over an `HttpRangeByteSource`, loaded whole before the
+parse, and decodes the skin through {@link WebImagePersistence}, then hands
+both to the platform-neutral parser, which is where every byte of the Java
+control flow lives.
 
 Java's `loadImagefile` lives here, because only this half knows the resource
 name: an unnamed skin answers null and leaves the mesh's skin slot empty, and a
@@ -40,26 +50,22 @@ export class WebMd2Persistence {
         outMd2Mesh: Md2Mesh,
         gammaCorrection?: number,
     ): Promise<boolean> {
-        const bytes: Uint8Array = await WebMd2Persistence.fetchBytes(md2Url);
+        const source = await WebPersistenceElement.open(new HttpRangeByteSource(md2Url), { preload: "all" });
         const skin: Image | null = await WebMd2Persistence.loadSkin(textureUrl);
         const md2Persistence = new Md2Persistence();
-        if (gammaCorrection === undefined) {
-            return md2Persistence.read(bytes, skin, outMd2Mesh);
-        }
-        return md2Persistence.read(bytes, skin, outMd2Mesh, gammaCorrection);
-    }
-
-    private static async fetchBytes(resourceUrl: string): Promise<Uint8Array> {
-        let response: Response;
         try {
-            response = await fetch(resourceUrl);
-        } catch (error) {
-            throw new IOException("Unable to fetch " + resourceUrl + ": " + String(error));
+            if (gammaCorrection === undefined) {
+                return md2Persistence.read(source, skin, outMd2Mesh);
+            }
+            return md2Persistence.read(source, skin, outMd2Mesh, gammaCorrection);
+        } catch (e) {
+            if (e instanceof EOFException) {
+                throw new IOException('MD2 file "' + md2Url + '" ends before its data');
+            }
+            throw e;
+        } finally {
+            source.close();
         }
-        if (!response.ok) {
-            throw new IOException("Unable to fetch " + resourceUrl + ": HTTP " + String(response.status));
-        }
-        return new Uint8Array(await response.arrayBuffer());
     }
 
     /**

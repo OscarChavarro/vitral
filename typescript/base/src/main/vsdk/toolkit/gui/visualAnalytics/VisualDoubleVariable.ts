@@ -1,8 +1,7 @@
 import { PresentationElement } from "../PresentationElement.js";
 
 /**
-A visual variable contains information needed to display it on visual
-analytics widgets.
+A named value, with its description, as shown by visual analytics widgets.
 */
 export class VisualDoubleVariable extends PresentationElement {
     private name: string | null;

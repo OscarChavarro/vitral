@@ -136,12 +136,9 @@ public class ViewportWindow extends PresentationElement
     */
     public boolean inside(double x, double y)
     {
-        if ( x >= viewportStartXPercent &&
-             x <= viewportStartXPercent + viewportSizeXPercent &&
-             y >= viewportStartYPercent &&
-             y <= viewportStartYPercent + viewportSizeYPercent ) {
-            return true;
-        }
-        return false;
+        return x >= viewportStartXPercent &&
+            x <= viewportStartXPercent + viewportSizeXPercent &&
+            y >= viewportStartYPercent &&
+            y <= viewportStartYPercent + viewportSizeYPercent;
     }
 }
