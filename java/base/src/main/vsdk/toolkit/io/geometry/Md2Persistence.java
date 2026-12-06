@@ -5,10 +5,13 @@ import java.io.File;
 import java.io.IOException;
 
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.PersistenceLabel;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.RGBImageUncompressed;
@@ -28,7 +31,10 @@ of 16 bytes, and for each vertex its three coordinates and the index of its
 normal in `Md2Mesh.anorms`, one byte each.</p>
 
 <p>The model is read from a `PersistenceElement`, so the same code reads a
-local file, a memory buffer or any other source of bytes.</p>
+local file, a memory buffer or any other source of bytes. The reader labels
+each part of the file (`header`, `texCoords`, `triangles`, `frames`,
+`glCommands`...) and each element of those parts, for elements that report
+them, such as `MonitoredPersistenceElement`.</p>
 */
 public class Md2Persistence
 {
@@ -37,6 +43,9 @@ public class Md2Persistence
     private static final int MD2_VERSION = 8;
     private static final int SKIN_NAME_SIZE = 64;
     private static final int FRAME_NAME_SIZE = 16;
+    /** The label type of the frames and commands, which have no class. */
+    private static final String FRAME_TYPE = "Md2Frame";
+    private static final String GL_COMMAND_TYPE = "Md2GlCommand";
 
     public Md2Persistence()
     {
@@ -107,6 +116,15 @@ public class Md2Persistence
     private static boolean readHeader(PersistenceElement data, Md2Mesh mesh)
         throws IOException
     {
+        try ( PersistenceLabel label = data.startLabel(Md2Mesh.class,
+            "header") ) {
+            return readHeaderFields(data, mesh);
+        }
+    }
+
+    private static boolean readHeaderFields(PersistenceElement data,
+        Md2Mesh mesh) throws IOException
+    {
         mesh.ident = data.readInt32LE();
         mesh.version = data.readInt32LE();
         if ( mesh.ident != MD2_IDENT || mesh.version != MD2_VERSION ) {
@@ -131,18 +149,24 @@ public class Md2Persistence
     }
 
     /** A name padded with zeros, without the padding. */
-    private static String readName(PersistenceElement data, int size)
-        throws IOException
+    private static String readName(PersistenceElement data, int size,
+        String label) throws IOException
     {
-        return data.readFixedSizeAsciiString(size).trim();
+        try ( PersistenceLabel l = data.startLabel(String.class, label) ) {
+            return data.readFixedSizeAsciiString(size).trim();
+        }
     }
 
     private static void readSkinNames(PersistenceElement data, Md2Mesh mesh)
         throws IOException
     {
         data.seek(mesh.offsetSkins);
-        for ( int i = 0; i < mesh.numSkins; i++ ) {
-            mesh.skinNames.add(readName(data, SKIN_NAME_SIZE));
+        try ( PersistenceLabel label = data.startLabel(String[].class,
+            "skinNames") ) {
+            for ( int i = 0; i < mesh.numSkins; i++ ) {
+                mesh.skinNames.add(readName(data, SKIN_NAME_SIZE,
+                    "skinName"));
+            }
         }
     }
 
@@ -152,10 +176,17 @@ public class Md2Persistence
     {
         mesh.texCoords = new float[2 * mesh.numTexCoords];
         data.seek(mesh.offsetTexCoords);
-        for ( int i = 0; i < mesh.numTexCoords; i++ ) {
-            mesh.texCoords[2 * i] = data.readInt16LE() / (float)mesh.skinWidth;
-            mesh.texCoords[2 * i + 1] =
-                data.readInt16LE() / (float)mesh.skinHeight;
+        try ( PersistenceLabel label = data.startLabel(Vector2Dd[].class,
+            "texCoords") ) {
+            for ( int i = 0; i < mesh.numTexCoords; i++ ) {
+                try ( PersistenceLabel l = data.startLabel(Vector2Dd.class,
+                    "texCoord") ) {
+                    mesh.texCoords[2 * i] =
+                        data.readInt16LE() / (float)mesh.skinWidth;
+                    mesh.texCoords[2 * i + 1] =
+                        data.readInt16LE() / (float)mesh.skinHeight;
+                }
+            }
         }
     }
 
@@ -168,7 +199,24 @@ public class Md2Persistence
     {
         mesh.triangles = new int[2 * mesh.numTriangles][3];
         data.seek(mesh.offsetTriangles);
-        for ( int[] indices : mesh.triangles ) {
+        try ( PersistenceLabel label = data.startLabel(int[][].class,
+            "triangles") ) {
+            for ( int i = 0; i < mesh.numTriangles; i++ ) {
+                try ( PersistenceLabel l = data.startLabel(int[][].class,
+                    "triangle") ) {
+                    readIndices(data, mesh.triangles[2 * i],
+                        "vertexIndices");
+                    readIndices(data, mesh.triangles[2 * i + 1],
+                        "texCoordIndices");
+                }
+            }
+        }
+    }
+
+    private static void readIndices(PersistenceElement data, int[] indices,
+        String label) throws IOException
+    {
+        try ( PersistenceLabel l = data.startLabel(int[].class, label) ) {
             for ( int j = 0; j < 3; j++ ) {
                 indices[j] = data.readUInt16LE();
             }
@@ -180,31 +228,53 @@ public class Md2Persistence
     {
         float[] scale = new float[3];
         float[] translate = new float[3];
-        int k;
 
         data.seek(mesh.offsetFrames);
-        for ( int i = 0; i < mesh.numFrames; i++ ) {
-            float[] vertices = new float[3 * mesh.numVertices];
-            short[] normalIndices = new short[mesh.numVertices];
-
-            for ( k = 0; k < 3; k++ ) {
-                scale[k] = data.readFloat32LE();
-            }
-            for ( k = 0; k < 3; k++ ) {
-                translate[k] = data.readFloat32LE();
-            }
-            mesh.frameNames.add(readName(data, FRAME_NAME_SIZE));
-            for ( int j = 0; j < mesh.numVertices; j++ ) {
-                for ( k = 0; k < 3; k++ ) {
-                    vertices[3 * j + k] =
-                        data.readUInt8() * scale[k] +
-                        translate[k];
+        try ( PersistenceLabel label = data.startLabel(FRAME_TYPE + "[]",
+            "frames") ) {
+            for ( int i = 0; i < mesh.numFrames; i++ ) {
+                try ( PersistenceLabel l = data.startLabel(FRAME_TYPE,
+                    "frame") ) {
+                    readFrame(data, mesh, scale, translate);
                 }
-                normalIndices[j] = (short)data.readUInt8();
             }
-            mesh.frameVertices.add(vertices);
-            mesh.frameNormalIndices.add(normalIndices);
         }
+    }
+
+    private static void readVector(PersistenceElement data, float[] vector,
+        String label) throws IOException
+    {
+        try ( PersistenceLabel l = data.startLabel(Vector3Dd.class, label) ) {
+            for ( int k = 0; k < 3; k++ ) {
+                vector[k] = data.readFloat32LE();
+            }
+        }
+    }
+
+    private static void readFrame(PersistenceElement data, Md2Mesh mesh,
+        float[] scale, float[] translate) throws IOException
+    {
+        float[] vertices = new float[3 * mesh.numVertices];
+        short[] normalIndices = new short[mesh.numVertices];
+
+        readVector(data, scale, "scale");
+        readVector(data, translate, "translate");
+        mesh.frameNames.add(readName(data, FRAME_NAME_SIZE, "name"));
+        try ( PersistenceLabel label = data.startLabel(Vector3Dd[].class,
+            "vertices") ) {
+            for ( int j = 0; j < mesh.numVertices; j++ ) {
+                try ( PersistenceLabel l = data.startLabel(Vector3Dd.class,
+                    "vertex") ) {
+                    for ( int k = 0; k < 3; k++ ) {
+                        vertices[3 * j + k] =
+                            data.readUInt8() * scale[k] + translate[k];
+                    }
+                    normalIndices[j] = (short)data.readUInt8();
+                }
+            }
+        }
+        mesh.frameVertices.add(vertices);
+        mesh.frameNormalIndices.add(normalIndices);
     }
 
     /**
@@ -216,7 +286,28 @@ public class Md2Persistence
         throws IOException
     {
         data.seek(mesh.offsetGlCommands);
-        for ( int count = data.readInt32LE(); count != 0; count = data.readInt32LE() ) {
+        try ( PersistenceLabel label = data.startLabel(GL_COMMAND_TYPE + "[]",
+            "glCommands") ) {
+            while ( readGlCommand(data, mesh) ) {
+                // Each call reads one command
+            }
+        }
+    }
+
+    /**
+    The count of vertices is read inside the label of its command, so its
+    sign tells whether the command is a strip or a fan.
+    @return false for the count of zero that ends the list
+    */
+    private static boolean readGlCommand(PersistenceElement data,
+        Md2Mesh mesh) throws IOException
+    {
+        try ( PersistenceLabel label = data.startLabel(GL_COMMAND_TYPE,
+            "glCommand") ) {
+            int count = data.readInt32LE();
+            if ( count == 0 ) {
+                return false;
+            }
             boolean strip = count > 0;
             int numVertices = Math.abs(count);
             float[] texCoords = new float[2 * numVertices];
@@ -231,6 +322,7 @@ public class Md2Persistence
                 .add(texCoords);
             (strip ? mesh.glCmdVertIndexStrip : mesh.glCmdVertIndexFan)
                 .add(vertIndices);
+            return true;
         }
     }
 

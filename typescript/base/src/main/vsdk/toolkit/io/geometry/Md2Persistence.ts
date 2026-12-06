@@ -1,7 +1,7 @@
 import { EOFException } from "../../../../java/io/EOFException.js";
 import { IOException } from "../../../../java/io/IOException.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
-import type { PersistenceElement } from "../PersistenceElement.js";
+import type { PersistenceElement, PersistenceLabelType } from "../PersistenceElement.js";
 import type { Md2Mesh } from "../../environment/geometry/surface/Md2Mesh.js";
 import type { Image } from "../../media/Image.js";
 import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
@@ -19,7 +19,11 @@ The model is read from a `PersistenceElement`, as in Java, so the same code
 reads a memory buffer (`FilePersistenceElement.ofBytes`), a local file
 (`FilePersistenceElement.open` in `@vitral/fs`) or a resource of a web server
 (`WebPersistenceElement`, which `WebMd2Persistence` in `@vitral/webgl` uses).
-The `Uint8Array` overload of `read` wraps the bytes it is given.
+The `Uint8Array` overload of `read` wraps the bytes it is given. The reader
+labels each part of the file (`header`, `texCoords`, `triangles`, `frames`,
+`glCommands`...) and each element of those parts, with the names and the type
+names (Java's qualified class names) of the Java reader, for elements that
+report them, such as `MonitoredPersistenceElement`.
 
 Java's `loadImagefile` reads the skin through `ImagePersistence.importRGB(File)`,
 which is platform-bound in both editions: the caller decodes the skin and hands
@@ -50,6 +54,23 @@ export class Md2Persistence {
     private static readonly MD2_VERSION = 8;
     private static readonly SKIN_NAME_SIZE = 64;
     private static readonly FRAME_NAME_SIZE = 16;
+    private static readonly MD2_MESH = "vsdk.toolkit.environment.geometry.surface.Md2Mesh";
+    private static readonly STRING = "java.lang.String";
+    private static readonly VECTOR_2D = "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
+    private static readonly VECTOR_3D = "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
+    /** The label type of the frames and commands, which have no class. */
+    private static readonly FRAME_TYPE = "Md2Frame";
+    private static readonly GL_COMMAND_TYPE = "Md2GlCommand";
+
+    /** Runs the body inside a label, as Java's try-with-resources over `startLabel`. */
+    private static labeled<T>(data: PersistenceElement, type: PersistenceLabelType, name: string, body: () => T): T {
+        const label = data.startLabel(type, name);
+        try {
+            return body();
+        } finally {
+            data.endLabel(label);
+        }
+    }
 
     /**
     Reads the model into the mesh, with the image as its only skin. Returns
@@ -117,6 +138,12 @@ export class Md2Persistence {
 
     /** False when the data are not an MD2 file of version 8. */
     private static readHeader(data: PersistenceElement, mesh: Md2Mesh): boolean {
+        return Md2Persistence.labeled(data, Md2Persistence.MD2_MESH, "header", () =>
+            Md2Persistence.readHeaderFields(data, mesh),
+        );
+    }
+
+    private static readHeaderFields(data: PersistenceElement, mesh: Md2Mesh): boolean {
         mesh.ident = data.readInt32LE();
         mesh.version = data.readInt32LE();
         if (mesh.ident !== Md2Persistence.MD2_IDENT || mesh.version !== Md2Persistence.MD2_VERSION) {
@@ -141,15 +168,19 @@ export class Md2Persistence {
     }
 
     /** A name padded with zeros, without the padding. */
-    private static readName(data: PersistenceElement, size: number): string {
-        return Md2Persistence.trim(data.readFixedSizeAsciiString(size));
+    private static readName(data: PersistenceElement, size: number, label: string): string {
+        return Md2Persistence.labeled(data, Md2Persistence.STRING, label, () =>
+            Md2Persistence.trim(data.readFixedSizeAsciiString(size)),
+        );
     }
 
     private static readSkinNames(data: PersistenceElement, mesh: Md2Mesh): void {
         data.seek(mesh.offsetSkins);
-        for (let i = 0; i < mesh.numSkins; i++) {
-            mesh.skinNames.push(Md2Persistence.readName(data, Md2Persistence.SKIN_NAME_SIZE));
-        }
+        Md2Persistence.labeled(data, Md2Persistence.STRING + "[]", "skinNames", () => {
+            for (let i = 0; i < mesh.numSkins; i++) {
+                mesh.skinNames.push(Md2Persistence.readName(data, Md2Persistence.SKIN_NAME_SIZE, "skinName"));
+            }
+        });
     }
 
     /** Pixel positions in the skin, as fractions of its size. */
@@ -158,10 +189,14 @@ export class Md2Persistence {
 
         mesh.texCoords = texCoords;
         data.seek(mesh.offsetTexCoords);
-        for (let i = 0; i < mesh.numTexCoords; i++) {
-            texCoords[2 * i] = Math.fround(data.readInt16LE() / mesh.skinWidth);
-            texCoords[2 * i + 1] = Math.fround(data.readInt16LE() / mesh.skinHeight);
-        }
+        Md2Persistence.labeled(data, Md2Persistence.VECTOR_2D + "[]", "texCoords", () => {
+            for (let i = 0; i < mesh.numTexCoords; i++) {
+                Md2Persistence.labeled(data, Md2Persistence.VECTOR_2D, "texCoord", () => {
+                    texCoords[2 * i] = Math.fround(data.readInt16LE() / mesh.skinWidth);
+                    texCoords[2 * i + 1] = Math.fround(data.readInt16LE() / mesh.skinHeight);
+                });
+            }
+        });
     }
 
     /**
@@ -173,41 +208,72 @@ export class Md2Persistence {
 
         mesh.triangles = triangles;
         data.seek(mesh.offsetTriangles);
-        for (let i = 0; i < 2 * mesh.numTriangles; i++) {
+        Md2Persistence.labeled(data, "int[][]", "triangles", () => {
+            for (let i = 0; i < mesh.numTriangles; i++) {
+                Md2Persistence.labeled(data, "int[][]", "triangle", () => {
+                    triangles.push(Md2Persistence.readIndices(data, "vertexIndices"));
+                    triangles.push(Md2Persistence.readIndices(data, "texCoordIndices"));
+                });
+            }
+        });
+    }
+
+    private static readIndices(data: PersistenceElement, label: string): number[] {
+        return Md2Persistence.labeled(data, "int[]", label, () => {
             const indices = [0, 0, 0];
             for (let j = 0; j < 3; j++) {
                 indices[j] = data.readUInt16LE();
             }
-            triangles.push(indices);
-        }
+            return indices;
+        });
     }
 
     private static readFrames(data: PersistenceElement, mesh: Md2Mesh): void {
         const scale: Float32Array = new Float32Array(3);
         const translate: Float32Array = new Float32Array(3);
-        let k: number;
 
         data.seek(mesh.offsetFrames);
-        for (let i = 0; i < mesh.numFrames; i++) {
-            const vertices = new Float32Array(3 * mesh.numVertices);
-            const normalIndices = new Int16Array(mesh.numVertices);
+        Md2Persistence.labeled(data, Md2Persistence.FRAME_TYPE + "[]", "frames", () => {
+            for (let i = 0; i < mesh.numFrames; i++) {
+                Md2Persistence.labeled(data, Md2Persistence.FRAME_TYPE, "frame", () =>
+                    Md2Persistence.readFrame(data, mesh, scale, translate),
+                );
+            }
+        });
+    }
 
-            for (k = 0; k < 3; k++) {
-                scale[k] = data.readFloat32LE();
+    private static readVector(data: PersistenceElement, vector: Float32Array, label: string): void {
+        Md2Persistence.labeled(data, Md2Persistence.VECTOR_3D, label, () => {
+            for (let k = 0; k < 3; k++) {
+                vector[k] = data.readFloat32LE();
             }
-            for (k = 0; k < 3; k++) {
-                translate[k] = data.readFloat32LE();
-            }
-            mesh.frameNames.push(Md2Persistence.readName(data, Md2Persistence.FRAME_NAME_SIZE));
+        });
+    }
+
+    private static readFrame(
+        data: PersistenceElement,
+        mesh: Md2Mesh,
+        scale: Float32Array,
+        translate: Float32Array,
+    ): void {
+        const vertices = new Float32Array(3 * mesh.numVertices);
+        const normalIndices = new Int16Array(mesh.numVertices);
+
+        Md2Persistence.readVector(data, scale, "scale");
+        Md2Persistence.readVector(data, translate, "translate");
+        mesh.frameNames.push(Md2Persistence.readName(data, Md2Persistence.FRAME_NAME_SIZE, "name"));
+        Md2Persistence.labeled(data, Md2Persistence.VECTOR_3D + "[]", "vertices", () => {
             for (let j = 0; j < mesh.numVertices; j++) {
-                for (k = 0; k < 3; k++) {
-                    vertices[3 * j + k] = Math.fround(Math.fround(data.readUInt8() * scale[k]!) + translate[k]!);
-                }
-                normalIndices[j] = data.readUInt8();
+                Md2Persistence.labeled(data, Md2Persistence.VECTOR_3D, "vertex", () => {
+                    for (let k = 0; k < 3; k++) {
+                        vertices[3 * j + k] = Math.fround(Math.fround(data.readUInt8() * scale[k]!) + translate[k]!);
+                    }
+                    normalIndices[j] = data.readUInt8();
+                });
             }
-            mesh.frameVertices.push(vertices);
-            mesh.frameNormalIndices.push(normalIndices);
-        }
+        });
+        mesh.frameVertices.push(vertices);
+        mesh.frameNormalIndices.push(normalIndices);
     }
 
     /**
@@ -217,7 +283,24 @@ export class Md2Persistence {
     */
     private static readGlCommands(data: PersistenceElement, mesh: Md2Mesh): void {
         data.seek(mesh.offsetGlCommands);
-        for (let count = data.readInt32LE(); count !== 0; count = data.readInt32LE()) {
+        Md2Persistence.labeled(data, Md2Persistence.GL_COMMAND_TYPE + "[]", "glCommands", () => {
+            while (Md2Persistence.readGlCommand(data, mesh)) {
+                // Each call reads one command
+            }
+        });
+    }
+
+    /**
+    The count of vertices is read inside the label of its command, so its
+    sign tells whether the command is a strip or a fan. Returns false for
+    the count of zero that ends the list.
+    */
+    private static readGlCommand(data: PersistenceElement, mesh: Md2Mesh): boolean {
+        return Md2Persistence.labeled(data, Md2Persistence.GL_COMMAND_TYPE, "glCommand", () => {
+            const count = data.readInt32LE();
+            if (count === 0) {
+                return false;
+            }
             const strip = count > 0;
             const numVertices = Math.abs(count);
             const texCoords = new Float32Array(2 * numVertices);
@@ -230,7 +313,8 @@ export class Md2Persistence {
             }
             (strip ? mesh.glCmdTexCoordsStrip : mesh.glCmdTexCoordsFan).push(texCoords);
             (strip ? mesh.glCmdVertIndexStrip : mesh.glCmdVertIndexFan).push(vertIndices);
-        }
+            return true;
+        });
     }
 
     /**

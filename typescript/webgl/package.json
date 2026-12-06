@@ -10,6 +10,10 @@
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js"
         },
+        "./viewers/*": {
+            "types": "./dist/vsdk/toolkit/gui/viewer/*.d.ts",
+            "import": "./dist/vsdk/toolkit/gui/viewer/*.js"
+        },
         "./styles/*": "./styles/*"
     },
     "files": [

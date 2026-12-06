@@ -89,6 +89,40 @@ export class WebImagePersistence {
     }
 
     /**
+    The `importRGB` of an image already in memory, such as a file that a
+    host received through a socket instead of a URL. A DDS image goes to the
+    DXT reader; any other one to the platform decoder, which recognizes it
+    from its content.
+
+    @param bytes the whole image file
+    @param mediaType its MIME type, such as "image/jpeg", or "" when unknown
+    @param name the name of the image, for the messages
+    @return An Image entity that contains the image loaded in memory
+    */
+    public static async importRGBFromBytes(bytes: Uint8Array, mediaType: string, name = "image"): Promise<Image> {
+        if (mediaType === "image/vnd-ms.dds" || WebImagePersistence.extractExtensionFromUrl(name) === "dds") {
+            return ImagePersistence.importDDSCompressed(bytes, name);
+        }
+        const copy = new Uint8Array(bytes.length);
+        copy.set(bytes);
+        let bitmap: ImageBitmap;
+        try {
+            bitmap = await createImageBitmap(
+                mediaType.length > 0 ? new Blob([copy], { type: mediaType }) : new Blob([copy]),
+            );
+        } catch (e) {
+            throw new ImageNotRecognizedException("The platform can not decode the image: " + String(e), name);
+        }
+        try {
+            const retImage = new RGBImageUncompressed();
+            WebImagePersistence.transferToRGB(bitmap, retImage, name);
+            return retImage;
+        } finally {
+            bitmap.close();
+        }
+    }
+
+    /**
     Java's `ImagePersistence.importIndexedColor(File)`, over a URL.
 
     Java recognizes the format from the file name and reads a `bw` resource

@@ -229,6 +229,7 @@ TESTS = \
     vsdk/toolkit/io/FileLocatorTest \
     vsdk/toolkit/io/FilePersistenceElementTest \
     vsdk/toolkit/io/PersistenceElementContractTest \
+    vsdk/toolkit/io/MonitoredPersistenceElementTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
     vsdk/toolkit/io/image/ImagePersistenceTest \
     vsdk/toolkit/io/image/RGBColorPalettePersistenceTest \

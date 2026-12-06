@@ -30,6 +30,14 @@ export { WebGLInfinitePlaneGizmoRenderer } from "./vsdk/toolkit/render/webgl/Web
 export { WebGLSolidTextureRenderer } from "./vsdk/toolkit/render/webgl/WebGLSolidTextureRenderer.js";
 export { WebGLMd2MeshRenderer } from "./vsdk/toolkit/render/webgl/surface/WebGLMd2MeshRenderer.js";
 export { WebMd2Persistence } from "./vsdk/toolkit/io/geometry/WebMd2Persistence.js";
+export type {
+    AssetViewer,
+    AssetViewerContext,
+    AssetViewerDescriptor,
+    AssetViewerModule,
+    CompanionResolver,
+} from "./vsdk/toolkit/gui/viewer/AssetViewer.js";
+export { AssetViewerRegistry } from "./vsdk/toolkit/gui/viewer/AssetViewerRegistry.js";
 export { WebGLSimpleMaterialRenderer } from "./vsdk/toolkit/render/webgl/WebGLSimpleMaterialRenderer.js";
 export { WebGLPolyhedralBoundedSolidRenderer } from "./vsdk/toolkit/render/webgl/volume/polyhedralBoundedSolid/WebGLPolyhedralBoundedSolidRenderer.js";
 export { WebGLPolyhedralBoundedSolidDebugRenderer } from "./vsdk/toolkit/render/webgl/volume/polyhedralBoundedSolid/WebGLPolyhedralBoundedSolidDebugRenderer.js";

@@ -5,11 +5,20 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
+import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.MonitoredPersistenceElement;
+import vsdk.toolkit.io.PersistenceDataType;
+import vsdk.toolkit.io.PersistenceEvent;
+import vsdk.toolkit.io.PersistenceOperation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -102,6 +111,118 @@ class Md2PersistenceTest
         assertThat(mesh.glCmdTexCoordsFan).hasSize(208);
         assertThat(mesh.skins).hasSize(1);
         assertThat(mesh.skins[0]).isNotNull();
+    }
+
+    private static int verticesOf(List<int[]> commands)
+    {
+        return commands.stream().mapToInt(c -> c.length).sum();
+    }
+
+    @Test
+    void given_sampleModel_when_readingMonitored_then_reportsEachFieldOnce()
+        throws Exception
+    {
+        // 1. Arrange
+        List<PersistenceEvent> events = new ArrayList<>();
+        Md2Mesh mesh = new Md2Mesh();
+
+        // Action
+        try ( MonitoredPersistenceElement source =
+            new MonitoredPersistenceElement(new FilePersistenceElement(
+                new java.io.File(MD2_FOLDER + "samourai.md2")), events::add) ) {
+            assertThat(new Md2Persistence().read(source, null, mesh))
+                .isTrue();
+        }
+
+        // Assert
+        Map<PersistenceDataType, Integer> reads =
+            new EnumMap<>(PersistenceDataType.class);
+        Map<String, Integer> labels = new java.util.TreeMap<>();
+        for ( PersistenceEvent e : events ) {
+            if ( e.operation() == PersistenceOperation.READ ) {
+                reads.merge(e.dataType(), 1, Integer::sum);
+            }
+            else if ( e.operation() == PersistenceOperation.LABEL_START ) {
+                labels.merge(e.labelName(), 1, Integer::sum);
+            }
+        }
+        int commands = mesh.glCmdVertIndexStrip.size() +
+            mesh.glCmdVertIndexFan.size();
+        int commandVertices = verticesOf(mesh.glCmdVertIndexStrip) +
+            verticesOf(mesh.glCmdVertIndexFan);
+        assertThat(commands + 3 * commandVertices + 1).isEqualTo(3583);
+        assertThat(reads).containsExactlyInAnyOrderEntriesOf(Map.of(
+            PersistenceDataType.INT32, 17 + commands + 1 + commandVertices,
+            PersistenceDataType.INT16, 2 * 307,
+            PersistenceDataType.UINT16, 2 * 634 * 3,
+            PersistenceDataType.FLOAT32, 198 * 6 + 2 * commandVertices,
+            PersistenceDataType.FIXED_ASCII_STRING, 198,
+            PersistenceDataType.UINT8, 198 * 365 * 4));
+        assertThat(labels).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+            Map.entry("header", 1), Map.entry("skinNames", 1),
+            Map.entry("texCoords", 1), Map.entry("texCoord", 307),
+            Map.entry("triangles", 1), Map.entry("triangle", 634),
+            Map.entry("vertexIndices", 634),
+            Map.entry("texCoordIndices", 634),
+            Map.entry("frames", 1), Map.entry("frame", 198),
+            Map.entry("scale", 198), Map.entry("translate", 198),
+            Map.entry("name", 198), Map.entry("vertices", 198),
+            Map.entry("vertex", 198 * 365), Map.entry("glCommands", 1),
+            Map.entry("glCommand", commands + 1)));
+        assertThat(events).filteredOn(e ->
+            e.operation() == PersistenceOperation.SEEK).hasSize(6);
+        assertThat(events).noneMatch(e -> e.error() != null ||
+            e.operation() == PersistenceOperation.SKIP);
+        PersistenceEvent last = events.get(events.size() - 1);
+        assertThat(last.operation()).isEqualTo(PersistenceOperation.CLOSE);
+        assertThat(last.offset()).isEqualTo(320236);
+    }
+
+    @Test
+    void given_smallModel_when_readingMonitored_then_labelsNestEachPart()
+        throws Exception
+    {
+        // 1. Arrange
+        List<String> labels = new ArrayList<>();
+        Map<Integer, Integer> depths = new java.util.HashMap<>();
+        MonitoredPersistenceElement source = new MonitoredPersistenceElement(
+            FilePersistenceElement.ofBytes(smallModel(1)), e -> {
+                if ( e.operation() == PersistenceOperation.LABEL_START ) {
+                    int depth = e.parentLabelId() < 0 ? 0 :
+                        depths.get(e.parentLabelId()) + 1;
+                    depths.put(e.labelId(), depth);
+                    labels.add("  ".repeat(depth) + e.labelName() + ":" +
+                        e.labelType() + "@" + e.offset());
+                }
+            });
+
+        // Action
+        new Md2Persistence().read(source, null, new Md2Mesh());
+
+        // Assert
+        assertThat(labels).containsExactly(
+            "header:vsdk.toolkit.environment.geometry.surface.Md2Mesh@0",
+            "skinNames:java.lang.String[]@68",
+            "  skinName:java.lang.String@68",
+            "texCoords:vsdk.toolkit.common.linealAlgebra.Vector2Dd[]@132",
+            "  texCoord:vsdk.toolkit.common.linealAlgebra.Vector2Dd@132",
+            "  texCoord:vsdk.toolkit.common.linealAlgebra.Vector2Dd@136",
+            "triangles:int[][]@140",
+            "  triangle:int[][]@140",
+            "    vertexIndices:int[]@140",
+            "    texCoordIndices:int[]@146",
+            "frames:Md2Frame[]@152",
+            "  frame:Md2Frame@152",
+            "    scale:vsdk.toolkit.common.linealAlgebra.Vector3Dd@152",
+            "    translate:vsdk.toolkit.common.linealAlgebra.Vector3Dd@164",
+            "    name:java.lang.String@176",
+            "    vertices:vsdk.toolkit.common.linealAlgebra.Vector3Dd[]@192",
+            "      vertex:vsdk.toolkit.common.linealAlgebra.Vector3Dd@192",
+            "      vertex:vsdk.toolkit.common.linealAlgebra.Vector3Dd@196",
+            "glCommands:Md2GlCommand[]@200",
+            "  glCommand:Md2GlCommand@200",
+            "  glCommand:Md2GlCommand@228",
+            "  glCommand:Md2GlCommand@244");
     }
 
     @Test

@@ -814,6 +814,14 @@ base/src/main/vsdk/toolkit/io/PersistenceElement.cpp,BASE/SRC/MAIN/V/T/IO/PERSEL
 base/src/main/vsdk/toolkit/io/PersistenceElement.h,BASE/SRC/MAIN/V/T/IO/PERSELEM.H,PersistenceElement.h,PERSELEM.H
 base/src/main/vsdk/toolkit/io/PersistenceLabel.cpp,BASE/SRC/MAIN/V/T/IO/PERSLABL.CPP,PersistenceLabel.cpp,PERSLABL.CPP
 base/src/main/vsdk/toolkit/io/PersistenceLabel.h,BASE/SRC/MAIN/V/T/IO/PERSLABL.H,PersistenceLabel.h,PERSLABL.H
+base/src/main/vsdk/toolkit/io/MonitoredPersistenceElement.cpp,BASE/SRC/MAIN/V/T/IO/MONPEREL.CPP,MonitoredPersistenceElement.cpp,MONPEREL.CPP
+base/src/main/vsdk/toolkit/io/MonitoredPersistenceElement.h,BASE/SRC/MAIN/V/T/IO/MONPEREL.H,MonitoredPersistenceElement.h,MONPEREL.H
+base/src/main/vsdk/toolkit/io/PersistenceEvent.cpp,BASE/SRC/MAIN/V/T/IO/PEREVENT.CPP,PersistenceEvent.cpp,PEREVENT.CPP
+base/src/main/vsdk/toolkit/io/PersistenceEvent.h,BASE/SRC/MAIN/V/T/IO/PEREVENT.H,PersistenceEvent.h,PEREVENT.H
+base/src/main/vsdk/toolkit/io/PersistenceEventSink.cpp,BASE/SRC/MAIN/V/T/IO/PEREVSNK.CPP,PersistenceEventSink.cpp,PEREVSNK.CPP
+base/src/main/vsdk/toolkit/io/PersistenceEventSink.h,BASE/SRC/MAIN/V/T/IO/PEREVSNK.H,PersistenceEventSink.h,PEREVSNK.H
+base/src/main/vsdk/toolkit/io/RingBufferPersistenceEventSink.cpp,BASE/SRC/MAIN/V/T/IO/RBPEVSNK.CPP,RingBufferPersistenceEventSink.cpp,RBPEVSNK.CPP
+base/src/main/vsdk/toolkit/io/RingBufferPersistenceEventSink.h,BASE/SRC/MAIN/V/T/IO/RBPEVSNK.H,RingBufferPersistenceEventSink.h,RBPEVSNK.H
 base/src/main/vsdk/toolkit/io/XmlException.h,BASE/SRC/MAIN/V/T/IO/XMLEXCEP.H,XmlException.h,XMLEXCEP.H
 base/src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/ENVIPERS.CPP,EnvironmentPersistence.cpp,ENVIPERS.CPP
 base/src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/ENVIPERS.H,EnvironmentPersistence.h,ENVIPERS.H
@@ -2127,6 +2135,7 @@ base/src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.cpp,BASE/SRC/TEST/V/
 base/src/test/vsdk/toolkit/io/FileLocatorTest.cpp,BASE/SRC/TEST/V/T/IO/FILOCTES.CPP,FileLocatorTest.cpp,FILOCTES.CPP
 base/src/test/vsdk/toolkit/io/FilePersistenceElementTest.cpp,BASE/SRC/TEST/V/T/IO/FPERELTE.CPP,FilePersistenceElementTest.cpp,FPERELTE.CPP
 base/src/test/vsdk/toolkit/io/PersistenceElementContractTest.cpp,BASE/SRC/TEST/V/T/IO/PERECOTE.CPP,PersistenceElementContractTest.cpp,PERECOTE.CPP
+base/src/test/vsdk/toolkit/io/MonitoredPersistenceElementTest.cpp,BASE/SRC/TEST/V/T/IO/MONPERTE.CPP,MonitoredPersistenceElementTest.cpp,MONPERTE.CPP
 base/src/test/vsdk/toolkit/io/wrapper/FileUncompressWrapperTest.cpp,BASE/SRC/TEST/V/T/IO/WRAPPER/FIUNWRTE.CPP,FileUncompressWrapperTest.cpp,FIUNWRTE.CPP
 base/src/test/vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest.cpp,BASE/SRC/TEST/V/T/IO/WRAPPER/MAT2X2TE.CPP,Matrix2x2PrinterTest.cpp,MAT2X2TE.CPP
 base/src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp,BASE/SRC/TEST/V/T/IO/IMAGE/IMAGPETE.CPP,ImagePersistenceTest.cpp,IMAGPETE.CPP

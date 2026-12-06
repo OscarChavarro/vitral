@@ -621,6 +621,20 @@ export { SnellRefraction } from "./vsdk/toolkit/render/raytracing/SnellRefractio
 export { FilePersistenceElement } from "./vsdk/toolkit/io/FilePersistenceElement.js";
 export type { PersistenceElement, PersistenceLabelType } from "./vsdk/toolkit/io/PersistenceElement.js";
 export { PersistenceLabel } from "./vsdk/toolkit/io/PersistenceLabel.js";
+export { PersistenceOperation } from "./vsdk/toolkit/io/PersistenceOperation.js";
+export { PersistenceDataType } from "./vsdk/toolkit/io/PersistenceDataType.js";
+export { PersistenceByteOrder } from "./vsdk/toolkit/io/PersistenceByteOrder.js";
+export type { PersistenceCallSite } from "./vsdk/toolkit/io/PersistenceCallSite.js";
+export { PersistenceEvent } from "./vsdk/toolkit/io/PersistenceEvent.js";
+export type { PersistenceEventData } from "./vsdk/toolkit/io/PersistenceEvent.js";
+export type { PersistenceEventSink } from "./vsdk/toolkit/io/PersistenceEventSink.js";
+export { MonitoredPersistenceElement } from "./vsdk/toolkit/io/MonitoredPersistenceElement.js";
+export { PersistenceEventQueue } from "./vsdk/toolkit/io/PersistenceEventQueue.js";
+export { PostMessagePersistenceEventReporter } from "./vsdk/toolkit/io/PostMessagePersistenceEventReporter.js";
+export type {
+    PersistenceEventBatchMessage,
+    PersistenceEventMessageTarget,
+} from "./vsdk/toolkit/io/PostMessagePersistenceEventReporter.js";
 export type { RandomAccessByteSource } from "./vsdk/toolkit/io/RandomAccessByteSource.js";
 export { ByteArraySource } from "./vsdk/toolkit/io/ByteArraySource.js";
 export { HttpRangeByteSource } from "./vsdk/toolkit/io/HttpRangeByteSource.js";

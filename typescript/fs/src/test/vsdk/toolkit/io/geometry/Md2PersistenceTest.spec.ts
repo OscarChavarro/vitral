@@ -7,6 +7,10 @@ import { describe, expect, it } from "vitest";
 import { IOException } from "@vitral/base/java/io/IOException";
 import { Md2Mesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/Md2Mesh";
 import { Md2Persistence } from "@vitral/base/vsdk/toolkit/io/geometry/Md2Persistence";
+import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersistenceElement";
+import { MonitoredPersistenceElement } from "@vitral/base/vsdk/toolkit/io/MonitoredPersistenceElement";
+import { PersistenceOperation } from "@vitral/base/vsdk/toolkit/io/PersistenceOperation";
+import type { PersistenceEvent } from "@vitral/base/vsdk/toolkit/io/PersistenceEvent";
 import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
 import { VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
 
@@ -107,6 +111,113 @@ describe("Md2PersistenceTest", () => {
         expect(mesh.glCmdTexCoordsFan).toHaveLength(208);
         expect(mesh.skins).toHaveLength(1);
         expect(mesh.skins![0]).toBe(skin);
+    });
+
+    it("given_sampleModel_when_readingMonitored_then_reportsEachFieldOnce", () => {
+        // 1. Arrange
+        const events: PersistenceEvent[] = [];
+        const mesh = new Md2Mesh();
+        const source = new MonitoredPersistenceElement(
+            FilePersistenceElement.ofBytes(fs.readFileSync(MD2_FOLDER + "samourai.md2")),
+            (e) => events.push(e),
+        );
+
+        // Action
+        const isRead = new Md2Persistence().read(source, null, mesh);
+        source.close();
+
+        // Assert
+        expect(isRead).toBe(true);
+        const reads = new Map<string, number>();
+        const labels = new Map<string, number>();
+        for (const e of events) {
+            if (e.operation === PersistenceOperation.READ) {
+                reads.set(e.dataType, (reads.get(e.dataType) ?? 0) + 1);
+            } else if (e.operation === PersistenceOperation.LABEL_START) {
+                labels.set(e.labelName!, (labels.get(e.labelName!) ?? 0) + 1);
+            }
+        }
+        const commands = mesh.glCmdVertIndexStrip.length + mesh.glCmdVertIndexFan.length;
+        const commandVertices = [...mesh.glCmdVertIndexStrip, ...mesh.glCmdVertIndexFan].reduce(
+            (sum, c) => sum + c.length,
+            0,
+        );
+        expect(commands + 3 * commandVertices + 1).toBe(3583);
+        expect(Object.fromEntries(reads)).toEqual({
+            INT32: 17 + commands + 1 + commandVertices,
+            INT16: 2 * 307,
+            UINT16: 2 * 634 * 3,
+            FLOAT32: 198 * 6 + 2 * commandVertices,
+            FIXED_ASCII_STRING: 198,
+            UINT8: 198 * 365 * 4,
+        });
+        expect(Object.fromEntries(labels)).toEqual({
+            header: 1,
+            skinNames: 1,
+            texCoords: 1,
+            texCoord: 307,
+            triangles: 1,
+            triangle: 634,
+            vertexIndices: 634,
+            texCoordIndices: 634,
+            frames: 1,
+            frame: 198,
+            scale: 198,
+            translate: 198,
+            name: 198,
+            vertices: 198,
+            vertex: 198 * 365,
+            glCommands: 1,
+            glCommand: commands + 1,
+        });
+        expect(events.filter((e) => e.operation === PersistenceOperation.SEEK)).toHaveLength(6);
+        expect(events.some((e) => e.error !== null || e.operation === PersistenceOperation.SKIP)).toBe(false);
+        expect(events[events.length - 1]!.operation).toBe(PersistenceOperation.CLOSE);
+        expect(events[events.length - 1]!.offset).toBe(320236);
+    });
+
+    it("given_smallModel_when_readingMonitored_then_labelsNestEachPart", () => {
+        // 1. Arrange
+        const labels: string[] = [];
+        const depths = new Map<number, number>();
+        const source = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(smallModel(1)), (e) => {
+            if (e.operation === PersistenceOperation.LABEL_START) {
+                const depth = e.parentLabelId < 0 ? 0 : depths.get(e.parentLabelId)! + 1;
+                depths.set(e.labelId, depth);
+                labels.push(
+                    "  ".repeat(depth) + String(e.labelName) + ":" + String(e.labelType) + "@" + String(e.offset),
+                );
+            }
+        });
+
+        // Action
+        new Md2Persistence().read(source, null, new Md2Mesh());
+
+        // Assert
+        expect(labels).toEqual([
+            "header:vsdk.toolkit.environment.geometry.surface.Md2Mesh@0",
+            "skinNames:java.lang.String[]@68",
+            "  skinName:java.lang.String@68",
+            "texCoords:vsdk.toolkit.common.linealAlgebra.Vector2Dd[]@132",
+            "  texCoord:vsdk.toolkit.common.linealAlgebra.Vector2Dd@132",
+            "  texCoord:vsdk.toolkit.common.linealAlgebra.Vector2Dd@136",
+            "triangles:int[][]@140",
+            "  triangle:int[][]@140",
+            "    vertexIndices:int[]@140",
+            "    texCoordIndices:int[]@146",
+            "frames:Md2Frame[]@152",
+            "  frame:Md2Frame@152",
+            "    scale:vsdk.toolkit.common.linealAlgebra.Vector3Dd@152",
+            "    translate:vsdk.toolkit.common.linealAlgebra.Vector3Dd@164",
+            "    name:java.lang.String@176",
+            "    vertices:vsdk.toolkit.common.linealAlgebra.Vector3Dd[]@192",
+            "      vertex:vsdk.toolkit.common.linealAlgebra.Vector3Dd@192",
+            "      vertex:vsdk.toolkit.common.linealAlgebra.Vector3Dd@196",
+            "glCommands:Md2GlCommand[]@200",
+            "  glCommand:Md2GlCommand@200",
+            "  glCommand:Md2GlCommand@228",
+            "  glCommand:Md2GlCommand@244",
+        ]);
     });
 
     it("given_smallModel_when_reading_then_decodesEachPart", () => {
