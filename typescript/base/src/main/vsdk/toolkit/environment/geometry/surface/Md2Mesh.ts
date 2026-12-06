@@ -42,6 +42,8 @@ export class Md2Mesh {
     public glCmdVertIndexStrip: Int32Array[] = [];
     public glCmdTexCoordsFan: Float32Array[] = [];
     public glCmdVertIndexFan: Int32Array[] = [];
+    /** One entry per OpenGL command, in the order of the file: true for a strip, false for a fan. */
+    public glCmdIsStrip: boolean[] = [];
     public texCoords: Float32Array | null = null;
     public triangles: number[][] | null = null;
     private aniInfos: _AnimationInfo[] = [];

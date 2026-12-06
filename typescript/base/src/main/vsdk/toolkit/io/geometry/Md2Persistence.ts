@@ -313,6 +313,7 @@ export class Md2Persistence {
             }
             (strip ? mesh.glCmdTexCoordsStrip : mesh.glCmdTexCoordsFan).push(texCoords);
             (strip ? mesh.glCmdVertIndexStrip : mesh.glCmdVertIndexFan).push(vertIndices);
+            mesh.glCmdIsStrip.push(strip);
             return true;
         });
     }

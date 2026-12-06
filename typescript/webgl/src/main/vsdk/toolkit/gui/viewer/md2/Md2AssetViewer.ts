@@ -1,10 +1,12 @@
 import {
     CameraControllerOrbiter,
     EOFException,
+    GuiViewerController,
     IOException,
     ImageProcessing,
     Md2Persistence,
     RGBImageUncompressed,
+    Vector3Dd,
     type Image,
     type PersistenceElement,
 } from "@vitral/base";
@@ -16,9 +18,11 @@ import { ViewerRendererConfigurationInteraction } from "../common/ViewerRenderer
 import { WebGLContextRecovery } from "../common/WebGLContextRecovery.js";
 import { MD2_ASSET_VIEWER_DESCRIPTOR } from "./Md2AssetViewerDescriptor.js";
 import { Md2ViewerAnimationController } from "./Md2ViewerAnimationController.js";
+import { Md2ViewerElementPath } from "./Md2ViewerElementPath.js";
 import { Md2ViewerKeyboardInteraction } from "./Md2ViewerKeyboardInteraction.js";
 import { Md2ViewerModel } from "./Md2ViewerModel.js";
 import { Md2ViewerMouseInteraction } from "./Md2ViewerMouseInteraction.js";
+import { Md2ViewerSelectionGeometry } from "./Md2ViewerSelectionGeometry.js";
 import { WebGLMd2ViewerRenderer } from "./WebGLMd2ViewerRenderer.js";
 
 /**
@@ -38,12 +42,25 @@ skin that cannot be decoded becomes a test pattern, and a model without a
 skin found is drawn without one.
 
 The escape key is left to the host.
+
+As a `GuiViewerController`, it shows the element of the model its host
+selects (the paths of `Md2ViewerElementPath`): a triangle or an OpenGL command
+is highlighted in red, the HUD describes it and labels its vertices, and the
+camera moves to center it, keeping its direction and distance; the orbit then
+turns around it. Selecting the whole model, or nothing, removes the highlight
+and centers the camera on the model again. A command that arrives while a
+file loads is applied when it is loaded.
 */
-export class Md2AssetViewer implements AssetViewer {
+export class Md2AssetViewer extends GuiViewerController implements AssetViewer {
     private static readonly TEXTURE_GAMMA_CORRECTION = 2.0;
     private static readonly SKIN_EXTENSIONS = ["jpg", "png", "pcx", "tga"];
+    private static readonly CAMERA_MOVE_MILLISECONDS = 250;
+    private static readonly CAMERA_MOVE_EPSILON = 1.0e-6;
+    /** The vertical of MD2 models, which the camera keeps upright while it moves to a selection. */
+    private static readonly MODEL_UP = new Vector3Dd(0, 0, 1);
 
     private readonly model = new Md2ViewerModel();
+    private readonly orbiter: CameraControllerOrbiter;
     private readonly cameraController: ViewerCameraInteraction;
     private readonly mouseInteraction: Md2ViewerMouseInteraction;
     private readonly keyboardInteraction: Md2ViewerKeyboardInteraction;
@@ -58,10 +75,15 @@ export class Md2AssetViewer implements AssetViewer {
     private repaintRequested = false;
     private disposed = false;
     private reportStatus: (message: string | null) => void = () => {};
+    private loaded = false;
+    private request: { elementName: string; type: string } | null = null;
+    private cameraMove: number | null = null;
 
     public constructor() {
+        super();
         const orbiter = new CameraControllerOrbiter(this.model.getCamera());
         orbiter.setDeltaMovement(10);
+        this.orbiter = orbiter;
         this.cameraController = new ViewerCameraInteraction(orbiter);
         this.mouseInteraction = new Md2ViewerMouseInteraction(this.cameraController);
         this.keyboardInteraction = new Md2ViewerKeyboardInteraction(
@@ -112,6 +134,9 @@ export class Md2AssetViewer implements AssetViewer {
     public async load(context: AssetViewerContext): Promise<void> {
         this.reportStatus = (message) => context.reportStatus(message);
         this.animationController.stop();
+        this.loaded = false;
+        this.request = null;
+        this.model.setSelection(null);
         context.reportStatus("Reading " + context.primaryName + " ...");
         const mesh = this.model.getMd2Mesh();
         let read: boolean;
@@ -146,13 +171,26 @@ export class Md2AssetViewer implements AssetViewer {
             await this.renderer.init(this.gl);
         }
         context.reportStatus(null);
+        this.loaded = true;
+        this.applyRequest();
         this.animationController.start(mesh, () => this.draw());
         this.canvas?.focus({ preventScroll: true });
         this.draw();
     }
 
+    public override selectElement(elementName: string, type: string): void {
+        this.request = { elementName, type };
+        this.applyRequest();
+    }
+
+    public override unselectAllElements(): void {
+        this.request = null;
+        this.applyRequest();
+    }
+
     public dispose(): void {
         this.disposed = true;
+        this.stopCameraMove();
         this.animationController.stop();
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
@@ -205,6 +243,91 @@ export class Md2AssetViewer implements AssetViewer {
             return pattern;
         } finally {
             element.close();
+        }
+    }
+
+    /** Shows the element of the last command of the host, once the model is loaded. */
+    private applyRequest(): void {
+        if (!this.loaded || this.disposed) {
+            return;
+        }
+        const request = this.request;
+        if (request === null || Md2ViewerElementPath.isRoot(request.elementName)) {
+            this.model.setSelection(null);
+            this.moveCameraTo(new Vector3Dd());
+            this.draw();
+            return;
+        }
+        const mesh = this.model.getMd2Mesh();
+        const selection = Md2ViewerElementPath.parse(request.elementName, request.type, mesh);
+        this.model.setSelection(selection);
+        const geometry = selection === null ? null : Md2ViewerSelectionGeometry.build(mesh, selection);
+        if (geometry !== null) {
+            this.moveCameraTo(geometry.center, geometry.normal);
+        }
+        this.draw();
+    }
+
+    /**
+    Moves the camera, keeping its distance to the point of interest, until it
+    looks at the target, which the orbit then turns around. With a facing
+    direction, it also turns around the target until it looks at it from that
+    side, against that direction; without one, it keeps its direction. The
+    camera is kept upright, with the vertical of the model up; looking along
+    it, the camera keeps the side it had.
+    */
+    private moveCameraTo(target: Vector3Dd, facing: Vector3Dd | null = null): void {
+        this.stopCameraMove();
+        const camera = this.model.getCamera();
+        const fromFocus = this.orbiter.getPointOfInterest();
+        const fromPosition = new Vector3Dd(camera.getPosition());
+        const distance = fromPosition.distance(fromFocus);
+        if (distance < Md2AssetViewer.CAMERA_MOVE_EPSILON) {
+            return;
+        }
+        const fromDirection = fromPosition.subtract(fromFocus).multiply(1 / distance);
+        const toDirection = facing ?? fromDirection;
+        const angle = Math.acos(Math.max(-1, Math.min(1, fromDirection.dotProduct(toDirection))));
+        const shift = target.subtract(fromFocus);
+        if (shift.length() < Md2AssetViewer.CAMERA_MOVE_EPSILON && angle < Md2AssetViewer.CAMERA_MOVE_EPSILON) {
+            return;
+        }
+        const turn = Md2AssetViewer.turnAxis(fromDirection, toDirection);
+        const start = performance.now();
+        const step = (now: number): void => {
+            const s = Math.min(1, (now - start) / Md2AssetViewer.CAMERA_MOVE_MILLISECONDS);
+            const eased = s * (2 - s);
+            const focus = fromFocus.add(shift.multiply(eased));
+            const direction = fromDirection
+                .multiply(Math.cos(eased * angle))
+                .add(turn.multiply(Math.sin(eased * angle)));
+            camera.setPosition(focus.add(direction.multiply(distance)));
+            camera.setFocusedPositionMaintainingOrthogonality(focus);
+            camera.setUpMaintainingOrthogonality(Md2AssetViewer.MODEL_UP);
+            this.orbiter.setPointOfInterest(focus);
+            this.cameraMove = s < 1 ? requestAnimationFrame(step) : null;
+            this.draw();
+        };
+        this.cameraMove = requestAnimationFrame(step);
+    }
+
+    /**
+    @return the unit vector perpendicular to `from`, in the plane of `from`
+    and `to`, toward `to`; any perpendicular one when they are parallel
+    */
+    private static turnAxis(from: Vector3Dd, to: Vector3Dd): Vector3Dd {
+        const toward = to.subtract(from.multiply(from.dotProduct(to)));
+        if (toward.length() > Md2AssetViewer.CAMERA_MOVE_EPSILON) {
+            return toward.normalized();
+        }
+        const axis = Math.abs(from.x()) < 0.9 ? new Vector3Dd(1, 0, 0) : new Vector3Dd(0, 1, 0);
+        return from.crossProduct(axis).normalized();
+    }
+
+    private stopCameraMove(): void {
+        if (this.cameraMove !== null) {
+            cancelAnimationFrame(this.cameraMove);
+            this.cameraMove = null;
         }
     }
 

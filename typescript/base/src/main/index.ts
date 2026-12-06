@@ -730,6 +730,7 @@ export { KeyEvent } from "./vsdk/toolkit/gui/KeyEvent.js";
 export { MouseEvent } from "./vsdk/toolkit/gui/MouseEvent.js";
 export { CommandListener } from "./vsdk/toolkit/gui/CommandListener.js";
 export { Controller } from "./vsdk/toolkit/gui/Controller.js";
+export { GuiViewerController } from "./vsdk/toolkit/gui/controllers/GuiViewerController.js";
 export { CameraController } from "./vsdk/toolkit/gui/CameraController.js";
 export { CameraControllerAquynza } from "./vsdk/toolkit/gui/CameraControllerAquynza.js";
 export { CameraControllerOrbiter } from "./vsdk/toolkit/gui/CameraControllerOrbiter.js";

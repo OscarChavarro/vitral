@@ -1,0 +1,34 @@
+import { Controller } from "../Controller.js";
+
+/**
+The commands a host application sends to a viewer about the elements of the
+file the viewer shows: when the user selects an element in a view of the host
+(a tree of the structure of the file, a view of its bytes), the host tells the
+viewer, which may highlight it, describe it and center its camera on it.
+
+Every method does nothing by default, so a host may send any command to any
+viewer, and a viewer overrides only the commands it understands. In Java this
+is an interface with default methods; TypeScript interfaces cannot carry
+bodies, so here it is an abstract class that viewers extend.
+
+Elements are named by paths of segments separated by dots, from the root of
+the file to the element, with the index of an element of an array between
+brackets, such as `"md2.triangles.triangle[66]"`. The first segment is the
+format of the file. Each viewer documents the paths it understands, and
+ignores the others.
+
+A host may send commands before the viewer has loaded its file: the viewer
+keeps the last one and applies it when the file is loaded.
+*/
+export abstract class GuiViewerController extends Controller {
+    /**
+    @param _elementName the path of the element the user selected, such as
+    `"md2.glCommands.glCommand[5]"`
+    @param _type the type of the element as the host knows it, such as
+    `"Md2GlCommand"` or `"int[][]"`
+    */
+    public selectElement(_elementName: string, _type: string): void {}
+
+    /** The user selected nothing, or the whole file. */
+    public unselectAllElements(): void {}
+}

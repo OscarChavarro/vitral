@@ -1,6 +1,6 @@
 # GUI controllers plan: `GuiViewerController`
 
-Status: **planned, not started**. This plan starts only after the agent that is changing Vitral now has finished and the user has committed those changes.
+Status: **done** for TypeScript (steps 1–11). The webgl workspace has no test runner, so `Md2ViewerElementPath` and `Md2ViewerSelectionGeometry` were checked in the browser (hexViewer) instead of with tests. Section 6 is left for later plans.
 
 This plan covers the Vitral part. The hexViewer part (how the selections of its overlay tree and hex viewer become calls to the viewer) is in `hexViewer/doc/guiControllersPlan.md`.
 

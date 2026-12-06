@@ -43,6 +43,17 @@ A host can also import a viewer directly through the package export `@vitral/web
 
 A new viewer goes in `viewer/<format>/`, with a descriptor module, a module exporting its `AssetViewerModule`, and an entry in the registry. Helpers shared by viewers go in `viewer/common/` (`ViewerCameraInteraction`, `ViewerRendererConfigurationInteraction`, `WebKeyEventConversion`, `WebGLContextRecovery`).
 
+## GUI viewer controller
+
+A viewer that can show an element of its file on request extends `GuiViewerController` (`base/src/main/vsdk/toolkit/gui/controllers/GuiViewerController.ts`, exported by `@vitral/base`). It is a `Controller` with two methods that do nothing by default, so a viewer overrides only what it understands and ignores the rest:
+
+| Method | Meaning |
+|---|---|
+| `selectElement(elementName, type)` | Show one element of the file. `elementName` is an **element path**; `type` is the data type of the element as the host knows it (for example `Md2GlCommand`, `int[][]`, `uint16`) |
+| `unselectAllElements()` | Show no element: the host selected the whole file, or nothing |
+
+An element path names an element from the root of the file: segments joined by dots, the first one the name of the format (`md2`), and `[k]` after the segment of an element of an array. A viewer accepts the paths of the elements it can show and ignores any other one, which leaves it as an unselected view. Each viewer lists the paths it understands. A host checks `viewer instanceof GuiViewerController` and, when it is one, sends it the element the user selects elsewhere (a tree of the structure of the file, a hex dump).
+
 ## MD2 viewer
 
 `Md2AssetViewer` (`viewer/md2/`) comes from `java/testsuite/Jogl4Examples/MD2Example`:
@@ -50,6 +61,16 @@ A new viewer goes in `viewer/<format>/`, with a descriptor module, a module expo
 - Reads the model with `Md2Persistence.read(context.primary, null, mesh)`; a file that is not an MD2 of version 8 is an error.
 - Skin: asks `companions.open("skin", candidates)` with each skin name of the header (its file name, then the same base name with `jpg`, `png`, `pcx`, `tga`) and then the base name of the model with those extensions. The bytes are decoded with `WebImagePersistence.importRGBFromBytes(bytes, mediaType, name)`, whose media type comes from the first bytes, and corrected with a gamma of 2. A skin that cannot be decoded becomes a 64x64 test pattern; no skin found draws the model without one.
 - Draws on a WebGL2 canvas: the mesh lit by the first light, the three lights as billboards, and a HUD with the animation and the object the XYZ keys move.
+- Is a `GuiViewerController`. It understands these element paths (the long form, with the name of each element, and the short one):
+
+  | Path | Shows |
+  |---|---|
+  | `md2` | Nothing selected (as `unselectAllElements`) |
+  | `md2.triangles.triangle[k]`, `md2.triangles[k]` | Triangle `k`; also from a path below it |
+  | `md2.triangles.triangle[k].vertexIndices.indices[j]`, `....texCoordIndices.indices[j]` | Triangle `k`, with corner `j` (0 to 2) emphasized |
+  | `md2.glCommands.glCommand[k]`, `md2.glCommands[k]` | GL command `k` (a triangle strip or fan, in file order, `Md2Mesh.glCmdIsStrip`); also from a path below it |
+
+  Any other path, and an index out of range (such as the terminator of the GL commands), selects nothing. The selected element is drawn in the pose being shown: its triangles in translucent red and its edges in red where they are visible and, while it is selected, the surface of the model at 80% opacity over a first pass of the element in red, so the parts the model hides show through it. The HUD adds a strip at the bottom that describes it (`triangle 66 · vertices 46, 41, 47 · texture coordinates 54, 55, 57`) and a label at each vertex: for a triangle, its vertex index and its texture coordinate index (`v 46 · t 54`, red for the emphasized corner); for a strip or fan of at most 16 vertices, the position and vertex index of each one (`2: v 17`). In 250 ms the camera moves to the center of the element and turns around it, keeping its distance, until it looks at the element from the front: along the normal of its triangles (the sum of their face normals weighted by their areas, each turned to the side of the vertex normals of the model). It stays upright, with the vertical of the model (z) up, and the orbiter turns around the center. Unselecting moves it back to the origin, keeping its direction. A selection that arrives before the model is loaded is applied when it is.
 - Keys: `1`/`2` previous and next animation, `3`/`4` cycle the object (camera, lights), `x`/`X`/`y`/`Y`/`z`/`Z` move the selected light, `I` prints the renderer configuration; the other keys go to the camera controller and to the renderer configuration controller (F1..F10). Mouse: orbit, wheel to zoom.
 
 The testsuite `WebGLExamples/MD2Example` is a host of it: it opens the URL of its dialog with `WebPersistenceElement.open(new HttpRangeByteSource(url))`, resolves companions as URLs next to the model (or the texture URL of the dialog), and turns `Escape` into its `deactivate` output.

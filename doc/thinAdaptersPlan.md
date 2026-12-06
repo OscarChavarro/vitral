@@ -166,13 +166,10 @@ gizmo (part of stage 4) are painted into a `Gizmo3DDrawList` by
 `CameraVolumePainter`, `BoundingBoxPainter`, `MatrixAxesPainter` and
 `gizmo.LightGizmo3DPainter`; the line renderers draw such a list with
 `drawLineList` (`Jogl2Gizmo3DDrawListRenderer.drawWithCurrentMatrices` in
-`jogl2`). The remaining line sets of the list above are still in their
-adapters.
-
-The rest of stage 3 is done in the four ports too: `PolyhedralBoundedSolidDebugPainter`
-(with points in `Gizmo3DDrawList`), `Polygon2DPainter`, `Md2FrameBuilder`
-and the arrow mesh of `GeometryTessellator`; `Jogl4ViewportWindow` was
-already thin.
+`jogl2`). The other line sets of the list above are built by
+`PolyhedralBoundedSolidDebugPainter` (with points in `Gizmo3DDrawList`),
+`Polygon2DPainter`, `Md2FrameBuilder` and the arrow mesh of
+`GeometryTessellator`; `Jogl4ViewportWindow` was already thin.
 
 ### 4. Geometry built for presentation
 
@@ -231,7 +228,7 @@ Done in the four ports: `DialogFormLayout`, `LabelImageComposer` and
 `Gtk4TreeView` and the HTML dialog host). Kept: the form building of
 `XtDialogHost` and `Gtk4DialogHost`, which accept tree and action elements
 that `DialogFormLayout.flattenFormElements` rejects; `XtTextEncoding` and
-`XlibColorPalette` (cpp only, no Java reference).
+`XlibColorPalette` (only in the C++ ports, with no Java reference).
 
 ### 8. Fixtures
 

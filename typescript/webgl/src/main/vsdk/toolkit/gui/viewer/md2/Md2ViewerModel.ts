@@ -1,10 +1,11 @@
 import { Camera, ColorRgb, Md2Mesh, PointLight, RendererConfiguration, Vector3Dd, type Light } from "@vitral/base";
+import type { Md2ViewerSelection } from "./Md2ViewerSelection.js";
 
 /**
 The state of `Md2AssetViewer`: the MD2 mesh, the camera looking at it from a
 hundred units along -Y, three white point lights, the renderer configuration
-the quality keys edit, and the index of the object the XYZ keys move (-1 for
-the camera).
+the quality keys edit, the index of the object the XYZ keys move (-1 for
+the camera), and the element of the model the host selected.
 
 It comes from the model of `java/testsuite/Jogl4Examples/MD2Example`
 (`DebuggerModel`), without the fields that program keeps unused.
@@ -15,6 +16,7 @@ export class Md2ViewerModel {
     private readonly qualitySelection: RendererConfiguration;
     private readonly md2Mesh: Md2Mesh;
     private selectedObject = -1;
+    private selection: Md2ViewerSelection | null = null;
 
     public constructor() {
         this.md2Mesh = new Md2Mesh();
@@ -52,5 +54,13 @@ export class Md2ViewerModel {
 
     public setSelectedObject(selectedObject: number): void {
         this.selectedObject = selectedObject;
+    }
+
+    public getSelection(): Md2ViewerSelection | null {
+        return this.selection;
+    }
+
+    public setSelection(selection: Md2ViewerSelection | null): void {
+        this.selection = selection;
     }
 }
