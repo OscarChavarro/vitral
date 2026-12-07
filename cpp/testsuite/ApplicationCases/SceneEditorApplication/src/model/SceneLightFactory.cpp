@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
 #include "vsdk/toolkit/gui/viewport/ViewportSet.h"
 #include "model/SceneLightFactory.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 namespace {
 /// Random positions keep this fraction of the viewport as margin, so the
@@ -126,7 +127,7 @@ Vector3Dd SceneLightFactory::pointInFrustum(Camera* camera, double u,
     // std::floor(v + 0.5) mimics Java's Math.round
     int x = (int)std::floor(width * (0.5 + u) + 0.5);
     int y = (int)std::floor(height * (0.5 - v) - 1 + 0.5);
-    Ray ray = camera->generateRay(x, y);
+    Ray ray = CameraRaySampler(*camera).generateRay(x, y);
     Vector3Dd front = camera->getFront().normalized();
     double alongFront = ray.getDirection().dotProduct(front);
 

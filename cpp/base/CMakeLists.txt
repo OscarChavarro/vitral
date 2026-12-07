@@ -237,6 +237,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorProducer.cpp
     src/main/vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorConsumer.cpp
     src/main/vsdk/toolkit/environment/camera/Camera.cpp
+    src/main/vsdk/toolkit/environment/camera/CameraRaySampler.cpp
     src/main/vsdk/toolkit/environment/background/SimpleBackground.cpp
     src/main/vsdk/toolkit/environment/light/Light.cpp
     src/main/vsdk/toolkit/environment/light/AmbientLight.cpp
@@ -803,6 +804,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest.cpp
     src/test/vsdk/toolkit/environment/background/FixedBackgroundTest.cpp
     src/test/vsdk/toolkit/environment/camera/CameraProjectionTest.cpp
+    src/test/vsdk/toolkit/environment/camera/CameraRaySamplerTest.cpp
     src/test/vsdk/toolkit/environment/camera/CameraTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/ParametricCurveTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp

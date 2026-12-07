@@ -10,6 +10,7 @@
 #include "model/selection/LightPicker.h"
 #include "model/selection/ScenePicker.h"
 #include "model/selection/SelectionSet.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 ScenePicker::ScenePicker(Scene* scene) : scene(scene)
 {
@@ -21,7 +22,7 @@ Ray ScenePicker::selectObjectWithMouse(int x, int y, bool composite)
     SimpleBody* gi;
 
     camera->updateVectors();
-    Ray r = camera->generateRay(x, y);
+    Ray r = CameraRaySampler(*camera).generateRay(x, y);
 
     Ray selectedRay = Ray::copyOf(r);
 
