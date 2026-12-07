@@ -6,7 +6,7 @@
 #include "io/NdjsonFilePersistenceEventSink.h"
 
 NdjsonFilePersistenceEventSink::NdjsonFilePersistenceEventSink():
-    out(NULL), buffer(CAPACITY), written(0)
+    out(NULL), buffer(CAPACITY), writtenCount(0)
 {
 }
 
@@ -42,7 +42,7 @@ NdjsonFilePersistenceEventSink::drain()
             String line = event.toJson();
             fwrite(line.c_str(), 1, (size_t)line.length(), out);
             fputc('\n', out);
-            written++;
+            writtenCount++;
         }
     }
 }
@@ -60,5 +60,5 @@ NdjsonFilePersistenceEventSink::close()
 long
 NdjsonFilePersistenceEventSink::getWrittenCount() const
 {
-    return written;
+    return writtenCount;
 }

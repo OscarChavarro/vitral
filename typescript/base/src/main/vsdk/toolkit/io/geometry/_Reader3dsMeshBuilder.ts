@@ -1,7 +1,7 @@
-import { IOException } from "@vitral/base/java/io/IOException";
-import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMesh";
-import type { SimpleMaterial } from "@vitral/base/vsdk/toolkit/environment/material/SimpleMaterial";
-import type { Image } from "@vitral/base/vsdk/toolkit/media/Image";
+import { IOException } from "../../../../java/io/IOException.js";
+import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
+import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
+import type { Image } from "../../media/Image.js";
 import { _Reader3dsChunk } from "./_Reader3dsChunk.js";
 import type { _Reader3dsMaterialLibrary } from "./_Reader3dsMaterialLibrary.js";
 import { _Reader3dsMaterialMapping } from "./_Reader3dsMaterialMapping.js";
@@ -12,6 +12,10 @@ triangle mesh of a `_Reader3dsChunk.ID_TRIANGLE_MESH` chunk: its vertices,
 texture coordinates, triangles and the materials of its triangles.
 */
 export class _Reader3dsMeshBuilder {
+    private static readonly TRIANGLE_MESH = "vsdk.toolkit.environment.geometry.surface.TriangleMesh";
+    private static readonly VECTOR_3D = "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
+    private static readonly VECTOR_2D = "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
+
     private positions: Float64Array = new Float64Array(0);
     private uvs: Float64Array = new Float64Array(0);
     private triangles: Int32Array = new Int32Array(0);
@@ -22,33 +26,57 @@ export class _Reader3dsMeshBuilder {
     public static read(meshChunk: _Reader3dsChunk, materials: _Reader3dsMaterialLibrary): TriangleMesh {
         const builder = new _Reader3dsMeshBuilder();
 
-        while (meshChunk.hasSubChunk()) {
-            const chunk = meshChunk.nextSubChunk();
-            switch (chunk.id) {
-                case _Reader3dsChunk.ID_VERTEX_LIST:
-                    builder.positions = _Reader3dsMeshBuilder.readFloats(chunk, 3);
-                    break;
-                case _Reader3dsChunk.ID_MAP_LIST:
-                    builder.uvs = _Reader3dsMeshBuilder.readFloats(chunk, 2);
-                    break;
-                case _Reader3dsChunk.ID_TRIANGLE_LIST:
-                    builder.readTriangleList(chunk);
-                    break;
-                default:
-                    break;
-            }
-        }
+        _Reader3dsChunk.labeled(meshChunk.data, _Reader3dsMeshBuilder.TRIANGLE_MESH, "triangleMesh", () =>
+            meshChunk.readSubChunks((chunk) => {
+                switch (chunk.id) {
+                    case _Reader3dsChunk.ID_VERTEX_LIST:
+                        builder.positions = _Reader3dsMeshBuilder.readVertices(chunk);
+                        break;
+                    case _Reader3dsChunk.ID_MAP_LIST:
+                        builder.uvs = _Reader3dsMeshBuilder.readTexCoords(chunk);
+                        break;
+                    case _Reader3dsChunk.ID_TRIANGLE_LIST:
+                        builder.readTriangleList(chunk);
+                        break;
+                    default:
+                        break;
+                }
+            }),
+        );
         return builder.build(materials);
     }
 
-    /** A count, and that many tuples of the given size. */
-    private static readFloats(chunk: _Reader3dsChunk, size: number): Float64Array {
-        const values = new Float64Array(size * chunk.readWord());
+    /** A count, and that many vertices of three coordinates. */
+    private static readVertices(chunk: _Reader3dsChunk): Float64Array {
+        const data = chunk.data;
+        return _Reader3dsChunk.labeled(data, _Reader3dsMeshBuilder.VECTOR_3D + "[]", "vertices", () => {
+            const count = data.readUInt16LE();
+            const positions = new Float64Array(3 * count);
+            for (let i = 0; i < count; i++) {
+                _Reader3dsChunk.labeled(data, _Reader3dsMeshBuilder.VECTOR_3D, "vertex", () => {
+                    positions[3 * i] = data.readFloat32LE();
+                    positions[3 * i + 1] = data.readFloat32LE();
+                    positions[3 * i + 2] = data.readFloat32LE();
+                });
+            }
+            return positions;
+        });
+    }
 
-        for (let i = 0; i < values.length; i++) {
-            values[i] = chunk.readFloat();
-        }
-        return values;
+    /** A count, and that many texture coordinates (u, v). */
+    private static readTexCoords(chunk: _Reader3dsChunk): Float64Array {
+        const data = chunk.data;
+        return _Reader3dsChunk.labeled(data, _Reader3dsMeshBuilder.VECTOR_2D + "[]", "texCoords", () => {
+            const count = data.readUInt16LE();
+            const uvs = new Float64Array(2 * count);
+            for (let i = 0; i < count; i++) {
+                _Reader3dsChunk.labeled(data, _Reader3dsMeshBuilder.VECTOR_2D, "texCoord", () => {
+                    uvs[2 * i] = data.readFloat32LE();
+                    uvs[2 * i + 1] = data.readFloat32LE();
+                });
+            }
+            return uvs;
+        });
     }
 
     /**
@@ -56,19 +84,24 @@ export class _Reader3dsMeshBuilder {
     which is ignored) and the sub-chunks that give the material of the faces.
     */
     private readTriangleList(chunk: _Reader3dsChunk): void {
-        this.triangles = new Int32Array(3 * chunk.readWord());
-        for (let i = 0; i < this.triangles.length; i += 3) {
-            this.triangles[i] = chunk.readWord();
-            this.triangles[i + 1] = chunk.readWord();
-            this.triangles[i + 2] = chunk.readWord();
-            chunk.readWord();
-        }
-        while (chunk.hasSubChunk()) {
-            const subChunk = chunk.nextSubChunk();
-            if (subChunk.id === _Reader3dsChunk.ID_MATERIAL_MAPPING_TABLE) {
-                this.mappings.push(_Reader3dsMaterialMapping.read(subChunk));
+        const data = chunk.data;
+        _Reader3dsChunk.labeled(data, "int[][]", "faces", () => {
+            const count = data.readUInt16LE();
+            this.triangles = new Int32Array(3 * count);
+            for (let i = 0; i < count; i++) {
+                _Reader3dsChunk.labeled(data, "int[]", "face", () => {
+                    this.triangles[3 * i] = data.readUInt16LE();
+                    this.triangles[3 * i + 1] = data.readUInt16LE();
+                    this.triangles[3 * i + 2] = data.readUInt16LE();
+                    data.readUInt16LE();
+                });
             }
-        }
+            chunk.readSubChunks((subChunk) => {
+                if (subChunk.id === _Reader3dsChunk.ID_MATERIAL_MAPPING_TABLE) {
+                    this.mappings.push(_Reader3dsMaterialMapping.read(subChunk));
+                }
+            });
+        });
     }
 
     private build(materials: _Reader3dsMaterialLibrary): TriangleMesh {

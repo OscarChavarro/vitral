@@ -44,14 +44,14 @@ class Md2FrameBuilderInterpolation {
     public readonly positions: Float32Array;
     public readonly normals: Float32Array;
     public readonly uvs: Float32Array;
-    private n = 0;
+    private addedVertexCount = 0;
 
     public constructor(
         private readonly verts: Float32Array,
         private readonly nextVerts: Float32Array,
         private readonly normalIdx: Int16Array,
         private readonly nextNormalIdx: Int16Array,
-        private readonly t: number,
+        private readonly interpolationFactor: number,
         vertexCount: number,
     ) {
         this.positions = new Float32Array(vertexCount * 3);
@@ -64,19 +64,19 @@ class Md2FrameBuilderInterpolation {
         const vi3 = vIndex * 3;
         const normal = Md2Mesh.anorms[this.normalIdx[vIndex]!]!;
         const normalN = Md2Mesh.anorms[this.nextNormalIdx[vIndex]!]!;
-        const n = this.n;
+        const n = this.addedVertexCount;
 
         for (let k = 0; k < 3; k++) {
             const a = this.verts[vi3 + k]!;
             const b = this.nextVerts[vi3 + k]!;
-            this.positions[n * 3 + k] = f(a + f(this.t * f(b - a)));
+            this.positions[n * 3 + k] = f(a + f(this.interpolationFactor * f(b - a)));
             const na = f(normal[k]!);
             const nb = f(normalN[k]!);
-            this.normals[n * 3 + k] = f(na + f(this.t * f(nb - na)));
+            this.normals[n * 3 + k] = f(na + f(this.interpolationFactor * f(nb - na)));
         }
         this.uvs[n * 2] = u;
         this.uvs[n * 2 + 1] = f(1.0 - v);
-        this.n++;
+        this.addedVertexCount++;
     }
 }
 

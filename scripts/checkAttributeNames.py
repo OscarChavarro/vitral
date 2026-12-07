@@ -178,6 +178,8 @@ ACCESSOR_EXEMPTIONS = {
     # Read-only view of the sample buffer (Java asReadOnlyBuffer, C++
     # data()); turboc returns the raw pointer.
     "NormalMapTexture:getFloatSamples",
+    # Alias: the same width serves as line width and as point size.
+    "Gizmo3DDrawList:getPointSize",
 }
 GETTER_PATTERNS = {
     "java": re.compile(r"\b(?:public|protected)\s+[\w<>\[\],.? ]+\s+(get\w+)\s*\(\s*\)\s*\{\s*return\s+(?:this\.)?(\w+)\s*;\s*\}", re.S),

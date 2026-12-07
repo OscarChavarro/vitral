@@ -167,25 +167,25 @@ public final class Md2FrameBuilder
         private final float[] nextVerts;
         private final short[] normalIdx;
         private final short[] nextNormalIdx;
-        private final float t;
+        private final float interpolationFactor;
         private final float[] positions;
         private final float[] normals;
         private final float[] uvs;
-        private int n;
+        private int addedVertexCount;
 
         private Interpolation(float[] verts, float[] nextVerts,
                               short[] normalIdx, short[] nextNormalIdx,
-                              float t, int vertexCount)
+                              float interpolationFactor, int vertexCount)
         {
             this.verts = verts;
             this.nextVerts = nextVerts;
             this.normalIdx = normalIdx;
             this.nextNormalIdx = nextNormalIdx;
-            this.t = t;
+            this.interpolationFactor = interpolationFactor;
             this.positions = new float[vertexCount * 3];
             this.normals = new float[vertexCount * 3];
             this.uvs = new float[vertexCount * 2];
-            this.n = 0;
+            this.addedVertexCount = 0;
         }
 
         private void add(int vIndex, float u, float v)
@@ -195,13 +195,14 @@ public final class Md2FrameBuilder
             float[] normalN = Md2Mesh.anorms[nextNormalIdx[vIndex]];
 
             for ( int k = 0; k < 3; k++ ) {
-                positions[n * 3 + k] = verts[vi3 + k] +
-                    t * (nextVerts[vi3 + k] - verts[vi3 + k]);
-                normals[n * 3 + k] = normal[k] + t * (normalN[k] - normal[k]);
+                positions[addedVertexCount * 3 + k] = verts[vi3 + k] +
+                    interpolationFactor * (nextVerts[vi3 + k] - verts[vi3 + k]);
+                normals[addedVertexCount * 3 + k] = normal[k] +
+                    interpolationFactor * (normalN[k] - normal[k]);
             }
-            uvs[n * 2] = u;
-            uvs[n * 2 + 1] = 1.0f - v;
-            n++;
+            uvs[addedVertexCount * 2] = u;
+            uvs[addedVertexCount * 2 + 1] = 1.0f - v;
+            addedVertexCount++;
         }
     }
 }

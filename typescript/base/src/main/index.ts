@@ -735,6 +735,7 @@ export type { ObjResourceProvider } from "./vsdk/toolkit/io/geometry/ObjResource
 export { ReaderMitScene } from "./vsdk/toolkit/io/geometry/ReaderMitScene.js";
 export type { MitSceneResourceProvider } from "./vsdk/toolkit/io/geometry/MitSceneResourceProvider.js";
 export { Md2Persistence } from "./vsdk/toolkit/io/geometry/Md2Persistence.js";
+export { Reader3ds } from "./vsdk/toolkit/io/geometry/Reader3ds.js";
 export { AnimationEvent } from "./vsdk/toolkit/animation/AnimationEvent.js";
 export { AnimationListener } from "./vsdk/toolkit/animation/AnimationListener.js";
 export { AnimationEventGenerator } from "./vsdk/toolkit/animation/AnimationEventGenerator.js";

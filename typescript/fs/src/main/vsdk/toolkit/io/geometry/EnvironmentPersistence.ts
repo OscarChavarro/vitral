@@ -9,7 +9,6 @@ import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleS
 import { File } from "../../../../java/io/File.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { ReaderObj } from "./ReaderObj.js";
-import { FileInputStream } from "../../../../java/io/FileInputStream.js";
 import { Reader3ds } from "./Reader3ds.js";
 import { ReaderAse } from "./ReaderAse.js";
 import { ReaderBinNeedForSpeed } from "./ReaderBinNeedForSpeed.js";
@@ -31,10 +30,14 @@ export class EnvironmentPersistence extends FilePersistenceElement {
         if (type === "obj") {
             ReaderObj.importEnvironment(inSceneFileFd, inoutScene);
         } else if (type === "3ds") {
-            const is = new FileInputStream(inSceneFileFd);
             const pathname = inSceneFileFd.getParentFile()!.getAbsolutePath().toString();
             const sourcename = inSceneFileFd.getName().toString();
-            Reader3ds.importEnvironment(is, pathname, sourcename, inoutScene);
+            const source = FilePersistenceElement.open(inSceneFileFd);
+            try {
+                Reader3ds.importEnvironment(source, pathname, sourcename, inoutScene);
+            } finally {
+                source.close();
+            }
         } else if (type === "gts") {
             ReaderGts.importEnvironment(inSceneFileFd, inoutScene);
         } else if (type === "ase") {

@@ -130,9 +130,9 @@ Md2FrameBuilder::Interpolation::Interpolation(
     const java::ArrayList<float>& verts,
     const java::ArrayList<float>& nextVerts,
     const java::ArrayList<short>& normalIdx,
-    const java::ArrayList<short>& nextNormalIdx, float t, int vertexCount)
+    const java::ArrayList<short>& nextNormalIdx, float interpolationFactor, int vertexCount)
     : verts(verts), nextVerts(nextVerts), normalIdx(normalIdx),
-      nextNormalIdx(nextNormalIdx), t(t), positions(), normals(), uvs()
+      nextNormalIdx(nextNormalIdx), interpolationFactor(interpolationFactor), positions(), normals(), uvs()
 {
     positions.ensureCapacity(vertexCount * 3);
     normals.ensureCapacity(vertexCount * 3);
@@ -147,8 +147,8 @@ void Md2FrameBuilder::Interpolation::add(int vIndex, float u, float v)
 
     for ( int k = 0; k < 3; k++ ) {
         positions.add(verts.get(vi3 + k) +
-            t * (nextVerts.get(vi3 + k) - verts.get(vi3 + k)));
-        normals.add(normal[k] + t * (normalN[k] - normal[k]));
+            interpolationFactor * (nextVerts.get(vi3 + k) - verts.get(vi3 + k)));
+        normals.add(normal[k] + interpolationFactor * (normalN[k] - normal[k]));
     }
     uvs.add(u);
     uvs.add(1.0f - v);

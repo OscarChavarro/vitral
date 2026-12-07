@@ -1,11 +1,16 @@
 import type { Camera } from "@vitral/base";
 import { WebGLColoredPrimitiveRenderer } from "../../../render/webgl/WebGLColoredPrimitiveRenderer.js";
-import type { Md2ViewerSelectionGeometry } from "./Md2ViewerSelectionGeometry.js";
+
+/** The selected triangles and their edges, in world coordinates: three and two vertices of x, y, z each. */
+export interface ViewerSelectionPrimitives {
+    readonly triangles: Float32Array;
+    readonly edges: Float32Array;
+}
 
 /**
-Draws the selection of `Md2AssetViewer` in two passes around the model, which
-`WebGLMd2ViewerRenderer` draws between them with an opacity of
-{@link SURFACE_OPACITY}:
+Draws the selection of a viewer (`Md2AssetViewer`, `MeshAssetViewer`) in two
+passes around the model, which the renderer of the viewer draws between them
+with an opacity of {@link SURFACE_OPACITY}:
 
 - {@link drawUnderlay}, before the model: the triangles in red and their
   edges, which the translucent model lets through where it hides them. They
@@ -16,15 +21,15 @@ Draws the selection of `Md2AssetViewer` in two passes around the model, which
 - {@link draw}, after the model: the triangles in translucent red and their
   edges, where they are visible.
 
-The selection has no depth bias of its own: `WebGLMd2MeshRenderer` pushes the
-surface of the model back with a polygon offset, so the selected triangles,
+The selection has no depth bias of its own: the renderer of the model pushes
+its surface back with a polygon offset, so the selected triangles,
 which have the same vertices, pass a `LEQUAL` test where they are visible and
 fail it where the model hides them. A bias in normalized device coordinates
 would not do: with the near plane of the viewer (0.05) and the camera about
 100 units away, 0.0002 of depth is about 20 units, which brought triangles
 hidden by the model in front of it.
 */
-export class WebGLMd2ViewerSelectionRenderer {
+export class WebGLViewerSelectionRenderer {
     /** The opacity of the surface of the model while an element is selected. */
     public static readonly SURFACE_OPACITY = 0.8;
 
@@ -43,9 +48,9 @@ export class WebGLMd2ViewerSelectionRenderer {
     public static async drawUnderlay(
         gl: WebGL2RenderingContext,
         camera: Camera,
-        geometry: Md2ViewerSelectionGeometry,
+        geometry: ViewerSelectionPrimitives,
     ): Promise<void> {
-        const self = WebGLMd2ViewerSelectionRenderer;
+        const self = WebGLViewerSelectionRenderer;
         gl.enable(gl.DEPTH_TEST);
         gl.depthFunc(gl.LESS);
         gl.depthMask(true);
@@ -61,9 +66,9 @@ export class WebGLMd2ViewerSelectionRenderer {
     public static async draw(
         gl: WebGL2RenderingContext,
         camera: Camera,
-        geometry: Md2ViewerSelectionGeometry,
+        geometry: ViewerSelectionPrimitives,
     ): Promise<void> {
-        const self = WebGLMd2ViewerSelectionRenderer;
+        const self = WebGLViewerSelectionRenderer;
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.disable(gl.CULL_FACE);
@@ -80,7 +85,7 @@ export class WebGLMd2ViewerSelectionRenderer {
     /** Makes the surface drawn next translucent, with an opacity of {@link SURFACE_OPACITY}. */
     public static beginTranslucentSurface(gl: WebGL2RenderingContext): void {
         gl.enable(gl.BLEND);
-        gl.blendColor(0, 0, 0, WebGLMd2ViewerSelectionRenderer.SURFACE_OPACITY);
+        gl.blendColor(0, 0, 0, WebGLViewerSelectionRenderer.SURFACE_OPACITY);
         gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
     }
 
@@ -92,11 +97,11 @@ export class WebGLMd2ViewerSelectionRenderer {
     private static async drawTriangles(
         gl: WebGL2RenderingContext,
         camera: Camera,
-        geometry: Md2ViewerSelectionGeometry,
+        geometry: ViewerSelectionPrimitives,
         fill: readonly number[],
         edge: readonly number[],
     ): Promise<void> {
-        const self = WebGLMd2ViewerSelectionRenderer;
+        const self = WebGLViewerSelectionRenderer;
         const mvp = camera.calculateProjectionMatrix();
         await WebGLColoredPrimitiveRenderer.draw(
             gl,

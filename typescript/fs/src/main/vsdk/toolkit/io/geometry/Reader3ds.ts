@@ -9,95 +9,61 @@
 //=     alt.3d and alt.3d-studio (usenet lists), revision 0.93, january     =
 //=     1997.                                                               =
 
-import { IOException } from "@vitral/base/java/io/IOException";
-import type { InputStream } from "@vitral/base/java/io/InputStream";
-import type { ArrayList } from "@vitral/base/java/util/ArrayList";
-import type { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleBody";
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
-import { FilePersistenceElement } from "../FilePersistenceElement.js";
-import { _ImportedBody } from "@vitral/base/vsdk/toolkit/io/geometry/_ImportedBody";
-import { _Reader3dsChunk } from "./_Reader3dsChunk.js";
-import { _Reader3dsMaterialLibrary } from "./_Reader3dsMaterialLibrary.js";
-import { _Reader3dsMeshBuilder } from "./_Reader3dsMeshBuilder.js";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
+import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import type { PersistenceElement } from "@vitral/base/vsdk/toolkit/io/PersistenceElement";
+import { Reader3ds as BaseReader3ds } from "@vitral/base/vsdk/toolkit/io/geometry/Reader3ds";
+import type { Image } from "@vitral/base/vsdk/toolkit/media/Image";
+import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
+import { File } from "../../../../java/io/File.js";
+import { ImagePersistence } from "../image/ImagePersistence.js";
 
 /**
-Port of `vsdk.toolkit.io.geometry.Reader3ds`, the reader of the binary
-files of the old 3D Studio for DOS, as described in [PITT1994], [FERC1996]
-and [VANV1997].
-
-The file is a tree of chunks (`_Reader3dsChunk`). The reader walks the
-branches that hold geometry: main, mesh, materials, object blocks and their
-triangle meshes. Each triangle mesh becomes a body with its own materials;
-other chunks (lights, cameras, keyframes, editor settings) are skipped.
+The file system part of `vsdk.toolkit.io.geometry.Reader3ds`: reading 3DS
+data with the texture images of a folder. The reader itself, which reads
+only the `PersistenceElement` it is given, is `Reader3ds` of `@vitral/base`.
 */
-export class Reader3ds extends FilePersistenceElement {
-    private readonly materials: _Reader3dsMaterialLibrary;
-
-    private constructor(
-        folder: string,
-        private readonly bodies: ArrayList<SimpleBody>,
-    ) {
-        super();
-        this.materials = new _Reader3dsMaterialLibrary(folder);
-    }
-
+export class Reader3ds {
     /**
-    Adds to the scene a body for each triangle mesh of the 3DS stream, and
-    closes the stream. Throws IOException when the stream is not a 3DS file
-    or a mesh is not consistent.
+    Adds to the scene a body for each triangle mesh of the 3DS data, read
+    from their start, with the texture images of a folder. Throws IOException
+    when the data are not a 3DS file or a mesh is not consistent.
+    @param source the 3DS data; the caller closes it
+    @param pathname folder of the texture images
+    @param sourcename name of the data, for error messages
     */
     public static importEnvironment(
-        is: InputStream,
+        source: PersistenceElement,
         pathname: string,
         sourcename: string,
         inoutSimpleScene: SimpleScene,
     ): void {
-        try {
-            const main = _Reader3dsChunk.read(is);
-            if (main.id !== _Reader3dsChunk.ID_MAIN) {
-                throw new IOException(
-                    '"' + sourcename + "\" is not a 3DS format file, doesn't start with 0x4D4D header chunk.",
+        BaseReader3ds.read(source, sourcename, Reader3ds.folderImages(pathname), inoutSimpleScene);
+    }
+
+    /**
+    The images of the folder of a file. Texture maps of 3DS files name their
+    images in upper case, as DOS did; the images are looked for in lower
+    case. An image that cannot be read is replaced by a test pattern.
+    */
+    public static folderImages(folder: string): (filename: string) => Image {
+        return (filename) => {
+            const path = folder + "/" + filename.toLowerCase();
+            try {
+                return ImagePersistence.importRGB<RGBImageUncompressed>(new File(path));
+            } catch (e) {
+                Logger.reportMessage(
+                    null,
+                    VSDK.WARNING,
+                    "Reader3ds.loadImage",
+                    'Cannot read the image "' + path + '", using a test pattern: ' + String(e),
                 );
+                const pattern = new RGBImageUncompressed();
+                pattern.init(64, 64);
+                pattern.createTestPattern();
+                return pattern;
             }
-            new Reader3ds(pathname, inoutSimpleScene.getSimpleBodies()).readMain(main);
-        } finally {
-            is.close();
-        }
-    }
-
-    private readMain(main: _Reader3dsChunk): void {
-        while (main.hasSubChunk()) {
-            const chunk = main.nextSubChunk();
-            if (chunk.id === _Reader3dsChunk.ID_MESH) {
-                this.readMesh(chunk);
-            }
-        }
-    }
-
-    private readMesh(mesh: _Reader3dsChunk): void {
-        while (mesh.hasSubChunk()) {
-            const chunk = mesh.nextSubChunk();
-            if (chunk.id === _Reader3dsChunk.ID_MATERIAL) {
-                this.materials.read(chunk);
-            } else if (chunk.id === _Reader3dsChunk.ID_OBJECT_BLOCK) {
-                this.readObjectBlock(chunk);
-            }
-        }
-    }
-
-    /** An object block is a name followed by the chunks of the object. */
-    private readObjectBlock(objectBlock: _Reader3dsChunk): void {
-        objectBlock.readString();
-        while (objectBlock.hasSubChunk()) {
-            const chunk = objectBlock.nextSubChunk();
-            if (chunk.id === _Reader3dsChunk.ID_TRIANGLE_MESH) {
-                this.bodies.add(
-                    _ImportedBody.create(
-                        _Reader3dsMeshBuilder.read(chunk, this.materials),
-                        _ImportedBody.defaultMaterial(true),
-                    ),
-                );
-            }
-        }
+        };
     }
 }

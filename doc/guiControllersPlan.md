@@ -165,7 +165,7 @@ Test: `Md2ViewerSelectionGeometryTest.spec.ts`, which checks a small hand-made m
 
 ### 4.5 Drawing the highlight
 
-`WebGLMd2ViewerSelectionRenderer` (`viewer/md2/`) is called by `WebGLMd2ViewerRenderer.display` after the mesh and before the lights and the HUD. It uses `WebGLColoredPrimitiveRenderer` with the model-view-projection matrix the mesh renderer uses (the mesh has no model transformation). It draws:
+`WebGLViewerSelectionRenderer` (`viewer/common/`, first written for the MD2 viewer as `WebGLMd2ViewerSelectionRenderer` and now shared with the mesh viewer) is called by `WebGLMd2ViewerRenderer.display` after the mesh and before the lights and the HUD. It uses `WebGLColoredPrimitiveRenderer` with the model-view-projection matrix the mesh renderer uses (the mesh has no model transformation). It draws:
 
 1. the selected triangles filled in red at 35 % alpha, with blending, depth test `LEQUAL` and a small negative depth bias, so they cover the mesh without z-fighting;
 2. their edges as opaque red lines;
@@ -231,7 +231,7 @@ Test: `Md2ViewerSelectionGeometryTest.spec.ts`, which checks a small hand-made m
 3. `Md2Mesh.glCmdIsStrip`, `Md2Persistence.readGlCommand` and the test of the reader.
 4. `Md2ViewerSelection`, `Md2ViewerElementPath` and the test.
 5. `Md2ViewerSelectionGeometry` and the test.
-6. `WebGLMd2ViewerSelectionRenderer`, called from `WebGLMd2ViewerRenderer`.
+6. `WebGLViewerSelectionRenderer` (then `WebGLMd2ViewerSelectionRenderer`), called from `WebGLMd2ViewerRenderer`.
 7. HUD strip and corner labels in `WebGLMd2ViewerHudRenderer`.
 8. `Md2AssetViewer`:
    - extends `GuiViewerController`;

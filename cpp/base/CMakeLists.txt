@@ -422,6 +422,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/gui/GuiPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp
+    src/main/vsdk/toolkit/io/geometry/Reader3ds.cpp
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsChunk.cpp
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialLibrary.cpp
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialMapping.cpp
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMeshBuilder.cpp
     src/main/vsdk/toolkit/io/geometry/WriterObj.cpp
     src/main/vsdk/toolkit/io/geometry/WriterGts.cpp
     src/main/vsdk/toolkit/io/geometry/WriterVtk.cpp
@@ -993,6 +998,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/PersistenceElementContractTest.cpp
     src/test/vsdk/toolkit/io/MonitoredPersistenceElementTest.cpp
     src/test/vsdk/toolkit/io/geometry/Md2PersistenceTest.cpp
+    src/test/vsdk/toolkit/io/geometry/Reader3dsTest.cpp
     src/test/vsdk/toolkit/io/geometry/EnvironmentPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp

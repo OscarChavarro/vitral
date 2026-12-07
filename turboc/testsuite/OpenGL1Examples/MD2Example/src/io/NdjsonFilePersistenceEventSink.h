@@ -25,7 +25,7 @@ private:
     enum { CAPACITY = 4096 };
     FILE *out;
     RingBufferPersistenceEventSink buffer;
-    long written;
+    long writtenCount;
 
     void drain();
 

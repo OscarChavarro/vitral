@@ -1,4 +1,5 @@
 #version 410 core
-in vec4 incompatible;
+// Declared but never defined: compiles, yet every driver must fail to link.
+vec4 undefinedColor();
 out vec4 color;
-void main() { color = incompatible; }
+void main() { color = undefinedColor(); }

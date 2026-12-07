@@ -364,6 +364,11 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.cpp \
     src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.cpp \
     src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp \
+    src/main/vsdk/toolkit/io/geometry/Reader3ds.cpp \
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsChunk.cpp \
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialLibrary.cpp \
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialMapping.cpp \
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMeshBuilder.cpp \
     src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp \

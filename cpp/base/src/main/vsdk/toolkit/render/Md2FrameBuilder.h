@@ -77,7 +77,7 @@ private:
         const java::ArrayList<float>& nextVerts;
         const java::ArrayList<short>& normalIdx;
         const java::ArrayList<short>& nextNormalIdx;
-        float t;
+        float interpolationFactor;
 
     public:
         java::ArrayList<float> positions;
@@ -88,7 +88,7 @@ private:
                       const java::ArrayList<float>& nextVerts,
                       const java::ArrayList<short>& normalIdx,
                       const java::ArrayList<short>& nextNormalIdx,
-                      float t, int vertexCount);
+                      float interpolationFactor, int vertexCount);
 
         void add(int vIndex, float u, float v);
     };

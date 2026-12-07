@@ -120,7 +120,6 @@ Columns show the port where the class is absent.
 | `io/geometry` | `Md2Persistence` | absent | absent |  |
 | `io/geometry` | `ParametricBiCubicPatchPersistence` |  |  | absent |
 | `io/geometry` | `ParametricCurvePersistence` |  |  | absent |
-| `io/geometry` | `Reader3ds` | absent | absent | absent |
 | `io/geometry` | `ReaderAse` | absent | absent | absent |
 | `io/geometry` | `ReaderBinNeedForSpeed` | absent | absent | absent |
 | `io/geometry` | `ReaderGts` | absent | absent | absent |
@@ -525,7 +524,8 @@ No external library is needed for any of these.
 | GTS, VTK readers | port | port | port |
 | Curves and patches persistence | present | present | port |
 | MD2 (`Md2Persistence`, `Md2AnimationListener`) | port | port | present |
-| 3DS, ASE, VRML, NFS readers; `ViewpointBinaryPersistence` | decide in stage 1 | decide | decide |
+| 3DS (`Reader3ds` and its `_Reader3ds*` helpers) | present | present | present |
+| ASE, VRML, NFS readers; `ViewpointBinaryPersistence` | decide in stage 1 | decide | decide |
 
 GIF and JPG export go through the platform in Java
 (`ImagePersistenceAwt`); the C++ ports use libjpeg where it is built, and

@@ -3,18 +3,27 @@ package vsdk.toolkit.io.geometry;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.material.SimpleMaterial;
+import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
+import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.MonitoredPersistenceElement;
+import vsdk.toolkit.io.PersistenceEvent;
+import vsdk.toolkit.io.PersistenceOperation;
 import vsdk.toolkit.media.Image;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,7 +73,7 @@ class Reader3dsTest
         SimpleScene scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(file),
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(file),
             GEOMETRY_FOLDER, "quad.3ds", scene);
 
         // Assert
@@ -108,7 +117,7 @@ class Reader3dsTest
         SimpleScene scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(file),
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(file),
             GEOMETRY_FOLDER, "stone.3ds", scene);
 
         // Assert
@@ -129,9 +138,9 @@ class Reader3dsTest
         SimpleScene scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(withUvs),
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(withUvs),
             GEOMETRY_FOLDER, "a.3ds", scene);
-        Reader3ds.importEnvironment(new ByteArrayInputStream(withoutUvs),
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(withoutUvs),
             GEOMETRY_FOLDER, "b.3ds", scene);
 
         // Assert
@@ -155,7 +164,7 @@ class Reader3dsTest
         SimpleScene scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(file),
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(file),
             GEOMETRY_FOLDER, "other.3ds", scene);
 
         // Assert
@@ -175,7 +184,7 @@ class Reader3dsTest
         SimpleScene scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(file),
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(file),
             GEOMETRY_FOLDER, "short.3ds", scene);
 
         // Assert
@@ -183,17 +192,17 @@ class Reader3dsTest
     }
 
     @Test
-    void given_otherFormat_when_importing_then_throwsAndClosesTheStream()
+    void given_otherFormat_when_importing_then_throws()
     {
         // 1. Arrange
-        ClosingStream stream = new ClosingStream(chunk(0x1234, word(0)));
+        byte[] file = chunk(0x1234, word(0));
 
         // Action / Assert
-        assertThatThrownBy(() -> Reader3ds.importEnvironment(stream,
-            GEOMETRY_FOLDER, "other.bin", new SimpleScene()))
+        assertThatThrownBy(() -> Reader3ds.importEnvironment(
+            FilePersistenceElement.ofBytes(file), GEOMETRY_FOLDER, "other.bin",
+            new SimpleScene()))
             .isInstanceOf(IOException.class)
             .hasMessageContaining("other.bin");
-        assertThat(stream.closed).isTrue();
     }
 
     @Test
@@ -205,14 +214,14 @@ class Reader3dsTest
 
         // Action / Assert
         assertThatThrownBy(() -> Reader3ds.importEnvironment(
-            new ByteArrayInputStream(file), GEOMETRY_FOLDER, "bad.3ds",
+            FilePersistenceElement.ofBytes(file), GEOMETRY_FOLDER, "bad.3ds",
             new SimpleScene()))
             .isInstanceOf(IOException.class)
             .hasMessageContaining("triangle 5");
     }
 
     @Test
-    void given_sampleFile_when_importingThroughAStream_then_matchesTheFile()
+    void given_sampleFile_when_importingASequentialElement_then_matchesTheFile()
         throws Exception
     {
         // 1. Arrange
@@ -222,15 +231,115 @@ class Reader3dsTest
 
         // Action
         EnvironmentPersistence.importEnvironment(file, fromFile);
-        try ( InputStream stream = new FileInputStream(file) ) {
-            Reader3ds.importEnvironment(stream, GEOMETRY_FOLDER, "f17.3ds",
-                fromStream);
+        try ( FilePersistenceElement sequential = new FilePersistenceElement(
+            new ByteArrayInputStream(Files.readAllBytes(file.toPath()))) ) {
+            assertThat(sequential.isSeekable()).isFalse();
+            Reader3ds.importEnvironment(sequential, GEOMETRY_FOLDER,
+                "f17.3ds", fromStream);
         }
 
         // Assert
         assertThat(meshOf(fromStream, 0).getVertexPositions())
             .containsExactly(meshOf(fromFile, 0).getVertexPositions());
         assertThat(meshOf(fromStream, 0).getNumTriangles()).isEqualTo(76);
+    }
+
+    @Test
+    void given_sampleFile_when_readingMonitored_then_labelsEachElement()
+        throws Exception
+    {
+        // 1. Arrange
+        List<PersistenceEvent> events = new ArrayList<>();
+        SimpleScene scene = new SimpleScene();
+
+        // Action
+        try ( MonitoredPersistenceElement source =
+            new MonitoredPersistenceElement(new FilePersistenceElement(
+                new File(GEOMETRY_FOLDER, "cow.3ds")), events::add) ) {
+            Reader3ds.read(source, "cow.3ds", null, scene);
+        }
+
+        // Assert
+        Map<String, Integer> labels = new TreeMap<>();
+        for ( PersistenceEvent e : events ) {
+            if ( e.operation() == PersistenceOperation.LABEL_START ) {
+                labels.merge(e.labelName(), 1, Integer::sum);
+            }
+        }
+        assertThat(scene.getSimpleBodies()).hasSize(6);
+        assertThat(scene.getSimpleBodies()).extracting(SimpleBody::getName)
+            .containsExactly("objhide", "objutter", "objhoofs", "objface",
+                "objhorns", "objtail");
+        assertThat(labels).containsEntry("scene", 1)
+            .containsEntry("editor", 1).containsEntry("material", 7)
+            .containsEntry("object", 6).containsEntry("triangleMesh", 6)
+            .containsEntry("vertices", 6).containsEntry("vertex", 3100)
+            .containsEntry("faces", 6).containsEntry("face", 5804)
+            .containsEntry("materialMapping", 7)
+            .doesNotContainKey("texCoords");
+        assertThat(events).anyMatch(e ->
+            e.operation() == PersistenceOperation.SKIP);
+        assertThat(events).noneMatch(e -> e.error() != null);
+        PersistenceEvent last = events.get(events.size() - 1);
+        assertThat(last.operation()).isEqualTo(PersistenceOperation.CLOSE);
+        assertThat(last.offset()).isEqualTo(121492);
+    }
+
+    @Test
+    void given_smallFile_when_readingMonitored_then_labelsNestEachChunk()
+        throws Exception
+    {
+        // 1. Arrange
+        List<String> labels = new ArrayList<>();
+        Map<Integer, Integer> depths = new HashMap<>();
+        byte[] file = main(mesh(
+            chunk(0x2100, word(1)),
+            objectBlock("a", vertices(1), triangles(new int[] {0, 0, 0},
+                mapping("red", 0)))));
+        MonitoredPersistenceElement source = new MonitoredPersistenceElement(
+            FilePersistenceElement.ofBytes(file), e -> {
+                if ( e.operation() == PersistenceOperation.LABEL_START ) {
+                    int depth = e.parentLabelId() < 0 ? 0 :
+                        depths.get(e.parentLabelId()) + 1;
+                    depths.put(e.labelId(), depth);
+                    String type = e.labelType();
+                    labels.add("  ".repeat(depth) + e.labelName() + ":" +
+                        type.substring(type.lastIndexOf('.') + 1) + "@" +
+                        e.offset());
+                }
+            });
+
+        // Action
+        Reader3ds.read(source, "small.3ds", null, new SimpleScene());
+
+        // Assert
+        assertThat(labels).containsExactly(
+            "chunk:_Reader3dsChunk@0",
+            "  header:_Reader3dsChunk@0",
+            "  scene:SimpleScene@6",
+            "    chunk:_Reader3dsChunk@6",
+            "      header:_Reader3dsChunk@6",
+            "      editor:SimpleScene@12",
+            "        chunk:_Reader3dsChunk@12",
+            "          header:_Reader3dsChunk@12",
+            "        chunk:_Reader3dsChunk@20",
+            "          header:_Reader3dsChunk@20",
+            "          object:SimpleBody@26",
+            "            chunk:_Reader3dsChunk@28",
+            "              header:_Reader3dsChunk@28",
+            "              triangleMesh:TriangleMesh@34",
+            "                chunk:_Reader3dsChunk@34",
+            "                  header:_Reader3dsChunk@34",
+            "                  vertices:Vector3Dd[]@40",
+            "                    vertex:Vector3Dd@42",
+            "                chunk:_Reader3dsChunk@54",
+            "                  header:_Reader3dsChunk@54",
+            "                  faces:int[][]@60",
+            "                    face:int[]@62",
+            "                    chunk:_Reader3dsChunk@70",
+            "                      header:_Reader3dsChunk@70",
+            "                      materialMapping:" +
+                "_Reader3dsMaterialMapping@76");
     }
 
     //= 3DS file building =================================================
@@ -371,21 +480,5 @@ class Reader3dsTest
             chunk(0xA230, chunk(0xA300, string("BUMP.JPG"))),
             chunk(0xA33A, chunk(0xA300, string("SECOND.JPG"))),
             chunk(0xA087, floats(1)));
-    }
-
-    private static final class ClosingStream extends ByteArrayInputStream
-    {
-        boolean closed = false;
-
-        ClosingStream(byte[] bytes)
-        {
-            super(bytes);
-        }
-
-        @Override
-        public void close()
-        {
-            closed = true;
-        }
     }
 }

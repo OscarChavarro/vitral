@@ -1,11 +1,17 @@
 // Port of java/base/src/test/vsdk/toolkit/io/geometry/Reader3dsTest.java
+import * as fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { BufferedInputStream } from "@vitral/base/java/io/BufferedInputStream";
 import { ByteArrayInputStream } from "@vitral/base/java/io/ByteArrayInputStream";
 import { IOException } from "@vitral/base/java/io/IOException";
 import type { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMesh";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
+import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersistenceElement";
+import { MonitoredPersistenceElement } from "@vitral/base/vsdk/toolkit/io/MonitoredPersistenceElement";
+import type { PersistenceEvent } from "@vitral/base/vsdk/toolkit/io/PersistenceEvent";
+import { PersistenceOperation } from "@vitral/base/vsdk/toolkit/io/PersistenceOperation";
+import { Reader3ds as BaseReader3ds } from "@vitral/base/vsdk/toolkit/io/geometry/Reader3ds";
 import { File } from "../../../../../main/java/io/File.js";
-import { FileInputStream } from "../../../../../main/java/io/FileInputStream.js";
 import { EnvironmentPersistence } from "../../../../../main/vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
 import { Reader3ds } from "../../../../../main/vsdk/toolkit/io/geometry/Reader3ds.js";
 import { VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
@@ -144,14 +150,6 @@ function material(name: string, texture: string): Uint8Array {
     );
 }
 
-class ClosingStream extends ByteArrayInputStream {
-    public closed = false;
-
-    public override close(): void {
-        this.closed = true;
-    }
-}
-
 describe("Reader3dsTest", () => {
     it("given_boxFile_when_importing_then_addsOneMeshWithTwelveTriangles", () => {
         // 1. Arrange
@@ -189,7 +187,7 @@ describe("Reader3dsTest", () => {
         const scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(file), GEOMETRY_FOLDER, "quad.3ds", scene);
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(file), GEOMETRY_FOLDER, "quad.3ds", scene);
 
         // Assert
         const quad = meshOf(scene, 0);
@@ -233,7 +231,7 @@ describe("Reader3dsTest", () => {
         const scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(file), GEOMETRY_FOLDER, "stone.3ds", scene);
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(file), GEOMETRY_FOLDER, "stone.3ds", scene);
 
         // Assert
         const texture = meshOf(scene, 0).getTextures()![0]!;
@@ -248,8 +246,8 @@ describe("Reader3dsTest", () => {
         const scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(withUvs), GEOMETRY_FOLDER, "a.3ds", scene);
-        Reader3ds.importEnvironment(new ByteArrayInputStream(withoutUvs), GEOMETRY_FOLDER, "b.3ds", scene);
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(withUvs), GEOMETRY_FOLDER, "a.3ds", scene);
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(withoutUvs), GEOMETRY_FOLDER, "b.3ds", scene);
 
         // Assert
         expect(meshOf(scene, 0).getVertexUvs()![2]).toBe(1.0);
@@ -270,7 +268,7 @@ describe("Reader3dsTest", () => {
         const scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(file), GEOMETRY_FOLDER, "other.3ds", scene);
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(file), GEOMETRY_FOLDER, "other.3ds", scene);
 
         // Assert
         expect(scene.getSimpleBodies().size()).toBe(1);
@@ -284,25 +282,29 @@ describe("Reader3dsTest", () => {
         const scene = new SimpleScene();
 
         // Action
-        Reader3ds.importEnvironment(new ByteArrayInputStream(file), GEOMETRY_FOLDER, "short.3ds", scene);
+        Reader3ds.importEnvironment(FilePersistenceElement.ofBytes(file), GEOMETRY_FOLDER, "short.3ds", scene);
 
         // Assert
         expect(scene.getSimpleBodies().size()).toBe(1);
     });
 
-    it("given_otherFormat_when_importing_then_throwsAndClosesTheStream", () => {
+    it("given_otherFormat_when_importing_then_throws", () => {
         // 1. Arrange
-        const stream = new ClosingStream(chunk(0x1234, word(0)));
+        const file = chunk(0x1234, word(0));
 
         // Action
         const error = thrown(() =>
-            Reader3ds.importEnvironment(stream, GEOMETRY_FOLDER, "other.bin", new SimpleScene()),
+            Reader3ds.importEnvironment(
+                FilePersistenceElement.ofBytes(file),
+                GEOMETRY_FOLDER,
+                "other.bin",
+                new SimpleScene(),
+            ),
         );
 
         // Assert
         expect(error).toBeInstanceOf(IOException);
         expect(error.message).toContain("other.bin");
-        expect(stream.closed).toBe(true);
     });
 
     it("given_mappingOfAMissingTriangle_when_importing_then_throws", () => {
@@ -311,7 +313,12 @@ describe("Reader3dsTest", () => {
 
         // Action
         const error = thrown(() =>
-            Reader3ds.importEnvironment(new ByteArrayInputStream(file), GEOMETRY_FOLDER, "bad.3ds", new SimpleScene()),
+            Reader3ds.importEnvironment(
+                FilePersistenceElement.ofBytes(file),
+                GEOMETRY_FOLDER,
+                "bad.3ds",
+                new SimpleScene(),
+            ),
         );
 
         // Assert
@@ -319,25 +326,133 @@ describe("Reader3dsTest", () => {
         expect(error.message).toContain("triangle 5");
     });
 
-    it("given_sampleFile_when_importingThroughAStream_then_matchesTheFile", () => {
+    it("given_sampleFile_when_importingASequentialElement_then_matchesTheFile", () => {
         // 1. Arrange
         const file = new File(GEOMETRY_FOLDER + "/f17.3ds");
         const fromFile = new SimpleScene();
         const fromStream = new SimpleScene();
+        const sequential = new FilePersistenceElement(
+            new BufferedInputStream(
+                new ByteArrayInputStream(new Uint8Array(fs.readFileSync(GEOMETRY_FOLDER + "/f17.3ds"))),
+            ),
+        );
 
         // Action
         EnvironmentPersistence.importEnvironment(file, fromFile);
-        const stream = new FileInputStream(file);
         try {
-            Reader3ds.importEnvironment(stream, GEOMETRY_FOLDER, "f17.3ds", fromStream);
+            Reader3ds.importEnvironment(sequential, GEOMETRY_FOLDER, "f17.3ds", fromStream);
         } finally {
-            stream.close();
+            sequential.close();
         }
 
         // Assert
+        expect(sequential.isSeekable()).toBe(false);
         expect(Array.from(meshOf(fromStream, 0).getVertexPositions()!)).toEqual(
             Array.from(meshOf(fromFile, 0).getVertexPositions()!),
         );
         expect(meshOf(fromStream, 0).getNumTriangles()).toBe(76);
+    });
+
+    it("given_sampleFile_when_readingMonitored_then_labelsEachElement", () => {
+        // 1. Arrange
+        const events: PersistenceEvent[] = [];
+        const scene = new SimpleScene();
+        const source = new MonitoredPersistenceElement(
+            FilePersistenceElement.ofBytes(new Uint8Array(fs.readFileSync(GEOMETRY_FOLDER + "/cow.3ds"))),
+            (e) => events.push(e),
+        );
+
+        // Action
+        try {
+            BaseReader3ds.read(source, "cow.3ds", null, scene);
+        } finally {
+            source.close();
+        }
+
+        // Assert
+        const labels = new Map<string, number>();
+        for (const e of events) {
+            if (e.operation === PersistenceOperation.LABEL_START) {
+                labels.set(e.labelName!, (labels.get(e.labelName!) ?? 0) + 1);
+            }
+        }
+        expect(scene.getSimpleBodies().size()).toBe(6);
+        expect(Array.from({ length: 6 }, (_, i) => scene.getSimpleBodies().get(i).getName())).toEqual([
+            "objhide",
+            "objutter",
+            "objhoofs",
+            "objface",
+            "objhorns",
+            "objtail",
+        ]);
+        expect(Object.fromEntries(labels)).toMatchObject({
+            scene: 1,
+            editor: 1,
+            material: 7,
+            object: 6,
+            triangleMesh: 6,
+            vertices: 6,
+            vertex: 3100,
+            faces: 6,
+            face: 5804,
+            materialMapping: 7,
+        });
+        expect(labels.has("texCoords")).toBe(false);
+        expect(events.some((e) => e.operation === PersistenceOperation.SKIP)).toBe(true);
+        expect(events.some((e) => e.error !== null)).toBe(false);
+        const last = events[events.length - 1]!;
+        expect(last.operation).toBe(PersistenceOperation.CLOSE);
+        expect(last.offset).toBe(121492);
+    });
+
+    it("given_smallFile_when_readingMonitored_then_labelsNestEachChunk", () => {
+        // 1. Arrange
+        const labels: string[] = [];
+        const depths = new Map<number, number>();
+        const file = main(
+            mesh(chunk(0x2100, word(1)), objectBlock("a", vertices(1), triangles([0, 0, 0], mapping("red", 0)))),
+        );
+        const source = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(file), (e) => {
+            if (e.operation === PersistenceOperation.LABEL_START) {
+                const depth = e.parentLabelId < 0 ? 0 : depths.get(e.parentLabelId)! + 1;
+                depths.set(e.labelId, depth);
+                const type = e.labelType!;
+                labels.push(
+                    "  ".repeat(depth) + e.labelName + ":" + type.substring(type.lastIndexOf(".") + 1) + "@" + e.offset,
+                );
+            }
+        });
+
+        // Action
+        BaseReader3ds.read(source, "small.3ds", null, new SimpleScene());
+
+        // Assert
+        expect(labels).toEqual([
+            "chunk:_Reader3dsChunk@0",
+            "  header:_Reader3dsChunk@0",
+            "  scene:SimpleScene@6",
+            "    chunk:_Reader3dsChunk@6",
+            "      header:_Reader3dsChunk@6",
+            "      editor:SimpleScene@12",
+            "        chunk:_Reader3dsChunk@12",
+            "          header:_Reader3dsChunk@12",
+            "        chunk:_Reader3dsChunk@20",
+            "          header:_Reader3dsChunk@20",
+            "          object:SimpleBody@26",
+            "            chunk:_Reader3dsChunk@28",
+            "              header:_Reader3dsChunk@28",
+            "              triangleMesh:TriangleMesh@34",
+            "                chunk:_Reader3dsChunk@34",
+            "                  header:_Reader3dsChunk@34",
+            "                  vertices:Vector3Dd[]@40",
+            "                    vertex:Vector3Dd@42",
+            "                chunk:_Reader3dsChunk@54",
+            "                  header:_Reader3dsChunk@54",
+            "                  faces:int[][]@60",
+            "                    face:int[]@62",
+            "                    chunk:_Reader3dsChunk@70",
+            "                      header:_Reader3dsChunk@70",
+            "                      materialMapping:_Reader3dsMaterialMapping@76",
+        ]);
     });
 });

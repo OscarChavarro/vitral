@@ -2484,3 +2484,14 @@ base/src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePollerTest.cpp,BA
 base/src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest.cpp,BASE/SRC/TEST/V/T/GUI/VIEWER/MD2/MD2VEPTE.CPP,Md2ViewerElementPathTest.cpp,MD2VEPTE.CPP
 base/src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest.cpp,BASE/SRC/TEST/V/T/GUI/VIEWER/MD2/MD2VSGTE.CPP,Md2ViewerSelectionGeometryTest.cpp,MD2VSGTE.CPP
 base/src/test/vsdk/toolkit/io/geometry/Md2PersistenceTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/MD2PERTE.CPP,Md2PersistenceTest.cpp,MD2PERTE.CPP
+base/src/main/vsdk/toolkit/io/geometry/Reader3ds.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/READ3DS.CPP,Reader3ds.cpp,READ3DS.CPP
+base/src/main/vsdk/toolkit/io/geometry/Reader3ds.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/READ3DS.H,Reader3ds.h,READ3DS.H
+base/src/main/vsdk/toolkit/io/geometry/_Reader3dsChunk.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_R3DSCHK.CPP,_Reader3dsChunk.cpp,_R3DSCHK.CPP
+base/src/main/vsdk/toolkit/io/geometry/_Reader3dsChunk.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_R3DSCHK.H,_Reader3dsChunk.h,_R3DSCHK.H
+base/src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialLibrary.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_R3DSMAT.CPP,_Reader3dsMaterialLibrary.cpp,_R3DSMAT.CPP
+base/src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialLibrary.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_R3DSMAT.H,_Reader3dsMaterialLibrary.h,_R3DSMAT.H
+base/src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialMapping.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_R3DSMAP.CPP,_Reader3dsMaterialMapping.cpp,_R3DSMAP.CPP
+base/src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialMapping.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_R3DSMAP.H,_Reader3dsMaterialMapping.h,_R3DSMAP.H
+base/src/main/vsdk/toolkit/io/geometry/_Reader3dsMeshBuilder.cpp,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_R3DSMSH.CPP,_Reader3dsMeshBuilder.cpp,_R3DSMSH.CPP
+base/src/main/vsdk/toolkit/io/geometry/_Reader3dsMeshBuilder.h,BASE/SRC/MAIN/V/T/IO/GEOMETRY/_R3DSMSH.H,_Reader3dsMeshBuilder.h,_R3DSMSH.H
+base/src/test/vsdk/toolkit/io/geometry/Reader3dsTest.cpp,BASE/SRC/TEST/V/T/IO/GEOMETRY/READ3DST.CPP,Reader3dsTest.cpp,READ3DST.CPP

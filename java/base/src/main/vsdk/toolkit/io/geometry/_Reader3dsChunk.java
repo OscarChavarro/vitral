@@ -6,19 +6,23 @@
 
 package vsdk.toolkit.io.geometry;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
+import java.io.IOException;
 
-import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.PersistenceLabel;
 
 /**
 A chunk of a 3DS file ([VANV1997]): a 16-bit identifier, a 32-bit length
 that counts the 6 bytes of the header too, and the content, which holds data,
-sub-chunks or both. The content is read whole when the chunk is read, so a
-chunk that is skipped or read in part cannot move the reading of the next one.
+sub-chunks or both. The content is read from the `PersistenceElement` as the
+reader walks it; `end` keeps a chunk that is skipped or read in part from
+moving the reading of the next one.
 
-<p>Only the identifiers that Reader3ds interprets are listed; [VANV1997] has
-the complete list.</p>
+<p>The reader labels each chunk `chunk`, around its `header` and its
+content, and the content of the chunks it interprets with its role
+(`material`, `vertices`...), so that elements that report labels show the
+tree of chunks of the file. Only the identifiers that Reader3ds interprets are
+listed; [VANV1997] has the complete list.</p>
 */
 final class _Reader3dsChunk
 {
@@ -50,64 +54,63 @@ final class _Reader3dsChunk
     static final int ID_COLOR_BYTES = 0x0011;
     static final int ID_PERCENTAGE = 0x0030;
 
+    final PersistenceElement data;
     final int id;
-    private final ByteArrayInputStream content;
+    /** The position after the chunk, within the chunk that holds it. */
+    final long end;
 
-    private _Reader3dsChunk(int id, byte[] content)
+    private _Reader3dsChunk(PersistenceElement data, int id, long end)
     {
+        this.data = data;
         this.id = id;
-        this.content = new ByteArrayInputStream(content);
+        this.end = end;
     }
 
     /**
-    Reads the next chunk of the stream. When the stream ends before the
-    length of the chunk, the content is what remains of the stream.
+    Reads the header of the chunk at the position of the data.
+    @param limit the position where the chunk that holds it ends: a chunk
+    longer than its holder ends with it
     */
-    static _Reader3dsChunk read(InputStream in) throws Exception
+    static _Reader3dsChunk read(PersistenceElement data, long limit)
+        throws IOException
     {
-        int id = readWord(in);
-        long length = FilePersistenceElement.readLongLE(in);
-        long contentSize = Math.max(0, length - HEADER_SIZE);
-
-        return new _Reader3dsChunk(id,
-            in.readNBytes((int)Math.min(contentSize, Integer.MAX_VALUE)));
+        try ( PersistenceLabel label = data.startLabel(_Reader3dsChunk.class,
+            "header") ) {
+            long start = data.position();
+            int id = data.readUInt16LE();
+            long length = data.readUInt32LE();
+            long end = Math.max(start + HEADER_SIZE,
+                Math.min(start + length, limit));
+            return new _Reader3dsChunk(data, id, end);
+        }
     }
 
-    /** Unsigned 16-bit little endian integer. */
-    static int readWord(InputStream in) throws Exception
+    /** The chunk at the start of the data, which ends with them. */
+    static _Reader3dsChunk readMain(PersistenceElement data)
+        throws IOException
     {
-        return FilePersistenceElement.readSignedShortLE(in);
+        long length = data.length();
+        if ( data.position() != 0 ) {
+            data.seek(0);
+        }
+        return read(data, length < 0 ? Long.MAX_VALUE : length);
     }
 
-    /** True when the content still holds the header of a sub-chunk. */
-    boolean hasSubChunk()
+    /** True when the rest of the content holds the header of a sub-chunk. */
+    boolean hasSubChunk() throws IOException
     {
-        return content.available() >= HEADER_SIZE;
+        return data.position() + HEADER_SIZE <= end;
     }
 
-    _Reader3dsChunk nextSubChunk() throws Exception
+    /** Reads the header of the next sub-chunk. */
+    _Reader3dsChunk nextSubChunk() throws IOException
     {
-        return read(content);
+        return read(data, end);
     }
 
-    int readWord() throws Exception
+    /** The number of bytes of the chunk that are still to be read. */
+    long remaining() throws IOException
     {
-        return readWord(content);
-    }
-
-    float readFloat() throws Exception
-    {
-        return FilePersistenceElement.readFloatLE(content);
-    }
-
-    int readByte() throws Exception
-    {
-        return FilePersistenceElement.readByteUnsignedInt(content);
-    }
-
-    /** Zero terminated string. */
-    String readString() throws Exception
-    {
-        return FilePersistenceElement.readAsciiString(content);
+        return end - data.position();
     }
 }

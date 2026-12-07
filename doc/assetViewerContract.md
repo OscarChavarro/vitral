@@ -75,6 +75,27 @@ An element path names an element from the root of the file: segments joined by d
 
 The testsuite `WebGLExamples/MD2Example` is a host of it: it opens the URL of its dialog with `WebPersistenceElement.open(new HttpRangeByteSource(url))`, resolves companions as URLs next to the model (or the texture URL of the dialog), and turns `Escape` into its `deactivate` output.
 
+## Mesh viewer
+
+`MeshAssetViewer` (`viewer/mesh/`, registry id `mesh`, format `3DS`, extension `3ds`) comes from `java/testsuite/Jogl4Examples/MeshExample` and its TypeScript port in the testsuite:
+
+- Reads the scene with `Reader3ds.read(context.primary, context.primaryName, textures, scene)` of `@vitral/base`, which reads only that `PersistenceElement`. A file with no triangle meshes is an error.
+- Textures: a first reading lists the texture maps the materials name; each one is asked with `companions.open("texture", [name in lower case, name])`, decoded as the MD2 skin is (a test pattern when it cannot be decoded, left out when not found), and a second reading gives them to the meshes. Files without texture maps are read once.
+- Draws on a WebGL2 canvas, as the example: the bodies lit by two point lights on a blue background, the lights as billboards, and the ray gizmo (hidden until `r`). Unlike the example, the triangles of a mesh with material ranges are drawn with the material and texture of their range, so a 3DS file shows the colors of its materials. The camera starts in front of the bounding box of the scene and the orbiter turns around its center.
+- Is a `GuiViewerController`. The last reading of the file goes through a `MonitoredPersistenceElement` whose events `MeshViewerChunkIndex` keeps: for each chunk of the editor (`editor.chunk[k]`) it knows whether it is an object or a material and its name, and for each object where each face of the file went in the mesh (`Reader3ds` orders the triangles by material and drops the faces no material uses). `Reader3ds` names the bodies of an object with the object's name (`SimpleBody.getName()`), so an object chunk is the body with its name (counting earlier objects with the same name). `MeshViewerElementPath` turns a path into a selection and `MeshViewerSelectionGeometry` into what is drawn:
+
+  | Path | Shows |
+  |---|---|
+  | `3ds`, and paths up to the editor | Nothing (the camera returns to the center of the scene) |
+  | `3ds.chunk.scene.chunk[1].editor.chunk[k]` of an object, or below it | The body of the object |
+  | `...editor.chunk[k]` of a material, or below it | The triangles with that material in every body |
+  | `...editor.chunk[k].object.chunk.chunk[0].triangleMesh.chunk[m].faces.face.face[j]` | Face `j` of the file, facing the camera |
+  | `...faces.chunk.chunk[m]` of a material mapping | The faces of that mapping |
+  | `...triangleMesh.chunk[m].vertices.vertex.vertex[v]` | Vertex `v` with a cross and its triangles, facing the camera along its normal |
+
+  The selection is drawn with `WebGLViewerSelectionRenderer` (`viewer/common/`, shared with the MD2 viewer), with the surfaces at 80% opacity, and the camera moves with `ViewerCameraMove` (`viewer/common/`), keeping +Z up. Chunks that are neither objects with a mesh nor materials select nothing. What `Reader3ds` reads and skips of the format is in `doc/reader3dsFormatComparison.md`.
+- Keys: `r`/`R` drive the ray gizmo, `I` prints the renderer configuration, the others go to the camera controller and to the renderer configuration controller (surfaces, wires, points, shading). Mouse: orbit, wheel to zoom.
+
 ## The MD2 viewer in Java, C++ and Turbo C++
 
 The other ports have the same `GuiViewerController`, element paths and behavior, and add a message channel so that the host can be another process. The shared contract is in `doc/modularVisualizerPluginsPlan.md`, section 2:

@@ -78,7 +78,7 @@ private:
         const ArrayList<float>& nextVerts;
         const ArrayList<short>& normalIdx;
         const ArrayList<short>& nextNormalIdx;
-        float t;
+        float interpolationFactor;
 
     public:
         ArrayList<float> positions;
@@ -89,7 +89,7 @@ private:
                       const ArrayList<float>& nextVerts,
                       const ArrayList<short>& normalIdx,
                       const ArrayList<short>& nextNormalIdx,
-                      float t, int vertexCount);
+                      float interpolationFactor, int vertexCount);
 
         void add(int vIndex, float u, float v);
     };

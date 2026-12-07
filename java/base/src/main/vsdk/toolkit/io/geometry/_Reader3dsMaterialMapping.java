@@ -1,5 +1,10 @@
 package vsdk.toolkit.io.geometry;
 
+import java.io.IOException;
+
+import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.PersistenceLabel;
+
 /**
 The triangles of a 3DS mesh that use a material, as a
 `_Reader3dsChunk.ID_MATERIAL_MAPPING_TABLE` chunk lists them.
@@ -16,15 +21,19 @@ final class _Reader3dsMaterialMapping
     }
 
     static _Reader3dsMaterialMapping read(_Reader3dsChunk chunk)
-        throws Exception
+        throws IOException
     {
-        String materialName = chunk.readString();
-        int[] triangles = new int[chunk.readWord()];
-        int i;
-
-        for ( i = 0; i < triangles.length; i++ ) {
-            triangles[i] = chunk.readWord();
+        PersistenceElement data = chunk.data;
+        try ( PersistenceLabel label = data.startLabel(
+            _Reader3dsMaterialMapping.class, "materialMapping") ) {
+            String materialName = data.readAsciiString();
+            int count = data.readUInt16LE();
+            int[] triangles = new int[count];
+            int i;
+            for ( i = 0; i < count; i++ ) {
+                triangles[i] = data.readUInt16LE();
+            }
+            return new _Reader3dsMaterialMapping(materialName, triangles);
         }
-        return new _Reader3dsMaterialMapping(materialName, triangles);
     }
 }

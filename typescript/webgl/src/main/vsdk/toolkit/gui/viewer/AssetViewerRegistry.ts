@@ -1,5 +1,6 @@
 import type { AssetViewerDescriptor, AssetViewerModule } from "./AssetViewer.js";
 import { MD2_ASSET_VIEWER_DESCRIPTOR } from "./md2/Md2AssetViewerDescriptor.js";
+import { MESH_ASSET_VIEWER_DESCRIPTOR } from "./mesh/MeshAssetViewerDescriptor.js";
 
 interface AssetViewerEntry {
     readonly descriptor: AssetViewerDescriptor;
@@ -17,6 +18,10 @@ export class AssetViewerRegistry {
         {
             descriptor: MD2_ASSET_VIEWER_DESCRIPTOR,
             load: async () => (await import("./md2/Md2AssetViewer.js")).MD2_ASSET_VIEWER_MODULE,
+        },
+        {
+            descriptor: MESH_ASSET_VIEWER_DESCRIPTOR,
+            load: async () => (await import("./mesh/MeshAssetViewer.js")).MESH_ASSET_VIEWER_MODULE,
         },
     ];
 

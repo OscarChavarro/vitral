@@ -3,8 +3,12 @@ package vsdk.toolkit.io.geometry;
 import java.io.IOException;
 import java.util.ArrayList;
 
+import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.material.SimpleMaterial;
+import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.PersistenceLabel;
 import vsdk.toolkit.media.Image;
 
 /**
@@ -24,61 +28,117 @@ final class _Reader3dsMeshBuilder
     }
 
     static TriangleMesh read(_Reader3dsChunk meshChunk,
-        _Reader3dsMaterialLibrary materials) throws Exception
+        _Reader3dsMaterialLibrary materials) throws IOException
     {
         _Reader3dsMeshBuilder builder = new _Reader3dsMeshBuilder();
+        PersistenceElement data = meshChunk.data;
 
-        while ( meshChunk.hasSubChunk() ) {
-            _Reader3dsChunk chunk = meshChunk.nextSubChunk();
-            switch ( chunk.id ) {
-              case _Reader3dsChunk.ID_VERTEX_LIST:
-                builder.positions = readFloats(chunk, 3);
-                break;
-              case _Reader3dsChunk.ID_MAP_LIST:
-                builder.uvs = readFloats(chunk, 2);
-                break;
-              case _Reader3dsChunk.ID_TRIANGLE_LIST:
-                builder.readTriangleList(chunk);
-                break;
-              default:
-                break;
+        try ( PersistenceLabel label = data.startLabel(TriangleMesh.class,
+            "triangleMesh") ) {
+            while ( meshChunk.hasSubChunk() ) {
+                try ( PersistenceLabel l = data.startLabel(
+                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk chunk = meshChunk.nextSubChunk();
+                    switch ( chunk.id ) {
+                      case _Reader3dsChunk.ID_VERTEX_LIST:
+                        builder.positions = readVertices(chunk);
+                        break;
+                      case _Reader3dsChunk.ID_MAP_LIST:
+                        builder.uvs = readTexCoords(chunk);
+                        break;
+                      case _Reader3dsChunk.ID_TRIANGLE_LIST:
+                        builder.readTriangleList(chunk);
+                        break;
+                      default:
+                        break;
+                    }
+                    long rest = chunk.remaining();
+                    if ( rest > 0 ) {
+                        data.skip(rest);
+                    }
+                }
             }
         }
         return builder.build(materials);
     }
 
-    /** A count, and that many tuples of the given size. */
-    private static double[] readFloats(_Reader3dsChunk chunk, int size)
-        throws Exception
+    /** A count, and that many vertices of three coordinates. */
+    private static double[] readVertices(_Reader3dsChunk chunk)
+        throws IOException
     {
-        double[] values = new double[size * chunk.readWord()];
-        int i;
-
-        for ( i = 0; i < values.length; i++ ) {
-            values[i] = chunk.readFloat();
+        PersistenceElement data = chunk.data;
+        try ( PersistenceLabel label = data.startLabel(Vector3Dd[].class,
+            "vertices") ) {
+            int count = data.readUInt16LE();
+            double[] positions = new double[3 * count];
+            int i;
+            for ( i = 0; i < count; i++ ) {
+                try ( PersistenceLabel l = data.startLabel(Vector3Dd.class,
+                    "vertex") ) {
+                    positions[3 * i] = data.readFloat32LE();
+                    positions[3 * i + 1] = data.readFloat32LE();
+                    positions[3 * i + 2] = data.readFloat32LE();
+                }
+            }
+            return positions;
         }
-        return values;
+    }
+
+    /** A count, and that many texture coordinates (u, v). */
+    private static double[] readTexCoords(_Reader3dsChunk chunk)
+        throws IOException
+    {
+        PersistenceElement data = chunk.data;
+        try ( PersistenceLabel label = data.startLabel(Vector2Dd[].class,
+            "texCoords") ) {
+            int count = data.readUInt16LE();
+            double[] uvs = new double[2 * count];
+            int i;
+            for ( i = 0; i < count; i++ ) {
+                try ( PersistenceLabel l = data.startLabel(Vector2Dd.class,
+                    "texCoord") ) {
+                    uvs[2 * i] = data.readFloat32LE();
+                    uvs[2 * i + 1] = data.readFloat32LE();
+                }
+            }
+            return uvs;
+        }
     }
 
     /**
     A count, that many faces (three vertex indices and a word of flags,
     which is ignored) and the sub-chunks that give the material of the faces.
     */
-    private void readTriangleList(_Reader3dsChunk chunk) throws Exception
+    private void readTriangleList(_Reader3dsChunk chunk) throws IOException
     {
-        int i;
-
-        triangles = new int[3 * chunk.readWord()];
-        for ( i = 0; i < triangles.length; i += 3 ) {
-            triangles[i] = chunk.readWord();
-            triangles[i + 1] = chunk.readWord();
-            triangles[i + 2] = chunk.readWord();
-            chunk.readWord();
-        }
-        while ( chunk.hasSubChunk() ) {
-            _Reader3dsChunk subChunk = chunk.nextSubChunk();
-            if ( subChunk.id == _Reader3dsChunk.ID_MATERIAL_MAPPING_TABLE ) {
-                mappings.add(_Reader3dsMaterialMapping.read(subChunk));
+        PersistenceElement data = chunk.data;
+        try ( PersistenceLabel label = data.startLabel(int[][].class,
+            "faces") ) {
+            int count = data.readUInt16LE();
+            int i;
+            triangles = new int[3 * count];
+            for ( i = 0; i < count; i++ ) {
+                try ( PersistenceLabel l = data.startLabel(int[].class,
+                    "face") ) {
+                    triangles[3 * i] = data.readUInt16LE();
+                    triangles[3 * i + 1] = data.readUInt16LE();
+                    triangles[3 * i + 2] = data.readUInt16LE();
+                    int flags = data.readUInt16LE();
+                }
+            }
+            while ( chunk.hasSubChunk() ) {
+                try ( PersistenceLabel l = data.startLabel(
+                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk subChunk = chunk.nextSubChunk();
+                    if ( subChunk.id ==
+                         _Reader3dsChunk.ID_MATERIAL_MAPPING_TABLE ) {
+                        mappings.add(_Reader3dsMaterialMapping.read(subChunk));
+                    }
+                    long rest = subChunk.remaining();
+                    if ( rest > 0 ) {
+                        data.skip(rest);
+                    }
+                }
             }
         }
     }
@@ -96,7 +156,6 @@ final class _Reader3dsMeshBuilder
             positions.length);
         System.arraycopy(uvs, 0, mesh.getVertexUvs(), 0,
             Math.min(uvs.length, 2 * numVertices));
-
         if ( mappedTriangles() == 0 ) {
             setTriangles(mesh, triangles);
         }
@@ -110,7 +169,6 @@ final class _Reader3dsMeshBuilder
     private int mappedTriangles()
     {
         int count = 0;
-
         for ( _Reader3dsMaterialMapping mapping : mappings ) {
             count += mapping.triangles.length;
         }
