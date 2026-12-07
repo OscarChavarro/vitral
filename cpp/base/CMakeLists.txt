@@ -174,6 +174,16 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/numericalAnalysis/polynomial/CubicSolver.cpp
     src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolver.cpp
     src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolver.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp
     src/main/java/lang/Object.cpp
     src/main/java/lang/String.cpp
     src/main/java/lang/System.cpp
@@ -1033,6 +1043,16 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolverTest.cpp
     src/test/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolverTest.cpp
     src/test/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolverTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRuleTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRuleTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRuleTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRuleTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/HaltonTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31Test.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63Test.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolTest.cpp
     src/test/vsdk/toolkit/processing/BezierPatchTessellatorTest.cpp
     src/test/vsdk/toolkit/processing/ComputationalGeometryTest.cpp
     src/test/vsdk/toolkit/processing/ImageProcessingTest.cpp

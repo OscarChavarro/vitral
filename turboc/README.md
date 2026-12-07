@@ -822,6 +822,40 @@ The port keeps source code in a conservative language subset. Collections,
 callbacks, exceptions and runtime type information use the Java-like layer in
 `base/src/main/java`; platform services use C and POSIX facilities.
 
+#### Numerical analysis: cubature rules and low-discrepancy sequences
+
+`vsdk/toolkit/numericalAnalysis/cubatureRules` and
+`vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences` give the same
+doubles as the cpp port on IEEE double hosts with SSE math (the unit tests
+check the cpp characterization hashes, also with `g++ -m32 -msse2
+-mfpmath=sse`). Accepted deviations from the cpp port:
+
+- `Niederreiter63` is not ported: Turbo C++ 3.0 has no 64-bit integer.
+  `NiederreiterCore.txx` is the 31-bit case only, a `template <class
+  IndexType>` without the non-type template parameters of the cpp class
+  (the direction numbers, number of bits and skip are constructor
+  arguments), and its lowest set bit is found by halving instead of a
+  64-bit de Bruijn multiplication. The tests of `Niederreiter63` are not
+  ported either.
+- 32-bit types: the 32-bit `unsigned` of the cpp port is `unsigned long`
+  and the `int` values that pass 16 bits are `long`. Where the cpp code
+  relies on wrap-around modulo 2^32, the result is masked with
+  `0xFFFFFFFFUL`, so LP64 hosts (64-bit `long`) give the same values.
+  `Halton` and `ScrambledHalton` keep the `unsigned long long` digit
+  products of the cpp port as doubles, exact below 2^53.
+- `enum class` types (`CubatureDegree`, `CubatureFamily`, `FaureVariant`,
+  `SobolDirectionNumbers`) are classes wrapping a plain enum, as
+  `DepthBufferMode`; integral `constexpr` constants are anonymous enums,
+  and the `constexpr double` constants of the rule tables are macros of the
+  `.cpp` files, so the tables stay statically initialized.
+- The test hash `CharacterizationHash` (FNV-1a 64) is kept in two 32-bit
+  words and compared with the high and low halves of the cpp constants. Its
+  initial value is the cpp one, 1469598103934665603, which lacks the last
+  digit of the FNV offset basis 14695981039346656037.
+- With x87 math (`-mfpmath=387`, and Turbo C++ on DOS) excess precision
+  changes some `Halton`, `ScrambledHalton` and `Faure` doubles: the
+  characterization hashes of those tests do not hold there.
+
 ### Xt layer (`xt`, `xaw`, `xm`)
 
 The `String` and `Object` types of Xt collide with the vitral classes: they

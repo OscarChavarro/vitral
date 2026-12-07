@@ -45,6 +45,15 @@ SOURCES = \
     src/main/vsdk/toolkit/common/linealAlgebra/CoordinateSystem.cpp \
     src/main/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngine.cpp \
     src/main/vsdk/toolkit/processing/ComputationalGeometry.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp \
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16.cpp \
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableSine.cpp \
     src/main/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolver.cpp \

@@ -267,6 +267,15 @@ TESTS = \
     vsdk/toolkit/media/solidTexture/TextureUtilsTest \
     vsdk/toolkit/media/solidTexture/from2d/ImageTextureTest \
     vsdk/toolkit/media/solidTexture/from2d/SolidTextureCoordinateMapperTest \
+    vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRuleTest \
+    vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRuleTest \
+    vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRuleTest \
+    vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRuleTest \
+    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureTest \
+    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/HaltonTest \
+    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31Test \
+    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest \
+    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolTest \
     vsdk/toolkit/numericalAnalysis/polynomial/CubicSolverTest \
     vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolverTest \
     vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolverTest \
