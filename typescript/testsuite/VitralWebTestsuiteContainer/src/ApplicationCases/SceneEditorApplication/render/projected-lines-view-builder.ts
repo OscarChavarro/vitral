@@ -8,16 +8,17 @@
 
 import {
   ArrayList,
+  BrowserWorkerExecutor,
   Calligraphic3DBuffer,
   Camera,
   ClipSpaceLineProjector,
   ColorRgb,
   GeometryCalligraphicExporter,
   GeometryTriangulator,
-  HiddenLineRenderer,
   InfinitePlane,
   JavaMath,
   Matrix4x4d,
+  ParallelHiddenLineRenderer,
   SelectionCorners,
   SimpleBody,
   TriangleMesh,
@@ -25,6 +26,8 @@ import {
   type Calligraphic2DBuffer,
   type Geometry,
   type Light,
+  type ParallelHiddenLineRequest,
+  type ParallelHiddenLineResult,
   type PolyhedralBoundedSolid,
   type RendererConfiguration,
   type SimpleMaterial,
@@ -63,7 +66,8 @@ class FreeLineSet {
  * The bodies follow the `RendererConfiguration` of the viewport:
  *   - With surfaces, the bodies that are (or can be exported to) a
  *     `PolyhedralBoundedSolid` are drawn with hidden line removal, by the
- *     quantitative invisibility algorithm of [APPE1967] (`HiddenLineRenderer`):
+ *     quantitative invisibility algorithm of [APPE1967]
+ *     (`ParallelHiddenLineRenderer`, with one Web Worker per processor):
  *     contour lines are thicker than the other visible lines, and hidden lines
  *     are dashed if wires are also asked for. The occlusion is computed among
  *     all those solids.
@@ -87,7 +91,13 @@ class FreeLineSet {
  * The light gizmos, the visual debug entities and the feedback of the body
  * editor are also presented as lines, over the bodies.
  *
- * Java's `List`s of layers are arrays here.
+ * Java's `List`s of layers are arrays here. As the hidden lines are computed
+ * in Web Workers, `buildView` answers a promise (Java computes them in the
+ * calling thread, with the threads of its `ParallelHiddenLineRenderer`); the
+ * frame being composed is off-screen, so the previous frame stays on the
+ * screen until it is complete, and the frames are drawn one after the other
+ * (see `HtmlWebGLApplicationController`): a frame requested meanwhile is
+ * drawn once, after it, with the state of the scene of its own time.
  */
 export class ProjectedLinesViewBuilder {
   private static readonly GRID_COLOR = new ColorRgb(0.37, 0.37, 0.37);
@@ -103,6 +113,15 @@ export class ProjectedLinesViewBuilder {
   private static readonly LIGHT_GIZMO_SIZE = 0.15;
   /// Distance an orthogonal camera is moved back for the Appel lines of sight
   private static readonly ORTHOGONAL_EYE_DISTANCE = 1000.0;
+  /// Java's `HIDDEN_LINE_RENDERER`: shared by all the views, its workers (one
+  /// per processor, created with the first scene worth dividing) are reused
+  private static readonly HIDDEN_LINE_RENDERER: ParallelHiddenLineRenderer =
+    new ParallelHiddenLineRenderer(
+      () =>
+        new BrowserWorkerExecutor<ParallelHiddenLineRequest, ParallelHiddenLineResult>(
+          new Worker(new URL('./hidden-line-block.worker', import.meta.url), { type: 'module' }),
+        ),
+    );
 
   private readonly brepCache: BrepExportCache = new BrepExportCache();
 
@@ -119,12 +138,12 @@ export class ProjectedLinesViewBuilder {
    * render modes)
    * @return the layers, in drawing order
    */
-  buildView(
+  async buildView(
     scene: Scene,
     viewport: Viewport,
     editor: BodyEditFeedbackProvider | null,
     withBodies: boolean,
-  ): ProjectedLineLayer[] {
+  ): Promise<ProjectedLineLayer[]> {
     const layers: ProjectedLineLayer[] = [];
     const camera: Camera = viewport.getActiveCamera();
     const quality: RendererConfiguration = viewport.getRendererConfiguration();
@@ -135,7 +154,7 @@ export class ProjectedLinesViewBuilder {
       if (viewport.isShowGrid()) {
         this.addGrid(freeLines, camera);
       }
-      this.addBodies(layers, freeLines, projector, scene, camera, quality);
+      await this.addBodies(layers, freeLines, projector, scene, camera, quality);
     }
     this.addAnnotations(layers, projector, camera, scene, quality, editor);
     this.addDebugEntities(layers, projector, camera, scene);
@@ -196,14 +215,14 @@ export class ProjectedLinesViewBuilder {
    * @param freeLines the free lines already collected (i.e. the grid), to
    * which the curves are added; they are drawn here, with the solids
    */
-  private addBodies(
+  private async addBodies(
     layers: ProjectedLineLayer[],
     freeLines: FreeLineSet[],
     projector: ClipSpaceLineProjector,
     scene: Scene,
     camera: Camera,
     quality: RendererConfiguration,
-  ): void {
+  ): Promise<void> {
     const bodies: ArrayList<SimpleBody> = scene.scene.getSimpleBodies();
     const solids: ArrayList<SimpleBody> = new ArrayList<SimpleBody>();
     const firstBodyLayer: number = layers.length;
@@ -253,7 +272,7 @@ export class ProjectedLinesViewBuilder {
     }
 
     if (!solids.isEmpty()) {
-      this.addHiddenLineDrawing(layers, solids, freeLines, camera, quality.isWiresSet());
+      await this.addHiddenLineDrawing(layers, solids, freeLines, camera, quality.isWiresSet());
     } else {
       ProjectedLinesViewBuilder.addFreeLinesWithoutHiding(
         layers,
@@ -323,13 +342,13 @@ export class ProjectedLinesViewBuilder {
    * drawn first (dashed, only if asked for), then the visible free lines and
    * finally the visible lines of the solids.
    */
-  private addHiddenLineDrawing(
+  private async addHiddenLineDrawing(
     layers: ProjectedLineLayer[],
     solids: ArrayList<SimpleBody>,
     freeLines: FreeLineSet[],
     camera: Camera,
     withHiddenLines: boolean,
-  ): void {
+  ): Promise<void> {
     const contours: ProjectedLineLayer = new ProjectedLineLayer(
       ProjectedLinesViewBuilder.VISIBLE_LINE_COLOR,
       2.0,
@@ -371,7 +390,7 @@ export class ProjectedLinesViewBuilder {
       freeHidden.push(setHidden);
     }
 
-    HiddenLineRenderer.executeAppelAlgorithm(
+    await ProjectedLinesViewBuilder.HIDDEN_LINE_RENDERER.executeAppelAlgorithm(
       solids,
       ProjectedLinesViewBuilder.lineOfSightCamera(camera),
       contours.getLines(),

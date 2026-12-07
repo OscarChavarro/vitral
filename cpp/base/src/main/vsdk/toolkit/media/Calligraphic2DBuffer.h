@@ -30,6 +30,14 @@ private:
 
 public:
     Calligraphic2DBuffer();
+
+    /**
+    Creates an empty buffer with room for the given number of lines before
+    it grows, for the many small buffers of a computation split in parts.
+    @param initialNumberOfLines lines the buffer holds before growing
+    */
+    explicit Calligraphic2DBuffer(int initialNumberOfLines);
+
     virtual ~Calligraphic2DBuffer() = default;
 
     /**
@@ -47,6 +55,13 @@ public:
     Adds a 2D line to the calligraphic buffer.
     */
     void add2DLine(double x0, double y0, double x1, double y1);
+
+    /**
+    Adds, after the lines of this buffer, the lines of another one, in their
+    order and with their values.
+    @param other buffer whose lines are copied (it is not modified)
+    */
+    void append(const Calligraphic2DBuffer& other);
 
     Vector3Dd* get2DLinePoint0(int i) const;
     Vector3Dd* get2DLinePoint1(int i) const;

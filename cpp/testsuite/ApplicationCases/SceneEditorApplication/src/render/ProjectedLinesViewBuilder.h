@@ -19,6 +19,7 @@ class Camera;
 class ClipSpaceLineProjector;
 class Geometry;
 class Matrix4x4d;
+class ParallelHiddenLineRenderer;
 class PolyhedralBoundedSolid;
 class RendererConfiguration;
 class Scene;
@@ -37,7 +38,8 @@ Port of the Java `render.ProjectedLinesViewBuilder`.
 The bodies follow the `RendererConfiguration` of the viewport:
   - With surfaces, the bodies that are (or can be exported to) a
     `PolyhedralBoundedSolid` are drawn with hidden line removal, by the
-    quantitative invisibility algorithm of [APPE1967] (`HiddenLineRenderer`):
+    quantitative invisibility algorithm of [APPE1967]
+    (`ParallelHiddenLineRenderer`, one thread per processor):
     contour lines are thicker than the other visible lines, and hidden lines
     are dashed if wires are also asked for. The occlusion is computed among
     all those solids.
@@ -123,6 +125,12 @@ private:
 public:
     ProjectedLinesViewBuilder() {}
     ~ProjectedLinesViewBuilder();
+
+    /**
+    Java: the static `HIDDEN_LINE_RENDERER`. Shared by all the views (and by
+    the framebuffer renderer): its threads (one per processor) are reused.
+    */
+    static ParallelHiddenLineRenderer& hiddenLineRenderer();
 
     /**
     Builds the lines presenting the scene in a viewport.

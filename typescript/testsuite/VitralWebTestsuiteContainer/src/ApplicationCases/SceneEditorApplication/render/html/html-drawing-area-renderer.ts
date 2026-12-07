@@ -257,7 +257,7 @@ export class HtmlDrawingAreaRenderer {
     }
 
     try {
-      layers = this.linesBuilder.buildView(
+      layers = await this.linesBuilder.buildView(
         this.theScene,
         viewport,
         this.host.getBodyEditFeedbackProvider(),

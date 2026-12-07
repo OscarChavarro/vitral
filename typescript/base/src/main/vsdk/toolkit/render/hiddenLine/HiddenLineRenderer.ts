@@ -80,6 +80,11 @@ export class _AppelEdgeCache extends RenderingElement {
     public leftFace: _PolyhedralBoundedSolidFace | null = null;
     public rightFace: _PolyhedralBoundedSolidFace | null = null;
     public edgeIndex = 0;
+    /// Position of the edge in the edge cache of its rendering: unlike
+    /// `edgeIndex`, which counts the edges of one body, it is unique in the
+    /// rendering, and the edge blocks of `ParallelHiddenLineRenderer` are
+    /// ranges of it
+    public ordinal = 0;
 
     public setStart(s: Vector3Dd): void {
         this.start = new Vector3Dd(s);
@@ -91,7 +96,116 @@ export class _AppelEdgeCache extends RenderingElement {
 }
 
 /**
+What one rendering of the Appel algorithm prepares before processing its
+edges (a "render generation"): the bodies with a boundary representation,
+the edge cache and the contour cache, the camera and its projection. Once
+prepared, the edges only read it, so disjoint ranges of edges may be
+processed over one generation (see `ParallelHiddenLineRenderer`).
+
+Package-private in Java; exported from this module only for the parallel
+renderer and its workers, and not re-exported by the package barrel.
+*/
+export class _AppelRenderGeneration extends RenderingElement {
+    public readonly solids: ArrayList<SimpleBody> = new ArrayList<SimpleBody>();
+    public readonly breps: ArrayList<PolyhedralBoundedSolid> = new ArrayList<PolyhedralBoundedSolid>();
+    /// The edges, in the order of their `ordinal`
+    public readonly cache: ArrayList<_AppelEdgeCache> = new ArrayList<_AppelEdgeCache>();
+    public readonly contourCache: ArrayList<_AppelEdgeCache> = new ArrayList<_AppelEdgeCache>();
+    public camera: Camera = null as unknown as Camera;
+    /// Projection of `camera`, computed once for every segment
+    public projector: ClipSpaceLineProjector = null as unknown as ClipSpaceLineProjector;
+    public collectDiagnostics = false;
+    /// `HiddenLineRenderer.debugEdgeIndex` when the generation was prepared
+    public debugEdgeIndex = -1;
+    /// False when a body has a geometry other than a `PolyhedralBoundedSolid`
+    /// (i.e. a `Box`, whose quantitative invisibility is not answered by its
+    /// exported boundary representation)
+    public onlyPolyhedralBoundedSolids = true;
+}
+
+/**
+Where the processing of a range of edges reports its results: the three
+sets of segments and, optionally, the diagnostics of each edge and the
+messages of `HiddenLineRenderer.debugEdgeIndex`.
+
+Package-private in Java; exported from this module only for the parallel
+renderer and its workers.
+*/
+export class _AppelEdgeOutput extends RenderingElement {
+    /// Diagnostics of each processed edge, in order, or null to not collect
+    /// them
+    public edgeDumps: ArrayList<HiddenLineRenderer.AppelEdgeDump> | null = null;
+    /// Messages of the edge `debugEdgeIndex`, in order, or null to print
+    /// them right away
+    public debugMessages: ArrayList<string> | null = null;
+
+    public constructor(
+        public visibleContourLines: Calligraphic2DBuffer,
+        public visibleNonContourLines: Calligraphic2DBuffer,
+        public hiddenLines: Calligraphic2DBuffer,
+    ) {
+        super();
+    }
+}
+
+/**
+Owners of the visibility-query caches of the solids
+(`PolyhedralBoundedSolid.beginVisibilityQueries`), which belong to the
+solids: a rendering that clears them (`endVisibilityQueries`) must not do it
+while another one is still querying the same solid.
+
+Port note: Java's renderings run on several threads, and one that needs a
+solid taken by another one waits for it. A JavaScript rendering on one thread
+runs from its beginning to its end without yielding (the workers of
+`ParallelHiddenLineRenderer` query solids of their own), so a solid can only be
+found taken by a rendering nested in another one: that is reported as an
+`Error` instead of waiting forever.
+*/
+class _AppelQueryCacheOwners {
+    private static readonly OWNERS: Map<PolyhedralBoundedSolid, object> = new Map<PolyhedralBoundedSolid, object>();
+
+    private constructor() {}
+
+    /** Takes the given solids for `owner`. */
+    public static acquire(solids: ArrayList<PolyhedralBoundedSolid>, owner: object): void {
+        for (let i = 0; i < solids.size(); i++) {
+            const current: object | undefined = _AppelQueryCacheOwners.OWNERS.get(solids.get(i));
+            if (current !== undefined && current !== owner) {
+                throw new Error("A rendering is already querying a solid of this rendering");
+            }
+        }
+        for (let i = 0; i < solids.size(); i++) {
+            _AppelQueryCacheOwners.OWNERS.set(solids.get(i), owner);
+        }
+    }
+
+    public static release(solids: ArrayList<PolyhedralBoundedSolid>, owner: object): void {
+        for (let i = 0; i < solids.size(); i++) {
+            if (_AppelQueryCacheOwners.OWNERS.get(solids.get(i)) === owner) {
+                _AppelQueryCacheOwners.OWNERS.delete(solids.get(i));
+            }
+        }
+    }
+
+    /**
+    @return true if a rendering is querying the given solid (its
+    visibility-query caches are in use): it must not be edited until then
+    */
+    public static isTaken(solid: PolyhedralBoundedSolid): boolean {
+        return _AppelQueryCacheOwners.OWNERS.has(solid);
+    }
+}
+
+/**
 This class implements the Appel's algorithm for hidden line rendering. :)
+
+Its methods run on the calling thread; `ParallelHiddenLineRenderer` does the
+same work with workers, with the same results. Both prepare a "render
+generation" (`prepareGeneration`) and process its edges with the same code
+(`processEdgeRange`).
+
+While a rendering runs, the visibility-query caches of its solids are in use
+(see `PolyhedralBoundedSolid.beginVisibilityQueries`; `isQueryingSolid`).
 
 Port of `vsdk.toolkit.render.hiddenLine.HiddenLineRenderer`. The edge cache,
 the contour sweep-plane splitting, the coincident-boundary merge and the
@@ -108,9 +222,19 @@ export class HiddenLineRenderer extends RenderingElement {
     /// `edgeIndex` of the free lines, which are not edges of any solid
     private static readonly FREE_LINE_EDGE_INDEX = -2;
 
-    private static debugSplit(edgeIndex: number, message: string): void {
-        if (edgeIndex === HiddenLineRenderer.debugEdgeIndex) {
-            console.log("[AppelSplit e" + edgeIndex + "] " + message);
+    private static debugSplit(
+        output: _AppelEdgeOutput | null,
+        debugEdge: number,
+        edgeIndex: number,
+        message: string,
+    ): void {
+        if (edgeIndex === debugEdge) {
+            const line: string = "[AppelSplit e" + edgeIndex + "] " + message;
+            if (output !== null && output.debugMessages !== null) {
+                output.debugMessages.add(line);
+            } else {
+                console.log(line);
+            }
         }
     }
 
@@ -355,6 +479,7 @@ export class HiddenLineRenderer extends RenderingElement {
                     materialLine.leftFace = face1;
                     materialLine.rightFace = face2;
                     materialLine.edgeIndex = i;
+                    materialLine.ordinal = cache.size();
                     if (l > 0 && Vector3Dd.distance(prevEnd, materialLine.start) < VSDK.EPSILON) {
                         materialLine.onSequence = true;
                     } else {
@@ -436,14 +561,15 @@ export class HiddenLineRenderer extends RenderingElement {
     /**
     Projects a segment to the normalized device coordinates of the camera
     and adds the part of it inside the view volume to a line set.
+    @param projector projection of the camera, computed once per rendering
     */
     private static addProjectedLine(
         lineSet: Calligraphic2DBuffer,
         point0: Vector3Dd,
         point1: Vector3Dd,
-        camera: Camera,
+        projector: ClipSpaceLineProjector,
     ): void {
-        new ClipSpaceLineProjector(camera).addSegment(lineSet, point0, point1);
+        projector.addSegment(lineSet, point0, point1);
     }
 
     /**
@@ -463,6 +589,8 @@ export class HiddenLineRenderer extends RenderingElement {
         inCamera: Camera,
         contourCache: ArrayList<_AppelEdgeCache>,
         segments: _AppelEdgeSegment[],
+        debugEdge: number,
+        output: _AppelEdgeOutput | null,
     ): void {
         // Defines plane "SP2" on figure [APPE1967].5.
         let sp2a: Vector3Dd;
@@ -493,8 +621,10 @@ export class HiddenLineRenderer extends RenderingElement {
             t0 = ray.getDirection().length() + 6 * VSDK.EPSILON;
             ray = ray.withDirection(ray.getDirection().normalized());
             const hit: Intersection | null = Triangle.doIntersectionWithTriangle(ray, sp1a, sp1b, sp1c);
-            if (inEdge.edgeIndex === HiddenLineRenderer.debugEdgeIndex && hit !== null) {
+            if (inEdge.edgeIndex === debugEdge && hit !== null) {
                 HiddenLineRenderer.debugSplit(
+                    output,
+                    debugEdge,
                     inEdge.edgeIndex,
                     "contour cl.edgeIndex=" +
                         cl.edgeIndex +
@@ -518,6 +648,8 @@ export class HiddenLineRenderer extends RenderingElement {
                 const planeHit: Ray | null = plane.doIntersectionFirstHit(ray);
                 if (planeHit === null) {
                     HiddenLineRenderer.debugSplit(
+                        output,
+                        debugEdge,
                         inEdge.edgeIndex,
                         "  cl=" + cl.edgeIndex + " DISCARDED: edge/SP2 plane intersection null",
                     );
@@ -530,6 +662,8 @@ export class HiddenLineRenderer extends RenderingElement {
                 segment.lineParameter = planeHit.getT() / inEdge.direction.length();
                 if (!HiddenLineRenderer.isUnitInterval(segment.lineParameter)) {
                     HiddenLineRenderer.debugSplit(
+                        output,
+                        debugEdge,
                         inEdge.edgeIndex,
                         "  cl=" +
                             cl.edgeIndex +
@@ -546,6 +680,8 @@ export class HiddenLineRenderer extends RenderingElement {
                 // Each resulting sub-segment is classified independently in
                 // step 4 by its midpoint Q.I.
                 HiddenLineRenderer.debugSplit(
+                    output,
+                    debugEdge,
                     inEdge.edgeIndex,
                     "  cl=" + cl.edgeIndex + " ADDED split t=" + segment.lineParameter.toFixed(5),
                 );
@@ -662,9 +798,11 @@ export class HiddenLineRenderer extends RenderingElement {
         breps: ArrayList<PolyhedralBoundedSolid>,
         inLine: _AppelEdgeCache,
         inCamera: Camera,
+        projector: ClipSpaceLineProjector,
         outVisibleLineSet: Calligraphic2DBuffer,
         outHiddenLineSet: Calligraphic2DBuffer,
         contourCache: ArrayList<_AppelEdgeCache>,
+        debugEdge: number,
     ): void {
         let segment: _AppelEdgeSegment;
         let i: number;
@@ -685,6 +823,8 @@ export class HiddenLineRenderer extends RenderingElement {
             inCamera,
             contourCache,
             segments,
+            debugEdge,
+            null,
         );
         HiddenLineRenderer.addSolidPiercings(solids, breps, inLine, segments);
         segment = new _AppelEdgeSegment();
@@ -700,9 +840,9 @@ export class HiddenLineRenderer extends RenderingElement {
             const posx: Vector3Dd = inLine.start.add(inLine.direction.multiply((val1 + val2) / 2));
 
             if (HiddenLineRenderer.computeMidpointQuantitativeInvisibility(solids, inCamera, posx) === 0) {
-                HiddenLineRenderer.addProjectedLine(outVisibleLineSet, pos1, pos2, inCamera);
+                HiddenLineRenderer.addProjectedLine(outVisibleLineSet, pos1, pos2, projector);
             } else {
-                HiddenLineRenderer.addProjectedLine(outHiddenLineSet, pos1, pos2, inCamera);
+                HiddenLineRenderer.addProjectedLine(outHiddenLineSet, pos1, pos2, projector);
             }
         }
     }
@@ -722,11 +862,14 @@ export class HiddenLineRenderer extends RenderingElement {
         solids: ArrayList<SimpleBody>,
         inEdge: _AppelEdgeCache,
         inCamera: Camera,
+        projector: ClipSpaceLineProjector,
         outVisibleContourLineSet: Calligraphic2DBuffer,
         outVisibleNonContourLineSet: Calligraphic2DBuffer,
         outHiddenLineSet: Calligraphic2DBuffer,
         contourCache: ArrayList<_AppelEdgeCache>,
         edgeDump: HiddenLineRenderer.AppelEdgeDump | null,
+        debugEdge: number,
+        output: _AppelEdgeOutput | null,
     ): void {
         //- 1. Compute the sweep plane triangle ---------------------------
         // Defines plane "SP1" on figure [APPE1967].5.
@@ -743,7 +886,17 @@ export class HiddenLineRenderer extends RenderingElement {
         segment.lineParameter = 0;
         segment.deltaQI = 0;
         segments.push(segment);
-        HiddenLineRenderer.addContourCrossings(inEdge, sp1a, sp1b, sp1c, inCamera, contourCache, segments);
+        HiddenLineRenderer.addContourCrossings(
+            inEdge,
+            sp1a,
+            sp1b,
+            sp1c,
+            inCamera,
+            contourCache,
+            segments,
+            debugEdge,
+            output,
+        );
         segment = new _AppelEdgeSegment();
         segment.lineParameter = 1;
         segments.push(segment);
@@ -780,12 +933,12 @@ export class HiddenLineRenderer extends RenderingElement {
 
             if (midpointQi === 0) {
                 if (inEdge.edgeType === _AppelEdgeCache.CONTOUR_LINE) {
-                    HiddenLineRenderer.addProjectedLine(outVisibleContourLineSet, pos1, pos2, inCamera);
+                    HiddenLineRenderer.addProjectedLine(outVisibleContourLineSet, pos1, pos2, projector);
                 } else {
-                    HiddenLineRenderer.addProjectedLine(outVisibleNonContourLineSet, pos1, pos2, inCamera);
+                    HiddenLineRenderer.addProjectedLine(outVisibleNonContourLineSet, pos1, pos2, projector);
                 }
             } else {
-                HiddenLineRenderer.addProjectedLine(outHiddenLineSet, pos1, pos2, inCamera);
+                HiddenLineRenderer.addProjectedLine(outHiddenLineSet, pos1, pos2, projector);
             }
 
             if (edgeDump !== null) {
@@ -897,11 +1050,13 @@ export class HiddenLineRenderer extends RenderingElement {
         );
     }
 
-    private static processFreeLineSets(
-        solids: ArrayList<SimpleBody>,
-        breps: ArrayList<PolyhedralBoundedSolid>,
-        inCamera: Camera,
-        contourCache: ArrayList<_AppelEdgeCache>,
+    /**
+    Processes the free lines (see `executeAppelAlgorithm`) of a prepared
+    rendering.
+    Package method in Java.
+    */
+    public static processFreeLineSets(
+        generation: _AppelRenderGeneration,
         inFreeLineSets: List<Calligraphic3DBuffer>,
         outVisibleFreeLineSets: List<Calligraphic2DBuffer>,
         outHiddenFreeLineSets: List<Calligraphic2DBuffer>,
@@ -921,13 +1076,15 @@ export class HiddenLineRenderer extends RenderingElement {
                 // Not an edge of a solid (nor selectable by debugEdgeIndex)
                 freeLine.edgeIndex = HiddenLineRenderer.FREE_LINE_EDGE_INDEX;
                 HiddenLineRenderer.processFreeLineToBeDrawn(
-                    solids,
-                    breps,
+                    generation.solids,
+                    generation.breps,
                     freeLine,
-                    inCamera,
+                    generation.camera,
+                    generation.projector,
                     outVisibleFreeLineSets.get(i),
                     outHiddenFreeLineSets.get(i),
-                    contourCache,
+                    generation.contourCache,
+                    generation.debugEdgeIndex,
                 );
             }
         }
@@ -945,95 +1102,201 @@ export class HiddenLineRenderer extends RenderingElement {
         outHiddenFreeLineSets: List<Calligraphic2DBuffer> | null,
     ): HiddenLineRenderer.AppelAlgorithmDump {
         //-----------------------------------------------------------------
-        const cache: ArrayList<_AppelEdgeCache> = new ArrayList<_AppelEdgeCache>();
-        const contourCache: ArrayList<_AppelEdgeCache> = new ArrayList<_AppelEdgeCache>();
-
-        //-----------------------------------------------------------------
-        const solids: ArrayList<SimpleBody> = new ArrayList<SimpleBody>();
-        const breps: ArrayList<PolyhedralBoundedSolid> = new ArrayList<PolyhedralBoundedSolid>();
-        let i: number;
-
-        const bodies: ArrayList<SimpleBody> =
-            inSimpleBodyArray instanceof ArrayList ? inSimpleBodyArray : new ArrayList<SimpleBody>(inSimpleBodyArray);
-        for (i = 0; i < bodies.size(); i++) {
-            HiddenLineRenderer.buildCache(solids, breps, bodies.get(i), cache, contourCache, inCamera);
-        }
-
-        // Snapshot each solid's face planes and tolerance once: every edge below
-        // issues many quantitative-invisibility samples against these unchanged
-        // solids, so caching avoids recomputing each face plane per ray per
-        // sample (the dominant cost on dense models such as the kurlanderBowl).
-        for (i = 0; i < solids.size(); i++) {
-            const geometry: Geometry | null = solids.get(i).getGeometry();
-            if (geometry instanceof PolyhedralBoundedSolid) {
-                geometry.beginVisibilityQueries();
-            }
-        }
-
-        //-----------------------------------------------------------------
-        let edge: _AppelEdgeCache;
+        const generation: _AppelRenderGeneration = HiddenLineRenderer.prepareGeneration(
+            inSimpleBodyArray,
+            inCamera,
+            collectDiagnostics,
+        );
         const dump = new HiddenLineRenderer.AppelAlgorithmDump();
+        const output = new _AppelEdgeOutput(outVisibleContourLineSet, outVisibleNonContourLineSet, outHiddenLineSet);
+        output.edgeDumps = collectDiagnostics ? dump.edges : null;
 
+        //-----------------------------------------------------------------
+        const querySolids: ArrayList<PolyhedralBoundedSolid> = HiddenLineRenderer.beginVisibilityQueries(
+            generation,
+            generation,
+        );
         try {
-            for (i = 0; i < cache.size(); i++) {
-                edge = cache.get(i);
-                const edgeDump: HiddenLineRenderer.AppelEdgeDump | null = collectDiagnostics
-                    ? HiddenLineRenderer.createEdgeDump(edge)
-                    : null;
-                // Every cached edge is resolved through the quantitative
-                // invisibility test, including those whose two adjacent faces are
-                // both back-facing (edgeType HIDDEN_LINE). Such an edge must NOT be
-                // assumed hidden: the "both faces back-facing => invisible"
-                // shortcut is only sound for convex bodies. On a concave solid
-                // (e.g. the kurlanderBowl) a both-back-facing edge can be genuinely
-                // visible, so its visibility is determined by QI like any other
-                // line, consistent with [APPE1967] which makes no convexity
-                // assumption.
-                switch (edge.edgeType) {
-                    case _AppelEdgeCache.HIDDEN_LINE:
-                    case _AppelEdgeCache.CONTOUR_LINE:
-                    case _AppelEdgeCache.VISIBLE_LINE:
-                        HiddenLineRenderer.processLineToBeDrawn(
-                            solids,
-                            edge,
-                            inCamera,
-                            outVisibleContourLineSet,
-                            outVisibleNonContourLineSet,
-                            outHiddenLineSet,
-                            contourCache,
-                            edgeDump,
-                        );
-                        break;
-                    default:
-                        break;
-                }
-                if (edgeDump !== null) {
-                    dump.edges.add(edgeDump);
-                }
-            }
+            HiddenLineRenderer.processEdgeRange(generation, 0, generation.cache.size(), output);
             if (inFreeLineSets !== null) {
                 HiddenLineRenderer.processFreeLineSets(
-                    solids,
-                    breps,
-                    inCamera,
-                    contourCache,
+                    generation,
                     inFreeLineSets,
                     outVisibleFreeLineSets!,
                     outHiddenFreeLineSets!,
                 );
             }
         } finally {
-            for (i = 0; i < solids.size(); i++) {
-                const geometry: Geometry | null = solids.get(i).getGeometry();
-                if (geometry instanceof PolyhedralBoundedSolid) {
-                    geometry.endVisibilityQueries();
-                }
-            }
+            HiddenLineRenderer.endVisibilityQueries(querySolids, generation);
         }
         //-----------------------------------------------------------------
-        //cache = null;
-        //contourCache = null;
         return dump;
+    }
+
+    /**
+    Prepares a rendering: builds the edge cache and the contour cache of the
+    given bodies as seen by the given camera (see `buildCache`), and the
+    projection of the camera.
+    Package method in Java.
+    @param inSimpleBodyArray bodies to draw; those whose geometry is not a
+    volume exported to a boundary representation are left out
+    @param inCamera camera of the view; the generation keeps it (callers
+    that need it frozen give a copy)
+    @param collectDiagnostics true to collect the dump of each edge
+    @return the prepared generation
+    */
+    public static prepareGeneration(
+        inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
+        inCamera: Camera,
+        collectDiagnostics: boolean,
+    ): _AppelRenderGeneration {
+        const generation = new _AppelRenderGeneration();
+        let i: number;
+
+        generation.camera = inCamera;
+        generation.collectDiagnostics = collectDiagnostics;
+        generation.debugEdgeIndex = HiddenLineRenderer.debugEdgeIndex;
+        generation.onlyPolyhedralBoundedSolids = true;
+        const bodies: ArrayList<SimpleBody> =
+            inSimpleBodyArray instanceof ArrayList ? inSimpleBodyArray : new ArrayList<SimpleBody>(inSimpleBodyArray);
+        for (i = 0; i < bodies.size(); i++) {
+            HiddenLineRenderer.buildCache(
+                generation.solids,
+                generation.breps,
+                bodies.get(i),
+                generation.cache,
+                generation.contourCache,
+                inCamera,
+            );
+        }
+        for (i = 0; i < generation.solids.size(); i++) {
+            if (!(generation.solids.get(i).getGeometry() instanceof PolyhedralBoundedSolid)) {
+                generation.onlyPolyhedralBoundedSolids = false;
+            }
+        }
+        generation.projector = new ClipSpaceLineProjector(inCamera);
+        return generation;
+    }
+
+    /**
+    Snapshots each solid's face planes and tolerance once: every edge issues
+    many quantitative-invisibility samples against these unchanged solids,
+    so caching avoids recomputing each face plane per ray per sample (the
+    dominant cost on dense models such as the kurlanderBowl). A solid shared
+    by several bodies is prepared once.
+    Package method in Java.
+    @param generation prepared rendering
+    @param owner the rendering that takes the caches
+    @return the solids whose caches were begun, for `endVisibilityQueries`
+    */
+    public static beginVisibilityQueries(
+        generation: _AppelRenderGeneration,
+        owner: object,
+    ): ArrayList<PolyhedralBoundedSolid> {
+        const querySolids: ArrayList<PolyhedralBoundedSolid> = new ArrayList<PolyhedralBoundedSolid>();
+        const seen: Set<PolyhedralBoundedSolid> = new Set<PolyhedralBoundedSolid>();
+        let i: number;
+
+        for (i = 0; i < generation.solids.size(); i++) {
+            const geometry: Geometry | null = generation.solids.get(i).getGeometry();
+            if (geometry instanceof PolyhedralBoundedSolid && !seen.has(geometry)) {
+                seen.add(geometry);
+                querySolids.add(geometry);
+            }
+        }
+        _AppelQueryCacheOwners.acquire(querySolids, owner);
+        try {
+            for (i = 0; i < querySolids.size(); i++) {
+                querySolids.get(i).beginVisibilityQueries();
+            }
+        } catch (e) {
+            HiddenLineRenderer.endVisibilityQueries(querySolids, owner);
+            throw e;
+        }
+        return querySolids;
+    }
+
+    /**
+    Releases the caches taken by `beginVisibilityQueries`; nobody may be
+    querying the solids any more.
+    Package method in Java.
+    */
+    public static endVisibilityQueries(querySolids: ArrayList<PolyhedralBoundedSolid>, owner: object): void {
+        try {
+            for (let i = 0; i < querySolids.size(); i++) {
+                querySolids.get(i).endVisibilityQueries();
+            }
+        } finally {
+            _AppelQueryCacheOwners.release(querySolids, owner);
+        }
+    }
+
+    /**
+    @param solid a boundary representation
+    @return true while a rendering (serial or parallel) is querying the
+    solid, whose visibility-query caches are then in use: the solid must not
+    be edited until it ends
+    */
+    public static isQueryingSolid(solid: PolyhedralBoundedSolid): boolean {
+        return _AppelQueryCacheOwners.isTaken(solid);
+    }
+
+    /**
+    Processes the edges of a prepared rendering whose ordinals are in
+    [`firstEdge`, `endEdge`), in order, reporting their segments (and
+    diagnostics) in `output`. It only reads the generation and the solids,
+    so disjoint ranges can be processed independently, each one with its own
+    output.
+    Package method in Java.
+    */
+    public static processEdgeRange(
+        generation: _AppelRenderGeneration,
+        firstEdge: number,
+        endEdge: number,
+        output: _AppelEdgeOutput,
+    ): void {
+        let edge: _AppelEdgeCache;
+        let i: number;
+
+        for (i = firstEdge; i < endEdge; i++) {
+            edge = generation.cache.get(i);
+            const edgeDump: HiddenLineRenderer.AppelEdgeDump | null = generation.collectDiagnostics
+                ? HiddenLineRenderer.createEdgeDump(edge)
+                : null;
+            // Every cached edge is resolved through the quantitative
+            // invisibility test, including those whose two adjacent faces are
+            // both back-facing (edgeType HIDDEN_LINE). Such an edge must NOT be
+            // assumed hidden: the "both faces back-facing => invisible"
+            // shortcut is only sound for convex bodies. On a concave solid
+            // (e.g. the kurlanderBowl) a both-back-facing edge can be genuinely
+            // visible, so its visibility is determined by QI like any other
+            // line, consistent with [APPE1967] which makes no convexity
+            // assumption.
+            switch (edge.edgeType) {
+                case _AppelEdgeCache.HIDDEN_LINE:
+                case _AppelEdgeCache.CONTOUR_LINE:
+                case _AppelEdgeCache.VISIBLE_LINE:
+                    HiddenLineRenderer.processLineToBeDrawn(
+                        generation.solids,
+                        edge,
+                        generation.camera,
+                        generation.projector,
+                        output.visibleContourLines,
+                        output.visibleNonContourLines,
+                        output.hiddenLines,
+                        generation.contourCache,
+                        edgeDump,
+                        generation.debugEdgeIndex,
+                        output,
+                    );
+                    break;
+                default:
+                    break;
+            }
+            if (edgeDump !== null && output.edgeDumps !== null) {
+                output.edgeDumps.add(edgeDump);
+            }
+        }
     }
 }
 

@@ -2,6 +2,16 @@ import { MediaEntity } from "./MediaEntity.js";
 import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
 export class Calligraphic2DBuffer extends MediaEntity {
     private lines: number[] = [];
+    /**
+    Creates an empty buffer. Java's `Calligraphic2DBuffer(int)` reserves room
+    for a number of lines before it grows; a JavaScript array grows by itself,
+    so the number is accepted and ignored.
+    @param initialNumberOfLines lines the buffer holds before growing
+    */
+    public constructor(initialNumberOfLines?: number) {
+        super();
+        void initialNumberOfLines;
+    }
     public init(): void {
         this.lines = [];
     }
@@ -23,5 +33,16 @@ export class Calligraphic2DBuffer extends MediaEntity {
     }
     public getNumLines(): number {
         return this.lines.length / 8;
+    }
+    /**
+    Adds, after the lines of this buffer, the lines of another one, in their
+    order and with their values.
+    @param other buffer whose lines are copied (it is not modified)
+    */
+    public append(other: Calligraphic2DBuffer): void {
+        const n = other.lines.length;
+        for (let i = 0; i < n; i++) {
+            this.lines.push(other.lines[i]!);
+        }
     }
 }

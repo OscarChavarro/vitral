@@ -387,6 +387,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/raytracing/SnellRefraction.cpp
     src/main/vsdk/toolkit/render/AutoStereogramGenerator.cpp
     src/main/vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.cpp
+    src/main/vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.cpp
+    src/main/vsdk/toolkit/render/hiddenLine/ParallelHiddenLineTimings.cpp
     src/main/vsdk/toolkit/render/raster/Rasterizer2D.cpp
     src/main/vsdk/toolkit/render/hiddenLine/WireframeRenderer.cpp
     src/main/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRenderer.cpp
@@ -1028,6 +1030,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/processing/ImageProcessingTest.cpp
     src/test/vsdk/toolkit/processing/SolidBoundaryTessellatorTest.cpp
     src/test/vsdk/toolkit/processing/TessellationMeshCheck.cpp
+    src/test/vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRendererTest.cpp
     src/test/vsdk/toolkit/render/hiddenLine/WireframeRendererTest.cpp
     src/test/vsdk/toolkit/render/ClipSpaceLineProjectorTest.cpp
     src/test/vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest.cpp

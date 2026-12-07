@@ -29,7 +29,7 @@
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
 #include "vsdk/toolkit/media/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/render/SelectionCorners.h"
-#include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
+#include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
 
 namespace {
 const ColorRgb GRID_COLOR(0.37, 0.37, 0.37);
@@ -114,6 +114,12 @@ struct ProjectedLinesViewBuilder::FreeLineSet {
 
     explicit FreeLineSet(const ColorRgb& color) : color(color) {}
 };
+
+ParallelHiddenLineRenderer& ProjectedLinesViewBuilder::hiddenLineRenderer()
+{
+    static ParallelHiddenLineRenderer renderer;
+    return renderer;
+}
 
 ProjectedLinesViewBuilder::~ProjectedLinesViewBuilder()
 {
@@ -347,7 +353,7 @@ void ProjectedLinesViewBuilder::addHiddenLineDrawing(
     }
 
     Camera eye = lineOfSightCamera(camera);
-    HiddenLineRenderer::executeAppelAlgorithm(solids, &eye,
+    hiddenLineRenderer().executeAppelAlgorithm(solids, &eye,
         contours->getLines(), visible->getLines(), hidden->getLines(),
         freeInput, freeVisibleOutput, freeHiddenOutput);
 

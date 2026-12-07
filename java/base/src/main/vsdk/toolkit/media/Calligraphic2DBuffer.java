@@ -32,6 +32,17 @@ public class Calligraphic2DBuffer extends MediaEntity {
     }
 
     /**
+    Creates an empty buffer with room for the given number of lines before
+    it grows, for the many small buffers of a computation split in parts
+    (the default one reserves room for 10000 lines).
+    @param initialNumberOfLines lines the buffer holds before growing
+    */
+    public Calligraphic2DBuffer(int initialNumberOfLines)
+    {
+        lineData = new ArrayListOfDoubles(8 * Math.max(1, initialNumberOfLines));
+    }
+
+    /**
     Erases all of internal calligraphy contents
     */
     public void init()
@@ -71,6 +82,21 @@ public class Calligraphic2DBuffer extends MediaEntity {
     public int getNumLines()
     {
         return lineData.size()/8;
+    }
+
+    /**
+    Adds, after the lines of this buffer, the lines of another one, in their
+    order and with their values.
+    @param other buffer whose lines are copied (it is not modified)
+    */
+    public void append(Calligraphic2DBuffer other)
+    {
+        int i;
+        int n = other.lineData.size();
+
+        for ( i = 0; i < n; i++ ) {
+            lineData.add(other.lineData.get(i));
+        }
     }
 
 }

@@ -1,17 +1,20 @@
 import {
+  BrowserWorkerExecutor,
   ByteArrayOutputStream,
   Calligraphic2DBuffer,
   Camera,
   ColorRgb,
-  HiddenLineRenderer,
   ImagePersistence,
   JavaMath,
   LightGizmoStyle,
   Matrix4x4d,
+  ParallelHiddenLineRenderer,
   RGBImageUncompressed,
   SimpleBody,
   SimpleMaterial,
   Vector3Dd,
+  type ParallelHiddenLineRequest,
+  type ParallelHiddenLineResult,
   type PolyhedralBoundedSolid,
 } from '@vitral/base';
 import {
@@ -51,9 +54,30 @@ import { WebGLDebuggerHudRenderer } from './webgl-debugger-hud-renderer';
  * download. `refreshCanvasAfterWindowModeChange`, which revalidates the Swing
  * frame after a macOS fullscreen switch, has no counterpart: the browser lays
  * the canvas out again by itself and the resize observer repaints it.
+ *
+ * The Appel hidden lines are computed by Java's `HIDDEN_LINE_RENDERER`, a
+ * `ParallelHiddenLineRenderer` with one worker per processor (Web Workers
+ * here, see `hidden-line-block.worker.ts`). Its result arrives in a later
+ * task, and a WebGL drawing buffer is cleared once the task that drew it ends,
+ * so `display` computes the lines first (`computeAppelLines`) and only then
+ * draws the whole frame, in one task: until then the canvas keeps the previous
+ * frame. If the model changed while the lines were computed (the camera, the
+ * solid, its rotation or the display mode), the lines are stale: the frame is
+ * not drawn, and the repaint requested by that change draws a new one.
  */
 export class WebGLDebuggerRenderer {
   private static readonly HUD_INSET_DEPTH = 2.8;
+  /// Java's `HIDDEN_LINE_RENDERER`, whose workers are reused by every frame
+  private static readonly HIDDEN_LINE_RENDERER: ParallelHiddenLineRenderer =
+    new ParallelHiddenLineRenderer(
+      () =>
+        new BrowserWorkerExecutor<ParallelHiddenLineRequest, ParallelHiddenLineResult>(
+          new Worker(new URL('./hidden-line-block.worker', import.meta.url), { type: 'module' }),
+        ),
+    );
+  /// Identities of the solids and cameras, for the keys of the frames
+  private static readonly identities: WeakMap<object, number> = new WeakMap<object, number>();
+  private static nextIdentity = 1;
 
   private readonly hudRenderer: WebGLDebuggerHudRenderer;
   private readonly csgOperandMaterialA: SimpleMaterial;
@@ -309,6 +333,7 @@ export class WebGLDebuggerRenderer {
     gl: WebGL2RenderingContext,
     _viewportWidth: number,
     _viewportHeight: number,
+    appelLines: Calligraphic2DBuffer[] | null,
   ): Promise<void> {
     const solid: PolyhedralBoundedSolid | null = this.model.getSolid();
     if (solid === null) {
@@ -359,12 +384,6 @@ export class WebGLDebuggerRenderer {
       this.model.getCamera(),
     );
 
-    let contourLines: Calligraphic2DBuffer;
-    let visibleLines: Calligraphic2DBuffer;
-    let hiddenLines: Calligraphic2DBuffer;
-    let bodyArray: SimpleBody[];
-    let body: SimpleBody;
-
     if (this.model.isDebugEdges() && this.model.getEdgeIndex() > -3) {
       await WebGLPolyhedralBoundedSolidRenderer.drawDebugEdges(
         gl,
@@ -373,25 +392,13 @@ export class WebGLDebuggerRenderer {
         this.model.getEdgeIndex(),
         mvp,
       );
-    } else if (this.model.getEdgeIndex() === -3 || this.model.getAppelDisplayMode() !== 'OFF') {
-      contourLines = new Calligraphic2DBuffer();
-      visibleLines = new Calligraphic2DBuffer();
-      hiddenLines = new Calligraphic2DBuffer();
-      bodyArray = [];
-
-      body = new SimpleBody();
-      body.setGeometry(solid);
-      body.setPosition(new Vector3Dd());
-      body.setRotation(modelMatrix);
-      body.setRotationInverse(modelMatrix.inverse());
-      bodyArray.push(body);
-      HiddenLineRenderer.executeAppelAlgorithm(
-        bodyArray,
-        this.model.getCamera(),
-        contourLines,
-        visibleLines,
-        hiddenLines,
-      );
+    } else if (appelLines !== null) {
+      // Computed by `computeAppelLines` before the frame
+      const [contourLines, visibleLines, hiddenLines] = appelLines as [
+        Calligraphic2DBuffer,
+        Calligraphic2DBuffer,
+        Calligraphic2DBuffer,
+      ];
       const displayMode: AppelDisplayMode = this.model.getAppelDisplayMode();
       const showHiddenLines: boolean = displayMode === 'EDGES_VISIBLE_HIDDEN';
       const showVisibleLines: boolean = displayMode !== 'EDGES_ONLY';
@@ -404,14 +411,73 @@ export class WebGLDebuggerRenderer {
         showVisibleLines,
       );
     }
+  }
 
-    /*
-        contourLines = null;
-        visibleLines = null;
-        hiddenLines = null;
-        bodyArray = null;
-        body = null;
-        */
+  /**
+   * The Appel hidden lines of the frame to draw, as Java computes them in
+   * `drawObjectsGL`: contour, visible and hidden lines.
+   * @return the lines; null when the frame shows none; `'stale'` when the
+   * model changed while they were computed
+   */
+  private async computeAppelLines(): Promise<Calligraphic2DBuffer[] | null | 'stale'> {
+    const solid: PolyhedralBoundedSolid | null = this.model.getSolid();
+    if (
+      solid === null ||
+      (this.model.isDebugEdges() && this.model.getEdgeIndex() > -3) ||
+      !(this.model.getEdgeIndex() === -3 || this.model.getAppelDisplayMode() !== 'OFF')
+    ) {
+      return null;
+    }
+    const key: string = this.frameKey();
+    const modelMatrix: Matrix4x4d = this.model.getSolidModelMatrix();
+    const contourLines: Calligraphic2DBuffer = new Calligraphic2DBuffer();
+    const visibleLines: Calligraphic2DBuffer = new Calligraphic2DBuffer();
+    const hiddenLines: Calligraphic2DBuffer = new Calligraphic2DBuffer();
+    const bodyArray: SimpleBody[] = [];
+
+    const body: SimpleBody = new SimpleBody();
+    body.setGeometry(solid);
+    body.setPosition(new Vector3Dd());
+    body.setRotation(modelMatrix);
+    body.setRotationInverse(modelMatrix.inverse());
+    bodyArray.push(body);
+    await WebGLDebuggerRenderer.HIDDEN_LINE_RENDERER.executeAppelAlgorithm(
+      bodyArray,
+      this.model.getCamera(),
+      contourLines,
+      visibleLines,
+      hiddenLines,
+    );
+    if (this.frameKey() !== key) {
+      return 'stale';
+    }
+    return [contourLines, visibleLines, hiddenLines];
+  }
+
+  /** What the Appel lines of a frame depend on */
+  private frameKey(): string {
+    const camera: Camera = this.model.getCamera();
+    return [
+      WebGLDebuggerRenderer.identityOf(this.model.getSolid()),
+      WebGLDebuggerRenderer.identityOf(camera),
+      camera.getModificationVersion(),
+      this.model.getSolidModelMatrix().toString(),
+      this.model.getAppelDisplayMode(),
+      this.model.getEdgeIndex(),
+      this.model.isDebugEdges(),
+    ].join('|');
+  }
+
+  private static identityOf(value: object | null): number {
+    if (value === null) {
+      return 0;
+    }
+    let identity: number | undefined = WebGLDebuggerRenderer.identities.get(value);
+    if (identity === undefined) {
+      identity = WebGLDebuggerRenderer.nextIdentity++;
+      WebGLDebuggerRenderer.identities.set(value, identity);
+    }
+    return identity;
   }
 
   /** Java's `display(GLAutoDrawable)`. */
@@ -420,11 +486,16 @@ export class WebGLDebuggerRenderer {
     surfaceWidth: number,
     surfaceHeight: number,
   ): Promise<void> {
+    // Before touching the drawing buffer: see the class notes
+    const appelLines: Calligraphic2DBuffer[] | null | 'stale' = await this.computeAppelLines();
+    if (appelLines === 'stale') {
+      return;
+    }
     gl.clearColor(0.5, 0.5, 0.5, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
 
-    await this.drawObjectsGL(gl, surfaceWidth, surfaceHeight);
+    await this.drawObjectsGL(gl, surfaceWidth, surfaceHeight, appelLines);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     await this.drawCsgOperandInsets(gl, surfaceWidth, surfaceHeight);
     if (this.model.isHudEnabled()) {

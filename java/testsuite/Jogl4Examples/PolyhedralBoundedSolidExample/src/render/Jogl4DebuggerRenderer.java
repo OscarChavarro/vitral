@@ -23,7 +23,7 @@ import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.scene.SimpleBody;
-import vsdk.toolkit.render.hiddenLine.HiddenLineRenderer;
+import vsdk.toolkit.render.hiddenLine.ParallelHiddenLineRenderer;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 import vsdk.toolkit.render.jogl.Jogl4LineRenderer;
 import vsdk.toolkit.render.jogl.Jogl4SimpleMaterialRenderer;
@@ -38,6 +38,10 @@ import vsdk.toolkit.media.RGBImageUncompressed;
 public class Jogl4DebuggerRenderer implements GLEventListener
 {
     private static final double HUD_INSET_DEPTH = 2.8;
+    /// Appel hidden lines of the solid, with one thread per processor; its
+    /// threads are reused by every frame (and by the offline Appel dump)
+    public static final ParallelHiddenLineRenderer HIDDEN_LINE_RENDERER =
+        new ParallelHiddenLineRenderer();
 
     private final DebuggerModel model;
     private final Jogl4DebuggerHudRenderer hudRenderer;
@@ -375,7 +379,7 @@ public class Jogl4DebuggerRenderer implements GLEventListener
             body.setRotation(modelMatrix);
             body.setRotationInverse(modelMatrix.inverse());
             bodyArray.add(body);
-            HiddenLineRenderer.executeAppelAlgorithm(bodyArray, model.getCamera(),
+            HIDDEN_LINE_RENDERER.executeAppelAlgorithm(bodyArray, model.getCamera(),
                 contourLines, visibleLines, hiddenLines);
             AppelDisplayMode displayMode = model.getAppelDisplayMode();
             boolean showHiddenLines =

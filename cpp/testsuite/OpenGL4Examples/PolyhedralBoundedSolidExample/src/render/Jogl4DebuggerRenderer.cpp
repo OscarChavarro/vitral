@@ -18,7 +18,7 @@
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
+#include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LightRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LineRenderer.h"
@@ -335,7 +335,7 @@ void Jogl4DebuggerRenderer::drawObjectsGL(int /*viewportWidth*/,
         body.setRotation(modelMatrix);
         body.setRotationInverse(modelMatrix.inverse());
         bodyArray.add(&body);
-        HiddenLineRenderer::executeAppelAlgorithm(bodyArray, model->getCamera(),
+        hiddenLineRenderer().executeAppelAlgorithm(bodyArray, model->getCamera(),
             &contourLines, &visibleLines, &hiddenLines);
         AppelDisplayMode displayMode = model->getAppelDisplayMode();
         bool showHiddenLines =
@@ -407,6 +407,12 @@ void Jogl4DebuggerRenderer::exportPendingScreenshot(int width, int height)
     delete image;
     java::System::out.println((java::String("[PolyhedralBoundedSolidExample] Exported ") +
         outputFile).c_str());
+}
+
+ParallelHiddenLineRenderer& Jogl4DebuggerRenderer::hiddenLineRenderer()
+{
+    static ParallelHiddenLineRenderer renderer;
+    return renderer;
 }
 
 RGBImageUncompressed* Jogl4DebuggerRenderer::captureRgbImage(int width,

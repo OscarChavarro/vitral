@@ -18,6 +18,7 @@
 #include "render/FrameBufferSource.h"
 #include "render/FrameCaptureService.h"
 #include "java/lang/Exception.h"
+#include "render/ProjectedLinesViewBuilder.h"
 #include "render/ProjectedPolygon.h"
 #include "render/ProjectedPolygonScanConverter.h"
 #include "render/ProjectedSurfacesViewBuilder.h"
@@ -38,7 +39,7 @@
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
-#include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
+#include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
 #include "vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.h"
 #include "vsdk/toolkit/gui/gizmo/CameraControlGizmo.h"
 #include "vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.h"
@@ -478,7 +479,8 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
                     eye.setFarPlaneDistance(
                         camera->getFarPlaneDistance() + 1000);
                 }
-                HiddenLineRenderer::executeAppelAlgorithm(groups[selected][1],
+                ProjectedLinesViewBuilder::hiddenLineRenderer()
+                    .executeAppelAlgorithm(groups[selected][1],
                     &eye, &contours, &visible, &hidden);
                 drawLines(surface, visible, x, y, width, height, color, 1);
                 drawLines(surface, contours, x, y, width, height, color, 2);

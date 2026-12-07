@@ -38,7 +38,9 @@
 #include "gui/CameraFaceFocusInteraction.h"
 #include "models/DebuggerModel.h"
 #include "options/CommandLineOptions.h"
+#include "render/Jogl4DebuggerRenderer.h"
 #include "render/Jogl4HeadlessRenderer.h"
+#include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
 
 static const char* const PREFIX = "[PolyhedralBoundedSolidExample] ";
 
@@ -465,7 +467,8 @@ void PolyhedralBoundedSolidExample::exportAppelDumpIfRequested(
     Calligraphic2DBuffer contourLines;
     Calligraphic2DBuffer visibleLines;
     Calligraphic2DBuffer hiddenLines;
-    HiddenLineRenderer::executeAppelAlgorithmWithDiagnostics(
+    Jogl4DebuggerRenderer::hiddenLineRenderer()
+        .executeAppelAlgorithmWithDiagnostics(
         bodies, model.getCamera(), &contourLines, &visibleLines, &hiddenLines,
         dump);
     for ( long int i = 0; i < bodies.size(); i++ ) {

@@ -21,6 +21,7 @@ export { FileLocator } from "./vsdk/toolkit/io/FileLocator.js";
 export { EnvironmentPersistence } from "./vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
 export { ReaderObj } from "./vsdk/toolkit/io/geometry/ReaderObj.js";
 export { ReaderPly } from "./vsdk/toolkit/io/geometry/ReaderPly.js";
+export { createNodeParallelHiddenLineWorker } from "./vsdk/toolkit/render/hiddenLine/NodeParallelHiddenLineWorkers.js";
 export { ReaderMitScene } from "./vsdk/toolkit/io/geometry/ReaderMitScene.js";
 export { ReaderAltimetry } from "./vsdk/toolkit/io/geometry/ReaderAltimetry.js";
 export { StreamOpenMode } from "./vsdk/toolkit/io/wrapper/StreamOpenMode.js";

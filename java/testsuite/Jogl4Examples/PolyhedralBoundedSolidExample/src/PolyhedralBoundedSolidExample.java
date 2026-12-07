@@ -4,6 +4,7 @@ import models.SolidModelNames;
 import models.CsgSampleNames;
 import gui.CameraFaceFocusInteraction;
 import options.CommandLineOptions;
+import render.Jogl4DebuggerRenderer;
 import render.Jogl4HeadlessRenderer;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
@@ -385,7 +386,8 @@ public class PolyhedralBoundedSolidExample
         }
 
         HiddenLineRenderer.AppelAlgorithmDump dump =
-            HiddenLineRenderer.executeAppelAlgorithmWithDiagnostics(
+            Jogl4DebuggerRenderer.HIDDEN_LINE_RENDERER
+                .executeAppelAlgorithmWithDiagnostics(
                 createDebugBodyScene(model), model.getCamera(),
                 new Calligraphic2DBuffer(), new Calligraphic2DBuffer(),
                 new Calligraphic2DBuffer());

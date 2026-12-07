@@ -12,6 +12,7 @@ class Calligraphic2DBuffer;
 class Camera;
 class DebuggerModel;
 class LabelImageProvider;
+class ParallelHiddenLineRenderer;
 class PolyhedralBoundedSolid;
 class RGBImageUncompressed;
 
@@ -42,6 +43,13 @@ public:
     @return a new image, owned by the caller
     */
     static RGBImageUncompressed* captureRgbImage(int width, int height);
+
+    /**
+    Java: the static `HIDDEN_LINE_RENDERER`, Appel hidden lines of the solid
+    with one thread per processor; its threads are reused by every frame (and
+    by the offline Appel dump).
+    */
+    static ParallelHiddenLineRenderer& hiddenLineRenderer();
     /// Java: the private `ensureParentFolder` of the render classes
     static void ensureParentFolder(const java::String& outputFile);
 

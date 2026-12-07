@@ -616,6 +616,19 @@ export { TranslateGizmo2DPainter } from "./vsdk/toolkit/render/gizmo/TranslateGi
 export { CameraControlGizmo2DPainter } from "./vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.js";
 export { WireframeRenderer } from "./vsdk/toolkit/render/hiddenLine/WireframeRenderer.js";
 export { HiddenLineRenderer } from "./vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.js";
+export { ParallelHiddenLineRenderer } from "./vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.js";
+export type {
+    ParallelHiddenLineFrame,
+    ParallelHiddenLineRequest,
+    ParallelHiddenLineResult,
+    ParallelHiddenLineWorkerFactory,
+} from "./vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.js";
+export { ParallelHiddenLineBlockRenderer } from "./vsdk/toolkit/render/hiddenLine/ParallelHiddenLineBlockRenderer.js";
+export { ParallelHiddenLineTimings } from "./vsdk/toolkit/render/hiddenLine/ParallelHiddenLineTimings.js";
+export {
+    PolyhedralBoundedSolidTransfer,
+    type PolyhedralBoundedSolidDescriptor,
+} from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTransfer.js";
 export { HiddenSurfaceRenderer } from "./vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRenderer.js";
 export { TraceWorkspace } from "./vsdk/toolkit/render/TraceWorkspace.js";
 export { SpherePolyhedralCache, SpherePolyhedralCacheEntry } from "./vsdk/toolkit/render/SpherePolyhedralCache.js";

@@ -35,7 +35,7 @@ import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.media.Calligraphic2DBuffer;
 import vsdk.toolkit.media.Calligraphic3DBuffer;
 import vsdk.toolkit.render.SelectionCorners;
-import vsdk.toolkit.render.hiddenLine.HiddenLineRenderer;
+import vsdk.toolkit.render.hiddenLine.ParallelHiddenLineRenderer;
 
 import model.Scene;
 
@@ -49,7 +49,8 @@ the 2D technology that finally draws them (see `render.awt`).
 The bodies follow the `RendererConfiguration` of the viewport:
   - With surfaces, the bodies that are (or can be exported to) a
     `PolyhedralBoundedSolid` are drawn with hidden line removal, by the
-    quantitative invisibility algorithm of [APPE1967] (`HiddenLineRenderer`):
+    quantitative invisibility algorithm of [APPE1967]
+    (`ParallelHiddenLineRenderer`, one thread per processor):
     contour lines are thicker than the other visible lines, and hidden lines
     are dashed if wires are also asked for. The occlusion is computed among
     all those solids.
@@ -90,6 +91,9 @@ public class ProjectedLinesViewBuilder
     private static final double ORTHOGONAL_EYE_DISTANCE = 1000.0;
 
     private final BrepExportCache brepCache = new BrepExportCache();
+    /// Shared by all the views: its threads (one per processor) are reused
+    private static final ParallelHiddenLineRenderer HIDDEN_LINE_RENDERER =
+        new ParallelHiddenLineRenderer();
 
     /**
     Lines in world coordinates that are not edges of the solids (the
@@ -330,7 +334,7 @@ public class ProjectedLinesViewBuilder
             freeHidden.add(setHidden);
         }
 
-        HiddenLineRenderer.executeAppelAlgorithm(solids,
+        HIDDEN_LINE_RENDERER.executeAppelAlgorithm(solids,
             lineOfSightCamera(camera), contours.getLines(), visible.getLines(),
             hidden.getLines(), freeInput, freeVisibleOutput, freeHiddenOutput);
 
