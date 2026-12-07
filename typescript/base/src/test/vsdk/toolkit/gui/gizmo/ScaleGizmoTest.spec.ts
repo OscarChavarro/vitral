@@ -7,6 +7,7 @@ import { InputGizmo } from "vsdk/toolkit/gui/gizmo/InputGizmo.js";
 import { ScaleGizmo } from "vsdk/toolkit/gui/gizmo/ScaleGizmo.js";
 import { ViewportElementScaler } from "vsdk/toolkit/gui/viewport/ViewportElementScaler.js";
 import { KeyEvent } from "vsdk/toolkit/gui/KeyEvent.js";
+import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 /**
 Exercises the size, geometric model, selection groups, picking and numeric
@@ -75,7 +76,7 @@ describe("ScaleGizmoTest", () => {
     function rayThrough(camera: Camera, point: Vector3Dd): Ray {
         let pixel = camera.projectPointUsingRayMethod(point);
 
-        return camera.generateRay(javaRound(pixel.x()), javaRound(pixel.y()));
+        return new CameraRaySampler(camera).generateRay(javaRound(pixel.x()), javaRound(pixel.y()));
     }
 
     /**
@@ -545,7 +546,7 @@ describe("ScaleGizmoTest", () => {
 
         // Action
         // A corner of the viewport, away from the gizmo near the origin
-        let ray = camera.generateRay(5, 5);
+        let ray = new CameraRaySampler(camera).generateRay(5, 5);
         let selection = gizmo.pickElement(ray);
 
         // Assert

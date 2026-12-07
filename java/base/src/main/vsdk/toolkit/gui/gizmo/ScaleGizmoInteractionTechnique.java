@@ -2,6 +2,7 @@ package vsdk.toolkit.gui.gizmo;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.MouseEvent;
@@ -265,7 +266,7 @@ public class ScaleGizmoInteractionTechnique {
         }
         camera.updateVectors();
 
-        Ray ray = camera.generateRay(x, y);
+        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
         int selection = gizmo.pickElement(ray);
 
         active = selection != ScaleGizmo.NULL_GROUP;

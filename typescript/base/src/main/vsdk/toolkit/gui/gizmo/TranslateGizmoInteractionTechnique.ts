@@ -9,6 +9,7 @@ import { MouseEvent } from "../MouseEvent.js";
 import type { Viewport } from "../viewport/Viewport.js";
 import type { InputGizmo } from "./InputGizmo.js";
 import { TranslateGizmo } from "./TranslateGizmo.js";
+import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 
 /**
 Java record `TranslateGizmoInteractionTechnique.CursorWarp`: request to place
@@ -453,7 +454,7 @@ export class TranslateGizmoInteractionTechnique {
         const elements: SimpleBody[] = this.gizmo.getElements();
 
         camera.updateVectors();
-        let r: Ray = camera.generateRay(x, y);
+        let r: Ray = new CameraRaySampler(camera).generateRay(x, y);
         let nearestDistance: number = Number.MAX_VALUE;
         let nearestElement = -1;
         let index = 1;
@@ -558,7 +559,7 @@ export class TranslateGizmoInteractionTechnique {
         camera.updateVectors();
 
         if (technique === TranslateGizmoInteractionTechnique.MOVE_OVER_PLANE) {
-            const r: Ray = camera.generateRay(mouseX, mouseY);
+            const r: Ray = new CameraRaySampler(camera).generateRay(mouseX, mouseY);
 
             if (r.getDirection().dotProduct(v) > 0) {
                 v = v.multiply(-1);
@@ -576,7 +577,7 @@ export class TranslateGizmoInteractionTechnique {
         // projector ray. It depends only on the cursor position (never on its
         // last movement), so it is continuous for perspective and orthogonal
         // cameras alike.
-        const r: Ray = camera.generateRay(mouseX, mouseY);
+        const r: Ray = new CameraRaySampler(camera).generateRay(mouseX, mouseY);
         const axis: Vector3Dd = v.normalized();
         const rayDirection: Vector3Dd = r.getDirection().normalized();
         const w0: Vector3Dd = o.subtract(r.getOrigin());

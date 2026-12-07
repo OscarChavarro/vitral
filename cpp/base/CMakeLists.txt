@@ -184,6 +184,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp
     src/main/java/lang/Object.cpp
     src/main/java/lang/String.cpp
     src/main/java/lang/System.cpp
@@ -772,6 +775,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.cpp
   )
   add_executable(vitral_base_tests
+    src/test/vsdk/toolkit/common/linealAlgebra/Bounds2DiTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/ComplexTest.cpp
     src/test/vsdk/toolkit/environment/background/CubemapBackgroundTest.cpp
     src/test/java/io/BufferedReaderTest.cpp
@@ -808,8 +812,10 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/common/linealAlgebra/QuaternionfTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector2DdTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector2DfTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Vector2DiTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector3DdTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector3DfTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Vector3DiTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector4DdTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector4DfTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest.cpp
@@ -1053,6 +1059,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63Test.cpp
     src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest.cpp
     src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2DTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48Test.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64SequenceTest.cpp
     src/test/vsdk/toolkit/processing/BezierPatchTessellatorTest.cpp
     src/test/vsdk/toolkit/processing/ComputationalGeometryTest.cpp
     src/test/vsdk/toolkit/processing/ImageProcessingTest.cpp

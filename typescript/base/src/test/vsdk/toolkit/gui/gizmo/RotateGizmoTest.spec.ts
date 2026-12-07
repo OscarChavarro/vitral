@@ -9,6 +9,7 @@ import { RotateGizmo } from "vsdk/toolkit/gui/gizmo/RotateGizmo.js";
 import { ViewportElementScaler } from "vsdk/toolkit/gui/viewport/ViewportElementScaler.js";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
 import { Math as JavaMath } from "java/lang/Math.js";
+import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 /**
 Exercises the size, ring geometry, Torus based model, selection and numeric
@@ -96,7 +97,7 @@ describe("RotateGizmoTest", () => {
     function rayThrough(camera: Camera, point: Vector3Dd): Ray {
         let pixel = camera.projectPointUsingRayMethod(point);
 
-        return camera.generateRay(javaRound(pixel.x()), javaRound(pixel.y()));
+        return new CameraRaySampler(camera).generateRay(javaRound(pixel.x()), javaRound(pixel.y()));
     }
 
     //= Size and width ====================================================
@@ -344,7 +345,7 @@ describe("RotateGizmoTest", () => {
             for (let y = 50; y < 350; y += 6) {
                 for (let x = 50; x < 350; x += 6) {
                     // 1. Arrange
-                    let ray = camera.generateRay(x, y);
+                    let ray = new CameraRaySampler(camera).generateRay(x, y);
                     let surelyHit = new Array<boolean>(4).fill(false);
                     let anyHit = false;
                     let ambiguous = false;
@@ -436,7 +437,7 @@ describe("RotateGizmoTest", () => {
         let gizmo = createGizmo(camera);
 
         // Action
-        const pickedRing = gizmo.pickRing(camera.generateRay(2, 2));
+        const pickedRing = gizmo.pickRing(new CameraRaySampler(camera).generateRay(2, 2));
 
         // Assert
         isEqualTo(pickedRing, RotateGizmo.NULL_GROUP);

@@ -8,6 +8,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectFalse;
 import static vsdk.toolkit.GTestAssertions.expectGt;
@@ -159,6 +160,34 @@ class PhongMaterialTest
 
         // Assert
         expectGt(produced, 300);
+    }
+
+    @Test
+    void GeometricRefractionIndexKeepsTheNormalIncidenceReflectance()
+    {
+        // 1. Arrange
+        final PhongMaterial metal = new PhongMaterial(
+            "metal", null,
+            new PhongLobe(new ColorRgb(0.0, 0.0, 0.0), new ColorRgb(0.4, 0.4, 0.4), 30.0),
+            null, null, false, 2.0, 1.0);
+        final PhongMaterial glass = new PhongMaterial(
+            "glass", null,
+            new PhongLobe(new ColorRgb(0.0, 0.0, 0.0), new ColorRgb(0.4, 0.4, 0.4), 30.0),
+            null, null, false, 1.5, 0.0);
+        final PhongMaterial opaque = new PhongMaterial("opaque", null, null, null, null, false, 2.0, 1.0);
+
+        // Action
+        final double metalIndex = metal.getGeometricRefractionIndex();
+        final double glassIndex = glass.getGeometricRefractionIndex();
+        final double opaqueIndex = opaque.getGeometricRefractionIndex();
+
+        // Assert: |n - 1|^2 / |n + 1|^2 = 2 / 10 for n = 2 + i
+        final double root = Math.sqrt(0.2);
+        expectDoubleEq((1.0 + root) / (1.0 - root), metalIndex);
+        final double reflectance = (metalIndex - 1.0) * (metalIndex - 1.0) / ((metalIndex + 1.0) * (metalIndex + 1.0));
+        expectNear(0.2, reflectance, 1e-12);
+        expectNear(1.5, glassIndex, 1e-12);
+        expectDoubleEq(1.0, opaqueIndex);
     }
 
     @Test

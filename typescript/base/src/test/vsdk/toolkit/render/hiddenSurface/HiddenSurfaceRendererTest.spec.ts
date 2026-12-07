@@ -21,6 +21,7 @@ import type { Light } from "vsdk/toolkit/environment/light/Light.js";
 import { PointLight } from "vsdk/toolkit/environment/light/PointLight.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { HiddenSurfaceRenderer } from "vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRenderer.js";
+import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 type VisiblePolygon = HiddenSurfaceRenderer.VisiblePolygon;
 
@@ -172,7 +173,7 @@ describe("HiddenSurfaceRendererTest", () => {
         expect(visible.isEmpty()).toBe(false);
         for (let y = 0; y < VIEW_SIZE; y += stride) {
             for (let x = 0; x < VIEW_SIZE; x += stride) {
-                const ray: Ray = camera.generateRay(x, y);
+                const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
                 let nearest: SimpleBody | null = null;
                 let nearestPoint: Vector3Dd | null = null;
                 let nearestT: number = Double.MAX_VALUE;
@@ -238,7 +239,7 @@ describe("HiddenSurfaceRendererTest", () => {
         expect(visible.isEmpty()).toBe(false);
         for (let y = 0; y < VIEW_SIZE; y += stride) {
             for (let x = 0; x < VIEW_SIZE; x += stride) {
-                const ray: Ray = camera.generateRay(x, y);
+                const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
                 const point: Vector3Dd | null = firstHit(bodies, ray);
                 if (point === null) {
                     continue;

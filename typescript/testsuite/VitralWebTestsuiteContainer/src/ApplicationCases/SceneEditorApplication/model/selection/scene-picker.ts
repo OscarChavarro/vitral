@@ -1,4 +1,4 @@
-import { Ray, type Camera, type Light, type SimpleBody } from '@vitral/base';
+import { CameraRaySampler, Ray, type Camera, type Light, type SimpleBody } from '@vitral/base';
 import type { Scene } from '../scene';
 import { LightPicker } from './light-picker';
 import type { SelectionSet } from './selection-set';
@@ -34,7 +34,7 @@ export class ScenePicker {
     const camera: Camera = this.scene.activeCamera;
 
     camera.updateVectors();
-    const r: Ray = camera.generateRay(x, y);
+    const r: Ray = new CameraRaySampler(camera).generateRay(x, y);
 
     const selectedRay: Ray = Ray.copyOf(r);
 

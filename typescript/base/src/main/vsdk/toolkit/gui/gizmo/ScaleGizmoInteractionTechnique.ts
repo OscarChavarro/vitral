@@ -5,6 +5,7 @@ import type { KeyEvent } from "../KeyEvent.js";
 import type { MouseEvent } from "../MouseEvent.js";
 import type { Viewport } from "../viewport/Viewport.js";
 import { ScaleGizmo } from "./ScaleGizmo.js";
+import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 
 /**
 Interaction technique to work with a `ScaleGizmo` using the keyboard and the
@@ -249,7 +250,7 @@ export class ScaleGizmoInteractionTechnique {
         }
         camera.updateVectors();
 
-        const ray: Ray = camera.generateRay(x, y);
+        const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
         const selection: number = this.gizmo.pickElement(ray);
 
         this.active = selection !== ScaleGizmo.NULL_GROUP;

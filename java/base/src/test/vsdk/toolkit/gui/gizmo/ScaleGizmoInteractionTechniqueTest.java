@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.MouseEvent;
 import vsdk.toolkit.gui.viewport.Viewport;
@@ -138,7 +139,7 @@ class ScaleGizmoInteractionTechniqueTest
         Viewport viewport = new Viewport();
         MouseEvent press = mouseEventOverPoint(camera, gizmo.getTipPosition(0));
 
-        gizmo.setVolatileSelection(gizmo.pickElement(camera.generateRay(press.getX(), press.getY())));
+        gizmo.setVolatileSelection(gizmo.pickElement(new CameraRaySampler(camera).generateRay(press.getX(), press.getY())));
         technique.processMousePressedEvent(press, viewport);
 
         // Action
@@ -172,7 +173,7 @@ class ScaleGizmoInteractionTechniqueTest
         Vector3Dd bandPosition = quad[0].add(quad[1]).add(quad[2]).add(quad[3]).multiply(0.25);
         MouseEvent press = mouseEventOverPoint(camera, bandPosition);
 
-        gizmo.setVolatileSelection(gizmo.pickElement(camera.generateRay(press.getX(), press.getY())));
+        gizmo.setVolatileSelection(gizmo.pickElement(new CameraRaySampler(camera).generateRay(press.getX(), press.getY())));
         assertThat(gizmo.getCurrentSelection()).isEqualTo(ScaleGizmo.XZ_GROUP);
         technique.processMousePressedEvent(press, viewport);
 
@@ -202,7 +203,7 @@ class ScaleGizmoInteractionTechniqueTest
             .add(triangles[2]).multiply(1.0/3.0);
         MouseEvent press = mouseEventOverPoint(camera, triangleCentroid);
 
-        gizmo.setVolatileSelection(gizmo.pickElement(camera.generateRay(press.getX(), press.getY())));
+        gizmo.setVolatileSelection(gizmo.pickElement(new CameraRaySampler(camera).generateRay(press.getX(), press.getY())));
         assertThat(gizmo.getCurrentSelection()).isEqualTo(ScaleGizmo.UNIFORM_GROUP);
         technique.processMousePressedEvent(press, viewport);
 
@@ -261,7 +262,7 @@ class ScaleGizmoInteractionTechniqueTest
         Viewport viewport = new Viewport();
         MouseEvent press = mouseEventOverPoint(camera, gizmo.getTipPosition(0));
 
-        gizmo.setVolatileSelection(gizmo.pickElement(camera.generateRay(press.getX(), press.getY())));
+        gizmo.setVolatileSelection(gizmo.pickElement(new CameraRaySampler(camera).generateRay(press.getX(), press.getY())));
         technique.processMousePressedEvent(press, viewport);
 
         // Action

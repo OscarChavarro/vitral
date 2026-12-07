@@ -79,6 +79,7 @@ TESTS = \
     vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest \
     vsdk/toolkit/environment/background/FixedBackgroundTest \
     vsdk/toolkit/environment/camera/CameraProjectionTest \
+    vsdk/toolkit/environment/camera/CameraRaySamplerTest \
     vsdk/toolkit/environment/camera/CameraTest \
     vsdk/toolkit/environment/geometry/curve/ParametricCurveTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest \
@@ -276,6 +277,9 @@ TESTS = \
     vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31Test \
     vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest \
     vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolTest \
+    vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2DTest \
+    vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48Test \
+    vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64SequenceTest \
     vsdk/toolkit/numericalAnalysis/polynomial/CubicSolverTest \
     vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolverTest \
     vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolverTest \

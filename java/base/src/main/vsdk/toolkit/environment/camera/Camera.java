@@ -238,6 +238,11 @@ public class Camera extends Entity
         return up;
     }
 
+    public Vector3Dd getFrontWithScale()
+    {
+        return frontWithScale;
+    }
+
     public Vector3Dd getUpWithScale()
     {
         return upWithScale;
@@ -511,59 +516,6 @@ public class Camera extends Entity
             tmp.rightWithScale,
             tmp.nearPlaneDistance,
             tmp.farPlaneDistance);
-    }
-
-    /**
-    Given a 2D integer coordinate in viewport space, this method calculates a
-    proyector ray that emanates from the eye position and passes over the 
-    (u, v) float coordinate in the projection plane. Note that the (u, v)
-    coordinate correspond to the (x, y) coordinate.
-
-    This method is of vital importance to many fundamental algorithms of
-    visualization (i.e. ray casting, ray tracing, radiosity), object selection
-    and others (simulation, colision detection, visual debugging, etc.). As it
-    is important to improve the efficiency of this method, some precalculated
-    values are stored in the class attributes `frontWithScale`, `upWithScale` and
-    `rightWithScale`, which values are stored in the `updateVectors`
-    method, leading to the following precondition:
-
-    PRE:
-      - At least a call to the updateVectors method must be done before calling
-        this method, and after changing any camera parameter the updateVectors
-        method must be called again to reflect the changes in this calculation.
-
-    /todo this method should be named "generateProjectorRay"
-    @param x
-    @param y
-    @return a new ray fired from current camera eye location and passing thru
-    projection surface at a point equivalent to (x, y) integer projected pixel      coordinate
-    */
-    public final Ray generateRay(int x, int y)
-    {
-        // 1. Convert integer image coordinates into values in the range [-0.5, 0.5]
-        double u = ((double)x - viewportXSize/2.0) / viewportXSize;
-        double v =
-            ((viewportYSize - (double)y - 1) -  viewportYSize/2.0) / viewportYSize;
-
-        if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
-            double fovFactor = viewportXSize/viewportYSize;
-            double duScale = (-fovFactor) * (2*u/orthogonalZoom);
-            double dvScale = 2*v/orthogonalZoom;
-            Vector3Dd origin = new Vector3Dd(
-                position.x() + left.x()*duScale + up.x()*dvScale,
-                position.y() + left.y()*duScale + up.y()*dvScale,
-                position.z() + left.z()*duScale + up.z()*dvScale);
-            return new Ray(origin, front);
-        }
-
-        // 2. Default behavior is to assume planar perspective projection
-        Vector3Dd direction = new Vector3Dd(
-            rightWithScale.x()*u + upWithScale.x()*v + frontWithScale.x(),
-            rightWithScale.y()*u + upWithScale.y()*v + frontWithScale.y(),
-            rightWithScale.z()*u + upWithScale.z()*v + frontWithScale.z());
-
-        // 3. Build up and return a ray with origin in the eye position
-        return new Ray(position, direction);
     }
 
     public double getOrthogonalZoom()

@@ -192,6 +192,7 @@ export { FixedBackground } from "./vsdk/toolkit/environment/background/FixedBack
 export { SimpleBackground } from "./vsdk/toolkit/environment/background/SimpleBackground.js";
 export { Camera, ClippedLine3DResult } from "./vsdk/toolkit/environment/camera/Camera.js";
 export { CameraSnapshot } from "./vsdk/toolkit/environment/camera/CameraSnapshot.js";
+export { CameraRaySampler } from "./vsdk/toolkit/environment/camera/CameraRaySampler.js";
 export { Logger } from "./vsdk/toolkit/common/logging/Logger.js";
 export { ArrayListOfBytes } from "./vsdk/toolkit/common/dataStructures/ArrayListOfBytes.js";
 export { ArrayListOfDoubles } from "./vsdk/toolkit/common/dataStructures/ArrayListOfDoubles.js";
@@ -429,6 +430,9 @@ export { FaureVariant } from "./vsdk/toolkit/numericalAnalysis/lowDiscrepancySeq
 export { Faure } from "./vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.js";
 export { Niederreiter31 } from "./vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.js";
 export { Niederreiter63 } from "./vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.js";
+export { Rand48 } from "./vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.js";
+export { SplitMix64Sequence } from "./vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.js";
+export { StratifiedSampling2D } from "./vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.js";
 export { AabbBinHierarchy } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBinHierarchy.js";
 export { AabbBoundingVolume } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBoundingVolume.js";
 export { AxisAlignedBoundingBox } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.js";

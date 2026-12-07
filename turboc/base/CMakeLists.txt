@@ -97,6 +97,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableSine.cpp
     src/main/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolver.cpp
@@ -180,6 +183,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorProducer.cpp
     src/main/vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorConsumer.cpp
     src/main/vsdk/toolkit/environment/camera/Camera.cpp
+    src/main/vsdk/toolkit/environment/camera/CameraRaySampler.cpp
     src/main/vsdk/toolkit/environment/background/SimpleBackground.cpp
     src/main/vsdk/toolkit/environment/light/Light.cpp
     src/main/vsdk/toolkit/environment/light/AmbientLight.cpp

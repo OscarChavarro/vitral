@@ -6,6 +6,7 @@ import { TriangleMesh } from "vsdk/toolkit/environment/geometry/surface/Triangle
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Calligraphic2DBuffer } from "vsdk/toolkit/media/Calligraphic2DBuffer.js";
 import { WireframeRenderer } from "vsdk/toolkit/render/hiddenLine/WireframeRenderer.js";
+import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 function createCamera(): Camera {
     const camera = new Camera();
@@ -25,7 +26,7 @@ function createScene(camera: Camera, pixels: [number, number][]): ArrayList<Simp
     mesh.initVertexPositionsArray(3);
     mesh.initTriangleArrays(1);
     pixels.forEach(([x, y], i) => {
-        const ray = camera.generateRay(x, y);
+        const ray = new CameraRaySampler(camera).generateRay(x, y);
         const p = ray.getOrigin().add(ray.getDirection().multiply(4 + 5 * i));
 
         mesh.getVertexPositions()!.set([p.x(), p.y(), p.z()], 3 * i);

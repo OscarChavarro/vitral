@@ -9,6 +9,7 @@ import type { MouseEvent } from "../MouseEvent.js";
 import type { Viewport } from "../viewport/Viewport.js";
 import type { InputGizmo } from "./InputGizmo.js";
 import { RotateGizmo } from "./RotateGizmo.js";
+import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 
 /**
 Interaction technique to work with a `RotateGizmo` using the keyboard and the
@@ -366,7 +367,7 @@ export class RotateGizmoInteractionTechnique {
         const dragAxis: Vector3Dd = this.dragAxis!;
 
         camera.updateVectors();
-        const ray: Ray = camera.generateRay(x, y);
+        const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
         const direction: Vector3Dd = ray.getDirection().normalized();
         const cosine: number = direction.dotProduct(dragAxis);
 
@@ -399,7 +400,7 @@ export class RotateGizmoInteractionTechnique {
 
         this.gizmo.updateGeometryState();
         camera.updateVectors();
-        const ray: Ray = camera.generateRay(x, y);
+        const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
         const selection: number = this.gizmo.pickRing(ray);
 
         this.active = selection !== RotateGizmo.NULL_GROUP;

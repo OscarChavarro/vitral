@@ -8,6 +8,7 @@ import vsdk.toolkit.gui.viewport.ViewportSet;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.light.PointLight;
@@ -166,7 +167,7 @@ public class SceneLightFactory
         double height = camera.getViewportYSize();
         int x = (int)Math.round(width * (0.5 + u));
         int y = (int)Math.round(height * (0.5 - v) - 1);
-        Ray ray = camera.generateRay(x, y);
+        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
         Vector3Dd front = camera.getFront().normalized();
         double alongFront = ray.getDirection().dotProduct(front);
 

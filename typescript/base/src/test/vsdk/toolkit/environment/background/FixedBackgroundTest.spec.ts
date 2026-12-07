@@ -3,6 +3,7 @@ import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { FixedBackground } from "vsdk/toolkit/environment/background/FixedBackground.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
+import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 const WIDTH = 60;
 const HEIGHT = 40;
@@ -60,7 +61,7 @@ describe("FixedBackgroundTest", () => {
         // 1. Arrange
         const camera = createCamera();
         const background = new FixedBackground(camera, gradient(WIDTH, HEIGHT));
-        const direction = camera.generateRay(x, y).getDirection().multiply(3);
+        const direction = new CameraRaySampler(camera).generateRay(x, y).getDirection().multiply(3);
 
         // Action
         const color = background.colorInDireccion(direction);
@@ -77,7 +78,7 @@ describe("FixedBackgroundTest", () => {
         const background = new FixedBackground(camera, gradient(WIDTH / 2, HEIGHT / 4));
 
         // Action
-        const color = background.colorInDireccion(camera.generateRay(20, 16).getDirection());
+        const color = background.colorInDireccion(new CameraRaySampler(camera).generateRay(20, 16).getDirection());
 
         // Assert
         expect((color.r() * 255) / 4).toBeCloseTo(10, 6);
@@ -89,10 +90,10 @@ describe("FixedBackgroundTest", () => {
         const camera = createCamera();
         const background = new FixedBackground(camera, gradient(WIDTH, HEIGHT));
         const directions = [
-            camera.generateRay(-2, 20).getDirection(),
-            camera.generateRay(62, 20).getDirection(),
-            camera.generateRay(30, -3).getDirection(),
-            camera.generateRay(30, 42).getDirection(),
+            new CameraRaySampler(camera).generateRay(-2, 20).getDirection(),
+            new CameraRaySampler(camera).generateRay(62, 20).getDirection(),
+            new CameraRaySampler(camera).generateRay(30, -3).getDirection(),
+            new CameraRaySampler(camera).generateRay(30, 42).getDirection(),
             camera.getFront().multiply(-1),
             camera.getLeft(),
         ];

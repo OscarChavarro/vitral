@@ -21,6 +21,7 @@
 #include "vsdk/toolkit/gui/gizmo/CameraControlGizmo.h"
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
 #include "vsdk/toolkit/gui/viewport/ViewportElementScaler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 const double CameraControlGizmo::CORNER_FRACTION = 0.15;
 const double CameraControlGizmo::GAP = 0.04;
@@ -508,7 +509,7 @@ int CameraControlGizmo::pickRegion(int x, int y) const
     if ( !containsPixel(x, y) ) {
         return NO_REGION;
     }
-    Ray ray = hudCamera.generateRay(x - hudX, y - hudY);
+    Ray ray = CameraRaySampler(hudCamera).generateRay(x - hudX, y - hudY);
     return pickRegion(ray);
 }
 
@@ -534,7 +535,7 @@ int CameraControlGizmo::pickRegion(const Ray& ray) const
 double CameraControlGizmo::compassAngleAt(int x, int y,
     const Camera& viewCamera)
 {
-    Ray ray = viewCamera.generateRay(x, y);
+    Ray ray = CameraRaySampler(viewCamera).generateRay(x, y);
     Vector3Dd d = ray.getDirection();
     if ( Math::abs(d.normalized().z()) < 0.1 ) {
         return Double::NaN;

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.scene.SimpleBody;
@@ -36,7 +37,7 @@ class WireframeRendererTest
         mesh.initVertexPositionsArray(3);
         mesh.initTriangleArrays(1);
         for ( int i = 0; i < 3; i++ ) {
-            final Ray ray = camera.generateRay(pixels[i][0], pixels[i][1]);
+            final Ray ray = new CameraRaySampler(camera).generateRay(pixels[i][0], pixels[i][1]);
             final Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(4 + 5*i));
 
             mesh.getVertexPositions()[3*i] = p.x();

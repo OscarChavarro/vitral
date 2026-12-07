@@ -6,6 +6,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.volume.Torus;
 import vsdk.toolkit.gui.viewport.ViewportElementScaler;
@@ -71,7 +72,7 @@ class RotateGizmoTest
     {
         Vector3Dd pixel = camera.projectPointUsingRayMethod(point);
 
-        return camera.generateRay((int)Math.round(pixel.x()), (int)Math.round(pixel.y()));
+        return new CameraRaySampler(camera).generateRay((int)Math.round(pixel.x()), (int)Math.round(pixel.y()));
     }
 
     //= Size and width ====================================================
@@ -340,7 +341,7 @@ class RotateGizmoTest
 
             for ( int y = 50; y < 350; y += 6 ) {
                 for ( int x = 50; x < 350; x += 6 ) {
-                    Ray ray = camera.generateRay(x, y);
+                    Ray ray = new CameraRaySampler(camera).generateRay(x, y);
                     boolean[] surelyHit = new boolean[4];
                     boolean anyHit = false;
                     boolean ambiguous = false;
@@ -438,7 +439,7 @@ class RotateGizmoTest
         RotateGizmo gizmo = createGizmo(camera);
 
         // Action
-        int ring = gizmo.pickRing(camera.generateRay(2, 2));
+        int ring = gizmo.pickRing(new CameraRaySampler(camera).generateRay(2, 2));
 
         // Assert
         assertThat(ring).isEqualTo(RotateGizmo.NULL_GROUP);

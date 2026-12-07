@@ -138,7 +138,7 @@ class CameraProjectionTest
     {
         // 1. Arrange
         Camera camera = createObliqueCamera(mode);
-        Ray ray = camera.generateRay(x, y);
+        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
         Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(8));
 
         // Action
@@ -160,7 +160,7 @@ class CameraProjectionTest
     {
         // 1. Arrange
         Camera camera = createObliqueCamera(mode);
-        Ray ray = camera.generateRay(x, y);
+        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
         Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(8));
 
         // Action
@@ -218,7 +218,7 @@ class CameraProjectionTest
     {
         // 1. Arrange
         Camera camera = createObliqueCamera(mode);
-        Ray ray = camera.generateRay(x, y);
+        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
         Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(8));
 
         // Action

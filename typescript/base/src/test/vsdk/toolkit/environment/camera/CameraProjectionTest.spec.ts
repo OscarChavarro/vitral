@@ -3,6 +3,7 @@ import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { TranslateGizmo } from "vsdk/toolkit/gui/gizmo/TranslateGizmo.js";
 import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 /**
 Exercises the projection of world points to viewport pixels, and its use to
@@ -126,7 +127,7 @@ describe("CameraProjectionTest", () => {
     ])("projects with mode %d the points of the projector of (%d, %d)", (mode, x, y, isVisible) => {
         // 1. Arrange
         const camera = createObliqueCamera(mode);
-        const ray = camera.generateRay(x, y);
+        const ray = new CameraRaySampler(camera).generateRay(x, y);
         const point = ray.getOrigin().add(ray.getDirection().multiply(8));
 
         // Action

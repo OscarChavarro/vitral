@@ -23,6 +23,7 @@
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 /**
 Checks the hidden surface removal of [WEIL1977] against ray casting: at
@@ -262,7 +263,7 @@ assertVisibilityMatchesRayCasting(ArrayList<SimpleBody*>& bodies,
     EXPECT_FALSE(visible.isEmpty());
     for ( y = 0; y < VIEW_SIZE; y += stride ) {
         for ( x = 0; x < VIEW_SIZE; x += stride ) {
-            Ray ray = camera->generateRay(x, y);
+            Ray ray = CameraRaySampler(*camera).generateRay(x, y);
             SimpleBody* nearest = NULL;
             Vector3Dd nearestPoint;
             double nearestT = Double::MAX_VALUE;
@@ -330,7 +331,7 @@ assertShadowsMatchRayCasting(ArrayList<SimpleBody*>& bodies, Camera* camera,
     EXPECT_FALSE(visible.isEmpty());
     for ( y = 0; y < VIEW_SIZE && !missingCovering; y += stride ) {
         for ( x = 0; x < VIEW_SIZE; x += stride ) {
-            Ray ray = camera->generateRay(x, y);
+            Ray ray = CameraRaySampler(*camera).generateRay(x, y);
             Vector3Dd point;
             Vector4Dd ndc;
             HiddenSurfaceRenderer::VisiblePolygon* covering = NULL;

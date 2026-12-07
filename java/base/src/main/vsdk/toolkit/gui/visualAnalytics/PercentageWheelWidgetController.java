@@ -4,6 +4,7 @@ package vsdk.toolkit.gui.visualAnalytics;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 import vsdk.toolkit.gui.Controller;
 import vsdk.toolkit.gui.MouseEvent;
@@ -77,7 +78,7 @@ public class PercentageWheelWidgetController extends Controller {
         Vector3Dd p = controlledWidget.getPosition();
         Ray ray;
         c.updateVectors();
-        ray = c.generateRay(x, y);
+        ray = new CameraRaySampler(c).generateRay(x, y);
         InfinitePlane plane;
         plane = new InfinitePlane(new Vector3Dd(0, 0, 1), p);
         Ray hit = plane.doIntersectionFirstHit(ray);

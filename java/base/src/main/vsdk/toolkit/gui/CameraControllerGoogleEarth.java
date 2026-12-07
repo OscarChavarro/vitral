@@ -2,6 +2,7 @@ package vsdk.toolkit.gui;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 
@@ -83,7 +84,7 @@ public class CameraControllerGoogleEarth extends CameraController {
     {
         InfinitePlane ground =
             new InfinitePlane(new Vector3Dd(0, 0, 1), new Vector3Dd(0, 0, 0));
-        Ray hit = ground.doIntersectionFirstHit(camera.generateRay(x, y));
+        Ray hit = ground.doIntersectionFirstHit(new CameraRaySampler(camera).generateRay(x, y));
         if ( hit == null ) {
             return null;
         }

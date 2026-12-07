@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/gui/CameraControllerGoogleEarth.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 const double CameraControllerGoogleEarth::MINIMUM_HEIGHT = 12;
 const double CameraControllerGoogleEarth::MAXIMUM_HEIGHT = 1.0e24;
@@ -52,7 +53,7 @@ here the point goes to `point` and the result tells if it hits.
 BOOLEAN CameraControllerGoogleEarth::groundPoint(int x, int y, Vector3Dd* point) const
 {
     InfinitePlane ground(Vector3Dd(0, 0, 1), Vector3Dd(0, 0, 0));
-    Ray* hit = ground.doIntersectionFirstHit(camera->generateRay(x, y));
+    Ray* hit = ground.doIntersectionFirstHit(CameraRaySampler(*camera).generateRay(x, y));
     if ( hit == NULL ) {
         return FALSE;
     }

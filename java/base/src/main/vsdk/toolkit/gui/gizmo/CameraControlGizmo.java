@@ -10,6 +10,7 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector4Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.volume.Box;
@@ -689,7 +690,7 @@ public class CameraControlGizmo extends Gizmo
         if ( !containsPixel(x, y) ) {
             return NO_REGION;
         }
-        Ray ray = hudCamera.generateRay(x - hudX, y - hudY);
+        Ray ray = new CameraRaySampler(hudCamera).generateRay(x - hudX, y - hudY);
         return pickRegion(ray);
     }
 
@@ -728,7 +729,7 @@ public class CameraControlGizmo extends Gizmo
     */
     public static double compassAngleAt(int x, int y, Camera viewCamera)
     {
-        Ray ray = viewCamera.generateRay(x, y);
+        Ray ray = new CameraRaySampler(viewCamera).generateRay(x, y);
         Vector3Dd d = ray.getDirection();
         if ( Math.abs(d.normalized().z()) < 0.1 ) {
             return Double.NaN;

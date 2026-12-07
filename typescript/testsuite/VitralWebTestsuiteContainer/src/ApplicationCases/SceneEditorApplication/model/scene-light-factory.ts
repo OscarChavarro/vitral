@@ -1,4 +1,5 @@
 import {
+  CameraRaySampler,
   ColorRgb,
   JavaMath,
   PointLight,
@@ -165,7 +166,7 @@ export class SceneLightFactory {
     const height: number = camera.getViewportYSize();
     const x: number = JavaMath.round(width * (0.5 + u));
     const y: number = JavaMath.round(height * (0.5 - v) - 1);
-    const ray: Ray = camera.generateRay(x, y);
+    const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
     const front: Vector3Dd = camera.getFront().normalized();
     const alongFront: number = ray.getDirection().dotProduct(front);
 

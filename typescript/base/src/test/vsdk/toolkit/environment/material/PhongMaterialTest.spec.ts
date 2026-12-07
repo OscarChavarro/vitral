@@ -187,6 +187,44 @@ describe("PhongMaterialTest", () => {
         expectGt(produced, 300);
     });
 
+    it("GeometricRefractionIndexKeepsTheNormalIncidenceReflectance", () => {
+        // 1. Arrange
+        const metal = new PhongMaterial(
+            "metal",
+            null,
+            new PhongLobe(new ColorRgb(0.0, 0.0, 0.0), new ColorRgb(0.4, 0.4, 0.4), 30.0),
+            null,
+            null,
+            false,
+            2.0,
+            1.0,
+        );
+        const glass = new PhongMaterial(
+            "glass",
+            null,
+            new PhongLobe(new ColorRgb(0.0, 0.0, 0.0), new ColorRgb(0.4, 0.4, 0.4), 30.0),
+            null,
+            null,
+            false,
+            1.5,
+            0.0,
+        );
+        const opaque = new PhongMaterial("opaque", null, null, null, null, false, 2.0, 1.0);
+
+        // Action
+        const metalIndex = metal.getGeometricRefractionIndex();
+        const glassIndex = glass.getGeometricRefractionIndex();
+        const opaqueIndex = opaque.getGeometricRefractionIndex();
+
+        // Assert: |n - 1|^2 / |n + 1|^2 = 2 / 10 for n = 2 + i
+        const root = Math.sqrt(0.2);
+        expectDoubleEq((1.0 + root) / (1.0 - root), metalIndex);
+        const reflectance = ((metalIndex - 1.0) * (metalIndex - 1.0)) / ((metalIndex + 1.0) * (metalIndex + 1.0));
+        expectNear(0.2, reflectance, 1e-12);
+        expectNear(1.5, glassIndex, 1e-12);
+        expectDoubleEq(1.0, opaqueIndex);
+    });
+
     it("ComponentsSumToTheWholeEvaluation", () => {
         // 1. Arrange
         const material = new PhongMaterial(

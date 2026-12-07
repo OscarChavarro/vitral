@@ -8,6 +8,7 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +55,7 @@ class FixedBackgroundTest
         // 1. Arrange
         final Camera camera = camera();
         final FixedBackground background = new FixedBackground(camera, gradient(WIDTH, HEIGHT));
-        final Vector3Dd direction = camera.generateRay(x, y).getDirection().multiply(3);
+        final Vector3Dd direction = new CameraRaySampler(camera).generateRay(x, y).getDirection().multiply(3);
 
         // Action
         final ColorRgb color = background.colorInDireccion(direction);
@@ -73,7 +74,7 @@ class FixedBackgroundTest
         final FixedBackground background = new FixedBackground(camera, gradient(WIDTH/2, HEIGHT/4));
 
         // Action
-        final ColorRgb color = background.colorInDireccion(camera.generateRay(20, 16).getDirection());
+        final ColorRgb color = background.colorInDireccion(new CameraRaySampler(camera).generateRay(20, 16).getDirection());
 
         // Assert
         assertThat(color.r()*255/4).isCloseTo(10, within(1.0e-6));
@@ -89,7 +90,7 @@ class FixedBackgroundTest
         final FixedBackground background = new FixedBackground(camera, gradient(WIDTH, HEIGHT));
 
         // Action
-        final ColorRgb color = background.colorInDireccion(camera.generateRay(x, y).getDirection());
+        final ColorRgb color = background.colorInDireccion(new CameraRaySampler(camera).generateRay(x, y).getDirection());
 
         // Assert
         assertThat(color).isEqualTo(new ColorRgb(0, 0, 0));

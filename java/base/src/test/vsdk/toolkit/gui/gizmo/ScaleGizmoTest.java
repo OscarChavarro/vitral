@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.gui.KeyEvent;
@@ -55,7 +56,7 @@ class ScaleGizmoTest
     {
         Vector3Dd pixel = camera.projectPointUsingRayMethod(point);
 
-        return camera.generateRay((int)Math.round(pixel.x()), (int)Math.round(pixel.y()));
+        return new CameraRaySampler(camera).generateRay((int)Math.round(pixel.x()), (int)Math.round(pixel.y()));
     }
 
     /**
@@ -558,7 +559,7 @@ class ScaleGizmoTest
 
         // Action
         // A corner of the viewport, away from the gizmo near the origin
-        Ray ray = camera.generateRay(5, 5);
+        Ray ray = new CameraRaySampler(camera).generateRay(5, 5);
         int selection = gizmo.pickElement(ray);
 
         // Assert

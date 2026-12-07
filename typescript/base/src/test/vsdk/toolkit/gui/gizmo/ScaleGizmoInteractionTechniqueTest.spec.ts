@@ -7,6 +7,7 @@ import { ScaleGizmoInteractionTechnique } from "vsdk/toolkit/gui/gizmo/ScaleGizm
 import { Viewport } from "vsdk/toolkit/gui/viewport/Viewport.js";
 import { MouseEvent } from "vsdk/toolkit/gui/MouseEvent.js";
 import { KeyEvent } from "vsdk/toolkit/gui/KeyEvent.js";
+import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 /**
 Exercises the processing of mouse and keyboard events over a scale gizmo,
@@ -136,7 +137,9 @@ describe("ScaleGizmoInteractionTechniqueTest", () => {
         let viewport = new Viewport();
         let press = mouseEventOverPoint(camera, gizmo.getTipPosition(0));
 
-        gizmo.setVolatileSelection(gizmo.pickElement(camera.generateRay(press.getX(), press.getY())));
+        gizmo.setVolatileSelection(
+            gizmo.pickElement(new CameraRaySampler(camera).generateRay(press.getX(), press.getY())),
+        );
         technique.processMousePressedEvent(press, viewport);
 
         // Action
@@ -169,7 +172,9 @@ describe("ScaleGizmoInteractionTechniqueTest", () => {
         let press = mouseEventOverPoint(camera, bandPosition);
 
         // Action
-        gizmo.setVolatileSelection(gizmo.pickElement(camera.generateRay(press.getX(), press.getY())));
+        gizmo.setVolatileSelection(
+            gizmo.pickElement(new CameraRaySampler(camera).generateRay(press.getX(), press.getY())),
+        );
 
         // Assert
         isEqualTo(gizmo.getCurrentSelection(), ScaleGizmo.XZ_GROUP);
@@ -202,7 +207,9 @@ describe("ScaleGizmoInteractionTechniqueTest", () => {
         let press = mouseEventOverPoint(camera, triangleCentroid);
 
         // Action
-        gizmo.setVolatileSelection(gizmo.pickElement(camera.generateRay(press.getX(), press.getY())));
+        gizmo.setVolatileSelection(
+            gizmo.pickElement(new CameraRaySampler(camera).generateRay(press.getX(), press.getY())),
+        );
 
         // Assert
         isEqualTo(gizmo.getCurrentSelection(), ScaleGizmo.UNIFORM_GROUP);
@@ -260,7 +267,9 @@ describe("ScaleGizmoInteractionTechniqueTest", () => {
         let viewport = new Viewport();
         let press = mouseEventOverPoint(camera, gizmo.getTipPosition(0));
 
-        gizmo.setVolatileSelection(gizmo.pickElement(camera.generateRay(press.getX(), press.getY())));
+        gizmo.setVolatileSelection(
+            gizmo.pickElement(new CameraRaySampler(camera).generateRay(press.getX(), press.getY())),
+        );
         technique.processMousePressedEvent(press, viewport);
 
         // Action

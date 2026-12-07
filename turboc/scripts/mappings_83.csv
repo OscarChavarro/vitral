@@ -331,6 +331,8 @@ base/src/main/vsdk/toolkit/environment/background/SimpleBackground.cpp,BASE/SRC/
 base/src/main/vsdk/toolkit/environment/background/SimpleBackground.h,BASE/SRC/MAIN/V/T/ENVI/BACKGROU/SIMPBACK.H,SimpleBackground.h,SIMPBACK.H
 base/src/main/vsdk/toolkit/environment/camera/Camera.cpp,BASE/SRC/MAIN/V/T/ENVI/CAMERA/CAMERA.CPP,Camera.cpp,CAMERA.CPP
 base/src/main/vsdk/toolkit/environment/camera/Camera.h,BASE/SRC/MAIN/V/T/ENVI/CAMERA/CAMERA.H,Camera.h,CAMERA.H
+base/src/main/vsdk/toolkit/environment/camera/CameraRaySampler.cpp,BASE/SRC/MAIN/V/T/ENVI/CAMERA/CAMRAYSA.CPP,CameraRaySampler.cpp,CAMRAYSA.CPP
+base/src/main/vsdk/toolkit/environment/camera/CameraRaySampler.h,BASE/SRC/MAIN/V/T/ENVI/CAMERA/CAMRAYSA.H,CameraRaySampler.h,CAMRAYSA.H
 base/src/main/vsdk/toolkit/environment/camera/CameraSnapshot.h,BASE/SRC/MAIN/V/T/ENVI/CAMERA/CAMESNAP.H,CameraSnapshot.h,CAMESNAP.H
 base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_ContourData.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/POLTR/BT/CH/_CONDATA.H,_ContourData.h,_CONDATA.H
 base/src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_FilledRegion.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/GEP/POLTR/BT/CH/_FILREGI.H,_FilledRegion.h,_FILREGI.H
@@ -955,6 +957,8 @@ base/src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHa
 base/src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp,BASE/SRC/MAIN/V/T/NUMEANAL/LOWDISEQ/SOBOL.CPP,Sobol.cpp,SOBOL.CPP
 base/src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.h,BASE/SRC/MAIN/V/T/NUMEANAL/LOWDISEQ/SOBOL.H,Sobol.h,SOBOL.H
 base/src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers.h,BASE/SRC/MAIN/V/T/NUMEANAL/LOWDISEQ/SOBDIRNU.H,SobolDirectionNumbers.h,SOBDIRNU.H
+base/src/main/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.cpp,BASE/SRC/MAIN/V/T/NUMEANAL/MONTCARL/STRSAM2D.CPP,StratifiedSampling2D.cpp,STRSAM2D.CPP
+base/src/main/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h,BASE/SRC/MAIN/V/T/NUMEANAL/MONTCARL/STRSAM2D.H,StratifiedSampling2D.h,STRSAM2D.H
 base/src/main/vsdk/toolkit/numericalAnalysis/polynomial/CubicSolver.cpp,BASE/SRC/MAIN/V/T/NUMEANAL/POLYNOMI/CUBISOLV.CPP,CubicSolver.cpp,CUBISOLV.CPP
 base/src/main/vsdk/toolkit/numericalAnalysis/polynomial/CubicSolver.h,BASE/SRC/MAIN/V/T/NUMEANAL/POLYNOMI/CUBISOLV.H,CubicSolver.h,CUBISOLV.H
 base/src/main/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolver.cpp,BASE/SRC/MAIN/V/T/NUMEANAL/POLYNOMI/POLYSOLV.CPP,PolynomialSolver.cpp,POLYSOLV.CPP
@@ -963,6 +967,10 @@ base/src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolver.cpp,BASE
 base/src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolver.h,BASE/SRC/MAIN/V/T/NUMEANAL/POLYNOMI/QUADSOLV.H,QuadraticSolver.h,QUADSOLV.H
 base/src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolver.cpp,BASE/SRC/MAIN/V/T/NUMEANAL/POLYNOMI/QUARSOLV.CPP,QuarticSolver.cpp,QUARSOLV.CPP
 base/src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolver.h,BASE/SRC/MAIN/V/T/NUMEANAL/POLYNOMI/QUARSOLV.H,QuarticSolver.h,QUARSOLV.H
+base/src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.cpp,BASE/SRC/MAIN/V/T/NUMEANAL/PSRANUGE/RAND48.CPP,Rand48.cpp,RAND48.CPP
+base/src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h,BASE/SRC/MAIN/V/T/NUMEANAL/PSRANUGE/RAND48.H,Rand48.h,RAND48.H
+base/src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp,BASE/SRC/MAIN/V/T/NUMEANAL/PSRANUGE/SPMI64SE.CPP,SplitMix64Sequence.cpp,SPMI64SE.CPP
+base/src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.h,BASE/SRC/MAIN/V/T/NUMEANAL/PSRANUGE/SPMI64SE.H,SplitMix64Sequence.h,SPMI64SE.H
 base/src/main/vsdk/toolkit/processing/ComputationalGeometry.cpp,BASE/SRC/MAIN/V/T/PROCESSI/COMPGEOM.CPP,ComputationalGeometry.cpp,COMPGEOM.CPP
 base/src/main/vsdk/toolkit/processing/ComputationalGeometry.h,BASE/SRC/MAIN/V/T/PROCESSI/COMPGEOM.H,ComputationalGeometry.h,COMPGEOM.H
 base/src/main/vsdk/toolkit/processing/Containment.h,BASE/SRC/MAIN/V/T/PROCESSI/CONTAINM.H,Containment.h,CONTAINM.H
@@ -1979,6 +1987,7 @@ base/src/test/java/util/TreeSetTest.cpp,BASE/SRC/TEST/JAVA/UTIL/TRESETTE.CPP,Tre
 base/src/test/java/util/concurrent/locks/ReentrantLockTest.cpp,BASE/SRC/TEST/JAVA/UTIL/CONCURRE/LOCKS/REELOCTE.CPP,ReentrantLockTest.cpp,REELOCTE.CPP
 base/src/test/vsdk/toolkit/environment/background/FixedBackgroundTest.cpp,BASE/SRC/TEST/V/T/ENVI/BACKGROU/FIXBACTE.CPP,FixedBackgroundTest.cpp,FIXBACTE.CPP
 base/src/test/vsdk/toolkit/environment/camera/CameraProjectionTest.cpp,BASE/SRC/TEST/V/T/ENVI/CAMERA/CAMPROTE.CPP,CameraProjectionTest.cpp,CAMPROTE.CPP
+base/src/test/vsdk/toolkit/environment/camera/CameraRaySamplerTest.cpp,BASE/SRC/TEST/V/T/ENVI/CAMERA/CARASATE.CPP,CameraRaySamplerTest.cpp,CARASATE.CPP
 base/src/test/vsdk/toolkit/environment/geometry/curve/ParametricCurveTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/CURVE/PARCURTE.CPP,ParametricCurveTest.cpp,PARCURTE.CPP
 base/src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/GEP/POLYCLIP/WEATPOTE.CPP,WeilerAthertonPolygonClipperTest.cpp,WEATPOTE.CPP
 base/src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulatorTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/GEP/POLTR/EARCL/EARCLTTE.CPP,EarClippingTriangulatorTest.cpp,EARCLTTE.CPP
@@ -2204,10 +2213,13 @@ base/src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreite
 base/src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/NiederreiterTestSupport.h,BASE/SRC/TEST/V/T/NUMEANAL/LOWDISEQ/NIETESSU.H,NiederreiterTestSupport.h,NIETESSU.H
 base/src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest.cpp,BASE/SRC/TEST/V/T/NUMEANAL/LOWDISEQ/SCRHALTE.CPP,ScrambledHaltonTest.cpp,SCRHALTE.CPP
 base/src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolTest.cpp,BASE/SRC/TEST/V/T/NUMEANAL/LOWDISEQ/SOBOTEST.CPP,SobolTest.cpp,SOBOTEST.CPP
+base/src/test/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2DTest.cpp,BASE/SRC/TEST/V/T/NUMEANAL/MONTCARL/STSA2DTE.CPP,StratifiedSampling2DTest.cpp,STSA2DTE.CPP
 base/src/test/vsdk/toolkit/numericalAnalysis/polynomial/CubicSolverTest.cpp,BASE/SRC/TEST/V/T/NUMEANAL/POLYNOMI/CUBSOLTE.CPP,CubicSolverTest.cpp,CUBSOLTE.CPP
 base/src/test/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolverTest.cpp,BASE/SRC/TEST/V/T/NUMEANAL/POLYNOMI/POLSOLTE.CPP,PolynomialSolverTest.cpp,POLSOLTE.CPP
 base/src/test/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolverTest.cpp,BASE/SRC/TEST/V/T/NUMEANAL/POLYNOMI/QUDSOLTE.CPP,QuadraticSolverTest.cpp,QUDSOLTE.CPP
 base/src/test/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolverTest.cpp,BASE/SRC/TEST/V/T/NUMEANAL/POLYNOMI/QURSOLTE.CPP,QuarticSolverTest.cpp,QURSOLTE.CPP
+base/src/test/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48Test.cpp,BASE/SRC/TEST/V/T/NUMEANAL/PSRANUGE/RAND48TE.CPP,Rand48Test.cpp,RAND48TE.CPP
+base/src/test/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64SequenceTest.cpp,BASE/SRC/TEST/V/T/NUMEANAL/PSRANUGE/SPM64STE.CPP,SplitMix64SequenceTest.cpp,SPM64STE.CPP
 base/src/test/vsdk/toolkit/processing/BezierPatchTessellatorTest.cpp,BASE/SRC/TEST/V/T/PROCESSI/BEPATETE.CPP,BezierPatchTessellatorTest.cpp,BEPATETE.CPP
 base/src/test/vsdk/toolkit/processing/ComputationalGeometryTest.cpp,BASE/SRC/TEST/V/T/PROCESSI/COMGEOTE.CPP,ComputationalGeometryTest.cpp,COMGEOTE.CPP
 base/src/test/vsdk/toolkit/processing/ImageProcessingTest.cpp,BASE/SRC/TEST/V/T/PROCESSI/IMAPROTE.CPP,ImageProcessingTest.cpp,IMAPROTE.CPP

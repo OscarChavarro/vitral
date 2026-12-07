@@ -48,6 +48,7 @@ public:
     void setFocusedPositionMaintainingOrthogonality(const Vector3Dd& focusedPosition);
 
     Vector3Dd getUp() const;
+    Vector3Dd getFrontWithScale() const;
     Vector3Dd getUpWithScale() const;
     Vector3Dd getRightWithScale() const;
     Vector3Dd getFront() const;
@@ -81,7 +82,6 @@ public:
     Matrix4x4d calculateViewVolumeMatrix() const;
     Matrix4x4d calculateTransformationMatrix() const;
     Matrix4x4d calculateProjectionMatrix() const;
-    Ray generateRay(int x, int y) const;
 
     /**
     Projects a point in world coordinates to the viewport of this camera,

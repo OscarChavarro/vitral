@@ -16,6 +16,7 @@ import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.camera.CameraSnapshot;
 import vsdk.toolkit.environment.geometry.Sphere;
 import vsdk.toolkit.render.raytracing.SimpleRaytracer;
@@ -64,7 +65,7 @@ public class Scene
         SimpleBody gi;
 
         camera.updateVectors();
-        r = camera.generateRay(x, y);
+        r = new CameraRaySampler(camera).generateRay(x, y);
 
         double nearestDistance = Float.MAX_VALUE;
 
@@ -89,7 +90,7 @@ public class Scene
         Ray r;
 
         camera.updateVectors();
-        r = camera.generateRay(x, y);
+        r = new CameraRaySampler(camera).generateRay(x, y);
 
         Vector3Dd p;
 

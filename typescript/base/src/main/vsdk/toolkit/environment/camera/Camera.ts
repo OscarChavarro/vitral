@@ -248,6 +248,10 @@ export class Camera extends Entity {
         return this.up;
     }
 
+    public getFrontWithScale(): Vector3Dd {
+        return this.frontWithScale;
+    }
+
     public getUpWithScale(): Vector3Dd {
         return this.upWithScale;
     }
@@ -495,59 +499,6 @@ export class Camera extends Entity {
             tmp.nearPlaneDistance,
             tmp.farPlaneDistance,
         );
-    }
-
-    /**
-    Given a 2D integer coordinate in viewport space, this method calculates a
-    proyector ray that emanates from the eye position and passes over the
-    (u, v) float coordinate in the projection plane. Note that the (u, v)
-    coordinate correspond to the (x, y) coordinate.
-
-    This method is of vital importance to many fundamental algorithms of
-    visualization (i.e. ray casting, ray tracing, radiosity), object selection
-    and others (simulation, colision detection, visual debugging, etc.). As it
-    is important to improve the efficiency of this method, some precalculated
-    values are stored in the class attributes `frontWithScale`, `upWithScale` and
-    `rightWithScale`, which values are stored in the `updateVectors`
-    method, leading to the following precondition:
-
-    PRE:
-      - At least a call to the updateVectors method must be done before calling
-        this method, and after changing any camera parameter the updateVectors
-        method must be called again to reflect the changes in this calculation.
-
-    /todo this method should be named "generateProjectorRay"
-    @param x
-    @param y
-    @return a new ray fired from current camera eye location and passing thru
-    projection surface at a point equivalent to (x, y) integer projected pixel      coordinate
-    */
-    public generateRay(x: number, y: number): Ray {
-        // 1. Convert integer image coordinates into values in the range [-0.5, 0.5]
-        const u: number = (x - this.viewportXSize / 2.0) / this.viewportXSize;
-        const v: number = (this.viewportYSize - y - 1 - this.viewportYSize / 2.0) / this.viewportYSize;
-
-        if (this.projectionMode === Camera.PROJECTION_MODE_ORTHOGONAL) {
-            const fovFactor: number = this.viewportXSize / this.viewportYSize;
-            const duScale: number = -fovFactor * ((2 * u) / this.orthogonalZoom);
-            const dvScale: number = (2 * v) / this.orthogonalZoom;
-            const origin: Vector3Dd = new Vector3Dd(
-                this.position.x() + this.left.x() * duScale + this.up.x() * dvScale,
-                this.position.y() + this.left.y() * duScale + this.up.y() * dvScale,
-                this.position.z() + this.left.z() * duScale + this.up.z() * dvScale,
-            );
-            return new Ray(origin, this.front);
-        }
-
-        // 2. Default behavior is to assume planar perspective projection
-        const direction: Vector3Dd = new Vector3Dd(
-            this.rightWithScale.x() * u + this.upWithScale.x() * v + this.frontWithScale.x(),
-            this.rightWithScale.y() * u + this.upWithScale.y() * v + this.frontWithScale.y(),
-            this.rightWithScale.z() * u + this.upWithScale.z() * v + this.frontWithScale.z(),
-        );
-
-        // 3. Build up and return a ray with origin in the eye position
-        return new Ray(this.position, direction);
     }
 
     public getOrthogonalZoom(): number {

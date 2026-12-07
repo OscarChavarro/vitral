@@ -5,6 +5,7 @@ import { InfinitePlane } from "../environment/geometry/surface/InfinitePlane.js"
 import { CameraController } from "./CameraController.js";
 import { KeyEvent } from "./KeyEvent.js";
 import type { MouseEvent } from "./MouseEvent.js";
+import { CameraRaySampler } from "../environment/camera/CameraRaySampler.js";
 
 /**
  * Flies the camera over the ground plane z = 0, in the style of Google Earth.
@@ -73,7 +74,7 @@ export class CameraControllerGoogleEarth extends CameraController {
      */
     private groundPoint(x: number, y: number): Vector3Dd | null {
         const ground = new InfinitePlane(new Vector3Dd(0, 0, 1), new Vector3Dd(0, 0, 0));
-        const hit = ground.doIntersectionFirstHit(this.camera.generateRay(x, y));
+        const hit = ground.doIntersectionFirstHit(new CameraRaySampler(this.camera).generateRay(x, y));
         if (hit === null) {
             return null;
         }

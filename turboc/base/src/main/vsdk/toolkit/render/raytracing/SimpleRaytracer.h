@@ -54,7 +54,6 @@ private:
     static int buildSurfaceDetailMask(SimpleMaterial* material, Image* texture, NormalMap* normalMap, const RenderContext& renderContext);
     static void captureBodyVersions(ArrayList<SimpleBody*>& bodies, ArrayList<long long>& out);
     static void assertSceneUnmodifiedDuringRender(ArrayList<long long>& expectedBodyVersions,ArrayList<SimpleBody*>& bodies);
-    static Ray generateRay(const CameraSnapshot* cameraSnapshot, int x, int y);
 
     void prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, const RayHit& firstHit, RayHit* outHit);
     static SimpleMaterial* resolveMaterial(RayHit* hit, const SceneObjectRenderData& objectData);

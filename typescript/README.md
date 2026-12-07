@@ -11,7 +11,7 @@ original.
 <!-- prettier-ignore -->
 | Package | Folder | Contents |
 |---|---|---|
-| `@vitral/base` | `base/` | The toolkit core: linear algebra, scene model, boundary representation solids and their booleans, CSG, polygon triangulation and clipping, BVH, the CPU renderers (raytracer, hidden line removal, hidden surface removal with shadows, 2D rasterizer, software shaders), media, the interaction model (viewports, gizmos, controllers). Platform neutral: it has no Node filesystem imports, and it runs in a browser or in Node. |
+| `@vitral/base` | `base/` | The toolkit core: linear algebra, scene model, boundary representation solids and their booleans, CSG, polygon triangulation and clipping, BVH, the CPU renderers (raytracer, hidden line removal, hidden surface removal with shadows, 2D rasterizer, software shaders), media, the interaction model (viewports, gizmos, controllers), numerical analysis (polynomial solvers, cubature rules, low-discrepancy sequences). Platform neutral: it has no Node filesystem imports, and it runs in a browser or in Node. |
 | `@vitral/fs` | `fs/` | Node / server-only adapter for local files. Do not install or bundle it in browser applications. |
 | `@vitral/webgl` | `webgl/` | WebGL renderers and the mapping of DOM events to toolkit events (`WebSystem`). |
 

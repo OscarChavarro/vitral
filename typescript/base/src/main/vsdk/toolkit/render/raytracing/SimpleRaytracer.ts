@@ -31,7 +31,7 @@ import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
 import type { ZBuffer } from "../../media/ZBuffer.js";
 import { DepthBufferEncoder } from "./DepthBufferEncoder.js";
 import { DepthBufferMode } from "./DepthBufferMode.js";
-import { Camera } from "../../environment/camera/Camera.js";
+import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 import type { CameraSnapshot } from "../../environment/camera/CameraSnapshot.js";
 import type { Light } from "../../environment/light/Light.js";
 import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
@@ -213,42 +213,6 @@ export class SimpleRaytracer extends RenderingElement {
                 );
             }
         }
-    }
-
-    private static generateRay(cameraSnapshot: CameraSnapshot, x: number, y: number): Ray {
-        const viewportXSize: number = cameraSnapshot.getViewportXSize();
-        const viewportYSize: number = cameraSnapshot.getViewportYSize();
-        const pixelCenterX: number = x + 0.5;
-        const pixelCenterY: number = y + 0.5;
-        const u: number = (pixelCenterX - viewportXSize / 2.0) / viewportXSize;
-        const v: number = (viewportYSize - pixelCenterY - viewportYSize / 2.0) / viewportYSize;
-
-        if (cameraSnapshot.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-            const left: Vector3Dd = cameraSnapshot.getLeft();
-            const up: Vector3Dd = cameraSnapshot.getUp();
-            const front: Vector3Dd = cameraSnapshot.getFront();
-            const eyePosition: Vector3Dd = cameraSnapshot.getEyePosition();
-            const fovFactor: number = viewportXSize / viewportYSize;
-            const duScale: number = -fovFactor * ((2 * u) / cameraSnapshot.getOrthogonalZoom());
-            const dvScale: number = (2 * v) / cameraSnapshot.getOrthogonalZoom();
-            const origin: Vector3Dd = new Vector3Dd(
-                eyePosition.x() + left.x() * duScale + up.x() * dvScale,
-                eyePosition.y() + left.y() * duScale + up.y() * dvScale,
-                eyePosition.z() + left.z() * duScale + up.z() * dvScale,
-            );
-            return new Ray(origin, front);
-        }
-
-        const rightWithScale: Vector3Dd = cameraSnapshot.getRightWithScale();
-        const upWithScale: Vector3Dd = cameraSnapshot.getUpWithScale();
-        const dir: Vector3Dd = cameraSnapshot.getDir();
-        const direction: Vector3Dd = new Vector3Dd(
-            rightWithScale.x() * u + upWithScale.x() * v + dir.x(),
-            rightWithScale.y() * u + upWithScale.y() * v + dir.y(),
-            rightWithScale.z() * u + upWithScale.z() * v + dir.z(),
-        );
-
-        return new Ray(cameraSnapshot.getEyePosition(), direction);
     }
 
     private prepareSurfaceHit(
@@ -869,6 +833,7 @@ export class SimpleRaytracer extends RenderingElement {
             tileGenerator.getTiles(),
         );
         let tile: RasterTileArea | undefined;
+        const raySampler: CameraRaySampler = new CameraRaySampler(cameraSnapshot);
 
         if (liveReport !== null) {
             liveReport.begin();
@@ -888,7 +853,8 @@ export class SimpleRaytracer extends RenderingElement {
                 for (x = tileX0; x < tileX1; x++) {
                     //- Trazado individual de un rayo --------------------------
                     workspace.rayQuery.getStatistics().recordPrimaryRay();
-                    rayo = SimpleRaytracer.generateRay(cameraSnapshot, x, y);
+                    // Through the pixel center
+                    rayo = raySampler.generateRayThroughPosition(x + 0.5, y + 0.5);
                     color = this.followRayPath(
                         rayo,
                         inSimpleBodiesArray,

@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/VitralTest.h"
 
 #include "vsdk/toolkit/environment/camera/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 static void placeCamera(Camera &camera, int projectionMode) {
     camera.setProjectionMode(projectionMode);
@@ -15,7 +16,7 @@ static void placeCamera(Camera &camera, int projectionMode) {
 }
 
 static Vector3Dd pointOfProjector(const Camera &camera, int x, int y) {
-    const Ray ray = camera.generateRay(x, y);
+    const Ray ray = CameraRaySampler(camera).generateRay(x, y);
 
     return ray.getOrigin().add(ray.getDirection().multiply(8));
 }

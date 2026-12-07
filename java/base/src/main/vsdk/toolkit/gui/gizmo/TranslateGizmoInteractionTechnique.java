@@ -4,6 +4,7 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 import vsdk.toolkit.environment.scene.SimpleBody;
@@ -463,7 +464,7 @@ public class TranslateGizmoInteractionTechnique {
         ArrayList<SimpleBody> elements = gizmo.getElements();
 
         camera.updateVectors();
-        Ray r = camera.generateRay(x, y);
+        Ray r = new CameraRaySampler(camera).generateRay(x, y);
         double nearestDistance = Double.MAX_VALUE;
         int nearestElement = -1;
         int index = 1;
@@ -551,7 +552,7 @@ public class TranslateGizmoInteractionTechnique {
         camera.updateVectors();
 
         if ( technique == MOVE_OVER_PLANE ) {
-            Ray r = camera.generateRay(mouseX, mouseY);
+            Ray r = new CameraRaySampler(camera).generateRay(mouseX, mouseY);
 
             if ( r.getDirection().dotProduct(v) > 0 ) {
                 v = v.multiply(-1);
@@ -569,7 +570,7 @@ public class TranslateGizmoInteractionTechnique {
         // projector ray. It depends only on the cursor position (never on its
         // last movement), so it is continuous for perspective and orthogonal
         // cameras alike.
-        Ray r = camera.generateRay(mouseX, mouseY);
+        Ray r = new CameraRaySampler(camera).generateRay(mouseX, mouseY);
         Vector3Dd axis = v.normalized();
         Vector3Dd rayDirection = r.getDirection().normalized();
         Vector3Dd w0 = o.subtract(r.getOrigin());

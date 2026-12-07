@@ -30,6 +30,7 @@ import vsdk.toolkit.media.RGBPixel;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.media.ZBuffer;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.camera.CameraSnapshot;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.material.SimpleMaterial;
@@ -236,43 +237,6 @@ public class SimpleRaytracer extends RenderingElement {
                     "Freeze scene/body edits during SimpleRaytracer.execute.");
             }
         }
-    }
-
-    private static Ray generateRay(CameraSnapshot cameraSnapshot, int x, int y)
-    {
-        double viewportXSize = cameraSnapshot.getViewportXSize();
-        double viewportYSize = cameraSnapshot.getViewportYSize();
-        double pixelCenterX = (double)x + 0.5;
-        double pixelCenterY = (double)y + 0.5;
-        double u = (pixelCenterX - viewportXSize/2.0) / viewportXSize;
-        double v =
-            ((viewportYSize - pixelCenterY) - viewportYSize/2.0) / viewportYSize;
-
-        if ( cameraSnapshot.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            Vector3Dd left = cameraSnapshot.getLeft();
-            Vector3Dd up = cameraSnapshot.getUp();
-            Vector3Dd front = cameraSnapshot.getFront();
-            Vector3Dd eyePosition = cameraSnapshot.getEyePosition();
-            double fovFactor = viewportXSize/viewportYSize;
-            double duScale =
-                (-fovFactor) * (2*u/cameraSnapshot.getOrthogonalZoom());
-            double dvScale = 2*v/cameraSnapshot.getOrthogonalZoom();
-            Vector3Dd origin = new Vector3Dd(
-                eyePosition.x() + left.x()*duScale + up.x()*dvScale,
-                eyePosition.y() + left.y()*duScale + up.y()*dvScale,
-                eyePosition.z() + left.z()*duScale + up.z()*dvScale);
-            return new Ray(origin, front);
-        }
-
-        Vector3Dd rightWithScale = cameraSnapshot.getRightWithScale();
-        Vector3Dd upWithScale = cameraSnapshot.getUpWithScale();
-        Vector3Dd dir = cameraSnapshot.getDir();
-        Vector3Dd direction = new Vector3Dd(
-            rightWithScale.x()*u + upWithScale.x()*v + dir.x(),
-            rightWithScale.y()*u + upWithScale.y()*v + dir.y(),
-            rightWithScale.z()*u + upWithScale.z()*v + dir.z());
-
-        return new Ray(cameraSnapshot.getEyePosition(), direction);
     }
 
     private void prepareSurfaceHit(
@@ -895,6 +859,7 @@ public class SimpleRaytracer extends RenderingElement {
         ConcurrentLinkedQueue<RasterTileArea> pendingTiles =
             new ConcurrentLinkedQueue<RasterTileArea>(tileGenerator.getTiles());
         RasterTileArea tile;
+        final CameraRaySampler raySampler = new CameraRaySampler(cameraSnapshot);
 
         if ( liveReport != null ) {
             liveReport.begin();
@@ -916,7 +881,8 @@ public class SimpleRaytracer extends RenderingElement {
                 for ( x = tileX0; x < tileX1; x++ ) {
                     //- Trazado individual de un rayo --------------------------
                     workspace.rayQuery.getStatistics().recordPrimaryRay();
-                    rayo = generateRay(cameraSnapshot, x, y);
+                    // Through the pixel center
+                    rayo = raySampler.generateRay(x + 0.5, y + 0.5);
                     color = followRayPath(rayo, inSimpleBodiesArray,
                                           inLightsArray, inBackground,
                                           renderContext, sceneRenderCache, workspace);

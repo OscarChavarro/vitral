@@ -4,6 +4,7 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.MouseEvent;
@@ -375,7 +376,7 @@ public class RotateGizmoInteractionTechnique {
         Camera camera = gizmo.getCamera();
 
         camera.updateVectors();
-        Ray ray = camera.generateRay(x, y);
+        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
         Vector3Dd direction = ray.getDirection().normalized();
         double cosine = direction.dotProduct(dragAxis);
 
@@ -409,7 +410,7 @@ public class RotateGizmoInteractionTechnique {
 
         gizmo.updateGeometryState();
         camera.updateVectors();
-        Ray ray = camera.generateRay(x, y);
+        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
         int selection = gizmo.pickRing(ray);
 
         active = selection != RotateGizmo.NULL_GROUP;

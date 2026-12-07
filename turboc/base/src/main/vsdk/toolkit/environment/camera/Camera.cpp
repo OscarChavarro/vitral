@@ -125,6 +125,10 @@ Vector3Dd Camera::getUp() const {
     return up;
 }
 
+Vector3Dd Camera::getFrontWithScale() const {
+    return frontWithScale;
+}
+
 Vector3Dd Camera::getUpWithScale() const {
     return upWithScale;
 }
@@ -346,30 +350,6 @@ Matrix4x4d Camera::calculateProjectionMatrix() const {
     Matrix4x4d P = calculateViewVolumeMatrix();
     Matrix4x4d R = calculateTransformationMatrix();
     return P.multiply(R);
-}
-
-Ray Camera::generateRay(int x, int y) const
-{
-    double u = ((double)x - viewportXSize/2.0) / viewportXSize;
-    double v = ((viewportYSize - (double)y - 1) - viewportYSize/2.0) / viewportYSize;
-
-    if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
-        double fovFactor = viewportXSize / viewportYSize;
-        double duScale = (-fovFactor) * (2 * u / orthogonalZoom);
-        double dvScale = 2 * v / orthogonalZoom;
-        Vector3Dd origin(
-            position.x() + left.x()*duScale + up.x()*dvScale,
-            position.y() + left.y()*duScale + up.y()*dvScale,
-            position.z() + left.z()*duScale + up.z()*dvScale);
-        return Ray(origin, front);
-    }
-
-    Vector3Dd direction(
-        rightWithScale.x()*u + upWithScale.x()*v + frontWithScale.x(),
-        rightWithScale.y()*u + upWithScale.y()*v + frontWithScale.y(),
-        rightWithScale.z()*u + upWithScale.z()*v + frontWithScale.z());
-
-    return Ray(position, direction);
 }
 
 float* Camera::toColumnMajorFloatArray() const {

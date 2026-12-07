@@ -194,7 +194,7 @@ class CameraClippingTest
         camera.updateVectors();
 
         for ( int[] pixel : new int[][] {{0, 0}, {30, 20}, {100, 49}, {170, 49}, {199, 99}} ) {
-            final Ray ray = camera.generateRay(pixel[0], pixel[1]);
+            final Ray ray = new CameraRaySampler(camera).generateRay(pixel[0], pixel[1]);
             final Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(7));
 
             // Action

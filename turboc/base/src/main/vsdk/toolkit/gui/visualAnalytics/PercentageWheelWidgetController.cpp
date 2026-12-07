@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetController.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 PercentageWheelWidgetController::PercentageWheelWidgetController(
     PercentageWheelWidget* controlledWidget) :
@@ -53,7 +54,7 @@ int PercentageWheelWidgetController::selectSector(int x, int y, Camera& c) const
     Vector3Dd p = controlledWidget->getPosition();
     c.updateVectors();
     InfinitePlane plane(Vector3Dd(0, 0, 1), p);
-    Ray* hit = plane.doIntersectionFirstHit(c.generateRay(x, y));
+    Ray* hit = plane.doIntersectionFirstHit(CameraRaySampler(c).generateRay(x, y));
     if ( hit == NULL ) {
         return -1;
     }

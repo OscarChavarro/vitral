@@ -11,6 +11,7 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector4Dd;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
@@ -203,7 +204,7 @@ class HiddenSurfaceRendererTest
         assertThat(visible).isNotEmpty();
         for ( int y = 0; y < VIEW_SIZE; y += stride ) {
             for ( int x = 0; x < VIEW_SIZE; x += stride ) {
-                Ray ray = camera.generateRay(x, y);
+                Ray ray = new CameraRaySampler(camera).generateRay(x, y);
                 SimpleBody nearest = null;
                 Vector3Dd nearestPoint = null;
                 double nearestT = Double.MAX_VALUE;
@@ -265,7 +266,7 @@ class HiddenSurfaceRendererTest
         assertThat(visible).isNotEmpty();
         for ( int y = 0; y < VIEW_SIZE; y += stride ) {
             for ( int x = 0; x < VIEW_SIZE; x += stride ) {
-                Ray ray = camera.generateRay(x, y);
+                Ray ray = new CameraRaySampler(camera).generateRay(x, y);
                 Vector3Dd point = firstHit(bodies, ray);
                 if ( point == null ) {
                     continue;

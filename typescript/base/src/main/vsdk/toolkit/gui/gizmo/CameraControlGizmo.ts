@@ -21,6 +21,7 @@ import { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import type { Viewport } from "../viewport/Viewport.js";
 import type { ViewportElementScaler } from "../viewport/ViewportElementScaler.js";
 import { Gizmo } from "./Gizmo.js";
+import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 
 /**
 A camera control gizmo, modeled after the ViewCube of Autodesk products: a
@@ -704,7 +705,7 @@ export class CameraControlGizmo extends Gizmo {
             if (!this.containsPixel(x, y!)) {
                 return CameraControlGizmo.NO_REGION;
             }
-            const ray = this.hudCamera.generateRay(x - this.hudX, y! - this.hudY);
+            const ray = new CameraRaySampler(this.hudCamera).generateRay(x - this.hudX, y! - this.hudY);
             return this.pickRegion(ray);
         }
         const ray = first;
@@ -734,7 +735,7 @@ export class CameraControlGizmo extends Gizmo {
     under the pixel, or NaN if the plane is seen almost edge on
     */
     public static compassAngleAt(x: number, y: number, viewCamera: Camera): number {
-        const ray: Ray = viewCamera.generateRay(x, y);
+        const ray: Ray = new CameraRaySampler(viewCamera).generateRay(x, y);
         const d = ray.getDirection();
         if (JavaMath.abs(d.normalized().z()) < 0.1) {
             return Double.NaN;

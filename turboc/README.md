@@ -856,6 +856,21 @@ check the cpp characterization hashes, also with `g++ -m32 -msse2
   changes some `Halton`, `ScrambledHalton` and `Faure` doubles: the
   characterization hashes of those tests do not hold there.
 
+#### Numerical analysis: pseudo-random numbers and stratified sampling
+
+`vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration` (`Rand48`,
+`SplitMix64Sequence`) and `vsdk/toolkit/numericalAnalysis/monteCarlo`
+(`StratifiedSampling2D`) give the same bits as the cpp port, and `Rand48`
+the same as the GNU C library, without any 64-bit integer:
+
+- `Rand48` multiplies the three 16-bit words of its state by the three of
+  the multiplier on 32-bit columns with carries, instead of the cpp
+  `unsigned long long` step.
+- `SplitMix64Sequence` keeps its 64-bit index in two 32-bit words and does
+  the products of the mixer on 16-bit pieces. The cpp `unsigned` sequence
+  number is `unsigned long`.
+- The loop counts of the tests that pass 32767 are `long`.
+
 ### Xt layer (`xt`, `xaw`, `xm`)
 
 The `String` and `Object` types of Xt collide with the vitral classes: they

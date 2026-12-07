@@ -3,6 +3,7 @@ package model.selection;
 import java.util.List;
 
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.scene.SimpleBody;
@@ -42,7 +43,7 @@ public class ScenePicker
         SimpleBody gi;
 
         camera.updateVectors();
-        r = camera.generateRay(x, y);
+        r = new CameraRaySampler(camera).generateRay(x, y);
 
         Ray selectedRay = Ray.copyOf(r);
 

@@ -18,6 +18,20 @@ throwing; `DialogPersistence` reads with it too), the six widget variables,
 from section 3.3 (the Targa one keeps `typescript`). The counts of section
 2 are still those of the review.
 
+Update of 2026-12-07: RenderPark's cubature rules and low-discrepancy
+sequences joined VITRAL in all four ports at once, in
+`numericalAnalysis/cubatureRules` (`CubatureRule`, `CubatureDegree`,
+`CubatureFamily`, `TriangleCubatureRule`, `QuadrilateralCubatureRule`,
+`BoxCubatureRule`) and `numericalAnalysis/lowDiscrepancySequences`
+(`Halton`, `ScrambledHalton`, `Sobol`, `SobolDirectionNumbers`, `Faure`,
+`FaureVariant`, `Niederreiter31`, `Niederreiter63` and their core), with the
+same unit tests and characterization hashes in every port. Their reference
+is the `cpp` port, where they were written. Accepted deviations: `turboc`
+has no `Niederreiter63` (no 64-bit integer type; see `turboc/README.md`), and
+the template `NiederreiterCore` of `cpp` is `NiederreiterCore32` /
+`NiederreiterCore64` in `java` and `typescript`. They add no gap: the gap
+counts of section 2 do not change (the Java total grows by these 16 classes).
+
 ## 1. How the comparison was made
 
 - Production code only (`src/main` and the applications); tests are not

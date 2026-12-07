@@ -8,6 +8,7 @@ import { Controller } from "../Controller.js";
 import type { MouseEvent } from "../MouseEvent.js";
 import type { PercentageWheelWidget } from "./PercentageWheelWidget.js";
 import type { VisualVariableSet } from "./VisualVariableSet.js";
+import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 
 /**
 Selects and highlights the sectors of a `PercentageWheelWidget` with the
@@ -73,7 +74,7 @@ export class PercentageWheelWidgetController extends Controller {
         const p: Vector3Dd = this.controlledWidget.getPosition();
         let ray: Ray;
         c.updateVectors();
-        ray = c.generateRay(x, y);
+        ray = new CameraRaySampler(c).generateRay(x, y);
         let plane: InfinitePlane;
         plane = new InfinitePlane(new Vector3Dd(0, 0, 1), p);
         const hit: Ray | null = plane.doIntersectionFirstHit(ray);

@@ -25,4 +25,24 @@ class ScatteringComponentTest
         expectEq(ScatteringComponent.GLOSSY, reflectionComponents);
         expectEq(ScatteringComponent.DIFFUSE, transmissionComponents);
     }
+
+    @Test
+    void ScatteringMasksCoverBothLobes()
+    {
+        // 1. Arrange
+        final int diffuse = ScatteringComponent.REFLECTION_DIFFUSE | ScatteringComponent.TRANSMISSION_DIFFUSE;
+        final int glossy = ScatteringComponent.REFLECTION_GLOSSY | ScatteringComponent.TRANSMISSION_GLOSSY;
+        final int specular = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
+
+        // Action
+        final int all = ScatteringComponent.SCATTERING_ALL;
+
+        // Assert
+        expectEq(diffuse, ScatteringComponent.SCATTERING_DIFFUSE);
+        expectEq(glossy, ScatteringComponent.SCATTERING_GLOSSY);
+        expectEq(specular, ScatteringComponent.SCATTERING_SPECULAR);
+        expectEq((1 << ScatteringComponent.SCATTERING_COMPONENTS) - 1, all);
+        expectEq(ScatteringComponent.ALL, ScatteringComponent.reflectionComponents(all));
+        expectEq(ScatteringComponent.ALL, ScatteringComponent.transmissionComponents(all));
+    }
 }
