@@ -61,5 +61,8 @@ if(WITH_LEMPEL_ZIV_WELCH)
 endif()
 
 if(WITH_SPHARMONIC_KIT)
+  # Lets ctest, run from this build directory, find the unit tests of the
+  # package (SPHARMONICKIT_BUILD_TESTS)
+  enable_testing()
   add_subdirectory(SpharmonicKit27)
 endif()

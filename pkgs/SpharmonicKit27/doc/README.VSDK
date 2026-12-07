@@ -1,22 +1,96 @@
-This is a modified version of spheremonickit27, optimized for use within
-VitralSDK platform toolkit.
+This is a modified version of SpharmonicKit 2.7, optimized for use within
+the VitralSDK platform toolkit. The other files of this folder (README,
+INSTALL, HOWTO_FFTPACK, ...) are the documentation of the original
+distribution, kept for reference: they describe its C sources and programs,
+which are no longer here.
 
-With respect to original distribution, this has the following changes:
-  - The only executable program is the new generateSphericalHarmonics, which
-    is a variant of test_FST_semi_disk (and requires the FST_precomp2disk
-    program).  All other executables was removed.
-  - The remaining modules was checked to make them compile without errors
+Current state: C++11 port
+-------------------------
+
+The library is a C++11 port of the parts of SpharmonicKit 2.7 that the
+seminaive spherical harmonic transforms use, organized as immutable classes
+(constructors that receive everything they need, private attributes,
+getters), without the C++ standard template library and without mutable
+global or static state, so every transform is reentrant: one instance can
+be used from many threads at the same time.
+
+    src/main/vsdk/toolkit/numericalAnalysis/sphericalHarmonics/
+        SphericalHarmonicTransform     forward, inverse and zonal transforms,
+                                       filtering and convolution
+                                       (FST_semi_disk.c)
+        LegendreCosineTables           precomputed Legendre data, generated
+                                       or copied (cospmls.c)
+        EmbeddedLegendreCosineTables   the bandwidth 32 data this library
+                                       always carried (Semi_bw32.dat,
+                                       InvSemi_bw32.dat)
+        SemiNaiveLegendreTransform     seminaive Legendre transforms
+                                       (seminaive.c)
+        AssociatedLegendreFunctions    Legendre recurrence and Chebyshev
+                                       nodes (primitive.c)
+        SphericalHarmonicCoefficientLayout  coefficient indexing
+                                       (primitive_FST.c)
+        GridFourierTransform           Fourier transforms of grid rows
+                                       (fft_grids.c)
+        FastFourierTransform           FFT over the roots of unity
+                                       (FFTcode.c, indextables.c)
+        FastCosineTransform            fast cosine transforms (newFCT.c)
+        QuadratureWeights, ChebyshevSupermoduli, OurPermutation,
+        RootsOfUnity                   constant tables (weights.c,
+                                       oddweights.c, OURmods.c, OURperms.c,
+                                       permroots.c)
+    src/main/vsdk/toolkit/processing/SpharmonicKitWrapper.cpp
+                                       JNI binding of
+                                       vsdk.toolkit.processing.SpharmonicKitWrapper
+    src/test/vsdk/toolkit/...          GoogleTest unit tests
+
+Build it and run the tests with:
+
+    cmake -S . -B build/cmake
+    cmake --build build/cmake -j
+    ctest --test-dir build/cmake -j
+
+The shared library (libspharmonickit.so / .dylib / .dll) keeps its name and
+its JNI entry point, and its results are bit by bit those of the previous C
+version (the transforms, the inverse transforms, the zonal transforms, the
+convolutions and the Legendre table generator were compared value by value
+against it; the tests keep reference values computed with it).
+
+With respect to the C version:
+  - There are no stand alone programs (generateSphericalHarmonics,
+    convertFileToBynaryArray) nor run.sh: the unit tests replace them.
+  - The transforms read the precomputed Legendre data from a
+    LegendreCosineTables object instead of a global read cursor over raw
+    bytes (which made them not reentrant), and they work for every power of
+    two bandwidth from 4 to 1024 when the tables are generated.
+  - The zonal transform uses those tables instead of reading
+    Semi_bw<bandwidth>.dat from disk, and clears bandwidth (not 2 *
+    bandwidth) imaginary values.
+  - The inverse transform no longer rescales its input coefficients.
+  - The JNI binding releases the image array, and does not read past the
+    64 x 64 grid nor write past the shorter output array.
+  - Only the code the seminaive transforms use was ported: the naive
+    transforms (naive_synthesis.c), the timing variants and csecond.c, the
+    FFTPACK alternative (HOWTO_FFTPACK) and the unused table utilities of
+    cospmls.c are gone.
+
+History
+-------
+
+With respect to the original distribution, the earlier C version of this
+package had the following changes:
+  - The only executable program was the new generateSphericalHarmonics,
+    which was a variant of test_FST_semi_disk (and required the
+    FST_precomp2disk program). All other executables were removed.
+  - The remaining modules were checked to make them compile without errors
     in ANSI C mode.
-  - FFTPACK support disabled in Makefile (not disabled in modules) and not
-    used in generateSphericalHarmonics.
-  - Added convertFileToBynaryArray utility, to convert the data files
-    generated by FST_precomp2disk to array defined inside the C source code
-    in FST_semi_disk.c
-  - FST_semi_disk.c is modified to support only fixed 32 bandwidth spherical
+  - FFTPACK support was disabled in the Makefile (not disabled in modules)
+    and not used in generateSphericalHarmonics.
+  - A convertFileToBynaryArray utility converted the data files generated by
+    FST_precomp2disk to arrays defined inside the C source code in
+    FST_semi_disk.c.
+  - FST_semi_disk.c was modified to support only fixed 32 bandwidth spherical
     harmonics (processing images of 64x64 pixels), but without requiring
     the .dat files.
-  - Makefile and directory structure modified to fix under a POSIX organization
-    of folders bin, src, tmp, doc ...
-  - A java native method for interfacing from java is included. Note that
-    java source is embebbed into VitralSDK main source folder distribution,
-    so this project need to be now inside the VitralSDK
+  - A java native method for interfacing from java was included. Note that
+    the java source is embedded into the VitralSDK main source folder
+    distribution, so this project needs to be inside the VitralSDK.

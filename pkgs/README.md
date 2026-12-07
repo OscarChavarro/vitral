@@ -20,6 +20,13 @@ cmake -S . -B build
 cmake --build build -j
 ```
 
+`SpharmonicKit27` is a C++11 port of SpharmonicKit 2.7 (see its
+`doc/README.VSDK`) and comes with GoogleTest unit tests, built by default
+(`-DSPHARMONICKIT_BUILD_TESTS=OFF` skips them). GoogleTest is downloaded
+unless an installed copy is found; to build offline pass
+`-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=<extracted googletest>`. Run them with
+`ctest --test-dir build -j`.
+
 Each project leaves its shared library inside its own `build` directory, and
 can also be built alone:
 

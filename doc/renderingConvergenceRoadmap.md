@@ -1,8 +1,8 @@
 # Rendering convergence roadmap: VITRAL, povCpp, rpkCpp and simpleRaytracer
 
-Status: recommendations, for discussion. No code has been changed.
+Status: recommendations, for discussion.
 
-This document gathers what the four C++ rendering programs share today, and
+This document gathers what the four C++ rendering programs share, and
 recommends how to move more of them into VITRAL without making VITRAL's base
 harder to read. It covers six themes:
 
@@ -16,15 +16,15 @@ harder to read. It covers six themes:
 The existing plans stay authoritative for their own scope, and this document
 points to them instead of repeating them.
 
-Trees reviewed (2026-12-05):
+Trees reviewed (2026-12-07):
 
 | Short name | Location | Revision |
 | --- | --- | --- |
-| VITRAL | `~/VITRAL/vitral` (`cpp/` mainly) | `6ad1c16f6`, with an uncommitted working tree |
-| RPK | `/paradigmas/master/algoritmos_basicos_3d/renderpark/rpkCpp` | `f73255a8` |
-| POV | `/paradigmas/master/algoritmos_basicos_3d/povray_1.0_1992/povCpp` | `b8edd03c` |
-| VK | `/paradigmas/master/vulkan/simpleRaytracer` | `e4228fc` (VITRAL pin `86728826f`) |
-| DGA | `/paradigmas/master/VSDK/dependencyGraphAnalyzer` | catalog projects `vitralCpp`, `povCpp1`, `renderpark`, `vulkanSimple` |
+| VITRAL | `~/VITRAL/vitral` (`cpp/` mainly) | `fc4db6087` |
+| RPK | `/paradigmas/master/algoritmos_basicos_3d/renderpark/rpkCpp` | `da4d8195`, with an uncommitted working tree (display options, §6) |
+| POV | `/paradigmas/master/algoritmos_basicos_3d/povray_1.0_1992/povCpp` | `9672a942`, with an uncommitted sync of its VITRAL mirror to `fc4db6087` |
+| VK | `/paradigmas/master/vulkan/simpleRaytracer` | `b1fba34` (VITRAL pin `fc4db6087`) |
+| DGA | `/paradigmas/master/VSDK/dependencyGraphAnalyzer` | `f2de7df`, catalog projects `vitralCpp`, `povCpp1`, `renderpark`, `vulkanSimple` |
 
 Plans this one builds on:
 
@@ -33,10 +33,12 @@ Plans this one builds on:
   - `doc/flatBinaryTreeContract.md`;
   - `doc/materialToVitralPlan.md`;
   - `doc/raytracingMigrationsPlan.md`;
-  - `doc/portParityPlan.md`.
+  - `doc/portParityPlan.md`;
+  - `doc/thinAdaptersPlan.md`.
 - RPK:
   - `doc/vitralAlignmentPlan.md`;
   - `doc/vitralNormalizationAnalysis.md`;
+  - `doc/rpkMgfSeparationPlan.md`;
   - `doc/gpuPlan.md` and its three alternatives.
 - POV:
   - `doc/vitralPlan.md`;
@@ -56,30 +58,33 @@ Plans this one builds on:
 | | VITRAL (cpp) | POV | RPK | VK |
 | --- | --- | --- | --- | --- |
 | Purpose | Toolkit and testbed of algorithms from the literature | POV-Ray 1.0 rewrite, byte-identical to the 1992 renderer on 108 scenes | RenderPark: Galerkin and stochastic radiosity, Monte Carlo raytracers, 4 ports | Whitted raytracer on Vulkan 1.4, two GPU backends (`rtx`, `gpu-compute`) |
-| How it takes VITRAL | It is VITRAL | Links `vitral_base` of the checkout; `base/src/main` is an audited mirror | Byte-identical subset per port (`scripts/vitralSubset.sh`) | Pruned unmodified copy (`scripts/syncVitral.sh`, `VITRAL_UPSTREAM`) |
+| How it takes VITRAL | It is VITRAL | Links `vitral_base` of the checkout; `base/src/main` is an audited mirror of the whole VITRAL base | Byte-identical subset per port (`scripts/vitralSubset.sh`) | Pruned unmodified copy (`scripts/syncVitral.sh`, `VITRAL_UPSTREAM`) |
 | Geometry | All `Geometry` classes, CSG, B-rep solids | None of its own: parses straight into VITRAL geometries (audited) | `Patch` over VITRAL `PlanarFace`; `RpkGeometry`, `MeshSurface`, `Compound`, `PatchSet` for clusters | `TriangleMesh` from `ReaderObj`; `Sphere` and `InfinitePlane` mirrored in GLSL |
-| Scene | `SimpleScene`, `SimpleBody`, `SceneSolid`, snapshots | `Scene : SimpleScene`, `PovrayBody : SceneSolid`, POV CSG on VITRAL `CsgTree` | Its own `Scene`: flat patch list, cluster hierarchy, dense face tables | App model records built from VITRAL classes |
+| Scene | `SimpleScene`, `SimpleBody`, `SceneSolid`, snapshots | `Scene : SimpleScene`, `PovrayBody : SceneSolid`, POV CSG on VITRAL `CsgTree` | Its own `Scene`: flat patch list, cluster hierarchy, dense face tables; the C++ port holds a VITRAL `Camera` | App model records built from VITRAL classes |
+| Camera rays | `CameraRaySampler`, built from a `Camera` or a `CameraSnapshot` | VITRAL camera records | `CameraRaySampler` in the C++ port; the Java, TypeScript and Turbo C++ ports keep their own camera | Look-at and perspective matrices in `GlobalUniformsBuilder` |
 | Ray acceleration | `spatialIndex` (BVH, grid, linear), mesh-level BVH, instance BVH; the scene level is still a linear loop over bodies | `AabbBinHierarchy` for wide CSG unions; its own `ProjectedTriangleTraversal` for meshes; a linear scan over world boxes at the top | `SceneQuery` over `BinnedSahSpatialIndex`, `GridSpatialIndex` or `LinearSpatialIndex` on its face table | `BinnedSahHierarchy` and `BinnedSahInstanceHierarchy` flattened to GPU buffers (`gpu-compute`), hardware BLAS / TLAS (`rtx`) |
 | Materials and shading | `SimpleMaterial` (heuristic Whitted), `PhongMaterial` / `PhongLobe` (radiometric, from RPK), CPU and GLSL shaders | POV materials, pigments, normals and shaders (its own) | `RpkMaterial` as forwarding views over VITRAL `PhongMaterial` | GLSL copy of the Whitted model (`wavefrontShading.glsl`) |
-| Renderers | `SimpleRaytracer`, `ParallelRaytracer`, OpenGL 4 / 1, hidden line and hidden surface renderers | `RenderEngine`, POV shaders and the bake (`bakedScene`) | `RadianceMethod` (Galerkin, stochastic Jacobi, random walk, photon map) and `RayTracer` (ray caster, ray matter, stochastic, bidirectional) | `VulkanRaytracingRenderer`, `VulkanComputeRaytracingRenderer`, parametric wavefront tracer |
-| Parallelism | `ParallelRaytracer` (tiles, `java::util::concurrent`) | Tiles with N threads in `RenderEngine` | Parallel Jacobi with serial-order commit; parallel final trace after Random Walk | GPU |
-| Input formats | OBJ, PLY, MIT `.ray`, STL, STEP, GTS, VTK | `.pov` | `.mgf`, its binary model | OBJ / MTL |
+| Display options | `RendererConfiguration` | Its own render settings in `Scene` | `RpkConfiguration`, which holds a VITRAL `RendererConfiguration` (C++ port); the engine receives only the values it consumes | Command line options of the example |
+| Renderers | `SimpleRaytracer`, `ParallelRaytracer`, OpenGL 4 / 1, hidden line (serial and parallel Appel) and hidden surface renderers | `RenderEngine`, POV shaders and the bake (`bakedScene`) | `RadianceMethod` (Galerkin, stochastic Jacobi, random walk, photon map) and `RayTracer` (ray caster, ray matter, stochastic, bidirectional) | `VulkanRaytracingRenderer`, `VulkanComputeRaytracingRenderer`, parametric wavefront tracer |
+| Parallelism | `ParallelRaytracer` (tiles, `java::util::concurrent`), `ParallelHiddenLineRenderer` | Tiles with N threads in `RenderEngine` | Parallel Jacobi with serial-order commit; parallel final trace after Random Walk | GPU |
+| Input formats | OBJ, PLY, MIT `.ray`, 3DS, MD2, STL, STEP, altimetry (GTS and VTK writers) | `.pov` | `.mgf` | OBJ / MTL |
 
 ### 1.2 What the dependency models say
 
-The DGA backend was queried with `analyze_grouping`. A node is a source file (`.h` and `.cpp` count separately). Its group folders are
-`etc/vitralCpp`, `etc/povray1`, `etc/renderpark` and `etc/vulkanSimple`.
+The DGA backend was queried with `analyze_grouping`. A node is a source file
+(`.h` and `.cpp` count separately). Its group folders are `etc/vitralCpp`,
+`etc/povray1`, `etc/renderpark` and `etc/vulkanSimple`.
 
 | Project | Nodes | Relations | Backward (red) relations | Notes |
 | --- | --- | --- | --- | --- |
-| `vitralCpp` (base + opengl4) | 1430 | 5582 | 0 | 20 orphans (the `_ReaderObj*` helpers, widget variables, `GuiPersistence`, `ImagePersistenceTarga`, ...); `64_gui_gizmo` and `64_gui_viewport` depend on each other; stale external headers in `01_cpp` and `02_opengl` |
-| `povCpp1` | 1593 | 5756 | 0 | 1075 nodes in `11_vsdk` (VITRAL) and 162 in `10_java`; about 310 POV nodes of its own |
-| `renderpark` | 969 | 3518 | 0 | 299 nodes in `12_vitral` and 95 in `11_java`; about 540 RPK nodes of its own, of which 80 are Galerkin, 66 are the MGF reader (22 `io/mgf` + 44 `io/context`) and 154 are the raytracer family (groups 61 to 65) |
-| `vulkanSimple` (base subset + `glfw` + `vulkan14` + `WhittedRaytracer`) | 658 | 2559 | 0 | 354 VITRAL `vsdk` nodes and 89 `java` nodes (the whole 443-file subset), 3 `glfw` module nodes, 117 nodes of the `vulkan14` library (groups 70 to 84) and 64 application nodes (groups 90 to 99); `78_vulkan_image` and `78_vulkan_memory` depend on each other |
+| `vitralCpp` (base + opengl4) | 1571 | 6101 | 0 | 174 orphans: files of the last VITRAL changes not yet in a group (`CameraRaySampler`, the MD2 viewer, `gui/controllers`, `gui/visualAnalytics`, `fixtures`, `DialogFormLayout`, the widget variables, ...); `64_gui_gizmo` and `64_gui_viewport` depend on each other (7 relations each way) |
+| `povCpp1` | 1764 | 6453 | 0 | 1075 nodes in `11_vsdk` (VITRAL) and 162 in `10_java`; 171 orphans, the same new VITRAL files; about 310 POV nodes of its own |
+| `renderpark` | 963 | 3378 | 0 | 0 orphans; 314 nodes in `12_vitral` and 95 in `11_java`; about 520 RPK nodes of its own, of which 80 are Galerkin, 69 are the MGF reader (`34_io_mgf` 22, `32_io_context` 42, `30_io_mgf_builder` 3, `33_io_mgf_rpk` 2) and 177 are the raytracer family (groups 61 to 65) |
+| `vulkanSimple` (base subset + `glfw` + `vulkan14` + `WhittedRaytracer`) | 685 | 2659 | 0 | 354 grouped VITRAL `vsdk` nodes and 89 `java` nodes; 27 orphans, VITRAL files that entered the subset with the pin `fc4db6087` (`java/util/concurrent`, `ParallelHiddenLineRenderer`, `FilePersistenceElement`, ...); 4 `glfw` nodes, 117 nodes of the `vulkan14` library (groups 70 to 84) and 64 application nodes (groups 90 to 99); `78_vulkan_image` and `78_vulkan_memory` depend on each other |
 
 The layering of the four projects is clean, so the remaining work is about
-*where* code lives, not about cycles. The VITRAL groups give the
-layers every application should keep:
+*where* code lives, not about cycles. The VITRAL groups give the layers every
+application should keep:
 
 - common `11`–`17`;
 - media `19`;
@@ -90,8 +95,7 @@ layers every application should keep:
 - render `71`;
 - OpenGL `72`.
 
-POV, RPK and VK put their own groups above them, in the same order. The VK
-groups were regrouped on 2026-12-05 for the `vulkan14` layout:
+POV, RPK and VK put their own groups above them, in the same order. In VK:
 
 - the VITRAL nodes use the group of the same file in `etc/vitralCpp`;
 - the `vulkan14` packages are layered by their real dependencies:
@@ -128,47 +132,57 @@ The application is layered as follows, from the bottom:
 - `Main`.
 
 `testsuite/vulkan14/CrtSimulator` is not in the catalog entry. Its `Main`,
-`CommandOptionsProcessor` and `gui/WindowInteraction` have the same
-relative paths as the raytracer's and would merge into the same nodes; it
-needs its own catalog entry.
+`CommandOptionsProcessor` and `gui/WindowInteraction` have the same relative
+paths as the raytracer's and would merge into the same nodes; it needs its
+own catalog entry.
+
+In RPK, the display options (`options/RpkConfiguration`, group `50_options`)
+are used only by the OpenGL viewer (`52_render_opengl`) and the application
+(`71`, `72`). None of the engine groups (scene, Galerkin, raycasting, io)
+depends on them.
 
 Files of the VITRAL subset shared by the three applications (from their
-on-disk mirrors):
+on-disk mirrors, every file of `base/src/main`):
 
 | Mirror | Files |
 | --- | --- |
-| POV `base/src/main` | 1232 (almost the whole VITRAL base, 1256) |
-| VK `base/src/main` | 443 |
-| RPK `cpp/base/src/main` | 390 |
-| In all three | 297 |
+| POV `base/src/main` | 1403 (the whole VITRAL base) |
+| VK `base/src/main` | 470 |
+| RPK `cpp/base/src/main` | 405 |
+| In all three | 306 |
 
-The 297 files are:
+The 306 files are:
 
 - 83 `java` files;
-- 113 geometry files: `22_geometry_volume` 55, `22_geometry_element` 35,
-  `22_geometry_surface` 16, and others;
-- 27 acceleration structure files (`22_geometry_bounding_volume_hierarchy`);
+- 108 geometry files: `22_geometry_volume` 55, `22_geometry_element` 35,
+  `22_geometry_surface` 16, `22_geometry` 2;
+- 27 acceleration structure files (`22_geometry_bounding_volume_hierarchy`
+  and `GridSpatialIndex.txx`);
 - 23 media files;
 - 13 linear algebra files;
 - 10 common files;
-- the remaining 28 in small groups: statistics, material, processing, io
-  image and wrapper, logging, color, numerics, memory management and data
-  structures.
+- the remaining 42 in small groups: statistics (`RaytraceStatistics`,
+  `RaytraceCounters`), persistence labels and elements, material, image io,
+  data structures, memory management, camera (`Camera`, `CameraSnapshot`),
+  processing, color, logging, numerics and io wrappers.
 
-RPK's subset is contained in POV's. VK shares 435 files with POV and 297
-with RPK. This makes geometry and acceleration structures the thickest
-common layer, and the right place to invest first (§4).
+RPK's and VK's subsets are contained in POV's. VK and RPK share 306 files:
+RPK adds `CameraRaySampler`, `PhongMaterial`, `RendererConfiguration` and
+`RenderRayStatistics`, among others; VK adds the scene package with the
+polyhedral solid operators (B-rep booleans) that `SimpleScene` pulls, the
+geometry readers and GUI classes. Geometry and acceleration structures are the
+thickest common layer, and the right place to invest first (§4).
 
 A cheap way to measure progress on this roadmap is the number of nodes of
 each application outside its VITRAL and `java` groups: about 310 for POV,
-about 540 for RPK, and 64 for VK (plus the 117 of the `vulkan14` library,
-which are meant to move to VITRAL as a whole). Every move into VITRAL should shrink that number in at least one
-program. If it does not, it is not a convergence step.
+about 520 for RPK, and 64 for VK (plus the 117 of the `vulkan14` library,
+which are meant to move to VITRAL as a whole). Every move into VITRAL should
+shrink that number in at least one program. If it does not, it is not a
+convergence step.
 
 ### 1.3 Already common
 
-These parts are already single-sourced in VITRAL and used by more than one
-program:
+These parts are single-sourced in VITRAL and used by more than one program:
 
 - the `java::` layer;
 - double precision linear algebra;
@@ -182,7 +196,8 @@ program:
 - tone mapping;
 - `RenderRayStatistics`;
 - `ImagePersistence`;
-- `CameraSnapshot`;
+- `Camera`, `CameraSnapshot` and `CameraRaySampler`;
+- `RendererConfiguration` for the display options both RPK and VITRAL have;
 - the solid texture noise;
 - the polynomial solvers.
 
@@ -205,13 +220,20 @@ This is a solid base. The next steps are on top of it, not under it.
    and portable to Java, TypeScript and Turbo C++. A module that needs a
    library is added by `cpp/CMakeLists.txt` only when `find_package`
    succeeds (as `gtk4`).
-3. **Rule of two.** Introduce an abstraction only when two real
+3. **Thin adapters.** `thinAdaptersPlan.md` already governs the OpenGL,
+   window system and WebGL adapters: a method stays in an adapter only if
+   it uses that adapter's technology, and everything else (what to draw,
+   geometry built for presentation, plain algorithms) lives in `base`. The
+   Vulkan and Embree modules follow the same rule. They translate prepared
+   scenes and batches to the library, and decide nothing about shading,
+   sampling or scene content.
+4. **Rule of two.** Introduce an abstraction only when two real
    implementations exist in the same change. A ray query backend interface
    comes with the CPU backend and a second one. An integrator interface
    comes with ray casting and Whitted. The Vulkan library learned this the
    hard way: its core was biased toward ray tracing until a second program
    (`CrtSimulator`) used it (`vulkanReuseAnalysis.md`).
-4. **One implementation per mathematical object, several algorithms per
+5. **One implementation per mathematical object, several algorithms per
    operation.** This is POV's founding rule (`vitralPlan.md` §1), and it
    applies to everything here:
    - no "GPU sphere" class next to `Sphere`;
@@ -219,42 +241,48 @@ This is a solid base. The next steps are on top of it, not under it.
      same local coordinates and the same algorithm;
    - strategies (BVH or grid, heuristic or Roth CSG, CPU or GPU backend) are
      selectable objects, not copies of the geometry.
-5. **Families, not chains.** Express related algorithms as siblings behind
+6. **Families, not chains.** Express related algorithms as siblings behind
    one small interface, composed with strategy objects. Do not make a path
    tracer a subclass of a Whitted raytracer that is a subclass of a ray
    caster: they share the camera, the pixel loop and the ray queries, not
    their light transport.
-6. **Data contracts at the CPU / GPU / library boundaries.** Exchange flat
+7. **Data contracts at the CPU / GPU / library boundaries.** Exchange flat
    arrays of records with a written contract, as
    `flatBinaryTreeContract.md` does, instead of callbacks per ray. Flat
    batches are what a GPU, Embree's packet calls and a worker pool all want.
    A per-ray virtual call stays acceptable inside one CPU backend.
-7. **No virtual calls on the hot records.** These two measured lessons
+8. **No virtual calls on the hot records.** These two measured lessons
    decide the design of traversal code:
    - POV measured 139 s against 123 s when the box type got a vptr;
    - VITRAL's grid needed `queryWith<Test>` to inline the primitive test.
 
    Polymorphism belongs to build time and to coarse-grained calls.
-8. **Moves are verified like refactors.** Use the existing gates:
-   - POV: byte-identical images;
-   - RPK: AE = 0 against its goldens, and T4 timing;
-   - VITRAL: `cmp` on the MIT scenes;
-   - VK: reference image pixel identical.
+9. **Algorithms take values, not display settings.** An algorithm receives
+   the values it consumes from its caller. It never receives the
+   configuration object of a viewer. RPK's engine follows this rule: its
+   radiance methods get `smoothShading` and `backfaceCulling` as
+   parameters. Their callers read these values from the display options.
+10. **Moves are verified like refactors.** Use the existing gates:
+    - POV: byte-identical images;
+    - RPK: AE = 0 against its goldens, and T4 timing;
+    - VITRAL: `cmp` on the MIT scenes;
+    - VK: reference image pixel identical.
 
-   Do not combine a move with a behavior fix (`materialToVitralPlan.md` §8).
-   A GPU or Embree path gets a bounded-difference gate of its own, never in
-   place of the CPU reference.
-9. **Ports.** Base contracts and reference algorithms follow the port parity
-   rules (`portParityPlan.md`, `raytracingMigrationsPlan.md`): cpp first,
-   then Java, TypeScript and Turbo C++. The Vulkan and Embree modules, and
-   at first the global illumination module, are C++ only. Each new base
-   contract must have a design that the other ports can follow; Turbo C++
-   may stay serial.
+    Do not combine a move with a behavior fix (`materialToVitralPlan.md` §8).
+    A GPU or Embree path gets a bounded-difference gate of its own, never in
+    place of the CPU reference.
+11. **Ports.** Base contracts and reference algorithms follow the port parity
+    rules (`portParityPlan.md`, `raytracingMigrationsPlan.md`): cpp first,
+    then Java, TypeScript and Turbo C++. The Vulkan and Embree modules, and
+    at first the global illumination module, are C++ only. Each new base
+    contract must have a design that the other ports can follow; Turbo C++
+    may stay serial.
 
 ## 3. Target layout
 
 ```
 cpp/base/                         vitral_base: models, contracts, reference algorithms
+  environment/camera/CameraRaySampler          camera rays (exists, §6)
   environment/geometry/accelerationStructure   (today boundingVolumeHierarchy + spatialIndex, §4)
   environment/material/...                     RadiometricMaterial and models (materialToVitralPlan)
   io/geometry/ReaderMgf*                       MGF reader (§8)
@@ -291,12 +319,12 @@ What stays in each application:
 | Program | Keeps |
 | --- | --- |
 | POV | The `.pov` parser; POV materials, pigments, normals, layers and shaders; the bake (`bakedScene`) and its render policies (antialiasing, `bounded_by` / `clipped_by`, historical tolerances); POV-specific Vulkan shaders (pigments, normals, POV shading) in its own `etc/` |
-| RPK | The CLI and options; the OpenGL 1 viewer and debug tools; the four ports; its corpus and goldens; adapters between its scene tables and VITRAL until §7 is done |
+| RPK | The CLI and options; its display options (`RpkConfiguration`), the OpenGL 1 viewer and debug tools; the four ports; its corpus and goldens; adapters between its scene tables and VITRAL until §7 is done |
 | VK | After the move: nothing but a thin example, or it becomes the VITRAL example itself; `CrtSimulator` stays an application (its phosphor model is simulation, not Vulkan) |
 
 ## 4. Acceleration structures
 
-Today there are three shapes of the same idea:
+There are three shapes of the same idea:
 
 - VITRAL: `SpatialIndex` for primitives by box, and
   `TriangleAccelerationStructure` for meshes;
@@ -333,8 +361,9 @@ Do:
    Put the bodies in a `BinnedSahInstanceHierarchy`:
    - one entry per `SimpleBody`, with the body's own exact test in object
      space as the entry test;
-   - the linear path kept behind a `RendererConfiguration` flag, for
-     validation.
+   - the linear path kept for validation, selected through VITRAL's
+     `RendererConfiguration`, which already selects the mesh acceleration
+     method (`setMeshAccelerationMethod`).
 
    This is VK plan P2, and it is the CPU twin of the GPU TLAS.
 4. **POV: adopt the VITRAL mesh bottom level as a filter.** POV's
@@ -467,14 +496,18 @@ mixes three things:
 - the light transport;
 - the access to the radiance method.
 
-Its own header says it should become a real interface. VITRAL's
-`SimpleRaytracer` is both the pixel loop and the Whitted recursion, and
-`ParallelRaytracer` duplicates the loop with workers.
+Its own header says it should become a real interface. Its inputs are
+already plain values: a camera ray sampler, the radiance method, the tone
+mapping context and the two values it consumes from the display options
+(`smoothShading`, `backfaceCulling`). VITRAL's `SimpleRaytracer` is both
+the pixel loop and the Whitted recursion, and `ParallelRaytracer`
+duplicates the loop with workers.
 
 Recommended shape, by composition:
 
 ```
 Raytracer                    one image from a SimpleSceneSnapshot and a CameraSnapshot
+  CameraRaySampler           camera rays, viewport positions and their inverse (exists)
   PixelDriver                serial | parallel tiles (today's SimpleRaytracer / ParallelRaytracer loops)
   PixelSampler               pixel center | stratified | quasi Monte Carlo   (RPK StratifiedSampling2D, Niederreiter)
   PixelFilter                box | tent | normal                             (RPK BoxFilter, TentFilter, NormalFilter)
@@ -489,6 +522,18 @@ Integrator family (siblings):
   PhotonMappingIntegrator      later                                              (RPK photonMap)
 ```
 
+- `CameraRaySampler` is the one formula for camera rays. It copies the
+  camera state when it is built, so the threads of one image can share it.
+  `SimpleRaytracer` and the C++ RPK raytracers already use it:
+  - `generateRay` for a pixel corner or a continuous viewport position;
+  - `generateDirection` for the unit-depth direction of the Monte Carlo
+    samplers;
+  - `projectDirection`, the inverse, for the light-to-eye connections of
+    bidirectional path tracing;
+  - `getViewPlaneWidth` / `getViewPlaneHeight` for the pixel area.
+
+  It also builds from a `CameraSnapshot`, which is what the GPU path
+  receives (§9.1).
 - Keep `SimpleRaytracer` and `ParallelRaytracer` as façades with their
   current API while the family grows. POV tests, VK and the examples use
   them, and the MIT scene images must stay `cmp`-identical.
@@ -496,8 +541,8 @@ Integrator family (siblings):
   and Whitted in base. They are small, have no external dependency and are
   needed by every port and by the minimal kernel. The Monte Carlo
   integrators go to `globalIllumination`: they are large (RPK groups 63 to
-  65 alone are about 130 source files), they need the radiometric material and
-  emissive geometry, and in RPK they are still bound to `Patch` and
+  65 alone are about 130 source files), they need the radiometric material
+  and emissive geometry, and in RPK they are still bound to `Patch` and
   `RadianceMethod`.
 - Move RPK's random and quasi Monte Carlo sequences (Niederreiter 31 / 63
   bit, the `drand48` equivalent) to `numericalAnalysis/sampling` first. They
@@ -513,15 +558,20 @@ Integrator family (siblings):
   existing reference images. Convert between the heuristic and the
   radiometric model explicitly, never silently (`materialToVitralPlan.md`
   §1.6).
+- Display options stay out of the integrators. In RPK, `RpkConfiguration`
+  holds the viewer's settings, including a VITRAL `RendererConfiguration`.
+  Only the OpenGL viewer and the application read it. VITRAL's integrators
+  should follow the same rule. Each integrator option is a constructor
+  argument or a setter of that integrator, never a field of
+  `RendererConfiguration`.
 
 Do not:
 
 - move an RPK integrator before it reads a VITRAL scene;
 - make the integrator know which backend runs its rays;
 - add a deep hierarchy of raytracer classes;
-- give ray casting and Whitted different camera ray generation.
-  `SimpleRaytracer::generateRay` from `CameraSnapshot` is the one formula,
-  on the GPU too (VK P1.2).
+- give ray casting and Whitted different camera ray generation: both use
+  `CameraRaySampler`, on the GPU too (VK P1.2).
 
 ## 7. Galerkin radiosity as diffuse global illumination, and the mixed solution
 
@@ -536,8 +586,8 @@ RPK's `vitralAlignmentPlan.md` already defines the path:
 This roadmap adds the destination and the consumer.
 
 - **Destination:** `cpp/globalIllumination/radiosity/galerkin` (RPK group
-  51, about 80 source files), not `base`. Base gets only what other algorithms
-  reuse:
+  51, about 80 source files), not `base`. Base gets only what other
+  algorithms reuse:
   - the face table adapter from `SimpleScene` (planar faces, dense indices,
     bindings);
   - the batched visibility query (RPK `gpuPlan.md` G2), which is the §5
@@ -546,7 +596,9 @@ This roadmap adds the destination and the consumer.
 - **Consumer contract:** a read-only `RadianceSolution` in base, with
   radiance at a face, surface coordinates and direction. It generalizes RPK
   `RadianceMethod::getRadiance` and is sampled from any camera (alignment
-  plan step 4). It has three consumers:
+  plan step 4). RPK's `smoothShading` argument becomes the readout mode of
+  the query: the element's constant value, or the value interpolated over
+  the element. It has three consumers:
   1. **Display.** Raster the solution with OpenGL 4 or Vulkan (vertex
      colors or textures per face). Radiosity is view-independent, so this
      is the cheapest walk-through.
@@ -580,8 +632,10 @@ This roadmap adds the destination and the consumer.
 Do not:
 
 - move Galerkin before its static state is gone. The remaining items are
-  `GalerkinRadianceMethod::galerkinState`, the shaft and strategy pools and
-  the ID counters (RPK `designObjectives.md` M2);
+  `GalerkinRadianceMethod::galerkinState`, the pools of `Shaft` and
+  `LinkingClusteredStrategy`, the element lists of
+  `ClusterCreationStrategy`, `Patch::patchId` and the static members of
+  `RpkVertex` (RPK `designObjectives.md` M2);
 - share RPK's `Scene` with VITRAL. Adapt VITRAL's scene into a prepared
   face table, as the alignment plan says;
 - let the other three VITRAL ports block this. Their RPK counterparts
@@ -590,56 +644,30 @@ Do not:
 
 ## 8. The MGF reader in VITRAL `io`
 
-MGF belongs with VITRAL's other scene readers. Today RPK's C++ reader is
-77 source files:
+MGF belongs with VITRAL's other scene readers. RPK's C++ reader is 69
+source files:
 
-- 26 in `io/mgf`, for the MGF entities;
-- 5 in `io/mgfBuilder`, for the builder interface that the parser feeds;
+- 26 in `io/mgf`, for the MGF entities and the parser;
 - 40 in `io/context`, for the parse contexts;
-- 6 in `io/bin`, for the scene build file (see item 1).
+- 3 in `io/mgfBuilder`, for the builder interface that the parser feeds
+  (`MgfSceneBuilder`, `MgfMaterialDefinition`).
 
-RPK's own builder adds 2 files in `io/mgfRpk`.
-
-Until item 1 below, it built `Patch`, `RpkVertex`, `RpkGeometry` and
-`RpkMaterial` directly, and it reached `RadianceMethod`; it now hands its
-results to a builder. Its primitives (sphere, cone, ring, prism,
-torus) already tessellate with VITRAL classes since the 2026-11 migration.
+RPK's own builder adds 2 files in `io/mgfRpk` (`MgfRpkSceneBuilder`), which
+builds `Patch`, `RpkVertex`, `RpkGeometry` and `RpkMaterial`. `io/mgf` and
+`io/context` reach only the `java` layer, VITRAL and `io/mgfBuilder`. The
+primitives (sphere, cone, ring, prism, torus) tessellate with VITRAL
+classes. RPK has no binary scene format: every scene is read from its MGF
+file. The reader's gate is the corpus plus `scripts/mgfOracle.sh`, which
+compares the exit status, the diagnostics and the scene statistics of every
+fixture with a baseline.
 
 Recommendation:
 
-1. **Separate parsing from building** inside RPK first:
-   - the parser keeps MGF syntax, contexts and transforms;
-   - a builder interface receives finished faces, vertices, materials and
-     object scopes.
-
-   RPK's patch building becomes the first builder. Gate: RPK's binary model
-   export (`-obf`) byte-identical, plus the corpus.
-
-   Done on 2026-12-06 in the four RPK ports (rpkCpp
-   `doc/rpkMgfSeparationPlan.md`). The interface is
-   `io/mgfBuilder/MgfSceneBuilder` with `MgfMaterialDefinition`, in a
-   package of its own that the parser feeds; RPK's builder is
-   `io/mgfRpk/MgfRpkSceneBuilder`. `io/mgf` and `io/context` now reach only
-   the `java` layer and VITRAL. Every `-obf` model stayed byte-identical
-   against its port's baseline, and the corpus matches in every port. Two
-   reader crashes found by the new fixtures were fixed (an empty object
-   followed by a face, an object end at top level), and an object still
-   open at the end of the file is now reported as an error and closed, so
-   the geometry read before it is kept.
-
-   The binary file was then decoupled from RPK as well (rpkCpp plan steps
-   S8–S11, 2026-12-06). It used to be a dump of RPK's patches, vertices,
-   geometries and materials plus the parser state. It is now a scene build
-   file: the calls the parser made on its `MgfSceneBuilder`, in order
-   (`io/bin/MgfSceneBuildFormat`, `MgfSceneBuildWriter`,
-   `MgfSceneBuildReader`), with every number as a binary64 double and
-   nothing derived. Reading it replays the calls into any builder, so the
-   `SimpleScene` builder of item 2 will read these files too; `io/bin`
-   reaches only the `java` layer, VITRAL and `io/mgfBuilder`, not the
-   parser. `-obf` writes it while parsing, through
-   `io/mgfBuilder/MgfSceneBuilderPair`. The gate changed
-   accordingly: reading a `.bin` back must give the same model as reading
-   its MGF file, and the four ports must write the same bytes.
+1. **Keep parsing and building apart.** The parser keeps MGF syntax,
+   contexts and transforms. The builder receives finished faces,
+   vertices, materials and object scopes. This is the shape the four RPK
+   ports have (rpkCpp `doc/rpkMgfSeparationPlan.md`), and the move below
+   depends on it.
 2. **Move the parser and contexts to `io/geometry/mgf`** (or
    `io/scene/mgf`), with a second builder that produces a `SimpleScene`:
    - a `TriangleMesh` or planar `QuadMesh` body per MGF object;
@@ -667,15 +695,23 @@ VK is the incubator. Its `vitralConvergencePlan.md` (phases P1 to P7) and
 cross-program view and the order.
 
 1. **Align VK with VITRAL's CPU raytracer before moving it.** These are VK
-   phases P1 to P4:
+   phases P1 to P4, still open (the camera, for example, still goes through
+   look-at matrices, and `.ray` input is commented out in
+   `scripts/vitralSyncSeeds.txt`):
    - one material semantics (R1);
    - one local illumination (R2);
    - one recursion (R3);
    - one color pipeline (R4);
-   - the camera rays of `CameraSnapshot`;
+   - the camera rays of `CameraRaySampler`: push constants built from a
+     `CameraSnapshot` (eye position, `getRightWithScale`,
+     `getUpWithScale`, `getDir`), the fields `CameraRaySampler` copies,
+     and the same formula in the shaders, instead of the inverse look-at
+     and perspective matrices of `GlobalUniformsBuilder`;
    - a light buffer from the `Light` list;
    - `.ray` input through `ReaderMitScene`;
-   - CPU modes (`--method=gpu|cpu`, `--parallel`).
+   - CPU modes (`--method=gpu|cpu`, `--parallel`), which need
+     `SimpleRaytracer`, `ParallelRaytracer` and `CameraRaySampler` in VK's
+     subset (they are not in it yet).
 
    The example then shows four views of one scene, in the spirit of
    `ShadersExample`:
@@ -706,6 +742,7 @@ cross-program view and the order.
      `infinitePlane.glsl`, then `box.glsl`, `cone.glsl`, ... in VK P6
      order);
    - `simpleBody.glsl` placement;
+   - camera rays, the GLSL mirror of `CameraRaySampler`;
    - Whitted shading;
    - fullscreen and display encoding.
 
@@ -754,14 +791,14 @@ different lines of the table can run in parallel.
 
 | Step | Where | Content | Gate |
 | --- | --- | --- | --- |
-| 0 | DGA, docs | `vulkanSimple` catalog and groups updated on 2026-12-05 (done); classify the 20 VITRAL orphans; add a catalog entry for `CrtSimulator`; refresh the stale notes of §11 | `analyze_grouping` runs for all projects with 0 red relations |
+| 0 | DGA, docs | Group the new VITRAL files (174 orphans in `vitralCpp`, 171 in `povCpp1`, 27 in `vulkanSimple`); add a catalog entry for `CrtSimulator`; fix the stale notes of §11 | `analyze_grouping` runs for all projects with 0 red relations and 0 orphans |
 | 1 | VITRAL | `accelerationStructure` consolidation and contract with candidate filter (§4.1–4.2); per-worker counters | `cmp` on MIT scenes; RPK corpus AE = 0 after subset refresh; POV goldens |
 | 2 | VITRAL | Scene level instance hierarchy in `SimpleRaytracer` (§4.3) | Images identical with and without it; speed-up table |
-| 3 | VITRAL | `Raytracer` family core: driver, samplers, filters, ray casting and Whitted, with `SimpleRaytracer` / `ParallelRaytracer` façades (§6) | `cmp` on MIT scenes, serial = parallel |
+| 3 | VITRAL | `Raytracer` family core: driver, samplers, filters, ray casting and Whitted on `CameraRaySampler`, with `SimpleRaytracer` / `ParallelRaytracer` façades (§6) | `cmp` on MIT scenes, serial = parallel |
 | 4 | VITRAL | `RayQueryBackend` with the CPU backend, used by the Whitted integrator (§5) | Same as step 3 |
 | 5 | VITRAL | `embree4` module, user geometry first, native triangles second (§5.3) | User geometry: same images (verify); native: bounded difference |
-| 6 | VK, then VITRAL | VK P1–P4, reuse items, move of `vulkan14` (§9.1–9.2), Vulkan backends of step 4 | VK reference image; GPU vs CPU PSNR / coverage |
-| 7 | RPK, then VITRAL | MGF parse / build split (done 2026-12-06, all RPK ports), then move to `io` with a `SimpleScene` builder (§8) | `-obf` byte-identical; RPK corpus |
+| 6 | VK, then VITRAL | VK P1–P4 (camera rays of `CameraRaySampler` first), reuse items, move of `vulkan14` (§9.1–9.2), Vulkan backends of step 4 | VK reference image; GPU vs CPU PSNR / coverage |
+| 7 | VITRAL, then RPK | Move the MGF parser to `io` with a `SimpleScene` builder; RPK reads through it (§8) | RPK corpus; `mgfOracle.sh` against the RPK baseline |
 | 8 | VITRAL, RPK, POV | Radiometric material, stages 2–6 of `materialToVitralPlan.md` | As listed there |
 | 9 | RPK, then VITRAL | Alignment plan steps 1–4, Galerkin into `globalIllumination`, `RadianceSolution`, Cornell box example (§7) | RPK corpus AE = 0; T4; Cornell box from two cameras |
 | 10 | RPK, then VITRAL | Sampling sequences, then path tracing and bidirectional integrators, readout modes (§6, §7) | RPK scenes 10–17 AE = 0 (13 within its bound) |
@@ -770,24 +807,31 @@ different lines of the table can run in parallel.
 
 ## 11. Inconsistencies found during this review
 
-- DGA `vulkanSimple` catalog pointed to `testsuite/vulkan13/WhittedRaytracer/src`
-  and omitted `vulkan14/src/main`. Fixed on 2026-12-05 (inputs: base,
-  `glfw`, `vulkan14`, `WhittedRaytracer`; groups regenerated, 0 red
-  relations, 0 orphans).
+- VITRAL `doc/flatBinaryTreeContract.md` and `doc/bvhPlan.md` refer to the
+  Vulkan compute path as if it were in VITRAL. It lives in VK's staging
+  copy, which RPK `gpuPlan.md` §4 also notes. Say so until the move.
+- VITRAL `cpp/README.md` says radiosity and global illumination "are being
+  brought in (they are not in this port yet)". That stays true until step
+  9; link this document from there.
+- VK `doc/vitralConvergencePlan.md` P1.2 asks the GPU for the rays of
+  `SimpleRaytracer::generateRay`. That method is now
+  `CameraRaySampler::generateRay`, which builds from a `CameraSnapshot`.
 - POV `README.md` still describes a "local `raycasting` extension" and
   `vitral_raycasting`, which `vitralImplementation.md` and the audit say
   are gone. POV `doc/bvhPlan.md` cites `src/environment/geometry/surface/TriangleMesh.cpp`,
   now a VITRAL class. POV `designObjectives.md` says Vulkan 1.3; VK
   targets 1.4.
-- VITRAL `doc/flatBinaryTreeContract.md` and `doc/bvhPlan.md` refer to the
-  Vulkan compute path as if it were in VITRAL. It lives in VK's staging
-  copy, which RPK `gpuPlan.md` §4 also noted. Say so until the move.
-- VITRAL `cpp/README.md` says radiosity and global illumination "are being
-  brought in (they are not in this port yet)". That stays true until step
-  9; link this document from there.
 - RPK `designObjectives.md` still describes the pre-split layout (the
   engine in `cpp/base/src/main/vsdk`, `VoxelGrid`, `Statistics`), although
   the engine is in `rpkBase/` and those classes were replaced or moved.
+- RPK `doc/rpkMgfSeparationPlan.md` has two status notes that disagree.
+  The note at the top says binary scene persistence is gone. The status
+  line below it still reads "S0–S7 done ..., not committed yet" and calls
+  the binary-format steps S8–S11 planned.
+- The RPK Java, TypeScript and Turbo C++ ports still have their own
+  camera and their own `RendererConfiguration`. Turbo C++ names that class
+  `RenderOptions`. TypeScript exposes its fields as public. These ports
+  follow the C++ port once the owner approves.
 
 ## 12. Decisions for the owner
 
