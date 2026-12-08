@@ -189,8 +189,8 @@ class EnvironmentPersistenceTest
     void given_vrmlFileWithAnImageTexture_when_importing_then_readsTheImageBesideIt()
         throws Exception
     {
-        // 1. Arrange: etc/vrml/earth.wrl names ../textures/miniearth.png
-        File file = new File(vitralRepositoryRoot() + "/etc/vrml/earth.wrl");
+        // 1. Arrange: etc/geometry/vrml/earth.wrl names ../../textures/miniearth.png
+        File file = new File(vitralRepositoryRoot() + "/etc/geometry/vrml/earth.wrl");
         SimpleScene scene = new SimpleScene();
 
         // Action
@@ -211,10 +211,10 @@ class EnvironmentPersistenceTest
     void given_vrmlFileWithAPanorama_when_importing_then_makesACubemapOfTheJpegImages()
         throws Exception
     {
-        // 1. Arrange: etc/vrml/lightsAndBackground.wrl names the six faces of ../cubemaps/dorise1
+        // 1. Arrange: etc/geometry/vrml/lightsAndBackground.wrl names the six faces of ../../cubemaps/dorise1
         Assumptions.assumeTrue(decodes(firstJpegOf(vitralRepositoryRoot() + "/etc/cubemaps/dorise1")),
             "no JPEG reader: the awt module is not on the class path");
-        File file = new File(vitralRepositoryRoot() + "/etc/vrml/lightsAndBackground.wrl");
+        File file = new File(vitralRepositoryRoot() + "/etc/geometry/vrml/lightsAndBackground.wrl");
         SimpleScene scene = new SimpleScene();
 
         // Action
@@ -236,7 +236,7 @@ class EnvironmentPersistenceTest
         // 1. Arrange: a scene with one body; errors/unknownNode.wrl has an error on line 3
         SimpleScene scene = new SimpleScene();
         EnvironmentPersistence.importEnvironment(
-            new File(vitralRepositoryRoot() + "/etc/vrml/earthPixel.wrl"), scene);
+            new File(vitralRepositoryRoot() + "/etc/geometry/vrml/earthPixel.wrl"), scene);
         assertThat(scene.getSimpleBodies()).hasSize(1);
         ArrayList<String> messages = new ArrayList<String>();
         String problem = "";
@@ -244,7 +244,7 @@ class EnvironmentPersistenceTest
         // Action
         try {
             EnvironmentPersistence.importEnvironment(
-                new File(vitralRepositoryRoot() + "/etc/vrml/errors/unknownNode.wrl"), scene, messages);
+                new File(vitralRepositoryRoot() + "/etc/geometry/vrml/errors/unknownNode.wrl"), scene, messages);
         }
         catch ( IOException e ) {
             problem = e.getMessage();
@@ -265,7 +265,7 @@ class EnvironmentPersistenceTest
 
         // Action
         EnvironmentPersistence.importEnvironment(
-            new File(vitralRepositoryRoot() + "/etc/vrml/grouping.wrl"), scene, messages);
+            new File(vitralRepositoryRoot() + "/etc/geometry/vrml/grouping.wrl"), scene, messages);
 
         // Assert
         assertThat(messages).isNotEmpty();
@@ -290,9 +290,9 @@ class EnvironmentPersistenceTest
 
         // Action
         EnvironmentPersistence.importEnvironment(
-            new File(vitralRepositoryRoot() + "/etc/vrml/earth.wrl"), plain, plainMessages);
+            new File(vitralRepositoryRoot() + "/etc/geometry/vrml/earth.wrl"), plain, plainMessages);
         EnvironmentPersistence.importEnvironment(
-            new File(vitralRepositoryRoot() + "/etc/vrml/earth.wrl.gz"), compressed, compressedMessages);
+            new File(vitralRepositoryRoot() + "/etc/geometry/vrml/earth.wrl.gz"), compressed, compressedMessages);
 
         // Assert
         assertThat(compressed.getSimpleBodies()).hasSize(1);
@@ -312,7 +312,7 @@ class EnvironmentPersistenceTest
         throws Exception
     {
         // 1. Arrange: the first half of earth.wrl.gz
-        byte[] bytes = Files.readAllBytes(Paths.get(vitralRepositoryRoot() + "/etc/vrml/earth.wrl.gz"));
+        byte[] bytes = Files.readAllBytes(Paths.get(vitralRepositoryRoot() + "/etc/geometry/vrml/earth.wrl.gz"));
         String path = path("truncated.wrl.gz");
         Files.write(Paths.get(path), Arrays.copyOf(bytes, bytes.length / 2));
         SimpleScene scene = new SimpleScene();

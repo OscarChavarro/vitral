@@ -48,11 +48,11 @@ class WrlSceneImporterTest
     }
 
     /**
-    Reads etc/vrml/<name> into the scene; the diagnostics of the import
+    Reads etc/geometry/vrml/<name> into the scene; the diagnostics of the import
     */
     private static ArrayList<WrlDiagnostic> importScene(String name, SimpleScene scene)
     {
-        String url = String.valueOf(vitralRepositoryRoot() + "/etc/vrml/") + name;
+        String url = String.valueOf(vitralRepositoryRoot() + "/etc/geometry/vrml/") + name;
         FilePersistenceElement source;
         try {
             source = new FilePersistenceElement(new File(url), FilePersistenceElement.Mode.READ);
@@ -74,11 +74,11 @@ class WrlSceneImporterTest
     }
 
     /**
-    Reads a VRML text into the scene, as if from etc/vrml; the diagnostics of the import
+    Reads a VRML text into the scene, as if from etc/geometry/vrml; the diagnostics of the import
     */
     private static ArrayList<WrlDiagnostic> importText(String text, SimpleScene scene)
     {
-        String url = String.valueOf(vitralRepositoryRoot() + "/etc/vrml/inline.wrl");
+        String url = String.valueOf(vitralRepositoryRoot() + "/etc/geometry/vrml/inline.wrl");
         FilePersistenceElement source = FilePersistenceElement.ofBytes(
             text.getBytes(StandardCharsets.UTF_8));
         ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();

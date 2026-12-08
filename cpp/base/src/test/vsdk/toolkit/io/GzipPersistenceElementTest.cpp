@@ -5,8 +5,8 @@
 #include "vsdk/toolkit/io/GzipPersistenceElement.h"
 
 /**
-`GzipPersistenceElement` over `etc/vrml/earth.wrl.gz`, made by `gzip`
-from `etc/vrml/earth.wrl`. C++ only: Java and TypeScript read gzip with
+`GzipPersistenceElement` over `etc/geometry/vrml/earth.wrl.gz`, made by `gzip`
+from `etc/geometry/vrml/earth.wrl`. C++ only: Java and TypeScript read gzip with
 their platforms' classes.
 */
 namespace {
@@ -44,8 +44,8 @@ std::string readAll(PersistenceElement* element)
     return bytes;
 }
 
-const char* const PLAIN = VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl";
-const char* const COMPRESSED = VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl.gz";
+const char* const PLAIN = VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl";
+const char* const COMPRESSED = VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl.gz";
 
 } // namespace
 

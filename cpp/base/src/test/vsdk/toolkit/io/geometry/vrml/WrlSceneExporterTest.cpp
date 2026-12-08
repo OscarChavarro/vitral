@@ -92,7 +92,7 @@ importText(const std::string &text, SimpleScene *scene)
 java::ArrayList<WrlDiagnostic>
 importFile(const char *name, SimpleScene *scene)
 {
-    std::string url = std::string(VITRAL_REPOSITORY_ROOT "/etc/vrml/") + name;
+    std::string url = std::string(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/") + name;
     FilePersistenceElement *source = FilePersistenceElement::open(url.c_str(), FilePersistenceElement::OPEN_READ);
     java::ArrayList<WrlDiagnostic> diagnostics;
     EXPECT_NE(source, nullptr) << url;

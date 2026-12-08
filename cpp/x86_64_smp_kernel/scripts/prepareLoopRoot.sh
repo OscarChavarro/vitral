@@ -23,11 +23,11 @@ for asset in "$etc"/textures/*; do
     copy_asset "textures/${asset##*/}"
 done
 # The VRML sample scenes, the error cases among them, and what they inline or texture with (textures, dorise1)
-for asset in "$etc"/vrml/*.wrl "$etc"/vrml/*.wrl.gz; do
-    copy_asset "vrml/${asset##*/}"
+for asset in "$etc"/geometry/vrml/*.wrl "$etc"/geometry/vrml/*.wrl.gz; do
+    copy_asset "geometry/vrml/${asset##*/}"
 done
-for asset in "$etc"/vrml/errors/*.wrl; do
-    copy_asset "vrml/errors/${asset##*/}"
+for asset in "$etc"/geometry/vrml/errors/*.wrl; do
+    copy_asset "geometry/vrml/errors/${asset##*/}"
 done
 for asset in "$etc"/geometry/mitscenes/*.ray; do
     copy_asset "geometry/mitscenes/${asset##*/}"

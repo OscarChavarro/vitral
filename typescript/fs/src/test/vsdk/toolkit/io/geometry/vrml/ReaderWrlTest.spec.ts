@@ -24,7 +24,7 @@ import { WrlPrototypeExpander } from "vsdk/toolkit/io/geometry/vrml/WrlPrototype
 import { _WrlParser } from "vsdk/toolkit/io/geometry/vrml/_WrlParser.js";
 
 class ReaderWrlTest {
-    private static readonly SCENES: string = VITRAL_REPOSITORY_ROOT + "/etc/vrml";
+    private static readonly SCENES: string = VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml";
 
     // TypeScript port note: the sources of this port
     private static readonly SOURCES: string =

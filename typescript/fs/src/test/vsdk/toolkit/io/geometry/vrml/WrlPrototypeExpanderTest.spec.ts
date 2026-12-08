@@ -18,7 +18,7 @@ import { WrlPrototypeExpander } from "vsdk/toolkit/io/geometry/vrml/WrlPrototype
 import { WrlResourceProvider } from "vsdk/toolkit/io/geometry/vrml/WrlResourceProvider.js";
 
 class WrlPrototypeExpanderTest {
-    private static readonly SCENES: string = VITRAL_REPOSITORY_ROOT + "/etc/vrml";
+    private static readonly SCENES: string = VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml";
 
     private static diagnosticsText(diagnostics: ArrayList<WrlDiagnostic>): string {
         let text: string = "";
@@ -90,7 +90,7 @@ class WrlPrototypeExpanderTest {
     }
 
     /**
-    The expectations written in the comment of etc/vrml/prototypes.wrl
+    The expectations written in the comment of etc/geometry/vrml/prototypes.wrl
     */
     public ExpandsThePrototypesScene(): void {
         let url: string = String(WrlPrototypeExpanderTest.SCENES) + "/prototypes.wrl";

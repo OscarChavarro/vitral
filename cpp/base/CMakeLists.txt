@@ -480,29 +480,29 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/gui/DialogPersistence.cpp
     src/main/vsdk/toolkit/io/gui/GuiPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp
-    src/main/vsdk/toolkit/io/geometry/WrlFileResourceProvider.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFileResourceProvider.cpp
     src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp
-    src/main/vsdk/toolkit/io/geometry/Reader3ds.cpp
-    src/main/vsdk/toolkit/io/geometry/_Reader3dsChunk.cpp
-    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialLibrary.cpp
-    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialMapping.cpp
-    src/main/vsdk/toolkit/io/geometry/_Reader3dsMeshBuilder.cpp
-    src/main/vsdk/toolkit/io/geometry/WriterObj.cpp
-    src/main/vsdk/toolkit/io/geometry/WriterGts.cpp
-    src/main/vsdk/toolkit/io/geometry/WriterVtk.cpp
-    src/main/vsdk/toolkit/io/geometry/ReaderObj.cpp
-    src/main/vsdk/toolkit/io/geometry/ReaderPly.cpp
-    src/main/vsdk/toolkit/io/geometry/ReaderPlyResult.cpp
-    src/main/vsdk/toolkit/io/geometry/_ReaderObjLines.cpp
-    src/main/vsdk/toolkit/io/geometry/_ReaderObjMaterialLibrary.cpp
-    src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.cpp
-    src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp
-    src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.cpp
-    src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.cpp
+    src/main/vsdk/toolkit/io/geometry/3ds/Reader3ds.cpp
+    src/main/vsdk/toolkit/io/geometry/3ds/_Reader3dsChunk.cpp
+    src/main/vsdk/toolkit/io/geometry/3ds/_Reader3dsMaterialLibrary.cpp
+    src/main/vsdk/toolkit/io/geometry/3ds/_Reader3dsMaterialMapping.cpp
+    src/main/vsdk/toolkit/io/geometry/3ds/_Reader3dsMeshBuilder.cpp
+    src/main/vsdk/toolkit/io/geometry/obj/WriterObj.cpp
+    src/main/vsdk/toolkit/io/geometry/gts/WriterGts.cpp
+    src/main/vsdk/toolkit/io/geometry/vtk/WriterVtk.cpp
+    src/main/vsdk/toolkit/io/geometry/obj/ReaderObj.cpp
+    src/main/vsdk/toolkit/io/geometry/ply/ReaderPly.cpp
+    src/main/vsdk/toolkit/io/geometry/ply/ReaderPlyResult.cpp
+    src/main/vsdk/toolkit/io/geometry/obj/_ReaderObjLines.cpp
+    src/main/vsdk/toolkit/io/geometry/obj/_ReaderObjMaterialLibrary.cpp
+    src/main/vsdk/toolkit/io/geometry/obj/_ReaderObjMeshBuilder.cpp
+    src/main/vsdk/toolkit/io/geometry/obj/_ReaderObjVertex.cpp
+    src/main/vsdk/toolkit/io/geometry/ply/_ReaderPlyHeader.cpp
+    src/main/vsdk/toolkit/io/geometry/ply/_ReaderPlyRecords.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderAltimetry.cpp
-    src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp
-    src/main/vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.cpp
-    src/main/vsdk/toolkit/io/geometry/ReaderMitQuadGroup.cpp
+    src/main/vsdk/toolkit/io/geometry/mit/ReaderMitScene.cpp
+    src/main/vsdk/toolkit/io/geometry/mit/ReaderMitTriangleGroup.cpp
+    src/main/vsdk/toolkit/io/geometry/mit/ReaderMitQuadGroup.cpp
     src/main/vsdk/toolkit/io/geometry/stepCad/reader/StepReader.cpp
     src/main/vsdk/toolkit/io/geometry/stepCad/reader/_StepSolidBuilder.cpp
     src/main/vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizer.cpp

@@ -18,7 +18,7 @@ import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
 
 class ReaderWrlTest
 {
-    private static final String SCENES = vitralRepositoryRoot() + "/etc/vrml";
+    private static final String SCENES = vitralRepositoryRoot() + "/etc/geometry/vrml";
 
     private static final String SOURCES = vitralRepositoryRoot() +
         "/java/base/src/main/vsdk/toolkit/io/geometry/vrml";

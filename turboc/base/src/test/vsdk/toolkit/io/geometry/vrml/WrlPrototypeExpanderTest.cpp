@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/io/geometry/vrml/WriterWrl.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlPrototypeExpander.h"
 
-const char *const SCENES = VITRAL_REPOSITORY_ROOT "/etc/vrml";
+const char *const SCENES = VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml";
 
 /// Files of the test machine, as the applications will give them
 class FileProvider : public WrlResourceProvider {
@@ -103,7 +103,7 @@ TEST(WrlPrototypeExpanderTest, ResolvesUrlsAgainstTheNamingFile)
     EXPECT_TRUE(WrlResourceProvider::getFragment("lib.wrl").isEmpty());
 }
 
-/// The expectations written in the comment of etc/vrml/prototypes.wrl
+/// The expectations written in the comment of etc/geometry/vrml/prototypes.wrl
 TEST(WrlPrototypeExpanderTest, ExpandsThePrototypesScene)
 {
     String url = String(SCENES) + "/prototypes.wrl";

@@ -1,0 +1,30 @@
+#VRML V2.0 utf8
+# The Earth: a VRML Sphere with an equirectangular texture (VITRAL etc).
+# VRML 97, 6.43: the texture wraps counterclockwise, seen from +Y, starting
+# at the back (-Z). So u = 0.5, the prime meridian of the image, faces +Z,
+# and the default Viewpoint, at +Z looking along -Z, sees Africa and Europe.
+# Expected import: one SimpleBody with a Sphere of radius 6.371 (not a mesh),
+# its texture from ../../textures/miniearth.png, one camera, one directional
+# light.
+
+WorldInfo {
+  title "Earth"
+  info [ "VITRAL VRML 97 test scene" "Texture: ../../textures/miniearth.png" ]
+}
+
+NavigationInfo { type [ "EXAMINE" "ANY" ] headlight FALSE }
+
+Viewpoint {
+  position 0 0 25
+  description "Prime meridian"
+}
+
+DirectionalLight { direction -0.5 -0.3 -1 intensity 1 }
+
+Shape {
+  appearance Appearance {
+    material Material { diffuseColor 1 1 1 specularColor 0.2 0.2 0.2 shininess 0.1 }
+    texture ImageTexture { url "../../textures/miniearth.png" }
+  }
+  geometry Sphere { radius 6.371 }
+}

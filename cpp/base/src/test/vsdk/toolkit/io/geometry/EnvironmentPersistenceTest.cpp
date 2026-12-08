@@ -94,8 +94,8 @@ TEST(EnvironmentPersistenceTest, given_vrmlFiles_when_importing_then_readsThemWh
 
 TEST(EnvironmentPersistenceTest, given_vrmlFileWithAnImageTexture_when_importing_then_readsTheImageBesideIt)
 {
-    // 1. Arrange: etc/vrml/earth.wrl names ../textures/miniearth.png
-    java::File file(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl");
+    // 1. Arrange: etc/geometry/vrml/earth.wrl names ../../textures/miniearth.png
+    java::File file(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl");
     SimpleScene scene;
 
     // Action
@@ -115,8 +115,8 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithAnImageTexture_when_importing
 #ifdef VITRAL_WITH_JPEG
 TEST(EnvironmentPersistenceTest, given_vrmlFileWithAPanorama_when_importing_then_makesACubemapOfTheJpegImages)
 {
-    // 1. Arrange: etc/vrml/lightsAndBackground.wrl names the six faces of ../cubemaps/dorise1
-    java::File file(VITRAL_REPOSITORY_ROOT "/etc/vrml/lightsAndBackground.wrl");
+    // 1. Arrange: etc/geometry/vrml/lightsAndBackground.wrl names the six faces of ../../cubemaps/dorise1
+    java::File file(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/lightsAndBackground.wrl");
     SimpleScene scene;
 
     // Action
@@ -136,7 +136,7 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithAnError_when_importing_then_t
 {
     // 1. Arrange: a scene with one body; errors/unknownNode.wrl has an error on line 3
     SimpleScene scene;
-    EnvironmentPersistence::importEnvironment(java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earthPixel.wrl"), &scene);
+    EnvironmentPersistence::importEnvironment(java::File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earthPixel.wrl"), &scene);
     ASSERT_EQ(scene.getSimpleBodies().size(), 1);
     java::ArrayList<java::String> messages;
     java::String problem;
@@ -144,7 +144,7 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithAnError_when_importing_then_t
     // Action
     try {
         EnvironmentPersistence::importEnvironment(
-            java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/errors/unknownNode.wrl"), &scene, &messages);
+            java::File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/errors/unknownNode.wrl"), &scene, &messages);
     }
     catch ( const java::IOException& e ) {
         problem = e.getMessage();
@@ -163,7 +163,7 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithWarnings_when_importingWithMe
 
     // Action
     EnvironmentPersistence::importEnvironment(
-        java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/grouping.wrl"), &scene, &messages);
+        java::File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/grouping.wrl"), &scene, &messages);
 
     // Assert
     ASSERT_GT(messages.size(), 0);
@@ -187,9 +187,9 @@ TEST(EnvironmentPersistenceTest, given_gzipCompressedVrmlFile_when_importing_the
 
     // Action
     EnvironmentPersistence::importEnvironment(
-        java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl"), &plain, &plainMessages);
+        java::File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl"), &plain, &plainMessages);
     EnvironmentPersistence::importEnvironment(
-        java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl.gz"), &compressed, &compressedMessages);
+        java::File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl.gz"), &compressed, &compressedMessages);
 
     // Assert
     ASSERT_EQ(compressed.getSimpleBodies().size(), 1);
@@ -208,7 +208,7 @@ TEST(EnvironmentPersistenceTest, given_truncatedGzipVrmlFile_when_importing_then
 {
     // 1. Arrange: the first half of earth.wrl.gz
     std::string bytes;
-    FILE* in = std::fopen(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl.gz", "rb");
+    FILE* in = std::fopen(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl.gz", "rb");
     ASSERT_NE(in, nullptr);
     int c;
     while ( (c = std::fgetc(in)) != EOF ) {

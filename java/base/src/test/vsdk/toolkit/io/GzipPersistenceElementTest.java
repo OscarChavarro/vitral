@@ -12,16 +12,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
 
 /**
-`GzipPersistenceElement` over `etc/vrml/earth.wrl.gz`, made by `gzip`
-from `etc/vrml/earth.wrl`.
+`GzipPersistenceElement` over `etc/geometry/vrml/earth.wrl.gz`, made by `gzip`
+from `etc/geometry/vrml/earth.wrl`.
 Java port note: the element inflates with the JDK's `GZIPInputStream`, so
 the C++ test of a build without zlib has no Java counterpart.
 */
 class GzipPersistenceElementTest
 {
-    private static final String PLAIN = vitralRepositoryRoot() + "/etc/vrml/earth.wrl";
+    private static final String PLAIN = vitralRepositoryRoot() + "/etc/geometry/vrml/earth.wrl";
 
-    private static final String COMPRESSED = vitralRepositoryRoot() + "/etc/vrml/earth.wrl.gz";
+    private static final String COMPRESSED = vitralRepositoryRoot() + "/etc/geometry/vrml/earth.wrl.gz";
 
     private static byte[] fileBytes(String path)
     {

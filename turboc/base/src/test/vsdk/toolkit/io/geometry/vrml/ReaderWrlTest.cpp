@@ -14,7 +14,7 @@
 #include "vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.h"
 #include "vsdk/toolkit/io/geometry/vrml/_WrlParser.h"
 
-const char *const SCENES = VITRAL_REPOSITORY_ROOT "/etc/vrml";
+const char *const SCENES = VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml";
 const char *const SOURCES = VITRAL_REPOSITORY_ROOT "/turboc/base/src/main/vsdk/toolkit/io/geometry/vrml";
 
 /// Files of the test machine

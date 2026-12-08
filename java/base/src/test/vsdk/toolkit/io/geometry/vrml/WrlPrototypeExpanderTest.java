@@ -15,7 +15,7 @@ import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
 
 class WrlPrototypeExpanderTest
 {
-    private static final String SCENES = vitralRepositoryRoot() + "/etc/vrml";
+    private static final String SCENES = vitralRepositoryRoot() + "/etc/geometry/vrml";
 
     /**
     Files of the test machine, as the applications will give them
@@ -132,7 +132,7 @@ class WrlPrototypeExpanderTest
     }
 
     /**
-    The expectations written in the comment of etc/vrml/prototypes.wrl
+    The expectations written in the comment of etc/geometry/vrml/prototypes.wrl
     */
     @Test
     void ExpandsThePrototypesScene()

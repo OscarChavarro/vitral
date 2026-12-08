@@ -106,8 +106,8 @@ TEST(EnvironmentPersistenceTest, given_vrmlFiles_when_importing_then_readsThemWh
 
 TEST(EnvironmentPersistenceTest, given_vrmlFileWithAnImageTexture_when_importing_then_readsTheImageBesideIt)
 {
-    // 1. Arrange: etc/vrml/earth.wrl names ../textures/miniearth.png
-    File file(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl");
+    // 1. Arrange: etc/geometry/vrml/earth.wrl names ../../textures/miniearth.png
+    File file(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl");
     SimpleScene scene;
 
     // Action
@@ -127,8 +127,8 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithAnImageTexture_when_importing
 #ifdef VITRAL_WITH_JPEG
 TEST(EnvironmentPersistenceTest, given_vrmlFileWithAPanorama_when_importing_then_makesACubemapOfTheJpegImages)
 {
-    // 1. Arrange: etc/vrml/lightsAndBackground.wrl names the six faces of ../cubemaps/dorise1
-    File file(VITRAL_REPOSITORY_ROOT "/etc/vrml/lightsAndBackground.wrl");
+    // 1. Arrange: etc/geometry/vrml/lightsAndBackground.wrl names the six faces of ../../cubemaps/dorise1
+    File file(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/lightsAndBackground.wrl");
     SimpleScene scene;
 
     // Action
@@ -150,14 +150,14 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithAnError_when_importing_then_g
 {
     // 1. Arrange: a scene with one body; errors/unknownNode.wrl has an error on line 3
     SimpleScene scene;
-    EnvironmentPersistence::importEnvironment(File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earthPixel.wrl"), &scene);
+    EnvironmentPersistence::importEnvironment(File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earthPixel.wrl"), &scene);
     ASSERT_EQ(scene.getSimpleBodies().size(), 1);
     ArrayList<String> messages;
     String problem;
 
     // Action
     EnvironmentPersistence::importEnvironment(
-        File(VITRAL_REPOSITORY_ROOT "/etc/vrml/errors/unknownNode.wrl"), &scene, &messages, &problem);
+        File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/errors/unknownNode.wrl"), &scene, &messages, &problem);
 
     // Assert
     EXPECT_GE(problem.indexOf("line 3: error: unknown node type Teapot"), 0);
@@ -173,7 +173,7 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithWarnings_when_importingWithMe
 
     // Action
     EnvironmentPersistence::importEnvironment(
-        File(VITRAL_REPOSITORY_ROOT "/etc/vrml/grouping.wrl"), &scene, &messages, &problem);
+        File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/grouping.wrl"), &scene, &messages, &problem);
 
     // Assert
     EXPECT_TRUE(problem.isEmpty());
@@ -200,9 +200,9 @@ TEST(EnvironmentPersistenceTest, given_gzipCompressedVrmlFile_when_importing_the
 
     // Action
     EnvironmentPersistence::importEnvironment(
-        File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl"), &plain, &plainMessages, &problem);
+        File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl"), &plain, &plainMessages, &problem);
     EnvironmentPersistence::importEnvironment(
-        File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl.gz"), &compressed, &compressedMessages, &problem);
+        File(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl.gz"), &compressed, &compressedMessages, &problem);
 
     // Assert
     ASSERT_EQ(compressed.getSimpleBodies().size(), 1);
@@ -221,7 +221,7 @@ TEST(EnvironmentPersistenceTest, given_truncatedGzipVrmlFile_when_importing_then
 {
     // 1. Arrange: the first half of earth.wrl.gz
     ArrayList<char> bytes;
-    FILE* in = fopen(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl.gz", "rb");
+    FILE* in = fopen(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl.gz", "rb");
     ASSERT_TRUE(in != NULL);
     int c;
     while ( (c = fgetc(in)) != EOF ) {

@@ -7,8 +7,8 @@
 #include "vsdk/toolkit/io/GzipPersistenceElement.h"
 
 /**
-`GzipPersistenceElement` over `etc/vrml/earth.wrl.gz`, made by `gzip`
-from `etc/vrml/earth.wrl`. C++ only: Java and TypeScript read gzip with
+`GzipPersistenceElement` over `etc/geometry/vrml/earth.wrl.gz`, made by `gzip`
+from `etc/geometry/vrml/earth.wrl`. C++ only: Java and TypeScript read gzip with
 their platforms' classes.
 
 Turbo C++ port note: the bytes are kept in `ByteArrayOutputStream`s
@@ -63,8 +63,8 @@ static BOOLEAN sameBytes(const ByteArrayOutputStream& a, const ByteArrayOutputSt
     return a.size() == b.size() && sameBytes(a, b, a.size());
 }
 
-const char* const PLAIN = VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl";
-const char* const COMPRESSED = VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl.gz";
+const char* const PLAIN = VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl";
+const char* const COMPRESSED = VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl.gz";
 
 TEST(GzipPersistenceElementTest, given_elements_when_checkingTheMagicNumber_then_findsGzipAndKeepsThePosition)
 {

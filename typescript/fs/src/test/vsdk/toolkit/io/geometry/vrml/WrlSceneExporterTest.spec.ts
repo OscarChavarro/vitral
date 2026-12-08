@@ -100,7 +100,7 @@ class WrlSceneExporterTest {
     }
 
     private static importFile(name: string, scene: SimpleScene): ArrayList<WrlDiagnostic> {
-        let url: string = String(VITRAL_REPOSITORY_ROOT + "/etc/vrml/") + name;
+        let url: string = String(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/") + name;
         let source: FilePersistenceElement | null;
         try {
             source = FilePersistenceElement.open(new File(url), "read");

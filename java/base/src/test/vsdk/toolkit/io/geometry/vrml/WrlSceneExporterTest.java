@@ -101,7 +101,7 @@ class WrlSceneExporterTest
 
     private static ArrayList<WrlDiagnostic> importFile(String name, SimpleScene scene)
     {
-        String url = String.valueOf(vitralRepositoryRoot() + "/etc/vrml/") + name;
+        String url = String.valueOf(vitralRepositoryRoot() + "/etc/geometry/vrml/") + name;
         FilePersistenceElement source;
         try {
             source = new FilePersistenceElement(new File(url), FilePersistenceElement.Mode.READ);

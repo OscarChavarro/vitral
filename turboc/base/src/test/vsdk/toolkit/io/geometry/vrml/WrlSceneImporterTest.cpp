@@ -40,11 +40,11 @@ diagnosticsText(const ArrayList<WrlDiagnostic> &diagnostics)
     return text;
 }
 
-/// Reads etc/vrml/<name> into the scene; the diagnostics of the import
+/// Reads etc/geometry/vrml/<name> into the scene; the diagnostics of the import
 static ArrayList<WrlDiagnostic>
 importScene(const char *name, SimpleScene *scene)
 {
-    String url = String(VITRAL_REPOSITORY_ROOT "/etc/vrml/") + name;
+    String url = String(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/") + name;
     FilePersistenceElement *source = FilePersistenceElement::open(url.c_str(), FilePersistenceElement::OPEN_READ);
     ArrayList<WrlDiagnostic> diagnostics;
     EXPECT_NE(source, NULL);
@@ -61,11 +61,11 @@ importScene(const char *name, SimpleScene *scene)
     return diagnostics;
 }
 
-/// Reads a VRML text into the scene, as if from etc/vrml; the diagnostics of the import
+/// Reads a VRML text into the scene, as if from etc/geometry/vrml; the diagnostics of the import
 static ArrayList<WrlDiagnostic>
 importText(const String &text, SimpleScene *scene)
 {
-    String url = String(VITRAL_REPOSITORY_ROOT "/etc/vrml/inline.wrl");
+    String url = String(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/inline.wrl");
     FilePersistenceElement *source = FilePersistenceElement::ofBytes(
         ((const unsigned char *)(text.c_str())), text.length());
     ArrayList<WrlDiagnostic> diagnostics;

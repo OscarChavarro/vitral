@@ -18,7 +18,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.h"
-#include "vsdk/toolkit/io/geometry/ReaderMitScene.h"
+#include "vsdk/toolkit/io/geometry/mit/ReaderMitScene.h"
 #include "vsdk/toolkit/render/raytracing/ParallelRaytracer.h"
 #include "vsdk/toolkit/render/raytracing/SimpleRaytracer.h"
 static const char* SCENE_SAMPLES_PATH = "../../../../etc/geometry/mitscenes/";

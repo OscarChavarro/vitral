@@ -41,11 +41,11 @@ diagnosticsText(const java::ArrayList<WrlDiagnostic> &diagnostics)
     return text;
 }
 
-/// Reads etc/vrml/<name> into the scene; the diagnostics of the import
+/// Reads etc/geometry/vrml/<name> into the scene; the diagnostics of the import
 java::ArrayList<WrlDiagnostic>
 importScene(const char *name, SimpleScene *scene)
 {
-    std::string url = std::string(VITRAL_REPOSITORY_ROOT "/etc/vrml/") + name;
+    std::string url = std::string(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/") + name;
     FilePersistenceElement *source = FilePersistenceElement::open(url.c_str(), FilePersistenceElement::OPEN_READ);
     java::ArrayList<WrlDiagnostic> diagnostics;
     EXPECT_NE(source, nullptr) << url;
@@ -62,11 +62,11 @@ importScene(const char *name, SimpleScene *scene)
     return diagnostics;
 }
 
-/// Reads a VRML text into the scene, as if from etc/vrml; the diagnostics of the import
+/// Reads a VRML text into the scene, as if from etc/geometry/vrml; the diagnostics of the import
 java::ArrayList<WrlDiagnostic>
 importText(const std::string &text, SimpleScene *scene)
 {
-    std::string url = std::string(VITRAL_REPOSITORY_ROOT "/etc/vrml/inline.wrl");
+    std::string url = std::string(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/inline.wrl");
     FilePersistenceElement *source = FilePersistenceElement::ofBytes(
         reinterpret_cast<const unsigned char *>(text.data()), static_cast<int>(text.size()));
     java::ArrayList<WrlDiagnostic> diagnostics;

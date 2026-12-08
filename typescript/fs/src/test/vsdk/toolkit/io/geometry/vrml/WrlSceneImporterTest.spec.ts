@@ -45,10 +45,10 @@ class WrlSceneImporterTest {
     }
 
     /**
-    Reads etc/vrml/<name> into the scene; the diagnostics of the import
+    Reads etc/geometry/vrml/<name> into the scene; the diagnostics of the import
     */
     private static importScene(name: string, scene: SimpleScene): ArrayList<WrlDiagnostic> {
-        let url: string = String(VITRAL_REPOSITORY_ROOT + "/etc/vrml/") + name;
+        let url: string = String(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/") + name;
         let source: FilePersistenceElement | null;
         try {
             source = FilePersistenceElement.open(new File(url), "read");
@@ -73,10 +73,10 @@ class WrlSceneImporterTest {
     }
 
     /**
-    Reads a VRML text into the scene, as if from etc/vrml; the diagnostics of the import
+    Reads a VRML text into the scene, as if from etc/geometry/vrml; the diagnostics of the import
     */
     private static importText(text: string, scene: SimpleScene): ArrayList<WrlDiagnostic> {
-        let url: string = String(VITRAL_REPOSITORY_ROOT + "/etc/vrml/inline.wrl");
+        let url: string = String(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/inline.wrl");
         let source: FilePersistenceElement | null = FilePersistenceElement.ofBytes(new TextEncoder().encode(text));
         let diagnostics: ArrayList<WrlDiagnostic> = new ArrayList<WrlDiagnostic>();
         let document: WrlDocument | null = ReaderWrl.readDocument(source, diagnostics);

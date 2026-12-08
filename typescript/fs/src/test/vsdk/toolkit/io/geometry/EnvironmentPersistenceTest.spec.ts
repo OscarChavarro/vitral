@@ -165,8 +165,8 @@ describe("EnvironmentPersistenceTest", () => {
     });
 
     it("given_vrmlFileWithAnImageTexture_when_importing_then_readsTheImageBesideIt", () => {
-        // 1. Arrange: etc/vrml/earth.wrl names ../textures/miniearth.png
-        const file = new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl");
+        // 1. Arrange: etc/geometry/vrml/earth.wrl names ../../textures/miniearth.png
+        const file = new File(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earth.wrl");
         const scene = new SimpleScene();
 
         // Action
@@ -184,11 +184,11 @@ describe("EnvironmentPersistenceTest", () => {
     });
 
     it("given_vrmlFileWithAPanorama_when_importing_then_makesACubemapOfTheJpegImages", (context) => {
-        // 1. Arrange: etc/vrml/lightsAndBackground.wrl names the six faces of ../cubemaps/dorise1
+        // 1. Arrange: etc/geometry/vrml/lightsAndBackground.wrl names the six faces of ../../cubemaps/dorise1
         if (!decodes(firstJpegOf(VITRAL_REPOSITORY_ROOT + "/etc/cubemaps/dorise1"))) {
             context.skip();
         }
-        const file = new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/lightsAndBackground.wrl");
+        const file = new File(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/lightsAndBackground.wrl");
         const scene = new SimpleScene();
 
         // Action
@@ -206,12 +206,12 @@ describe("EnvironmentPersistenceTest", () => {
     it("given_vrmlFileWithAnError_when_importing_then_throwsWithItsLineAndLeavesTheSceneAsItWas", () => {
         // 1. Arrange: a scene with one body; errors/unknownNode.wrl has an error on line 3
         const scene = new SimpleScene();
-        EnvironmentPersistence.importEnvironment(new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earthPixel.wrl"), scene);
+        EnvironmentPersistence.importEnvironment(new File(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earthPixel.wrl"), scene);
         expect(scene.getSimpleBodies().size()).toBe(1);
         const messages = new ArrayList<string>();
 
         // Action
-        const problem = importProblem(VITRAL_REPOSITORY_ROOT + "/etc/vrml/errors/unknownNode.wrl", scene, messages);
+        const problem = importProblem(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/errors/unknownNode.wrl", scene, messages);
 
         // Assert
         expect(problem).toContain("line 3: error: unknown node type Teapot");
@@ -225,7 +225,7 @@ describe("EnvironmentPersistenceTest", () => {
 
         // Action
         EnvironmentPersistence.importEnvironment(
-            new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/grouping.wrl"),
+            new File(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/grouping.wrl"),
             scene,
             messages,
         );
@@ -250,12 +250,12 @@ describe("EnvironmentPersistenceTest", () => {
 
         // Action
         EnvironmentPersistence.importEnvironment(
-            new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl"),
+            new File(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earth.wrl"),
             plain,
             plainMessages,
         );
         EnvironmentPersistence.importEnvironment(
-            new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl.gz"),
+            new File(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earth.wrl.gz"),
             compressed,
             compressedMessages,
         );
@@ -275,7 +275,7 @@ describe("EnvironmentPersistenceTest", () => {
 
     it("given_truncatedGzipVrmlFile_when_importing_then_throwsAndLeavesTheSceneAsItWas", () => {
         // 1. Arrange: the first half of earth.wrl.gz
-        const bytes = fs.readFileSync(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl.gz");
+        const bytes = fs.readFileSync(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earth.wrl.gz");
         const file = path("truncated.wrl.gz");
         fs.writeFileSync(file, bytes.subarray(0, Math.trunc(bytes.length / 2)));
         const scene = new SimpleScene();

@@ -82,7 +82,7 @@ importText(const String &text, SimpleScene *scene)
 static ArrayList<WrlDiagnostic>
 importFile(const char *name, SimpleScene *scene)
 {
-    String url = String(VITRAL_REPOSITORY_ROOT "/etc/vrml/") + name;
+    String url = String(VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/") + name;
     FilePersistenceElement *source = FilePersistenceElement::open(url.c_str(), FilePersistenceElement::OPEN_READ);
     ArrayList<WrlDiagnostic> diagnostics;
     EXPECT_NE(source, NULL);

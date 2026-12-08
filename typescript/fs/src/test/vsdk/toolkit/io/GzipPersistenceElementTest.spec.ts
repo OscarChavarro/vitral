@@ -8,15 +8,15 @@ import { GzipPersistenceElement } from "../../../../main/vsdk/toolkit/io/GzipPer
 import { VITRAL_REPOSITORY_ROOT } from "../ReaderTestPaths.js";
 
 /**
-`GzipPersistenceElement` over `etc/vrml/earth.wrl.gz`, made by `gzip`
-from `etc/vrml/earth.wrl`.
+`GzipPersistenceElement` over `etc/geometry/vrml/earth.wrl.gz`, made by `gzip`
+from `etc/geometry/vrml/earth.wrl`.
 TypeScript port note: the element inflates with `node:zlib`, so the C++ test
 of a build without zlib has no TypeScript counterpart.
 */
 describe("GzipPersistenceElementTest", () => {
-    const PLAIN = VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl";
+    const PLAIN = VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earth.wrl";
 
-    const COMPRESSED = VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl.gz";
+    const COMPRESSED = VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earth.wrl.gz";
 
     function fileBytes(file: string): Uint8Array {
         try {

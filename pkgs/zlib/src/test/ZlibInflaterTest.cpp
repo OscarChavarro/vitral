@@ -122,8 +122,8 @@ TEST(ZlibInflaterTest, inflatesZlibStreamsOneByteAtATime) {
 
 TEST(ZlibInflaterTest, inflatesAGzipFileAsItsPlainCopy) {
     std::string root = VITRAL_REPOSITORY_ROOT;
-    std::vector<unsigned char> gzip = readFile(root + "/etc/vrml/earth.wrl.gz");
-    std::vector<unsigned char> plain = readFile(root + "/etc/vrml/earth.wrl");
+    std::vector<unsigned char> gzip = readFile(root + "/etc/geometry/vrml/earth.wrl.gz");
+    std::vector<unsigned char> plain = readFile(root + "/etc/geometry/vrml/earth.wrl");
     ASSERT_FALSE(gzip.empty());
     ASSERT_FALSE(plain.empty());
     size_t pieces[] = {1, 7, 512, 1 << 20};
