@@ -52,7 +52,7 @@ class KurlanderBowlStarInvariantTest
             .as("star %d: A-B must be non-empty (object must not disappear)", motif)
             .isGreaterThan(0);
         assertThat(PolyhedralBoundedSolidValidationEngine.validateIntermediate(
-                result))
+                result, false))
             .as("star %d: A-B must pass validateIntermediate", motif)
             .isTrue();
 

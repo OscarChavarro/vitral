@@ -107,7 +107,7 @@ class StlWriterTest
         rotation = rotation.eulerAnglesRotation(0.37, 0.41, 0.19);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, rotation);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 

@@ -19,7 +19,7 @@ describe("PolyhedralBoundedSolidValidationEngineTest", () => {
         const solid = PolyhedralBoundedSolidTestFixtures.createMant1986_1Solid();
 
         // Action
-        const result = PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        const result = PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         // Assert
         expect(result).toBe(true);

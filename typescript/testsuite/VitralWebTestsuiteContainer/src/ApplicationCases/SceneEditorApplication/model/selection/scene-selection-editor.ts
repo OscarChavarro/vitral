@@ -9,6 +9,7 @@ import {
 } from '@vitral/base';
 import { javaClassName } from '../java-class-name';
 import type { Scene } from '../scene';
+import { BodyPlacement } from '../body-placement';
 
 /**
  * Port of `model.selection.SceneSelectionEditor`.
@@ -70,7 +71,7 @@ export class SceneSelectionEditor {
    * rotation gizmo
    */
   static createRotationGizmoMatrix(body: SimpleBody): Matrix4x4d {
-    return new Matrix4x4d(body.getRotation()).withTranslation(body.getPosition());
+    return new Matrix4x4d(BodyPlacement.editableRotation(body)).withTranslation(body.getPosition());
   }
 
   /**

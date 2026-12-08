@@ -4,6 +4,11 @@ import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { WriterGts } from "./WriterGts.js";
 import { WriterObj } from "./WriterObj.js";
 import { WriterVtk } from "./WriterVtk.js";
+import { ArrayList } from "../../../../java/util/ArrayList.js";
+import { Logger } from "../../common/logging/Logger.js";
+import { PersistenceWrl } from "./vrml/PersistenceWrl.js";
+import type { WrlDiagnostic } from "./vrml/WrlDiagnostic.js";
+import { WrlExportConfiguration } from "./vrml/WrlExportConfiguration.js";
 
 /**
 The stream half of `vsdk.toolkit.io.geometry.EnvironmentPersistence`: the
@@ -20,6 +25,25 @@ export class EnvironmentPersistence extends FilePersistenceElement {
 
     public static exportEnvironmentGts(inOutputStream: OutputStream, inScene: SimpleScene): void {
         WriterGts.exportEnvironment(inOutputStream, inScene);
+    }
+
+    /**
+    The scene as VRML 97, with the default `WrlExportConfiguration`; losses
+    go to the log
+    */
+    public static exportEnvironmentWrl(inOutputStream: OutputStream, inScene: SimpleScene): void {
+        const destination = new FilePersistenceElement(inOutputStream);
+        const diagnostics = new ArrayList<WrlDiagnostic>();
+        PersistenceWrl.exportEnvironment(destination, inScene, new WrlExportConfiguration(), diagnostics);
+        destination.flush();
+        for (let i = 0; i < diagnostics.size(); i++) {
+            Logger.reportMessage(
+                "EnvironmentPersistence",
+                Logger.WARNING,
+                "exportEnvironmentWrl",
+                diagnostics.get(i).toString(),
+            );
+        }
     }
 
     public static exportEnvironmentVtk(inOutputStream: OutputStream, inScene: SimpleScene): void {

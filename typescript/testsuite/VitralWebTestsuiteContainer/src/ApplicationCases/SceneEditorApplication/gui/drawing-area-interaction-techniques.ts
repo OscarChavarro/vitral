@@ -32,6 +32,7 @@ import {
 } from './history/undo-redo-interaction-technique';
 import { PointerCursor } from './pointer-cursor';
 import { SelectedBodyMapToggles } from './selected-body-map-toggles';
+import { BodyPlacement } from '../model/body-placement';
 
 /**
  * Port of `gui.DrawingAreaInteractionTechniques`.
@@ -435,7 +436,7 @@ export class DrawingAreaInteractionTechniques {
     }
     this.scaleGizmo.setCamera(viewport.getActiveCamera());
     this.scaleGizmo.setTransformationMatrix(SceneSelectionEditor.createRotationGizmoMatrix(body));
-    this.scaleGizmo.setScale(body.getScale());
+    this.scaleGizmo.setScale(BodyPlacement.editableScale(body));
     if (technique(this.toViewportEvent(event, viewport))) {
       this.listener.repaintRequested();
     }
@@ -457,6 +458,10 @@ export class DrawingAreaInteractionTechniques {
    * @param body first selected body
    */
   private applyRotationGizmoToBody(body: SimpleBody): void {
+    // A body with a sheared placement has no rotation to set
+    if (!BodyPlacement.isEditable(body)) {
+      return;
+    }
     body.setRotation(
       new Matrix4x4d(this.rotateGizmo.getTransformationMatrix()).withoutTranslation(),
     );
@@ -467,6 +472,10 @@ export class DrawingAreaInteractionTechniques {
    * @param body first selected body
    */
   private applyScaleGizmoToBody(body: SimpleBody): void {
+    // A body with a sheared placement has no scale to set
+    if (!BodyPlacement.isEditable(body)) {
+      return;
+    }
     body.setScale(this.scaleGizmo.getScale());
   }
 
@@ -1004,11 +1013,14 @@ export class DrawingAreaInteractionTechniques {
       return false;
     }
     this.scaleGizmo.setTransformationMatrix(SceneSelectionEditor.createRotationGizmoMatrix(body));
-    this.scaleGizmo.setScale(body.getScale());
+    this.scaleGizmo.setScale(BodyPlacement.editableScale(body));
     if (!this.interactionTechniques.isScaleInputGizmoKey(event)) {
       return false;
     }
-    if (this.interactionTechniques.processScaleKeyPressedEvent(event)) {
+    if (
+      this.interactionTechniques.processScaleKeyPressedEvent(event) &&
+      BodyPlacement.isEditable(body)
+    ) {
       body.setScale(this.scaleGizmo.getScale());
     }
     return true;
@@ -1094,8 +1106,11 @@ export class DrawingAreaInteractionTechniques {
           this.scaleGizmo.setTransformationMatrix(
             SceneSelectionEditor.createRotationGizmoMatrix(body),
           );
-          this.scaleGizmo.setScale(body.getScale());
-          if (this.interactionTechniques.processScaleKeyPressedEvent(event)) {
+          this.scaleGizmo.setScale(BodyPlacement.editableScale(body));
+          if (
+            this.interactionTechniques.processScaleKeyPressedEvent(event) &&
+            BodyPlacement.isEditable(body)
+          ) {
             body.setScale(this.scaleGizmo.getScale());
           }
         }

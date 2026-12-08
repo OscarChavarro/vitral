@@ -4,6 +4,7 @@ import {
   Cone,
   Double,
   JavaMath,
+  Matrix4x4d,
   PointLight,
   RendererConfiguration,
   ShadingType,
@@ -16,7 +17,9 @@ import {
   type SimpleBody,
   type ViewportSet,
 } from '@vitral/base';
+import { HtmlChosenFile } from '@vitral/webgl';
 import { ImageFiles } from '../../io/image-files';
+import { BodyPlacement } from '../../model/body-placement';
 import type { EditHistory } from '../../model/history/edit-history';
 import type { UndoQueue } from '../../model/history/undo-queue';
 import { InteractionMode } from '../../model/interaction-mode';
@@ -145,6 +148,11 @@ export class HtmlWebGLVitralEditorMCPProtocol {
     if (tool === 'scene.select_body') {
       this.selectBody(request);
       return this.describeScene();
+    }
+    if (tool === 'scene.import') {
+      const answer: string = await this.importScene(request);
+      this.parent.getWebGLController().repaint();
+      return answer;
     }
     if (tool === 'gui.set_mode') {
       return this.setInteractionMode(request);
@@ -839,6 +847,60 @@ export class HtmlWebGLVitralEditorMCPProtocol {
     return '{"ok":true,"path":"' + HtmlWebGLVitralEditorMCPProtocol.escape(path) + '"}';
   }
 
+  /**
+   * Reads a scene file as File → Import does, without its dialog (tool
+   * `scene.import`): it adds the objects of the file to the scene, or
+   * replaces the scene with a `.ray` one. A file with an error leaves the
+   * scene as it was. The path is a URL of the server, as the import dialog
+   * gives for its files.
+   * @param request request with the argument path
+   * @return whether it was imported, the status message, the warnings or
+   * the error (VRML: each with its line), and the number of bodies and
+   * lights of the scene, as JSON
+   * @throws Error on a failure that is not a reading error of the file
+   */
+  private async importScene(request: string): Promise<string> {
+    const P = HtmlWebGLVitralEditorMCPProtocol;
+    const path: string = P.stringProperty(request, 'path', '').trim();
+    if (path.length === 0) {
+      throw new Error('Missing argument: path');
+    }
+    let message = '';
+    const executor: GuiEventExecutor = new GuiEventExecutor(this.parent.getApplicationModel(), {
+      showStatusMessage: (text: string): void => {
+        message = text;
+      },
+    });
+    const messages: ArrayList<string> = new ArrayList<string>();
+    const name: string = path.substring(path.lastIndexOf('/') + 1);
+    const imported: boolean = await executor.importObjects(
+      new HtmlChosenFile(name, path, null),
+      messages,
+    );
+    const scene: Scene = this.parent.getApplicationModel().getScene();
+    let sb =
+      '{"path":"' +
+      P.escape(path) +
+      '","imported":' +
+      imported +
+      ',"status":"' +
+      P.escape(message) +
+      '","messages":[';
+    for (let i = 0; i < messages.size(); i++) {
+      if (i > 0) {
+        sb += ',';
+      }
+      sb += '"' + P.escape(messages.get(i)) + '"';
+    }
+    sb +=
+      '],"bodies":' +
+      scene.scene.getSimpleBodies().size() +
+      ',"lights":' +
+      scene.scene.getLights().size() +
+      '}';
+    return sb;
+  }
+
   private describeScene(): string {
     const scene: Scene = this.parent.getApplicationModel().getScene();
     const P = HtmlWebGLVitralEditorMCPProtocol;
@@ -851,7 +913,6 @@ export class HtmlWebGLVitralEditorMCPProtocol {
       const body: SimpleBody = bodies.get(i);
       const geometry: Geometry | null = body.getGeometry();
       const position: Vector3Dd = body.getPosition();
-      const scale: Vector3Dd = body.getScale();
       sb +=
         '{"index":' +
         i +
@@ -862,9 +923,25 @@ export class HtmlWebGLVitralEditorMCPProtocol {
         (geometry === null ? 'null' : javaSimpleClassName(geometry)) +
         '"' +
         ',"position":' +
-        P.vector(position) +
-        ',"scale":' +
-        P.vector(scale);
+        P.vector(position);
+      if (BodyPlacement.isEditable(body)) {
+        sb += ',"scale":' + P.vector(body.getScale());
+      } else {
+        // A sheared placement: its linear part, by rows
+        const forward: Matrix4x4d = body.getAffinePlacement();
+        sb += ',"affine":[';
+        for (let row = 0; row < 3; row++) {
+          sb += row > 0 ? ',[' : '[';
+          for (let col = 0; col < 3; col++) {
+            if (col > 0) {
+              sb += ',';
+            }
+            sb += Double.toString(forward.get(row, col));
+          }
+          sb += ']';
+        }
+        sb += ']';
+      }
       if (geometry instanceof Sphere) {
         sb += ',"radius":' + Double.toString(geometry.getRadius());
       }
@@ -899,7 +976,7 @@ export class HtmlWebGLVitralEditorMCPProtocol {
       '{"tools":[' +
       tool(
         'scene.describe',
-        'Return the bodies (index, name, geometry, position, scale, radius of spheres) and lights (index, type, position, emission) as JSON.',
+        'Return the bodies (index, name, geometry, position, scale, or the affine rows of a sheared placement, radius of spheres) and lights (index, type, position, emission) as JSON.',
       ) +
       ',' +
       tool('scene.clear', 'Remove all bodies, lights and debug groups (undoable).') +
@@ -931,6 +1008,11 @@ export class HtmlWebGLVitralEditorMCPProtocol {
       tool(
         'scene.select_body',
         'Select one body (a negative index clears the selection). Arguments: index.',
+      ) +
+      ',' +
+      tool(
+        'scene.import',
+        'Read a scene file as File > Import does, without its dialog: obj, ply and VRML 97 (.wrl, .wrl.gz) add their objects to the scene (undoable); a MIT .ray scene replaces it. A file with an error leaves the scene as it was. Arguments: path (a URL of the server). Returns imported, the status message, messages (the warnings, or the error; for VRML each with its line), and the number of bodies and lights of the scene.',
       ) +
       ',' +
       tool(

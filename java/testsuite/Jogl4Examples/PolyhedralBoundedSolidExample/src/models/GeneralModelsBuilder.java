@@ -331,7 +331,7 @@ public final class GeneralModelsBuilder
         Box b = new Box(boxSize);
         solid = b.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
         return solid;
     }
 
@@ -352,7 +352,7 @@ public final class GeneralModelsBuilder
         solid = s.exportToPolyhedralBoundedSolid(subdivisionCircunference,
             subdivisionHeight);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
         return solid;
     }
 
@@ -373,7 +373,7 @@ public final class GeneralModelsBuilder
         solid = c.exportToPolyhedralBoundedSolid(subdivisionCircunference,
             subdivisionHeight);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
         return solid;
     }
 
@@ -394,7 +394,7 @@ public final class GeneralModelsBuilder
         solid = c.exportToPolyhedralBoundedSolid(subdivisionCircunference,
             subdivisionHeight);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
         return solid;
     }
 
@@ -407,8 +407,8 @@ public final class GeneralModelsBuilder
         T = T.translation(0.275, 0.0, -0.5);
         PolyhedralBoundedSolidModeler.applyTransformation(cylinderB, T);
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderA);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderB);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderA, true);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderB, true);
 
         PolyhedralBoundedSolid[] operands = new PolyhedralBoundedSolid[2];
         operands[0] = cylinderA;
@@ -445,7 +445,7 @@ public final class GeneralModelsBuilder
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             sphericalShell, clipCube,
             PolyhedralBoundedSolidModeler.INTERSECTION, false);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, true);
         return result;
     }
 
@@ -459,7 +459,7 @@ public final class GeneralModelsBuilder
         Arrow a = new Arrow(p1, p2, p3, p4);
         solid = a.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
         return solid;
     }
 
@@ -487,7 +487,7 @@ public final class GeneralModelsBuilder
         PolyhedralBoundedSolidEulerOperators.smev(solid, 7, 12, 16, new Vector3Dd(0.3, 0.8, 0.1));
         PolyhedralBoundedSolidEulerOperators.mef(solid, 7, 7, 15, 11, 16, 12, 10);
         PolyhedralBoundedSolidEulerOperators.mef(solid, 7, 7, 13, 14, 16, 12, 11);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     }
 
     /**
@@ -503,7 +503,7 @@ public final class GeneralModelsBuilder
         PolyhedralBoundedSolidEulerOperators.kfmrh(solid, 2, 11);
         //R = R.translation(-0.55, -0.55, -0.55);
         //PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
 
         return solid;
     }
@@ -561,7 +561,7 @@ public final class GeneralModelsBuilder
 
         //-----------------------------------------------------------------
         PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
         return solid;
 
     }
@@ -597,7 +597,7 @@ public final class GeneralModelsBuilder
 
         //-----------------------------------------------------------------
         PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
         return solid;
     }
 
@@ -656,7 +656,7 @@ public final class GeneralModelsBuilder
         );
         PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
             solid1, solid1.findFace(1), T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1, true);
 
         //-----------------------------------------------------------------
         double ang = (2*Math.PI) / 6;
@@ -676,7 +676,7 @@ public final class GeneralModelsBuilder
         );
         PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
             solid2, solid2.findFace(1), T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid2);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid2, true);
 
         //-----------------------------------------------------------------
         R = R.translation(c.x(), -c.y(), c.z());
@@ -686,9 +686,9 @@ public final class GeneralModelsBuilder
         glue(solid1, solid2, 8, 13);
 
         //-----------------------------------------------------------------
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1, true);
         PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid1);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1, true);
 
         return solid1;
     }
@@ -744,7 +744,7 @@ public final class GeneralModelsBuilder
         PolyhedralBoundedSolidEulerOperators.smev(solid, 1, 2, 3, new Vector3Dd(1.0, 1.0, 0.0));
 
         //-----------------------------------------------------------------
-        //PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        //PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
         System.out.println(solid);
         return solid;
     }
@@ -928,7 +928,7 @@ public final class GeneralModelsBuilder
 */
         solid = createTestTorus(4, 16);
         //-----------------------------------------------------------------
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
 
         return solid;
     }
@@ -972,7 +972,7 @@ public final class GeneralModelsBuilder
 //                               new Vector3Dd(0, 0, 0.5) /*p*/);
 
         //-----------------------------------------------------------------
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
 
         if ( part == 1 ) {
             return solid;
@@ -989,7 +989,7 @@ public final class GeneralModelsBuilder
         }
 
         PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
 
         return solid;
     }
@@ -1019,7 +1019,7 @@ public final class GeneralModelsBuilder
         Box box = new Box(new Vector3Dd(1, 0.5, 0.3));
         a = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(a, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, true);
 
         //-----------------------------------------------------------------
         R = new Matrix4x4d();
@@ -1028,7 +1028,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.5, 1, 0.3));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, true);
 
         //-----------------------------------------------------------------
         operands[0] = a;
@@ -1062,7 +1062,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(1, 0.2, 0.2));
         a = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(a, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1070,7 +1070,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(1, 0.2, 0.2));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1078,7 +1078,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         c = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(c, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(c);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(c, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1086,7 +1086,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         d = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(d, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(d);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(d, true);
 
         //-----------------------------------------------------------------
         x = PolyhedralBoundedSolidModeler.setOp(b, c, PolyhedralBoundedSolidModeler.UNION);
@@ -1126,7 +1126,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(1, 0.2, 0.2));
         a = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(a, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1134,7 +1134,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(1, 0.2, 0.2));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1142,7 +1142,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         c = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(c, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(c);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(c, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1150,7 +1150,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         d = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(d, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(d);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(d, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1158,7 +1158,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         e = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(e, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(e);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(e, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1166,7 +1166,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         f = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(f, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(f);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(f, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1174,7 +1174,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.2, 0.2, 1));
         g = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(g, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(g);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(g, true);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -1182,7 +1182,7 @@ public final class GeneralModelsBuilder
         box = new Box(new Vector3Dd(0.2, 0.2, 1));
         h = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(h, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(h);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(h, true);
 
         //-----------------------------------------------------------------
 /*
@@ -1244,9 +1244,9 @@ public final class GeneralModelsBuilder
         }
 
         //-----------------------------------------------------------------
-        //PolyhedralBoundedSolidValidationEngine.validateIntermediate(operands[0]);
-        //PolyhedralBoundedSolidValidationEngine.validateIntermediate(operands[1]);
-        //PolyhedralBoundedSolidValidationEngine.validateIntermediate(res);
+        //PolyhedralBoundedSolidValidationEngine.validateIntermediate(operands[0], true);
+        //PolyhedralBoundedSolidValidationEngine.validateIntermediate(operands[1], true);
+        //PolyhedralBoundedSolidValidationEngine.validateIntermediate(res, true);
 
         if ( part == 2 ) {
             return operands[0];

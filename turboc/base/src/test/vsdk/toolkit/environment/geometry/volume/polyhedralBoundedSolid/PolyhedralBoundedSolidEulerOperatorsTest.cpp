@@ -265,7 +265,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_boxVertexNeighborhood_when_
     EXPECT_EQ(edgeCount + 1, solid->getEdgesList().size());
     EXPECT_EQ(vertexCount + 1, solid->getVerticesList().size());
     EXPECT_TRUE(solid->findVertex(newVertexId) != NULL);
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 
@@ -309,7 +309,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_lmefResult_when_lkefKillsCr
     // Assert
     EXPECT_EQ(1, solid->getPolygonsList().size());
     EXPECT_EQ(edgeCount - 1, solid->getEdgesList().size());
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 
@@ -404,7 +404,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_faceWithTwoRings_when_lmekr
     EXPECT_EQ(secondRing, face->boundariesList.get(1));
     EXPECT_EQ(face->boundariesList.get(0), loopThrough(face, 1));
     EXPECT_EQ(face->boundariesList.get(0), loopThrough(face, 3));
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 
@@ -512,7 +512,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_boxVertexNeighborhood_when_
     EXPECT_EQ(vertexCount + 1, solid->getVerticesList().size());
     EXPECT_EQ(edgeCount + 1, solid->getEdgesList().size());
     EXPECT_TRUE(solid->findVertex(newVertexId) != NULL);
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 
@@ -614,7 +614,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_boxNeighborhood_when_lmevTh
 
     // Assert
     EXPECT_TRUE(TopologicalSignature(solid) == before);
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 
@@ -634,7 +634,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_openWire_when_lmefThenLkef_
 
     // Assert
     EXPECT_TRUE(TopologicalSignature(solid) == before);
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 
@@ -654,7 +654,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_faceWithBridge_when_lkemrTh
 
     // Assert
     EXPECT_TRUE(TopologicalSignature(solid) == before);
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 
@@ -677,7 +677,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_twoFaces_when_lkfmrhThenLmf
 
     // Assert
     EXPECT_TRUE(TopologicalSignature(solid) == before);
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 
@@ -704,7 +704,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_skeletalSolid_when_twoStrut
     ASSERT_EQ(2, signature.loopHalfEdgeCounts.size());
     EXPECT_EQ(3, signature.loopHalfEdgeCounts.get(0));
     EXPECT_EQ(3, signature.loopHalfEdgeCounts.get(1));
-    EXPECT_TRUE(Validation::validateIntermediate(solid));
+    EXPECT_TRUE(Validation::validateIntermediate(solid, FALSE));
     delete solid;
 }
 

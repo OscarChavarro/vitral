@@ -95,7 +95,7 @@ describe("EulerOperatorSequenceFuzzTest", () => {
         volume: number,
     ): void {
         const now = PolyhedralBoundedSolidTopologySummary.from(solid);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid), label + " valid").toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false), label + " valid").toBe(true);
         expect(now.getAdjustedEulerCharacteristic(), label + " Euler-Poincare characteristic").toBe(
             before.getAdjustedEulerCharacteristic(),
         );

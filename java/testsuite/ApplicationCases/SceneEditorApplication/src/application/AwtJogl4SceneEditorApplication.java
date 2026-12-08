@@ -186,7 +186,7 @@ public class AwtJogl4SceneEditorApplication implements AwtApplicationHost {
         // The buffers shared with the viewports in CPU mode are overwritten
         raytracedViewportFrames.invalidate();
         prepareRaytracedImage();
-        applicationModel.getScene().raytrace(applicationModel.getRaytracedImage());
+        applicationModel.raytraceImage();
     }
 
     /**

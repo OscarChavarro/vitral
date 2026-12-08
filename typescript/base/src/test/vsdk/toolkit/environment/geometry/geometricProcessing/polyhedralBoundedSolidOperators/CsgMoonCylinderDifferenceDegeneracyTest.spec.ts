@@ -498,7 +498,7 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
         if (solid.getPolygonsList().size() <= 0) {
             failures.push("moon result has no faces");
         }
-        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)) {
+        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)) {
             failures.push("validateIntermediate rejected the moon result");
         }
         if (!PolyhedralBoundedSolidValidationEngine.validateStrict(solid)) {
@@ -518,7 +518,7 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
             heightDivisions,
         );
 
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinder)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinder, false)).toBe(true);
         return cylinder;
     }
 

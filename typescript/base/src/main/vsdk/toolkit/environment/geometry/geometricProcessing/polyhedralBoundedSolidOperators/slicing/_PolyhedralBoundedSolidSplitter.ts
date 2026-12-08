@@ -767,10 +767,10 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         _PolyhedralBoundedSolidSplitter.fixNullFaces(ctx.facesToFixBelow);
         _PolyhedralBoundedSolidOperator.cleanup(first);
         _PolyhedralBoundedSolidSplitter.resolvePinchedLoops(first);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(first);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(first, false);
         _PolyhedralBoundedSolidOperator.cleanup(second);
         _PolyhedralBoundedSolidSplitter.resolvePinchedLoops(second);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(second);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(second, false);
         if (
             _PolyhedralBoundedSolidSplitter.sideOf(first, inSplittingPlane) < 0 ||
             _PolyhedralBoundedSolidSplitter.sideOf(second, inSplittingPlane) > 0
@@ -931,7 +931,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             _PolyhedralBoundedSolidOperator.movefac(piece.getPolygonsList().get(0)!, shell);
             _PolyhedralBoundedSolidOperator.cleanup(shell);
             _PolyhedralBoundedSolidSplitter.updateMaximumIds(shell);
-            PolyhedralBoundedSolidValidationEngine.validateIntermediate(shell);
+            PolyhedralBoundedSolidValidationEngine.validateIntermediate(shell, false);
             shells.add(shell);
         }
         return shells;
@@ -1098,7 +1098,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         //-----------------------------------------------------------------
         _PolyhedralBoundedSolidOperator.setNumericContext(PolyhedralBoundedSolidNumericPolicy.forSolid(inSolid));
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(inSolid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(inSolid, false);
         work = null;
         if (_PolyhedralBoundedSolidSplitter.straddles(inSolid, inSplittingPlane)) {
             work = PolyhedralBoundedSolidStructuralCopy.copy(inSolid);

@@ -77,7 +77,7 @@ public class DebuggerKeyboardInteractionTechniques
             // Console print
             case KeyEvent.KEY_I -> {
                 printSolidForCurrentFaceSelection(model);
-                if (PolyhedralBoundedSolidValidationEngine.validateIntermediate(model.getSolid())) {
+                if (PolyhedralBoundedSolidValidationEngine.validateIntermediate(model.getSolid(), true)) {
                     System.out.println("SOLID MODEL IS VALID!");
                 } else {
                     System.out.println("SOLID MODEL IS INVALID!");

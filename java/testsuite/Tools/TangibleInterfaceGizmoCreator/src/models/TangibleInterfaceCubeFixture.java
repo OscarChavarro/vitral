@@ -111,7 +111,7 @@ public class TangibleInterfaceCubeFixture {
 
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             baseSolid, glyphSolid, PolyhedralBoundedSolidModeler.UNION, false);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         return result;
     }
 
@@ -132,7 +132,7 @@ public class TangibleInterfaceCubeFixture {
 
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             baseSolid, tubeSolid, PolyhedralBoundedSolidModeler.UNION, false);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         return result;
     }
 
@@ -244,7 +244,7 @@ public class TangibleInterfaceCubeFixture {
 
         PolyhedralBoundedSolid result = PolyhedralBoundedSolidModeler.setOp(
             baseSolid, holeCylinder, PolyhedralBoundedSolidModeler.SUBTRACT, false);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         return result;
     }
 
@@ -267,13 +267,13 @@ public class TangibleInterfaceCubeFixture {
         }
         PolyhedralBoundedSolidEulerOperators.smef(
             solid, 1, polygon.size(), 1, 2);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         Matrix4x4d sweep = new Matrix4x4d();
         sweep = sweep.translation(0.0, 0.0, extrusionHeight);
         PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
             solid, solid.findFace(1), sweep);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -313,7 +313,7 @@ public class TangibleInterfaceCubeFixture {
 
         PolyhedralBoundedSolid tube = PolyhedralBoundedSolidModeler.setOp(
             cylinderA, cylinderB, PolyhedralBoundedSolidModeler.SUBTRACT, false);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(tube);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(tube, false);
         return tube;
     }
 
@@ -355,7 +355,7 @@ public class TangibleInterfaceCubeFixture {
                 baseCenter, innerCylinderHeight, innerCylinderBaseZ),
             PolyhedralBoundedSolidModeler.SUBTRACT,
             false);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(tube);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(tube, false);
 
         return tube;
     }
@@ -434,7 +434,7 @@ public class TangibleInterfaceCubeFixture {
         Matrix4x4d move = new Matrix4x4d();
         move = move.translation(translation);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, move);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -506,7 +506,7 @@ public class TangibleInterfaceCubeFixture {
 
         PolyhedralBoundedSolid sleeve = PolyhedralBoundedSolidModeler.setOp(
             outerCylinder, innerCylinder, PolyhedralBoundedSolidModeler.SUBTRACT, false);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(sleeve);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(sleeve, false);
         return sleeve;
     }
 
@@ -569,7 +569,7 @@ public class TangibleInterfaceCubeFixture {
         baseValidateSteperMotorGuideDProfileDimensions(
             polygon, baseCenter, shaftDiameter, flatAxisLength);
         PolyhedralBoundedSolid solid = baseCreateExtrudedPolygon(polygon, shaftHeight);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -622,13 +622,13 @@ public class TangibleInterfaceCubeFixture {
         }
         PolyhedralBoundedSolidEulerOperators.smef(
             solid, 1, polygon.size(), 1, 2);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         Matrix4x4d sweep = new Matrix4x4d();
         sweep = sweep.translation(0.0, 0.0, extrusionHeight);
         PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
             solid, solid.findFace(1), sweep);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -717,7 +717,7 @@ public class TangibleInterfaceCubeFixture {
         PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
             solid, solid.findFace(1), sweep);
         glyphSanitizeSolid(solid);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 

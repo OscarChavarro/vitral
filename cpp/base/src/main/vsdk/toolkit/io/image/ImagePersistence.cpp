@@ -21,6 +21,7 @@
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "vsdk/toolkit/io/image/ImagePersistenceGif.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
@@ -276,6 +277,12 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
     if (targa.rgbFormatSupported(*type)) {
         delete type;
         return targa.importRGB(inImageFd);
+    }
+
+    ImagePersistenceGif gif;
+    if (gif.rgbFormatSupported(*type)) {
+        delete type;
+        return gif.importRGB(inImageFd);
     }
 
 #ifdef VITRAL_WITH_JPEG
@@ -566,6 +573,15 @@ RGBAImageUncompressed* ImagePersistence::importRGBA(const java::File& inImageFd)
         delete type;
         if (isTarga) {
             return targa.importRGBA(inImageFd);
+        }
+    }
+    {
+        java::String* type = extractExtensionFromFile(inImageFd);
+        ImagePersistenceGif gif;
+        bool isGif = gif.rgbaFormatSupported(*type);
+        delete type;
+        if (isGif) {
+            return gif.importRGBA(inImageFd);
         }
     }
 #ifdef VITRAL_WITH_PNG

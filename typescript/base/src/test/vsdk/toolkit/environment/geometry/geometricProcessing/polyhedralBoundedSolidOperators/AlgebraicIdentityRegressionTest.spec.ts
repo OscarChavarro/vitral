@@ -121,9 +121,9 @@ describe("AlgebraicIdentityRegressionTest", () => {
         );
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(union)).toBe(true);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(inter)).toBe(true);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(diff)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(union, false)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(inter, false)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(diff, false)).toBe(true);
 
         expect(boundingBoxMatches(union, baselineMinMax), "A∪A bounding box must match A").toBe(true);
         expect(boundingBoxMatches(inter, baselineMinMax), "A∩A bounding box must match A").toBe(true);
@@ -219,8 +219,8 @@ describe("AlgebraicIdentityRegressionTest", () => {
         );
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(firstAbsorption)).toBe(true);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(secondAbsorption)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(firstAbsorption, false)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(secondAbsorption, false)).toBe(true);
         expect(boundingBoxMatches(firstAbsorption, baselineMinMax), "A ∪ (A ∩ B) bbox must match A").toBe(true);
         expect(boundingBoxMatches(secondAbsorption, baselineMinMax), "A ∩ (A ∪ B) bbox must match A").toBe(true);
     });

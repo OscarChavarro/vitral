@@ -130,7 +130,7 @@ assertUntouched(const String& name, PolyhedralBoundedSolid* solid,
     String message;
 
     printf("%s\n", name.c_str());
-    Validation::validateIntermediate(solid);
+    Validation::validateIntermediate(solid, FALSE);
     // validateIntermediate
     EXPECT_TRUE(snapshot(solid).equals(before));
     Validation::validateStrict(solid);
@@ -201,7 +201,7 @@ TEST(ValidationDoesNotModifyTest, given_brokenBackPointer_when_validated_then_re
     String message;
 
     // Action
-    const BOOLEAN validIntermediate = Validation::validateIntermediate(solid);
+    const BOOLEAN validIntermediate = Validation::validateIntermediate(solid, FALSE);
     const BOOLEAN validStrict = Validation::validateStrict(solid, &message);
 
     // Assert

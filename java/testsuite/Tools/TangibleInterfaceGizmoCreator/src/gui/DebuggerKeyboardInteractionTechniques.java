@@ -63,7 +63,7 @@ public class DebuggerKeyboardInteractionTechniques
           case KeyEvent.KEY_I:
             System.out.println(model.getSolid());
             if ( PolyhedralBoundedSolidValidationEngine
-                     .validateIntermediate(model.getSolid()) ) {
+                     .validateIntermediate(model.getSolid(), false) ) {
                 System.out.println("SOLID MODEL IS VALID!");
             }
             else {

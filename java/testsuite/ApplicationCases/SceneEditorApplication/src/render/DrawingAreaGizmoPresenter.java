@@ -12,6 +12,7 @@ import vsdk.toolkit.gui.viewport.ViewportSet;
 import model.DrawingArea;
 import model.InteractionMode;
 import model.selection.SceneSelectionEditor;
+import model.BodyPlacement;
 
 /**
 Decides which manipulation gizmo of a `DrawingArea` must be presented in a
@@ -128,7 +129,7 @@ public class DrawingAreaGizmoPresenter
         else if ( mode == InteractionMode.SCALE && selectedBody != null ) {
             scaleGizmo.setTransformationMatrix(
                 SceneSelectionEditor.createRotationGizmoMatrix(selectedBody));
-            scaleGizmo.setScale(selectedBody.getScale());
+            scaleGizmo.setScale(BodyPlacement.editableScale(selectedBody));
             inputGizmo = scaleGizmo.getInputGizmo();
             return GizmoKind.SCALE;
         }

@@ -213,7 +213,7 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
         assertThat(solid.getPolygonsList().size()).isEqualTo(6);
         assertThat(solid.getEdgesList().size()).isEqualTo(12);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     /**

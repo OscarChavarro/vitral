@@ -892,7 +892,7 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
             const actual = TopologicalSummary.from(result);
 
             // Assert
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
             expect(actual.equals(expected), `${sample} ${operation}: ${actual} != ${expected}`).toBe(true);
         },
         REFERENCE_TIMEOUT_MS,
@@ -907,7 +907,7 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
             const expected = expectedLampShellSummary();
 
             // Assert
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
             expect(actual.equals(expected), `${actual} != ${expected}`).toBe(true);
         },
         REFERENCE_TIMEOUT_MS,
@@ -922,7 +922,7 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
             const expected = expectedFeaturedObjectSummary();
 
             // Assert
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
             expect(actual.equals(expected), `${actual} != ${expected}`).toBe(true);
         },
         REFERENCE_TIMEOUT_MS,

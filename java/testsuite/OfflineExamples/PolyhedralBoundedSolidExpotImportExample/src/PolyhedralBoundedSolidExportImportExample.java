@@ -125,7 +125,7 @@ public class PolyhedralBoundedSolidExportImportExample {
         move = move.translation(translation);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, move);
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 

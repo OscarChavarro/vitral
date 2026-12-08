@@ -28,7 +28,7 @@ public class _StepSolidValidator {
 
     public static void validate(PolyhedralBoundedSolid solid)
     {
-        if ( !PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid) ) {
+        if ( !PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false) ) {
             throw new IllegalStateException(
                 "Solid did not pass validateIntermediate; refusing to "
                 + "export a potentially non-manifold model.");

@@ -22,7 +22,7 @@ describe("ArrowTest", () => {
         const solid = arrow.exportToPolyhedralBoundedSolid(60, n);
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
         expect(Math.abs(BrepMeasures.volume(solid) - volume)).toBeLessThan(0.01 * volume);
         expect(BrepMeasures.maximumZ(solid)).toBeCloseTo(5, 9);
     });

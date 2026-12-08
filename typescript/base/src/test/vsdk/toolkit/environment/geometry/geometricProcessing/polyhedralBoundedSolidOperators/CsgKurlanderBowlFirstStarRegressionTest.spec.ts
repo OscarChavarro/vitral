@@ -281,7 +281,7 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
             expect(result.getVerticesList().size()).toBeGreaterThan(0);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
     );
@@ -354,7 +354,7 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
             // The counter merely records how many lmef splits were needed; it is
             // expected to be > 0 for curved-surface operands. Assert result is valid.
             expect(
-                PolyhedralBoundedSolidValidationEngine.validateIntermediate(result),
+                PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false),
                 "result of bowl minus star 5 must pass intermediate validation",
             ).toBe(true);
         },

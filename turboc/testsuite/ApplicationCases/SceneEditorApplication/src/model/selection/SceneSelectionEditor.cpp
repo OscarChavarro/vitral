@@ -9,6 +9,7 @@
 #include "model/Scene.h"
 #include "model/selection/SceneSelectionEditor.h"
 #include "model/selection/SelectionSet.h"
+#include "model/BodyPlacement.h"
 
 static void disposeRemoved(const ArrayList<Entity*>& removed)
 {
@@ -68,7 +69,7 @@ Matrix4x4d SceneSelectionEditor::createTranslationGizmoMatrix(
 Matrix4x4d SceneSelectionEditor::createRotationGizmoMatrix(
     const SimpleBody* body)
 {
-    return body->getRotation().withTranslation(body->getPosition());
+    return BodyPlacement::editableRotation(body).withTranslation(body->getPosition());
 }
 
 void SceneSelectionEditor::applyTranslationToSelectedObjects(

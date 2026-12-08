@@ -188,7 +188,7 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
             expect(result.getVerticesList().size()).toBeGreaterThan(0);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
             expect(
                 countTopMouthCapFaces(result, topZ, innerMouthRadius),
                 "Subtracting the moon must keep the bowl mouth open; no planar cap should be created over the inner top rim",
@@ -220,7 +220,7 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
             expect(result.getVerticesList().size()).toBeGreaterThan(0);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
             expect(
                 hasSameShapeData(result, originalFaces, originalEdges, originalVertices, originalBounds),
                 "Subtracting the third moon must actually modify the bowl; returning the unmodified operand A hides the failed cut",
@@ -249,7 +249,7 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
             expect(result.getPolygonsList().size()).toBeGreaterThan(0);
             expect(result.getEdgesList().size()).toBeGreaterThan(0);
             expect(result.getVerticesList().size()).toBeGreaterThan(0);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         },
         KURLANDER_TIMEOUT_MS,
     );

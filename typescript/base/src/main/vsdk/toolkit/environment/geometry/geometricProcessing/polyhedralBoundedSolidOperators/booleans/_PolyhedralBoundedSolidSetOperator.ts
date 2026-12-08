@@ -108,14 +108,14 @@ export class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     Following program [MANT1988].15.1.
     */
     private static postProcessResult(res: PolyhedralBoundedSolid, maximizeResultFaces: boolean): void {
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res, false);
         PolyhedralBoundedSolidTopologyEditing.compactIds(res);
         if (maximizeResultFaces) {
             PolyhedralBoundedSolidTopologyEditing.maximizeFaces(res);
             _PolyhedralBoundedSolidSetFinisher.triangulateNonPlanarFaces(res);
             PolyhedralBoundedSolidTopologyEditing.compactIds(res);
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res, false);
     }
 
     /**

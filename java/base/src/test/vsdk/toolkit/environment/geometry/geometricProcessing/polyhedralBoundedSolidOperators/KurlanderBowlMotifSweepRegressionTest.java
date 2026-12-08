@@ -103,7 +103,7 @@ class KurlanderBowlMotifSweepRegressionTest
                 boolean valid = false;
                 try {
                     valid = PolyhedralBoundedSolidValidationEngine
-                        .validateIntermediate(result);
+                        .validateIntermediate(result, false);
                 }
                 catch ( Throwable t ) {
                     /* leave valid=false */

@@ -86,7 +86,7 @@ public class CsgKurlanderBowlFixture
         Matrix4x4d move = new Matrix4x4d();
         move = move.translation(translation);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, move);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -307,7 +307,7 @@ public class CsgKurlanderBowlFixture
                 PolyhedralBoundedSolidModeler.UNION);
         }
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         printProgressMessage("createAllMotifsUnion: finished");
         return result;
     }
@@ -454,7 +454,7 @@ public class CsgKurlanderBowlFixture
         PolyhedralBoundedSolid result = booleanOpWithoutFaceMaximization(
             shell, guide, PolyhedralBoundedSolidModeler.INTERSECTION);
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         printProgressMessage(
             "Processing Kurlander bowl all motifs: finished");
         return result;

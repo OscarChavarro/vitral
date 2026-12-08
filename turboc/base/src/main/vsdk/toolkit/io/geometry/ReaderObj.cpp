@@ -48,6 +48,10 @@ class _ReaderObjReading {
         if ( mesh.getNumVertices() > 0 ) {
             group->addMesh(mesh);
         }
+        else {
+            // Nobody else references the materials built for it
+            mesh.setOwnsMaterials(TRUE);
+        }
     }
 };
 
@@ -184,10 +188,13 @@ static TriangleMeshGroup* readFile(const File& file, String* problem)
     input.close();
     if ( !read ) {
         *problem = reading.problem;
+        reading.group->takeOwnershipOfMeshResources();
         delete reading.group;
         return 0;
     }
     reading.endObject();
+    // The materials and textures built for the meshes go with the group
+    reading.group->takeOwnershipOfMeshResources();
     return reading.group;
 }
 

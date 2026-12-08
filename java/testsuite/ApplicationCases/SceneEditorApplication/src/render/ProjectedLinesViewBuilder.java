@@ -38,6 +38,7 @@ import vsdk.toolkit.render.SelectionCorners;
 import vsdk.toolkit.render.hiddenLine.ParallelHiddenLineRenderer;
 
 import model.Scene;
+import model.BodyPlacement;
 
 /**
 Builds the drawing of a viewport as projected 2D lines, computed entirely in
@@ -390,9 +391,7 @@ public class ProjectedLinesViewBuilder
         SimpleBody surrogate = new SimpleBody();
         surrogate.setName(body.getName());
         surrogate.setGeometry(brep);
-        surrogate.setPosition(body.getPosition());
-        surrogate.setRotation(body.getRotation());
-        surrogate.setScale(body.getScale());
+        BodyPlacement.copy(body, surrogate);
         return surrogate;
     }
 

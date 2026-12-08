@@ -117,6 +117,18 @@ public:
     void selectBody(const String& request);
 
     /**
+    Reads a scene file as File → Import does, without its dialog (tool
+    `scene.import`): it adds the objects of the file to the scene, or
+    replaces the scene with a `.ray` one. A file with an error leaves the
+    scene as it was.
+    @param request request with the argument path
+    @return whether it was imported, the status message, the warnings or
+    the error (VRML: each with its line), and the number of bodies and
+    lights of the scene, as JSON
+    */
+    String importScene(const String& request);
+
+    /**
     Executes a GUI command that only works over the model (tool
     `gui.command`).
     @param request request with the argument command

@@ -6,7 +6,7 @@ import { KeyEvent } from "./KeyEvent.js";
  * Changes a `RendererConfiguration` from the function keys: F1 to F6 toggle
  * the points, wires, surfaces, bounding volume, normals and triangle normals,
  * F7 goes to the next shading type, and F8 to F10 toggle the texture, the
- * bump map and the shadows.
+ * bump map and the shadows. T (or t) also toggles the texture.
  */
 export class RendererConfigurationController extends Controller {
     private qualitySelection: RendererConfiguration | null;
@@ -74,6 +74,8 @@ export class RendererConfigurationController extends Controller {
                 );
                 return true;
             case KeyEvent.KEY_F8:
+            case KeyEvent.KEY_t:
+            case KeyEvent.KEY_T:
                 qualitySelection.changeTexture();
                 return true;
             case KeyEvent.KEY_F9:

@@ -46,7 +46,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(result.getEdgesList().size()).isEqualTo(expectedEdgeCount);
         assertThat(result.getVerticesList().size()).isEqualTo(expectedVertexCount);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
     }
 
     @ParameterizedTest
@@ -82,7 +82,7 @@ class PolyhedralBoundedSolidSetOperatorTest
             assertThat(result.getVerticesList().size()).isGreaterThanOrEqualTo(0);
         }
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
     }
 
     @ParameterizedTest
@@ -107,7 +107,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(result.getEdgesList().size()).isEqualTo(expectedEdgeCount);
         assertThat(result.getVerticesList().size()).isEqualTo(expectedVertexCount);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
     }
 
     @ParameterizedTest
@@ -135,9 +135,9 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(resultAB.getVerticesList().size())
             .isEqualTo(resultBA.getVerticesList().size());
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(resultAB)).isTrue();
+            .validateIntermediate(resultAB, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(resultBA)).isTrue();
+            .validateIntermediate(resultBA, false)).isTrue();
     }
 
     @ParameterizedTest
@@ -157,7 +157,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(result.getEdgesList().size()).isEqualTo(expectedEdgeCount);
         assertThat(result.getVerticesList().size()).isEqualTo(expectedVertexCount);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
     }
 
     @ParameterizedTest
@@ -180,7 +180,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(result).isNotNull();
         assertThat(result.getPolygonsList().size()).isGreaterThanOrEqualTo(0);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(result)).isTrue();
     }
@@ -276,7 +276,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(result.getEdgesList().size()).isEqualTo(30);
         assertThat(result.getVerticesList().size()).isEqualTo(20);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(result)).isTrue();
         assertThat(result.findFace(1)).isNotNull();
@@ -303,7 +303,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(result.getEdgesList().size()).isEqualTo(18);
         assertThat(result.getVerticesList().size()).isEqualTo(12);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(result)).isTrue();
         // Answered by the normal pipeline since Stage D (formerly by the
@@ -332,7 +332,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(result.getEdgesList().size()).isEqualTo(18);
         assertThat(result.getVerticesList().size()).isEqualTo(12);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(result)).isTrue();
         // Answered by the normal pipeline since Stage D (formerly by the
@@ -362,9 +362,9 @@ class PolyhedralBoundedSolidSetOperatorTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(withMax)).isTrue();
+            .validateIntermediate(withMax, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(withoutMax)).isTrue();
+            .validateIntermediate(withoutMax, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(withMax)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine

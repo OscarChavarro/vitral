@@ -137,7 +137,7 @@ describe("ConeTest", () => {
             const solid = cone.exportToPolyhedralBoundedSolid(60, heightDivisions);
 
             // Assert
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
             expect(Math.abs(BrepMeasures.volume(solid) - volume)).toBeLessThan(0.01 * volume);
             expect(BrepMeasures.maximumZ(solid)).toBeCloseTo(3, 9);
         }

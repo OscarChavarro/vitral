@@ -91,7 +91,7 @@ describe("ValidationDoesNotModifyTest", () => {
         const before = snapshot(solid);
         const otherBefore = snapshot(other);
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         expect(snapshot(solid), name + " validateIntermediate").toBe(before);
         PolyhedralBoundedSolidValidationEngine.validateStrict(solid);
         expect(snapshot(solid), name + " validateStrict").toBe(before);
@@ -141,7 +141,7 @@ describe("ValidationDoesNotModifyTest", () => {
         const broken = snapshot(solid);
 
         // Action
-        const isIntermediateValid = PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        const isIntermediateValid = PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         const isFirstStrictValid = PolyhedralBoundedSolidValidationEngine.validateStrict(solid, new StringBuilder());
 
         // Assert

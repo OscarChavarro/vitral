@@ -538,6 +538,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlParser.cpp
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp
+    src/main/vsdk/toolkit/io/image/ImagePersistenceGif.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceTarga.cpp
     src/main/java/io/BufferedOutputStream.cpp

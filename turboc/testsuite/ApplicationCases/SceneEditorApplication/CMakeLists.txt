@@ -143,6 +143,7 @@ set(SCENE_EDITOR_SOURCES
     src/io/GuiJsonReader.cpp
     src/io/XmlManager.cpp
     src/model/ApplicationModel.cpp
+    src/model/BodyPlacement.cpp
     src/model/DrawingArea.cpp
     src/model/GuiState.cpp
     src/model/ProjectedViewsDebugPlan.cpp

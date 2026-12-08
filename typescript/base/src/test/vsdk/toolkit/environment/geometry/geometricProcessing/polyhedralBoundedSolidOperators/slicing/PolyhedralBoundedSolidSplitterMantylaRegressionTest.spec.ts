@@ -16,7 +16,7 @@ describe("PolyhedralBoundedSolidSplitterMantylaRegressionTest", () => {
         const topology = PolyhedralBoundedSolidTopologySummary.from(solid);
 
         expect(
-            PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid),
+            PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false),
             `${side} split result must pass intermediate validation`,
         ).toBe(true);
         expect(topology.getFaceCount(), `${side} faces`).toBeGreaterThan(0);

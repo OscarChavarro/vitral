@@ -63,7 +63,7 @@ class CsgKurlanderBowlFirstStarRegressionTest
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
         assertThat(result.getVerticesList().size()).isGreaterThan(0);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
     }
 
     @Test
@@ -128,7 +128,7 @@ class CsgKurlanderBowlFirstStarRegressionTest
         // — the bowl is tessellated; adjacent faces have different normals.
         // The counter merely records how many lmef splits were needed; it is
         // expected to be > 0 for curved-surface operands. Assert result is valid.
-        assertThat(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result))
+        assertThat(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false))
             .as("result of bowl minus star 5 must pass intermediate validation")
             .isTrue();
     }

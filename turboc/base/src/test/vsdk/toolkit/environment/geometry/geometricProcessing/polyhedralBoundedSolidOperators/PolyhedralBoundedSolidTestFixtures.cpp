@@ -39,7 +39,7 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidTestFixtures::createBoxSolid(
 
     translation = translation.translation(tx, ty, tz);
     PolyhedralBoundedSolidModeler::applyTransformation(solid, translation);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
     return solid;
 }
 

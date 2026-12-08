@@ -73,7 +73,7 @@ TEST(NeighborhoodClassifierCoplanarContactTest, HalfOffsetTouchingBoxesUnionIsVa
     PolyhedralBoundedSolid* result = operate(pair, Modeler::UNION);
 
     // Assert
-    EXPECT_TRUE(Engine::validateIntermediate(result));
+    EXPECT_TRUE(Engine::validateIntermediate(result, FALSE));
     EXPECT_EQ(2, eulerCharacteristic(result));
     delete result;
 }
@@ -88,7 +88,7 @@ TEST(NeighborhoodClassifierCoplanarContactTest, PartiallyOverlappingFacesInterse
     PolyhedralBoundedSolid* result = operate(pair, Modeler::INTERSECTION);
 
     // Assert
-    EXPECT_TRUE(Engine::validateIntermediate(result));
+    EXPECT_TRUE(Engine::validateIntermediate(result, FALSE));
     EXPECT_EQ(2, result->getPolygonsList().size());
     EXPECT_EQ(4, result->getVerticesList().size());
     delete result;
@@ -104,7 +104,7 @@ TEST(NeighborhoodClassifierCoplanarContactTest, LShapedExternalContactUnionIsVal
     PolyhedralBoundedSolid* result = operate(pair, Modeler::UNION);
 
     // Assert
-    EXPECT_TRUE(Engine::validateIntermediate(result));
+    EXPECT_TRUE(Engine::validateIntermediate(result, FALSE));
     EXPECT_EQ(2, eulerCharacteristic(result));
     delete result;
 }
@@ -122,7 +122,7 @@ TEST(NeighborhoodClassifierCoplanarContactTest, ClassicReferencePairIntersection
             Fixtures::createMant1988_15_1Pair(), ops[k]);
 
         // Assert
-        EXPECT_TRUE(Engine::validateIntermediate(result));
+        EXPECT_TRUE(Engine::validateIntermediate(result, FALSE));
         EXPECT_GT(result->getPolygonsList().size(), 0);
         delete result;
     }

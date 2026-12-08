@@ -233,7 +233,7 @@ class BrepExportVariantsTest
             expectTrue(p.z() == 0.0 || p.z() == 3.0);
         }
         expectTrue(PolyhedralBoundedSolidValidationEngine.validateIntermediate(
-            solid));
+            solid, false));
     }
 
     @Test
@@ -274,7 +274,7 @@ class BrepExportVariantsTest
         expectTopology(solid, n + 2, 3 * n, 2 * n);
         expectOpenLaminaSides(solid, n, 3);
         expectTrue(PolyhedralBoundedSolidValidationEngine.validateIntermediate(
-            solid));
+            solid, false));
     }
 
     @Test
@@ -305,7 +305,7 @@ class BrepExportVariantsTest
 
         // Assert
         expectTrue(PolyhedralBoundedSolidValidationEngine.validateIntermediate(
-            solid));
+            solid, false));
     }
 
     @Test
@@ -326,7 +326,7 @@ class BrepExportVariantsTest
         expectEq(firstVertex.position.x(), 0.0);
         expectEq(secondVertex.position.z(), -1.0);
         expectTrue(PolyhedralBoundedSolidValidationEngine.validateIntermediate(
-            solid));
+            solid, false));
     }
 
     @Test

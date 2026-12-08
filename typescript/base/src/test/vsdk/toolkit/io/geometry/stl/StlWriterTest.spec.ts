@@ -198,7 +198,7 @@ describe("StlWriterTest", () => {
         PolyhedralBoundedSolidModeler.applyTransformation(solid, rotation);
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
 
         // Action
         StlWriter.exportSolid(solid, output);

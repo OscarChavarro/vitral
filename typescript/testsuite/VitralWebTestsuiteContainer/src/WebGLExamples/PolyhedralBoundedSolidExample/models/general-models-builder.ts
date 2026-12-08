@@ -429,7 +429,7 @@ export class GeneralModelsBuilder {
     const b = new Box(boxSize);
     const solid: PolyhedralBoundedSolid = b.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     return solid;
   }
 
@@ -448,7 +448,7 @@ export class GeneralModelsBuilder {
       subdivisionHeight,
     );
     PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     return solid;
   }
 
@@ -469,7 +469,7 @@ export class GeneralModelsBuilder {
       subdivisionHeight,
     );
     PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     return solid;
   }
 
@@ -489,7 +489,7 @@ export class GeneralModelsBuilder {
       subdivisionHeight,
     );
     PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     return solid;
   }
 
@@ -501,8 +501,8 @@ export class GeneralModelsBuilder {
     T = T.translation(0.275, 0.0, -0.5);
     PolyhedralBoundedSolidModeler.applyTransformation(cylinderB, T);
 
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderA);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderB);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderA, true);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderB, true);
 
     const operands: PolyhedralBoundedSolid[] = new Array<PolyhedralBoundedSolid>(2);
     operands[0] = cylinderA;
@@ -551,7 +551,7 @@ export class GeneralModelsBuilder {
       PolyhedralBoundedSolidModeler.INTERSECTION,
       false,
     );
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, true);
     return result;
   }
 
@@ -562,7 +562,7 @@ export class GeneralModelsBuilder {
     const a = new Arrow(p1, p2, p3, p4);
     const solid: PolyhedralBoundedSolid = a.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     return solid;
   }
 
@@ -589,7 +589,7 @@ export class GeneralModelsBuilder {
     PolyhedralBoundedSolidEulerOperators.smev(solid, 7, 12, 16, new Vector3Dd(0.3, 0.8, 0.1));
     PolyhedralBoundedSolidEulerOperators.mef(solid, 7, 7, 15, 11, 16, 12, 10);
     PolyhedralBoundedSolidEulerOperators.mef(solid, 7, 7, 13, 14, 16, 12, 11);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
   }
 
   /**
@@ -604,7 +604,7 @@ export class GeneralModelsBuilder {
     PolyhedralBoundedSolidEulerOperators.kfmrh(solid, 2, 11);
     //R = R.translation(-0.55, -0.55, -0.55);
     //PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
 
     return solid;
   }
@@ -666,7 +666,7 @@ export class GeneralModelsBuilder {
 
     //-----------------------------------------------------------------
     PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     return solid;
   }
 
@@ -702,7 +702,7 @@ export class GeneralModelsBuilder {
 
     //-----------------------------------------------------------------
     PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     return solid;
   }
 
@@ -771,7 +771,7 @@ export class GeneralModelsBuilder {
       solid1.findFace(1),
       T,
     );
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1, true);
 
     //-----------------------------------------------------------------
     const ang: number = (2 * Math.PI) / 6;
@@ -791,7 +791,7 @@ export class GeneralModelsBuilder {
       solid2.findFace(1),
       T,
     );
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid2);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid2, true);
 
     //-----------------------------------------------------------------
     R = R.translation(c.x(), -c.y(), c.z());
@@ -801,9 +801,9 @@ export class GeneralModelsBuilder {
     GeneralModelsBuilder.glue(solid1, solid2, 8, 13);
 
     //-----------------------------------------------------------------
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1, true);
     PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid1);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid1, true);
 
     return solid1;
   }
@@ -853,7 +853,7 @@ export class GeneralModelsBuilder {
     PolyhedralBoundedSolidEulerOperators.smev(solid, 1, 2, 3, new Vector3Dd(1.0, 1.0, 0.0));
 
     //-----------------------------------------------------------------
-    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     console.log(solid.toString());
     return solid;
   }
@@ -1099,7 +1099,7 @@ export class GeneralModelsBuilder {
 */
     const solid: PolyhedralBoundedSolid = GeneralModelsBuilder.createTestTorus(4, 16);
     //-----------------------------------------------------------------
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
 
     return solid;
   }
@@ -1138,7 +1138,7 @@ export class GeneralModelsBuilder {
     //                               new Vector3Dd(0, 0, 0.5) /*p*/);
 
     //-----------------------------------------------------------------
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
 
     if (part === 1) {
       return solid;
@@ -1154,7 +1154,7 @@ export class GeneralModelsBuilder {
     }
 
     PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
 
     return solid;
   }
@@ -1187,7 +1187,7 @@ export class GeneralModelsBuilder {
     let box = new Box(new Vector3Dd(1, 0.5, 0.3));
     const a: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(a, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, true);
 
     //-----------------------------------------------------------------
     R = new Matrix4x4d();
@@ -1196,7 +1196,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.5, 1, 0.3));
     const b: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(b, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, true);
 
     //-----------------------------------------------------------------
     operands[0] = a;
@@ -1222,7 +1222,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(1, 0.2, 0.2));
     const a: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(a, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1230,7 +1230,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(1, 0.2, 0.2));
     const b: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(b, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1238,7 +1238,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.2, 1, 0.2));
     const c: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(c, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(c);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(c, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1246,7 +1246,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.2, 1, 0.2));
     const d: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(d, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(d);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(d, true);
 
     //-----------------------------------------------------------------
     const x: PolyhedralBoundedSolid = PolyhedralBoundedSolidModeler.setOp(
@@ -1277,7 +1277,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(1, 0.2, 0.2));
     const a: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(a, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1285,7 +1285,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(1, 0.2, 0.2));
     const b: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(b, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1293,7 +1293,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.2, 1, 0.2));
     const c: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(c, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(c);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(c, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1301,7 +1301,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.2, 1, 0.2));
     const d: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(d, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(d);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(d, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1309,7 +1309,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.2, 1, 0.2));
     const e: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(e, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(e);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(e, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1317,7 +1317,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.2, 1, 0.2));
     const f: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(f, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(f);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(f, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1325,7 +1325,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.2, 0.2, 1));
     const g: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(g, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(g);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(g, true);
 
     //-----------------------------------------------------------------
     T = new Matrix4x4d();
@@ -1333,7 +1333,7 @@ export class GeneralModelsBuilder {
     box = new Box(new Vector3Dd(0.2, 0.2, 1));
     const h: PolyhedralBoundedSolid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler.applyTransformation(h, T);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(h);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(h, true);
 
     //-----------------------------------------------------------------
     /*
@@ -1414,9 +1414,9 @@ export class GeneralModelsBuilder {
     }
 
     //-----------------------------------------------------------------
-    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(operands[0]);
-    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(operands[1]);
-    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(res);
+    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(operands[0], true);
+    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(operands[1], true);
+    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(res, true);
 
     if (part === 2) {
       return operands[0]!;

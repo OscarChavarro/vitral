@@ -27,6 +27,7 @@ import { CameraState } from '../model/history/camera-state';
 import type { Scene } from '../model/scene';
 import { BrepExportCache } from './brep-export-cache';
 import { ProjectedPolygon } from './projected-polygon';
+import { BodyPlacement } from '../model/body-placement';
 
 /**
  * The polygons of a viewport, with what they were computed for (Java's
@@ -297,9 +298,7 @@ export class ProjectedSurfacesViewBuilder {
     const surrogate: SimpleBody = new SimpleBody();
     surrogate.setName(body.getName());
     surrogate.setGeometry(brep);
-    surrogate.setPosition(body.getPosition());
-    surrogate.setRotation(body.getRotation());
-    surrogate.setScale(body.getScale());
+    BodyPlacement.copy(body, surrogate);
     surrogate.setMaterialReference(body.getMaterial());
     return surrogate;
   }

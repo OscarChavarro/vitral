@@ -28,6 +28,7 @@ import model.Scene;
 import model.ApplicationModel;
 import model.DrawingArea;
 import model.ProjectedViewsDebugPlan;
+import model.BodyPlacement;
 
 /**
 Debugging tool that renders the projected views of the selected bodies (13
@@ -155,8 +156,7 @@ public class ProjectedViewsDebugger
                 framedBody = new SimpleBody();
                 framedBody.setGeometry(referenceBody.getGeometry());
                 framedBody.setPosition(referenceBody.getPosition());
-                framedBody.setRotation(referenceBody.getRotation());
-                framedBody.setRotationInverse(referenceBody.getRotationInverse());
+                framedBody.setRotation(BodyPlacement.editableRotation(referenceBody));
                 framedBody.setMaterial(scene.defaultMaterial());
                 bodySet.getBodies().add(framedBody);
             }

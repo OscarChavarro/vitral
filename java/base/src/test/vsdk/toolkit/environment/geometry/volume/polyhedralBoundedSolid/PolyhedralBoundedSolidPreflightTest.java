@@ -74,7 +74,7 @@ class PolyhedralBoundedSolidPreflightTest
 
         // Assert
         boolean valid = PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid);
+            .validateIntermediate(solid, false);
 
         assertThat(solid.getPolygonsList().size())
             .as("sphere 16x8 must produce faces")

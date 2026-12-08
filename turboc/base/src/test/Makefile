@@ -82,6 +82,7 @@ TESTS = \
     vsdk/toolkit/environment/camera/CameraRaySamplerTest \
     vsdk/toolkit/environment/camera/CameraTest \
     vsdk/toolkit/environment/geometry/curve/ParametricCurveTest \
+    vsdk/toolkit/environment/geometry/curve/PolylineSetTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulatorTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulatorTest \
@@ -134,6 +135,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/PolyhedralBoundedSolidSplitterDegeneratePlaneTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterGeneralPlaneOracleFuzzTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterOracleFuzzTest \
+    vsdk/toolkit/environment/geometry/point/PointCloudTest \
     vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndexTest \
     vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexTest \
     vsdk/toolkit/environment/geometry/surface/InfinitePlaneEquationTest \
@@ -143,12 +145,16 @@ TESTS = \
     vsdk/toolkit/environment/geometry/surface/TriangleMeshGroupTest \
     vsdk/toolkit/environment/geometry/surface/TriangleMeshSurfaceDataTest \
     vsdk/toolkit/environment/geometry/surface/TriangleMeshTest \
+    vsdk/toolkit/environment/geometry/surface/ElevationGridSurfaceTest \
+    vsdk/toolkit/environment/geometry/surface/ExtrusionSurfaceTest \
+    vsdk/toolkit/environment/geometry/surface/PolygonMeshTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBoundsTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidMinimumDistanceTest \
     vsdk/toolkit/environment/geometry/volume/ArrowTest \
     vsdk/toolkit/environment/geometry/volume/BlobSolidTest \
     vsdk/toolkit/environment/geometry/volume/BoxTest \
+    vsdk/toolkit/environment/geometry/volume/ConePartsTest \
     vsdk/toolkit/environment/geometry/volume/ConeTest \
     vsdk/toolkit/environment/geometry/volume/HeightFieldSolidTest \
     vsdk/toolkit/environment/geometry/volume/PlanarHalfSpaceTest \
@@ -175,6 +181,7 @@ TESTS = \
     vsdk/toolkit/environment/scene/AffinePlacementTest \
     vsdk/toolkit/environment/scene/AffineToleranceMapTest \
     vsdk/toolkit/environment/scene/SimpleBodyGroupTest \
+    vsdk/toolkit/environment/scene/SimpleSceneTest \
     vsdk/toolkit/environment/scene/csg/CertifiedContainmentTest \
     vsdk/toolkit/environment/scene/csg/ConservativeBoundsTest \
     vsdk/toolkit/environment/scene/csg/CsgBodyOperandTest \
@@ -240,6 +247,7 @@ TESTS = \
     vsdk/toolkit/gui/widget/variable/WidgetVariableTest \
     vsdk/toolkit/io/FileLocatorTest \
     vsdk/toolkit/io/FilePersistenceElementTest \
+    vsdk/toolkit/io/GzipPersistenceElementTest \
     vsdk/toolkit/io/PersistenceElementContractTest \
     vsdk/toolkit/io/MonitoredPersistenceElementTest \
     vsdk/toolkit/io/geometry/Md2PersistenceTest \
@@ -256,6 +264,13 @@ TESTS = \
     vsdk/toolkit/io/geometry/ParametricCurvePersistenceTest \
     vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistenceTest \
     vsdk/toolkit/io/geometry/ReaderPlyTest \
+    vsdk/toolkit/io/geometry/vrml/PersistenceWrlTest \
+    vsdk/toolkit/io/geometry/vrml/ReaderWrlTest \
+    vsdk/toolkit/io/geometry/vrml/WrlCameraMappingTest \
+    vsdk/toolkit/io/geometry/vrml/WrlPrototypeExpanderTest \
+    vsdk/toolkit/io/geometry/vrml/WrlSceneExporterTest \
+    vsdk/toolkit/io/geometry/vrml/WrlSceneImporterTest \
+    vsdk/toolkit/io/geometry/vrml/WrlTransformDecompositionTest \
     vsdk/toolkit/io/wrapper/FileUncompressWrapperTest \
     vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest \
     vsdk/toolkit/media/GrayScalePaletteTest \

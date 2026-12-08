@@ -1,7 +1,7 @@
 package model;
 
 import java.io.File;
-import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -30,6 +30,7 @@ import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleBodyGroup;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
+import vsdk.toolkit.io.geometry.EnvironmentPersistence;
 import vsdk.toolkit.io.geometry.ReaderMitScene;
 import vsdk.toolkit.render.raytracing.DepthBufferMode;
 import vsdk.toolkit.render.raytracing.ParallelRaytracer;
@@ -335,24 +336,22 @@ public class Scene
     public void importMitScene(File file) throws Exception
     {
         SimpleScene imported = new SimpleScene();
-        try (FileInputStream input = new FileInputStream(file)) {
-            new ReaderMitScene().importEnvironment(input, imported);
-        }
+        // By path, as the C++ port: the textures, bump maps and meshes a
+        // scene names are relative to its file
+        new ReaderMitScene().importEnvironment(file.getPath(), imported);
 
         // Do not assign `scene = imported`: the JOGL renderer owns this
         // Scene instance for its lifetime.  Replacing it makes CPU rendering
         // use the new scene while GPU rendering continues to draw the old
         // (now empty) one.
-        scene.getSimpleBodies().clear();
-        scene.getSimpleBodies().addAll(imported.getSimpleBodies());
-        scene.getLights().clear();
-        scene.getLights().addAll(imported.getLights());
-        scene.getBackgrounds().clear();
-        scene.getBackgrounds().addAll(imported.getBackgrounds());
-        scene.getCameras().clear();
-        scene.getCameras().addAll(imported.getCameras());
-        scene.setActiveCameraIndex(imported.getActiveCameraIndex());
-        scene.setActiveBackgroundIndex(imported.getActiveBackgroundIndex());
+        scene.clearOwnedElements();
+        int activeCameraIndex = imported.getActiveCameraIndex();
+        int activeBackgroundIndex = imported.getActiveBackgroundIndex();
+        // With the images and normal maps that textured, bump mapped and
+        // cube map elements reference, as the C++ port does
+        imported.transferOwnedElementsTo(scene);
+        scene.setActiveCameraIndex(activeCameraIndex);
+        scene.setActiveBackgroundIndex(activeBackgroundIndex);
         hiddenBodies.clear();
 
         camera = scene.getActiveCamera();
@@ -360,7 +359,7 @@ public class Scene
         cubemapBackground = null;
         fixedBackground = null;
         importedMitScene = true;
-        importedSceneBackground = !imported.getBackgrounds().isEmpty();
+        importedSceneBackground = !scene.getBackgrounds().isEmpty();
         selectedBackground = 0;
         debugThingGroups.clear();
         selectedThings.sync();
@@ -371,6 +370,53 @@ public class Scene
         selectedDebugThingGroups.unselectAll();
         acumObject = scene.getSimpleBodies().size() + 1;
         optimizeRendererConfigurationForImportedScene();
+    }
+
+    /**
+    Adds the contents of a scene file (3ds, obj, ply, VRML 97) to this
+    scene. When the file brings cameras (VRML `Viewpoint`s), the first one
+    becomes the active camera; when it brings a background, it is shown
+    until another one is chosen in the editor.
+    @param messages receives the warnings (see
+    `EnvironmentPersistence.importEnvironment`)
+    @return true when the file brought a camera, for the viewports to use it
+    @throws IOException when the file can not be read or has an error (a
+    VRML one then leaves the scene as it was)
+    @throws Exception from the readers of the other formats
+    */
+    public boolean importEnvironment(File file, ArrayList<String> messages)
+        throws Exception
+    {
+        int camerasBefore = scene.getCameras().size();
+        int backgroundsBefore = scene.getBackgrounds().size();
+
+        int bodiesBefore = scene.getSimpleBodies().size();
+        EnvironmentPersistence.importEnvironment(file, scene, messages);
+        // VRML shapes come with affine placements: the ones without a shear
+        // get a rotation and a scale, for the gizmos
+        for ( int i = bodiesBefore; i < scene.getSimpleBodies().size(); i++ ) {
+            SimpleBody body = scene.getSimpleBodies().get(i);
+            BodyPlacement.decomposeIfPossible(body);
+            // Show the textures the file brought
+            if ( body.getTexture() != null ) {
+                qualityTemplate.setTexture(true);
+            }
+        }
+
+        boolean withCamera = scene.getCameras().size() > camerasBefore;
+        if ( withCamera ) {
+            // VRML 97, 4.6.10: the first Viewpoint of the file is the bound one
+            scene.setActiveCameraIndex(camerasBefore);
+            activeCamera = scene.getActiveCamera();
+        }
+        if ( scene.getBackgrounds().size() > backgroundsBefore ) {
+            // The importer made it the active one
+            importedSceneBackground = true;
+            if ( scene.getActiveBackground() instanceof CubemapBackground cubemap ) {
+                cubemap.setCamera(activeCamera);
+            }
+        }
+        return withCamera;
     }
 
     /** Enables the material features that the offline MIT example enables. */
@@ -388,6 +434,11 @@ public class Scene
         }
         qualityTemplate.setTexture(hasTextures);
         qualityTemplate.setBumpMap(hasNormalMaps);
+        // As RaytracingOfflineExample: Gouraud shading does not perturb the
+        // normals, Phong shading applies the bump maps
+        if ( hasNormalMaps ) {
+            qualityTemplate.setShadingType(RendererConfiguration.SHADING_TYPE_PHONG);
+        }
     }
 
     public void print()
@@ -518,13 +569,14 @@ public class Scene
             File fd = new File("./output.jpg");
 
             System.out.print("Exporting result image to file: ");
-            if ( !ImagePersistence.exportJPG(fd, out_Viewport) )
-            {
+            // The image stays in the viewport when it can not be written: the editor goes on
+            if ( !ImagePersistence.exportJPG(fd, out_Viewport) ) {
                 System.err.println("Error grabando la imagen!!");
-                System.exit(1);
             }
-            System.out.println(" OK!");
-            System.out.println("An image has been created in the file output.jpg");
+            else {
+                System.out.println(" OK!");
+                System.out.println("An image has been created in the file output.jpg");
+            }
         }
 
         //-----------------------------------------------------------------

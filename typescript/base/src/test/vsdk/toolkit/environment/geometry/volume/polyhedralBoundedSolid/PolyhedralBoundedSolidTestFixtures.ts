@@ -30,7 +30,7 @@ export class PolyhedralBoundedSolidTestFixtures {
         let translation = new Matrix4x4d();
         translation = translation.translation(tx, ty, tz);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, translation);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 

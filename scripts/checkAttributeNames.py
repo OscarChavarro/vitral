@@ -35,7 +35,7 @@ SKIP_DIRS = {"build", "dist", "node_modules", "build-cmake", ".gradle",
 # E1: immutable value types whose components use the usual math notation
 # and whose accessors are named after the component (x(), r(), re()...).
 VALUE_TYPE_FILES = re.compile(
-    r"/(Vector[234]D[df]?|Vector[234]D|ColorRgba?|RGBA?Pixel(HDR)?|Complex|"
+    r"/(Vector[234]D[dfi]?|Vector[234]D|ColorRgba?|RGBA?Pixel(HDR)?|Complex|"
     r"Quaternion[df]?|Vertex2D|Matrix[234]x[234][df]?|Matrix2x2|Matrix4x4|"
     r"MatrixNxM)\.(java|h|ts)$")
 

@@ -141,7 +141,7 @@ class CsgMoonCylinderDifferenceDegeneracyTest
             .exportToPolyhedralBoundedSolid(radialDivisions, heightDivisions);
 
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(cylinder)).isTrue();
+            .validateIntermediate(cylinder, false)).isTrue();
         return cylinder;
     }
 
@@ -165,7 +165,7 @@ class CsgMoonCylinderDifferenceDegeneracyTest
             failures.add("moon result has no faces");
         }
         if ( !PolyhedralBoundedSolidValidationEngine
-                 .validateIntermediate(solid) ) {
+                 .validateIntermediate(solid, false) ) {
             failures.add("validateIntermediate rejected the moon result");
         }
         if ( !PolyhedralBoundedSolidValidationEngine.validateStrict(solid) ) {

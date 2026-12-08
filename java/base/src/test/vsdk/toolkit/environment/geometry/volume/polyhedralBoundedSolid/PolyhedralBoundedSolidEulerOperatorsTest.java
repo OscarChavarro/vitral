@@ -131,7 +131,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         assertThat(solid.getVerticesList().size()).isEqualTo(vertexCount + 1);
         assertThat(solid.findVertex(newVertexId)).isNotNull();
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     @Test
@@ -177,7 +177,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         assertThat(solid.getPolygonsList().size()).isEqualTo(1);
         assertThat(solid.getEdgesList().size()).isEqualTo(edgeCount - 1);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     @Test
@@ -271,7 +271,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         assertThat(loopThrough(face, 1)).isSameAs(face.boundariesList.get(0));
         assertThat(loopThrough(face, 3)).isSameAs(face.boundariesList.get(0));
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     private static _PolyhedralBoundedSolidLoop loopThrough(
@@ -400,7 +400,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         assertThat(solid.getEdgesList().size()).isEqualTo(edgeCount + 1);
         assertThat(solid.findVertex(newVertexId)).isNotNull();
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     @Test
@@ -498,7 +498,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         // Assert
         assertThat(TopologicalSignature.from(solid)).isEqualTo(before);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     @Test
@@ -519,7 +519,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         // Assert
         assertThat(TopologicalSignature.from(solid)).isEqualTo(before);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     @Test
@@ -539,7 +539,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         // Assert
         assertThat(TopologicalSignature.from(solid)).isEqualTo(before);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     @Test
@@ -563,7 +563,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         // Assert
         assertThat(TopologicalSignature.from(solid)).isEqualTo(before);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     @Test
@@ -589,7 +589,7 @@ class PolyhedralBoundedSolidEulerOperatorsTest
         assertThat(TopologicalSignature.from(solid).loopHalfEdgeCounts)
             .containsExactly(3, 3);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isTrue();
+            .validateIntermediate(solid, false)).isTrue();
     }
 
     private static PolyhedralBoundedSolid createSkeletalSolid()

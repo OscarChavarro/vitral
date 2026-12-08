@@ -89,6 +89,31 @@ class RendererConfigurationControllerTest
     }
 
     @Test
+    void given_textureOn_when_pressingTAndThenLowercaseT_then_togglesTheTextureOffAndOn()
+    {
+        // 1. Arrange
+        RendererConfiguration quality = new RendererConfiguration();
+        RendererConfigurationController controller =
+            new RendererConfigurationController(quality);
+        final boolean before = quality.isTextureSet();
+
+        // Action
+        boolean updated = controller.processKeyPressedEvent(key(KeyEvent.KEY_T));
+
+        // Assert
+        assertThat(updated).isTrue();
+        assertThat(quality.isTextureSet()).isNotEqualTo(before);
+
+        // Action
+        updated = controller.processKeyPressedEvent(key(KeyEvent.KEY_t));
+
+        // Assert
+        assertThat(updated).isTrue();
+        assertThat(quality.isTextureSet()).isEqualTo(before);
+        assertThat(quality.toString()).isEqualTo(new RendererConfiguration().toString());
+    }
+
+    @Test
     void given_otherKeysReleasesOrNoConfiguration_when_processed_then_changeNothing()
     {
         // 1. Arrange

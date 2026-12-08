@@ -165,14 +165,14 @@ Following program [MANT1988].15.1.
 void SetOperator::postProcessResult(PolyhedralBoundedSolid* res,
     BOOLEAN maximizeResultFaces)
 {
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(res);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(res, FALSE);
     PolyhedralBoundedSolidTopologyEditing::compactIds(res);
     if ( maximizeResultFaces ) {
         PolyhedralBoundedSolidTopologyEditing::maximizeFaces(res);
         _PolyhedralBoundedSolidSetFinisher::triangulateNonPlanarFaces(res);
         PolyhedralBoundedSolidTopologyEditing::compactIds(res);
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(res);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(res, FALSE);
 }
 
 void SetOperator::setLastResultPath(const char* path)

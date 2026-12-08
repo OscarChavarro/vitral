@@ -4,7 +4,7 @@
 #
 # The library is built as the static archives build/libvitral_base.a and
 # build/libvitral_base_geometry.a (see below), with the objects in buildmk/. The options are the ones of ../legacy.mk, i.e.
-#   make WITH_JPEG=1 WITH_PNG=1 WITH_FREETYPE=1 WITH_POSIX_THREADS=1
+#   make WITH_JPEG=1 WITH_PNG=1 WITH_ZLIB=1 WITH_FREETYPE=1 WITH_POSIX_THREADS=1
 
 VITRAL_DIR = ..
 include $(VITRAL_DIR)/legacy.mk
@@ -153,6 +153,8 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/scene/SimpleBody.cpp \
     src/main/vsdk/toolkit/processing/StopWatch.cpp \
     src/main/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.cpp \
+    src/main/vsdk/toolkit/environment/geometry/element/_RayPickIntervals.cpp \
+    src/main/vsdk/toolkit/environment/geometry/element/_RayPickVolumes.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/Ray.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/RayHit.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp \
@@ -168,6 +170,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/element/Vertex2D.cpp \
     src/main/vsdk/toolkit/environment/geometry/curve/Curve.cpp \
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp \
+    src/main/vsdk/toolkit/environment/geometry/curve/PolylineSet.cpp \
     src/main/vsdk/toolkit/environment/geometry/Geometry.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/Surface.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/HalfSpace.cpp \
@@ -176,6 +179,10 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/surface/Md2Mesh.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/_ParametricBiCubicPatchIntersector.cpp \
+    src/main/vsdk/toolkit/environment/geometry/surface/ElevationGridSurface.cpp \
+    src/main/vsdk/toolkit/environment/geometry/surface/ExtrusionSurface.cpp \
+    src/main/vsdk/toolkit/environment/geometry/surface/PolygonalSurface.cpp \
+    src/main/vsdk/toolkit/environment/geometry/surface/PolygonMesh.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMesh.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.cpp \
@@ -356,6 +363,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/MonitoredPersistenceElement.cpp \
     src/main/vsdk/toolkit/io/RingBufferPersistenceEventSink.cpp \
     src/main/vsdk/toolkit/io/FileLocator.cpp \
+    src/main/vsdk/toolkit/io/GzipPersistenceElement.cpp \
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp \
     src/main/vsdk/toolkit/io/wrapper/PipeInputStream.cpp \
     src/main/vsdk/toolkit/io/wrapper/PipeOutputStream.cpp \
@@ -552,6 +560,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BoundingVolumeHierarchy.cpp \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/PreRayHitElement.cpp \
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.cpp \
+    src/main/vsdk/toolkit/environment/geometry/point/PointCloud.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.cpp \
     src/main/vsdk/toolkit/environment/geometry/volume/BlobComponent.cpp \
     src/main/vsdk/toolkit/environment/geometry/volume/BlobSolid.cpp \
@@ -563,6 +572,34 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/ReaderAltimetry.cpp \
     src/main/vsdk/toolkit/io/geometry/ReaderMitQuadGroup.cpp \
     src/main/vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeExporter.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeImporter.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlParser.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/PersistenceWrl.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/ReaderWrl.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WriterWrl.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlCameraMapping.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlDocument.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlExportConfiguration.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldType.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldValue.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNode.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNodeField.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNodeType.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlPrototype.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlPrototypeExpander.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlResourceProvider.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlRoute.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlSceneExporter.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlStatement.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.cpp \
+    src/main/vsdk/toolkit/io/geometry/WrlFileResourceProvider.cpp \
     src/main/vsdk/toolkit/processing/BezierPatchTessellator.cpp \
     src/main/vsdk/toolkit/processing/SolidBoundaryTessellationReport.cpp \
     src/main/vsdk/toolkit/processing/SolidBoundaryTessellator.cpp \

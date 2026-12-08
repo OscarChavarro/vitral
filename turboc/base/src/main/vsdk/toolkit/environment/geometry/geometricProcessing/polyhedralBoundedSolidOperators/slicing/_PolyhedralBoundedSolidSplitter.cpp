@@ -846,10 +846,10 @@ void _PolyhedralBoundedSolidSplitter::splitFinish(_SplitContext& ctx,
     fixNullFaces(ctx.facesToFixBelow);
     cleanup(first);
     resolvePinchedLoops(first);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(first);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(first, FALSE);
     cleanup(second);
     resolvePinchedLoops(second);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(second);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(second, FALSE);
     if ( sideOf(first, inSplittingPlane) < 0 ||
          sideOf(second, inSplittingPlane) > 0 ) {
         PolyhedralBoundedSolid* swap = first;
@@ -1010,7 +1010,7 @@ void _PolyhedralBoundedSolidSplitter::separateShells(
         movefac(piece->getPolygonsList().get(0), shell);
         cleanup(shell);
         updateMaximumIds(shell);
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(shell);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(shell, FALSE);
         shells.add(shell);
     }
     discard(piece);
@@ -1183,7 +1183,7 @@ void _PolyhedralBoundedSolidSplitter::split(
         PolyhedralBoundedSolidNumericPolicy::forSolid(inSolid);
     setNumericContext(&context);
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(inSolid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(inSolid, FALSE);
     work = NULL;
     if ( straddles(inSolid, inSplittingPlane) ) {
         work = PolyhedralBoundedSolidStructuralCopy::copy(inSolid);

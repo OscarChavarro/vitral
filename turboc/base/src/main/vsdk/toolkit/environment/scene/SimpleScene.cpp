@@ -52,6 +52,39 @@ void SimpleScene::clearOwnedElements()
     activeBackgroundIndex = 0;
 }
 
+void SimpleScene::transferOwnedElementsTo(SimpleScene* target)
+{
+    long int i;
+    for (i = 0; i < simpleBodies.size(); ++i) {
+        target->simpleBodies.add(simpleBodies.get(i));
+    }
+    for (i = 0; i < lights.size(); ++i) {
+        target->lights.add(lights.get(i));
+    }
+    for (i = 0; i < backgrounds.size(); ++i) {
+        target->backgrounds.add(backgrounds.get(i));
+    }
+    for (i = 0; i < cameras.size(); ++i) {
+        target->cameras.add(cameras.get(i));
+    }
+    for (i = 0; i < images.size(); ++i) {
+        target->images.add(images.get(i));
+    }
+    for (i = 0; i < normalMaps.size(); ++i) {
+        target->normalMaps.add(normalMaps.get(i));
+    }
+
+    simpleBodies.clear();
+    lights.clear();
+    backgrounds.clear();
+    cameras.clear();
+    images.clear();
+    normalMaps.clear();
+
+    activeCameraIndex = 0;
+    activeBackgroundIndex = 0;
+}
+
 int SimpleScene::getActiveCameraIndex() const { return activeCameraIndex; }
 int SimpleScene::getActiveBackgroundIndex() const { return activeBackgroundIndex; }
 void SimpleScene::setActiveCameraIndex(int i) { activeCameraIndex = i; }

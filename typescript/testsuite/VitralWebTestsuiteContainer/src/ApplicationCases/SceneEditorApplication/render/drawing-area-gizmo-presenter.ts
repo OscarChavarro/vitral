@@ -11,6 +11,7 @@ import type {
 import type { DrawingArea } from '../model/drawing-area';
 import { InteractionMode } from '../model/interaction-mode';
 import { SceneSelectionEditor } from '../model/selection/scene-selection-editor';
+import { BodyPlacement } from '../model/body-placement';
 
 /**
  * Gizmo to present in a view (Java's enum `DrawingAreaGizmoPresenter.GizmoKind`).
@@ -124,7 +125,7 @@ export class DrawingAreaGizmoPresenter {
       this.scaleGizmo.setTransformationMatrix(
         SceneSelectionEditor.createRotationGizmoMatrix(selectedBody),
       );
-      this.scaleGizmo.setScale(selectedBody.getScale());
+      this.scaleGizmo.setScale(BodyPlacement.editableScale(selectedBody));
       this.inputGizmo = this.scaleGizmo.getInputGizmo();
       return GizmoKind.SCALE;
     }

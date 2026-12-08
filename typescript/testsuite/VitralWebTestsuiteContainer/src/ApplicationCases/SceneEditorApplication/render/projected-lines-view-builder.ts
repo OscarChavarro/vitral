@@ -38,6 +38,7 @@ import type { Scene } from '../model/scene';
 import type { BodyEditFeedbackProvider } from './body-edit-feedback-provider';
 import { BrepExportCache } from './brep-export-cache';
 import { ProjectedLineLayer, ProjectedLineLayerStyle } from './projected-line-layer';
+import { BodyPlacement } from '../model/body-placement';
 
 /**
  * Lines in world coordinates that are not edges of the solids (the reference
@@ -452,9 +453,7 @@ export class ProjectedLinesViewBuilder {
     const surrogate: SimpleBody = new SimpleBody();
     surrogate.setName(body.getName());
     surrogate.setGeometry(brep);
-    surrogate.setPosition(body.getPosition());
-    surrogate.setRotation(body.getRotation());
-    surrogate.setScale(body.getScale());
+    BodyPlacement.copy(body, surrogate);
     return surrogate;
   }
 

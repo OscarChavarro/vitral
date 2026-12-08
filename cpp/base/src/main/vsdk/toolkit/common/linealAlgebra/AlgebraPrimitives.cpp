@@ -145,7 +145,7 @@ java::String* Vector3Di::toString() const
 java::String* Bounds2Di::toString() const
 {
     char buf[160];
-    std::snprintf(buf, sizeof(buf), "[<%d, %d>, <%d, %d>]", minimum_.x(), minimum_.y(), maximum_.x(), maximum_.y());
+    std::snprintf(buf, sizeof(buf), "[<%d, %d>, <%d, %d>]", minimum.x(), minimum.y(), maximum.x(), maximum.y());
     return new java::String(buf);
 }
 

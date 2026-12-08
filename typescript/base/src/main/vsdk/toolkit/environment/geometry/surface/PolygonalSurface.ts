@@ -1,0 +1,131 @@
+import { Double } from "../../../../../java/lang/Double.js";
+import type { GeometryBounds } from "../element/GeometryBounds.js";
+import type { PolygonMesh } from "./PolygonMesh.js";
+import type { PolyhedralBoundedSolid } from "../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
+import type { Ray } from "../element/Ray.js";
+import { RayBoundary } from "../element/RayBoundary.js";
+import { RayCrossing } from "../element/RayCrossing.js";
+import { RayCrossingQuery } from "../element/RayCrossingQuery.js";
+import type { RayCrossingSink } from "../element/RayCrossingSink.js";
+import type { RayCrossingSupport } from "../element/RayCrossingSupport.js";
+import { RayFirstHitStatus } from "../element/RayFirstHitStatus.js";
+import { RayHit } from "../element/RayHit.js";
+import { Surface } from "./Surface.js";
+import { VSDK } from "../../../common/VSDK.js";
+
+/**
+A surface given by parameters of its own (an elevation grid, an extrusion)
+whose shape is a fixed mesh of planar polygons, generated once from them.
+Ray queries and bounds are those of that mesh, reported as hits of this
+surface; the surface index of a hit is the index of the polygon.
+
+Subclasses generate the mesh and may refine the detail of a hit (i.e. a
+normal per quadrilateral of the source).
+*/
+export class PolygonalSurface extends Surface {
+    private mesh: PolygonMesh;
+
+    protected constructor(mesh: PolygonMesh) {
+        super();
+        this.mesh = mesh;
+    }
+
+    protected getMesh(): PolygonMesh {
+        return this.mesh;
+    }
+
+    /**
+    Changes the detail of a hit on polygon `face` after the mesh filled it.
+    The default changes nothing.
+    */
+    protected refineDetail(_face: number, _normalReversed: boolean, _hit: RayHit): void {}
+
+    public getPolygonCount(): number {
+        return this.mesh.getFaceCount();
+    }
+
+    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean {
+        let local: RayHit = new RayHit();
+        return (
+            this.queryFirstHit(
+                inRay,
+                new RayCrossingQuery(VSDK.EPSILON, Double.POSITIVE_INFINITY),
+                outHit !== null ? outHit : local,
+            ) === RayFirstHitStatus.Hit
+        );
+    }
+
+    public override doExtraInformation(inRay: Ray, inT: number, outHit: RayHit): void {
+        if (outHit !== null) {
+            this.queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHit);
+        }
+    }
+
+    public override emitRayCrossings(ray: Ray, query: RayCrossingQuery, sink: RayCrossingSink): RayCrossingSupport {
+        // Passes the crossings of the mesh on as crossings of the surface
+        let owned: RayCrossingSink = {
+            crossing: (event: RayCrossing): void => {
+                const relabeled: RayCrossing = new RayCrossing(event);
+                relabeled.geometry = this;
+                sink.crossing(relabeled);
+            },
+        };
+        return this.mesh.emitRayCrossings(ray, query, owned);
+    }
+
+    public override queryFirstHit(
+        ray: Ray,
+        query: RayCrossingQuery,
+        result: RayHit | null,
+        boundary: RayBoundary | null = null,
+    ): RayFirstHitStatus {
+        let inner: RayBoundary = new RayBoundary();
+        let status: RayFirstHitStatus = this.mesh.queryFirstHit(ray, query, result, inner);
+        if (boundary !== null) {
+            boundary.assign(new RayBoundary());
+        }
+        if (status !== RayFirstHitStatus.Hit) {
+            return status;
+        }
+        if (boundary !== null) {
+            boundary.assign(new RayBoundary(inner.t, this, false, inner.surfaceIndex));
+        }
+        if (result !== null && result.needsAnySurfaceData()) {
+            this.refineDetail(Math.trunc(inner.surfaceIndex), false, result);
+        }
+        return status;
+    }
+
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit): RayFirstHitStatus {
+        if (boundary.geometry !== this) {
+            if (hit !== null) {
+                hit.clear();
+            }
+            return RayFirstHitStatus.InvalidInput;
+        }
+        let inner: RayBoundary = new RayBoundary(boundary);
+        inner.geometry = this.mesh;
+        let status: RayFirstHitStatus = this.mesh.querySurfaceDetail(ray, inner, hit);
+        if (status === RayFirstHitStatus.Hit) {
+            this.refineDetail(Math.trunc(boundary.surfaceIndex), boundary.normalReversed, hit);
+        }
+        return status;
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        this.mesh.getBounds(result);
+    }
+
+    public override getMinMax(): Float64Array {
+        return this.mesh.getMinMax();
+    }
+
+    /**
+    @return the boundary representation of the mesh (see
+    `PolygonMesh.exportToPolyhedralBoundedSolid`), owned by the caller, or
+    nullptr
+    */
+    public exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null {
+        return this.mesh.exportToPolyhedralBoundedSolid();
+    }
+}

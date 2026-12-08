@@ -32,6 +32,7 @@ import vsdk.toolkit.media.RGBAImageUncompressed;
 // Application classes
 import model.ApplicationModel;
 import model.Scene;
+import model.BodyPlacement;
 
 class GeometryCreationCommandsExecutor
 {
@@ -273,7 +274,7 @@ class GeometryCreationCommandsExecutor
             }
             scene().debugThingGroups.add(group);
             // Subspheres account for translation & scale
-            group.setRotation(voxelBody.getRotation());
+            group.setRotation(BodyPlacement.editableRotation(voxelBody));
         }
     }
 
@@ -289,6 +290,12 @@ class GeometryCreationCommandsExecutor
         }
         SimpleBody thing = scene().scene.getSimpleBodies().get(selectedThing);
         Geometry referenceGeometry = thing.getGeometry();
+        if ( !BodyPlacement.isEditable(thing) ) {
+            // Its placement has a shear: no rotation nor scale for the volume
+            presenter.showStatusMessage(thing.getName() +
+                " has a sheared placement: no volume is made from it");
+            return false;
+        }
 
         //- Calculate transform matrix ------------------------------------
         double minmax[] = referenceGeometry.getMinMax();
@@ -464,7 +471,7 @@ class GeometryCreationCommandsExecutor
         body.setGeometry(sphere);
         body.setMaterial(scene().defaultMaterial());
         body.setMaterial(body.getMaterial().withDoubleSided(true));
-        scale = voxelBody.getScale();
+        scale = BodyPlacement.editableScale(voxelBody);
         S = S.scale(scale.x(), scale.y(), scale.z());
         scale = scale.multiply(r);
         body.setScale(scale);

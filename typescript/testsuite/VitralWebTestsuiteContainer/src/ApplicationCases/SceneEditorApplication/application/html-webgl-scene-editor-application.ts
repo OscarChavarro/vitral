@@ -271,7 +271,7 @@ export class HtmlWebGLSceneEditorApplication implements HtmlApplicationHost {
     // The buffers shared with the viewports in CPU mode are overwritten
     this.raytracedViewportFrames.invalidate();
     this.prepareRaytracedImage();
-    await this.applicationModel.getScene().raytrace(this.applicationModel.getRaytracedImage());
+    await this.applicationModel.raytraceImage();
   }
 
   /**

@@ -29,6 +29,7 @@ import { ProjectedViewsDebugPlan, type ViewPlacement } from '../model/projected-
 import type { Scene } from '../model/scene';
 import type { DrawingAreaHost } from './drawing-area-host';
 import type { ProjectedViewRenderer } from './projected-view-renderer';
+import { BodyPlacement } from '../model/body-placement';
 
 /**
  * Port of `render.ProjectedViewsDebugger`.
@@ -146,8 +147,7 @@ export class ProjectedViewsDebugger {
         const framedBody: SimpleBody = new SimpleBody();
         framedBody.setGeometry(referenceBody.getGeometry());
         framedBody.setPosition(referenceBody.getPosition());
-        framedBody.setRotation(referenceBody.getRotation());
-        framedBody.setRotationInverse(referenceBody.getRotationInverse());
+        framedBody.setRotation(BodyPlacement.editableRotation(referenceBody));
         framedBody.setMaterial(this.scene.defaultMaterial());
         bodySet.getBodies().add(framedBody);
       }

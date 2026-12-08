@@ -83,7 +83,7 @@ export class StepReader extends FilePersistenceElement {
 
         const solid: PolyhedralBoundedSolid = _StepSolidBuilder.build(entities);
 
-        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)) {
+        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)) {
             Logger.reportMessage(
                 null,
                 VSDK.WARNING,

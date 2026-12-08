@@ -96,7 +96,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.6, 0.2, 0.2));
         a = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(a, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -104,7 +104,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.2, 0.2, 1.0));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -112,7 +112,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.6, 0.2, 0.2));
         c = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(c, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(c);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(c, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -120,7 +120,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.2, 1.0, 0.2));
         d = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(d, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(d);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(d, false);
 
         //-----------------------------------------------------------------
         ab = PolyhedralBoundedSolidModeler.setOp(a, b, PolyhedralBoundedSolidModeler.UNION);
@@ -160,7 +160,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(1, 0.2, 0.2));
         a = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(a, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -168,7 +168,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(1, 0.2, 0.2));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -176,7 +176,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         c = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(c, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(c);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(c, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -184,7 +184,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         d = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(d, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(d);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(d, false);
 
         //-----------------------------------------------------------------
         ac = PolyhedralBoundedSolidModeler.setOp(a, c, PolyhedralBoundedSolidModeler.UNION);
@@ -197,7 +197,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         e = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(e, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(e);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(e, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -205,7 +205,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.2, 1, 0.2));
         f = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(f, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(f);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(f, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -213,7 +213,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.2, 0.2, 1));
         g = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(g, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(g);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(g, false);
 
         //-----------------------------------------------------------------
         T = new Matrix4x4d();
@@ -221,7 +221,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(0.2, 0.2, 1));
         h = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(h, T);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(h);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(h, false);
 
         //-----------------------------------------------------------------
         eg = PolyhedralBoundedSolidModeler.setOp(e, g, PolyhedralBoundedSolidModeler.UNION);
@@ -292,7 +292,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         Box box = new Box(new Vector3Dd(1, 0.5, 0.6));
         a = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(a, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, false);
 
         //-----------------------------------------------------------------
         R = new Matrix4x4d();
@@ -301,7 +301,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         box = new Box(new Vector3Dd(1, 0.5, 0.6));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, R);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, false);
 
         //-----------------------------------------------------------------
         operands[0] = a;
@@ -338,7 +338,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         PolyhedralBoundedSolidEulerOperators.smev(a, 1, 4, 5, new Vector3Dd(0.70+0.05, 0.42+0.05, 0.18+0.05));
         PolyhedralBoundedSolidEulerOperators.smev(a, 1, 5, 6, new Vector3Dd(0.00+0.05, 0.42+0.05, 0.18+0.05));
         PolyhedralBoundedSolidEulerOperators.mef(a, 1, 1, 6, 5, 1, 2, 2);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(a, false);
 
         Matrix4x4d T = new Matrix4x4d();
         T = T.translation(0, -0.42, 0);
@@ -354,7 +354,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         Box box = new Box(new Vector3Dd(0.58, 0.42, 0.18));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, transformationMatrix);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(b, false);
 
         //-----------------------------------------------------------------
         operands[0] = a;
@@ -496,7 +496,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         Box box = new Box(new Vector3Dd(0.5, 1, 0.6));
         block = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(block, transformationMatrix);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(block);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(block, false);
 
         //-----------------------------------------------------------------
         PolyhedralBoundedSolid wedge;

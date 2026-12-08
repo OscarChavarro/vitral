@@ -66,7 +66,7 @@ export class PolyhedralBoundedSolidMeshConstructions {
             return null;
         }
         const solid = new _MeshBuilder(positions, faces).build();
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 }

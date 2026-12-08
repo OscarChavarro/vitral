@@ -251,7 +251,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
         expect(newFace).toBeNull();
         expect(solid.getPolygonsList().size()).toBe(6);
         expect(solid.getEdgesList().size()).toBe(12);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     /**

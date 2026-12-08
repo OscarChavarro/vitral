@@ -75,7 +75,7 @@ describe("StepReaderTest", () => {
                 expect(back.getEdgesList().size()).toBe(solid.getEdgesList().size());
                 expect(back.getMaxVertexId()).toBe(back.getVerticesList().size());
                 expect(back.getMaxFaceId()).toBe(back.getPolygonsList().size());
-                expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(back)).toBe(true);
+                expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(back, false)).toBe(true);
             }
         }
     });
@@ -116,7 +116,7 @@ describe("StepReaderTest", () => {
                 sameLoop.halfEdgesList.get(i).startingVertex.position,
             );
         }
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(back)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(back, false)).toBe(true);
     });
 
     it("given_siPrefixes_when_reading_then_scalesToMetres", () => {

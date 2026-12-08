@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/io/File.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 
@@ -242,6 +243,34 @@ void MCPSceneTools::selectBody(const String& request)
         }
         scene->selectedThings->select(index);
     }
+}
+
+String MCPSceneTools::importScene(const String& request)
+{
+    String path = MCPJson::stringProperty(request, "path", "").trim();
+    if ( path.isEmpty() ) {
+        throw IllegalArgumentException("Missing argument: path");
+    }
+    MessageCollector message;
+    GuiEventExecutor executor(model, &message);
+    ArrayList<String> messages;
+    BOOLEAN imported = executor.importObjects(File(path.c_str()), &messages);
+    StringBuilder sb;
+
+    sb.append("{\"path\":\"").append(MCPJson::escape(path))
+        .append("\",\"imported\":").appendBoolean(imported)
+        .append(",\"status\":\"").append(MCPJson::escape(message.message))
+        .append("\",\"messages\":[");
+    for ( long i = 0; i < messages.size(); i++ ) {
+        if ( i > 0 ) {
+            sb.append(',');
+        }
+        sb.append('"').append(MCPJson::escape(messages.get(i))).append('"');
+    }
+    sb.append("],\"bodies\":").append((int)scene()->scene->getSimpleBodies().size())
+        .append(",\"lights\":").append((int)scene()->scene->getLights().size())
+        .append('}');
+    return sb.toString();
 }
 
 String MCPSceneTools::executeGuiCommand(const String& request)

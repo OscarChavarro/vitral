@@ -55,6 +55,33 @@ public class SimpleScene extends Entity
         activeBackgroundIndex = 0;
     }
 
+    /**
+    Gives every element this scene owns (bodies, lights, backgrounds,
+    cameras, and the images and normal maps they reference) to `target`,
+    after the ones it has; this scene is left empty, as
+    `clearOwnedElements` leaves it. The active camera and background
+    indexes of `target` are not changed.
+    */
+    public void transferOwnedElementsTo(SimpleScene target)
+    {
+        target.simpleBodies.addAll(simpleBodies);
+        target.lights.addAll(lights);
+        target.backgrounds.addAll(backgrounds);
+        target.cameras.addAll(cameras);
+        target.images.addAll(images);
+        target.normalMaps.addAll(normalMaps);
+
+        simpleBodies.clear();
+        lights.clear();
+        backgrounds.clear();
+        cameras.clear();
+        images.clear();
+        normalMaps.clear();
+
+        activeCameraIndex = 0;
+        activeBackgroundIndex = 0;
+    }
+
     public int getActiveCameraIndex()
     {
         return activeCameraIndex;

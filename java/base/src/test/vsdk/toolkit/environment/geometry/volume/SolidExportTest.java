@@ -134,7 +134,7 @@ class SolidExportTest
         PolyhedralBoundedSolid coarse = volume.exportToPolyhedralBoundedSolid(4);
 
         // Assert
-        assertThat(PolyhedralBoundedSolidValidationEngine.validateIntermediate(byDefault)).isTrue();
+        assertThat(PolyhedralBoundedSolidValidationEngine.validateIntermediate(byDefault, false)).isTrue();
         assertThat(BrepMeasures.volume(byDefault)).isCloseTo(expected, within(0.1*expected));
         assertThat(BrepMeasures.volume(coarse)).isCloseTo(expected, within(0.2*expected));
         assertThat(coarse.getPolygonsList().size()).isLessThan(byDefault.getPolygonsList().size());

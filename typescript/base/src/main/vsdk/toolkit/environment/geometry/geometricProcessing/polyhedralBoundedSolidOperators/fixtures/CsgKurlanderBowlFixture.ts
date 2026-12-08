@@ -68,7 +68,7 @@ export class CsgKurlanderBowlFixture {
         let move = new Matrix4x4d();
         move = move.translation(translation);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, move);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -343,7 +343,7 @@ export class CsgKurlanderBowlFixture {
             );
         }
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         CsgKurlanderBowlFixture.printProgressMessage("createAllMotifsUnion: finished");
         return result;
     }
@@ -502,7 +502,7 @@ export class CsgKurlanderBowlFixture {
             PolyhedralBoundedSolidModeler.INTERSECTION,
         );
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         CsgKurlanderBowlFixture.printProgressMessage("Processing Kurlander bowl all motifs: finished");
         return result;
     }

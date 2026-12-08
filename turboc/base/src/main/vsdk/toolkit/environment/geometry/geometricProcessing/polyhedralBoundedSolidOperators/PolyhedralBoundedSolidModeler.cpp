@@ -302,7 +302,7 @@ void PolyhedralBoundedSolidModeler::rotationalSweepExtrudeWireAroundXAxis(
         PolyhedralBoundedSolidTopologyEditing::maximizeFaces(solid);
     }
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
 }
 
 PolyhedralBoundedSolid*
@@ -350,8 +350,7 @@ PolyhedralBoundedSolidModeler::createBrepFromParametricCurve(
     }
 
     closeLoopWithMef(state);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        state.solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(state.solid, FALSE);
     return state.solid;
 }
 

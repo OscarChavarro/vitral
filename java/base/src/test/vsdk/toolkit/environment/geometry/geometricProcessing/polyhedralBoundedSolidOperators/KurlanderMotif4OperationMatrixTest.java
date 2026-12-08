@@ -242,7 +242,7 @@ class KurlanderMotif4OperationMatrixTest
 
         boolean topOK;
         try {
-            topOK = PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+            topOK = PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         }
         catch ( Throwable t ) {
             return OpStatus.INVALID;

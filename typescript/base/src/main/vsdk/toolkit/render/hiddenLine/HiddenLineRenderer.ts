@@ -13,6 +13,7 @@ import { Collections } from "../../../../java/util/Collections.js";
 // VitralSDK classes
 import { VSDK } from "../../common/VSDK.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
 import { Ray } from "../../environment/geometry/element/Ray.js";
 import type { Intersection } from "../../environment/geometry/element/Intersection.js";
 import { Triangle } from "../../environment/geometry/element/Triangle.js";
@@ -288,6 +289,13 @@ export class HiddenLineRenderer extends RenderingElement {
     private static transformToLocal(body: SimpleBody | null, worldPoint: Vector3Dd): Vector3Dd {
         if (body === null) {
             return worldPoint;
+        }
+        if (!body.supportsDecomposedPlacement()) {
+            // An affine placement with a shear: it has no rotation nor scale
+            const forward: Matrix4x4d[] = [new Matrix4x4d()];
+            const inverse: Matrix4x4d[] = [new Matrix4x4d()];
+            body.queryAffinePlacement(forward, inverse);
+            return inverse[0]!.multiply(worldPoint);
         }
 
         const translatedPoint: Vector3Dd = worldPoint.subtract(body.getPosition());

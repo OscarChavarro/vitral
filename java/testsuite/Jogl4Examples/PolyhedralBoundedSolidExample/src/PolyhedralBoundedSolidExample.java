@@ -293,7 +293,7 @@ public class PolyhedralBoundedSolidExample
                     boolean valid = false;
                     try {
                         valid = PolyhedralBoundedSolidValidationEngine
-                            .validateIntermediate(solid);
+                            .validateIntermediate(solid, true);
                     }
                     catch ( Throwable t ) {
                         /* leave valid=false */

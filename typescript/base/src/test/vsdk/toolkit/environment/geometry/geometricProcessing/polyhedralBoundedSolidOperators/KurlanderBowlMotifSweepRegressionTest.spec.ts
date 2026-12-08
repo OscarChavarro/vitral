@@ -120,7 +120,7 @@ describe("KurlanderBowlMotifSweepRegressionTest", () => {
                 } else {
                     let valid = false;
                     try {
-                        valid = PolyhedralBoundedSolidValidationEngine.validateIntermediate(result!);
+                        valid = PolyhedralBoundedSolidValidationEngine.validateIntermediate(result!, false);
                     } catch {
                         /* leave valid=false */
                     }

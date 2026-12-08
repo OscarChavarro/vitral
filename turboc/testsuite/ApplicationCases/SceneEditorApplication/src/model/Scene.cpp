@@ -24,6 +24,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
 #include "vsdk/toolkit/io/geometry/ReaderMitScene.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
@@ -33,6 +34,7 @@
 
 #include "model/Scene.h"
 #include "model/selection/SelectionSet.h"
+#include "model/BodyPlacement.h"
 
 static double toRadians(double degrees)
 {
@@ -355,17 +357,13 @@ void Scene::importMitScene(const File& file)
         }
     }
     scene->clearOwnedElements();
-    ArrayList<SimpleBody*>& bodies = imported.getSimpleBodies();
-    ArrayList<Light*>& lights = imported.getLights();
-    ArrayList<Background*>& backgrounds = imported.getBackgrounds();
-    ArrayList<Camera*>& cameras = imported.getCameras();
-    for ( i = 0; i < bodies.size(); i++ ) scene->getSimpleBodies().add(bodies.get(i));
-    for ( i = 0; i < lights.size(); i++ ) scene->getLights().add(lights.get(i));
-    for ( i = 0; i < backgrounds.size(); i++ ) scene->getBackgrounds().add(backgrounds.get(i));
-    for ( i = 0; i < cameras.size(); i++ ) scene->getCameras().add(cameras.get(i));
-    scene->setActiveCameraIndex(imported.getActiveCameraIndex());
-    scene->setActiveBackgroundIndex(imported.getActiveBackgroundIndex());
-    bodies.clear(); lights.clear(); backgrounds.clear(); cameras.clear();
+    int activeCameraIndex = imported.getActiveCameraIndex();
+    int activeBackgroundIndex = imported.getActiveBackgroundIndex();
+    // With the images and normal maps that textured, bump mapped and cube
+    // map elements reference: `imported` would delete them on return
+    imported.transferOwnedElementsTo(scene);
+    scene->setActiveCameraIndex(activeCameraIndex);
+    scene->setActiveBackgroundIndex(activeBackgroundIndex);
     hiddenBodies.clear();
 
     activeCamera = scene->getActiveCamera();
@@ -392,6 +390,46 @@ void Scene::importMitScene(const File& file)
     optimizeRendererConfigurationForImportedScene();
 }
 
+BOOLEAN Scene::importEnvironment(const File& file,
+                              ArrayList<String>* messages, String* problem)
+{
+    long camerasBefore = scene->getCameras().size();
+    long backgroundsBefore = scene->getBackgrounds().size();
+
+    long bodiesBefore = scene->getSimpleBodies().size();
+    EnvironmentPersistence::importEnvironment(file, scene, messages, problem);
+    if ( !problem->isEmpty() ) {
+        return FALSE;
+    }
+    // VRML shapes come with affine placements: the ones without a shear
+    // get a rotation and a scale, for the gizmos
+    long i;
+    for ( i = bodiesBefore; i < scene->getSimpleBodies().size(); i++ ) {
+        SimpleBody* body = scene->getSimpleBodies().get(i);
+        BodyPlacement::decomposeIfPossible(body);
+        // Show the textures the file brought
+        if ( body->getTexture() != NULL ) {
+            qualityTemplate->setTexture(TRUE);
+        }
+    }
+
+    BOOLEAN withCamera = scene->getCameras().size() > camerasBefore;
+    if ( withCamera ) {
+        // VRML 97, 4.6.10: the first Viewpoint of the file is the bound one
+        scene->setActiveCameraIndex((int)camerasBefore);
+        activeCamera = scene->getActiveCamera();
+    }
+    if ( scene->getBackgrounds().size() > backgroundsBefore ) {
+        // The importer made it the active one
+        importedSceneBackground = TRUE;
+        Background* background = scene->getActiveBackground();
+        if ( background != NULL && background->instanceOf(CubemapBackground::CLASS) ) {
+            ((CubemapBackground*)background)->setCamera(activeCamera);
+        }
+    }
+    return withCamera;
+}
+
 void Scene::optimizeRendererConfigurationForImportedScene()
 {
     BOOLEAN hasTextures = FALSE;
@@ -404,6 +442,11 @@ void Scene::optimizeRendererConfigurationForImportedScene()
     }
     qualityTemplate->setTexture(hasTextures);
     qualityTemplate->setBumpMap(hasNormalMaps);
+    // As RaytracingOfflineExample: Gouraud shading does not perturb the
+    // normals, Phong shading applies the bump maps
+    if ( hasNormalMaps ) {
+        qualityTemplate->setShadingType(RendererConfiguration::SHADING_TYPE_PHONG);
+    }
 }
 
 void Scene::print()
@@ -514,12 +557,14 @@ void Scene::raytrace(RGBImageUncompressed* outViewport, ZBuffer* outDepth,
         File fd("./output.jpg");
 
         System::out.print("Exporting result image to file: ");
+        // The image stays in the viewport when it can not be written: the editor goes on
         if ( !ImagePersistence::exportJPEG(fd, outViewport) ) {
             System::err.println("Error grabando la imagen!!");
-            System::exit(1);
         }
-        System::out.println(" OK!");
-        System::out.println("An image has been created in the file output.jpg");
+        else {
+            System::out.println(" OK!");
+            System::out.println("An image has been created in the file output.jpg");
+        }
     }
 
     //-----------------------------------------------------------------

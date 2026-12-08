@@ -60,7 +60,7 @@ class BooleansFromReferenceObjectPairsTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(actual).isEqualTo(expected);
     }
 
@@ -74,7 +74,7 @@ class BooleansFromReferenceObjectPairsTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(actual).isEqualTo(expected);
     }
 
@@ -89,7 +89,7 @@ class BooleansFromReferenceObjectPairsTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(actual).isEqualTo(expected);
     }
 

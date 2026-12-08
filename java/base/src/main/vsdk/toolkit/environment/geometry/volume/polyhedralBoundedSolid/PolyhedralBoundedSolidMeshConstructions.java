@@ -73,7 +73,7 @@ public class PolyhedralBoundedSolidMeshConstructions
         }
         PolyhedralBoundedSolid solid =
             new _MeshBuilder(positions, faces).build();
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 

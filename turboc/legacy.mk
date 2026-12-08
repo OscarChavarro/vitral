@@ -3,7 +3,7 @@
 # Makefile sets VITRAL_DIR (this folder, relative to it) before including it.
 #
 # Options (on the make command line):
-#   WITH_POSIX_THREADS=1 WITH_JPEG=1 WITH_PNG=1 WITH_FREETYPE=1
+#   WITH_POSIX_THREADS=1 WITH_JPEG=1 WITH_PNG=1 WITH_ZLIB=1 WITH_FREETYPE=1
 # and, also from the environment:
 #   X11_DIR=<prefix>  X11 prefix (default /usr/X11R6)
 #   GL_DIR=<prefix>   prefix of an OpenGL implementation outside the system
@@ -71,6 +71,13 @@ endif
 ifdef WITH_PNG
 DEFINES += -DVITRAL_WITH_PNG
 SYSTEM_LIBS += -lpng -lz
+endif
+# gzip-compressed files (GzipPersistenceElement)
+ifdef WITH_ZLIB
+DEFINES += -DVITRAL_WITH_ZLIB
+ifndef WITH_PNG
+SYSTEM_LIBS += -lz
+endif
 endif
 ifdef WITH_FREETYPE
 DEFINES += -DVITRAL_WITH_FREETYPE -I/usr/include/freetype2

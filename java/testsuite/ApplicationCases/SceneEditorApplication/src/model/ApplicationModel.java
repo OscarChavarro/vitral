@@ -245,6 +245,23 @@ public class ApplicationModel
         return raytracedImage;
     }
 
+    /**
+    Raytraces the full image (Rendering menu, automation services) in
+    `getRaytracedImage` as the selected viewport shows the scene: with its
+    camera and its renderer configuration. Drawing a viewport leaves its
+    camera as the scene's active one, so the image does not depend on the
+    viewport drawn last.
+    */
+    public void raytraceImage()
+    {
+        Viewport viewport = getDrawingArea().getViewportSet().getSelectedViewport();
+        if ( viewport != null ) {
+            scene.activeCamera = viewport.getActiveCamera();
+            scene.qualityTemplate.clone(viewport.getRendererConfiguration());
+        }
+        scene.raytrace(raytracedImage);
+    }
+
     public void setRaytracedImage(RGBImageUncompressed raytracedImage)
     {
         this.raytracedImage = raytracedImage;

@@ -19,6 +19,7 @@ export { ImagePersistence } from "./vsdk/toolkit/io/image/ImagePersistence.js";
 export { FilePersistenceElement } from "./vsdk/toolkit/io/FilePersistenceElement.js";
 export { FileLocator } from "./vsdk/toolkit/io/FileLocator.js";
 export { EnvironmentPersistence } from "./vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
+export { GzipPersistenceElement } from "./vsdk/toolkit/io/GzipPersistenceElement.js";
 export { ReaderObj } from "./vsdk/toolkit/io/geometry/ReaderObj.js";
 export { ReaderPly } from "./vsdk/toolkit/io/geometry/ReaderPly.js";
 export { createNodeParallelHiddenLineWorker } from "./vsdk/toolkit/render/hiddenLine/NodeParallelHiddenLineWorkers.js";
@@ -33,7 +34,7 @@ export { ImagePersistenceTarga } from "./vsdk/toolkit/io/image/ImagePersistenceT
 export { ReaderGts } from "./vsdk/toolkit/io/geometry/ReaderGts.js";
 export { ReaderVtk } from "./vsdk/toolkit/io/geometry/ReaderVtk.js";
 export { ReaderBinNeedForSpeed } from "./vsdk/toolkit/io/geometry/ReaderBinNeedForSpeed.js";
-export { ReaderVrml } from "./vsdk/toolkit/io/geometry/ReaderVrml.js";
+export { WrlFileResourceProvider } from "./vsdk/toolkit/io/geometry/WrlFileResourceProvider.js";
 export { GZIPInputStream } from "./java/util/zip/GZIPInputStream.js";
 export { ReaderAse } from "./vsdk/toolkit/io/geometry/ReaderAse.js";
 export { Reader3ds } from "./vsdk/toolkit/io/geometry/Reader3ds.js";

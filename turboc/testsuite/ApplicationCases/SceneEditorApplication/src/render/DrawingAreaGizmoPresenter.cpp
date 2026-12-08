@@ -9,6 +9,7 @@
 #include "model/InteractionMode.h"
 #include "model/selection/SceneSelectionEditor.h"
 #include "render/DrawingAreaGizmoPresenter.h"
+#include "model/BodyPlacement.h"
 
 DrawingAreaGizmoPresenter::DrawingAreaGizmoPresenter(
     DrawingArea* drawingArea, SceneSelectionEditor* selectionEditor,
@@ -77,7 +78,7 @@ DrawingAreaGizmoPresenter::prepareForView(Camera* camera)
     else if ( mode == InteractionMode::SCALE && selectedBody != NULL ) {
         scaleGizmo->setTransformationMatrix(
             SceneSelectionEditor::createRotationGizmoMatrix(selectedBody));
-        scaleGizmo->setScale(selectedBody->getScale());
+        scaleGizmo->setScale(BodyPlacement::editableScale(selectedBody));
         inputGizmo = scaleGizmo->getInputGizmo();
         return GizmoKind::SCALE;
     }

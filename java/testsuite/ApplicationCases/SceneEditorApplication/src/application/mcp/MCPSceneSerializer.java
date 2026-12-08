@@ -37,6 +37,7 @@ import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.SimpleBody;
 
 import model.Scene;
+import model.BodyPlacement;
 
 /**
 Presents the bodies and lights of the scene as JSON, for the tools
@@ -120,10 +121,28 @@ class MCPSceneSerializer
             .append(geometry == null ? "null" : geometry.getClass().getSimpleName())
             .append('"')
             .append(",\"hidden\":").append(scene.isHidden(body))
-            .append(",\"position\":").append(MCPJson.vector(body.getPosition()))
-            .append(",\"scale\":").append(MCPJson.vector(body.getScale()))
-            .append(",\"rotation\":");
-        appendRotation(sb, body.getRotation());
+            .append(",\"position\":").append(MCPJson.vector(body.getPosition()));
+        if ( BodyPlacement.isEditable(body) ) {
+            sb.append(",\"scale\":").append(MCPJson.vector(body.getScale()))
+                .append(",\"rotation\":");
+            appendRotation(sb, body.getRotation());
+        }
+        else {
+            // A sheared placement: its linear part, by rows
+            Matrix4x4d forward = body.getAffinePlacement();
+            sb.append(",\"affine\":[");
+            for ( int row = 0; row < 3; row++ ) {
+                sb.append(row > 0 ? ",[" : "[");
+                for ( int col = 0; col < 3; col++ ) {
+                    if ( col > 0 ) {
+                        sb.append(',');
+                    }
+                    sb.append(forward.get(row, col));
+                }
+                sb.append(']');
+            }
+            sb.append(']');
+        }
         // Kept for the clients of the first version of scene.describe
         if ( geometry instanceof Sphere ) {
             sb.append(",\"radius\":").append(((Sphere)geometry).getRadius());

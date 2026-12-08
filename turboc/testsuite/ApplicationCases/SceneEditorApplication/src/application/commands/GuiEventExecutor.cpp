@@ -148,9 +148,28 @@ CommandResult GuiEventExecutor::executeModelCommand(
     return CommandResult::DONE;
 }
 
-BOOLEAN GuiEventExecutor::importObjects(const File& file)
+String GuiEventExecutor::importSummary(const File& file,
+    const ArrayList<String>& warnings)
+{
+    if ( warnings.size() == 0 ) {
+        return file.getName() + " imported";
+    }
+    // The warnings start with the name of the file
+    const char* count = " warnings, the first: ";
+    if ( warnings.size() == 1 ) {
+        count = " warning: ";
+    }
+    return String("Imported with ") +
+        String::valueOf((long)warnings.size()) + count + warnings.get(0);
+}
+
+BOOLEAN GuiEventExecutor::importObjects(const File& file,
+                                     ArrayList<String>* messages)
 {
     if ( !file.canRead() ) {
+        if ( messages != NULL ) {
+            messages->add(file.getName() + " can not be read");
+        }
         return FALSE;
     }
     if ( FileSuffixFilter::getSuffix(file.getName()).equals("ray") ) {
@@ -162,15 +181,40 @@ BOOLEAN GuiEventExecutor::importObjects(const File& file)
     }
     SceneHistory* history = model->getEditHistory()->getSceneHistory();
 
+    ArrayList<String> warnings;
+    String problem;
+    BOOLEAN withCamera = FALSE;
     history->begin();
     try {
-        EnvironmentPersistence::importEnvironment(file, scene()->scene);
+        withCamera = scene()->importEnvironment(file, &warnings, &problem);
     }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( ... ) {
         history->end(String("Import of ") + file.getName(), FALSE);
         throw;
     }
+#endif
     history->end(String("Import of ") + file.getName(), FALSE);
+    if ( !problem.isEmpty() ) {
+        // The scene is as it was: nothing was recorded (where Java and the
+        // C++ port catch an IOException)
+        presenter->showStatusMessage(problem);
+        if ( messages != NULL ) {
+            messages->add(problem);
+        }
+        return FALSE;
+    }
+    if ( withCamera ) {
+        model->useImportedSceneCameraInViewports();
+    }
+    long i;
+    for ( i = 0; i < warnings.size(); i++ ) {
+        Logger::reportMessage("GuiEventExecutor", Logger::WARNING, "importObjects", warnings.get(i));
+        if ( messages != NULL ) {
+            messages->add(warnings.get(i));
+        }
+    }
+    presenter->showStatusMessage(importSummary(file, warnings));
     return TRUE;
 }
 

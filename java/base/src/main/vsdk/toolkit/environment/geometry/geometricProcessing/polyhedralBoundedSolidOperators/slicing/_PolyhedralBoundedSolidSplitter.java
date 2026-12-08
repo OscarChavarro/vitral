@@ -788,10 +788,10 @@ public class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         fixNullFaces(ctx.facesToFixBelow);
         cleanup(first);
         resolvePinchedLoops(first);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(first);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(first, false);
         cleanup(second);
         resolvePinchedLoops(second);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(second);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(second, false);
         if ( sideOf(first, inSplittingPlane) < 0 ||
              sideOf(second, inSplittingPlane) > 0 ) {
             PolyhedralBoundedSolid swap = first;
@@ -950,7 +950,7 @@ public class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             movefac(piece.getPolygonsList().get(0), shell);
             cleanup(shell);
             updateMaximumIds(shell);
-            PolyhedralBoundedSolidValidationEngine.validateIntermediate(shell);
+            PolyhedralBoundedSolidValidationEngine.validateIntermediate(shell, false);
             shells.add(shell);
         }
         return shells;
@@ -1127,7 +1127,7 @@ public class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         //-----------------------------------------------------------------
         setNumericContext(PolyhedralBoundedSolidNumericPolicy.forSolid(inSolid));
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(inSolid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(inSolid, false);
         work = null;
         if ( straddles(inSolid, inSplittingPlane) ) {
             work = PolyhedralBoundedSolidStructuralCopy.copy(inSolid);

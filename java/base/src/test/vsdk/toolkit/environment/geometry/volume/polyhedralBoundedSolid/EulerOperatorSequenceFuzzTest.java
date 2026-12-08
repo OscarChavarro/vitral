@@ -138,7 +138,7 @@ class EulerOperatorSequenceFuzzTest
             PolyhedralBoundedSolidTopologySummary.from(solid);
 
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).as(label + " valid").isTrue();
+            .validateIntermediate(solid, false)).as(label + " valid").isTrue();
         assertThat(now.getAdjustedEulerCharacteristic())
             .as(label + " Euler-Poincare characteristic")
             .isEqualTo(before.getAdjustedEulerCharacteristic());

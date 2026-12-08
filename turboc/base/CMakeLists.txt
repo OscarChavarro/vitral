@@ -19,6 +19,7 @@ set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/build")
 # Optional image format support
 option(WITH_JPEG "Enable JPEG image format support" ON)
 option(WITH_PNG "Enable PNG image format support" ON)
+option(WITH_ZLIB "Enable reading gzip-compressed files (GzipPersistenceElement)" ON)
 option(WITH_FREETYPE "Enable TrueType font reading through FreeType 2" OFF)
 option(WITH_POSIX_THREADS "Enable POSIX thread based java.util.concurrent emulation" ON)
 
@@ -38,6 +39,14 @@ if(WITH_PNG)
     endif(NOT PNG_FOUND)
 endif(WITH_PNG)
 
+if(WITH_ZLIB)
+    find_package(ZLIB)
+    if(NOT ZLIB_FOUND)
+        message("zlib library not found. gzip support will be disabled.")
+        set(WITH_ZLIB OFF)
+    endif(NOT ZLIB_FOUND)
+endif(WITH_ZLIB)
+
 if(WITH_FREETYPE)
     find_path(FREETYPE_INCLUDE_DIR ft2build.h /usr/include/freetype2 /usr/local/include/freetype2)
     find_library(FREETYPE_LIBRARY freetype)
@@ -52,6 +61,7 @@ endif(WITH_FREETYPE)
 message(STATUS "Vitral C++98 Base Configuration:")
 message(STATUS "  JPEG Support: ${WITH_JPEG}")
 message(STATUS "  PNG Support:  ${WITH_PNG}")
+message(STATUS "  gzip Support: ${WITH_ZLIB}")
 message(STATUS "  FreeType Support: ${WITH_FREETYPE}")
 message(STATUS "  POSIX Threads: ${WITH_POSIX_THREADS}")
 
@@ -196,6 +206,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/SimpleBody.cpp
     src/main/vsdk/toolkit/processing/StopWatch.cpp
     src/main/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/_RayPickIntervals.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/_RayPickVolumes.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Ray.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayHit.cpp
     src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
@@ -211,6 +223,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/element/Vertex2D.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/Curve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/PolylineSet.cpp
     src/main/vsdk/toolkit/environment/geometry/Geometry.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/Surface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/HalfSpace.cpp
@@ -219,6 +232,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/surface/Md2Mesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/_ParametricBiCubicPatchIntersector.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/ElevationGridSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/ExtrusionSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/PolygonalSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/PolygonMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.cpp
@@ -399,6 +416,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/MonitoredPersistenceElement.cpp
     src/main/vsdk/toolkit/io/RingBufferPersistenceEventSink.cpp
     src/main/vsdk/toolkit/io/FileLocator.cpp
+    src/main/vsdk/toolkit/io/GzipPersistenceElement.cpp
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp
     src/main/vsdk/toolkit/io/wrapper/PipeInputStream.cpp
     src/main/vsdk/toolkit/io/wrapper/PipeOutputStream.cpp
@@ -595,6 +613,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BoundingVolumeHierarchy.cpp
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/PreRayHitElement.cpp
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.cpp
+    src/main/vsdk/toolkit/environment/geometry/point/PointCloud.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/BlobComponent.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/BlobSolid.cpp
@@ -606,6 +625,34 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/ReaderAltimetry.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderMitQuadGroup.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeExporter.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeImporter.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlParser.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/PersistenceWrl.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/ReaderWrl.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WriterWrl.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlCameraMapping.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlDocument.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlExportConfiguration.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldType.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldValue.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNode.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNodeField.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNodeType.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlPrototype.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlPrototypeExpander.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlResourceProvider.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlRoute.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlSceneExporter.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlStatement.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.cpp
+    src/main/vsdk/toolkit/io/geometry/WrlFileResourceProvider.cpp
     src/main/vsdk/toolkit/processing/BezierPatchTessellator.cpp
     src/main/vsdk/toolkit/processing/SolidBoundaryTessellationReport.cpp
     src/main/vsdk/toolkit/processing/SolidBoundaryTessellator.cpp
@@ -668,6 +715,11 @@ if(WITH_PNG)
     add_definitions(-DVITRAL_WITH_PNG)
 endif(WITH_PNG)
 
+if(WITH_ZLIB)
+    include_directories(${ZLIB_INCLUDE_DIRS})
+    add_definitions(-DVITRAL_WITH_ZLIB)
+endif(WITH_ZLIB)
+
 if(WITH_FREETYPE)
     include_directories(${FREETYPE_INCLUDE_DIR})
     add_definitions(-DVITRAL_WITH_FREETYPE)
@@ -688,6 +740,10 @@ endif(WITH_JPEG)
 if(WITH_PNG)
     target_link_libraries(vitral_base ${PNG_LIBRARIES})
 endif(WITH_PNG)
+
+if(WITH_ZLIB)
+    target_link_libraries(vitral_base ${ZLIB_LIBRARIES})
+endif(WITH_ZLIB)
 
 if(WITH_FREETYPE)
     target_link_libraries(vitral_base ${FREETYPE_LIBRARY})

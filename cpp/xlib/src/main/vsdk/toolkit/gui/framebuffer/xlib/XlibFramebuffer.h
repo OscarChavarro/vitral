@@ -6,6 +6,7 @@
 #include <X11/Xutil.h>
 #include <stdint.h>
 #include "vsdk/toolkit/gui/framebuffer/Framebuffer.h"
+#include "vsdk/toolkit/gui/framebuffer/xlib/XlibSharedImage.h"
 
 // Framebuffer on one top-level X11 window, drawn with Xlib only (no toolkit): XDrawPoint(), XDrawLine(),
 // XFillRectangle(), XDrawRectangle(), XFillPolygon(), XPutImage() and XDrawString() with a core fixed width font
@@ -18,6 +19,10 @@
 // Native pixel values are X pixel values. They are read from, and written to, a client side copy of the back buffer
 // (one XGetImage() per use instead of one round trip per pixel), which is sent back with XPutImage() before
 // the next drawing operation.
+//
+// When the display offers a usable MIT-SHM extension (a local server), the client side copy and the images sent with
+// putImage() live in shared memory segments (see XlibSharedImage): the server reads and writes their pixels in its
+// own memory, instead of receiving or sending them through the connection.
 //
 // Colors: TrueColor and DirectColor visuals get exact colors from their masks; other visuals with more than one
 // bit get the colors allocated with XAllocColor() on first use (the nearest one when the colormap is full);
@@ -45,6 +50,11 @@ public:
     Display *getDisplay() const { return display; }
     Window getWindow() const { return window; }
     const char *getFontName() const { return fontName; }
+    // Whether open() may use the MIT-SHM extension (true by default); it takes effect on the next open().
+    void setSharedMemoryAllowed(bool allowed) { sharedMemoryAllowed = allowed; }
+    bool isSharedMemoryAllowed() const { return sharedMemoryAllowed; }
+    // Whether the images go through MIT-SHM shared memory: allowed, and usable on the display that is open.
+    bool isUsingSharedMemory() const { return sharedMemory; }
     // The pixel value for a 0xRRGGBB color.
     unsigned long native(uint32_t color);
 
@@ -106,10 +116,14 @@ private:
     int drawing;
     bool mapped;
     java::TreeMap<uint32_t, unsigned long> allocated;
+    bool sharedMemoryAllowed;
+    bool sharedMemory;
     // The client side copy of the back buffer: valid when it matches the back buffer once the pending rectangle
     // of pixels written to it is sent.
-    mutable XImage *mirror;
+    mutable XlibSharedImage mirror;
     mutable bool mirrorValid;
+    // An image of the window's size for putImage() through shared memory.
+    XlibSharedImage staging;
     int pendingLeft;
     int pendingTop;
     int pendingRight;
@@ -129,6 +143,10 @@ private:
     void damageAll() { damage(0, 0, surfaceWidth, surfaceHeight); }
     bool fetchMirror() const;
     void sendPending();
+    // Whether the image has TrueColor pixels of 32 bits with 8 bit channels 0xRRGGBB in the byte order of this
+    // machine: the native value of a color is then the color itself.
+    bool isDirect(const XImage *image) const;
+    void fillImage(XImage *image, int width, int height, const uint32_t *rgb);
     uint32_t rgbOf(unsigned long value) const;
     static int channelShift(unsigned long mask);
     static unsigned long channel(uint32_t value, unsigned long mask);

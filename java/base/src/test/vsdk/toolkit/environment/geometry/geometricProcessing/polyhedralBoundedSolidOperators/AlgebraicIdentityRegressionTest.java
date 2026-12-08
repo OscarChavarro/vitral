@@ -68,11 +68,11 @@ class AlgebraicIdentityRegressionTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(union)).isTrue();
+            .validateIntermediate(union, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(inter)).isTrue();
+            .validateIntermediate(inter, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(diff)).isTrue();
+            .validateIntermediate(diff, false)).isTrue();
 
         assertThat(boundingBoxMatches(union, baselineMinMax))
             .as("A∪A bounding box must match A")
@@ -181,9 +181,9 @@ class AlgebraicIdentityRegressionTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(firstAbsorption)).isTrue();
+            .validateIntermediate(firstAbsorption, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(secondAbsorption)).isTrue();
+            .validateIntermediate(secondAbsorption, false)).isTrue();
         assertThat(boundingBoxMatches(firstAbsorption, baselineMinMax))
             .as("A ∪ (A ∩ B) bbox must match A")
             .isTrue();

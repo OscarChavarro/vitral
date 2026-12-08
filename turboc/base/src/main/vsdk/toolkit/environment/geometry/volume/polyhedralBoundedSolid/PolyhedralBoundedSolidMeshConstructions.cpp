@@ -88,7 +88,7 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidMeshConstructions::createFromPolyg
         _MeshBuilder builder(positions, faces);
         solid = builder.build();
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
     return solid;
 }
 

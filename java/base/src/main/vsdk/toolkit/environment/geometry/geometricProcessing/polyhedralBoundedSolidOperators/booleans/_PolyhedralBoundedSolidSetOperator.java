@@ -132,14 +132,14 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         PolyhedralBoundedSolid res,
         boolean maximizeResultFaces)
     {
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res, false);
         PolyhedralBoundedSolidTopologyEditing.compactIds(res);
         if ( maximizeResultFaces ) {
             PolyhedralBoundedSolidTopologyEditing.maximizeFaces(res);
             _PolyhedralBoundedSolidSetFinisher.triangulateNonPlanarFaces(res);
             PolyhedralBoundedSolidTopologyEditing.compactIds(res);
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res, false);
     }
 
     /**

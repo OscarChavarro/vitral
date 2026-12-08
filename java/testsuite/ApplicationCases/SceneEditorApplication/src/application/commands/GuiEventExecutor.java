@@ -4,6 +4,8 @@ package application.commands;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileReader;
+import java.io.IOException;
+import java.util.ArrayList;
 
 // VSDK classes
 import vsdk.toolkit.common.VSDK;
@@ -184,18 +186,33 @@ public class GuiEventExecutor extends CommandListener
     /**
     Adds the objects of a file to the scene, or replaces it with a complete
     MIT raytracing scene for `.ray` files. Of a MD2 animated model, the first
-    key frame is added, as a triangle mesh.
-    @param file 3ds, vtk, gts, obj, ply, md2 or MIT .ray file
-    @throws Exception if the file can not be read
+    key frame is added, as a triangle mesh. The status bar then tells how it
+    went: the number of warnings and the first one, or the error. A file with
+    an error leaves the scene as it was.
+    @param file 3ds, vtk, gts, obj, ply, md2, VRML 97 (`.wrl`, `.wrl.gz`) or
+    MIT .ray file
+    @param messages when not null, receives the warnings, or the error,
+    one per text (VRML: each with its line)
+    @return false if the file can not be read or has an error
+    @throws Exception on a failure that is not a reading error of the file
     */
-    public void importObjects(File file) throws Exception
+    public boolean importObjects(File file, ArrayList<String> messages)
+        throws Exception
     {
+        if ( !file.canRead() ) {
+            if ( messages != null ) {
+                messages.add(file.getName() + " can not be read");
+            }
+            return false;
+        }
         if ( "ray".equals(FileSuffixFilter.getSuffix(file.getName())) ) {
             importMitScene(file);
-            return;
+            return true;
         }
 
         SceneHistory history = model.getEditHistory().getSceneHistory();
+        ArrayList<String> warnings = new ArrayList<String>();
+        boolean withCamera = false;
 
         history.begin();
         try {
@@ -203,12 +220,57 @@ public class GuiEventExecutor extends CommandListener
                 importMd2FirstFrame(file);
             }
             else {
-                EnvironmentPersistence.importEnvironment(file, scene().scene);
+                withCamera = scene().importEnvironment(file, warnings);
             }
         }
-        finally {
+        catch ( IOException e ) {
+            // The scene is as it was: nothing to record
             history.end("Import of " + file.getName(), false);
+            presenter.showStatusMessage(e.getMessage());
+            if ( messages != null ) {
+                messages.add(e.getMessage());
+            }
+            return false;
         }
+        catch ( Exception e ) {
+            history.end("Import of " + file.getName(), false);
+            throw e;
+        }
+        history.end("Import of " + file.getName(), false);
+        if ( withCamera ) {
+            model.useImportedSceneCameraInViewports();
+        }
+        for ( int i = 0; i < warnings.size(); i++ ) {
+            Logger.reportMessage(this, VSDK.WARNING, "importObjects", warnings.get(i));
+            if ( messages != null ) {
+                messages.add(warnings.get(i));
+            }
+        }
+        presenter.showStatusMessage(importSummary(file, warnings));
+        return true;
+    }
+
+    /**
+    As `importObjects(file, messages)`, without the messages
+    */
+    public boolean importObjects(File file) throws Exception
+    {
+        return importObjects(file, null);
+    }
+
+    /**
+    @return the status bar text after reading a file: that it was read, or
+    how many warnings it gave and the first one
+    */
+    public static String importSummary(File file, ArrayList<String> warnings)
+    {
+        if ( warnings.isEmpty() ) {
+            return file.getName() + " imported";
+        }
+        // The warnings start with the name of the file
+        return "Imported with " + warnings.size() +
+            (warnings.size() == 1 ? " warning: " : " warnings, the first: ") +
+            warnings.get(0);
     }
 
     private void importMd2FirstFrame(File file) throws Exception

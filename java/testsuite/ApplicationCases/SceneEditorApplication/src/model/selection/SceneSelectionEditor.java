@@ -8,6 +8,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import model.Scene;
+import model.BodyPlacement;
 
 
 /**
@@ -74,7 +75,7 @@ public class SceneSelectionEditor
     */
     public static Matrix4x4d createRotationGizmoMatrix(SimpleBody body)
     {
-        return new Matrix4x4d(body.getRotation()).withTranslation(body.getPosition());
+        return new Matrix4x4d(BodyPlacement.editableRotation(body)).withTranslation(body.getPosition());
     }
 
     /**

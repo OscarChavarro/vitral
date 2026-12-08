@@ -69,7 +69,7 @@ them with the Delete key and hides or shows them from its context menu.
 ## X11 framebuffer variant
 
 ```sh
-./runX11framebuffer.sh [-display name] [-geometry WxH+X+Y] [-fn font] [english|spanish]
+./runX11framebuffer.sh [-display name] [-geometry WxH+X+Y] [-fn font] [-noshm] [english|spanish]
 ```
 
 The `x11_framebuffer` variant runs the editor on the framebuffer GUI of the
@@ -80,7 +80,12 @@ polygons and a core font on one X11 window, using Xlib only (the backend is
 in `cpp/xlib`). Without `-geometry` the window is maximized (the largest
 window the desktop allows, not full screen). The font is `10x20` unless
 `-fn` names another one, and the language comes from the argument or the
-`SCENE_EDITOR_GUI_LANGUAGE` variable.
+`SCENE_EDITOR_GUI_LANGUAGE` variable. On startup it reports whether the
+display offers the MIT-SHM extension: on a local display the viewport
+images and the window reads behind translucent gizmos then go through
+shared memory instead of the X connection, an order of magnitude faster
+on large windows; `-noshm` turns it off (for comparisons, or for servers
+that advertise it but cannot use it).
 
 The viewports are rendered in CPU (hidden lines, raytracing or hidden
 surfaces chosen from the menu of the viewport title); there is no OpenGL.

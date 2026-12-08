@@ -103,7 +103,7 @@ class StepReaderTest
                 assertThat(back.getMaxFaceId())
                     .isEqualTo(back.getPolygonsList().size());
                 assertThat(PolyhedralBoundedSolidValidationEngine
-                    .validateIntermediate(back)).isTrue();
+                    .validateIntermediate(back, false)).isTrue();
             }
         }
     }
@@ -152,7 +152,7 @@ class StepReaderTest
                     .position);
         }
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(back)).isTrue();
+            .validateIntermediate(back, false)).isTrue();
     }
 
     @Test

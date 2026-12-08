@@ -76,7 +76,7 @@ class ValidationDoesNotModifyTest
         String broken = snapshot(solid);
 
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid)).isFalse();
+            .validateIntermediate(solid, false)).isFalse();
         assertThat(PolyhedralBoundedSolidValidationEngine.validateStrict(
             solid, new StringBuilder())).isFalse();
         assertThat(vertex.emanatingHalfEdge).isNull();
@@ -141,7 +141,7 @@ class ValidationDoesNotModifyTest
         String before = snapshot(solid);
         String otherBefore = snapshot(other);
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         assertThat(snapshot(solid)).as(name + " validateIntermediate")
             .isEqualTo(before);
         PolyhedralBoundedSolidValidationEngine.validateStrict(solid);

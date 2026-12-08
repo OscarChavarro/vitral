@@ -99,7 +99,7 @@ public class StepReader extends FilePersistenceElement {
 
         PolyhedralBoundedSolid solid = _StepSolidBuilder.build(entities);
 
-        if ( !PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid) ) {
+        if ( !PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false) ) {
             Logger.reportMessage(null, VSDK.WARNING, "StepReader.readSolid",
                 "The reconstructed solid failed validateIntermediate. "
                 + "The source STEP file may not satisfy manifold assumptions.");

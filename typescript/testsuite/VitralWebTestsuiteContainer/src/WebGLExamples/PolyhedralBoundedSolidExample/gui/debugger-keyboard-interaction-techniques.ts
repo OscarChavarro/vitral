@@ -113,7 +113,7 @@ export class DebuggerKeyboardInteractionTechniques {
       // Console print
       case 'KEY_I': {
         DebuggerKeyboardInteractionTechniques.printSolidForCurrentFaceSelection(model);
-        if (PolyhedralBoundedSolidValidationEngine.validateIntermediate(model.getSolid()!)) {
+        if (PolyhedralBoundedSolidValidationEngine.validateIntermediate(model.getSolid()!, true)) {
           console.log('SOLID MODEL IS VALID!');
         } else {
           console.log('SOLID MODEL IS INVALID!');

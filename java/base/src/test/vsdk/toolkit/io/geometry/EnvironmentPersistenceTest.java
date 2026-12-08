@@ -2,14 +2,24 @@ package vsdk.toolkit.io.geometry;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.zip.GZIPOutputStream;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
+import vsdk.toolkit.environment.background.CubemapBackground;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
+import vsdk.toolkit.environment.geometry.volume.Sphere;
 import vsdk.toolkit.environment.scene.SimpleScene;
+import vsdk.toolkit.io.image.ImagePersistence;
+import vsdk.toolkit.media.Image;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.removeFile;
@@ -62,6 +72,35 @@ class EnvironmentPersistenceTest
             removeFile(path);
         }
         return scene;
+    }
+
+    /**
+    Whether this build decodes the image (C++ port note: there VITRAL_WITH_PNG
+    and VITRAL_WITH_JPEG tell; in Java, the PNG and JPEG readers are in the awt
+    module, found only when it is on the class path)
+    */
+    private static boolean decodes(String path)
+    {
+        try {
+            return ImagePersistence.importRGBA(new File(path)) != null;
+        }
+        catch ( Exception e ) {
+            return false;
+        }
+    }
+
+    /**
+    A JPEG image of the folder, for `decodes`; the folder itself when it has none
+    */
+    private static String firstJpegOf(String folder)
+    {
+        String[] names = new File(folder).list();
+        for ( int i = 0; names != null && i < names.length; i++ ) {
+            if ( names[i].toLowerCase().endsWith(".jpg") ) {
+                return folder + "/" + names[i];
+            }
+        }
+        return folder;
     }
 
     private static int trianglesOf(SimpleScene scene)
@@ -143,6 +182,155 @@ class EnvironmentPersistenceTest
         SimpleScene scene = importFile(path);
 
         // Assert
+        assertThat(scene.getSimpleBodies()).isEmpty();
+    }
+
+    @Test
+    void given_vrmlFileWithAnImageTexture_when_importing_then_readsTheImageBesideIt()
+        throws Exception
+    {
+        // 1. Arrange: etc/vrml/earth.wrl names ../textures/miniearth.png
+        File file = new File(vitralRepositoryRoot() + "/etc/vrml/earth.wrl");
+        SimpleScene scene = new SimpleScene();
+
+        // Action
+        EnvironmentPersistence.importEnvironment(file, scene);
+
+        // Assert
+        assertThat(scene.getSimpleBodies()).hasSize(1);
+        assertThat(scene.getSimpleBodies().get(0).getGeometry()).isInstanceOf(Sphere.class);
+        if ( decodes(vitralRepositoryRoot() + "/etc/textures/miniearth.png") ) {
+            Image texture = scene.getSimpleBodies().get(0).getTexture();
+            assertThat(texture).isNotNull();
+            assertThat(texture.getXSize()).isGreaterThan(0);
+            assertThat(texture.getYSize()).isGreaterThan(0);
+        }
+    }
+
+    @Test
+    void given_vrmlFileWithAPanorama_when_importing_then_makesACubemapOfTheJpegImages()
+        throws Exception
+    {
+        // 1. Arrange: etc/vrml/lightsAndBackground.wrl names the six faces of ../cubemaps/dorise1
+        Assumptions.assumeTrue(decodes(firstJpegOf(vitralRepositoryRoot() + "/etc/cubemaps/dorise1")),
+            "no JPEG reader: the awt module is not on the class path");
+        File file = new File(vitralRepositoryRoot() + "/etc/vrml/lightsAndBackground.wrl");
+        SimpleScene scene = new SimpleScene();
+
+        // Action
+        EnvironmentPersistence.importEnvironment(file, scene);
+
+        // Assert
+        assertThat(scene.getActiveBackground()).isInstanceOf(CubemapBackground.class);
+        CubemapBackground cubemap = (CubemapBackground)scene.getActiveBackground();
+        for ( int i = 0; i < 6; i++ ) {
+            assertThat(cubemap.getImages()[i]).isNotNull();
+            assertThat(cubemap.getImages()[i].getXSize()).isGreaterThan(0);
+        }
+    }
+
+    @Test
+    void given_vrmlFileWithAnError_when_importing_then_throwsWithItsLineAndLeavesTheSceneAsItWas()
+        throws Exception
+    {
+        // 1. Arrange: a scene with one body; errors/unknownNode.wrl has an error on line 3
+        SimpleScene scene = new SimpleScene();
+        EnvironmentPersistence.importEnvironment(
+            new File(vitralRepositoryRoot() + "/etc/vrml/earthPixel.wrl"), scene);
+        assertThat(scene.getSimpleBodies()).hasSize(1);
+        ArrayList<String> messages = new ArrayList<String>();
+        String problem = "";
+
+        // Action
+        try {
+            EnvironmentPersistence.importEnvironment(
+                new File(vitralRepositoryRoot() + "/etc/vrml/errors/unknownNode.wrl"), scene, messages);
+        }
+        catch ( IOException e ) {
+            problem = e.getMessage();
+        }
+
+        // Assert
+        assertThat(problem).contains("line 3: error: unknown node type Teapot");
+        assertThat(scene.getSimpleBodies()).hasSize(1);
+    }
+
+    @Test
+    void given_vrmlFileWithWarnings_when_importingWithMessages_then_givesThemWithTheirLines()
+        throws Exception
+    {
+        // 1. Arrange: grouping.wrl inlines doesNotExist.wrl on line 80
+        SimpleScene scene = new SimpleScene();
+        ArrayList<String> messages = new ArrayList<String>();
+
+        // Action
+        EnvironmentPersistence.importEnvironment(
+            new File(vitralRepositoryRoot() + "/etc/vrml/grouping.wrl"), scene, messages);
+
+        // Assert
+        assertThat(messages).isNotEmpty();
+        boolean missingInline = false;
+        for ( int i = 0; i < messages.size(); i++ ) {
+            assertThat(messages.get(i)).startsWith("grouping.wrl: line ");
+            missingInline = missingInline || messages.get(i).contains("line 80: warning:");
+        }
+        assertThat(missingInline).isTrue();
+        assertThat(scene.getSimpleBodies()).isNotEmpty();
+    }
+
+    @Test
+    void given_gzipCompressedVrmlFile_when_importing_then_readsTheSameSceneAsThePlainOne()
+        throws Exception
+    {
+        // 1. Arrange
+        SimpleScene plain = new SimpleScene();
+        SimpleScene compressed = new SimpleScene();
+        ArrayList<String> plainMessages = new ArrayList<String>();
+        ArrayList<String> compressedMessages = new ArrayList<String>();
+
+        // Action
+        EnvironmentPersistence.importEnvironment(
+            new File(vitralRepositoryRoot() + "/etc/vrml/earth.wrl"), plain, plainMessages);
+        EnvironmentPersistence.importEnvironment(
+            new File(vitralRepositoryRoot() + "/etc/vrml/earth.wrl.gz"), compressed, compressedMessages);
+
+        // Assert
+        assertThat(compressed.getSimpleBodies()).hasSize(1);
+        assertThat(compressed.getSimpleBodies().get(0).getGeometry()).isInstanceOf(Sphere.class);
+        Sphere sphere = (Sphere)compressed.getSimpleBodies().get(0).getGeometry();
+        assertThat(sphere.getRadius()).isEqualTo(6.371);
+        assertThat(compressed.getCameras().size()).isEqualTo(plain.getCameras().size());
+        assertThat(compressed.getLights().size()).isEqualTo(plain.getLights().size());
+        assertThat(compressedMessages.size()).isEqualTo(plainMessages.size());
+        if ( decodes(vitralRepositoryRoot() + "/etc/textures/miniearth.png") ) {
+            assertThat(compressed.getSimpleBodies().get(0).getTexture()).isNotNull();
+        }
+    }
+
+    @Test
+    void given_truncatedGzipVrmlFile_when_importing_then_throwsAndLeavesTheSceneAsItWas()
+        throws Exception
+    {
+        // 1. Arrange: the first half of earth.wrl.gz
+        byte[] bytes = Files.readAllBytes(Paths.get(vitralRepositoryRoot() + "/etc/vrml/earth.wrl.gz"));
+        String path = path("truncated.wrl.gz");
+        Files.write(Paths.get(path), Arrays.copyOf(bytes, bytes.length / 2));
+        SimpleScene scene = new SimpleScene();
+        String problem = "";
+
+        // Action
+        try {
+            EnvironmentPersistence.importEnvironment(new File(path), scene, null);
+        }
+        catch ( IOException e ) {
+            problem = e.getMessage();
+        }
+        finally {
+            removeFile(path);
+        }
+
+        // Assert
+        assertThat(problem).contains("gzip");
         assertThat(scene.getSimpleBodies()).isEmpty();
     }
 }

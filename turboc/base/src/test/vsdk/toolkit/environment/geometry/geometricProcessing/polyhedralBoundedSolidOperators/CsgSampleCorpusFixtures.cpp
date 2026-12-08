@@ -47,8 +47,8 @@ CsgSampleCorpusFixtures::createMoonBlockPair()
 
     translation = translation.translation(0.275, 0.0, -0.5);
     PolyhedralBoundedSolidModeler::applyTransformation(cylinderB, translation);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderA);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderB);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderA, FALSE);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderB, FALSE);
 
     operands.add(cylinderA);
     operands.add(cylinderB);
@@ -64,7 +64,7 @@ PolyhedralBoundedSolid* CsgSampleCorpusFixtures::createTranslatedCylinder(
 
     translation = translation.translation(0.55, 0.55, 0.05);
     PolyhedralBoundedSolidModeler::applyTransformation(solid, translation);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
     return solid;
 }
 
@@ -129,6 +129,6 @@ PolyhedralBoundedSolid* CsgSampleCorpusFixtures::createTranslatedBox(
 
     translation = translation.translation(tx, ty, tz);
     PolyhedralBoundedSolidModeler::applyTransformation(solid, translation);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
     return solid;
 }

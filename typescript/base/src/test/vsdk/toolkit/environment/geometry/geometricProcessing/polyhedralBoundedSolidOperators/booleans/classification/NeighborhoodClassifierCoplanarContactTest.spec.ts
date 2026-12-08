@@ -83,7 +83,7 @@ describe("NeighborhoodClassifierCoplanarContactTest", () => {
         const result = PolyhedralBoundedSolidModeler.setOp(solidA, solidB, PolyhedralBoundedSolidModeler.UNION, false);
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         // L-shaped extrusion: 12 vertices, 18 edges, 8 faces (V-E+F = 2).
         expect(
             result.getVerticesList().size() - result.getEdgesList().size() + result.getPolygonsList().size(),
@@ -106,7 +106,7 @@ describe("NeighborhoodClassifierCoplanarContactTest", () => {
         );
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         // Contact lamina: 2 coincident polygons (top and bottom of zero-thickness slab)
         expect(result.getPolygonsList().size()).toBe(2);
         expect(result.getVerticesList().size()).toBe(4);
@@ -127,7 +127,7 @@ describe("NeighborhoodClassifierCoplanarContactTest", () => {
         );
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         expect(
             result.getVerticesList().size() - result.getEdgesList().size() + result.getPolygonsList().size(),
             "Euler characteristic for MANT1988 §15.1 union",
@@ -148,7 +148,7 @@ describe("NeighborhoodClassifierCoplanarContactTest", () => {
         );
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         expect(result.getPolygonsList().size()).toBeGreaterThan(0);
     });
 
@@ -165,7 +165,7 @@ describe("NeighborhoodClassifierCoplanarContactTest", () => {
         );
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         expect(result.getPolygonsList().size()).toBeGreaterThan(0);
     });
 });

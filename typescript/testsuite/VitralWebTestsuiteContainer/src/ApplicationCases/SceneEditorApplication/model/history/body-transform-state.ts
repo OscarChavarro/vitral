@@ -1,10 +1,12 @@
-import type { Entity, Matrix4x4d, SimpleBody, Vector3Dd } from '@vitral/base';
+import { Matrix4x4d, type Entity, type SimpleBody, type Vector3Dd } from '@vitral/base';
+import { BodyPlacement } from '../body-placement';
 import type { EntityTransformState } from './entity-transform-state';
 
 /**
  * Port of `model.history.BodyTransformState`.
  *
- * Position, orientation and scale of a body. Vectors and matrices of vitral are
+ * Position, orientation and scale of a body, or its affine placement when it
+ * has a shear (see `BodyPlacement`). Vectors and matrices of vitral are
  * immutable, so they are kept without copying them.
  */
 export class BodyTransformState implements EntityTransformState {
@@ -12,12 +14,23 @@ export class BodyTransformState implements EntityTransformState {
   private readonly position: Vector3Dd;
   private readonly rotation: Matrix4x4d | null;
   private readonly scale: Vector3Dd;
+  private readonly affine: boolean;
+  private readonly forward: Matrix4x4d;
+  private readonly inverse: Matrix4x4d;
 
   private constructor(body: SimpleBody) {
     this.body = body;
     this.position = body.getPosition();
-    this.rotation = body.getRotation();
-    this.scale = body.getScale();
+    this.rotation = BodyPlacement.editableRotation(body);
+    this.scale = BodyPlacement.editableScale(body);
+    this.affine = !BodyPlacement.isEditable(body);
+    const forwardOut: Matrix4x4d[] = [new Matrix4x4d()];
+    const inverseOut: Matrix4x4d[] = [new Matrix4x4d()];
+    if (this.affine) {
+      body.queryAffinePlacement(forwardOut, inverseOut);
+    }
+    this.forward = forwardOut[0]!;
+    this.inverse = inverseOut[0]!;
   }
 
   /**
@@ -33,6 +46,13 @@ export class BodyTransformState implements EntityTransformState {
   }
 
   restore(): void {
+    if (this.affine) {
+      this.body.setAffinePlacement(this.forward, this.inverse);
+      return;
+    }
+    if (!BodyPlacement.isEditable(this.body)) {
+      this.body.resetAffinePlacement();
+    }
     this.body.setScale(this.scale);
     if (this.rotation !== null) {
       // The inverse rotation is derived from this one
@@ -44,6 +64,14 @@ export class BodyTransformState implements EntityTransformState {
   isSameState(other: EntityTransformState): boolean {
     if (!(other instanceof BodyTransformState)) {
       return false;
+    }
+    if (other.affine || this.affine) {
+      return (
+        other.body === this.body &&
+        other.affine === this.affine &&
+        other.forward.equals(this.forward) &&
+        other.inverse.equals(this.inverse)
+      );
     }
     return (
       other.body === this.body &&

@@ -193,7 +193,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
             PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid);
         }
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
     }
 
     private static boolean isBreakMarker(ParametricCurve curve, int segmentIndex)
@@ -337,7 +337,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
         closeLoopWithMef(state);
 
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(
-            state.solid);
+            state.solid, false);
         return state.solid;
     }
 

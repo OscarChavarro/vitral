@@ -33,6 +33,7 @@ import vsdk.toolkit.render.shaders.FlatShader;
 
 import model.Scene;
 import model.history.CameraState;
+import model.BodyPlacement;
 
 /**
 Builds the drawing of a viewport as projected 2D polygons, computed entirely
@@ -256,9 +257,7 @@ public class ProjectedSurfacesViewBuilder
         SimpleBody surrogate = new SimpleBody();
         surrogate.setName(body.getName());
         surrogate.setGeometry(brep);
-        surrogate.setPosition(body.getPosition());
-        surrogate.setRotation(body.getRotation());
-        surrogate.setScale(body.getScale());
+        BodyPlacement.copy(body, surrogate);
         surrogate.setMaterialReference(body.getMaterial());
         return surrogate;
     }

@@ -1,5 +1,6 @@
 package application.mcp;
 
+import java.io.File;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
@@ -220,6 +221,46 @@ class MCPSceneTools
             }
             scene.selectedThings.select(index);
         }
+    }
+
+    /**
+    Reads a scene file as File → Import does, without its dialog (tool
+    `scene.import`): it adds the objects of the file to the scene, or
+    replaces the scene with a `.ray` one. A file with an error leaves the
+    scene as it was.
+    @param request request with the argument path
+    @return whether it was imported, the status message, the warnings or
+    the error (VRML: each with its line), and the number of bodies and
+    lights of the scene, as JSON
+    @throws Exception on a failure that is not a reading error of the file
+    */
+    String importScene(String request) throws Exception
+    {
+        String path = MCPJson.stringProperty(request, "path", "").trim();
+        if ( path.isEmpty() ) {
+            throw new IllegalArgumentException("Missing argument: path");
+        }
+        final String[] message = new String[] { "" };
+        GuiEventExecutor executor = new GuiEventExecutor(
+            model, text -> message[0] = text);
+        ArrayList<String> messages = new ArrayList<String>();
+        boolean imported = executor.importObjects(new File(path), messages);
+        StringBuilder sb = new StringBuilder();
+
+        sb.append("{\"path\":\"").append(MCPJson.escape(path))
+            .append("\",\"imported\":").append(imported)
+            .append(",\"status\":\"").append(MCPJson.escape(message[0]))
+            .append("\",\"messages\":[");
+        for ( int i = 0; i < messages.size(); i++ ) {
+            if ( i > 0 ) {
+                sb.append(',');
+            }
+            sb.append('"').append(MCPJson.escape(messages.get(i))).append('"');
+        }
+        sb.append("],\"bodies\":").append(scene().scene.getSimpleBodies().size())
+            .append(",\"lights\":").append(scene().scene.getLights().size())
+            .append('}');
+        return sb.toString();
     }
 
     /**

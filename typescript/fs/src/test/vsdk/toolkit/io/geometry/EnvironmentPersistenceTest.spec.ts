@@ -5,6 +5,11 @@ import { describe, expect, it } from "vitest";
 import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMesh";
 import { TriangleMeshGroup } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
+import { Sphere } from "@vitral/base/vsdk/toolkit/environment/geometry/volume/Sphere";
+import { CubemapBackground } from "@vitral/base/vsdk/toolkit/environment/background/CubemapBackground";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
+import { IOException } from "@vitral/base/java/io/IOException";
+import { ImagePersistence } from "../../../../../main/vsdk/toolkit/io/image/ImagePersistence.js";
 import { File } from "../../../../../main/java/io/File.js";
 import { EnvironmentPersistence } from "../../../../../main/vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
 import { TEMP_DIR, VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
@@ -52,6 +57,43 @@ describe("EnvironmentPersistenceTest", () => {
             fs.rmSync(file, { force: true });
         }
         return scene;
+    }
+
+    /**
+    Whether this build decodes the image (C++ port note: there VITRAL_WITH_PNG
+    and VITRAL_WITH_JPEG tell; in Java, the PNG and JPEG readers are in the awt
+    module, found only when it is on the class path)
+    */
+    function decodes(file: string): boolean {
+        try {
+            return ImagePersistence.importRGBA(new File(file)) !== null;
+        } catch {
+            return false;
+        }
+    }
+
+    /** A JPEG image of the folder, for `decodes`; the folder itself when it has none */
+    function firstJpegOf(folder: string): string {
+        const names = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
+        for (const name of names) {
+            if (name.toLowerCase().endsWith(".jpg")) {
+                return folder + "/" + name;
+            }
+        }
+        return folder;
+    }
+
+    /** The message of the IOException the import throws; empty when it throws none */
+    function importProblem(file: string, scene: SimpleScene, messages: ArrayList<string> | null): string {
+        try {
+            EnvironmentPersistence.importEnvironment(new File(file), scene, messages);
+        } catch (caught) {
+            if (!(caught instanceof IOException)) {
+                throw caught;
+            }
+            return caught.getMessage() ?? "";
+        }
+        return "";
     }
 
     function trianglesOf(scene: SimpleScene): number {
@@ -119,6 +161,135 @@ describe("EnvironmentPersistenceTest", () => {
         const scene = importFile(file);
 
         // Assert
+        expect(scene.getSimpleBodies().size()).toBe(0);
+    });
+
+    it("given_vrmlFileWithAnImageTexture_when_importing_then_readsTheImageBesideIt", () => {
+        // 1. Arrange: etc/vrml/earth.wrl names ../textures/miniearth.png
+        const file = new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl");
+        const scene = new SimpleScene();
+
+        // Action
+        EnvironmentPersistence.importEnvironment(file, scene);
+
+        // Assert
+        expect(scene.getSimpleBodies().size()).toBe(1);
+        expect(scene.getSimpleBodies().get(0).getGeometry()).toBeInstanceOf(Sphere);
+        if (decodes(VITRAL_REPOSITORY_ROOT + "/etc/textures/miniearth.png")) {
+            const texture = scene.getSimpleBodies().get(0).getTexture();
+            expect(texture).not.toBeNull();
+            expect(texture!.getXSize()).toBeGreaterThan(0);
+            expect(texture!.getYSize()).toBeGreaterThan(0);
+        }
+    });
+
+    it("given_vrmlFileWithAPanorama_when_importing_then_makesACubemapOfTheJpegImages", (context) => {
+        // 1. Arrange: etc/vrml/lightsAndBackground.wrl names the six faces of ../cubemaps/dorise1
+        if (!decodes(firstJpegOf(VITRAL_REPOSITORY_ROOT + "/etc/cubemaps/dorise1"))) {
+            context.skip();
+        }
+        const file = new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/lightsAndBackground.wrl");
+        const scene = new SimpleScene();
+
+        // Action
+        EnvironmentPersistence.importEnvironment(file, scene);
+
+        // Assert
+        expect(scene.getActiveBackground()).toBeInstanceOf(CubemapBackground);
+        const cubemap = scene.getActiveBackground() as CubemapBackground;
+        for (let i = 0; i < 6; i++) {
+            expect(cubemap.getImages()[i]).not.toBeNull();
+            expect(cubemap.getImages()[i]!.getXSize()).toBeGreaterThan(0);
+        }
+    });
+
+    it("given_vrmlFileWithAnError_when_importing_then_throwsWithItsLineAndLeavesTheSceneAsItWas", () => {
+        // 1. Arrange: a scene with one body; errors/unknownNode.wrl has an error on line 3
+        const scene = new SimpleScene();
+        EnvironmentPersistence.importEnvironment(new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earthPixel.wrl"), scene);
+        expect(scene.getSimpleBodies().size()).toBe(1);
+        const messages = new ArrayList<string>();
+
+        // Action
+        const problem = importProblem(VITRAL_REPOSITORY_ROOT + "/etc/vrml/errors/unknownNode.wrl", scene, messages);
+
+        // Assert
+        expect(problem).toContain("line 3: error: unknown node type Teapot");
+        expect(scene.getSimpleBodies().size()).toBe(1);
+    });
+
+    it("given_vrmlFileWithWarnings_when_importingWithMessages_then_givesThemWithTheirLines", () => {
+        // 1. Arrange: grouping.wrl inlines doesNotExist.wrl on line 80
+        const scene = new SimpleScene();
+        const messages = new ArrayList<string>();
+
+        // Action
+        EnvironmentPersistence.importEnvironment(
+            new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/grouping.wrl"),
+            scene,
+            messages,
+        );
+
+        // Assert
+        expect(messages.size()).toBeGreaterThan(0);
+        let missingInline = false;
+        for (let i = 0; i < messages.size(); i++) {
+            expect(messages.get(i).startsWith("grouping.wrl: line ")).toBe(true);
+            missingInline = missingInline || messages.get(i).includes("line 80: warning:");
+        }
+        expect(missingInline).toBe(true);
+        expect(scene.getSimpleBodies().size()).toBeGreaterThan(0);
+    });
+
+    it("given_gzipCompressedVrmlFile_when_importing_then_readsTheSameSceneAsThePlainOne", () => {
+        // 1. Arrange
+        const plain = new SimpleScene();
+        const compressed = new SimpleScene();
+        const plainMessages = new ArrayList<string>();
+        const compressedMessages = new ArrayList<string>();
+
+        // Action
+        EnvironmentPersistence.importEnvironment(
+            new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl"),
+            plain,
+            plainMessages,
+        );
+        EnvironmentPersistence.importEnvironment(
+            new File(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl.gz"),
+            compressed,
+            compressedMessages,
+        );
+
+        // Assert
+        expect(compressed.getSimpleBodies().size()).toBe(1);
+        expect(compressed.getSimpleBodies().get(0).getGeometry()).toBeInstanceOf(Sphere);
+        const sphere = compressed.getSimpleBodies().get(0).getGeometry() as Sphere;
+        expect(sphere.getRadius()).toBe(6.371);
+        expect(compressed.getCameras().size()).toBe(plain.getCameras().size());
+        expect(compressed.getLights().size()).toBe(plain.getLights().size());
+        expect(compressedMessages.size()).toBe(plainMessages.size());
+        if (decodes(VITRAL_REPOSITORY_ROOT + "/etc/textures/miniearth.png")) {
+            expect(compressed.getSimpleBodies().get(0).getTexture()).not.toBeNull();
+        }
+    });
+
+    it("given_truncatedGzipVrmlFile_when_importing_then_throwsAndLeavesTheSceneAsItWas", () => {
+        // 1. Arrange: the first half of earth.wrl.gz
+        const bytes = fs.readFileSync(VITRAL_REPOSITORY_ROOT + "/etc/vrml/earth.wrl.gz");
+        const file = path("truncated.wrl.gz");
+        fs.writeFileSync(file, bytes.subarray(0, Math.trunc(bytes.length / 2)));
+        const scene = new SimpleScene();
+
+        // Action
+        let problem: string;
+        try {
+            problem = importProblem(file, scene, null);
+        } finally {
+            fs.rmSync(file, { force: true });
+        }
+
+        // Assert
+        expect(problem).toContain("gzip");
         expect(scene.getSimpleBodies().size()).toBe(0);
     });
 });

@@ -50,7 +50,7 @@ class PolyhedralBoundedSolidSplitterMantylaRegressionTest
             PolyhedralBoundedSolidTopologySummary.from(solid);
 
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid))
+            .validateIntermediate(solid, false))
             .as("%s split result must pass intermediate validation", side)
             .isTrue();
         assertThat(topology.getFaceCount()).as("%s faces", side).isPositive();

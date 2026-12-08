@@ -1,17 +1,22 @@
 #include <gtest/gtest.h>
 #include <memory>
+#include <string>
+#include <vector>
 #include "vsdk/toolkit/gui/framebuffer/xlib/XlibFramebuffer.h"
 #include "vsdk/toolkit/gui/framebuffer/xlib/XlibInput.h"
 
 namespace {
-class XlibFramebufferTest : public ::testing::Test {
+// Every test runs with the MIT-SHM extension allowed (used when the display offers it) and without it.
+class XlibFramebufferTest : public ::testing::TestWithParam<bool> {
 protected:
     XlibFramebuffer surface;
     void SetUp() override
     {
         std::unique_ptr<Display, int (*)(Display*)> probe(XOpenDisplay(nullptr), XCloseDisplay);
         if (!probe) GTEST_SKIP() << "An X display is required (use xvfb-run)";
+        surface.setSharedMemoryAllowed(GetParam());
         ASSERT_TRUE(surface.open(nullptr, "320x200+0+0", "fixed", "Vitral framebuffer tests"));
+        if (!GetParam()) EXPECT_FALSE(surface.isUsingSharedMemory());
         ASSERT_TRUE(surface.waitMapped());
     }
     uint32_t at(int x, int y)
@@ -23,7 +28,12 @@ protected:
 };
 }
 
-TEST_F(XlibFramebufferTest, DrawingHonorsClipAndNativeWritesSurviveSubsequentDrawing)
+INSTANTIATE_TEST_SUITE_P(SharedMemory, XlibFramebufferTest, ::testing::Values(true, false),
+                         [](const ::testing::TestParamInfo<bool>& info) {
+                             return std::string(info.param ? "Allowed" : "Disabled");
+                         });
+
+TEST_P(XlibFramebufferTest, DrawingHonorsClipAndNativeWritesSurviveSubsequentDrawing)
 {
     surface.beginDrawing();
     surface.fillRectangle(0, 0, surface.width(), surface.height(), 0);
@@ -45,7 +55,7 @@ TEST_F(XlibFramebufferTest, DrawingHonorsClipAndNativeWritesSurviveSubsequentDra
     EXPECT_EQ(0xffffffu, at(5, 10));
 }
 
-TEST_F(XlibFramebufferTest, ImageRoundTripsBeforeAndAfterReadingMirror)
+TEST_P(XlibFramebufferTest, ImageRoundTripsBeforeAndAfterReadingMirror)
 {
     const uint32_t image[] = {0xff0000, 0x00ff00, 0x0000ff, 0xffffff};
     surface.putImage(2, 2, 2, 2, image);
@@ -64,7 +74,7 @@ TEST_F(XlibFramebufferTest, ImageRoundTripsBeforeAndAfterReadingMirror)
     EXPECT_FALSE(surface.readImage(0, 0, 1, 1, nullptr));
 }
 
-TEST_F(XlibFramebufferTest, NativeAreaSaveAndRestoreWorksWithAndWithoutMirror)
+TEST_P(XlibFramebufferTest, NativeAreaSaveAndRestoreWorksWithAndWithoutMirror)
 {
     surface.fillRectangle(2, 2, 2, 2, 0xff0000);
     uint32_t saved[4] = {};
@@ -77,7 +87,7 @@ TEST_F(XlibFramebufferTest, NativeAreaSaveAndRestoreWorksWithAndWithoutMirror)
     EXPECT_EQ(0xff0000u, at(7, 7));
 }
 
-TEST_F(XlibFramebufferTest, ResizingPreservesContentAndClearsNewArea)
+TEST_P(XlibFramebufferTest, ResizingPreservesContentAndClearsNewArea)
 {
     surface.pixel(5, 5, 0xff0000);
     surface.putNativePixel(6, 6, surface.native(0x00ff00));
@@ -93,7 +103,7 @@ TEST_F(XlibFramebufferTest, ResizingPreservesContentAndClearsNewArea)
     EXPECT_FALSE(surface.resize(20, 20));
 }
 
-TEST_F(XlibFramebufferTest, TextWidthCountsUtf8CharactersAndMalformedBytes)
+TEST_P(XlibFramebufferTest, TextWidthCountsUtf8CharactersAndMalformedBytes)
 {
     EXPECT_EQ(0, surface.textWidth("", -1));
     EXPECT_EQ(surface.fontWidth() * 3, surface.textWidth("a\xc3\xa9z", -1));
@@ -101,4 +111,41 @@ TEST_F(XlibFramebufferTest, TextWidthCountsUtf8CharactersAndMalformedBytes)
     EXPECT_EQ(surface.fontWidth(), surface.textWidth("\xf0\x9f\x98\x80", -1));
     EXPECT_EQ(surface.fontWidth() * 2, surface.textWidth("\x80z", -1));
     EXPECT_EQ(surface.fontWidth() * 2, surface.textWidth("abcd", 2));
+}
+
+TEST_P(XlibFramebufferTest, LargeImagesSurviveRepeatedPutsAndClippedBlending)
+{
+    // Two images through the same staging image in a row: the second must not overwrite the first before the
+    // server reads it; then a blended span is read from the mirror and written back under a clip.
+    const int w = 100;
+    const int h = 50;
+    std::vector<uint32_t> first(w * h);
+    std::vector<uint32_t> second(w * h);
+    for (int i = 0; i < w * h; ++i) {
+        first[i] = (uint32_t)(i * 2654435761u) & 0xFFFFFF;
+        second[i] = ~first[i] & 0xFFFFFF;
+    }
+    surface.putImage(0, 0, w, h, first.data());
+    surface.putImage(w, 0, w, h, second.data());
+    surface.line(0, 199, 319, 199, 0x808080);
+    std::vector<uint32_t> output(w * h);
+    ASSERT_TRUE(surface.readImage(0, 0, w, h, output.data()));
+    EXPECT_EQ(first, output);
+    ASSERT_TRUE(surface.readImage(w, 0, w, h, output.data()));
+    EXPECT_EQ(second, output);
+    uint32_t span[10];
+    ASSERT_TRUE(surface.readImage(5, 60, 10, 1, span));
+    for (uint32_t &value : span) value = 0x0000ff;
+    surface.setClip(5, 60, 5, 1);
+    surface.putImage(5, 60, 10, 1, span);
+    // Without a valid mirror (Xlib drew after the read) the image goes to the back buffer, under the same clip.
+    surface.line(0, 198, 319, 198, 0x808080);
+    surface.setClip(20, 60, 5, 1);
+    surface.putImage(20, 60, 10, 1, span);
+    surface.resetClip();
+    surface.flush();
+    EXPECT_EQ(0x0000ffu, at(9, 60));
+    EXPECT_EQ(0u, at(10, 60));
+    EXPECT_EQ(0x0000ffu, at(24, 60));
+    EXPECT_EQ(0u, at(25, 60));
 }

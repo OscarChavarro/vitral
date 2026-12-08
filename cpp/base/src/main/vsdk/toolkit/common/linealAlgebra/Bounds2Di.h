@@ -14,31 +14,31 @@ not check that the minimum is below the maximum: a rectangle read from a file
 is kept as it was written.
 */
 class Bounds2Di {
-    Vector2Di minimum_;
-    Vector2Di maximum_;
+    Vector2Di minimum;
+    Vector2Di maximum;
 
 public:
-    inline Bounds2Di() : minimum_(), maximum_() {}
-    inline Bounds2Di(const Vector2Di& minimum, const Vector2Di& maximum) : minimum_(minimum), maximum_(maximum) {}
+    inline Bounds2Di() : minimum(), maximum() {}
+    inline Bounds2Di(const Vector2Di& minimumCorner, const Vector2Di& maximumCorner) : minimum(minimumCorner), maximum(maximumCorner) {}
 
-    inline const Vector2Di& getMinimum() const { return minimum_; }
-    inline const Vector2Di& getMaximum() const { return maximum_; }
-    inline int getWidth() const { return maximum_.x() - minimum_.x(); }
-    inline int getHeight() const { return maximum_.y() - minimum_.y(); }
+    inline const Vector2Di& getMinimum() const { return minimum; }
+    inline const Vector2Di& getMaximum() const { return maximum; }
+    inline int getWidth() const { return maximum.x() - minimum.x(); }
+    inline int getHeight() const { return maximum.y() - minimum.y(); }
 
     inline bool contains(const Vector2Di& point) const
     {
-        return point.x() >= minimum_.x() && point.x() <= maximum_.x() && point.y() >= minimum_.y() &&
-               point.y() <= maximum_.y();
+        return point.x() >= minimum.x() && point.x() <= maximum.x() && point.y() >= minimum.y() &&
+               point.y() <= maximum.y();
     }
 
     inline bool operator==(const Bounds2Di& other) const
     {
-        return minimum_ == other.minimum_ && maximum_ == other.maximum_;
+        return minimum == other.minimum && maximum == other.maximum;
     }
     inline bool operator!=(const Bounds2Di& other) const { return !(*this == other); }
     inline bool equals(const Bounds2Di& other) const { return (*this) == other; }
-    inline int hashCode() const { return 31 * minimum_.hashCode() + maximum_.hashCode(); }
+    inline int hashCode() const { return 31 * minimum.hashCode() + maximum.hashCode(); }
     java::String* toString() const;
 };
 

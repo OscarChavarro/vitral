@@ -196,7 +196,7 @@ describe("BrepExportVariantsTest", () => {
             expectNear(Math.hypot(p.x(), p.y()), 1.5, 1e-9);
             expect(p.z() === 0.0 || p.z() === 3.0).toBe(true);
         }
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_frustum_when_exportedWithoutCaps_then_isOpenLaminaOfPlanarQuads", () => {
@@ -230,7 +230,7 @@ describe("BrepExportVariantsTest", () => {
         // apex: V - E + F = 2, a lamina with the topology of a sphere
         expectTopology(solid, n + 2, 3 * n, 2 * n);
         expectOpenLaminaSides(solid, n, 3);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_washer_when_builtWithQuadrilaterals_then_isLaminaOfRadialQuadrilaterals", () => {
@@ -248,7 +248,7 @@ describe("BrepExportVariantsTest", () => {
             expectNear(internal.x(), external.x() * 0.25, 1e-12);
             expectNear(internal.y(), external.y() * 0.25, 1e-12);
         }
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_disk_when_builtWithQuadrilaterals_then_isLaminaOfTriangleFans", () => {
@@ -261,7 +261,7 @@ describe("BrepExportVariantsTest", () => {
         expectFlatLaminaSides(solid, n, 3, -1.0);
         expect(solid.findVertex(n + 1)!.position.x()).toBe(0.0);
         expect(solid.findVertex(n + 2)!.position.z()).toBe(-1.0);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_washer_when_builtByDefault_then_hasTwoFacesWithHoles", () => {

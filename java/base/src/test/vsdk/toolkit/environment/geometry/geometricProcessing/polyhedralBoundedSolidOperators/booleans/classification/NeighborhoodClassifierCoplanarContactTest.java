@@ -77,7 +77,7 @@ class NeighborhoodClassifierCoplanarContactTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         // L-shaped extrusion: 12 vertices, 18 edges, 8 faces (V-E+F = 2).
         assertThat(result.getVerticesList().size()
             - result.getEdgesList().size()
@@ -102,7 +102,7 @@ class NeighborhoodClassifierCoplanarContactTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         // Contact lamina: 2 coincident polygons (top and bottom of zero-thickness slab)
         assertThat(result.getPolygonsList().size()).isEqualTo(2);
         assertThat(result.getVerticesList().size()).isEqualTo(4);
@@ -123,7 +123,7 @@ class NeighborhoodClassifierCoplanarContactTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(result.getVerticesList().size()
             - result.getEdgesList().size()
             + result.getPolygonsList().size())
@@ -146,7 +146,7 @@ class NeighborhoodClassifierCoplanarContactTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(result.getPolygonsList().size()).isGreaterThan(0);
     }
 
@@ -164,7 +164,7 @@ class NeighborhoodClassifierCoplanarContactTest
 
         // Assert
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(result.getPolygonsList().size()).isGreaterThan(0);
     }
 

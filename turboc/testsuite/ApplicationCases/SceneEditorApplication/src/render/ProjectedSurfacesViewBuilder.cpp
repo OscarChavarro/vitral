@@ -27,6 +27,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
+#include "model/BodyPlacement.h"
 
 static const ColorRgb NO_LIGHT_COLOR(0.8, 0.8, 0.8);
 
@@ -316,9 +317,7 @@ SimpleBody* ProjectedSurfacesViewBuilder::brepBody(SimpleBody* body,
     SimpleBody* surrogate = new SimpleBody();
     surrogate->setName(body->getName());
     surrogate->setGeometryReference(brep);
-    surrogate->setPosition(body->getPosition());
-    surrogate->setRotation(body->getRotation());
-    surrogate->setScale(body->getScale());
+    BodyPlacement::copy(body, surrogate);
     surrogate->setMaterialReference(body->getMaterial());
     return surrogate;
 }

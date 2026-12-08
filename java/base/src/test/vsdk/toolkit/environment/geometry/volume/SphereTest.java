@@ -256,4 +256,64 @@ class SphereTest
         expectEq((int)(RayHit.DETAIL_NONE), hit.getAvailableDetailMask());
         expectTrue(copied.isDetailAvailabilityKnown());
     }
+
+    /**
+    The hit of a ray from outside along -direction with the unit sphere, asking for its UV
+    */
+    private static RayHit sphereHitToward(Vector3Dd direction)
+    {
+        Sphere sphere = new Sphere(1.0);
+        RayHit hit = new RayHit(RayHit.DETAIL_UV, false);
+        expectTrue(sphere.doIntersectionFirstHit(Ray.fromAffine(direction.multiply(5.0), direction.multiply(-1.0)), hit));
+        return hit;
+    }
+
+    /**
+    u (taken modulo 1) and v of that hit
+    */
+    private static void sphereUvToward(Vector3Dd direction, double[] u, double[] v)
+    {
+        RayHit hit = sphereHitToward(direction);
+        expectNe(0, hit.getAvailableDetailMask() & RayHit.DETAIL_UV);
+        u[0] = hit.u - Math.floor(hit.u);
+        v[0] = hit.v;
+    }
+
+    /**
+    u grows counterclockwise about +Z from the +X meridian, also on the meridian x = 0 and near it
+    */
+    @Test
+    void TextureLongitudeIsContinuousAcrossTheYMeridian()
+    {
+        double[][] expected = {
+            { 1, 0, 0, 0.0 }, { 0, 1, 0, 0.25 }, { -1, 0, 0, 0.5 }, { 0, -1, 0, 0.75 }
+        };
+        for ( int i = 0; i < 4; i++ ) {
+            double[] u = {0.0};
+            double[] v = {0.0};
+            sphereUvToward(new Vector3Dd(expected[i][0], expected[i][1], expected[i][2]), u, v);
+            expectNear(expected[i][3], u[0], 1e-12, "axis " + i);
+            expectNear(0.5, v[0], 1e-12, "axis " + i);
+        }
+        // Inside the old [0, EPSILON] strip of x, on both sides of +Y and -Y
+        double[] xs = { 1e-14, 0.0, -1e-14 };
+        for ( int i = 0; i < 3; i++ ) {
+            double[] u = {0.0};
+            double[] v = {0.0};
+            sphereUvToward(new Vector3Dd(xs[i], 1, 0).normalized(), u, v);
+            expectNear(0.25, u[0], 1e-9, "x " + xs[i]);
+            sphereUvToward(new Vector3Dd(xs[i], -1, 0).normalized(), u, v);
+            expectNear(0.75, u[0], 1e-9, "x " + xs[i]);
+        }
+    }
+
+    /**
+    The poles have no longitude: their UV is not available
+    */
+    @Test
+    void PolesHaveNoTextureCoordinates()
+    {
+        expectEq(0, sphereHitToward(new Vector3Dd(0, 0, 1)).getAvailableDetailMask() & RayHit.DETAIL_UV);
+        expectEq(0, sphereHitToward(new Vector3Dd(0, 0, -1)).getAvailableDetailMask() & RayHit.DETAIL_UV);
+    }
 }

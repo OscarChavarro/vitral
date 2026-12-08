@@ -76,7 +76,7 @@ describe("PolyhedralBoundedSolidPreflightTest", () => {
         expect(solid.getPolygonsList().size(), "sphere 16x8 must produce faces").toBeGreaterThan(0);
 
         // Action
-        const valid = PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        const valid = PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         // Assert
         expect(valid, "sphere 16x8 must pass validateIntermediate (all faces planar)").toBe(true);

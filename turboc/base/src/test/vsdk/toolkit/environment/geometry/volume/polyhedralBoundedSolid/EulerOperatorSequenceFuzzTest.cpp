@@ -36,7 +36,7 @@ assertInvariants(const String& label, PolyhedralBoundedSolid* solid,
 {
     TopologySummary now = TopologySummary::from(solid);
     BOOLEAN valid =
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
     double scale = fabs(volume) > 1.0 ? fabs(volume) : 1.0;
     double current = Oracle::solidVolume(solid);
 

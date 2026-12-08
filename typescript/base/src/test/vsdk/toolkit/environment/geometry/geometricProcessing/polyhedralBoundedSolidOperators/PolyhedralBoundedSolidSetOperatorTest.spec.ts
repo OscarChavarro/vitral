@@ -112,7 +112,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             expect(result.getPolygonsList().size()).toBe(expectedFaceCount);
             expect(result.getEdgesList().size()).toBe(expectedEdgeCount);
             expect(result.getVerticesList().size()).toBe(expectedVertexCount);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         },
     );
 
@@ -142,7 +142,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
                 expect(result.getEdgesList().size()).toBeGreaterThanOrEqual(0);
                 expect(result.getVerticesList().size()).toBeGreaterThanOrEqual(0);
             }
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         },
     );
 
@@ -162,7 +162,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             expect(result.getPolygonsList().size()).toBe(expectedFaceCount);
             expect(result.getEdgesList().size()).toBe(expectedEdgeCount);
             expect(result.getVerticesList().size()).toBe(expectedVertexCount);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         },
     );
 
@@ -181,8 +181,8 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             expect(resultAB.getPolygonsList().size()).toBe(resultBA.getPolygonsList().size());
             expect(resultAB.getEdgesList().size()).toBe(resultBA.getEdgesList().size());
             expect(resultAB.getVerticesList().size()).toBe(resultBA.getVerticesList().size());
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(resultAB)).toBe(true);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(resultBA)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(resultAB, false)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(resultBA, false)).toBe(true);
         },
     );
 
@@ -208,7 +208,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             expect(result.getPolygonsList().size()).toBe(expectedFaceCount);
             expect(result.getEdgesList().size()).toBe(expectedEdgeCount);
             expect(result.getVerticesList().size()).toBe(expectedVertexCount);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         },
     );
 
@@ -226,7 +226,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
             // Assert
             expect(result).not.toBeNull();
             expect(result.getPolygonsList().size()).toBeGreaterThanOrEqual(0);
-            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+            expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
             expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result)).toBe(true);
         },
     );
@@ -333,7 +333,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
         expect(result.getPolygonsList().size()).toBe(14);
         expect(result.getEdgesList().size()).toBe(30);
         expect(result.getVerticesList().size()).toBe(20);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result)).toBe(true);
         expect(result.findFace(1)).not.toBeNull();
         expect(result.findFace(1)!.boundariesList.size()).toBe(2);
@@ -357,7 +357,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
         expect(result.getPolygonsList().size()).toBe(8);
         expect(result.getEdgesList().size()).toBe(18);
         expect(result.getVerticesList().size()).toBe(12);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result)).toBe(true);
         // Answered by the normal pipeline since Stage D (formerly by the
         // profile-difference fallback): compare with a tolerance.
@@ -390,7 +390,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
         expect(result.getPolygonsList().size()).toBe(8);
         expect(result.getEdgesList().size()).toBe(18);
         expect(result.getVerticesList().size()).toBe(12);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result)).toBe(true);
         // Answered by the normal pipeline since Stage D (formerly by the
         // profile-difference fallback): compare with a tolerance.
@@ -425,8 +425,8 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
         );
 
         // Assert
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(withMax)).toBe(true);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(withoutMax)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(withMax, false)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(withoutMax, false)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(withMax)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(withoutMax)).toBe(true);
         expect(withMax.getPolygonsList().size()).toBe(withoutMax.getPolygonsList().size());

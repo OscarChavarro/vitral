@@ -1,6 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/camera/Camera.h"
+#include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/element/Intersection.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/light/PointLight.h"
@@ -210,6 +211,16 @@ void ApplicationModel::setRaytracedDepth(ZBuffer* raytracedDepth)
 RGBImageUncompressed* ApplicationModel::getRaytracedImage() const
 {
     return raytracedImage;
+}
+
+void ApplicationModel::raytraceImage()
+{
+    Viewport* viewport = getDrawingArea()->getViewportSet()->getSelectedViewport();
+    if ( viewport != NULL ) {
+        scene->activeCamera = viewport->getActiveCamera();
+        scene->qualityTemplate->cloneFrom(*viewport->getRendererConfiguration());
+    }
+    scene->raytrace(raytracedImage);
 }
 
 void ApplicationModel::setRaytracedImage(RGBImageUncompressed* raytracedImage)

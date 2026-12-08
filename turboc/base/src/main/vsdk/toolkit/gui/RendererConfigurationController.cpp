@@ -72,6 +72,8 @@ BOOLEAN RendererConfigurationController::processKeyPressedEvent(const KeyEvent& 
             nextShadingType(qualitySelection->getShadingType()));
         return TRUE;
       case KeyEvent::KEY_F8:
+      case KeyEvent::KEY_t:
+      case KeyEvent::KEY_T:
         qualitySelection->changeTexture();
         return TRUE;
       case KeyEvent::KEY_F9:

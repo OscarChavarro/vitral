@@ -11,6 +11,15 @@ The File → Import dialog accepts 3ds, vtk, gts, obj and ply meshes, plus MIT
 lights, materials and background); its perspective camera is copied into the
 viewports so CPU raytracing and the interactive view use the same aspect.
 
+VRML 97 worlds (`.wrl`, and `.wrl.gz` compressed with gzip, inflated with
+zlib) are added to the scene as the meshes are, with their lights, the
+textures they name and their `Inline`s. The first `Viewpoint` becomes the
+camera of the viewports, and a `Background` is shown until another one is
+chosen with **Cycle background** (global bar). The status bar tells how many
+warnings the file gave and the first one, with its line; the console lists
+them all. A file with an error is not imported: the scene stays as it was and
+the status bar gives the error and its line.
+
 ## Variants
 
 Unlike the cpp port, the turboc port has no OpenGL 4.1 nor GTK variants:
@@ -40,7 +49,9 @@ read from `etc/` of the Vitral repository, `../../../../etc`):
 ```
 
 The MCP automation service is always started, on TCP port 1234 (the former
-`-s` option is still accepted, but no longer needed).
+`-s` option is still accepted, but no longer needed). Its `scene.import` tool reads
+a file as File → Import does, without the dialog, and answers with the
+warnings or the error.
 Without POSIX threads (`VITRAL_WITHOUT_PTHREADS`, i.e. Debian 1.1) the
 service does not use a thread: its listening and client sockets are
 registered in the Xt event loop (`XtAppAddInput`), and each request line

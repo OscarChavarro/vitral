@@ -125,6 +125,21 @@ public:
     renderers and selection editors retain references to it.
     */
     void importMitScene(const File& file);
+
+    /**
+    Adds the contents of a scene file (3ds, obj, ply, VRML 97) to this
+    scene. When the file brings cameras (VRML `Viewpoint`s), the first one
+    becomes the active camera; when it brings a background, it is shown
+    until another one is chosen in the editor.
+    @param messages receives the warnings (see
+    `EnvironmentPersistence::importEnvironment`)
+    @param problem where Java and the C++ port throw an IOException (the
+    file can not be read or has an error; a VRML one then leaves the scene
+    as it was): receives why, and is left empty when the file is read
+    @return true when the file brought a camera, for the viewports to use it
+    */
+    BOOLEAN importEnvironment(const File& file,
+                              ArrayList<String>* messages, String* problem);
     void print();
 
     /**

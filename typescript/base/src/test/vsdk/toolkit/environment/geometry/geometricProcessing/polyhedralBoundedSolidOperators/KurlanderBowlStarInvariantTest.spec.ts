@@ -56,7 +56,7 @@ describe("KurlanderBowlStarInvariantTest", () => {
                 `star ${motif}: A-B must be non-empty (object must not disappear)`,
             ).toBeGreaterThan(0);
             expect(
-                PolyhedralBoundedSolidValidationEngine.validateIntermediate(result),
+                PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false),
                 `star ${motif}: A-B must pass validateIntermediate`,
             ).toBe(true);
 

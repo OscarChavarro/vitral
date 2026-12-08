@@ -55,8 +55,8 @@ public final class CsgSampleCorpusFixtures
 
         translation = translation.translation(0.275, 0.0, -0.5);
         PolyhedralBoundedSolidModeler.applyTransformation(cylinderB, translation);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderA);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderB);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderA, false);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(cylinderB, false);
 
         operands[0] = cylinderA;
         operands[1] = cylinderB;
@@ -72,7 +72,7 @@ public final class CsgSampleCorpusFixtures
 
         translation = translation.translation(0.55, 0.55, 0.05);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, translation);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -130,7 +130,7 @@ public final class CsgSampleCorpusFixtures
 
         translation = translation.translation(tx, ty, tz);
         PolyhedralBoundedSolidModeler.applyTransformation(solid, translation);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 }

@@ -17,6 +17,7 @@ import java.util.List;
 // VitralSDK classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.Intersection;
 import vsdk.toolkit.environment.geometry.element.Triangle;
@@ -367,6 +368,13 @@ public class HiddenLineRenderer extends RenderingElement
     {
         if ( body == null ) {
             return worldPoint;
+        }
+        if ( !body.supportsDecomposedPlacement() ) {
+            // An affine placement with a shear: it has no rotation nor scale
+            Matrix4x4d[] forward = new Matrix4x4d[1];
+            Matrix4x4d[] inverse = new Matrix4x4d[1];
+            body.queryAffinePlacement(forward, inverse);
+            return inverse[0].multiply(worldPoint);
         }
 
         Vector3Dd translatedPoint = worldPoint.subtract(body.getPosition());

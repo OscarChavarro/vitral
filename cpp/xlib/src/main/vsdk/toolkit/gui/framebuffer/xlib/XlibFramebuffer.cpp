@@ -12,7 +12,8 @@ XlibFramebuffer::XlibFramebuffer()
     : display(nullptr), screen(0), window(0), visual(nullptr), colormap(0), depth(0), depthBits(0), trueColor(false),
       redMask(0), greenMask(0), blueMask(0), back(0), graphicsContext(nullptr), font(nullptr), fontName{}, advance(8),
       lineHeight(16), surfaceWidth(0), surfaceHeight(0), clipLeft(0), clipTop(0), clipRight(0), clipBottom(0),
-      foreground(0), drawing(0), mapped(false), mirror(nullptr), mirrorValid(false), pendingLeft(0), pendingTop(0),
+      foreground(0), drawing(0), mapped(false), sharedMemoryAllowed(true), sharedMemory(false), mirrorValid(false),
+      pendingLeft(0), pendingTop(0),
       pendingRight(0), pendingBottom(0), damageLeft(0), damageTop(0), damageRight(0), damageBottom(0) {}
 
 XlibFramebuffer::~XlibFramebuffer() {
@@ -84,6 +85,7 @@ XlibFramebuffer::open(const char *displayName, const char *geometry, const char 
     redMask = visual->red_mask;
     greenMask = visual->green_mask;
     blueMask = visual->blue_mask;
+    sharedMemory = sharedMemoryAllowed && XlibSharedImage::isExtensionUsable(display);
 
     bool fontLoaded = requestedFont && loadFont(requestedFont);
     if (requestedFont && !fontLoaded) {
@@ -207,10 +209,8 @@ XlibFramebuffer::close() {
     if (!display) {
         return;
     }
-    if (mirror) {
-        XDestroyImage(mirror);
-        mirror = nullptr;
-    }
+    mirror.destroy();
+    staging.destroy();
     if (back) {
         XFreePixmap(display, back);
         back = 0;
@@ -231,6 +231,7 @@ XlibFramebuffer::close() {
     display = nullptr;
     allocated.clear();
     mapped = false;
+    sharedMemory = false;
 }
 
 void
@@ -247,10 +248,8 @@ XlibFramebuffer::createBackBuffer(int w, int h) {
         XCopyArea(display, old, back, graphicsContext, 0, 0, (unsigned)copyWidth, (unsigned)copyHeight, 0, 0);
         XFreePixmap(display, old);
     }
-    if (mirror) {
-        XDestroyImage(mirror);
-        mirror = nullptr;
-    }
+    mirror.destroy();
+    staging.destroy();
     mirrorValid = false;
     pendingRight = pendingLeft = 0;
     surfaceWidth = w;
@@ -441,13 +440,13 @@ XlibFramebuffer::beforeDrawing() {
 
 void
 XlibFramebuffer::sendPending() {
-    if (!mirror || pendingRight <= pendingLeft || pendingBottom <= pendingTop) {
+    if (!mirror.getImage() || pendingRight <= pendingLeft || pendingBottom <= pendingTop) {
         pendingRight = pendingLeft = 0;
         return;
     }
     XSetClipMask(display, graphicsContext, None);
-    XPutImage(display, back, graphicsContext, mirror, pendingLeft, pendingTop, pendingLeft, pendingTop,
-              (unsigned)(pendingRight - pendingLeft), (unsigned)(pendingBottom - pendingTop));
+    mirror.put(back, graphicsContext, pendingLeft, pendingTop, pendingLeft, pendingTop, pendingRight - pendingLeft,
+               pendingBottom - pendingTop);
     setClip(clipLeft, clipTop, clipRight - clipLeft, clipBottom - clipTop);
     damage(pendingLeft, pendingTop, pendingRight - pendingLeft, pendingBottom - pendingTop);
     pendingRight = pendingLeft = 0;
@@ -461,13 +460,11 @@ XlibFramebuffer::fetchMirror() const {
     if (!display || surfaceWidth <= 0 || surfaceHeight <= 0) {
         return false;
     }
-    if (mirror) {
-        XGetSubImage(display, back, 0, 0, (unsigned)surfaceWidth, (unsigned)surfaceHeight, AllPlanes, ZPixmap, mirror,
-                     0, 0);
-    } else {
-        mirror = XGetImage(display, back, 0, 0, (unsigned)surfaceWidth, (unsigned)surfaceHeight, AllPlanes, ZPixmap);
+    if ((mirror.getWidth() != surfaceWidth || mirror.getHeight() != surfaceHeight) &&
+        !mirror.create(display, visual, depth, surfaceWidth, surfaceHeight, sharedMemory)) {
+        return false;
     }
-    mirrorValid = mirror != nullptr;
+    mirrorValid = mirror.fetch(back, 0, 0);
     return mirrorValid;
 }
 
@@ -509,7 +506,7 @@ XlibFramebuffer::nativePixel(int x, int y) const {
     if (x < 0 || y < 0 || x >= surfaceWidth || y >= surfaceHeight || !fetchMirror()) {
         return 0;
     }
-    return (uint32_t)XGetPixel(mirror, x, y);
+    return (uint32_t)XGetPixel(mirror.getImage(), x, y);
 }
 
 void
@@ -517,7 +514,9 @@ XlibFramebuffer::putNativePixel(int x, int y, uint32_t value) {
     if (x < 0 || y < 0 || x >= surfaceWidth || y >= surfaceHeight || !fetchMirror()) {
         return;
     }
-    XPutPixel(mirror, x, y, value);
+    // The server may still be reading the pixels of the last shared put of the mirror.
+    mirror.waitForServer();
+    XPutPixel(mirror.getImage(), x, y, value);
     if (pendingRight <= pendingLeft) {
         pendingLeft = x;
         pendingTop = y;
@@ -668,13 +667,46 @@ XlibFramebuffer::putImage(int x, int y, int w, int h, const uint32_t *rgb) {
         }
         return;
     }
-    XImage *image = XCreateImage(display, visual, (unsigned)depth, ZPixmap, 0, nullptr, (unsigned)w, (unsigned)h, 32, 0);
-    if (!image) {
+    // Through shared memory, the pixels go to an image of the window's size that is kept between calls.
+    if (sharedMemory && w <= surfaceWidth && h <= surfaceHeight &&
+        ((staging.getWidth() == surfaceWidth && staging.getHeight() == surfaceHeight) ||
+         staging.create(display, visual, depth, surfaceWidth, surfaceHeight, true))) {
+        staging.waitForServer();
+        fillImage(staging.getImage(), w, h, rgb);
+        beforeDrawing();
+        staging.put(back, graphicsContext, 0, 0, x, y, w, h);
+        damage(x, y, w, h);
         return;
     }
-    image->data = (char *)malloc((size_t)image->bytes_per_line * (size_t)h);
-    if (!image->data) {
-        XDestroyImage(image);
+    XlibSharedImage image;
+    if (!image.create(display, visual, depth, w, h, false)) {
+        return;
+    }
+    fillImage(image.getImage(), w, h, rgb);
+    beforeDrawing();
+    image.put(back, graphicsContext, 0, 0, x, y, w, h);
+    damage(x, y, w, h);
+}
+
+bool
+XlibFramebuffer::isDirect(const XImage *image) const {
+    static const uint16_t probe = 1;
+    int hostOrder = *(const unsigned char *)&probe == 1 ? LSBFirst : MSBFirst;
+    return trueColor && image->bits_per_pixel == 32 && image->byte_order == hostOrder && redMask == 0xFF0000 &&
+           greenMask == 0xFF00 && blueMask == 0xFF;
+}
+
+// Writes the colors of a width x height block of rgb at the top left of the image.
+void
+XlibFramebuffer::fillImage(XImage *image, int w, int h, const uint32_t *rgb) {
+    if (isDirect(image)) {
+        for (int row = 0; row < h; row++) {
+            uint32_t *target = (uint32_t *)(image->data + (long)row * image->bytes_per_line);
+            const uint32_t *source = rgb + (long)row * w;
+            for (int column = 0; column < w; column++) {
+                target[column] = source[column] & 0xFFFFFF;
+            }
+        }
         return;
     }
     uint32_t lastColor = ~rgb[0];
@@ -689,10 +721,6 @@ XlibFramebuffer::putImage(int x, int y, int w, int h, const uint32_t *rgb) {
             XPutPixel(image, column, row, lastValue);
         }
     }
-    beforeDrawing();
-    XPutImage(display, back, graphicsContext, image, 0, 0, x, y, (unsigned)w, (unsigned)h);
-    XDestroyImage(image);
-    damage(x, y, w, h);
 }
 
 bool
@@ -700,12 +728,23 @@ XlibFramebuffer::readImage(int x, int y, int w, int h, uint32_t *rgb) const {
     if (!rgb || !fetchMirror()) {
         return false;
     }
+    const XImage *image = mirror.getImage();
+    if (isDirect(image) && x >= 0 && y >= 0 && x + w <= surfaceWidth && y + h <= surfaceHeight) {
+        for (int row = 0; row < h; row++) {
+            const uint32_t *source = (const uint32_t *)(image->data + (long)(y + row) * image->bytes_per_line) + x;
+            uint32_t *target = rgb + (long)row * w;
+            for (int column = 0; column < w; column++) {
+                target[column] = source[column] & 0xFFFFFF;
+            }
+        }
+        return true;
+    }
     for (int row = 0; row < h; row++) {
         for (int column = 0; column < w; column++) {
             int px = x + column;
             int py = y + row;
             bool inside = px >= 0 && py >= 0 && px < surfaceWidth && py < surfaceHeight;
-            rgb[(long)row * w + column] = inside ? rgbOf(XGetPixel(mirror, px, py)) : 0;
+            rgb[(long)row * w + column] = inside ? rgbOf(XGetPixel(mirror.getImage(), px, py)) : 0;
         }
     }
     return true;

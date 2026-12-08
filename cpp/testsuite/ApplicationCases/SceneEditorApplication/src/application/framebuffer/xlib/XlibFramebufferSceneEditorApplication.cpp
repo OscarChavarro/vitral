@@ -21,7 +21,7 @@ void usage()
 {
     std::printf(
         "usage: SceneEditorApplication [-display DISPLAY] [-geometry WxH+X+Y]"
-        " [-fn FONT] [LANGUAGE]\n"
+        " [-fn FONT] [-noshm] [LANGUAGE]\n"
         "  -geometry  size and place of the window; by default it fills the"
         " work area\n"
         "             of the desktop and asks the window manager to maximize"
@@ -29,6 +29,9 @@ void usage()
         "  -fn        a fixed width core font (default: the first of 10x20,"
         " 9x15,\n"
         "             8x13 and fixed found)\n"
+        "  -noshm     do not use the MIT-SHM extension: images go through the"
+        " X\n"
+        "             connection even when the display is local\n"
         "  LANGUAGE   a GUI definition of etc/gui (english, spanish...);"
         " also the\n"
         "             SCENE_EDITOR_GUI_LANGUAGE environment variable\n");
@@ -52,6 +55,7 @@ int main(int argc, char** argv)
     const char* display = nullptr;
     const char* geometry = nullptr;
     const char* font = nullptr;
+    bool sharedMemoryAllowed = true;
     const char* language = std::getenv("SCENE_EDITOR_GUI_LANGUAGE");
     for ( int i = 1; i < argc; i++ ) {
         bool hasValue = i + 1 < argc;
@@ -65,6 +69,9 @@ int main(int argc, char** argv)
         else if ( (std::strcmp(argv[i], "-fn") == 0 ||
                    std::strcmp(argv[i], "-font") == 0) && hasValue ) {
             font = argv[++i];
+        }
+        else if ( std::strcmp(argv[i], "-noshm") == 0 ) {
+            sharedMemoryAllowed = false;
         }
         else if ( argv[i][0] != '-' ) {
             language = argv[i];
@@ -91,10 +98,16 @@ int main(int argc, char** argv)
     }
 
     XlibFramebuffer surface;
+    surface.setSharedMemoryAllowed(sharedMemoryAllowed);
     if ( !surface.open(display, geometry, font,
                        "Vitral Scene Editor - X11 framebuffer") ) {
         return 1;
     }
+    std::printf("MIT-SHM extension: %s\n", surface.isUsingSharedMemory() ?
+                "in use" : sharedMemoryAllowed ?
+                "not available, images go through the X connection" :
+                "disabled (-noshm)");
+    std::fflush(stdout);
     surface.waitMapped();
     XlibInput input(surface);
     int status = 1;

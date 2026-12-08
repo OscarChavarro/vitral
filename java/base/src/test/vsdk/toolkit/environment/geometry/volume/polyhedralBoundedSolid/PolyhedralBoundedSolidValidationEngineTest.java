@@ -27,7 +27,7 @@ class PolyhedralBoundedSolidValidationEngineTest
 
         // Action
         boolean result = PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(solid);
+            .validateIntermediate(solid, false);
 
         // Assert
         assertThat(result).isTrue();

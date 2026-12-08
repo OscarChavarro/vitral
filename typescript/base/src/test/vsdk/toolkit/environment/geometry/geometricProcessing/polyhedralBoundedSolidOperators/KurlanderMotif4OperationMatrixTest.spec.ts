@@ -78,7 +78,7 @@ describe("KurlanderMotif4OperationMatrixTest", () => {
 
         let topOK: boolean;
         try {
-            topOK = PolyhedralBoundedSolidValidationEngine.validateIntermediate(result);
+            topOK = PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false);
         } catch {
             return OpStatus.INVALID;
         }

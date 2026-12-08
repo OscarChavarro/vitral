@@ -171,6 +171,11 @@ String XtOpenGL1VitralEditorMCPProtocol::executeTool(
     if ( tool.equals("edit.history") ) {
         return sceneTools.describeEditHistory();
     }
+    if ( tool.equals("scene.import") ) {
+        String answer = sceneTools.importScene(request);
+        applicationTools.repaint();
+        return answer;
+    }
     if ( tool.equals("gui.command") ) {
         String answer = sceneTools.executeGuiCommand(request);
         applicationTools.repaint();
@@ -252,6 +257,7 @@ String XtOpenGL1VitralEditorMCPProtocol::toolsJson()
 {
     return String("{\"tools\":[")
         + MCPJson::tool("scene.describe", "Return the bodies (index, name, geometry, position, scale, radius of spheres) and lights (index, type, position, emission) as JSON.")
+        + "," + MCPJson::tool("scene.import", "Read a scene file as File > Import does, without its dialog: 3ds, obj, ply and VRML 97 (.wrl, .wrl.gz) add their objects to the scene (undoable); a MIT .ray scene replaces it. A file with an error leaves the scene as it was. Arguments: path. Returns imported, the status message, messages (the warnings, or the error; for VRML each with its line), and the number of bodies and lights of the scene.")
         + "," + MCPJson::tool("scene.clear", "Remove all bodies, lights and debug groups (undoable).")
         + "," + MCPJson::tool("scene.add_point_light", "Create a point light inside the view of a viewport (first light white, the rest random light colors and positions). Optional arguments: x,y,z,r,g,b override the automatic values.")
         + "," + MCPJson::tool("scene.add_sphere", "Create a sphere. Arguments: radius,x,y,z.")

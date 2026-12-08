@@ -42,7 +42,7 @@ class CsgKurlanderBowlAllMotifsRegressionTest
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
         assertThat(result.getVerticesList().size()).isGreaterThan(0);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
 
         // Action
         int topMouthCapFacesCount = countTopMouthCapFaces(result, topZ, innerMouthRadius);
@@ -77,7 +77,7 @@ class CsgKurlanderBowlAllMotifsRegressionTest
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
         assertThat(result.getVerticesList().size()).isGreaterThan(0);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
         assertThat(hasSameShapeData(result, originalFaces, originalEdges,
             originalVertices, originalBounds))
             .as("Subtracting the third moon must actually modify the bowl; " +
@@ -103,7 +103,7 @@ class CsgKurlanderBowlAllMotifsRegressionTest
         assertThat(result.getEdgesList().size()).isGreaterThan(0);
         assertThat(result.getVerticesList().size()).isGreaterThan(0);
         assertThat(PolyhedralBoundedSolidValidationEngine
-            .validateIntermediate(result)).isTrue();
+            .validateIntermediate(result, false)).isTrue();
     }
 
     @Test

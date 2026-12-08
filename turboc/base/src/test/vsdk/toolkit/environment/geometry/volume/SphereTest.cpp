@@ -1,5 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
+#include "java/lang/Double.h"
 
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
@@ -241,6 +242,54 @@ TEST(SphereTest, RequestedAndAvailableAreDistinctAndResettable) {
     EXPECT_FALSE(hit.isDetailAvailabilityKnown());
     EXPECT_EQ(((int)(RayHit::DETAIL_NONE)), hit.getAvailableDetailMask());
     EXPECT_TRUE(copied.isDetailAvailabilityKnown());
+}
+
+/// The hit of a ray from outside along -direction with the unit sphere, asking for its UV
+static RayHit sphereHitToward(const Vector3Dd& direction) {
+    Sphere sphere(1.0);
+    RayHit hit(RayHit::DETAIL_UV, FALSE);
+    EXPECT_TRUE(sphere.doIntersectionFirstHit(Ray::fromAffine(direction.multiply(5.0), direction.multiply(-1.0)), &hit));
+    return hit;
+}
+
+/// u (taken modulo 1) and v of that hit
+static void sphereUvToward(const Vector3Dd& direction, double* u, double* v) {
+    RayHit hit = sphereHitToward(direction);
+    ASSERT_NE(hit.getAvailableDetailMask() & RayHit::DETAIL_UV, 0);
+    *u = hit.u - Math::floor(hit.u);
+    *v = hit.v;
+}
+
+
+/// u grows counterclockwise about +Z from the +X meridian, also on the meridian x = 0 and near it
+TEST(SphereTest, TextureLongitudeIsContinuousAcrossTheYMeridian) {
+    const double expected[4][4] = {
+        { 1, 0, 0, 0.0 }, { 0, 1, 0, 0.25 }, { -1, 0, 0, 0.5 }, { 0, -1, 0, 0.75 }
+    };
+    int i;
+    for ( i = 0; i < 4; ++i) {
+        double u = 0.0;
+        double v = 0.0;
+        sphereUvToward(Vector3Dd(expected[i][0], expected[i][1], expected[i][2]), &u, &v);
+        EXPECT_NEAR(u, expected[i][3], 1e-12);
+        EXPECT_NEAR(v, 0.5, 1e-12);
+    }
+    // Inside the old [0, EPSILON] strip of x, on both sides of +Y and -Y
+    const double xs[3] = { 1e-14, 0.0, -1e-14 };
+    for ( i = 0; i < 3; ++i) {
+        double u = 0.0;
+        double v = 0.0;
+        sphereUvToward(Vector3Dd(xs[i], 1, 0).normalized(), &u, &v);
+        EXPECT_NEAR(u, 0.25, 1e-9);
+        sphereUvToward(Vector3Dd(xs[i], -1, 0).normalized(), &u, &v);
+        EXPECT_NEAR(u, 0.75, 1e-9);
+    }
+}
+
+/// The poles have no longitude: their UV is not available
+TEST(SphereTest, PolesHaveNoTextureCoordinates) {
+    EXPECT_EQ(sphereHitToward(Vector3Dd(0, 0, 1)).getAvailableDetailMask() & RayHit::DETAIL_UV, 0);
+    EXPECT_EQ(sphereHitToward(Vector3Dd(0, 0, -1)).getAvailableDetailMask() & RayHit::DETAIL_UV, 0);
 }
 
 VITRAL_TEST_MAIN()

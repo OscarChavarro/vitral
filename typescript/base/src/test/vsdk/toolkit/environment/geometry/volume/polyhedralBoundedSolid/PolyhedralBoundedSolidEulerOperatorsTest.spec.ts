@@ -261,7 +261,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         expect(solid.getEdgesList().size()).toBe(edgeCount + 1);
         expect(solid.getVerticesList().size()).toBe(vertexCount + 1);
         expect(solid.findVertex(newVertexId)).not.toBeNull();
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_openWire_when_lmefClosesLoop_then_addsOneEdgeAndOneFace", () => {
@@ -304,7 +304,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         // Assert
         expect(solid.getPolygonsList().size()).toBe(1);
         expect(solid.getEdgesList().size()).toBe(edgeCount - 1);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_faceWithBridgeEdge_when_lkemrKillsEdge_then_createsRing", () => {
@@ -409,7 +409,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         expect(face.boundariesList.get(1)).toBe(secondRing);
         expect(loopThrough(face, 1)).toBe(face.boundariesList.get(0));
         expect(loopThrough(face, 3)).toBe(face.boundariesList.get(0));
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     function loopThrough(face: _PolyhedralBoundedSolidFace, vertexId: number): _PolyhedralBoundedSolidLoop | null {
@@ -524,7 +524,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
         expect(solid.getVerticesList().size()).toBe(vertexCount + 1);
         expect(solid.getEdgesList().size()).toBe(edgeCount + 1);
         expect(solid.findVertex(newVertexId)).not.toBeNull();
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_openWire_when_smef_then_closesLoop", () => {
@@ -618,7 +618,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
 
         // Assert
         expect(signature.equals(before)).toBe(true);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_openWire_when_lmefThenLkef_then_restoresTopologicalIdentity", () => {
@@ -641,7 +641,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
 
         // Assert
         expect(signature.equals(before)).toBe(true);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_faceWithBridge_when_lkemrThenLmekr_then_restoresTopologicalIdentity", () => {
@@ -660,7 +660,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
 
         // Assert
         expect(signature.equals(before)).toBe(true);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_twoFaces_when_lkfmrhThenLmfkrh_then_restoresTopologicalIdentity", () => {
@@ -680,7 +680,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
 
         // Assert
         expect(signature.equals(before)).toBe(true);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
     it("given_skeletalSolid_when_twoStrutsThenLmef_then_createsTriangularLaminaTopology", () => {
@@ -714,6 +714,6 @@ describe("PolyhedralBoundedSolidEulerOperatorsTest", () => {
 
         // Assert
         expect(signature.loopHalfEdgeCounts.toArray()).toEqual([3, 3]);
-        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid)).toBe(true);
+        expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 });

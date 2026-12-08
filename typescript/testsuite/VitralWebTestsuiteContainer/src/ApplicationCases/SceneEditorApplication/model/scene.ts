@@ -24,9 +24,11 @@ import {
   type SimpleSceneSnapshot,
   type ZBuffer,
 } from '@vitral/base';
-import { WebReaderMitScene } from '@vitral/webgl';
+import { WebEnvironmentPersistence, WebReaderMitScene } from '@vitral/webgl';
+import { createPlyWorker } from '../../../ply-mesh-worker';
 import type { ChosenFile } from '../io/chosen-file';
 import { ImageFiles, type ImageFileAccess } from '../io/image-files';
+import { BodyPlacement } from './body-placement';
 import { javaClassName } from './java-class-name';
 import { SelectionSet } from './selection/selection-set';
 
@@ -358,16 +360,14 @@ export class Scene {
     // instance for its lifetime.  Replacing it makes CPU rendering use the
     // new scene while GPU rendering continues to draw the old (now empty)
     // one.
-    this.scene.getSimpleBodies().clear();
-    this.scene.getSimpleBodies().addAll(imported.getSimpleBodies());
-    this.scene.getLights().clear();
-    this.scene.getLights().addAll(imported.getLights());
-    this.scene.getBackgrounds().clear();
-    this.scene.getBackgrounds().addAll(imported.getBackgrounds());
-    this.scene.getCameras().clear();
-    this.scene.getCameras().addAll(imported.getCameras());
-    this.scene.setActiveCameraIndex(imported.getActiveCameraIndex());
-    this.scene.setActiveBackgroundIndex(imported.getActiveBackgroundIndex());
+    this.scene.clearOwnedElements();
+    const activeCameraIndex: number = imported.getActiveCameraIndex();
+    const activeBackgroundIndex: number = imported.getActiveBackgroundIndex();
+    // With the images and normal maps that textured, bump mapped and cube
+    // map elements reference, as the C++ port does
+    imported.transferOwnedElementsTo(this.scene);
+    this.scene.setActiveCameraIndex(activeCameraIndex);
+    this.scene.setActiveBackgroundIndex(activeBackgroundIndex);
     this.hiddenBodies.clear();
 
     this.camera = this.scene.getActiveCamera();
@@ -375,7 +375,7 @@ export class Scene {
     this.cubemapBackground = null;
     this.fixedBackground = null;
     this.importedMitScene = true;
-    this.importedSceneBackground = !imported.getBackgrounds().isEmpty();
+    this.importedSceneBackground = !this.scene.getBackgrounds().isEmpty();
     this.selectedBackground = 0;
     this.debugThingGroups.clear();
     this.selectedThings.sync();
@@ -386,6 +386,66 @@ export class Scene {
     this.selectedDebugThingGroups.unselectAll();
     this.acumObject = this.scene.getSimpleBodies().size() + 1;
     this.optimizeRendererConfigurationForImportedScene();
+  }
+
+  /**
+   * Adds the contents of a scene file (obj, ply, VRML 97) to this scene. When
+   * the file brings cameras (VRML `Viewpoint`s), the first one becomes the
+   * active camera; when it brings a background, it is shown until another one
+   * is chosen in the editor.
+   *
+   * Java reads a `File`; here a server file is read by its URL (with the
+   * files and images it names beside it) and a file of the user's computer
+   * from its contents (see `WebEnvironmentPersistence`).
+   * @param messages receives the warnings (see
+   * `EnvironmentPersistence.importEnvironment`)
+   * @return true when the file brought a camera, for the viewports to use it
+   * @throws IOException when the file can not be read or has an error (a
+   * VRML one then leaves the scene as it was)
+   * @throws Error from the readers of the other formats
+   */
+  async importEnvironment(file: ChosenFile, messages: ArrayList<string>): Promise<boolean> {
+    const camerasBefore: number = this.scene.getCameras().size();
+    const backgroundsBefore: number = this.scene.getBackgrounds().size();
+
+    const bodiesBefore: number = this.scene.getSimpleBodies().size();
+    if (file.path !== null) {
+      await WebEnvironmentPersistence.importEnvironment(file.path, this.scene, createPlyWorker, messages);
+    } else {
+      await WebEnvironmentPersistence.importEnvironmentFromBytes(
+        file.name,
+        await file.readBytes(),
+        this.scene,
+        createPlyWorker,
+        messages,
+      );
+    }
+    // VRML shapes come with affine placements: the ones without a shear get
+    // a rotation and a scale, for the gizmos
+    for (let i = bodiesBefore; i < this.scene.getSimpleBodies().size(); i++) {
+      const body: SimpleBody = this.scene.getSimpleBodies().get(i);
+      BodyPlacement.decomposeIfPossible(body);
+      // Show the textures the file brought
+      if (body.getTexture() !== null) {
+        this.qualityTemplate.setTexture(true);
+      }
+    }
+
+    const withCamera: boolean = this.scene.getCameras().size() > camerasBefore;
+    if (withCamera) {
+      // VRML 97, 4.6.10: the first Viewpoint of the file is the bound one
+      this.scene.setActiveCameraIndex(camerasBefore);
+      this.activeCamera = this.scene.getActiveCamera();
+    }
+    if (this.scene.getBackgrounds().size() > backgroundsBefore) {
+      // The importer made it the active one
+      this.importedSceneBackground = true;
+      const background = this.scene.getActiveBackground();
+      if (background instanceof CubemapBackground) {
+        background.setCamera(this.activeCamera);
+      }
+    }
+    return withCamera;
   }
 
   /** Enables the material features that the offline MIT example enables. */
@@ -402,6 +462,11 @@ export class Scene {
     }
     this.qualityTemplate.setTexture(hasTextures);
     this.qualityTemplate.setBumpMap(hasNormalMaps);
+    // As RaytracingOfflineExample: Gouraud shading does not perturb the
+    // normals, Phong shading applies the bump maps
+    if (hasNormalMaps) {
+      this.qualityTemplate.setShadingType(RendererConfiguration.SHADING_TYPE_PHONG);
+    }
   }
 
   print(): void {

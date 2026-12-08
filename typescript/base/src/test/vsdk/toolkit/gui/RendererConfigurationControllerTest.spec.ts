@@ -18,9 +18,17 @@ describe("RendererConfigurationControllerTest", () => {
         // 1. Arrange
         const quality = new RendererConfiguration();
         const controller = new RendererConfigurationController(quality);
-        const keys = [KeyEvent.KEY_F1, KeyEvent.KEY_F2, KeyEvent.KEY_F3,
-            KeyEvent.KEY_F4, KeyEvent.KEY_F5, KeyEvent.KEY_F6, KeyEvent.KEY_F8,
-            KeyEvent.KEY_F9, KeyEvent.KEY_F10];
+        const keys = [
+            KeyEvent.KEY_F1,
+            KeyEvent.KEY_F2,
+            KeyEvent.KEY_F3,
+            KeyEvent.KEY_F4,
+            KeyEvent.KEY_F5,
+            KeyEvent.KEY_F6,
+            KeyEvent.KEY_F8,
+            KeyEvent.KEY_F9,
+            KeyEvent.KEY_F10,
+        ];
 
         for (const k of keys) {
             // Action
@@ -53,11 +61,13 @@ describe("RendererConfigurationControllerTest", () => {
         // 1. Arrange
         const quality = new RendererConfiguration();
         const controller = new RendererConfigurationController(quality);
-        const expected = [RendererConfiguration.SHADING_TYPE_PHONG,
+        const expected = [
+            RendererConfiguration.SHADING_TYPE_PHONG,
             RendererConfiguration.SHADING_TYPE_COOK_TERRANCE,
             RendererConfiguration.SHADING_TYPE_NOLIGHT,
             RendererConfiguration.SHADING_TYPE_FLAT,
-            RendererConfiguration.SHADING_TYPE_GOURAUD];
+            RendererConfiguration.SHADING_TYPE_GOURAUD,
+        ];
 
         for (const shadingType of expected) {
             // Action
@@ -74,6 +84,28 @@ describe("RendererConfigurationControllerTest", () => {
 
         // Assert
         expect(quality.getShadingType()).toBe(RendererConfiguration.SHADING_TYPE_NOLIGHT);
+    });
+
+    it("given_textureOn_when_pressingTAndThenLowercaseT_then_togglesTheTextureOffAndOn", () => {
+        // 1. Arrange
+        const quality = new RendererConfiguration();
+        const controller = new RendererConfigurationController(quality);
+        const before = quality.isTextureSet();
+
+        // Action
+        let updated = controller.processKeyPressedEvent(key(KeyEvent.KEY_T));
+
+        // Assert
+        expect(updated).toBe(true);
+        expect(quality.isTextureSet()).not.toBe(before);
+
+        // Action
+        updated = controller.processKeyPressedEvent(key(KeyEvent.KEY_t));
+
+        // Assert
+        expect(updated).toBe(true);
+        expect(quality.isTextureSet()).toBe(before);
+        expect(quality.toString()).toBe(new RendererConfiguration().toString());
     });
 
     it("given_otherKeysReleasesOrNoConfiguration_when_processed_then_changeNothing", () => {

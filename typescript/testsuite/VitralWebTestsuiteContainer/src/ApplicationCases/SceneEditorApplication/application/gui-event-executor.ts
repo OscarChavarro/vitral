@@ -1,4 +1,5 @@
 import {
+  ArrayList,
   Arrow,
   BlobComponent,
   BlobSolid,
@@ -8,6 +9,7 @@ import {
   Cone,
   EnvironmentPersistence,
   FunctionalExplicitSurface,
+  IOException,
   HeightFieldSolid,
   InfinitePlane,
   Logger,
@@ -41,8 +43,6 @@ import {
   type PolyhedralBoundedSolid,
   type TriangleMesh,
 } from '@vitral/base';
-import { WebEnvironmentPersistence } from '@vitral/webgl';
-import { createPlyWorker } from '../../../ply-mesh-worker';
 import type { ChosenFile } from '../io/chosen-file';
 import { FileSuffixFilter } from '../io/file-suffix-filter';
 import { ImageFiles } from '../io/image-files';
@@ -50,6 +50,7 @@ import type { ApplicationModel } from '../model/application-model';
 import type { SceneHistory } from '../model/history/scene-history';
 import { InteractionMode } from '../model/interaction-mode';
 import type { Scene } from '../model/scene';
+import { BodyPlacement } from '../model/body-placement';
 
 /**
  * Result of executing a command (Java's enum `GuiEventExecutor.CommandResult`).
@@ -350,7 +351,7 @@ export class GuiEventExecutor extends CommandListener {
     }
     this.scene().debugThingGroups.add(group);
     // Subspheres account for translation & scale
-    group.setRotation(voxelBody.getRotation());
+    group.setRotation(BodyPlacement.editableRotation(voxelBody));
   }
 
   private createVolume(): void {
@@ -364,6 +365,13 @@ export class GuiEventExecutor extends CommandListener {
     } else {
       thing = this.scene().scene.getSimpleBodies().get(selectedThing);
       referenceGeometry = thing.getGeometry()!;
+      if (!BodyPlacement.isEditable(thing)) {
+        // Its placement has a shear: no rotation nor scale for the volume
+        this.presenter.showStatusMessage(
+          thing.getName() + ' has a sheared placement: no volume is made from it',
+        );
+        return;
+      }
     }
 
     //- Calculate transform matrix ------------------------------------
@@ -512,12 +520,12 @@ export class GuiEventExecutor extends CommandListener {
 
     R = R.translation(-0.55, -0.55, -0.55);
     PolyhedralBoundedSolidModeler.applyTransformation(brep, R);
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(brep);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(brep, true);
 
     //brep = createCircle(0.5, 0.5, 0.5, 0.1, 12);
 
     //
-    PolyhedralBoundedSolidValidationEngine.validateIntermediate(brep);
+    PolyhedralBoundedSolidValidationEngine.validateIntermediate(brep, true);
     this.scene().addThing(brep);
   }
 
@@ -615,39 +623,78 @@ export class GuiEventExecutor extends CommandListener {
   /**
    * Adds the objects of a file to the scene, or replaces it with a complete
    * MIT raytracing scene for `.ray` files. Of a MD2 animated model, the first
-   * key frame is added, as a triangle mesh.
-   * @param file 3ds, vtk, gts, obj, ply, md2 or MIT .ray file
-   * @throws Error if the file can not be read
+   * key frame is added, as a triangle mesh. The status bar then tells how it
+   * went: the number of warnings and the first one, or the error. A file with
+   * an error leaves the scene as it was.
+   *
+   * Java first asks the `File` whether it can be read; a page learns it when
+   * it reads the file, which fails with an `IOException`.
+   * @param file obj, ply, md2, VRML 97 (`.wrl`, `.wrl.gz`) or MIT .ray file
+   * @param messages when not null, receives the warnings, or the error,
+   * one per text (VRML: each with its line)
+   * @return false if the file can not be read or has an error
+   * @throws Error on a failure that is not a reading error of the file
    */
-  async importObjects(file: ChosenFile): Promise<void> {
+  async importObjects(file: ChosenFile, messages: ArrayList<string> | null = null): Promise<boolean> {
     if ('ray' === FileSuffixFilter.getSuffix(file.name)) {
       await this.importMitScene(file);
-      return;
+      return true;
     }
 
     const history: SceneHistory = this.model.getEditHistory().getSceneHistory();
+    const warnings: ArrayList<string> = new ArrayList<string>();
+    let withCamera = false;
 
     history.begin();
     try {
       if ('md2' === FileSuffixFilter.getSuffix(file.name)) {
         await this.importMd2FirstFrame(file);
-      } else if (file.path !== null) {
-        await WebEnvironmentPersistence.importEnvironment(
-          file.path,
-          this.scene().scene,
-          createPlyWorker,
-        );
       } else {
-        await WebEnvironmentPersistence.importEnvironmentFromBytes(
-          file.name,
-          await file.readBytes(),
-          this.scene().scene,
-          createPlyWorker,
-        );
+        withCamera = await this.scene().importEnvironment(file, warnings);
       }
-    } finally {
+    } catch (e) {
       history.end('Import of ' + file.name, false);
+      if (!(e instanceof IOException)) {
+        throw e;
+      }
+      // The scene is as it was: nothing to record
+      const problem: string = e.getMessage() ?? '';
+      this.presenter.showStatusMessage(problem);
+      if (messages !== null) {
+        messages.add(problem);
+      }
+      return false;
     }
+    history.end('Import of ' + file.name, false);
+    if (withCamera) {
+      this.model.useImportedSceneCameraInViewports();
+    }
+    for (let i = 0; i < warnings.size(); i++) {
+      Logger.reportMessage(this, VSDK.WARNING, 'importObjects', warnings.get(i));
+      if (messages !== null) {
+        messages.add(warnings.get(i));
+      }
+    }
+    this.presenter.showStatusMessage(GuiEventExecutor.importSummary(file.name, warnings));
+    return true;
+  }
+
+  /**
+   * Java's `importSummary(File, warnings)`, given the name of the file.
+   * @return the status bar text after reading a file: that it was read, or
+   * how many warnings it gave and the first one
+   */
+  static importSummary(fileName: string, warnings: ArrayList<string>): string {
+    if (warnings.isEmpty()) {
+      return fileName + ' imported';
+    }
+    // The warnings start with the name of the file
+    return (
+      'Imported with ' +
+      warnings.size() +
+      (warnings.size() === 1 ? ' warning: ' : ' warnings, the first: ') +
+      warnings.get(0)
+    );
   }
 
   private async importMd2FirstFrame(file: ChosenFile): Promise<void> {
@@ -726,7 +773,7 @@ export class GuiEventExecutor extends CommandListener {
     body.setGeometry(sphere);
     body.setMaterial(this.scene().defaultMaterial());
     body.setMaterial(body.getMaterial()!.withDoubleSided(true));
-    let scale: Vector3Dd = voxelBody.getScale();
+    let scale: Vector3Dd = BodyPlacement.editableScale(voxelBody);
     S = S.scale(scale.x(), scale.y(), scale.z());
     scale = scale.multiply(r);
     body.setScale(scale);

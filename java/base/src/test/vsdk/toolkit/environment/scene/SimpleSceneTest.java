@@ -10,6 +10,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.background.Background;
 import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.geometry.volume.Sphere;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.light.PointLight;
 import vsdk.toolkit.media.NormalMap;
@@ -156,5 +157,45 @@ class SimpleSceneTest
             .isEqualTo(viewportXSize);
         assertThat(sized.getCameraSnapshot().getViewportXSize()).isEqualTo(64);
         assertThat(sized.getCameraSnapshot().getViewportYSize()).isEqualTo(48);
+    }
+
+    @Test
+    void TransferGivesEveryOwnedElementAndTheSharedResources()
+    {
+        // 1. Arrange
+        SimpleScene target = new SimpleScene();
+        target.addCamera(new Camera());
+        SimpleScene source = new SimpleScene();
+        RGBImageUncompressed image = new RGBImageUncompressed();
+        image.init(2, 2);
+        NormalMap normalMap = new NormalMap();
+        SimpleBody body = new SimpleBody();
+        body.setGeometry(new Sphere(1.0));
+        body.setTextureReference(image);
+        body.setNormalMapReference(normalMap);
+        source.addBody(body);
+        source.addImage(image);
+        source.addNormalMap(normalMap);
+        source.addLight(light());
+        source.addBackground(new SimpleBackground());
+        source.addCamera(new Camera());
+        source.addCamera(new Camera());
+        source.setActiveCameraIndex(1);
+
+        // 2. Act (C++ port note: there the source is deleted next, which must
+        // not delete what it gave; Java has no deletion to check)
+        source.transferOwnedElementsTo(target);
+
+        // 3. Assert
+        assertThat(target.getSimpleBodies()).containsExactly(body);
+        assertThat(target.getLights()).hasSize(1);
+        assertThat(target.getBackgrounds()).hasSize(1);
+        assertThat(target.getCameras()).hasSize(3);
+        assertThat(target.getActiveCameraIndex()).isEqualTo(0);
+        assertThat(target.getImages()).containsExactly(image);
+        assertThat(target.getNormalMaps()).containsExactly(normalMap);
+        assertThat(body.getTexture()).isSameAs(image);
+        assertThat(image.getXSize()).isEqualTo(2);
+        assertThat(body.getNormalMap()).isSameAs(normalMap);
     }
 }
