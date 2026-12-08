@@ -1,0 +1,56 @@
+#VRML V2.0 utf8
+# Transform semantics (VRML 97, 6.52): P' = T * C * R * SR * S * -SR * -C * P,
+# nested Transforms multiply, and DEF/USE shares one node between parents.
+# Expected import: the shared Sphere is one Geometry object referenced by
+# three SimpleBodies; each body has the affine placement written next to it.
+
+Viewpoint { position 0 0 20 description "Front" }
+NavigationInfo { headlight TRUE }
+
+# Plain translation: placement = translation (-5, 0, 0)
+Transform {
+  translation -5 0 0
+  children DEF ball Shape {
+    appearance DEF red Appearance { material Material { diffuseColor 1 0 0 } }
+    geometry DEF unitSphere Sphere { radius 1 }
+  }
+}
+
+# Rotation about a center: 90 degrees about +Z around (1, 0, 0)
+Transform {
+  translation 0 0 0
+  center 1 0 0
+  rotation 0 0 1 1.5707963267948966
+  children USE ball
+}
+
+# Non-uniform scale along a rotated frame (scaleOrientation), then a
+# translation: a sheared ellipsoid. The placement has no reflection.
+Transform {
+  translation 5 0 0
+  scale 2 0.5 1
+  scaleOrientation 0 0 1 0.7853981633974483
+  children Shape {
+    appearance USE red
+    geometry USE unitSphere
+  }
+}
+
+# Four nested levels: the box center is (0, 4, 0) + R(z, 90deg) (0.5 (2, 0, 0))
+# = (0, 4, 0) + (0, 1, 0) = (0, 5, 0), and the box is 0.5 wide
+Transform {
+  translation 0 4 0
+  children Transform {
+    rotation 0 0 1 1.5707963267948966
+    children Transform {
+      scale 0.5 0.5 0.5
+      children Transform {
+        translation 2 0 0
+        children Shape {
+          appearance Appearance { material Material { diffuseColor 0 0 1 } }
+          geometry Box { size 1 1 1 }
+        }
+      }
+    }
+  }
+}

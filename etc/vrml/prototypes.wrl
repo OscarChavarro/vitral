@@ -1,0 +1,66 @@
+#VRML V2.0 utf8
+# PROTO, IS and EXTERNPROTO (VRML 97, 4.8, 4.9). The PROTOs nest five deep
+# (the minimum depth of clause 7). Expected import, after expansion:
+#   - a red unit box from ColoredBox
+#   - a blue box of size 2 1 1 from ColoredBox with fields given
+#   - two spheres from Pair, sharing their Appearance through IS
+#   - a chain Level5 -> Level1 that ends in one green Cone at (5, 0, 0)
+#   - a yellow cylinder from the EXTERNPROTO Pillar of protoLibrary.wrl
+# The ROUTE inside ColoredBox is kept and never executed.
+
+PROTO ColoredBox [
+  exposedField SFColor boxColor 1 0 0
+  field        SFVec3f boxSize  1 1 1
+  eventIn      SFFloat set_unused
+]
+{
+  Shape {
+    appearance Appearance { material DEF boxMaterial Material { diffuseColor IS boxColor } }
+    geometry Box { size IS boxSize }
+  }
+  DEF timer TimeSensor { cycleInterval 2 }
+  ROUTE timer.fraction_changed TO boxMaterial.set_transparency
+}
+
+PROTO Pair [ field SFNode look NULL field SFFloat gap 1 ] {
+  Group {
+    children [
+      Transform { translation -1 0 0 children Shape { appearance IS look geometry Sphere { radius 0.5 } } }
+      Transform { translation  1 0 0 children Shape { appearance IS look geometry Sphere { radius 0.5 } } }
+    ]
+  }
+}
+
+PROTO Level1 [ field SFVec3f where 0 0 0 field SFColor tint 0 1 0 ] {
+  Transform {
+    translation IS where
+    children Shape {
+      appearance Appearance { material Material { diffuseColor IS tint } }
+      geometry Cone { }
+    }
+  }
+}
+PROTO Level2 [ field SFVec3f where 0 0 0 ] { Level1 { where IS where } }
+PROTO Level3 [ field SFVec3f where 0 0 0 ] { Level2 { where IS where } }
+PROTO Level4 [ field SFVec3f where 0 0 0 ] { Level3 { where IS where } }
+PROTO Level5 [ field SFVec3f where 0 0 0 ] {
+  # A PROTO declared inside a PROTO body is local to it
+  PROTO Hidden [ ] { WorldInfo { } }
+  Level4 { where IS where }
+}
+
+EXTERNPROTO Pillar [
+  field SFFloat height
+  field SFColor color
+] [ "protoLibrary.wrl#Pillar" "missingLibrary.wrl#Pillar" ]
+
+Viewpoint { position 0 0 15 description "Front" }
+
+Transform { translation -4 0 0 children ColoredBox { } }
+Transform { translation -2 0 0 children ColoredBox { boxColor 0 0 1 boxSize 2 1 1 } }
+Transform {
+  translation 1 3 0
+  children Pair { look Appearance { material Material { diffuseColor 1 0.5 0 } } }
+}
+Level5 { where 5 0 0 }
+Transform { translation 0 -3 0 children Pillar { height 3 color 1 1 0 } }

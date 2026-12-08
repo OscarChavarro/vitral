@@ -1,0 +1,4 @@
+#VRML V2.0 utf8
+# expect-error: line 5: end of file inside the node Transform
+Transform {
+  children Shape { geometry Box { } }

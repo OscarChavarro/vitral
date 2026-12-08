@@ -99,7 +99,9 @@ GLuint OpenGL4RGBImageUncompressedRenderer::upload(RGBImageUncompressed* img) {
         return 0;
     }
 
-    if (img->getRawImage() == nullptr) {
+    // A copy of the texels, released once OpenGL has its own
+    char* pixels = img->getRawImage();
+    if (pixels == nullptr) {
         fprintf(stderr, "Error: RGBImageUncompressed has no raw image data\n");
         return 0;
     }
@@ -107,6 +109,7 @@ GLuint OpenGL4RGBImageUncompressedRenderer::upload(RGBImageUncompressed* img) {
     if (img->getXSize() <= 0 || img->getYSize() <= 0) {
         fprintf(stderr, "Error: RGBImageUncompressed has invalid dimensions: %d x %d\n",
                 img->getXSize(), img->getYSize());
+        delete[] pixels;
         return 0;
     }
 
@@ -127,7 +130,8 @@ GLuint OpenGL4RGBImageUncompressedRenderer::upload(RGBImageUncompressed* img) {
         0,
         GL_RGB,
         normalTexture ? GL_FLOAT : GL_UNSIGNED_BYTE,
-        normalTexture ? static_cast<const void*>(normalTexture->getFloatSamples()) : static_cast<const void*>(img->getRawImage()));
+        normalTexture ? static_cast<const void*>(normalTexture->getFloatSamples()) : static_cast<const void*>(pixels));
+    delete[] pixels;
 
     glGenerateMipmap(GL_TEXTURE_2D);
 

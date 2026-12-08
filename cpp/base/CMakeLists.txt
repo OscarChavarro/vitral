@@ -264,6 +264,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/SimpleBody.cpp
     src/main/vsdk/toolkit/processing/StopWatch.cpp
     src/main/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/_RayPickIntervals.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/_RayPickVolumes.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Ray.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayHit.cpp
     src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
@@ -279,6 +281,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/element/Vertex2D.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/Curve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/PolylineSet.cpp
+    src/main/vsdk/toolkit/environment/geometry/point/PointCloud.cpp
     src/main/vsdk/toolkit/environment/geometry/Geometry.cpp
     src/main/vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/Surface.cpp
@@ -293,6 +297,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/PolygonMesh.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/PolygonalSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/ElevationGridSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/ExtrusionSurface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMeshVoxelization.cpp
@@ -434,6 +442,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/gui/DialogPersistence.cpp
     src/main/vsdk/toolkit/io/gui/GuiPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp
+    src/main/vsdk/toolkit/io/geometry/WrlFileResourceProvider.cpp
     src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp
     src/main/vsdk/toolkit/io/geometry/Reader3ds.cpp
     src/main/vsdk/toolkit/io/geometry/_Reader3dsChunk.cpp
@@ -463,6 +472,33 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/stl/_StlFaceTriangulator.cpp
     src/main/vsdk/toolkit/io/geometry/stl/_StlFacetEmitter.cpp
     src/main/vsdk/toolkit/io/geometry/stl/_StlSolidValidator.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/PersistenceWrl.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/ReaderWrl.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WriterWrl.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlCameraMapping.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlDocument.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlExportConfiguration.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldType.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFieldValue.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNode.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNodeField.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlNodeType.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlPrototype.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlPrototypeExpander.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlResourceProvider.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlRoute.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlSceneExporter.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeExporter.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeImporter.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlStatement.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlParser.cpp
+    src/main/vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceTarga.cpp
@@ -828,6 +864,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/camera/CameraRaySamplerTest.cpp
     src/test/vsdk/toolkit/environment/camera/CameraTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/ParametricCurveTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/curve/PolylineSetTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/point/PointCloudTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulatorTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulatorTest.cpp
@@ -898,6 +936,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroupTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshSurfaceDataTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/PolygonMeshTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/ElevationGridSurfaceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/ExtrusionSurfaceTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBoundsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidMinimumDistanceTest.cpp
@@ -907,6 +948,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/volume/BoxTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/BrepExportVariantsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/ConeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/ConePartsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/HeightFieldSolidTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/HeightFieldTestFactory.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/ImplicitSolidTestFactory.cpp
@@ -1026,6 +1068,13 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/geometry/ReaderPlyTest.cpp
     src/test/vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizerTest.cpp
     src/test/vsdk/toolkit/io/geometry/stl/StlWriterTest.cpp
+    src/test/vsdk/toolkit/io/geometry/vrml/PersistenceWrlTest.cpp
+    src/test/vsdk/toolkit/io/geometry/vrml/ReaderWrlTest.cpp
+    src/test/vsdk/toolkit/io/geometry/vrml/WrlCameraMappingTest.cpp
+    src/test/vsdk/toolkit/io/geometry/vrml/WrlPrototypeExpanderTest.cpp
+    src/test/vsdk/toolkit/io/geometry/vrml/WrlSceneExporterTest.cpp
+    src/test/vsdk/toolkit/io/geometry/vrml/WrlSceneImporterTest.cpp
+    src/test/vsdk/toolkit/io/geometry/vrml/WrlTransformDecompositionTest.cpp
     src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
     src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp

@@ -17,3 +17,7 @@ fi
 cmake "${CMAKE_ARGS[@]}"
 cmake --build "$BUILD_DIR" -j"$JOBS"
 ctest --test-dir "$BUILD_DIR" -j"$JOBS" --output-on-failure
+
+# The minimal kernel (x86_64) compiles the base library and the Scene Editor's framebuffer sources from where they
+# live, without the STL and on its own libc: building it here keeps them buildable there. Build only, no QEMU run.
+"$ROOT_DIR/x86_64_smp_kernel/scripts/run64.sh" -n

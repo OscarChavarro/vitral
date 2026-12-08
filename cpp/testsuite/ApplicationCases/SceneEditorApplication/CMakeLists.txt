@@ -43,54 +43,11 @@ if(SCENE_EDITOR_VARIANT STREQUAL "x11_framebuffer")
     endif()
     set_target_properties(vitral_base vitral_xlib PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+    include("${CMAKE_CURRENT_LIST_DIR}/framebufferSources.cmake")
+    list(TRANSFORM SCENE_EDITOR_FRAMEBUFFER_SOURCES PREPEND "src/")
     add_executable(SceneEditorApplication
         src/application/framebuffer/xlib/XlibFramebufferSceneEditorApplication.cpp
-        src/application/framebuffer/FramebufferSceneEditor.cpp
-        src/render/framebuffer/FramebufferDrawingAreaRenderer.cpp
-        src/render/BrepExportCache.cpp
-        src/render/ProjectedPolygonScanConverter.cpp
-        src/render/ProjectedSurfacesViewBuilder.cpp
-        src/application/commands/GeometryCreationCommandsExecutor.cpp
-        src/application/commands/GuiEventExecutor.cpp
-        src/gui/DrawingAreaInteractionTechniques.cpp
-        src/gui/PointerCursor.cpp
-        src/gui/SelectedBodyMapToggles.cpp
-        src/gui/history/InteractionEditRecorder.cpp
-        src/gui/history/UndoRedoInteractionTechnique.cpp
-        src/io/FileSuffixFilter.cpp
-        src/io/GuiI18nContextBuilder.cpp
-        src/io/GuiJsonReader.cpp
-        src/model/ApplicationModel.cpp
-        src/model/DrawingArea.cpp
-        src/model/RenderTechnology.cpp
-        src/model/GuiState.cpp
-        src/model/ProjectedViewsDebugPlan.cpp
-        src/model/Scene.cpp
-        src/model/SceneLightFactory.cpp
-        src/model/dialog/SceneHierarchyPresenter.cpp
-        src/model/editor/FunctionalExplicitSurfaceEditor.cpp
-        src/model/history/BodyTransformState.cpp
-        src/model/history/CameraState.cpp
-        src/model/history/CompositeOperation.cpp
-        src/model/history/LightTransformState.cpp
-        src/model/history/SceneElementKind.cpp
-        src/model/history/SceneHistory.cpp
-        src/model/history/SceneMembershipOperation.cpp
-        src/model/history/SceneSelectionOperation.cpp
-        src/model/history/SceneSnapshot.cpp
-        src/model/history/SceneTransformationOperation.cpp
-        src/model/history/UndoQueue.cpp
-        src/model/history/ViewportHistory.cpp
-        src/model/history/ViewportState.cpp
-        src/model/history/ViewportStateOperation.cpp
-        src/model/selection/LightPicker.cpp
-        src/model/selection/ScenePicker.cpp
-        src/model/selection/SceneSelectionEditor.cpp
-        src/model/selection/SelectionSet.cpp
-        src/render/DrawingAreaGizmoPresenter.cpp
-        src/render/FrameCaptureService.cpp
-        src/render/RaytracedViewportFrames.cpp
-        src/render/ProjectedViewsDebugger.cpp
+        ${SCENE_EDITOR_FRAMEBUFFER_SOURCES}
     )
     target_include_directories(SceneEditorApplication PRIVATE
         "${CMAKE_CURRENT_LIST_DIR}/src"

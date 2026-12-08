@@ -1,0 +1,2 @@
+Shape { geometry Box { } }
+# expect-error: line 1: missing #VRML V2.0 utf8 header

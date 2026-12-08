@@ -1,0 +1,73 @@
+#VRML V2.0 utf8
+# Behaviour, sensors, media and scripts (VRML 97, 4.10 to 4.12). They are
+# out of scope for the import (decision D4): the reader keeps every node,
+# field and ROUTE, and the writer gives them back unchanged. The importer
+# imports only the two Shapes, in their initial state.
+
+Viewpoint { position 0 0 10 }
+
+DEF mover Transform {
+  children [
+    DEF touch TouchSensor { }
+    Shape {
+      appearance Appearance { material DEF moverMaterial Material { diffuseColor 1 0 0 } }
+      geometry Box { }
+    }
+  ]
+}
+
+DEF clock TimeSensor { cycleInterval 4 loop TRUE startTime 0 stopTime -1 }
+
+DEF path PositionInterpolator {
+  key [ 0 0.5 1 ]
+  keyValue [ -2 0 0, 2 0 0, -2 0 0 ]
+}
+
+DEF tint ColorInterpolator { key [ 0 1 ] keyValue [ 1 0 0, 0 0 1 ] }
+
+DEF logic Script {
+  url "javascript:
+    function clicked(value, time) {
+      if (value) { count = count + 1; changed = count; }
+    }"
+  eventIn  SFBool  clicked
+  eventOut SFInt32 changed
+  field    SFInt32 count 0
+  directOutput FALSE
+  mustEvaluate TRUE
+}
+
+ROUTE clock.fraction_changed TO path.set_fraction
+ROUTE path.value_changed TO mover.set_translation
+ROUTE clock.fraction_changed TO tint.set_fraction
+ROUTE tint.value_changed TO moverMaterial.set_diffuseColor
+ROUTE touch.isActive TO logic.clicked
+
+Transform {
+  translation 0 -2 0
+  children [
+    Sound {
+      source AudioClip { url "ding.wav" loop FALSE description "A sound that is never played" }
+      location 0 0 0
+      maxFront 20
+    }
+    Shape {
+      appearance Appearance {
+        texture MovieTexture { url "movie.mpg" loop TRUE }
+      }
+      geometry Box { size 4 0.1 4 }
+    }
+    ProximitySensor { size 10 10 10 }
+    VisibilitySensor { size 2 2 2 }
+    PlaneSensor { maxPosition 1 1 }
+    SphereSensor { }
+    CylinderSensor { maxAngle 1 }
+  ]
+}
+
+DEF scalar ScalarInterpolator { key [ 0 1 ] keyValue [ 0 1 ] }
+DEF turn OrientationInterpolator { key [ 0 1 ] keyValue [ 0 1 0 0, 0 1 0 3.14 ] }
+DEF bend NormalInterpolator { key [ 0 ] keyValue [ 0 1 0 ] }
+DEF morph CoordinateInterpolator { key [ 0 ] keyValue [ 0 0 0 ] }
+ROUTE clock.fraction_changed TO turn.set_fraction
+ROUTE turn.value_changed TO mover.set_rotation

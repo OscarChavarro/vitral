@@ -328,7 +328,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createBox(const Vector3Dd& boxSize
     Box b(boxSize);
     solid = b.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler::applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
     return solid;
 }
 
@@ -349,7 +349,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createSphere(double r,
     solid = s.exportToPolyhedralBoundedSolid(subdivisionCircunference,
         subdivisionHeight);
     PolyhedralBoundedSolidModeler::applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
     return solid;
 }
 
@@ -371,7 +371,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createCone(double r1, double r2,
     solid = c.exportToPolyhedralBoundedSolid(subdivisionCircunference,
         subdivisionHeight);
     PolyhedralBoundedSolidModeler::applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
     return solid;
 }
 
@@ -392,7 +392,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createCylinder(double r, double h,
     solid = c.exportToPolyhedralBoundedSolid(subdivisionCircunference,
         subdivisionHeight);
     PolyhedralBoundedSolidModeler::applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
     return solid;
 }
 
@@ -405,8 +405,8 @@ java::ArrayList<PolyhedralBoundedSolid*> GeneralModelsBuilder::buildCsgMoonBlock
     T = T.translation(0.275, 0.0, -0.5);
     PolyhedralBoundedSolidModeler::applyTransformation(cylinderB, T);
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderA);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderB);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderA, true);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderB, true);
 
     java::ArrayList<PolyhedralBoundedSolid*> operands;
     operands.add(cylinderA);
@@ -463,7 +463,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createCsgLampShell(
     }
     delete sphericalShell;
     delete clipCube;
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(result);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, true);
     return result;
 }
 
@@ -478,7 +478,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createArrow(double p1, double p2,
     Arrow a(p1, p2, p3, p4);
     solid = a.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler::applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
     return solid;
 }
 
@@ -506,7 +506,7 @@ void GeneralModelsBuilder::extrudeBox(PolyhedralBoundedSolid* solid)
     EulerOps::smev(solid, 7, 12, 16, Vector3Dd(0.3, 0.8, 0.1));
     EulerOps::mef(solid, 7, 7, 15, 11, 16, 12, 10);
     EulerOps::mef(solid, 7, 7, 13, 14, 16, 12, 11);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
 }
 
 /**
@@ -522,7 +522,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createHoledBox()
     EulerOps::kfmrh(solid, 2, 11);
     //R = R.translation(-0.55, -0.55, -0.55);
     //PolyhedralBoundedSolidModeler.applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
 
     return solid;
 }
@@ -590,7 +590,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createLaminaWithTwoShells()
 
     //-----------------------------------------------------------------
     PolyhedralBoundedSolidModeler::applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
     return solid;
 
 }
@@ -626,7 +626,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createLaminaWithHole()
 
     //-----------------------------------------------------------------
     PolyhedralBoundedSolidModeler::applyTransformation(solid, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
     return solid;
 }
 
@@ -723,7 +723,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createGluedCilinders()
     );
     PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
         solid1, solid1->findFace(1), T);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid1);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid1, true);
 
     //-----------------------------------------------------------------
     double ang = (2*M_PI) / 6;
@@ -743,7 +743,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createGluedCilinders()
     );
     PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
         solid2, solid2->findFace(1), T);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid2);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid2, true);
 
     //-----------------------------------------------------------------
     R = R.translation(c.x(), -c.y(), c.z());
@@ -753,9 +753,9 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::createGluedCilinders()
     glue(solid1, solid2, 8, 13);
 
     //-----------------------------------------------------------------
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid1);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid1, true);
     PolyhedralBoundedSolidTopologyEditing::maximizeFaces(solid1);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid1);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid1, true);
 
     return solid1;
 }
@@ -771,7 +771,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::eulerOperatorsTest()
     EulerOps::smev(solid, 1, 2, 3, Vector3Dd(1.0, 1.0, 0.0));
 
     //-----------------------------------------------------------------
-    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+    //PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true);
     java::System::out.println(solid->toString().c_str());
     return solid;
 }
@@ -951,7 +951,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::rotationalSweepTest()
     //-----------------------------------------------------------------
     solid = createTestTorus(4, 16);
     //-----------------------------------------------------------------
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
 
     return solid;
 }
@@ -970,7 +970,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::splitTest(int part)
                      Vector3Dd(0, 0, 0.30) /*p*/);
 
     //-----------------------------------------------------------------
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
 
     if ( part == 1 ) {
         return solid;
@@ -1000,7 +1000,7 @@ PolyhedralBoundedSolid* GeneralModelsBuilder::splitTest(int part)
     deleteSolids(solidsBelow);
 
     PolyhedralBoundedSolidTopologyEditing::maximizeFaces(solid);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
 
     return solid;
 }
@@ -1028,7 +1028,7 @@ java::ArrayList<PolyhedralBoundedSolid*> GeneralModelsBuilder::buildCsgTest2()
     Box box(Vector3Dd(1, 0.5, 0.3));
     a = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler::applyTransformation(a, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(a);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(a, true);
 
     //-----------------------------------------------------------------
     R = Matrix4x4d();
@@ -1037,7 +1037,7 @@ java::ArrayList<PolyhedralBoundedSolid*> GeneralModelsBuilder::buildCsgTest2()
     Box box2(Vector3Dd(0.5, 1, 0.3));
     b = box2.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler::applyTransformation(b, R);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(b);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(b, true);
 
     //-----------------------------------------------------------------
     operands.add(a);
@@ -1057,7 +1057,7 @@ static PolyhedralBoundedSolid* translatedBox(double tx, double ty, double tz,
     Box box(Vector3Dd(sx, sy, sz));
     PolyhedralBoundedSolid* solid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler::applyTransformation(solid, T);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, true);
     return solid;
 }
 

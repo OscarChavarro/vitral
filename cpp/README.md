@@ -61,7 +61,30 @@ cmake -DWITH_JPEG=ON -DWITH_PNG=ON -DVITRAL_BUILD_TESTS=ON ..
 
 The unit tests of `base/` are in `base/src/test`, in folders that mirror
 `base/src/main`, one `*Test` class per file; `scripts/compile.sh` builds and
-runs them in parallel. The adapter libraries also have tests under their
+runs them in parallel, then builds the minimalistic kernel for x86_64
+(`x86_64_smp_kernel/scripts/run64.sh -n`, build only), which compiles the
+base library and the Scene Editor without the STL (see below).
+
+### Keeping the minimalistic kernel building
+
+`x86_64_smp_kernel/` compiles `base/src/main` and the Scene Editor's
+framebuffer sources from where they live, with its own C library and C++
+runtime and without the STL, so a change there that only builds on Linux
+breaks it:
+
+- In `base/src/main` and the Scene Editor, include only the C++ headers
+  that `x86_64_smp_kernel/src/main/lib/vitralStdC++/include` has
+  (`<cmath>`, `<cstdio>`, `<cstring>`, `<typeinfo>`, ...). No `<limits>`,
+  `<algorithm>`, `<vector>`, `<string>`, `<memory>`, `<functional>` or
+  other STL header: use the `java::` layer (`java::Double::MAX_VALUE`
+  for `std::numeric_limits<double>::max()`, `java::Math::max` for
+  `std::max`, `java::ArrayList` for `std::vector`).
+- A source that the Scene Editor's framebuffer GUI needs goes to
+  `testsuite/ApplicationCases/SceneEditorApplication/framebufferSources.cmake`,
+  the one list that its `x11_framebuffer` variant and the kernel share.
+- What needs a library the kernel lacks (FreeType, regex, ...) is left out
+  in the kernel's `CMakeLists.txt`, with the reason.
+- `scripts/compile.sh` must pass, kernel included. The adapter libraries also have tests under their
 `src/test` folders. Build `vitral_unit_tests` from the root C++ project to
 compile all enabled libraries and tests without the interactive examples.
 

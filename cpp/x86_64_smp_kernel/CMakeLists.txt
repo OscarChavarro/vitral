@@ -168,9 +168,11 @@ set(LIB_FLAGS ${ARCH_FLAGS} ${ARCH_LIB_FLAGS} -mno-mmx -std=c++11 -fexceptions -
 set(LIB_INCLUDES ${CMAKE_SOURCE_DIR}/src/main/lib/vitralStdC++/include ${CMAKE_SOURCE_DIR}/src/main/lib/vitralLibC/include)
 file(GLOB SOURCES_LIBC CONFIGURE_DEPENDS src/main/lib/vitralLibC/src/*.cpp)
 file(GLOB SOURCES_STDCXX CONFIGURE_DEPENDS src/main/lib/vitralStdC++/src/*.cpp)
-add_library(objsLib OBJECT ${SOURCES_LIBC} ${SOURCES_STDCXX} src/main/lib/libpng/PngDecoder.cpp)
+# The libpng and zlib subsets that Vitral's ImagePersistence needs (PNG reading only).
+add_library(objsLib OBJECT ${SOURCES_LIBC} ${SOURCES_STDCXX} src/main/lib/libpng/PngDecoder.cpp
+            src/main/lib/zlib/ZlibInflater.cpp)
 target_compile_options(objsLib PRIVATE ${LIB_FLAGS})
-target_include_directories(objsLib SYSTEM PRIVATE ${LIB_INCLUDES} src/main/lib/libpng)
+target_include_directories(objsLib SYSTEM PRIVATE ${LIB_INCLUDES} src/main/lib/libpng src/main/lib/zlib)
 
 # ---- code written against a standard C API (svgalib, GNU readline, libc): the readline compat library, svgalib's
 # mouse (it reads /dev/input/mice through the libc), the mouse pointer library (svgalib + libc only), the video mode
@@ -266,53 +268,9 @@ set(SCENE_EDITOR_APPLICATION_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../testsuite/Applic
     CACHE PATH "Vitral C++ Scene Editor application")
 set(SCENE_EDITOR_APPLICATION_DIR "/media/ramdisk/${SCENE_EDITOR_APPLICATION_SUBDIR}" CACHE STRING
     "Folder the Scene Editor runs from: etc must be at ../../../../etc")
-set(SCENE_EDITOR_APPLICATION_SOURCES
-    application/framebuffer/FramebufferSceneEditor.cpp
-    render/framebuffer/FramebufferDrawingAreaRenderer.cpp
-    render/BrepExportCache.cpp
-    render/ProjectedPolygonScanConverter.cpp
-    render/ProjectedSurfacesViewBuilder.cpp
-    application/commands/GeometryCreationCommandsExecutor.cpp
-    application/commands/GuiEventExecutor.cpp
-    gui/DrawingAreaInteractionTechniques.cpp
-    gui/PointerCursor.cpp
-    gui/SelectedBodyMapToggles.cpp
-    gui/history/InteractionEditRecorder.cpp
-    gui/history/UndoRedoInteractionTechnique.cpp
-    io/FileSuffixFilter.cpp
-    io/GuiI18nContextBuilder.cpp
-    io/GuiJsonReader.cpp
-    model/ApplicationModel.cpp
-    model/DrawingArea.cpp
-    model/GuiState.cpp
-    model/ProjectedViewsDebugPlan.cpp
-    model/RenderTechnology.cpp
-    model/Scene.cpp
-    model/SceneLightFactory.cpp
-    model/dialog/SceneHierarchyPresenter.cpp
-    model/editor/FunctionalExplicitSurfaceEditor.cpp
-    model/history/BodyTransformState.cpp
-    model/history/CameraState.cpp
-    model/history/CompositeOperation.cpp
-    model/history/LightTransformState.cpp
-    model/history/SceneElementKind.cpp
-    model/history/SceneHistory.cpp
-    model/history/SceneMembershipOperation.cpp
-    model/history/SceneSelectionOperation.cpp
-    model/history/SceneSnapshot.cpp
-    model/history/SceneTransformationOperation.cpp
-    model/history/UndoQueue.cpp
-    model/history/ViewportHistory.cpp
-    model/history/ViewportState.cpp
-    model/history/ViewportStateOperation.cpp
-    model/selection/LightPicker.cpp
-    model/selection/ScenePicker.cpp
-    model/selection/SceneSelectionEditor.cpp
-    model/selection/SelectionSet.cpp
-    render/DrawingAreaGizmoPresenter.cpp
-    render/FrameCaptureService.cpp
-    render/RaytracedViewportFrames.cpp
-    render/ProjectedViewsDebugger.cpp)
+# The application's own list of framebuffer sources, shared with its x11_framebuffer variant.
+include("${SCENE_EDITOR_APPLICATION_SOURCE_DIR}/framebufferSources.cmake")
+set(SCENE_EDITOR_APPLICATION_SOURCES ${SCENE_EDITOR_FRAMEBUFFER_SOURCES})
 list(TRANSFORM SCENE_EDITOR_APPLICATION_SOURCES PREPEND "${SCENE_EDITOR_APPLICATION_SOURCE_DIR}/src/")
 add_library(objsSceneEditor OBJECT src/main/programs/sceneEditor/SceneEditor.cpp
             ${VITRAL_SVGALIB_DIR}/src/main/vsdk/toolkit/gui/framebuffer/svgalib/SvgalibFramebuffer.cpp

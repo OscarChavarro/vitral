@@ -107,13 +107,16 @@ GLuint OpenGL4RGBAImageUncompressedRenderer::upload(RGBAImageUncompressed* img) 
         return 0;
     }
 
-    if (img->getRawImage() == nullptr) {
+    // A copy of the texels, released once OpenGL has its own
+    char* pixels = img->getRawImage();
+    if (pixels == nullptr) {
         fprintf(stderr, "Error: RGBAImageUncompressed has no raw image data\n");
         return 0;
     }
     if (img->getXSize() <= 0 || img->getYSize() <= 0) {
         fprintf(stderr, "Error: RGBAImageUncompressed has invalid dimensions: %d x %d\n",
                 img->getXSize(), img->getYSize());
+        delete[] pixels;
         return 0;
     }
 
@@ -133,7 +136,8 @@ GLuint OpenGL4RGBAImageUncompressedRenderer::upload(RGBAImageUncompressed* img) 
         0,
         GL_RGBA,
         GL_UNSIGNED_BYTE,
-        img->getRawImage());
+        pixels);
+    delete[] pixels;
 
     glGenerateMipmap(GL_TEXTURE_2D);
 

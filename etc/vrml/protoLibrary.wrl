@@ -1,0 +1,18 @@
+#VRML V2.0 utf8
+# The library of prototypes read by the EXTERNPROTO of prototypes.wrl. Only
+# the PROTO named after "#" in the URL is used; the scene below it is not
+# part of the importing file.
+
+PROTO Pillar [
+  field SFFloat height 2
+  field SFColor color  0.5 0.5 0.5
+] {
+  Shape {
+    appearance Appearance { material Material { diffuseColor IS color } }
+    geometry Cylinder { radius 0.3 height IS height }
+  }
+}
+
+PROTO Unused [ ] { Group { } }
+
+Shape { geometry Sphere { radius 1000 } }

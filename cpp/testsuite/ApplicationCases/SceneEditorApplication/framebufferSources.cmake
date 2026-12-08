@@ -1,0 +1,53 @@
+# The sources of the Scene Editor on the framebuffer GUI of the toolkit, relative to src/, without the main of a
+# backend. Shared by the x11_framebuffer variant (CMakeLists.txt, which adds its Xlib main) and the minimal kernel
+# (cpp/x86_64_smp_kernel/CMakeLists.txt, which adds its svgalib main), so that the two do not drift apart: a source
+# that the framebuffer variant needs is added here, once.
+set(SCENE_EDITOR_FRAMEBUFFER_SOURCES
+    application/framebuffer/FramebufferSceneEditor.cpp
+    render/framebuffer/FramebufferDrawingAreaRenderer.cpp
+    render/BrepExportCache.cpp
+    render/ProjectedPolygonScanConverter.cpp
+    render/ProjectedLinesViewBuilder.cpp
+    render/ProjectedSurfacesViewBuilder.cpp
+    application/commands/GeometryCreationCommandsExecutor.cpp
+    application/commands/GuiEventExecutor.cpp
+    gui/DrawingAreaInteractionTechniques.cpp
+    gui/PointerCursor.cpp
+    gui/SelectedBodyMapToggles.cpp
+    gui/history/InteractionEditRecorder.cpp
+    gui/history/UndoRedoInteractionTechnique.cpp
+    io/FileSuffixFilter.cpp
+    io/GuiI18nContextBuilder.cpp
+    io/GuiJsonReader.cpp
+    model/ApplicationModel.cpp
+    model/DrawingArea.cpp
+    model/RenderTechnology.cpp
+    model/GuiState.cpp
+    model/ProjectedViewsDebugPlan.cpp
+    model/Scene.cpp
+    model/SceneLightFactory.cpp
+    model/dialog/SceneHierarchyPresenter.cpp
+    model/editor/FunctionalExplicitSurfaceEditor.cpp
+    model/history/BodyTransformState.cpp
+    model/history/CameraState.cpp
+    model/history/CompositeOperation.cpp
+    model/history/LightTransformState.cpp
+    model/history/SceneElementKind.cpp
+    model/history/SceneHistory.cpp
+    model/history/SceneMembershipOperation.cpp
+    model/history/SceneSelectionOperation.cpp
+    model/history/SceneSnapshot.cpp
+    model/history/SceneTransformationOperation.cpp
+    model/history/UndoQueue.cpp
+    model/history/ViewportHistory.cpp
+    model/history/ViewportState.cpp
+    model/history/ViewportStateOperation.cpp
+    model/selection/LightPicker.cpp
+    model/selection/ScenePicker.cpp
+    model/selection/SceneSelectionEditor.cpp
+    model/selection/SelectionSet.cpp
+    render/DrawingAreaGizmoPresenter.cpp
+    render/FrameCaptureService.cpp
+    render/RaytracedViewportFrames.cpp
+    render/ProjectedViewsDebugger.cpp
+)

@@ -1,0 +1,5 @@
+#VRML V2.0 utf8
+# expect-error: line 4: SFImage of 2 x 2 pixels has 3 pixel values
+Shape { appearance Appearance { texture PixelTexture {
+  image 2 2 1 0xFF 0x80 0x00
+} } geometry Box { } }

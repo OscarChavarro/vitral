@@ -1,0 +1,70 @@
+#VRML V2.0 utf8 any text may follow the header on its first line
+# Lexical and syntactic corner cases of VRML 97 (Annex A). Each one is
+# described by the comment above it. The file is valid: the reader must
+# give no diagnostics, and writing it back and reading it again must give
+# the same document.
+
+# Commas are whitespace, anywhere outside strings
+Transform{translation 1,2,3 children[Shape{geometry Box{size 1,1,1}}]},,,
+
+# Comments between every token
+Transform # here
+{ # and here
+  translation # and inside a value
+  0 # x
+  0 # y
+  -5 # z
+}
+
+# Numbers: signs, a dot at either end, exponents
+Transform { translation +1. -.5 2e0 scale 1.0E+0 1e-0 .1e1 }
+
+# SFInt32 in decimal and hexadecimal (SFImage pixels and Switch)
+Switch { whichChoice 0x0 choice Shape { geometry Box { } } }
+Shape {
+  appearance Appearance {
+    texture PixelTexture { image 2 1 4 0xFF0000FF 0X00ff0080 repeatS FALSE }
+  }
+  geometry Box { }
+}
+
+# Strings: escaped quotes and backslashes, a line break, a # inside, UTF-8
+WorldInfo {
+  title "Escapes: \" and \\ and # not a comment"
+  info [ "first line
+second line" "Ñandú, ünïcödé, 日本語" "" ]
+}
+
+# MF values: a single value without brackets, empty brackets, and a
+# bracketed list split across lines
+NavigationInfo { type "EXAMINE" avatarSize [] }
+Shape {
+  geometry IndexedLineSet {
+    coord Coordinate { point [ 0 0 0
+      1 0 0 ,
+      1 1 0 ] }
+    coordIndex 0
+  }
+}
+
+# Identifiers with the characters they may hold: digits, + and - after the
+# first character, and non-ASCII letters
+DEF a1+b-c Group { }
+DEF _under:score Group { }
+DEF Árbol Group { }
+DEF a1+b-c Group { } # a DEF may reuse a name; later USEs see this one
+Transform { children USE a1+b-c }
+
+# SFNode values: NULL, a DEF in place, and USE
+Shape { appearance NULL geometry DEF smallBox Box { size 0.5 0.5 0.5 } }
+Shape { geometry USE smallBox }
+
+# An empty node body, and a node on one line with no spaces at the braces
+Group{}
+Transform{children[]}
+
+# A ROUTE between exposedFields through their implicit event names
+DEF from Transform { }
+DEF to Transform { }
+ROUTE from.translation_changed TO to.set_translation
+ROUTE from . rotation_changed TO to . set_rotation

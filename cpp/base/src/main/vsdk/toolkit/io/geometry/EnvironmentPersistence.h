@@ -12,6 +12,8 @@ public:
     static void exportEnvironmentObj(java::OutputStream& outputStream, SimpleScene* scene);
     static void exportEnvironmentGts(java::OutputStream& outputStream, SimpleScene* scene);
     static void exportEnvironmentVtk(java::OutputStream& outputStream, SimpleScene* scene);
+    /// The scene as VRML 97, with the default `WrlExportConfiguration`; losses go to the log
+    static void exportEnvironmentWrl(java::OutputStream& outputStream, SimpleScene* scene);
 };
 
 #endif

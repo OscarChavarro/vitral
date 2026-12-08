@@ -57,7 +57,9 @@ public:
     java::ArrayList<Light*>& getLights();
     const java::ArrayList<Light*>& getLights() const { return lights; }
     java::ArrayList<Background*>& getBackgrounds();
+    const java::ArrayList<Background*>& getBackgrounds() const { return backgrounds; }
     java::ArrayList<Camera*>& getCameras();
+    const java::ArrayList<Camera*>& getCameras() const { return cameras; }
 
     void setSimpleBodies(java::ArrayList<SimpleBody*>& simpleBodies);
     void setLights(java::ArrayList<Light*>& lights);

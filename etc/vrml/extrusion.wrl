@@ -1,0 +1,60 @@
+#VRML V2.0 utf8
+# Extrusion (VRML 97, 6.18). Expected import: three ExtrusionSurfaces (not
+# meshes).
+#   default    -> the defaults: a unit square swept along +Y, capped
+#   vase       -> a surface of revolution: a circle along a straight spine
+#                 with a scale per spine point and no caps
+#   ring       -> a closed spine (first point = last) and a closed cross
+#                 section: a torus-like closed surface, a volume through its
+#                 PolyhedralBoundedSolid export
+#   twisted    -> an orientation per spine point
+
+Viewpoint { position 0 2 20 description "Front" }
+NavigationInfo { headlight TRUE }
+
+DEF default Transform {
+  translation -7 0 0
+  children Shape { appearance Appearance { material Material { } } geometry Extrusion { } }
+}
+
+DEF vase Transform {
+  translation -3 -2 0
+  children Shape {
+    appearance Appearance { material Material { diffuseColor 0.8 0.5 0.2 } }
+    geometry Extrusion {
+      crossSection [ 1 0, 0.866 -0.5, 0.5 -0.866, 0 -1, -0.5 -0.866, -0.866 -0.5,
+                     -1 0, -0.866 0.5, -0.5 0.866, 0 1, 0.5 0.866, 0.866 0.5, 1 0 ]
+      spine [ 0 0 0, 0 1 0, 0 2 0, 0 3 0, 0 4 0 ]
+      scale [ 0.6 0.6, 1 1, 0.8 0.8, 0.4 0.4, 0.7 0.7 ]
+      beginCap FALSE
+      endCap FALSE
+      solid FALSE
+      creaseAngle 1.6
+    }
+  }
+}
+
+DEF ring Transform {
+  translation 2 0 0
+  children Shape {
+    appearance Appearance { material Material { diffuseColor 0.2 0.6 0.9 } }
+    geometry Extrusion {
+      crossSection [ 0.3 0, 0 -0.3, -0.3 0, 0 0.3, 0.3 0 ]
+      spine [ 2 0 0, 1.414 0 1.414, 0 0 2, -1.414 0 1.414, -2 0 0,
+              -1.414 0 -1.414, 0 0 -2, 1.414 0 -1.414, 2 0 0 ]
+      beginCap FALSE
+      endCap FALSE
+    }
+  }
+}
+
+DEF twisted Transform {
+  translation 7 -2 0
+  children Shape {
+    appearance Appearance { material Material { diffuseColor 0.6 0.9 0.2 } }
+    geometry Extrusion {
+      spine [ 0 0 0, 0 1 0, 0 2 0, 0 3 0 ]
+      orientation [ 0 1 0 0, 0 1 0 0.5, 0 1 0 1.0, 0 1 0 1.5 ]
+    }
+  }
+}

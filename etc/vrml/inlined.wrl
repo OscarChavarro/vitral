@@ -1,0 +1,14 @@
+#VRML V2.0 utf8
+# Read by grouping.wrl through Inline. Its DEF names are not visible from
+# grouping.wrl (VRML 97, 4.4.3): grouping.wrl defines "ball" nowhere, and the
+# DEF below must not leak into it.
+
+DEF ball Transform {
+  children [
+    Shape {
+      appearance Appearance { material Material { diffuseColor 0.5 0.2 0.8 } }
+      geometry Cylinder { radius 2 height 0.25 }
+    }
+    Transform { translation 0 0.75 0 children Shape { geometry Sphere { radius 0.5 } } }
+  ]
+}

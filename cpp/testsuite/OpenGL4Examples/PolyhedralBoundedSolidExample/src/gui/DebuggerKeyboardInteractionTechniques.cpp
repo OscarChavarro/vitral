@@ -66,7 +66,7 @@ bool DebuggerKeyboardInteractionTechniques::processPressed(DebuggerModel& model,
         // Console print
         case KeyEvent::KEY_I:
             printSolidForCurrentFaceSelection(model);
-            if ( PolyhedralBoundedSolidValidationEngine::validateIntermediate(model.getSolid()) ) {
+            if ( PolyhedralBoundedSolidValidationEngine::validateIntermediate(model.getSolid(), true) ) {
                 java::System::out.println("SOLID MODEL IS VALID!");
             } else {
                 java::System::out.println("SOLID MODEL IS INVALID!");

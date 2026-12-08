@@ -1,0 +1,35 @@
+#VRML V2.0 utf8
+# IndexedLineSet (VRML 97, 6.24) and PointSet (6.36). Expected import: a
+# PolylineSet of two polylines (the second one closed) with a color per
+# vertex, another of two polylines with a color per polyline, and a
+# PointCloud of 8 points with a color each. Lines and points are not lit (4.14.2).
+
+Viewpoint { position 0 0 12 description "Front" }
+
+Shape {
+  geometry IndexedLineSet {
+    coord Coordinate { point [ -4 0 0, -3 1 0, -2 0 0, -1 1 0,
+                               -4 -2 0, -2 -2 0, -2 -1 0, -4 -1 0 ] }
+    coordIndex [ 0 1 2 3 -1, 4 5 6 7 4 -1 ]
+    color Color { color [ 1 0 0, 1 1 0, 0 1 0, 0 1 1, 0 0 1, 1 0 1, 1 1 1, 0.5 0.5 0.5 ] }
+  }
+}
+
+Shape {
+  geometry IndexedLineSet {
+    coord Coordinate { point [ 0 0 0, 1 0 0, 1 1 0, 0 1 0 ] }
+    coordIndex [ 0 1 -1, 1 2 3 -1 ]
+    color Color { color [ 1 0.5 0, 0 0.5 1 ] }
+    colorPerVertex FALSE
+  }
+}
+
+Transform {
+  translation 3 -1 0
+  children Shape {
+    geometry PointSet {
+      coord Coordinate { point [ 0 0 0, 1 0 0, 1 1 0, 0 1 0, 0 0 1, 1 0 1, 1 1 1, 0 1 1 ] }
+      color Color { color [ 0 0 0, 1 0 0, 1 1 0, 0 1 0, 0 0 1, 1 0 1, 1 1 1, 0 1 1 ] }
+    }
+  }
+}

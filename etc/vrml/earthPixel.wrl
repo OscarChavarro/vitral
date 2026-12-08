@@ -1,0 +1,27 @@
+#VRML V2.0 utf8
+# The sphere of earth.wrl with an inline PixelTexture instead of a PNG file,
+# so that the sphere texture convention can be tested without an image
+# decoder. The image is 8 x 4 RGB pixels, row by row from the bottom row
+# (VRML 97, 5.5 SFImage). Each quarter of a row (2 pixels) has its own color,
+# so the four longitudes facing -Z, -X, +Z and +X are told apart:
+#   u in [0, 0.25)    red     (from the seam at -Z toward -X)
+#   u in [0.25, 0.5)  green   (from -X toward +Z)
+#   u in [0.5, 0.75)  blue    (from +Z toward +X)
+#   u in [0.75, 1)    yellow  (from +X back to the seam)
+# The top row is lighter, so that up and down are told apart too.
+
+Viewpoint { position 0 0 25 description "Front (+Z)" }
+
+Shape {
+  appearance Appearance {
+    material Material { diffuseColor 1 1 1 }
+    texture PixelTexture {
+      image 8 4 3
+        0xC00000 0xC00000 0x00C000 0x00C000 0x0000C0 0x0000C0 0xC0C000 0xC0C000
+        0xC00000 0xC00000 0x00C000 0x00C000 0x0000C0 0x0000C0 0xC0C000 0xC0C000
+        0xC00000 0xC00000 0x00C000 0x00C000 0x0000C0 0x0000C0 0xC0C000 0xC0C000
+        0xFF8080 0xFF8080 0x80FF80 0x80FF80 0x8080FF 0x8080FF 0xFFFF80 0xFFFF80
+    }
+  }
+  geometry Sphere { radius 6.371 }
+}

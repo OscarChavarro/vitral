@@ -1,0 +1,3 @@
+#VRML V2.0 utf8
+# expect-error: line 3: IS outside a PROTO body
+Shape { geometry Sphere { radius IS size } }

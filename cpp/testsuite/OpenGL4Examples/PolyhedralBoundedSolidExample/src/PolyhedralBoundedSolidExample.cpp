@@ -353,7 +353,7 @@ void PolyhedralBoundedSolidExample::runMotifSweep(DebuggerModel& model,
                 bool valid = false;
                 try {
                     valid = PolyhedralBoundedSolidValidationEngine
-                        ::validateIntermediate(solid);
+                        ::validateIntermediate(solid, true);
                 }
                 catch ( ... ) {
                     /* leave valid=false */
