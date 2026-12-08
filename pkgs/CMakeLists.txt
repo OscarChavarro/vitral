@@ -1,6 +1,7 @@
 #===========================================================================
-#= Root controller for the native (C / C++) packages used by the Vitral    =
-#= Java toolkit through JNI.                                              =
+#= Root controller for the native (C / C++) packages: the ones the Vitral =
+#= Java toolkit uses through JNI, and Vitral's own codecs (zlib, libpng,   =
+#= libjpeg), which the C++ toolkit and the minimal kernel use.            =
 #=                                                                        =
 #= Build everything with:                                                 =
 #=     cmake -S . -B build && cmake --build build -j                      =
@@ -28,6 +29,17 @@ if(APPLE)
       list(APPEND CMAKE_PREFIX_PATH "${_prefix}")
     endif()
   endforeach()
+endif()
+
+# Vitral's own codecs: plain C++ static libraries, no JNI. Their host tests
+# are built here (VITRAL_CODEC_TESTS) and run with ctest.
+option(WITH_OWN_CODECS "Build Vitral's own zlib, libpng and libjpeg with their tests" ON)
+if(WITH_OWN_CODECS)
+  set(VITRAL_PKGS_ROOT ON)
+  enable_testing()
+  add_subdirectory(zlib)
+  add_subdirectory(libpng)
+  add_subdirectory(libjpeg)
 endif()
 
 option(WITH_NATIVE_IMAGE_READER "Build the libpng based image reader" ON)

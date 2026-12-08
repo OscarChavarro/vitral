@@ -11,7 +11,14 @@ SECTIONS
         KEEP(*(.multiboot_entry))
         *(.text .text.*)
     }
-    .rodata : { *(.rodata .rodata.*) }
+    .rodata : { *(.rodata .rodata.*) *(.gcc_except_table .gcc_except_table.*) }
+    /* Call frame information for the C++ exception unwinder (lib/vitralStdC++/src/unwind.cpp); the language
+       specific data it points to (.gcc_except_table) is in .rodata. */
+    .eh_frame : {
+        __eh_frame_start = .;
+        KEEP(*(.eh_frame))
+        __eh_frame_end = .;
+    }
     /* Real mode start-up code of the application processors, copied to low memory at run time. */
     .trampoline : { KEEP(*(.trampoline)) }
     /* Global constructors, run by Runtime::init(). */
@@ -52,5 +59,5 @@ SECTIONS
     }
     . = ALIGN(4096);
     __kernel_end = .;
-    /DISCARD/ : { *(.comment) *(.eh_frame*) *(.gcc_except_table*) *(.note*) }
+    /DISCARD/ : { *(.comment) *(.note*) }
 }

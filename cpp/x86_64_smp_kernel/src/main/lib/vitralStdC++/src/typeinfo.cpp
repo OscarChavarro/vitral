@@ -183,6 +183,12 @@ derivedFrom(const std::type_info &type, const void *object, const std::type_info
     start->search(object, state);
     return state.count ? (void *)state.found[0] : nullptr;
 }
+
+const std::type_info *
+pointeeOf(const std::type_info &type) {
+    const __pointer_type_info *pointer = dynamic_cast<const __pointer_type_info *>(&type);
+    return pointer ? pointer->pointee : nullptr;
+}
 }
 
 void *

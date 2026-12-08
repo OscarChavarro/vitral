@@ -116,16 +116,18 @@ set(SOURCES_KERNEL src/main/os/kernel/KernelMain.cpp src/main/os/kernel/Multiboo
                   src/main/lib/vitralKernel/Format.cpp
                   src/main/os/drivers/video/vga/VgaText.cpp src/main/lib/vitralKernel/Printf64.cpp src/main/lib/vitralKernel/Cpu.cpp)
 # What depends on the CPU mode: entry code, interrupt stubs, GDT and IDT gates, FPU state, paging, the first frame of a
-# process, the system call instruction and the start-up code of the other processors.
+# process, the system call instruction, the start-up code of the other processors and the registers of the C++
+# exception unwinder.
 set(SOURCES_ARCH_x86_64 src/main/os/boot/entry64.S src/main/os/boot/multiboot2.S
                         src/main/os/boot/ap_trampoline.S src/main/os/kernel/x86_64/interrupt_stubs.S src/main/os/kernel/x86_64/Gdt.cpp
                         src/main/os/kernel/x86_64/Fpu.cpp src/main/os/kernel/x86_64/Paging.cpp src/main/os/kernel/x86_64/ProcessFrame.cpp
-                        src/main/os/kernel/x86_64/PanicRegisters.cpp src/main/os/syscalls/x86_64/SyscallsTrap.cpp)
+                        src/main/os/kernel/x86_64/PanicRegisters.cpp src/main/os/kernel/x86_64/unwind_registers.S
+                        src/main/os/syscalls/x86_64/SyscallsTrap.cpp)
 set(SOURCES_ARCH_i386 src/main/os/boot/i386/entry32kernel.S src/main/os/boot/i386/multiboot2_32.S src/main/os/boot/i386/ap_trampoline.S
                       src/main/os/kernel/i386/interrupt_stubs.S src/main/os/kernel/i386/Gdt.cpp src/main/os/kernel/i386/Fpu.cpp
                       src/main/os/kernel/i386/Paging.cpp src/main/os/kernel/i386/ProcessFrame.cpp
                       src/main/os/kernel/i386/PanicRegisters.cpp src/main/os/kernel/i386/LongDivision.cpp
-                      src/main/os/syscalls/i386/SyscallsTrap.cpp)
+                      src/main/os/kernel/i386/unwind_registers.S src/main/os/syscalls/i386/SyscallsTrap.cpp)
 if(BM_ARCH STREQUAL "x86_64")
   add_library(objs32 OBJECT ${SOURCES_32BIT})
   target_compile_options(objs32 PRIVATE -m32 -march=i386)
@@ -144,10 +146,10 @@ set(SCENE_EDITOR_APPLICATION_SUBDIR "cpp/testsuite/ApplicationCases/SceneEditorA
 file(GLOB_RECURSE LOOP_ROOT_FILES CONFIGURE_DEPENDS "${LOOP_ROOT_DIR}/*" "${HTTPD_FRONTEND_DIR}/*")
 file(GLOB_RECURSE VITRAL_ETC_FILES CONFIGURE_DEPENDS
   "${VITRAL_ETC_DIR}/gui/*" "${VITRAL_ETC_DIR}/geometry/mitscenes/*.ray"
-  "${VITRAL_ETC_DIR}/icons/*" "${VITRAL_ETC_DIR}/cubemaps/dorise1/*")
+  "${VITRAL_ETC_DIR}/icons/*" "${VITRAL_ETC_DIR}/cubemaps/dorise1/*" "${VITRAL_ETC_DIR}/textures/*"
+  "${VITRAL_ETC_DIR}/vrml/*.wrl" "${VITRAL_ETC_DIR}/vrml/*.wrl.gz")
 list(APPEND VITRAL_ETC_FILES "${VITRAL_ETC_DIR}/palettes/Cranes.gpl" "${VITRAL_ETC_DIR}/geometry/cow.obj"
-  "${VITRAL_ETC_DIR}/geometry/cow.mtl" "${VITRAL_ETC_DIR}/textures/miniearth.png"
-  "${VITRAL_ETC_DIR}/bumpmaps/earth.bw")
+  "${VITRAL_ETC_DIR}/geometry/cow.mtl" "${VITRAL_ETC_DIR}/bumpmaps/earth.bw")
 add_custom_command(OUTPUT loop.img
   COMMAND ${CMAKE_SOURCE_DIR}/scripts/prepareLoopRoot.sh ${LOOP_ROOT_DIR} ${VITRAL_ETC_DIR} ${SCENE_EDITOR_APPLICATION_SUBDIR}
   COMMAND ${CMAKE_SOURCE_DIR}/scripts/makeFatImage.sh ${LOOP_ROOT_DIR} ${CMAKE_BINARY_DIR}/loop.img ${HTTPD_FRONTEND_DIR}:www
@@ -168,11 +170,19 @@ set(LIB_FLAGS ${ARCH_FLAGS} ${ARCH_LIB_FLAGS} -mno-mmx -std=c++11 -fexceptions -
 set(LIB_INCLUDES ${CMAKE_SOURCE_DIR}/src/main/lib/vitralStdC++/include ${CMAKE_SOURCE_DIR}/src/main/lib/vitralLibC/include)
 file(GLOB SOURCES_LIBC CONFIGURE_DEPENDS src/main/lib/vitralLibC/src/*.cpp)
 file(GLOB SOURCES_STDCXX CONFIGURE_DEPENDS src/main/lib/vitralStdC++/src/*.cpp)
-# The libpng and zlib subsets that Vitral's ImagePersistence needs (PNG reading only).
-add_library(objsLib OBJECT ${SOURCES_LIBC} ${SOURCES_STDCXX} src/main/lib/libpng/PngDecoder.cpp
-            src/main/lib/zlib/ZlibInflater.cpp)
+# Vitral's own zlib, libpng and libjpeg (pkgs/), with the API subsets that GzipPersistenceElement and
+# ImagePersistence call, compiled here with the kernel flags. There is no C library setjmp: libpng's error jumps
+# use the compiler's own.
+set(VITRAL_PKGS_DIR "${CMAKE_SOURCE_DIR}/../../pkgs" CACHE PATH "Vitral native packages")
+set(CODEC_INCLUDES ${VITRAL_PKGS_DIR}/zlib/src/main ${VITRAL_PKGS_DIR}/libpng/src/main
+                   ${VITRAL_PKGS_DIR}/libjpeg/src/main)
+set(CODEC_DEFINITIONS VITRAL_PNG_BUILTIN_SETJMP)
+add_library(objsLib OBJECT ${SOURCES_LIBC} ${SOURCES_STDCXX} ${VITRAL_PKGS_DIR}/zlib/src/main/ZlibInflater.cpp
+            ${VITRAL_PKGS_DIR}/libpng/src/main/PngDecoder.cpp ${VITRAL_PKGS_DIR}/libpng/src/main/PngEncoder.cpp
+            ${VITRAL_PKGS_DIR}/libjpeg/src/main/JpegDecoder.cpp ${VITRAL_PKGS_DIR}/libjpeg/src/main/JpegEncoder.cpp)
 target_compile_options(objsLib PRIVATE ${LIB_FLAGS})
-target_include_directories(objsLib SYSTEM PRIVATE ${LIB_INCLUDES} src/main/lib/libpng src/main/lib/zlib)
+target_compile_definitions(objsLib PRIVATE ${CODEC_DEFINITIONS})
+target_include_directories(objsLib SYSTEM PRIVATE ${LIB_INCLUDES} ${CODEC_INCLUDES})
 
 # ---- code written against a standard C API (svgalib, GNU readline, libc): the readline compat library, svgalib's
 # mouse (it reads /dev/input/mice through the libc), the mouse pointer library (svgalib + libc only), the video mode
@@ -227,18 +237,29 @@ target_include_directories(objsRaytracer SYSTEM PRIVATE ${LIB_INCLUDES})
 target_include_directories(objsRaytracer PRIVATE src/main/lib/svgalib src/main/lib/readline/include
                            ${CMAKE_SOURCE_DIR}/src/main ${VITRAL_BASE_DIR}/src ${VITRAL_BASE_DIR}/src/main)
 
-# pthreadtest (tests/): a portable POSIX threads self-test. It is NOT part of the kernel image (it would show up in top and
-# make the binary bigger): configure with -DBUILD_TESTS=ON to build it in.
-option(BUILD_TESTS "Include the test programs (pthreadtest) in the kernel image" OFF)
+# Test programs (tests/): pthreadtest, a portable POSIX threads self-test (when its sources are present), and
+# exceptiontest, the self-test of C++ exception handling in vitralStdC++. They are NOT part of the kernel image (they
+# would show up in top and make the binary bigger): configure with -DBUILD_TESTS=ON to build them in.
+option(BUILD_TESTS "Include the test programs (pthreadtest, exceptiontest) in the kernel image" OFF)
 set(TEST_OBJECTS "")
 if(BUILD_TESTS)
-  add_library(objsPthreadtest OBJECT tests/pthreadtest/pthreadtest.cpp)
-  target_compile_options(objsPthreadtest PRIVATE ${LIB_FLAGS})
-  target_compile_definitions(objsPthreadtest PRIVATE main=pthreadtestMain)
-  target_include_directories(objsPthreadtest SYSTEM PRIVATE ${LIB_INCLUDES})
-  target_sources(objsKernel PRIVATE tests/pthreadtest/pthreadtest_program.cpp)
+  if(EXISTS ${CMAKE_SOURCE_DIR}/tests/pthreadtest/pthreadtest.cpp)
+    add_library(objsPthreadtest OBJECT tests/pthreadtest/pthreadtest.cpp)
+    target_compile_options(objsPthreadtest PRIVATE ${LIB_FLAGS})
+    target_compile_definitions(objsPthreadtest PRIVATE main=pthreadtestMain)
+    target_include_directories(objsPthreadtest SYSTEM PRIVATE ${LIB_INCLUDES})
+    target_sources(objsKernel PRIVATE tests/pthreadtest/pthreadtest_program.cpp)
+    target_include_directories(objsKernel PRIVATE ${CMAKE_SOURCE_DIR})
+    list(APPEND TEST_OBJECTS $<TARGET_OBJECTS:objsPthreadtest>)
+  endif()
+  # ExceptionTestProgram.cpp registers it in .programs, so it needs no entry in ProgramsMainFunctionsIndex.cpp
+  add_library(objsExceptionTest OBJECT tests/exceptionTest/ExceptionTest.cpp)
+  target_compile_options(objsExceptionTest PRIVATE ${LIB_FLAGS})
+  target_compile_definitions(objsExceptionTest PRIVATE main=exceptionTestMain)
+  target_include_directories(objsExceptionTest SYSTEM PRIVATE ${LIB_INCLUDES})
+  target_sources(objsKernel PRIVATE tests/exceptionTest/ExceptionTestProgram.cpp)
   target_include_directories(objsKernel PRIVATE ${CMAKE_SOURCE_DIR})
-  set(TEST_OBJECTS $<TARGET_OBJECTS:objsPthreadtest>)
+  list(APPEND TEST_OBJECTS $<TARGET_OBJECTS:objsExceptionTest>)
 endif()
 
 # vga: a svgalib client that reads its palette files with the Vitral base library, so it is compiled like the
@@ -299,8 +320,9 @@ if(EXISTS "${VITRAL_BASE_DIR}/src/main")
   list(FILTER SOURCES_BASE EXCLUDE REGEX "/src/main/(vsdk/toolkit/io/wrapper/(FileUncompressWrapper|Matrix2x2Printer|PipeInputStream|PipeOutputStream|Vector3DPrinter)\\.cpp|vsdk/toolkit/io/geometry/Freetype2FontReader\\.cpp|java/lang/ProcessBuilder\\.cpp|java/io/RandomAccessFile\\.cpp|java/net/DatagramSocket\\.cpp|java/util/regex/)")
   add_library(objsBase OBJECT ${SOURCES_BASE})
   target_compile_options(objsBase PRIVATE ${LIB_FLAGS} -w)
-  target_compile_definitions(objsBase PRIVATE VITRAL_WITH_POSIX_THREADS VITRAL_WITH_PNG VITRAL_PNG_READ_ONLY)
-  target_include_directories(objsBase SYSTEM PRIVATE ${LIB_INCLUDES} src/main/lib/libpng)
+  target_compile_definitions(objsBase PRIVATE VITRAL_WITH_POSIX_THREADS VITRAL_WITH_ZLIB VITRAL_WITH_PNG VITRAL_WITH_JPEG
+                             ${CODEC_DEFINITIONS})
+  target_include_directories(objsBase SYSTEM PRIVATE ${LIB_INCLUDES} ${CODEC_INCLUDES})
   target_include_directories(objsBase PRIVATE ${VITRAL_BASE_DIR}/src ${VITRAL_BASE_DIR}/src/main)
   set(BASE_OBJECTS $<TARGET_OBJECTS:objsBase>)
 else()

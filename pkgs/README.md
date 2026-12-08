@@ -9,6 +9,14 @@ Java toolkit through JNI, plus the third party code they are based on:
 | `LempelZivWelch`   | `libLZW.so`               | `vsdk.toolkit.processing.LzwWrapper`        |
 | `SpharmonicKit27`  | `libspharmonickit.so`     | `vsdk.toolkit.processing.SpharmonicKitWrapper` |
 
+and Vitral's own codecs, used by the C++ toolkit (see [Own Codecs](#own-codecs)):
+
+| Project   | Library              | Used from                                         |
+| --------- | -------------------- | ------------------------------------------------- |
+| `zlib`    | `libvitral_zlib.a`   | `GzipPersistenceElement`, `libpng`                |
+| `libpng`  | `libvitral_png.a`    | `ImagePersistence` (PNG)                          |
+| `libjpeg` | `libvitral_jpeg.a`   | `ImagePersistence` (JPEG)                         |
+
 ## Building
 
 All the projects are built with CMake (they used hand written Makefiles
@@ -19,6 +27,9 @@ cd pkgs
 cmake -S . -B build
 cmake --build build -j
 ```
+
+The own codecs need no JDK: they are built even when the JNI packages are
+skipped (`-DWITH_OWN_CODECS=OFF` leaves them out).
 
 `SpharmonicKit27` is a C++11 port of SpharmonicKit 2.7 (see its
 `doc/README.VSDK`) and comes with GoogleTest unit tests, built by default
@@ -88,3 +99,53 @@ during the build, with `javac -h`, directly from the Java binding classes, so
 the native signatures can not drift from the Java ones. Its Java binding
 classes are written to compile stand alone (they do not extend any toolkit
 class) precisely to make that generation cheap.
+
+## Own Codecs
+
+`zlib`, `libpng` and `libjpeg` are Vitral's own, written from scratch with
+the least code that does the job, first for the minimal kernel
+(`cpp/x86_64_smp_kernel`), which has no other ones. Each offers only the
+subset of the real library's API that Vitral's C++ code calls, so that code
+compiles unchanged against either:
+
+- `zlib`: inflation of zlib (RFC 1950) and gzip (RFC 1952) streams of
+  deflate data (RFC 1951), in one call (`uncompress`) or in pieces
+  (`inflateInit2`, `inflate`, `inflateReset`, `inflateEnd`), and the CRC-32
+  and Adler-32 checksums. No compression.
+- `libpng`: reading of non interlaced PNG images of every color type, with
+  the transformations `ImagePersistence` asks for (to 8 bit RGB or RGBA),
+  and writing of 8 bit RGB ones (stored deflate blocks, so the files are
+  not compressed). Errors jump back to the caller's
+  `setjmp(png_jmpbuf(png))`.
+- `libjpeg`: reading of baseline JPEG images (ITU-T T.81 sequential DCT
+  with Huffman codes, gray or YCbCr, any subsampling, restart markers),
+  giving the samples libjpeg gives with its default settings (its slow
+  integer IDCT, its smooth upsampling and its color conversion), and
+  writing of baseline YCbCr ones without subsampling, with the standard
+  tables scaled by the quality. Progressive images are not read. An error
+  gives a 0 x 0 image instead of ending the program.
+
+Their functions are linked under `vitral_` names (`__asm__` labels), so a
+program can hold them and the system's libraries at once, as when a GUI
+toolkit loads the system's libpng. Each project builds a static library
+(position independent, so it links into `libvitral_base.so`) and, when
+configured by itself or from this directory, its GoogleTest host tests,
+which compare the decoded samples of images in `etc/` with the ones the
+system's libraries give:
+
+```bash
+cd pkgs/libjpeg
+cmake -S . -B build && cmake --build build -j
+ctest --test-dir build
+```
+
+Who uses them:
+
+- The minimal kernel always, compiling their sources with its own flags
+  (`VITRAL_PKGS_DIR` in its `CMakeLists.txt`; it defines
+  `VITRAL_PNG_BUILTIN_SETJMP`, as it has no C library `setjmp`).
+- `cpp/base` (`libvitral_base`) in place of a system library it does not
+  find, and in place of all of them with `-DVITRAL_OWN_CODECS=ON`. libpng
+  and zlib go together: when one of them is missing, the own ones are used
+  for both. The configuration summary tells which ones are used
+  (`JPEG Support: ON (own: ON)`).

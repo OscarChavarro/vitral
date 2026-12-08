@@ -3,6 +3,13 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+namespace __cxxabiv1 {
+bool
+describeCurrentException();
+unsigned
+uncaughtExceptionCount();
+}
+
 namespace std {
 exception::exception() noexcept {}
 exception::exception(const exception &) noexcept {}
@@ -19,7 +26,9 @@ bad_exception::what() const noexcept { return "std::bad_exception"; }
 
 static void
 defaultTerminate() {
-    fputs("terminate called\n", stderr);
+    if (!__cxxabiv1::describeCurrentException()) {
+        fputs("terminate called\n", stderr);
+    }
     abort();
 }
 
@@ -42,7 +51,7 @@ terminate() noexcept {
 }
 
 bool
-uncaught_exception() noexcept { return false; }
+uncaught_exception() noexcept { return __cxxabiv1::uncaughtExceptionCount() > 0; }
 
 exception_ptr::exception_ptr() noexcept : object(nullptr) {}
 exception_ptr::operator bool() const noexcept { return object != nullptr; }

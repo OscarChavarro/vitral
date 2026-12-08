@@ -16,8 +16,18 @@ copy_asset() {
 }
 
 for asset in gui/english.json gui/spanish.json gui/dialogs.json palettes/Cranes.gpl \
-    geometry/cow.obj geometry/cow.mtl textures/miniearth.png bumpmaps/earth.bw; do
+    geometry/cow.obj geometry/cow.mtl bumpmaps/earth.bw; do
     copy_asset "$asset"
+done
+for asset in "$etc"/textures/*; do
+    copy_asset "textures/${asset##*/}"
+done
+# The VRML sample scenes, the error cases among them, and what they inline or texture with (textures, dorise1)
+for asset in "$etc"/vrml/*.wrl "$etc"/vrml/*.wrl.gz; do
+    copy_asset "vrml/${asset##*/}"
+done
+for asset in "$etc"/vrml/errors/*.wrl; do
+    copy_asset "vrml/errors/${asset##*/}"
 done
 for asset in "$etc"/geometry/mitscenes/*.ray; do
     copy_asset "geometry/mitscenes/${asset##*/}"

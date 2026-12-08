@@ -840,7 +840,7 @@ bool ImagePersistence::exportJPEG(const java::File& fd, Image* img, int quality)
 }
 
 bool ImagePersistence::isPngExportAvailable() {
-#if defined(VITRAL_WITH_PNG) && !defined(VITRAL_PNG_READ_ONLY)
+#ifdef VITRAL_WITH_PNG
     return true;
 #else
     return false;
@@ -848,11 +848,7 @@ bool ImagePersistence::isPngExportAvailable() {
 }
 
 bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
-#if defined(VITRAL_PNG_READ_ONLY)
-    (void)fd;
-    (void)img;
-    return false;
-#elif !defined(VITRAL_WITH_PNG)
+#ifndef VITRAL_WITH_PNG
     (void)fd;
     (void)img;
     fprintf(stderr, "ERROR: ImagePersistence: PNG support not compiled in.\n");
@@ -881,7 +877,7 @@ bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
 #endif
 }
 
-#if defined(VITRAL_WITH_PNG) && !defined(VITRAL_PNG_READ_ONLY)
+#ifdef VITRAL_WITH_PNG
 namespace {
 
 void writePngData(png_structp pngPtr, png_bytep data, png_size_t length) {
@@ -898,11 +894,7 @@ void flushPngData(png_structp pngPtr) {
 #endif
 
 bool ImagePersistence::exportPNG(java::OutputStream& os, Image* img) {
-#if defined(VITRAL_PNG_READ_ONLY)
-    (void)os;
-    (void)img;
-    return false;
-#elif !defined(VITRAL_WITH_PNG)
+#ifndef VITRAL_WITH_PNG
     (void)os;
     (void)img;
     fprintf(stderr, "ERROR: ImagePersistence: PNG support not compiled in.\n");

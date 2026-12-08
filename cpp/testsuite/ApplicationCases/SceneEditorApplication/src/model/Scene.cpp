@@ -554,12 +554,14 @@ void Scene::raytrace(RGBImageUncompressed* outViewport, ZBuffer* outDepth,
         java::File fd("./output.jpg");
 
         java::System::out.print("Exporting result image to file: ");
+        // The image stays in the viewport when it can not be written: the editor goes on
         if ( !ImagePersistence::exportJPEG(fd, outViewport) ) {
             java::System::err.println("Error grabando la imagen!!");
-            java::System::exit(1);
         }
-        java::System::out.println(" OK!");
-        java::System::out.println("An image has been created in the file output.jpg");
+        else {
+            java::System::out.println(" OK!");
+            java::System::out.println("An image has been created in the file output.jpg");
+        }
     }
 
     //-----------------------------------------------------------------

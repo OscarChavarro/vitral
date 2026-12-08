@@ -27,30 +27,56 @@ option(WITH_ZLIB "Enable reading gzip-compressed files (GzipPersistenceElement)"
 option(WITH_FREETYPE "Enable TrueType font reading through FreeType 2" ON)
 option(WITH_POSIX_THREADS "Enable POSIX thread based java.util.concurrent emulation" ON)
 
-# Try to find JPEG library if requested
+# The codecs: the system's libjpeg, libpng and zlib, or Vitral's own ones
+# (pkgs/libjpeg, pkgs/libpng, pkgs/zlib, written for the minimal kernel) in
+# place of each one that is not found, or of all of them with
+# VITRAL_OWN_CODECS. The own ones link under vitral_ names, so a program may
+# also hold the system's (a GUI toolkit loads them).
+option(VITRAL_OWN_CODECS "Use Vitral's own libjpeg, libpng and zlib (pkgs/) instead of the system's" OFF)
+set(VITRAL_PKGS_DIR "${CMAKE_CURRENT_LIST_DIR}/../../pkgs" CACHE PATH "Vitral native packages (own codecs)")
+foreach(_codec JPEG PNG ZLIB)
+    set(VITRAL_OWN_${_codec} OFF)
+endforeach()
+
+# Adds an own codec, or turns the format off when the packages are not there
+function(vitral_use_own_codec codec package target)
+    if(NOT EXISTS "${VITRAL_PKGS_DIR}/${package}/CMakeLists.txt")
+        message(WARNING "${codec}: neither the system's library nor ${VITRAL_PKGS_DIR}/${package} found, "
+                        "${codec} support will be disabled.")
+        set(WITH_${codec} OFF PARENT_SCOPE)
+        return()
+    endif()
+    if(NOT TARGET ${target})
+        add_subdirectory("${VITRAL_PKGS_DIR}/${package}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_pkgs/${package}")
+    endif()
+    set(VITRAL_OWN_${codec} ON PARENT_SCOPE)
+endfunction()
+
 if(WITH_JPEG)
-    find_package(JPEG)
-    if(NOT JPEG_FOUND)
-        message(WARNING "JPEG library not found. JPEG support will be disabled.")
-        set(WITH_JPEG OFF)
+    if(NOT VITRAL_OWN_CODECS)
+        find_package(JPEG)
+    endif()
+    if(VITRAL_OWN_CODECS OR NOT JPEG_FOUND)
+        vitral_use_own_codec(JPEG libjpeg vitral_jpeg)
     endif()
 endif()
 
-# Try to find PNG library if requested
-if(WITH_PNG)
-    find_package(PNG)
-    if(NOT PNG_FOUND)
-        message(WARNING "PNG library not found. PNG support will be disabled.")
-        set(WITH_PNG OFF)
+# libpng and zlib go together: when one of them is not found, the own ones
+# are used for both
+if(WITH_PNG OR WITH_ZLIB)
+    if(NOT VITRAL_OWN_CODECS)
+        find_package(ZLIB)
+        if(ZLIB_FOUND AND WITH_PNG)
+            find_package(PNG)
+        endif()
     endif()
-endif()
-
-# Try to find zlib if requested
-if(WITH_ZLIB)
-    find_package(ZLIB)
-    if(NOT ZLIB_FOUND)
-        message(WARNING "zlib not found. gzip support will be disabled.")
-        set(WITH_ZLIB OFF)
+    if(VITRAL_OWN_CODECS OR NOT ZLIB_FOUND OR (WITH_PNG AND NOT PNG_FOUND))
+        if(WITH_ZLIB)
+            vitral_use_own_codec(ZLIB zlib vitral_zlib)
+        endif()
+        if(WITH_PNG)
+            vitral_use_own_codec(PNG libpng vitral_png)
+        endif()
     endif()
 endif()
 
@@ -65,9 +91,9 @@ endif()
 
 # Print configuration summary
 message(STATUS "Vitral C++ Base Configuration:")
-message(STATUS "  JPEG Support: ${WITH_JPEG}")
-message(STATUS "  PNG Support:  ${WITH_PNG}")
-message(STATUS "  gzip Support: ${WITH_ZLIB}")
+message(STATUS "  JPEG Support: ${WITH_JPEG} (own: ${VITRAL_OWN_JPEG})")
+message(STATUS "  PNG Support:  ${WITH_PNG} (own: ${VITRAL_OWN_PNG})")
+message(STATUS "  gzip Support: ${WITH_ZLIB} (own: ${VITRAL_OWN_ZLIB})")
 message(STATUS "  FreeType Support: ${WITH_FREETYPE}")
 message(STATUS "  POSIX Threads: ${WITH_POSIX_THREADS}")
 
@@ -752,7 +778,11 @@ endif()
 target_compile_options(vitral_base PRIVATE -O3)
 
 # Link optional libraries and set compile definitions
-if(WITH_JPEG)
+if(WITH_JPEG AND VITRAL_OWN_JPEG)
+    target_link_libraries(vitral_base PRIVATE vitral_jpeg)
+    target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_JPEG)
+    message(STATUS "JPEG support enabled: Vitral's own libjpeg")
+elseif(WITH_JPEG)
     target_include_directories(vitral_base PRIVATE ${JPEG_INCLUDE_DIR})
     target_link_libraries(vitral_base PRIVATE ${JPEG_LIBRARIES})
     target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_JPEG)
@@ -765,14 +795,22 @@ if(WITH_FREETYPE)
     message(STATUS "FreeType support enabled: ${FREETYPE_LIBRARIES}")
 endif()
 
-if(WITH_PNG)
+if(WITH_PNG AND VITRAL_OWN_PNG)
+    target_link_libraries(vitral_base PRIVATE vitral_png)
+    target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_PNG)
+    message(STATUS "PNG support enabled: Vitral's own libpng")
+elseif(WITH_PNG)
     target_include_directories(vitral_base PRIVATE ${PNG_INCLUDE_DIR})
     target_link_libraries(vitral_base PRIVATE ${PNG_LIBRARIES})
     target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_PNG)
     message(STATUS "PNG support enabled: ${PNG_LIBRARIES}")
 endif()
 
-if(WITH_ZLIB)
+if(WITH_ZLIB AND VITRAL_OWN_ZLIB)
+    target_link_libraries(vitral_base PRIVATE vitral_zlib)
+    target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_ZLIB)
+    message(STATUS "gzip support enabled: Vitral's own zlib")
+elseif(WITH_ZLIB)
     target_link_libraries(vitral_base PRIVATE ZLIB::ZLIB)
     target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_ZLIB)
     message(STATUS "gzip support enabled: ${ZLIB_LIBRARIES}")

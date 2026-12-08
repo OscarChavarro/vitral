@@ -1,39 +1,11 @@
 // A PNG reader written for the least code: it reads what Vitral uses today, 8 bit, non interlaced gray, RGB and
 // RGBA images (PNG specification, ISO/IEC 15948), and rejects the rest. Ancillary chunks are skipped and chunk CRCs
-// are not checked (the zlib stream has its own checksum). The image data is inflated by the kernel's zlib.
+// are not checked (the zlib stream has its own checksum). The image data is inflated by Vitral's own zlib.
 #include "png.h"
+#include "PngStruct.h"
 #include <stdlib.h>
 #include <string.h>
 #include <zlib.h>
-
-class PngDecoder {
-public:
-    PngDecoder();
-    ~PngDecoder();
-    bool decode(const unsigned char *data, size_t size);
-    png_uint_32 getWidth() const;
-    png_uint_32 getHeight() const;
-    png_byte getColorType() const;
-    int getChannels() const;
-    const unsigned char *getPixels() const;
-
-private:
-    PngDecoder(const PngDecoder &other);
-    PngDecoder &operator=(const PngDecoder &other);
-    bool readHeader(const unsigned char *chunk, png_uint_32 length);
-    bool unfilter(const unsigned char *filtered);
-    static png_uint_32 readUint32(const unsigned char *bytes);
-    static int paeth(int left, int up, int upLeft);
-
-    static const unsigned char SIGNATURE[8];
-    static const size_t MAXIMUM_IMAGE_BYTES = (size_t)1 << 28;
-
-    png_uint_32 width;
-    png_uint_32 height;
-    png_byte colorType;
-    int channels;
-    unsigned char *pixels;
-};
 
 const unsigned char PngDecoder::SIGNATURE[8] = {137, 'P', 'N', 'G', '\r', '\n', 26, '\n'};
 
@@ -182,34 +154,21 @@ PngDecoder::unfilter(const unsigned char *filtered) {
     return true;
 }
 
-struct png_struct_def {
-public:
-    png_struct_def();
-    void **getJumpBuffer();
-    void setFile(FILE *file);
-    bool readInfo();
-    const PngDecoder &getDecoder() const;
-    void setChannels(int channels);
-    void readImage(png_bytepp rows) const;
-
-private:
-    static const size_t MAXIMUM_FILE_BYTES = (size_t)1 << 28;
-
-    void *jump[5];
-    FILE *file;
-    PngDecoder decoder;
-    int channels;
-};
-
-struct png_info_def {
-};
-
-png_struct_def::png_struct_def() : file(nullptr), channels(3) {
+png_struct_def::png_struct_def() : file(nullptr), channels(3), encoder(nullptr) {
 }
 
-void **
+void
+png_struct_def::fail() {
+#ifndef VITRAL_PNG_BUILTIN_SETJMP
+    longjmp(jump, 1);
+#else
+    __builtin_longjmp(jump, 1);
+#endif
+}
+
+png_jump_buffer *
 png_struct_def::getJumpBuffer() {
-    return jump;
+    return &jump;
 }
 
 void
@@ -278,7 +237,7 @@ png_struct_def::readImage(png_bytepp rows) const {
     }
 }
 
-void **
+png_jump_buffer *
 png_get_jump_buffer(png_structp png) {
     return png->getJumpBuffer();
 }
@@ -317,7 +276,7 @@ png_init_io(png_structp png, FILE *file) {
 void
 png_read_info(png_structp png, png_infop) {
     if (!png->readInfo()) {
-        __builtin_longjmp(png->getJumpBuffer(), 1);
+        png->fail();
     }
 }
 
