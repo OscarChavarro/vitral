@@ -28,7 +28,17 @@ uncaught_exception() noexcept;
 class exception_ptr {
 public:
     exception_ptr() noexcept;
+    exception_ptr(decltype(nullptr)) noexcept;
+    exception_ptr(const exception_ptr &other) noexcept;
+    exception_ptr(exception_ptr &&other) noexcept;
+    ~exception_ptr() noexcept;
+    exception_ptr &operator=(const exception_ptr &other) noexcept;
+    exception_ptr &operator=(exception_ptr &&other) noexcept;
     explicit operator bool() const noexcept;
+    bool operator==(const exception_ptr &other) const noexcept;
+    bool operator!=(const exception_ptr &other) const noexcept;
+    static exception_ptr adopt(void *primaryObject) noexcept;
+    void *getObject() const noexcept;
 
 private:
     void *object;
@@ -37,6 +47,17 @@ exception_ptr
 current_exception() noexcept;
 [[noreturn]] void
 rethrow_exception(exception_ptr pointer);
+#if defined(__cpp_exceptions) || defined(__EXCEPTIONS)
+template <class E>
+exception_ptr
+make_exception_ptr(E exception) noexcept {
+    try {
+        throw exception;
+    } catch (...) {
+        return current_exception();
+    }
+}
+#endif
 }
 
 #endif

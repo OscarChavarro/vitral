@@ -54,6 +54,7 @@ typescript/testsuite/OfflineExamples/RaytracingOfflineExample/*.png
 testsuite/**/*.jpg
 testsuite/**/*.bmp
 java/testsuite/OfflineExamples/RaytracingOfflineExample/*.bmp
+typescript/testsuite/OfflineExamples/RaytracingOfflineExample/*.bmp
 testsuite/**/PolyhedralBoundedSolidExample/*.png
 testsuite/_APITests/_JOGL2HelloWorld/doc/javadoc/
 .codex

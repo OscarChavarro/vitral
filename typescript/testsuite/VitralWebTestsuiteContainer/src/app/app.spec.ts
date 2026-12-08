@@ -45,7 +45,30 @@ describe('App', () => {
       'WebGPUExamples',
       'Tools',
       'ApplicationCases',
+      'SceneEditorApplication',
     ]);
+  });
+
+  it('should mount the scene editor from the ApplicationCases folder', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const file = Array.from(host.querySelectorAll<HTMLButtonElement>('.file-item')).find(
+      (element) => element.textContent?.includes('SceneEditorApplication') ?? false,
+    );
+    expect(file).toBeTruthy();
+    if (!file) {
+      throw new Error('SceneEditorApplication file was not rendered');
+    }
+
+    file.click();
+    fixture.detectChanges();
+
+    const workspace = host.querySelector('#workspace') as HTMLDivElement;
+    expect(file.getAttribute('aria-selected')).toBe('true');
+    expect(workspace.dataset['selection']).toBe('SceneEditorApplication');
+    expect(workspace.querySelector('app-scene-editor-application')).toBeTruthy();
   });
 
   it('should select a folder without adding content to the workspace', async () => {

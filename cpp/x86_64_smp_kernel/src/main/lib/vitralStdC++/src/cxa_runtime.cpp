@@ -20,9 +20,18 @@ bool
 describeCurrentException();
 unsigned
 uncaughtExceptionCount();
+void
+addExceptionReference(void *primaryObject);
+void
+releaseExceptionReference(void *primaryObject);
+void *
+currentPrimaryException();
+[[noreturn]] void
+rethrowPrimaryException(void *primaryObject);
 }
 
 static const uint64_t NATIVE_EXCEPTION_CLASS = 0x474E5543432B2B00ULL;
+static const uint64_t DEPENDENT_EXCEPTION_CLASS = 0x474E5543432B2B01ULL;
 
 struct CxaThrownException {
     std::type_info *type;
@@ -32,6 +41,8 @@ struct CxaThrownException {
     int handlerSwitchValue;
     uintptr_t landingPad;
     void *adjustedPointer;
+    CxaThrownException *primary;
+    int referenceCount;
     _Unwind_Exception unwindHeader;
 } __attribute__((aligned(16)));
 
@@ -48,6 +59,36 @@ headerOfUnwind(_Unwind_Exception *unwindException) {
 static void *
 objectOf(CxaThrownException *header) {
     return header + 1;
+}
+
+static bool
+isCxxException(uint64_t exceptionClass) {
+    return exceptionClass == NATIVE_EXCEPTION_CLASS || exceptionClass == DEPENDENT_EXCEPTION_CLASS;
+}
+
+static CxaThrownException *
+primaryOf(CxaThrownException *header) {
+    return header->primary != nullptr ? header->primary : header;
+}
+
+static void *
+thrownObjectOf(CxaThrownException *header) {
+    return objectOf(primaryOf(header));
+}
+
+static void
+addReference(CxaThrownException *primary) {
+    __atomic_add_fetch(&primary->referenceCount, 1, __ATOMIC_RELAXED);
+}
+
+static void
+releaseReference(CxaThrownException *primary) {
+    if (__atomic_sub_fetch(&primary->referenceCount, 1, __ATOMIC_ACQ_REL) == 0) {
+        if (primary->destructor != nullptr) {
+            primary->destructor(objectOf(primary));
+        }
+        free(primary);
+    }
 }
 
 static pthread_once_t keysCreated = PTHREAD_ONCE_INIT;
@@ -86,11 +127,15 @@ setUncaughtExceptions(unsigned count) {
 
 static void
 deleteThrownException(_Unwind_Reason_Code, _Unwind_Exception *unwindException) {
-    CxaThrownException *header = headerOfUnwind(unwindException);
-    if (header->destructor != nullptr) {
-        header->destructor(objectOf(header));
-    }
-    free(header);
+    releaseReference(headerOfUnwind(unwindException));
+}
+
+static void
+deleteDependentException(_Unwind_Reason_Code, _Unwind_Exception *unwindException) {
+    CxaThrownException *dependent = headerOfUnwind(unwindException);
+    CxaThrownException *primary = dependent->primary;
+    free(dependent);
+    releaseReference(primary);
 }
 
 void *
@@ -149,6 +194,7 @@ throwException(void *object, std::type_info *type, void (*destructor)(void *)) {
     header->type = type;
     header->destructor = destructor;
     header->adjustedPointer = object;
+    header->referenceCount = 1;
     header->unwindHeader.exception_class = NATIVE_EXCEPTION_CLASS;
     header->unwindHeader.exception_cleanup = deleteThrownException;
     setUncaughtExceptions(uncaughtExceptions() + 1);
@@ -160,7 +206,7 @@ throwException(void *object, std::type_info *type, void (*destructor)(void *)) {
 void *
 beginCatch(void *unwindException) {
     _Unwind_Exception *exception = (_Unwind_Exception *)unwindException;
-    if (exception->exception_class != NATIVE_EXCEPTION_CLASS) {
+    if (!isCxxException(exception->exception_class)) {
         fputs("terminate called: caught an exception that C++ did not throw\n", stderr);
         abort();
     }
@@ -396,12 +442,12 @@ personality(int version, _Unwind_Action actions, uint64_t exceptionClass, _Unwin
     if (version != 1 || unwindException == nullptr || context == nullptr) {
         return _URC_FATAL_PHASE1_ERROR;
     }
-    bool native = exceptionClass == NATIVE_EXCEPTION_CLASS;
+    bool native = isCxxException(exceptionClass);
     CxaThrownException *header = native ? headerOfUnwind(unwindException) : nullptr;
     if (native && actions == (_UA_CLEANUP_PHASE | _UA_HANDLER_FRAME)) {
         return installLandingPad(context, unwindException, header->handlerSwitchValue, header->landingPad);
     }
-    CxaHandlerSearch search(native ? header->type : nullptr, native ? objectOf(header) : nullptr);
+    CxaHandlerSearch search(native ? header->type : nullptr, native ? thrownObjectOf(header) : nullptr);
     CxaHandlerSearch::Result result = search.scan(context);
     if (result == CxaHandlerSearch::TERMINATE) {
         if (native) {
@@ -445,7 +491,7 @@ describeCurrentException() {
     fprintf(stderr, "terminate called after throwing an instance of '%s'\n", status == 0 && readable ? readable : name);
     free(readable);
     const std::exception *base =
-        (const std::exception *)derivedFrom(*header->type, objectOf(header), typeid(std::exception));
+        (const std::exception *)derivedFrom(*header->type, thrownObjectOf(header), typeid(std::exception));
     if (base) {
         fprintf(stderr, "  what():  %s\n", base->what());
     }
@@ -455,6 +501,43 @@ describeCurrentException() {
 unsigned
 uncaughtExceptionCount() {
     return uncaughtExceptions();
+}
+
+void
+addExceptionReference(void *primaryObject) {
+    addReference(headerOfObject(primaryObject));
+}
+
+void
+releaseExceptionReference(void *primaryObject) {
+    releaseReference(headerOfObject(primaryObject));
+}
+
+void *
+currentPrimaryException() {
+    CxaThrownException *header = caughtExceptions();
+    return header != nullptr ? thrownObjectOf(header) : nullptr;
+}
+
+void
+rethrowPrimaryException(void *primaryObject) {
+    CxaThrownException *primary = headerOfObject(primaryObject);
+    CxaThrownException *dependent = (CxaThrownException *)aligned_alloc(16, sizeof(CxaThrownException));
+    if (!dependent) {
+        fputs("terminate called: out of memory rethrowing an exception\n", stderr);
+        abort();
+    }
+    memset(dependent, 0, sizeof(CxaThrownException));
+    addReference(primary);
+    dependent->type = primary->type;
+    dependent->adjustedPointer = primaryObject;
+    dependent->primary = primary;
+    dependent->unwindHeader.exception_class = DEPENDENT_EXCEPTION_CLASS;
+    dependent->unwindHeader.exception_cleanup = deleteDependentException;
+    setUncaughtExceptions(uncaughtExceptions() + 1);
+    unwindRaiseException(&dependent->unwindHeader);
+    beginCatch(&dependent->unwindHeader);
+    std::terminate();
 }
 }
 

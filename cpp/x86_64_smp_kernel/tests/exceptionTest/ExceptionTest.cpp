@@ -2,7 +2,8 @@
 // personality routine and __cxa_* functions of cxa_runtime.cpp), written against the standard C++ runtime and
 // pthreads only. The kernel compiles it like the programs that use exceptions (LIB_FLAGS) and runs it as the
 // built-in program exceptiontest (ExceptionTestProgram.cpp). "exceptiontest uncaught" throws an exception no
-// handler takes, to show what the terminate handler reports.
+// handler takes, to show what the terminate handler reports; "exceptiontest uncaughtPointer" does the same through
+// std::rethrow_exception.
 #include <exception>
 #include <typeinfo>
 #include <pthread.h>
@@ -292,6 +293,133 @@ argumentsPopped() {
     return callsWithArguments(10) == 10 + 11 + 12;
 }
 
+static bool
+noCurrentException() {
+    return !std::current_exception() && std::current_exception() == nullptr;
+}
+
+static bool
+exceptionPointerRethrown() {
+    std::exception_ptr pointer;
+    const ExceptionTestFailure *first = nullptr;
+    try {
+        throwFailure(12);
+    } catch (const ExceptionTestFailure &failure) {
+        first = &failure;
+        pointer = std::current_exception();
+    }
+    if (!pointer || std::current_exception()) {
+        return false;
+    }
+    try {
+        std::rethrow_exception(pointer);
+    } catch (const ExceptionTestFailure &failure) {
+        return &failure == first && failure.getCode() == 12;
+    }
+    return false;
+}
+
+static bool
+exceptionPointerToBase() {
+    std::exception_ptr pointer = std::make_exception_ptr(ExceptionTestMultiple(4));
+    for (int i = 0; i < 2; i++) {
+        try {
+            std::rethrow_exception(pointer);
+        } catch (const ExceptionTestBase &base) {
+            if (base.getValue() != 4 || dynamic_cast<const ExceptionTestMultiple *>(&base) == nullptr) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+// The thrown object lives while an exception_ptr refers to it, and is destroyed once, by the last one
+static bool
+exceptionPointerKeepsObject() {
+    int constructed = ExceptionTestCounted::getConstructed();
+    int destroyed = ExceptionTestCounted::getDestroyed();
+    bool alive = false;
+    {
+        std::exception_ptr copy;
+        {
+            std::exception_ptr pointer;
+            try {
+                throw ExceptionTestCounted();
+            } catch (...) {
+                pointer = std::current_exception();
+            }
+            copy = pointer;
+            std::exception_ptr moved(static_cast<std::exception_ptr &&>(pointer));
+            alive = !pointer && moved == copy;
+        }
+        int live = (ExceptionTestCounted::getConstructed() - constructed) -
+                   (ExceptionTestCounted::getDestroyed() - destroyed);
+        alive = alive && live == 1;
+        try {
+            std::rethrow_exception(copy);
+        } catch (const ExceptionTestCounted &) {
+            try {
+                throw;
+            } catch (const ExceptionTestCounted &) {
+            }
+        }
+        live = (ExceptionTestCounted::getConstructed() - constructed) -
+               (ExceptionTestCounted::getDestroyed() - destroyed);
+        alive = alive && live == 1;
+    }
+    return alive && ExceptionTestCounted::getConstructed() - constructed ==
+                        ExceptionTestCounted::getDestroyed() - destroyed;
+}
+
+static bool
+rethrownInHandler() {
+    std::exception_ptr pointer = std::make_exception_ptr(ExceptionTestFailure(6));
+    try {
+        throwFailure(1);
+    } catch (const ExceptionTestFailure &outer) {
+        try {
+            std::rethrow_exception(pointer);
+        } catch (const ExceptionTestFailure &inner) {
+            if (inner.getCode() != 6 || std::current_exception() != pointer) {
+                return false;
+            }
+        }
+        return outer.getCode() == 1 && !(std::current_exception() == pointer);
+    }
+    return false;
+}
+
+static void *
+captureInThread(void *) {
+    std::exception_ptr *pointer = new std::exception_ptr();
+    try {
+        throwFailure(31);
+    } catch (...) {
+        *pointer = std::current_exception();
+    }
+    return pointer;
+}
+
+static bool
+exceptionPointerAcrossThreads() {
+    pthread_t thread;
+    if (pthread_create(&thread, nullptr, captureInThread, nullptr) != 0) {
+        return false;
+    }
+    void *result = nullptr;
+    pthread_join(thread, &result);
+    std::exception_ptr *pointer = (std::exception_ptr *)result;
+    bool good = false;
+    try {
+        std::rethrow_exception(*pointer);
+    } catch (const ExceptionTestFailure &failure) {
+        good = failure.getCode() == 31;
+    }
+    delete pointer;
+    return good;
+}
+
 static void *
 threadWork(void *argument) {
     long seed = (long)argument;
@@ -335,6 +463,9 @@ main(int argc, char *argv[]) {
         if (strcmp(argv[i], "uncaught") == 0) {
             throw ExceptionTestReported();
         }
+        if (strcmp(argv[i], "uncaughtPointer") == 0) {
+            std::rethrow_exception(std::make_exception_ptr(ExceptionTestReported()));
+        }
     }
     ExceptionTestResults results;
     results.check(exactType(), "exact type");
@@ -350,6 +481,12 @@ main(int argc, char *argv[]) {
     results.check(standardException(), "std::bad_cast from dynamic_cast");
     results.check(argumentsPopped(), "handlers after calls with stack arguments");
     results.check(parallelThreads(), "4 threads throwing at the same time");
+    results.check(noCurrentException(), "no current exception outside a handler");
+    results.check(exceptionPointerRethrown(), "rethrow_exception after the handler ends, same object");
+    results.check(exceptionPointerToBase(), "make_exception_ptr rethrown twice, caught as a base");
+    results.check(exceptionPointerKeepsObject(), "exception_ptr keeps the object alive, destroyed once");
+    results.check(rethrownInHandler(), "rethrow_exception inside a handler");
+    results.check(exceptionPointerAcrossThreads(), "exception_ptr captured in a thread, rethrown in another");
     printf("exceptiontest: %d passed, %d failed\n", results.getPassed(), results.getFailed());
     return results.getFailed() == 0 ? 0 : 1;
 }
