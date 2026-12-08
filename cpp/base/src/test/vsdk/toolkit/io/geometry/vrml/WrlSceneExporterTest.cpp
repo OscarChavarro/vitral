@@ -545,6 +545,9 @@ TEST(WrlSceneExporterTest, SharedGeometryMaterialAndTextureAreWrittenOnce)
     std::string text = exportText(scene, &diagnostics);
     EXPECT_EQ(occurrences(text, "USE"), 3) << text;
     EXPECT_EQ(occurrences(text, "PixelTexture"), 1) << text;
+    // SFImage starts at the lower left: the last row of the VITRAL image
+    ASSERT_NE(text.find("0x000064"), std::string::npos) << text;
+    EXPECT_LT(text.find("0x000064"), text.find("0xFF0000")) << text;
 
     SimpleScene imported;
     importText(text, &imported);

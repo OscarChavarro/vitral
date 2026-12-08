@@ -179,6 +179,11 @@ java::String XtOpenGL1VitralEditorMCPProtocol::executeTool(
     if ( tool.equals("edit.history") ) {
         return sceneTools.describeEditHistory();
     }
+    if ( tool.equals("scene.import") ) {
+        java::String answer = sceneTools.importScene(request);
+        applicationTools.repaint();
+        return answer;
+    }
     if ( tool.equals("gui.command") ) {
         java::String answer = sceneTools.executeGuiCommand(request);
         applicationTools.repaint();
@@ -274,6 +279,7 @@ java::String XtOpenGL1VitralEditorMCPProtocol::toolsJson()
     return java::String("{\"tools\":[")
         + MCPJson::tool("scene.describe", "Return the bodies (index, name, geometry, hidden, position, scale, rotation as 3x3 matrix by rows and yaw/pitch/roll degrees, and the parameters of the geometry: i.e. radius of spheres, bottomRadius/topRadius/height of cones and cylinders, size of boxes, majorRadius/minorRadius of tori; summaries for boundary representations, meshes, curves and patches) and lights (index, type, position, emission) as JSON.")
         + "," + MCPJson::tool("scene.serialize", "Like scene.describe, but with all the data needed to create the bodies again: also their materials, and the full data of the geometries defined by data (vertices and face loops of boundary representations, vertex positions and triangles of meshes, points of curves, contour or control points of patches); spot lights also report pointsAt, coefficient, radius and falloff. Arguments: index (optional: only that body, without lights).")
+        + "," + MCPJson::tool("scene.import", "Read a scene file as File > Import does, without its dialog: 3ds, obj, ply and VRML 97 (.wrl, .wrl.gz) add their objects to the scene (undoable); a MIT .ray scene replaces it. A file with an error leaves the scene as it was. Arguments: path. Returns imported, the status message, messages (the warnings, or the error; for VRML each with its line), and the number of bodies and lights of the scene.")
         + "," + MCPJson::tool("scene.clear", "Remove all bodies, lights and debug groups (undoable).")
         + "," + MCPJson::tool("scene.add_point_light", "Create a point light inside the view of a viewport (first light white, the rest random light colors and positions). Optional arguments: x,y,z,r,g,b override the automatic values.")
         + "," + MCPJson::tool("scene.add_sphere", "Create a sphere. Arguments: radius,x,y,z.")

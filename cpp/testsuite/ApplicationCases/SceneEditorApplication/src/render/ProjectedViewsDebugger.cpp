@@ -34,6 +34,7 @@
 #include "render/DrawingAreaHost.h"
 #include "render/ProjectedViewRenderer.h"
 #include "render/ProjectedViewsDebugger.h"
+#include "model/BodyPlacement.h"
 
 namespace {
 const bool DO_DISTANCE_FIELD = false;
@@ -146,8 +147,7 @@ Image* ProjectedViewsDebugger::createProjectedView(
             framedBody = new SimpleBody();
             framedBody->setGeometryReference(referenceBody->getGeometry());
             framedBody->setPosition(referenceBody->getPosition());
-            framedBody->setRotation(referenceBody->getRotation());
-            framedBody->setRotationInverse(referenceBody->getRotationInverse());
+            framedBody->setRotation(BodyPlacement::editableRotation(referenceBody));
             framedBody->setMaterial(new SimpleMaterial(Scene::defaultMaterial()));
             bodySet.getBodies().add(framedBody);
         }

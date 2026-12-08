@@ -3,6 +3,7 @@
 #include <unistd.h>
 #include <gtest/gtest.h>
 #include "java/io/File.h"
+#include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
@@ -14,8 +15,8 @@
 
 /**
 C++ port of `java/base/src/test/vsdk/toolkit/io/geometry/EnvironmentPersistenceTest.java`.
-The C++ port reads OBJ, PLY, 3DS and VRML scenes, but no ASE nor
-compressed ones: the tests of those formats are not ported, and their
+The C++ port reads OBJ, PLY, 3DS and VRML scenes (VRML also compressed with
+gzip, when built with zlib), but no ASE: its tests are not ported, and its
 files are left unread as the ones of an unknown extension.
 */
 namespace {
@@ -128,5 +129,112 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithAPanorama_when_importing_then
         ASSERT_NE(cubemap->getImages()[i], nullptr);
         EXPECT_GT(cubemap->getImages()[i]->getXSize(), 0);
     }
+}
+#endif
+
+TEST(EnvironmentPersistenceTest, given_vrmlFileWithAnError_when_importing_then_throwsWithItsLineAndLeavesTheSceneAsItWas)
+{
+    // 1. Arrange: a scene with one body; errors/unknownNode.wrl has an error on line 3
+    SimpleScene scene;
+    EnvironmentPersistence::importEnvironment(java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earthPixel.wrl"), &scene);
+    ASSERT_EQ(scene.getSimpleBodies().size(), 1);
+    java::ArrayList<java::String> messages;
+    java::String problem;
+
+    // Action
+    try {
+        EnvironmentPersistence::importEnvironment(
+            java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/errors/unknownNode.wrl"), &scene, &messages);
+    }
+    catch ( const java::IOException& e ) {
+        problem = e.getMessage();
+    }
+
+    // Assert
+    EXPECT_GE(problem.indexOf("line 3: error: unknown node type Teapot"), 0) << problem.c_str();
+    EXPECT_EQ(scene.getSimpleBodies().size(), 1);
+}
+
+TEST(EnvironmentPersistenceTest, given_vrmlFileWithWarnings_when_importingWithMessages_then_givesThemWithTheirLines)
+{
+    // 1. Arrange: grouping.wrl inlines doesNotExist.wrl on line 80
+    SimpleScene scene;
+    java::ArrayList<java::String> messages;
+
+    // Action
+    EnvironmentPersistence::importEnvironment(
+        java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/grouping.wrl"), &scene, &messages);
+
+    // Assert
+    ASSERT_GT(messages.size(), 0);
+    bool missingInline = false;
+    for ( long i = 0; i < messages.size(); i++ ) {
+        EXPECT_TRUE(messages.get(i).startsWith("grouping.wrl: line ")) << messages.get(i).c_str();
+        missingInline = missingInline || messages.get(i).indexOf("line 80: warning:") >= 0;
+    }
+    EXPECT_TRUE(missingInline);
+    EXPECT_GT(scene.getSimpleBodies().size(), 0);
+}
+
+#ifdef VITRAL_WITH_ZLIB
+TEST(EnvironmentPersistenceTest, given_gzipCompressedVrmlFile_when_importing_then_readsTheSameSceneAsThePlainOne)
+{
+    // 1. Arrange
+    SimpleScene plain;
+    SimpleScene compressed;
+    java::ArrayList<java::String> plainMessages;
+    java::ArrayList<java::String> compressedMessages;
+
+    // Action
+    EnvironmentPersistence::importEnvironment(
+        java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl"), &plain, &plainMessages);
+    EnvironmentPersistence::importEnvironment(
+        java::File(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl.gz"), &compressed, &compressedMessages);
+
+    // Assert
+    ASSERT_EQ(compressed.getSimpleBodies().size(), 1);
+    Sphere* sphere = dynamic_cast<Sphere*>(compressed.getSimpleBodies().get(0)->getGeometry());
+    ASSERT_NE(sphere, nullptr);
+    EXPECT_EQ(sphere->getRadius(), 6.371);
+    EXPECT_EQ(compressed.getCameras().size(), plain.getCameras().size());
+    EXPECT_EQ(compressed.getLights().size(), plain.getLights().size());
+    EXPECT_EQ(compressedMessages.size(), plainMessages.size());
+#ifdef VITRAL_WITH_PNG
+    EXPECT_NE(compressed.getSimpleBodies().get(0)->getTexture(), nullptr);
+#endif
+}
+
+TEST(EnvironmentPersistenceTest, given_truncatedGzipVrmlFile_when_importing_then_throwsAndLeavesTheSceneAsItWas)
+{
+    // 1. Arrange: the first half of earth.wrl.gz
+    std::string bytes;
+    FILE* in = std::fopen(VITRAL_REPOSITORY_ROOT "/etc/vrml/earth.wrl.gz", "rb");
+    ASSERT_NE(in, nullptr);
+    int c;
+    while ( (c = std::fgetc(in)) != EOF ) {
+        bytes.push_back(static_cast<char>(c));
+    }
+    std::fclose(in);
+    std::string path = ::testing::TempDir() + "environment_" +
+        std::to_string(::getpid()) + "_truncated.wrl.gz";
+    FILE* out = std::fopen(path.c_str(), "wb");
+    ASSERT_NE(out, nullptr);
+    std::fwrite(bytes.data(), 1, bytes.size() / 2, out);
+    std::fclose(out);
+    SimpleScene scene;
+    java::String problem;
+
+    // Action
+    try {
+        EnvironmentPersistence::importEnvironment(java::File(path.c_str()), &scene, nullptr);
+    }
+    catch ( const java::IOException& e ) {
+        problem = e.getMessage();
+    }
+    std::remove(path.c_str());
+
+    // Assert
+    EXPECT_GE(problem.indexOf("gzip"), 0) << problem.c_str();
+    EXPECT_EQ(scene.getSimpleBodies().size(), 0);
 }
 #endif

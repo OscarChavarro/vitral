@@ -40,6 +40,7 @@
 #include "application/mcp/MCPJson.h"
 #include "application/mcp/MCPSceneSerializer.h"
 #include "model/Scene.h"
+#include "model/BodyPlacement.h"
 
 MCPSceneSerializer::MCPSceneSerializer(Scene* inScene, bool inFull)
     : scene(inScene), full(inFull)
@@ -96,10 +97,28 @@ void MCPSceneSerializer::appendBody(java::StringBuilder& sb, int index,
         .append(geometry == nullptr ? java::String("null") : geometry->getClassSimpleName())
         .append('"')
         .append(",\"hidden\":").append(scene->isHidden(body))
-        .append(",\"position\":").append(MCPJson::vector(body->getPosition()))
-        .append(",\"scale\":").append(MCPJson::vector(body->getScale()))
-        .append(",\"rotation\":");
-    appendRotation(sb, body->getRotation());
+        .append(",\"position\":").append(MCPJson::vector(body->getPosition()));
+    if ( BodyPlacement::isEditable(body) ) {
+        sb.append(",\"scale\":").append(MCPJson::vector(body->getScale()))
+            .append(",\"rotation\":");
+        appendRotation(sb, body->getRotation());
+    }
+    else {
+        // A sheared placement: its linear part, by rows
+        Matrix4x4d forward = body->getAffinePlacement();
+        sb.append(",\"affine\":[");
+        for ( int row = 0; row < 3; row++ ) {
+            sb.append(row > 0 ? ",[" : "[");
+            for ( int col = 0; col < 3; col++ ) {
+                if ( col > 0 ) {
+                    sb.append(',');
+                }
+                sb.append(forward.get(row, col));
+            }
+            sb.append(']');
+        }
+        sb.append(']');
+    }
     // Kept for the clients of the first version of scene.describe
     Sphere* sphere = dynamic_cast<Sphere*>(geometry);
     if ( sphere != nullptr ) {

@@ -1,5 +1,6 @@
 #include "java/io/FileReader.h"
 #include "java/io/FileOutputStream.h"
+#include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/light/Light.h"
@@ -147,9 +148,26 @@ CommandResult GuiEventExecutor::executeModelCommand(
     return CommandResult::DONE;
 }
 
-bool GuiEventExecutor::importObjects(const java::File& file)
+java::String GuiEventExecutor::importSummary(const java::File& file,
+    const java::ArrayList<java::String>& warnings)
+{
+    if ( warnings.size() == 0 ) {
+        return file.getName() + " imported";
+    }
+    // The warnings start with the name of the file
+    return java::String("Imported with ") +
+        java::String::valueOf((int)warnings.size()) +
+        (warnings.size() == 1 ? " warning: " : " warnings, the first: ") +
+        warnings.get(0);
+}
+
+bool GuiEventExecutor::importObjects(const java::File& file,
+                                     java::ArrayList<java::String>* messages)
 {
     if ( !file.canRead() ) {
+        if ( messages != nullptr ) {
+            messages->add(file.getName() + " can not be read");
+        }
         return false;
     }
     if ( FileSuffixFilter::getSuffix(file.getName()).equals("ray") ) {
@@ -161,15 +179,36 @@ bool GuiEventExecutor::importObjects(const java::File& file)
     }
     SceneHistory* history = model->getEditHistory()->getSceneHistory();
 
+    java::ArrayList<java::String> warnings;
+    bool withCamera = false;
     history->begin();
     try {
-        EnvironmentPersistence::importEnvironment(file, scene()->scene);
+        withCamera = scene()->importEnvironment(file, &warnings);
+    }
+    catch ( const java::IOException& e ) {
+        // The scene is as it was: nothing to record
+        history->end(java::String("Import of ") + file.getName(), false);
+        presenter->showStatusMessage(e.getMessage());
+        if ( messages != nullptr ) {
+            messages->add(e.getMessage());
+        }
+        return false;
     }
     catch ( ... ) {
         history->end(java::String("Import of ") + file.getName(), false);
         throw;
     }
     history->end(java::String("Import of ") + file.getName(), false);
+    if ( withCamera ) {
+        model->useImportedSceneCameraInViewports();
+    }
+    for ( long i = 0; i < warnings.size(); i++ ) {
+        Logger::reportMessage("GuiEventExecutor", Logger::WARNING, "importObjects", warnings.get(i));
+        if ( messages != nullptr ) {
+            messages->add(warnings.get(i));
+        }
+    }
+    presenter->showStatusMessage(importSummary(file, warnings));
     return true;
 }
 

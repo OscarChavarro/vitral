@@ -1,5 +1,6 @@
 #include "java/io/File.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
+#include "vsdk/toolkit/io/GzipPersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/WrlFileResourceProvider.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
@@ -36,7 +37,12 @@ WrlFileResourceProvider::open(const java::String &url)
     if ( path.isEmpty() ) {
         return nullptr;
     }
-    return FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
+    FilePersistenceElement *file = FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
+    if ( file == nullptr || !GzipPersistenceElement::startsWithGzipMagic(file) ) {
+        return file;
+    }
+    // nullptr (the file closed) when this build has no zlib
+    return GzipPersistenceElement::of(file);
 }
 
 Image *

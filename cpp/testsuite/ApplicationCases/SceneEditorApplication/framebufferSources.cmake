@@ -24,6 +24,7 @@ set(SCENE_EDITOR_FRAMEBUFFER_SOURCES
     model/RenderTechnology.cpp
     model/GuiState.cpp
     model/ProjectedViewsDebugPlan.cpp
+    model/BodyPlacement.cpp
     model/Scene.cpp
     model/SceneLightFactory.cpp
     model/dialog/SceneHierarchyPresenter.cpp

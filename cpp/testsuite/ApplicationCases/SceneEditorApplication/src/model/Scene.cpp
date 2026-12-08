@@ -25,6 +25,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
 #include "vsdk/toolkit/io/geometry/ReaderMitScene.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
@@ -34,6 +35,7 @@
 
 #include "model/Scene.h"
 #include "model/selection/SelectionSet.h"
+#include "model/BodyPlacement.h"
 
 namespace {
 double toRadians(double degrees)
@@ -390,6 +392,43 @@ void Scene::importMitScene(const java::File& file)
     selectedDebugThingGroups->sync(); selectedDebugThingGroups->unselectAll();
     acumObject = scene->getSimpleBodies().size() + 1;
     optimizeRendererConfigurationForImportedScene();
+}
+
+bool Scene::importEnvironment(const java::File& file,
+                              java::ArrayList<java::String>* messages)
+{
+    long camerasBefore = scene->getCameras().size();
+    long backgroundsBefore = scene->getBackgrounds().size();
+
+    long bodiesBefore = scene->getSimpleBodies().size();
+    EnvironmentPersistence::importEnvironment(file, scene, messages);
+    // VRML shapes come with affine placements: the ones without a shear
+    // get a rotation and a scale, for the gizmos
+    for ( long i = bodiesBefore; i < scene->getSimpleBodies().size(); i++ ) {
+        SimpleBody* body = scene->getSimpleBodies().get(i);
+        BodyPlacement::decomposeIfPossible(body);
+        // Show the textures the file brought
+        if ( body->getTexture() != nullptr ) {
+            qualityTemplate->setTexture(true);
+        }
+    }
+
+    bool withCamera = scene->getCameras().size() > camerasBefore;
+    if ( withCamera ) {
+        // VRML 97, 4.6.10: the first Viewpoint of the file is the bound one
+        scene->setActiveCameraIndex((int)camerasBefore);
+        activeCamera = scene->getActiveCamera();
+    }
+    if ( scene->getBackgrounds().size() > backgroundsBefore ) {
+        // The importer made it the active one
+        importedSceneBackground = true;
+        CubemapBackground* cubemap =
+            dynamic_cast<CubemapBackground*>(scene->getActiveBackground());
+        if ( cubemap != nullptr ) {
+            cubemap->setCamera(activeCamera);
+        }
+    }
+    return withCamera;
 }
 
 void Scene::optimizeRendererConfigurationForImportedScene()

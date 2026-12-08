@@ -30,6 +30,7 @@
 #include "vsdk/toolkit/media/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/render/SelectionCorners.h"
 #include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
+#include "model/BodyPlacement.h"
 
 namespace {
 const ColorRgb GRID_COLOR(0.37, 0.37, 0.37);
@@ -390,9 +391,7 @@ SimpleBody* ProjectedLinesViewBuilder::brepBody(SimpleBody* body,
     SimpleBody* surrogate = new SimpleBody();
     surrogate->setName(body->getName());
     surrogate->setGeometryReference(brep);
-    surrogate->setPosition(body->getPosition());
-    surrogate->setRotation(body->getRotation());
-    surrogate->setScale(body->getScale());
+    BodyPlacement::copy(body, surrogate);
     surrogates.add(surrogate);
     return surrogate;
 }

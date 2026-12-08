@@ -36,6 +36,7 @@
 #include "model/selection/SelectionSet.h"
 #include "application/commands/GeometryCreationCommandsExecutor.h"
 #include "application/commands/Presenter.h"
+#include "model/BodyPlacement.h"
 
 GeometryCreationCommandsExecutor::GeometryCreationCommandsExecutor(
     ApplicationModel* model, Presenter* presenter)
@@ -281,7 +282,7 @@ void GeometryCreationCommandsExecutor::createSphericalHarmonicDebugSpheres()
         }
         scene()->debugThingGroups.add(group);
         // Subspheres account for translation & scale
-        group->setRotation(voxelBody->getRotation());
+        group->setRotation(BodyPlacement::editableRotation(voxelBody));
     }
 }
 
@@ -296,6 +297,12 @@ bool GeometryCreationCommandsExecutor::createVolume()
     }
     SimpleBody* thing = scene()->scene->getSimpleBodies().get(selectedThing);
     Geometry* referenceGeometry = thing->getGeometry();
+    if ( !BodyPlacement::isEditable(thing) ) {
+        // Its placement has a shear: no rotation nor scale for the volume
+        presenter->showStatusMessage(thing->getName() +
+            " has a sheared placement: no volume is made from it");
+        return false;
+    }
 
     //- Calculate transform matrix ------------------------------------
     double* minmax = referenceGeometry->getMinMax();
@@ -484,7 +491,7 @@ SimpleBody* GeometryCreationCommandsExecutor::addDebugSphere(
     body->setGeometry(sphere);
     body->setMaterial(new SimpleMaterial(
         Scene::defaultMaterial().withDoubleSided(true)));
-    scale = voxelBody->getScale();
+    scale = BodyPlacement::editableScale(voxelBody);
     S = S.scale(scale.x(), scale.y(), scale.z());
     scale = scale.multiply(r);
     body->setScale(scale);

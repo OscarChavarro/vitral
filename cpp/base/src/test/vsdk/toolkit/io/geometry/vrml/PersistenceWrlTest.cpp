@@ -268,9 +268,10 @@ TEST(PersistenceWrlTest, ImageTextureComesFromTheProviderWithItsTopRowUp)
     Image *texture = scene.getSimpleBodies().get(0)->getTexture();
     ASSERT_NE(texture, nullptr);
     EXPECT_EQ(scene.getImages().size(), 1);
-    // VRML samples the bottom of the picture at v = 0, which is row 0 in VITRAL
-    EXPECT_EQ(colorAt(texture, 0, 0), 0x0000FF);
-    EXPECT_EQ(colorAt(texture, 0, 1), 0xFF0000);
+    // As decoded: VITRAL images keep the top row of the picture first (the
+    // shaders sample row 0 at v = 1, the top of a VRML texture)
+    EXPECT_EQ(colorAt(texture, 0, 0), 0xFF0000);
+    EXPECT_EQ(colorAt(texture, 0, 1), 0x0000FF);
     EXPECT_EQ(scene.getSimpleBodies().get(1)->getTexture(), nullptr);
     ASSERT_EQ(diagnostics.size(), 1) << diagnosticsText(diagnostics);
     EXPECT_EQ(diagnostics.get(0).getLine(), 10);

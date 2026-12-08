@@ -82,8 +82,6 @@ class WrlSceneImporter {
     Image *importTexture(const WrlNode *shape);
     Image *readImage(const WrlFieldValue &urls);
     Background *importPanorama(const WrlNode *node);
-    /// Turns the image upside down, so that the top row of a picture is sampled at v = 1, as VRML wants
-    static void flipRows(Image *image);
     /// The image with an alpha channel: itself, or an opaque copy that replaces it (deleted)
     static RGBAImageUncompressed *withAlpha(Image *image);
     void importLight(const WrlNode *node, const Matrix4x4d &placement, bool topLevel);

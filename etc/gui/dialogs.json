@@ -24,7 +24,9 @@
             { "kind": "fileFilter", "binding": "gts", "labelKey": "gts Gts mesh ASCII file" },
             { "kind": "fileFilter", "binding": "obj", "labelKey": "obj Alias/Wavefront text mesh" },
             { "kind": "fileFilter", "binding": "ply", "labelKey": "ply Ply mesh" },
-            { "kind": "fileFilter", "binding": "ray", "labelKey": "ray MIT raytracing scene" }
+            { "kind": "fileFilter", "binding": "ray", "labelKey": "ray MIT raytracing scene" },
+            { "kind": "fileFilter", "binding": "wrl", "labelKey": "wrl VRML 97 world" },
+            { "kind": "fileFilter", "binding": "gz", "labelKey": "gz VRML 97 world compressed with gzip (.wrl.gz)" }
           ]
         }
       ]

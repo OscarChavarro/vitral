@@ -474,7 +474,8 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
                 (provider == nullptr ? java::String(": there is no resource provider") : java::String()));
             return nullptr;
         }
-        flipRows(image);
+        // As decoded: VITRAL images have their top row first, and the
+        // shaders sample row 0 at v = 1, the top of a VRML texture
         scene->addImage(image);
         images.put(texture, image);
         return image;
@@ -484,7 +485,8 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
         return nullptr;
     }
 
-    // SFImage (5.5): width, height, components, then pixels from the lower left corner, row by row
+    // SFImage (5.5): width, height, components, then pixels from the lower
+    // left corner, row by row; VITRAL images have their top row first
     WrlFieldValue value = texture->getValue("image");
     int width = static_cast<int>(value.getNumber(0));
     int height = static_cast<int>(value.getNumber(1));
@@ -515,12 +517,12 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
                     a = static_cast<int>(pixel & 0xFF);
                 }
             }
-            // Row 0 is sampled at v = 0, the bottom of a VRML texture
+            int row = height - 1 - y;
             if ( alpha ) {
-                rgba->putPixel(x, y, static_cast<char>(r), static_cast<char>(g), static_cast<char>(b),
+                rgba->putPixel(x, row, static_cast<char>(r), static_cast<char>(g), static_cast<char>(b),
                     static_cast<char>(a));
             } else {
-                rgb->putPixel(x, y, static_cast<char>(r), static_cast<char>(g), static_cast<char>(b));
+                rgb->putPixel(x, row, static_cast<char>(r), static_cast<char>(g), static_cast<char>(b));
             }
         }
     }
@@ -544,34 +546,6 @@ WrlSceneImporter::readImage(const WrlFieldValue &urls)
         delete image;
     }
     return nullptr;
-}
-
-void
-WrlSceneImporter::flipRows(Image *image)
-{
-    RGBAImageUncompressed *rgba = dynamic_cast<RGBAImageUncompressed *>(image);
-    int width = image->getXSize();
-    int height = image->getYSize();
-    for ( int y = 0; y < height / 2; y++ ) {
-        int other = height - 1 - y;
-        for ( int x = 0; x < width; x++ ) {
-            if ( rgba != nullptr ) {
-                RGBAPixel low;
-                RGBAPixel high;
-                rgba->getPixelRgba(x, y, &low);
-                rgba->getPixelRgba(x, other, &high);
-                rgba->putPixel(x, y, &high);
-                rgba->putPixel(x, other, &low);
-            } else {
-                RGBPixel low;
-                RGBPixel high;
-                image->getPixelRgb(x, y, &low);
-                image->getPixelRgb(x, other, &high);
-                image->putPixelRgb(x, y, &high);
-                image->putPixelRgb(x, other, &low);
-            }
-        }
-    }
 }
 
 RGBAImageUncompressed *

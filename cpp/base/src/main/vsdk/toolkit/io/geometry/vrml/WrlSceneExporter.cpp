@@ -431,7 +431,7 @@ WrlSceneExporter::materialOf(const SimpleMaterial *material, bool linesOrPoints)
     return node;
 }
 
-/// A PixelTexture (6.33, 5.5): its rows from the bottom one, as `WrlSceneImporter::importTexture` reads them
+/// A PixelTexture (6.33, 5.5): its rows from the bottom one (the last row of a VITRAL image), as `WrlSceneImporter::importTexture` reads them
 const WrlNode *
 WrlSceneExporter::textureOf(Image *image)
 {
@@ -446,7 +446,7 @@ WrlSceneExporter::textureOf(Image *image)
     values.add(width);
     values.add(height);
     values.add(rgba != nullptr ? 4 : 3);
-    for ( int y = 0; y < height; y++ ) {
+    for ( int y = height - 1; y >= 0; y-- ) {
         for ( int x = 0; x < width; x++ ) {
             double r, g, b, a = 0;
             if ( rgba != nullptr ) {

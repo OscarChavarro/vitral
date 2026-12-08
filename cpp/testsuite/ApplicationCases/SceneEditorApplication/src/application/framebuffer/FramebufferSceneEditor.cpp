@@ -12,6 +12,7 @@
 #include "io/GuiI18nContextBuilder.h"
 #include "java/io/File.h"
 #include "java/io/FileReader.h"
+#include "java/lang/StringBuilder.h"
 #include "java/util/ArrayList.txx"
 #include "model/ApplicationModel.h"
 #include "model/DrawingArea.h"
@@ -878,10 +879,23 @@ bool FramebufferSceneEditor::executeGuiCommand(const java::String& command)
         if ( chooseFile("Open", false,
                         guiState->getReadFolder(), IMPORT_DIALOG, nullptr, path) ) {
             showStatus(java::String("Reading ") + path);
-            if ( !executor->importObjects(java::File(path)) ) {
-                showMessage("Import", java::String("Failed to read file\n") + path);
+            // The executor leaves its summary in the status bar; the
+            // warnings, or the error, are shown whole here
+            java::ArrayList<java::String> messages;
+            bool imported = executor->importObjects(java::File(path), &messages);
+            if ( !imported && messages.size() == 0 ) {
+                messages.add(java::String("Failed to read file\n") + path);
             }
-            showStatus(message("IDM_INTRO_MESSAGE"));
+            if ( messages.size() > 0 ) {
+                java::StringBuilder text;
+                for ( long i = 0; i < messages.size(); i++ ) {
+                    if ( i > 0 ) {
+                        text.append('\n');
+                    }
+                    text.append(messages.get(i));
+                }
+                showMessage("Import", text.toString());
+            }
             guiState->setReadFolder(parentFolderOf(path));
         }
     }

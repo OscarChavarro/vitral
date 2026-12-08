@@ -124,6 +124,20 @@ public:
     renderers and selection editors retain references to it.
     */
     void importMitScene(const java::File& file);
+
+    /**
+    Adds the contents of a scene file (3ds, obj, ply, VRML 97) to this
+    scene. When the file brings cameras (VRML `Viewpoint`s), the first one
+    becomes the active camera; when it brings a background, it is shown
+    until another one is chosen in the editor.
+    @param messages receives the warnings (see
+    `EnvironmentPersistence::importEnvironment`)
+    @return true when the file brought a camera, for the viewports to use it
+    @throws java::IOException when the file can not be read or has an
+    error (a VRML one then leaves the scene as it was)
+    */
+    bool importEnvironment(const java::File& file,
+                           java::ArrayList<java::String>* messages);
     void print();
 
     /**

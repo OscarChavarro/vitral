@@ -1,6 +1,7 @@
 #ifndef __GUI_EVENT_EXECUTOR__
 #define __GUI_EVENT_EXECUTOR__
 
+#include "java/util/ArrayList.h"
 #include "java/io/File.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/gui/CommandListener.h"
@@ -59,11 +60,26 @@ public:
     CommandResult execute(const java::String& label);
 
     /**
-    Adds the objects of a file to the scene.
-    @param file obj or ply file (the formats read by the C++ port)
-    @return false if the file can not be read (the Java version throws)
+    Adds the objects of a file to the scene, or replaces the scene with a
+    MIT `.ray` scene. The status bar then tells how it went: the number of
+    warnings and the first one, or the error. A file with an error leaves
+    the scene as it was.
+    @param file 3ds, obj, ply, VRML 97 (`.wrl`, `.wrl.gz`) or `.ray` file
+    (the formats read by the C++ port)
+    @param messages when not null, receives the warnings, or the error,
+    one per text (VRML: each with its line)
+    @return false if the file can not be read or has an error (the Java
+    version throws)
     */
-    bool importObjects(const java::File& file);
+    bool importObjects(const java::File& file,
+                       java::ArrayList<java::String>* messages = nullptr);
+
+    /**
+    @return the status bar text after reading a file: that it was read, or
+    how many warnings it gave and the first one
+    */
+    static java::String importSummary(const java::File& file,
+                                      const java::ArrayList<java::String>& warnings);
 
     /**
     Writes the objects of the scene to a file.

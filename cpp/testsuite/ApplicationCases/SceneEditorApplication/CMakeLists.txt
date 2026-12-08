@@ -268,6 +268,7 @@ set(SCENE_EDITOR_SHARED_SOURCES
     src/model/RenderTechnology.cpp
     src/model/GuiState.cpp
     src/model/ProjectedViewsDebugPlan.cpp
+    src/model/BodyPlacement.cpp
     src/model/Scene.cpp
     src/model/SceneLightFactory.cpp
     src/model/dialog/SceneHierarchyPresenter.cpp
@@ -321,6 +322,7 @@ if(SCENE_EDITOR_IS_GTK4)
         src/model/RenderTechnology.cpp
         src/model/GuiState.cpp
         src/model/ProjectedViewsDebugPlan.cpp
+        src/model/BodyPlacement.cpp
         src/model/Scene.cpp
         src/model/SceneLightFactory.cpp
         src/model/dialog/SceneHierarchyPresenter.cpp

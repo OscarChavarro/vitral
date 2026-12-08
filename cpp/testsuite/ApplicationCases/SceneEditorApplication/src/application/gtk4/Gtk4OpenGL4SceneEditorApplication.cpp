@@ -1483,8 +1483,11 @@ private:
             char* path = selected != nullptr ? g_file_get_path(selected) : nullptr;
             if ( path != nullptr ) {
                 try {
-                    if ( !sceneBridge.getCommands()->importObjects(java::File(path)) ) {
-                        setStatus("Failed to read file");
+                    // The executor leaves its summary in the status bar
+                    java::ArrayList<java::String> messages;
+                    if ( !sceneBridge.getCommands()->importObjects(java::File(path), &messages) ) {
+                        setStatus(messages.size() > 0 ? messages.get(0) :
+                                  java::String("Failed to read file"));
                     }
                     else {
                         int slash = java::String(path).lastIndexOf('/');

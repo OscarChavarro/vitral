@@ -75,7 +75,7 @@ class DialogPersistenceTest
         assertThat(selector).isNotNull();
         assertThat(selector.isModal()).isFalse();
         assertThat(importDialog).isNotNull();
-        assertThat(importDialog.getElements().get(0).getChildren()).hasSize(6);
+        assertThat(importDialog.getElements().get(0).getChildren()).hasSize(8);
         assertThat(widget.getDialogById("missing")).isNull();
     }
 

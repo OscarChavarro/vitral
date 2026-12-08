@@ -35,7 +35,7 @@ describe("DialogPersistenceTest", () => {
         expect(selector).not.toBeNull();
         expect(selector.isModal()).toBe(false);
         expect(importDialog).not.toBeNull();
-        expect(importDialog.getElements()[0]!.children.length).toBe(6);
+        expect(importDialog.getElements()[0]!.children.length).toBe(8);
         expect(widget.getDialogById("missing")).toBeNull();
     });
 });

@@ -23,6 +23,7 @@ endif()
 # Optional image format support
 option(WITH_JPEG "Enable JPEG image format support" OFF)
 option(WITH_PNG "Enable PNG image format support" ON)
+option(WITH_ZLIB "Enable reading gzip-compressed files (GzipPersistenceElement)" ON)
 option(WITH_FREETYPE "Enable TrueType font reading through FreeType 2" ON)
 option(WITH_POSIX_THREADS "Enable POSIX thread based java.util.concurrent emulation" ON)
 
@@ -44,6 +45,15 @@ if(WITH_PNG)
     endif()
 endif()
 
+# Try to find zlib if requested
+if(WITH_ZLIB)
+    find_package(ZLIB)
+    if(NOT ZLIB_FOUND)
+        message(WARNING "zlib not found. gzip support will be disabled.")
+        set(WITH_ZLIB OFF)
+    endif()
+endif()
+
 # Try to find FreeType 2 library if requested
 if(WITH_FREETYPE)
     find_package(Freetype)
@@ -57,6 +67,7 @@ endif()
 message(STATUS "Vitral C++ Base Configuration:")
 message(STATUS "  JPEG Support: ${WITH_JPEG}")
 message(STATUS "  PNG Support:  ${WITH_PNG}")
+message(STATUS "  gzip Support: ${WITH_ZLIB}")
 message(STATUS "  FreeType Support: ${WITH_FREETYPE}")
 message(STATUS "  POSIX Threads: ${WITH_POSIX_THREADS}")
 
@@ -425,6 +436,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/shaders/CookTorranceShader.cpp
     src/main/vsdk/toolkit/render/shaders/ShaderSelector.cpp
     src/main/vsdk/toolkit/io/FilePersistenceElement.cpp
+    src/main/vsdk/toolkit/io/GzipPersistenceElement.cpp
     src/main/vsdk/toolkit/io/PersistenceElement.cpp
     src/main/vsdk/toolkit/io/PersistenceLabel.cpp
     src/main/vsdk/toolkit/io/PersistenceEvent.cpp
@@ -760,6 +772,12 @@ if(WITH_PNG)
     message(STATUS "PNG support enabled: ${PNG_LIBRARIES}")
 endif()
 
+if(WITH_ZLIB)
+    target_link_libraries(vitral_base PRIVATE ZLIB::ZLIB)
+    target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_ZLIB)
+    message(STATUS "gzip support enabled: ${ZLIB_LIBRARIES}")
+endif()
+
 if(WITH_POSIX_THREADS)
     target_compile_definitions(vitral_base PUBLIC VITRAL_WITH_POSIX_THREADS)
     target_link_libraries(vitral_base PUBLIC pthread)
@@ -1053,6 +1071,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/viewport/ViewportSetRenderModesTest.cpp
     src/test/vsdk/toolkit/io/FileLocatorTest.cpp
     src/test/vsdk/toolkit/io/FilePersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/GzipPersistenceElementTest.cpp
     src/test/vsdk/toolkit/io/PersistenceElementContractTest.cpp
     src/test/vsdk/toolkit/io/MonitoredPersistenceElementTest.cpp
     src/test/vsdk/toolkit/io/geometry/Md2PersistenceTest.cpp
@@ -1179,6 +1198,10 @@ if(VITRAL_BUILD_TESTS)
   # Tests that write PNG files fail, and are not skipped, when it is built in.
   if(WITH_PNG)
     target_compile_definitions(vitral_base_tests PRIVATE VITRAL_WITH_PNG)
+  endif()
+  # Tests that read gzip files expect them inflated when zlib is built in.
+  if(WITH_ZLIB)
+    target_compile_definitions(vitral_base_tests PRIVATE VITRAL_WITH_ZLIB)
   endif()
   include(GoogleTest)
   gtest_discover_tests(vitral_base_tests DISCOVERY_TIMEOUT 60)

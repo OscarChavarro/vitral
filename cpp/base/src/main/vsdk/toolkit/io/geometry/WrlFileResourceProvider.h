@@ -6,8 +6,9 @@
 
 /**
 The resources of a VRML document from local files: a URL is a path, with
-or without "file:", and images are decoded by `ImagePersistence` (with
-the formats it was built with). URLs of other schemes ("http:", "urn:")
+or without "file:", a file compressed with gzip is inflated by
+`GzipPersistenceElement` (when VITRAL is built with zlib), and images are
+decoded by `ImagePersistence` (with the formats it was built with). URLs of other schemes ("http:", "urn:")
 give nothing.
 */
 class WrlFileResourceProvider : public WrlResourceProvider {

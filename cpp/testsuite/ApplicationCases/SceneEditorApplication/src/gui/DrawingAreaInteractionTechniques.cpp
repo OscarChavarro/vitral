@@ -28,6 +28,7 @@
 #include "gui/SelectedBodyMapToggles.h"
 #include "gui/history/InteractionEditRecorder.h"
 #include "gui/history/UndoRedoInteractionTechnique.h"
+#include "model/BodyPlacement.h"
 
 DrawingAreaInteractionTechniques::DrawingAreaInteractionTechniques(
     ApplicationModel* model, DrawingAreaInteractionListener* listener)
@@ -331,7 +332,7 @@ bool DrawingAreaInteractionTechniques::processScaleEvent(
     scaleGizmo->setCamera(viewport->getActiveCamera());
     scaleGizmo->setTransformationMatrix(
         SceneSelectionEditor::createRotationGizmoMatrix(body));
-    scaleGizmo->setScale(body->getScale());
+    scaleGizmo->setScale(BodyPlacement::editableScale(body));
     if ( technique.test(toViewportEvent(event, viewport)) ) {
         listener->repaintRequested();
     }
@@ -350,11 +351,19 @@ void DrawingAreaInteractionTechniques::cancelInputGizmoEditing()
 void DrawingAreaInteractionTechniques::applyRotationGizmoToBody(
     SimpleBody* body)
 {
+    // A body with a sheared placement has no rotation to set
+    if ( !BodyPlacement::isEditable(body) ) {
+        return;
+    }
     body->setRotation(rotateGizmo->getTransformationMatrix().withoutTranslation());
 }
 
 void DrawingAreaInteractionTechniques::applyScaleGizmoToBody(SimpleBody* body)
 {
+    // A body with a sheared placement has no scale to set
+    if ( !BodyPlacement::isEditable(body) ) {
+        return;
+    }
     body->setScale(scaleGizmo->getScale());
 }
 
@@ -963,11 +972,12 @@ bool DrawingAreaInteractionTechniques::processScaleInputGizmoKeyPressedEvent(
     }
     scaleGizmo->setTransformationMatrix(
         SceneSelectionEditor::createRotationGizmoMatrix(body));
-    scaleGizmo->setScale(body->getScale());
+    scaleGizmo->setScale(BodyPlacement::editableScale(body));
     if ( !interactionTechniques->isScaleInputGizmoKey(event) ) {
         return false;
     }
-    if ( interactionTechniques->processScaleKeyPressedEvent(event) ) {
+    if ( interactionTechniques->processScaleKeyPressedEvent(event) &&
+         BodyPlacement::isEditable(body) ) {
         body->setScale(scaleGizmo->getScale());
     }
     return true;
@@ -1047,8 +1057,9 @@ bool DrawingAreaInteractionTechniques::processModeKeyPressedEvent(
         if ( body != nullptr ) {
             scaleGizmo->setTransformationMatrix(
                 SceneSelectionEditor::createRotationGizmoMatrix(body));
-            scaleGizmo->setScale(body->getScale());
-            if ( interactionTechniques->processScaleKeyPressedEvent(event) ) {
+            scaleGizmo->setScale(BodyPlacement::editableScale(body));
+            if ( interactionTechniques->processScaleKeyPressedEvent(event) &&
+                 BodyPlacement::isEditable(body) ) {
                 body->setScale(scaleGizmo->getScale());
                 changed = true;
             }

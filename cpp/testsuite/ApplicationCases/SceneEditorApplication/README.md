@@ -8,6 +8,16 @@ The File → Import dialog accepts 3ds, vtk, gts, obj and ply meshes, plus MIT
 lights, materials and background); its perspective camera is copied into the
 viewports so CPU raytracing and the interactive view use the same aspect.
 
+VRML 97 worlds (`.wrl`, and `.wrl.gz` compressed with gzip, inflated with
+zlib) are added to the scene as the meshes are, with their lights, the
+textures they name and their `Inline`s. The first `Viewpoint` becomes the
+camera of the viewports, and a `Background` is shown until another one is
+chosen with **Cycle background** (global bar). The status bar tells how many
+warnings the file gave and the first one, with its line; the console (and,
+in the X11 framebuffer variant, a message dialog) lists them all. A file with
+an error is not imported: the scene stays as it was and the status bar gives
+the error and its line.
+
 ## Variants
 
 Each executable is built for one **widget set** and one **OpenGL version**:
@@ -39,7 +49,9 @@ Each launcher configures, builds and runs its fixed variant:
 ./runXmOpenGL4.sh -s
 ```
 
-The `-s` option starts the MCP automation service on TCP port 1234.
+The `-s` option starts the MCP automation service on TCP port 1234. Its
+`scene.import` tool reads a file as File → Import does, without the dialog,
+and answers with the warnings or the error.
 
 The last button of the command bar (**Tools → Tangible interface client**)
 opens the dialog to connect with a tangible interface websocket service (see
