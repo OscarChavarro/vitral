@@ -357,17 +357,13 @@ void Scene::importMitScene(const java::File& file)
         }
     }
     scene->clearOwnedElements();
-    java::ArrayList<SimpleBody*>& bodies = imported.getSimpleBodies();
-    java::ArrayList<Light*>& lights = imported.getLights();
-    java::ArrayList<Background*>& backgrounds = imported.getBackgrounds();
-    java::ArrayList<Camera*>& cameras = imported.getCameras();
-    for ( long i = 0; i < bodies.size(); i++ ) scene->getSimpleBodies().add(bodies.get(i));
-    for ( long i = 0; i < lights.size(); i++ ) scene->getLights().add(lights.get(i));
-    for ( long i = 0; i < backgrounds.size(); i++ ) scene->getBackgrounds().add(backgrounds.get(i));
-    for ( long i = 0; i < cameras.size(); i++ ) scene->getCameras().add(cameras.get(i));
-    scene->setActiveCameraIndex(imported.getActiveCameraIndex());
-    scene->setActiveBackgroundIndex(imported.getActiveBackgroundIndex());
-    bodies.clear(); lights.clear(); backgrounds.clear(); cameras.clear();
+    int activeCameraIndex = imported.getActiveCameraIndex();
+    int activeBackgroundIndex = imported.getActiveBackgroundIndex();
+    // With the images and normal maps that textured, bump mapped and cube
+    // map elements reference: `imported` would delete them on return
+    imported.transferOwnedElementsTo(scene);
+    scene->setActiveCameraIndex(activeCameraIndex);
+    scene->setActiveBackgroundIndex(activeBackgroundIndex);
     hiddenBodies.clear();
 
     activeCamera = scene->getActiveCamera();
@@ -443,6 +439,11 @@ void Scene::optimizeRendererConfigurationForImportedScene()
     }
     qualityTemplate->setTexture(hasTextures);
     qualityTemplate->setBumpMap(hasNormalMaps);
+    // As RaytracingOfflineExample: Gouraud shading does not perturb the
+    // normals, Phong shading applies the bump maps
+    if ( hasNormalMaps ) {
+        qualityTemplate->setShadingType(RendererConfiguration::SHADING_TYPE_PHONG);
+    }
 }
 
 void Scene::print()

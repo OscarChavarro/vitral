@@ -999,6 +999,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/AffinePlacementTest.cpp
     src/test/vsdk/toolkit/environment/scene/AffineToleranceMapTest.cpp
     src/test/vsdk/toolkit/environment/scene/SimpleBodyGroupTest.cpp
+    src/test/vsdk/toolkit/environment/scene/SimpleSceneTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CertifiedContainmentTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/ConservativeBoundsTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgBodyOperandTest.cpp

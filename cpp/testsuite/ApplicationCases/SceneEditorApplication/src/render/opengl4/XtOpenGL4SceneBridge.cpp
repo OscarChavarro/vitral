@@ -270,7 +270,7 @@ public:
     {
         raytracedViewportFrames.invalidate();
         if ( prepareRaytracedImage() ) {
-            model->getScene()->raytrace(model->getRaytracedImage());
+            model->raytraceImage();
         }
     }
 

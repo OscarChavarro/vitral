@@ -67,7 +67,7 @@ class ReaderObjTest : public ::testing::Test {
 
     SimpleBody* read(const std::string& path)
     {
-        scene.getSimpleBodies().clear();
+        scene.clearOwnedElements();
         ReaderObj::importEnvironment(java::File(path.c_str()), &scene);
         EXPECT_EQ(scene.getSimpleBodies().size(), 1);
         return scene.getSimpleBodies().get(0);

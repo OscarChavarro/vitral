@@ -144,6 +144,14 @@ public:
     void setRaytracedDepth(ZBuffer* raytracedDepth);
     RGBImageUncompressed* getRaytracedImage() const;
     void setRaytracedImage(RGBImageUncompressed* raytracedImage);
+    /**
+    Raytraces the full image (Rendering menu, automation services) in
+    `getRaytracedImage` as the selected viewport shows the scene: with its
+    camera and its renderer configuration. Drawing a viewport leaves its
+    camera as the scene's active one, so the image does not depend on the
+    viewport drawn last.
+    */
+    void raytraceImage();
     RGBImageUncompressed* getZbufferImage() const;
     void setZbufferImage(RGBImageUncompressed* zbufferImage);
     int getRaytracedImageWidth() const;

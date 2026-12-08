@@ -50,6 +50,10 @@ class _ReaderObjReading {
         if ( mesh.getNumVertices() > 0 ) {
             group->addMesh(mesh);
         }
+        else {
+            // Nobody else references the materials built for it
+            mesh.setOwnsMaterials(true);
+        }
     }
 };
 
@@ -181,9 +185,12 @@ static TriangleMeshGroup* read(const java::File& file)
         reading.endObject();
     }
     catch ( ... ) {
+        reading.group->takeOwnershipOfMeshResources();
         delete reading.group;
         throw;
     }
+    // The materials and textures built for the meshes go with the group
+    reading.group->takeOwnershipOfMeshResources();
     return reading.group;
 }
 
@@ -201,8 +208,10 @@ void ReaderObj::importEnvironment(const java::File& sceneFile, SimpleScene* scen
     if ( scene == 0 ) {
         return;
     }
+    // Read first: nothing is left to release when the file is broken
+    TriangleMeshGroup* group = read(sceneFile);
     SimpleBody* body = new SimpleBody();
-    body->setGeometry(read(sceneFile));
+    body->setGeometry(group);
     body->setPosition(Vector3Dd());
     body->setRotation(Matrix4x4d());
     body->setRotationInverse(Matrix4x4d());

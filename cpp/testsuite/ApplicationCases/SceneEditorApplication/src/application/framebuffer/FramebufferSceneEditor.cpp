@@ -1082,7 +1082,7 @@ void FramebufferSceneEditor::computeRaytracedImage()
     // The buffers shared with the viewports in CPU mode are overwritten
     raytracedViewportFrames.invalidate();
     if ( prepareRaytracedImage() ) {
-        model->getScene()->raytrace(model->getRaytracedImage());
+        model->raytraceImage();
     }
 }
 

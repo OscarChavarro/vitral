@@ -29,6 +29,14 @@ public:
     virtual ~SimpleScene();
 
     void clearOwnedElements();
+    /**
+    Gives every element this scene owns (bodies, lights, backgrounds,
+    cameras, and the images and normal maps they reference) to `target`,
+    after the ones it has; this scene is left empty, as
+    `clearOwnedElements` leaves it, and deletes none of them. The active
+    camera and background indexes of `target` are not changed.
+    */
+    void transferOwnedElementsTo(SimpleScene* target);
 
     int getActiveCameraIndex() const;
     int getActiveBackgroundIndex() const;
