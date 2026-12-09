@@ -65,6 +65,13 @@ runs them in parallel, then builds the minimalistic kernel for x86_64
 (`x86_64_smp_kernel/scripts/run64.sh -n`, build only), which compiles the
 base library and the Scene Editor without the STL (see below).
 
+The tests of the worlds of the Doom engine (the `doom` packages, `physics`,
+`media/music`, `media/sound`, `io/music` and `io/sound`) that read WAD files
+take them from `etc/wad`, which has none: VITRAL does not distribute them.
+Each one skips, with a message, when its WAD file is missing; copy yours
+there (`etc/wad/README.md`). `testsuite/OpenGL4Examples/DoomExample` walks on
+the maps of a WAD file.
+
 ### Keeping the minimalistic kernel building
 
 `x86_64_smp_kernel/` compiles `base/src/main` and the Scene Editor's
@@ -323,7 +330,10 @@ This allows you to defer building optional dependencies until needed.
 2. **Memory management**: Explicit `new`/`delete` (no garbage collection)
 3. **Namespaces**: Avoid introducing project-specific C++ namespaces; preserve only `java::` where needed for the Java-compatibility layer
 4. **Build system**: CMake instead of Gradle
-5. **Standard library**: the Java-like layer of `base/src/main/java` instead
+5. **C++ only**: the worlds of the Doom engine (the `doom` packages,
+   `physics`, `media/music`, `media/sound`, `io/music`, `io/sound` and
+   `numericalAnalysis/fixedPointArithmetic`) have no Java nor TypeScript port yet
+6. **Standard library**: the Java-like layer of `base/src/main/java` instead
    of the STL containers, strings and streams; from the standard library
    only the C functions (`<cmath>`, `<cstring>`, `<cstdio>`) are used
 

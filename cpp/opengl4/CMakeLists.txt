@@ -76,6 +76,17 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/surface/polygon/OpenGL4Polygon2DRenderer.cpp
     src/main/vsdk/toolkit/fixtures/OpenGL4SimpleCorridorSample.cpp
     src/main/vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.cpp
+    # The worlds of the Doom engine
+    src/main/vsdk/toolkit/render/opengl4/OpenGL4ChainedRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/OpenGL4CubemapBackgroundRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomCeilingRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomFlatRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomFloorRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomImageRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomSurfaceRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomWallOutlineRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomWallRenderer.cpp
 )
 
 target_include_directories(vitral_opengl4 PUBLIC src/main)

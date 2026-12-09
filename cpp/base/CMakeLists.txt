@@ -745,6 +745,54 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/gizmo/CameraControlGizmoInteractionTechnique.cpp
     src/main/vsdk/toolkit/gui/gizmo/ScaleGizmo.cpp
     src/main/vsdk/toolkit/gui/gizmo/ScaleGizmoInteractionTechnique.cpp
+    # The worlds of the Doom engine: their geometry, media and readers, and the walk on them
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp
+    src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp
+    src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp
+    src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
+    src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp
+    src/main/vsdk/toolkit/io/geometry/doom/DoomMapPersistence.cpp
+    src/main/vsdk/toolkit/io/geometry/doom/wad/DoomLumpKinds.cpp
+    src/main/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.cpp
+    src/main/vsdk/toolkit/io/geometry/doom/wad/WadDirectory.cpp
+    src/main/vsdk/toolkit/io/image/ImagePersistencePcx.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomColorMapPersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomLumpBytes.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomMapMediaPersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomPalettePersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomPicturePersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp
+    src/main/vsdk/toolkit/io/music/DmxGusPatchTablePersistence.cpp
+    src/main/vsdk/toolkit/io/music/DmxInstrumentBankPersistence.cpp
+    src/main/vsdk/toolkit/io/music/MidiPersistence.cpp
+    src/main/vsdk/toolkit/io/music/MusPersistence.cpp
+    src/main/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.cpp
+    src/main/vsdk/toolkit/io/sound/DmxSoundPersistence.cpp
+    src/main/vsdk/toolkit/media/doom/DoomColorMaps.cpp
+    src/main/vsdk/toolkit/media/doom/DoomMapMedia.cpp
+    src/main/vsdk/toolkit/media/doom/DoomPicture.cpp
+    src/main/vsdk/toolkit/media/doom/DoomSkyFaces.cpp
+    src/main/vsdk/toolkit/media/doom/DoomSpriteFrames.cpp
+    src/main/vsdk/toolkit/media/doom/DoomTextScreen.cpp
+    src/main/vsdk/toolkit/media/doom/DoomTextureDefinition.cpp
+    src/main/vsdk/toolkit/media/music/DmxGusPatch.cpp
+    src/main/vsdk/toolkit/media/music/DmxGusPatchTable.cpp
+    src/main/vsdk/toolkit/media/music/DmxInstrument.cpp
+    src/main/vsdk/toolkit/media/music/DmxInstrumentBank.cpp
+    src/main/vsdk/toolkit/media/music/MidiSequence.cpp
+    src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
+    src/main/vsdk/toolkit/media/sound/PcmSound.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp
+    src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp
+    src/main/vsdk/toolkit/physics/doom/DoomMapCollision.cpp
+    src/main/vsdk/toolkit/physics/doom/DoomPlayerMotion.cpp
+    src/main/vsdk/toolkit/physics/doom/DoomSceneWalker.cpp
+    src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp
 )
 
 if(WITH_FREETYPE)
@@ -1262,6 +1310,39 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/raytracing/RefractionRenderTest.cpp
     src/test/vsdk/toolkit/render/raytracing/SnellRefractionTest.cpp
     src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
+    # The worlds of the Doom engine; the tests of the WAD files skip without them (etc/wad)
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomMapTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest.cpp
+    src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerWalkerTest.cpp
+    src/test/vsdk/toolkit/io/geometry/doom/DoomMapPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/geometry/doom/wad/DoomLumpKindsTest.cpp
+    src/test/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/ImagePersistencePcxTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomColorMapPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomMapMediaPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomPalettePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomPicturePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomTextScreenPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/music/DmxGusPatchTablePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/music/DmxInstrumentBankPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/music/MidiPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/music/MusPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/sound/DmxSoundPersistenceTest.cpp
+    src/test/vsdk/toolkit/media/doom/DoomPictureTest.cpp
+    src/test/vsdk/toolkit/media/doom/DoomSkyFacesTest.cpp
+    src/test/vsdk/toolkit/media/doom/DoomTextureDefinitionTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest.cpp
+    src/test/vsdk/toolkit/physics/doom/DoomPlayerMotionTest.cpp
+    src/test/vsdk/toolkit/physics/doom/DoomSceneWalkerTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest.cpp
     ${VITRAL_BASE_TEST_SUPPORT_SOURCES}
   )
   target_link_libraries(vitral_base_tests PRIVATE vitral_base GTest::gtest_main)

@@ -1,0 +1,3 @@
+# The WAD files that the user copies here are never committed (README.md)
+*.wad
+*.WAD

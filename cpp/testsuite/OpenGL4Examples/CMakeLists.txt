@@ -6,6 +6,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
 endif()
 
 add_subdirectory(CameraExample)
+add_subdirectory(DoomExample)
 add_subdirectory(ImageExample)
 add_subdirectory(MD2Example)
 add_subdirectory(MeshExample)
