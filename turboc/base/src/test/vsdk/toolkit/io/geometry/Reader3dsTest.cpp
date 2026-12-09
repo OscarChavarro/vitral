@@ -17,7 +17,7 @@
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
 #include "vsdk/toolkit/io/PersistenceEventSink.h"
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
-#include "vsdk/toolkit/io/geometry/Reader3ds.h"
+#include "vsdk/toolkit/io/geometry/max3ds/Reader3ds.h"
 #include "vsdk/toolkit/media/Image.h"
 
 // Port of java/base/src/test/vsdk/toolkit/io/geometry/Reader3dsTest.java.

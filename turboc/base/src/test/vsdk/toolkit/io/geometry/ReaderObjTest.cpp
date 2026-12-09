@@ -16,7 +16,7 @@
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
-#include "vsdk/toolkit/io/geometry/ReaderObj.h"
+#include "vsdk/toolkit/io/geometry/obj/ReaderObj.h"
 
 // C++ port note: where Java throws, the turboc reader adds no body and gives
 // the problem, so the broken files are checked through the problem text.

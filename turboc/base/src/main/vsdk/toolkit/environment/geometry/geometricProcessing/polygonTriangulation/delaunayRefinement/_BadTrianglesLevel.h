@@ -60,7 +60,7 @@ public:
   typedef Vector2Dd                        Point;
 
   typedef _TriangulationMesherLevelTraits2 TriangulationTraits;
-  typedef _TriangulationMesherLevelTraits2::Zone Zone;
+  typedef _TriangulationMesherZone2 Zone;
 
 protected: // --- PROTECTED TYPES ---
   typedef _MesherLevel<_DelaunayMeshFaceBase2*, _PlanarTriangle> Mesher;

@@ -90,8 +90,8 @@ XmRenderTable XmWidgetSupport::createRenderTable(XtWidget widget,
     static ArrayList<XFontSet> fontSets;
     static ArrayList<XmFontList> fontLists;
     for ( long i = 0; i < fontSets.size(); i++ ) {
-        if ( fontSets[i] == fontSet ) {
-            return fontLists[i];
+        if ( fontSets.get(i) == fontSet ) {
+            return fontLists.get(i);
         }
     }
 #ifdef LesstifVersion

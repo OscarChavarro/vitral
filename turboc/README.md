@@ -803,10 +803,13 @@ the other modules link against `base/build/libvitral_base.so`, and `xaw`
 application links one of them). FreeType support is disabled by default
 (`-DWITH_FREETYPE=ON` to enable it).
 
-The unit tests of `base` are not part of the CMake build. `make check` in
-`base/src/test` builds and runs them with the Makefiles (`make slowcheck` also
-runs the slow cases). Each `XTest.cpp` is a program that uses
-`vsdk/toolkit/VitralTest.h`, and the folders mirror the ones of `base/src/main`.
+The unit tests of `base` are not part of the CMake build, nor of the
+Makefiles of `compileWithMake.sh`. `scripts/runTests.sh` builds the base
+library and the test programs with `base/src/test/Makefile` and runs them in
+parallel (`--slow` also runs the slow cases, `--remove` builds, runs and
+removes each program in turn for small disks, and test names select some).
+Each `XTest.cpp` is a program that uses `vsdk/toolkit/VitralTest.h`, and the
+folders mirror the ones of `base/src/main`.
 
 `opengl1` only uses what OpenGL 1.2 supports directly: OpenGL 1.0/1.1
 functions (immediate mode, vertex arrays, texture objects), OpenGL 1.2

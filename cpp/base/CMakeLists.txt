@@ -482,11 +482,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/vrml/WrlFileResourceProvider.cpp
     src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp
-    src/main/vsdk/toolkit/io/geometry/3ds/Reader3ds.cpp
-    src/main/vsdk/toolkit/io/geometry/3ds/_Reader3dsChunk.cpp
-    src/main/vsdk/toolkit/io/geometry/3ds/_Reader3dsMaterialLibrary.cpp
-    src/main/vsdk/toolkit/io/geometry/3ds/_Reader3dsMaterialMapping.cpp
-    src/main/vsdk/toolkit/io/geometry/3ds/_Reader3dsMeshBuilder.cpp
+    src/main/vsdk/toolkit/io/geometry/max3ds/Reader3ds.cpp
+    src/main/vsdk/toolkit/io/geometry/max3ds/_Reader3dsChunk.cpp
+    src/main/vsdk/toolkit/io/geometry/max3ds/_Reader3dsMaterialLibrary.cpp
+    src/main/vsdk/toolkit/io/geometry/max3ds/_Reader3dsMaterialMapping.cpp
+    src/main/vsdk/toolkit/io/geometry/max3ds/_Reader3dsMeshBuilder.cpp
     src/main/vsdk/toolkit/io/geometry/obj/WriterObj.cpp
     src/main/vsdk/toolkit/io/geometry/gts/WriterGts.cpp
     src/main/vsdk/toolkit/io/geometry/vtk/WriterVtk.cpp

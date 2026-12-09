@@ -33,7 +33,7 @@ public:
   typedef _DelaunayMeshVertexBase2* VertexHandle;
   typedef _DelaunayMeshFaceBase2* FaceHandle;
   typedef Vector2Dd Point;
-  typedef _TriangulationMesherLevelTraits2::Zone Zone;
+  typedef _TriangulationMesherZone2 Zone;
 
   virtual ~_NullMeshVisitor() {}
 

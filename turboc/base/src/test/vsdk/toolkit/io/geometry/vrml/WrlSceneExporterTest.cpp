@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/Cpp98Support.h"
 #include "vsdk/toolkit/VitralTest.h"
 #include "java/lang/String.h"
 #include <math.h>
@@ -358,10 +359,10 @@ boundsOf(Geometry *geometry)
         Vector3Dd minimum(p.get(0), p.get(1), p.get(2));
         Vector3Dd maximum = minimum;
         for ( long i = 3; i + 2 < p.size(); i += 3 ) {
-            minimum = Vector3Dd(fmin(minimum.x(), p.get(i)), fmin(minimum.y(), p.get(i + 1)),
-                fmin(minimum.z(), p.get(i + 2)));
-            maximum = Vector3Dd(fmax(maximum.x(), p.get(i)), fmax(maximum.y(), p.get(i + 1)),
-                fmax(maximum.z(), p.get(i + 2)));
+            minimum = Vector3Dd(Cpp98Support::fmin(minimum.x(), p.get(i)), Cpp98Support::fmin(minimum.y(), p.get(i + 1)),
+                Cpp98Support::fmin(minimum.z(), p.get(i + 2)));
+            maximum = Vector3Dd(Cpp98Support::fmax(maximum.x(), p.get(i)), Cpp98Support::fmax(maximum.y(), p.get(i + 1)),
+                Cpp98Support::fmax(maximum.z(), p.get(i + 2)));
         }
         bounds.setFinite(minimum, maximum);
     }

@@ -39,7 +39,7 @@ public:
 
   virtual _RefinementPointStatus
   checkRefinementPoint(const Vector2Dd&,
-                       _TriangulationMesherLevelTraits2::Zone&)
+                       _TriangulationMesherZone2&)
   {
     return PERMITTED;
   }
@@ -86,7 +86,7 @@ public:
       triangulation. */
   typedef _DelaunayMeshVertexBase2* VertexHandle;
   /** Type of the conflict zone for a point that can be inserted. */
-  typedef _TriangulationMesherLevelTraits2::Zone Zone;
+  typedef _TriangulationMesherZone2 Zone;
 
 private:
   /** \name Private member data */

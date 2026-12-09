@@ -97,7 +97,7 @@ WrlPrototypeExpander::loadLibrary(const String &url, int line)
     if ( known != NULL ) {
         return *known;
     }
-    librariesByUrl.put(url, NULL);
+    librariesByUrl.put(url, (const WrlDocument *)NULL);
     PersistenceElement *source = provider == NULL ? NULL : provider->open(url);
     if ( source == NULL ) {
         return NULL;

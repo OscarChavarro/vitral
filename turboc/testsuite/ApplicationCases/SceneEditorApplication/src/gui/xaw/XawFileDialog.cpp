@@ -76,8 +76,13 @@ BOOLEAN XawFileDialog::showDialog(XtApplicationHost* host,
 {
     XawFileDialog dialog(host, filters);
     dialog.create(title);
-    dialog.showFolder(FolderListing::isFolder(folder) ? folder :
-                      String("."));
+    // One String per statement: gcc 2.7.2 dies (internal compiler error) on
+    // conditional and chained String temporaries
+    String shown(".");
+    if ( FolderListing::isFolder(folder) ) {
+        shown = folder;
+    }
+    dialog.showFolder(shown);
 
     XtPopup(dialog.shell, XtGrabExclusive);
     XtSetKeyboardFocus(dialog.shell, dialog.pathField);
@@ -97,7 +102,9 @@ BOOLEAN XawFileDialog::showDialog(XtApplicationHost* host,
             return FALSE;
         }
         if ( path.charAt(0) != '/' ) {
-            path = dialog.folder + "/" + path;
+            String relative = path;
+            path = dialog.folder + "/";
+            path = path + relative;
         }
         outPath = path;
     }
@@ -212,11 +219,15 @@ void XawFileDialog::entrySelected(Widget, XtPointer clientData,
     String name = self->entries.get(selected->list_index);
     if ( !name.isEmpty() && name.charAt(name.length() - 1) == '/' ) {
         // Changing the list inside its own callback is allowed by Xaw
-        self->showFolder(self->folder + "/" + name.substring(0, name.length() - 1));
+        String child = self->folder + "/";
+        child = child + name.substring(0, name.length() - 1);
+        self->showFolder(child);
         self->widgets->setText(self->pathField, "");
     }
     else {
-        self->widgets->setText(self->pathField, self->folder + "/" + name);
+        String file = self->folder + "/";
+        file = file + name;
+        self->widgets->setText(self->pathField, file);
     }
 }
 
@@ -234,8 +245,11 @@ void XawFileDialog::pathActivated(Widget, void* clientData)
 {
     XawFileDialog* self = ((XawFileDialog*)(clientData));
     String path = self->widgets->getText(self->pathField);
-    String full = !path.isEmpty() && path.charAt(0) == '/' ? path :
-        self->folder + "/" + path;
+    String full = path;
+    if ( path.isEmpty() || path.charAt(0) != '/' ) {
+        full = self->folder + "/";
+        full = full + path;
+    }
     // A folder typed in the field is opened, as JFileChooser does
     if ( !path.isEmpty() && FolderListing::isFolder(full) ) {
         self->showFolder(full);

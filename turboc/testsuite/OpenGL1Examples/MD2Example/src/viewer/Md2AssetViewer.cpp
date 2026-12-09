@@ -309,7 +309,7 @@ Md2AssetViewer::applyRequest()
     geometry = selection == NULL ? NULL : Md2ViewerSelectionGeometry::build(mesh, *selection);
     if ( geometry != NULL ) {
         normal = geometry->getNormal();
-        moveCameraTo(geometry->getCenter(), geometry->hasNormal() ? &normal : NULL);
+        moveCameraTo(geometry->getCenter(), geometry->hasNormal() ? &normal : (const Vector3Dd *)NULL);
     }
     delete geometry;
 }

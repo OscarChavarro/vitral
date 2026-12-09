@@ -152,7 +152,8 @@ TEST(TriangleCubatureRuleTest, given_gaussProductWithoutFallback_when_constructe
 
     // 2. Action and 3. Assert
     for ( d = 0; d < 6; d++ ) {
-        EXPECT_THROW(TriangleCubatureRule(degrees[d], CubatureFamily::GAUSS_PRODUCT), VSDKFatalException);
+        // (void): gcc 2.7.2 reads the bare construction as a declaration of an array
+        EXPECT_THROW((void)TriangleCubatureRule(degrees[d], CubatureFamily::GAUSS_PRODUCT), VSDKFatalException);
     }
     (void)degrees;
 }

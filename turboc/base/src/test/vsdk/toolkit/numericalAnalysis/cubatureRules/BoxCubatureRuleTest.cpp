@@ -110,7 +110,9 @@ TEST(BoxCubatureRuleTest, given_everyDegreeAndFamily_when_constructed_then_onlyT
 
             // 2. Action and 3. Assert
             if ( supported ) {
-                const BoxCubatureRule rule(CubatureDegree(degree), family);
+                // A named degree: gcc 2.7.2 reads the rule as a function declaration
+                CubatureDegree requested(degree);
+                const BoxCubatureRule rule(requested, family);
                 EXPECT_EQ(rule.getDegree(), degree);
             } else {
                 EXPECT_THROW(BoxCubatureRule(CubatureDegree(degree), family), VSDKFatalException);

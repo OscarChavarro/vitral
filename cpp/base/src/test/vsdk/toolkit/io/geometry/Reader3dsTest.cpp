@@ -16,7 +16,7 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
-#include "vsdk/toolkit/io/geometry/3ds/Reader3ds.h"
+#include "vsdk/toolkit/io/geometry/max3ds/Reader3ds.h"
 #include "vsdk/toolkit/media/Image.h"
 
 /*

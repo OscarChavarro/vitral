@@ -19,7 +19,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
-#include "vsdk/toolkit/io/geometry/WriterObj.h"
+#include "vsdk/toolkit/io/geometry/obj/WriterObj.h"
 
 // A triangle at the height z: (0, 0, z), (1, 0, z) and (0, 1, z), with the
 // texture coordinates (0, 0), (1, 0) and (0, 1) and the normal (0, 0, 1)

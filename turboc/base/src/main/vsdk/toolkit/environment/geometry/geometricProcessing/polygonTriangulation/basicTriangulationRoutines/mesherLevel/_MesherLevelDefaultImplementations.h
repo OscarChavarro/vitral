@@ -30,7 +30,7 @@ class _NoOwnRefinementPointCheck
 public:
   _RefinementPointStatus
   checkOwnRefinementPointImpl(const Vector2Dd&,
-                              const _TriangulationMesherLevelTraits2::Zone&) const
+                              const _TriangulationMesherZone2&) const
   {
     return PERMITTED;
   }

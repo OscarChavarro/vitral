@@ -53,6 +53,13 @@ void glDisableClientState(GLenum array);
 }
 #endif
 
+// Mesa before 3.1 implements the constant blend color (`glBlendColor` of the
+// imaging subset of OpenGL 1.2) only as the GL_EXT_blend_color extension
+#if defined(MESA_MAJOR_VERSION) && defined(GL_EXT_blend_color) && \
+    (MESA_MAJOR_VERSION < 3 || (MESA_MAJOR_VERSION == 3 && MESA_MINOR_VERSION < 1))
+#define glBlendColor glBlendColorEXT
+#endif
+
 // Calling convention of GL/GLU callbacks: defined by Mesa and Windows
 // headers, but not by the macOS ones
 #ifndef GLAPIENTRY

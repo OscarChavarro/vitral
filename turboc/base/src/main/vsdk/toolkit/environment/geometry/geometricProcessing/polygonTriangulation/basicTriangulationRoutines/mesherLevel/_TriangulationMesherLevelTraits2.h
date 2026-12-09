@@ -22,6 +22,37 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_TriangulationRefImpl.h"
 
+/**
+ * Zone of conflicts of a point: the triangles that its insertion removes with the Bowyer-Watson
+ * algorithm, and the boundary of the hole that they leave (section [SHEW2002].3.1).
+ *
+ * The Zone of the mesher levels (their typedef). It is not nested in
+ * _TriangulationMesherLevelTraits2: gcc 2.7.2 finds a member Zone in both
+ * _MesherLevel and the traits, which the mesher levels inherit together, and
+ * reports it ambiguous even when qualified.
+ */
+class _TriangulationMesherZone2 {
+public:
+  typedef ArrayList<_DelaunayMeshFaceBase2*> Faces;
+  typedef ArrayList<_HandlePair<_DelaunayMeshFaceBase2*, int> > Edges;
+
+  _Triangulation2::LocateType locateType;
+  _DelaunayMeshFaceBase2* locatedFace;
+  int locatedIndex;
+  _DelaunayMeshFaceBase2* parentFace; // When the refinement point is the
+                                       // circumcenter of a face, that member stores
+                                       // the face.
+  Faces faces;
+  Edges boundaryEdges;
+  Edges edgesToFlip;
+
+  _TriangulationMesherZone2()
+    : locateType(_Triangulation2::VERTEX), locatedFace(NULL),
+      locatedIndex(0), parentFace(NULL)
+  {
+  }
+};
+
 class _TriangulationMesherLevelTraits2 :
     public _TriangulationRefImpl
 {
@@ -33,32 +64,6 @@ public:
     : _TriangulationRefImpl(tr)
   {
   }
-
-  /**
-   * Zone of conflicts of a point: the triangles that its insertion removes with the Bowyer-Watson
-   * algorithm, and the boundary of the hole that they leave (section [SHEW2002].3.1).
-   */
-  class Zone {
-  public:
-    typedef ArrayList<_DelaunayMeshFaceBase2*> Faces;
-    typedef ArrayList<_HandlePair<_DelaunayMeshFaceBase2*, int> > Edges;
-
-    _Triangulation2::LocateType locateType;
-    FaceHandle locatedFace;
-    int locatedIndex;
-    FaceHandle parentFace; // When the refinement point is the
-                             // circumcenter of a face, that member stores
-                             // the face.
-    Faces faces;
-    Edges boundaryEdges;
-    Edges edgesToFlip;
-
-    Zone()
-      : locateType(_Triangulation2::VERTEX), locatedFace(NULL),
-        locatedIndex(0), parentFace(NULL)
-    {
-    }
-  };
 }; // end _TriangulationMesherLevelTraits2
 
 #endif // CGAL_MESHER_LEVEL_TRAITS_2_H

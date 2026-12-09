@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
-#include "vsdk/toolkit/io/geometry/ReaderPly.h"
+#include "vsdk/toolkit/io/geometry/ply/ReaderPly.h"
 
 // C++ port note: where Java throws, the turboc reader answers NULL with the
 // problem, so the broken streams are checked through the problem text.

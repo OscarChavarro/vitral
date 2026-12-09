@@ -553,16 +553,36 @@ Widget* GuiPersistence::importAquynzaGui(InputStream* source,
         return NULL;
     }
 
-    if ( !importCommands(root.path("commands"), context, globalDataPath) ||
-         !importVariables(root.path("variables"), context) ||
-         !importMenubar(root.path("menubar"), context) ||
-         !importPopups(root.path("popups"), context) ||
-         !importButtonGroups(root.path("buttonGroups"), context) ||
-         !importDialogs(root.path("dialogs"), context) ) {
+    // One section per statement: gcc 2.7.2 dies (internal compiler error)
+    // on the String temporaries of a single condition
+    const JsonNode &commands = root.path("commands");
+    const JsonNode &variables = root.path("variables");
+    const JsonNode &menubar = root.path("menubar");
+    const JsonNode &popups = root.path("popups");
+    const JsonNode &buttonGroups = root.path("buttonGroups");
+    const JsonNode &dialogs = root.path("dialogs");
+    const JsonNode &messages = root.path("messages");
+    BOOLEAN imported = importCommands(commands, context, globalDataPath);
+    if ( imported ) {
+        imported = importVariables(variables, context);
+    }
+    if ( imported ) {
+        imported = importMenubar(menubar, context);
+    }
+    if ( imported ) {
+        imported = importPopups(popups, context);
+    }
+    if ( imported ) {
+        imported = importButtonGroups(buttonGroups, context);
+    }
+    if ( imported ) {
+        imported = importDialogs(dialogs, context);
+    }
+    if ( !imported ) {
         delete context;
         return NULL;
     }
-    importMessages(root.path("messages"), context);
+    importMessages(messages, context);
 
     return context;
 }

@@ -52,11 +52,15 @@ static ArrayList<String> split(const String &text, char separator)
 
 static double parseLimit(const String &limit)
 {
+    // The signed spellings are built apart: gcc 2.7.2 dies (internal
+    // compiler error) on String temporaries inside these conditions
     const String infinite(ControlSpecification::INFINITE);
-    if ( limit.equals(infinite) || limit.equals("+" + infinite) ) {
+    const String positiveInfinite = String("+") + infinite;
+    const String negativeInfinite = String("-") + infinite;
+    if ( limit.equals(infinite) || limit.equals(positiveInfinite) ) {
         return HUGE_VAL;
     }
-    if ( limit.equals("-" + infinite) ) {
+    if ( limit.equals(negativeInfinite) ) {
         return -HUGE_VAL;
     }
     return Double::parseDouble(limit);

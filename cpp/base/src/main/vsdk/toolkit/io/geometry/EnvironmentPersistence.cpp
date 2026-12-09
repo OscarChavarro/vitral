@@ -8,7 +8,7 @@
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/IOException.h"
 #include "vsdk/toolkit/io/GzipPersistenceElement.h"
-#include "vsdk/toolkit/io/geometry/3ds/Reader3ds.h"
+#include "vsdk/toolkit/io/geometry/max3ds/Reader3ds.h"
 #include "vsdk/toolkit/io/geometry/obj/ReaderObj.h"
 #include "vsdk/toolkit/io/geometry/ply/ReaderPly.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlFileResourceProvider.h"

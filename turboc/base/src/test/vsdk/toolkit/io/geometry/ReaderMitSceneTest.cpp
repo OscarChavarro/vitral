@@ -36,7 +36,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgBody.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgBodyEvaluator.h"
-#include "vsdk/toolkit/io/geometry/ReaderMitScene.h"
+#include "vsdk/toolkit/io/geometry/mit/ReaderMitScene.h"
 
 TEST(ReaderMitSceneTest, ClassicPrimitivesRotationAndCubemapAreRead) {
     // 1. Arrange

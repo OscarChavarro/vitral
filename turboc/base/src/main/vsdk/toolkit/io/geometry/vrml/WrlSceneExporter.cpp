@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/Cpp98Support.h"
 #include <math.h>
 #include "java/lang/StringBuilder.h"
 #include "java/util/ArrayList.txx"
@@ -231,7 +232,7 @@ WrlSceneExporter::exportViewpoint(const Camera *camera)
 void
 WrlSceneExporter::splitEmission(const ColorRgb &emission, ColorRgb *color, double *intensity)
 {
-    double largest = fmax(emission.r(), fmax(emission.g(), emission.b()));
+    double largest = Cpp98Support::fmax(emission.r(), Cpp98Support::fmax(emission.g(), emission.b()));
     if ( largest > 0.0 ) {
         *color = ColorRgb(emission.r() / largest, emission.g() / largest, emission.b() / largest);
         *intensity = largest;
@@ -274,8 +275,8 @@ WrlSceneExporter::exportLight(const Light *light)
         if ( spot->getCoefficient() != 0.0 ) {
             report(String("the exponent of SpotLight ") + light->getName() + " is left out");
         }
-        double radius = fmax(-1.0, fmin(1.0, spot->getRadius()));
-        double falloff = fmax(-1.0, fmin(1.0, spot->getFalloff()));
+        double radius = Cpp98Support::fmax(-1.0, Cpp98Support::fmin(1.0, spot->getRadius()));
+        double falloff = Cpp98Support::fmax(-1.0, Cpp98Support::fmin(1.0, spot->getFalloff()));
         builder.addNumber("beamWidth", acos(radius));
         builder.addNumber("cutOffAngle", acos(falloff));
         builder.addVector("direction",
@@ -394,7 +395,7 @@ WrlSceneExporter::materialOf(const SimpleMaterial *material, BOOLEAN linesOrPoin
         specular.r() == 0.0 && specular.g() == 0.0 && specular.b() == 0.0;
     if ( black && emission.r() == 1.0 && emission.g() == 1.0 && emission.b() == 1.0 &&
          material->getOpacity() == 1.0 ) {
-        materialNodes.put(material, NULL);
+        materialNodes.put(material, (const WrlNode *)NULL);
         return NULL;
     }
 
@@ -406,7 +407,7 @@ WrlSceneExporter::materialOf(const SimpleMaterial *material, BOOLEAN linesOrPoin
         // ambient = ambientIntensity x diffuseColor (4.14.4)
         double diffuseSum = diffuse.r() + diffuse.g() + diffuse.b();
         double ratio = diffuseSum > 0.0 ? (ambient.r() + ambient.g() + ambient.b()) / diffuseSum : 0.0;
-        double tolerance = PROPORTION_TOLERANCE * fmax(1.0, diffuseSum);
+        double tolerance = PROPORTION_TOLERANCE * Cpp98Support::fmax(1.0, diffuseSum);
         if ( fabs(ambient.r() - ratio * diffuse.r()) > tolerance ||
              fabs(ambient.g() - ratio * diffuse.g()) > tolerance ||
              fabs(ambient.b() - ratio * diffuse.b()) > tolerance ) {

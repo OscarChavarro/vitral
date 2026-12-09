@@ -96,15 +96,25 @@ BooleanVolumeIdentityFuzz::runFamily(Family family)
         String outcome = check(baseA, heightA, baseB, heightB, place);
         int blank = outcome.indexOf(' ');
         summary.total++;
-        summary.merge(blank < 0 ? outcome : outcome.substring(0, blank));
+        // One String per statement: gcc 2.7.2 dies (internal compiler
+        // error) on conditional and chained String temporaries
+        String key = outcome;
+        if ( blank >= 0 ) {
+            key = outcome.substring(0, blank);
+        }
+        summary.merge(key);
         if ( outcome.equals("OK") ) {
             summary.correct++;
         }
         else {
             char number[32];
             sprintf(number, "%d", i);
-            summary.failures.add(String(familyName(family)) + " #" +
-                number + " " + outcome);
+            String failure(familyName(family));
+            failure = failure + " #";
+            failure = failure + number;
+            failure = failure + " ";
+            failure = failure + outcome;
+            summary.failures.add(failure);
         }
     }
     return summary;

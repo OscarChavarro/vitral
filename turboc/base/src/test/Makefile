@@ -6,8 +6,9 @@
 # vsdk/toolkit/VitralTest.h) that returns non-zero when a case fails.
 #
 #   make          builds the programs in build/
-#   make check    builds and runs them (from this folder, so the relative
-#                 paths to ../../../../etc of the tests hold)
+#   make list     prints the tests
+# scripts/runTests.sh of the port builds the base library and the programs,
+# and runs them.
 
 VITRAL_DIR = ../../..
 include $(VITRAL_DIR)/legacy.mk
@@ -362,28 +363,17 @@ buildmk/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# The programs again, with the slow cases enabled (Java's @Tag("slow"),
-# gradle :base:slowTest; see VITRAL_SLOW_TEST() in VitralTest.h)
-slowcheck: all
-	@failed=0; \
-	for program in $(PROGRAMS); do \
-	    echo "=== $$program"; \
-	    if VITRAL_SLOW_TESTS=1 ./$$program; then :; else failed=1; echo "*** $$program FAILED"; fi; \
-	done; \
-	exit $$failed
-
-check: all
-	@failed=0; \
-	for program in $(PROGRAMS); do \
-	    echo "=== $$program"; \
-	    if ./$$program; then :; else failed=1; echo "*** $$program FAILED"; fi; \
-	done; \
-	exit $$failed
+list:
+	@echo $(TESTS)
 
 clean:
 	rm -rf buildmk build
 
-# The objects are kept (not removed as intermediate files of the programs)
+# The objects are kept (not removed as intermediate files of the programs):
+# GNU make 3.75 (Debian 1.1) ignores ".SECONDARY:" without prerequisites and
+# would compile the helpers again for every program, so they are listed in
+# .PRECIOUS too
 .SECONDARY:
+.PRECIOUS: $(HELPER_OBJECTS) $(patsubst %,buildmk/%.o,$(TESTS))
 
-.PHONY: all check slowcheck clean
+.PHONY: all list clean

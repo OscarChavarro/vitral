@@ -22,7 +22,7 @@ class _NoAfterNoInsertion
 {
 public:
   void afterNoInsertionImpl(_DelaunayMeshFaceBase2* const&, const Vector2Dd&,
-                            const _TriangulationMesherLevelTraits2::Zone& )
+                            const _TriangulationMesherZone2& )
   {
   }
 }; // end _NoAfterNoInsertion

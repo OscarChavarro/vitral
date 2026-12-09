@@ -24,10 +24,49 @@ InetAddress InetAddress::getByAddress(const unsigned char *address, int length)
     return InetAddress(address[0], address[1], address[2], address[3]);
 }
 
+/**
+Reads an IPv4 literal of four decimal parts ("a.b.c.d", each 0 to 255).
+@return TRUE when `text` is one, with its bytes in `out`
+*/
+static BOOLEAN parseDottedQuad(const char *text, unsigned char out[4])
+{
+    int part = 0;
+    int value = -1;
+    for ( const char *c = text; ; c++ ) {
+        if ( *c >= '0' && *c <= '9' ) {
+            value = (value < 0 ? 0 : value * 10) + (*c - '0');
+            if ( value > 255 ) {
+                return FALSE;
+            }
+        }
+        else if ( *c == '.' || *c == '\0' ) {
+            if ( value < 0 || part > 3 ) {
+                return FALSE;
+            }
+            out[part] = (unsigned char)value;
+            part++;
+            value = -1;
+            if ( *c == '\0' ) {
+                return part == 4;
+            }
+        }
+        else {
+            return FALSE;
+        }
+    }
+}
+
 InetAddress InetAddress::getByName(const String &host)
 {
     if ( host.isEmpty() ) {
         return getLoopbackAddress();
+    }
+
+    // A literal address is not looked up, as in Java: besides, the
+    // gethostbyname of libc5 rejects 255.255.255.255 (INADDR_NONE)
+    unsigned char literal[4];
+    if ( parseDottedQuad(host.c_str(), literal) ) {
+        return getByAddress(literal, 4);
     }
 
     // C++ port note: gethostbyname instead of getaddrinfo, as in Socket

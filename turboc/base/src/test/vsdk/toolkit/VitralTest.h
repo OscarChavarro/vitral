@@ -286,7 +286,8 @@ vitralTestDoubleCheck(BOOLEAN condition, const char *file, int line,
 /**
 JUnit's `@Tag("slow")` of the Java tests (run there by `gradle :base:slowTest`
 only): the case is skipped unless the environment variable
-VITRAL_SLOW_TESTS is set (`make slowcheck`), so `make check` stays fast.
+VITRAL_SLOW_TESTS is set (`scripts/runTests.sh --slow`), so the default
+run stays fast.
 */
 inline BOOLEAN
 vitralTestSlowEnabled()

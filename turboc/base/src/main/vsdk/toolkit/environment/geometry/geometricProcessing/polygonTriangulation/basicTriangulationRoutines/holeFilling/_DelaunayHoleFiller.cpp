@@ -41,7 +41,7 @@ makeHole(VertexHandle v, ArrayList<Edge>& hole)
     vv->setFace(fn);
     vv = f->vertex(triangulation.ccw(i));
     vv->setFace(fn);
-    fn->setNeighbor(in, (FaceHandle)NULL);
+    fn->setNeighbor(in, (_DelaunayMeshFaceBase2 *)NULL);
     hole.add(Edge(fn,in));
     toDelete.add(f);
   } while(fc != done);

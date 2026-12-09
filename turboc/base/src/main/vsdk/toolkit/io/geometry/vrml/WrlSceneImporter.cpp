@@ -348,27 +348,40 @@ WrlSceneImporter::importGeometry(const WrlNode *node, Matrix4x4d *local)
     if ( type.equals("Sphere") ) {
         // VITRAL's poles are on Z and VRML's on Y; VITRAL's meridians start at +X and VRML's at -Z,
         // which is a quarter turn about the poles
-        *local = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
-            .multiply(Matrix4x4d().axisRotation(M_PI / 2.0, Vector3Dd(0, 0, 1)));
+        Matrix4x4d polesToY = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0));
+        Matrix4x4d meridians = Matrix4x4d().axisRotation(M_PI / 2.0, Vector3Dd(0, 0, 1));
+        *local = polesToY.multiply(meridians);
         if ( geometry == NULL ) {
-            geometry = new Sphere(numberOf(node, "radius"));
+            double radius = numberOf(node, "radius");
+            geometry = new Sphere(radius);
         }
     } else if ( type.equals("Box") ) {
         *local = Matrix4x4d();
         if ( geometry == NULL ) {
-            geometry = new Box(vectorOf(node, "size"));
+            Vector3Dd size = vectorOf(node, "size");
+            geometry = new Box(size);
         }
     } else if ( type.equals("Cylinder") || type.equals("Cone") ) {
         BOOLEAN cylinder = type.equals("Cylinder");
         double height = numberOf(node, "height");
         // VITRAL's Cone stands on z = 0 along +Z; VRML's is centred on the origin along +Y
-        *local = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
-            .multiply(Matrix4x4d().translation(0, 0, -height / 2.0));
+        Matrix4x4d axisToY = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0));
+        Matrix4x4d centred = Matrix4x4d().translation(0, 0, -height / 2.0);
+        *local = axisToY.multiply(centred);
         if ( geometry == NULL ) {
-            double bottom = numberOf(node, cylinder ? "radius" : "bottomRadius");
+            // One value per statement: gcc 2.7.2 dies (internal compiler
+            // error) on the String temporaries of conditions and arguments
+            const char *radiusName = cylinder ? "radius" : "bottomRadius";
+            double bottom = numberOf(node, radiusName);
+            double top = cylinder ? bottom : 0.0;
+            BOOLEAN side = node->getValue("side").getBoolean();
+            BOOLEAN bottomCap = node->getValue("bottom").getBoolean();
+            BOOLEAN topCap = FALSE;
+            if ( cylinder ) {
+                topCap = node->getValue("top").getBoolean();
+            }
             // VRML's bottom is at -h/2, which the placement takes to VITRAL's z = 0; a cone has no top
-            geometry = new Cone(bottom, cylinder ? bottom : 0.0, height, node->getValue("side").getBoolean(),
-                node->getValue("bottom").getBoolean(), cylinder && node->getValue("top").getBoolean());
+            geometry = new Cone(bottom, top, height, side, bottomCap, topCap);
         }
     } else if ( type.equals("IndexedFaceSet") || type.equals("ElevationGrid") || type.equals("Extrusion") ||
                 type.equals("IndexedLineSet") || type.equals("PointSet") ) {
@@ -390,14 +403,15 @@ WrlSceneImporter::importGeometry(const WrlNode *node, Matrix4x4d *local)
                 report(node, losses.get(i));
             }
             if ( geometry == NULL ) {
-                geometries.put(node, NULL);
+                geometries.put(node, (Geometry *)NULL);
                 return NULL;
             }
         }
     } else {
         if ( known == NULL ) {
-            report(node, type + " is not imported yet");
-            geometries.put(node, NULL);
+            String message = type + " is not imported yet";
+            report(node, message);
+            geometries.put(node, (Geometry *)NULL);
         }
         return NULL;
     }
@@ -455,7 +469,7 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
     const WrlNode *texture = nodeOf(appearance, "texture");
     const WrlNode *transform = nodeOf(appearance, "textureTransform");
     if ( transform != NULL && !images.containsKey(transform) ) {
-        images.put(transform, NULL);
+        images.put(transform, (Image *)NULL);
         report(transform, String("TextureTransform is not applied"));
     }
     if ( texture == NULL ) {
@@ -465,18 +479,24 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
     if ( known != NULL ) {
         return *known;
     }
-    images.put(texture, NULL);
-    if ( !texture->getValue("repeatS").getBoolean() || !texture->getValue("repeatT").getBoolean() ) {
+    images.put(texture, (Image *)NULL);
+    // One value per statement: gcc 2.7.2 dies (internal compiler error) on
+    // the String temporaries of conditions and arguments
+    BOOLEAN repeatS = texture->getValue("repeatS").getBoolean();
+    BOOLEAN repeatT = texture->getValue("repeatT").getBoolean();
+    if ( !repeatS || !repeatT ) {
         report(texture, String("texture clamping (repeatS or repeatT FALSE) is not applied"));
     }
-    if ( texture->getTypeName().equals("ImageTexture") ) {
-        Image *image = readImage(texture->getValue("url"));
+    const String &typeName = texture->getTypeName();
+    if ( typeName.equals("ImageTexture") ) {
+        const WrlFieldValue &urls = texture->getValue("url");
+        Image *image = readImage(urls);
         if ( image == NULL ) {
-            String why;
+            String message("the image of ImageTexture can not be read");
             if ( provider == NULL ) {
-                why = String(": there is no resource provider");
+                message = message + ": there is no resource provider";
             }
-            report(texture, String("the image of ImageTexture can not be read") + why);
+            report(texture, message);
             return NULL;
         }
         // As decoded: VITRAL images have their top row first, and the
@@ -485,8 +505,9 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
         images.put(texture, image);
         return image;
     }
-    if ( !texture->getTypeName().equals("PixelTexture") ) {
-        report(texture, texture->getTypeName() + " is not decoded");
+    if ( !typeName.equals("PixelTexture") ) {
+        String message = typeName + " is not decoded";
+        report(texture, message);
         return NULL;
     }
 
@@ -544,7 +565,8 @@ WrlSceneImporter::readImage(const WrlFieldValue &urls)
         return NULL;
     }
     for ( int i = 0; i < urls.getStringCount(); i++ ) {
-        Image *image = provider->readImage(WrlResourceProvider::resolve(urls.getString(i), baseUrl));
+        String url = WrlResourceProvider::resolve(urls.getString(i), baseUrl);
+        Image *image = provider->readImage(url);
         if ( image != NULL && image->getXSize() > 0 && image->getYSize() > 0 ) {
             return image;
         }
@@ -587,7 +609,10 @@ WrlSceneImporter::importPanorama(const WrlNode *node)
     int given = 0;
     int i;
     for ( i = 0; i < 6; i++ ) {
-        given += node->getValue(urls[i]).getStringCount() > 0 ? 1 : 0;
+        WrlFieldValue value = node->getValue(urls[i]);
+        if ( value.getStringCount() > 0 ) {
+            given++;
+        }
     }
     if ( given == 0 ) {
         return NULL;
@@ -598,17 +623,21 @@ WrlSceneImporter::importPanorama(const WrlNode *node)
     }
     RGBAImageUncompressed *faces[6];
     for ( i = 0; i < 6; i++ ) {
-        Image *image = readImage(node->getValue(urls[i]));
+        WrlFieldValue value = node->getValue(urls[i]);
+        Image *image = readImage(value);
         if ( image == NULL ) {
             for ( int j = 0; j < i; j++ ) {
                 delete faces[j];
             }
-            String why;
+            // One step per statement: gcc 2.7.2 dies (internal compiler
+            // error) on chains of String temporaries
+            String message("the Background panorama is left out: its ");
+            message = message + urls[i];
+            message = message + " image can not be read";
             if ( provider == NULL ) {
-                why = String(" (there is no resource provider)");
+                message = message + " (there is no resource provider)";
             }
-            report(node, String("the Background panorama is left out: its ") + urls[i] +
-                " image can not be read" + why);
+            report(node, message);
             return NULL;
         }
         faces[i] = withAlpha(image);
@@ -626,7 +655,10 @@ WrlSceneImporter::importPanorama(const WrlNode *node)
 void
 WrlSceneImporter::importLight(const WrlNode *node, const Matrix4x4d &placement, BOOLEAN topLevel)
 {
-    if ( !node->getValue("on").getBoolean() ) {
+    // Field values are kept in variables: gcc 2.7.2 dies (internal
+    // compiler error) on temporaries in conditions
+    WrlFieldValue on = node->getValue("on");
+    if ( !on.getBoolean() ) {
         return;
     }
     ColorRgb emission = colorOf(node, "color", numberOf(node, "intensity"));
@@ -691,7 +723,8 @@ WrlSceneImporter::importBackground(const WrlNode *node)
     }
     backgroundFound = TRUE;
     WrlFieldValue sky = node->getValue("skyColor");
-    if ( sky.getNumberCount() > 3 || node->getValue("groundColor").getNumberCount() > 0 ) {
+    WrlFieldValue ground = node->getValue("groundColor");
+    if ( sky.getNumberCount() > 3 || ground.getNumberCount() > 0 ) {
         report(node, String("the sky and ground gradients of Background give only the first sky color"));
     }
     Background *background = importPanorama(node);

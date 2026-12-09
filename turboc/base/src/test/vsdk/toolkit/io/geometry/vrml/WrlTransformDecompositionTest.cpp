@@ -32,7 +32,8 @@ transformOf(const Vector3Dd &translation, double angle, const Vector3Dd &axis, c
 
 TEST(WrlTransformDecompositionTest, IdentityGivesTheDefaultFields)
 {
-    WrlTransformDecomposition decomposition((Matrix4x4d()));
+    Matrix4x4d identity;
+    WrlTransformDecomposition decomposition(identity);
     EXPECT_TRUE(decomposition.isWritable());
     EXPECT_EQ(decomposition.getRotationAngle(), 0.0);
     EXPECT_EQ(decomposition.getScaleOrientationAngle(), 0.0);

@@ -56,7 +56,7 @@ resetOrCreateFace(FaceHandle fn,
   const FaceHandle f = reusable.get(reused);
   ++reused;
   f->setVertices(fn->vertex(cw(in)), fn->vertex(ccw(in)), v);
-  f->setNeighbors((FaceHandle)NULL,(FaceHandle)NULL,fn);
+  f->setNeighbors((_DelaunayMeshFaceBase2 *)NULL,(_DelaunayMeshFaceBase2 *)NULL,fn);
   fn->setNeighbor(in, f);
   return f;
 }
@@ -345,7 +345,7 @@ removeDimDown(VertexHandle v)
     break;
   case 0:
     f = v->face();
-    f->neighbor(0)->setNeighbor(0,(FaceHandle)NULL);
+    f->neighbor(0)->setNeighbor(0,(_DelaunayMeshFaceBase2 *)NULL);
     deleteFace(v->face());
     break;
   case 1:
@@ -369,14 +369,14 @@ removeDimDown(VertexHandle v)
       f = toDowngrade.get(k); j = f->index(v);
       if (dimension() == 1) {
         if (j == 0)         f->reorient();
-        f->setVertex(1,(VertexHandle)NULL);
-        f->setNeighbor(1, (FaceHandle)NULL);
+        f->setVertex(1,(_DelaunayMeshVertexBase2 *)NULL);
+        f->setNeighbor(1, (_DelaunayMeshFaceBase2 *)NULL);
       }
       else { //dimension() == 2
         if (j == 0) f->cwPermute();
         else if(j == 1) f->ccwPermute();
-        f->setVertex(2, (VertexHandle)NULL);
-        f->setNeighbor(2, (FaceHandle)NULL);
+        f->setVertex(2, (_DelaunayMeshVertexBase2 *)NULL);
+        f->setNeighbor(2, (_DelaunayMeshFaceBase2 *)NULL);
       }
       f->vertex(0)->setFace(f);
     }
@@ -464,7 +464,7 @@ createFace(FaceHandle f1, int i1, VertexHandle v)
 {
   FaceHandle newf = createFace();
   newf->setVertices(f1->vertex(cw(i1)), f1->vertex(ccw(i1)), v);
-  newf->setNeighbors((FaceHandle)NULL, (FaceHandle)NULL, f1);
+  newf->setNeighbors((_DelaunayMeshFaceBase2 *)NULL, (_DelaunayMeshFaceBase2 *)NULL, f1);
   f1->setNeighbor(i1,newf);
   return newf;
 }

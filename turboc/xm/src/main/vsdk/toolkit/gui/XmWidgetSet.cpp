@@ -152,8 +152,11 @@ Widget XmWidgetSet::createChoiceMenu(Widget owner,
         // press, but the release unposts the menu before they see it: they
         // never call their value changed callback.  Push buttons do call
         // their activate callback, so they are used, with a text check mark
-        XmString label = XmWidgetSupport::createString(
-            String(items[i].checked ? "* " : "   ") + items[i].label);
+        // One String per statement: gcc 2.7.2 dies (internal compiler
+        // error) on conditional String temporaries
+        String text(items.get(i).checked ? "* " : "   ");
+        text = text + items.get(i).label;
+        XmString label = XmWidgetSupport::createString(text);
 #else
         XmString label = XmWidgetSupport::createString(items.get(i).label);
 #endif

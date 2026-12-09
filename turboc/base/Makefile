@@ -2,8 +2,9 @@
 # (e.g. GNU make 3.75 and gcc 2.7.2 on Debian 1.1). It mirrors the
 # VITRAL_BASE_SOURCES list of CMakeLists.txt: keep both in sync.
 #
-# The library is built as the static archives build/libvitral_base.a and
-# build/libvitral_base_geometry.a (see below), with the objects in buildmk/. The options are the ones of ../legacy.mk, i.e.
+# The library is built as the static archives build/libvitral_base*.a (see
+# below), with the objects in buildmk/. The options are the ones of
+# ../legacy.mk, i.e.
 #   make WITH_JPEG=1 WITH_PNG=1 WITH_ZLIB=1 WITH_FREETYPE=1 WITH_POSIX_THREADS=1
 
 VITRAL_DIR = ..
@@ -372,25 +373,25 @@ SOURCES = \
     src/main/vsdk/toolkit/io/gui/DialogPersistence.cpp \
     src/main/vsdk/toolkit/io/gui/GuiPersistence.cpp \
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp \
-    src/main/vsdk/toolkit/io/geometry/WriterObj.cpp \
-    src/main/vsdk/toolkit/io/geometry/WriterGts.cpp \
-    src/main/vsdk/toolkit/io/geometry/WriterVtk.cpp \
-    src/main/vsdk/toolkit/io/geometry/ReaderObj.cpp \
-    src/main/vsdk/toolkit/io/geometry/ReaderPly.cpp \
-    src/main/vsdk/toolkit/io/geometry/ReaderPlyResult.cpp \
-    src/main/vsdk/toolkit/io/geometry/_ReaderObjLines.cpp \
-    src/main/vsdk/toolkit/io/geometry/_ReaderObjMaterialLibrary.cpp \
-    src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.cpp \
-    src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp \
-    src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.cpp \
-    src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.cpp \
+    src/main/vsdk/toolkit/io/geometry/obj/WriterObj.cpp \
+    src/main/vsdk/toolkit/io/geometry/gts/WriterGts.cpp \
+    src/main/vsdk/toolkit/io/geometry/vtk/WriterVtk.cpp \
+    src/main/vsdk/toolkit/io/geometry/obj/ReaderObj.cpp \
+    src/main/vsdk/toolkit/io/geometry/ply/ReaderPly.cpp \
+    src/main/vsdk/toolkit/io/geometry/ply/ReaderPlyResult.cpp \
+    src/main/vsdk/toolkit/io/geometry/obj/_ReaderObjLines.cpp \
+    src/main/vsdk/toolkit/io/geometry/obj/_ReaderObjMaterialLibrary.cpp \
+    src/main/vsdk/toolkit/io/geometry/obj/_ReaderObjMeshBuilder.cpp \
+    src/main/vsdk/toolkit/io/geometry/obj/_ReaderObjVertex.cpp \
+    src/main/vsdk/toolkit/io/geometry/ply/_ReaderPlyHeader.cpp \
+    src/main/vsdk/toolkit/io/geometry/ply/_ReaderPlyRecords.cpp \
     src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp \
-    src/main/vsdk/toolkit/io/geometry/Reader3ds.cpp \
-    src/main/vsdk/toolkit/io/geometry/_Reader3dsChunk.cpp \
-    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialLibrary.cpp \
-    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialMapping.cpp \
-    src/main/vsdk/toolkit/io/geometry/_Reader3dsMeshBuilder.cpp \
-    src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp \
+    src/main/vsdk/toolkit/io/geometry/max3ds/Reader3ds.cpp \
+    src/main/vsdk/toolkit/io/geometry/max3ds/_Reader3dsChunk.cpp \
+    src/main/vsdk/toolkit/io/geometry/max3ds/_Reader3dsMaterialLibrary.cpp \
+    src/main/vsdk/toolkit/io/geometry/max3ds/_Reader3dsMaterialMapping.cpp \
+    src/main/vsdk/toolkit/io/geometry/max3ds/_Reader3dsMeshBuilder.cpp \
+    src/main/vsdk/toolkit/io/geometry/mit/ReaderMitScene.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistenceTarga.cpp \
@@ -570,8 +571,8 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/volume/PolynomialSurface.cpp \
     src/main/vsdk/toolkit/environment/geometry/volume/QuadricSurface.cpp \
     src/main/vsdk/toolkit/io/geometry/ReaderAltimetry.cpp \
-    src/main/vsdk/toolkit/io/geometry/ReaderMitQuadGroup.cpp \
-    src/main/vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.cpp \
+    src/main/vsdk/toolkit/io/geometry/mit/ReaderMitQuadGroup.cpp \
+    src/main/vsdk/toolkit/io/geometry/mit/ReaderMitTriangleGroup.cpp \
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeExporter.cpp \
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeImporter.cpp \
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.cpp \
@@ -599,7 +600,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.cpp \
     src/main/vsdk/toolkit/io/geometry/vrml/WrlStatement.cpp \
     src/main/vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.cpp \
-    src/main/vsdk/toolkit/io/geometry/WrlFileResourceProvider.cpp \
+    src/main/vsdk/toolkit/io/geometry/vrml/WrlFileResourceProvider.cpp \
     src/main/vsdk/toolkit/processing/BezierPatchTessellator.cpp \
     src/main/vsdk/toolkit/processing/SolidBoundaryTessellationReport.cpp \
     src/main/vsdk/toolkit/processing/SolidBoundaryTessellator.cpp \
@@ -650,16 +651,27 @@ endif
 
 OBJECTS = $(patsubst %.cpp,buildmk/%.o,$(SOURCES))
 
-# The library is split in two archives, the geometry and the rest, linked as
-# a group (BASE_LINK of ../legacy.mk): with 64 MB of memory, the ranlib of
-# binutils 2.7 on Debian 1.1 runs out of memory indexing all the objects of
-# gcc 2.7.2 in a single archive
-GEOMETRY_OBJECTS = $(filter buildmk/src/main/vsdk/toolkit/environment/geometry/%,$(OBJECTS))
-OTHER_OBJECTS = $(filter-out $(GEOMETRY_OBJECTS),$(OBJECTS))
+# The library is split in five archives of 6 to 9 MB of gcc 2.7.2 objects,
+# linked as a group (BASE_LINK of ../legacy.mk): on Debian 1.1, without
+# swap, the ranlib of binutils 2.7 dies (out of memory, as a segmentation
+# fault) indexing a larger archive. The groups follow the source folders:
+# the geometric processing, the rest of the geometry, the input/output, the
+# rendering with the GUI, and the rest
+GEOMETRY_DIR = buildmk/src/main/vsdk/toolkit/environment/geometry
+GEOMETRIC_PROCESSING_OBJECTS = $(filter $(GEOMETRY_DIR)/geometricProcessing/%,$(OBJECTS))
+GEOMETRY_OBJECTS = $(filter-out $(GEOMETRIC_PROCESSING_OBJECTS),$(filter $(GEOMETRY_DIR)/%,$(OBJECTS)))
+IO_OBJECTS = $(filter buildmk/src/main/vsdk/toolkit/io/%,$(OBJECTS))
+RENDER_OBJECTS = $(filter buildmk/src/main/vsdk/toolkit/render/% buildmk/src/main/vsdk/toolkit/gui/%,$(OBJECTS))
+OTHER_OBJECTS = $(filter-out $(GEOMETRIC_PROCESSING_OBJECTS) $(GEOMETRY_OBJECTS) $(IO_OBJECTS) $(RENDER_OBJECTS),$(OBJECTS))
 LIBRARY = build/libvitral_base.a
 GEOMETRY_LIBRARY = build/libvitral_base_geometry.a
+GEOMETRIC_PROCESSING_LIBRARY = build/libvitral_base_geometricProcessing.a
+IO_LIBRARY = build/libvitral_base_io.a
+RENDER_LIBRARY = build/libvitral_base_render.a
+LIBRARIES = $(LIBRARY) $(GEOMETRY_LIBRARY) $(GEOMETRIC_PROCESSING_LIBRARY) $(IO_LIBRARY) \
+    $(RENDER_LIBRARY)
 
-all: $(LIBRARY) $(GEOMETRY_LIBRARY)
+all: $(LIBRARIES)
 
 $(LIBRARY): $(OTHER_OBJECTS)
 	@mkdir -p build
@@ -673,11 +685,29 @@ $(GEOMETRY_LIBRARY): $(GEOMETRY_OBJECTS)
 	$(AR) rc $@ $(GEOMETRY_OBJECTS)
 	$(RANLIB) $@
 
+$(GEOMETRIC_PROCESSING_LIBRARY): $(GEOMETRIC_PROCESSING_OBJECTS)
+	@mkdir -p build
+	rm -f $@
+	$(AR) rc $@ $(GEOMETRIC_PROCESSING_OBJECTS)
+	$(RANLIB) $@
+
+$(IO_LIBRARY): $(IO_OBJECTS)
+	@mkdir -p build
+	rm -f $@
+	$(AR) rc $@ $(IO_OBJECTS)
+	$(RANLIB) $@
+
+$(RENDER_LIBRARY): $(RENDER_OBJECTS)
+	@mkdir -p build
+	rm -f $@
+	$(AR) rc $@ $(RENDER_OBJECTS)
+	$(RANLIB) $@
+
 buildmk/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -rf buildmk $(LIBRARY) $(GEOMETRY_LIBRARY)
+	rm -rf buildmk $(LIBRARIES)
 
 .PHONY: all clean

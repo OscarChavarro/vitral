@@ -179,7 +179,7 @@ ArrayList<Classifier::_Contact*> Classifier::contacts()
         contactOf.put(contact->vertex[A], contact);
         contactOf.put(contact->vertex[B], contact);
     }
-    contactOf.remove(NULL);
+    contactOf.remove((_PolyhedralBoundedSolidVertex *)NULL);
     for ( i = 0; i < contacts.size(); i++ ) {
         findCoplanarFaces(contacts.get(i));
     }

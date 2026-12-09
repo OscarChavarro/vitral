@@ -95,10 +95,13 @@ endif
 SYSTEM_LIBS += -lm
 
 BASE_INCLUDES = -I$(VITRAL_DIR)/base/src -I$(VITRAL_DIR)/base/src/main
-# The two archives of the base library (see base/Makefile), as prerequisites,
+# The archives of the base library (see base/Makefile), as prerequisites,
 # and as linked: a group, as they refer to each other
 BASE_LIBRARY = $(VITRAL_DIR)/base/build/libvitral_base.a \
-    $(VITRAL_DIR)/base/build/libvitral_base_geometry.a
+    $(VITRAL_DIR)/base/build/libvitral_base_geometry.a \
+    $(VITRAL_DIR)/base/build/libvitral_base_geometricProcessing.a \
+    $(VITRAL_DIR)/base/build/libvitral_base_io.a \
+    $(VITRAL_DIR)/base/build/libvitral_base_render.a
 BASE_LINK = -Wl,--start-group $(BASE_LIBRARY) -Wl,--end-group
 # macOS: its ld has no --start-group, but it resolves the mutual references
 # of the archives by itself. Its SDK marks sprintf and OpenGL/GLUT as

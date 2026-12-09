@@ -42,7 +42,7 @@ init()
       vit != triangulation.finiteVerticesEnd() ;
       ++vit )
   {
-    vit->setSizingInfo(averageIncidentEdgeLength((VertexHandle)vit));
+    vit->setSizingInfo(averageIncidentEdgeLength((_DelaunayMeshVertexBase2 *)vit));
   }
 }
 

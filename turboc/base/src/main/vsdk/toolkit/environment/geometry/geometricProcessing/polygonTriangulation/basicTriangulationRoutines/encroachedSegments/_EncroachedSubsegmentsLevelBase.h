@@ -172,7 +172,7 @@ public:
   typedef _HandlePair<_DelaunayMeshFaceBase2*, int> Edge;
   typedef Vector2Dd Point;
 
-  typedef _TriangulationMesherLevelTraits2::Zone Zone;
+  typedef _TriangulationMesherZone2 Zone;
 
   typedef _HandlePair<_DelaunayMeshVertexBase2*,
                       _DelaunayMeshVertexBase2*> ConstrainedEdge;

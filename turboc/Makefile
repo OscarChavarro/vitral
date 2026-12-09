@@ -4,7 +4,8 @@
 # Athena variant of SceneEditorApplication and the application,
 # (scene-editor-motif) its Motif variant, and
 # (glut-examples) the GLUT programs of testsuite/OpenGL1Examples and
-# testsuite/_APITests; (check) runs the test programs of base/src/test.
+# testsuite/_APITests. The test programs of base/src/test are not built
+# here: scripts/runTests.sh builds and runs them.
 # The options are the ones of legacy.mk, i.e.
 #   make WITH_POSIX_THREADS=1
 #   make scene-editor GL_DIR=$HOME/mesa/usr
@@ -15,11 +16,6 @@ all:
 	cd base && $(MAKE)
 	cd dos && $(MAKE)
 	cd testsuite/OfflineExamples && $(MAKE)
-	cd base/src/test && $(MAKE)
-
-# Runs the test programs of the base library (base/src/test/Makefile)
-check: all
-	cd base/src/test && $(MAKE) check
 
 # The OpenGL 1 library, shared by the scene editor and the GLUT programs: a
 # target of its own, so that a parallel make (-j) builds it only once
@@ -58,4 +54,4 @@ clean:
 	cd testsuite/OpenGL1Examples && $(MAKE) clean
 	cd testsuite/_APITests && $(MAKE) clean
 
-.PHONY: all check opengl1-library scene-editor scene-editor-motif glut-examples clean
+.PHONY: all opengl1-library scene-editor scene-editor-motif glut-examples clean
