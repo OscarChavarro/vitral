@@ -40,6 +40,7 @@ import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.environment.scene.csg.CsgBody;
 import vsdk.toolkit.environment.scene.csg.CsgBodyEvaluator;
 import vsdk.toolkit.io.image.ImagePersistence;
+import vsdk.toolkit.io.geometry.mit.ReaderMitScene;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
@@ -136,7 +137,8 @@ class ReaderMitSceneTest
 
     /**
     Java only: whether a JPEG reader is available, as `VITRAL_WITH_JPEG` in
-    the cpp port (base has none; the awt module registers one).
+    the cpp port (base has its own baseline JPEG reader, and the awt module
+    registers another).
     */
     private static boolean canReadJpeg()
     {

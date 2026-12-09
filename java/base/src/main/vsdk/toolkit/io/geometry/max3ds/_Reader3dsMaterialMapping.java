@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.max3ds;
 
 import java.io.IOException;
 
@@ -11,6 +11,13 @@ The triangles of a 3DS mesh that use a material, as a
 */
 final class _Reader3dsMaterialMapping
 {
+    /**
+    The type of the label of a mapping: the name the class had in the
+    vsdk.toolkit.io.geometry package, the one that all the ports give
+    */
+    private static final String MAPPING_TYPE =
+        "vsdk.toolkit.io.geometry._Reader3dsMaterialMapping";
+
     final String materialName;
     final int[] triangles;
 
@@ -25,7 +32,7 @@ final class _Reader3dsMaterialMapping
     {
         PersistenceElement data = chunk.data;
         try ( PersistenceLabel label = data.startLabel(
-            _Reader3dsMaterialMapping.class, "materialMapping") ) {
+            MAPPING_TYPE, "materialMapping") ) {
             String materialName = data.readAsciiString();
             int count = data.readUInt16LE();
             int[] triangles = new int[count];

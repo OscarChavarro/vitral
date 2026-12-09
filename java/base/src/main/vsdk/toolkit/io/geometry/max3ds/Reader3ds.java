@@ -9,7 +9,7 @@
 //=     alt.3d and alt.3d-studio (usenet lists), revision 0.93, january     =
 //=     1997.                                                               =
 
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.max3ds;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -20,6 +20,7 @@ import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.PersistenceLabel;
 import vsdk.toolkit.media.Image;
+import vsdk.toolkit.io.geometry._ImportedBody;
 
 /**
 The class Reader3ds provides 3DStudio loading functionality.  The .3ds
@@ -99,7 +100,7 @@ public class Reader3ds
         throws IOException
     {
         try ( PersistenceLabel label = source.startLabel(
-            _Reader3dsChunk.class, "chunk") ) {
+            _Reader3dsChunk.TYPE, "chunk") ) {
             _Reader3dsChunk main = _Reader3dsChunk.readMain(source);
             if ( main.id != _Reader3dsChunk.ID_MAIN ) {
                 throw new IOException("\"" + sourceName +
@@ -122,7 +123,7 @@ public class Reader3ds
             "scene") ) {
             while ( main.hasSubChunk() ) {
                 try ( PersistenceLabel l = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = main.nextSubChunk();
                     if ( chunk.id == _Reader3dsChunk.ID_MESH ) {
                         readMesh(chunk);
@@ -143,7 +144,7 @@ public class Reader3ds
             "editor") ) {
             while ( mesh.hasSubChunk() ) {
                 try ( PersistenceLabel l = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = mesh.nextSubChunk();
                     if ( chunk.id == _Reader3dsChunk.ID_MATERIAL ) {
                         materials.read(chunk);
@@ -170,7 +171,7 @@ public class Reader3ds
             String name = data.readAsciiString();
             while ( objectBlock.hasSubChunk() ) {
                 try ( PersistenceLabel l = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = objectBlock.nextSubChunk();
                     if ( chunk.id == _Reader3dsChunk.ID_TRIANGLE_MESH ) {
                         SimpleBody body = _ImportedBody.create(

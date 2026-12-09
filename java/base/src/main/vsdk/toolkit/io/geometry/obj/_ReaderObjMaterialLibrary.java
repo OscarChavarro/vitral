@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.obj;
 
 import java.io.BufferedReader;
 import java.io.File;

@@ -4,7 +4,7 @@
 //=     alt.3d and alt.3d-studio (usenet lists), revision 0.93, january     =
 //=     1997.                                                               =
 
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.max3ds;
 
 import java.io.IOException;
 
@@ -26,6 +26,12 @@ listed; [VANV1997] has the complete list.</p>
 */
 final class _Reader3dsChunk
 {
+    /**
+    The type of the labels of the chunks: the name the class had in the
+    vsdk.toolkit.io.geometry package, the one that all the ports give
+    */
+    static final String TYPE = "vsdk.toolkit.io.geometry._Reader3dsChunk";
+
     static final int HEADER_SIZE = 6;
 
     static final int ID_MAIN = 0x4D4D;
@@ -74,7 +80,7 @@ final class _Reader3dsChunk
     static _Reader3dsChunk read(PersistenceElement data, long limit)
         throws IOException
     {
-        try ( PersistenceLabel label = data.startLabel(_Reader3dsChunk.class,
+        try ( PersistenceLabel label = data.startLabel(_Reader3dsChunk.TYPE,
             "header") ) {
             long start = data.position();
             int id = data.readUInt16LE();

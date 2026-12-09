@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.scene.SimpleScene;
+import vsdk.toolkit.io.geometry.ply.ReaderPly;
+import vsdk.toolkit.io.geometry.ply.ReaderPlyResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

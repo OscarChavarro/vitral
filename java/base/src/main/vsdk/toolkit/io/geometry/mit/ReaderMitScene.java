@@ -9,7 +9,7 @@
             ****************************************************/
 //===========================================================================
 
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.mit;
 
 // Java classes
 import java.io.ByteArrayOutputStream;
@@ -63,6 +63,9 @@ import vsdk.toolkit.media.IndexedColorImageUncompressed;
 import vsdk.toolkit.media.NormalMap;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.io.geometry.EnvironmentPersistence;
+import vsdk.toolkit.io.geometry.ReaderAltimetry;
+import vsdk.toolkit.io.geometry._CScanf;
 
 /**
 Reader of the MIT 6.837 scene format as extended by VITRAL. Relative resource

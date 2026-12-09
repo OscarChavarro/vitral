@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.max3ds;
 
 import java.io.File;
 import java.io.IOException;
@@ -15,6 +15,7 @@ import vsdk.toolkit.io.PersistenceLabel;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.io.geometry._ImportedBody;
 
 /**
 The materials of a 3DS file, read from its `_Reader3dsChunk.ID_MATERIAL`
@@ -74,7 +75,7 @@ final class _Reader3dsMaterialLibrary
             SimpleMaterial.class, "material") ) {
             while ( materialChunk.hasSubChunk() ) {
                 try ( PersistenceLabel chunkLabel = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = materialChunk.nextSubChunk();
                     switch ( chunk.id ) {
                       case _Reader3dsChunk.ID_MATERIAL_NAME:
@@ -193,7 +194,7 @@ final class _Reader3dsMaterialLibrary
             role) ) {
             while ( colorChunk.hasSubChunk() ) {
                 try ( PersistenceLabel chunkLabel = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = colorChunk.nextSubChunk();
                     if ( chunk.id == _Reader3dsChunk.ID_COLOR_BYTES ) {
                         try ( PersistenceLabel l = data.startLabel(
@@ -234,7 +235,7 @@ final class _Reader3dsMaterialLibrary
             Integer.class, role) ) {
             while ( percentageChunk.hasSubChunk() ) {
                 try ( PersistenceLabel chunkLabel = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = percentageChunk.nextSubChunk();
                     if ( chunk.id == _Reader3dsChunk.ID_PERCENTAGE ) {
                         try ( PersistenceLabel l = data.startLabel(
@@ -262,7 +263,7 @@ final class _Reader3dsMaterialLibrary
             "textureMap") ) {
             while ( mapChunk.hasSubChunk() ) {
                 try ( PersistenceLabel chunkLabel = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = mapChunk.nextSubChunk();
                     if ( chunk.id ==
                          _Reader3dsChunk.ID_MATERIAL_MAP_FILENAME ) {

@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.obj;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -16,6 +16,7 @@ import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.io.geometry._ImportedBody;
 
 /**
 Reader of Alias/Wavefront OBJ files: positions (`v`), normals (`vn`),

@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.obj;
 
 /**
 The indexes of a face corner of an OBJ file, as the file writes them: from

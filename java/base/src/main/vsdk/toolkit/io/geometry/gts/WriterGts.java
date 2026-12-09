@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.gts;
 
 // Java basic classes
 import java.util.ArrayList;

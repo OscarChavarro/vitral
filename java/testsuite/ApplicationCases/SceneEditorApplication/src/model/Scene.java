@@ -31,7 +31,7 @@ import vsdk.toolkit.environment.scene.SimpleBodyGroup;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
 import vsdk.toolkit.io.geometry.EnvironmentPersistence;
-import vsdk.toolkit.io.geometry.ReaderMitScene;
+import vsdk.toolkit.io.geometry.mit.ReaderMitScene;
 import vsdk.toolkit.render.raytracing.DepthBufferMode;
 import vsdk.toolkit.render.raytracing.ParallelRaytracer;
 import model.selection.SelectionSet;

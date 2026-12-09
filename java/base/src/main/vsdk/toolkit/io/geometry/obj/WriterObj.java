@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.obj;
 
 // Java basic classes
 import java.io.OutputStream;

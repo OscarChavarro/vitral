@@ -17,6 +17,15 @@ import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.geometry.vrml.PersistenceWrl;
 import vsdk.toolkit.io.geometry.vrml.WrlDiagnostic;
 import vsdk.toolkit.io.geometry.vrml.WrlExportConfiguration;
+import vsdk.toolkit.io.geometry.gts.ReaderGts;
+import vsdk.toolkit.io.geometry.gts.WriterGts;
+import vsdk.toolkit.io.geometry.max3ds.Reader3ds;
+import vsdk.toolkit.io.geometry.obj.ReaderObj;
+import vsdk.toolkit.io.geometry.obj.WriterObj;
+import vsdk.toolkit.io.geometry.ply.ReaderPly;
+import vsdk.toolkit.io.geometry.vrml.WrlFileResourceProvider;
+import vsdk.toolkit.io.geometry.vtk.ReaderVtk;
+import vsdk.toolkit.io.geometry.vtk.WriterVtk;
 
 public class EnvironmentPersistence extends FilePersistenceElement {
 

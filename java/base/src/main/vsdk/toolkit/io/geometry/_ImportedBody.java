@@ -10,14 +10,14 @@ import vsdk.toolkit.environment.scene.SimpleBody;
 The bodies that geometry readers add to a scene, with the material they
 give to geometry that brings none.
 */
-final class _ImportedBody
+public final class _ImportedBody
 {
     private _ImportedBody()
     {
     }
 
     /** Light green, with white highlights. */
-    static SimpleMaterial defaultMaterial(boolean doubleSided)
+    public static SimpleMaterial defaultMaterial(boolean doubleSided)
     {
         return new SimpleMaterial()
             .withAmbient(new ColorRgb(0.2, 0.2, 0.2))
@@ -27,7 +27,7 @@ final class _ImportedBody
     }
 
     /** A body with the geometry at the origin, without rotation. */
-    static SimpleBody create(Geometry geometry, SimpleMaterial material)
+    public static SimpleBody create(Geometry geometry, SimpleMaterial material)
     {
         return create(geometry, new Matrix4x4d(), material);
     }
@@ -36,7 +36,7 @@ final class _ImportedBody
     A body with the geometry placed by the transformation, which has a
     translation and a rotation.
     */
-    static SimpleBody create(Geometry geometry, Matrix4x4d placement,
+    public static SimpleBody create(Geometry geometry, Matrix4x4d placement,
         SimpleMaterial material)
     {
         SimpleBody body = new SimpleBody();

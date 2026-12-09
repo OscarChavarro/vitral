@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.obj;
 
 import java.util.ArrayList;
 import java.util.HashMap;

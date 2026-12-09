@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.vtk;
 
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;

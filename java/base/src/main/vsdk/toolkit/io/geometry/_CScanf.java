@@ -11,7 +11,7 @@ decimal and hexadecimal floating point, `inf`, `infinity` and `nan`.
 Outputs are one-element holders: `int[]` for `%d`, `double[]` for `%lf`
 and `String[]` for `%s`.
 */
-final class _CScanf
+public final class _CScanf
 {
     private _CScanf()
     {
@@ -149,7 +149,7 @@ final class _CScanf
     Length of the longest decimal integer prefix (optional sign, digits) of
     `s` starting at `start`, or 0 when there is none.
     */
-    static int integerPrefix(String s, int start, long[] value)
+    public static int integerPrefix(String s, int start, long[] value)
     {
         int i = start;
         int n = s.length();
@@ -175,7 +175,7 @@ final class _CScanf
     @return the index just after the number (C `end`), or `start` when no
     conversion is performed (then `value[0]` is 0)
     */
-    static int strtod(String s, int start, double[] value)
+    public static int strtod(String s, int start, double[] value)
     {
         int i = start;
         while ( i < s.length() && isSpace(s.charAt(i)) ) i++;
@@ -202,7 +202,7 @@ final class _CScanf
     }
 
     /** C `sscanf`. */
-    static int sscanf(String input, String format, Object... outputs)
+    public static int sscanf(String input, String format, Object... outputs)
     {
         int in = 0;
         int out = 0;

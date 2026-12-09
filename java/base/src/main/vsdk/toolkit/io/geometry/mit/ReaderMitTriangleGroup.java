@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.mit;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -7,6 +7,7 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
+import vsdk.toolkit.io.geometry._CScanf;
 
 /**
 One MIT triangles block; material changes flush faces while keeping vertices.

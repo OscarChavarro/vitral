@@ -18,7 +18,7 @@ import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
 import vsdk.toolkit.gui.feedback.ProgressMonitorConsole;
 import vsdk.toolkit.render.raytracing.ParallelRaytracer;
 import vsdk.toolkit.render.raytracing.SimpleRaytracer;
-import vsdk.toolkit.io.geometry.ReaderMitScene;
+import vsdk.toolkit.io.geometry.mit.ReaderMitScene;
 
 public class RaytracerSimple {
     private static final String SCENE_SAMPLES_PATH = "../../../../etc/geometry/mitscenes/";

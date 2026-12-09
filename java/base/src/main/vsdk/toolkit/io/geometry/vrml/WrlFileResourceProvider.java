@@ -1,11 +1,10 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.vrml;
 
 import java.io.File;
 import java.io.IOException;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.GzipPersistenceElement;
 import vsdk.toolkit.io.PersistenceElement;
-import vsdk.toolkit.io.geometry.vrml.WrlResourceProvider;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.Image;
 

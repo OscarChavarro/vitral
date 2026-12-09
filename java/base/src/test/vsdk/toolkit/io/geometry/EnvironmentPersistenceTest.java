@@ -213,7 +213,7 @@ class EnvironmentPersistenceTest
     {
         // 1. Arrange: etc/geometry/vrml/lightsAndBackground.wrl names the six faces of ../../cubemaps/dorise1
         Assumptions.assumeTrue(decodes(firstJpegOf(vitralRepositoryRoot() + "/etc/cubemaps/dorise1")),
-            "no JPEG reader: the awt module is not on the class path");
+            "no JPEG reader");
         File file = new File(vitralRepositoryRoot() + "/etc/geometry/vrml/lightsAndBackground.wrl");
         SimpleScene scene = new SimpleScene();
 

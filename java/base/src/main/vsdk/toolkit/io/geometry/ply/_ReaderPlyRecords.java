@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.ply;
 
 import java.io.EOFException;
 import java.io.IOException;

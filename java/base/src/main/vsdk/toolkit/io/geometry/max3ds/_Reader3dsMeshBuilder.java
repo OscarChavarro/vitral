@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.geometry;
+package vsdk.toolkit.io.geometry.max3ds;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -37,7 +37,7 @@ final class _Reader3dsMeshBuilder
             "triangleMesh") ) {
             while ( meshChunk.hasSubChunk() ) {
                 try ( PersistenceLabel l = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = meshChunk.nextSubChunk();
                     switch ( chunk.id ) {
                       case _Reader3dsChunk.ID_VERTEX_LIST:
@@ -128,7 +128,7 @@ final class _Reader3dsMeshBuilder
             }
             while ( chunk.hasSubChunk() ) {
                 try ( PersistenceLabel l = data.startLabel(
-                    _Reader3dsChunk.class, "chunk") ) {
+                    _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk subChunk = chunk.nextSubChunk();
                     if ( subChunk.id ==
                          _Reader3dsChunk.ID_MATERIAL_MAPPING_TABLE ) {

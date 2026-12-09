@@ -11,7 +11,7 @@ import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.gui.feedback.ProgressMonitorConsole;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.io.geometry.ReaderMitScene;
+import vsdk.toolkit.io.geometry.mit.ReaderMitScene;
 
 /**
 This is a parallel / distributed application. Do not confuse this with

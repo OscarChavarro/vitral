@@ -25,6 +25,7 @@ import vsdk.toolkit.io.MonitoredPersistenceElement;
 import vsdk.toolkit.io.PersistenceEvent;
 import vsdk.toolkit.io.PersistenceOperation;
 import vsdk.toolkit.media.Image;
+import vsdk.toolkit.io.geometry.max3ds.Reader3ds;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
