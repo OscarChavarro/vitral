@@ -537,6 +537,44 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.cpp
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlParser.cpp
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfColor.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfError.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfIncludeResolver.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfMaterial.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfMaterialComponent.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfReader.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfBoundaryFaceEmitter.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfColorEntitySupport.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfColorRegistry.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfEntity.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfEntityControl.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfGeometryAssembly.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfInput.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfInputStack.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfMaterialContext.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfMaterialEntitySupport.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfMaterialRegistry.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfMaterialSelection.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfObjectContexts.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfObjectNameSupport.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfReaderState.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfSurfaceNormalModel.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfTessellationMath.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfTokenValidator.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfTransform.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfTransformArray.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfTransformArrayDimension.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfTransformContext.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfTransformStack.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfTransformationSupport.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfVertexContext.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfVertexFaceEntitySupport.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfVertexRegistry.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/_MgfVitralPrimitiveTessellator.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceGif.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp
@@ -1134,6 +1172,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/geometry/vrml/WrlSceneExporterTest.cpp
     src/test/vsdk/toolkit/io/geometry/vrml/WrlSceneImporterTest.cpp
     src/test/vsdk/toolkit/io/geometry/vrml/WrlTransformDecompositionTest.cpp
+    src/test/vsdk/toolkit/io/geometry/mgf/MgfReaderSpecificationTest.cpp
+    src/test/vsdk/toolkit/io/geometry/mgf/MgfReaderTestSupport.cpp
     src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
     src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp

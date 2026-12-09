@@ -39,6 +39,7 @@ Plans this one builds on:
   - `doc/vitralAlignmentPlan.md`;
   - `doc/vitralNormalizationAnalysis.md`;
   - `doc/rpkMgfSeparationPlan.md`;
+  - `doc/mgfPlan.md` (the MGF reader before its move, §8);
   - `doc/gpuPlan.md` and its three alternatives.
 - POV:
   - `doc/vitralPlan.md`;
@@ -82,7 +83,7 @@ the numerical analysis move; the file counts below it are current.
 | --- | --- | --- | --- | --- |
 | `vitralCpp` (base + opengl4) | 1571 | 6101 | 0 | 174 orphans: files of the last VITRAL changes not yet in a group (`CameraRaySampler`, the MD2 viewer, `gui/controllers`, `gui/visualAnalytics`, `fixtures`, `DialogFormLayout`, the widget variables, ...); `64_gui_gizmo` and `64_gui_viewport` depend on each other (7 relations each way) |
 | `povCpp1` | 1764 | 6453 | 0 | 1075 nodes in `11_vsdk` (VITRAL) and 162 in `10_java`; 171 orphans, the same new VITRAL files; about 310 POV nodes of its own |
-| `renderpark` | 963 | 3378 | 0 | 0 orphans; 314 nodes in `12_vitral` and 95 in `11_java`; about 520 RPK nodes of its own, of which 80 are Galerkin, 69 are the MGF reader (`34_io_mgf` 22, `32_io_context` 42, `30_io_mgf_builder` 3, `33_io_mgf_rpk` 2) and 177 are the raytracer family (groups 61 to 65) |
+| `renderpark` | 963 | 3378 | 0 | 0 orphans; 314 nodes in `12_vitral` and 95 in `11_java`; about 520 RPK nodes of its own, of which 80 are Galerkin, 69 are the MGF reader (`34_io_mgf` 22, `32_io_context` 42, `30_io_mgf_builder` 3, `33_io_mgf_rpk` 2; on 2026-12-09, after `doc/mgfPlan.md`, 78 in `34_io_mgf` and 2 in `35_io_mgf_rpk`) and 177 are the raytracer family (groups 61 to 65) |
 | `vulkanSimple` (base subset + `glfw` + `vulkan14` + `WhittedRaytracer`) | 685 | 2659 | 0 | 354 grouped VITRAL `vsdk` nodes and 89 `java` nodes; 27 orphans, VITRAL files that entered the subset with the pin `fc4db6087` (`java/util/concurrent`, `ParallelHiddenLineRenderer`, `FilePersistenceElement`, ...); 4 `glfw` nodes, 117 nodes of the `vulkan14` library (groups 70 to 84) and 64 application nodes (groups 90 to 99); `78_vulkan_image` and `78_vulkan_memory` depend on each other |
 
 The layering of the four projects is clean, so the remaining work is about
@@ -193,7 +194,7 @@ number went from 522 at `da4d8195` to 501 at `6d91b07c`:
   change either).
 
 Its 426 engine files are now 177 raytracer family (`raycasting`), 80
-Galerkin, 75 io (of which 69 are the MGF reader), 29 scene, 21 elements, 14
+Galerkin, 75 io (of which 69 were the MGF reader; 78 after the 2026-12-09 cleanup, §8), 29 scene, 21 elements, 14
 render, 12 skin, 9 material, 7 command line options and 2 options. Every
 move into VITRAL should shrink that number in at least one program. If it
 does not, it is not a convergence step.
@@ -345,7 +346,7 @@ cpp/base/                         vitral_base: models, contracts, reference algo
   environment/camera/CameraRaySampler          camera rays (exists, §6)
   environment/geometry/accelerationStructure   (today boundingVolumeHierarchy + spatialIndex, §4)
   environment/material/...                     RadiometricMaterial and models (materialToVitralPlan)
-  io/geometry/ReaderMgf*                       MGF reader (§8)
+  io/geometry/mgf                              MGF reader: MgfReader, its model and builder contract, _Mgf* helpers (§8)
   numericalAnalysis/cubatureRules              cubature rules (from RPK, exists)
   numericalAnalysis/lowDiscrepancySequences    quasi Monte Carlo sequences (from RPK, exists)
   numericalAnalysis/monteCarlo                 drand48 and SplitMix64 sources, stratified sampling (from RPK, §6)
@@ -729,25 +730,60 @@ Do not:
 
 ## 8. The MGF reader in VITRAL `io`
 
-MGF belongs with VITRAL's other scene readers. RPK's C++ reader is 69
-source files:
+MGF belongs with VITRAL's other scene readers. rpkCpp `doc/mgfPlan.md`
+(2026-12-08) prepared the C++ reader and moved it (step M8, 2026-12-09):
+it is VITRAL's package `io/geometry/mgf`, beside `io/geometry/vrml`, 78
+files (6 214 lines), with its 42 unit tests in `vitral_base_tests`. RPK
+takes it in its subset and keeps only its own builder, 2 files in
+`io/mgfRpk` (`MgfRpkSceneBuilder`). The Java port followed (rpkCpp
+`doc/mgfPortsPlan.md` P-J1 and P-J2, 2026-12-09): VITRAL Java's
+`io/geometry/mgf` (40 classes, the same 42 tests), whose trace on the 37
+gate scenes is byte-identical to the C++ one. So did TypeScript (P-T1
+and P-T2, 2026-12-09): VITRAL TypeScript's `io/geometry/mgf` in `base`
+(39 modules, the same 42 tests) with `MgfFileIncludeResolver` in `fs`,
+whose trace equals the C++ one on 36 of the 37 gate scenes; in the
+hospital, 204 vertex normals differ in the last bits because V8's `cos`
+(fdlibm, as Java's `StrictMath`) rounds cos(55°) one ulp away from glibc's.
+The Turbo C++ reader has not moved yet. Before the plan it was 69 files in
+three packages (`io/mgf` 26, `io/context` 40, `io/mgfBuilder` 3) and
+5 886 lines; it grew by the encapsulation (private state with getters and
+setters) and by the data that the builder did not get before.
 
-- 26 in `io/mgf`, for the MGF entities and the parser;
-- 40 in `io/context`, for the parse contexts;
-- 3 in `io/mgfBuilder`, for the builder interface that the parser feeds
-  (`MgfSceneBuilder`, `MgfMaterialDefinition`).
-
-RPK's own builder adds 2 files in `io/mgfRpk` (`MgfRpkSceneBuilder`), which
-builds `Patch`, `RpkVertex`, `RpkGeometry` and `RpkMaterial`. `io/mgf` and
-`io/context` reach only the `java` layer, VITRAL and `io/mgfBuilder`, and
-`io/mgfBuilder` reaches only VITRAL (`MgfMaterialDefinition` carries VITRAL
-`PhongLobe`s). The 69 files are therefore already in the state the numerical
-analysis packages reached before their move (§1.3), in the four RPK ports.
-The primitives (sphere, cone, ring, prism, torus) tessellate with VITRAL
-classes. RPK has no binary scene format: every scene is read from its MGF
-file. The reader's gate is the corpus plus `scripts/mgfOracle.sh`, which
-compares the exit status, the diagnostics and the scene statistics of every
-fixture with a baseline. RPK has no unit tests for the reader.
+- **Public classes**, VITRAL's naming (as `ReaderObj` and its
+  `_ReaderObj*` helpers):
+  - the reader, `MgfReader::read(PersistenceElement *, name,
+    MgfIncludeResolver *, const MgfReaderConfiguration &, MgfSceneBuilder *)`,
+    with `MgfFileIncludeResolver` and the result codes of `MgfError`;
+  - the model the caller receives through `MgfSceneBuilder`:
+    `MgfMaterialDefinition`, which carries the full MGF material record
+    (`MgfMaterial`, `MgfMaterialComponent` and `MgfColor`: values, xy and
+    spectra, efficacy, roughness, the complex index, sides), and
+    `MgfWarningReporter`;
+  - `MgfMaterialConverter`, the explicit conversion of an MGF material into a
+    VITRAL `PhongMaterial` that RPK uses (decision D7).
+- **Internal classes**: the other 28 (56 files) take the `_` prefix
+  (`_MgfInput`, `_MgfReaderState`, `_MgfColorRegistry`, the entity handlers
+  and the tessellators).
+- **Dependencies**: the package reaches only the `java` layer and VITRAL.
+  Input goes through `PersistenceElement` (gzip through
+  `GzipPersistenceElement`), and the primitives (sphere, cone, ring, prism,
+  torus) tessellate with VITRAL classes.
+- **Gates**: a trace builder (`testsuite/MgfReaderTrace`, `scripts/mgfTrace.sh`)
+  writes every builder call with exact doubles, `scripts/mgfOracle.sh`
+  compares diagnostics and statistics, and 42 GoogleTest unit tests check
+  the specification, on 28 fixtures (`etc/mgfOracles`) and 9 corpus scenes.
+  These tests are the base of VITRAL's unit tests for the reader.
+- **Behavior** that changed by owner decision: CRLF files read as LF files;
+  lines have no length limit; the name of `o` is its argument; `cxy`
+  outside the spectral locus (official CIE 1931 table) is a warning, an
+  error only in strict mode; `ies` gives a warning. The emittance goes from
+  lumens to watts through the efficacy of its own color, as the "ed" page
+  says (rpkCpp decision D6, 2026-12-09; the white efficacy is an option);
+  the Phong exponent stays (0.6/α)², with the notes' 2/α² as an option
+  (D7). Names carry the units where they matter
+  (`getEfficacyInLumensPerWatt`, `WHITE_EFFICACY_LUMENS_PER_WATT`,
+  `setBlackBodyTemperatureInKelvin`, `edInWattsPerSquareMeter`), in
+  `Cie`, the tone maps and the reader of the four ports.
 
 Recommendation:
 
@@ -756,13 +792,12 @@ Recommendation:
    vertices, materials and object scopes. This is the shape the four RPK
    ports have (rpkCpp `doc/rpkMgfSeparationPlan.md`), and the move below
    depends on it.
-2. **Move the parser, the contexts and the builder interface to
-   `io/geometry/mgf`** (or `io/scene/mgf`, D9), in the four ports in one change,
-   with unit tests written from small fixtures (item 6). RPK keeps
-   `MgfRpkSceneBuilder` and takes the rest from its subset; only its
-   includes change. This half does not depend on the material work in
-   progress (§1.4), and the corpus and `mgfOracle.sh` must give the same
-   results, since the code is the same.
+2. **Move the package `io/mgf` to `io/geometry/mgf`** (D9, settled). Done
+   in C++ (`doc/mgfPlan.md` M8) and Java (`doc/mgfPortsPlan.md` P-J2); the
+   TypeScript and Turbo C++ readers follow the C++ one, with its unit tests and fixtures (item 6). RPK keeps `MgfRpkSceneBuilder` and takes the rest
+   from its subset; only its includes change. This half does not depend on
+   the material work in progress (§1.4), and the corpus, `mgfTrace.sh` and
+   `mgfOracle.sh` must give the same results, since the code is the same.
 3. **Add a second builder that produces a `SimpleScene`:**
    - a `TriangleMesh` or planar `QuadMesh` body per MGF object;
    - MGF materials as radiometric materials, with CIE colors through
@@ -779,8 +814,8 @@ Recommendation:
 5. Add MGF scenes to `RaytracingOfflineExample` and to the planned
    Cornell box example.
 6. The corpus misses several MGF features (torus, prism, `fh`, `cmix`,
-   `xf` arrays). Add small fixtures for them before the move, since
-   VITRAL's unit tests will be the only check outside RPK's scenes.
+   `xf` arrays). Done: `doc/mgfPlan.md` added the fixtures and the unit
+   tests that cover them.
 
 The `.pov` format stays in POV. The parser builds VITRAL geometries
 directly; that is the boundary `vitralPlan.md` §3 set, and it works.
@@ -916,7 +951,12 @@ Done since the first review of 2026-12-07:
 
 In progress elsewhere: the removal of RPK's material layer (§1.4).
 
-Recommended next step: **step 7a, the MGF parser.** Reasons:
+Since 2026-12-09: step 7a is done in C++. rpkCpp `doc/mgfPlan.md` prepared
+the MGF reader (one package with VITRAL's naming, a full material record,
+trace, oracle and unit test gates) and moved it to VITRAL's
+`io/geometry/mgf` (§8). The other three ports of the reader remain.
+
+Recommended next step before 2026-12-09: **step 7a, the MGF parser.** Reasons:
 
 - it repeats the recipe that just worked, on code that already meets its
   precondition: the 69 files reach only the `java::` layer and VITRAL, in
@@ -930,9 +970,8 @@ Recommended next step: **step 7a, the MGF parser.** Reasons:
 - it gives VITRAL the input of §6 and §7 (MGF scenes, the Cornell box), and
   it leaves step 7b waiting only for the material binding.
 
-Its cost is the tests: RPK has none for the reader, so write the fixtures of
-§8 (item 6) and the VITRAL unit tests first, then check them against RPK's reader
-before moving anything.
+Its cost was the tests: `doc/mgfPlan.md` wrote the fixtures of §8 (item 6)
+and 42 unit tests against RPK's reader; they move with it.
 
 In parallel, with no conflict with either line of work, VITRAL can take step
 2 (the scene-level instance hierarchy in `SimpleRaytracer`). It does not
@@ -988,6 +1027,6 @@ of step 10 until the RPK material work lands: both touch the same files.
 | D4 | Do the Java, TypeScript and Turbo C++ ports of VITRAL get the `globalIllumination` module, or do the RPK ports remain their reference? | RPK ports remain the reference until the cpp module is stable; base contracts (§4–§6) are ported normally |
 | D5 | Gate of the Embree user-geometry path: exact (AE = 0) or bounded? | Try exact; fall back to bounded only with a measured reason |
 | D6 | First mixed-solution target: Whitted with radiosity ambient, or path tracing with `STORED_INDIRECT`? | `STORED_INDIRECT` first, because RPK scene 13 gives a reference image; Whitted ambient next |
-| D7 | MGF material mapping: radiometric only, or also a converted `SimpleMaterial` for OpenGL and Whitted? | Radiometric as the source of truth plus an explicit converter (stage 5 of the material plan) |
+| D7 | MGF material mapping: radiometric only, or also a converted `SimpleMaterial` for OpenGL and Whitted? | Radiometric as the source of truth plus an explicit converter (stage 5 of the material plan). The reader side is done: it delivers the MGF record, and `MgfMaterialConverter` makes RPK's `PhongMaterial` (`doc/mgfPlan.md` M4) |
 | D8 | After RPK depends directly on `PhongMaterial` and `PhongLobe` (§1.4), does VITRAL still split `PhongMaterial` into `RadiometricMaterial`, `PhongScattering` and `PhongEmission` (material plan stage 3)? | Decide when that work lands, from what RPK still needs from the views. If the split stays, do it as one mechanical change in VITRAL and RPK together, with the RPK corpus as its gate; stage 5 (scene binding) is what unblocks step 7b either way |
-| D9 | Where does the MGF reader go: `io/geometry/mgf` or `io/scene/mgf`? | `io/geometry/mgf`: VITRAL has no `io/scene`, and its other scene readers that carry materials (`ReaderMitScene`, `Reader3ds`, `ReaderObj`) are in `io/geometry`; decide before step 7a, since the four ports copy the path |
+| D9 | Where does the MGF reader go: `io/geometry/mgf` or `io/scene/mgf`? | `io/geometry/mgf`: VITRAL has no `io/scene`, and its other scene readers that carry materials (`ReaderMitScene`, `Reader3ds`, `ReaderObj`) are in `io/geometry`; decide before step 7a, since the four ports copy the path. **Settled: `io/geometry/mgf`** (rpkCpp `doc/mgfPlan.md`) |
