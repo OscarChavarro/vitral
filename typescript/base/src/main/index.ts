@@ -736,6 +736,17 @@ export { StepLengthUnit } from "./vsdk/toolkit/io/geometry/stepCad/StepLengthUni
 export { ViewpointBinaryPersistence } from "./vsdk/toolkit/io/geometry/ViewpointBinaryPersistence.js";
 export { PersistenceWrl } from "./vsdk/toolkit/io/geometry/vrml/PersistenceWrl.js";
 export { ReaderWrl } from "./vsdk/toolkit/io/geometry/vrml/ReaderWrl.js";
+export { MgfColor } from "./vsdk/toolkit/io/geometry/mgf/MgfColor.js";
+export { MgfError } from "./vsdk/toolkit/io/geometry/mgf/MgfError.js";
+export { MgfIncludeResolver } from "./vsdk/toolkit/io/geometry/mgf/MgfIncludeResolver.js";
+export { MgfMaterial } from "./vsdk/toolkit/io/geometry/mgf/MgfMaterial.js";
+export { MgfMaterialComponent } from "./vsdk/toolkit/io/geometry/mgf/MgfMaterialComponent.js";
+export { MgfMaterialConverter } from "./vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.js";
+export { MgfMaterialDefinition } from "./vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition.js";
+export { MgfReader } from "./vsdk/toolkit/io/geometry/mgf/MgfReader.js";
+export { MgfReaderConfiguration } from "./vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.js";
+export { MgfSceneBuilder } from "./vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.js";
+export type { MgfWarningReporter } from "./vsdk/toolkit/io/geometry/mgf/MgfWarningReporter.js";
 export { WriterWrl } from "./vsdk/toolkit/io/geometry/vrml/WriterWrl.js";
 export { WrlBuiltInNodeTypes } from "./vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.js";
 export { WrlCameraMapping } from "./vsdk/toolkit/io/geometry/vrml/WrlCameraMapping.js";

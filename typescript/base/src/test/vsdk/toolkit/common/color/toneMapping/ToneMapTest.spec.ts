@@ -27,7 +27,7 @@ describe("ToneMapTest", () => {
         const lwa = context.realWorldAdaptionLuminance;
         const sf =
             JavaMath.pow((1.219 + JavaMath.pow(ldMax / 2.0, 0.4)) / (1.219 + JavaMath.pow(lwa, 0.4)), 2.5) / ldMax;
-        const expected = 0.01 * context.getColorSpace().getLuminousEfficacy() * sf;
+        const expected = 0.01 * context.getColorSpace().getEfficacyInLumensPerWatt() * sf;
 
         // Action
         const display = ward.scaleForDisplay(new ColorRgb(0.01, 0.01, 0.01));

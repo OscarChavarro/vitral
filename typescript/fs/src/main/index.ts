@@ -20,6 +20,7 @@ export { FilePersistenceElement } from "./vsdk/toolkit/io/FilePersistenceElement
 export { FileLocator } from "./vsdk/toolkit/io/FileLocator.js";
 export { EnvironmentPersistence } from "./vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
 export { GzipPersistenceElement } from "./vsdk/toolkit/io/GzipPersistenceElement.js";
+export { MgfFileIncludeResolver } from "./vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.js";
 export { ReaderObj } from "./vsdk/toolkit/io/geometry/obj/ReaderObj.js";
 export { ReaderPly } from "./vsdk/toolkit/io/geometry/ply/ReaderPly.js";
 export { createNodeParallelHiddenLineWorker } from "./vsdk/toolkit/render/hiddenLine/NodeParallelHiddenLineWorkers.js";

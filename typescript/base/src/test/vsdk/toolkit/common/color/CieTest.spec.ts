@@ -25,7 +25,7 @@ describe("CieTest", () => {
         expect(cie.getBlueY()).toBe(0.06);
         expect(cie.getWhiteX()).toBe(0.3333333333);
         expect(cie.getWhiteY()).toBe(0.3333333333);
-        expect(cie.getLuminousEfficacy()).toBe(183.07);
+        expect(cie.getEfficacyInLumensPerWatt()).toBe(183.07);
     });
 
     it("given_defaultPrimaries_when_transformed_then_matchesCppValues", () => {
