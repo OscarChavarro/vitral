@@ -26,7 +26,7 @@ TEST(ToneMapTest, WardMatchesTheGemScalefactor) {
     const double lwa = context.realWorldAdaptionLuminance;
     const double sf = Math::pow((1.219 + Math::pow(ldMax / 2.0, 0.4)) /
                                 (1.219 + Math::pow(lwa, 0.4)), 2.5) / ldMax;
-    const double expected = 0.01 * context.getColorSpace().getLuminousEfficacy() * sf;
+    const double expected = 0.01 * context.getColorSpace().getEfficacyInLumensPerWatt() * sf;
 
     // Action
     const ColorRgb display = ward.scaleForDisplay(ColorRgb(0.01, 0.01, 0.01));
