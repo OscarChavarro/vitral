@@ -32,7 +32,7 @@ class CieTest
         assertThat(cie.getBlueY()).isEqualTo(0.060);
         assertThat(cie.getWhiteX()).isEqualTo(0.3333333333);
         assertThat(cie.getWhiteY()).isEqualTo(0.3333333333);
-        assertThat(cie.getLuminousEfficacy()).isEqualTo(183.07);
+        assertThat(cie.getEfficacyInLumensPerWatt()).isEqualTo(183.07);
     }
 
     @Test

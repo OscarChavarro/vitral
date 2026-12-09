@@ -44,7 +44,7 @@ class ToneMapTest
         final double lwa = context.realWorldAdaptionLuminance;
         final double sf = Math.pow((1.219 + Math.pow(ldMax / 2.0, 0.4)) /
                                    (1.219 + Math.pow(lwa, 0.4)), 2.5) / ldMax;
-        final double expected = 0.01 * context.getColorSpace().getLuminousEfficacy() * sf;
+        final double expected = 0.01 * context.getColorSpace().getEfficacyInLumensPerWatt() * sf;
 
         // Action
         final ColorRgb display = ward.scaleForDisplay(new ColorRgb(0.01, 0.01, 0.01));

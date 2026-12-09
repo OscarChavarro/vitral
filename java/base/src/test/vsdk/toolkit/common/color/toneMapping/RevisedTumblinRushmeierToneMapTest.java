@@ -26,7 +26,7 @@ class RevisedTumblinRushmeierToneMapTest
 
     private ColorRgb grayOfLuminance(double luminance)
     {
-        final double radiance = luminance / context.getColorSpace().getLuminousEfficacy();
+        final double radiance = luminance / context.getColorSpace().getEfficacyInLumensPerWatt();
         return new ColorRgb(radiance, radiance, radiance);
     }
 
@@ -45,7 +45,7 @@ class RevisedTumblinRushmeierToneMapTest
 
         // Action
         final double computed = toneMap.scaleForComputations(color).getG() *
-            context.getColorSpace().getLuminousEfficacy();
+            context.getColorSpace().getEfficacyInLumensPerWatt();
         // scaleForDisplay takes PI times the luminance as that of the world
         final double displayed = toneMap.scaleForDisplay(color.multiply(1.0 / Math.PI)).getG() *
             context.maximumDisplayLuminance;

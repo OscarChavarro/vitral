@@ -46,7 +46,7 @@ class WardToneMapTest
         final ColorRgb displayed = toneMap.scaleForDisplay(color);
 
         // Assert
-        final double toDisplay = context.getColorSpace().getLuminousEfficacy() /
+        final double toDisplay = context.getColorSpace().getEfficacyInLumensPerWatt() /
             context.maximumDisplayLuminance;
         assertThat(displayed.distance(computed.multiply(toDisplay))).isCloseTo(0.0, EPS);
         // A brighter world has to be dimmed

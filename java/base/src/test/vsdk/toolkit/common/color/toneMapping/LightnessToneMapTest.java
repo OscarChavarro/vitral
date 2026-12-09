@@ -24,7 +24,7 @@ class LightnessToneMapTest
         context.referenceLuminance = 200.0;
         toneMap = new LightnessToneMap();
         toneMap.init(context);
-        whiteRadiance = 200.0 / context.getColorSpace().getLuminousEfficacy();
+        whiteRadiance = 200.0 / context.getColorSpace().getEfficacyInLumensPerWatt();
     }
 
     @Test

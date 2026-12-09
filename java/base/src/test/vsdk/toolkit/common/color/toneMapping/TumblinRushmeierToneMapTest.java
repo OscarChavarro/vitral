@@ -31,7 +31,7 @@ class TumblinRushmeierToneMapTest
         context.realWorldAdaptionLuminance = 500.0;
         toneMap = new TumblinRushmeierToneMap();
         toneMap.init(context);
-        efficacy = context.getColorSpace().getLuminousEfficacy();
+        efficacy = context.getColorSpace().getEfficacyInLumensPerWatt();
     }
 
     /// Logarithm of the brightness of a luminance (cd/m^2) for an adapted eye

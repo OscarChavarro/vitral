@@ -27,7 +27,7 @@ class FerwerdaToneMapTest
         final ColorRgb color = new ColorRgb(0.1, 0.2, 0.3);
         context.realWorldAdaptionLuminance = context.maximumDisplayLuminance / 2.0;
         toneMap.init(context);
-        final double efficacy = context.getColorSpace().getLuminousEfficacy();
+        final double efficacy = context.getColorSpace().getEfficacyInLumensPerWatt();
 
         // Action
         final ColorRgb luminance = toneMap.scaleForComputations(color);
@@ -66,7 +66,7 @@ class FerwerdaToneMapTest
         toneMap.init(context);
         final double radiance = 0.01;
         final double scotopicLuminance =
-            0.062 * radiance * context.getColorSpace().getLuminousEfficacy();
+            0.062 * radiance * context.getColorSpace().getEfficacyInLumensPerWatt();
 
         // Action
         final ColorRgb luminance = toneMap.scaleForComputations(new ColorRgb(radiance, 0.0, 0.0));
