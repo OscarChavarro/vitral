@@ -4,7 +4,7 @@
 //=     alt.3d and alt.3d-studio (usenet lists), revision 0.93, january     =
 //=     1997.                                                               =
 
-import type { PersistenceElement, PersistenceLabelType } from "../PersistenceElement.js";
+import type { PersistenceElement, PersistenceLabelType } from "../../PersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry._Reader3dsChunk`: a chunk of a 3DS file

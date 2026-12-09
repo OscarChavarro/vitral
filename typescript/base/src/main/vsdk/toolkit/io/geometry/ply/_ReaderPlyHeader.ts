@@ -1,8 +1,8 @@
-import type { InputStream } from "../../../../java/io/InputStream.js";
-import { IOException } from "../../../../java/io/IOException.js";
-import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
-import { Integer } from "../../../../java/lang/Integer.js";
-import { StringTokenizer } from "../../../../java/util/StringTokenizer.js";
+import type { InputStream } from "../../../../../java/io/InputStream.js";
+import { IOException } from "../../../../../java/io/IOException.js";
+import { IllegalArgumentException } from "../../../../../java/lang/IllegalArgumentException.js";
+import { Integer } from "../../../../../java/lang/Integer.js";
+import { StringTokenizer } from "../../../../../java/util/StringTokenizer.js";
 
 /**
 A property of an element: a scalar of a type, or a list of values of a type

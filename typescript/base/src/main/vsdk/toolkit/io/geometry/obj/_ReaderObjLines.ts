@@ -1,5 +1,5 @@
-import { IOException } from "../../../../java/io/IOException.js";
-import { StringTokenizer } from "../../../../java/util/StringTokenizer.js";
+import { IOException } from "../../../../../java/io/IOException.js";
+import { StringTokenizer } from "../../../../../java/util/StringTokenizer.js";
 
 /** The tokens of the lines of OBJ and MTL files. */
 export class _ReaderObjLines {

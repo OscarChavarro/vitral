@@ -13,9 +13,9 @@ import type { TriangleMeshGroup } from "vsdk/toolkit/environment/geometry/surfac
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
-import type { ObjResourceProvider } from "vsdk/toolkit/io/geometry/ObjResourceProvider.js";
-import { ReaderObj } from "vsdk/toolkit/io/geometry/ReaderObj.js";
-import { WriterObj } from "vsdk/toolkit/io/geometry/WriterObj.js";
+import type { ObjResourceProvider } from "vsdk/toolkit/io/geometry/obj/ObjResourceProvider.js";
+import { ReaderObj } from "vsdk/toolkit/io/geometry/obj/ReaderObj.js";
+import { WriterObj } from "vsdk/toolkit/io/geometry/obj/WriterObj.js";
 
 /** A single OBJ text in memory. */
 class Resource implements ObjResourceProvider {

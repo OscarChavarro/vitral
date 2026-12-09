@@ -1,10 +1,10 @@
-import { Double } from "../../../../java/lang/Double.js";
-import type { OutputStream } from "../../../../java/io/OutputStream.js";
-import type { Geometry } from "../../environment/geometry/Geometry.js";
-import { FunctionalExplicitSurface } from "../../environment/geometry/surface/FunctionalExplicitSurface.js";
-import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
-import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import { FilePersistenceElement } from "../FilePersistenceElement.js";
+import { Double } from "../../../../../java/lang/Double.js";
+import type { OutputStream } from "../../../../../java/io/OutputStream.js";
+import type { Geometry } from "../../../environment/geometry/Geometry.js";
+import { FunctionalExplicitSurface } from "../../../environment/geometry/surface/FunctionalExplicitSurface.js";
+import { TriangleMesh } from "../../../environment/geometry/surface/TriangleMesh.js";
+import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
+import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry.WriterObj`.

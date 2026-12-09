@@ -723,13 +723,13 @@ export { XmlImporter } from "./vsdk/toolkit/io/xml/XmlImporter.js";
 export { XmlNode } from "./vsdk/toolkit/io/xml/XmlNode.js";
 export { XmlNodeParam } from "./vsdk/toolkit/io/xml/XmlNodeParam.js";
 export { FontReader } from "./vsdk/toolkit/io/geometry/FontReader.js";
-export { ReaderPly } from "./vsdk/toolkit/io/geometry/ReaderPly.js";
-export { ReaderPlyResult } from "./vsdk/toolkit/io/geometry/ReaderPlyResult.js";
+export { ReaderPly } from "./vsdk/toolkit/io/geometry/ply/ReaderPly.js";
+export { ReaderPlyResult } from "./vsdk/toolkit/io/geometry/ply/ReaderPlyResult.js";
 export type {
     ReaderPlyMeshRequest,
     ReaderPlyMeshResult,
     ReaderPlyWorkerFactory,
-} from "./vsdk/toolkit/io/geometry/ReaderPlyMeshWorker.js";
+} from "./vsdk/toolkit/io/geometry/ply/ReaderPlyMeshWorker.js";
 export { ParametricBiCubicPatchPersistence } from "./vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistence.js";
 export { ParametricCurvePersistence } from "./vsdk/toolkit/io/geometry/ParametricCurvePersistence.js";
 export { StepLengthUnit } from "./vsdk/toolkit/io/geometry/stepCad/StepLengthUnit.js";
@@ -773,16 +773,16 @@ export { ImagePersistencePng, type ImageDeflater } from "./vsdk/toolkit/io/image
 export { ImagePersistence } from "./vsdk/toolkit/io/image/ImagePersistence.js";
 export { ImagePersistenceSGI, _SgiByteCursor } from "./vsdk/toolkit/io/image/ImagePersistenceSGI.js";
 export { ImagePersistenceRgbe } from "./vsdk/toolkit/io/image/ImagePersistenceRgbe.js";
-export { ReaderObj } from "./vsdk/toolkit/io/geometry/ReaderObj.js";
+export { ReaderObj } from "./vsdk/toolkit/io/geometry/obj/ReaderObj.js";
 export { _CScanf } from "./vsdk/toolkit/io/geometry/_CScanf.js";
 export { ReaderAltimetry } from "./vsdk/toolkit/io/geometry/ReaderAltimetry.js";
-export { ReaderMitQuadGroup } from "./vsdk/toolkit/io/geometry/ReaderMitQuadGroup.js";
-export { ReaderMitTriangleGroup } from "./vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.js";
-export type { ObjResourceProvider } from "./vsdk/toolkit/io/geometry/ObjResourceProvider.js";
-export { ReaderMitScene } from "./vsdk/toolkit/io/geometry/ReaderMitScene.js";
-export type { MitSceneResourceProvider } from "./vsdk/toolkit/io/geometry/MitSceneResourceProvider.js";
+export { ReaderMitQuadGroup } from "./vsdk/toolkit/io/geometry/mit/ReaderMitQuadGroup.js";
+export { ReaderMitTriangleGroup } from "./vsdk/toolkit/io/geometry/mit/ReaderMitTriangleGroup.js";
+export type { ObjResourceProvider } from "./vsdk/toolkit/io/geometry/obj/ObjResourceProvider.js";
+export { ReaderMitScene } from "./vsdk/toolkit/io/geometry/mit/ReaderMitScene.js";
+export type { MitSceneResourceProvider } from "./vsdk/toolkit/io/geometry/mit/MitSceneResourceProvider.js";
 export { Md2Persistence } from "./vsdk/toolkit/io/geometry/Md2Persistence.js";
-export { Reader3ds } from "./vsdk/toolkit/io/geometry/Reader3ds.js";
+export { Reader3ds } from "./vsdk/toolkit/io/geometry/max3ds/Reader3ds.js";
 export { AnimationEvent } from "./vsdk/toolkit/animation/AnimationEvent.js";
 export { AnimationListener } from "./vsdk/toolkit/animation/AnimationListener.js";
 export { AnimationEventGenerator } from "./vsdk/toolkit/animation/AnimationEventGenerator.js";
@@ -863,9 +863,9 @@ export { ControlSpecification } from "./vsdk/toolkit/gui/editor/ControlSpecifica
 export { GenericEditor } from "./vsdk/toolkit/gui/editor/GenericEditor.js";
 export { type GenericEditorListener } from "./vsdk/toolkit/gui/editor/GenericEditorListener.js";
 export { SelectionCorners } from "./vsdk/toolkit/render/SelectionCorners.js";
-export { WriterObj } from "./vsdk/toolkit/io/geometry/WriterObj.js";
-export { WriterGts } from "./vsdk/toolkit/io/geometry/WriterGts.js";
-export { WriterVtk } from "./vsdk/toolkit/io/geometry/WriterVtk.js";
+export { WriterObj } from "./vsdk/toolkit/io/geometry/obj/WriterObj.js";
+export { WriterGts } from "./vsdk/toolkit/io/geometry/gts/WriterGts.js";
+export { WriterVtk } from "./vsdk/toolkit/io/geometry/vtk/WriterVtk.js";
 export { EnvironmentPersistence } from "./vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
 export { ObjectGraphTransfer, type TransferableClass } from "./java/concurrent/ObjectGraphTransfer.js";
 export { SharedBarrier } from "./java/concurrent/SharedBarrier.js";

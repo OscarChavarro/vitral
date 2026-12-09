@@ -234,7 +234,7 @@ conversion operators, or a cast to the type the call needs) over
 
 | Topic | Linux (g++ / GNU ld) | macOS (Apple clang / ld64 / SDK) | Where handled |
 |---|---|---|---|
-| Archive groups | `-Wl,--start-group ... --end-group` resolves the mutual references of `libvitral_base.a` and `libvitral_base_geometry.a` | ld64 has no `--start-group` (link error) but resolves archive cross references by itself | `turboc/legacy.mk`: `BASE_LINK = $(BASE_LIBRARY)` on `Darwin` (macOS patch) |
+| Archive groups | `-Wl,--start-group ... --end-group` resolves the mutual references of the `libvitral_base*.a` archives | ld64 has no `--start-group` (link error) but resolves archive cross references by itself | `turboc/legacy.mk`: `BASE_LINK = $(BASE_LIBRARY)` on `Darwin` (macOS patch) |
 | `-fno-semantic-interposition` | Valid for ELF shared libraries | Meaningless for Mach-O. Apple clang ignores it (may report an unused argument) | `cpp/base/CMakeLists.txt`: only `if(NOT APPLE)` (macOS patch) |
 | Deprecations | none | The SDK marks `sprintf` and OpenGL/GLUT as deprecated (`-Wdeprecated-declarations`) | `cpp`: `GL_SILENCE_DEPRECATION` under `if(APPLE)` for `vitral_opengl1`, `vitral_opengl4`, `vitral_glut`, `ShadersExample` and `SceneEditorApplication`; `turboc`: `-Wno-deprecated-declarations` on `Darwin` (it keeps `sprintf`: Turbo C++ 3.0 has no `snprintf`) |
 | `-Wl,--no-undefined` | GNU ld | ld64 does not know it (it fails on undefined symbols by default) | `cpp/xt`, `xaw`, `xm`, `xlib`: only `if(NOT APPLE)` |

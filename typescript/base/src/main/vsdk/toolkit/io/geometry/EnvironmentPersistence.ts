@@ -1,9 +1,9 @@
 import type { OutputStream } from "../../../../java/io/OutputStream.js";
 import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
-import { WriterGts } from "./WriterGts.js";
-import { WriterObj } from "./WriterObj.js";
-import { WriterVtk } from "./WriterVtk.js";
+import { WriterGts } from "./gts/WriterGts.js";
+import { WriterObj } from "./obj/WriterObj.js";
+import { WriterVtk } from "./vtk/WriterVtk.js";
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { Logger } from "../../common/logging/Logger.js";
 import { PersistenceWrl } from "./vrml/PersistenceWrl.js";

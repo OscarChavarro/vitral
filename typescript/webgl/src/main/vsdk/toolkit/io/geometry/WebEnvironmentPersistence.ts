@@ -17,7 +17,7 @@ import {
     type ReaderPlyWorkerFactory,
 } from "@vitral/base";
 import { WebImagePersistence } from "../image/WebImagePersistence.js";
-import { WebReaderPly } from "./WebReaderPly.js";
+import { WebReaderPly } from "./ply/WebReaderPly.js";
 
 /**
 The URL-bound half of `vsdk.toolkit.io.geometry.EnvironmentPersistence`, the

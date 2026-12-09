@@ -36,7 +36,7 @@ import {
 import { SimpleRaytracer } from "@vitral/base/vsdk/toolkit/render/raytracing/SimpleRaytracer";
 import { encodeSimpleSceneSnapshot } from "@vitral/base/vsdk/toolkit/render/raytracing/SimpleSceneSnapshotTransfer";
 import { NodeWorkerExecutor } from "../../../../../main/java/concurrent/NodeWorkerExecutor.js";
-import { ReaderMitScene } from "../../../../../main/vsdk/toolkit/io/geometry/ReaderMitScene.js";
+import { ReaderMitScene } from "../../../../../main/vsdk/toolkit/io/geometry/mit/ReaderMitScene.js";
 import { VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
 
 const WIDTH = 64;

@@ -12,8 +12,8 @@ import {
     type ObjResourceProvider,
     type SimpleScene,
 } from "@vitral/base";
-import { WebImagePersistence } from "../image/WebImagePersistence.js";
-import { WebEnvironmentPersistence } from "./WebEnvironmentPersistence.js";
+import { WebImagePersistence } from "../../image/WebImagePersistence.js";
+import { WebEnvironmentPersistence } from "../WebEnvironmentPersistence.js";
 
 /** Upper bound of parse passes, far above what any resource chain needs. */
 const MAX_PASSES = 64;

@@ -5,7 +5,7 @@ import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
 import type { TriangleMeshGroup } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import { File } from "../../../../../main/java/io/File.js";
-import { ReaderObj } from "../../../../../main/vsdk/toolkit/io/geometry/ReaderObj.js";
+import { ReaderObj } from "../../../../../main/vsdk/toolkit/io/geometry/obj/ReaderObj.js";
 import { VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
 
 describe("ReaderObjTest", () => {

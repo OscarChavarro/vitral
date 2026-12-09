@@ -1,8 +1,8 @@
-import { BufferedReader } from "../../../../java/io/BufferedReader.js";
-import type { Reader } from "../../../../java/io/Reader.js";
-import { Float } from "../../../../java/lang/Float.js";
-import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
+import { BufferedReader } from "../../../../../java/io/BufferedReader.js";
+import type { Reader } from "../../../../../java/io/Reader.js";
+import { Float } from "../../../../../java/lang/Float.js";
+import { ColorRgb } from "../../../common/color/ColorRgb.js";
+import { SimpleMaterial } from "../../../environment/material/SimpleMaterial.js";
 import type { ObjResourceProvider } from "./ObjResourceProvider.js";
 import { _ReaderObjLines } from "./_ReaderObjLines.js";
 

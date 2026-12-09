@@ -1,8 +1,10 @@
 /**
 Baseline JPEG (JFIF) decoder for `ImagePersistence.importRGB`.
 
-This class has no Java counterpart: Java decodes JPEG through `javax.imageio`
-and the C++ port through `libjpeg`. To render the same images as the C++ port,
+Its Java counterpart is `ImagePersistenceJpegReader` of the base module, used
+when the AWT helper is not available (Java decodes JPEG through it first), and
+the C++ port reads JPEG through `libjpeg`. To render the same images as the
+C++ port,
 it follows the default decompression path of libjpeg (IJG 6b, as kept by
 libjpeg-turbo) step by step:
   - sequential Huffman decoding (SOF0 and SOF1), with restart markers;

@@ -12,8 +12,8 @@ import type { TriangleMesh } from "vsdk/toolkit/environment/geometry/surface/Tri
 import type { TriangleMeshGroup } from "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.js";
 import type { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
-import type { ObjResourceProvider } from "vsdk/toolkit/io/geometry/ObjResourceProvider.js";
-import { ReaderObj } from "vsdk/toolkit/io/geometry/ReaderObj.js";
+import type { ObjResourceProvider } from "vsdk/toolkit/io/geometry/obj/ObjResourceProvider.js";
+import { ReaderObj } from "vsdk/toolkit/io/geometry/obj/ReaderObj.js";
 
 /** Resources in memory, in the folder "objects". */
 class Resources implements ObjResourceProvider {

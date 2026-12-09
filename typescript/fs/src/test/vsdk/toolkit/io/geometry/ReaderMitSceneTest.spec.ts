@@ -24,7 +24,7 @@ import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray"
 import { RayHit } from "@vitral/base/vsdk/toolkit/environment/geometry/element/RayHit";
 import { HeightFieldSolid } from "@vitral/base/vsdk/toolkit/environment/geometry/volume/HeightFieldSolid";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
-import { ReaderMitScene } from "../../../../../main/vsdk/toolkit/io/geometry/ReaderMitScene.js";
+import { ReaderMitScene } from "../../../../../main/vsdk/toolkit/io/geometry/mit/ReaderMitScene.js";
 import { TEMP_DIR, VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
 import { CubemapBackground } from "@vitral/base/vsdk/toolkit/environment/background/CubemapBackground";
 import { QuadMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/QuadMesh";

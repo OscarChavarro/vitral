@@ -9,13 +9,13 @@
 //=     alt.3d and alt.3d-studio (usenet lists), revision 0.93, january     =
 //=     1997.                                                               =
 
-import { IOException } from "../../../../java/io/IOException.js";
-import type { ArrayList } from "../../../../java/util/ArrayList.js";
-import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
-import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import type { Image } from "../../media/Image.js";
-import type { PersistenceElement } from "../PersistenceElement.js";
-import { _ImportedBody } from "./_ImportedBody.js";
+import { IOException } from "../../../../../java/io/IOException.js";
+import type { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { SimpleBody } from "../../../environment/scene/SimpleBody.js";
+import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
+import type { Image } from "../../../media/Image.js";
+import type { PersistenceElement } from "../../PersistenceElement.js";
+import { _ImportedBody } from "../_ImportedBody.js";
 import { _Reader3dsChunk } from "./_Reader3dsChunk.js";
 import { _Reader3dsMaterialLibrary } from "./_Reader3dsMaterialLibrary.js";
 import { _Reader3dsMeshBuilder } from "./_Reader3dsMeshBuilder.js";

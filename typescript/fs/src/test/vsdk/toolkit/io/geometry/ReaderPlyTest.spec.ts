@@ -5,11 +5,11 @@
 import { describe, expect, it } from "vitest";
 import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMesh";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
-import { ReaderPly } from "@vitral/base/vsdk/toolkit/io/geometry/ReaderPly";
+import { ReaderPly } from "@vitral/base/vsdk/toolkit/io/geometry/ply/ReaderPly";
 import {
     assembleReaderPlyMeshPart,
     type ReaderPlyWorkerFactory,
-} from "@vitral/base/vsdk/toolkit/io/geometry/ReaderPlyMeshWorker";
+} from "@vitral/base/vsdk/toolkit/io/geometry/ply/ReaderPlyMeshWorker";
 import { BufferedInputStream } from "@vitral/base/java/io/BufferedInputStream";
 import { FileInputStream } from "../../../../../main/java/io/FileInputStream.js";
 import { VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";

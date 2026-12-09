@@ -1,13 +1,13 @@
-import { ReaderPly as StreamReaderPly } from "@vitral/base/vsdk/toolkit/io/geometry/ReaderPly";
-import type { ReaderPlyResult } from "@vitral/base/vsdk/toolkit/io/geometry/ReaderPlyResult";
+import { ReaderPly as StreamReaderPly } from "@vitral/base/vsdk/toolkit/io/geometry/ply/ReaderPly";
+import type { ReaderPlyResult } from "@vitral/base/vsdk/toolkit/io/geometry/ply/ReaderPlyResult";
 import type {
     ReaderPlyMeshRequest,
     ReaderPlyMeshResult,
-} from "@vitral/base/vsdk/toolkit/io/geometry/ReaderPlyMeshWorker";
+} from "@vitral/base/vsdk/toolkit/io/geometry/ply/ReaderPlyMeshWorker";
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
-import { NodeWorkerExecutor } from "../../../../java/concurrent/NodeWorkerExecutor.js";
-import type { File } from "../../../../java/io/File.js";
-import { FileInputStream } from "../../../../java/io/FileInputStream.js";
+import { NodeWorkerExecutor } from "../../../../../java/concurrent/NodeWorkerExecutor.js";
+import type { File } from "../../../../../java/io/File.js";
+import { FileInputStream } from "../../../../../java/io/FileInputStream.js";
 import { BufferedInputStream } from "@vitral/base/java/io/BufferedInputStream";
 
 export class ReaderPly {

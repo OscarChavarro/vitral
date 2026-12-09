@@ -5,9 +5,9 @@ import { Long } from "@vitral/base/java/lang/Long";
 import { NumberFormatException } from "@vitral/base/java/lang/NumberFormatException";
 import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMesh";
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
-import type { File } from "../../../../java/io/File.js";
-import { FileReader } from "../../../../java/io/FileReader.js";
-import { FilePersistenceElement } from "../FilePersistenceElement.js";
+import type { File } from "../../../../../java/io/File.js";
+import { FileReader } from "../../../../../java/io/FileReader.js";
+import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 import { _ImportedBody } from "@vitral/base/vsdk/toolkit/io/geometry/_ImportedBody";
 
 /**

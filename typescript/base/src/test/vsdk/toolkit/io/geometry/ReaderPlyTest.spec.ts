@@ -8,13 +8,13 @@ import { IOException } from "java/io/IOException.js";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
 import type { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
-import { ReaderPly } from "vsdk/toolkit/io/geometry/ReaderPly.js";
-import type { ReaderPlyResult } from "vsdk/toolkit/io/geometry/ReaderPlyResult.js";
+import { ReaderPly } from "vsdk/toolkit/io/geometry/ply/ReaderPly.js";
+import type { ReaderPlyResult } from "vsdk/toolkit/io/geometry/ply/ReaderPlyResult.js";
 import {
     assembleReaderPlyMeshPart,
     type ReaderPlyMeshRequest,
     type ReaderPlyWorkerFactory,
-} from "vsdk/toolkit/io/geometry/ReaderPlyMeshWorker.js";
+} from "vsdk/toolkit/io/geometry/ply/ReaderPlyMeshWorker.js";
 
 const inThread: ReaderPlyWorkerFactory = () => ({
     async execute(request) {

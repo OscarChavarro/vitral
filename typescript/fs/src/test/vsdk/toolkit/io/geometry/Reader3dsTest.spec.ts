@@ -10,10 +10,10 @@ import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersist
 import { MonitoredPersistenceElement } from "@vitral/base/vsdk/toolkit/io/MonitoredPersistenceElement";
 import type { PersistenceEvent } from "@vitral/base/vsdk/toolkit/io/PersistenceEvent";
 import { PersistenceOperation } from "@vitral/base/vsdk/toolkit/io/PersistenceOperation";
-import { Reader3ds as BaseReader3ds } from "@vitral/base/vsdk/toolkit/io/geometry/Reader3ds";
+import { Reader3ds as BaseReader3ds } from "@vitral/base/vsdk/toolkit/io/geometry/max3ds/Reader3ds";
 import { File } from "../../../../../main/java/io/File.js";
 import { EnvironmentPersistence } from "../../../../../main/vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
-import { Reader3ds } from "../../../../../main/vsdk/toolkit/io/geometry/Reader3ds.js";
+import { Reader3ds } from "../../../../../main/vsdk/toolkit/io/geometry/max3ds/Reader3ds.js";
 import { VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
 
 const EPSILON = 1.0e-6;

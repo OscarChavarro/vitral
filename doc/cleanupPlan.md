@@ -18,7 +18,7 @@ that file.
   byte for byte the same.
 - **Verification of each stage**: the test suite of each port
   (`./gradlew :base:test`, the gtest programs of `cpp/build`,
-  `make check` in `turboc/`, `npm test` in `typescript/`), the offline
+  `turboc/scripts/runTests.sh`, `npm test` in `typescript/`), the offline
   examples compared with their reference outputs, and
   `scripts/checkAttributeNames.py --all`. Stages touching `turboc/` also
   run `turboc/scripts/checkTurboCpp.py`; a deployment to the DOS and

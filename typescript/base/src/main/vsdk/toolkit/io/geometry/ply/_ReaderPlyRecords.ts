@@ -1,8 +1,8 @@
-import { EOFException } from "../../../../java/io/EOFException.js";
-import type { InputStream } from "../../../../java/io/InputStream.js";
-import { IOException } from "../../../../java/io/IOException.js";
-import { Double } from "../../../../java/lang/Double.js";
-import { Integer } from "../../../../java/lang/Integer.js";
+import { EOFException } from "../../../../../java/io/EOFException.js";
+import type { InputStream } from "../../../../../java/io/InputStream.js";
+import { IOException } from "../../../../../java/io/IOException.js";
+import { Double } from "../../../../../java/lang/Double.js";
+import { Integer } from "../../../../../java/lang/Integer.js";
 import { _ReaderPlyHeader, type _ReaderPlyElement, type _ReaderPlyProperty } from "./_ReaderPlyHeader.js";
 
 /**

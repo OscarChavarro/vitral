@@ -1,4 +1,4 @@
-import type { Reader } from "../../../../java/io/Reader.js";
+import type { Reader } from "../../../../../java/io/Reader.js";
 
 /**
 The file-system seam of {@link ReaderObj}.

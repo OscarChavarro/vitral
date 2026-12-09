@@ -1,7 +1,7 @@
-import type { HeightFieldSolid } from "../../environment/geometry/volume/HeightFieldSolid.js";
-import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import type { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
-import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
+import type { HeightFieldSolid } from "../../../environment/geometry/volume/HeightFieldSolid.js";
+import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
+import type { RGBAImageUncompressed } from "../../../media/RGBAImageUncompressed.js";
+import type { RGBImageUncompressed } from "../../../media/RGBImageUncompressed.js";
 
 /**
 The file-system seam of {@link ReaderMitScene}, as {@link ObjResourceProvider}

@@ -1,11 +1,11 @@
-import { ArrayList } from "../../../../java/util/ArrayList.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { Vertex } from "../../environment/geometry/element/Vertex.js";
-import { QuadMesh } from "../../environment/geometry/surface/QuadMesh.js";
-import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
-import { SimpleBody } from "../../environment/scene/SimpleBody.js";
-import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import { _CScanf } from "./_CScanf.js";
+import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vertex } from "../../../environment/geometry/element/Vertex.js";
+import { QuadMesh } from "../../../environment/geometry/surface/QuadMesh.js";
+import { SimpleMaterial } from "../../../environment/material/SimpleMaterial.js";
+import { SimpleBody } from "../../../environment/scene/SimpleBody.js";
+import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
+import { _CScanf } from "../_CScanf.js";
 
 /**
 One MIT quads block: `v x y z` vertices and `q i0 i1 i2 i3` faces, built as a

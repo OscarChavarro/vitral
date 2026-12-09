@@ -1,7 +1,7 @@
-import { IOException } from "../../../../java/io/IOException.js";
-import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
-import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
-import type { Image } from "../../media/Image.js";
+import { IOException } from "../../../../../java/io/IOException.js";
+import { TriangleMesh } from "../../../environment/geometry/surface/TriangleMesh.js";
+import type { SimpleMaterial } from "../../../environment/material/SimpleMaterial.js";
+import type { Image } from "../../../media/Image.js";
 import { _Reader3dsChunk } from "./_Reader3dsChunk.js";
 import type { _Reader3dsMaterialLibrary } from "./_Reader3dsMaterialLibrary.js";
 import { _Reader3dsMaterialMapping } from "./_Reader3dsMaterialMapping.js";

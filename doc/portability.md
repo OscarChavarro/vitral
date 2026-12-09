@@ -219,6 +219,9 @@ pthreads (`VITRAL_WITHOUT_PTHREADS`).
   server (VNC on port 5901) or `VBoxManage controlvm Debian1.1
   screenshotpng`.
 - **Build**: `cd turboc && sh scripts/compileWithMake.sh`.
+- **Unit tests**: `cd turboc && sh scripts/runTests.sh --remove`. The 2 GB
+  disk cannot hold the about 300 test programs (8 MB each with gcc 2.7.2),
+  so each one is built, run and removed in turn.
 - **Raytracer test**: `sh runAll.sh` in
   `testsuite/OfflineExamples/RaytracingOfflineExample`. It passes when
   every MIT scene of `etc/geometry/mitscenes` gives its `.ppm` image.

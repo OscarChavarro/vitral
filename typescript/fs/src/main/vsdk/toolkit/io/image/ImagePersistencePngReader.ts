@@ -3,10 +3,11 @@ import { inflateSync } from "node:zlib";
 /**
 PNG decoder for `ImagePersistence.importRGB` and `importRGBA`.
 
-This class has no Java counterpart: Java decodes PNG through `javax.imageio`
-and the C++ port through `libpng`. As `ImagePersistencePng` writes PNG with
-Vitral's own code, this reads it with Vitral's own code too, with DEFLATE
-from `node:zlib`. It answers 8 bit RGBA samples, as the C++ port asks libpng
+Its Java counterpart is `ImagePersistencePngReader` of the base module, used
+when neither the native reader nor the AWT helper is available (Java decodes
+PNG through those first), and the C++ port reads PNG through `libpng`. As
+`ImagePersistencePng` writes PNG with Vitral's own code, this reads it with
+Vitral's own code too, with DEFLATE from `node:zlib`. It answers 8 bit RGBA samples, as the C++ port asks libpng
 for: 16 bit samples are stripped to their high byte (`png_set_strip_16`),
 palettes and gray levels below 8 bits are expanded, `tRNS` becomes alpha and
 files without alpha are opaque. Every color type, bit depth and Adam7

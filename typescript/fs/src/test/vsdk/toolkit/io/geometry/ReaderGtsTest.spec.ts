@@ -8,7 +8,7 @@ import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleS
 import { EnvironmentPersistence as Writers } from "@vitral/base/vsdk/toolkit/io/geometry/EnvironmentPersistence";
 import { File } from "../../../../../main/java/io/File.js";
 import { EnvironmentPersistence } from "../../../../../main/vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
-import { ReaderGts } from "../../../../../main/vsdk/toolkit/io/geometry/ReaderGts.js";
+import { ReaderGts } from "../../../../../main/vsdk/toolkit/io/geometry/gts/ReaderGts.js";
 import { TEMP_DIR, VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
 
 /** The exception that the action throws. */

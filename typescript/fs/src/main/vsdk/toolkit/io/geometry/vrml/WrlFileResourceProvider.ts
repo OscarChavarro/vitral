@@ -2,10 +2,10 @@ import { IOException } from "@vitral/base/java/io/IOException";
 import type { Image } from "@vitral/base/vsdk/toolkit/media/Image";
 import type { PersistenceElement } from "@vitral/base/vsdk/toolkit/io/PersistenceElement";
 import { WrlResourceProvider } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlResourceProvider";
-import { File } from "../../../../java/io/File.js";
-import { FilePersistenceElement } from "../FilePersistenceElement.js";
-import { GzipPersistenceElement } from "../GzipPersistenceElement.js";
-import { ImagePersistence } from "../image/ImagePersistence.js";
+import { File } from "../../../../../java/io/File.js";
+import { FilePersistenceElement } from "../../FilePersistenceElement.js";
+import { GzipPersistenceElement } from "../../GzipPersistenceElement.js";
+import { ImagePersistence } from "../../image/ImagePersistence.js";
 
 /**
 The resources of a VRML document from local files: a URL is a path, with

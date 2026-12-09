@@ -31,7 +31,7 @@ npm_config_cache="${TMPDIR:-/tmp}/vitral-npm-cache" npm install --ignore-scripts
 # Compile and run against the tarballs, independently of workspace resolution.
 cat > index.mts <<'EOF'
 import { ByteBuffer, ConvexWindowClipper, Matrix4x4f, WeilerAthertonPolygonClipper } from "@vitral/base";
-import { ReaderPly } from "@vitral/base/vsdk/toolkit/io/geometry/ReaderPly";
+import { ReaderPly } from "@vitral/base/vsdk/toolkit/io/geometry/ply/ReaderPly";
 import { File, NodeWorkerExecutor } from "@vitral/fs";
 import { WebReaderPly } from "@vitral/webgl";
 

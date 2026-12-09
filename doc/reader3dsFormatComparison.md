@@ -3,9 +3,9 @@
 This document compares the chunks of the 3D Studio `.3ds` format, as the
 public descriptions of the format list them, with what `Reader3ds` does
 with each one. The four ports read the same chunks and give them the same
-labels: Java `vsdk.toolkit.io.geometry.Reader3ds`, TypeScript `@vitral/base`
+labels: Java `vsdk.toolkit.io.geometry.max3ds.Reader3ds`, TypeScript `@vitral/base`
 `Reader3ds`, and `Reader3ds` of `cpp` and `turboc`
-(`base/src/main/vsdk/toolkit/io/geometry`). The C++ ports answer a status
+(`base/src/main/vsdk/toolkit/io/geometry/max3ds`). The C++ ports answer a status
 and a problem where Java throws, and take the images of the texture maps from
 a function (`_Reader3dsFolderImages` in `turboc`, which has no lambdas). Each
 port has a `Reader3dsTest` that checks, among the rest, that the bodies keep

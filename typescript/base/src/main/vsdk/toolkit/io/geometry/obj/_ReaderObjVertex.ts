@@ -1,4 +1,4 @@
-import { Integer } from "../../../../java/lang/Integer.js";
+import { Integer } from "../../../../../java/lang/Integer.js";
 
 /**
 The indexes of a face corner of an OBJ file, as the file writes them: from

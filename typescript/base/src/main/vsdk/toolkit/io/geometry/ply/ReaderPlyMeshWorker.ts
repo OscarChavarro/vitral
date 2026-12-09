@@ -1,4 +1,4 @@
-import type { WorkerExecutor } from "../../../../java/concurrent/WorkerProtocol.js";
+import type { WorkerExecutor } from "../../../../../java/concurrent/WorkerProtocol.js";
 
 export type ReaderPlyMeshRequest =
     | { readonly kind: "vertices"; readonly coordinates: number[][] }

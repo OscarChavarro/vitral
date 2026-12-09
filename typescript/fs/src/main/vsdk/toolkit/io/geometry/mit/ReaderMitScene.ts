@@ -5,7 +5,7 @@ make each of them compile the whole library. Measured on a 72-core host, 72
 workers booted in 19.7 s through the barrel and in 1.3 s through these
 specifiers.
 */
-import { ReaderMitScene as ReaderMitSceneParser } from "@vitral/base/vsdk/toolkit/io/geometry/ReaderMitScene";
+import { ReaderMitScene as ReaderMitSceneParser } from "@vitral/base/vsdk/toolkit/io/geometry/mit/ReaderMitScene";
 import { FileMitSceneResourceProvider } from "./FileMitSceneResourceProvider.js";
 
 /**

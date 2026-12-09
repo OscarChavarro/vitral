@@ -1,11 +1,11 @@
-import { ArrayList } from "../../../../java/util/ArrayList.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { Triangle } from "../../environment/geometry/element/Triangle.js";
-import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
-import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
-import { SimpleBody } from "../../environment/scene/SimpleBody.js";
-import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import { _CScanf } from "./_CScanf.js";
+import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Triangle } from "../../../environment/geometry/element/Triangle.js";
+import { TriangleMesh } from "../../../environment/geometry/surface/TriangleMesh.js";
+import { SimpleMaterial } from "../../../environment/material/SimpleMaterial.js";
+import { SimpleBody } from "../../../environment/scene/SimpleBody.js";
+import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
+import { _CScanf } from "../_CScanf.js";
 
 /**
 One MIT triangles block; material changes flush faces while keeping vertices.

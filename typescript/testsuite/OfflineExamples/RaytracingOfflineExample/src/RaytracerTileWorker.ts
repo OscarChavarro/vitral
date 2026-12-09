@@ -6,7 +6,7 @@ specifiers. Every module the worker reaches transitively is written the same
 way, for the same reason.
 */
 import { installNodeWorkerRuntime } from "@vitral/fs/java/concurrent/NodeWorkerRuntime";
-import { ReaderMitScene } from "@vitral/fs/vsdk/toolkit/io/geometry/ReaderMitScene";
+import { ReaderMitScene } from "@vitral/fs/vsdk/toolkit/io/geometry/mit/ReaderMitScene";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import { ParallelRaytracerTileRenderer } from "@vitral/base/vsdk/toolkit/render/raytracing/ParallelRaytracerTileRenderer";
 import { decodeSimpleSceneSnapshot } from "@vitral/base/vsdk/toolkit/render/raytracing/SimpleSceneSnapshotTransfer";

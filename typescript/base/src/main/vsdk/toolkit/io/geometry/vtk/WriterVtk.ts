@@ -1,12 +1,12 @@
-import { BufferedOutputStream } from "../../../../java/io/BufferedOutputStream.js";
-import type { OutputStream } from "../../../../java/io/OutputStream.js";
-import { Logger } from "../../common/logging/Logger.js";
-import { VSDK } from "../../common/VSDK.js";
-import type { Geometry } from "../../environment/geometry/Geometry.js";
-import { FunctionalExplicitSurface } from "../../environment/geometry/surface/FunctionalExplicitSurface.js";
-import { TriangleMesh } from "../../environment/geometry/surface/TriangleMesh.js";
-import type { SimpleScene } from "../../environment/scene/SimpleScene.js";
-import { FilePersistenceElement } from "../FilePersistenceElement.js";
+import { BufferedOutputStream } from "../../../../../java/io/BufferedOutputStream.js";
+import type { OutputStream } from "../../../../../java/io/OutputStream.js";
+import { Logger } from "../../../common/logging/Logger.js";
+import { VSDK } from "../../../common/VSDK.js";
+import type { Geometry } from "../../../environment/geometry/Geometry.js";
+import { FunctionalExplicitSurface } from "../../../environment/geometry/surface/FunctionalExplicitSurface.js";
+import { TriangleMesh } from "../../../environment/geometry/surface/TriangleMesh.js";
+import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
+import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry.WriterVtk`: writes the first triangle mesh

@@ -11,9 +11,9 @@ import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/sur
 import { TriangleStripMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleStripMesh";
 import { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleBody";
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
-import type { File } from "../../../../java/io/File.js";
-import { FileInputStream } from "../../../../java/io/FileInputStream.js";
-import { FilePersistenceElement } from "../FilePersistenceElement.js";
+import type { File } from "../../../../../java/io/File.js";
+import { FileInputStream } from "../../../../../java/io/FileInputStream.js";
+import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.geometry.ReaderVtk`, the reader of binary legacy

@@ -1,9 +1,9 @@
-import { VSDK } from "../../common/VSDK.js";
-import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Logger } from "../../common/logging/Logger.js";
-import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
-import type { Image } from "../../media/Image.js";
-import { _ImportedBody } from "./_ImportedBody.js";
+import { VSDK } from "../../../common/VSDK.js";
+import { ColorRgb } from "../../../common/color/ColorRgb.js";
+import { Logger } from "../../../common/logging/Logger.js";
+import { SimpleMaterial } from "../../../environment/material/SimpleMaterial.js";
+import type { Image } from "../../../media/Image.js";
+import { _ImportedBody } from "../_ImportedBody.js";
 import { _Reader3dsChunk } from "./_Reader3dsChunk.js";
 
 /**

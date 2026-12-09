@@ -4,10 +4,10 @@ the import path of the raytracing worker thread, and the barrel makes every
 worker compile the whole library (measured: 19.7 s versus 1.3 s to boot 72
 workers on a 72-core host).
 */
-import type { ObjResourceProvider } from "@vitral/base/vsdk/toolkit/io/geometry/ObjResourceProvider";
+import type { ObjResourceProvider } from "@vitral/base/vsdk/toolkit/io/geometry/obj/ObjResourceProvider";
 import type { Reader } from "@vitral/base/java/io/Reader";
-import { File } from "../../../../java/io/File.js";
-import { FileReader } from "../../../../java/io/FileReader.js";
+import { File } from "../../../../../java/io/File.js";
+import { FileReader } from "../../../../../java/io/FileReader.js";
 
 /**
 The Node half of {@link ObjResourceProvider}: the two `java.io` operations
