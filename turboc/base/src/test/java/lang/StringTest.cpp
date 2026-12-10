@@ -31,4 +31,28 @@ TEST(StringTest, CompareToAndLastIndexOf)
     EXPECT_EQ(-1, extensionUpTo4);
 }
 
+TEST(StringTest, EqualsIgnoreCaseComparesTheLettersWithoutCase)
+{
+    // Arrange
+    const String name("F_SKY1");
+
+    // Act
+    const BOOLEAN sameLetters = name.equalsIgnoreCase("f_sky1");
+    const BOOLEAN longer = name.equalsIgnoreCase("F_SKY12");
+    const BOOLEAN shorter = name.equalsIgnoreCase("F_SKY");
+    const BOOLEAN otherSymbol = String("[").equalsIgnoreCase("{");
+    const BOOLEAN empty = String().equalsIgnoreCase("");
+    const BOOLEAN emptyAndText = String("").equalsIgnoreCase("A");
+
+    // Assert
+    EXPECT_TRUE(sameLetters);
+    EXPECT_FALSE(longer);
+    EXPECT_FALSE(shorter);
+    EXPECT_FALSE(otherSymbol);
+    EXPECT_TRUE(empty);
+    EXPECT_FALSE(emptyAndText);
+    EXPECT_STREQ("mixed_case9", String("MiXeD_CaSe9").toLowerCase().c_str());
+    EXPECT_STREQ("MIXED_CASE9", String("MiXeD_CaSe9").toUpperCase().c_str());
+}
+
 VITRAL_TEST_MAIN()

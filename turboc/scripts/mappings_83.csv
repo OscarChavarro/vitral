@@ -2043,6 +2043,7 @@ base/src/test/vsdk/toolkit/common/linealAlgebra/Matrix4x4fTest.cpp,BASE/SRC/TEST
 base/src/test/vsdk/toolkit/common/linealAlgebra/Vector2DdTest.cpp,BASE/SRC/TEST/V/T/COMMON/LINEALGE/VEC2DTE.CPP,Vector2DdTest.cpp,VEC2DTE.CPP
 base/src/test/vsdk/toolkit/common/linealAlgebra/Vector3DdTest.cpp,BASE/SRC/TEST/V/T/COMMON/LINEALGE/VEC3DTE.CPP,Vector3DdTest.cpp,VEC3DTE.CPP
 base/src/test/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest.cpp,BASE/SRC/TEST/V/T/COMMON/LINEALGE/PROCESSI/LINALENT.CPP,LinearAlgebraEngineTest.cpp,LINALENT.CPP
+base/src/test/vsdk/toolkit/common/memoryManagement/HeapArrayAllocatorTest.cpp,BASE/SRC/TEST/V/T/COMMON/MEMOMANA/HEARALTE.CPP,HeapArrayAllocatorTest.cpp,HEARALTE.CPP
 base/src/test/vsdk/toolkit/common/numerics/FloatingIntervalTest.cpp,BASE/SRC/TEST/V/T/COMMON/NUMERICS/FLOINTTE.CPP,FloatingIntervalTest.cpp,FLOINTTE.CPP
 base/src/test/vsdk/toolkit/common/statistics/RaytraceStatisticsTest.cpp,BASE/SRC/TEST/V/T/COMMON/STATISTI/RAYSTATE.CPP,RaytraceStatisticsTest.cpp,RAYSTATE.CPP
 base/src/test/vsdk/toolkit/common/statistics/RenderRayStatisticsTest.cpp,BASE/SRC/TEST/V/T/COMMON/STATISTI/RERASTTE.CPP,RenderRayStatisticsTest.cpp,RERASTTE.CPP

@@ -27,16 +27,19 @@ static void fileBytes(const char* path, ByteArrayOutputStream& bytes)
     fclose(in);
 }
 
-/// Appends the first `count` bytes of `from` to `to`
-static void appendBytes(ByteArrayOutputStream& to, const ByteArrayOutputStream& from, int count)
-{
-    to.write(from.toByteArray(), 0, count);
-}
-
 /// The bytes are not copied: they must live as long as the element
 static PersistenceElement* elementOf(const ByteArrayOutputStream& bytes)
 {
     return FilePersistenceElement::ofBytes(bytes.toByteArray(), bytes.size());
+}
+
+// Helpers of the cases that inflate, built only with zlib
+#ifdef VITRAL_WITH_ZLIB
+
+/// Appends the first `count` bytes of `from` to `to`
+static void appendBytes(ByteArrayOutputStream& to, const ByteArrayOutputStream& from, int count)
+{
+    to.write(from.toByteArray(), 0, count);
 }
 
 /// Every byte the element gives, up to its end
@@ -62,6 +65,8 @@ static BOOLEAN sameBytes(const ByteArrayOutputStream& a, const ByteArrayOutputSt
 {
     return a.size() == b.size() && sameBytes(a, b, a.size());
 }
+
+#endif
 
 const char* const PLAIN = VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl";
 const char* const COMPRESSED = VITRAL_REPOSITORY_ROOT "/etc/geometry/vrml/earth.wrl.gz";
