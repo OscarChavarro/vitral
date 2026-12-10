@@ -90,9 +90,9 @@ DoomPicture DoomMapMediaPersistence::importTexture(PersistenceElement &wad, cons
     return DoomPicture();
 }
 
-int DoomMapMediaPersistence::findFlat(const WadDirectory &directory, const java::String &name)
+java::HashMap<java::String, int> DoomMapMediaPersistence::indexFlats(const WadDirectory &directory)
 {
-    int found = -1;
+    java::HashMap<java::String, int> flats;
     bool inside = false;
     for (int i = 0; i < directory.getLumpCount(); i++)
     {
@@ -105,12 +105,12 @@ int DoomMapMediaPersistence::findFlat(const WadDirectory &directory, const java:
         {
             inside = false;
         }
-        else if (inside && lumpName.equalsIgnoreCase(name))
+        else if (inside)
         {
-            found = i;
+            flats.put(lumpName.toUpperCase(), i);
         }
     }
-    return found;
+    return flats;
 }
 
 DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, const WadDirectory &directory,
@@ -165,10 +165,11 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
             }
         }
         flatNames = drawnFlatNames;
+        const java::HashMap<java::String, int> flatIndex = indexFlats(directory);
         java::ArrayList<DoomPicture> flats;
         for (int i = 0; i < flatNames.size(); i++)
         {
-            const int lump = findFlat(directory, flatNames.get(i));
+            const int lump = flatIndex.getOrDefault(flatNames.get(i).toUpperCase(), -1);
             if (lump < 0)
             {
                 flats.add(DoomPicture());

@@ -23,6 +23,11 @@ class DoomMapMediaPersistenceTest : public ::testing::Test
     The count of names whose picture is empty
     */
     static int countEmpty(const DoomMapMedia &media, bool textures);
+
+    /**
+    A directory of lumps of the names, with no data
+    */
+    static WadDirectory directoryOf(const char *const *names, int count);
 };
 
 DoomMapMedia *DoomMapMediaPersistenceTest::importMedia(const char *fileName, const char *mapName,
@@ -54,6 +59,33 @@ int DoomMapMediaPersistenceTest::countEmpty(const DoomMapMedia &media, bool text
         }
     }
     return count;
+}
+
+WadDirectory DoomMapMediaPersistenceTest::directoryOf(const char *const *names, int count)
+{
+    java::ArrayList<WadLump> lumps;
+    for (int i = 0; i < count; i++)
+    {
+        lumps.add(WadLump(names[i], 0, 0));
+    }
+    return WadDirectory("IWAD", lumps);
+}
+
+TEST_F(DoomMapMediaPersistenceTest, TheIndexOfTheFlatsKeepsTheLastFlatOfEachName)
+{
+    // Arrange: a flat in the IWAD, another one outside of the markers, and a PWAD that replaces the first one
+    const char *const names[] = { "F_START", "FLOOR1", "nukage1", "F_END", "OUTSIDE", "FF_START", "floor1", "FF_END" };
+    const WadDirectory directory = directoryOf(names, 8);
+
+    // Act
+    const java::HashMap<java::String, int> flats = DoomMapMediaPersistence::indexFlats(directory);
+
+    // Assert
+    EXPECT_EQ(2, flats.size());
+    EXPECT_EQ(6, flats.getOrDefault("FLOOR1", -1));
+    EXPECT_EQ(2, flats.getOrDefault("NUKAGE1", -1));
+    EXPECT_EQ(-1, flats.getOrDefault("OUTSIDE", -1));
+    EXPECT_EQ(-1, flats.getOrDefault("F_START", -1));
 }
 
 TEST_F(DoomMapMediaPersistenceTest, ReadsTheTexturesTheFlatsAndTheSkyOfAMap)

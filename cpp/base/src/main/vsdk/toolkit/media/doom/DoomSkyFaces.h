@@ -26,6 +26,8 @@ class DoomSkyFaces
     */
     static Vector3Dd directionOf(int face, double u, double v);
 
+    static int columnOf(const Vector3Dd &d, double pi, int width);
+
   public:
     static constexpr int FRONT = 0;
     static constexpr int RIGHT = 1;

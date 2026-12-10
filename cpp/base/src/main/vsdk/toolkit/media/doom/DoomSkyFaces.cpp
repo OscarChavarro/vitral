@@ -1,5 +1,6 @@
 #include <cmath>
 
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
@@ -37,6 +38,20 @@ Vector3Dd DoomSkyFaces::directionOf(int face, double u, double v)
     }
 }
 
+/**
+The column of the sky texture of 'width' columns seen in the direction d
+*/
+int DoomSkyFaces::columnOf(const Vector3Dd &d, double pi, int width)
+{
+    const double turn = std::atan2(d.y(), d.x()) / (2.0 * pi);
+    const int column = static_cast<int>(std::floor(turn * COLUMNS_IN_A_TURN));
+    return ((column % width) + width) % width;
+}
+
+/**
+On the four sides, x and y of the direction of a texel depend only on its column in the face, so the column of the
+sky and the horizontal length are found once for each column of the face; up and down, for each texel.
+*/
 DoomSkyFaces::DoomSkyFaces(const DoomPicture &sky, const RGBColorPalette &palette, int size)
     : faces()
 {
@@ -46,6 +61,18 @@ DoomSkyFaces::DoomSkyFaces(const DoomPicture &sky, const RGBColorPalette &palett
     {
         faces[face] = new RGBAImageUncompressed();
         faces[face]->init(size, size);
+        const bool side = face != DOWN && face != UP;
+        java::ArrayList<int> columns;
+        java::ArrayList<double> horizontals;
+        if (side && image != nullptr)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                const Vector3Dd d = directionOf(face, (x + 0.5) / size, 0.5);
+                columns.add(columnOf(d, pi, sky.getWidth()));
+                horizontals.add(std::sqrt(d.x() * d.x() + d.y() * d.y()));
+            }
+        }
         for (int y = 0; y < size; y++)
         {
             for (int x = 0; x < size; x++)
@@ -56,10 +83,8 @@ DoomSkyFaces::DoomSkyFaces(const DoomPicture &sky, const RGBColorPalette &palett
                     continue;
                 }
                 const Vector3Dd d = directionOf(face, (x + 0.5) / size, (y + 0.5) / size);
-                const double turn = std::atan2(d.y(), d.x()) / (2.0 * pi);
-                int column = static_cast<int>(std::floor(turn * COLUMNS_IN_A_TURN));
-                column = ((column % sky.getWidth()) + sky.getWidth()) % sky.getWidth();
-                const double horizontal = std::sqrt(d.x() * d.x() + d.y() * d.y());
+                const int column = side ? columns.get(x) : columnOf(d, pi, sky.getWidth());
+                const double horizontal = side ? horizontals.get(x) : std::sqrt(d.x() * d.x() + d.y() * d.y());
                 const double row = horizontal > 0.0 ? HORIZON_ROW - FOCAL_LENGTH * d.z() / horizontal
                                                     : (d.z() > 0.0 ? 0.0 : sky.getHeight() - 1.0);
                 int r = static_cast<int>(std::floor(row));

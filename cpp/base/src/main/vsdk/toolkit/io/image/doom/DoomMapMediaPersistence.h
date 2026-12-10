@@ -1,6 +1,7 @@
 #ifndef __VSDK_DOOM_MAP_MEDIA_PERSISTENCE__
 #define __VSDK_DOOM_MAP_MEDIA_PERSISTENCE__
 
+#include "java/util/HashMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
@@ -43,12 +44,14 @@ class DoomMapMediaPersistence
                                      const java::ArrayList<DoomTextureDefinition> &definitions,
                                      const java::String &name);
 
-    /**
-    The index of the last flat of the name, between the markers of the flats, or -1
-    */
-    static int findFlat(const WadDirectory &directory, const java::String &name);
 
   public:
+    /**
+    The index of the last lump of each name, in upper case, between the markers of the flats: the flats of the
+    directory, found in one pass
+    */
+    static java::HashMap<java::String, int> indexFlats(const WadDirectory &directory);
+
     /**
     The media of the map, owned by the caller
     */
