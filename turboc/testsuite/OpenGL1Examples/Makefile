@@ -23,6 +23,7 @@ CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
 
 PROGRAMS = \
     CameraExample/build/CameraExample \
+    DoomExample/build/DoomExample \
     ImageExample/build/ImageExample \
     MD2Example/build/Md2MeshExample \
     MeshExample/build/MeshExample \
@@ -30,6 +31,12 @@ PROGRAMS = \
 
 CAMERAEXAMPLE_OBJECTS = \
     buildmk/CameraExample/src/CameraExample.o
+
+DOOMEXAMPLE_OBJECTS = \
+    buildmk/DoomExample/src/DoomExample.o \
+    buildmk/DoomExample/src/viewer/DoomMapScene.o \
+    buildmk/DoomExample/src/viewer/DoomMapViewer.o \
+    buildmk/DoomExample/src/viewer/PlayerArrow.o
 
 IMAGEEXAMPLE_OBJECTS = \
     buildmk/ImageExample/src/ImageExample.o
@@ -66,6 +73,10 @@ all: $(PROGRAMS)
 CameraExample/build/CameraExample: $(CAMERAEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)
 	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(CAMERAEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
+
+DoomExample/build/DoomExample: $(DOOMEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
+	@mkdir -p $(dir $@)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(DOOMEXAMPLE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 ImageExample/build/ImageExample: $(IMAGEEXAMPLE_OBJECTS) $(TOOLKIT_LIBRARIES)
 	@mkdir -p $(dir $@)

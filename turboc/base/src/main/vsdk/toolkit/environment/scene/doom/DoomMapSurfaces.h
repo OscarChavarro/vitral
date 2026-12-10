@@ -1,0 +1,184 @@
+#ifndef __VSDK_DOOM_MAP_SURFACES__
+#define __VSDK_DOOM_MAP_SURFACES__
+
+#include "java/lang/String.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
+#include "vsdk/toolkit/environment/scene/doom/DoomSurface.h"
+
+class DoomMapMedia;
+class DoomMapDynamicState;
+class DoomPicture;
+class DoomBspLeafPolygons;
+
+/**
+The surfaces of a map of the Doom engine, with their images placed as the
+engine places them (R_StoreWallRange, R_RenderMaskedSegRange, R_MapPlane):
+- the floor and the ceiling of each sub sector, with the flat of its sector
+  aligned to the grid of 64 map units (the texel of (x, y) is (x, -y)), but
+  the floors and the ceilings of the sky;
+- the middle part of a seg of one side, from the floor to the ceiling; its
+  texture hangs from the ceiling, or stands on the floor with
+  DoomLine::LOWER_TEXTURE_UNPEGGED;
+- the lower part of a seg of two sides, up to the floor behind; its texture
+  starts at the floor behind, or at the ceiling in front with
+  LOWER_TEXTURE_UNPEGGED;
+- the upper part of a seg of two sides, down to the ceiling behind, but
+  between two ceilings of the sky; its texture stands on the ceiling behind,
+  or hangs from the ceiling in front with DoomLine::UPPER_TEXTURE_UNPEGGED;
+- the middle part of a seg of two sides with a middle texture: the texture
+  once, not repeated up nor down, hanging from the lower ceiling or, with
+  LOWER_TEXTURE_UNPEGGED, standing on the higher floor, cut to the opening; only
+  its opaque texels make surfaces, as quads of the columns with the same
+  runs of opaque texels.
+Every texture starts at the offset of the side plus the offset of the seg,
+and goes down from the row offset of the side. The light level of a wall is
+the one of its sector, a bit brighter along the y axis and a bit darker
+along the x axis.
+*/
+class DoomMapSurfaces
+{
+  private:
+    static BOOLEAN isSky(const DoomMap &map, const String &flat);
+
+    static BOOLEAN hasTexture(const String &name);
+
+    static double minimum(double a, double b);
+
+    static double maximum(double a, double b);
+
+    /**
+    A height of the state in map units
+    */
+    static double unitsOf(fixed_t height);
+
+    static ArrayList<long> indexes(long count);
+
+  public:
+    enum { LIGHT_LEVELS = 256 };
+    enum { WALL_CONTRAST = 16 };
+
+  private:
+    ArrayList<DoomSurface> surfaces;
+
+    /**
+    The runs of opaque texels of each column of a texture, as pairs of first and past the last row
+    */
+    class ColumnRuns
+    {
+      private:
+        String name;
+        ArrayList<ArrayList<long> > columns;
+
+      public:
+        ColumnRuns();
+        ColumnRuns(const String &inName, const DoomPicture &picture);
+        const String &getName() const;
+        long getWidth() const;
+        const ArrayList<long> &getRuns(long column) const;
+        BOOLEAN sameRuns(long a, long b) const;
+    };
+
+    /**
+    The geometry of a seg along which its parts are made
+    */
+    class SegFrame
+    {
+      private:
+        Vector2Dd start;
+        Vector2Dd end;
+        double firstColumn;
+        double length;
+        long lightLevel;
+
+      public:
+        SegFrame(const Vector2Dd &inStart, const Vector2Dd &inEnd, double inFirstColumn, long inLightLevel);
+        double getFirstColumn() const;
+        double getLength() const;
+        long getLightLevel() const;
+        /**
+        The wall between the columns of the texture from and to, the heights bottom and top, and the row of the
+        texture at the height 0 (its middle: the row at the height z is middle - z)
+        */
+        DoomSurface quad(const String &image, double from, double to, double bottom, double top,
+                         double middle) const;
+    };
+
+    void build(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
+               const DoomBspLeafPolygons &polygons, const ArrayList<long> &subSectors,
+               const ArrayList<long> &segs);
+    void addFlats(const DoomMap &map, const DoomMapDynamicState &state, const DoomBspLeafPolygons &polygons,
+                  long subSector);
+    void addSeg(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state, long seg,
+                ArrayList<ColumnRuns> &runs);
+    void addPart(const SegFrame &frame, const String &texture, double bottom, double top, double middle);
+    void addMaskedPart(const SegFrame &frame, const ColumnRuns &runs, double bottom, double top, double middle,
+                       long height);
+    static const ColumnRuns &runsOf(ArrayList<ColumnRuns> &runs, const DoomMapMedia &media,
+                                    const String &texture);
+
+  public:
+    /**
+    The surfaces of the whole map, as it is
+    */
+    DoomMapSurfaces(const DoomMap &map, const DoomMapMedia &media);
+    /**
+    The surfaces of some sub sectors and some segs of a map, with the
+    heights, the floor flats and the textures of a state of the map, and
+    the polygons of its sub sectors
+    */
+    DoomMapSurfaces(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
+                    const DoomBspLeafPolygons &polygons, const ArrayList<long> &subSectors,
+                    const ArrayList<long> &segs);
+
+    long getSurfaceCount() const;
+    const DoomSurface &getSurface(long index) const;
+};
+
+inline DoomMapSurfaces::ColumnRuns::ColumnRuns()
+    : name(), columns()
+{
+}
+
+inline const String &DoomMapSurfaces::ColumnRuns::getName() const
+{
+    return name;
+}
+
+inline long DoomMapSurfaces::ColumnRuns::getWidth() const
+{
+    return ((long)(columns.size()));
+}
+
+inline const ArrayList<long> &DoomMapSurfaces::ColumnRuns::getRuns(long column) const
+{
+    return columns.get(column);
+}
+
+inline double DoomMapSurfaces::SegFrame::getFirstColumn() const
+{
+    return firstColumn;
+}
+
+inline double DoomMapSurfaces::SegFrame::getLength() const
+{
+    return length;
+}
+
+inline long DoomMapSurfaces::SegFrame::getLightLevel() const
+{
+    return lightLevel;
+}
+
+inline long DoomMapSurfaces::getSurfaceCount() const
+{
+    return ((long)(surfaces.size()));
+}
+
+inline const DoomSurface &DoomMapSurfaces::getSurface(long index) const
+{
+    return surfaces.get(index);
+}
+
+#endif

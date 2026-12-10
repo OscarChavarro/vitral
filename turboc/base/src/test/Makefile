@@ -69,9 +69,11 @@ TESTS = \
     vsdk/toolkit/common/color/toneMapping/ToneMapTest \
     vsdk/toolkit/common/dataStructures/CircularArrayListTest \
     vsdk/toolkit/common/dataStructures/KDTreeTest \
+    vsdk/toolkit/common/linealAlgebra/Bounds2DiTest \
     vsdk/toolkit/common/linealAlgebra/Matrix4x4dTest \
     vsdk/toolkit/common/linealAlgebra/Matrix4x4fTest \
     vsdk/toolkit/common/linealAlgebra/Vector2DdTest \
+    vsdk/toolkit/common/linealAlgebra/Vector2DiTest \
     vsdk/toolkit/common/linealAlgebra/Vector3DdTest \
     vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest \
     vsdk/toolkit/common/numerics/FloatingIntervalTest \
@@ -98,6 +100,12 @@ TESTS = \
     vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchyTest \
     vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocalsTest \
     vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodTest \
+    vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest \
+    vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest \
+    vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest \
+    vsdk/toolkit/environment/geometry/doom/DoomMapTest \
+    vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest \
+    vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest \
     vsdk/toolkit/environment/geometry/element/GeometryBoundsTest \
     vsdk/toolkit/environment/geometry/element/PlanarFaceTest \
     vsdk/toolkit/environment/geometry/element/RayCrossingTest \
@@ -207,6 +215,7 @@ TESTS = \
     vsdk/toolkit/environment/scene/csg/CsgStructureTest \
     vsdk/toolkit/environment/scene/csg/CsgTreeTest \
     vsdk/toolkit/environment/scene/csg/CsgVersionStampTest \
+    vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest \
     vsdk/toolkit/gui/gizmo/RayGizmoPresentationTest \
     vsdk/toolkit/gui/gizmo/RayGizmoRollIndicatorTest \
     vsdk/toolkit/gui/gizmo/RayGizmoViewThicknessTest \
@@ -324,6 +333,30 @@ TESTS = \
     vsdk/toolkit/render/Polygon2DPainterTest \
     vsdk/toolkit/render/Md2FrameBuilderTest \
     vsdk/toolkit/fixtures/SimpleCorridorSampleTest \
+    vsdk/toolkit/gui/CameraControllerWalkerTest \
+    vsdk/toolkit/io/geometry/doom/DoomMapPersistenceTest \
+    vsdk/toolkit/io/geometry/doom/wad/DoomLumpKindsTest \
+    vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistenceTest \
+    vsdk/toolkit/io/image/ImagePersistencePcxTest \
+    vsdk/toolkit/io/image/doom/DoomColorMapPersistenceTest \
+    vsdk/toolkit/io/image/doom/DoomMapMediaPersistenceTest \
+    vsdk/toolkit/io/image/doom/DoomPalettePersistenceTest \
+    vsdk/toolkit/io/image/doom/DoomPicturePersistenceTest \
+    vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistenceTest \
+    vsdk/toolkit/io/image/doom/DoomTextScreenPersistenceTest \
+    vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest \
+    vsdk/toolkit/io/music/DmxGusPatchTablePersistenceTest \
+    vsdk/toolkit/io/music/DmxInstrumentBankPersistenceTest \
+    vsdk/toolkit/io/music/MidiPersistenceTest \
+    vsdk/toolkit/io/music/MusPersistenceTest \
+    vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest \
+    vsdk/toolkit/io/sound/DmxSoundPersistenceTest \
+    vsdk/toolkit/media/doom/DoomPictureTest \
+    vsdk/toolkit/media/doom/DoomSkyFacesTest \
+    vsdk/toolkit/media/doom/DoomTextureDefinitionTest \
+    vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest \
+    vsdk/toolkit/physics/doom/DoomPlayerMotionTest \
+    vsdk/toolkit/physics/doom/DoomSceneWalkerTest \
     vsdk/toolkit/render/ThickLineTessellatorTest \
     vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest \
     vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainterTest \
@@ -341,6 +374,7 @@ TESTS = \
     vsdk/toolkit/render/BoundingBoxPainterTest \
     vsdk/toolkit/render/MatrixAxesPainterTest \
     vsdk/toolkit/render/SelectionCornersTest \
+    vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \
     vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest \

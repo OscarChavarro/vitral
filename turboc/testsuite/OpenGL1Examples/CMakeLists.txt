@@ -47,6 +47,7 @@ set(VITRAL_OPENGL1_EXAMPLES_LIBRARIES
     ${GLUT_glut_LIBRARY} ${OPENGL_glu_LIBRARY} ${OPENGL_gl_LIBRARY} pthread)
 
 add_subdirectory(CameraExample)
+add_subdirectory(DoomExample)
 add_subdirectory(ImageExample)
 add_subdirectory(MD2Example)
 add_subdirectory(MeshExample)

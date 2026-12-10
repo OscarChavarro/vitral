@@ -48,7 +48,17 @@ SOURCES = \
     src/main/vsdk/toolkit/render/opengl1/OpenGL1Polygon2DRenderer.cpp \
     src/main/vsdk/toolkit/render/opengl1/OpenGL1GluTessellator.cpp \
     src/main/vsdk/toolkit/fixtures/OpenGL1SimpleCorridorSample.cpp \
-    src/main/vsdk/toolkit/render/opengl1/OpenGL1SphereRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1SphereRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1ChainedRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1CubemapBackgroundRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomCeilingRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomFlatRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomFloorRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomImageRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomSurfaceRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomWallOutlineRenderer.cpp \
+    src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomWallRenderer.cpp
 
 OBJECTS = $(patsubst %.cpp,buildmk/%.o,$(SOURCES))
 LIBRARY = build/libvitral_opengl1.a

@@ -1,0 +1,62 @@
+#ifndef __OPENGL1_DOOM_IMAGE_RENDERER__
+#define __OPENGL1_DOOM_IMAGE_RENDERER__
+
+#include "java/util/ArrayList.txx"
+
+class DoomMapMedia;
+class DoomSurface;
+class RGBImageUncompressed;
+
+/**
+The images of a map of the Doom engine for the OpenGL 1 renderers of
+VITRAL: an RGB copy of each wall texture and then of each flat of its media
+(DoomMapMedia), numbered in that order, and their upload as textures that
+repeat, as the engine repeats them (VITRAL uploads them clamped to the edge).
+The GPU copies are kept by VITRAL (see OpenGL1DoomRenderer::dispose).
+*/
+class OpenGL1DoomImageRenderer
+{
+  private:
+    const DoomMapMedia &media;
+    // Null for a texture or a flat that the WAD has not
+    ArrayList<RGBImageUncompressed *> images;
+    // Whether each image was made to repeat on the GPU
+    ArrayList<BOOLEAN> repeated;
+
+    OpenGL1DoomImageRenderer(const OpenGL1DoomImageRenderer &other);
+    OpenGL1DoomImageRenderer &operator=(const OpenGL1DoomImageRenderer &other);
+
+  public:
+    /**
+    The images of a media, which must outlive the renderer
+    */
+    explicit OpenGL1DoomImageRenderer(const DoomMapMedia &inMedia);
+    ~OpenGL1DoomImageRenderer();
+
+    long getImageCount() const;
+    const RGBImageUncompressed *getImage(long image) const;
+    /**
+    The number of the image of a surface, or -1 when it has none or the WAD has not it
+    */
+    long imageOf(const DoomSurface &surface) const;
+    /**
+    Uploads the image, the first time, and makes it repeat; the image, or null when it cannot be drawn. PRE: an
+    OpenGL 1 context is current.
+    */
+    RGBImageUncompressed *activate(long image);
+};
+
+inline long OpenGL1DoomImageRenderer::getImageCount() const
+{
+    return ((long)(images.size()));
+}
+
+/**
+The image of a number, or null
+*/
+inline const RGBImageUncompressed *OpenGL1DoomImageRenderer::getImage(long image) const
+{
+    return image < 0 ? NULL : images.get(image);
+}
+
+#endif

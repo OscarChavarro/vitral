@@ -643,7 +643,55 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/scene/csg/CsgSolidBounds.cpp \
     src/main/vsdk/toolkit/environment/scene/csg/CsgSolidEquivalence.cpp \
     src/main/vsdk/toolkit/environment/scene/csg/CsgTree.cpp \
-    src/main/vsdk/toolkit/environment/scene/csg/CsgVersionStamp.cpp
+    src/main/vsdk/toolkit/environment/scene/csg/CsgVersionStamp.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomBspNode.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp \
+    src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp \
+    src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp \
+    src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp \
+    src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp \
+    src/main/vsdk/toolkit/io/geometry/doom/DoomMapPersistence.cpp \
+    src/main/vsdk/toolkit/io/geometry/doom/wad/DoomLumpKinds.cpp \
+    src/main/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.cpp \
+    src/main/vsdk/toolkit/io/geometry/doom/wad/WadDirectory.cpp \
+    src/main/vsdk/toolkit/io/image/ImagePersistencePcx.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomColorMapPersistence.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomLumpBytes.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomMapMediaPersistence.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomPalettePersistence.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomPicturePersistence.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistence.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp \
+    src/main/vsdk/toolkit/io/music/DmxGusPatchTablePersistence.cpp \
+    src/main/vsdk/toolkit/io/music/DmxInstrumentBankPersistence.cpp \
+    src/main/vsdk/toolkit/io/music/MidiPersistence.cpp \
+    src/main/vsdk/toolkit/io/music/MusPersistence.cpp \
+    src/main/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.cpp \
+    src/main/vsdk/toolkit/io/sound/DmxSoundPersistence.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomColorMaps.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomMapMedia.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomPicture.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomSkyFaces.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomSpriteFrames.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomTextScreen.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomTextureDefinition.cpp \
+    src/main/vsdk/toolkit/media/music/DmxGusPatch.cpp \
+    src/main/vsdk/toolkit/media/music/DmxGusPatchTable.cpp \
+    src/main/vsdk/toolkit/media/music/DmxInstrument.cpp \
+    src/main/vsdk/toolkit/media/music/DmxInstrumentBank.cpp \
+    src/main/vsdk/toolkit/media/music/MidiSequence.cpp \
+    src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp \
+    src/main/vsdk/toolkit/media/sound/PcmSound.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp \
+    src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp \
+    src/main/vsdk/toolkit/physics/doom/DoomMapCollision.cpp \
+    src/main/vsdk/toolkit/physics/doom/DoomPlayerMotion.cpp \
+    src/main/vsdk/toolkit/physics/doom/DoomSceneWalker.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp
 
 ifdef WITH_FREETYPE
 SOURCES += src/main/vsdk/toolkit/io/geometry/Freetype2FontReader.cpp

@@ -1,0 +1,118 @@
+#ifndef __DOOM_BSP_NODE__
+#define __DOOM_BSP_NODE__
+
+#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+
+/**
+A record of the NODES lump: an inner node of the BSP of a map. Its
+partition line goes through `partitionOrigin` in the direction of
+`partitionDirection`; the right child holds the space at its right (the
+front), the left child the space at its left (the back). Each child comes
+with the bounds of its space. A child is another node, or a leaf when
+it has LEAF_FLAG.
+*/
+class DoomBspNode
+{
+  private:
+    Vector2Di partitionOrigin;
+    Vector2Di partitionDirection;
+    Bounds2Di rightBounds;
+    Bounds2Di leftBounds;
+    long rightChild;
+    long leftChild;
+
+  public:
+    static const long LEAF_FLAG;
+
+    DoomBspNode();
+
+    DoomBspNode(const Vector2Di &inPartitionOrigin, const Vector2Di &inPartitionDirection,
+                const Bounds2Di &inRightBounds, const Bounds2Di &inLeftBounds, long inRightChild, long inLeftChild);
+
+    const Vector2Di &getPartitionOrigin() const;
+    const Vector2Di &getPartitionDirection() const;
+    const Bounds2Di &getRightBounds() const;
+    const Bounds2Di &getLeftBounds() const;
+    long getRightChild() const;
+    long getLeftChild() const;
+    long getChild(long side) const;
+    const Bounds2Di &getBounds(long side) const;
+
+    static BOOLEAN isLeaf(long child);
+    static long indexOf(long child);
+};
+
+inline DoomBspNode::DoomBspNode()
+    : partitionOrigin(), partitionDirection(), rightBounds(), leftBounds(), rightChild(), leftChild()
+{
+}
+
+inline DoomBspNode::DoomBspNode(const Vector2Di &inPartitionOrigin, const Vector2Di &inPartitionDirection,
+                                const Bounds2Di &inRightBounds, const Bounds2Di &inLeftBounds, long inRightChild,
+                                long inLeftChild)
+    : partitionOrigin(inPartitionOrigin), partitionDirection(inPartitionDirection), rightBounds(inRightBounds),
+      leftBounds(inLeftBounds), rightChild(inRightChild), leftChild(inLeftChild)
+{
+}
+
+inline const Vector2Di &DoomBspNode::getPartitionOrigin() const
+{
+    return partitionOrigin;
+}
+
+inline const Vector2Di &DoomBspNode::getPartitionDirection() const
+{
+    return partitionDirection;
+}
+
+inline const Bounds2Di &DoomBspNode::getRightBounds() const
+{
+    return rightBounds;
+}
+
+inline const Bounds2Di &DoomBspNode::getLeftBounds() const
+{
+    return leftBounds;
+}
+
+/**
+The child as written in the lump, with LEAF_FLAG when it is a leaf
+*/
+inline long DoomBspNode::getRightChild() const
+{
+    return rightChild;
+}
+
+inline long DoomBspNode::getLeftChild() const
+{
+    return leftChild;
+}
+
+/**
+The right child (side 0) or the left child (side 1)
+*/
+inline long DoomBspNode::getChild(long side) const
+{
+    return side == 0 ? rightChild : leftChild;
+}
+
+inline const Bounds2Di &DoomBspNode::getBounds(long side) const
+{
+    return side == 0 ? rightBounds : leftBounds;
+}
+
+inline BOOLEAN DoomBspNode::isLeaf(long child)
+{
+    return (child & LEAF_FLAG) != 0;
+}
+
+/**
+The index of the node or of the leaf that a child names
+*/
+inline long DoomBspNode::indexOf(long child)
+{
+    return child & ~LEAF_FLAG;
+}
+
+#endif

@@ -222,6 +222,25 @@ vitralTestDoubleCheck(BOOLEAN condition, const char *file, int line,
         &VT_CONCAT(vitralTest, __LINE__)); \
     static void VT_CONCAT(vitralTest, __LINE__)()
 
+/**
+GoogleTest's `TEST_F`: the case is a member of a class derived from the
+fixture, run on a new instance of it (built by its default constructor, no
+`SetUp`), so that it reaches the members of the fixture.
+*/
+#define TEST_F(fixture, name) \
+    class VT_CONCAT(VitralFixture, __LINE__) : public fixture { \
+      public: \
+        void run(); \
+    }; \
+    static void VT_CONCAT(vitralTest, __LINE__)() \
+    { \
+        VT_CONCAT(VitralFixture, __LINE__) testFixture; \
+        testFixture.run(); \
+    } \
+    static VitralTestCase VT_CONCAT(vitralCase, __LINE__)(#fixture, #name, \
+        &VT_CONCAT(vitralTest, __LINE__)); \
+    void VT_CONCAT(VitralFixture, __LINE__)::run()
+
 #define VT_CHECK(condition, text) \
     vitralTestCheck((condition) ? TRUE : FALSE, __FILE__, __LINE__, text)
 #define VT_REQUIRE(condition, text) \
@@ -281,6 +300,15 @@ vitralTestDoubleCheck(BOOLEAN condition, const char *file, int line,
     { \
         VitralTestCase::currentSkipped() = TRUE; \
         return; \
+    }
+
+/**
+`GTEST_SKIP() << message` of GoogleTest: prints the message, then skips
+*/
+#define VITRAL_SKIP(message) \
+    { \
+        printf("Skipped: %s\n", (const char *)(message)); \
+        GTEST_SKIP(); \
     }
 
 /**
