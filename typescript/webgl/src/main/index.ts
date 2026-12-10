@@ -101,3 +101,13 @@ export {
     HtmlFileFilter,
     downloadFile,
 } from "./vsdk/toolkit/render/html/HtmlFileChooser.js";
+export { WebGLChainedRenderer } from "./vsdk/toolkit/render/webgl/WebGLChainedRenderer.js";
+export { WebGLCubemapBackgroundRenderer } from "./vsdk/toolkit/render/webgl/WebGLCubemapBackgroundRenderer.js";
+export { WebGLDoomRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomRenderer.js";
+export { WebGLDoomSurfaceRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomSurfaceRenderer.js";
+export { WebGLDoomFlatRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomFlatRenderer.js";
+export { WebGLDoomFloorRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomFloorRenderer.js";
+export { WebGLDoomCeilingRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomCeilingRenderer.js";
+export { WebGLDoomWallRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomWallRenderer.js";
+export { WebGLDoomImageRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomImageRenderer.js";
+export { WebGLDoomWallOutlineRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomWallOutlineRenderer.js";

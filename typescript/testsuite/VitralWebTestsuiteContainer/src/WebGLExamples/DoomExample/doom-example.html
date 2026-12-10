@@ -1,0 +1,20 @@
+<canvas
+  #canvas
+  class="doom-canvas"
+  tabindex="0"
+  aria-label="WebGL Doom Example"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (wheel)="onWheel($event)"
+  (keydown)="onKeyDown($event)"
+  (keyup)="onKeyUp($event)"
+></canvas>
+
+@if (title()) {
+  <div class="title">{{ title() }}</div>
+}
+
+@if (statusMessage()) {
+  <div class="status-message" role="status">{{ statusMessage() }}</div>
+}

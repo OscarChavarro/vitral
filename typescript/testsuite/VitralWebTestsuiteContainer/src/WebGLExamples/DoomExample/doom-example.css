@@ -1,0 +1,49 @@
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  background: #000000;
+}
+
+.doom-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  background: #000000;
+}
+
+.doom-canvas:focus-within {
+  box-shadow: inset 0 0 0 2px #60a5fa;
+}
+
+.status-message {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: min(520px, calc(100% - 24px));
+  padding: 8px 10px;
+  border: 1px solid #4b5563;
+  border-radius: 4px;
+  background: #111827;
+  color: #f9fafb;
+  font-size: 0.82rem;
+}
+
+.doom-canvas {
+  outline: none;
+}
+
+.title {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgb(17 24 39 / 70%);
+  color: #f9fafb;
+  font-size: 0.76rem;
+  pointer-events: none;
+}

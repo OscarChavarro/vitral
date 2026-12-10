@@ -1,0 +1,161 @@
+import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import type { DoomBspLeaf } from "./DoomBspLeaf.js";
+import type { DoomBspLineSegment } from "./DoomBspLineSegment.js";
+import { DoomBspNode } from "./DoomBspNode.js";
+import { DoomLine } from "./DoomLine.js";
+import type { DoomLineBlockGrid } from "./DoomLineBlockGrid.js";
+import type { DoomLineSide } from "./DoomLineSide.js";
+import type { DoomSector } from "./DoomSector.js";
+import type { DoomSectorSightTable } from "./DoomSectorSightTable.js";
+import type { DoomSkyBackground } from "./DoomSkyBackground.js";
+
+/**
+The 3D world of a map of the Doom engine, as its lumps describe it: walls,
+floors, ceilings and sky, and the structures over them (sectors, BSP, grid
+of blocks of lines, table of sight between sectors). Things are not part of
+it.
+
+Elements refer to each other by their index in the lists of the map. Values
+are those of the WAD: map units, 16 bit binary angles, names of textures
+and flats.
+
+C++ copies the lists it is given; so does the TypeScript constructor. The
+elements are immutable and are shared.
+*/
+export class DoomMap {
+    // The index of no sector
+    public static readonly NO_SECTOR = -1;
+
+    private readonly name: string;
+    private readonly skyBackground: DoomSkyBackground;
+    private readonly vertices: ArrayList<Vector2Di>;
+    private readonly sectors: ArrayList<DoomSector>;
+    private readonly lineSides: ArrayList<DoomLineSide>;
+    private readonly lines: ArrayList<DoomLine>;
+    private readonly lineSegments: ArrayList<DoomBspLineSegment>;
+    private readonly leaves: ArrayList<DoomBspLeaf>;
+    private readonly nodes: ArrayList<DoomBspNode>;
+    private readonly lineBlockGrid: DoomLineBlockGrid;
+    private readonly sectorSightTable: DoomSectorSightTable;
+
+    public constructor(
+        inName: string,
+        inSkyBackground: DoomSkyBackground,
+        inVertices: ArrayList<Vector2Di>,
+        inSectors: ArrayList<DoomSector>,
+        inLineSides: ArrayList<DoomLineSide>,
+        inLines: ArrayList<DoomLine>,
+        inLineSegments: ArrayList<DoomBspLineSegment>,
+        inLeaves: ArrayList<DoomBspLeaf>,
+        inNodes: ArrayList<DoomBspNode>,
+        inLineBlockGrid: DoomLineBlockGrid,
+        inSectorSightTable: DoomSectorSightTable,
+    ) {
+        this.name = inName;
+        this.skyBackground = inSkyBackground;
+        this.vertices = new ArrayList<Vector2Di>(inVertices);
+        this.sectors = new ArrayList<DoomSector>(inSectors);
+        this.lineSides = new ArrayList<DoomLineSide>(inLineSides);
+        this.lines = new ArrayList<DoomLine>(inLines);
+        this.lineSegments = new ArrayList<DoomBspLineSegment>(inLineSegments);
+        this.leaves = new ArrayList<DoomBspLeaf>(inLeaves);
+        this.nodes = new ArrayList<DoomBspNode>(inNodes);
+        this.lineBlockGrid = inLineBlockGrid;
+        this.sectorSightTable = inSectorSightTable;
+    }
+
+    /**
+    The name of the marker lump of the map, such as E1M1 or MAP01
+    */
+    public getName(): string {
+        return this.name;
+    }
+
+    public getSkyBackground(): DoomSkyBackground {
+        return this.skyBackground;
+    }
+
+    public getVertices(): ArrayList<Vector2Di> {
+        return this.vertices;
+    }
+
+    public getSectors(): ArrayList<DoomSector> {
+        return this.sectors;
+    }
+
+    public getLineSides(): ArrayList<DoomLineSide> {
+        return this.lineSides;
+    }
+
+    public getLines(): ArrayList<DoomLine> {
+        return this.lines;
+    }
+
+    public getLineSegments(): ArrayList<DoomBspLineSegment> {
+        return this.lineSegments;
+    }
+
+    public getLeaves(): ArrayList<DoomBspLeaf> {
+        return this.leaves;
+    }
+
+    public getNodes(): ArrayList<DoomBspNode> {
+        return this.nodes;
+    }
+
+    public getLineBlockGrid(): DoomLineBlockGrid {
+        return this.lineBlockGrid;
+    }
+
+    public getSectorSightTable(): DoomSectorSightTable {
+        return this.sectorSightTable;
+    }
+
+    /**
+    The sector in front of a line segment: the one of the side of its line that it runs along
+    */
+    public getLineSegmentFrontSector(lineSegment: number): number {
+        const s = this.lineSegments.get(lineSegment);
+        const side = this.lines.get(s.getLine()).getSide(s.getSide());
+        return side === DoomLine.NO_SIDE ? DoomMap.NO_SECTOR : this.lineSides.get(side).getSector();
+    }
+
+    /**
+    The sector behind a line segment, or NO_SECTOR when its line has no side there
+    */
+    public getLineSegmentBackSector(lineSegment: number): number {
+        const s = this.lineSegments.get(lineSegment);
+        const side = this.lines.get(s.getLine()).getSide(s.getSide() ^ 1);
+        return side === DoomLine.NO_SIDE ? DoomMap.NO_SECTOR : this.lineSides.get(side).getSector();
+    }
+
+    /**
+    The sector of a leaf: the front sector of its first line segment
+    */
+    public getLeafSector(leaf: number): number {
+        return this.getLineSegmentFrontSector(this.leaves.get(leaf).getFirstLineSegment());
+    }
+
+    /**
+    The leaf that holds a point, found by walking the BSP from its root.
+    A point on a partition line goes to the left child.
+    */
+    public leafAt(point: Vector2Di): number {
+        // A map with a single leaf has no nodes
+        if (this.nodes.size() === 0) {
+            return 0;
+        }
+        let child = this.nodes.size() - 1;
+        while (!DoomBspNode.isLeaf(child)) {
+            const node = this.nodes.get(child);
+            const relative = point.subtract(node.getPartitionOrigin());
+            const direction = node.getPartitionDirection();
+            // The sign of the cross product of the direction and the relative point (C++ computes it in
+            // long long: both products are exact in a number below 2^53, which the 16 bit map coordinates keep)
+            const cross = direction.x() * relative.y() - direction.y() * relative.x();
+            child = node.getChild(cross < 0 ? 0 : 1);
+        }
+        return DoomBspNode.indexOf(child);
+    }
+}

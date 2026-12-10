@@ -39,6 +39,7 @@ describe('App', () => {
       'MeshExample',
       'SolidTextureExample',
       'MD2Example',
+      'DoomExample',
       'ShadersExample',
       'PolygonClippingExample',
       'PolyhedralBoundedSolidExample',

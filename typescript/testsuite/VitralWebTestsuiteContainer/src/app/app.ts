@@ -18,6 +18,11 @@ import {
 } from '../WebGLExamples/MeshExample/gui/mesh-url-dialog';
 import { MD2Example } from '../WebGLExamples/MD2Example/md2-example';
 import { Md2UrlDialog, type Md2Selection } from '../WebGLExamples/MD2Example/gui/md2-url-dialog';
+import { DoomExample } from '../WebGLExamples/DoomExample/doom-example';
+import {
+  DoomUrlDialog,
+  type DoomSelection,
+} from '../WebGLExamples/DoomExample/gui/doom-url-dialog';
 import { ShadersExample } from '../WebGLExamples/ShadersExample/shaders-example';
 import {
   ShadersUrlDialog,
@@ -56,6 +61,7 @@ type ExplorerItem =
         | 'MeshExample'
         | 'SolidTextureExample'
         | 'MD2Example'
+        | 'DoomExample'
         | 'ShadersExample'
         | 'PolygonClippingExample'
         | 'PolyhedralBoundedSolidExample'
@@ -74,6 +80,8 @@ type ExplorerItem =
     SolidTextureUrlDialog,
     MD2Example,
     Md2UrlDialog,
+    DoomExample,
+    DoomUrlDialog,
     ShadersExample,
     ShadersUrlDialog,
     PolygonClippingExample,
@@ -127,6 +135,11 @@ export class App {
           kind: 'file',
           label: 'MD2Example',
           exampleId: 'MD2Example',
+        },
+        {
+          kind: 'file',
+          label: 'DoomExample',
+          exampleId: 'DoomExample',
         },
         {
           kind: 'file',
@@ -241,6 +254,18 @@ export class App {
   protected readonly md2UrlDialogOpen = signal<boolean>(false);
 
   /**
+   * `DoomExample` takes its WAD file and its options on the command line
+   * (`DoomExample [file.wad] [--map name] [--sky flat] [--sky-texture
+   * name]`), and reads `etc/wad/doom.wad` without them. A browser has no
+   * command line, so they are the fields of a dialog, the WAD by URL.
+   */
+  protected readonly doomWadUrl = signal<string | null>(null);
+  protected readonly doomMapName = signal<string>('');
+  protected readonly doomSkyFlat = signal<string>('F_SKY1');
+  protected readonly doomSkyTexture = signal<string>('');
+  protected readonly doomUrlDialogOpen = signal<boolean>(false);
+
+  /**
    * `ShadersExample` names no file on its command line either: its interactive
    * `main` ignores `options.CommandLineOptions` altogether, and
    * `ShadersModel.initializeDefaults` hard-codes the texture, the bump map and
@@ -290,6 +315,10 @@ export class App {
       this.openMd2UrlDialog();
       return;
     }
+    if (item.kind === 'file' && item.exampleId === 'DoomExample' && this.doomWadUrl() === null) {
+      this.openDoomUrlDialog();
+      return;
+    }
     if (
       item.kind === 'file' &&
       item.exampleId === 'ShadersExample' &&
@@ -318,7 +347,7 @@ export class App {
   }
 
   /**
-   * Right-clicking `MeshExample`, `SolidTextureExample`, `MD2Example` or
+   * Right-clicking `MeshExample`, `SolidTextureExample`, `MD2Example`, `DoomExample` or
    * `ShadersExample`
    * reopens that module's own chooser, which is how a running module is pointed at another
    * mesh; every other tree item keeps the browser's own context menu.
@@ -340,6 +369,11 @@ export class App {
     if (item.exampleId === 'MD2Example') {
       event.preventDefault();
       this.openMd2UrlDialog();
+      return;
+    }
+    if (item.exampleId === 'DoomExample') {
+      event.preventDefault();
+      this.openDoomUrlDialog();
       return;
     }
     if (item.exampleId === 'ShadersExample') {
@@ -414,6 +448,26 @@ export class App {
 
   private openMd2UrlDialog(): void {
     this.md2UrlDialogOpen.set(true);
+  }
+
+  protected acceptDoomUrl(selection: DoomSelection): void {
+    this.doomUrlDialogOpen.set(false);
+    this.doomMapName.set(selection.mapName);
+    this.doomSkyFlat.set(selection.skyFlat);
+    this.doomSkyTexture.set(selection.skyTexture);
+    this.doomWadUrl.set(selection.wadUrl);
+    this.selectedItem.set('DoomExample');
+  }
+
+  protected cancelDoomUrl(): void {
+    this.doomUrlDialogOpen.set(false);
+    if (this.doomWadUrl() === null) {
+      console.error('File not specified');
+    }
+  }
+
+  private openDoomUrlDialog(): void {
+    this.doomUrlDialogOpen.set(true);
   }
 
   protected acceptShadersUrls(selection: ShadersSelection): void {

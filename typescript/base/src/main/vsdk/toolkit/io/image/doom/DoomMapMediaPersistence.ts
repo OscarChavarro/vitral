@@ -1,0 +1,197 @@
+import { IOException } from "../../../../../java/io/IOException.js";
+import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { DoomMap } from "../../../environment/geometry/doom/DoomMap.js";
+import { DoomMapMedia } from "../../../media/doom/DoomMapMedia.js";
+import { DoomPicture } from "../../../media/doom/DoomPicture.js";
+import type { DoomTextureDefinition } from "../../../media/doom/DoomTextureDefinition.js";
+import type { WadDirectory } from "../../geometry/doom/wad/WadDirectory.js";
+import type { WadLump } from "../../geometry/doom/wad/WadLump.js";
+import type { PersistenceElement } from "../../PersistenceElement.js";
+import { DoomPalettePersistence } from "./DoomPalettePersistence.js";
+import { DoomPicturePersistence } from "./DoomPicturePersistence.js";
+import { DoomTextureDefinitionPersistence } from "./DoomTextureDefinitionPersistence.js";
+
+/**
+Reads, from the element that holds a whole WAD file, the images that a map
+shows (DoomMapMedia): the palette (PLAYPAL), the wall textures its sides
+name, composed from their patches (PNAMES, TEXTURE1, TEXTURE2), the flats
+its sectors name (lumps between F_START and F_END, or FF_START and FF_END),
+but the flat of the sky, that is not drawn, and the sky texture of the map.
+The textures that the map may show later (the other texture of each of its
+switches) are given apart.
+
+As in the engine, the first definition of a texture counts, and a patch is
+the last lump of its name. A lump that can not be read throws
+IOException.
+*/
+export class DoomMapMediaPersistence {
+    private static seekLump(wad: PersistenceElement, lump: WadLump): void {
+        try {
+            wad.seek(lump.getPosition());
+        } catch (e) {
+            if (e instanceof IOException) {
+                throw new IOException("DoomMapMediaPersistence: can not seek the lump " + lump.getName(), e);
+            }
+            throw e;
+        }
+    }
+
+    /**
+    Adds the name, once, when it names something
+    */
+    private static addName(names: ArrayList<string>, name: string): void {
+        if (name.length === 0 || name === "-") {
+            return;
+        }
+        for (let i = 0; i < names.size(); i++) {
+            if (names.get(i).toUpperCase() === name.toUpperCase()) {
+                return;
+            }
+        }
+        names.add(name);
+    }
+
+    /**
+    The definitions of TEXTURE1 and then of TEXTURE2, when the WAD has them
+    */
+    private static importDefinitions(
+        wad: PersistenceElement,
+        directory: WadDirectory,
+    ): ArrayList<DoomTextureDefinition> {
+        const definitions = new ArrayList<DoomTextureDefinition>();
+        const pnames = directory.findLump("PNAMES");
+        if (pnames < 0) {
+            return definitions;
+        }
+        DoomMapMediaPersistence.seekLump(wad, directory.getLump(pnames));
+        const patchNames = DoomTextureDefinitionPersistence.importPatchNames(wad, directory.getLump(pnames).getSize());
+        const lumps = ["TEXTURE1", "TEXTURE2"];
+        for (let l = 0; l < 2; l++) {
+            const index = directory.findLump(lumps[l]!);
+            if (index < 0) {
+                continue;
+            }
+            DoomMapMediaPersistence.seekLump(wad, directory.getLump(index));
+            const some = DoomTextureDefinitionPersistence.importTextureDefinitions(
+                wad,
+                directory.getLump(index).getSize(),
+                patchNames,
+            );
+            for (let i = 0; i < some.size(); i++) {
+                definitions.add(some.get(i));
+            }
+        }
+        return definitions;
+    }
+
+    /**
+    The texture of the name, composed from its patches; empty when it is not defined
+    */
+    private static importTexture(
+        wad: PersistenceElement,
+        directory: WadDirectory,
+        definitions: ArrayList<DoomTextureDefinition>,
+        name: string,
+    ): DoomPicture {
+        for (let i = 0; i < definitions.size(); i++) {
+            const definition = definitions.get(i);
+            if (definition.getName().toUpperCase() !== name.toUpperCase()) {
+                continue;
+            }
+            const pictures = new ArrayList<DoomPicture>();
+            for (let p = 0; p < definition.getPatches().size(); p++) {
+                const lump = directory.findLump(definition.getPatches().get(p).getPatchName());
+                if (lump < 0) {
+                    pictures.add(new DoomPicture());
+                    continue;
+                }
+                DoomMapMediaPersistence.seekLump(wad, directory.getLump(lump));
+                pictures.add(DoomPicturePersistence.importPicture(wad, directory.getLump(lump).getSize()));
+            }
+            return definition.compose(pictures);
+        }
+        return new DoomPicture();
+    }
+
+    /**
+    The index of the last flat of the name, between the markers of the flats, or -1
+    */
+    private static findFlat(directory: WadDirectory, name: string): number {
+        let found = -1;
+        let inside = false;
+        const wanted = name.toUpperCase();
+        for (let i = 0; i < directory.getLumpCount(); i++) {
+            const lumpName = directory.getLump(i).getName().toUpperCase();
+            if (lumpName === "F_START" || lumpName === "FF_START") {
+                inside = true;
+            } else if (lumpName === "F_END" || lumpName === "FF_END") {
+                inside = false;
+            } else if (inside && lumpName === wanted) {
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    /**
+    The media of the map, with the textures of its sides and, when they are
+    given, the other textures (C++ has an overload without them)
+    */
+    public static importMedia(
+        wad: PersistenceElement,
+        directory: WadDirectory,
+        map: DoomMap,
+        otherTextureNames: ArrayList<string> = new ArrayList<string>(),
+    ): DoomMapMedia {
+        const playpal = directory.findLump("PLAYPAL");
+        if (playpal < 0) {
+            throw new IOException("DoomMapMediaPersistence: the WAD has no PLAYPAL");
+        }
+        DoomMapMediaPersistence.seekLump(wad, directory.getLump(playpal));
+        const palette = DoomPalettePersistence.importPalette(wad, directory.getLump(playpal).getSize());
+        const textureNames = new ArrayList<string>();
+        for (let i = 0; i < map.getLineSides().size(); i++) {
+            const side = map.getLineSides().get(i);
+            DoomMapMediaPersistence.addName(textureNames, side.getUpperTexture());
+            DoomMapMediaPersistence.addName(textureNames, side.getMiddleTexture());
+            DoomMapMediaPersistence.addName(textureNames, side.getLowerTexture());
+        }
+        for (let i = 0; i < otherTextureNames.size(); i++) {
+            DoomMapMediaPersistence.addName(textureNames, otherTextureNames.get(i));
+        }
+        const definitions = DoomMapMediaPersistence.importDefinitions(wad, directory);
+        const textures = new ArrayList<DoomPicture>();
+        for (let i = 0; i < textureNames.size(); i++) {
+            textures.add(DoomMapMediaPersistence.importTexture(wad, directory, definitions, textureNames.get(i)));
+        }
+        let flatNames = new ArrayList<string>();
+        for (let i = 0; i < map.getSectors().size(); i++) {
+            DoomMapMediaPersistence.addName(flatNames, map.getSectors().get(i).getFloorFlat());
+            DoomMapMediaPersistence.addName(flatNames, map.getSectors().get(i).getCeilingFlat());
+        }
+        const drawnFlatNames = new ArrayList<string>();
+        for (let i = 0; i < flatNames.size(); i++) {
+            if (flatNames.get(i).toUpperCase() !== map.getSkyBackground().getFlat().toUpperCase()) {
+                drawnFlatNames.add(flatNames.get(i));
+            }
+        }
+        flatNames = drawnFlatNames;
+        const flats = new ArrayList<DoomPicture>();
+        for (let i = 0; i < flatNames.size(); i++) {
+            const lump = DoomMapMediaPersistence.findFlat(directory, flatNames.get(i));
+            if (lump < 0) {
+                flats.add(new DoomPicture());
+                continue;
+            }
+            DoomMapMediaPersistence.seekLump(wad, directory.getLump(lump));
+            flats.add(DoomPicturePersistence.importFlat(wad, directory.getLump(lump).getSize()));
+        }
+        const sky = DoomMapMediaPersistence.importTexture(
+            wad,
+            directory,
+            definitions,
+            map.getSkyBackground().getTexture(),
+        );
+        return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky);
+    }
+}

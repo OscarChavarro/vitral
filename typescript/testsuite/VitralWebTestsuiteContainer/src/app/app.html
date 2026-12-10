@@ -88,6 +88,15 @@
           (deactivate)="clearSelection()"
         />
       }
+      @if (selectedItem() === 'DoomExample') {
+        <app-doom-example
+          [wadUrl]="doomWadUrl()"
+          [mapName]="doomMapName()"
+          [skyFlat]="doomSkyFlat()"
+          [skyTexture]="doomSkyTexture()"
+          (deactivate)="clearSelection()"
+        />
+      }
       @if (selectedItem() === 'SolidTextureExample') {
         <app-solid-texture-example
           [meshUrl]="solidTextureMeshUrl()"
@@ -139,6 +148,17 @@
       [initialTextureUrl]="md2TextureUrl()"
       (accept)="acceptMd2Url($event)"
       (cancel)="cancelMd2Url()"
+    />
+  }
+
+  @if (doomUrlDialogOpen()) {
+    <app-doom-url-dialog
+      [initialWadUrl]="doomWadUrl()"
+      [initialMapName]="doomMapName()"
+      [initialSkyFlat]="doomSkyFlat()"
+      [initialSkyTexture]="doomSkyTexture()"
+      (accept)="acceptDoomUrl($event)"
+      (cancel)="cancelDoomUrl()"
     />
   }
 
