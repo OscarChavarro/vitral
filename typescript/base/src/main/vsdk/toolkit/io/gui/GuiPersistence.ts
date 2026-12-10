@@ -1,3 +1,4 @@
+import { String as JavaString } from "../../../../java/lang/String.js";
 import { ExceptionWidgetBadName } from "../../gui/widget/ExceptionWidgetBadName.js";
 import { Widget } from "../../gui/widget/Widget.js";
 import { WidgetButtonGroup } from "../../gui/widget/WidgetButtonGroup.js";
@@ -72,32 +73,10 @@ function asText(node: JsonNode): string {
 }
 
 /**
-Java's `String.equalsIgnoreCase`: same length, and each pair of UTF-16 units
-equal, equal in upper case or equal in lower case.
+Java's `String.equalsIgnoreCase`, on the strings of JavaScript
 */
 function equalsIgnoreCase(a: string, b: string): boolean {
-    if (a.length !== b.length) {
-        return false;
-    }
-    for (let i = 0; i < a.length; i++) {
-        const x = a.charAt(i);
-        const y = b.charAt(i);
-        if (x === y) {
-            continue;
-        }
-        const ux = x.toUpperCase();
-        const uy = y.toUpperCase();
-        if (ux.length === 1 && uy.length === 1 && ux === uy) {
-            continue;
-        }
-        const lx = (ux.length === 1 ? ux : x).toLowerCase();
-        const ly = (uy.length === 1 ? uy : y).toLowerCase();
-        if (lx.length === 1 && ly.length === 1 && lx === ly) {
-            continue;
-        }
-        return false;
-    }
-    return true;
+    return new JavaString(a).equalsIgnoreCase(b);
 }
 
 export class GuiPersistence extends FilePersistenceElement {

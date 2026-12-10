@@ -28,4 +28,27 @@ describe("StringTest", () => {
         expect(fourthLastIndex).toBe(5);
         expect(fifthLastIndex).toBe(-1);
     });
+
+    it("EqualsIgnoreCaseComparesTheLettersWithoutCase", () => {
+        // Arrange
+        const name = new JavaString("F_SKY1");
+
+        // Act
+        const sameLetters = name.equalsIgnoreCase("f_sky1");
+        const longer = name.equalsIgnoreCase("F_SKY12");
+        const shorter = name.equalsIgnoreCase("F_SKY");
+        const otherSymbol = new JavaString("[").equalsIgnoreCase("{");
+        const empty = new JavaString().equalsIgnoreCase("");
+        const emptyAndText = new JavaString("").equalsIgnoreCase("A");
+
+        // Assert
+        expect(sameLetters).toBe(true);
+        expect(longer).toBe(false);
+        expect(shorter).toBe(false);
+        expect(otherSymbol).toBe(false);
+        expect(empty).toBe(true);
+        expect(emptyAndText).toBe(false);
+        expect(new JavaString("MiXeD_CaSe9").toLowerCase().toString()).toBe("mixed_case9");
+        expect(new JavaString("MiXeD_CaSe9").toUpperCase().toString()).toBe("MIXED_CASE9");
+    });
 });

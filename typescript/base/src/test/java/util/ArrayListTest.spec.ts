@@ -66,4 +66,60 @@ describe("ArrayListTest", () => {
         expect(list.get(0)).toBe(1);
         expect(list.get(2)).toBe(5);
     });
+
+    it("AddAllKeepsTheOrderGrowsAndCopiesItselfRepeatedly", () => {
+        // 1. Arrange: the chars of C++ as strings of one character
+        const list = new ArrayList<string>();
+        list.add("a");
+        list.add("b");
+        list.add("c");
+        const other = new ArrayList<string>();
+        for (let i = 0; i < 1000; i++) {
+            other.add(String.fromCharCode("0".charCodeAt(0) + (i % 10)));
+        }
+        const empty = new ArrayList<string>();
+
+        // Action
+        const changedByOther = list.addAll(other);
+        const changedByEmpty = list.addAll(empty);
+        const doubled = new ArrayList<string>();
+        doubled.add("x");
+        doubled.add("y");
+        doubled.add("z");
+        for (let i = 0; i < 5; i++) {
+            doubled.addAll(doubled);
+        }
+
+        // Assert
+        expect(changedByOther).toBe(true);
+        expect(changedByEmpty).toBe(false);
+        expect(list.size()).toBe(1003);
+        expect(list.get(2)).toBe("c");
+        for (let i = 0; i < 1000; i++) {
+            expect(list.get(3 + i)).toBe(String.fromCharCode("0".charCodeAt(0) + (i % 10)));
+        }
+        expect(doubled.size()).toBe(96);
+        for (let i = 0; i < 96; i++) {
+            expect(doubled.get(i)).toBe(String.fromCharCode("x".charCodeAt(0) + (i % 3)));
+        }
+    });
+
+    it("AddAllOfStringsCopiesEachElement", () => {
+        // 1. Arrange
+        const list = new ArrayList<JavaString>();
+        list.add(new JavaString("first"));
+        const other = new ArrayList<JavaString>();
+        other.add(new JavaString("second"));
+
+        // Action
+        list.addAll(other);
+        list.addAll(list);
+        other.set(0, new JavaString("changed"));
+
+        // Assert
+        expect(list.size()).toBe(4);
+        expect(list.get(1).equals("second")).toBe(true);
+        expect(list.get(2).equals("first")).toBe(true);
+        expect(list.get(3).equals("second")).toBe(true);
+    });
 });
