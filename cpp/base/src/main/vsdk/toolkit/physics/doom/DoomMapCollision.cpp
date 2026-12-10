@@ -45,10 +45,10 @@ DoomMapCollision::DoomMapCollision(const DoomMap &map, const DoomMapDynamicState
         const DoomLine &lineDef = map.getLines().get(i);
         const Vector2Di &start = vertices.get(lineDef.getStartVertex());
         const Vector2Di &end = vertices.get(lineDef.getEndVertex());
-        const fixed_t x1 = start.x() << FRACBITS;
-        const fixed_t y1 = start.y() << FRACBITS;
-        const fixed_t x2 = end.x() << FRACBITS;
-        const fixed_t y2 = end.y() << FRACBITS;
+        const fixed_t x1 = start.x() << FixedPointDefs::FRACBITS;
+        const fixed_t y1 = start.y() << FixedPointDefs::FRACBITS;
+        const fixed_t x2 = end.x() << FixedPointDefs::FRACBITS;
+        const fixed_t y2 = end.y() << FixedPointDefs::FRACBITS;
         const Bounds2Di box(Vector2Di(x1 < x2 ? x1 : x2, y1 < y2 ? y1 : y2),
                             Vector2Di(x1 < x2 ? x2 : x1, y1 < y2 ? y2 : y1));
         walls.add(DoomWall(DoomDirectedLine(x1, y1, x2 - x1, y2 - y1), box,
@@ -73,12 +73,12 @@ fixed_t DoomMapCollision::getCeilingZ(int sector) const
 
 fixed_t DoomMapCollision::blockOriginX() const
 {
-    return blockMap.getOrigin().x() << FRACBITS;
+    return blockMap.getOrigin().x() << FixedPointDefs::FRACBITS;
 }
 
 fixed_t DoomMapCollision::blockOriginY() const
 {
-    return blockMap.getOrigin().y() << FRACBITS;
+    return blockMap.getOrigin().y() << FixedPointDefs::FRACBITS;
 }
 
 bool DoomMapCollision::hasBlock(int column, int row) const
@@ -102,10 +102,10 @@ int DoomMapCollision::sectorAt(fixed_t x, fixed_t y) const
     {
         const DoomBspNode &node = nodes.get(child);
         const int side =
-            DoomPlanarGeometry::pointOnSide(x, y, node.getPartitionOrigin().x() << FRACBITS,
-                                            node.getPartitionOrigin().y() << FRACBITS,
-                                            node.getPartitionDirection().x() << FRACBITS,
-                                            node.getPartitionDirection().y() << FRACBITS);
+            DoomPlanarGeometry::pointOnSide(x, y, node.getPartitionOrigin().x() << FixedPointDefs::FRACBITS,
+                                            node.getPartitionOrigin().y() << FixedPointDefs::FRACBITS,
+                                            node.getPartitionDirection().x() << FixedPointDefs::FRACBITS,
+                                            node.getPartitionDirection().y() << FixedPointDefs::FRACBITS);
         child = node.getChild(side);
     }
     const int subSector = DoomBspNode::indexOf(child);
@@ -354,11 +354,11 @@ void DoomMapCollision::intercepts(fixed_t x1, fixed_t y1, fixed_t x2, fixed_t y2
     // Do not start exactly on a line of the block map
     if (((x1 - blockOriginX()) & (MAP_BLOCK_SIZE - 1)) == 0)
     {
-        x1 += FRACUNIT;
+        x1 += FixedPointDefs::FRACUNIT;
     }
     if (((y1 - blockOriginY()) & (MAP_BLOCK_SIZE - 1)) == 0)
     {
-        y1 += FRACUNIT;
+        y1 += FixedPointDefs::FRACUNIT;
     }
     const DoomDirectedLine trace(x1, y1, x2 - x1, y2 - y1);
     java::ArrayList<bool> visited;
@@ -383,39 +383,39 @@ void DoomMapCollision::intercepts(fixed_t x1, fixed_t y1, fixed_t x2, fixed_t y2
     if (blockX2 > blockX1)
     {
         stepX = 1;
-        partial = FRACUNIT - ((x1 >> MAP_BLOCK_TO_FRACTION) & (FRACUNIT - 1));
+        partial = FixedPointDefs::FRACUNIT - ((x1 >> MAP_BLOCK_TO_FRACTION) & (FixedPointDefs::FRACUNIT - 1));
         deltaY = FixedPoint::fixedDiv(y2 - y1, abs(x2 - x1));
     }
     else if (blockX2 < blockX1)
     {
         stepX = -1;
-        partial = (x1 >> MAP_BLOCK_TO_FRACTION) & (FRACUNIT - 1);
+        partial = (x1 >> MAP_BLOCK_TO_FRACTION) & (FixedPointDefs::FRACUNIT - 1);
         deltaY = FixedPoint::fixedDiv(y2 - y1, abs(x2 - x1));
     }
     else
     {
         stepX = 0;
-        partial = FRACUNIT;
-        deltaY = 256 * FRACUNIT;
+        partial = FixedPointDefs::FRACUNIT;
+        deltaY = 256 * FixedPointDefs::FRACUNIT;
     }
     fixed_t interceptY = (y1 >> MAP_BLOCK_TO_FRACTION) + FixedPoint::fixedMul(partial, deltaY);
     if (blockY2 > blockY1)
     {
         stepY = 1;
-        partial = FRACUNIT - ((y1 >> MAP_BLOCK_TO_FRACTION) & (FRACUNIT - 1));
+        partial = FixedPointDefs::FRACUNIT - ((y1 >> MAP_BLOCK_TO_FRACTION) & (FixedPointDefs::FRACUNIT - 1));
         deltaX = FixedPoint::fixedDiv(x2 - x1, abs(y2 - y1));
     }
     else if (blockY2 < blockY1)
     {
         stepY = -1;
-        partial = (y1 >> MAP_BLOCK_TO_FRACTION) & (FRACUNIT - 1);
+        partial = (y1 >> MAP_BLOCK_TO_FRACTION) & (FixedPointDefs::FRACUNIT - 1);
         deltaX = FixedPoint::fixedDiv(x2 - x1, abs(y2 - y1));
     }
     else
     {
         stepY = 0;
-        partial = FRACUNIT;
-        deltaX = 256 * FRACUNIT;
+        partial = FixedPointDefs::FRACUNIT;
+        deltaX = 256 * FixedPointDefs::FRACUNIT;
     }
     fixed_t interceptX = (x1 >> MAP_BLOCK_TO_FRACTION) + FixedPoint::fixedMul(partial, deltaX);
     int column = blockX1;
@@ -441,8 +441,8 @@ void DoomMapCollision::intercepts(fixed_t x1, fixed_t y1, fixed_t x2, fixed_t y2
                 const fixed_t endY = line.getY() + line.getDirectionY();
                 const fixed_t traceEndX = trace.getX() + trace.getDirectionX();
                 const fixed_t traceEndY = trace.getY() + trace.getDirectionY();
-                if (trace.getDirectionX() > FRACUNIT * 16 || trace.getDirectionY() > FRACUNIT * 16 ||
-                    trace.getDirectionX() < -FRACUNIT * 16 || trace.getDirectionY() < -FRACUNIT * 16)
+                if (trace.getDirectionX() > FixedPointDefs::FRACUNIT * 16 || trace.getDirectionY() > FixedPointDefs::FRACUNIT * 16 ||
+                    trace.getDirectionX() < -FixedPointDefs::FRACUNIT * 16 || trace.getDirectionY() < -FixedPointDefs::FRACUNIT * 16)
                 {
                     side1 = DoomPlanarGeometry::pointOnDivlineSide(line.getX(), line.getY(), &trace);
                     side2 = DoomPlanarGeometry::pointOnDivlineSide(endX, endY, &trace);
@@ -471,12 +471,12 @@ void DoomMapCollision::intercepts(fixed_t x1, fixed_t y1, fixed_t x2, fixed_t y2
         {
             break;
         }
-        if ((interceptY >> FRACBITS) == row)
+        if ((interceptY >> FixedPointDefs::FRACBITS) == row)
         {
             interceptY += deltaY;
             column += stepX;
         }
-        else if ((interceptX >> FRACBITS) == column)
+        else if ((interceptX >> FixedPointDefs::FRACBITS) == column)
         {
             interceptX += deltaX;
             row += stepY;
@@ -502,7 +502,7 @@ java::ArrayList<int> DoomMapCollision::wallsAlong(fixed_t x1, fixed_t y1, fixed_
                 nearest = i;
             }
         }
-        if (distance > FRACUNIT)
+        if (distance > FixedPointDefs::FRACUNIT)
         {
             break;
         }
@@ -533,7 +533,7 @@ void DoomMapCollision::traceSlide(const DoomBody &body, fixed_t x1, fixed_t y1, 
                 nearest = i;
             }
         }
-        if (distance > FRACUNIT)
+        if (distance > FixedPointDefs::FRACUNIT)
         {
             return;
         }
@@ -568,16 +568,16 @@ void DoomMapCollision::slideAlong(const DoomBody &body, const DoomWall &wall, fi
     angle_t lineAngle = DoomPlanarGeometry::pointToAngle(0, 0, line.getDirectionX(), line.getDirectionY());
     if (side == 1)
     {
-        lineAngle += ANG180;
+        lineAngle += LookUpTableTrigonometricDefs::ANG180;
     }
     const angle_t moveAngle = DoomPlanarGeometry::pointToAngle(0, 0, moveX, moveY);
     angle_t deltaAngle = moveAngle - lineAngle;
-    if (deltaAngle > ANG180)
+    if (deltaAngle > LookUpTableTrigonometricDefs::ANG180)
     {
-        deltaAngle += ANG180;
+        deltaAngle += LookUpTableTrigonometricDefs::ANG180;
     }
-    lineAngle >>= ANGLETOFINESHIFT;
-    deltaAngle >>= ANGLETOFINESHIFT;
+    lineAngle >>= LookUpTableTrigonometricDefs::ANGLETOFINESHIFT;
+    deltaAngle >>= LookUpTableTrigonometricDefs::ANGLETOFINESHIFT;
     const fixed_t moveLength = DoomPlanarGeometry::aproxDistance(moveX, moveY);
     const fixed_t newLength = FixedPoint::fixedMul(moveLength, LookUpTableTrigonometric::getFinecosine()[deltaAngle]);
     moveX = FixedPoint::fixedMul(newLength, LookUpTableTrigonometric::getFinecosine()[lineAngle]);
@@ -606,12 +606,12 @@ void DoomMapCollision::slideMove(DoomBody &body, DoomWallCrossings *crossings) c
         const fixed_t momentumY = body.getMomentumY();
 
         // The corners of the box that go ahead
-        fixed_t bestFraction = FRACUNIT + 1;
+        fixed_t bestFraction = FixedPointDefs::FRACUNIT + 1;
         int bestWall = 0;
         traceSlide(body, leadX, leadY, leadX + momentumX, leadY + momentumY, bestFraction, bestWall);
         traceSlide(body, trailX, leadY, trailX + momentumX, leadY + momentumY, bestFraction, bestWall);
         traceSlide(body, leadX, trailY, leadX + momentumX, trailY + momentumY, bestFraction, bestWall);
-        if (bestFraction == FRACUNIT + 1)
+        if (bestFraction == FixedPointDefs::FRACUNIT + 1)
         {
             stairStep(body, crossings);
             return;
@@ -631,10 +631,10 @@ void DoomMapCollision::slideMove(DoomBody &body, DoomWallCrossings *crossings) c
         }
 
         // The rest of the move, along the wall
-        bestFraction = FRACUNIT - (bestFraction + SLIDE_MARGIN);
-        if (bestFraction > FRACUNIT)
+        bestFraction = FixedPointDefs::FRACUNIT - (bestFraction + SLIDE_MARGIN);
+        if (bestFraction > FixedPointDefs::FRACUNIT)
         {
-            bestFraction = FRACUNIT;
+            bestFraction = FixedPointDefs::FRACUNIT;
         }
         if (bestFraction <= 0)
         {

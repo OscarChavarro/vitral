@@ -41,7 +41,7 @@ The view of the player, in the units of the map
 Vector3Dd DoomSceneWalker::getEyePosition() const
 {
     const DoomBody &body = motion.getBody();
-    const double unit = static_cast<double>(FRACUNIT);
+    const double unit = static_cast<double>(FixedPointDefs::FRACUNIT);
     return Vector3Dd(body.getX() / unit, body.getY() / unit, motion.getViewZ() / unit);
 }
 

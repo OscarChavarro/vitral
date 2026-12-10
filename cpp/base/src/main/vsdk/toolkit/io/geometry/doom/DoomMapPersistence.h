@@ -12,7 +12,7 @@ class PersistenceElement;
 /**
 Reads and writes the lumps of the geometry of a map (VERTEXES, SECTORS,
 SIDEDEFS, LINEDEFS, SEGS, SSECTORS, NODES, BLOCKMAP, REJECT) as the model
-of environment/geometry/doom (doc/doomGeometryModelPlan.md, G3).
+of environment/geometry/doom.
 
 Each lump is read from, or written to, a PersistenceElement that holds only
 that lump. The readers label every lump and every record, so that a

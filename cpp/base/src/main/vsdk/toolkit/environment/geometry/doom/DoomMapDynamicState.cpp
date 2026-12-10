@@ -12,8 +12,8 @@ DoomMapDynamicState::DoomMapDynamicState(const DoomMap &map)
     for (long int i = 0; i < map.getSectors().size(); i++)
     {
         const DoomSector &sector = map.getSectors().get(i);
-        floors.add(sector.getFloorHeight() << FRACBITS);
-        ceilings.add(sector.getCeilingHeight() << FRACBITS);
+        floors.add(sector.getFloorHeight() << FixedPointDefs::FRACBITS);
+        ceilings.add(sector.getCeilingHeight() << FixedPointDefs::FRACBITS);
         floorFlats.add(sector.getFloorFlat());
         sectorSpecials.add(sector.getSpecial());
         versions.add(0);

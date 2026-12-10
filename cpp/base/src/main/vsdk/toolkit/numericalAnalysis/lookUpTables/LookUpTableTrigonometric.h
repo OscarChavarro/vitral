@@ -15,21 +15,21 @@ in fixed point, as lookup tables (those of the Doom engine), in the order of app
 class LookUpTableTrigonometric
 {
   private:
-    // Re-use data, is just PI/2 pahse shift.
+    // Re-use data, is just PI/2 phase shift.
     static const fixed_t *const finecosine;
 
   public:
     // Effective size is 10240.
-    static const fixed_t finesine[5 * FINEANGLES / 4];
+    static const fixed_t finesine[5 * LookUpTableTrigonometricDefs::FINEANGLES / 4];
 
     // Effective size is 4096.
-    static const fixed_t finetangent[FINEANGLES / 2];
+    static const fixed_t finetangent[LookUpTableTrigonometricDefs::FINEANGLES / 2];
 
 
     // Effective size is 2049;
     // The +1 size is to handle the case when x==y
     //  without additional checking.
-    static const angle_t tantoangle[SLOPERANGE + 1];
+    static const angle_t tantoangle[LookUpTableTrigonometricDefs::SLOPERANGE + 1];
 
     /**
     Utility function,
@@ -56,7 +56,7 @@ there.
 */
 inline fixed_t LookUpTableTrigonometric::finecosineUpToFineangles(unsigned int an)
 {
-    return an < FINEANGLES ? finecosine[an] : 0;
+    return an < LookUpTableTrigonometricDefs::FINEANGLES ? finecosine[an] : 0;
 }
 
 #endif

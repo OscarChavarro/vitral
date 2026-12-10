@@ -52,12 +52,12 @@ void DoomPlayerMotion::startOf(const DoomMap &map, const java::ArrayList<DoomMap
 
 DoomBody DoomPlayerMotion::startBody(const DoomMapCollision &collision, int x, int y, int angleInDegrees)
 {
-    const fixed_t fixedX = x << FRACBITS;
-    const fixed_t fixedY = y << FRACBITS;
+    const fixed_t fixedX = x << FixedPointDefs::FRACBITS;
+    const fixed_t fixedY = y << FixedPointDefs::FRACBITS;
     const int sector = collision.sectorAt(fixedX, fixedY);
     const fixed_t floorZ = sector < 0 ? 0 : collision.getFloorZ(sector);
     const fixed_t ceilingZ = sector < 0 ? DoomPlayerMotion::HEIGHT : collision.getCeilingZ(sector);
-    return DoomBody(fixedX, fixedY, ANG45 * (angleInDegrees / 45), DoomPlayerMotion::RADIUS,
+    return DoomBody(fixedX, fixedY, LookUpTableTrigonometricDefs::ANG45 * (angleInDegrees / 45), DoomPlayerMotion::RADIUS,
                     DoomPlayerMotion::HEIGHT, floorZ, ceilingZ);
 }
 
@@ -70,14 +70,14 @@ DoomPlayerMotion::DoomPlayerMotion(const DoomMapCollision &inCollision, int x, i
 
 void DoomPlayerMotion::thrust(angle_t angle, fixed_t move)
 {
-    angle >>= ANGLETOFINESHIFT;
+    angle >>= LookUpTableTrigonometricDefs::ANGLETOFINESHIFT;
     body.setMomentum(body.getMomentumX() + FixedPoint::fixedMul(move, LookUpTableTrigonometric::getFinecosine()[angle]),
                      body.getMomentumY() + FixedPoint::fixedMul(move, LookUpTableTrigonometric::finesine[angle]));
 }
 
 bool DoomPlayerMotion::movePlayer(const WalkCommand &command)
 {
-    body.setAngle(body.getAngle() + (static_cast<angle_t>(command.getTurn()) << FRACBITS));
+    body.setAngle(body.getAngle() + (static_cast<angle_t>(command.getTurn()) << FixedPointDefs::FRACBITS));
     // The player only controls its move while it stands on the floor
     const bool onGround = body.getZ() <= body.getFloorZ();
     if (command.getForwardMove() != 0 && onGround)
@@ -86,7 +86,7 @@ bool DoomPlayerMotion::movePlayer(const WalkCommand &command)
     }
     if (command.getSideMove() != 0 && onGround)
     {
-        thrust(body.getAngle() - ANG90, command.getSideMove() * 2048);
+        thrust(body.getAngle() - LookUpTableTrigonometricDefs::ANG90, command.getSideMove() * 2048);
     }
     return onGround;
 }
@@ -106,7 +106,7 @@ void DoomPlayerMotion::calculateHeight(bool onGround)
         viewZ = body.getZ() + viewHeight;
         return;
     }
-    const int angle = (FINEANGLES / 20 * levelTime) & FINEMASK;
+    const int angle = (LookUpTableTrigonometricDefs::FINEANGLES / 20 * levelTime) & LookUpTableTrigonometricDefs::FINEMASK;
     const fixed_t bobOffset = FixedPoint::fixedMul(bob / 2, LookUpTableTrigonometric::finesine[angle]);
 
     // The view goes back to its height after a step or a fall
@@ -126,16 +126,16 @@ void DoomPlayerMotion::calculateHeight(bool onGround)
     }
     if (deltaViewHeight != 0)
     {
-        deltaViewHeight += FRACUNIT / 4;
+        deltaViewHeight += FixedPointDefs::FRACUNIT / 4;
         if (deltaViewHeight == 0)
         {
             deltaViewHeight = 1;
         }
     }
     viewZ = body.getZ() + viewHeight + bobOffset;
-    if (viewZ > body.getCeilingZ() - 4 * FRACUNIT)
+    if (viewZ > body.getCeilingZ() - 4 * FixedPointDefs::FRACUNIT)
     {
-        viewZ = body.getCeilingZ() - 4 * FRACUNIT;
+        viewZ = body.getCeilingZ() - 4 * FixedPointDefs::FRACUNIT;
     }
 }
 

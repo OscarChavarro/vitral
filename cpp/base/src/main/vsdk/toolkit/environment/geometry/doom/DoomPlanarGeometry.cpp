@@ -38,7 +38,7 @@ angle_t DoomPlanarGeometry::pointToAngle(fixed_t x1, fixed_t y1, fixed_t x2, fix
             else
             {
                 // octant 1
-                return ANG90 - 1 - LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(x, y)];
+                return LookUpTableTrigonometricDefs::ANG90 - 1 - LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(x, y)];
             }
         }
         else
@@ -54,7 +54,7 @@ angle_t DoomPlanarGeometry::pointToAngle(fixed_t x1, fixed_t y1, fixed_t x2, fix
             else
             {
                 // octant 7
-                return ANG270 + LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(x, y)];
+                return LookUpTableTrigonometricDefs::ANG270 + LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(x, y)];
             }
         }
     }
@@ -69,12 +69,12 @@ angle_t DoomPlanarGeometry::pointToAngle(fixed_t x1, fixed_t y1, fixed_t x2, fix
             if (x > y)
             {
                 // octant 3
-                return ANG180 - 1 - LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(y, x)];
+                return LookUpTableTrigonometricDefs::ANG180 - 1 - LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(y, x)];
             }
             else
             {
                 // octant 2
-                return ANG90 + LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(x, y)];
+                return LookUpTableTrigonometricDefs::ANG90 + LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(x, y)];
             }
         }
         else
@@ -85,12 +85,12 @@ angle_t DoomPlanarGeometry::pointToAngle(fixed_t x1, fixed_t y1, fixed_t x2, fix
             if (x > y)
             {
                 // octant 4
-                return ANG180 + LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(y, x)];
+                return LookUpTableTrigonometricDefs::ANG180 + LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(y, x)];
             }
             else
             {
                 // octant 5
-                return ANG270 - 1 - LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(x, y)];
+                return LookUpTableTrigonometricDefs::ANG270 - 1 - LookUpTableTrigonometric::tantoangle[LookUpTableTrigonometric::slopeDiv(x, y)];
             }
         }
     }
@@ -126,7 +126,7 @@ fixed_t DoomPlanarGeometry::pointToDist(fixed_t x1, fixed_t y1, fixed_t x2, fixe
         frac = 0;
     }
 
-    angle = (LookUpTableTrigonometric::tantoangle[frac >> DBITS] + ANG90) >> ANGLETOFINESHIFT;
+    angle = (LookUpTableTrigonometric::tantoangle[frac >> LookUpTableTrigonometricDefs::DBITS] + LookUpTableTrigonometricDefs::ANG90) >> LookUpTableTrigonometricDefs::ANGLETOFINESHIFT;
 
     // use as cosine
     dist = FixedPoint::fixedDiv(dx, LookUpTableTrigonometric::finesine[angle]);
@@ -175,8 +175,8 @@ int DoomPlanarGeometry::pointOnSide(fixed_t x,
         return 0;
     }
 
-    left = FixedPoint::fixedMul(lineDy >> FRACBITS, dx);
-    right = FixedPoint::fixedMul(dy, lineDx >> FRACBITS);
+    left = FixedPoint::fixedMul(lineDy >> FixedPointDefs::FRACBITS, dx);
+    right = FixedPoint::fixedMul(dy, lineDx >> FixedPointDefs::FRACBITS);
 
     if (right < left)
     {
@@ -236,8 +236,8 @@ int DoomPlanarGeometry::pointOnLineSide(fixed_t x, fixed_t y, fixed_t lineX, fix
     dx = (x - lineX);
     dy = (y - lineY);
 
-    left = FixedPoint::fixedMul(lineDy >> FRACBITS, dx);
-    right = FixedPoint::fixedMul(dy, lineDx >> FRACBITS);
+    left = FixedPoint::fixedMul(lineDy >> FixedPointDefs::FRACBITS, dx);
+    right = FixedPoint::fixedMul(dy, lineDx >> FixedPointDefs::FRACBITS);
 
     if (right < left)
         return 0; // front side

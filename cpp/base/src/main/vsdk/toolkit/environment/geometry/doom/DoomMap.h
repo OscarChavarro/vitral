@@ -22,7 +22,7 @@ it.
 
 Elements refer to each other by their index in the lists of the map. Values
 are those of the WAD: map units, 16 bit binary angles, names of textures
-and flats (doc/doomGeometryModelPlan.md, 2.2).
+and flats.
 */
 class DoomMap
 {

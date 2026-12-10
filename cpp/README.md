@@ -330,10 +330,7 @@ This allows you to defer building optional dependencies until needed.
 2. **Memory management**: Explicit `new`/`delete` (no garbage collection)
 3. **Namespaces**: Avoid introducing project-specific C++ namespaces; preserve only `java::` where needed for the Java-compatibility layer
 4. **Build system**: CMake instead of Gradle
-5. **C++ only**: the worlds of the Doom engine (the `doom` packages,
-   `physics`, `media/music`, `media/sound`, `io/music`, `io/sound` and
-   `numericalAnalysis/fixedPointArithmetic`) have no Java nor TypeScript port yet
-6. **Standard library**: the Java-like layer of `base/src/main/java` instead
+5. **Standard library**: the Java-like layer of `base/src/main/java` instead
    of the STL containers, strings and streams; from the standard library
    only the C functions (`<cmath>`, `<cstring>`, `<cstdio>`) are used
 

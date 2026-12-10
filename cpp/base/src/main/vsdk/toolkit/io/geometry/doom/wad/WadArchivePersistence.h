@@ -8,7 +8,7 @@ class PersistenceElement;
 
 /**
 Reads and writes the header and the directory of a WAD file, and reads the
-bytes of its lumps (doc/doomGeometryModelPlan.md, G7).
+bytes of its lumps.
 
 The element holds the whole file and is seekable: the positions of the file
 count from its first byte. The reader labels the header and every entry, so

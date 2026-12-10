@@ -33,7 +33,7 @@ double DoomMapSurfaces::maximum(double a, double b)
 
 double DoomMapSurfaces::unitsOf(fixed_t height)
 {
-    return height / static_cast<double>(FRACUNIT);
+    return height / static_cast<double>(FixedPointDefs::FRACUNIT);
 }
 
 java::ArrayList<int> DoomMapSurfaces::indexes(int count)

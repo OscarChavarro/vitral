@@ -6,7 +6,7 @@
 
 fixed_t FixedPoint::fixedMul(fixed_t a, fixed_t b)
 {
-    return ((int64_t)a * (int64_t)b) >> FRACBITS;
+    return ((int64_t)a * (int64_t)b) >> FixedPointDefs::FRACBITS;
 }
 
 fixed_t FixedPoint::fixedDiv(fixed_t a, fixed_t b)
@@ -19,8 +19,11 @@ fixed_t FixedPoint::fixedDiv(fixed_t a, fixed_t b)
     {
         int64_t result;
 
-        result = ((int64_t)a << FRACBITS) / b;
+        result = ((int64_t)a << FixedPointDefs::FRACBITS) / b;
 
         return (fixed_t)result;
     }
 }
+
+constexpr int FixedPointDefs::FRACBITS;
+constexpr int FixedPointDefs::FRACUNIT;

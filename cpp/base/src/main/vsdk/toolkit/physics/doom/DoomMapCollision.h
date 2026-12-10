@@ -31,10 +31,10 @@ class DoomMapCollision
 {
   private:
     // The size of a block of the block map, in fixed point: 128 units
-    static constexpr int MAP_BLOCK_SHIFT = FRACBITS + 7;
+    static constexpr int MAP_BLOCK_SHIFT = FixedPointDefs::FRACBITS + 7;
     static constexpr int MAP_BLOCK_SIZE = 1 << MAP_BLOCK_SHIFT;
     // From fixed point to the fraction of a block in fixed point
-    static constexpr int MAP_BLOCK_TO_FRACTION = MAP_BLOCK_SHIFT - FRACBITS;
+    static constexpr int MAP_BLOCK_TO_FRACTION = MAP_BLOCK_SHIFT - FixedPointDefs::FRACBITS;
     // The most blocks that a trace crosses
     static constexpr int MAXIMUM_TRACE_BLOCKS = 64;
     // What a slide keeps away from the wall that stops it
@@ -53,7 +53,7 @@ class DoomMapCollision
 
   public:
     // The highest step up that a body climbs
-    static constexpr fixed_t MAXIMUM_STEP = 24 * FRACUNIT;
+    static constexpr fixed_t MAXIMUM_STEP = 24 * FixedPointDefs::FRACUNIT;
 
   private:
     const DoomMapDynamicState &state;

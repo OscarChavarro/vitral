@@ -160,14 +160,14 @@ TEST_F(DoomPlayerMotionTest, StartsOnTheFloorOfItsSectorWithTheViewAtItsEyes)
     const DoomPlayerMotion east(collision, 768, 512, 100);
 
     // Assert
-    EXPECT_EQ(0, collision.sectorAt(256 << FRACBITS, 512 << FRACBITS));
-    EXPECT_EQ(1, collision.sectorAt(768 << FRACBITS, 512 << FRACBITS));
+    EXPECT_EQ(0, collision.sectorAt(256 << FixedPointDefs::FRACBITS, 512 << FixedPointDefs::FRACBITS));
+    EXPECT_EQ(1, collision.sectorAt(768 << FixedPointDefs::FRACBITS, 512 << FixedPointDefs::FRACBITS));
     EXPECT_EQ(0, west.getBody().getZ());
-    EXPECT_EQ(41 * FRACUNIT, west.getViewZ());
-    EXPECT_EQ(16 * FRACUNIT, east.getBody().getZ());
-    EXPECT_EQ(57 * FRACUNIT, east.getViewZ());
+    EXPECT_EQ(41 * FixedPointDefs::FRACUNIT, west.getViewZ());
+    EXPECT_EQ(16 * FixedPointDefs::FRACUNIT, east.getBody().getZ());
+    EXPECT_EQ(57 * FixedPointDefs::FRACUNIT, east.getViewZ());
     // The angles of the things go in steps of 45 degrees
-    EXPECT_EQ(static_cast<angle_t>(ANG90), east.getBody().getAngle());
+    EXPECT_EQ(static_cast<angle_t>(LookUpTableTrigonometricDefs::ANG90), east.getBody().getAngle());
 }
 
 TEST_F(DoomPlayerMotionTest, RunsAndWalksAtTheSpeedsOfTheEngine)
@@ -181,7 +181,7 @@ TEST_F(DoomPlayerMotionTest, RunsAndWalksAtTheSpeedsOfTheEngine)
 
     // Action
     walk(runner, 1, WalkCommand(RUN, 0, 0));
-    const fixed_t firstStep = runner.getBody().getX() - (32 << FRACBITS);
+    const fixed_t firstStep = runner.getBody().getX() - (32 << FixedPointDefs::FRACBITS);
     walk(runner, 24, WalkCommand(RUN, 0, 0));
     const fixed_t before = runner.getBody().getX();
     walk(runner, 1, WalkCommand(RUN, 0, 0));
@@ -218,7 +218,7 @@ TEST_F(DoomPlayerMotionTest, FrictionStopsThePlayerWithoutCommands)
     // Assert
     EXPECT_EQ(0, player.getBody().getMomentumX());
     EXPECT_EQ(0, player.getBody().getMomentumY());
-    EXPECT_EQ(41 * FRACUNIT, player.getViewZ());
+    EXPECT_EQ(41 * FixedPointDefs::FRACUNIT, player.getViewZ());
 }
 
 TEST_F(DoomPlayerMotionTest, TurnsWithTheCommands)
@@ -233,8 +233,8 @@ TEST_F(DoomPlayerMotionTest, TurnsWithTheCommands)
     walk(player, 64, WalkCommand(0, 0, 1280));
 
     // Assert
-    EXPECT_EQ(static_cast<angle_t>(ANG90), player.getBody().getAngle());
-    EXPECT_EQ(256 * FRACUNIT, player.getBody().getX());
+    EXPECT_EQ(static_cast<angle_t>(LookUpTableTrigonometricDefs::ANG90), player.getBody().getAngle());
+    EXPECT_EQ(256 * FixedPointDefs::FRACUNIT, player.getBody().getX());
 }
 
 TEST_F(DoomPlayerMotionTest, AWallStopsThePlayerAtItsRadius)
@@ -249,8 +249,8 @@ TEST_F(DoomPlayerMotionTest, AWallStopsThePlayerAtItsRadius)
     walk(player, 105, WalkCommand(RUN, 0, 0));
 
     // Assert
-    EXPECT_GE(player.getBody().getX(), 16 * FRACUNIT);
-    EXPECT_LT(player.getBody().getX(), 18 * FRACUNIT);
+    EXPECT_GE(player.getBody().getX(), 16 * FixedPointDefs::FRACUNIT);
+    EXPECT_LT(player.getBody().getX(), 18 * FixedPointDefs::FRACUNIT);
     EXPECT_TRUE(collision.checkPosition(player.getBody().getX(), player.getBody().getY(), DoomPlayerMotion::RADIUS)
                     .isFree());
 }
@@ -267,9 +267,9 @@ TEST_F(DoomPlayerMotionTest, SlidesAlongAWallThatItRunsInto)
     walk(player, 35, WalkCommand(RUN, 0, 0));
 
     // Assert: stopped by the wall, it went on to the north
-    EXPECT_LT(player.getBody().getX(), 18 * FRACUNIT);
-    EXPECT_GE(player.getBody().getX(), 16 * FRACUNIT);
-    EXPECT_GT(player.getBody().getY(), 450 * FRACUNIT);
+    EXPECT_LT(player.getBody().getX(), 18 * FixedPointDefs::FRACUNIT);
+    EXPECT_GE(player.getBody().getX(), 16 * FixedPointDefs::FRACUNIT);
+    EXPECT_GT(player.getBody().getY(), 450 * FixedPointDefs::FRACUNIT);
 }
 
 TEST_F(DoomPlayerMotionTest, ClimbsAStepOf24UnitsWithASmoothRiseOfTheView)
@@ -286,7 +286,7 @@ TEST_F(DoomPlayerMotionTest, ClimbsAStepOf24UnitsWithASmoothRiseOfTheView)
     for (int tic = 0; tic < 40; tic++)
     {
         player.tic(WalkCommand(WALK, 0, 0));
-        if (climbedAt < 0 && player.getBody().getZ() == 24 * FRACUNIT)
+        if (climbedAt < 0 && player.getBody().getZ() == 24 * FixedPointDefs::FRACUNIT)
         {
             climbedAt = tic;
         }
@@ -301,10 +301,10 @@ TEST_F(DoomPlayerMotionTest, ClimbsAStepOf24UnitsWithASmoothRiseOfTheView)
     // and then rose back to their height
     EXPECT_GE(climbedAt, 0);
     EXPECT_GT(units(player.getBody().getX()), 512.0);
-    EXPECT_EQ(24 * FRACUNIT, player.getBody().getZ());
+    EXPECT_EQ(24 * FixedPointDefs::FRACUNIT, player.getBody().getZ());
     EXPECT_NEAR(41.0 - 24.0, units(lowestViewHeight), 1.0);
     EXPECT_EQ(DoomPlayerMotion::VIEW_HEIGHT, player.getViewHeight());
-    EXPECT_EQ(65 * FRACUNIT, player.getViewZ());
+    EXPECT_EQ(65 * FixedPointDefs::FRACUNIT, player.getViewZ());
 }
 
 TEST_F(DoomPlayerMotionTest, AHigherStepOrALowOpeningStopsThePlayer)
@@ -324,9 +324,9 @@ TEST_F(DoomPlayerMotionTest, AHigherStepOrALowOpeningStopsThePlayer)
     walk(crawler, 35, WalkCommand(RUN, 0, 0));
 
     // Assert: they stop before the box of the body crosses the line x = 512
-    EXPECT_LE(climber.getBody().getX() + DoomPlayerMotion::RADIUS, 512 * FRACUNIT);
-    EXPECT_GT(climber.getBody().getX() + DoomPlayerMotion::RADIUS, 510 * FRACUNIT);
-    EXPECT_LE(crawler.getBody().getX() + DoomPlayerMotion::RADIUS, 512 * FRACUNIT);
+    EXPECT_LE(climber.getBody().getX() + DoomPlayerMotion::RADIUS, 512 * FixedPointDefs::FRACUNIT);
+    EXPECT_GT(climber.getBody().getX() + DoomPlayerMotion::RADIUS, 510 * FixedPointDefs::FRACUNIT);
+    EXPECT_LE(crawler.getBody().getX() + DoomPlayerMotion::RADIUS, 512 * FixedPointDefs::FRACUNIT);
     EXPECT_EQ(0, climber.getBody().getZ());
 }
 
@@ -359,7 +359,7 @@ TEST_F(DoomPlayerMotionTest, FallsDownWithGravityAndSquatsOnAHardLanding)
     EXPECT_EQ(0, player.getBody().getFloorZ());
     EXPECT_GE(ticsInTheAir, 9);
     EXPECT_LE(ticsInTheAir, 11);
-    EXPECT_LT(lowestViewHeight, 40 * FRACUNIT);
+    EXPECT_LT(lowestViewHeight, 40 * FixedPointDefs::FRACUNIT);
     EXPECT_EQ(DoomPlayerMotion::VIEW_HEIGHT, player.getViewHeight());
 }
 
@@ -370,8 +370,8 @@ TEST_F(DoomPlayerMotionTest, TheViewBobsWhileThePlayerWalks)
     const DoomMapDynamicState collisionState(collisionMap);
     const DoomMapCollision collision(collisionMap, collisionState);
     DoomPlayerMotion player(collision, 32, 512, 0);
-    fixed_t lowest = 1000 * FRACUNIT;
-    fixed_t highest = -1000 * FRACUNIT;
+    fixed_t lowest = 1000 * FixedPointDefs::FRACUNIT;
+    fixed_t highest = -1000 * FixedPointDefs::FRACUNIT;
 
     // Action
     for (int tic = 0; tic < 40; tic++)

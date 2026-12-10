@@ -32,14 +32,14 @@ class DoomPlayerMotion
   public:
     static constexpr int TICS_PER_SECOND = 35;
     // The size of the player and the height of its eyes over its feet
-    static constexpr fixed_t RADIUS = 16 * FRACUNIT;
-    static constexpr fixed_t HEIGHT = 56 * FRACUNIT;
-    static constexpr fixed_t VIEW_HEIGHT = 41 * FRACUNIT;
+    static constexpr fixed_t RADIUS = 16 * FixedPointDefs::FRACUNIT;
+    static constexpr fixed_t HEIGHT = 56 * FixedPointDefs::FRACUNIT;
+    static constexpr fixed_t VIEW_HEIGHT = 41 * FixedPointDefs::FRACUNIT;
     // The highest bob of the view: 16 units
     static constexpr fixed_t MAXIMUM_BOB = 0x100000;
     // The fastest move of a body in a tic, along each axis
-    static constexpr fixed_t MAXIMUM_MOVE = 30 * FRACUNIT;
-    static constexpr fixed_t GRAVITY = FRACUNIT;
+    static constexpr fixed_t MAXIMUM_MOVE = 30 * FixedPointDefs::FRACUNIT;
+    static constexpr fixed_t GRAVITY = FixedPointDefs::FRACUNIT;
     static constexpr fixed_t FRICTION = 0xe800;
     static constexpr fixed_t STOP_SPEED = 0x1000;
 

@@ -5,7 +5,7 @@
 
 /**
 A record of the SECTORS lump: a region of the map with a floor and a
-ceiling (doc/doomGeometryModelPlan.md, 2.2). Heights are in map units and
+ceiling. Heights are in map units and
 the flats are named as in the WAD. The special and the tag are kept as
 numbers; each game gives them a meaning.
 */

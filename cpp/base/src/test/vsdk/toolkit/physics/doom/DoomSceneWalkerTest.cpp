@@ -204,6 +204,6 @@ TEST_F(DoomSceneWalkerTest, GoesThroughTheWallsWithASectorBehindAndNotThroughThe
     EXPECT_EQ(0, closed.getMotion().getBody().getZ());
     EXPECT_GT(step.getEyePosition().x(), 900.0);
     EXPECT_LE(step.getEyePosition().x(), 1024.0 - 16.0);
-    EXPECT_EQ(64 * FRACUNIT, step.getMotion().getBody().getZ());
+    EXPECT_EQ(64 * FixedPointDefs::FRACUNIT, step.getMotion().getBody().getZ());
     EXPECT_DOUBLE_EQ(64.0 + 41.0, step.getEyePosition().z());
 }

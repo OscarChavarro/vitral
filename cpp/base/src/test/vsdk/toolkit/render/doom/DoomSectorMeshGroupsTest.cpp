@@ -72,7 +72,7 @@ TEST_F(DoomSectorMeshGroupsTest, AnUpdateGivesTheSectorsThatChangedOnce)
 
     // Action
     const bool before = groups.update(state, unchanged);
-    state.setCeilingZ(3, 64 * FRACUNIT);
+    state.setCeilingZ(3, 64 * FixedPointDefs::FRACUNIT);
     const bool moved = groups.update(state, changed);
     const bool twice = groups.update(state, again);
 
@@ -96,7 +96,7 @@ TEST_F(DoomSectorMeshGroupsTest, ASectorThatChangesWithoutAGroupGetsOne)
     java::ArrayList<int> changed;
 
     // Action
-    state.setFloorZ(2, 8 * FRACUNIT);
+    state.setFloorZ(2, 8 * FixedPointDefs::FRACUNIT);
     const bool regrouped = groups.update(state, changed);
 
     // Assert

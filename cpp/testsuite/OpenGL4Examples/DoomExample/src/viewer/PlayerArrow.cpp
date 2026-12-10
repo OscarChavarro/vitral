@@ -99,7 +99,7 @@ and the sides that face the camera; the others are darker
 void PlayerArrow::draw(Camera *camera, const DoomPlayerMotion &player)
 {
     const DoomBody &body = player.getBody();
-    const double unit = static_cast<double>(FRACUNIT);
+    const double unit = static_cast<double>(FixedPointDefs::FRACUNIT);
     const double angle = static_cast<double>(body.getAngle()) * 2.0 * std::acos(-1.0) / 4294967296.0;
     Matrix4x4d translation;
     Matrix4x4d rotation;
