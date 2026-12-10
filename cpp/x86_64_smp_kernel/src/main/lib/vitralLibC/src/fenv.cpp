@@ -2,7 +2,10 @@
 
 namespace {
 const unsigned short X87_ROUNDING_MASK = 0xc00;
+#if defined(__SSE__)
+// From the x87 rounding bits (10-11) to the MXCSR ones (13-14)
 const unsigned int SSE_ROUNDING_SHIFT = 3;
+#endif
 }
 
 extern "C" int

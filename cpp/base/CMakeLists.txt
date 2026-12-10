@@ -956,6 +956,7 @@ if(VITRAL_BUILD_TESTS)
   add_executable(vitral_base_tests
     src/test/vsdk/toolkit/common/linealAlgebra/Bounds2DiTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/ComplexTest.cpp
+    src/test/vsdk/toolkit/common/memoryManagement/HeapArrayAllocatorTest.cpp
     src/test/vsdk/toolkit/environment/background/CubemapBackgroundTest.cpp
     src/test/java/io/BufferedReaderTest.cpp
     src/test/java/io/ByteArrayStreamsTest.cpp
