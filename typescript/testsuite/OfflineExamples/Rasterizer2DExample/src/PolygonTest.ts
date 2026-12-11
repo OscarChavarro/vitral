@@ -6,14 +6,13 @@ import { RGBImageUncompressed, RGBPixel } from "@vitral/base";
 import { Polygon2D } from "@vitral/base";
 import { Rasterizer2D } from "@vitral/base";
 import { ImagePersistence } from "@vitral/fs";
-import { DEFAULT_OUTPUT_HEIGHT, DEFAULT_OUTPUT_WIDTH, positiveArgument } from "./Rasterizer2DExampleSettings.js";
 
 export class PolygonTest {
-    public static main(args: string[]): void {
-        const outputFileName: string =
-            args !== null && args.length > 0 && args[0] !== undefined && args[0].trim().length > 0
-                ? args[0]
-                : "output2.png";
+    /**
+    Draws the image and writes it to `outputFileName`.
+    @return the exit code of the program
+    */
+    public static run(outputFileName: string, outputWidth: number, outputHeight: number): number {
         //-----------------------------------------------------------------
         let img: RGBImageUncompressed | null = null;
         const fillcolor: RGBPixel = new RGBPixel();
@@ -28,8 +27,6 @@ export class PolygonTest {
         bordercolor.b = 0;
 
         img = new RGBImageUncompressed();
-        const outputWidth = positiveArgument(args, 1, DEFAULT_OUTPUT_WIDTH);
-        const outputHeight = positiveArgument(args, 2, DEFAULT_OUTPUT_HEIGHT);
         img.init(outputWidth, outputHeight);
         //img.createTestPattern();
 
@@ -62,7 +59,6 @@ export class PolygonTest {
         //-----------------------------------------------------------------
         ImagePersistence.exportPNG(new File(outputFileName), img);
         console.log('Resulting image has been written to "' + outputFileName + '"');
+        return 0;
     }
 }
-
-PolygonTest.main(process.argv.slice(2));

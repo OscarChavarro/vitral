@@ -282,22 +282,98 @@ option names and the same initial values, and produce the same help and
 configuration texts byte for byte, checked against the goldens of
 `etc/commandLineOptions`.
 
-- **Java:**
-  - Java 17.
-  - Diagnostics instead of exceptions, as in C++.
-  - The AWT/JOGL adapter sets bounds, title and iconified state.
-  - `-display` is reported as not supported, because AWT reads `DISPLAY`
-    when the JVM starts.
-- **TypeScript:**
-  - Only Node programs take a command line.
-  - Browser programs have no command line; their URL parameters are not
-    part of this package.
-- **Turbo C++:**
-  - The C++98 subset of `turboc/README.md`, with 8.3 file names through
-    `turboc/mappings.csv`.
-  - Identifiers of at most 31 significant characters.
-  - DOS BGI programs are full screen and keep their mode option.
-  - An option the port cannot offer is not registered, so it is reported as
-    unknown (for example `--threads` under DOS).
+An option a port cannot run (threads, an OpenGL viewer, sockets, a C
+locale) is not registered there, so it is an unknown option (exit 2), never
+a silently ignored one.
 
-Each port records its own details in this section when it is migrated.
+### Java
+
+- **Language:** Java 17. Errors are diagnostics, not exceptions, as in C++.
+- **Out parameters** become one-element arrays:
+  `CommandLineParser.reportOutcome(parser, result, int[] exitCode)`,
+  `WindowGeometry.parse(String, WindowGeometry[])` and the value parsers of
+  `CommandLineValueParser`.
+- **Parsing:**
+  - `parse(String[] args)` takes the arguments of `main`, without the
+    program name.
+  - `parse(int argc, String[] argv)` skips `argv[0]`.
+  - `writeRemainingArguments` returns a new array, because Java cannot write
+    back into `argv`.
+- **Getter names:** Java methods are virtual, so a group subclass must not
+  reuse a getter name of `CommandLineOptionGroup` (`getTitle`, `getName`...).
+  `WindowSystemOptions` names its window title getter `getWindowTitle()` for
+  that reason.
+- **Choices and constants:**
+  - Choice tables are `CommandLineChoice[]` arrays, with no count, whose
+    values are enum ordinals.
+  - Constants are private, with static getters.
+- **Values:** `Vector2DdOption`, `Vector3DdOption` and `ColorRgbOption` return
+  copies or immutable values. Numbers print through `Double.toString`
+  (`1.0E-5`), which matches the goldens.
+- **Help columns:** widths count characters where C++ counts bytes, so they
+  differ only for non-ASCII text.
+- **Window adapter:** `AwtSystem.applyWindowSystemOptions(Frame, options)`
+  (`java/awt`) sets size, place, title and iconified state. `-display` is
+  warned about and ignored, because AWT reads `DISPLAY` when the JVM starts.
+  An AWT frame size includes its decorations, where GLUT gives the client
+  size.
+- **Run scripts:** the Gradle run scripts pass the arguments joined with `|`
+  (`-PrunArgs`), and RenderPark passes them as one `--args` string split at
+  blanks, so a value cannot contain blanks.
+
+### TypeScript
+
+- **Scope:** only Node programs take a command line. Browser programs have
+  none, and their URL parameters are not part of this package. No
+  TypeScript program has a window and a command line, so the window classes
+  are not ported.
+- **Signatures:**
+  - `CommandLineChoice` is a class with getters.
+  - `ChoiceOption` and `ChoiceListOption` take an array, with no count.
+  - `ColorRgbOption` has one constructor with an optional default value.
+  - `LongOption` holds a `bigint`.
+  - `CommandLineValueParser` returns the value, or `null`, in place of out
+    parameters.
+- **Parsing:**
+  - `parse(args)` takes the arguments without the program name.
+  - `parseArgv(argv)` takes them with it.
+  - `writeRemainingArguments` rewrites the array in place.
+- **Ending the program:** `CommandLineParser.reportOutcome(parser, result)`
+  returns the exit code, or `null` when the program goes on. A Node program
+  then ends with `process.exit(code)`.
+- **Field names:** private fields of a subclass collide at run time with
+  fields of the same name in the framework. A group or option subclass must
+  not declare fields named `name`, `title`, `options`,
+  `requirementSelector`, `requirementValue`, `shortName`, `valueCount`,
+  `valueNames`, `description`, `given`, `present`, `toolkitNative`,
+  `passedToToolkit` or `required`.
+- **Imports:** programs import the framework by its deep path
+  (`@vitral/base/vsdk/toolkit/common/commandLineOptions/...`). It is not in
+  the `index.ts` barrel of the base.
+- **Output and numbers:**
+  - The framework prints through `java/lang/_PlatformConsole` and sets
+    properties through `_PlatformProperties`.
+  - `StringBuilder.append` takes no numbers: append them as strings.
+- **Workers:** RenderPark's workers do not parse `argv`. They receive the
+  resolved values.
+
+### Turbo C++
+
+- **Language:** the C++98 subset of `turboc/README.md`: `BOOLEAN`
+  values, anonymous enum constants, no namespaces and C casts.
+- **Names:**
+  - Identifiers and include guards have at most 31 significant characters;
+    for example, the guard is `__COMMAND_LINE_STANDARD_OPTS__`.
+  - The 8.3 file names are listed in `turboc/scripts/mappings_83.csv`.
+- **Messages:** with no `String::format`, they are concatenated, with the
+  same text.
+- **Integers:** `int` has 16 bits under DOS, so a value that needs more bits
+  is a `LongOption`.
+- **DOS programs:** they have no window system options. The BGI and VGA
+  programs are full screen and take `--video-mode NAME`.
+- **X11 programs:** the window system options apply to the GLUT and Xt
+  programs, through `GlutSystem::initialize`/`createWindow` and
+  `XtSystem::passWindowSystemOptions`.
+- **RenderPark:** `--threads`, the `parallel-jacobi` choice and
+  `--visual-debugger` are not registered. The port keeps an extra
+  `--scene-acceleration legacy` choice, for its own voxel grid.

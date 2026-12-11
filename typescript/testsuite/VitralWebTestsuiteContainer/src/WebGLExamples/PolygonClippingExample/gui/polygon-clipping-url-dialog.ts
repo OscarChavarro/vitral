@@ -23,8 +23,8 @@ export interface PolygonClippingSelection {
  * `"../../../../etc/polygons/"`, relative to the program's working directory,
  * and `PolygonClippingFixtures` hard-codes the forty-three pairs of file names
  * read from it. The program has no file selector of its own:
- * `options.CommandLineOptions` is read only by the offline path, and the
- * interactive `main` never reaches it.
+ * none of its options (`options.PolygonClippingExampleOptions`) is a file
+ * it reads.
  *
  * A browser has no `etc` directory beside the program, so what is asked for is
  * the URL that directory is served from, reached by right-clicking

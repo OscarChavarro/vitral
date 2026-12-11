@@ -6,5 +6,5 @@ rm -f output.ppm output.bmp
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$script_dir"
-time node --max-old-space-size=300 "$script_dir/dist/RaytracerSimple.js" "$@" nosave
+time node --max-old-space-size=300 "$script_dir/dist/RaytracerSimple.js" "$@" --no-save
 cd ..

@@ -14,6 +14,8 @@ import { EnvironmentPersistence } from "@vitral/fs"; // Persistence elements
 import { ImagePersistence } from "@vitral/fs";
 import { WireframeRenderer } from "@vitral/base"; // Processing elements
 import { Rasterizer2D } from "@vitral/base";
+import { CommandLineParser } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineParser";
+import { WireframeOfflineOptions } from "./WireframeOfflineOptions.js";
 
 /**
 This example program is the most fundamental computer graphics example in
@@ -77,7 +79,7 @@ export class WireframeOfflineExample {
         this.scene.addBody(b);
     }
 
-    public rasterOutput(lineSet: Calligraphic2DBuffer): void {
+    public rasterOutput(lineSet: Calligraphic2DBuffer, outputFile: string): void {
         let outputImageRasterViewport: RGBImageUncompressed;
 
         //- (1/2) line rasterization in to output image -------------------
@@ -92,7 +94,7 @@ export class WireframeOfflineExample {
         lineSet.init(); // leaves buffer ready for next frame
 
         //- (2/2) Image result transfer to output file --------------------
-        ImagePersistence.exportPNG(new File("output.png"), outputImageRasterViewport);
+        ImagePersistence.exportPNG(new File(outputFile), outputImageRasterViewport);
     }
 
     private static reportLineSetStats(lineSet: Calligraphic2DBuffer): void {
@@ -136,15 +138,25 @@ export class WireframeOfflineExample {
         );
     }
 
-    public static main(_args: string[]): void {
+    public static main(args: string[]): number {
+        const options = new WireframeOfflineOptions();
+        const parser = new CommandLineParser("WireframeOfflineExample", "[options]");
+        options.configure(parser);
+        const result = parser.parse(args);
+        const exitCode = CommandLineParser.reportOutcome(parser, result);
+        if (exitCode !== null) {
+            return exitCode;
+        }
+
         const instance: WireframeOfflineExample = new WireframeOfflineExample();
         let lineSet: Calligraphic2DBuffer;
 
         lineSet = new Calligraphic2DBuffer();
         WireframeRenderer.execute(lineSet, instance.scene.getSimpleBodies(), instance.camera);
         WireframeOfflineExample.reportLineSetStats(lineSet);
-        instance.rasterOutput(lineSet);
+        instance.rasterOutput(lineSet, options.getOutputFile());
+        return 0;
     }
 }
 
-WireframeOfflineExample.main(process.argv.slice(2));
+process.exitCode = WireframeOfflineExample.main(process.argv.slice(2));

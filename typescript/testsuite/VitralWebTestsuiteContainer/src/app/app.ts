@@ -224,8 +224,8 @@ export class App {
   protected readonly meshUrlDialogOpen = signal<boolean>(false);
 
   /**
-   * The dialog also carries what `options.CommandLineOptions` reads from
-   * `-tangibleServer`, plus whether to connect at all; see the dialog for why
+   * The dialog also carries what `options.MeshExampleOptions` reads from
+   * `--tangible-server`, plus whether to connect at all; see the dialog for why
    * that second control exists and why it starts off.
    */
   protected readonly tangibleServiceUrl = signal<string | null>(null);
@@ -266,8 +266,8 @@ export class App {
   protected readonly doomUrlDialogOpen = signal<boolean>(false);
 
   /**
-   * `ShadersExample` names no file on its command line either: its interactive
-   * `main` ignores `options.CommandLineOptions` altogether, and
+   * `ShadersExample` names no file on its command line either: none of its
+   * options (`options.ShadersExampleOptions`) is a file it reads, and
    * `ShadersModel.initializeDefaults` hard-codes the texture, the bump map and
    * the microfacet CSV it reads. All three are named by URL here, with the
    * Java paths as the defaults.
@@ -278,8 +278,9 @@ export class App {
   protected readonly shadersUrlDialogOpen = signal<boolean>(false);
 
   /**
-   * `PolygonClippingExample` names no file on its command line either: its
-   * interactive `main` ignores `options.CommandLineOptions`, and
+   * `PolygonClippingExample` names no file on its command line either: none
+   * of its options (`options.PolygonClippingExampleOptions`) is a file it
+   * reads, and
    * `PolygonClippingModelingTools.POLYGONS_PATH` hard-codes the directory its
    * forty-three compiled-in fixtures are read from. That directory is named by
    * URL here, with the Java path as the default.

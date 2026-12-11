@@ -59,9 +59,10 @@ import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
  * carrying the selection, the model, the switches, the vertex and face ids and
  * the build error.
  *
- * `main`'s command line, its `polySolidModel` property and its offline,
- * screenshot, motif-sweep and Appel-dump paths are not ported, nor are
- * `options.CommandLineOptions` and `render.Jogl4HeadlessRenderer`: they are the
+ * `main`'s command line and its offline, output, motif-sweep and
+ * Appel-dump paths are not ported, nor are
+ * `options.PolyhedralBoundedSolidExampleOptions` and
+ * `render.Jogl4HeadlessRenderer`: they are the
  * batch path, and a module inside the container is the interactive program,
  * which `main` enters when the command line asks for nothing else.
  * `render.Jogl4HudOperandsRenderer` is not ported either: nothing in the Java

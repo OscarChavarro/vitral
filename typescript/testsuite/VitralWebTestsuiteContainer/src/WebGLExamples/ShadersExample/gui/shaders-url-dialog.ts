@@ -25,15 +25,14 @@ export interface ShadersSelection {
  * `../../../../etc/bumpmaps/earth.bw` and
  * `../../../../etc/materials/microFacetMAterials.csv` — and
  * `SoftwareRaycaster.loadBumpNormalMap` names the second one again. The
- * program has no file selector of its own: `options.CommandLineOptions` is
- * read only by the offline path, and the interactive `main` ignores it
- * entirely.
+ * program has no file selector of its own: none of its options
+ * (`options.ShadersExampleOptions`) is a file it reads.
  *
  * A browser has no `etc` directory beside the program, and the three resources
  * are URLs served from `public/etc`. Those URLs are what this dialog asks for,
  * reached by right-clicking `ShadersExample` in the explorer tree, and its
- * defaults are the three the Java program names. The offline switches of
- * `CommandLineOptions` have no counterpart here, since the module is the
+ * defaults are the three the Java program names. The offline options of
+ * `ShadersExampleOptions` have no counterpart here, since the module is the
  * interactive program; the same settings are reachable from the keyboard,
  * which is where the Java program puts them too.
  */

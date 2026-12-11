@@ -34,7 +34,7 @@ export interface MeshSelection {
  * that same null.
  *
  * The second section is the browser's place for what
- * `options.CommandLineOptions` reads from `-tangibleServer`: a page has no
+ * `options.MeshExampleOptions` reads from `--tangible-server`: a page has no
  * command line, and this dialog is where the Java program's startup arguments
  * can be given. It adds one control Java has no counterpart for, the connect
  * checkbox. Java's `main` always builds a `TangibleInterfaceNetworkClient` and

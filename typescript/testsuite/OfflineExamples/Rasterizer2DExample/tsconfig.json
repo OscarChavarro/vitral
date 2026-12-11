@@ -16,5 +16,5 @@
         "types": ["node"]
     },
     "references": [{ "path": "../../../base" }, { "path": "../../../fs" }],
-    "files": ["src/LineTest.ts", "src/PolygonTest.ts", "src/SmoothPolygonTest.ts"]
+    "files": ["src/Rasterizer2DExample.ts"]
 }

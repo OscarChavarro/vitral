@@ -41,7 +41,7 @@ import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
  *
  * Java's `main` builds the model, parses a command line and, when that command
  * line asked for the offline mode, renders one frame to `output.png` and
- * returns without opening a window. Neither `options.CommandLineOptions` nor
+ * returns without opening a window. Neither `options.PolygonClippingExampleOptions` nor
  * `render.JoglPolygonClippingOfflineRenderer` is ported: they are the batch
  * path, and a module inside the container is the interactive program. Every
  * setting they carry is reachable from the keyboard, which is where the Java

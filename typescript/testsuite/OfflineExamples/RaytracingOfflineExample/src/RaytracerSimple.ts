@@ -29,15 +29,16 @@ import type { WorkerTransferValue } from "@vitral/base";
 import { NodeWorkerExecutor } from "@vitral/fs";
 import { ReaderMitScene } from "@vitral/fs";
 
-import { CommandOptionsProcessor } from "./CommandOptionsProcessor.js";
+import { CommandLineParser } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineParser";
+
 import { ImageExporter } from "./ImageExporter.js";
+import { RaytracingOfflineOptions } from "./RaytracingOfflineOptions.js";
 
 export class RaytracerSimple {
     private static readonly SCENE_SAMPLES_PATH = "../../../../etc/geometry/mitscenes/";
     private static readonly ELAPSED_TIME_DECIMALS = 3;
     private static readonly EXIT_CODE_READ_ERROR = -1;
     private static readonly EXIT_CODE_IMAGE_ERROR = 1;
-    private static readonly EXIT_CODE_ARGUMENT_ERROR = 2;
     /** Strict mode of the scene transfer: arrays from this size must be shared */
     private static readonly SHARED_ARRAYS_FROM_BYTES = 64 * 1024;
 
@@ -217,14 +218,17 @@ export class RaytracerSimple {
     }
 
     public static async main(args: string[]): Promise<void> {
-        const instance: RaytracerSimple = new RaytracerSimple();
-        const options: CommandOptionsProcessor = CommandOptionsProcessor.process(args);
-        if (options.shouldShowHelp()) {
-            CommandOptionsProcessor.printUsage();
-            if (args.length > 0) {
-                process.exit(RaytracerSimple.EXIT_CODE_ARGUMENT_ERROR);
-            }
+        const options: RaytracingOfflineOptions = new RaytracingOfflineOptions();
+        const parser: CommandLineParser = new CommandLineParser("RaytracingOfflineExample", "[options] [SCENE.ray]");
+        options.configure(parser);
+        const result = parser.parse(args);
+        const exitCode = CommandLineParser.reportOutcome(parser, result);
+        if (exitCode !== null) {
+            process.exit(exitCode);
         }
+        options.takeOperands(result);
+
+        const instance: RaytracerSimple = new RaytracerSimple();
         if (options.shouldPrintStatistics()) {
             RaytraceStatistics.setEnabled(true);
         }

@@ -7,4 +7,4 @@ typescript_dir=$(CDPATH= cd -- "$script_dir/../../.." && pwd)
 npm --prefix "$typescript_dir" run build
 npm --prefix "$script_dir" run build
 
-exec node "$script_dir/dist/SmoothPolygonTest.js" "${@:-output3.png}"
+exec node "$script_dir/dist/Rasterizer2DExample.js" --mode smooth --output output3.png "$@"

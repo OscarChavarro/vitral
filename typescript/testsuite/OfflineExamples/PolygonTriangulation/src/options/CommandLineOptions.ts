@@ -5,7 +5,7 @@ import type { Polygon2D } from "@vitral/base";
 import { PolygonModel } from "../model/PolygonModel.js";
 
 /**
-Immutable options chosen by the user. `CommandLineParser` creates them.
+Immutable options chosen by the user. `PolygonTriangulationOptions` creates them.
 */
 export class CommandLineOptions {
     private readonly inputFileName: string;
@@ -16,7 +16,6 @@ export class CommandLineOptions {
     private readonly algorithmName: string;
     private readonly edgeLength: number;
     private readonly triangleCount: number;
-    private readonly showHelp: boolean;
 
     public constructor(
         inputFileName: string,
@@ -27,7 +26,6 @@ export class CommandLineOptions {
         algorithmName: string,
         edgeLength: number,
         triangleCount: number,
-        showHelp: boolean,
     ) {
         this.inputFileName = inputFileName;
         this.outputFileName = outputFileName;
@@ -37,7 +35,6 @@ export class CommandLineOptions {
         this.algorithmName = algorithmName;
         this.edgeLength = edgeLength;
         this.triangleCount = triangleCount;
-        this.showHelp = showHelp;
     }
 
     public toPolygonModel(polygon2D: Polygon2D): PolygonModel {
@@ -78,9 +75,5 @@ export class CommandLineOptions {
 
     public getTriangleCount(): number {
         return this.triangleCount;
-    }
-
-    public shouldShowHelp(): boolean {
-        return this.showHelp;
     }
 }

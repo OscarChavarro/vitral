@@ -9,23 +9,33 @@ import {
     type PolygonTriangulator,
     RefinedTriangulator,
 } from "@vitral/base";
+import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
 
 /**
 Triangulation methods that the user can choose, by name.
 */
 export class TriangulatorFactory {
-    public static readonly DEFAULT_NAME: string = "optimized";
+    private static readonly METHODS: readonly CommandLineChoice[] = [
+        new CommandLineChoice("monotone", 0, "Seidel's monotone decomposition"),
+        new CommandLineChoice("earclipping", 1, "Bridges to the holes, and then ear clipping"),
+        new CommandLineChoice("delaunay", 2, "Constrained Delaunay triangulation"),
+        new CommandLineChoice("conforming", 3, "Splits boundary edges until all triangles are Delaunay"),
+        new CommandLineChoice("gabriel", 4, "Splits boundary edges until their diametral circles are empty"),
+        new CommandLineChoice("refined", 5, "Splits boundary edges evenly, then Delaunay refinement"),
+        new CommandLineChoice("optimized", 6, "refined followed by Lloyd smoothing"),
+    ];
+    private static readonly DEFAULT_METHOD = 6;
 
-    public static names(): string[] {
-        const names: string[] = [];
-        names.push("monotone");
-        names.push("earclipping");
-        names.push("delaunay");
-        names.push("conforming");
-        names.push("gabriel");
-        names.push("refined");
-        names.push("optimized");
-        return names;
+    /**
+    The methods, as the choices of the option `--algorithm`
+    */
+    public static getMethods(): readonly CommandLineChoice[] {
+        return TriangulatorFactory.METHODS;
+    }
+
+    /** The value of `optimized` */
+    public static getDefaultMethod(): number {
+        return TriangulatorFactory.DEFAULT_METHOD;
     }
 
     /**

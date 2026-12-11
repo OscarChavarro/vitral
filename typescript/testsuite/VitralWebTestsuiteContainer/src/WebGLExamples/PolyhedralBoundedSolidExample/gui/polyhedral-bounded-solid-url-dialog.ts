@@ -23,8 +23,8 @@ export interface PolyhedralBoundedSolidSelection {
  * directory — `../../../../etc/solids/kurlanderBowl.step`, which the default
  * `STEP_IMPORT` model imports, and `../../../../etc/fonts/cyrvetic.ttf`, whose
  * `A` the `FONT_BLOCK` model extrudes. The interactive program has no file
- * selector of its own: `options.CommandLineOptions` and the
- * `polySolidModel` system property only feed the offline and scripted paths.
+ * selector of its own: none of its options
+ * (`options.PolyhedralBoundedSolidExampleOptions`) is a file it reads.
  *
  * A browser has no `etc` directory beside the program, so the two files are
  * named by URL, reached by right-clicking `PolyhedralBoundedSolidExample` in

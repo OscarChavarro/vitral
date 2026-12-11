@@ -1,5 +1,6 @@
 import { IOException } from "../../../../../java/io/IOException.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import { HashMap } from "../../../../../java/util/HashMap.js";
 import type { DoomMap } from "../../../environment/geometry/doom/DoomMap.js";
 import { DoomMapMedia } from "../../../media/doom/DoomMapMedia.js";
 import { DoomPicture } from "../../../media/doom/DoomPicture.js";
@@ -114,23 +115,23 @@ export class DoomMapMediaPersistence {
     }
 
     /**
-    The index of the last flat of the name, between the markers of the flats, or -1
+    The index of the last lump of each name, in upper case, between the markers of the flats: the flats of the
+    directory, found in one pass
     */
-    private static findFlat(directory: WadDirectory, name: string): number {
-        let found = -1;
+    public static indexFlats(directory: WadDirectory): HashMap<string, number> {
+        const flats = new HashMap<string, number>();
         let inside = false;
-        const wanted = name.toUpperCase();
         for (let i = 0; i < directory.getLumpCount(); i++) {
             const lumpName = directory.getLump(i).getName().toUpperCase();
             if (lumpName === "F_START" || lumpName === "FF_START") {
                 inside = true;
             } else if (lumpName === "F_END" || lumpName === "FF_END") {
                 inside = false;
-            } else if (inside && lumpName === wanted) {
-                found = i;
+            } else if (inside) {
+                flats.put(lumpName, i);
             }
         }
-        return found;
+        return flats;
     }
 
     /**
@@ -176,9 +177,10 @@ export class DoomMapMediaPersistence {
             }
         }
         flatNames = drawnFlatNames;
+        const flatIndex = DoomMapMediaPersistence.indexFlats(directory);
         const flats = new ArrayList<DoomPicture>();
         for (let i = 0; i < flatNames.size(); i++) {
-            const lump = DoomMapMediaPersistence.findFlat(directory, flatNames.get(i));
+            const lump = flatIndex.getOrDefault(flatNames.get(i).toUpperCase(), -1);
             if (lump < 0) {
                 flats.add(new DoomPicture());
                 continue;

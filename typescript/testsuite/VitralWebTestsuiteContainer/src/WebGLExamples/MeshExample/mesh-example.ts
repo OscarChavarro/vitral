@@ -52,7 +52,7 @@ import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
  *     right-clicking `MeshExample` in the explorer tree. The URL arrives here
  *     as the `meshUrl` input, and re-entering it reloads the scene, which is
  *     what re-running the Java program with another file does.
- *   - `options.CommandLineOptions` carries `-tangibleServer`; a page has no
+ *   - `options.MeshExampleOptions` carries `--tangible-server`; a page has no
  *     command line, so that argument is asked for in the same dialog, next to
  *     a checkbox saying whether to open the connection at all.
  */
@@ -70,7 +70,7 @@ export class MeshExample implements OnChanges, OnDestroy {
   meshUrl: string | null = null;
 
   /**
-   * What `options.CommandLineOptions` takes from `-tangibleServer`. A blank
+   * What `options.MeshExampleOptions` takes from `--tangible-server`. A blank
    * value leaves `MeshModel` its own default, as Java's setter does.
    */
   @Input()
@@ -190,7 +190,7 @@ export class MeshExample implements OnChanges, OnDestroy {
   }
 
   /**
-   * Java's `main` sets the service URL from `-tangibleServer`, prints it,
+   * Java's `main` sets the service URL from `--tangible-server`, prints it,
    * builds the client, adds the techniques as its listener and calls `run()`,
    * once and unconditionally. Here the same steps run whenever the user's
    * selection changes, because the explorer dialog can be reopened on a live

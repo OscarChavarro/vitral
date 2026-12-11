@@ -9,6 +9,7 @@ import {
     type PolygonTriangulator,
     RGBImageUncompressed,
 } from "@vitral/base";
+import { CommandLineParser } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineParser";
 
 // Application classes
 import { ErrorReporter } from "./ErrorReporter.js";
@@ -17,7 +18,7 @@ import { PolygonReader } from "./io/PolygonReader.js";
 import { TriangulationPrinter } from "./io/TriangulationPrinter.js";
 import type { PolygonModel } from "./model/PolygonModel.js";
 import type { CommandLineOptions } from "./options/CommandLineOptions.js";
-import { CommandLineParser } from "./options/CommandLineParser.js";
+import { PolygonTriangulationOptions } from "./options/PolygonTriangulationOptions.js";
 import { TriangulatorFactory } from "./options/TriangulatorFactory.js";
 import { TriangulationImageRenderer } from "./render/TriangulationImageRenderer.js";
 
@@ -59,25 +60,16 @@ export class PolygonTriangulation {
 
     /** Returns the exit code of the program. */
     public static main(args: readonly string[]): number {
-        let options: CommandLineOptions;
-        try {
-            options = CommandLineParser.parse(args);
-        } catch (exception) {
-            Logger.reportMessageWithException(
-                null,
-                Logger.ERROR,
-                "main",
-                "invalid command line argument",
-                exception as Error,
-            );
-            CommandLineParser.printUsage();
-            return 1;
+        const commandLine = new PolygonTriangulationOptions();
+        const parser = new CommandLineParser("PolygonTriangulation", "[options] [INPUT.polygon]");
+        commandLine.configure(parser);
+        const result = parser.parse(args);
+        const exitCode = CommandLineParser.reportOutcome(parser, result);
+        if (exitCode !== null) {
+            return exitCode;
         }
 
-        if (options.shouldShowHelp()) {
-            CommandLineParser.printUsage();
-            return 0;
-        }
+        const options: CommandLineOptions = commandLine.toCommandLineOptions(result);
         try {
             PolygonTriangulation.triangulatePolygon(options);
         } catch (exception) {
