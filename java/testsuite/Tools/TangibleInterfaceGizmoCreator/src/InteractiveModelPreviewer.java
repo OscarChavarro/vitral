@@ -32,6 +32,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.CameraControllerOrbiter;
 import vsdk.toolkit.gui.KeyEvent;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.io.geometry.stl.StlWriter;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 
@@ -40,7 +41,9 @@ public class InteractiveModelPreviewer extends JFrame implements
 {
     private static final String WINDOW_TITLE =
         "VITRAL concept test - Tangible Interface Gizmo Creator";
-    private static final Dimension DEFAULT_WINDOW_SIZE = new Dimension(1024, 768);
+    private static final int DEFAULT_WINDOW_WIDTH = 1024;
+    private static final int DEFAULT_WINDOW_HEIGHT = 768;
+    private static final Dimension DEFAULT_WINDOW_SIZE = new Dimension(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT);
     private static final double STL_EXPORT_SCALE_FACTOR = 100;
 
     private final TangibleInterfaceGizmosModel model;
@@ -48,20 +51,32 @@ public class InteractiveModelPreviewer extends JFrame implements
     private final DebuggerMouseInteractionTechniques mouseInteractionTechniques;
     private final Jogl4DebuggerRenderer joglDebuggerRenderer;
     private boolean shutdownRequested;
+    // Applied to the first window only
+    private final WindowSystemOptions windowOptions;
 
-    public InteractiveModelPreviewer(TangibleInterfaceGizmosModel model)
+    public InteractiveModelPreviewer(TangibleInterfaceGizmosModel model, WindowSystemOptions windowOptions)
     {
         this.model = model;
+        this.windowOptions = windowOptions;
         this.keyboardInteractionTechniques = new DebuggerKeyboardInteractionTechniques();
         this.mouseInteractionTechniques = new DebuggerMouseInteractionTechniques();
         this.joglDebuggerRenderer = new Jogl4DebuggerRenderer(model);
         this.shutdownRequested = false;
     }
 
-    public static void launch(TangibleInterfaceGizmosModel model)
+    /**
+    @return the window system options of the program, with the default size
+    and title of its window
+    */
+    public static WindowSystemOptions createWindowSystemOptions()
+    {
+        return new WindowSystemOptions(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT, WINDOW_TITLE, false);
+    }
+
+    public static void launch(TangibleInterfaceGizmosModel model, WindowSystemOptions windowOptions)
     {
         Jogl4Renderer.verifyOpenGLAvailability();
-        InteractiveModelPreviewer instance = new InteractiveModelPreviewer(model);
+        InteractiveModelPreviewer instance = new InteractiveModelPreviewer(model, windowOptions);
         instance.exportCurrentModelStl();
         instance.createMainWindow(false);
     }
@@ -309,7 +324,7 @@ public class InteractiveModelPreviewer extends JFrame implements
 
     private void createMainWindow(boolean fullScreenMode)
     {
-        JFrame frame = new JFrame(WINDOW_TITLE);
+        JFrame frame = new JFrame(windowOptions.getWindowTitle());
         model.setMainFrame(frame);
 
         GLCanvas canvas = createGUI();
@@ -356,6 +371,7 @@ public class InteractiveModelPreviewer extends JFrame implements
             }
             else {
                 frame.setSize(DEFAULT_WINDOW_SIZE);
+                AwtSystem.applyWindowSystemOptions(frame, windowOptions);
             }
             frame.setVisible(true);
         }

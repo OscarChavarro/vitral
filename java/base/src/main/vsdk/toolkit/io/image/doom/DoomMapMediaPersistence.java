@@ -2,6 +2,7 @@ package vsdk.toolkit.io.image.doom;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
@@ -116,11 +117,12 @@ public final class DoomMapMediaPersistence
     }
 
     /**
-    The index of the last flat of the name, between the markers of the flats, or -1
+    The index of the last lump of each name, in upper case, between the markers of the flats: the flats of the
+    directory, found in one pass
     */
-    private static int findFlat(WadDirectory directory, String name)
+    public static HashMap<String, Integer> indexFlats(WadDirectory directory)
     {
-        int found = -1;
+        HashMap<String, Integer> flats = new HashMap<String, Integer>();
         boolean inside = false;
         for ( int i = 0; i < directory.getLumpCount(); i++ ) {
             final String lumpName = directory.getLump(i).getName();
@@ -130,11 +132,11 @@ public final class DoomMapMediaPersistence
             else if ( lumpName.equalsIgnoreCase("F_END") || lumpName.equalsIgnoreCase("FF_END") ) {
                 inside = false;
             }
-            else if ( inside && lumpName.equalsIgnoreCase(name) ) {
-                found = i;
+            else if ( inside ) {
+                flats.put(lumpName.toUpperCase(), i);
             }
         }
-        return found;
+        return flats;
     }
 
     /**
@@ -185,9 +187,10 @@ public final class DoomMapMediaPersistence
             }
         }
         flatNames = drawnFlatNames;
+        final HashMap<String, Integer> flatIndex = indexFlats(directory);
         ArrayList<DoomPicture> flats = new ArrayList<DoomPicture>();
         for ( int i = 0; i < flatNames.size(); i++ ) {
-            final int lump = findFlat(directory, flatNames.get(i));
+            final int lump = flatIndex.getOrDefault(flatNames.get(i).toUpperCase(), -1);
             if ( lump < 0 ) {
                 flats.add(new DoomPicture());
                 continue;

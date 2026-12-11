@@ -2,7 +2,7 @@ import java.io.File;
 
 import model.ShaderOperationMode;
 import model.ShadersModel;
-import options.CommandLineOptions;
+import options.ShadersExampleOptions;
 import render.OpenGlOfflineSphereRenderer;
 import render.SoftwareRaycaster;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
@@ -18,22 +18,12 @@ public final class OfflineControl
     {
     }
 
-    public static void run(CommandLineOptions options)
+    public static void run(ShadersExampleOptions options)
     {
         ShadersModel model = ShadersModel.createDefault();
         model.setShowHud(false);
         model.updateSoftwareViewportAndCamera(options.getWidth(), options.getHeight());
-        applyRenderFeatureOverrides(model, options);
-
-        if ( options.getRotationDegrees() != null ) {
-            model.setSphereRotationAngleRadians(
-                Math.toRadians(options.getRotationDegrees()));
-        }
-        if ( options.getLightRotationDegrees() != null ) {
-            applyOfflineLightRotation(
-                model,
-                Math.toRadians(options.getLightRotationDegrees().doubleValue()));
-        }
+        applyModelOptions(model, options);
 
         Matrix4x4d modelRotation = new Matrix4x4d().axisRotation(
             model.getSphereRotationAngleRadians(),
@@ -56,7 +46,7 @@ public final class OfflineControl
                 options.getHeight());
         }
 
-        File outputFile = new File(options.getOfflineOutputPath());
+        File outputFile = new File(options.getOutputFile());
         File parent = outputFile.getParentFile();
         if ( parent != null && !parent.exists() ) {
             parent.mkdirs();
@@ -65,7 +55,7 @@ public final class OfflineControl
         System.out.println("Offline render exported: " + outputFile.getAbsolutePath());
     }
 
-    private static void applyOfflineLightRotation(
+    private static void applyLightRotation(
         ShadersModel model,
         double lightRotationRadians)
     {
@@ -78,30 +68,35 @@ public final class OfflineControl
         model.getLight().setPosition(rotation.multiply(baseLightPosition));
     }
 
-    private static void applyRenderFeatureOverrides(
+    /**
+    Gives to the model the settings of the options that were given, for the
+    offline image and for the window (the rendering method and the heads-up
+    display are set by each one)
+    */
+    public static void applyModelOptions(
         ShadersModel model,
-        CommandLineOptions options)
+        ShadersExampleOptions options)
     {
-        if ( options.getWithTexture() != null ) {
-            model.getQuality().setTexture(options.getWithTexture().booleanValue());
+        if ( options.isFeatureGiven(ShadersExampleOptions.Feature.TEXTURE) ) {
+            model.getQuality().setTexture(options.isFeatureEnabled(ShadersExampleOptions.Feature.TEXTURE));
         }
-        if ( options.getWithBumpMap() != null ) {
-            model.getQuality().setBumpMap(options.getWithBumpMap().booleanValue());
+        if ( options.isFeatureGiven(ShadersExampleOptions.Feature.BUMP_MAP) ) {
+            model.getQuality().setBumpMap(options.isFeatureEnabled(ShadersExampleOptions.Feature.BUMP_MAP));
         }
-        if ( options.getShadingType() != null ) {
-            model.getQuality().setShadingType(options.getShadingType().intValue());
+        if ( options.isShadingTypeGiven() ) {
+            model.getQuality().setShadingType(options.getShadingType());
         }
-        if ( options.getMeridians() != null ) {
-            model.setSphereMeridians(options.getMeridians().intValue());
+        if ( options.isMeridiansGiven() ) {
+            model.setSphereMeridians(options.getMeridians());
         }
-        if ( options.getParallels() != null ) {
-            model.setSphereParallels(options.getParallels().intValue());
+        if ( options.isParallelsGiven() ) {
+            model.setSphereParallels(options.getParallels());
         }
-        if ( options.getGeometry() != null ) {
-            model.selectGeometry(options.getGeometry());
+        if ( options.isShapeGiven() ) {
+            model.selectGeometry(options.getShape());
         }
-        if ( options.getTextureFilter() != null ) {
-            if ( options.getTextureFilter() == CommandLineOptions.TextureFilterOption.NEAREST ) {
+        if ( options.isTextureFilterGiven() ) {
+            if ( options.getTextureFilter() == ShadersExampleOptions.TextureFilterOption.NEAREST ) {
                 Jogl4ImageRenderer.setTextureFilterMode(
                     Jogl4ImageRenderer.TextureFilterMode.NEAREST);
             }
@@ -110,22 +105,16 @@ public final class OfflineControl
                     Jogl4ImageRenderer.TextureFilterMode.LINEAR);
             }
         }
-
-        if ( options.getCpuTextureOffsetUTexels() != null ||
-             options.getCpuTextureOffsetVTexels() != null ) {
-            double cpuTextureOffsetU = -0.5;
-            double cpuTextureOffsetV = -0.5;
-            if ( options.getCpuTextureOffsetUTexels() != null ) {
-                cpuTextureOffsetU = options.getCpuTextureOffsetUTexels().doubleValue();
-            }
-            if ( options.getCpuTextureOffsetVTexels() != null ) {
-                cpuTextureOffsetV = options.getCpuTextureOffsetVTexels().doubleValue();
-            }
+        if ( options.isCpuTextureOffsetGiven() ) {
             CpuTextureSamplingConfig.setTextureOffsetTexels(
-                cpuTextureOffsetU,
-                cpuTextureOffsetV);
+                options.getCpuTextureOffsetUTexels(),
+                options.getCpuTextureOffsetVTexels());
         }
-
-        model.setShowHud(options.getShowHud());
+        if ( options.isRotationGiven() ) {
+            model.setSphereRotationAngleRadians(Math.toRadians(options.getRotationDegrees()));
+        }
+        if ( options.isLightRotationGiven() ) {
+            applyLightRotation(model, Math.toRadians(options.getLightRotationDegrees()));
+        }
     }
 }

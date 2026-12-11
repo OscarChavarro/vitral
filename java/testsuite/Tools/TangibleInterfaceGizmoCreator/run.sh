@@ -1,3 +1,10 @@
 #!/usr/bin/env bash
-gradle --quiet :testsuite:Tools:TangibleInterfaceGizmoCreator:runMain -PrunMainClass=TangibleInterfaceGizmoCreator \
-  -PrunJvmArgs='--add-exports=java.desktop/sun.awt=ALL-UNNAMED|--add-opens=java.desktop/sun.awt=ALL-UNNAMED'
+# The arguments are the options of the program (./run.sh --help lists them)
+RUN_ARGS=""
+for argument in "$@"; do
+  RUN_ARGS="${RUN_ARGS:+${RUN_ARGS}|}${argument}"
+done
+gradle --quiet :testsuite:Tools:TangibleInterfaceGizmoCreator:runMain \
+  -PrunMainClass=TangibleInterfaceGizmoCreator \
+  -PrunJvmArgs='--add-exports=java.desktop/sun.awt=ALL-UNNAMED|--add-opens=java.desktop/sun.awt=ALL-UNNAMED' \
+  ${RUN_ARGS:+-PrunArgs="$RUN_ARGS"}

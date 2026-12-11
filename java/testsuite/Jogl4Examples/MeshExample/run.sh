@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Usage: ./run.sh [options] [FILE]   (./run.sh --help lists the options)
 
 set -euo pipefail
 
@@ -9,10 +10,18 @@ MIN_MEMORY_MIB=3000
 input_file=""
 args=("$@")
 for ((i = 0; i < ${#args[@]}; i++)); do
-    if [ "${args[$i]}" = "-tangibleServer" ]; then
-        i=$((i + 1))
-        continue
-    fi
+    case "${args[$i]}" in
+        --tangible-server|-display|-geometry|-title)
+            i=$((i + 1))
+            continue
+            ;;
+        --)
+            if [ $((i + 1)) -lt ${#args[@]} ]; then
+                input_file="${args[$((i + 1))]}"
+            fi
+            break
+            ;;
+    esac
     if [[ "${args[$i]}" != -* ]]; then
         input_file="${args[$i]}"
         break

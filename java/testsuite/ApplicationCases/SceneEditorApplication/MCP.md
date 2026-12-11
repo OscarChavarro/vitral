@@ -7,17 +7,18 @@ offer the same service, with the same tools and the same results.
 
 ## Starting The Service
 
-The service listens on TCP port `1234` on localhost and prints `Waiting for
-MCP connections on TCP port 1234` when it is ready (a few seconds after the
-start). If the port is already taken (i.e. by another instance of the
-editor), the error is reported in the console and the editor keeps running
-without the service.
+The service starts with the `--automation-service` option, listens on TCP
+port `1234` on localhost (`--automation-port N` chooses another one) and
+prints `Waiting for MCP connections on TCP port 1234` when it is ready (a few
+seconds after the start). If the port is already taken (i.e. by another
+instance of the editor), the error is reported in the console and the editor
+keeps running without the service. `./run.sh --help` lists every option of
+the editor.
 
-In the Java port the service is always started, with no arguments needed (the
-former `-s` argument is still accepted, and ignored):
+In the Java port (AWT GUI and JOGL 4 drawing area):
 
 ```bash
-./run.sh
+./run.sh --automation-service
 ```
 
 `run.sh` runs the `runMain` Gradle task of this module, which already adds the
@@ -28,7 +29,7 @@ In the C++ port (Xt GUI and OpenGL 4 drawing area, in
 `cpp/testsuite/ApplicationCases/SceneEditorApplication`):
 
 ```bash
-./run.sh -s
+./run.sh --automation-service
 ```
 
 It is served by `XtOpenGL4VitralEditorMCP` and

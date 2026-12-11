@@ -3,6 +3,8 @@ import java.io.InputStream;
 import java.io.FileInputStream;
 import java.io.BufferedInputStream;
 
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
@@ -112,9 +114,14 @@ public class LogAnalyzer
 
     public static void main(String args[])
     {
-        if ( args.length == 0 ) {
-            System.err.println("Usage:");
-            System.err.println("    java LogAnalyzer logfile.txt ...");
+        CommandLineParser parser = new CommandLineParser("LogAnalyzer", "[options] LOGFILE...");
+        parser.setDescription("Reads the activity logs LOGFILE... (AQUYNZA/VITRAL standard format) and prints each "
+            + "line with its kind, marking the lines with format failures.");
+        parser.setOperandCount(1, CommandLineParser.getUnlimitedOperands());
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
         }
 
         int i;
@@ -122,9 +129,9 @@ public class LogAnalyzer
         FileInputStream fis;
         BufferedInputStream bis;
 
-        for ( i = 0; i < args.length; i++ ) {
+        for ( i = 0; i < result.getOperandCount(); i++ ) {
             try {
-                fd = new File(args[i]);
+                fd = new File(result.getOperand(i));
                 fis = new FileInputStream(fd);
                 bis = new BufferedInputStream(fis);
                 processFile(bis);

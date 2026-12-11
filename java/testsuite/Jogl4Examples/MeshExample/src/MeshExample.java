@@ -33,6 +33,9 @@ import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerOrbiter;
 import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.gui.AwtSystem;
+import vsdk.toolkit.gui.WindowSystemOptions;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.gui.tangibleInterfaces.TangibleInterfaceNetworkClient;
 
@@ -43,14 +46,14 @@ import gui.MeshKeyboardInteractionTechniques;
 import gui.MeshMouseInteractionTechniques;
 import gui.TangibleInterfaceInteractionTechniques;
 import model.MeshModel;
-import options.CommandLineOptions;
+import options.MeshExampleOptions;
 import render.Jogl4DebuggerRenderer;
 
 public class MeshExample
     extends JFrame implements MouseListener, MouseMotionListener, MouseWheelListener, KeyListener {
+    private static final String WINDOW_TITLE = "VITRAL mesh test - JOGL";
 
     private MeshModel model;
-    private CommandLineOptions commandLineOptions;
     private CameraController cameraController;
     private RendererConfigurationController qualityController;
     private MeshMouseInteractionTechniques mouseInteractionTechniques;
@@ -59,11 +62,10 @@ public class MeshExample
     private Jogl4DebuggerRenderer renderer;
 
     public MeshExample(String fileName) {
-        super("VITRAL mesh test - JOGL");
+        super(WINDOW_TITLE);
         File file = null;
 
         model = new MeshModel();
-        commandLineOptions = new CommandLineOptions(model);
 
         //-----------------------------------------------------------------
         if ( fileName == null ) {
@@ -127,10 +129,6 @@ public class MeshExample
         animationController.start(model, canvas);
     }
 
-    public void processCommandLineArguments(String[] args) {
-        commandLineOptions.processArguments(args);
-    }
-
     public MeshModel getModel() {
         return model;
     }
@@ -143,8 +141,20 @@ public class MeshExample
         JFrame f;
         MeshExample app;
 
-        app = new MeshExample(extractFileName(args));
-        app.processCommandLineArguments(args);
+        MeshExampleOptions options = new MeshExampleOptions();
+        WindowSystemOptions windowOptions = new WindowSystemOptions(0, 0, WINDOW_TITLE, false);
+        CommandLineParser parser = new CommandLineParser("MeshExample", "[options] [FILE]");
+        options.configure(parser);
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+        options.takeOperands(result);
+
+        app = new MeshExample(options.getSceneFile());
+        options.applyTo(app.getModel());
         System.out.println("Searching tangible interface server on " + app.getModel().getTangibleServiceUrl());
 
         TangibleInterfaceNetworkClient tangibleInterfaceClient =
@@ -166,6 +176,7 @@ public class MeshExample
         // full screen: menu bars, docks and task bars stay visible)
         f.setBounds(GraphicsEnvironment.getLocalGraphicsEnvironment()
             .getMaximumWindowBounds());
+        AwtSystem.applyWindowSystemOptions(f, windowOptions);
         f.setVisible(true);
     }
 
@@ -183,24 +194,6 @@ public class MeshExample
         toFront();
         requestFocus();
         canvas.requestFocusInWindow();
-    }
-
-    private static String extractFileName(String[] args) {
-        if ( args == null ) {
-            return null;
-        }
-
-        for ( int i = 0; i < args.length; i++ ) {
-            if ( "-tangibleServer".equals(args[i]) ) {
-                i++;
-                continue;
-            }
-            if ( !args[i].startsWith("-") ) {
-                return args[i];
-            }
-        }
-
-        return null;
     }
 
     public void mouseEntered(MouseEvent e) {

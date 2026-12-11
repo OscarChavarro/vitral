@@ -5,6 +5,8 @@ import java.io.File;
 
 // VSDK classes
 import vsdk.toolkit.common.VSDK;                      // Utilities
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.media.RGBImageUncompressed;                   // Model elements
 import vsdk.toolkit.io.image.ImagePersistence;        // Persistence elements
 
@@ -31,6 +33,15 @@ public class ImageOfflineExample
     public static void main (String[] args) {
         RGBImageUncompressed img = null;
         String imageFilename = "../../../../etc/images/render.jpg";
+        ImageOfflineOptions options = new ImageOfflineOptions();
+        CommandLineParser parser = new CommandLineParser("ImageOfflineExample", "[options]");
+        options.configure(parser);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+        final String outputFilename = options.getOutputFile();
 
         try {
             img = ImagePersistence.importRGB(new File(imageFilename));
@@ -43,8 +54,8 @@ public class ImageOfflineExample
         }
 
         performImageOperation1(img);
-        ImagePersistence.exportPNG(new File("output.png"), img);
-        System.out.println("Resulting image has been written to \"output.png\"");
+        ImagePersistence.exportPNG(new File(outputFilename), img);
+        System.out.println("Resulting image has been written to \"" + outputFilename + "\"");
     }
 
 }

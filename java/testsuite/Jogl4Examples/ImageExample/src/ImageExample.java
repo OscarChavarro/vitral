@@ -22,12 +22,15 @@ import com.jogamp.opengl.GLEventListener;
 import com.jogamp.opengl.GLProfile;
 import com.jogamp.opengl.awt.GLCanvas;
 
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.fixtures.Jogl4SimpleCorridorSample;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.RGBAImageCompressed;
@@ -44,6 +47,8 @@ public class ImageExample extends JFrame implements
     MouseWheelListener,
     KeyListener
 {
+    private static final int WINDOW_WIDTH = 1024;
+    private static final int WINDOW_HEIGHT = 768;
     private static final int DEPTH_BUFFER_BITS = 64;
     private static final float IMAGE_DEPTH_BIAS_FACTOR = -1.0f;
     private static final float IMAGE_DEPTH_BIAS_UNITS = -8.0f;
@@ -109,11 +114,23 @@ public class ImageExample extends JFrame implements
     @Override
     public Dimension getPreferredSize()
     {
-        return new Dimension(1024, 768);
+        return new Dimension(WINDOW_WIDTH, WINDOW_HEIGHT);
     }
 
     public static void main(String[] args)
     {
+        WindowSystemOptions windowOptions = new WindowSystemOptions(WINDOW_WIDTH, WINDOW_HEIGHT,
+            "VITRAL concept test - JOGL4 Image use example", false);
+        CommandLineParser parser = new CommandLineParser("ImageExample", "[options]");
+        parser.setDescription("Draws the images etc/images/render.jpg and etc/textures/earth.dds in a corridor and "
+            + "over it, with a camera moved by the keyboard and the mouse (CameraControllerAquynza).");
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+
         if ( !Jogl4Renderer.verifyOpenGLAvailability() ) {
             System.out.println("Can not start OpenGL/JOGL.");
             return;
@@ -121,6 +138,7 @@ public class ImageExample extends JFrame implements
 
         ImageExample f = new ImageExample();
         f.pack();
+        AwtSystem.applyWindowSystemOptions(f, windowOptions);
         f.setVisible(true);
         f.canvas.requestFocusInWindow();
     }

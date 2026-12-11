@@ -2,6 +2,8 @@
 import java.io.File;
 
 // Vitral classes
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulator;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
@@ -14,7 +16,7 @@ import io.PolygonReader;
 import io.TriangulationPrinter;
 import model.PolygonModel;
 import options.CommandLineOptions;
-import options.CommandLineParser;
+import options.PolygonTriangulationOptions;
 import options.TriangulatorFactory;
 import render.TriangulationImageRenderer;
 
@@ -65,32 +67,25 @@ public class PolygonTriangulation {
     private static int
     run(String[] args)
     {
-        CommandLineOptions options;
+        PolygonTriangulationOptions commandLine = new PolygonTriangulationOptions();
+        CommandLineParser parser = new CommandLineParser("PolygonTriangulation", "[options] [INPUT.polygon]");
+        commandLine.configure(parser);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            return exitCode[0];
+        }
+
+        final CommandLineOptions options = commandLine.toCommandLineOptions(result);
         try {
-            options = CommandLineParser.parse(args);
+            triangulatePolygon(options);
         }
         catch ( Exception exception ) {
             Logger.reportMessageWithException(null, Logger.ERROR, "PolygonTriangulation.main",
-                "invalid command line argument", exception);
-            CommandLineParser.printUsage();
+                "PolygonTriangulation failed", exception);
             return 1;
         }
-
-        int exitCode = 0;
-        if ( options.shouldShowHelp() ) {
-            CommandLineParser.printUsage();
-        }
-        else {
-            try {
-                triangulatePolygon(options);
-            }
-            catch ( Exception exception ) {
-                Logger.reportMessageWithException(null, Logger.ERROR, "PolygonTriangulation.main",
-                    "PolygonTriangulation failed", exception);
-                exitCode = 1;
-            }
-        }
-        return exitCode;
+        return 0;
     }
 
     public static void

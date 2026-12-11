@@ -24,29 +24,37 @@ import com.jogamp.opengl.awt.GLCanvas;
 import gui.PolygonClippingKeyboardInteractionTechniques;
 import gui.PolygonClippingMouseInteractionTechniques;
 import model.PolygonClippingDebuggerModel;
+import model.PolygonClippingFixtures;
 import model.PolygonClippingModelingTools;
-import options.CommandLineOptions;
+import options.PolygonClippingExampleOptions;
 import render.JoglPolygonClippingOfflineRenderer;
 import render.JoglPolygonClippingRenderer;
 
 // Vitral classes
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.CameraControllerOrbiter;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 import vsdk.toolkit.gui.AwtSystem;
+import vsdk.toolkit.gui.WindowSystemOptions;
 
 public class PolygonClippingExample extends JFrame implements MouseListener,
     MouseMotionListener, MouseWheelListener, KeyListener
 {
     private static final String WINDOW_TITLE = "VITRAL concept test - Polygon clipping example";
-    private static final Dimension DEFAULT_WINDOW_SIZE = new Dimension(1280, 800);
+    private static final int DEFAULT_WINDOW_WIDTH = 1280;
+    private static final int DEFAULT_WINDOW_HEIGHT = 800;
+    private static final Dimension DEFAULT_WINDOW_SIZE = new Dimension(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT);
 
     private final transient PolygonClippingDebuggerModel model;
     private final transient PolygonClippingKeyboardInteractionTechniques keyboardInteractionTechniques;
     private final transient PolygonClippingMouseInteractionTechniques mouseInteractionTechniques;
     private final transient JoglPolygonClippingRenderer renderer;
     private transient GLCanvas canvas;
+    // Applied to the first window only; null for none
+    private transient WindowSystemOptions windowOptions;
 
     public PolygonClippingExample()
     {
@@ -60,6 +68,7 @@ public class PolygonClippingExample extends JFrame implements MouseListener,
         mouseInteractionTechniques = new PolygonClippingMouseInteractionTechniques();
         renderer = new JoglPolygonClippingRenderer(model);
         canvas = null;
+        windowOptions = null;
 
         rebuildScene(model);
         focusCameraOnCurrentScene(model);
@@ -67,24 +76,29 @@ public class PolygonClippingExample extends JFrame implements MouseListener,
 
     public static void main(String[] args)
     {
+        PolygonClippingExampleOptions options = new PolygonClippingExampleOptions();
+        WindowSystemOptions windowOptions = new WindowSystemOptions(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT,
+            WINDOW_TITLE, false);
+        CommandLineParser parser = new CommandLineParser("PolygonClippingExample", "[options]");
+        options.configure(parser);
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        options.resolveFixture(result);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+
         PolygonClippingDebuggerModel model = new PolygonClippingDebuggerModel();
-        CommandLineOptions options = new CommandLineOptions(model);
-        try {
-            options.parse(args);
-        }
-        catch ( IllegalArgumentException e ) {
-            System.err.println("[PolygonClippingExample] " + e.getMessage());
-            System.err.println(CommandLineOptions.usage());
-            return;
-        }
+        applyOptions(model, options);
 
         VSDK.setWithSystemExit(false);
         VSDK.setWithFatalExceptions(true);
 
-        if ( options.isOfflineMode() ) {
+        if ( options.isOffline() ) {
             rebuildScene(model);
             focusCameraOnCurrentScene(model);
-            renderOffline(model);
+            renderOffline(model, options.getOutputFile());
             return;
         }
 
@@ -94,7 +108,30 @@ public class PolygonClippingExample extends JFrame implements MouseListener,
         }
 
         PolygonClippingExample instance = new PolygonClippingExample(model);
+        instance.windowOptions = windowOptions;
         instance.createMainWindow(false);
+    }
+
+    private static void applyOptions(PolygonClippingDebuggerModel model, PolygonClippingExampleOptions options)
+    {
+        if ( options.isFixtureGiven() ) {
+            final int fixtureIndex = options.getFixtureIndex();
+            model.setTestIndex(fixtureIndex);
+            System.out.println("[PolygonClippingExample] Selected fixture "
+                + fixtureIndex + " [" + PolygonClippingFixtures.CASES[fixtureIndex].name() + "]");
+        }
+        if ( options.isWiresGiven() ) {
+            model.getQuality().setWires(options.getWires());
+        }
+        if ( options.isSurfacesGiven() ) {
+            model.getQuality().setSurfaces(options.getSurfaces());
+        }
+        if ( options.isPointsGiven() ) {
+            model.getQuality().setPoints(options.getPoints());
+        }
+        if ( options.isTessellationModeGiven() ) {
+            model.setPolygonSurfaceTessellationMode(options.getTessellationMode());
+        }
     }
 
     private static void rebuildScene(PolygonClippingDebuggerModel model)
@@ -125,12 +162,12 @@ public class PolygonClippingExample extends JFrame implements MouseListener,
         }
     }
 
-    private static void renderOffline(PolygonClippingDebuggerModel model)
+    private static void renderOffline(PolygonClippingDebuggerModel model, String outputFile)
     {
         try {
-            new JoglPolygonClippingOfflineRenderer(model, new File("output.png"))
+            new JoglPolygonClippingOfflineRenderer(model, new File(outputFile))
                 .render();
-            System.out.println("[PolygonClippingExample] Exported output.png");
+            System.out.println("[PolygonClippingExample] Exported " + outputFile);
         }
         catch ( RuntimeException e ) {
             System.err.println("[PolygonClippingExample] " + e.getMessage());
@@ -182,7 +219,7 @@ public class PolygonClippingExample extends JFrame implements MouseListener,
 
     private void createMainWindow(boolean fullScreenMode)
     {
-        JFrame frame = new JFrame(WINDOW_TITLE);
+        JFrame frame = new JFrame(windowOptions != null ? windowOptions.getWindowTitle() : WINDOW_TITLE);
         setMainFrame(frame);
 
         canvas = createGUI();
@@ -224,6 +261,9 @@ public class PolygonClippingExample extends JFrame implements MouseListener,
             else {
                 frame.setSize(DEFAULT_WINDOW_SIZE);
                 frame.setLocationRelativeTo(null);
+                if ( windowOptions != null ) {
+                    AwtSystem.applyWindowSystemOptions(frame, windowOptions);
+                }
             }
             frame.setVisible(true);
         }

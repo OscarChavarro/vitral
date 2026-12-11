@@ -28,12 +28,15 @@ import gui.ShadersKeyboardInteractionTechniques;
 import gui.ShadersMouseInteractionTechniques;
 import model.ShaderOperationMode;
 import model.ShadersModel;
-import options.CommandLineOptions;
+import options.ShadersExampleOptions;
 import render.JogHudRenderer;
 import render.SoftwareRaycaster;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.AwtSystem;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
@@ -49,6 +52,8 @@ public class ShadersExample extends JFrame implements
     MouseWheelListener,
     KeyListener
 {
+    private static final int WINDOW_WIDTH = 1100;
+    private static final int WINDOW_HEIGHT = 900;
     private static final double FULL_ROTATION_RADIANS = 2.0 * Math.PI;
     private static final double LIGHT_ROTATION_PERIOD_SECONDS = 8.0;
     private static final double LIGHT_ANGULAR_SPEED_RAD_PER_SECOND =
@@ -127,12 +132,37 @@ public class ShadersExample extends JFrame implements
     @Override
     public Dimension getPreferredSize()
     {
-        return new Dimension(1100, 900);
+        return new Dimension(WINDOW_WIDTH, WINDOW_HEIGHT);
+    }
+
+    /**
+    Gives to the model of the window the settings of the options that were
+    given
+    */
+    private void applyOptions(ShadersExampleOptions options)
+    {
+        OfflineControl.applyModelOptions(model, options);
+        if ( options.isMethodGiven() ) {
+            model.setRenderingMode(options.getMethod());
+        }
+        model.setShowHud(options.isHudShown());
     }
 
     public static void main(String[] args)
     {
-        CommandLineOptions options = CommandLineOptions.parse(args);
+        ShadersExampleOptions options = new ShadersExampleOptions();
+        WindowSystemOptions windowOptions = new WindowSystemOptions(WINDOW_WIDTH, WINDOW_HEIGHT,
+            "VITRAL JOGL4 Shaders Example", false);
+        CommandLineParser parser = new CommandLineParser("ShadersExample", "[options]");
+        options.configure(parser);
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        options.checkCombinations(result);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+
         if ( options.isOffline() ) {
             OfflineControl.run(options);
             return;
@@ -145,7 +175,9 @@ public class ShadersExample extends JFrame implements
 
         SwingUtilities.invokeLater(() -> {
             ShadersExample app = new ShadersExample();
+            app.applyOptions(options);
             app.pack();
+            AwtSystem.applyWindowSystemOptions(app, windowOptions);
             app.setVisible(true);
             app.canvas.requestFocusInWindow();
         });

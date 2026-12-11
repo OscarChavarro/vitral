@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.processing.StopWatch;
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.media.RGBImageUncompressed;
@@ -25,7 +27,6 @@ public class RaytracerSimple {
     private static final int ELAPSED_TIME_DECIMALS = 3;
     private static final int EXIT_CODE_READ_ERROR = -1;
     private static final int EXIT_CODE_IMAGE_ERROR = 1;
-    private static final int EXIT_CODE_ARGUMENT_ERROR = 2;
 
     private final SimpleScene scene;
 
@@ -180,13 +181,15 @@ public class RaytracerSimple {
     main(String[] args)
     {
         RaytracerSimple instance = new RaytracerSimple();
-        CommandOptionsProcessor options = CommandOptionsProcessor.process(args);
-        if ( options.shouldShowHelp() ) {
-            CommandOptionsProcessor.printUsage();
-            if ( args.length > 0 ) {
-                System.exit(EXIT_CODE_ARGUMENT_ERROR);
-            }
+        RaytracingOfflineOptions options = new RaytracingOfflineOptions();
+        CommandLineParser parser = new CommandLineParser("RaytracingOfflineExample", "[options] [SCENE.ray]");
+        options.configure(parser);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
         }
+        options.takeOperands(result);
         if ( options.shouldPrintStatistics() ) {
             RaytraceStatistics.setEnabled(true);
         }

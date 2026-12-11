@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Usage: ./run.sh [model.md2] [--events file] [--commands file]
-#                 [--connect host:port] [--select elementName type]
+# Usage: ./run.sh [options] [model.md2]   (./run.sh --help lists the options)
 RUN_ARGS=$(IFS='|'; echo "$*")
 gradle --quiet :testsuite:Jogl4Examples:MD2Example:runMain \
   -PrunMainClass=Md2MeshExample \

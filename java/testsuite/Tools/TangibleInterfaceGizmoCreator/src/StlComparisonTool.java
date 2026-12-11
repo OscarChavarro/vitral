@@ -12,6 +12,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.io.FilePersistenceElement;
 
 public class StlComparisonTool
@@ -30,13 +32,18 @@ public class StlComparisonTool
     public static void main(String[] args)
         throws Exception
     {
-        if ( args.length != 2 ) {
-            System.err.println("Usage: StlComparisonTool <fileA.stl> <fileB.stl>");
-            System.exit(1);
+        CommandLineParser parser = new CommandLineParser("StlComparisonTool", "[options] A.stl B.stl");
+        parser.setDescription("Reads the binary STL files A.stl and B.stl, reports the mesh of each one (vertices, "
+            + "edges, boundary loops, non-manifold edges) and compares them, exactly and with growing tolerances.");
+        parser.setOperandCount(2, 2);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
         }
 
-        ParsedStl a = read(Path.of(args[0]));
-        ParsedStl b = read(Path.of(args[1]));
+        ParsedStl a = read(Path.of(result.getOperand(0)));
+        ParsedStl b = read(Path.of(result.getOperand(1)));
 
         System.out.println(report("A", a));
         System.out.println(report("B", b));

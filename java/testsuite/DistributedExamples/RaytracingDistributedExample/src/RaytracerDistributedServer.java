@@ -9,6 +9,10 @@ import java.io.ObjectOutputStream;
 import java.io.IOException;
 
 // VitralSDK classes
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
+import vsdk.toolkit.common.commandLineOptions.IntegerOption;
+import vsdk.toolkit.common.commandLineOptions.CommandLineOptionGroup;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
@@ -200,6 +204,42 @@ class VitralVisualizationServerProtocol implements Runnable
 
 }
 
+/**
+The options of the server: the TCP port where it waits for the clients
+*/
+final class RaytracerDistributedServerOptions extends CommandLineOptionGroup
+{
+    private static final int DEFAULT_PORT = 1234;
+    private static final int MAXIMUM_PORT = 65535;
+
+    private final IntegerOption port;
+
+    RaytracerDistributedServerOptions()
+    {
+        super("server", "Server options");
+        port = new IntegerOption("port", "N", "TCP port where the server waits for the clients.", DEFAULT_PORT);
+        port.setRange(1, MAXIMUM_PORT);
+        addOption(port);
+    }
+
+    /**
+    Declares the command line of the program on `parser` (not copied: the
+    options must outlive it)
+    */
+    void configure(CommandLineParser parser)
+    {
+        parser.setDescription("Waits for the clients of RaytracerDistributed and renders, with the VITRAL "
+            + "raytracer, the parts of the scene that they send.");
+        parser.enablePrintConfiguration();
+        parser.addGroup(this);
+    }
+
+    int getPort()
+    {
+        return port.getValue();
+    }
+}
+
 public class RaytracerDistributedServer implements Runnable
 {
     private int tcpPort;
@@ -235,14 +275,17 @@ public class RaytracerDistributedServer implements Runnable
 
     public static void main(String args[])
     {
-        int port = 1234;
-        RaytracerDistributedServer instance;
-
-        if ( args.length > 0 ) {
-            port = Integer.parseInt(args[0]);
+        RaytracerDistributedServerOptions options = new RaytracerDistributedServerOptions();
+        CommandLineParser parser = new CommandLineParser("RaytracerDistributedServer", "[options]");
+        options.configure(parser);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
         }
 
-        instance = new RaytracerDistributedServer(port);
+        RaytracerDistributedServer instance;
+        instance = new RaytracerDistributedServer(options.getPort());
     }
 
 }

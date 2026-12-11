@@ -4,7 +4,7 @@ import model.PolygonModel;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 
 /**
-Immutable options chosen by the user. `CommandLineParser` creates them.
+Immutable options chosen by the user. `PolygonTriangulationOptions` creates them.
 */
 public class CommandLineOptions
 {
@@ -16,11 +16,10 @@ public class CommandLineOptions
     private final String algorithmName;
     private final double edgeLength;
     private final int triangleCount;
-    private final boolean showHelp;
 
     public CommandLineOptions(String inputFileName, String outputFileName,
             String outputDirectory, int zoneWidth, int zoneHeight,
-            String algorithmName, double edgeLength, int triangleCount, boolean showHelp)
+            String algorithmName, double edgeLength, int triangleCount)
     {
         this.inputFileName = inputFileName;
         this.outputFileName = outputFileName;
@@ -30,7 +29,6 @@ public class CommandLineOptions
         this.algorithmName = algorithmName;
         this.edgeLength = edgeLength;
         this.triangleCount = triangleCount;
-        this.showHelp = showHelp;
     }
 
     public PolygonModel toPolygonModel(Polygon2D polygon2D)
@@ -89,10 +87,5 @@ public class CommandLineOptions
     public int getTriangleCount()
     {
         return triangleCount;
-    }
-
-    public boolean shouldShowHelp()
-    {
-        return showHelp;
     }
 }

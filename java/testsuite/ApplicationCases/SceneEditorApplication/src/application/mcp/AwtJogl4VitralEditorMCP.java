@@ -15,10 +15,13 @@ public class AwtJogl4VitralEditorMCP implements Runnable
     private final AwtJogl4SceneEditorApplication parent;
     private final int tcpPort;
 
-    public AwtJogl4VitralEditorMCP(AwtJogl4SceneEditorApplication parent)
+    /**
+    @param tcpPort the port of --automation-port
+    */
+    public AwtJogl4VitralEditorMCP(AwtJogl4SceneEditorApplication parent, int tcpPort)
     {
         this.parent = parent;
-        tcpPort = 1234;
+        this.tcpPort = tcpPort;
         Thread networkThread = new Thread(this);
         networkThread.setName("AwtJogl4VitralEditorMCP");
         networkThread.start();

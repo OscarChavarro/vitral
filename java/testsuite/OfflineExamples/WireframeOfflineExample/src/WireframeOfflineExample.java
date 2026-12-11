@@ -1,6 +1,9 @@
 // Java classes
 import java.io.File;
 
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
+
 // VSDK classes
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;     // Model elements
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -80,7 +83,7 @@ public class WireframeOfflineExample {
     }
 
 
-    public void rasterOutput(Calligraphic2DBuffer lineSet) {
+    public void rasterOutput(Calligraphic2DBuffer lineSet, String outputFile) {
         RGBImageUncompressed outputImageRasterViewport;
 
         //- (1/2) line rasterization in to output image -------------------
@@ -96,7 +99,7 @@ public class WireframeOfflineExample {
 
         //- (2/2) Image result transfer to output file --------------------
         ImagePersistence.exportPNG(
-            new File("output.png"), outputImageRasterViewport);
+            new File(outputFile), outputImageRasterViewport);
     }
 
     private static void reportLineSetStats(Calligraphic2DBuffer lineSet) {
@@ -123,6 +126,14 @@ public class WireframeOfflineExample {
     }
 
     public static void main (String[] args) {
+        WireframeOfflineOptions options = new WireframeOfflineOptions();
+        CommandLineParser parser = new CommandLineParser("WireframeOfflineExample", "[options]");
+        options.configure(parser);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
         WireframeOfflineExample instance = new WireframeOfflineExample();
         Calligraphic2DBuffer lineSet;
 
@@ -130,7 +141,7 @@ public class WireframeOfflineExample {
         WireframeRenderer.execute(
             lineSet, instance.scene.getSimpleBodies(), instance.camera);
         reportLineSetStats(lineSet);
-        instance.rasterOutput(lineSet);
+        instance.rasterOutput(lineSet, options.getOutputFile());
     }
 
 }

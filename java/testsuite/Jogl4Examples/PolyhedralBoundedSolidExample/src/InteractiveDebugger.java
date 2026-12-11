@@ -29,6 +29,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.CameraControllerOrbiter;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.io.geometry.stl.StlWriter;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
@@ -46,7 +47,9 @@ public class InteractiveDebugger extends JFrame implements
 
     private static final String WINDOW_TITLE =
         "VITRAL concept test - Polyhedral bounded solid example";
-    private static final Dimension DEFAULT_WINDOW_SIZE = new Dimension(1024, 768);
+    private static final int DEFAULT_WINDOW_WIDTH = 1024;
+    private static final int DEFAULT_WINDOW_HEIGHT = 768;
+    private static final Dimension DEFAULT_WINDOW_SIZE = new Dimension(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT);
     private static final double STL_EXPORT_SCALE_FACTOR = 1.0 / 100.0;
 
     private final DebuggerModel model;
@@ -55,9 +58,12 @@ public class InteractiveDebugger extends JFrame implements
     private final Jogl4DebuggerRenderer joglDebuggerRenderer;
     private final SolidAnimationController solidAnimationController;
     private boolean shutdownRequested;
+    // Applied to the first window only
+    private final WindowSystemOptions windowOptions;
 
-    public InteractiveDebugger(DebuggerModel model) {
+    public InteractiveDebugger(DebuggerModel model, WindowSystemOptions windowOptions) {
         this.model = model;
+        this.windowOptions = windowOptions;
         keyboardInteractionTechniques = new DebuggerKeyboardInteractionTechniques();
         mouseInteractionTechniques = new DebuggerMouseInteractionTechniques();
         joglDebuggerRenderer = new Jogl4DebuggerRenderer(model);
@@ -90,9 +96,18 @@ public class InteractiveDebugger extends JFrame implements
         return GLProfile.get(GLProfile.GL4);
     }
 
-    public static void launch(DebuggerModel model) {
+    /**
+    @return the window system options of the program, with the default size
+    and title of its window
+    */
+    public static WindowSystemOptions createWindowSystemOptions()
+    {
+        return new WindowSystemOptions(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT, WINDOW_TITLE, false);
+    }
+
+    public static void launch(DebuggerModel model, WindowSystemOptions windowOptions) {
         Jogl4Renderer.verifyOpenGLAvailability();
-        InteractiveDebugger instance = new InteractiveDebugger(model);
+        InteractiveDebugger instance = new InteractiveDebugger(model, windowOptions);
         instance.createMainWindow(false);
     }
 
@@ -305,7 +320,7 @@ public class InteractiveDebugger extends JFrame implements
 
     private void createMainWindow(boolean fullScreenMode)
     {
-        JFrame frame = new JFrame(WINDOW_TITLE);
+        JFrame frame = new JFrame(windowOptions.getWindowTitle());
         setMainFrame(frame);
 
         GLCanvas canvas = createGUI();
@@ -353,9 +368,8 @@ public class InteractiveDebugger extends JFrame implements
                 frame.setBounds(model.getWindowedBounds());
             }
             else {
-                //Dimension size = new Dimension(1366, 768);
-                //frame.setMinimumSize(size);
                 frame.setSize(DEFAULT_WINDOW_SIZE);
+                AwtSystem.applyWindowSystemOptions(frame, windowOptions);
             }
             frame.setVisible(true);
         }

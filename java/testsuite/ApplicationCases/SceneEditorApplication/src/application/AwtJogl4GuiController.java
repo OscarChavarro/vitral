@@ -24,6 +24,7 @@ import javax.swing.border.Border;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
+import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.io.gui.GuiPersistence;
 import vsdk.toolkit.io.gui.DialogPersistence;
 import vsdk.toolkit.render.swing.SwingGuiRenderer;
@@ -184,7 +185,7 @@ public class AwtJogl4GuiController
         }
         AwtLookAndFeelTuner.apply();
 
-        JFrame mainWindowWidget = new JFrame("VITRAL Scene Editor");
+        JFrame mainWindowWidget = new JFrame(parent.getWindowOptions().getWindowTitle());
         model.setMainWindowWidget(mainWindowWidget);
         mainWindowWidget.setUndecorated(false);
         mainWindowWidget.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -244,6 +245,8 @@ public class AwtJogl4GuiController
 
         mainWindowWidget.setPreferredSize(d);
         mainWindowWidget.pack();
+        // -geometry, -title and -iconic of the command line
+        AwtSystem.applyWindowSystemOptions(mainWindowWidget, parent.getWindowOptions());
         mainWindowWidget.setVisible(true);
         jogl4Controller.requestFocusInWindow();
 

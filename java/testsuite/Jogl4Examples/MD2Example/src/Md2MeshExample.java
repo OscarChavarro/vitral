@@ -22,8 +22,11 @@ import com.jogamp.opengl.awt.GLCanvas;
 
 // VSDK classes
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.gui.AwtSystem;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.gui.controllers.GuiViewerCommand;
 import vsdk.toolkit.gui.controllers.GuiViewerCommandFilePoller;
 import vsdk.toolkit.gui.controllers.GuiViewerCommandQueue;
@@ -36,6 +39,7 @@ import vsdk.toolkit.io.SocketGuiViewerCommandReceiver;
 import vsdk.toolkit.io.SocketPersistenceEventReporter;
 
 // Application
+import options.Md2ExampleOptions;
 import viewer.Md2AssetViewer;
 
 /**
@@ -43,35 +47,17 @@ A window that shows a Quake II MD2 model with `Md2AssetViewer`, and connects
 it to external tools (`doc/modularVisualizerPluginsPlan.md`):
 
 <pre>
-Md2MeshExample [model.md2] [--events file] [--commands file]
-               [--connect host:port] [--select elementName type]
+MD2Example [options] [MODEL.md2]
 </pre>
 
-- `--events file`: reads the model through a `MonitoredPersistenceElement`
-  and writes its events as NDJSON to the file
-  (`doc/persistenceEventFormat.md`).
-- `--commands file`: polls the file for `GuiViewerCommand` lines.
-- `--connect host:port`: connects to an external tool; the events go out
-  and the commands come in on the same socket.
-- `--select elementName type`: applies one command at start.
-
-Without a model, it shows `etc/md2/samourai.md2`. Escape ends it.
+`Md2ExampleOptions` has the options (`--events FILE`, `--commands FILE`,
+`--connect HOST:PORT`, `--select NAME TYPE`); `--help` lists them. Without a
+model, it shows `etc/md2/samourai.md2`. Escape ends it.
 */
 public class Md2MeshExample extends JFrame {
-    private static final String ASSETS_PATH = "../../../../";
-    private static final String DEFAULT_MODEL = ASSETS_PATH + "etc/md2/samourai.md2";
+    private static final int WINDOW_WIDTH = 640;
+    private static final int WINDOW_HEIGHT = 480;
     private static final int COMMAND_POLL_MILLISECONDS = 100;
-
-    /** The command line, parsed. */
-    private static final class Options {
-        private String modelPath = DEFAULT_MODEL;
-        private String eventsPath;
-        private String commandsPath;
-        private String connectHost;
-        private int connectPort;
-        private String selectElementName;
-        private String selectType;
-    }
 
     private final Md2AssetViewer viewer;
     private final GLCanvas canvas;
@@ -101,73 +87,22 @@ public class Md2MeshExample extends JFrame {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(640, 480);
-    }
-
-    private static Options parse(String[] args) {
-        Options options = new Options();
-        boolean modelGiven = false;
-        for ( int i = 0; i < args.length; i++ ) {
-            switch ( args[i] ) {
-              case "--events" -> options.eventsPath = value(args, ++i, "--events");
-              case "--commands" -> options.commandsPath = value(args, ++i, "--commands");
-              case "--connect" -> {
-                String address = value(args, ++i, "--connect");
-                int colon = address.lastIndexOf(':');
-                if ( colon <= 0 ) {
-                    usage("--connect needs host:port");
-                }
-                options.connectHost = address.substring(0, colon);
-                try {
-                    options.connectPort = Integer.parseInt(address.substring(colon + 1));
-                }
-                catch ( NumberFormatException e ) {
-                    usage("--connect needs a numeric port");
-                }
-              }
-              case "--select" -> {
-                options.selectElementName = value(args, ++i, "--select");
-                options.selectType = value(args, ++i, "--select");
-              }
-              default -> {
-                if ( args[i].startsWith("--") || modelGiven ) {
-                    usage("unknown argument " + args[i]);
-                }
-                options.modelPath = args[i];
-                modelGiven = true;
-              }
-            }
-        }
-        return options;
-    }
-
-    private static String value(String[] args, int i, String option) {
-        if ( i >= args.length ) {
-            usage(option + " needs a value");
-        }
-        return args[i];
-    }
-
-    private static void usage(String problem) {
-        System.err.println("Md2MeshExample: " + problem);
-        System.err.println("Usage: Md2MeshExample [model.md2] [--events file] " +
-            "[--commands file] [--connect host:port] [--select elementName type]");
-        System.exit(1);
+        return new Dimension(WINDOW_WIDTH, WINDOW_HEIGHT);
     }
 
     /**
     Reads the model, through a monitor that reports its events when `--events`
     or `--connect` ask for them.
     */
-    private void loadModel(Options options, Socket socket) throws IOException {
-        File modelFile = new File(options.modelPath);
+    private void loadModel(Md2ExampleOptions options, Socket socket) throws IOException {
+        File modelFile = new File(options.getModelFile());
         List<QueuePersistenceEventSink> sinks = new ArrayList<>();
         SocketPersistenceEventReporter fileReporter = null;
 
-        if ( options.eventsPath != null ) {
+        if ( options.isEventsFileGiven() ) {
             QueuePersistenceEventSink sink = new QueuePersistenceEventSink();
             fileReporter = new SocketPersistenceEventReporter(sink,
-                new FileOutputStream(options.eventsPath));
+                new FileOutputStream(options.getEventsFile()));
             fileReporter.start();
             sinks.add(sink);
         }
@@ -198,25 +133,25 @@ public class Md2MeshExample extends JFrame {
     }
 
     /** Connects the transports of the commands and reads the model. */
-    private void start(Options options) throws IOException {
+    private void start(Md2ExampleOptions options) throws IOException {
         GuiViewerCommandQueue queue = viewer.getCommandQueue();
         Socket socket = null;
 
-        if ( options.connectHost != null ) {
-            socket = new Socket(options.connectHost, options.connectPort);
+        if ( options.shouldConnect() ) {
+            socket = new Socket(options.getConnectHost(), options.getConnectPort());
             SocketGuiViewerCommandReceiver receiver =
                 new SocketGuiViewerCommandReceiver(queue, socket);
             receiver.start();
             transports.add(receiver);
         }
-        if ( options.selectElementName != null ) {
-            queue.push(GuiViewerCommand.selectElement(options.selectElementName,
-                options.selectType));
+        if ( options.shouldSelect() ) {
+            queue.push(GuiViewerCommand.selectElement(options.getSelectElementName(),
+                options.getSelectType()));
         }
         loadModel(options, socket);
-        if ( options.commandsPath != null ) {
+        if ( options.isCommandsFileGiven() ) {
             GuiViewerCommandFilePoller poller =
-                new GuiViewerCommandFilePoller(new File(options.commandsPath));
+                new GuiViewerCommandFilePoller(new File(options.getCommandsFile()));
             Timer timer = new Timer(COMMAND_POLL_MILLISECONDS, (e) -> {
                 try {
                     if ( poller.poll(queue) > 0 ) {
@@ -246,7 +181,19 @@ public class Md2MeshExample extends JFrame {
     }
 
     public static void main(String[] args) {
-        Options options = parse(args);
+        Md2ExampleOptions options = new Md2ExampleOptions();
+        WindowSystemOptions windowOptions = new WindowSystemOptions(WINDOW_WIDTH, WINDOW_HEIGHT,
+            "VITRAL Quake MD2 mesh test - JOGL", false);
+        CommandLineParser parser = new CommandLineParser("MD2Example", "[options] [MODEL.md2]");
+        options.configure(parser);
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+        options.takeOperands(result);
+
         SwingUtilities.invokeLater(() -> {
             Md2MeshExample f = new Md2MeshExample(new Md2AssetViewer());
             try {
@@ -259,6 +206,7 @@ public class Md2MeshExample extends JFrame {
                 System.exit(1);
             }
             f.pack();
+            AwtSystem.applyWindowSystemOptions(f, windowOptions);
             f.setVisible(true);
         });
     }

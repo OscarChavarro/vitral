@@ -4,6 +4,8 @@ import java.awt.Font;
 
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.io.image.ImagePersistence;
@@ -35,6 +37,15 @@ public class SpriteFontGenerator
     }
 
     public static void main(String args[]) {
+        CommandLineParser parser = new CommandLineParser("SpriteFontGenerator", "[options]");
+        parser.setDescription("Writes to the folder output of the working directory a transparent PNG image of each "
+            + "letter, digit and some signs, drawn with the font Arial of 50 points.");
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+
         char c;
 	System.out.print("Generating sprite images for following characters:\n  ");
 	for ( c = 'A'; c < 'Z'; c++ ) {

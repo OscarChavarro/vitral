@@ -2,9 +2,12 @@ import java.io.File;
 import java.io.FileOutputStream;
 
 import models.TangibleInterfaceGizmosModel;
-import options.CommandLineOptions;
+import options.TangibleInterfaceGizmoCreatorOptions;
 import render.Jogl4HeadlessRenderer;
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.io.geometry.stl.StlWriter;
 
 public class TangibleInterfaceGizmoCreator
@@ -13,18 +16,18 @@ public class TangibleInterfaceGizmoCreator
 
     public static void main(String[] args)
     {
-        TangibleInterfaceGizmosModel model = new TangibleInterfaceGizmosModel();
-        CommandLineOptions options;
+        TangibleInterfaceGizmoCreatorOptions options = new TangibleInterfaceGizmoCreatorOptions();
+        WindowSystemOptions windowOptions = InteractiveModelPreviewer.createWindowSystemOptions();
+        CommandLineParser parser = new CommandLineParser("TangibleInterfaceGizmoCreator", "[options]");
+        options.configure(parser);
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
 
-        try {
-            options = CommandLineOptions.parse(args);
-        }
-        catch ( IllegalArgumentException e ) {
-            System.err.println("[TangibleInterfaceGizmoCreator] " + e.getMessage());
-            System.err.println(
-                "Usage: [--offline] [--screenshot <file.png>] [--solidModel <cube|sphere>]");
-            return;
-        }
+        TangibleInterfaceGizmosModel model = new TangibleInterfaceGizmosModel();
 
         VSDK.setWithSystemExit(false);
         VSDK.setWithFatalExceptions(true);
@@ -35,7 +38,7 @@ public class TangibleInterfaceGizmoCreator
         if ( options.isOffline() ) {
             exportOfflineStl(model);
             Jogl4HeadlessRenderer renderer = new Jogl4HeadlessRenderer(
-                model, new File(options.getOutputPath()));
+                model, new File(options.getOutputFile()));
             renderer.render();
             if ( model.isErrorState() ) {
                 System.err.println("[TangibleInterfaceGizmoCreator] BUILD-ERROR: "
@@ -45,7 +48,7 @@ public class TangibleInterfaceGizmoCreator
             return;
         }
 
-        InteractiveModelPreviewer.launch(model);
+        InteractiveModelPreviewer.launch(model, windowOptions);
     }
 
     private static void exportOfflineStl(TangibleInterfaceGizmosModel model)
@@ -92,21 +95,21 @@ public class TangibleInterfaceGizmoCreator
 
     private static void applyOptionOverrides(
         TangibleInterfaceGizmosModel model,
-        CommandLineOptions options)
+        TangibleInterfaceGizmoCreatorOptions options)
     {
-        if ( options.getSolidModelName() != null ) {
-            model.setSolidModelName(options.getSolidModelName());
+        if ( options.isSolidModelGiven() ) {
+            model.setSolidModelName(options.getSolidModel());
         }
-        if ( options.getDrawPoints() != null ) {
-            model.getQuality().setPoints(options.getDrawPoints());
+        if ( options.isPointsGiven() ) {
+            model.getQuality().setPoints(options.getPoints());
         }
-        if ( options.getDrawWires() != null ) {
-            model.getQuality().setWires(options.getDrawWires());
+        if ( options.isWiresGiven() ) {
+            model.getQuality().setWires(options.getWires());
         }
-        if ( options.getDrawSurfaces() != null ) {
-            model.getQuality().setSurfaces(options.getDrawSurfaces());
+        if ( options.isSurfacesGiven() ) {
+            model.getQuality().setSurfaces(options.getSurfaces());
         }
-        if ( options.getShadingType() != null ) {
+        if ( options.isShadingTypeGiven() ) {
             model.getQuality().setShadingType(options.getShadingType());
         }
     }

@@ -1,6 +1,5 @@
 // Java Awt/Swing classes
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -23,8 +22,11 @@ import com.jogamp.opengl.GLProfile;
 import com.jogamp.opengl.awt.GLCanvas;
 
 // VitralSDK classes
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.gui.AwtSystem;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 
 import viewer.DoomMapViewer;
@@ -60,67 +62,24 @@ public class DoomExample implements
     MouseMotionListener,
     MouseWheelListener
 {
-    private static final String ASSETS_PATH = "../../../../";
     private static final int WINDOW_WIDTH = 960;
     private static final int WINDOW_HEIGHT = 600;
     /// The frames per second while the camera moves: twice the tics of the engine
     private static final double FRAMES_PER_SECOND = 70.0;
 
-    /**
-    The command line, parsed
-    */
-    private static class Options
-    {
-        private String wadPath;
-        private String mapName;
-        private String skyFlat;
-        private String skyTexture;
-        private boolean valid;
-
-        Options(String[] args)
-        {
-            wadPath = ASSETS_PATH + "etc/wad/doom.wad";
-            mapName = "";
-            skyFlat = "F_SKY1";
-            skyTexture = "";
-            valid = true;
-            for ( int i = 0; i < args.length; i++ ) {
-                final String argument = args[i];
-                if ( argument.equals("--map") && i + 1 < args.length ) {
-                    mapName = args[++i];
-                }
-                else if ( argument.equals("--sky") && i + 1 < args.length ) {
-                    skyFlat = args[++i];
-                }
-                else if ( argument.equals("--sky-texture") && i + 1 < args.length ) {
-                    skyTexture = args[++i];
-                }
-                else if ( argument.startsWith("--") ) {
-                    valid = false;
-                }
-                else {
-                    wadPath = argument;
-                }
-            }
-        }
-
-        String getWadPath() { return wadPath; }
-        String getMapName() { return mapName; }
-        String getSkyFlat() { return skyFlat; }
-        String getSkyTexture() { return skyTexture; }
-        boolean isValid() { return valid; }
-    }
-
     private final DoomMapViewer viewer;
+    // The title of the window is the one of the viewer, unless -title gives one
+    private final boolean titleFromViewer;
     private final long startNanoseconds;
     private boolean closing;
     private GLCanvas canvas;
     private JFrame frame;
     private Timer timer;
 
-    private DoomExample(DoomMapViewer inViewer)
+    private DoomExample(DoomMapViewer inViewer, boolean inTitleFromViewer)
     {
         viewer = inViewer;
+        titleFromViewer = inTitleFromViewer;
         startNanoseconds = System.nanoTime();
         closing = false;
     }
@@ -146,11 +105,18 @@ public class DoomExample implements
 
     public static void main(String[] args)
     {
-        final Options options = new Options(args);
-        if ( !options.isValid() ) {
-            reportError("Usage: DoomExample [file.wad] [--map name] [--sky flat] [--sky-texture name]");
-            System.exit(2);
+        final DoomExampleOptions options = new DoomExampleOptions();
+        final WindowSystemOptions windowOptions = new WindowSystemOptions(WINDOW_WIDTH, WINDOW_HEIGHT,
+            "DoomExample", false);
+        CommandLineParser parser = new CommandLineParser("DoomExample", "[options] [FILE.wad]");
+        options.configure(parser);
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
         }
+        options.takeOperands(result);
         if ( !Jogl4Renderer.verifyOpenGLAvailability() ) {
             reportError("Failed to load OpenGL 4");
             System.exit(1);
@@ -158,7 +124,7 @@ public class DoomExample implements
 
         DoomMapViewer viewer = null;
         try {
-            viewer = new DoomMapViewer(options.getWadPath(), options.getMapName(),
+            viewer = new DoomMapViewer(options.getWadFile(), options.getMapName(),
                 options.getSkyFlat(), options.getSkyTexture());
         }
         catch ( IOException e ) {
@@ -171,14 +137,13 @@ public class DoomExample implements
             System.exit(1);
         }
 
-        DoomExample instance = new DoomExample(viewer);
+        DoomExample instance = new DoomExample(viewer, !windowOptions.isTitleGiven());
         instance.fillGUIWithCanvas();
 
         instance.frame = new JFrame(viewer.getTitle());
         instance.frame.add(instance.canvas, BorderLayout.CENTER);
         instance.frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-        Dimension size = new Dimension(WINDOW_WIDTH, WINDOW_HEIGHT);
-        instance.frame.setSize(size);
+        instance.frame.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
         instance.frame.addKeyListener(instance);
         instance.frame.addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -187,6 +152,10 @@ public class DoomExample implements
                 instance.requestClose();
             }
         });
+        AwtSystem.applyWindowSystemOptions(instance.frame, windowOptions);
+        if ( instance.titleFromViewer ) {
+            instance.frame.setTitle(viewer.getTitle());
+        }
         instance.frame.setVisible(true);
         instance.canvas.requestFocusInWindow();
 
@@ -310,7 +279,9 @@ public class DoomExample implements
             }
             return true;
         });
-        frame.setTitle(viewer.getTitle());
+        if ( titleFromViewer ) {
+            frame.setTitle(viewer.getTitle());
+        }
         canvas.repaint();
     }
 

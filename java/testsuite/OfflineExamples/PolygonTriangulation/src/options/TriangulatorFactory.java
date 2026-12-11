@@ -1,7 +1,6 @@
 package options;
 
-import java.util.ArrayList;
-
+import vsdk.toolkit.common.commandLineOptions.CommandLineChoice;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.centroidalVoronoi.OptimizedTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.conforming.ConformingTriangulator;
@@ -16,19 +15,31 @@ Triangulation methods that the user can choose, by name.
 */
 public class TriangulatorFactory
 {
-    public static final String DEFAULT_NAME = "optimized";
+    private static final CommandLineChoice[] METHODS = {
+        new CommandLineChoice("monotone", 0, "Seidel's monotone decomposition"),
+        new CommandLineChoice("earclipping", 1, "Bridges to the holes, and then ear clipping"),
+        new CommandLineChoice("delaunay", 2, "Constrained Delaunay triangulation"),
+        new CommandLineChoice("conforming", 3, "Splits boundary edges until all triangles are Delaunay"),
+        new CommandLineChoice("gabriel", 4, "Splits boundary edges until their diametral circles are empty"),
+        new CommandLineChoice("refined", 5, "Splits boundary edges evenly, then Delaunay refinement"),
+        new CommandLineChoice("optimized", 6, "refined followed by Lloyd smoothing")
+    };
+    private static final int DEFAULT_METHOD = 6;
 
-    public static ArrayList<String> names()
+    /**
+    The methods, as the choices of the option `--algorithm`
+    */
+    public static CommandLineChoice[] getMethods()
     {
-        ArrayList<String> names = new ArrayList<>();
-        names.add("monotone");
-        names.add("earclipping");
-        names.add("delaunay");
-        names.add("conforming");
-        names.add("gabriel");
-        names.add("refined");
-        names.add("optimized");
-        return names;
+        return METHODS.clone();
+    }
+
+    /**
+    The value of `optimized`
+    */
+    public static int getDefaultMethod()
+    {
+        return DEFAULT_METHOD;
     }
 
     /**

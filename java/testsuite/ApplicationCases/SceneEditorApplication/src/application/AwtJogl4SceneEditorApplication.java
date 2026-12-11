@@ -16,6 +16,9 @@ import vsdk.toolkit.processing.ImageProcessing;
 import vsdk.toolkit.gui.tangibleInterfaces.TangibleInterfaceEvent;
 import vsdk.toolkit.gui.tangibleInterfaces.TangibleInterfaceEvent2RayGizmoMapper;
 import vsdk.toolkit.gui.tangibleInterfaces.TangibleInterfaceNetworkClient;
+import vsdk.toolkit.gui.WindowSystemOptions;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 
 // Application classes
 import model.GuiState;
@@ -38,9 +41,10 @@ public class AwtJogl4SceneEditorApplication implements AwtApplicationHost {
     private AwtApplicationModel awtModel;
     private AwtJogl4GuiController awtGuiController;
     private AwtJogl4ApplicationController jogl4Controller;
-    private static final String DEFAULT_TANGIBLE_SERVICE_URL = "ws://127.0.0.1:8090/v1/values";
+    private static final String WINDOW_TITLE = "VITRAL Scene Editor";
     private static final String RAY_CUBE_TANGIBLE_ELEMENT_ID = "rayCube1";
-    private String tangibleServiceUrl = DEFAULT_TANGIBLE_SERVICE_URL;
+    private final WindowSystemOptions windowOptions;
+    private String tangibleServiceUrl;
     private TangibleInterfaceNetworkClient tangibleInterfaceClient;
 
     void setLookAndFeel(String lookAndFeel)
@@ -114,26 +118,25 @@ public class AwtJogl4SceneEditorApplication implements AwtApplicationHost {
         awtGuiController.destroyGUI();
     }
 
-    AwtJogl4SceneEditorApplication(String[] args) {
+    AwtJogl4SceneEditorApplication(SceneEditorOptions options, WindowSystemOptions windowOptions) {
+        this.windowOptions = windowOptions;
+        tangibleServiceUrl = options.getTangibleServerUrl();
         createModel();
-        processArguments(args);
+        applicationModel.getGuiState().setLanguageGuiFile(GuiState.languageFile(options.getGuiLanguage()));
         createGUI();
 
-        // The automation service is always started (the former "-s" argument
-        // is still accepted, but no longer needed). It starts its own
-        // listener thread, which keeps it alive
-        new AwtJogl4VitralEditorMCP(this);
+        if ( options.isAutomationServiceRequested() ) {
+            // Starts its own listener thread, which keeps it alive
+            new AwtJogl4VitralEditorMCP(this, options.getAutomationPort());
+        }
     }
 
-    private void processArguments(String[] args) {
-        if ( args == null ) {
-            return;
-        }
-        for ( int i = 0; i < args.length; i++ ) {
-            if ( "-tangibleServer".equals(args[i]) && i + 1 < args.length ) {
-                setTangibleServiceUrl(args[++i]);
-            }
-        }
+    /**
+    The window system options of the command line, applied to the main
+    window when it is created
+    */
+    public WindowSystemOptions getWindowOptions() {
+        return windowOptions;
     }
 
     public String getTangibleServiceUrl() {
@@ -310,8 +313,29 @@ public class AwtJogl4SceneEditorApplication implements AwtApplicationHost {
     }
 
     public static void main(String[] args) {
+        SceneEditorOptions options = new SceneEditorOptions(
+            SceneEditorOptions.Feature.TANGIBLE_SERVER.getFlag() |
+            SceneEditorOptions.Feature.AUTOMATION_SERVICE.getFlag());
+        // The size of the window is the editor's (the size of the screen),
+        // unless -geometry says otherwise
+        WindowSystemOptions windowOptions = new WindowSystemOptions(0, 0, WINDOW_TITLE, false);
+        CommandLineParser parser = new CommandLineParser(SceneEditorOptions.getProgramName(), "[options]");
+        options.configure(parser);
+        parser.addGroup(windowOptions);
+        CommandLineParseResult parsed = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, parsed, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+        String language = options.getGuiLanguage();
+        if ( !GuiState.listLanguages().contains(language) ) {
+            System.err.print(SceneEditorOptions.getProgramName() + ": error: option '--gui-language': unknown "
+                + "GUI language " + language + " (see " + GuiState.GUI_LANGUAGE_FOLDER + ")\n");
+            System.exit(CommandLineParser.getExitCodeUsageError());
+        }
+
         exitIfNoDisplayIsAvailable();
-        AwtJogl4MainThread mainThread = new AwtJogl4MainThread(args);
+        AwtJogl4MainThread mainThread = new AwtJogl4MainThread(options, windowOptions);
         SwingUtilities.invokeLater(mainThread);
     }
 }

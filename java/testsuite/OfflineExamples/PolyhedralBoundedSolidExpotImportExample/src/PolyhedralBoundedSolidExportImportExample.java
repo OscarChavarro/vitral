@@ -3,6 +3,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
@@ -19,10 +21,10 @@ and exports each to an AP242 STEP file under output/ using millimetre units,
 then reads them back to verify the round-trip.
 
 Usage:
-  java PolyhedralBoundedSolidExportImportExample [model]
+  java PolyhedralBoundedSolidExportImportExample --model MODEL
 
 Models:
-  moonMotif  (default) - two cylinders inspired by the CsgKurlanderBowl moon
+  moon-motif - two cylinders inspired by the CsgKurlanderBowl moon
              motif: a tall upright cylinder (A) and a shorter, slightly offset
              cylinder (B).  When subtracted, they produce a crescent silhouette.
 
@@ -42,39 +44,20 @@ public class PolyhedralBoundedSolidExportImportExample {
 
     public static void main(String[] args) throws Exception
     {
-        String model = System.getProperty("model", "");
-        if ( model.isEmpty() ) {
-            printUsage();
-            return;
+        PolyhedralBoundedSolidExportImportOptions options = new PolyhedralBoundedSolidExportImportOptions();
+        CommandLineParser parser = new CommandLineParser("PolyhedralBoundedSolidExportImportExample",
+            "[options]");
+        options.configure(parser);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
         }
-        if ( model.equals("bowl") ) {
+        if ( options.getModel() == PolyhedralBoundedSolidExportImportOptions.Model.BOWL ) {
             runBowl();
-        } else if ( model.equals("moonMotif") ) {
-            runMoonMotif();
         } else {
-            System.err.println("Unknown model: " + model);
-            printUsage();
-            System.exit(1);
+            runMoonMotif();
         }
-    }
-
-    private static void printUsage()
-    {
-        System.out.println(
-            "Usage: ./run.sh <model>\n" +
-            "\n" +
-            "Available models:\n" +
-            "  moonMotif   Two cylinders forming a crescent moon motif.\n" +
-            "              Exports output/solidA.step and output/solidB.step.\n" +
-            "\n" +
-            "  bowl        CsgKurlanderBowl family:\n" +
-            "                solidA - bowl base (sphere shell clipped by cylinder).\n" +
-            "                solidB - union of all 40 motifs (20 moons + 20 stars).\n" +
-            "              Exports output/bowlBase.step and output/bowlMotifs.step.\n" +
-            "\n" +
-            "Each model exports the solids in millimetres (AP242 STEP) and reads\n" +
-            "them back to verify the round-trip."
-        );
     }
 
     // ── moonMotif ────────────────────────────────────────────────────────────

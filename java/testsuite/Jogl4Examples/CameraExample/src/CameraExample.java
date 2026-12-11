@@ -22,12 +22,15 @@ import com.jogamp.opengl.GLProfile;
 import com.jogamp.opengl.awt.GLCanvas;
 
 // VitralSDK classes
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.fixtures.Jogl4SimpleCorridorSample;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
@@ -40,6 +43,8 @@ public class CameraExample extends Applet implements
     MouseMotionListener,
     MouseWheelListener
 {
+    private static final int MINIMUM_WINDOW_WIDTH = 640;
+    private static final int MINIMUM_WINDOW_HEIGHT = 480;
     private boolean appletMode;
     private boolean closing;
     private Camera camera;
@@ -73,6 +78,18 @@ public class CameraExample extends Applet implements
 
     public static void main(String[] args)
     {
+        WindowSystemOptions windowOptions = new WindowSystemOptions(MINIMUM_WINDOW_WIDTH, MINIMUM_WINDOW_HEIGHT,
+            "VITRAL concept test - JOGL4 Camera control example", false);
+        CommandLineParser parser = new CommandLineParser("CameraExample", "[options]");
+        parser.setDescription("Moves a camera through a corridor with the keyboard and the mouse "
+            + "(CameraControllerAquynza).");
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+
         if ( !Jogl4Renderer.verifyOpenGLAvailability() ) {
             System.out.println("Can not start OpenGL/JOGL.");
             return;
@@ -83,12 +100,14 @@ public class CameraExample extends Applet implements
         instance.createModel();
         instance.fillGUIWithCanvas();
 
-        instance.frame = new JFrame("VITRAL concept test - JOGL4 Camera control example");
+        instance.frame = new JFrame(windowOptions.getWindowTitle());
         instance.frame.add(instance.canvas, BorderLayout.CENTER);
         instance.frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-        Dimension size = new Dimension(640, 480);
-        instance.frame.setMinimumSize(size);
-        instance.frame.setSize(size);
+        // The default size is the smallest one, unless -geometry asks for less
+        instance.frame.setMinimumSize(new Dimension(
+            Math.min(windowOptions.getWindowWidth(), MINIMUM_WINDOW_WIDTH),
+            Math.min(windowOptions.getWindowHeight(), MINIMUM_WINDOW_HEIGHT)));
+        instance.frame.setSize(MINIMUM_WINDOW_WIDTH, MINIMUM_WINDOW_HEIGHT);
         instance.frame.addKeyListener(instance);
         instance.frame.addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -97,6 +116,7 @@ public class CameraExample extends Applet implements
                 instance.requestClose();
             }
         });
+        AwtSystem.applyWindowSystemOptions(instance.frame, windowOptions);
         instance.frame.setVisible(true);
         instance.canvas.requestFocusInWindow();
     }

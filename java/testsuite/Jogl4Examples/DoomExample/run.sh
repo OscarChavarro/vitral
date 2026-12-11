@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: ./run.sh [file.wad] [--map name] [--sky flat] [--sky-texture name]
+# Usage: ./run.sh [options] [file.wad]   (./run.sh --help lists the options)
 # Without a WAD file, it shows etc/wad/doom.wad: VITRAL has no WAD files, copy yours to etc/wad.
 set -euo pipefail
 
@@ -13,8 +13,9 @@ ARGS=("$@")
 i=0
 while [ "$i" -lt "${#ARGS[@]}" ]; do
     case "${ARGS[$i]}" in
-        --map|--sky|--sky-texture) i=$((i + 2)) ;;
-        --*) i=$((i + 1)) ;;
+        --map|--sky|--sky-texture|-display|-geometry|-title) i=$((i + 2)) ;;
+        --) i=$((i + 1)); [ "$i" -lt "${#ARGS[@]}" ] && { HAS_WAD=1; break; } ;;
+        -*) i=$((i + 1)) ;;
         *) HAS_WAD=1; break ;;
     esac
 done
@@ -23,7 +24,7 @@ if [ "$HAS_WAD" -eq 1 ]; then
     WAD="${ARGS[$i]}"
     if [ ! -f "$WAD" ]; then
         echo "WAD file not found: $WAD" >&2
-        echo "Usage: ./run.sh [file.wad] [--map name] [--sky flat] [--sky-texture name]" >&2
+        echo "Usage: ./run.sh [options] [file.wad]" >&2
         exit 1
     fi
     # The program runs from this folder: make the path absolute.
@@ -31,15 +32,23 @@ if [ "$HAS_WAD" -eq 1 ]; then
     set -- "${ARGS[@]}"
 fi
 
-if [ "$HAS_WAD" -eq 0 ] && [ ! -f "$DEFAULT_WAD" ]; then
+# The help needs no WAD file
+NEEDS_WAD=1
+for argument in "$@"; do
+    case "$argument" in
+        -h|--help|--print-configuration) NEEDS_WAD=0 ;;
+    esac
+done
+
+if [ "$NEEDS_WAD" -eq 1 ] && [ "$HAS_WAD" -eq 0 ] && [ ! -f "$DEFAULT_WAD" ]; then
     cat >&2 <<EOF
 Default WAD file not found: etc/wad/doom.wad
 VITRAL does not include WAD files. Either copy yours to the etc/wad folder
 of the repository (as doom.wad), or pass its path as the first parameter:
 
-    ./run.sh /path/to/file.wad [--map name] [--sky flat] [--sky-texture name]
+    ./run.sh [options] /path/to/file.wad
 
-For example, with Freedoom:  ./run.sh ~/wads/freedoom1.wad --map E1M1
+For example, with Freedoom:  ./run.sh --map E1M1 ~/wads/freedoom1.wad
 EOF
     exit 1
 fi

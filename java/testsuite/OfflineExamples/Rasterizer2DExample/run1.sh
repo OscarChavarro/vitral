@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -eu
-if [ "$#" -eq 0 ]; then set -- output1.png; fi
-gradle -q run -PrunMainClass=LineTest --args="$*"
+# Options given here go after the defaults of this drawing, so they win
+gradle -q run -PrunMainClass=Rasterizer2DExample --args="--mode line --output output1.png $*"

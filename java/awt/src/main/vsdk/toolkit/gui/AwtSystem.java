@@ -9,6 +9,7 @@ import java.awt.Graphics;
 import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.awt.FontMetrics;
+import java.awt.Frame;
 import java.awt.Rectangle;
 import java.awt.font.LineMetrics;
 import java.awt.geom.Rectangle2D;
@@ -16,6 +17,7 @@ import java.awt.geom.Rectangle2D;
 // VitralSDK classes
 import vsdk.toolkit.render.LabelImageComposer;
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.render.awt.AwtRGBAImageUncompressedRenderer;
 
@@ -27,6 +29,50 @@ events.
 public class AwtSystem extends PresentationElement
 {
     private static Font font = null;
+
+    /**
+    Applies the window system options (`WindowSystemOptions`, the AWT/JOGL
+    adapter of doc/commandLineOptions.md §5) to a frame before it is shown:
+    size and place from `-geometry` (negative offsets count from the right or
+    bottom edge of the screen the frame is on), title from `-title`, and the
+    iconified state from `-iconic`. A size that neither `-geometry` nor the
+    program gives (default size zero) keeps the frame's current size, as the
+    program set it. `-display` is reported as not supported: AWT connects to
+    the display that the `DISPLAY` variable names when the Java virtual
+    machine starts, so it cannot be chosen afterwards.
+    @param frame frame of the program, already filled (`pack` done)
+    @param options parsed window system options
+    */
+    public static void applyWindowSystemOptions(Frame frame, WindowSystemOptions options)
+    {
+        if ( options.isDisplayGiven() ) {
+            Logger.reportMessage(null, Logger.WARNING, "AwtSystem.applyWindowSystemOptions",
+                "option '-display' is not supported by AWT (the Java virtual machine reads DISPLAY when it "
+                + "starts), ignored");
+        }
+        int width = options.getWindowWidth();
+        int height = options.getWindowHeight();
+        if ( width <= 0 ) {
+            width = frame.getWidth();
+        }
+        if ( height <= 0 ) {
+            height = frame.getHeight();
+        }
+        if ( width > 0 && height > 0 && (width != frame.getWidth() || height != frame.getHeight()) ) {
+            frame.setSize(width, height);
+        }
+        final WindowGeometry geometry = options.getGeometry();
+        if ( geometry.isPositionGiven() ) {
+            final Rectangle screen = frame.getGraphicsConfiguration().getBounds();
+            final int x = geometry.resolveX(screen.width, width, frame.getX() - screen.x) + screen.x;
+            final int y = geometry.resolveY(screen.height, height, frame.getY() - screen.y) + screen.y;
+            frame.setLocation(x, y);
+        }
+        frame.setTitle(options.getWindowTitle());
+        if ( options.isIconic() ) {
+            frame.setExtendedState(frame.getExtendedState() | Frame.ICONIFIED);
+        }
+    }
 
     /**
     Makes a component deliver every key press to its key listeners as

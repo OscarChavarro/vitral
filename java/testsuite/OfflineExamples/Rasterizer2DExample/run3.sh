@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -eu
-if [ "$#" -eq 0 ]; then set -- output3.png; fi
-gradle -q run -PrunMainClass=SmoothPolygonTest --args="$*"
+# Options given here go after the defaults of this drawing, so they win
+gradle -q run -PrunMainClass=Rasterizer2DExample --args="--mode smooth --output output3.png $*"

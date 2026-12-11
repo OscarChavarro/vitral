@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Usage: ./run.sh [options] [FILE]   (./run.sh --help lists the options)
 
 EXTRA_ARGS=""
 if [ "$#" -gt 0 ]; then

@@ -34,6 +34,9 @@ import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerOrbiter;
 import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.gui.AwtSystem;
+import vsdk.toolkit.gui.WindowSystemOptions;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.gui.tangibleInterfaces.TangibleInterfaceNetworkClient;
 
@@ -44,14 +47,14 @@ import gui.SolidTextureKeyboardInteractionTechniques;
 import gui.SolidTextureMouseInteractionTechniques;
 import gui.TangibleInterfaceInteractionTechniques;
 import model.SolidTextureModel;
-import options.CommandLineOptions;
+import options.SolidTextureExampleOptions;
 import render.Jogl4DebuggerRenderer;
 
 public class SolidTextureExample
     extends JFrame implements MouseListener, MouseMotionListener, MouseWheelListener, KeyListener {
+    private static final String WINDOW_TITLE = "VITRAL mesh test - JOGL";
 
     private SolidTextureModel model;
-    private CommandLineOptions commandLineOptions;
     private CameraController cameraController;
     private RendererConfigurationController qualityController;
     private SolidTextureMouseInteractionTechniques mouseInteractionTechniques;
@@ -60,11 +63,10 @@ public class SolidTextureExample
     private Jogl4DebuggerRenderer renderer;
 
     public SolidTextureExample(String fileName) {
-        super("VITRAL mesh test - JOGL");
+        super(WINDOW_TITLE);
         File file = null;
 
         model = new SolidTextureModel();
-        commandLineOptions = new CommandLineOptions(model);
 
         //-----------------------------------------------------------------
         if ( fileName == null ) {
@@ -129,10 +131,6 @@ public class SolidTextureExample
         animationController.start(model, canvas);
     }
 
-    public void processCommandLineArguments(String[] args) {
-        commandLineOptions.processArguments(args);
-    }
-
     public SolidTextureModel getModel() {
         return model;
     }
@@ -145,8 +143,20 @@ public class SolidTextureExample
         JFrame f;
         SolidTextureExample app;
 
-        app = new SolidTextureExample(extractFileName(args));
-        app.processCommandLineArguments(args);
+        SolidTextureExampleOptions options = new SolidTextureExampleOptions();
+        WindowSystemOptions windowOptions = new WindowSystemOptions(0, 0, WINDOW_TITLE, false);
+        CommandLineParser parser = new CommandLineParser("SolidTextureExample", "[options] [FILE]");
+        options.configure(parser);
+        parser.addGroup(windowOptions);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+        options.takeOperands(result);
+
+        app = new SolidTextureExample(options.getSceneFile());
+        options.applyTo(app.getModel());
         System.out.println("Searching tangible interface server on " + app.getModel().getTangibleServiceUrl());
 
         TangibleInterfaceNetworkClient tangibleInterfaceClient =
@@ -168,6 +178,7 @@ public class SolidTextureExample
         // full screen: menu bars, docks and task bars stay visible)
         f.setBounds(GraphicsEnvironment.getLocalGraphicsEnvironment()
             .getMaximumWindowBounds());
+        AwtSystem.applyWindowSystemOptions(f, windowOptions);
         f.setVisible(true);
     }
 
@@ -185,24 +196,6 @@ public class SolidTextureExample
         toFront();
         requestFocus();
         canvas.requestFocusInWindow();
-    }
-
-    private static String extractFileName(String[] args) {
-        if ( args == null ) {
-            return null;
-        }
-
-        for ( int i = 0; i < args.length; i++ ) {
-            if ( "-tangibleServer".equals(args[i]) ) {
-                i++;
-                continue;
-            }
-            if ( !args[i].startsWith("-") ) {
-                return args[i];
-            }
-        }
-
-        return null;
     }
 
     public void mouseEntered(MouseEvent e) {

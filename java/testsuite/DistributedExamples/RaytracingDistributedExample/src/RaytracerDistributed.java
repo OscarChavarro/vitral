@@ -4,6 +4,8 @@ import java.io.FileInputStream;
 import java.io.InputStream;
 
 // VSDK classes
+import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
+import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.processing.StopWatch;
 import vsdk.toolkit.common.VSDK;
@@ -101,21 +103,18 @@ public class RaytracerDistributed {
     public static void
     main(String args[])
     {
+        RaytracerDistributedOptions options = new RaytracerDistributedOptions();
+        CommandLineParser parser = new CommandLineParser("RaytracerDistributed", "[options] [SCENE.ray]");
+        options.configure(parser);
+        CommandLineParseResult result = parser.parse(args);
+        int[] exitCode = {0};
+        if ( CommandLineParser.reportOutcome(parser, result, exitCode) ) {
+            System.exit(exitCode[0]);
+        }
+        options.takeOperands(result);
+
         RaytracerDistributed instance = new RaytracerDistributed();
-        boolean save = true;
-
-        for ( int i = 0; i < args.length; i++ ) {
-            if ( args[i].equals("nosave") ) {
-                save = false;
-            }
-        }
-
-        if ( args.length < 1 ) {
-            instance.offlineExecution("../../../../etc/geometry/mitscenes/object.ray", save);
-          }
-          else {
-            instance.offlineExecution(args[0], save);
-        }
+        instance.offlineExecution(options.getSceneFile(), options.isSaveRequested());
     }
 
 }
