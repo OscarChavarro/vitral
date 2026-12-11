@@ -1,0 +1,16 @@
+sample \
+    --method path-tracing \
+    --width 800 \
+    --seed 12345 \
+    --gamma 2.2 \
+    --output 'out file.png' \
+    --title-text 'rendered with VITRAL' \
+    --no-backface-culling \
+    --with shadows,lights \
+    --camera-position 1.0 -2.5 1.0E-7 \
+    --white-point 0.3333 0.3333 \
+    --background-color 0.0 0.0 0.0 \
+    --path-tracing-samples-per-pixel 16 \
+    --path-tracing-russian-roulette \
+    -display :0 \
+    'my scene.mgf'

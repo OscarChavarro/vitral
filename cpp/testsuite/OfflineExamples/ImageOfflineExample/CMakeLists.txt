@@ -28,6 +28,7 @@ endif()
 if(BUILD_IMAGE_EXAMPLE)
   add_executable(ImageOfflineExample
   src/ImageOfflineExample.cpp
+  src/ImageOfflineOptions.cpp
 )
 
   target_include_directories(ImageOfflineExample PRIVATE

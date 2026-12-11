@@ -6,20 +6,25 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/fixtures/OpenGL4SimpleCorridorSample.h"
 #include "vsdk/toolkit/gui/CameraController.h"
 #include "vsdk/toolkit/gui/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4CameraRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4MatrixRenderer.h"
 
 /**
 C++ counterpart of Java's `Jogl4Examples/CameraExample`. As in Java, the
 scene is only redrawn when the camera controller reports a change (or the
-window is resized / exposed).
+window is resized / exposed). The command line has only `--help` and the
+window system options (`WindowSystemOptions`).
 */
+static const int MINIMUM_WINDOW_WIDTH = 640;
+static const int MINIMUM_WINDOW_HEIGHT = 480;
 static GLFWwindow* window = nullptr;
 static Camera* camera = nullptr;
 static CameraController* cameraController = nullptr;
@@ -156,8 +161,21 @@ static void scrollCallback(GLFWwindow* /*win*/, double xOffset, double yOffset)
     }
 }
 
-int main(int /*argc*/, char** /*argv*/)
+int main(int argc, char** argv)
 {
+    WindowSystemOptions windowOptions(MINIMUM_WINDOW_WIDTH, MINIMUM_WINDOW_HEIGHT,
+        "VITRAL concept test - OpenGL4 Camera control example", false);
+    CommandLineParser parser("CameraExample", "[options]");
+    parser.setDescription("Moves a camera through a corridor with the keyboard and the mouse "
+        "(CameraControllerAquynza).");
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
+    }
+
+    GlfwSystem::prepareInitialization(windowOptions);
     if ( !glfwInit() ) {
         printf("Can not start OpenGL/GLFW.\n");
         return 0;
@@ -168,15 +186,19 @@ int main(int /*argc*/, char** /*argv*/)
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 
-    window = glfwCreateWindow(640, 480,
-        "VITRAL concept test - OpenGL4 Camera control example",
-        nullptr, nullptr);
+    window = GlfwSystem::createWindow(windowOptions);
     if ( window == nullptr ) {
         printf("Can not start OpenGL/GLFW.\n");
         glfwTerminate();
         return 0;
     }
-    glfwSetWindowSizeLimits(window, 640, 480, GLFW_DONT_CARE, GLFW_DONT_CARE);
+    // The default size is the smallest one, unless -geometry asks for less
+    const int requestedWidth = windowOptions.getWindowWidth();
+    const int requestedHeight = windowOptions.getWindowHeight();
+    glfwSetWindowSizeLimits(window,
+        requestedWidth < MINIMUM_WINDOW_WIDTH ? requestedWidth : MINIMUM_WINDOW_WIDTH,
+        requestedHeight < MINIMUM_WINDOW_HEIGHT ? requestedHeight : MINIMUM_WINDOW_HEIGHT,
+        GLFW_DONT_CARE, GLFW_DONT_CARE);
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
 

@@ -15,7 +15,7 @@ platform (minimal kernel, Turbo C port). Package
   `WALD2007_BINNED_SAH`, `VOXEL_GRID` (C++ only, see the redesign note at
   the end). Selected by
   `RendererConfiguration::setMeshAccelerationMethod` (default
-  `WALD2007_BINNED_SAH`); `RaytracingOfflineExample -m bruteforce|wald2007`.
+  `WALD2007_BINNED_SAH`); `RaytracingOfflineExample --mesh-acceleration bruteforce|wald2007|voxel`.
 - `TriangleAccelerationStructure`: abstract mesh level structure. A new
   scheme is a new enum constant, a subclass and a case in
   `TriangleAccelerationStructure::create`.
@@ -48,7 +48,7 @@ scenes of `etc/geometry/mitscenes`.
 
 `RaytraceStatistics` counts traversals, node visits and entry / primitive
 tests per level (`doc/flatBinaryTreeContract.md` section 7), enabled with
-`RaytracingOfflineExample --stats`; the image is the same with and without
+`RaytracingOfflineExample --statistics`; the image is the same with and without
 it.
 
 ## Measurements

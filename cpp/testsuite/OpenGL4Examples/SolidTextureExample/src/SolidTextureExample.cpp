@@ -8,11 +8,13 @@
 #include "java/io/File.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/gui/CameraControllerOrbiter.h"
 #include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
 #include "vsdk/toolkit/gui/viewport/ViewportElementScaler.h"
 #include "vsdk/toolkit/gui/viewport/ViewportSet.h"
@@ -22,7 +24,7 @@
 #include "gui/SolidTextureMouseInteractionTechniques.h"
 #include "gui/TangibleInterfaceInteractionTechniques.h"
 #include "model/SolidTextureModel.h"
-#include "options/CommandLineOptions.h"
+#include "options/SolidTextureExampleOptions.h"
 #include "render/Jogl4DebuggerRenderer.h"
 
 static const int WINDOW_WIDTH = 640;
@@ -36,11 +38,11 @@ static const char* operationModeName(OperationMode mode)
 class SolidTextureExampleApp {
 public:
     SolidTextureExampleApp()
-        : window(0), commandLineOptions(&model), cameraController(0),
+        : window(0), cameraController(0),
           qualityController(0), mouseInteractionTechniques(0),
           keyboardInteractionTechniques(0), tangibleInterfaceClient(0),
           tangibleInteractionTechniques(0), renderer(&model, &labelImageProvider),
-          shouldClose(false)
+          shouldClose(false), titleFollowsModel(true)
     {
     }
 
@@ -49,8 +51,10 @@ public:
         cleanup();
     }
 
-    bool init(int argc, char** argv)
+    bool init(const SolidTextureExampleOptions& options, const WindowSystemOptions& windowOptions)
     {
+        titleFollowsModel = !windowOptions.isTitleGiven();
+        GlfwSystem::prepareInitialization(windowOptions);
         if ( !glfwInit() ) {
             std::fprintf(stderr, "Failed to initialize GLFW\n");
             return false;
@@ -59,12 +63,12 @@ public:
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-        // A normal window covering the whole usable area of the desktop (not
-        // full screen: menu bars, docks and task bars stay visible)
-        glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
+        // Without -geometry, a normal window covering the whole usable area of
+        // the desktop (not full screen: menu bars, docks and task bars stay
+        // visible)
+        glfwWindowHint(GLFW_MAXIMIZED, windowOptions.isGeometryGiven() ? GLFW_FALSE : GLFW_TRUE);
 
-        window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT,
-                                  "VITRAL solid texture test - OpenGL4", 0, 0);
+        window = GlfwSystem::createWindow(windowOptions);
         if ( window == 0 ) {
             std::fprintf(stderr, "Failed to create GLFW window\n");
             glfwTerminate();
@@ -81,10 +85,9 @@ public:
         glfwSetScrollCallback(window, scrollCallback);
 
         if ( !OpenGL4Loader::load(glfwGetProcAddress) ) return false;
-        const char* fileName = extractFileName(argc, argv);
-        if ( !loadScene(fileName) ) return false;
+        if ( !loadScene(options.getSceneFile().c_str()) ) return false;
 
-        commandLineOptions.processArguments(argc, argv);
+        options.applyTo(model);
         cameraController = new CameraControllerOrbiter(model.getCamera());
         qualityController = new RendererConfigurationController(model.getQualitySelection());
         mouseInteractionTechniques = new SolidTextureMouseInteractionTechniques(cameraController);
@@ -128,7 +131,6 @@ public:
 private:
     GLFWwindow* window;
     SolidTextureModel model;
-    CommandLineOptions commandLineOptions;
     CameraControllerOrbiter* cameraController;
     RendererConfigurationController* qualityController;
     SolidTextureMouseInteractionTechniques* mouseInteractionTechniques;
@@ -139,6 +141,8 @@ private:
     Jogl4DebuggerRenderer renderer;
     AnimationController animationController;
     bool shouldClose;
+    /// Whether the title shows the state of the model (false when -title gives it)
+    bool titleFollowsModel;
 
     bool loadScene(const char* fileName)
     {
@@ -206,7 +210,7 @@ private:
 
     void updateWindowTitle()
     {
-        if ( window == 0 || !model.isHudVisible() ) return;
+        if ( window == 0 || !titleFollowsModel || !model.isHudVisible() ) return;
         RendererConfiguration* quality = model.getQualitySelection();
         char title[640];
         std::snprintf(title, sizeof(title),
@@ -248,20 +252,6 @@ private:
             window = 0;
         }
         glfwTerminate();
-    }
-
-    static const char* extractFileName(int argc, char** argv)
-    {
-        if ( argv == 0 ) return 0;
-        for ( int i = 1; i < argc; i++ ) {
-            java::String arg(argv[i]);
-            if ( arg.equals("-tangibleServer") ) {
-                i++;
-                continue;
-            }
-            if ( arg.length() > 0 && arg.charAt(0) != '-' ) return argv[i];
-        }
-        return 0;
     }
 
     static void framebufferSizeCallback(GLFWwindow* win, int width, int height)
@@ -338,8 +328,20 @@ private:
 
 int main(int argc, char** argv)
 {
+    SolidTextureExampleOptions options;
+    WindowSystemOptions windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT, "VITRAL solid texture test - OpenGL4", false);
+    CommandLineParser parser("SolidTextureExample", "[options] FILE");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
+    }
+    options.takeOperands(result);
+
     SolidTextureExampleApp app;
-    if ( !app.init(argc, argv) ) return 1;
+    if ( !app.init(options, windowOptions) ) return 1;
     app.run();
     return 0;
 }

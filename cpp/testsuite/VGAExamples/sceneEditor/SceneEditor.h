@@ -22,7 +22,7 @@ private:
     int run(int argc, char *argv[]);
     int largestDirectColourMode() const;
     int initialMode() const;
-    void usage() const;
+    void printModes() const;
     static bool isKnownLanguage(const char *language);
 };
 

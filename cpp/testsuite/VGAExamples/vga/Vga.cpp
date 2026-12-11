@@ -3,8 +3,12 @@
 
 #include <vga.h>
 
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+
 #include "programs/vga/Vga.h"
 #include "programs/vga/Picture.h"
+#include "programs/vga/VgaOptions.h"
 
 int
 Vga::showPicture(int mode) {
@@ -58,7 +62,7 @@ Vga::showPicture(int mode) {
 }
 
 int
-Vga::run(int argc, char *argv[]) {
+Vga::run(const VgaOptions &options) {
     int mode;
     palettes.scan();
     // svgalib saves the terminal mode at its first vga_setmode() and puts it back in TEXT, on a fatal signal and at
@@ -66,12 +70,13 @@ Vga::run(int argc, char *argv[]) {
     vga_setmode(TEXT);
     mouse.open();
     int status = 0;
-    if (argc > 1) {
-        VgaModes::Selection selection = menu.videoModes().select("vga", argc - 1, argv + 1, TEXT, &mode);
+    if (options.isVideoModeGiven()) {
+        char *words[] = {const_cast<char *>(options.getVideoMode().c_str())};
+        VgaModes::Selection selection = menu.videoModes().select("vga", 1, words, TEXT, &mode);
         if (selection == VgaModes::Selection::Chosen) {
             showPicture(mode);
         } else if (selection == VgaModes::Selection::Unknown) {
-            status = 1;
+            status = CommandLineParser::EXIT_CODE_USAGE_ERROR;
         }
     } else {
         for (;;) {
@@ -90,6 +95,14 @@ Vga::run(int argc, char *argv[]) {
 
 int
 Vga::start(int argc, char *argv[]) {
+    VgaOptions options;
+    CommandLineParser parser("vga", "[options]");
+    options.configure(parser);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
+    }
     vga_setmousesupport(1);
     vga_init();
     Vga *vga = new (std::nothrow) Vga();
@@ -97,7 +110,7 @@ Vga::start(int argc, char *argv[]) {
         printf("vga: out of memory\n");
         return 1;
     }
-    int status = vga->run(argc, argv);
+    int status = vga->run(options);
     delete vga;
     return status;
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the svgalib Scene Editor and runs it. svgalib in NoHelper mode needs root and a real virtual console (tty1,
-# ...): it does not work over SSH or inside X. Arguments: [LANGUAGE] [MODE], see `sceneEditor -h`.
+# ...): it does not work over SSH or inside X. Options: [--gui-language NAME] [--video-mode NAME], see
+# `sceneEditor --help`.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the platform default variant; set SCENE_EDITOR_VARIANT to choose another
 # one (xm_opengl4, xaw_opengl4, xm_opengl1, xaw_opengl1, gtk4_opengl4).
-# The MCP automation service (-s, TCP port 1234) is always started, as in the
-# Java port, except for the GTK4 variant, which has none.
+# The MCP automation service (--automation-service, TCP port 1234 unless
+# --automation-port says otherwise) is always started, as in the Java port,
+# except for the GTK4 variant, which has none.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,9 +29,9 @@ case "$SCENE_EDITOR_VARIANT" in
 esac
 MCP_ARGS=()
 if [ "$SCENE_EDITOR_VARIANT" != "gtk4_opengl4" ]; then
-    MCP_ARGS=(-s)
+    MCP_ARGS=(--automation-service)
     for arg in "$@"; do
-        if [ "$arg" = "-s" ]; then MCP_ARGS=(); fi
+        if [ "$arg" = "--automation-service" ]; then MCP_ARGS=(); fi
     done
 fi
 # (the expansion is safe with set -u on the bash 3.2 of macOS too)

@@ -672,3 +672,29 @@ TEST(MgfReaderSpecification, MgfNotesPhongExponentOption) {
     converter.setMgfNotesPhongExponent(true);
     EXPECT_NEAR(convert(converter, scene->materials[0])->getReflection()->getExponent(), 200.0, 1e-9);
 }
+
+// Monochrome conversion (RenderPark's --monochrome): every lobe becomes the
+// gray of its color in the color space, as RenderPark's original user guide
+// describes the option
+TEST(MgfReaderSpecification, MonochromeOption) {
+    std::unique_ptr<MgfSceneRecord> scene = read(std::string(TRIANGLE) +
+        "c green =\n cxy .3 .6\n"
+        "m paint =\n c green\n rd .4\n rs .2 .1\nf a b c\n");
+    ASSERT_EQ(scene->materials.size(), 1u);
+    MgfMaterialConverter converter;
+    EXPECT_FALSE(converter.isMonochrome());
+    std::unique_ptr<PhongMaterial> colored = convert(converter, scene->materials[0]);
+    converter.setMonochrome(true);
+    std::unique_ptr<PhongMaterial> gray = convert(converter, scene->materials[0]);
+
+    const ColorRgb &coloredDiffuse = colored->getReflection()->getDiffuse();
+    EXPECT_GT(coloredDiffuse.getG() - coloredDiffuse.getR(), 0.01);
+    const ColorRgb &diffuse = gray->getReflection()->getDiffuse();
+    const ColorRgb &specular = gray->getReflection()->getNonDiffuse();
+    EXPECT_DOUBLE_EQ(diffuse.getR(), diffuse.getG());
+    EXPECT_DOUBLE_EQ(diffuse.getG(), diffuse.getB());
+    EXPECT_GT(diffuse.getR(), 0.0);
+    EXPECT_DOUBLE_EQ(specular.getR(), specular.getG());
+    EXPECT_DOUBLE_EQ(specular.getG(), specular.getB());
+    EXPECT_GT(specular.getR(), 0.0);
+}

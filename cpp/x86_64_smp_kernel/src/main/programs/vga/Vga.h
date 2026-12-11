@@ -6,6 +6,8 @@
 #include "programs/vga/Mouse.h"
 #include "programs/vga/PaletteSet.h"
 
+class VgaOptions;
+
 class Vga {
   public:
     static int start(int argc, char *argv[]);
@@ -15,7 +17,7 @@ class Vga {
     Vga(const Vga &) = delete;
     Vga &operator=(const Vga &) = delete;
 
-    int run(int argc, char *argv[]);
+    int run(const VgaOptions &options);
     int showPicture(int mode);
 
     PaletteSet palettes;

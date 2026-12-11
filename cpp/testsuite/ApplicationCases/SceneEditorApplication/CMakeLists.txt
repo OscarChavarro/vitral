@@ -244,6 +244,7 @@ set(SCENE_EDITOR_SHARED_SOURCES
     src/SceneEditorApplication.cpp
     src/application/commands/GeometryCreationCommandsExecutor.cpp
     src/application/commands/GuiEventExecutor.cpp
+    src/application/SceneEditorOptions.cpp
     src/application/TangibleInterfaceConnection.cpp
     src/gui/DrawingAreaInteractionTechniques.cpp
     src/gui/PointerCursor.cpp
@@ -308,6 +309,7 @@ if(SCENE_EDITOR_IS_GTK4)
         src/application/gtk4/Gtk4OpenGL4SceneEditorApplication.cpp
         src/application/commands/GeometryCreationCommandsExecutor.cpp
         src/application/commands/GuiEventExecutor.cpp
+        src/application/SceneEditorOptions.cpp
         src/application/TangibleInterfaceConnection.cpp
         src/gui/DrawingAreaInteractionTechniques.cpp
         src/gui/PointerCursor.cpp

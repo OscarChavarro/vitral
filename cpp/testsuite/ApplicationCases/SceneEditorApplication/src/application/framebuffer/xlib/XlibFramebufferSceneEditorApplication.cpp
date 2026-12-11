@@ -2,9 +2,12 @@
 #include "java/lang/String.h"
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/common/commandLineOptions/FlagOption.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "application/NoDisplayReport.h"
+#include "application/SceneEditorOptions.h"
 #include "application/framebuffer/FramebufferSceneEditor.h"
 #include "java/util/ArrayList.txx"
 #include "model/GuiState.h"
@@ -17,27 +20,31 @@
 // java::Exceptions.
 namespace {
 
-void usage()
-{
-    std::printf(
-        "usage: SceneEditorApplication [-display DISPLAY] [-geometry WxH+X+Y]"
-        " [-fn FONT] [-noshm] [LANGUAGE]\n"
-        "  -geometry  size and place of the window; by default it fills the"
-        " work area\n"
-        "             of the desktop and asks the window manager to maximize"
-        " it\n"
-        "  -fn        a fixed width core font (default: the first of 10x20,"
-        " 9x15,\n"
-        "             8x13 and fixed found)\n"
-        "  -noshm     do not use the MIT-SHM extension: images go through the"
-        " X\n"
-        "             connection even when the display is local\n"
-        "  LANGUAGE   a GUI definition of etc/gui (english, spanish...);"
-        " also the\n"
-        "             SCENE_EDITOR_GUI_LANGUAGE environment variable\n");
-}
+/**
+The options of the X11 framebuffer variant besides the shared ones
+(`SceneEditorOptions`) and the window system options
+*/
+class X11FramebufferOptions : public CommandLineOptionGroup {
+private:
+    FlagOption sharedMemory;
 
-bool isKnownLanguage(const char* language)
+public:
+    X11FramebufferOptions()
+        : CommandLineOptionGroup("x11-framebuffer", "X11 framebuffer options"),
+          sharedMemory("shared-memory", "Send the images through the MIT-SHM extension when the display is "
+              "local (--no-shared-memory sends them through the X connection, for comparisons or for servers "
+              "that advertise the extension but cannot use it).", true, true)
+    {
+        addOption(sharedMemory);
+    }
+
+    bool isSharedMemoryAllowed() const
+    {
+        return sharedMemory.getValue();
+    }
+};
+
+bool isKnownLanguage(const java::String& language)
 {
     java::ArrayList<java::String> languages = GuiState::listLanguages();
     for ( long i = 0; i < languages.size(); i++ ) {
@@ -52,67 +59,50 @@ bool isKnownLanguage(const char* language)
 
 int main(int argc, char** argv)
 {
-    const char* display = nullptr;
-    const char* geometry = nullptr;
-    const char* font = nullptr;
-    bool sharedMemoryAllowed = true;
-    const char* language = std::getenv("SCENE_EDITOR_GUI_LANGUAGE");
-    for ( int i = 1; i < argc; i++ ) {
-        bool hasValue = i + 1 < argc;
-        if ( std::strcmp(argv[i], "-display") == 0 && hasValue ) {
-            display = argv[++i];
-        }
-        else if ( (std::strcmp(argv[i], "-geometry") == 0 ||
-                   std::strcmp(argv[i], "-g") == 0) && hasValue ) {
-            geometry = argv[++i];
-        }
-        else if ( (std::strcmp(argv[i], "-fn") == 0 ||
-                   std::strcmp(argv[i], "-font") == 0) && hasValue ) {
-            font = argv[++i];
-        }
-        else if ( std::strcmp(argv[i], "-noshm") == 0 ) {
-            sharedMemoryAllowed = false;
-        }
-        else if ( argv[i][0] != '-' ) {
-            language = argv[i];
-        }
-        else {
-            usage();
-            return argv[i][1] == 'h' ? 0 : 1;
-        }
+    SceneEditorOptions options(0);
+    // Without -geometry the window fills the work area of the desktop and
+    // asks the window manager to maximize it: no default size
+    WindowSystemOptions windowOptions(0, 0, "Vitral Scene Editor - X11 framebuffer", true);
+    X11FramebufferOptions framebufferOptions;
+    CommandLineParser parser(SceneEditorOptions::getProgramName(), "[options]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    parser.addGroup(framebufferOptions);
+    const CommandLineParseResult parsed = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, parsed, &exitCode) ) {
+        return exitCode;
     }
-    if ( language == nullptr || language[0] == '\0' ) {
-        language = "english";
-    }
+    const java::String& language = options.getGuiLanguage();
     if ( !isKnownLanguage(language) ) {
-        std::fprintf(stderr, "Unknown GUI language %s: see %s\n", language,
-                     GuiState::GUI_LANGUAGE_FOLDER);
-        return 1;
+        std::fprintf(stderr, "%s: error: option '--gui-language': unknown GUI language %s (see %s)\n",
+                     SceneEditorOptions::getProgramName(), language.c_str(), GuiState::GUI_LANGUAGE_FOLDER);
+        return CommandLineParser::EXIT_CODE_USAGE_ERROR;
     }
 
     // Without a display only a short message is shown (see NoDisplayReport)
     const char* environmentDisplay = std::getenv("DISPLAY");
-    if ( display == nullptr && (environmentDisplay == nullptr ||
-                                environmentDisplay[0] == '\0') ) {
+    if ( !windowOptions.isDisplayGiven() && (environmentDisplay == nullptr ||
+                                             environmentDisplay[0] == '\0') ) {
         NoDisplayReport::exitBecauseNoDisplayIsAvailable();
     }
 
+    const bool sharedMemoryAllowed = framebufferOptions.isSharedMemoryAllowed();
     XlibFramebuffer surface;
     surface.setSharedMemoryAllowed(sharedMemoryAllowed);
-    if ( !surface.open(display, geometry, font,
-                       "Vitral Scene Editor - X11 framebuffer") ) {
+    if ( !surface.open(windowOptions) ) {
         return 1;
     }
     std::printf("MIT-SHM extension: %s\n", surface.isUsingSharedMemory() ?
                 "in use" : sharedMemoryAllowed ?
                 "not available, images go through the X connection" :
-                "disabled (-noshm)");
+                "disabled (--no-shared-memory)");
     std::fflush(stdout);
     surface.waitMapped();
     XlibInput input(surface);
     int status = 1;
     try {
-        FramebufferSceneEditor editor(surface, input, language);
+        FramebufferSceneEditor editor(surface, input, language.c_str());
         status = editor.run();
     }
     catch ( const java::Exception& exception ) {

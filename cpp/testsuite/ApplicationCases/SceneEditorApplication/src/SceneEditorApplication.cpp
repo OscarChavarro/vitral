@@ -10,6 +10,8 @@
 #include "java/io/IOException.h"
 #include "java/nio/file/Files.h"
 #include <sys/time.h>
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 
 #ifdef VITRAL_SCENE_EDITOR_OPENGL1
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
@@ -42,12 +44,14 @@
 #include "application/mcp/XtOpenGL4VitralEditorMCP.h"
 #include "render/opengl4/XtOpenGL4SceneBridge.h"
 #endif
+#include "application/SceneEditorOptions.h"
 #include "application/TangibleInterfaceConnection.h"
 #include "application/XtSceneEditorOpenGLVariant.h"
 #include "gui/PopupDismissClickFilter.h"
 #include "gui/xt/XtApplicationHost.h"
 #include "gui/xt/XtCollapsibleSection.h"
 #include "vsdk/toolkit/gui/XtEventQueue.h"
+#include "vsdk/toolkit/gui/XtSystem.h"
 #include "vsdk/toolkit/gui/XFontSelection.h"
 #include "vsdk/toolkit/render/xlib/XlibColorPalette.h"
 #include "gui/xt/XtImageControlWindow.h"
@@ -154,8 +158,17 @@ class SceneEditorApplication :
     private XtApplicationHost
 {
 public:
-    explicit SceneEditorApplication(XtUiFactory* uiFactory)
-        : uiFactory(uiFactory)
+    /**
+    @param editorOptions the parsed options of the editor (referenced)
+    @param windowOptions the parsed window system options (referenced): Xt
+    applies them itself, this class only keeps the title they give
+    */
+    SceneEditorApplication(XtUiFactory* uiFactory,
+                           const SceneEditorOptions& editorOptions,
+                           const WindowSystemOptions& windowOptions)
+        : options(editorOptions)
+        , windowOptions(windowOptions)
+        , uiFactory(uiFactory)
         , widgetSet(uiFactory->getWidgetSet())
         , panelWidgets(widgetSet->getPanelWidgets())
         , guiRenderer(widgetSet->getGuiRenderer())
@@ -189,7 +202,7 @@ public:
               XtEventQueue::invokeLater(new FunctionTask([this]() {
                   applyTangibleInterfaceEvent();
               }));
-          })
+          }, editorOptions.getTangibleServerUrl())
         , automationService(nullptr)
         , viewportMenu(nullptr)
         , labelProvider(nullptr)
@@ -205,7 +218,7 @@ public:
         , height(480)
         , canvasWidth(320)
         , canvasHeight(452)
-        , guiLanguage(selectedGuiLanguage())
+        , guiLanguage(editorOptions.getGuiLanguage())
         , pendingGuiLanguage()
         , guiRebuildQueued(false)
         , sceneBridge(nullptr)
@@ -296,21 +309,38 @@ public:
         }
     }
 
+    /**
+    The title of the window of the editor with the widget set, in its
+    OpenGL mode or in its CPU mode (without OpenGL)
+    */
+    static java::String windowTitle(XtWidgetSet* widgetSet, bool cpu)
+    {
+#ifdef VITRAL_SCENE_EDITOR_OPENGL1
+        const char* glName = " GLX OpenGL 1.2";
+#else
+        const char* glName = " GLX OpenGL 4";
+#endif
+        return java::String("VITRAL Scene Editor - ") +
+            widgetSet->getName() + (cpu ? " Xlib CPU (no OpenGL)" : glName);
+    }
+
+    /**
+    @param argc the arguments left for Xt by the command line parser: the
+    window system options and the other Xt options
+    @return the exit code of the program
+    */
     int run(int argc, char** argv)
     {
-        // Before Xt takes its own options from the command line
-        bool withAutomationService = false;
-        for (int i = 1; i < argc; ++i)
-            if (java::String(argv[i]).equals("-s")) withAutomationService = true;
-        tangibleConnection.processArguments(argc, argv);
         try {
-            createWindow(argc, argv);
+            if (!createWindow(argc, argv))
+                return CommandLineParser::EXIT_CODE_USAGE_ERROR;
             createContext();
             initOpenGL();
             redraw();
-            if (withAutomationService) {
+            if (options.isAutomationServiceRequested()) {
                 // Starts its own listener thread, which keeps it alive
-                automationService = new XtOpenGLVitralEditorMCP(this);
+                automationService = new XtOpenGLVitralEditorMCP(
+                    this, options.getAutomationPort());
             }
             XtAppMainLoop(appContext);
         }
@@ -326,6 +356,8 @@ public:
     }
 
 private:
+    const SceneEditorOptions& options;
+    const WindowSystemOptions& windowOptions;
     XtUiFactory* uiFactory;
     XtWidgetSet* widgetSet;
     XtPanelWidgets* panelWidgets;
@@ -413,20 +445,13 @@ private:
 
     Widget activeCanvas() const { return drawingCanvas; }
 
-    static java::String selectedGuiLanguage()
+    void selectGuiLocale() const
     {
-        const char* language = std::getenv("SCENE_EDITOR_GUI_LANGUAGE");
-        return language != nullptr ? language : "english";
-    }
-
-    static void selectGuiLocale()
-    {
-        const char* overrideLocale = std::getenv("SCENE_EDITOR_GUI_LOCALE");
         // UI text is UTF-8 regardless of the selected JSON language.  A
         // neutral Unicode locale lets English labels such as "Español" and
         // future translations share one FontSet encoding.
-        if (overrideLocale != nullptr &&
-            setlocale(LC_CTYPE, overrideLocale) != nullptr) return;
+        if (options.isGuiLocaleGiven() &&
+            setlocale(LC_CTYPE, options.getGuiLocale().c_str()) != nullptr) return;
         if (setlocale(LC_CTYPE, "C.UTF-8") != nullptr) return;
         setlocale(LC_CTYPE, "");
     }
@@ -786,22 +811,36 @@ private:
         XrmSetDatabase(display, database);
     }
 
-    void createWindow(int argc, char** argv)
+    /**
+    Opens the display with the arguments left for Xt, which takes its own
+    options from them (`-display`, `-geometry`, `-xrm`...).
+    @return false, with the error reported, when an argument is left that
+    neither the editor nor Xt knows
+    */
+    bool createWindow(int argc, char** argv)
     {
         selectGuiLocale();
         XtToolkitInitialize();
         appContext = XtCreateApplicationContext();
         XtEventQueue::install(appContext);
-        display = XtOpenDisplay(appContext, nullptr, "scene-editor",
+        // The name of the application is the one of its shell, so that the
+        // resources Xt takes from the command line (-geometry, -title...)
+        // are the shell's
+        display = XtOpenDisplay(appContext, nullptr, "sceneEditor",
             "SceneEditorApplication", nullptr, 0, &argc, argv);
         if (display == nullptr)
             NoDisplayReport::exitBecauseNoDisplayIsAvailable();
+        if (argc > 1) {
+            SceneEditorOptions::reportUnknownOption(argv[1]);
+            return false;
+        }
         loadResourceFile();
         const int screen = DefaultScreen(display);
         width = DisplayWidth(display, screen);
         height = DisplayHeight(display, screen);
         createMenuFontSet();
         buildShell(false);
+        return true;
     }
 
     void buildShell(bool cpu)
@@ -833,14 +872,12 @@ private:
         XtSetArg(args[n], XtNdepth, visualDepth); ++n;
         XtSetArg(args[n], XtNwidth, width); ++n;
         XtSetArg(args[n], XtNheight, height); ++n;
-#ifdef VITRAL_SCENE_EDITOR_OPENGL1
-        const char* glName = " GLX OpenGL 1.2";
-#else
-        const char* glName = " GLX OpenGL 4";
-#endif
-        const java::String title = java::String("VITRAL Scene Editor - ") +
-            widgetSet->getName() + (cpu ? " Xlib CPU (no OpenGL)" : glName);
-        XtSetArg(args[n], XtNtitle, title.c_str()); ++n;
+        const java::String title = windowTitle(widgetSet, cpu);
+        // -title reaches the shell through the resources Xt took from the
+        // command line, which an argument here would override
+        if (!windowOptions.isTitleGiven()) {
+            XtSetArg(args[n], XtNtitle, title.c_str()); ++n;
+        }
         XtSetArg(args[n], XtNx, 0); ++n;
         XtSetArg(args[n], XtNy, 0); ++n;
         shell = XtAppCreateShell("sceneEditor", "SceneEditorApplication",
@@ -2260,9 +2297,36 @@ int main(int argc, char** argv)
 {
     // The widget set the application is built with
     XtUiFactory* uiFactory = createUiFactory();
+    SceneEditorOptions options(SceneEditorOptions::GUI_LOCALE |
+        SceneEditorOptions::TANGIBLE_SERVER |
+        SceneEditorOptions::AUTOMATION_SERVICE);
+    // The size and title of the window are the editor's (the size of the
+    // screen), unless -geometry and -title, which Xt applies, say otherwise
+    WindowSystemOptions windowOptions(0, 0,
+        SceneEditorApplication::windowTitle(uiFactory->getWidgetSet(), false).c_str(), true);
+    XtSystem::passWindowSystemOptions(windowOptions);
+    CommandLineParser parser(SceneEditorOptions::getProgramName(), "[options]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    // The other options of Xt (-xrm, -bg...) are kept for XtOpenDisplay
+    parser.setUnknownOptionPolicy(CommandLineParser::KEEP_UNKNOWN_OPTIONS);
+    const CommandLineParseResult parsed = parser.parse(argc, argv);
     int result = 0;
+    if (CommandLineParser::reportOutcome(parser, parsed, &result)) {
+        delete uiFactory;
+        return result;
+    }
+    // Xt options are written with one dash: one kept with two is unknown
+    for (int i = 0; i < parsed.getKeptArgumentCount(); i++) {
+        if (parsed.getKeptArgument(i).startsWith("--")) {
+            SceneEditorOptions::reportUnknownOption(parsed.getKeptArgument(i).c_str());
+            delete uiFactory;
+            return CommandLineParser::EXIT_CODE_USAGE_ERROR;
+        }
+    }
+    parsed.writeRemainingArguments(&argc, argv);
     {
-        SceneEditorApplication app(uiFactory);
+        SceneEditorApplication app(uiFactory, options, windowOptions);
         result = app.run(argc, argv);
     }
     delete uiFactory;

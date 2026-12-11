@@ -4,6 +4,9 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "ImageOfflineOptions.h"
+
 static void performImageOperation1(RGBImageUncompressed* img)
 {
     if (img == 0) return;
@@ -23,10 +26,15 @@ static void performImageOperation1(RGBImageUncompressed* img)
 int main(int argc, char** argv)
 {
     java::String imageFilename = "../../../../etc/images/render.jpg";
-    java::String outputFilename = "output.png";
-    if (argc > 1 && argv[1] != 0 && java::String(argv[1]).length() > 0) {
-        outputFilename = argv[1];
+    ImageOfflineOptions options;
+    CommandLineParser parser("ImageOfflineExample", "[options]");
+    options.configure(parser);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
     }
+    const java::String outputFilename = options.getOutputFile();
 
     RGBImageUncompressed* img = 0;
     try {

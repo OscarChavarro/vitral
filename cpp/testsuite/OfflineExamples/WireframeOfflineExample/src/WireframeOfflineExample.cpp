@@ -17,6 +17,9 @@
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
 #include "vsdk/toolkit/render/hiddenLine/WireframeRenderer.h"
 #include "vsdk/toolkit/render/raster/Rasterizer2D.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "WireframeOfflineOptions.h"
+
 static void
 appendLineSet(Calligraphic2DBuffer* destination, const Calligraphic2DBuffer* source)
 {
@@ -50,10 +53,15 @@ int
 main(int argc, char** argv)
 {
     java::String sceneFile = "../../../../etc/geometry/cow.obj";
-    java::String outputFile = "output.png";
-    if (argc > 1 && argv[1] != 0 && java::String(argv[1]).length() > 0) {
-        outputFile = argv[1];
+    WireframeOfflineOptions options;
+    CommandLineParser parser("WireframeOfflineExample", "[options]");
+    options.configure(parser);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
     }
+    const java::String outputFile = options.getOutputFile();
 
     Camera camera;
     Matrix4x4d R;

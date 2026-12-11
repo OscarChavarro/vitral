@@ -25,8 +25,20 @@ Events:
   Shift) while the character is the control one, so the chord is not taken
   as the plain letter command.
 */
+class WindowSystemOptions;
+
 class XtSystem {
 public:
+    /**
+    Marks the window system options of the program as read by Xt: the
+    parser validates them and keeps them, with the other Xt options
+    (`-xrm`, `-bg`...), in the arguments it writes back for
+    `XtOpenDisplay` (`CommandLineParseResult::writeRemainingArguments`).
+    The parser must keep the unknown options
+    (`CommandLineParser::KEEP_UNKNOWN_OPTIONS`).
+    */
+    static void passWindowSystemOptions(WindowSystemOptions &options);
+
     /** AWT extended masks not named by `MouseEvent` */
     static const int SHIFT_DOWN_MASK = 64;
     static const int ALT_DOWN_MASK = 512;

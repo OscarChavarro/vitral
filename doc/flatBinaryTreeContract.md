@@ -159,7 +159,7 @@ compared by work and not only by time:
 - CPU: `RaytraceStatistics` (`recordInstanceLevelTraversal`,
   `recordPrimitiveLevelTraversal`, getters, `printSummary`), enabled with
   `setEnabled(true)` or the system property `vsdk.raytrace.stats`;
-  `RaytracingOfflineExample --stats`. The brute force method records one
+  `RaytracingOfflineExample --statistics`. The brute force method records one
   primitive level traversal with zero node visits and every triangle
   tested.
 - GPU: `VulkanComputeTraversalCounters`, a storage buffer of 64 bit

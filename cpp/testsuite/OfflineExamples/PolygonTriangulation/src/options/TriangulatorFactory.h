@@ -2,7 +2,7 @@
 #define __TRIANGULATOR_FACTORY__
 
 #include "java/lang/String.h"
-#include "java/util/ArrayList.h"
+#include "vsdk/toolkit/common/commandLineOptions/ChoiceOption.h"
 
 class PolygonTriangulator;
 
@@ -10,10 +10,19 @@ class PolygonTriangulator;
 Triangulation methods that the user can choose, by name.
 */
 class TriangulatorFactory {
-  public:
-    static const char* const DEFAULT_NAME;
+  private:
+    static const CommandLineChoice METHODS[];
+    static const int METHOD_COUNT = 7;
+    static const int DEFAULT_METHOD = 6;
 
-    static java::ArrayList<java::String> names();
+  public:
+    /**
+    The methods, as the choices of the option `--algorithm`
+    */
+    static const CommandLineChoice* getMethods();
+    static int getMethodCount();
+    /// The value of `optimized`
+    static int getDefaultMethod();
 
     /**
     The edge length and the triangle count are only used by the methods that

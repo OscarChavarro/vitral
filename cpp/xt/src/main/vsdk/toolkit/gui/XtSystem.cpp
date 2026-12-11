@@ -7,6 +7,7 @@
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/gui/XtSystem.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/XFontSelection.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 
@@ -305,4 +306,9 @@ void XtSystem::releaseResources(Display* display)
             fontSets().remove(key);
         }
     }
+}
+
+void
+XtSystem::passWindowSystemOptions(WindowSystemOptions &options) {
+    options.setPassedToToolkit(true);
 }

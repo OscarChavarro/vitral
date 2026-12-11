@@ -6,25 +6,32 @@
 #include "java/io/IOException.h"
 #include "java/lang/IllegalStateException.h"
 #include "java/lang/String.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
+#include "options/DoomExampleOptions.h"
 #include "viewer/DoomMapViewer.h"
 
 /*
 A window that shows the maps of a WAD file with `DoomMapViewer`:
 
-    DoomExample [file.wad] [--map name] [--sky flat] [--sky-texture name]
+    DoomExample [--map NAME] [--sky FLAT] [--sky-texture NAME] [-geometry WxH+X+Y]
+                [-title TEXT] [-display NAME] [-iconic] [FILE.wad]
 
-- `file.wad`: the WAD file; without it, `etc/wad/doom.wad`. VITRAL has no
+(`--help` lists the options, `DoomExampleOptions`; the window takes the
+window system options, `WindowSystemOptions`.)
+
+- `FILE.wad`: the WAD file; without it, `etc/wad/doom.wad`. VITRAL has no
   WAD files: copy yours to `etc/wad` (doom.wad, or freedoom1.wad of Freedoom,
   https://freedoom.github.io/).
-- `--map name`: the first map to show (E1M1, MAP01); without it, the first
+- `--map NAME`: the first map to show (E1M1, MAP01); without it, the first
   map of the file.
-- `--sky flat`: the flat of the ceilings of the sky, which are not drawn;
+- `--sky FLAT`: the flat of the ceilings of the sky, which are not drawn;
   F_SKY1 without it (Hexen: F_SKY, Strife: F_SKY001).
-- `--sky-texture name`: the sky texture of every map; without it, the one
+- `--sky-texture NAME`: the sky texture of every map; without it, the one
   of the Doom engine for each map (Strife: SKYMNT02).
 
 The player walks on the map, without a game: no weapon, no doors that open,
@@ -37,60 +44,20 @@ to the free camera over the map, where a yellow arrow shows where the player
 is and where it looks.
 */
 
-static const char* const ASSETS_PATH = "../../../../";
 static const int WINDOW_WIDTH = 960;
 static const int WINDOW_HEIGHT = 600;
-
-/**
-The command line, parsed
-*/
-class Options {
-public:
-    Options(int argc, char** argv)
-        : wadPath(java::String(ASSETS_PATH) + "etc/wad/doom.wad"), mapName(),
-          skyFlat("F_SKY1"), skyTexture(), valid(true)
-    {
-        for ( int i = 1; i < argc; i++ ) {
-            const java::String argument(argv[i]);
-            if ( argument.equals("--map") && i + 1 < argc ) {
-                mapName = java::String(argv[++i]);
-            }
-            else if ( argument.equals("--sky") && i + 1 < argc ) {
-                skyFlat = java::String(argv[++i]);
-            }
-            else if ( argument.equals("--sky-texture") && i + 1 < argc ) {
-                skyTexture = java::String(argv[++i]);
-            }
-            else if ( argument.startsWith("--") ) {
-                valid = false;
-            }
-            else {
-                wadPath = argument;
-            }
-        }
-    }
-
-    const java::String& getWadPath() const { return wadPath; }
-    const java::String& getMapName() const { return mapName; }
-    const java::String& getSkyFlat() const { return skyFlat; }
-    const java::String& getSkyTexture() const { return skyTexture; }
-    bool isValid() const { return valid; }
-
-private:
-    java::String wadPath;
-    java::String mapName;
-    java::String skyFlat;
-    java::String skyTexture;
-    bool valid;
-};
 
 /**
 The GLFW window, which forwards its events to the viewer
 */
 class DoomExample {
 public:
-    explicit DoomExample(GLFWwindow* inWindow, DoomMapViewer* inViewer)
-        : window(inWindow), viewer(inViewer)
+    /**
+    @param inTitleFollowsViewer whether the title of the window is the one of
+    the viewer (the map shown), false when `-title` gives it
+    */
+    DoomExample(GLFWwindow* inWindow, DoomMapViewer* inViewer, bool inTitleFollowsViewer)
+        : window(inWindow), viewer(inViewer), titleFollowsViewer(inTitleFollowsViewer)
     {
         glfwSetWindowUserPointer(window, this);
         glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
@@ -102,7 +69,7 @@ public:
 
     void run()
     {
-        glfwSetWindowTitle(window, viewer->getTitle().c_str());
+        updateTitle();
         int width = 0;
         int height = 0;
         glfwGetFramebufferSize(window, &width, &height);
@@ -130,6 +97,14 @@ private:
     static constexpr double FRAMES_PER_SECOND = 70.0;
     GLFWwindow* window;
     DoomMapViewer* viewer;
+    bool titleFollowsViewer;
+
+    void updateTitle()
+    {
+        if ( titleFollowsViewer ) {
+            glfwSetWindowTitle(window, viewer->getTitle().c_str());
+        }
+    }
 
     static DoomExample* of(GLFWwindow* win)
     {
@@ -157,7 +132,7 @@ private:
                 Logger::reportMessage("DoomExample", Logger::ERROR, "DoomExample",
                     java::String("Input/Output error: ") + e.getMessage());
             }
-            glfwSetWindowTitle(win, app->viewer->getTitle().c_str());
+            app->updateTitle();
         }
         else if ( action == GLFW_RELEASE ) {
             app->viewer->keyReleased(event);
@@ -219,11 +194,19 @@ static void reportError(const java::String& message)
 
 int main(int argc, char** argv)
 {
-    const Options options(argc, argv);
-    if ( !options.isValid() ) {
-        reportError("Usage: DoomExample [file.wad] [--map name] [--sky flat] [--sky-texture name]");
-        return 2;
+    DoomExampleOptions options;
+    WindowSystemOptions windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT, "DoomExample", false);
+    CommandLineParser parser("DoomExample", "[options] [FILE.wad]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
     }
+    options.takeOperands(result);
+
+    GlfwSystem::prepareInitialization(windowOptions);
     if ( !glfwInit() ) {
         reportError("Failed to initialize GLFW");
         return 1;
@@ -233,7 +216,7 @@ int main(int argc, char** argv)
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
     glfwWindowHint(GLFW_DEPTH_BITS, 24);
-    GLFWwindow* window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "DoomExample", nullptr, nullptr);
+    GLFWwindow* window = GlfwSystem::createWindow(windowOptions);
     if ( window == nullptr ) {
         reportError("Failed to create GLFW window");
         glfwTerminate();
@@ -248,9 +231,9 @@ int main(int argc, char** argv)
     }
     else {
         try {
-            DoomMapViewer viewer(options.getWadPath(), options.getMapName(),
+            DoomMapViewer viewer(options.getWadFile(), options.getMapName(),
                 options.getSkyFlat(), options.getSkyTexture());
-            DoomExample example(window, &viewer);
+            DoomExample example(window, &viewer, !windowOptions.isTitleGiven());
             example.run();
         }
         catch ( const java::IOException& e ) {

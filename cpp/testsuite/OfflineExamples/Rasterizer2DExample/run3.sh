@@ -9,4 +9,4 @@ if [[ ! -x "./build/Rasterizer2DExample" ]]; then
   cmake --build build --target Rasterizer2DExample
 fi
 
-./build/Rasterizer2DExample smooth output3.png
+./build/Rasterizer2DExample --mode smooth --output output3.png

@@ -176,6 +176,29 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/animation/Md2AnimationListener.cpp
     src/main/vsdk/toolkit/common/VSDK.cpp
     src/main/vsdk/toolkit/common/SystemProperties.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineDiagnostics.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/FlagOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/IntegerOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/LongOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/DoubleOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/StringOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/FileOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/ChoiceOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/ChoiceListOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/Vector2DdOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/Vector3DdOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/ColorRgbOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineStandardOptions.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineParser.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.cpp
+    src/main/vsdk/toolkit/gui/WindowGeometry.cpp
+    src/main/vsdk/toolkit/gui/WindowGeometryOption.cpp
+    src/main/vsdk/toolkit/gui/WindowSystemOptions.cpp
     src/main/vsdk/toolkit/common/Entity.cpp
     src/main/vsdk/toolkit/common/EntityControlAccessor.cpp
     src/main/vsdk/toolkit/gui/editor/ControlSpecification.cpp
@@ -981,6 +1004,11 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/concurrent/locks/ReentrantLockTest.cpp
     src/test/java/util/regex/PatternTest.cpp
     src/test/vsdk/toolkit/common/EntityTest.cpp
+    src/test/vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatterTest.cpp
+    src/test/vsdk/toolkit/common/commandLineOptions/CommandLineParserTest.cpp
+    src/test/vsdk/toolkit/common/commandLineOptions/CommandLineSampleOptions.cpp
+    src/test/vsdk/toolkit/gui/WindowGeometryTest.cpp
+    src/test/vsdk/toolkit/gui/WindowSystemOptionsTest.cpp
     src/test/vsdk/toolkit/common/color/toneMapping/ToneMapTest.cpp
     src/test/vsdk/toolkit/common/dataStructures/CircularArrayListTest.cpp
     src/test/vsdk/toolkit/common/dataStructures/KDTreeTest.cpp

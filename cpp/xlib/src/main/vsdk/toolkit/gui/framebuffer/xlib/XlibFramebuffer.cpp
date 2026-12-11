@@ -4,13 +4,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include "vsdk/toolkit/gui/framebuffer/xlib/XlibFramebuffer.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 
 // The fixed width fonts of every X11R6 installation, from the largest.
 const char *const XlibFramebuffer::DEFAULT_FONTS[] = {"10x20", "9x15", "8x13", "fixed", nullptr};
 
 XlibFramebuffer::XlibFramebuffer()
     : display(nullptr), screen(0), window(0), visual(nullptr), colormap(0), depth(0), depthBits(0), trueColor(false),
-      redMask(0), greenMask(0), blueMask(0), back(0), graphicsContext(nullptr), font(nullptr), fontName{}, advance(8),
+      redMask(0), greenMask(0), blueMask(0), back(0), graphicsContext(nullptr), font(nullptr), fontName{}, iconic(false), advance(8),
       lineHeight(16), surfaceWidth(0), surfaceHeight(0), clipLeft(0), clipTop(0), clipRight(0), clipBottom(0),
       foreground(0), drawing(0), mapped(false), sharedMemoryAllowed(true), sharedMemory(false), mirrorValid(false),
       pendingLeft(0), pendingTop(0),
@@ -18,6 +19,16 @@ XlibFramebuffer::XlibFramebuffer()
 
 XlibFramebuffer::~XlibFramebuffer() {
     close();
+}
+
+bool
+XlibFramebuffer::open(const WindowSystemOptions &options) {
+    // Without -geometry, open() fills the work area, so the default size of the options is not used here.
+    const java::String geometry = options.isGeometryGiven() ? options.getGeometry().toString() : java::String("");
+    setIconic(options.isIconic());
+    return open(options.isDisplayGiven() ? options.getDisplayName().c_str() : nullptr,
+                geometry.isEmpty() ? nullptr : geometry.c_str(),
+                options.isFontGiven() ? options.getFontName().c_str() : nullptr, options.getTitle().c_str());
 }
 
 bool
@@ -169,7 +180,7 @@ XlibFramebuffer::open(const char *displayName, const char *geometry, const char 
     XWMHints wmHints;
     wmHints.flags = InputHint | StateHint;
     wmHints.input = True;
-    wmHints.initial_state = NormalState;
+    wmHints.initial_state = iconic ? IconicState : NormalState;
     XSetWMHints(display, window, &wmHints);
     Atom deleteWindow = XInternAtom(display, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(display, window, &deleteWindow, 1);

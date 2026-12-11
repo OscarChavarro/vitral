@@ -34,7 +34,7 @@ endif()
 add_executable(ShadersExample
     src/ShadersExample.cpp
     src/render/JogHudRenderer.cpp
-    src/options/CommandLineOptions.cpp
+    src/options/ShadersExampleOptions.cpp
     src/model/ShadersModel.cpp
     src/model/ShadersGeometryFixture.cpp
     src/render/SoftwareRaycaster.cpp

@@ -9,13 +9,19 @@ if [[ ! -x "./build/RaytracingOfflineExample" ]]; then
   cmake --build build --target RaytracingOfflineExample
 fi
 
-# Si se indica una escena/salida concreta (o --help), delegar en una sola ejecución.
-# Flags de renderizado como --parallel o --nosave se reenvían a cada escena del lote.
+# A scene (the operand), an output file or --help asks for a single run; the
+# other options (--parallel, --no-save, --mesh-acceleration...) are passed to
+# every scene of the batch.
 single_run=false
+expects_value=false
 for arg in "$@"; do
+  if [[ "${expects_value}" == true ]]; then
+    expects_value=false
+    continue
+  fi
   case "${arg}" in
-    --scene|-s|--output|-o|--help|-h) single_run=true ;;
-    nosave) ;;
+    --output|-o|--output=*|--help|-h|--print-configuration) single_run=true ;;
+    --mesh-acceleration) expects_value=true ;;
     -*) ;;
     *) single_run=true ;;
   esac
@@ -41,6 +47,6 @@ else
     output_file="${output_dir}/${base_name}.png"
 
     echo "Rendering ${scene_file} -> ${output_file}"
-    ./build/RaytracingOfflineExample "$@" --scene "${scene_file}" --output "${output_file}"
+    ./build/RaytracingOfflineExample "$@" --output "${output_file}" "${scene_file}"
   done
 fi

@@ -1,6 +1,29 @@
 #include <cctype>
 
 #include "vsdk/toolkit/gui/Gtk4System.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
+
+void
+Gtk4System::prepareInitialization(const WindowSystemOptions &options) {
+    if ( options.isDisplayGiven() ) {
+        g_setenv("DISPLAY", options.getDisplayName().c_str(), TRUE);
+        gdk_set_allowed_backends("x11");
+    }
+}
+
+void
+Gtk4System::applyToWindow(GtkWindow *window, const WindowSystemOptions &options) {
+    gtk_window_set_default_size(window, options.getWindowWidth(), options.getWindowHeight());
+    gtk_window_set_title(window, options.getTitle().c_str());
+    if ( options.getGeometry().isPositionGiven() ) {
+        Logger::reportMessage("Gtk4System", Logger::WARNING, "applyToWindow",
+            "GTK 4 cannot place a window: the offset of option '-geometry' is ignored");
+    }
+    if ( options.isIconic() ) {
+        gtk_window_minimize(window);
+    }
+}
 
 MouseEvent Gtk4System::mouseEvent(double x, double y, guint button,
                                   GdkModifierType state)

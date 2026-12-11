@@ -27,6 +27,8 @@
 // Colors: TrueColor and DirectColor visuals get exact colors from their masks; other visuals with more than one
 // bit get the colors allocated with XAllocColor() on first use (the nearest one when the colormap is full);
 // monochrome visuals show black and white.
+class WindowSystemOptions;
+
 class XlibFramebuffer : public Framebuffer {
 public:
     static const char *const DEFAULT_FONTS[];
@@ -41,6 +43,11 @@ public:
     // without it the window is as large as the work area of the desktop and asks the window manager to maximize
     // it. Returns false, with a message on the standard error, when the window cannot be created.
     bool open(const char *displayName, const char *geometry, const char *fontName, const char *title);
+    // open() with the window system options of the program (-display, -geometry, -fn, -title, -iconic).
+    bool open(const WindowSystemOptions &options);
+    // Whether open() asks the window manager to start the window minimized (false by default).
+    void setIconic(bool startIconic) { iconic = startIconic; }
+    bool isIconic() const { return iconic; }
     void close();
     bool isOpen() const { return display != nullptr; }
     // Waits until the window manager maps the window, so that its first size is known. Returns false if the
@@ -104,6 +111,7 @@ private:
     GC graphicsContext;
     XFontStruct *font;
     char fontName[64];
+    bool iconic;
     int advance;
     int lineHeight;
     int surfaceWidth;

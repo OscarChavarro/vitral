@@ -3,11 +3,15 @@
 #include <unistd.h>
 #include <vga.h>
 
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+
 #include "programs/vitralRaytracer/VitralRaytracer.h"
 #include "programs/vitralRaytracer/RaytracerDisplay.h"
 #include "programs/vitralRaytracer/RaytracerKeyboard.h"
 #include "programs/vitralRaytracer/RaytracerPalette.h"
 #include "programs/vitralRaytracer/Shown.h"
+#include "programs/vitralRaytracer/VitralRaytracerOptions.h"
 #include "vsdk/toolkit/common/VSDK.h"
 
 #ifdef VITRAL_RAYTRACER_KERNEL_LOG
@@ -152,26 +156,30 @@ VitralRaytracer::run(int mode, const char *scene) {
 
 int
 VitralRaytracer::start(int argc, char *argv[]) {
-    const char *scene = DEFAULT_SCENE;
-    int first = 1;
+    VitralRaytracerOptions options(DEFAULT_SCENE);
+    CommandLineParser parser("vitral_raytracer", "[options] [SCENE.ray]");
+    options.configure(parser);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
+    }
+    options.takeOperands(result);
     vga_init();
     VgaModes modes;
-    if (argc > 1 && SceneList::endsWithRay(argv[1])) {
-        scene = argv[1];
-        first = 2;
-    }
     int mode;
     int fallback = modes.count() > 0 ? modes.highest() : TEXT;
-    switch (modes.select("vitral_raytracer", argc - first, argv + first, fallback, &mode)) {
+    char *words[] = {const_cast<char *>(options.getVideoMode().c_str())};
+    switch (modes.select("vitral_raytracer", options.isVideoModeGiven() ? 1 : 0, words, fallback, &mode)) {
     case VgaModes::Selection::Quit: return 0;
-    case VgaModes::Selection::Unknown: return 1;
+    case VgaModes::Selection::Unknown: return CommandLineParser::EXIT_CODE_USAGE_ERROR;
     case VgaModes::Selection::Chosen: break;
     }
     VitralRaytracer *raytracer = new (std::nothrow) VitralRaytracer(&modes);
     if (!raytracer) {
         return 1;
     }
-    int status = raytracer->run(mode, scene);
+    int status = raytracer->run(mode, options.getSceneFile().c_str());
     delete raytracer;
     return status;
 }

@@ -210,6 +210,7 @@ add_library(objsRasterizer OBJECT src/main/programs/vitralRasterizer/VitralRaste
             src/main/programs/vitralRasterizer/RasterizerExamples.cpp
             src/main/programs/vitralRasterizer/RasterizerDisplay.cpp
             src/main/programs/vitralRasterizer/RasterizerHud.cpp
+            src/main/programs/vitralRasterizer/VitralRasterizerOptions.cpp
 )
 target_compile_options(objsRasterizer PRIVATE ${LIB_FLAGS})
 target_compile_definitions(objsRasterizer PRIVATE VITRAL_WITH_POSIX_THREADS main=vitralRasterizerMain)
@@ -227,6 +228,7 @@ add_library(objsRaytracer OBJECT src/main/programs/vitralRaytracer/VitralRaytrac
             src/main/programs/vitralRaytracer/RaytracerPalette.cpp
             src/main/programs/vitralRaytracer/RaytracerRenderer.cpp
             src/main/programs/vitralRaytracer/SceneList.cpp
+            src/main/programs/vitralRaytracer/VitralRaytracerOptions.cpp
 )
 target_compile_options(objsRaytracer PRIVATE ${LIB_FLAGS})
 set_source_files_properties(src/main/programs/vitralRaytracer/VitralRaytracer.cpp PROPERTIES COMPILE_DEFINITIONS main=vitralRaytracerMain)
@@ -272,6 +274,7 @@ add_library(objsVga OBJECT src/main/programs/vga/Vga.cpp
             src/main/programs/vga/PaletteSet.cpp
             src/main/programs/vga/Picture.cpp
             src/main/programs/vga/VgaKeyboard.cpp
+            src/main/programs/vga/VgaOptions.cpp
 )
 target_compile_options(objsVga PRIVATE ${LIB_FLAGS})
 target_compile_definitions(objsVga PRIVATE VITRAL_WITH_POSIX_THREADS main=vgaMain

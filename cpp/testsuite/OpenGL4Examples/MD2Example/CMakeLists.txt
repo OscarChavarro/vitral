@@ -38,6 +38,9 @@ add_executable(MD2Example
     src/gui/KeyboardInteractionTechniques.cpp
     src/gui/MouseInteractionTechniques.cpp
     src/model/DebuggerModel.cpp
+    src/options/HostPortOption.cpp
+    src/options/Md2ExampleOptions.cpp
+    src/options/TextPairOption.cpp
     src/render/Jogl4DebuggerHudRenderer.cpp
     src/render/Jogl4DebuggerRenderer.cpp
     src/render/Jogl4Md2ViewerSelectionRenderer.cpp

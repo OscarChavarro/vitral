@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Usage: ./run.sh [model.md2] [--events file] [--commands file]
-#                 [--connect host:port] [--select elementName type]
+# Usage: ./run.sh [--events FILE] [--commands FILE] [--connect HOST:PORT]
+#                 [--select NAME TYPE] [-geometry WxH+X+Y] [-title TEXT]
+#                 [-display NAME] [-iconic] [MODEL.md2]
+# (./run.sh --help lists the options)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

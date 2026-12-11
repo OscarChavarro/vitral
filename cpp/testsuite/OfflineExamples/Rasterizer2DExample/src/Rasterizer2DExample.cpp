@@ -1,6 +1,5 @@
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
 
 #include "java/io/File.h"
 #include "java/lang/String.h"
@@ -9,21 +8,8 @@
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/render/raster/Rasterizer2D.h"
-static java::String argOrDefault(int argc, char** argv, int idx, const java::String& fallback)
-{
-    if (argc > idx && argv[idx] != 0 && java::String(argv[idx]).length() > 0) return java::String(argv[idx]);
-    return fallback;
-}
-
-const int DEFAULT_OUTPUT_WIDTH = 640;
-const int DEFAULT_OUTPUT_HEIGHT = 480;
-
-static int positiveIntOrDefault(int argc, char** argv, int idx, int fallback)
-{
-    if (argc <= idx || argv[idx] == 0) return fallback;
-    int value = std::atoi(argv[idx]);
-    return value > 0 ? value : fallback;
-}
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "Rasterizer2DOptions.h"
 
 static int runLineTest(const java::String& outputFileName, int outputWidth, int outputHeight)
 {
@@ -96,16 +82,25 @@ static int runSmoothPolygonTest(const java::String& outputFileName, int outputWi
 
 int main(int argc, char** argv)
 {
-    java::String mode = argOrDefault(argc, argv, 1, "line");
-    java::String outputFileName = argOrDefault(argc, argv, 2, "output1.png");
-    int outputWidth = positiveIntOrDefault(argc, argv, 3, DEFAULT_OUTPUT_WIDTH);
-    int outputHeight = positiveIntOrDefault(argc, argv, 4, DEFAULT_OUTPUT_HEIGHT);
+    Rasterizer2DOptions options;
+    CommandLineParser parser("Rasterizer2DExample", "[options]");
+    options.configure(parser);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
+    }
 
-    if (mode.equals("line")) return runLineTest(outputFileName, outputWidth, outputHeight);
-    if (mode.equals("polygon")) return runPolygonTest(outputFileName, outputWidth, outputHeight);
-    if (mode.equals("smooth")) return runSmoothPolygonTest(outputFileName, outputWidth, outputHeight);
-
-    std::fprintf(stderr, "Unknown mode: %s\n", mode.c_str());
-    std::fprintf(stderr, "Usage: Rasterizer2DExample [line|polygon|smooth] [output.png] [width] [height]\n");
-    return 1;
+    const java::String& outputFileName = options.getOutputFile();
+    const int outputWidth = options.getWidth();
+    const int outputHeight = options.getHeight();
+    switch (options.getMode()) {
+      case Rasterizer2DOptions::POLYGON:
+        return runPolygonTest(outputFileName, outputWidth, outputHeight);
+      case Rasterizer2DOptions::SMOOTH:
+        return runSmoothPolygonTest(outputFileName, outputWidth, outputHeight);
+      case Rasterizer2DOptions::LINE:
+      default:
+        return runLineTest(outputFileName, outputWidth, outputHeight);
+    }
 }

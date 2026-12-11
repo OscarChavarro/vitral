@@ -1,4 +1,7 @@
 #include "application/NoDisplayReport.h"
+#include "application/SceneEditorOptions.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "java/lang/Exception.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IllegalStateException.h"
@@ -8,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cctype>
+#include <clocale>
 #include <dlfcn.h>
 #include "java/io/IOException.h"
 #include "java/nio/file/Files.h"
@@ -47,7 +51,6 @@
 #include "vsdk/toolkit/render/gtk4/Gtk4DialogHost.h"
 #include "vsdk/toolkit/render/gtk4/Gtk4TreeView.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4Loader.h"
-#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 namespace {
 
@@ -75,10 +78,6 @@ static GLADapiproc gtk4GetProcAddress(const char* name)
     }
     return reinterpret_cast<GLADapiproc>(symbol);
 }
-
-/// Arguments of the editor that GApplication does not know
-/// (`-tangibleServer <url>`), taken out of its command line by `main`
-static java::ArrayList<char*> editorArguments;
 
 static const int INITIAL_SIDE_PANEL_WIDTH = 232;
 static const int MIN_SIDE_PANEL_WIDTH = 220;
@@ -605,6 +604,7 @@ class Gtk4SceneEditor :
     private Gtk4ModifyPanelHost {
 private:
     GtkApplication* application;
+    const WindowSystemOptions& windowOptions;
     GtkWidget* window;
     GtkWidget* root;
     GtkWidget* menuBar;
@@ -641,8 +641,14 @@ private:
     Gtk4SelectorDialog* selectorDialog;
 
 public:
-    explicit Gtk4SceneEditor(GtkApplication* app)
+    /**
+    @param editorOptions the parsed options of the editor (referenced)
+    @param windowOptions the parsed window system options (referenced)
+    */
+    Gtk4SceneEditor(GtkApplication* app, const SceneEditorOptions& editorOptions,
+                    const WindowSystemOptions& windowOptions)
         : application(app),
+          windowOptions(windowOptions),
           window(nullptr),
           root(nullptr),
           menuBar(nullptr),
@@ -656,7 +662,7 @@ public:
           modifyUpdateSource(0),
           animationSource(0),
           applicationMenu(nullptr),
-          guiLanguage(selectedGuiLanguage()),
+          guiLanguage(selectedGuiLanguage(editorOptions.getGuiLanguage())),
           sceneBridge(&labels, this),
           glLoaded(false),
           bridgeInitialized(false),
@@ -668,13 +674,11 @@ public:
           tangibleConnection([this]() {
               // From the thread of the network client
               g_idle_add(tangibleInterfaceEventThunk, this);
-          }),
+          }, editorOptions.getTangibleServerUrl()),
           tangibleForm(nullptr),
           tangibleFormSerial(0),
           selectorDialog(nullptr)
     {
-        tangibleConnection.processArguments(
-            static_cast<int>(editorArguments.size()), ArrayListStorage::data(editorArguments));
     }
 
     ~Gtk4SceneEditor()
@@ -705,10 +709,12 @@ public:
     void show()
     {
         window = gtk_application_window_new(application);
-        gtk_window_set_title(GTK_WINDOW(window),
-                             "Vitral Scene Editor - GTK4 OpenGL4");
-        gtk_window_set_default_size(GTK_WINDOW(window), 1200, 820);
-        gtk_window_maximize(GTK_WINDOW(window));
+        // Size, title and -iconic of the window system options; without
+        // -geometry the window is maximized
+        Gtk4System::applyToWindow(GTK_WINDOW(window), windowOptions);
+        if ( !windowOptions.isGeometryGiven() ) {
+            gtk_window_maximize(GTK_WINDOW(window));
+        }
 
         loadGuiDefinition();
         setupApplicationActions();
@@ -797,11 +803,8 @@ private:
         sceneBridge.setGuiDefinition(json);
     }
 
-    static java::String selectedGuiLanguage()
+    static java::String selectedGuiLanguage(const java::String& requested)
     {
-        const char* selected = std::getenv("SCENE_EDITOR_GUI_LANGUAGE");
-        java::String requested =
-            selected != nullptr && selected[0] != '\0' ? selected : "english";
         if ( isKnownLanguageId(requested) ) return requested;
         if ( isKnownLanguageId("english") ) return "english";
 
@@ -1997,10 +2000,38 @@ private:
     }
 };
 
-static void activate(GtkApplication* app, gpointer)
+/**
+What the activation of the application needs from `main`: the parsed
+options; and whether the application was activated, which tells a failure
+of GApplication's own command line from one of the editor
+*/
+class Gtk4SceneEditorLaunch {
+private:
+    const SceneEditorOptions& editorOptions;
+    const WindowSystemOptions& windowOptions;
+    bool activated;
+
+public:
+    Gtk4SceneEditorLaunch(const SceneEditorOptions& editorOptions,
+                          const WindowSystemOptions& windowOptions)
+        : editorOptions(editorOptions), windowOptions(windowOptions),
+          activated(false)
+    {
+    }
+
+    const SceneEditorOptions& getEditorOptions() const { return editorOptions; }
+    const WindowSystemOptions& getWindowOptions() const { return windowOptions; }
+    bool isActivated() const { return activated; }
+    void markActivated() { activated = true; }
+};
+
+static void activate(GtkApplication* app, gpointer data)
 {
+    Gtk4SceneEditorLaunch* launch = static_cast<Gtk4SceneEditorLaunch*>(data);
+    launch->markActivated();
     try {
-        Gtk4SceneEditor* editor = new Gtk4SceneEditor(app);
+        Gtk4SceneEditor* editor = new Gtk4SceneEditor(app,
+            launch->getEditorOptions(), launch->getWindowOptions());
         g_object_set_data_full(G_OBJECT(app), "scene-editor", editor,
                                [](gpointer data) {
                                    delete static_cast<Gtk4SceneEditor*>(data);
@@ -2017,31 +2048,42 @@ static void activate(GtkApplication* app, gpointer)
 
 int main(int argc, char** argv)
 {
-    // GApplication rejects the options it does not know
-    java::ArrayList<char*> gtkArguments;
-    editorArguments.add(argv[0]);
-    gtkArguments.add(argv[0]);
-    for ( int i = 1; i < argc; i++ ) {
-        if ( std::strcmp(argv[i], "-tangibleServer") == 0 && i + 1 < argc ) {
-            editorArguments.add(argv[i]);
-            editorArguments.add(argv[++i]);
-        }
-        else {
-            gtkArguments.add(argv[i]);
-        }
+    SceneEditorOptions options(SceneEditorOptions::GUI_LOCALE |
+                               SceneEditorOptions::TANGIBLE_SERVER);
+    WindowSystemOptions windowOptions(1200, 820,
+        "Vitral Scene Editor - GTK4 OpenGL4", false);
+    CommandLineParser parser(SceneEditorOptions::getProgramName(), "[options]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    // The rest goes to GApplication, which rejects what it does not know
+    parser.setUnknownOptionPolicy(CommandLineParser::KEEP_UNKNOWN_OPTIONS);
+    const CommandLineParseResult parsed = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, parsed, &exitCode) ) {
+        return exitCode;
     }
-    argc = static_cast<int>(gtkArguments.size());
-    gtkArguments.add(nullptr);
-    argv = ArrayListStorage::data(gtkArguments);
+    parsed.writeRemainingArguments(&argc, argv);
 
+    Gtk4System::prepareInitialization(windowOptions);
     // Without a display GTK would only warn when activating
     if ( !gtk_init_check() ) {
         NoDisplayReport::exitBecauseNoDisplayIsAvailable();
     }
+    // gtk_init_check sets the locale of the environment
+    if ( options.isGuiLocaleGiven() &&
+         std::setlocale(LC_CTYPE, options.getGuiLocale().c_str()) == nullptr ) {
+        std::fprintf(stderr, "%s: warning: option '--gui-locale': locale %s is not available\n",
+                     SceneEditorOptions::getProgramName(), options.getGuiLocale().c_str());
+    }
+    Gtk4SceneEditorLaunch launch(options, windowOptions);
     GtkApplication* app = gtk_application_new(
         "org.vitral.SceneEditorApplication.Gtk4", G_APPLICATION_FLAGS_NONE);
-    g_signal_connect(app, "activate", G_CALLBACK(activate), nullptr);
+    g_signal_connect(app, "activate", G_CALLBACK(activate), &launch);
     int status = g_application_run(G_APPLICATION(app), argc, argv);
     g_object_unref(app);
+    // GApplication reports the arguments it does not know before activating
+    if ( status != 0 && !launch.isActivated() ) {
+        status = CommandLineParser::EXIT_CODE_USAGE_ERROR;
+    }
     return status;
 }

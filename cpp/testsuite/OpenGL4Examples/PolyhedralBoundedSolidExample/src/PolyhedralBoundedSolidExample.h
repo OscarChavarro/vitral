@@ -5,7 +5,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
 
-class CommandLineOptions;
+class PolyhedralBoundedSolidExampleOptions;
 class DebuggerModel;
 class Matrix4x4d;
 class PolyhedralBoundedSolid;
@@ -24,18 +24,16 @@ public:
 
 private:
     static void applyOfflineFaceSelection(DebuggerModel& model,
-        const CommandLineOptions& options);
-    static void applyOfflineAppelDisplayMode(DebuggerModel& model);
+        const PolyhedralBoundedSolidExampleOptions& options);
     static int findFaceIndexById(PolyhedralBoundedSolid* solid, int faceId);
-    static void configureInitialModelFromSystemProperty(DebuggerModel& model);
     static void applyOptionOverrides(DebuggerModel& model,
-        const CommandLineOptions& options);
+        const PolyhedralBoundedSolidExampleOptions& options);
     static void runMotifSweep(DebuggerModel& model,
         const java::String& outputPath);
     static java::String formatBuildErrorMessage(DebuggerModel& model,
         const java::String& simpleName, const java::String& message);
     static void exportAppelDumpIfRequested(DebuggerModel& model,
-        const CommandLineOptions& options);
+        const PolyhedralBoundedSolidExampleOptions& options);
     static java::String serializeAppelDump(DebuggerModel& model,
         const HiddenLineRenderer::AppelAlgorithmDump& dump);
     static java::ArrayList<SimpleBody*> createDebugBodyScene(

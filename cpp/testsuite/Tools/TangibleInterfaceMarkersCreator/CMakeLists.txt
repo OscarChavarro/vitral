@@ -93,7 +93,7 @@ if(BUILD_MARKERS_CREATOR)
   src/model/Marker.cpp
   src/model/Grid.cpp
   src/model/MarkersModel.cpp
-  src/options/CommandLineOptions.cpp
+  src/options/TangibleInterfaceMarkersCreatorOptions.cpp
   src/processing/MarkerGenerator.cpp
   src/processing/ConstructivePolygonGeometryProcessor.cpp
   src/render/CairoPdfMarkerRenderer.cpp

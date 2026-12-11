@@ -13,16 +13,13 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/gui/CameraControllerOrbiter.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "vsdk/toolkit/io/geometry/stl/StlWriter.h"
 #include "PolyhedralBoundedSolidExample.h"
 #include "models/DebuggerModel.h"
 
-static const char* const WINDOW_TITLE =
-    "VITRAL concept test - Polyhedral bounded solid example";
-static const int DEFAULT_WINDOW_WIDTH = 1024;
-static const int DEFAULT_WINDOW_HEIGHT = 768;
 static const double STL_EXPORT_SCALE_FACTOR = 1.0 / 100.0;
 
 /// Java: the anonymous `DebuggerKeyboardInteractionTechniques.Actions`
@@ -66,8 +63,13 @@ private:
     InteractiveDebugger* owner;
 };
 
-InteractiveDebugger::InteractiveDebugger(DebuggerModel& model)
+const char* const InteractiveDebugger::DEFAULT_WINDOW_TITLE =
+    "VITRAL concept test - Polyhedral bounded solid example";
+
+InteractiveDebugger::InteractiveDebugger(DebuggerModel& model,
+    const WindowSystemOptions& windowOptions)
     : model(model),
+      windowOptions(windowOptions),
       joglDebuggerRenderer(&model, &labels),
       shutdownRequested(false),
       pendingRepaints(1),
@@ -80,9 +82,25 @@ InteractiveDebugger::~InteractiveDebugger()
     solidAnimationController.stop();
 }
 
-void InteractiveDebugger::launch(DebuggerModel& model)
+const char* InteractiveDebugger::getDefaultWindowTitle()
 {
-    InteractiveDebugger instance(model);
+    return DEFAULT_WINDOW_TITLE;
+}
+
+int InteractiveDebugger::getDefaultWindowWidth()
+{
+    return DEFAULT_WINDOW_WIDTH;
+}
+
+int InteractiveDebugger::getDefaultWindowHeight()
+{
+    return DEFAULT_WINDOW_HEIGHT;
+}
+
+void InteractiveDebugger::launch(DebuggerModel& model,
+    const WindowSystemOptions& windowOptions)
+{
+    InteractiveDebugger instance(model, windowOptions);
     if ( !instance.createMainWindow(false) ) {
         java::System::err.println(
             "[PolyhedralBoundedSolidExample] OpenGL 4 is not available");
@@ -221,8 +239,9 @@ void InteractiveDebugger::toggleFullscreenMode()
                 bounds->width, bounds->height, GLFW_DONT_CARE);
         }
         else {
-            glfwSetWindowMonitor(window, nullptr, 0, 0, DEFAULT_WINDOW_WIDTH,
-                DEFAULT_WINDOW_HEIGHT, GLFW_DONT_CARE);
+            glfwSetWindowMonitor(window, nullptr, 0, 0,
+                windowOptions.getWindowWidth(), windowOptions.getWindowHeight(),
+                GLFW_DONT_CARE);
         }
     }
     joglDebuggerRenderer.refreshCanvasAfterWindowModeChange();
@@ -230,6 +249,7 @@ void InteractiveDebugger::toggleFullscreenMode()
 
 bool InteractiveDebugger::createMainWindow(bool fullScreenMode)
 {
+    GlfwSystem::prepareInitialization(windowOptions);
     if ( !glfwInit() ) {
         return false;
     }
@@ -240,8 +260,8 @@ bool InteractiveDebugger::createMainWindow(bool fullScreenMode)
     glfwWindowHint(GLFW_DEPTH_BITS, 24);
 
     GLFWmonitor* monitor = nullptr;
-    int width = DEFAULT_WINDOW_WIDTH;
-    int height = DEFAULT_WINDOW_HEIGHT;
+    int width = windowOptions.getWindowWidth();
+    int height = windowOptions.getWindowHeight();
     if ( fullScreenMode ) {
         monitor = glfwGetPrimaryMonitor();
         const GLFWvidmode* mode = monitor != nullptr
@@ -256,8 +276,12 @@ bool InteractiveDebugger::createMainWindow(bool fullScreenMode)
         height = model.getWindowedBounds()->height;
     }
 
-    GLFWwindow* window = glfwCreateWindow(width, height, WINDOW_TITLE,
-        monitor, nullptr);
+    // The window of the window system options, unless the window comes back
+    // from full screen or to its former bounds
+    GLFWwindow* window = !fullScreenMode && model.getWindowedBounds() == nullptr
+        ? GlfwSystem::createWindow(windowOptions)
+        : glfwCreateWindow(width, height, windowOptions.getTitle().c_str(),
+            monitor, nullptr);
     if ( window == nullptr ) {
         glfwTerminate();
         return false;

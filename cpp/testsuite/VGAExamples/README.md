@@ -95,14 +95,15 @@ svgalib in `NoHelper` mode needs root (for `/dev/mem` and `iopl`) and a real vir
 the host's console (for example tty1). They do not work over SSH or inside X.
 
 ```sh
-sudo ./vitral_vga [MODE]
-sudo ./vitral_rasterizer [MODE]
-sudo ./vitral_raytracer [SCENE.ray] [MODE]
-sudo ./sceneEditor [english | spanish] [MODE]
+sudo ./vitral_vga [--video-mode NAME]
+sudo ./vitral_rasterizer [--video-mode NAME]
+sudo ./vitral_raytracer [--video-mode NAME] [SCENE.ray]
+sudo ./sceneEditor [--gui-language NAME] [--video-mode NAME]
 ```
 
-- **`MODE`** is an svgalib mode such as `G640x480x16`. Without it, each program picks a default or offers a menu.
-  The programs only show modes that the detected chipset supports.
+- **`--video-mode NAME`** is an svgalib mode such as `G640x480x16` (a name or a number); `--video-mode list` shows
+  the modes and asks for one. Without it, each program picks a default or offers a menu. The programs only show
+  modes that the detected chipset supports. `--help` prints the options; a wrong option or mode is an error.
 - **`vitral_raytracer`** defaults to `etc/geometry/mitscenes/balls.ray`, set by the CMake variable
   `VITRAL_RAYTRACER_DEFAULT_SCENE`.
 - **`sceneEditor`** shows the Scene Editor's menu bar. Use the mouse, or F10, the arrows, Enter and Escape.

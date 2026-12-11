@@ -3,10 +3,10 @@
 
 #include "model/MarkersModel.h"
 #include "render/CairoPdfPageRenderer.h"
-#include "options/CommandLineOptions.h"
+#include "options/TangibleInterfaceMarkersCreatorOptions.h"
 class TangibleInterfaceMarkersCreator {
   public:
-    TangibleInterfaceMarkersCreator(int argc, char** argv);
+    explicit TangibleInterfaceMarkersCreator(const TangibleInterfaceMarkersCreatorOptions& options);
     ~TangibleInterfaceMarkersCreator();
 
     bool init();
@@ -14,7 +14,7 @@ class TangibleInterfaceMarkersCreator {
     void exportPdf();
 
   private:
-    CommandLineOptions options;
+    const TangibleInterfaceMarkersCreatorOptions& options;
     MarkersModel model;
     CairoPdfPageRenderer* pageRenderer;
 };

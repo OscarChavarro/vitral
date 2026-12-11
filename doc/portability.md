@@ -344,7 +344,7 @@ GLFW 3.3.6, libjpeg-turbo and libpng. It tests the `cpp` port.
 - **Build and unit tests**: `./scripts/compile.sh` in `cpp`.
 - **Raytracer test**: `./runAll.sh --parallel` in
   `cpp/testsuite/OfflineExamples/RaytracingOfflineExample`.
-- **Scene editor test**: `DISPLAY=:0 ./runXmOpenGL4.sh -s` in
+- **Scene editor test**: `DISPLAY=:0 ./runXmOpenGL4.sh --automation-service` in
   `cpp/testsuite/ApplicationCases/SceneEditorApplication`, then the same
   MCP session as on Debian 1.1 on `vm2204:1234`. OpenGL 4 viewports have no
   hidden line mode: for APPEL, the session switches to the Xlib technology

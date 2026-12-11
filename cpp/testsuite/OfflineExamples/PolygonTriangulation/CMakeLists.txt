@@ -37,7 +37,7 @@ if(BUILD_POLYGON_TRIANGULATION)
         src/model/PolygonTriangulationQuality.cpp
         src/model/RenderTransform.cpp
         src/options/CommandLineOptions.cpp
-        src/options/CommandLineParser.cpp
+        src/options/PolygonTriangulationOptions.cpp
         src/options/TriangulatorFactory.cpp
         src/render/PolygonRasterizer.cpp
         src/render/TriangleRasterizer.cpp

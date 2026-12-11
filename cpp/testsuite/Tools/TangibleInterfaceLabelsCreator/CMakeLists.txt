@@ -64,7 +64,7 @@ if(BUILD_LABELS_CREATOR)
   src/TangibleInterfaceLabelsCreator.cpp
   src/model/Label.cpp
   src/model/LabelsModel.cpp
-  src/options/CommandLineOptions.cpp
+  src/options/TangibleInterfaceLabelsCreatorOptions.cpp
   src/processing/IconGenerator.cpp
   src/processing/StyledCalligraphic2DBuffer.cpp
   src/render/CairoPdfCalligraphic2DBufferRenderer.cpp

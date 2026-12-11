@@ -13,6 +13,52 @@
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/LabelImageComposer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
+#if !defined(_WIN32) && !defined(__APPLE__)
+#include <stdlib.h>
+#endif
+
+void
+GlfwSystem::prepareInitialization(const WindowSystemOptions &options) {
+    if ( !options.isDisplayGiven() ) {
+        return;
+    }
+#if !defined(_WIN32) && !defined(__APPLE__)
+    setenv("DISPLAY", options.getDisplayName().c_str(), 1);
+#ifdef GLFW_PLATFORM_X11
+    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+#endif
+#else
+    Logger::reportMessage("GlfwSystem", Logger::WARNING, "prepareInitialization",
+        "option '-display' is not supported on this window system, ignored");
+#endif
+}
+
+GLFWwindow*
+GlfwSystem::createWindow(const WindowSystemOptions &options, GLFWwindow *share) {
+    const int width = options.getWindowWidth();
+    const int height = options.getWindowHeight();
+    GLFWwindow *window = glfwCreateWindow(width, height, options.getTitle().c_str(), nullptr, share);
+    if ( window == nullptr ) {
+        return nullptr;
+    }
+    const WindowGeometry &geometry = options.getGeometry();
+    if ( geometry.isPositionGiven() ) {
+        int x = 0;
+        int y = 0;
+        glfwGetWindowPos(window, &x, &y);
+        GLFWmonitor *monitor = glfwGetPrimaryMonitor();
+        const GLFWvidmode *mode = monitor != nullptr ? glfwGetVideoMode(monitor) : nullptr;
+        const int screenWidth = mode != nullptr ? mode->width : width;
+        const int screenHeight = mode != nullptr ? mode->height : height;
+        glfwSetWindowPos(window, geometry.resolveX(screenWidth, width, x), geometry.resolveY(screenHeight, height, y));
+    }
+    if ( options.isIconic() ) {
+        glfwIconifyWindow(window);
+    }
+    return window;
+}
 #ifdef __APPLE__
 #define GLFW_INCLUDE_GLCOREARB
 #endif

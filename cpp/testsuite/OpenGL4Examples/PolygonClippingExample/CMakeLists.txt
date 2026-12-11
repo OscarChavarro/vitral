@@ -20,7 +20,7 @@ add_executable(PolygonClippingExample
     src/model/PolygonClippingFixtures.cpp
     src/render/PolygonClippingHudRenderer.cpp
     src/render/PolygonTriangularRenderer.cpp
-    src/options/CommandLineOptions.cpp
+    src/options/PolygonClippingExampleOptions.cpp
 )
 
 target_include_directories(PolygonClippingExample PRIVATE

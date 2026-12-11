@@ -1,0 +1,303 @@
+# Command line options
+
+Every VITRAL program, and every program built on VITRAL (RenderPark), declares
+its command line with the package `vsdk/toolkit/common/commandLineOptions`
+(C++: `cpp/base/src/main`) and follows the style of this document. No program
+walks `argv` by hand.
+
+The package parses, checks values and ranges, reports errors, and writes the
+help, a Markdown reference and the resolved configuration from the same
+declarations. Its golden texts are in `etc/commandLineOptions`
+(`sampleHelp.txt`, `sampleReference.md`, `sampleConfiguration.txt`); the
+ports produce the same texts byte for byte.
+
+## 1. Style
+
+- **Long options** are `--` followed by lower-case ASCII words joined by `-`,
+  for example `--camera-position`. They never use camel case, upper case or
+  underscores.
+- **Short options** are a single letter after `-`. They exist only for the
+  standard options (§2). There is no clustering (`-ab`) and no attached value
+  (`-o2`).
+- **Values** come as separate arguments (`--width 640`) or after `=`
+  (`--width=640`).
+  - An option with several values takes exactly that many:
+    `--camera-position 8.16 1.99 0.81`.
+  - After `=`, the values are separated by commas:
+    `--camera-position=8.16,1.99,0.81`.
+  - Values are taken by count, so a negative number is a value, not an
+    option.
+- **Booleans** are flags: `--name` sets the value to true. `--no-name` sets it
+  to false; it exists where the default is true, or where a script may need
+  to say so. There are no `yes`/`no` values.
+- **Choice values** are lower-case words joined by `-`, for example
+  `gauss-seidel`. They must match exactly, and the help lists them.
+- **No abbreviations** of option names or of choice values.
+- **Operands** (positional arguments) are only for input files. Their names
+  appear in the usage line, as in `[options] SCENE.mgf`. Outputs and settings
+  are options. `--` ends the options.
+- **Module options** start with the value that selects the module. For
+  example, `--radiance-method galerkin` selects the module whose options are
+  `--galerkin-*`. Options that every module shares have no prefix
+  (`--threads`).
+- **Units** are part of the name when the unit of a value is not obvious, as
+  in `--marker-size-mm`.
+- **Environment variables** only give default values. Each one has an option
+  with the same meaning, for example `SCENE_EDITOR_GUI_LANGUAGE` and
+  `--gui-language`.
+- **Window system options keep the X Toolkit spelling** (§5): `-display`,
+  `-geometry`, `-title`, `-iconic` and `-fn`. They are the only long names
+  with a single dash, and they mean the same in every program, whatever
+  library opens its windows.
+- **Window size** comes from `-geometry`. `--width` and `--height` give the
+  size of an image written to a file.
+- **`-Dkey=value`** sets a Java style system property, and only in the
+  programs that enable it (`enableSystemProperties`). A setting is never
+  offered both as an option and as a property.
+
+## 2. Standard names
+
+One concept has one spelling in every program:
+
+| Option | Meaning |
+|---|---|
+| `--help`, `-h` | Print the help and exit 0 (every program, given by the parser) |
+| `--print-configuration` | Print the resolved value of every option, as a command line that reproduces it, and exit 0 (`enablePrintConfiguration`) |
+| `--output FILE`, `-o` | Main output file |
+| `--output-dir DIR` | Output folder |
+| `--width N`, `--height N` | Size of the output image, in pixels |
+| `--threads N` | Worker threads (`0`: one per processor) |
+| `--parallel` | Use the parallel executor, in programs whose parallelism is on or off |
+| `--offline` | Render without a window |
+| `--scene FILE` | Scene to load, when it is not the operand |
+| `--tangible-server URL` | Tangible interface server |
+| `--gui-language NAME` | GUI definition of `etc/gui` |
+| `--automation-service` | Start the MCP automation service |
+| `--verbose` | More messages on standard error |
+| `--video-mode NAME` | Graphics mode of the minimal kernel's programs |
+| `-display NAME` | X display |
+| `-geometry WxH+X+Y` | Window size and place, in X11 geometry syntax |
+| `-title TEXT` | Window title |
+| `-iconic` | Start minimized |
+| `-fn FONT` | Window system font, in programs that draw text with window system fonts |
+
+## 3. API
+
+### Classes
+
+| Class | Role |
+|---|---|
+| `CommandLineOption` | Abstract option. It holds the long name, an optional short letter, the value names shown in the help, the description, `isGiven()`, `setRequired()` and `isPresent()` (the option was on the command line, even with a value that failed) |
+| `FlagOption(name, description, default, negatable)` | A boolean. A negatable flag also answers to `--no-<name>` |
+| `IntegerOption`, `LongOption`, `DoubleOption` | Numbers, with `setRange(min, max)` or `setMinimum(min)` (bounds included) |
+| `StringOption`, `FileOption` | Text. `FileOption` only changes the value name in the help to `FILE` |
+| `ChoiceOption(name, valueName, description, choices, count, default)` | One value from a table of `CommandLineChoice {name, value, description}`. The value is an `int` that the group turns into its enum |
+| `ChoiceListOption` | A comma-separated list of choices |
+| `Vector2DdOption`, `Vector3DdOption`, `ColorRgbOption` | Two or three numbers, with an optional range for every component. `ColorRgbOption` can be declared without a default value (`hasValue()`) |
+| `CommandLineOptionGroup(name, title)` | A named, titled list of options. The options are members of the subclass and are not owned by the group. `setRequirement(selector, value)` makes the group apply only when a choice option has that value |
+| `CommandLineParser(program, operandsUsage)` | Registry of the groups. Methods: `setDescription`, `setOperandCount(min, max)`, `setUnknownOptionPolicy`, `enablePrintConfiguration`, `enableSystemProperties`, `addGroup`, `parse(argc, argv)` or `parse(java::ArrayList<java::String>)`, and `reportOutcome` |
+| `CommandLineParseResult` | Status (`OK`, `HELP_REQUESTED`, `CONFIGURATION_REQUESTED`, `ERROR_FOUND`), diagnostics, operands, kept arguments and `writeRemainingArguments(&argc, argv)` |
+| `CommandLineDiagnostics` | Errors and warnings |
+| `CommandLineHelpFormatter` | Help text wrapped at 79 columns (`appendHelp`), the Markdown reference, and the `--print-configuration` text |
+| `WindowSystemOptions` (`vsdk/toolkit/gui`) | The group of the window system options (§5) |
+
+The package builds in the minimal kernel. It uses no STL and no exceptions:
+values are converted with `strtol`/`strtod`, and with full-text checks.
+
+### A complete program
+
+A group declares its options as private members, gives getters, and may write
+a configuration object with `applyTo(...)`. Its choice tables and defaults are
+private static class members.
+
+```cpp
+// Rasterizer2DOptions.h
+class Rasterizer2DOptions : public CommandLineOptionGroup {
+  public:
+    enum Mode { LINE = 0, POLYGON = 1, SMOOTH = 2 };
+
+  private:
+    static const char *const DEFAULT_OUTPUT_FILE;
+    static const int DEFAULT_OUTPUT_WIDTH = 640;
+    static const CommandLineChoice MODES[];
+    static const int MODE_COUNT = 3;
+
+    ChoiceOption mode;
+    FileOption output;
+    IntegerOption width;
+
+  public:
+    Rasterizer2DOptions();
+    Mode getMode() const;
+    const java::String &getOutputFile() const;
+    int getWidth() const;
+};
+
+// Rasterizer2DOptions.cpp
+const char *const Rasterizer2DOptions::DEFAULT_OUTPUT_FILE = "output1.png";
+
+const CommandLineChoice Rasterizer2DOptions::MODES[] = {
+    {"line", Rasterizer2DOptions::LINE, "A star of red lines"},
+    {"polygon", Rasterizer2DOptions::POLYGON, "A filled polygon with a hole"},
+    {"smooth", Rasterizer2DOptions::SMOOTH, "Interpolated vertex colors"}
+};
+
+Rasterizer2DOptions::Rasterizer2DOptions():
+    CommandLineOptionGroup("rasterizer2D", "Rasterizer options"),
+    mode("mode", "MODE", "Drawing to make.", MODES, MODE_COUNT, LINE),
+    output("output", "PNG image file to write.", DEFAULT_OUTPUT_FILE),
+    width("width", "N", "Width of the image, in pixels.", DEFAULT_OUTPUT_WIDTH)
+{
+    output.setShortName('o');
+    width.setMinimum(1);
+    addOption(mode);
+    addOption(output);
+    addOption(width);
+}
+
+// main
+int main(int argc, char *argv[]) {
+    Rasterizer2DOptions options;
+    CommandLineParser parser("Rasterizer2DExample", "[options]");
+    parser.setDescription("Draws lines or polygons and writes the image as PNG.");
+    parser.enablePrintConfiguration();
+    parser.addGroup(options);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;    // help or configuration printed (0), errors (2)
+    }
+    // ... read options.getMode(), options.getOutputFile(), options.getWidth()
+}
+```
+
+The parser does not copy the groups, so they must live as long as the parser.
+A program with many groups (RenderPark's `RpkCommandLine`) keeps the parser,
+the groups and the result together in one object.
+
+### Adding an option or a group
+
+1. Add the option as a private member of its group. Initialize it in the
+   constructor with its name, value names, description (one or more
+   sentences, ending with a period) and default value. Set its range, and
+   call `addOption`.
+2. Add a getter, or write the value in the group's `applyTo(...)`.
+3. A new group is registered with `parser.addGroup`. A group that belongs to
+   one module calls `setRequirement(selector, value)`, and its option names
+   start with the selector value (§1).
+4. Check the result:
+   - `--help`: the option appears, and no line is wider than 79 columns.
+   - `--print-configuration` shows the default value.
+   - A wrong value exits with code 2.
+5. Run `scripts/usageDocs.sh --refresh` and update the documents that give
+   command lines (§7).
+
+The parser reports declaration mistakes through `Logger` at `FATAL_ERROR`
+when the group is registered. Examples are two options with the same name,
+or a default value outside the range.
+
+## 4. Errors, warnings and exit codes
+
+- **Errors:** an unknown option (the message suggests the nearest name), a
+  missing value, a value that does not parse, that is out of range or that is
+  not a choice, a missing required option, and a missing or extra operand.
+- **Warning:** an option given in a group whose requirement is not met. The
+  option has no effect.
+- **Repeated option:** when an option is given twice, the last value wins.
+- **What `reportOutcome` prints and returns:**
+
+  | Outcome | Output | Exit code |
+  |---|---|---|
+  | `--help` | Help, on standard output | 0 |
+  | `--print-configuration` | Configuration, on standard output | 0 |
+  | Errors | The diagnostics and `Try '<program> --help'.`, on standard error | 2 |
+  | No errors | The warnings, if any; the program continues | — |
+
+- **Errors the program finds after the parse** (for example a camera whose
+  position and focus coincide) are added to the result's diagnostics before
+  `reportOutcome` is called, so they exit with code 2 as well.
+- **Xlib:** it defines a macro named `Status`, so the status enum is called
+  `ParseStatus`. Any order of includes works.
+
+## 5. Window system options and toolkits
+
+`WindowSystemOptions(defaultWidth, defaultHeight, defaultTitle, withFont)` is
+the group of `-display`, `-geometry`, `-title`, `-iconic` and, with
+`withFont`, `-fn`. Its getters are:
+
+- `getGeometry()`, `isGeometryGiven()`, `getWindowWidth()`,
+  `getWindowHeight()`;
+- `getTitle()`, `isIconic()`;
+- `isDisplayGiven()`, `getDisplayName()`.
+
+The defaults of `-geometry` are the window size the program had before.
+
+Each window library has one adapter:
+
+| Library | Adapter |
+|---|---|
+| Xt (Xaw, Motif) | `XtSystem::passWindowSystemOptions(options)`, then parse with `setUnknownOptionPolicy(KEEP_UNKNOWN_OPTIONS)`, `result.writeRemainingArguments(&argc, argv)` and `XtOpenDisplay`. Xt reads the window options and its own options (`-xrm`, `-bg`...). The program reports an argument that Xt leaves over as an unknown option (exit 2) |
+| GLUT | `GlutSystem::initialize(programName, options)`, then `GlutSystem::createWindow(options)` |
+| GLFW | `GlfwSystem::prepareInitialization(options)`, then `GlfwSystem::createWindow(options, ...)` |
+| GTK 4 | `Gtk4System::prepareInitialization(options)` before `gtk_init`, then `Gtk4System::applyToWindow(window, options)`. GTK 4 cannot place a window, so the offsets of `-geometry` are ignored, with a warning |
+| Xlib framebuffer | `XlibFramebuffer::open(options)` |
+| OpenCV (`tangibleInterfaceServer`) | `OpenCVSystem` of that tool. It warns that `-display`, `-iconic` and negative offsets are not supported |
+
+## 6. Tests
+
+- **Package tests:** they are in
+  `cpp/base/src/test/vsdk/toolkit/common/commandLineOptions`. They compare
+  the help, the Markdown reference and the configuration of a sample program
+  with the golden files of `etc/commandLineOptions`. Other tests cover the
+  parsing rules of §1 and the diagnostics of §4. A change to the formatter changes the goldens on purpose, and
+  the goldens are those of every port.
+- **Every program:** `--help` exits 0, and an unknown option exits 2.
+- **Programs that write files:** they write byte-identical outputs when
+  their command lines are translated to the new names.
+- **Windowed programs:** start them with
+  `-geometry 400x300+50+60 -title test`, and check the size, place and title
+  with `xwininfo` (under GTK 4, not the place).
+- **RenderPark:** for every corpus script, `--print-configuration` with the
+  new names gives the configuration of the old program, and the corpus images
+  stay identical.
+
+## 7. Documentation
+
+- **READMEs:** the usage section of each C++ testsuite program's README is
+  generated from its `--help`, between the marker lines that
+  `scripts/usageDocs.sh` writes.
+  - `scripts/usageDocs.sh --refresh` rewrites these sections. It needs the
+    programs to be built.
+  - `scripts/usageDocs.sh --check` compares them with the help. It also
+    greps the documents that tell how to run a program for old option names.
+- **RenderPark:** `scripts/usageDocs.sh` does the same with `doc/man.txt`.
+- **Documents that give a command line** use the current names: no old
+  spelling stays in a document that tells how to run something.
+
+## 8. Ports
+
+The C++ package is the reference. The Java (`vsdk.toolkit.common.commandLineOptions`),
+TypeScript (same path) and Turbo C++ ports use the same class names, the same
+option names and the same initial values, and produce the same help and
+configuration texts byte for byte, checked against the goldens of
+`etc/commandLineOptions`.
+
+- **Java:**
+  - Java 17.
+  - Diagnostics instead of exceptions, as in C++.
+  - The AWT/JOGL adapter sets bounds, title and iconified state.
+  - `-display` is reported as not supported, because AWT reads `DISPLAY`
+    when the JVM starts.
+- **TypeScript:**
+  - Only Node programs take a command line.
+  - Browser programs have no command line; their URL parameters are not
+    part of this package.
+- **Turbo C++:**
+  - The C++98 subset of `turboc/README.md`, with 8.3 file names through
+    `turboc/mappings.csv`.
+  - Identifiers of at most 31 significant characters.
+  - DOS BGI programs are full screen and keep their mode option.
+  - An option the port cannot offer is not registered, so it is reported as
+    unknown (for example `--threads` under DOS).
+
+Each port records its own details in this section when it is migrated.

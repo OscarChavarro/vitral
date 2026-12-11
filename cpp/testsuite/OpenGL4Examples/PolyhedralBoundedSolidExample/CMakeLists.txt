@@ -46,7 +46,7 @@ add_executable(PolyhedralBoundedSolidExample
     src/models/DebuggerModel.cpp
     src/models/GeneralModelsBuilder.cpp
     src/models/SolidModelNames.cpp
-    src/options/CommandLineOptions.cpp
+    src/options/PolyhedralBoundedSolidExampleOptions.cpp
     src/render/Jogl4DebuggerHudRenderer.cpp
     src/render/Jogl4DebuggerRenderer.cpp
     src/render/Jogl4HeadlessRenderer.cpp

@@ -3,10 +3,10 @@
 
 #include "model/LabelsModel.h"
 #include "render/CairoPdfPageRenderer.h"
-#include "options/CommandLineOptions.h"
+#include "options/TangibleInterfaceLabelsCreatorOptions.h"
 class TangibleInterfaceLabelsCreator {
   public:
-    TangibleInterfaceLabelsCreator(int argc, char** argv);
+    explicit TangibleInterfaceLabelsCreator(const TangibleInterfaceLabelsCreatorOptions& options);
     ~TangibleInterfaceLabelsCreator();
 
     bool init();
@@ -14,7 +14,7 @@ class TangibleInterfaceLabelsCreator {
     void exportPdf();
 
   private:
-    CommandLineOptions options;
+    const TangibleInterfaceLabelsCreatorOptions& options;
     LabelsModel model;
     CairoPdfPageRenderer* pageRenderer;
 };

@@ -21,8 +21,10 @@ public:
     /**
     Starts listening in its own thread, which lives as long as the process.
     @param parent application to serve (referenced)
+    @param tcpPort the local TCP port to listen on
+    (`--automation-port` of `SceneEditorOptions`)
     */
-    explicit XtOpenGL1VitralEditorMCP(XtOpenGL1SceneEditorApplication* parent);
+    XtOpenGL1VitralEditorMCP(XtOpenGL1SceneEditorApplication* parent, int tcpPort);
 
     virtual void run() override;
 };

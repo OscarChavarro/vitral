@@ -12,6 +12,7 @@
 #include "processing/MarkerPoser.hpp"
 
 class MarkersModel;
+class WindowSystemOptions;
 
 struct MarkerTrackerConfig {
     int cameraIndex = 0;
@@ -32,7 +33,11 @@ public:
     bool start();
     void stop();
 
-    void runPreviewLoop();
+    /**
+    Shows the camera with the detected markers in a window made with the
+    window system options, until the user quits
+    */
+    void runPreviewLoop(const WindowSystemOptions& windowOptions);
 
 private:
     static void* threadEntry(void* self);

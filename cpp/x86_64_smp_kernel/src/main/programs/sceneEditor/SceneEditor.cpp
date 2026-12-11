@@ -8,7 +8,10 @@
 #include "application/framebuffer/FramebufferSceneEditor.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "application/SceneEditorOptions.h"
 #include "model/GuiState.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/common/commandLineOptions/StringOption.h"
 #include "programs/sceneEditor/SceneEditor.h"
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
@@ -18,7 +21,34 @@ static const int SUPPORTED_DEPTHS[] = {4, 8, 16, 24};
 // Direct colour first: the raytraced views need more colours than a palette has.
 static const int PREFERRED_MODES[] = {G1024x768x64K, G800x600x64K, G1024x768x16M, G800x600x16M, G640x480x64K,
                                       G640x480x16M, G1024x768x256, G800x600x256, G640x480x256, G640x480x16};
-static const char *const DEFAULT_LANGUAGE = "english";
+
+namespace {
+
+// The options of the svgalib main besides the shared ones of SceneEditorOptions: no window system, a graphics mode.
+class SceneEditorVideoOptions : public CommandLineOptionGroup {
+private:
+    StringOption videoMode;
+
+public:
+    SceneEditorVideoOptions()
+        : CommandLineOptionGroup("video", "Video options"),
+          videoMode("video-mode", "NAME", "svgalib graphics mode with 4, 8, 16 or 24 bits per pixel (as G1024x768x64K); "
+                    "--help lists the modes of this display. By default the editor chooses one, preferring 16 or 24 bits "
+                    "per pixel.",
+                    nullptr) {
+        addOption(videoMode);
+    }
+
+    bool isVideoModeGiven() const {
+        return videoMode.isGiven();
+    }
+
+    const java::String &getVideoMode() const {
+        return videoMode.getValue();
+    }
+};
+
+}
 
 SceneEditor::SceneEditor() : modes(false), message() {
     modes.keepDepths(SUPPORTED_DEPTHS, (int)(sizeof(SUPPORTED_DEPTHS) / sizeof(SUPPORTED_DEPTHS[0])));
@@ -35,10 +65,8 @@ SceneEditor::initialMode() const {
 }
 
 void
-SceneEditor::usage() const {
-    printf("usage: sceneEditor [LANGUAGE] [MODE]\n");
-    printf("LANGUAGE: a GUI definition of etc/gui (english, spanish...)\n");
-    printf("MODE: one of the graphics modes with 4, 8, 16 or 24 bits per pixel:\n");
+SceneEditor::printModes() const {
+    printf("Graphics modes with 4, 8, 16 or 24 bits per pixel (--video-mode):\n");
     modes.print("Modes");
 }
 
@@ -55,27 +83,41 @@ SceneEditor::isKnownLanguage(const char *language) {
 
 int
 SceneEditor::run(int argc, char *argv[]) {
-    const char *language = DEFAULT_LANGUAGE;
+    SceneEditorOptions options(0);
+    SceneEditorVideoOptions videoOptions;
+    CommandLineParser parser("sceneEditor", "[options]");
+    options.configure(parser);
+    parser.addGroup(videoOptions);
+    const CommandLineParseResult parsed = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, parsed, &exitCode)) {
+        if (parsed.getStatus() == CommandLineParseResult::HELP_REQUESTED) {
+            printf("\n");
+            printModes();
+        }
+        return exitCode;
+    }
     int mode = -1;
-    for (int i = 1; i < argc; i++) {
-        int asked = VgaModes::lookup(argv[i]);
-        if (asked > 0 && modes.indexOf(asked) >= 0) {
-            mode = asked;
-        } else if (asked > 0 || argv[i][0] == '-') {
-            usage();
-            return 1;
-        } else {
-            language = argv[i];
+    if (videoOptions.isVideoModeGiven()) {
+        mode = VgaModes::lookup(videoOptions.getVideoMode().c_str());
+        if (mode <= 0 || modes.indexOf(mode) < 0) {
+            printf("sceneEditor: error: option '--video-mode': %s is not a graphics mode of this display\n",
+                   videoOptions.getVideoMode().c_str());
+            printModes();
+            return CommandLineParser::EXIT_CODE_USAGE_ERROR;
         }
     }
+    const java::String &guiLanguage = options.getGuiLanguage();
+    const char *language = guiLanguage.c_str();
     // The application reads ../../../../etc, as from its folder in the repository.
     if (chdir(SCENE_EDITOR_APPLICATION_DIR) != 0) {
         printf("sceneEditor: cannot enter %s\n", SCENE_EDITOR_APPLICATION_DIR);
         return 1;
     }
     if (!isKnownLanguage(language)) {
-        printf("sceneEditor: unknown GUI language %s: see %s\n", language, GuiState::GUI_LANGUAGE_FOLDER);
-        return 1;
+        printf("sceneEditor: error: option '--gui-language': unknown GUI language %s (see %s)\n", language,
+               GuiState::GUI_LANGUAGE_FOLDER);
+        return CommandLineParser::EXIT_CODE_USAGE_ERROR;
     }
     if (mode < 0) {
         mode = initialMode();

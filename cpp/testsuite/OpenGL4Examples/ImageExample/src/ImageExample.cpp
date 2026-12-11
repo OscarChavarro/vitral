@@ -8,6 +8,7 @@
 #include <glad/gl.h>
 #include "vsdk/toolkit/render/opengl4/OpenGL4Loader.h"
 #include <GLFW/glfw3.h>
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/Image.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
@@ -16,6 +17,7 @@
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/gui/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4CameraRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4MatrixRenderer.h"
@@ -55,7 +57,8 @@ public:
         cleanup();
     }
 
-    bool init() {
+    bool init(const WindowSystemOptions& windowOptions) {
+        GlfwSystem::prepareInitialization(windowOptions);
         if (!glfwInit()) {
             fprintf(stderr, "Failed to initialize GLFW\n");
             return false;
@@ -66,9 +69,7 @@ public:
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
-        window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT,
-                                 "VITRAL concept test - OpenGL4 Image use example",
-                                 nullptr, nullptr);
+        window = GlfwSystem::createWindow(windowOptions);
         if (window == nullptr) {
             fprintf(stderr, "Failed to create GLFW window\n");
             glfwTerminate();
@@ -98,7 +99,7 @@ public:
         camera = new Camera();
         camera->setNearPlaneDistance(0.1);
         camera->setFarPlaneDistance(1000.0);
-        camera->updateViewportResize(WINDOW_WIDTH, WINDOW_HEIGHT);
+        camera->updateViewportResize(windowOptions.getWindowWidth(), windowOptions.getWindowHeight());
 
         cameraController = new CameraControllerAquynza(camera);
         corridor = new OpenGL4SimpleCorridorSample();
@@ -491,9 +492,21 @@ static void scrollCallback(GLFWwindow* win, double xoffset, double yoffset) {
 }
 
 int main(int argc, char** argv) {
+    WindowSystemOptions windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT,
+        "VITRAL concept test - OpenGL4 Image use example", false);
+    CommandLineParser parser("ImageExample", "[options]");
+    parser.setDescription("Draws the images etc/images/render.jpg and etc/textures/earth.dds in a corridor and "
+        "over it, with a camera moved by the keyboard and the mouse (CameraControllerAquynza).");
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
+    }
+
     ImageExampleApp app;
 
-    if (!app.init()) {
+    if (!app.init(windowOptions)) {
         fprintf(stderr, "Failed to initialize application\n");
         return 1;
     }

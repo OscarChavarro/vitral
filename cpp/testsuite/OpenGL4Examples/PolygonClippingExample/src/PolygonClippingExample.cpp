@@ -30,7 +30,9 @@
 #include "vsdk/toolkit/render/opengl4/surface/polygon/OpenGL4Polygon2DRenderer.h"
 #include "model/PolygonClippingFixtures.h"
 #include "model/PolygonSurfaceTessellationMode.h"
-#include "options/CommandLineOptions.h"
+#include "options/PolygonClippingExampleOptions.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "render/PolygonClippingHudRenderer.h"
 #include "render/PolygonTriangularRenderer.h"
 
@@ -500,17 +502,23 @@ static void framebufferSizeCb(GLFWwindow* w, int width, int height)
     a->camera.updateViewportResize(width, height);
 }
 
-static void applyOptions(App& app, const CommandLineOptions& options)
+static void applyOptions(App& app, const PolygonClippingExampleOptions& options)
 {
-    if (options.hasFixtureIndex) app.testIndex = options.fixtureIndex;
-    if (options.hasWires) app.quality.setWires(options.wires);
-    if (options.hasSurfaces) app.quality.setSurfaces(options.surfaces);
-    if (options.hasPoints) app.quality.setPoints(options.points);
-    if (options.hasTessellationMode) app.tessellationMode = options.tessellationMode;
+    if (options.isFixtureGiven()) app.testIndex = options.getFixtureIndex();
+    if (options.isWiresGiven()) app.quality.setWires(options.getWires());
+    if (options.isSurfacesGiven()) app.quality.setSurfaces(options.getSurfaces());
+    if (options.isPointsGiven()) app.quality.setPoints(options.getPoints());
+    if (options.isTessellationModeGiven()) app.tessellationMode = options.getTessellationMode();
 }
 
-static int initGlfw(int width, int height, bool visible, GLFWwindow*& outWindow)
+/**
+Opens the window, or with null window options (offline) a hidden one of the
+given size whose context renders the image
+*/
+static int initGlfw(int width, int height, const WindowSystemOptions* windowOptions, GLFWwindow*& outWindow)
 {
+    const bool visible = windowOptions != nullptr;
+    if (visible) GlfwSystem::prepareInitialization(*windowOptions);
 #ifdef __APPLE__
 #ifdef GLFW_COCOA_CHDIR_RESOURCES
     glfwInitHint(GLFW_COCOA_CHDIR_RESOURCES, GLFW_FALSE);
@@ -527,7 +535,8 @@ static int initGlfw(int width, int height, bool visible, GLFWwindow*& outWindow)
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
         glfwWindowHint(GLFW_DOUBLEBUFFER, GLFW_FALSE);
     }
-    outWindow = glfwCreateWindow(width, height, "PolygonClippingExample", nullptr, nullptr);
+    outWindow = visible ? GlfwSystem::createWindow(*windowOptions)
+        : glfwCreateWindow(width, height, "PolygonClippingExample", nullptr, nullptr);
     if (!outWindow) { glfwTerminate(); return 1; }
     glfwMakeContextCurrent(outWindow);
     if (visible) glfwSwapInterval(1);
@@ -555,13 +564,13 @@ static void releaseGlResources(App& app)
     OpenGL4CameraRenderer::dispose();
 }
 
-static int runOffline(const CommandLineOptions& options)
+static int runOffline(const PolygonClippingExampleOptions& options)
 {
     const int width = 1280;
     const int height = 800;
 
     GLFWwindow* w = nullptr;
-    if (initGlfw(width, height, false, w) != 0) {
+    if (initGlfw(width, height, nullptr, w) != 0) {
         std::fprintf(stderr, "[PolygonClippingExample] Could not create offline OpenGL context\n");
         return 1;
     }
@@ -620,28 +629,36 @@ static int runOffline(const CommandLineOptions& options)
     glfwDestroyWindow(w);
     glfwTerminate();
 
-    bool ok = ImagePersistence::exportPNG(java::File("output.png"), &image);
+    const java::String& outputFile = options.getOutputFile();
+    bool ok = ImagePersistence::exportPNG(java::File(outputFile), &image);
     if (!ok) {
-        std::fprintf(stderr, "[PolygonClippingExample] Failed to write output.png\n");
+        std::fprintf(stderr, "[PolygonClippingExample] Failed to write %s\n", outputFile.c_str());
         return 1;
     }
-    std::printf("[PolygonClippingExample] Exported output.png\n");
+    std::printf("[PolygonClippingExample] Exported %s\n", outputFile.c_str());
     return 0;
 }
 
 int main(int argc, char** argv)
 {
-    CommandLineOptions options;
-    if (!CommandLineOptions::parse(argc, argv, options)) {
-        return 1;
+    PolygonClippingExampleOptions options;
+    WindowSystemOptions windowOptions(1100, 900, "PolygonClippingExample", false);
+    CommandLineParser parser("PolygonClippingExample", "[options]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    CommandLineParseResult result = parser.parse(argc, argv);
+    options.resolveFixture(result);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
     }
 
-    if (options.offlineMode) {
+    if (options.isOffline()) {
         return runOffline(options);
     }
 
     GLFWwindow* w = nullptr;
-    if (initGlfw(1100, 900, true, w) != 0) return 1;
+    if (initGlfw(1100, 900, &windowOptions, w) != 0) return 1;
 
     App app;
     applyOptions(app, options);

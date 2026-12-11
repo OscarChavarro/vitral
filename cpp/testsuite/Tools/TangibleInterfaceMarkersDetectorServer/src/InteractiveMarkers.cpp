@@ -8,10 +8,10 @@
 InteractiveMarkers::InteractiveMarkers(MarkersModel* model, MarkerTracker* tracker)
     : model(model), tracker(tracker) {}
 
-int InteractiveMarkers::run() {
+int InteractiveMarkers::run(const WindowSystemOptions& windowOptions) {
     KeyboardInteractionTechniques keyHandler(model);
     OpenCVMarkersRenderer renderer(model);
 
-    tracker->runPreviewLoop();
+    tracker->runPreviewLoop(windowOptions);
     return 0;
 }

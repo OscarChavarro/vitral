@@ -59,54 +59,10 @@ endif()
 set_target_properties(vitral_base PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
 
 # ---- The application classes of the x11_framebuffer variant, without its Xlib main ----
-set(SCENE_EDITOR_APPLICATION_SOURCES
-    application/framebuffer/FramebufferSceneEditor.cpp
-    render/framebuffer/FramebufferDrawingAreaRenderer.cpp
-    render/BrepExportCache.cpp
-    render/ProjectedPolygonScanConverter.cpp
-    render/ProjectedSurfacesViewBuilder.cpp
-    application/commands/GeometryCreationCommandsExecutor.cpp
-    application/commands/GuiEventExecutor.cpp
-    gui/DrawingAreaInteractionTechniques.cpp
-    gui/PointerCursor.cpp
-    gui/SelectedBodyMapToggles.cpp
-    gui/history/InteractionEditRecorder.cpp
-    gui/history/UndoRedoInteractionTechnique.cpp
-    io/FileSuffixFilter.cpp
-    io/GuiI18nContextBuilder.cpp
-    io/GuiJsonReader.cpp
-    model/ApplicationModel.cpp
-    model/DrawingArea.cpp
-    model/GuiState.cpp
-    model/ProjectedViewsDebugPlan.cpp
-    model/RenderTechnology.cpp
-    model/Scene.cpp
-    model/SceneLightFactory.cpp
-    model/dialog/SceneHierarchyPresenter.cpp
-    model/editor/FunctionalExplicitSurfaceEditor.cpp
-    model/history/BodyTransformState.cpp
-    model/history/CameraState.cpp
-    model/history/CompositeOperation.cpp
-    model/history/LightTransformState.cpp
-    model/history/SceneElementKind.cpp
-    model/history/SceneHistory.cpp
-    model/history/SceneMembershipOperation.cpp
-    model/history/SceneSelectionOperation.cpp
-    model/history/SceneSnapshot.cpp
-    model/history/SceneTransformationOperation.cpp
-    model/history/UndoQueue.cpp
-    model/history/ViewportHistory.cpp
-    model/history/ViewportState.cpp
-    model/history/ViewportStateOperation.cpp
-    model/selection/LightPicker.cpp
-    model/selection/ScenePicker.cpp
-    model/selection/SceneSelectionEditor.cpp
-    model/selection/SelectionSet.cpp
-    render/DrawingAreaGizmoPresenter.cpp
-    render/FrameCaptureService.cpp
-    render/RaytracedViewportFrames.cpp
-    render/ProjectedViewsDebugger.cpp
-)
+# The application's own list, shared with its x11_framebuffer variant and the minimal kernel, so that they do not
+# drift apart.
+include("${SCENE_EDITOR_APPLICATION_SOURCE_DIR}/framebufferSources.cmake")
+set(SCENE_EDITOR_APPLICATION_SOURCES ${SCENE_EDITOR_FRAMEBUFFER_SOURCES})
 list(TRANSFORM SCENE_EDITOR_APPLICATION_SOURCES PREPEND "${SCENE_EDITOR_APPLICATION_SOURCE_DIR}/src/")
 
 # SceneEditor.cpp includes "programs/sceneEditor/SceneEditor.h": this folder is published under that name, ahead of

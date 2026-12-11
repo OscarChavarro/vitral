@@ -3,12 +3,13 @@
 
 class MarkersModel;
 class MarkerTracker;
+class WindowSystemOptions;
 
 class InteractiveMarkers {
 public:
     explicit InteractiveMarkers(MarkersModel* model, MarkerTracker* tracker);
 
-    int run();
+    int run(const WindowSystemOptions& windowOptions);
 
 private:
     MarkersModel* model;

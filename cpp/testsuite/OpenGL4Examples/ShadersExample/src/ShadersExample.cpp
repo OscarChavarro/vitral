@@ -52,15 +52,15 @@
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "model/ShadersGeometryFixture.h"
-#include "options/CommandLineOptions.h"
+#include "options/ShadersExampleOptions.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "OfflineControl.h"
 #include "gui/Animation.h"
 #include "gui/ShadersKeyboardInteractionTechniques.h"
 #include "gui/ShadersMouseInteractionTechniques.h"
 #include "render/JogHudRenderer.h"
 
-static const int WINDOW_WIDTH = 1100;
-static const int WINDOW_HEIGHT = 900;
 static const Vector3Dd DEFAULT_BUMP_SCALE(1.0, 1.0, 1.0);
 
 static int detectCpuCount()
@@ -102,22 +102,31 @@ static NormalMap* loadBumpNormalMapByCandidates(const java::ArrayList<java::Stri
     return 0;
 }
 
-static void applyOptionsToQuality(const CommandLineOptions& options, RendererConfiguration& quality)
+static void applyOptionsToQuality(const ShadersExampleOptions& options, RendererConfiguration& quality)
 {
-    if (options.hasWithTexture) quality.setTexture(options.withTexture);
-    if (options.hasWithBumpMap) quality.setBumpMap(options.withBumpMap);
-    if (options.hasShadingType) quality.setShadingType(options.shadingType);
-    if (options.hasCpuTextureOffsetU || options.hasCpuTextureOffsetV) {
+    if (options.isFeatureGiven(ShadersExampleOptions::Feature::TEXTURE)) {
+        quality.setTexture(options.isFeatureEnabled(ShadersExampleOptions::Feature::TEXTURE));
+    }
+    if (options.isFeatureGiven(ShadersExampleOptions::Feature::BUMP_MAP)) {
+        quality.setBumpMap(options.isFeatureEnabled(ShadersExampleOptions::Feature::BUMP_MAP));
+    }
+    if (options.isShadingTypeGiven()) quality.setShadingType(options.getShadingType());
+    if (options.isCpuTextureOffsetGiven()) {
         CpuTextureSamplingConfig::setTextureOffsetTexels(
-            options.hasCpuTextureOffsetU ? options.cpuTextureOffsetUTexels : -0.5,
-            options.hasCpuTextureOffsetV ? options.cpuTextureOffsetVTexels : -0.5);
+            options.getCpuTextureOffsetUTexels(), options.getCpuTextureOffsetVTexels());
+    }
+    if (options.isTextureFilterGiven()) {
+        OpenGL4ImageRenderer::setTextureFilterMode(
+            options.getTextureFilter() == ShadersExampleOptions::TextureFilterOption::NEAREST
+                ? OpenGL4ImageRenderer::TextureFilterMode::NEAREST
+                : OpenGL4ImageRenderer::TextureFilterMode::LINEAR);
     }
 }
 
-static void applyLightRotationIfAny(const CommandLineOptions& options, Light* light)
+static void applyLightRotationIfAny(const ShadersExampleOptions& options, Light* light)
 {
-    if (!options.hasLightRotation || light == 0) return;
-    const double radians = options.lightRotationDegrees * M_PI / 180.0;
+    if (!options.isLightRotationGiven() || light == 0) return;
+    const double radians = options.getLightRotationDegrees() * M_PI / 180.0;
     Matrix4x4d rotation = Matrix4x4d().axisRotation(radians, 0.0, -1.0, 0.0);
     Vector3Dd baseLightPosition(1.0, -3.0, 1.0);
     light->setPosition(rotation.multiply(baseLightPosition));
@@ -145,6 +154,8 @@ public:
     bool animationEnabled;
     bool lightAnimationEnabled;
     bool showHud;
+    // The HUD writes its state in the title, unless -title gives one
+    bool hudInTitle;
     ShaderOperationMode renderingMode;
     ShadersGeometry geometry;
     ShadersGeometryFixture* geometryFixture;
@@ -161,7 +172,7 @@ public:
         : window(0), camera(0), controller(0), qualityController(0), sphere(0), light(0),
           cookTorranceMaterial(0), cookTorranceMaterialIndex(0),
           textureMap(0), bumpMap(0), bumpNormalMap(0), meridians(100), parallels(50), angle(0.0),
-          animationEnabled(false), lightAnimationEnabled(false), showHud(true),
+          animationEnabled(false), lightAnimationEnabled(false), showHud(true), hudInTitle(true),
           renderingMode(ShaderOperationMode::OPENGL_4_1),
           geometry(ShadersGeometry::SPHERE), geometryFixture(0),
           lastHudTitleTickSeconds(-1.0), softwareFrameImage(0), hudRenderer(0),
@@ -170,7 +181,7 @@ public:
 
     void updateHudTitle()
     {
-        if (!showHud || window == 0) return;
+        if (!showHud || !hudInTitle || window == 0) return;
         const double now = nowSeconds();
         if (lastHudTitleTickSeconds > 0.0 && (now - lastHudTitleTickSeconds) < 0.20) return;
         lastHudTitleTickSeconds = now;
@@ -428,14 +439,15 @@ public:
         glfwTerminate();
     }
 
-    bool initFromOptions(const CommandLineOptions& options) {
+    bool initFromOptions(const ShadersExampleOptions& options, const WindowSystemOptions& windowOptions) {
+        GlfwSystem::prepareInitialization(windowOptions);
         if (!glfwInit()) return false;
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 
-        window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "VITRAL OpenGL4 Shaders Example", nullptr, nullptr);
+        window = GlfwSystem::createWindow(windowOptions);
         if (!window) return false;
         glfwMakeContextCurrent(window);
         glfwSetWindowUserPointer(window, this);
@@ -452,7 +464,7 @@ public:
         camera->setPosition(Vector3Dd(0, -4, 0));
         camera->setRotation(Matrix4x4d().eulerAnglesRotation(M_PI / 2.0, 0.0, 0.0));
         camera->setFov(30.0);
-        camera->updateViewportResize(WINDOW_WIDTH, WINDOW_HEIGHT);
+        camera->updateViewportResize(windowOptions.getWindowWidth(), windowOptions.getWindowHeight());
 
         controller = new CameraControllerAquynza(camera);
         qualityController = new RendererConfigurationController(&quality);
@@ -517,10 +529,13 @@ public:
             std::fprintf(stderr, "ShadersExample: bumpMap not loaded (bump pass disabled)\n");
         }
 
-        if (options.hasMeridians) meridians = options.meridians;
-        if (options.hasParallels) parallels = options.parallels;
-        if (options.hasRotation) angle = options.rotationDegrees * M_PI / 180.0;
-        if (options.hasGeometry) selectGeometry(options.geometry);
+        if (options.isMeridiansGiven()) meridians = options.getMeridians();
+        if (options.isParallelsGiven()) parallels = options.getParallels();
+        if (options.isRotationGiven()) angle = options.getRotationDegrees() * M_PI / 180.0;
+        if (options.isShapeGiven()) selectGeometry(options.getShape());
+        if (options.isMethodGiven()) renderingMode = options.getMethod();
+        showHud = options.isHudShown();
+        hudInTitle = !windowOptions.isTitleGiven();
 
         glfwSetFramebufferSizeCallback(window, [](GLFWwindow* w, int width, int height) {
             glViewport(0, 0, width, height);
@@ -688,14 +703,25 @@ public:
 
 int main(int argc, char** argv)
 {
+    ShadersExampleOptions options;
+    WindowSystemOptions windowOptions(1100, 900, "VITRAL OpenGL4 Shaders Example", false);
+    CommandLineParser parser("ShadersExample", "[options]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    CommandLineParseResult result = parser.parse(argc, argv);
+    options.checkCombinations(result);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
+    }
+
     try {
-        CommandLineOptions options = CommandLineOptions::parse(argc, argv);
-        if (options.offline) {
+        if (options.isOffline()) {
             return OfflineControl::run(options);
         }
 
         App app;
-        if (!app.initFromOptions(options)) {
+        if (!app.initFromOptions(options, windowOptions)) {
             fprintf(stderr, "Failed to initialize ShadersExample\n");
             return 1;
         }

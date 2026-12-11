@@ -6,26 +6,40 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.h"
 #include "vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionException.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 
 int main(int argc, char** argv)
 {
+    // The words of the expression are the operands; a word that starts with
+    // '-' and is not a number (as "-x") must come after "--"
+    CommandLineParser parser("AlgebraicExpressionExample", "[options] [--] [EXPRESSION...]");
+    parser.setDescription("Parses the expression made of the operands, joined with spaces (666.0 when there are "
+        "none), and prints it and its value.");
+    parser.setOperandCount(0, CommandLineParser::UNLIMITED_OPERANDS);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
+    }
+
     AlgebraicExpression regexp;
 
     try {
-        if ( argc <= 1 ) {
+        const int wordCount = result.getOperandCount();
+        if ( wordCount == 0 ) {
             regexp.setExpression("666.0");
         }
         else {
             java::String joined = "";
             int i;
-            for ( i = 1; i < argc; i++ ) {
-                joined += argv[i];
-                if ( i < argc - 1 ) {
+            for ( i = 0; i < wordCount; i++ ) {
+                joined += result.getOperand(i);
+                if ( i < wordCount - 1 ) {
                     joined += " ";
                 }
             }
             std::printf("Parsing from %d parameters with regexp \"%s\"\n",
-                        argc - 1, joined.c_str());
+                        wordCount, joined.c_str());
             regexp.setExpression(joined);
         }
         std::printf("REGEXP:\n%s\n", regexp.toString().c_str());

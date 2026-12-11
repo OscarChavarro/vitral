@@ -317,7 +317,7 @@ VgaModes::select(const char *program, int count, char *const words[], int fallba
     }
     *mode = lookup(text);
     if (*mode < 0 || (*mode == TEXT && !withText)) {
-        printf("%s: unknown mode: %s\nRun %s list to see the modes.\n", program, text, program);
+        printf("%s: unknown mode: %s\nRun %s --video-mode list to see the modes.\n", program, text, program);
         return Selection::Unknown;
     }
     return Selection::Chosen;

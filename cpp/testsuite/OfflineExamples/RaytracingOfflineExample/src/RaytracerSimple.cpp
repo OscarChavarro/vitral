@@ -4,7 +4,8 @@
 #include <cstdlib>
 
 #include "java/util/ArrayList.txx"
-#include "CommandOptionsProcessor.h"
+#include "RaytracingOfflineOptions.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "ImageExporter.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
@@ -25,7 +26,6 @@ static const char* SCENE_SAMPLES_PATH = "../../../../etc/geometry/mitscenes/";
 static const int ELAPSED_TIME_DECIMALS = 3;
 static const int EXIT_CODE_READ_ERROR = -1;
 static const int EXIT_CODE_IMAGE_ERROR = 1;
-static const int EXIT_CODE_ARGUMENT_ERROR = 2;
 
 static void printRayStatistics(const RenderRayStatistics& statistics)
 {
@@ -159,14 +159,15 @@ int main(int argc, char** argv)
         args.add(argv[i]);
     }
 
-    CommandOptionsProcessor options = CommandOptionsProcessor::process(args);
-    if ( options.shouldShowHelp() ) {
-        CommandOptionsProcessor::printUsage();
-        if ( argc > 1 ) {
-            return EXIT_CODE_ARGUMENT_ERROR;
-        }
-        return 0;
+    RaytracingOfflineOptions options;
+    CommandLineParser parser("RaytracingOfflineExample", "[options] [SCENE.ray]");
+    options.configure(parser);
+    const CommandLineParseResult result = parser.parse(args);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
     }
+    options.takeOperands(result);
 
     if ( options.shouldPrintStatistics() ) {
         RaytraceStatistics::setEnabled(true);

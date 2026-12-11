@@ -32,12 +32,13 @@
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
-#include "vsdk/toolkit/common/SystemProperties.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "InteractiveDebugger.h"
 #include "PolyhedralBoundedSolidModelingTools.h"
 #include "gui/CameraFaceFocusInteraction.h"
 #include "models/DebuggerModel.h"
-#include "options/CommandLineOptions.h"
+#include "options/PolyhedralBoundedSolidExampleOptions.h"
 #include "render/Jogl4DebuggerRenderer.h"
 #include "render/Jogl4HeadlessRenderer.h"
 #include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
@@ -73,29 +74,29 @@ static java::String simpleNameOf(const std::type_info& type)
 
 int PolyhedralBoundedSolidExample::main(const java::ArrayList<java::String>& args)
 {
-    DebuggerModel model;
-    CommandLineOptions options;
+    PolyhedralBoundedSolidExampleOptions options;
+    WindowSystemOptions windowOptions(InteractiveDebugger::getDefaultWindowWidth(),
+        InteractiveDebugger::getDefaultWindowHeight(), InteractiveDebugger::getDefaultWindowTitle(), false);
+    CommandLineParser parser("PolyhedralBoundedSolidExample", "[options]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(args);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
+    }
 
-    try {
-        options = CommandLineOptions::parse(args);
-    }
-    catch ( const java::IllegalArgumentException& e ) {
-        printError(e.getMessage());
-        java::System::err.println(
-            "Usage: [--offline] [--screenshot <file.png>] [--faceId <id>] [--edgeIndex <id>] [--appelDump <file.json>]");
-        return 0;
-    }
+    DebuggerModel model;
 
     // Keep the debugger process alive and surface fatal kernel issues as exceptions.
     Logger::setWithSystemExit(false);
     Logger::setWithFatalExceptions(true);
 
-    configureInitialModelFromSystemProperty(model);
     applyOptionOverrides(model, options);
     buildSolidWithRecovery(model);
 
     if ( options.isMotifSweep() ) {
-        runMotifSweep(model, options.getOutputPath());
+        runMotifSweep(model, options.getOutputFile());
         return 0;
     }
     if ( options.isOffline() ) {
@@ -106,8 +107,10 @@ int PolyhedralBoundedSolidExample::main(const java::ArrayList<java::String>& arg
             printError(e.getMessage());
             java::System::exit(2);
         }
-        applyOfflineAppelDisplayMode(model);
-        Jogl4HeadlessRenderer renderer(&model, options.getOutputPath());
+        if ( options.isAppelDisplayModeGiven() ) {
+            model.setAppelDisplayMode(options.getAppelDisplayMode());
+        }
+        Jogl4HeadlessRenderer renderer(&model, options.getOutputFile());
         renderer.render();
         exportAppelDumpIfRequested(model, options);
         if ( model.isErrorState() ) {
@@ -117,26 +120,26 @@ int PolyhedralBoundedSolidExample::main(const java::ArrayList<java::String>& arg
         return 0;
     }
 
-    InteractiveDebugger::launch(model);
+    InteractiveDebugger::launch(model, windowOptions);
     return 0;
 }
 
 void PolyhedralBoundedSolidExample::applyOfflineFaceSelection(
     DebuggerModel& model,
-    const CommandLineOptions& options)
+    const PolyhedralBoundedSolidExampleOptions& options)
 {
-    const int* requestedFaceId = options.getFaceId();
     int faceIndex;
     _PolyhedralBoundedSolidFace* face;
 
-    if ( requestedFaceId == nullptr ) {
+    if ( !options.isFaceIdGiven() ) {
         return;
     }
+    const int requestedFaceId = options.getFaceId();
 
-    faceIndex = findFaceIndexById(model.getSolid(), *requestedFaceId);
+    faceIndex = findFaceIndexById(model.getSolid(), requestedFaceId);
     if ( faceIndex < 0 ) {
         throw java::IllegalArgumentException(
-            java::String("Face id ") + java::String::valueOf(*requestedFaceId) +
+            java::String("Face id ") + java::String::valueOf(requestedFaceId) +
             " not found in current solid");
     }
     model.setFaceIndex(faceIndex);
@@ -146,7 +149,7 @@ void PolyhedralBoundedSolidExample::applyOfflineFaceSelection(
     if ( !focus.focusSelectedFace(model) ) {
         throw java::IllegalStateException(
             java::String("Cannot focus camera on selected face id ") +
-            java::String::valueOf(*requestedFaceId));
+            java::String::valueOf(requestedFaceId));
     }
 
     face = model.getSolid()->getPolygonsList().get(faceIndex);
@@ -154,45 +157,6 @@ void PolyhedralBoundedSolidExample::applyOfflineFaceSelection(
         java::String::valueOf(face->id) + " index=" +
         java::String::valueOf(faceIndex) + " loops=" +
         java::String::valueOf((long)face->boundariesList.size())).c_str());
-}
-
-/**
-Offline override for the Appel hidden-line display mode (the state cycled
-by key [8] in the interactive debugger), via -Dpoly.appelDisplayMode. The
-value may be an ordinal (0=OFF, 1=edges+visible+hidden, 2=edges+visible) or
-the enum constant name. Useful for scripting per-state screenshots.
-
-@param model debugger model whose display mode is overridden
-*/
-void PolyhedralBoundedSolidExample::applyOfflineAppelDisplayMode(
-    DebuggerModel& model)
-{
-    java::String value = java::System::getProperty("poly.appelDisplayMode");
-    if ( value.trim().isEmpty() ) {
-        return;
-    }
-    value = value.trim();
-
-    const int modesLength = 4;
-    try {
-        int ordinal = java::Integer::parseInt(value);
-        if ( ordinal >= 0 && ordinal < modesLength ) {
-            model.setAppelDisplayMode((AppelDisplayMode)ordinal);
-            return;
-        }
-    }
-    catch ( const java::NumberFormatException& ) {
-        // Not an ordinal; fall through to name parsing.
-    }
-
-    AppelDisplayMode mode;
-    if ( AppelDisplayModeUtil::valueOf(value.c_str(), &mode) ) {
-        model.setAppelDisplayMode(mode);
-    }
-    else {
-        printError(java::String("Ignoring unknown ") +
-            "poly.appelDisplayMode='" + value + "'");
-    }
 }
 
 int PolyhedralBoundedSolidExample::findFaceIndexById(
@@ -210,67 +174,39 @@ int PolyhedralBoundedSolidExample::findFaceIndexById(
     return -1;
 }
 
-void PolyhedralBoundedSolidExample::configureInitialModelFromSystemProperty(
-    DebuggerModel& model)
-{
-    java::String modelProperty = java::System::getProperty("polySolidModel");
-    if ( modelProperty.trim().isEmpty() ) {
-        return;
-    }
-
-    try {
-        int modelId = java::Integer::parseInt(modelProperty);
-        model.setSolidModelName(SolidModelNamesUtil::fromId(modelId));
-        return;
-    }
-    catch ( const java::NumberFormatException& ) {
-        // Not a numeric id; continue with enum-name parsing.
-    }
-
-    SolidModelNames name;
-    if ( SolidModelNamesUtil::valueOf(modelProperty.c_str(), &name) ) {
-        model.setSolidModelName(name);
-    }
-    else {
-        printError(java::String("Ignoring unknown ") +
-            "polySolidModel='" + modelProperty + "'");
-    }
-}
-
 void PolyhedralBoundedSolidExample::applyOptionOverrides(
     DebuggerModel& model,
-    const CommandLineOptions& options)
+    const PolyhedralBoundedSolidExampleOptions& options)
 {
     RendererConfiguration* quality = model.getQuality();
 
-    if ( options.getSolidModelName() != nullptr ) {
-        model.setSolidModelName(*options.getSolidModelName());
+    if ( options.isSolidModelGiven() ) {
+        model.setSolidModelName(options.getSolidModel());
     }
-    if ( options.getCsgSampleName() != nullptr ) {
-        model.setCsgSample(*options.getCsgSampleName());
+    if ( options.isCsgSampleGiven() ) {
+        model.setCsgSample(options.getCsgSample());
     }
-    if ( options.getDrawPoints() != nullptr ) {
-        quality->setPoints(*options.getDrawPoints());
+    if ( options.isPointsGiven() ) {
+        quality->setPoints(options.getPoints());
     }
-    if ( options.getDrawWires() != nullptr ) {
-        quality->setWires(*options.getDrawWires());
+    if ( options.isWiresGiven() ) {
+        quality->setWires(options.getWires());
     }
-    if ( options.getDrawSurfaces() != nullptr ) {
-        quality->setSurfaces(*options.getDrawSurfaces());
+    if ( options.isSurfacesGiven() ) {
+        quality->setSurfaces(options.getSurfaces());
     }
-    if ( options.getShadingType() != nullptr ) {
-        quality->setShadingType(*options.getShadingType());
+    if ( options.isShadingTypeGiven() ) {
+        quality->setShadingType(options.getShadingType());
     }
-    if ( options.getVertexNormalSmoothingThresholdDegrees() != nullptr ) {
+    if ( options.isNormalThresholdGiven() ) {
         quality->setVertexNormalSmoothingThresholdDegrees(
-            *options.getVertexNormalSmoothingThresholdDegrees());
+            options.getNormalThresholdDegrees());
     }
-    if ( options.getEdgeIndex() != nullptr ) {
-        model.setEdgeIndex(*options.getEdgeIndex());
+    if ( options.isEdgeIndexGiven() ) {
+        model.setEdgeIndex(options.getEdgeIndex());
     }
-    if ( options.getKurlanderBowlMotifIndex() != nullptr ) {
-        model.setKurlanderBowlSingleMotifIndex(
-            *options.getKurlanderBowlMotifIndex());
+    if ( options.isMotifIndexGiven() ) {
+        model.setKurlanderBowlSingleMotifIndex(options.getMotifIndex());
     }
 }
 
@@ -451,12 +387,12 @@ java::String PolyhedralBoundedSolidExample::formatBuildErrorMessage(
 
 void PolyhedralBoundedSolidExample::exportAppelDumpIfRequested(
     DebuggerModel& model,
-    const CommandLineOptions& options)
+    const PolyhedralBoundedSolidExampleOptions& options)
 {
-    if ( options.getAppelDumpPath() == nullptr ||
-         options.getAppelDumpPath()->trim().isEmpty() ||
-         options.getEdgeIndex() == nullptr ||
-         *options.getEdgeIndex() != -3 ||
+    if ( !options.isAppelDumpGiven() ||
+         options.getAppelDumpFile().trim().isEmpty() ||
+         !options.isEdgeIndexGiven() ||
+         options.getEdgeIndex() != -3 ||
          model.getSolid() == nullptr ) {
         return;
     }
@@ -475,7 +411,7 @@ void PolyhedralBoundedSolidExample::exportAppelDumpIfRequested(
         delete bodies.get(i);
     }
 
-    java::String dumpPath = *options.getAppelDumpPath();
+    java::String dumpPath = options.getAppelDumpFile();
     Jogl4DebuggerRenderer::ensureParentFolder(dumpPath);
 
     try {
@@ -675,19 +611,11 @@ void PolyhedralBoundedSolidExample::indent(java::StringBuilder& json,
     }
 }
 
-/**
-C++ port note: the `-Dkey=value` arguments are the JVM options of Java's
-command line: they set system properties and are not program arguments.
-*/
 int main(int argc, char** argv)
 {
-    SystemProperties::setFromArguments(argc, argv);
     java::ArrayList<java::String> args;
     int i;
     for ( i = 1; i < argc; i++ ) {
-        if ( std::strncmp(argv[i], "-D", 2) == 0 ) {
-            continue;
-        }
         args.add(java::String(argv[i]));
     }
     return PolyhedralBoundedSolidExample::main(args);

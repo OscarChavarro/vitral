@@ -2,7 +2,7 @@
 
 CommandLineOptions::CommandLineOptions(const java::String& inputFileName, const java::String& outputFileName,
     const java::String& outputDirectory, int zoneWidth, int zoneHeight,
-    const java::String& algorithmName, double edgeLength, int triangleCount, bool showHelp)
+    const java::String& algorithmName, double edgeLength, int triangleCount)
     : inputFileName(inputFileName)
     , outputFileName(outputFileName)
     , outputDirectory(outputDirectory)
@@ -11,7 +11,6 @@ CommandLineOptions::CommandLineOptions(const java::String& inputFileName, const 
     , algorithmName(algorithmName)
     , edgeLength(edgeLength)
     , triangleCount(triangleCount)
-    , showHelp(showHelp)
 {
 }
 
@@ -67,10 +66,4 @@ int
 CommandLineOptions::getTriangleCount() const
 {
     return triangleCount;
-}
-
-bool
-CommandLineOptions::shouldShowHelp() const
-{
-    return showHelp;
 }

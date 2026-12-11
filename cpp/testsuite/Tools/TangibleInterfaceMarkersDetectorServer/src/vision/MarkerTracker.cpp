@@ -7,6 +7,8 @@
 #include "model/MarkersModel.hpp"
 #include "render/OpenCVMarkerGroupRenderer.hpp"
 #include "vision/MarkerTracker.hpp"
+#include "gui/OpenCVSystem.hpp"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include <apriltag.h>
 #include <apriltag_pose.h>
 #include <opencv2/calib3d.hpp>
@@ -236,7 +238,7 @@ void MarkerTracker::loop() {
     tag36h11_destroy(tf);
 }
 
-void MarkerTracker::runPreviewLoop() {
+void MarkerTracker::runPreviewLoop(const WindowSystemOptions& windowOptions) {
     cv::VideoCapture cap(cfg.cameraIndex);
     if (!cap.isOpened()) {
         std::fprintf(stderr, "[marker_tracker] cannot open camera %d\n", cfg.cameraIndex);
@@ -244,6 +246,7 @@ void MarkerTracker::runPreviewLoop() {
     }
     configureCapture(cap);
     std::fprintf(stderr, "[marker_tracker] preview mode - press 'q' or ESC to exit\n");
+    OpenCVSystem::createWindow(windowOptions);
 
     apriltag_family_t* tf = tag36h11_create();
     apriltag_detector_t* td = apriltag_detector_create();
@@ -445,7 +448,7 @@ void MarkerTracker::runPreviewLoop() {
             hudY += 28;
         }
 
-        cv::imshow("tangibleInterfaceServer - Preview (press 'q' to quit)", preview);
+        cv::imshow(windowOptions.getTitle().c_str(), preview);
         int key = cv::waitKey(1) & 0xFF;
         if (key == 'q' || key == 27) {
             MarkerGroupPose exitPose;

@@ -35,7 +35,7 @@ private:
     int run(int argc, char *argv[]);
     int initialMode() const;
     bool processModeKey(FramebufferEvent &event);
-    void usage() const;
+    void printModes() const;
     bool changeMode(int step);
     bool selectMode(int mode);
     bool show(int mode);

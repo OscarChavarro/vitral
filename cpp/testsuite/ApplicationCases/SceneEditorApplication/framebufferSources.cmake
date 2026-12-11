@@ -4,6 +4,7 @@
 # that the framebuffer variant needs is added here, once.
 set(SCENE_EDITOR_FRAMEBUFFER_SOURCES
     application/framebuffer/FramebufferSceneEditor.cpp
+    application/SceneEditorOptions.cpp
     render/framebuffer/FramebufferDrawingAreaRenderer.cpp
     render/BrepExportCache.cpp
     render/ProjectedPolygonScanConverter.cpp

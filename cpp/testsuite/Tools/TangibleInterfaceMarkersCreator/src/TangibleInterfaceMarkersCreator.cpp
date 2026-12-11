@@ -3,8 +3,9 @@
 #include <java/util/ArrayList.txx>
 #include "TangibleInterfaceMarkersCreator.h"
 #include "processing/MarkerGenerator.h"
-TangibleInterfaceMarkersCreator::TangibleInterfaceMarkersCreator(int argc, char** argv)
-    : options(argc, argv),
+TangibleInterfaceMarkersCreator::TangibleInterfaceMarkersCreator(
+    const TangibleInterfaceMarkersCreatorOptions& options)
+    : options(options),
       pageRenderer(nullptr) {
 }
 
@@ -31,13 +32,13 @@ bool TangibleInterfaceMarkersCreator::init() {
     model.setMarkerSizeMm(options.getMarkerSizeMm());
 
     if (model.getMarkerSizeMm() <= 0.0) {
-        fprintf(stderr, "[markers_creator] Error: marker size must be a positive value in millimeters (e.g. -size 40mm).\n");
+        fprintf(stderr, "[markers_creator] Error: marker size must be a positive value in millimeters (e.g. --marker-size-mm 40).\n");
         return false;
     }
 
     const int maxId = MarkerGenerator::maxId();
     if (model.getStartId() < 0 || model.getStartId() > maxId) {
-        fprintf(stderr, "[markers_creator] Error: start id %d is out of range (valid range is 0-%d).\n",
+        fprintf(stderr, "[markers_creator] Error: first marker id %d is out of range (valid range is 0-%d).\n",
             model.getStartId(), maxId);
         return false;
     }

@@ -28,6 +28,7 @@ endif()
 if(BUILD_RASTERIZER2D_EXAMPLE)
   add_executable(Rasterizer2DExample
     src/Rasterizer2DExample.cpp
+    src/Rasterizer2DOptions.cpp
   )
 
   target_include_directories(Rasterizer2DExample PRIVATE

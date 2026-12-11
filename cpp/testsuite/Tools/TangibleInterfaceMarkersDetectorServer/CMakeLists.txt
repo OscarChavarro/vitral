@@ -89,7 +89,8 @@ if(BUILD_TANGIBLE_INTERFACE_SERVER)
   src/main.cpp
   src/vision/MarkerTracker.cpp
   src/model/CleanerConsumer.cpp
-  src/options/CommandLineOptions.cpp
+  src/options/TangibleInterfaceServerOptions.cpp
+  src/gui/OpenCVSystem.cpp
   src/model/MarkersModel.cpp
   src/processing/MarkerPoser.cpp
   src/io/MarkerGroupPersistence.cpp

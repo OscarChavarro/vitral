@@ -5,8 +5,9 @@
 #include "io/MarkerGroupPersistence.hpp"
 #include "model/MarkersModel.hpp"
 #include <dirent.h>
-#include "options/CommandLineOptions.hpp"
-Configuration::Configuration(const CommandLineOptions& opts) : opts(opts) {}
+#include "options/TangibleInterfaceServerOptions.hpp"
+
+Configuration::Configuration(const TangibleInterfaceServerOptions& opts) : opts(opts) {}
 
 MarkerTrackerConfig Configuration::getMarkerTrackerConfig() const {
     MarkerTrackerConfig cfg;

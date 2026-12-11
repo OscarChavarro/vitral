@@ -30,7 +30,7 @@ endif()
 if(BUILD_RAYTRACING_EXAMPLE)
   add_executable(RaytracingOfflineExample
     src/RaytracerSimple.cpp
-    src/CommandOptionsProcessor.cpp
+    src/RaytracingOfflineOptions.cpp
     src/ImageExporter.cpp
   )
 

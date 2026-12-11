@@ -46,8 +46,8 @@ public:
 }
 
 XtOpenGL4VitralEditorMCP::XtOpenGL4VitralEditorMCP(
-    XtOpenGL4SceneEditorApplication* parent)
-    : parent(parent), tcpPort(1234), networkThread(this)
+    XtOpenGL4SceneEditorApplication* parent, int tcpPort)
+    : parent(parent), tcpPort(tcpPort), networkThread(this)
 {
     networkThread.setName("XtOpenGL4VitralEditorMCP");
     networkThread.start();

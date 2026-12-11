@@ -7,7 +7,7 @@
 class Polygon2D;
 
 /**
-Immutable options chosen by the user. `CommandLineParser` creates them.
+Immutable options chosen by the user. `PolygonTriangulationOptions` creates them.
 */
 class CommandLineOptions {
   private:
@@ -19,12 +19,11 @@ class CommandLineOptions {
     const java::String algorithmName;
     const double edgeLength;
     const int triangleCount;
-    const bool showHelp;
 
   public:
     CommandLineOptions(const java::String& inputFileName, const java::String& outputFileName,
         const java::String& outputDirectory, int zoneWidth, int zoneHeight,
-        const java::String& algorithmName, double edgeLength, int triangleCount, bool showHelp);
+        const java::String& algorithmName, double edgeLength, int triangleCount);
 
     PolygonModel toPolygonModel(const Polygon2D& polygon2D) const;
 
@@ -45,8 +44,6 @@ class CommandLineOptions {
     /// Zero to use the triangle count.
     double getEdgeLength() const;
     int getTriangleCount() const;
-
-    bool shouldShowHelp() const;
 };
 
 #endif

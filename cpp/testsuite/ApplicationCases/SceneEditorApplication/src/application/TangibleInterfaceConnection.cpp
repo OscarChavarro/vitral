@@ -1,7 +1,6 @@
 #include "java/lang/Runnable.h"
 #include "java/lang/String.h"
 #include "java/util/function/Consumer.h"
-#include <cstring>
 
 #include "application/TangibleInterfaceConnection.h"
 #include "model/ApplicationModel.h"
@@ -10,7 +9,6 @@
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
 
 namespace {
-const char* DEFAULT_TANGIBLE_SERVICE_URL = "ws://127.0.0.1:8090/v1/values";
 const char* RAY_CUBE_TANGIBLE_ELEMENT_ID = "rayCube1";
 
 java::String trim(const java::String& text)
@@ -20,13 +18,14 @@ java::String trim(const java::String& text)
 }
 
 TangibleInterfaceConnection::TangibleInterfaceConnection(
-    const java::Runnable& eventArrived)
-    : serviceUrl(DEFAULT_TANGIBLE_SERVICE_URL),
+    const java::Runnable& eventArrived, const java::String& serviceUrl)
+    : serviceUrl(),
       client(nullptr),
       eventArrived(eventArrived),
       hasPendingEvent(false)
 {
     pthread_mutex_init(&pendingMutex, nullptr);
+    setServiceUrl(serviceUrl);
 }
 
 TangibleInterfaceConnection::~TangibleInterfaceConnection()
@@ -34,15 +33,6 @@ TangibleInterfaceConnection::~TangibleInterfaceConnection()
     delete client;
     client = nullptr;
     pthread_mutex_destroy(&pendingMutex);
-}
-
-void TangibleInterfaceConnection::processArguments(int argc, char** argv)
-{
-    for ( int i = 1; i < argc; i++ ) {
-        if ( std::strcmp(argv[i], "-tangibleServer") == 0 && i + 1 < argc ) {
-            setServiceUrl(argv[++i]);
-        }
-    }
 }
 
 const java::String& TangibleInterfaceConnection::getServiceUrl() const

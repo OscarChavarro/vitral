@@ -13,6 +13,6 @@ cmake -S "$SCRIPT_DIR" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release > /dev/null
 cmake --build "$BUILD_DIR" --target tangibleInterfaceServer > /dev/null
 
 if [ "$#" -eq 0 ]; then
-    set -- -cam 3 -preview
+    set -- --camera 3 --preview
 fi
 exec ./build/tangibleInterfaceServer "$@"

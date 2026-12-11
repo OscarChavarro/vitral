@@ -3,8 +3,9 @@
 #include <java/util/ArrayList.txx>
 #include "TangibleInterfaceLabelsCreator.h"
 #include "model/Label.h"
-TangibleInterfaceLabelsCreator::TangibleInterfaceLabelsCreator(int argc, char** argv)
-    : options(argc, argv),
+TangibleInterfaceLabelsCreator::TangibleInterfaceLabelsCreator(
+    const TangibleInterfaceLabelsCreatorOptions& options)
+    : options(options),
       pageRenderer(nullptr) {
 }
 
@@ -31,7 +32,7 @@ bool TangibleInterfaceLabelsCreator::init() {
     model.setCircleHoledRadiusMm(options.getCircleHoledRadiusMm());
 
     if (model.getLabelSizeMm() <= 0.0) {
-        fprintf(stderr, "[labels_creator] Error: label size must be a positive value in millimeters (e.g. -size 40mm).\n");
+        fprintf(stderr, "[labels_creator] Error: label size must be a positive value in millimeters (e.g. --label-size-mm 40).\n");
         return false;
     }
     if (model.getCircleHoledRadiusMm() <= 0.0) {

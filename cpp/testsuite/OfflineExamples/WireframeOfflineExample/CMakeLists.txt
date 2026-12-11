@@ -29,6 +29,7 @@ endif()
 if(BUILD_WIREFRAME_EXAMPLE)
   add_executable(WireframeOfflineExample
     src/WireframeOfflineExample.cpp
+    src/WireframeOfflineOptions.cpp
   )
 
   target_include_directories(WireframeOfflineExample PRIVATE

@@ -12,6 +12,7 @@
 
 struct GLFWwindow;
 class DebuggerModel;
+class WindowSystemOptions;
 
 /**
 C++ port of Java's `InteractiveDebugger`.
@@ -31,13 +32,29 @@ C++ port notes:
 */
 class InteractiveDebugger {
 public:
-    explicit InteractiveDebugger(DebuggerModel& model);
+    /**
+    @param windowOptions size, place, title and state of the window (not
+    copied: they must outlive the debugger)
+    */
+    InteractiveDebugger(DebuggerModel& model,
+        const WindowSystemOptions& windowOptions);
     ~InteractiveDebugger();
 
-    static void launch(DebuggerModel& model);
+    static void launch(DebuggerModel& model,
+        const WindowSystemOptions& windowOptions);
+
+    /// Defaults of the window system options of the program
+    static const char* getDefaultWindowTitle();
+    static int getDefaultWindowWidth();
+    static int getDefaultWindowHeight();
 
 private:
+    static const char* const DEFAULT_WINDOW_TITLE;
+    static const int DEFAULT_WINDOW_WIDTH = 1024;
+    static const int DEFAULT_WINDOW_HEIGHT = 768;
+
     DebuggerModel& model;
+    const WindowSystemOptions& windowOptions;
     DebuggerKeyboardInteractionTechniques keyboardInteractionTechniques;
     DebuggerMouseInteractionTechniques mouseInteractionTechniques;
     GlfwLabelImageProvider labels;

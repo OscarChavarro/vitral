@@ -40,7 +40,7 @@ add_executable(SolidTextureExample
     src/gui/TangibleInterfaceInteractionTechniques.cpp
     src/model/SolidTextureExampleColorNames.cpp
     src/model/SolidTextureModel.cpp
-    src/options/CommandLineOptions.cpp
+    src/options/SolidTextureExampleOptions.cpp
     src/render/Jogl4DebuggerRenderer.cpp
     src/render/Jogl4SolidTexturePlanesRenderer.cpp
 )

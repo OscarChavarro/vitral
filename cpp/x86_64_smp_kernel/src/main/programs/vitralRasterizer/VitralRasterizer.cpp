@@ -1,12 +1,16 @@
 #include <new>
 #include <vga.h>
 
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+
 #include "VitralRasterizer.h"
 #include "RasterizerDisplay.h"
 #include "RasterizerExamples.h"
 #include "RasterizerKeyboard.h"
 #include "RasterizerKey.h"
 #include "RasterizerPalette.h"
+#include "VitralRasterizerOptions.h"
 
 VitralRasterizer::VitralRasterizer(VgaModes *modes)
     : modes(modes), colorMode(ColorMode::FLOYD_STEINBERG_OPTIMIZED_PALETTE), example(0) {}
@@ -78,13 +82,22 @@ VitralRasterizer::run(int mode) {
 
 int
 VitralRasterizer::start(int argc, char *argv[]) {
+    VitralRasterizerOptions options;
+    CommandLineParser parser("vitral_rasterizer", "[options]");
+    options.configure(parser);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
+    }
     vga_init();
     VgaModes modes(false);
     int mode;
     int fallback = modes.count() > 0 ? modes.highest() : G320x240x256;
-    switch (modes.select("vitral_rasterizer", argc - 1, argv + 1, fallback, &mode)) {
+    char *words[] = {const_cast<char *>(options.getVideoMode().c_str())};
+    switch (modes.select("vitral_rasterizer", options.isVideoModeGiven() ? 1 : 0, words, fallback, &mode)) {
     case VgaModes::Selection::Quit: return 0;
-    case VgaModes::Selection::Unknown: return 1;
+    case VgaModes::Selection::Unknown: return CommandLineParser::EXIT_CODE_USAGE_ERROR;
     case VgaModes::Selection::Chosen: break;
     }
     VitralRasterizer *rasterizer = new (std::nothrow) VitralRasterizer(&modes);

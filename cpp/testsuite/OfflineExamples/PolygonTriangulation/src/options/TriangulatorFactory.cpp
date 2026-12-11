@@ -1,4 +1,3 @@
-#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulator.h"
@@ -8,20 +7,32 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/RefinedTriangulator.h"
 #include "options/TriangulatorFactory.h"
 
-const char* const TriangulatorFactory::DEFAULT_NAME = "optimized";
+const CommandLineChoice TriangulatorFactory::METHODS[] = {
+    {"monotone", 0, "Seidel's monotone decomposition"},
+    {"earclipping", 1, "Bridges to the holes, and then ear clipping"},
+    {"delaunay", 2, "Constrained Delaunay triangulation"},
+    {"conforming", 3, "Splits boundary edges until all triangles are Delaunay"},
+    {"gabriel", 4, "Splits boundary edges until their diametral circles are empty"},
+    {"refined", 5, "Splits boundary edges evenly, then Delaunay refinement"},
+    {"optimized", 6, "refined followed by Lloyd smoothing"}
+};
 
-java::ArrayList<java::String>
-TriangulatorFactory::names()
+const CommandLineChoice*
+TriangulatorFactory::getMethods()
 {
-    java::ArrayList<java::String> names;
-    names.add("monotone");
-    names.add("earclipping");
-    names.add("delaunay");
-    names.add("conforming");
-    names.add("gabriel");
-    names.add("refined");
-    names.add("optimized");
-    return names;
+    return METHODS;
+}
+
+int
+TriangulatorFactory::getMethodCount()
+{
+    return METHOD_COUNT;
+}
+
+int
+TriangulatorFactory::getDefaultMethod()
+{
+    return DEFAULT_METHOD;
 }
 
 PolygonTriangulator*

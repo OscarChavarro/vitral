@@ -7,8 +7,29 @@
 class ColorRgb;
 class RGBAImageUncompressed;
 
+class WindowSystemOptions;
+struct GLFWwindow;
+
 class GlfwSystem {
 public:
+    /**
+    Applies the options that act before `glfwInit`: `-display` sets the
+    `DISPLAY` variable and asks GLFW for its X11 platform; on systems
+    without X11 it is reported as not supported.
+    */
+    static void prepareInitialization(const WindowSystemOptions &options);
+
+    /**
+    Creates a window, with the hints already set, of the size and title of
+    the options; then places it as `-geometry` says (negative offsets count
+    from the right or bottom edge of the primary monitor) and iconifies it
+    with `-iconic`.
+    @param share window whose context objects the new one shares, or null
+    @return the window, or null when GLFW cannot create it
+    */
+    static GLFWwindow* createWindow(const WindowSystemOptions &options,
+                                    GLFWwindow *share = nullptr);
+
     /** Font size, in pixels, of the labels created without giving one. */
     static const int DEFAULT_LABEL_FONT_SIZE = 14;
 

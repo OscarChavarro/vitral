@@ -10,16 +10,16 @@
 #include "java/io/File.h"
 #include "java/io/IOException.h"
 #include "java/lang/IllegalStateException.h"
-#include "java/lang/Integer.h"
-#include "java/lang/NumberFormatException.h"
 #include "java/lang/System.h"
 #include "java/net/Socket.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommand.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.h"
@@ -27,22 +27,27 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
 #include "vsdk/toolkit/io/SocketGuiViewerCommandReceiver.h"
+#include "options/Md2ExampleOptions.h"
 #include "viewer/Md2AssetViewer.h"
 
 /*
 A window that shows a Quake II MD2 model with `Md2AssetViewer`, and connects
 it to external tools (`doc/modularVisualizerPluginsPlan.md`):
 
-    Md2MeshExample [model.md2] [--events file] [--commands file]
-                   [--connect host:port] [--select elementName type]
+    MD2Example [--events FILE] [--commands FILE] [--connect HOST:PORT]
+               [--select NAME TYPE] [-geometry WxH+X+Y] [-title TEXT]
+               [-display NAME] [-iconic] [MODEL.md2]
 
-- `--events file`: reads the model through a `MonitoredPersistenceElement`
+(`--help` lists the options, `Md2ExampleOptions`; the window takes the
+window system options, `WindowSystemOptions`.)
+
+- `--events FILE`: reads the model through a `MonitoredPersistenceElement`
   and writes its events as NDJSON to the file
   (`doc/persistenceEventFormat.md`).
-- `--commands file`: polls the file for `GuiViewerCommand` lines.
-- `--connect host:port`: connects to an external tool; the events go out
+- `--commands FILE`: polls the file for `GuiViewerCommand` lines.
+- `--connect HOST:PORT`: connects to an external tool; the events go out
   and the commands come in on the same socket.
-- `--select elementName type`: applies one command at start.
+- `--select NAME TYPE`: applies one command at start.
 
 Without a model, it shows `etc/md2/samourai.md2`. Escape ends it.
 
@@ -54,29 +59,9 @@ the model is read in the thread that draws in both ports, so the lines are
 the same); and the command file is polled from the loop of the window.
 */
 
-static const char* const ASSETS_PATH = "../../../../";
 static const int WINDOW_WIDTH = 640;
 static const int WINDOW_HEIGHT = 480;
 static const long long COMMAND_POLL_MILLISECONDS = 100;
-
-/// The command line, parsed
-class Options {
-public:
-    java::String modelPath;
-    java::String eventsPath;
-    java::String commandsPath;
-    java::String connectHost;
-    int connectPort;
-    java::String selectElementName;
-    java::String selectType;
-    bool select;
-
-    Options()
-        : modelPath(java::String(ASSETS_PATH) + "etc/md2/samourai.md2"),
-          connectPort(0), select(false)
-    {
-    }
-};
 
 /// Hands each event to every queue (Java: the lambda over the sinks)
 class FanOutPersistenceEventSink : public PersistenceEventSink {
@@ -90,64 +75,6 @@ public:
         }
     }
 };
-
-static void usage(const java::String& problem)
-{
-    std::fprintf(stderr, "Md2MeshExample: %s\n", problem.c_str());
-    std::fprintf(stderr, "Usage: Md2MeshExample [model.md2] [--events file] "
-        "[--commands file] [--connect host:port] [--select elementName type]\n");
-    std::exit(1);
-}
-
-static java::String value(int argc, char** argv, int i, const char* option)
-{
-    if ( i >= argc ) {
-        usage(java::String(option) + " needs a value");
-    }
-    return java::String(argv[i]);
-}
-
-static Options parse(int argc, char** argv)
-{
-    Options options;
-    bool modelGiven = false;
-    for ( int i = 1; i < argc; i++ ) {
-        java::String arg(argv[i]);
-        if ( arg.equals("--events") ) {
-            options.eventsPath = value(argc, argv, ++i, "--events");
-        }
-        else if ( arg.equals("--commands") ) {
-            options.commandsPath = value(argc, argv, ++i, "--commands");
-        }
-        else if ( arg.equals("--connect") ) {
-            java::String address = value(argc, argv, ++i, "--connect");
-            int colon = address.lastIndexOf(':');
-            if ( colon <= 0 ) {
-                usage("--connect needs host:port");
-            }
-            options.connectHost = address.substring(0, colon);
-            try {
-                options.connectPort = java::Integer::parseInt(address.substring(colon + 1));
-            }
-            catch ( const java::NumberFormatException& ) {
-                usage("--connect needs a numeric port");
-            }
-        }
-        else if ( arg.equals("--select") ) {
-            options.selectElementName = value(argc, argv, ++i, "--select");
-            options.selectType = value(argc, argv, ++i, "--select");
-            options.select = true;
-        }
-        else {
-            if ( arg.startsWith("--") || modelGiven ) {
-                usage(java::String("unknown argument ") + arg);
-            }
-            options.modelPath = arg;
-            modelGiven = true;
-        }
-    }
-    return options;
-}
 
 /// The folder of a path, empty for none (Java: `getAbsoluteFile().getParentFile()`)
 static java::String folderOf(const java::String& path)
@@ -188,8 +115,9 @@ public:
         }
     }
 
-    bool createWindow()
+    bool createWindow(const WindowSystemOptions& windowOptions)
     {
+        GlfwSystem::prepareInitialization(windowOptions);
         if ( !glfwInit() ) {
             std::fprintf(stderr, "Failed to initialize GLFW\n");
             return false;
@@ -199,8 +127,7 @@ public:
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
         glfwWindowHint(GLFW_DEPTH_BITS, 24);
-        window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT,
-            "VITRAL Quake MD2 mesh test - OpenGL4", nullptr, nullptr);
+        window = GlfwSystem::createWindow(windowOptions);
         if ( window == nullptr ) {
             std::fprintf(stderr, "Failed to create GLFW window\n");
             glfwTerminate();
@@ -227,26 +154,26 @@ public:
     }
 
     /// Connects the transports of the commands and reads the model
-    void start(const Options& options)
+    void start(const Md2ExampleOptions& options)
     {
         GuiViewerCommandQueue* queue = viewer.getCommandQueue();
 
-        if ( !options.connectHost.isEmpty() ) {
-            socket = new java::net::Socket(options.connectHost, options.connectPort);
+        if ( options.shouldConnect() ) {
+            socket = new java::net::Socket(options.getConnectHost(), options.getConnectPort());
             if ( !socket->isConnected() ) {
                 throw java::IOException(java::String("Cannot connect to ") +
-                    options.connectHost + ":" + java::String::valueOf(options.connectPort));
+                    options.getConnectHost() + ":" + java::String::valueOf(options.getConnectPort()));
             }
             receiver = new SocketGuiViewerCommandReceiver(queue, socket);
             receiver->start();
         }
-        if ( options.select ) {
-            queue->push(GuiViewerCommand::selectElement(options.selectElementName,
-                options.selectType));
+        if ( options.shouldSelect() ) {
+            queue->push(GuiViewerCommand::selectElement(options.getSelectElementName(),
+                options.getSelectType()));
         }
         loadModel(options);
-        if ( !options.commandsPath.isEmpty() ) {
-            poller = new GuiViewerCommandFilePoller(java::File(options.commandsPath));
+        if ( !options.getCommandsFile().isEmpty() ) {
+            poller = new GuiViewerCommandFilePoller(java::File(options.getCommandsFile()));
         }
     }
 
@@ -300,14 +227,14 @@ private:
     Reads the model, through a monitor that reports its events when `--events`
     or `--connect` ask for them.
     */
-    void loadModel(const Options& options)
+    void loadModel(const Md2ExampleOptions& options)
     {
-        java::File modelFile(options.modelPath);
+        java::File modelFile(options.getModelFile());
         ConcurrentPersistenceEventQueue fileEvents;
         ConcurrentPersistenceEventQueue socketEvents;
         FanOutPersistenceEventSink sinks;
 
-        if ( !options.eventsPath.isEmpty() ) {
+        if ( !options.getEventsFile().isEmpty() ) {
             sinks.sinks.add(&fileEvents);
         }
         if ( socket != nullptr ) {
@@ -315,15 +242,15 @@ private:
         }
 
         FilePersistenceElement* file = FilePersistenceElement::open(
-            options.modelPath.c_str(), FilePersistenceElement::OPEN_READ);
+            options.getModelFile().c_str(), FilePersistenceElement::OPEN_READ);
         if ( file == nullptr ) {
-            throw java::IOException(options.modelPath + " (No such file or directory)");
+            throw java::IOException(options.getModelFile() + " (No such file or directory)");
         }
         MonitoredPersistenceElement* source = sinks.sinks.isEmpty() ? nullptr :
             new MonitoredPersistenceElement(file, &sinks);
         try {
             viewer.load(source != nullptr ? (PersistenceElement*)source : file,
-                modelFile.getName(), folderOf(options.modelPath));
+                modelFile.getName(), folderOf(options.getModelFile()));
         }
         catch ( ... ) {
             closeSource(source, file);
@@ -348,16 +275,16 @@ private:
     }
 
     /// Writes the events of the model as NDJSON to the file and to the socket
-    void reportEvents(const Options& options,
+    void reportEvents(const Md2ExampleOptions& options,
         ConcurrentPersistenceEventQueue& fileEvents,
         ConcurrentPersistenceEventQueue& socketEvents)
     {
-        if ( !options.eventsPath.isEmpty() ) {
+        if ( !options.getEventsFile().isEmpty() ) {
             java::String lines;
             fileEvents.drainAsNdjson(&lines);
-            FILE* out = std::fopen(options.eventsPath.c_str(), "wb");
+            FILE* out = std::fopen(options.getEventsFile().c_str(), "wb");
             if ( out == nullptr ) {
-                throw java::IOException(options.eventsPath + " (cannot be written)");
+                throw java::IOException(options.getEventsFile() + " (cannot be written)");
             }
             std::fwrite(lines.c_str(), 1, lines.length(), out);
             std::fclose(out);
@@ -494,9 +421,21 @@ private:
 
 int main(int argc, char** argv)
 {
-    Options options = parse(argc, argv);
+    Md2ExampleOptions options;
+    WindowSystemOptions windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT,
+        "VITRAL Quake MD2 mesh test - OpenGL4", false);
+    CommandLineParser parser("MD2Example", "[options] [MODEL.md2]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
+    }
+    options.takeOperands(result);
+
     Md2MeshExample example;
-    if ( !example.createWindow() ) {
+    if ( !example.createWindow(windowOptions) ) {
         return 1;
     }
     try {
