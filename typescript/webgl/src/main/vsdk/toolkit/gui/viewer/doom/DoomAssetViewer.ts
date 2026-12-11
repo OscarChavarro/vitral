@@ -1,0 +1,283 @@
+import { GuiViewerController, KeyEvent } from "@vitral/base";
+import { WebSystem } from "../../WebSystem.js";
+import type { AssetViewer, AssetViewerContext, AssetViewerModule } from "../AssetViewer.js";
+import { WebGLContextRecovery } from "../common/WebGLContextRecovery.js";
+import { DOOM_ASSET_VIEWER_DESCRIPTOR } from "./DoomAssetViewerDescriptor.js";
+import { DoomMapViewer } from "./DoomMapViewer.js";
+
+/**
+The viewer of the WAD files of the Doom engine: the maps of the file, one at
+a time, with their textures, flats and sky, drawn by `DoomMapViewer` (the
+viewer of `DoomExample`), which this class hosts as the example's window
+does: it gives it a WebGL2 `<canvas>` that it creates inside the host
+element, its key and mouse events and its frames, while the camera walks.
+
+It starts with the free camera over the whole first map. The keys are those
+of `DoomMapViewer`: Tab goes to the eyes of the player and back, Page Down
+and Page Up change the map, the function keys change the configuration of
+the renderer, Home starts again. The escape key is left to the host. The
+name of the map, its place among the maps and its triangles are written over
+the top left corner.
+
+The WAD is read from the primary `PersistenceElement` of the load context,
+which the viewer does not close.
+*/
+export class DoomAssetViewer extends GuiViewerController implements AssetViewer {
+    private canvas: HTMLCanvasElement | null = null;
+    private title: HTMLDivElement | null = null;
+    private gl: WebGL2RenderingContext | null = null;
+    private viewer: DoomMapViewer | null = null;
+    private prepared: Promise<void> | null = null;
+    private resizeObserver: ResizeObserver | null = null;
+    private readonly cleanups: (() => void)[] = [];
+    private animationFrame: number | null = null;
+    private rendering = false;
+    private repaintRequested = false;
+    private disposed = false;
+    private reportStatus: (message: string | null) => void = () => {};
+
+    public async attach(host: HTMLElement): Promise<void> {
+        const canvas = document.createElement("canvas");
+        canvas.tabIndex = 0;
+        canvas.setAttribute("aria-label", DOOM_ASSET_VIEWER_DESCRIPTOR.name);
+        canvas.style.display = "block";
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.outline = "none";
+        canvas.style.touchAction = "none";
+        host.appendChild(canvas);
+        this.canvas = canvas;
+
+        const title = document.createElement("div");
+        title.style.position = "absolute";
+        title.style.top = "0";
+        title.style.left = "0";
+        title.style.padding = "2px 6px";
+        title.style.font = "12px monospace";
+        title.style.color = "white";
+        title.style.background = "rgba(0, 0, 0, 0.6)";
+        title.style.pointerEvents = "none";
+        title.hidden = true;
+        if (getComputedStyle(host).position === "static") {
+            host.style.position = "relative";
+        }
+        host.appendChild(title);
+        this.title = title;
+
+        const gl = canvas.getContext("webgl2", { antialias: true, depth: true });
+        if (gl === null) {
+            throw new Error("The Doom viewer needs WebGL2");
+        }
+        this.gl = gl;
+        this.cleanups.push(
+            WebGLContextRecovery.attach(
+                canvas,
+                () => {
+                    this.prepared = null;
+                    return this.prepare();
+                },
+                () => this.draw(),
+                (error) => this.reportStatus(DoomAssetViewer.messageOf(error, "WebGL context recovery failed")),
+            ),
+        );
+        this.listen(canvas, "pointerdown", (e) => this.onPointerDown(e as PointerEvent));
+        this.listen(canvas, "pointermove", (e) => this.onPointerMove(e as PointerEvent));
+        this.listen(canvas, "pointerup", (e) => this.onPointerUp(e as PointerEvent));
+        this.listen(canvas, "wheel", (e) => this.onWheel(e as WheelEvent), { passive: false });
+        this.listen(canvas, "keydown", (e) => this.onKeyDown(e as KeyboardEvent));
+        this.listen(canvas, "keyup", (e) => this.onKeyUp(e as KeyboardEvent));
+        await this.prepare();
+        this.resizeObserver = new ResizeObserver(() => this.draw());
+        this.resizeObserver.observe(canvas);
+    }
+
+    public async load(context: AssetViewerContext): Promise<void> {
+        this.reportStatus = (message) => context.reportStatus(message);
+        context.reportStatus("Reading " + context.primaryName + " ...");
+        await this.prepare();
+        if (context.signal.aborted || this.disposed) {
+            return;
+        }
+        const viewer = new DoomMapViewer(context.primaryName, context.primary, "", "F_SKY1", "", false);
+        if (context.signal.aborted || this.disposed) {
+            viewer.dispose(null);
+            return;
+        }
+        viewer.setMode(DoomMapViewer.FREE_MODE);
+        this.viewer?.dispose(this.gl);
+        this.viewer = viewer;
+        context.reportStatus(null);
+        this.updateTitle();
+        this.canvas?.focus({ preventScroll: true });
+        this.draw();
+    }
+
+    public dispose(): void {
+        this.disposed = true;
+        if (this.animationFrame !== null) {
+            cancelAnimationFrame(this.animationFrame);
+            this.animationFrame = null;
+        }
+        this.resizeObserver?.disconnect();
+        this.resizeObserver = null;
+        this.cleanups.splice(0).forEach((cleanup) => cleanup());
+        this.viewer?.dispose(this.gl);
+        this.viewer = null;
+        this.gl = null;
+        this.canvas?.remove();
+        this.canvas = null;
+        this.title?.remove();
+        this.title = null;
+    }
+
+    private prepare(): Promise<void> {
+        const gl = this.gl;
+        if (gl === null) {
+            return Promise.resolve();
+        }
+        if (this.prepared === null) {
+            this.prepared = DoomMapViewer.prepare(gl);
+        }
+        return this.prepared;
+    }
+
+    private updateTitle(): void {
+        if (this.title === null || this.viewer === null) {
+            return;
+        }
+        this.title.textContent = this.viewer.getTitle().replace(/^DoomExample - /, "");
+        this.title.hidden = false;
+    }
+
+    private listen(
+        target: HTMLElement,
+        type: string,
+        listener: (event: Event) => void,
+        options?: AddEventListenerOptions,
+    ): void {
+        target.addEventListener(type, listener, options);
+        this.cleanups.push(() => target.removeEventListener(type, listener, options));
+    }
+
+    private onKeyDown(event: KeyboardEvent): void {
+        const keyEvent = WebSystem.toVitralKeyEvent(event);
+        if (keyEvent.keycode === KeyEvent.KEY_ESC || this.viewer === null || event.ctrlKey || event.metaKey) {
+            return;
+        }
+        event.preventDefault();
+        try {
+            this.viewer.keyPressed(keyEvent);
+        } catch (error) {
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The map could not be read"));
+        }
+        this.updateTitle();
+        this.draw();
+    }
+
+    private onKeyUp(event: KeyboardEvent): void {
+        if (this.viewer === null) {
+            return;
+        }
+        this.viewer.keyReleased(WebSystem.toVitralKeyEvent(event));
+        this.draw();
+    }
+
+    private onPointerDown(event: PointerEvent): void {
+        const canvas = this.canvas!;
+        canvas.focus({ preventScroll: true });
+        canvas.setPointerCapture(event.pointerId);
+        this.viewer?.mousePressed(WebSystem.toVitralMouseEvent(event, canvas));
+        this.draw();
+    }
+
+    private onPointerMove(event: PointerEvent): void {
+        if (this.viewer === null) {
+            return;
+        }
+        const mouseEvent = WebSystem.toVitralMouseEvent(event, this.canvas!);
+        if (event.buttons !== 0) {
+            this.viewer.mouseDragged(mouseEvent);
+        } else {
+            this.viewer.mouseMoved(mouseEvent);
+        }
+        this.draw();
+    }
+
+    private onPointerUp(event: PointerEvent): void {
+        const canvas = this.canvas!;
+        if (this.viewer !== null) {
+            const mouseEvent = WebSystem.toVitralMouseEvent(event, canvas);
+            this.viewer.mouseReleased(mouseEvent);
+            this.viewer.mouseClicked(mouseEvent);
+        }
+        if (canvas.hasPointerCapture(event.pointerId)) {
+            canvas.releasePointerCapture(event.pointerId);
+        }
+        this.draw();
+    }
+
+    private onWheel(event: WheelEvent): void {
+        event.preventDefault();
+        this.viewer?.mouseWheelMoved(WebSystem.toVitralWheelEvent(event, this.canvas!));
+        this.draw();
+    }
+
+    /** Asks for a frame; while the viewer is animated, the frames go on. */
+    private draw(): void {
+        this.repaintRequested = true;
+        if (this.rendering) {
+            return;
+        }
+        void this.renderLoop().catch((error: unknown) =>
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The Doom viewer could not draw")),
+        );
+    }
+
+    private async renderLoop(): Promise<void> {
+        this.rendering = true;
+        try {
+            while (this.repaintRequested) {
+                this.repaintRequested = false;
+                await this.drawFrame();
+            }
+        } finally {
+            this.rendering = false;
+        }
+        if (this.viewer !== null && this.viewer.isAnimated() && this.animationFrame === null && !this.disposed) {
+            this.animationFrame = requestAnimationFrame(() => {
+                this.animationFrame = null;
+                this.draw();
+            });
+        }
+    }
+
+    private async drawFrame(): Promise<void> {
+        const gl = this.gl;
+        const viewer = this.viewer;
+        const canvas = this.canvas;
+        if (gl === null || viewer === null || canvas === null || gl.isContextLost()) {
+            return;
+        }
+        const width = Math.max(1, Math.floor(canvas.clientWidth * window.devicePixelRatio));
+        const height = Math.max(1, Math.floor(canvas.clientHeight * window.devicePixelRatio));
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+        }
+        viewer.reshape(gl, width, height);
+        if (viewer.isAnimated()) {
+            viewer.tick(performance.now() / 1000.0);
+        }
+        await viewer.display(gl);
+    }
+
+    private static messageOf(error: unknown, fallback: string): string {
+        return error instanceof Error ? error.message : fallback;
+    }
+}
+
+/** The module that `AssetViewerRegistry.load("doom")` gives. */
+export const DOOM_ASSET_VIEWER_MODULE: AssetViewerModule = {
+    descriptor: DOOM_ASSET_VIEWER_DESCRIPTOR,
+    create: () => new DoomAssetViewer(),
+};

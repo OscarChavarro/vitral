@@ -18,8 +18,8 @@ import {
   WebPersistenceElement,
 } from '@vitral/base';
 import { WebSystem } from '@vitral/webgl';
+import { DoomMapViewer } from '@vitral/webgl/viewers/doom/DoomMapViewer';
 import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
-import { DoomMapViewer } from './viewer/DoomMapViewer';
 
 /**
  * TypeScript/WebGL port of `cpp/testsuite/OpenGL4Examples/DoomExample`, a

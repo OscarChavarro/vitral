@@ -3,6 +3,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
+#include "vsdk/toolkit/io/geometry/doom/wad/WadHeader.h"
 
 class PersistenceElement;
 
@@ -39,7 +40,18 @@ class WadArchivePersistence
     static constexpr int NAME_SIZE = 8;
     static constexpr int IDENTIFICATION_SIZE = 4;
 
+    /**
+    The header and then the directory, wherever the header says it is
+    */
     static WadDirectory importDirectory(PersistenceElement &in);
+    /**
+    The header, at the start of the file
+    */
+    static WadHeader importHeader(PersistenceElement &in);
+    /**
+    The entries of the directory of the header, at the position of the element
+    */
+    static WadDirectory importEntries(PersistenceElement &in, const WadHeader &header);
     static java::ArrayList<unsigned char> importLump(PersistenceElement &in, const WadLump &lump);
 
     /**

@@ -39,6 +39,13 @@ void WadArchivePersistence::writeText(PersistenceElement &out, const java::Strin
 
 WadDirectory WadArchivePersistence::importDirectory(PersistenceElement &in)
 {
+    const WadHeader header = importHeader(in);
+    check(in.seek(header.getDirectoryPosition()), "seek the directory");
+    return importEntries(in, header);
+}
+
+WadHeader WadArchivePersistence::importHeader(PersistenceElement &in)
+{
     check(in.seek(0), "seek the header");
     PersistenceLabel *directoryLabel = in.startLabel(DIRECTORY_TYPE, "header");
     java::String identification;
@@ -50,8 +57,13 @@ WadDirectory WadArchivePersistence::importDirectory(PersistenceElement &in)
     {
         throw java::IOException("WadArchivePersistence: not a WAD file");
     }
+    return WadHeader(identification, count, directoryPosition);
+}
 
-    check(in.seek(directoryPosition), "seek the directory");
+WadDirectory WadArchivePersistence::importEntries(PersistenceElement &in, const WadHeader &header)
+{
+    const int count = header.getLumpCount();
+    const java::String &identification = header.getIdentification();
     java::ArrayList<WadLump> lumps(count);
     PersistenceLabel *lumpsLabel = in.startLabel(DIRECTORY_TYPE, "lumps");
     for (int i = 0; i < count; i++)

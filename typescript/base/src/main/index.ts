@@ -920,9 +920,11 @@ export { _DoomMapSurfacesColumnRuns } from "./vsdk/toolkit/environment/scene/doo
 export { _DoomMapSurfacesSegFrame } from "./vsdk/toolkit/environment/scene/doom/_DoomMapSurfacesSegFrame.js";
 export { CameraControllerWalker } from "./vsdk/toolkit/gui/CameraControllerWalker.js";
 export { DoomMapPersistence } from "./vsdk/toolkit/io/geometry/doom/DoomMapPersistence.js";
+export { DoomWadPersistence } from "./vsdk/toolkit/io/geometry/doom/DoomWadPersistence.js";
 export { DoomLumpKinds } from "./vsdk/toolkit/io/geometry/doom/wad/DoomLumpKinds.js";
 export { WadArchivePersistence } from "./vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.js";
 export { WadDirectory } from "./vsdk/toolkit/io/geometry/doom/wad/WadDirectory.js";
+export { WadHeader } from "./vsdk/toolkit/io/geometry/doom/wad/WadHeader.js";
 export { WadLump } from "./vsdk/toolkit/io/geometry/doom/wad/WadLump.js";
 export { ImagePersistencePcx } from "./vsdk/toolkit/io/image/ImagePersistencePcx.js";
 export { DoomColorMapPersistence } from "./vsdk/toolkit/io/image/doom/DoomColorMapPersistence.js";

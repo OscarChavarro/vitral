@@ -122,6 +122,17 @@ String DoomMapViewer::skyTextureOf(const String& mapName)
     return String("SKY1");
 }
 
+void DoomMapViewer::setMode(long inMode)
+{
+    mode = inMode;
+    if ( mode == GAME_MODE ) {
+        lookAsThePlayer();
+    }
+    else {
+        lookAtTheWholeMap();
+    }
+}
+
 /**
 Reads a map and its images and builds its scene; the scene of the previous map
 leaves the GPU, so a context must be current once a map was drawn
@@ -300,13 +311,7 @@ BOOLEAN DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
         }
         break;
       case KeyEvent::KEY_TAB:
-        mode = mode == GAME_MODE ? FREE_MODE : GAME_MODE;
-        if ( mode == GAME_MODE ) {
-            lookAsThePlayer();
-        }
-        else {
-            lookAtTheWholeMap();
-        }
+        setMode(mode == GAME_MODE ? FREE_MODE : GAME_MODE);
         break;
       default:
         activeController().processKeyPressedEvent(keyEvent);

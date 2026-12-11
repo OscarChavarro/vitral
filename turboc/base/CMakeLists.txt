@@ -730,6 +730,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
     src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomMapPersistence.cpp
+    src/main/vsdk/toolkit/io/geometry/doom/DoomWadPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/doom/wad/DoomLumpKinds.cpp
     src/main/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.cpp
     src/main/vsdk/toolkit/io/geometry/doom/wad/WadDirectory.cpp

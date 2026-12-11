@@ -1,4 +1,5 @@
 import type { AssetViewerDescriptor, AssetViewerModule } from "./AssetViewer.js";
+import { DOOM_ASSET_VIEWER_DESCRIPTOR } from "./doom/DoomAssetViewerDescriptor.js";
 import { MD2_ASSET_VIEWER_DESCRIPTOR } from "./md2/Md2AssetViewerDescriptor.js";
 import { MESH_ASSET_VIEWER_DESCRIPTOR } from "./mesh/MeshAssetViewerDescriptor.js";
 
@@ -22,6 +23,10 @@ export class AssetViewerRegistry {
         {
             descriptor: MESH_ASSET_VIEWER_DESCRIPTOR,
             load: async () => (await import("./mesh/MeshAssetViewer.js")).MESH_ASSET_VIEWER_MODULE,
+        },
+        {
+            descriptor: DOOM_ASSET_VIEWER_DESCRIPTOR,
+            load: async () => (await import("./doom/DoomAssetViewer.js")).DOOM_ASSET_VIEWER_MODULE,
         },
     ];
 

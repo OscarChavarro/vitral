@@ -2,6 +2,7 @@ import { IOException } from "../../../../../../java/io/IOException.js";
 import { ArrayList } from "../../../../../../java/util/ArrayList.js";
 import type { PersistenceElement } from "../../../PersistenceElement.js";
 import { WadDirectory } from "./WadDirectory.js";
+import { WadHeader } from "./WadHeader.js";
 import { WadLump } from "./WadLump.js";
 
 /**
@@ -60,7 +61,19 @@ export class WadArchivePersistence {
         WadArchivePersistence.check(() => out.writeBytes(bytes, 0, size), "write the directory");
     }
 
+    /**
+    The header and then the directory, wherever the header says it is
+    */
     public static importDirectory(input: PersistenceElement): WadDirectory {
+        const header = WadArchivePersistence.importHeader(input);
+        WadArchivePersistence.check(() => input.seek(header.getDirectoryPosition()), "seek the directory");
+        return WadArchivePersistence.importEntries(input, header);
+    }
+
+    /**
+    The header, at the start of the file
+    */
+    public static importHeader(input: PersistenceElement): WadHeader {
         WadArchivePersistence.check(() => input.seek(0), "seek the header");
         const directoryLabel = input.startLabel(WadArchivePersistence.DIRECTORY_TYPE, "header");
         const identification = WadArchivePersistence.check(
@@ -73,7 +86,15 @@ export class WadArchivePersistence {
         if (count < 0 || directoryPosition < 0) {
             throw new IOException("WadArchivePersistence: not a WAD file");
         }
-        WadArchivePersistence.check(() => input.seek(directoryPosition), "seek the directory");
+        return new WadHeader(identification, count, directoryPosition);
+    }
+
+    /**
+    The entries of the directory of the header, at the position of the element
+    */
+    public static importEntries(input: PersistenceElement, header: WadHeader): WadDirectory {
+        const count = header.getLumpCount();
+        const identification = header.getIdentification();
         const lumps = new ArrayList<WadLump>(count);
         const lumpsLabel = input.startLabel(WadArchivePersistence.DIRECTORY_TYPE, "lumps");
         for (let i = 0; i < count; i++) {

@@ -186,6 +186,21 @@ public class DoomMapViewer
     }
 
     /**
+    Goes to a mode of the camera (`GAME_MODE`, `FREE_MODE`), as Tab does: the
+    eyes of the player, where it is, or the camera over the whole map
+    */
+    public void setMode(int inMode)
+    {
+        mode = inMode;
+        if ( mode == GAME_MODE ) {
+            lookAsThePlayer();
+        }
+        else {
+            lookAtTheWholeMap();
+        }
+    }
+
+    /**
     True in `GAME_MODE`, where the camera moves with the time
     */
     public boolean isAnimated()
@@ -361,13 +376,7 @@ public class DoomMapViewer
             }
             break;
           case KeyEvent.KEY_TAB:
-            mode = mode == GAME_MODE ? FREE_MODE : GAME_MODE;
-            if ( mode == GAME_MODE ) {
-                lookAsThePlayer();
-            }
-            else {
-                lookAtTheWholeMap();
-            }
+            setMode(mode == GAME_MODE ? FREE_MODE : GAME_MODE);
             break;
           default:
             activeController().processKeyPressedEvent(keyEvent);

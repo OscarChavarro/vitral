@@ -231,6 +231,17 @@ libraries, as `Md2AssetViewer` already does in `@vitral/webgl`:
   component goes in a frame of its own or in a panel of another application.
 - `AssetViewerRegistry` in base: finds the viewer of a format or of an entity
   class.
+- The Doom viewer is the second one: in TypeScript `DoomAssetViewer`
+  (`@vitral/webgl`, `viewer/doom/`) is a `GuiViewerController` that hosts
+  `DoomMapViewer`, and hexViewer describes the WAD with the events of
+  `DoomWadPersistence`. Java, C++ and Turbo C++ already have
+  `DoomWadPersistence` (byte-identical events in the four ports; Turbo C++
+  splits reads of more than 16 KB) and `DoomMapViewer.setMode`; they still
+  need their `DoomAssetViewer` component (a `GuiViewerController`) and, in
+  the `DoomExample` hosts, the channels of the MD2 one (`--events` through
+  `DoomWadPersistence`, `--commands`, `--connect`), so that the same
+  mechanisms serve a side panel, an external tool or an editor attached to
+  the main GUI.
 
 ## 5. Stage 4: embedded editors in `SceneEditorApplication`
 

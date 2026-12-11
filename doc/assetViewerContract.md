@@ -96,6 +96,17 @@ The testsuite `WebGLExamples/MD2Example` is a host of it: it opens the URL of it
   The selection is drawn with `WebGLViewerSelectionRenderer` (`viewer/common/`, shared with the MD2 viewer), with the surfaces at 80% opacity, and the camera moves with `ViewerCameraMove` (`viewer/common/`), keeping +Z up. Chunks that are neither objects with a mesh nor materials select nothing. What `Reader3ds` reads and skips of the format is in `doc/reader3dsFormatComparison.md`.
 - Keys: `r`/`R` drive the ray gizmo, `I` prints the renderer configuration, the others go to the camera controller and to the renderer configuration controller (surfaces, wires, points, shading). Mouse: orbit, wheel to zoom.
 
+## Doom viewer
+
+`DoomAssetViewer` (`viewer/doom/`, registry id `doom`, format `WAD`, extension `wad`) hosts `DoomMapViewer`, the viewer of `java/testsuite/Jogl4Examples/DoomExample`, which moved with `DoomMapScene` and `PlayerArrow` from the TypeScript testsuite to `viewer/doom/`. The `WebGLExamples/DoomExample` host imports it from `@vitral/webgl/viewers/doom/DoomMapViewer`.
+
+- Reads the maps of the WAD from `context.primary`, which it does not close: `DoomMapViewer` takes `inOwnsWad = false`, so the host keeps the element open until it disposes the viewer, which reads it again for each map.
+- Starts in `DoomMapViewer.FREE_MODE` (`setMode`), the camera over the whole first map, and draws on a WebGL2 canvas with a frame for each animation frame while the camera walks (`isAnimated`).
+- Keys: those of `DoomMapViewer` (Tab to the eyes of the player and back, Page Down and Page Up for the next and previous map, the function keys for the renderer configuration, Home to start again); Escape is left to the host. The name of the map, its place among the maps and its triangles are written over the top left corner.
+- It is a `GuiViewerController` without element paths yet.
+
+`DoomWadPersistence` of base (the four ports) reads a whole WAD through a `MonitoredPersistenceElement`: the header, each lump inside a label named as the lump whose type is its kind (`DoomLumpKinds`), and the directory, so that a host such as hexViewer can describe all of its bytes. `WadArchivePersistence.importHeader` and `importEntries` are the two halves of `importDirectory` that it uses. In Java, C++ and Turbo C++ `DoomMapViewer` stays in the `DoomExample` testsuite programs, with the same `setMode`.
+
 ## The MD2 viewer in Java, C++ and Turbo C++
 
 The other ports have the same `GuiViewerController`, element paths and behavior, and add a message channel so that the host can be another process. The shared contract is in `doc/modularVisualizerPluginsPlan.md`, section 2:

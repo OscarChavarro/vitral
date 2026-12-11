@@ -1,0 +1,186 @@
+#include "java/io/IOException.h"
+#include "java/lang/String.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomSector.h"
+#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
+#include "vsdk/toolkit/io/geometry/doom/DoomWadPersistence.h"
+#include "vsdk/toolkit/io/geometry/doom/wad/DoomLumpKinds.h"
+#include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
+#include "vsdk/toolkit/io/geometry/doom/wad/WadHeader.h"
+#include "vsdk/toolkit/io/geometry/doom/wad/WadLump.h"
+#include "vsdk/toolkit/io/image/doom/DoomColorMapPersistence.h"
+#include "vsdk/toolkit/io/image/doom/DoomLumpBytes.h"
+#include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
+#include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
+#include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
+#include "vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.h"
+#include "vsdk/toolkit/io/music/DmxGusPatchTablePersistence.h"
+#include "vsdk/toolkit/io/music/DmxInstrumentBankPersistence.h"
+#include "vsdk/toolkit/io/music/MusPersistence.h"
+#include "vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.h"
+#include "vsdk/toolkit/io/sound/DmxSoundPersistence.h"
+#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/doom/DoomColorMaps.h"
+#include "vsdk/toolkit/media/doom/DoomTextScreen.h"
+#include "vsdk/toolkit/media/music/DmxGusPatchTable.h"
+#include "vsdk/toolkit/media/music/DmxInstrumentBank.h"
+#include "vsdk/toolkit/media/music/MidiSequence.h"
+#include "vsdk/toolkit/media/sound/PcSpeakerSound.h"
+#include "vsdk/toolkit/media/sound/PcmSound.h"
+
+constexpr const char *DoomWadPersistence::CONTENTS_TYPE;
+constexpr const char *DoomWadPersistence::DEMO_TYPE;
+
+void DoomWadPersistence::seek(PersistenceElement &wad, int position)
+{
+    const int status = wad.seek(position);
+    if (status != PERSISTENCE_OK)
+    {
+        throw java::IOException(java::String("DoomWadPersistence: can not seek ") +
+                                java::String::valueOf(static_cast<long>(position)) + " (status " +
+                                java::String::valueOf(static_cast<long>(status)) + ")");
+    }
+}
+
+WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
+{
+    const WadHeader header = WadArchivePersistence::importHeader(wad);
+    seek(wad, header.getDirectoryPosition());
+    const WadDirectory directory = WadArchivePersistence::importEntries(wad, header);
+    const java::ArrayList<int> kinds = DoomLumpKinds::classify(directory);
+
+    java::ArrayList<int> order;
+    const int patchNamesLump = directory.findLump("PNAMES");
+    if (patchNamesLump >= 0)
+    {
+        order.add(patchNamesLump);
+    }
+    for (int i = 0; i < directory.getLumpCount(); i++)
+    {
+        if (i != patchNamesLump)
+        {
+            order.add(i);
+        }
+    }
+
+    java::ArrayList<java::String> patchNames;
+    PersistenceLabel *contentsLabel = wad.startLabel(CONTENTS_TYPE, "contents");
+    for (int k = 0; k < order.size(); k++)
+    {
+        const int index = order.get(k);
+        const int kind = kinds.get(index);
+        const WadLump &lump = directory.getLump(index);
+        if (kind == DoomLumpKinds::MARKER || kind == DoomLumpKinds::MAP_DATA ||
+            (kind != DoomLumpKinds::MAP && lump.getSize() <= 0))
+        {
+            continue;
+        }
+        const java::String kindName = DoomLumpKinds::getName(kind);
+        PersistenceLabel *label = wad.startLabel(kindName.c_str(), lump.getName().c_str());
+        try
+        {
+            importLump(wad, directory, index, kind, patchNames);
+        }
+        catch (const java::IOException &)
+        {
+            // The lump stays as what was read of it
+        }
+        wad.endLabel(label);
+    }
+    wad.endLabel(contentsLabel);
+    return directory;
+}
+
+void DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory &directory, int index, int kind,
+                                    java::ArrayList<java::String> &patchNames)
+{
+    const WadLump &lump = directory.getLump(index);
+    const int size = lump.getSize();
+    if (kind == DoomLumpKinds::MAP)
+    {
+        importMapLumps(wad, directory, index);
+        return;
+    }
+    seek(wad, lump.getPosition());
+    switch (kind)
+    {
+    case DoomLumpKinds::PALETTE:
+        delete DoomPalettePersistence::importPalette(wad, size);
+        break;
+    case DoomLumpKinds::COLOR_MAPS:
+        delete DoomColorMapPersistence::importColorMaps(wad, size);
+        break;
+    case DoomLumpKinds::TEXT_SCREEN:
+        delete DoomTextScreenPersistence::importTextScreen(wad, size);
+        break;
+    case DoomLumpKinds::TEXTURE_DEFINITIONS:
+        DoomTextureDefinitionPersistence::importTextureDefinitions(wad, size, patchNames);
+        break;
+    case DoomLumpKinds::PATCH_NAMES:
+        patchNames.addAll(DoomTextureDefinitionPersistence::importPatchNames(wad, size));
+        break;
+    case DoomLumpKinds::FLAT:
+        DoomPicturePersistence::importFlat(wad, size);
+        break;
+    case DoomLumpKinds::SOUND:
+        delete DmxSoundPersistence::importSound(wad, size);
+        break;
+    case DoomLumpKinds::PC_SPEAKER_SOUND:
+        delete DmxPcSpeakerPersistence::importSound(wad, size);
+        break;
+    case DoomLumpKinds::MUSIC:
+    {
+        MusPersistence reader;
+        delete reader.importMus(wad, size);
+        break;
+    }
+    case DoomLumpKinds::DEMO:
+        DoomLumpBytes(wad, size, "DoomWadPersistence", DEMO_TYPE, "demo");
+        break;
+    case DoomLumpKinds::INSTRUMENT_BANK:
+        delete DmxInstrumentBankPersistence::importInstrumentBank(wad, size);
+        break;
+    case DoomLumpKinds::GUS_PATCHES:
+        delete DmxGusPatchTablePersistence::importPatchTable(wad, size);
+        break;
+    default:
+        DoomPicturePersistence::importPicture(wad, size);
+        break;
+    }
+}
+
+int DoomWadPersistence::seekMapLump(PersistenceElement &wad, const WadDirectory &directory, int marker, int distance)
+{
+    const WadLump &lump = directory.getLump(marker + distance);
+    seek(wad, lump.getPosition());
+    return lump.getSize();
+}
+
+void DoomWadPersistence::importMapLumps(PersistenceElement &wad, const WadDirectory &directory, int marker)
+{
+    if (!DoomMapPersistence::isMapMarker(directory, marker))
+    {
+        throw java::IOException(java::String("DoomWadPersistence: no map at lump ") +
+                                java::String::valueOf(static_cast<long>(marker)));
+    }
+    const int behavior = marker + DoomMapPersistence::BEHAVIOR_LUMP;
+    if (behavior < directory.getLumpCount() && directory.getLump(behavior).getName().equalsIgnoreCase("BEHAVIOR"))
+    {
+        throw java::IOException(java::String("DoomWadPersistence: ") + directory.getLump(marker).getName() +
+                                " is a map of Hexen");
+    }
+    DoomMapPersistence::importThings(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::THINGS_LUMP));
+    DoomMapPersistence::importLineDefs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::LINE_DEFS_LUMP));
+    DoomMapPersistence::importSideDefs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SIDE_DEFS_LUMP));
+    DoomMapPersistence::importVertices(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::VERTEXES_LUMP));
+    DoomMapPersistence::importSegs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SEGS_LUMP));
+    DoomMapPersistence::importSubSectors(wad,
+                                         seekMapLump(wad, directory, marker, DoomMapPersistence::SUB_SECTORS_LUMP));
+    DoomMapPersistence::importNodes(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::NODES_LUMP));
+    const java::ArrayList<DoomSector> sectors =
+        DoomMapPersistence::importSectors(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SECTORS_LUMP));
+    DoomMapPersistence::importReject(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::REJECT_LUMP),
+                                     sectors.size());
+    DoomMapPersistence::importBlockMap(wad,
+                                       seekMapLump(wad, directory, marker, DoomMapPersistence::BLOCK_MAP_LUMP));
+}

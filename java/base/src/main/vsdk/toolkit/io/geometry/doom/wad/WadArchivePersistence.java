@@ -91,7 +91,20 @@ public final class WadArchivePersistence
         check(() -> out.writeBytes(bytes, 0, size), "write the directory");
     }
 
+    /**
+    The header and then the directory, wherever the header says it is
+    */
     public static WadDirectory importDirectory(PersistenceElement in) throws IOException
+    {
+        final WadHeader header = importHeader(in);
+        check(() -> in.seek(header.getDirectoryPosition()), "seek the directory");
+        return importEntries(in, header);
+    }
+
+    /**
+    The header, at the start of the file
+    */
+    public static WadHeader importHeader(PersistenceElement in) throws IOException
     {
         check(() -> in.seek(0), "seek the header");
         PersistenceLabel directoryLabel = in.startLabel(DIRECTORY_TYPE, "header");
@@ -103,8 +116,16 @@ public final class WadArchivePersistence
         if ( count < 0 || directoryPosition < 0 ) {
             throw new IOException("WadArchivePersistence: not a WAD file");
         }
+        return new WadHeader(identification, count, directoryPosition);
+    }
 
-        check(() -> in.seek(directoryPosition), "seek the directory");
+    /**
+    The entries of the directory of the header, at the position of the element
+    */
+    public static WadDirectory importEntries(PersistenceElement in, WadHeader header) throws IOException
+    {
+        final int count = header.getLumpCount();
+        final String identification = header.getIdentification();
         ArrayList<WadLump> lumps = new ArrayList<WadLump>();
         PersistenceLabel lumpsLabel = in.startLabel(DIRECTORY_TYPE, "lumps");
         for ( int i = 0; i < count; i++ ) {

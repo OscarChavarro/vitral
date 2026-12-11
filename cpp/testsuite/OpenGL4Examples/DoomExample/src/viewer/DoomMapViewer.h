@@ -75,6 +75,11 @@ public:
     */
     static java::String skyTextureOf(const java::String& mapName);
 
+    /**
+    Goes to a mode of the camera (`GAME_MODE`, `FREE_MODE`), as Tab does: the
+    eyes of the player, where it is, or the camera over the whole map
+    */
+    void setMode(int inMode);
     bool isAnimated() const;
     /**
     Runs the tics of the player that are due at a time, in seconds

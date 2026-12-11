@@ -31,7 +31,10 @@ export interface CompanionResolver {
 
 /** What a host gives a viewer to load. */
 export interface AssetViewerContext {
-    /** The file to show, read from its start. The viewer does not close it. */
+    /**
+    The file to show, read from its start. The viewer does not close it: the
+    host keeps it open until it disposes the viewer, which may read it again.
+    */
     readonly primary: PersistenceElement;
     /** The name of the primary file, without folders, such as "samourai.md2". */
     readonly primaryName: string;

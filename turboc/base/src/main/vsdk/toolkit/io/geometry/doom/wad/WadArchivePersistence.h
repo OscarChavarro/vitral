@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
+#include "vsdk/toolkit/io/geometry/doom/wad/WadHeader.h"
 
 class PersistenceElement;
 
@@ -43,7 +44,19 @@ class WadArchivePersistence
     enum { NAME_SIZE = 8 };
     enum { IDENTIFICATION_SIZE = 4 };
 
+    /**
+    The header and then the directory, wherever the header says it is
+    */
     static BOOLEAN importDirectory(PersistenceElement &in, WadDirectory *outDirectory, String *outProblem);
+    /**
+    The header, at the start of the file
+    */
+    static BOOLEAN importHeader(PersistenceElement &in, WadHeader *outHeader, String *outProblem);
+    /**
+    The entries of the directory of the header, at the position of the element
+    */
+    static BOOLEAN importEntries(PersistenceElement &in, const WadHeader &header, WadDirectory *outDirectory,
+                                 String *outProblem);
 
     /**
     C++ port note: the bytes are read in pieces, as the count of

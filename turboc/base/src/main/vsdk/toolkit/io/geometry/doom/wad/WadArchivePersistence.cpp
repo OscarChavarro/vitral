@@ -49,12 +49,19 @@ BOOLEAN WadArchivePersistence::writeText(PersistenceElement &out, const String &
 
 BOOLEAN WadArchivePersistence::importDirectory(PersistenceElement &in, WadDirectory *outDirectory, String *outProblem)
 {
+    WadHeader header;
+
+    return importHeader(in, &header, outProblem) &&
+           check(in.seek(header.getDirectoryPosition()), "seek the directory", outProblem) &&
+           importEntries(in, header, outDirectory, outProblem);
+}
+
+BOOLEAN WadArchivePersistence::importHeader(PersistenceElement &in, WadHeader *outHeader, String *outProblem)
+{
     String identification;
     long count;
     long directoryPosition;
     PersistenceLabel *directoryLabel;
-    PersistenceLabel *lumpsLabel;
-    long i;
 
     if (!check(in.seek(0), "seek the header", outProblem))
     {
@@ -74,10 +81,16 @@ BOOLEAN WadArchivePersistence::importDirectory(PersistenceElement &in, WadDirect
         *outProblem = "WadArchivePersistence: not a WAD file";
         return FALSE;
     }
-    if (!check(in.seek(directoryPosition), "seek the directory", outProblem))
-    {
-        return FALSE;
-    }
+    *outHeader = WadHeader(identification, count, directoryPosition);
+    return TRUE;
+}
+
+BOOLEAN WadArchivePersistence::importEntries(PersistenceElement &in, const WadHeader &header,
+                                             WadDirectory *outDirectory, String *outProblem)
+{
+    const long count = header.getLumpCount();
+    PersistenceLabel *lumpsLabel;
+    long i;
 
     ArrayList<WadLump> lumps(count);
     lumpsLabel = in.startLabel(DIRECTORY_TYPE, "lumps");
@@ -98,7 +111,7 @@ BOOLEAN WadArchivePersistence::importDirectory(PersistenceElement &in, WadDirect
     }
     in.endLabel(lumpsLabel);
 
-    *outDirectory = WadDirectory(identification, lumps);
+    *outDirectory = WadDirectory(header.getIdentification(), lumps);
     return TRUE;
 }
 
