@@ -1,0 +1,99 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/render/RGBColorPalettePainter.h"
+
+#include "java/lang/Math.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
+
+const double RGBColorPalettePainter::HEIGHT_FRACTION = 0.8;
+const double RGBColorPalettePainter::BAR_WIDTH_FRACTION = 0.04;
+const double RGBColorPalettePainter::BORDER_WIDTH = 2.0;
+
+void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
+                                   const RGBColorPalette* palette,
+                                   const String& name,
+                                   int selectedColor, int viewportWidth,
+                                   int viewportHeight)
+{
+    int count;
+    int i;
+    double barHeight;
+    int barWidth;
+    double top;
+    int left;
+    double band;
+
+    if ( out == NULL || palette == NULL ) {
+        return;
+    }
+    count = palette->size();
+    if ( count <= 0 ) {
+        return;
+    }
+    const ColorRgb white(1.0, 1.0, 1.0);
+    const ColorRgb black(0.0, 0.0, 0.0);
+    barHeight = viewportHeight * HEIGHT_FRACTION;
+    barWidth = (int)Math::max((long)MINIMUM_BAR_WIDTH,
+        Math::round(viewportHeight * BAR_WIDTH_FRACTION));
+    top = (viewportHeight - barHeight) / 2.0;
+    left = viewportWidth - RIGHT_MARGIN - barWidth;
+    band = barHeight / count;
+
+    for ( i = 0; i < count; i++ ) {
+        const long y0 = Math::round(top + i * band);
+        const long y1 = Math::round(top + (i + 1) * band);
+        const ColorRgb* color = palette->getColorAt(i);
+        double height = 1.0;
+        if ( y1 - y0 > 1 ) {
+            height = (double)(y1 - y0);
+        }
+        if ( color == NULL ) {
+            color = &black;
+        }
+        out->addOverlayRectangle(left, (double)y0, barWidth, height, *color);
+    }
+    addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
+        barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
+    if ( selectedColor >= 0 && selectedColor < count ) {
+        addPointers(out, left, barWidth, top + (selectedColor + 0.5) * band);
+    }
+    out->addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, white,
+        FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
+}
+
+void RGBColorPalettePainter::addFrame(Gizmo2DDrawList* out, double x,
+                                      double y, double width, double height)
+{
+    const ColorRgb white(1.0, 1.0, 1.0);
+    const double right = x + width;
+    const double bottom = y + height;
+    out->addOverlayLine(x, y, right, y, white, BORDER_WIDTH);
+    out->addOverlayLine(right, y, right, bottom, white, BORDER_WIDTH);
+    out->addOverlayLine(right, bottom, x, bottom, white, BORDER_WIDTH);
+    out->addOverlayLine(x, bottom, x, y, white, BORDER_WIDTH);
+}
+
+void RGBColorPalettePainter::addPointers(Gizmo2DDrawList* out, int left,
+                                         int barWidth, double y)
+{
+    const ColorRgb white(1.0, 1.0, 1.0);
+    const double half = TRIANGLE_SIZE / 2.0;
+    const double before = left - BORDER_GAP - TRIANGLE_GAP;
+    const double after = left + barWidth + BORDER_GAP + TRIANGLE_GAP;
+    ArrayList<double> ys;
+    ys.add(y - half);
+    ys.add(y);
+    ys.add(y + half);
+    ArrayList<double> beforeXs;
+    beforeXs.add(before - TRIANGLE_SIZE);
+    beforeXs.add(before);
+    beforeXs.add(before - TRIANGLE_SIZE);
+    out->addPolygon(beforeXs, ys, 0.0, white, 1.0);
+    ArrayList<double> afterXs;
+    afterXs.add(after + TRIANGLE_SIZE);
+    afterXs.add(after);
+    afterXs.add(after + TRIANGLE_SIZE);
+    out->addPolygon(afterXs, ys, 0.0, white, 1.0);
+}

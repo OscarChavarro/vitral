@@ -33,6 +33,8 @@
 
 const char *const DoomWadPersistence::CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
 const char *const DoomWadPersistence::DEMO_TYPE = "demo";
+const char *const DoomWadPersistence::PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
+const char *const DoomWadPersistence::COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
 
 BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblem)
 {
@@ -97,8 +99,8 @@ BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *out
         {
             continue;
         }
-        const String kindName = DoomLumpKinds::getName(kind);
-        label = wad.startLabel(kindName.c_str(), lump.getName().c_str());
+        const String type = labelType(kind);
+        label = wad.startLabel(type.c_str(), lump.getName().c_str());
         // A lump that fails stays as what was read of it
         importLump(wad, directory, index, kind, patchNames, &lumpProblem);
         wad.endLabel(label);
@@ -106,6 +108,19 @@ BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *out
     wad.endLabel(contentsLabel);
     *outDirectory = directory;
     return TRUE;
+}
+
+String DoomWadPersistence::labelType(long kind)
+{
+    switch (kind)
+    {
+    case DoomLumpKinds::PALETTE:
+        return PALETTES_TYPE;
+    case DoomLumpKinds::COLOR_MAPS:
+        return COLOR_MAPS_TYPE;
+    default:
+        return DoomLumpKinds::getName(kind);
+    }
 }
 
 BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
@@ -127,9 +142,13 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     {
     case DoomLumpKinds::PALETTE:
     {
-        RGBColorPalette *palette = DoomPalettePersistence::importPalette(wad, size, outProblem);
-        imported = palette != NULL;
-        delete palette;
+        ArrayList<RGBColorPalette *> palettes;
+        long k;
+        imported = DoomPalettePersistence::importPalettes(wad, size, &palettes, outProblem);
+        for (k = 0; k < palettes.size(); k++)
+        {
+            delete palettes.get(k);
+        }
         break;
     }
     case DoomLumpKinds::COLOR_MAPS:

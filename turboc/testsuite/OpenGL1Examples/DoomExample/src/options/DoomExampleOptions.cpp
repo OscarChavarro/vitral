@@ -11,11 +11,19 @@ DoomExampleOptions::DoomExampleOptions():
         DEFAULT_SKY_FLAT),
     skyTexture("sky-texture", "NAME", "Sky texture of every map; by default the one of the Doom engine for each "
         "map (Strife: SKYMNT02).", NULL),
+    select("select", "PATH", "Apply one selectElement command at start (an element path of the WAD, such as "
+        "wad.contents.PLAYPAL.palette[3].color[12]).", NULL),
+    selectType("select-type", "TYPE", "Type of the element of --select (RGBColorPalette[] for a lump of palettes).",
+        ""),
+    commands("commands", "FILE", "Poll FILE for GuiViewerCommand lines.", NULL),
     wadFile(DEFAULT_WAD_FILE)
 {
     addOption(map);
     addOption(sky);
     addOption(skyTexture);
+    addOption(select);
+    addOption(selectType);
+    addOption(commands);
 }
 
 void
@@ -53,4 +61,19 @@ DoomExampleOptions::getSkyFlat() const {
 const String &
 DoomExampleOptions::getSkyTexture() const {
     return skyTexture.getValue();
+}
+
+const String &
+DoomExampleOptions::getSelectPath() const {
+    return select.getValue();
+}
+
+const String &
+DoomExampleOptions::getSelectType() const {
+    return selectType.getValue();
+}
+
+const String &
+DoomExampleOptions::getCommandsFile() const {
+    return commands.getValue();
 }

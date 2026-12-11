@@ -242,6 +242,7 @@ TESTS = \
     vsdk/toolkit/gui/controllers/GuiViewerCommandTest \
     vsdk/toolkit/gui/controllers/GuiViewerControllerTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest \
+    vsdk/toolkit/gui/viewer/doom/DoomViewerElementPathTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest \
     vsdk/toolkit/gui/RendererConfigurationControllerTest \
     vsdk/toolkit/gui/HudIconTest \
@@ -337,6 +338,7 @@ TESTS = \
     vsdk/toolkit/render/GeometryTessellatorTest \
     vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainterTest \
     vsdk/toolkit/render/Polygon2DPainterTest \
+    vsdk/toolkit/render/RGBColorPalettePainterTest \
     vsdk/toolkit/render/Md2FrameBuilderTest \
     vsdk/toolkit/fixtures/SimpleCorridorSampleTest \
     vsdk/toolkit/gui/CameraControllerWalkerTest \

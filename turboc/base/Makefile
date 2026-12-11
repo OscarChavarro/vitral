@@ -355,6 +355,7 @@ SOURCES = \
     src/main/vsdk/toolkit/render/GeometryTessellator.cpp \
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainter.cpp \
     src/main/vsdk/toolkit/render/Polygon2DPainter.cpp \
+    src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp \
     src/main/vsdk/toolkit/render/Md2FrameBuilder.cpp \
     src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp \
     src/main/vsdk/toolkit/render/raytracing/DepthBufferEncoder.cpp \
@@ -534,6 +535,7 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp \
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.cpp \
     src/main/vsdk/toolkit/gui/gizmo/Gizmo.cpp \

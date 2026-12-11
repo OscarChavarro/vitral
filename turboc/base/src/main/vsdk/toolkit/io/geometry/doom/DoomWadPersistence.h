@@ -13,8 +13,9 @@ Reads a whole WAD file of the Doom engine: its header, the contents of every
 lump with the reader of its kind (DoomLumpKinds), and its directory, so that
 a MonitoredPersistenceElement describes all of its bytes.
 
-Each lump is read inside a label named as the lump, whose type is the name of
-its kind ("palette", "map", "flat"...). A map is its marker and the lumps
+Each lump is read inside a label named as the lump, whose type is the class
+of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
+else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
 Markers are not read, demos are read as bytes, and a lump that its reader
@@ -32,6 +33,8 @@ class DoomWadPersistence
   private:
     static const char *const CONTENTS_TYPE;
     static const char *const DEMO_TYPE;
+    static const char *const PALETTES_TYPE;
+    static const char *const COLOR_MAPS_TYPE;
 
     DoomWadPersistence();
 
@@ -39,6 +42,11 @@ class DoomWadPersistence
     C++ port note: the seek of the element, FALSE with the problem when it fails
     */
     static BOOLEAN seek(PersistenceElement &wad, long position, String *outProblem);
+
+    /**
+    The type of the label of a lump: the class of what its reader gives, or the name of its kind
+    */
+    static String labelType(long kind);
 
     /**
     The contents of a lump, with the reader of its kind

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Usage: ./run.sh [--map NAME] [--sky FLAT] [--sky-texture NAME] [-geometry WxH+X+Y]
+# Usage: ./run.sh [--map NAME] [--sky FLAT] [--sky-texture NAME] [--select PATH]
+#                 [--select-type TYPE] [--commands FILE] [-geometry WxH+X+Y]
 #                 [-title TEXT] [-display NAME] [-iconic] [FILE.wad]
 # (./run.sh --help lists the options)
 # Without a WAD file, it shows etc/wad/doom.wad: VITRAL has no WAD files, copy
@@ -25,7 +26,7 @@ for ARGUMENT in "$@"; do
     fi
     if [ "$ENDED" -eq 0 ]; then
         case "$ARGUMENT" in
-            --map|--sky|--sky-texture|-display|-geometry|-title) SKIP=1; continue ;;
+            --map|--sky|--sky-texture|--select|--select-type|--commands|-display|-geometry|-title) SKIP=1; continue ;;
             -h|--help|--print-configuration) ONLY_PRINTS=1; continue ;;
             --) ENDED=1; continue ;;
             -*) continue ;;
@@ -60,7 +61,7 @@ if [ "$HAS_WAD" -eq 1 ]; then
         fi
         if [ "$ENDED" -eq 0 ]; then
             case "$ARGUMENT" in
-                --map|--sky|--sky-texture|-display|-geometry|-title)
+                --map|--sky|--sky-texture|--select|--select-type|--commands|-display|-geometry|-title)
                     SKIP=1; set -- "$@" "$ARGUMENT"; continue ;;
                 --) ENDED=1; set -- "$@" "$ARGUMENT"; continue ;;
                 -*) set -- "$@" "$ARGUMENT"; continue ;;

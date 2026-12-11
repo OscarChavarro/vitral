@@ -1,6 +1,10 @@
+#include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/image/doom/DoomColorMapPersistence.h"
-#include "vsdk/toolkit/io/image/doom/DoomLumpBytes.h"
+#include "vsdk/toolkit/media/doom/DoomColorMap.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
+
+const char *const DoomColorMapPersistence::MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
+const char *const DoomColorMapPersistence::MAP_TYPE = "vsdk.toolkit.media.doom.DoomColorMap";
 
 /**
 C++ port note: NULL, with the message of the IOException of the cpp port in
@@ -8,26 +12,57 @@ C++ port note: NULL, with the message of the IOException of the cpp port in
 */
 DoomColorMaps *DoomColorMapPersistence::importColorMaps(PersistenceElement &in, long length, String *outProblem)
 {
-    String problem;
-    const DoomLumpBytes lump(in, length, "DoomColorMapPersistence", "vsdk.toolkit.media.doom.DoomColorMaps",
-                             "colormap", &problem);
-    const long size = lump.size() / DoomColorMaps::COLORS * DoomColorMaps::COLORS;
-    long i;
+    const long count = length / DoomColorMaps::COLORS;
+    DoomColorMaps *maps;
+    PersistenceLabel *mapsLabel;
+    long k;
 
-    if (size == 0)
+    if (count <= 0)
     {
-        lump.fail("no whole map");
-    }
-    if (lump.hasFailed())
-    {
-        *outProblem = problem;
+        *outProblem = "DoomColorMapPersistence: no whole map";
         return NULL;
     }
-
-    ArrayList<unsigned char> indexes;
-    for (i = 0; i < size; i++)
+    maps = new DoomColorMaps();
+    if (maps == NULL)
     {
-        indexes.add(((unsigned char)(lump.readUnsignedByte(i))));
+        *outProblem = "DoomColorMapPersistence: out of memory";
+        return NULL;
     }
-    return new DoomColorMaps(indexes);
+    mapsLabel = in.startLabel(MAPS_TYPE, "colorMaps");
+    for (k = 0; k < count; k++)
+    {
+        DoomColorMap map;
+        if (!importColorMap(in, &map, outProblem))
+        {
+            in.endLabel(mapsLabel);
+            delete maps;
+            return NULL;
+        }
+        maps->add(map);
+    }
+    in.endLabel(mapsLabel);
+    return maps;
+}
+
+BOOLEAN DoomColorMapPersistence::importColorMap(PersistenceElement &in, DoomColorMap *outMap, String *outProblem)
+{
+    ArrayList<unsigned char> indexes;
+    PersistenceLabel *label;
+    long color;
+    int status;
+
+    for (color = 0; color < DoomColorMaps::COLORS; color++)
+    {
+        indexes.add(0);
+    }
+    label = in.startLabel(MAP_TYPE, "colorMap");
+    status = in.readBytes(&indexes.get(0), 0, DoomColorMaps::COLORS);
+    in.endLabel(label);
+    if (status != PERSISTENCE_OK)
+    {
+        *outProblem = "DoomColorMapPersistence: can not read the lump";
+        return FALSE;
+    }
+    *outMap = DoomColorMap(indexes);
+    return TRUE;
 }

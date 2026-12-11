@@ -2599,7 +2599,10 @@ base/src/test/vsdk/toolkit/render/stereo/AutoStereogramParametersTest.cpp,BASE/S
 base/src/test/vsdk/toolkit/media/RGBAImageCompressedTest.cpp,BASE/SRC/TEST/V/T/MEDIA/RGBIMCTE.CPP,RGBAImageCompressedTest.cpp,RGBIMCTE.CPP
 base/src/main/vsdk/toolkit/render/Polygon2DPainter.cpp,BASE/SRC/MAIN/V/T/RENDER/PO2DPAIN.CPP,Polygon2DPainter.cpp,PO2DPAIN.CPP
 base/src/main/vsdk/toolkit/render/Polygon2DPainter.h,BASE/SRC/MAIN/V/T/RENDER/PO2DPAIN.H,Polygon2DPainter.h,PO2DPAIN.H
+base/src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp,BASE/SRC/MAIN/V/T/RENDER/RGBCPPAI.CPP,RGBColorPalettePainter.cpp,RGBCPPAI.CPP
+base/src/main/vsdk/toolkit/render/RGBColorPalettePainter.h,BASE/SRC/MAIN/V/T/RENDER/RGBCPPAI.H,RGBColorPalettePainter.h,RGBCPPAI.H
 base/src/test/vsdk/toolkit/render/Polygon2DPainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/PO2DPATE.CPP,Polygon2DPainterTest.cpp,PO2DPATE.CPP
+base/src/test/vsdk/toolkit/render/RGBColorPalettePainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/RGBCPPTE.CPP,RGBColorPalettePainterTest.cpp,RGBCPPTE.CPP
 base/src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp,BASE/SRC/MAIN/V/T/FIXTURES/SICOSAMP.CPP,SimpleCorridorSample.cpp,SICOSAMP.CPP
 base/src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.h,BASE/SRC/MAIN/V/T/FIXTURES/SICOSAMP.H,SimpleCorridorSample.h,SICOSAMP.H
 base/src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp,BASE/SRC/TEST/V/T/FIXTURES/SICOSATE.CPP,SimpleCorridorSampleTest.cpp,SICOSATE.CPP
@@ -2792,6 +2795,8 @@ opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBAImageUncompressedRendere
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBAImageUncompressedRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1RIUR.H,OpenGL1RGBAImageUncompressedRenderer.h,OPG1RIUR.H
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBImageUncompressedRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPGL1RIU.CPP,OpenGL1RGBImageUncompressedRenderer.cpp,OPGL1RIU.CPP
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBImageUncompressedRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPGL1RIU.H,OpenGL1RGBImageUncompressedRenderer.h,OPGL1RIU.H
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBColorPaletteRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1RGBCP.CPP,OpenGL1RGBColorPaletteRenderer.cpp,OG1RGBCP.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBColorPaletteRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1RGBCP.H,OpenGL1RGBColorPaletteRenderer.h,OG1RGBCP.H
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1Renderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPGL1RE.CPP,OpenGL1Renderer.cpp,OPGL1RE.CPP
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1Renderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPGL1RE.H,OpenGL1Renderer.h,OPGL1RE.H
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1RendererConfigurationStateSelector.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1RCSS.CPP,OpenGL1RendererConfigurationStateSelector.cpp,OPG1RCSS.CPP

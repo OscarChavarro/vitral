@@ -27,6 +27,14 @@ Doom map viewer options:
   --sky-texture NAME
       Sky texture of every map; by default the one of the Doom engine for each
       map (Strife: SKYMNT02).
+  --select PATH
+      Apply one selectElement command at start (an element path of the WAD,
+      such as wad.contents.PLAYPAL.palette[3].color[12]).
+  --select-type TYPE
+      Type of the element of --select (RGBColorPalette[] for a lump of
+      palettes).
+  --commands FILE
+      Poll FILE for GuiViewerCommand lines.
 
 Window system options:
   -display NAME
