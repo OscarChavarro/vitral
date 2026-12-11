@@ -58,6 +58,7 @@ add_library(vitral_opengl1 SHARED
     src/main/vsdk/toolkit/render/opengl1/OpenGL1MatrixRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ColorDepthImageRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBColorPaletteRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBImageUncompressedRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBAImageUncompressedRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBAImageCompressedRenderer.cpp

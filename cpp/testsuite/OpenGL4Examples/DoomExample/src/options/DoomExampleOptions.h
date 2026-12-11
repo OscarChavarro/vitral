@@ -21,6 +21,9 @@ class DoomExampleOptions : public CommandLineOptionGroup {
     StringOption map;
     StringOption sky;
     StringOption skyTexture;
+    StringOption select;
+    StringOption selectType;
+    StringOption commands;
     java::String wadFile;
 
   public:
@@ -49,6 +52,15 @@ class DoomExampleOptions : public CommandLineOptionGroup {
     The sky texture of every map, or empty for the one of the Doom engine
     */
     const java::String &getSkyTexture() const;
+    /**
+    The element path of the selectElement command to apply at start, or empty for none
+    */
+    const java::String &getSelectPath() const;
+    const java::String &getSelectType() const;
+    /**
+    The file to poll for commands, or empty for none
+    */
+    const java::String &getCommandsFile() const;
 };
 
 #endif

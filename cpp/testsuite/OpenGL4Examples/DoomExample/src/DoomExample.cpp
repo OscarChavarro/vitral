@@ -5,10 +5,25 @@
 
 #include "java/io/IOException.h"
 #include "java/lang/IllegalStateException.h"
+#include "java/io/File.h"
 #include "java/lang/String.h"
+#include "java/lang/System.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
+#include "vsdk/toolkit/gui/controllers/GuiViewerCommand.h"
+#include "vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.h"
+#include "vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.h"
+#include "vsdk/toolkit/gui/controllers/GuiViewerController.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
+#include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
+#include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
+#include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
+#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4RGBColorPaletteRenderer.h"
 #include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
@@ -18,7 +33,8 @@
 /*
 A window that shows the maps of a WAD file with `DoomMapViewer`:
 
-    DoomExample [--map NAME] [--sky FLAT] [--sky-texture NAME] [-geometry WxH+X+Y]
+    DoomExample [--map NAME] [--sky FLAT] [--sky-texture NAME] [--select PATH]
+                [--select-type TYPE] [--commands FILE] [-geometry WxH+X+Y]
                 [-title TEXT] [-display NAME] [-iconic] [FILE.wad]
 
 (`--help` lists the options, `DoomExampleOptions`; the window takes the
@@ -33,6 +49,15 @@ window system options, `WindowSystemOptions`.)
   F_SKY1 without it (Hexen: F_SKY, Strife: F_SKY001).
 - `--sky-texture NAME`: the sky texture of every map; without it, the one
   of the Doom engine for each map (Strife: SKYMNT02).
+- `--select PATH`, `--select-type TYPE`: a `selectElement` command applied
+  at start; `--commands FILE`: a file polled for `GuiViewerCommand` lines.
+
+As a `GuiViewerController`, the window shows the elements its host selects
+(the paths of `DoomViewerElementPath`): a palette of PLAYPAL, or one of its
+colors, is drawn over the map by `OpenGL4RGBColorPaletteRenderer`, with two
+white triangles pointing to the selected color; any other selection removes
+it. The commands go through `getCommandQueue()` and are applied once per
+frame, before the frame is drawn.
 
 The player walks on the map, without a game: no weapon, no doors that open,
 no exits; it goes through the lines with a sector behind them (the doors),
@@ -48,16 +73,22 @@ static const int WINDOW_WIDTH = 960;
 static const int WINDOW_HEIGHT = 600;
 
 /**
-The GLFW window, which forwards its events to the viewer
+The GLFW window, which forwards its events to the viewer and draws the
+palette its host selects over the map
 */
-class DoomExample {
+class DoomExample : public GuiViewerController {
 public:
     /**
+    @param inWadFile the WAD file, read again for the palettes
     @param inTitleFollowsViewer whether the title of the window is the one of
     the viewer (the map shown), false when `-title` gives it
     */
-    DoomExample(GLFWwindow* inWindow, DoomMapViewer* inViewer, bool inTitleFollowsViewer)
-        : window(inWindow), viewer(inViewer), titleFollowsViewer(inTitleFollowsViewer)
+    DoomExample(GLFWwindow* inWindow, DoomMapViewer* inViewer, const java::String& inWadFile,
+                bool inTitleFollowsViewer)
+        : window(inWindow), viewer(inViewer), wadFile(inWadFile), titleFollowsViewer(inTitleFollowsViewer),
+          labelImageProvider(), paletteRenderer(&labelImageProvider), commandQueue(), poller(nullptr),
+          lastPollMilliseconds(0), directory(nullptr), paletteLump(), palettes(), hudPalette(nullptr), hudName(),
+          hudColor(-1), width(WINDOW_WIDTH), height(WINDOW_HEIGHT)
     {
         glfwSetWindowUserPointer(window, this);
         glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
@@ -67,37 +98,171 @@ public:
         glfwSetScrollCallback(window, scrollCallback);
     }
 
+    ~DoomExample()
+    {
+        delete poller;
+        delete directory;
+        releasePalettes();
+    }
+
+    /// The commands of the host, applied once per frame
+    GuiViewerCommandQueue* getCommandQueue()
+    {
+        return &commandQueue;
+    }
+
+    /// Polls a file for commands from now on
+    void pollCommands(const java::String& file)
+    {
+        delete poller;
+        poller = new GuiViewerCommandFilePoller(java::File(file));
+    }
+
+    virtual void selectElement(const java::String& elementName, const java::String& type) override
+    {
+        DoomViewerPaletteSelection* selection = DoomViewerElementPath::paletteOf(elementName, type);
+        hudPalette = nullptr;
+        if ( selection == nullptr ) {
+            return;
+        }
+        try {
+            readPalettes(selection->getLump());
+            if ( paletteLump.equals(selection->getLump()) && selection->getPalette() < palettes.size() ) {
+                hudPalette = palettes.get(selection->getPalette());
+                hudName = selection->getPaletteName();
+                hudColor = selection->getColor();
+            }
+        }
+        catch ( const java::IOException& e ) {
+            Logger::reportMessage("DoomExample", Logger::ERROR, "DoomExample",
+                java::String("The palette could not be read: ") + e.getMessage());
+        }
+        delete selection;
+    }
+
+    virtual void unselectAllElements() override
+    {
+        hudPalette = nullptr;
+    }
+
     void run()
     {
         updateTitle();
-        int width = 0;
-        int height = 0;
         glfwGetFramebufferSize(window, &width, &height);
         viewer->reshape(width, height);
         while ( !glfwWindowShouldClose(window) ) {
+            readCommands();
+            commandQueue.applyPending(this);
             // In GAME_MODE the player moves with the time: a frame at least
             // each tic of the engine
             if ( viewer->isAnimated() ) {
                 viewer->tick(glfwGetTime());
             }
             viewer->display();
+            if ( hudPalette != nullptr ) {
+                paletteRenderer.draw(hudPalette, hudName, hudColor, 0, 0, width, height);
+            }
             glfwSwapBuffers(window);
             if ( viewer->isAnimated() ) {
                 glfwWaitEventsTimeout(1.0 / FRAMES_PER_SECOND);
+            }
+            else if ( poller != nullptr ) {
+                glfwWaitEventsTimeout(COMMAND_POLL_MILLISECONDS / 1000.0);
             }
             else {
                 glfwWaitEvents();
             }
         }
+        paletteRenderer.disposeGlResources();
         viewer->dispose();
     }
 
 private:
     /// The frames per second while the camera moves: twice the tics of the engine
     static constexpr double FRAMES_PER_SECOND = 70.0;
+    static constexpr int COMMAND_POLL_MILLISECONDS = 100;
     GLFWwindow* window;
     DoomMapViewer* viewer;
+    java::String wadFile;
     bool titleFollowsViewer;
+    GlfwLabelImageProvider labelImageProvider;
+    OpenGL4RGBColorPaletteRenderer paletteRenderer;
+    GuiViewerCommandQueue commandQueue;
+    GuiViewerCommandFilePoller* poller;
+    long long lastPollMilliseconds;
+    WadDirectory* directory;
+    // C++ port note: Java keeps the palettes of every lump read; here, those
+    // of the last one
+    java::String paletteLump;
+    java::ArrayList<RGBColorPalette*> palettes;
+    const RGBColorPalette* hudPalette;
+    java::String hudName;
+    int hudColor;
+    int width;
+    int height;
+
+    void readCommands()
+    {
+        if ( poller == nullptr ) {
+            return;
+        }
+        long long now = java::System::currentTimeMillis();
+        if ( now - lastPollMilliseconds < COMMAND_POLL_MILLISECONDS ) {
+            return;
+        }
+        lastPollMilliseconds = now;
+        try {
+            poller->poll(&commandQueue);
+        }
+        catch ( const java::IOException& e ) {
+            Logger::reportMessage("DoomExample", Logger::WARNING, "DoomExample",
+                java::String("Cannot read the commands: ") + e.getMessage());
+        }
+    }
+
+    /// Reads the palettes of a lump, unless they are the ones read last; none when the WAD has no such lump
+    void readPalettes(const java::String& lumpName)
+    {
+        if ( paletteLump.equals(lumpName) ) {
+            return;
+        }
+        FilePersistenceElement* wad = FilePersistenceElement::open(wadFile.c_str(),
+            FilePersistenceElement::OPEN_READ);
+        if ( wad == nullptr ) {
+            throw java::IOException(wadFile + " (No such file or directory)");
+        }
+        try {
+            if ( directory == nullptr ) {
+                directory = new WadDirectory(WadArchivePersistence::importDirectory(*wad));
+            }
+            const int index = directory->findLump(lumpName);
+            if ( index >= 0 ) {
+                const WadLump& lump = directory->getLump(index);
+                wad->seek(lump.getPosition());
+                java::ArrayList<RGBColorPalette*> read = DoomPalettePersistence::importPalettes(*wad,
+                    lump.getSize());
+                releasePalettes();
+                palettes = read;
+                paletteLump = lumpName;
+            }
+        }
+        catch ( ... ) {
+            wad->close();
+            delete wad;
+            throw;
+        }
+        wad->close();
+        delete wad;
+    }
+
+    void releasePalettes()
+    {
+        for ( int k = 0; k < palettes.size(); k++ ) {
+            delete palettes.get(k);
+        }
+        palettes.clear();
+        paletteLump = "";
+    }
 
     void updateTitle()
     {
@@ -111,9 +276,12 @@ private:
         return static_cast<DoomExample*>(glfwGetWindowUserPointer(win));
     }
 
-    static void framebufferSizeCallback(GLFWwindow* win, int width, int height)
+    static void framebufferSizeCallback(GLFWwindow* win, int newWidth, int newHeight)
     {
-        of(win)->viewer->reshape(width, height);
+        DoomExample* app = of(win);
+        app->width = newWidth;
+        app->height = newHeight;
+        app->viewer->reshape(newWidth, newHeight);
     }
 
     static void keyCallback(GLFWwindow* win, int key, int, int action, int mods)
@@ -233,7 +401,14 @@ int main(int argc, char** argv)
         try {
             DoomMapViewer viewer(options.getWadFile(), options.getMapName(),
                 options.getSkyFlat(), options.getSkyTexture());
-            DoomExample example(window, &viewer, !windowOptions.isTitleGiven());
+            DoomExample example(window, &viewer, options.getWadFile(), !windowOptions.isTitleGiven());
+            if ( !options.getSelectPath().isEmpty() ) {
+                example.getCommandQueue()->push(GuiViewerCommand::selectElement(options.getSelectPath(),
+                    options.getSelectType()));
+            }
+            if ( !options.getCommandsFile().isEmpty() ) {
+                example.pollCommands(options.getCommandsFile());
+            }
             example.run();
         }
         catch ( const java::IOException& e ) {

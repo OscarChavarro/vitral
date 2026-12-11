@@ -2,6 +2,7 @@
 #define __VSDK_DOOM_COLOR_MAPS__
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/media/doom/DoomColorMap.h"
 
 /**
 The light maps of the Doom engine (the COLORMAP lump): each one maps the 256 indexes of the palette to the indexes
@@ -15,21 +16,34 @@ class DoomColorMaps
     static constexpr int COLORS = 256;
 
   private:
-    java::ArrayList<unsigned char> indexes;
+    java::ArrayList<DoomColorMap> maps;
 
   public:
+    /**
+    No maps: they are given with add
+    */
+    DoomColorMaps();
     /**
     indexes has whole maps of COLORS indexes, one after the other
     */
     explicit DoomColorMaps(const java::ArrayList<unsigned char> &inIndexes);
-
+    void add(const DoomColorMap &map);
     int getCount() const;
+    const DoomColorMap &getMap(int map) const;
     int getIndex(int map, int color) const;
 };
 
-inline DoomColorMaps::DoomColorMaps(const java::ArrayList<unsigned char> &inIndexes)
-    : indexes(inIndexes)
+inline DoomColorMaps::DoomColorMaps()
+    : maps()
 {
+}
+
+/**
+Adds a map after the others
+*/
+inline void DoomColorMaps::add(const DoomColorMap &map)
+{
+    maps.add(map);
 }
 
 /**
@@ -37,7 +51,15 @@ The number of maps
 */
 inline int DoomColorMaps::getCount() const
 {
-    return static_cast<int>(indexes.size()) / COLORS;
+    return static_cast<int>(maps.size());
+}
+
+/**
+The map of a level of light
+*/
+inline const DoomColorMap &DoomColorMaps::getMap(int map) const
+{
+    return maps.get(map);
 }
 
 /**
@@ -45,7 +67,7 @@ The index of the palette that the map gives to the index color
 */
 inline int DoomColorMaps::getIndex(int map, int color) const
 {
-    return indexes.get(map * COLORS + color);
+    return maps.get(map).getIndex(color);
 }
 
 #endif

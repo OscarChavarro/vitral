@@ -30,6 +30,8 @@
 
 constexpr const char *DoomWadPersistence::CONTENTS_TYPE;
 constexpr const char *DoomWadPersistence::DEMO_TYPE;
+constexpr const char *DoomWadPersistence::PALETTES_TYPE;
+constexpr const char *DoomWadPersistence::COLOR_MAPS_TYPE;
 
 void DoomWadPersistence::seek(PersistenceElement &wad, int position)
 {
@@ -75,8 +77,8 @@ WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
         {
             continue;
         }
-        const java::String kindName = DoomLumpKinds::getName(kind);
-        PersistenceLabel *label = wad.startLabel(kindName.c_str(), lump.getName().c_str());
+        const java::String type = labelType(kind);
+        PersistenceLabel *label = wad.startLabel(type.c_str(), lump.getName().c_str());
         try
         {
             importLump(wad, directory, index, kind, patchNames);
@@ -89,6 +91,19 @@ WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
     }
     wad.endLabel(contentsLabel);
     return directory;
+}
+
+java::String DoomWadPersistence::labelType(int kind)
+{
+    switch (kind)
+    {
+    case DoomLumpKinds::PALETTE:
+        return PALETTES_TYPE;
+    case DoomLumpKinds::COLOR_MAPS:
+        return COLOR_MAPS_TYPE;
+    default:
+        return DoomLumpKinds::getName(kind);
+    }
 }
 
 void DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory &directory, int index, int kind,
@@ -105,8 +120,14 @@ void DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory 
     switch (kind)
     {
     case DoomLumpKinds::PALETTE:
-        delete DoomPalettePersistence::importPalette(wad, size);
+    {
+        const java::ArrayList<RGBColorPalette *> palettes = DoomPalettePersistence::importPalettes(wad, size);
+        for (int k = 0; k < palettes.size(); k++)
+        {
+            delete palettes.get(k);
+        }
         break;
+    }
     case DoomLumpKinds::COLOR_MAPS:
         delete DoomColorMapPersistence::importColorMaps(wad, size);
         break;

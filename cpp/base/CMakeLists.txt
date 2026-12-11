@@ -449,6 +449,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.cpp
     src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.cpp
@@ -718,6 +719,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainter.cpp
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainter.cpp
     src/main/vsdk/toolkit/render/Polygon2DPainter.cpp
+    src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp
     src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp
     src/main/vsdk/toolkit/render/Md2FrameBuilder.cpp
     src/main/vsdk/toolkit/render/GeometryTessellator.cpp
@@ -1194,6 +1196,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandQueueTest.cpp
     src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandTest.cpp
     src/test/vsdk/toolkit/gui/controllers/GuiViewerControllerTest.cpp
+    src/test/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPathTest.cpp
     src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest.cpp
     src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest.cpp
     src/test/vsdk/toolkit/gui/KeyEventTest.cpp
@@ -1322,6 +1325,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainterTest.cpp
     src/test/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainterTest.cpp
     src/test/vsdk/toolkit/render/Polygon2DPainterTest.cpp
+    src/test/vsdk/toolkit/render/RGBColorPalettePainterTest.cpp
     src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp
     src/test/vsdk/toolkit/render/Md2FrameBuilderTest.cpp
     src/test/vsdk/toolkit/render/GeometryTessellatorTest.cpp
