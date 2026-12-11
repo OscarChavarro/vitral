@@ -123,6 +123,7 @@ set(SCENE_EDITOR_SOURCES
     src/SceneEditorApplication.cpp
     src/application/commands/GeometryCreationCommandsExecutor.cpp
     src/application/commands/GuiEventExecutor.cpp
+    src/application/SceneEditorOptions.cpp
     src/application/TangibleInterfaceConnection.cpp
     src/gui/DrawingAreaInteractionTechniques.cpp
     src/gui/PointerCursor.cpp

@@ -11,6 +11,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 add_executable(Rasterizer2DExample
     src/Rasterizer2DExample.cpp
+    src/Rasterizer2DOptions.cpp
 )
 
 target_link_libraries(Rasterizer2DExample ${VITRAL_OFFLINE_EXAMPLES_LIBRARIES})

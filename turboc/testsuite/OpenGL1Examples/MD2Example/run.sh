@@ -1,6 +1,8 @@
 #!/bin/sh
-# Usage: ./run.sh [model.md2] [--events file] [--commands file]
-#                 [--select elementName type]
+# Usage: ./run.sh [--events FILE] [--commands FILE] [--select NAME TYPE]
+#                 [-geometry WxH+X+Y] [-title TEXT] [-display NAME] [-iconic]
+#                 [MODEL.md2]
+# (./run.sh --help lists the options)
 set -e
 
 SCRIPT_DIR=`dirname "$0"`

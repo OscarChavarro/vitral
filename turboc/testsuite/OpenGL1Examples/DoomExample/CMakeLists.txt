@@ -16,6 +16,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 add_executable(DoomExample
     src/DoomExample.cpp
+    src/options/DoomExampleOptions.cpp
     src/viewer/DoomMapScene.cpp
     src/viewer/DoomMapViewer.cpp
     src/viewer/PlayerArrow.cpp

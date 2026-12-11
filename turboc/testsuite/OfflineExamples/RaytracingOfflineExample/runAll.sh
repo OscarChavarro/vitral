@@ -1,7 +1,8 @@
 #!/bin/sh
 # Renders every MIT scene (.ray) to a .png image on this folder (.ppm when
 # PNG export is not available, e.g. without WITH_PNG), forwarding
-# extra options (e.g. --resolution scene) to the raytracer
+# extra options (e.g. --width 0 --height 0, the viewport of each scene) to the
+# raytracer
 set -e
 
 SCRIPT_DIR=`dirname "$0"`
@@ -10,13 +11,19 @@ SCENE_DIR="../../../../etc/geometry/mitscenes"
 OUTPUT_DIR="."
 cd "$SCRIPT_DIR"
 
-# A given scene/output (or --help) is a single run; rendering flags as
-# --parallel or nosave are forwarded to each scene of the batch
+# A scene (the operand), an output file or --help asks for a single run; the
+# other options (--parallel, --no-save, --mesh-acceleration...) are passed to
+# every scene of the batch
 single_run=false
+expects_value=false
 for arg in "$@"; do
+    if [ "$expects_value" = true ]; then
+        expects_value=false
+        continue
+    fi
     case "$arg" in
-        --scene|-s|--output|-o|--help|-h) single_run=true ;;
-        nosave) ;;
+        --output|-o|--output=*|--help|-h|--print-configuration) single_run=true ;;
+        --mesh-acceleration|--width|--height) expects_value=true ;;
         -*) ;;
         *) single_run=true ;;
     esac
@@ -33,7 +40,7 @@ for scene_file in "$SCENE_DIR"/*.ray; do
     output_file="$OUTPUT_DIR/$base_name.png"
 
     echo "Rendering $scene_file -> $output_file"
-    sh ./run.sh --scene "$scene_file" --output "$output_file" "$@"
+    sh ./run.sh "$@" --output "$output_file" "$scene_file"
 done
 
 if [ "$found" -eq 0 ]; then

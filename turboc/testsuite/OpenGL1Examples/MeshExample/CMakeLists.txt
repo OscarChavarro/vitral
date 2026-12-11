@@ -16,7 +16,7 @@ add_executable(MeshExample
     src/gui/MeshMouseInteractionTechniques.cpp
     src/gui/TangibleInterfaceInteractionTechniques.cpp
     src/model/MeshModel.cpp
-    src/options/CommandLineOptions.cpp
+    src/options/MeshExampleOptions.cpp
     src/render/OpenGL1DebuggerRenderer.cpp
 )
 

@@ -49,14 +49,12 @@ public:
     @param eventArrived called from the thread of the network client when an
     event is waiting to be applied (once until it is applied): it must ask
     the GUI thread to call `applyPendingEvent` (not owned)
+    @param serviceUrl websocket URL of the service proposed until another
+    one is used (`--tangible-server` of `SceneEditorOptions`)
     */
-    explicit TangibleInterfaceConnection(Runnable* eventArrived);
+    TangibleInterfaceConnection(Runnable* eventArrived,
+                                const String& serviceUrl);
     ~TangibleInterfaceConnection();
-
-    /**
-    Takes the service from the `-tangibleServer <url>` option, if given.
-    */
-    void processArguments(int argc, char** argv);
 
     /**
     @return websocket URL of the service last used (or the default one)

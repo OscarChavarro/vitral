@@ -11,6 +11,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 add_executable(ImageOfflineExample
     src/ImageOfflineExample.cpp
+    src/ImageOfflineOptions.cpp
 )
 
 target_link_libraries(ImageOfflineExample ${VITRAL_OFFLINE_EXAMPLES_LIBRARIES})

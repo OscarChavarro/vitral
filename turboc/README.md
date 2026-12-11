@@ -352,8 +352,9 @@ runs the default line test; `RUN1.BAT`, `RUN2.BAT`, and `RUN3.BAT` run the
 line, polygon, and smooth-polygon cases and write `OUTPUT1.PPM`,
 `OUTPUT2.PPM`, and `OUTPUT3.PPM`.
 
-`RASTERIZ.EXE` accepts optional dimensions after the mode and output name:
-`RASTERIZ line OUTPUT1.PPM 640 480`.  Its scene is authored in a logical
+`RASTERIZ.EXE` takes the options of the program (`RASTERIZ --help`), and
+`RUN.BAT` passes them on: `RASTERIZ --mode line --output OUTPUT1.PPM --width
+640 --height 480`.  Its scene is authored in a logical
 320×240 coordinate system and is scaled independently in each axis to the
 requested output image, so a different resolution fills the new canvas rather
 than leaving the scene in its upper-left quadrant.  The default remains
@@ -874,6 +875,32 @@ the same as the GNU C library, without any 64-bit integer:
   number is `unsigned long`.
 - The loop counts of the tests that pass 32767 are `long`.
 
+#### Command line options
+
+`vsdk/toolkit/common/commandLineOptions` is the cpp port's framework (see
+`doc/commandLineOptions.md`): the same classes, option kinds, diagnostics and
+exit statuses, and the same help, Markdown reference and configuration texts.
+The unit tests (`CommandLineParserTest`, `CommandLineHelpFormatterTest`) are
+the cpp ones and compare the texts byte for byte with the goldens of
+`etc/commandLineOptions`. The window system options of the X11 programs are
+`gui/WindowGeometry`, `gui/WindowGeometryOption` and
+`gui/WindowSystemOptions` (`WindowGeometryTest`, `WindowSystemOptionsTest`);
+`GlutSystem::initialize`/`createWindow` and
+`XtSystem::passWindowSystemOptions` take them, as in the cpp port. The DOS
+programs (BGI, VGA) run full screen and take `--video-mode NAME` instead.
+Accepted deviations from the cpp port:
+
+- `bool` is `BOOLEAN`, integral `static const` members are anonymous enums,
+  and there are no namespaces, `nullptr`, C++ casts or ternaries over
+  `String` temporaries.
+- There is no `String::format`: the messages with counts are concatenated
+  (`String::valueOf`), with the same text.
+- `CommandLineStandardOptions.h` has the include guard
+  `__COMMAND_LINE_STANDARD_OPTS__` (31 characters at most).
+- `IntegerOption` holds an `int`, 16 bits under Turbo C++ 3.0: values that
+  need more bits are `LongOption`s. The parser test that gives 2000000000 to
+  an `IntegerOption` holds only where `int` has 32 bits.
+
 ### Xt layer (`xt`, `xaw`, `xm`)
 
 The `String` and `Object` types of Xt collide with the vitral classes: they
@@ -894,16 +921,25 @@ GLUT and the OpenGL 1.2 fixed function pipeline of `opengl1`:
 
 ```bash
 testsuite/OpenGL1Examples/CameraExample/run.sh
+testsuite/OpenGL1Examples/DoomExample/run.sh [--map NAME] [FILE.wad]
 testsuite/OpenGL1Examples/ImageExample/run.sh
 testsuite/OpenGL1Examples/MD2Example/run.sh             # etc/md2/samourai.md2 by default
 testsuite/OpenGL1Examples/MeshExample/run.sh            # etc/geometry/cow.obj by default
-testsuite/OpenGL1Examples/PolygonClippingExample/run.sh [--offline] [--fixture N]
+testsuite/OpenGL1Examples/PolygonClippingExample/run.sh [--offline] [--fixture FIXTURE]
 ```
 
 Each `run.sh` builds the examples (in `testsuite/OpenGL1Examples/buildtc`,
 building the libraries first if missing, see `scripts/runTestsuiteProgram.sh`)
 and runs one of them from its folder. The resources are read from `etc/` of
 the VITRAL repository (`../../../../etc` from each example).
+
+The command lines follow `doc/commandLineOptions.md`, with the option names
+of the cpp versions (`vsdk/toolkit/common/commandLineOptions`): `--help`
+lists the options (each example's `README.md` shows its help), and errors
+exit with code 2. Every window takes the window system options
+(`WindowSystemOptions`, applied by `GlutSystem::initialize` and
+`GlutSystem::createWindow`): `-display NAME`, `-geometry WxH+X+Y`,
+`-title TEXT` and `-iconic`.
 
 Changes from the OpenGL 4 versions:
 - GLFW -> GLUT: callbacks for display, reshape, keys (pressed and released,
@@ -922,8 +958,10 @@ Changes from the OpenGL 4 versions:
   `GlutSystem::calculateLabelImage` with the X11 core fonts
   (`GlutLabelImageProvider`).
 - `PolygonClippingExample --offline` draws once in the back buffer of a
-  normal window (GLUT has no hidden windows) and writes `output.png`.
-- Windows are limited to the size of the screen (i.e. 800x600 displays).
+  normal window (GLUT has no hidden windows) and writes the `--output` file
+  (`output.png` by default).
+- Windows are limited to the size of the screen (i.e. 800x600 displays),
+  unless `-geometry` gives their size.
 
 `MD2Example` is the OpenGL 1 port of the Java `Jogl4Examples/MD2Example`: a
 reusable `Md2AssetViewer` (a `GuiViewerController`, without a window) and a
@@ -931,14 +969,14 @@ thin GLUT host, `Md2MeshExample`, with the options of
 `doc/modularVisualizerPluginsPlan.md`:
 
 ```bash
-testsuite/OpenGL1Examples/MD2Example/run.sh [model.md2] [--events file] \
-    [--commands file] [--select elementName type]
+testsuite/OpenGL1Examples/MD2Example/run.sh [--events FILE] [--commands FILE] \
+    [--select NAME TYPE] [MODEL.md2]
 ```
 
-- `--events file` reads the model through a `MonitoredPersistenceElement`
+- `--events FILE` reads the model through a `MonitoredPersistenceElement`
   and writes its events as NDJSON (`doc/persistenceEventFormat.md`), through
   a `RingBufferPersistenceEventSink` emptied into the file when it fills up.
-- `--commands file` polls the file for `GuiViewerCommand` lines
+- `--commands FILE` polls the file for `GuiViewerCommand` lines
   (`GuiViewerCommandFilePoller`) at each frame; `--select` applies one at
   start. There is no `--connect`: the base library of this port has no
   socket transport.
@@ -957,7 +995,11 @@ testsuite/ApplicationCases/SceneEditorApplication/runXawOpenGL1.sh
 testsuite/ApplicationCases/SceneEditorApplication/compileAllVariants.sh
 ```
 
-See its `README.md` for build and usage details.
+Its options are the ones of the Xt variants of the cpp port
+(`SceneEditorOptions`: `--gui-language`, `--gui-locale`,
+`--tangible-server`, `--automation-service`, `--automation-port`, plus the
+window system options and `-fn`, handed to Xt). The launchers always start
+the MCP automation service. See its `README.md` for build and usage details.
 
 ### OpenGL 1.2 API tests (`testsuite/_APITests`)
 

@@ -12,11 +12,13 @@
 
 #include "java/io/File.h"
 #include "java/lang/Runnable.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/gui/CameraControllerOrbiter.h"
 #include "vsdk/toolkit/gui/GlutLabelImageProvider.h"
 #include "vsdk/toolkit/gui/GlutSystem.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
 #include "vsdk/toolkit/gui/viewport/ViewportElementScaler.h"
 #include "vsdk/toolkit/gui/viewport/ViewportSet.h"
@@ -26,7 +28,7 @@
 #include "gui/MeshMouseInteractionTechniques.h"
 #include "gui/TangibleInterfaceInteractionTechniques.h"
 #include "model/MeshModel.h"
-#include "options/CommandLineOptions.h"
+#include "options/MeshExampleOptions.h"
 #include "render/OpenGL1DebuggerRenderer.h"
 
 static const int WINDOW_WIDTH = 1024;
@@ -60,8 +62,7 @@ private:
 class MeshExampleApp {
 public:
     MeshExampleApp()
-        : commandLineOptions(&model),
-          cameraController(0),
+        : cameraController(0),
           qualityController(0),
           mouseInteractionTechniques(0),
           keyboardInteractionTechniques(0),
@@ -77,33 +78,36 @@ public:
         cleanup();
     }
 
-    BOOLEAN init(int* argc, char** argv)
+    BOOLEAN init(const char* programName, const MeshExampleOptions& options,
+                 const WindowSystemOptions& windowOptions)
     {
-        glutInit(argc, argv);
+        GlutSystem::initialize(programName, windowOptions);
         glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);
-        // A normal window covering the desktop (GLUT can not ask the window
-        // manager for a maximized window): leaves room for the decorations
-        // of the window manager, so the overlays at the bottom stay visible
-        int screenWidth = glutGet(GLUT_SCREEN_WIDTH);
-        int screenHeight = glutGet(GLUT_SCREEN_HEIGHT);
-        glutInitWindowSize(
-            screenWidth > WINDOW_DECORATION_MARGIN ?
-                screenWidth - WINDOW_DECORATION_MARGIN : WINDOW_WIDTH,
-            screenHeight > 2 * WINDOW_DECORATION_MARGIN ?
-                screenHeight - 2 * WINDOW_DECORATION_MARGIN : WINDOW_HEIGHT);
-        glutInitWindowPosition(0, 0);
-        glutCreateWindow("VITRAL mesh test - OpenGL1");
+        if ( !windowOptions.isGeometryGiven() ) {
+            // Without -geometry, a normal window covering the desktop (GLUT
+            // can not ask the window manager for a maximized window): leaves
+            // room for the decorations of the window manager, so the overlays
+            // at the bottom stay visible
+            int screenWidth = glutGet(GLUT_SCREEN_WIDTH);
+            int screenHeight = glutGet(GLUT_SCREEN_HEIGHT);
+            glutInitWindowSize(
+                screenWidth > WINDOW_DECORATION_MARGIN ?
+                    screenWidth - WINDOW_DECORATION_MARGIN : WINDOW_WIDTH,
+                screenHeight > 2 * WINDOW_DECORATION_MARGIN ?
+                    screenHeight - 2 * WINDOW_DECORATION_MARGIN : WINDOW_HEIGHT);
+            glutInitWindowPosition(0, 0);
+        }
+        GlutSystem::createWindow(windowOptions);
 
         if ( !OpenGL1Loader::load() ) {
             return FALSE;
         }
 
-        const char* fileName = extractFileName(*argc, argv);
-        if ( !loadScene(fileName) ) {
+        if ( !loadScene(options.getSceneFile().c_str()) ) {
             return FALSE;
         }
 
-        commandLineOptions.processArguments(*argc, argv);
+        options.applyTo(model);
         cameraController = new CameraControllerOrbiter(model.getCamera());
         qualityController = new RendererConfigurationController(model.getQualitySelection());
         mouseInteractionTechniques = new MeshMouseInteractionTechniques(cameraController);
@@ -213,7 +217,6 @@ public:
 
 private:
     MeshModel model;
-    CommandLineOptions commandLineOptions;
     CameraControllerOrbiter* cameraController;
     RendererConfigurationController* qualityController;
     MeshMouseInteractionTechniques* mouseInteractionTechniques;
@@ -301,26 +304,6 @@ private:
         delete cameraController;
         cameraController = 0;
     }
-
-    static const char* extractFileName(int argc, char** argv)
-    {
-        if ( argv == 0 ) {
-            return 0;
-        }
-
-        for ( int i = 1; i < argc; i++ ) {
-            String arg(argv[i]);
-            if ( arg.equals("-tangibleServer") ) {
-                i++;
-                continue;
-            }
-            if ( arg.length() > 0 && arg.charAt(0) != '-' ) {
-                return argv[i];
-            }
-        }
-
-        return 0;
-    }
 };
 
 static MeshExampleApp* app = NULL;
@@ -378,8 +361,20 @@ static void passiveMotionCallback(int x, int y)
 
 int main(int argc, char** argv)
 {
+    MeshExampleOptions options;
+    WindowSystemOptions windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT, "VITRAL mesh test - OpenGL1", FALSE);
+    CommandLineParser parser("MeshExample", "[options] FILE");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
+    }
+    options.takeOperands(result);
+
     app = new MeshExampleApp();
-    if ( !app->init(&argc, argv) ) {
+    if ( !app->init(argv[0], options, windowOptions) ) {
         return 1;
     }
 

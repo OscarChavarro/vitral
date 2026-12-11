@@ -11,6 +11,9 @@ if not exist BUILDTC\NUL md BUILDTC
 echo Compiling SRC\SCENEDIT.CPP
 call CC.BAT SRC\SCENEDIT SCENEDIT
 if errorlevel 1 goto compiler_error
+echo Compiling SRC\SCEDOPTS.CPP
+call CC.BAT SRC\SCEDOPTS SCEDOPTS
+if errorlevel 1 goto compiler_error
 echo Compiling DOS\SRC\MAIN\V\T\MEDIA\XMSMEMOR.CPP
 call CC.BAT ..\..\..\DOS\SRC\MAIN\V\T\MEDIA\XMSMEMOR XMSMEMOR
 if errorlevel 1 goto compiler_error
@@ -27,7 +30,7 @@ if not exist ..\..\..\BASE\BUILD86\BASECOMM.LIB goto missing_libraries
 rem TLINK does not read TURBOC.CFG, so every Borland runtime component has an explicit path. Keep the object and
 rem library lists in separate response files: TLINK reliably accepts @OBJ.RSP,...,@LIB.RSP in Turbo C++ 3.0.
 rem /yx lets it use XMS; C0L/CL/MATHL match TCC's -ml model, EMU the -f floating point emulation.
-echo C:\TURBOC\LIB\C0L.OBJ+BUILDTC\SCENEDIT.OBJ+BUILDTC\XMSMEMOR.OBJ+BUILDTC\XMSRGBIM.OBJ > OBJ.RSP
+echo C:\TURBOC\LIB\C0L.OBJ+BUILDTC\SCENEDIT.OBJ+BUILDTC\SCEDOPTS.OBJ+BUILDTC\XMSMEMOR.OBJ+BUILDTC\XMSRGBIM.OBJ > OBJ.RSP
 echo ..\..\..\BGI\BUILD\BGI.LIB+ > LIB.RSP
 echo ..\..\..\BASE\BUILD86\BASEWIDG.LIB+ >> LIB.RSP
 echo ..\..\..\BASE\BUILD86\BASEGUI.LIB+ >> LIB.RSP

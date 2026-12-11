@@ -6,6 +6,8 @@
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/processing/ImageProcessing.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "ImageOfflineOptions.h"
 
 const int OUTPUT_WIDTH = 320;
 const int OUTPUT_HEIGHT = 240;
@@ -28,10 +30,15 @@ static void performImageOperation1(RGBImageUncompressed* img)
 int main(int argc, char** argv)
 {
     String imageFilename = "../../../../etc/images/render.jpg";
-    String outputFilename = "output.ppm";
-    if (argc > 1 && argv[1] != 0 && String(argv[1]).length() > 0) {
-        outputFilename = argv[1];
+    ImageOfflineOptions options;
+    CommandLineParser parser("ImageOfflineExample", "[options]");
+    options.configure(parser);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
     }
+    const String outputFilename = options.getOutputFile();
 
     RGBImageUncompressed* img = 0;
     try {

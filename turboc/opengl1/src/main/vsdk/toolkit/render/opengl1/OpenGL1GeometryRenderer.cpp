@@ -94,9 +94,12 @@ static String format(const char* pattern, ...)
     return buffer;
 }
 
+/** Characteristic size of a `getMinMax` box, which is deleted here */
 static double maxAbsExtent(double* minmax)
 {
-    return OpenGL1MeshBuilder::characteristicSize(minmax);
+    double size = OpenGL1MeshBuilder::characteristicSize(minmax);
+    delete[] minmax;
+    return size;
 }
 
 //= Boundary representations ==============================================

@@ -6,7 +6,7 @@ if not exist RAY286.BIN goto missing_program
 if not exist RAY286.MAP goto missing_program
 if not exist ..\..\..\..\ETC\GLASLENS.RAY goto missing_scene
 set PATH=%PMDIR%
-LOADER RAY286 -r 320x240 -s ..\..\..\..\ETC\GLASLENS.RAY -o GLASLENS.PPM
+LOADER RAY286 --width 320 --height 240 -o GLASLENS.PPM ..\..\..\..\ETC\GLASLENS.RAY
 goto end
 :missing_program
 echo Loader or payload missing. Build DOS and run COMPILE.BAT.

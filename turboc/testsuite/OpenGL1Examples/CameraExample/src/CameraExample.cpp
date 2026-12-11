@@ -10,12 +10,14 @@
 #include <GL/glut.h>
 #endif
 
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/fixtures/OpenGL1SimpleCorridorSample.h"
 #include "vsdk/toolkit/gui/CameraController.h"
 #include "vsdk/toolkit/gui/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/GlutSystem.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1CameraRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MatrixRenderer.h"
 
@@ -23,7 +25,8 @@
 C++ counterpart of Java's `Jogl4Examples/CameraExample`, with GLUT and the
 OpenGL 1.2 fixed function pipeline. As in Java, the scene is only redrawn
 when the camera controller reports a change (or the window is resized /
-exposed).
+exposed). The command line has only `--help` and the window system options
+(`WindowSystemOptions`).
 */
 static Camera* camera = NULL;
 static CameraController* cameraController = NULL;
@@ -169,10 +172,21 @@ static void passiveMotionCallback(int x, int y)
 
 int main(int argc, char** argv)
 {
-    glutInit(&argc, argv);
+    WindowSystemOptions windowOptions(640, 480,
+        "VITRAL concept test - OpenGL1 Camera control example", FALSE);
+    CommandLineParser parser("CameraExample", "[options]");
+    parser.setDescription("Moves a camera through a corridor with the keyboard and the mouse "
+        "(CameraControllerAquynza).");
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
+    }
+
+    GlutSystem::initialize(argv[0], windowOptions);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);
-    glutInitWindowSize(640, 480);
-    glutCreateWindow("VITRAL concept test - OpenGL1 Camera control example");
+    GlutSystem::createWindow(windowOptions);
 
     if ( !OpenGL1Loader::load() ) {
         printf("Can not start OpenGL/GLUT.\n");

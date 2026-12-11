@@ -69,7 +69,7 @@ public:
 
     /**
     @param characteristicSize approximate size of the mesh (see
-    `characteristicSize(double*)`)
+    `characteristicSize(const double*)`)
     @param withTangentFrames TRUE to build the tangents and binormals
     */
     TriangleArrayBuilder(double characteristicSize, BOOLEAN withTangentFrames);
@@ -83,7 +83,7 @@ public:
     C++ port note: the box is deleted here, as `getMinMax` returns a new
     array.
     */
-    static double characteristicSize(double* minmax);
+    static double characteristicSize(const double* minmax);
 
     /**
     Adds one triangle; vertices are given counterclockwise seen from the side

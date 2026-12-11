@@ -75,6 +75,7 @@ add_executable(vitral_vga
     vga/Picture.cpp
     vga/Vga.cpp
     vga/VgaKeyboard.cpp
+    vga/VgaOptions.cpp
 )
 target_compile_definitions(vitral_vga PRIVATE "VGA_PALETTE_DIR=\"${VITRAL_VGA_PALETTE_DIR}\"")
 target_link_libraries(vitral_vga PRIVATE vitral_base vitral_vga_support)
@@ -87,6 +88,7 @@ add_executable(vitral_rasterizer
     vitralRasterizer/RasterizerPalette.cpp
     vitralRasterizer/View.cpp
     vitralRasterizer/VitralRasterizer.cpp
+    vitralRasterizer/VitralRasterizerOptions.cpp
 )
 target_link_libraries(vitral_rasterizer PRIVATE vitral_base vitral_vga_support)
 
@@ -100,6 +102,7 @@ add_executable(vitral_raytracer
     vitralRaytracer/SceneList.cpp
     vitralRaytracer/ScreenProgress.cpp
     vitralRaytracer/VitralRaytracer.cpp
+    vitralRaytracer/VitralRaytracerOptions.cpp
 )
 target_compile_definitions(vitral_raytracer PRIVATE
     "VITRAL_RAYTRACER_DEFAULT_SCENE=\"${VITRAL_RAYTRACER_DEFAULT_SCENE}\"")

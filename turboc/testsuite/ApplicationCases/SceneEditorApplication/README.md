@@ -48,8 +48,9 @@ read from `etc/` of the Vitral repository, `../../../../etc`):
 ./run.sh             # SCENE_EDITOR_VARIANT=xm_opengl1 (default) or xaw_opengl1
 ```
 
-The MCP automation service is always started, on TCP port 1234 (the former
-`-s` option is still accepted, but no longer needed). Its `scene.import` tool reads
+The launchers always start the MCP automation service
+(`--automation-service`, on TCP port 1234 unless `--automation-port N` says
+otherwise), as in the Java port. Its `scene.import` tool reads
 a file as File → Import does, without the dialog, and answers with the
 warnings or the error.
 Without POSIX threads (`VITRAL_WITHOUT_PTHREADS`, i.e. Debian 1.1) the
@@ -61,7 +62,7 @@ The last button of the command bar (**Tools → Tangible interface client**)
 opens the dialog to connect with a tangible interface websocket service (see
 `cpp/testsuite/Tools/TangibleInterfaceMarkersDetectorServer`); the poses of
 its `rayCube1` marker group move the ray gizmo, as in the Java port. The
-option `-tangibleServer <url>` changes the URL the dialog proposes (by
+option `--tangible-server URL` changes the URL the dialog proposes (by
 default `ws://127.0.0.1:8090/v1/values`), in every variant.
 
 The dialogs are built from the definitions shared by every port
@@ -69,6 +70,77 @@ The dialogs are built from the definitions shared by every port
 interface connection form and the scene selector (`h` key in the drawing
 area), whose tree selects lights and geometry objects (undoable), deletes
 them with the Delete key and hides or shows them from its context menu.
+
+## Command line options
+
+Both variants have the options of the Xt variants of the cpp port
+(`doc/commandLineOptions.md`; `--help` lists them):
+
+| Option | Meaning |
+|---|---|
+| `-h`, `--help` | Print the help and exit |
+| `--print-configuration` | Print the value of every option and exit |
+| `--gui-language NAME` | GUI definition of `etc/gui` (`english`, `spanish`...); `SCENE_EDITOR_GUI_LANGUAGE` gives the default |
+| `--gui-locale NAME` | C library locale of the GUI texts; `SCENE_EDITOR_GUI_LOCALE` gives the default |
+| `--tangible-server URL` | Tangible interface service the connection dialog proposes |
+| `--automation-service` | Start the MCP automation service |
+| `--automation-port N` | TCP port of the automation service (1234) |
+| `-display NAME`, `-geometry WxH+X+Y`, `-title TEXT`, `-iconic` | Window system options, with the meaning of the X Toolkit |
+| `-fn FONT` | Window system font |
+
+The window system options, and the other options of Xt (`-xrm`, `-bg`...),
+are handed to `XtOpenDisplay`; an argument that neither the editor nor Xt
+takes is an error. Command line errors exit with code 2.
+
+The help of the Athena variant (`xaw_opengl1`; the Motif one differs only in
+the default title):
+
+```text
+Usage: SceneEditorApplication [options]
+
+The VITRAL Scene Editor: creates, imports and edits scenes of solids, lights
+and cameras, and renders them in its viewports.
+
+Help options:
+  -h, --help
+      Print this help and exit.
+  --print-configuration
+      Print the value of every option, as a command line that gives the same
+      configuration, and exit.
+
+Scene Editor options:
+  --gui-language NAME
+      GUI definition of etc/gui to use (english, spanish...); the
+      SCENE_EDITOR_GUI_LANGUAGE environment variable gives the default.
+      Default: english.
+  --gui-locale NAME
+      C library locale of the GUI texts (by default C.UTF-8, or the locale of
+      the environment, when Xlib supports them as UTF-8 locales, else ISO
+      8859-1); the SCENE_EDITOR_GUI_LOCALE environment variable gives the
+      default.
+  --tangible-server URL
+      Websocket URL of the tangible interface service that the Tools > Tangible
+      interface client dialog proposes. Default: ws://127.0.0.1:8090/v1/values.
+  --automation-service
+      Start the MCP automation service (JSON-RPC over TCP).
+  --automation-port N
+      TCP port of the MCP automation service. Default: 1234.
+        Range: 1 to 65535.
+
+Window system options:
+  -display NAME
+      X display to connect to.
+  -geometry WxH+X+Y
+      Size and place of the window, in X11 syntax: WIDTHxHEIGHT+X+Y, any part
+      may be missing, and a negative offset counts from the right or bottom
+      edge of the screen.
+  -title TEXT
+      Title of the window. Default: VITRAL Scene Editor - Xaw GLX OpenGL 1.2.
+  -iconic
+      Start with the window minimized.
+  -fn FONT
+      Font of the window system for the texts of the window.
+```
 
 To configure and build every variant without running it:
 

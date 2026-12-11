@@ -33,15 +33,27 @@ POLYGON_TRIANGULATION_OBJECTS = \
     buildmk/PolygonTriangulation/src/model/PolygonTriangulationQuality.o \
     buildmk/PolygonTriangulation/src/model/RenderTransform.o \
     buildmk/PolygonTriangulation/src/options/CommandLineOptions.o \
-    buildmk/PolygonTriangulation/src/options/CommandLineParser.o \
+    buildmk/PolygonTriangulation/src/options/PolygonTriangulationOptions.o \
     buildmk/PolygonTriangulation/src/options/TriangulatorFactory.o \
     buildmk/PolygonTriangulation/src/render/PolygonRasterizer.o \
     buildmk/PolygonTriangulation/src/render/TriangleRasterizer.o \
     buildmk/PolygonTriangulation/src/render/TriangulationImageRenderer.o
 
+IMAGE_OBJECTS = \
+    buildmk/ImageOfflineExample/src/ImageOfflineExample.o \
+    buildmk/ImageOfflineExample/src/ImageOfflineOptions.o
+
+RASTERIZER_OBJECTS = \
+    buildmk/Rasterizer2DExample/src/Rasterizer2DExample.o \
+    buildmk/Rasterizer2DExample/src/Rasterizer2DOptions.o
+
+WIREFRAME_OBJECTS = \
+    buildmk/WireframeOfflineExample/src/WireframeOfflineExample.o \
+    buildmk/WireframeOfflineExample/src/WireframeOfflineOptions.o
+
 RAYTRACING_OBJECTS = \
     buildmk/RaytracingOfflineExample/src/RaytracerSimple.o \
-    buildmk/RaytracingOfflineExample/src/CommandOptionsProcessor.o \
+    buildmk/RaytracingOfflineExample/src/RaytracingOfflineOptions.o \
     buildmk/RaytracingOfflineExample/src/ImageExporter.o
 
 all: $(PROGRAMS)
@@ -53,9 +65,9 @@ AlgebraicExpressionExample/build/AlgebraicExpressionExample: \
 	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
 
 ImageOfflineExample/build/ImageOfflineExample: \
-    buildmk/ImageOfflineExample/src/ImageOfflineExample.o $(BASE_LIBRARY)
+    $(IMAGE_OBJECTS) $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(IMAGE_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 PolygonTriangulation/build/triangulatePolygon2D: \
     $(POLYGON_TRIANGULATION_OBJECTS) $(BASE_LIBRARY)
@@ -63,9 +75,9 @@ PolygonTriangulation/build/triangulatePolygon2D: \
 	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(POLYGON_TRIANGULATION_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 Rasterizer2DExample/build/Rasterizer2DExample: \
-    buildmk/Rasterizer2DExample/src/Rasterizer2DExample.o $(BASE_LIBRARY)
+    $(RASTERIZER_OBJECTS) $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(RASTERIZER_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 RaytracingOfflineExample/build/RaytracingOfflineExample: \
     $(RAYTRACING_OBJECTS) $(BASE_LIBRARY)
@@ -73,10 +85,9 @@ RaytracingOfflineExample/build/RaytracingOfflineExample: \
 	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(RAYTRACING_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 WireframeOfflineExample/build/WireframeOfflineExample: \
-    buildmk/WireframeOfflineExample/src/WireframeOfflineExample.o \
-    $(BASE_LIBRARY)
+    $(WIREFRAME_OBJECTS) $(BASE_LIBRARY)
 	@mkdir -p $(dir $@)
-	$(CXX) $(LEGACY_LDFLAGS) -o $@ $< $(LIBS) $(EXTRA_LIBS)
+	$(CXX) $(LEGACY_LDFLAGS) -o $@ $(WIREFRAME_OBJECTS) $(LIBS) $(EXTRA_LIBS)
 
 buildmk/%.o: %.cpp
 	@mkdir -p $(dir $@)

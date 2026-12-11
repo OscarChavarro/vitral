@@ -11,11 +11,7 @@ C++ counterpart of Java's `TriangleArrayBuilderTest`.
 TEST(TriangleArrayBuilderTest, given_boundingBox_when_characteristicSize_then_isItsLongestAbsoluteSide)
 {
     // Action and assert
-    // C++ port note: the box is deleted by the builder, as `getMinMax`
-    // returns a new array
-    double* bounds = new double[6];
-    bounds[0] = 4; bounds[1] = -2; bounds[2] = 5;
-    bounds[3] = -2; bounds[4] = 1; bounds[5] = 7;
+    double bounds[6] = { 4, -2, 5, -2, 1, 7 };
     // The macros evaluate their arguments more than once
     double withoutBox = TriangleArrayBuilder::characteristicSize(NULL);
     double withBox = TriangleArrayBuilder::characteristicSize(bounds);

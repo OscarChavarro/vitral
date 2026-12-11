@@ -11,7 +11,8 @@
 #include "io/TriangulationPrinter.h"
 #include "model/PolygonModel.h"
 #include "options/CommandLineOptions.h"
-#include "options/CommandLineParser.h"
+#include "options/PolygonTriangulationOptions.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "options/TriangulatorFactory.h"
 #include "render/TriangulationImageRenderer.h"
 
@@ -65,35 +66,25 @@ triangulatePolygon(const CommandLineOptions& options)
 int
 main(int argc, char* argv[])
 {
-    const CommandLineOptions* options = NULL;
+    PolygonTriangulationOptions commandLine;
+    CommandLineParser parser("triangulatePolygon2D", "[options] [INPUT.polygon]");
+    commandLine.configure(parser);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
+    }
+
+    const CommandLineOptions options = commandLine.toCommandLineOptions(result);
     try {
-        options = new CommandLineOptions(CommandLineParser::parse(argc, argv));
+        triangulatePolygon(options);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch (const Exception& exception) {
         Logger::reportMessageWithException("PolygonTriangulation", Logger::ERROR, "main",
-            "invalid command line argument", &exception);
-        CommandLineParser::printUsage();
-        return 1;
+            "PolygonTriangulation failed", &exception);
+        exitCode = 1;
     }
 #endif
-
-    int exitCode = 0;
-    if (options->shouldShowHelp()) {
-        CommandLineParser::printUsage();
-    }
-    else {
-        try {
-            triangulatePolygon(*options);
-        }
-#ifndef VSDK_WITHOUT_EXCEPTIONS
-        catch (const Exception& exception) {
-            Logger::reportMessageWithException("PolygonTriangulation", Logger::ERROR, "main",
-                "PolygonTriangulation failed", &exception);
-            exitCode = 1;
-        }
-#endif
-    }
-    delete options;
     return exitCode;
 }

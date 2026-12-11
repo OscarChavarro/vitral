@@ -11,7 +11,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 add_executable(RaytracingOfflineExample
     src/RaytracerSimple.cpp
-    src/CommandOptionsProcessor.cpp
+    src/RaytracingOfflineOptions.cpp
     src/ImageExporter.cpp
 )
 

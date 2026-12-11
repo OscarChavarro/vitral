@@ -41,8 +41,8 @@ echo -IC:\TURBOC\INCLUDE >> TC.RSP
 echo -I..\..\..\BASE\SRC;..\..\..\BASE\SRC\MAIN;SRC >> TC.RSP
 echo -I..\..\..\DOS\SRC\MAIN >> TC.RSP
 echo -I..\..\..\DOS\SRC\MAIN\V\KERNEL\286 >> TC.RSP
-echo -oBUILDTC\COMOPTPR.OBJ >> TC.RSP
-echo SRC\COMOPTPR.CPP >> TC.RSP
+echo -oBUILDTC\RAYOFOPT.OBJ >> TC.RSP
+echo SRC\RAYOFOPT.CPP >> TC.RSP
 tcc @TC.RSP >> TC.LOG
 if errorlevel 1 goto compiler_error
 
@@ -71,7 +71,7 @@ rem includes unused mesh dictionaries that exhaust TLINK's conventional RAM.
 rem The Appel fixture includes its real boolean/Euler/topology dependencies.
 rem PMSW286 is the executable entry point.  Do NOT add C0L.OBJ here: C0L is
 rem the DOS real-mode startup code and cannot run after the 80286 mode switch.
-echo ..\..\..\DOS\BUILDTC\PMSW286.OBJ+BUILDTC\RAYTSIMP.OBJ+BUILDTC\COMOPTPR.OBJ+BUILDTC\IMAGEXPO.OBJ+ > OBJ.RSP
+echo ..\..\..\DOS\BUILDTC\PMSW286.OBJ+BUILDTC\RAYTSIMP.OBJ+BUILDTC\RAYOFOPT.OBJ+BUILDTC\IMAGEXPO.OBJ+ > OBJ.RSP
 echo ..\..\..\BASE\BUILDTC\POBOSOFG.OBJ+ >> OBJ.RSP
 echo ..\..\..\BASE\BUILDTC\POBOSORE.OBJ+ >> OBJ.RSP
 echo ..\..\..\BASE\BUILDTC\POBOSOSC.OBJ+ >> OBJ.RSP

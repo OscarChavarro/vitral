@@ -2,7 +2,7 @@
 
 CommandLineOptions::CommandLineOptions(const String& inputName, const String& outputName,
     const String& directory, int width, int height,
-    const String& algorithm, double desiredEdgeLength, int desiredTriangleCount, BOOLEAN isHelpRequested)
+    const String& algorithm, double desiredEdgeLength, int desiredTriangleCount)
     : inputFileName(inputName)
     , outputFileName(outputName)
     , outputDirectory(directory)
@@ -11,7 +11,6 @@ CommandLineOptions::CommandLineOptions(const String& inputName, const String& ou
     , algorithmName(algorithm)
     , edgeLength(desiredEdgeLength)
     , triangleCount(desiredTriangleCount)
-    , showHelp(isHelpRequested)
 {
 }
 
@@ -67,10 +66,4 @@ int
 CommandLineOptions::getTriangleCount() const
 {
     return triangleCount;
-}
-
-BOOLEAN
-CommandLineOptions::shouldShowHelp() const
-{
-    return showHelp;
 }

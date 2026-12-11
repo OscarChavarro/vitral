@@ -1,4 +1,8 @@
 #!/bin/sh
+# Usage: ./run.sh [--offline] [--output FILE] [--fixture FIXTURE] [--[no-]wires]
+#                 [--[no-]surfaces] [--[no-]points] [--tessellation-mode MODE]
+#                 [-geometry WxH+X+Y] [-title TEXT] [-display NAME] [-iconic]
+# (./run.sh --help lists the options)
 set -e
 
 SCRIPT_DIR=`dirname "$0"`

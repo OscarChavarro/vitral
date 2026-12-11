@@ -6,8 +6,11 @@
 # systems without CMake (i.e. Debian 1.1), the Athena variant is built with
 # make by scripts/compileWithMake.sh instead (GL_DIR as there; the Motif
 # variant when Motif, i.e. LessTif, is installed).
+# The MCP automation service (--automation-service, TCP port 1234 unless
+# --automation-port says otherwise) is always started, as in the Java port.
 #
-# Usage: runVariant.sh <variant> [args...]   (xm_opengl1 or xaw_opengl1)
+# Usage: runVariant.sh <variant> [options...]   (xm_opengl1 or xaw_opengl1;
+#        ./runXmOpenGL1.sh --help lists the options)
 #        runVariant.sh --build-only <variant>
 set -e
 
@@ -22,6 +25,15 @@ if [ "$#" -lt 1 ]; then
 fi
 VARIANT="$1"
 shift
+WITH_AUTOMATION=1
+for argument in "$@"; do
+    if [ "$argument" = "--automation-service" ]; then
+        WITH_AUTOMATION=0
+    fi
+done
+if [ "$WITH_AUTOMATION" = 1 ]; then
+    set -- --automation-service "$@"
+fi
 
 APP_DIR=`dirname "$0"`
 APP_DIR=`cd "$APP_DIR" && pwd`

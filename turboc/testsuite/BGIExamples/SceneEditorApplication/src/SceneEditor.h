@@ -38,6 +38,9 @@ private:
 
     SceneEditor();
     int run(int argc, char *argv[]);
+    void probeModes();
+    void printModes() const;
+    static BOOLEAN isReadable(const char *path);
     BOOLEAN loadGui(const char *path);
     int initialMode() const;
     BOOLEAN show();

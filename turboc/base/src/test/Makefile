@@ -21,6 +21,7 @@ CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
 # Helpers shared by the test programs (as the test sources of the
 # vitral_base_tests target of cpp/base/CMakeLists.txt)
 HELPER_SOURCES = \
+    vsdk/toolkit/common/commandLineOptions/CommandLineSampleOptions.cpp \
     vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.cpp \
     vsdk/toolkit/environment/geometry/element/RayCrossingTestCollector.cpp \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonMeasurer.cpp \
@@ -66,6 +67,10 @@ TESTS = \
     java/util/TreeMapTest \
     java/util/TreeSetTest \
     java/util/concurrent/locks/ReentrantLockTest \
+    vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatterTest \
+    vsdk/toolkit/common/commandLineOptions/CommandLineParserTest \
+    vsdk/toolkit/gui/WindowGeometryTest \
+    vsdk/toolkit/gui/WindowSystemOptionsTest \
     vsdk/toolkit/common/color/toneMapping/ToneMapTest \
     vsdk/toolkit/common/dataStructures/CircularArrayListTest \
     vsdk/toolkit/common/dataStructures/KDTreeTest \

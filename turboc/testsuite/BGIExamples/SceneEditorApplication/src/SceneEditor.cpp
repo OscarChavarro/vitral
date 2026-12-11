@@ -3,11 +3,15 @@
 #include <string.h>
 
 #include "java/lang/String.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/common/commandLineOptions/StringOption.h"
 #include "vsdk/toolkit/gui/framebuffer/FramebufferEvent.h"
 #include "vsdk/toolkit/gui/framebuffer/FramebufferMenuReader.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 #include "SceneEditor.h"
+#include "SceneEditorOptions.h"
 
 // The folder of the GUI definitions: etc/gui of the repository, from the folder of this example.
 #ifndef SCENE_EDITOR_GUI_DIR
@@ -22,7 +26,34 @@ unsigned _stklen = 32768U;
 
 static const int SUPPORTED_DEPTHS[] = {1, 4, 8, 16, 24};
 static const char *const PREFERRED_MODES[] = {"G640x480x256", "G800x600x256", "G640x480x16", "G1024x768x256"};
-static const char *const DEFAULT_LANGUAGE = "english";
+
+// The options of this program besides the shared ones of SceneEditorOptions: no window system, a graphics mode.
+// turboc port note: a class of this file only, as Turbo C++ 3.0 has no anonymous namespace.
+class SceneEditorVideoOptions : public CommandLineOptionGroup {
+private:
+    StringOption videoMode;
+
+public:
+    SceneEditorVideoOptions()
+        : CommandLineOptionGroup("video", "Video options"),
+          videoMode("video-mode", "NAME", "BGI graphics mode with 1, 4, 8, 16 or 24 bits per pixel (as "
+                    "G640x480x256); --help lists the modes of this display. By default the editor chooses one, "
+                    "preferring 256 colors.",
+                    NULL)
+    {
+        addOption(videoMode);
+    }
+
+    BOOLEAN isVideoModeGiven() const
+    {
+        return videoMode.isGiven();
+    }
+
+    const String &getVideoMode() const
+    {
+        return videoMode.getValue();
+    }
+};
 
 SceneEditor::SceneEditor()
     : modes(NULL), workX(0), workY(0), workWidth(0), workHeight(0)
@@ -209,36 +240,73 @@ SceneEditor::step(int direction)
     }
 }
 
-int
-SceneEditor::run(int argc, char *argv[])
+void
+SceneEditor::probeModes()
 {
-    const char *language = DEFAULT_LANGUAGE;
-    int mode = -1;
     printf("sceneEditor: probing the graphics modes...\n");
     modes.probe();
     modes.keepDepths(SUPPORTED_DEPTHS, (int)(sizeof(SUPPORTED_DEPTHS) / sizeof(SUPPORTED_DEPTHS[0])));
-    int i;
-    for ( i = 1; i < argc; i++ ) {
-        int asked = BgiModes::lookup(argv[i]);
-        if ( asked >= 0 && modes.indexOf(asked) >= 0 ) {
-            mode = asked;
+}
+
+void
+SceneEditor::printModes() const
+{
+    printf("Graphics modes with 1, 4, 8, 16 or 24 bits per pixel (--video-mode):\n");
+    modes.print("Modes");
+}
+
+BOOLEAN
+SceneEditor::isReadable(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    if ( !file ) {
+        return FALSE;
+    }
+    fclose(file);
+    return TRUE;
+}
+
+int
+SceneEditor::run(int argc, char *argv[])
+{
+    SceneEditorOptions options;
+    SceneEditorVideoOptions videoOptions;
+    CommandLineParser parser("sceneEditor", "[options]");
+    options.configure(parser);
+    parser.addGroup(videoOptions);
+    const CommandLineParseResult parsed = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, parsed, &exitCode) ) {
+        if ( parsed.getStatus() == CommandLineParseResult::HELP_REQUESTED ) {
+            printf("\n");
+            probeModes();
+            printModes();
         }
-        else if ( asked >= 0 || strcmp(argv[i], "-h") == 0 ) {
-            printf("usage: sceneEditor [english | spanish | FILE.json] [MODE]\n");
-            printf("MODE: one of the graphics modes with 1, 4, 8, 16 or 24 bits per pixel:\n");
-            modes.print("Modes");
-            return 1;
-        }
-        else {
-            language = argv[i];
+        return exitCode;
+    }
+    int mode = -1;
+    probeModes();
+    if ( videoOptions.isVideoModeGiven() ) {
+        mode = BgiModes::lookup(videoOptions.getVideoMode().c_str());
+        if ( mode < 0 || modes.indexOf(mode) < 0 ) {
+            printf("sceneEditor: error: option '--video-mode': %s is not a graphics mode of this display\n",
+                   videoOptions.getVideoMode().c_str());
+            printModes();
+            return CommandLineParser::EXIT_CODE_USAGE_ERROR;
         }
     }
+    const char *language = options.getGuiLanguage().c_str();
     if ( strchr(language, '/') || strchr(language, '\\') || strstr(language, ".json") ||
          strstr(language, ".JSO") ) {
         snprintf(guiPath, STATUS_LENGTH, "%s", language);
     }
     else {
         snprintf(guiPath, STATUS_LENGTH, "%s/%s.json", SCENE_EDITOR_GUI_DIR, language);
+    }
+    if ( !isReadable(guiPath) ) {
+        printf("sceneEditor: error: option '--gui-language': unknown GUI language %s (see %s)\n", language,
+               SCENE_EDITOR_GUI_DIR);
+        return CommandLineParser::EXIT_CODE_USAGE_ERROR;
     }
     if ( !loadGui(guiPath) ) {
         return 1;

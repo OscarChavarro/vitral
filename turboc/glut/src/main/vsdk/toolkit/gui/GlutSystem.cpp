@@ -16,6 +16,39 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #endif
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
+
+void GlutSystem::initialize(const char *programName, const WindowSystemOptions &options)
+{
+    char *arguments[5];
+    int count = 0;
+    arguments[count++] = (char *)programName;
+    if (options.isDisplayGiven()) {
+        arguments[count++] = (char *)"-display";
+        arguments[count++] = (char *)options.getDisplayName().c_str();
+    }
+    if (options.isIconic()) {
+        arguments[count++] = (char *)"-iconic";
+    }
+    arguments[count] = NULL;
+    glutInit(&count, arguments);
+
+    const int width = options.getWindowWidth();
+    const int height = options.getWindowHeight();
+    glutInitWindowSize(width, height);
+    const WindowGeometry &geometry = options.getGeometry();
+    if (geometry.isPositionGiven()) {
+        const int screenWidth = glutGet(GLUT_SCREEN_WIDTH);
+        const int screenHeight = glutGet(GLUT_SCREEN_HEIGHT);
+        glutInitWindowPosition(geometry.resolveX(screenWidth, width, 0),
+                               geometry.resolveY(screenHeight, height, 0));
+    }
+}
+
+int GlutSystem::createWindow(const WindowSystemOptions &options)
+{
+    return glutCreateWindow(options.getTitle().c_str());
+}
 
 KeyEvent GlutSystem::glut2vsdkKeyEvent(unsigned char glutKey, int modifiers)
 {

@@ -14,6 +14,7 @@
 #else
 #include <GL/glut.h>
 #endif
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/Image.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
@@ -22,6 +23,7 @@
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/gui/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/GlutSystem.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1CameraRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MatrixRenderer.h"
@@ -63,19 +65,20 @@ public:
         cleanup();
     }
 
-    BOOLEAN init(int* argc, char** argv) {
-        glutInit(argc, argv);
+    BOOLEAN init(const char* programName, const WindowSystemOptions& windowOptions) {
+        GlutSystem::initialize(programName, windowOptions);
         glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);
-        // At most the screen, leaving room for the window manager
-        // decorations (i.e. on 800x600 displays)
-        int width = WINDOW_WIDTH;
-        int height = WINDOW_HEIGHT;
+        // The default size is at most the screen, leaving room for the
+        // window manager decorations (i.e. on 800x600 displays); a size
+        // given with -geometry is kept
+        int width = windowOptions.getWindowWidth();
+        int height = windowOptions.getWindowHeight();
         int screenWidth = glutGet(GLUT_SCREEN_WIDTH);
         int screenHeight = glutGet(GLUT_SCREEN_HEIGHT);
-        if (screenWidth > 0 && width > screenWidth - 32) width = screenWidth - 32;
-        if (screenHeight > 0 && height > screenHeight - 64) height = screenHeight - 64;
+        if (!windowOptions.getGeometry().isWidthGiven() && screenWidth > 0 && width > screenWidth - 32) width = screenWidth - 32;
+        if (!windowOptions.getGeometry().isHeightGiven() && screenHeight > 0 && height > screenHeight - 64) height = screenHeight - 64;
         glutInitWindowSize(width, height);
-        glutCreateWindow("VITRAL concept test - OpenGL1 Image use example");
+        GlutSystem::createWindow(windowOptions);
 
         if (!OpenGL1Loader::load()) {
             return FALSE;
@@ -477,9 +480,21 @@ static void passiveMotionCallback(int x, int y) {
 }
 
 int main(int argc, char** argv) {
+    WindowSystemOptions windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT,
+        "VITRAL concept test - OpenGL1 Image use example", FALSE);
+    CommandLineParser parser("ImageExample", "[options]");
+    parser.setDescription("Draws the images etc/images/render.jpg and etc/textures/earth.dds in a corridor and "
+        "over it, with a camera moved by the keyboard and the mouse (CameraControllerAquynza).");
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
+    }
+
     app = new ImageExampleApp();
 
-    if (!app->init(&argc, argv)) {
+    if (!app->init(argv[0], windowOptions)) {
         fprintf(stderr, "Failed to initialize application\n");
         return 1;
     }

@@ -11,6 +11,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 add_executable(WireframeOfflineExample
     src/WireframeOfflineExample.cpp
+    src/WireframeOfflineOptions.cpp
 )
 
 target_link_libraries(WireframeOfflineExample ${VITRAL_OFFLINE_EXAMPLES_LIBRARIES})

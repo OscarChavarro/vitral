@@ -34,6 +34,7 @@ CAMERAEXAMPLE_OBJECTS = \
 
 DOOMEXAMPLE_OBJECTS = \
     buildmk/DoomExample/src/DoomExample.o \
+    buildmk/DoomExample/src/options/DoomExampleOptions.o \
     buildmk/DoomExample/src/viewer/DoomMapScene.o \
     buildmk/DoomExample/src/viewer/DoomMapViewer.o \
     buildmk/DoomExample/src/viewer/PlayerArrow.o
@@ -46,6 +47,8 @@ MD2EXAMPLE_OBJECTS = \
     buildmk/MD2Example/src/gui/KeyboardInteractionTechniques.o \
     buildmk/MD2Example/src/io/NdjsonFilePersistenceEventSink.o \
     buildmk/MD2Example/src/model/DebuggerModel.o \
+    buildmk/MD2Example/src/options/Md2ExampleOptions.o \
+    buildmk/MD2Example/src/options/TextPairOption.o \
     buildmk/MD2Example/src/render/OpenGL1DebuggerHudRenderer.o \
     buildmk/MD2Example/src/render/OpenGL1DebuggerRenderer.o \
     buildmk/MD2Example/src/render/OpenGL1Md2ViewerSelectionRenderer.o \
@@ -58,13 +61,13 @@ MESHEXAMPLE_OBJECTS = \
     buildmk/MeshExample/src/gui/MeshMouseInteractionTechniques.o \
     buildmk/MeshExample/src/gui/TangibleInterfaceInteractionTechniques.o \
     buildmk/MeshExample/src/model/MeshModel.o \
-    buildmk/MeshExample/src/options/CommandLineOptions.o \
+    buildmk/MeshExample/src/options/MeshExampleOptions.o \
     buildmk/MeshExample/src/render/OpenGL1DebuggerRenderer.o
 
 POLYGONCLIPPINGEXAMPLE_OBJECTS = \
     buildmk/PolygonClippingExample/src/PolygonClippingExample.o \
     buildmk/PolygonClippingExample/src/model/PolygonClippingFixtures.o \
-    buildmk/PolygonClippingExample/src/options/CommandLineOptions.o \
+    buildmk/PolygonClippingExample/src/options/PolygonClippingExampleOptions.o \
     buildmk/PolygonClippingExample/src/render/PolygonClippingHudRenderer.o \
     buildmk/PolygonClippingExample/src/render/PolygonTriangularRenderer.o
 

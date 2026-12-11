@@ -12,7 +12,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_executable(PolygonClippingExample
     src/PolygonClippingExample.cpp
     src/model/PolygonClippingFixtures.cpp
-    src/options/CommandLineOptions.cpp
+    src/options/PolygonClippingExampleOptions.cpp
     src/render/PolygonClippingHudRenderer.cpp
     src/render/PolygonTriangularRenderer.cpp
 )

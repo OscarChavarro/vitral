@@ -30,14 +30,13 @@ TriangleArrayBuilder::TriangleArrayBuilder(double inCharacteristicSize,
 {
 }
 
-double TriangleArrayBuilder::characteristicSize(double* minmax)
+double TriangleArrayBuilder::characteristicSize(const double* minmax)
 {
     double size = 1.0;
     if ( minmax != NULL ) {
         size = Math::max(Math::abs(minmax[3] - minmax[0]),
             Math::max(Math::abs(minmax[4] - minmax[1]),
                       Math::abs(minmax[5] - minmax[2])));
-        delete[] minmax;
     }
     return size;
 }

@@ -17,6 +17,29 @@ SOURCES = \
     src/main/vsdk/toolkit/common/VSDK.cpp \
     src/main/vsdk/toolkit/common/Cpp98Support.cpp \
     src/main/vsdk/toolkit/common/SystemProperties.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineDiagnostics.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/FlagOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/IntegerOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/LongOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/DoubleOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/StringOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/FileOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/ChoiceOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/ChoiceListOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/Vector2DdOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/Vector3DdOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/ColorRgbOption.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineStandardOptions.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineParser.cpp \
+    src/main/vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.cpp \
+    src/main/vsdk/toolkit/gui/WindowGeometry.cpp \
+    src/main/vsdk/toolkit/gui/WindowGeometryOption.cpp \
+    src/main/vsdk/toolkit/gui/WindowSystemOptions.cpp \
     src/main/vsdk/toolkit/common/Entity.cpp \
     src/main/vsdk/toolkit/common/EntityControlAccessor.cpp \
     src/main/vsdk/toolkit/gui/editor/ControlSpecification.cpp \

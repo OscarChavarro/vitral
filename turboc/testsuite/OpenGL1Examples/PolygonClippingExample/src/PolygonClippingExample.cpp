@@ -36,7 +36,9 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1Polygon2DRenderer.h"
 #include "model/PolygonClippingFixtures.h"
 #include "model/PolygonSurfaceTessellationMode.h"
-#include "options/CommandLineOptions.h"
+#include "options/PolygonClippingExampleOptions.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "render/PolygonClippingHudRenderer.h"
 #include "render/PolygonTriangularRenderer.h"
 
@@ -468,29 +470,40 @@ static void reshapeCb(int width, int height)
     glutPostRedisplay();
 }
 
-static void applyOptions(App& app, const CommandLineOptions& options)
+static void applyOptions(App& app, const PolygonClippingExampleOptions& options)
 {
-    if (options.hasFixtureIndex) app.testIndex = options.fixtureIndex;
-    if (options.hasWires) app.quality.setWires(options.wires);
-    if (options.hasSurfaces) app.quality.setSurfaces(options.surfaces);
-    if (options.hasPoints) app.quality.setPoints(options.points);
-    if (options.hasTessellationMode) app.tessellationMode = options.tessellationMode;
+    if (options.isFixtureGiven()) app.testIndex = options.getFixtureIndex();
+    if (options.isWiresGiven()) app.quality.setWires(options.getWires());
+    if (options.isSurfacesGiven()) app.quality.setSurfaces(options.getSurfaces());
+    if (options.isPointsGiven()) app.quality.setPoints(options.getPoints());
+    if (options.isTessellationModeGiven()) app.tessellationMode = options.getTessellationMode();
 }
 
-static BOOLEAN initGlut(int* argc, char** argv, int width, int height, BOOLEAN shrinkToScreen)
+/**
+Opens the window with the window system options; offline (GLUT has no
+hidden windows) it is a normal window of the size of the image
+*/
+static BOOLEAN initGlut(const char* programName, const WindowSystemOptions& windowOptions,
+    int offlineWidth, int offlineHeight, BOOLEAN offline)
 {
-    glutInit(argc, argv);
+    GlutSystem::initialize(programName, windowOptions);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);
-    if (shrinkToScreen) {
-        // At most the screen, leaving room for the window manager
-        // decorations (i.e. on 800x600 displays)
+    if (offline) {
+        glutInitWindowSize(offlineWidth, offlineHeight);
+    }
+    else {
+        // The default size is at most the screen, leaving room for the
+        // window manager decorations (i.e. on 800x600 displays); a size
+        // given with -geometry is kept
+        int width = windowOptions.getWindowWidth();
+        int height = windowOptions.getWindowHeight();
         int screenWidth = glutGet(GLUT_SCREEN_WIDTH);
         int screenHeight = glutGet(GLUT_SCREEN_HEIGHT);
-        if (screenWidth > 0 && width > screenWidth - 32) width = screenWidth - 32;
-        if (screenHeight > 0 && height > screenHeight - 64) height = screenHeight - 64;
+        if (!windowOptions.getGeometry().isWidthGiven() && screenWidth > 0 && width > screenWidth - 32) width = screenWidth - 32;
+        if (!windowOptions.getGeometry().isHeightGiven() && screenHeight > 0 && height > screenHeight - 64) height = screenHeight - 64;
+        glutInitWindowSize(width, height);
     }
-    glutInitWindowSize(width, height);
-    glutCreateWindow("PolygonClippingExample");
+    GlutSystem::createWindow(windowOptions);
     return OpenGL1Loader::load();
 }
 
@@ -546,10 +559,12 @@ static void drawHud(App& app)
 
 static const int OFFLINE_WIDTH = 1280;
 static const int OFFLINE_HEIGHT = 800;
+/// The command line, for the offline display callback
+static const PolygonClippingExampleOptions* commandLineOptions = NULL;
 
 /**
-Draws the scene once in the back buffer, exports it to output.png and ends:
-GLUT has no hidden windows, so a normal one gives the context.
+Draws the scene once in the back buffer, exports it to the --output file
+and ends: GLUT has no hidden windows, so a normal one gives the context.
 */
 static void offlineDisplayCb()
 {
@@ -581,12 +596,13 @@ static void offlineDisplayCb()
 
     releaseGlResources(*app);
 
-    BOOLEAN ok = ImagePersistence::exportPNG(File("output.png"), &image);
+    const String& outputFile = commandLineOptions->getOutputFile();
+    BOOLEAN ok = ImagePersistence::exportPNG(File(outputFile), &image);
     if (!ok) {
-        fprintf(stderr, "[PolygonClippingExample] Failed to write output.png\n");
+        fprintf(stderr, "[PolygonClippingExample] Failed to write %s\n", outputFile.c_str());
         exit(1);
     }
-    printf("[PolygonClippingExample] Exported output.png\n");
+    printf("[PolygonClippingExample] Exported %s\n", outputFile.c_str());
     exit(0);
 }
 
@@ -599,14 +615,20 @@ static void displayCb()
 
 int main(int argc, char** argv)
 {
-    CommandLineOptions options;
-    if (!CommandLineOptions::parse(argc, argv, options)) {
-        return 1;
+    PolygonClippingExampleOptions options;
+    WindowSystemOptions windowOptions(1100, 900, "PolygonClippingExample", FALSE);
+    CommandLineParser parser("PolygonClippingExample", "[options]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    CommandLineParseResult result = parser.parse(argc, argv);
+    options.resolveFixture(result);
+    int exitCode = 0;
+    if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
+        return exitCode;
     }
+    commandLineOptions = &options;
 
-    int width = options.offlineMode ? OFFLINE_WIDTH : 1100;
-    int height = options.offlineMode ? OFFLINE_HEIGHT : 900;
-    if (!initGlut(&argc, argv, width, height, !options.offlineMode)) {
+    if (!initGlut(argv[0], windowOptions, OFFLINE_WIDTH, OFFLINE_HEIGHT, options.isOffline())) {
         fprintf(stderr, "[PolygonClippingExample] Could not create OpenGL context\n");
         return 1;
     }
@@ -616,7 +638,7 @@ int main(int argc, char** argv)
     rebuildScene(app);
     focusCameraOnCurrentScene(app);
 
-    if (options.offlineMode) {
+    if (options.isOffline()) {
         glutDisplayFunc(offlineDisplayCb);
     }
     else {

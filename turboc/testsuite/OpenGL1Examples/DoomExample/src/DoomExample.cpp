@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
@@ -12,25 +11,32 @@
 #endif
 
 #include "java/lang/String.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/gui/GlutSystem.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
+#include "options/DoomExampleOptions.h"
 #include "viewer/DoomMapViewer.h"
 
 /*
 A window that shows the maps of a WAD file with `DoomMapViewer`:
 
-    DoomExample [file.wad] [--map name] [--sky flat] [--sky-texture name]
+    DoomExample [--map NAME] [--sky FLAT] [--sky-texture NAME] [-geometry WxH+X+Y]
+                [-title TEXT] [-display NAME] [-iconic] [FILE.wad]
 
-- `file.wad`: the WAD file; without it, `etc/wad/doom.wad`. VITRAL has no
+(`--help` lists the options, `DoomExampleOptions`; the window takes the
+window system options, `WindowSystemOptions`.)
+
+- `FILE.wad`: the WAD file; without it, `etc/wad/doom.wad`. VITRAL has no
   WAD files: copy yours to `etc/wad` (doom.wad, or freedoom1.wad of Freedoom,
   https://freedoom.github.io/).
-- `--map name`: the first map to show (E1M1, MAP01); without it, the first
+- `--map NAME`: the first map to show (E1M1, MAP01); without it, the first
   map of the file.
-- `--sky flat`: the flat of the ceilings of the sky, which are not drawn;
+- `--sky FLAT`: the flat of the ceilings of the sky, which are not drawn;
   F_SKY1 without it (Hexen: F_SKY, Strife: F_SKY001).
-- `--sky-texture name`: the sky texture of every map; without it, the one
+- `--sky-texture NAME`: the sky texture of every map; without it, the one
   of the Doom engine for each map (Strife: SKYMNT02).
 
 The player walks on the map, without a game: no weapon, no doors that open,
@@ -49,57 +55,10 @@ read (`DoomMapViewer::getProblem`); the frames of the walk come from a GLUT
 timer, 70 times per second, instead of the wait with a timeout of GLFW.
 */
 
-#define DEFAULT_WAD "../../../../etc/wad/doom.wad"
-
 static const int WINDOW_WIDTH = 960;
 static const int WINDOW_HEIGHT = 600;
 /// The frames per second while the camera moves: twice the tics of the engine
 static const int FRAME_MILLISECONDS = 1000 / 70;
-
-/**
-The command line, parsed
-*/
-class Options {
-public:
-    String wadPath;
-    String mapName;
-    String skyFlat;
-    String skyTexture;
-    BOOLEAN valid;
-
-    Options(): wadPath(DEFAULT_WAD), mapName(), skyFlat("F_SKY1"), skyTexture(), valid(TRUE)
-    {
-    }
-};
-
-static Options
-parse(int argc, char **argv)
-{
-    Options options;
-    int i;
-
-    for ( i = 1; i < argc; i++ ) {
-        if ( strcmp(argv[i], "--map") == 0 && i + 1 < argc ) {
-            i++;
-            options.mapName = argv[i];
-        }
-        else if ( strcmp(argv[i], "--sky") == 0 && i + 1 < argc ) {
-            i++;
-            options.skyFlat = argv[i];
-        }
-        else if ( strcmp(argv[i], "--sky-texture") == 0 && i + 1 < argc ) {
-            i++;
-            options.skyTexture = argv[i];
-        }
-        else if ( strncmp(argv[i], "--", 2) == 0 ) {
-            options.valid = FALSE;
-        }
-        else {
-            options.wadPath = argv[i];
-        }
-    }
-    return options;
-}
 
 static void
 reportError(const String &message)
@@ -113,13 +72,26 @@ The GLUT window, which forwards its events to the viewer
 class DoomExampleApp {
 private:
     DoomMapViewer *viewer;
+    BOOLEAN titleFollowsViewer;
 
     DoomExampleApp(const DoomExampleApp &other);
     DoomExampleApp &operator=(const DoomExampleApp &other);
 
 public:
-    DoomExampleApp(): viewer(NULL)
+    /**
+    @param inTitleFollowsViewer whether the title of the window is the one of
+    the viewer (the map shown), FALSE when `-title` gives it
+    */
+    explicit DoomExampleApp(BOOLEAN inTitleFollowsViewer):
+        viewer(NULL), titleFollowsViewer(inTitleFollowsViewer)
     {
+    }
+
+    void updateTitle()
+    {
+        if ( titleFollowsViewer ) {
+            glutSetWindowTitle(viewer->getTitle().c_str());
+        }
     }
 
     ~DoomExampleApp()
@@ -127,14 +99,14 @@ public:
         delete viewer;
     }
 
-    BOOLEAN start(const Options &options)
+    BOOLEAN start(const DoomExampleOptions &options)
     {
         if ( !OpenGL1Loader::load() ) {
             reportError("Failed to load OpenGL 1");
             return FALSE;
         }
-        viewer = new DoomMapViewer(options.wadPath, options.mapName, options.skyFlat,
-                                   options.skyTexture);
+        viewer = new DoomMapViewer(options.getWadFile(), options.getMapName(), options.getSkyFlat(),
+                                   options.getSkyTexture());
         if ( viewer == NULL ) {
             return FALSE;
         }
@@ -146,7 +118,7 @@ public:
             reportError(message);
             return FALSE;
         }
-        glutSetWindowTitle(viewer->getTitle().c_str());
+        updateTitle();
         return TRUE;
     }
 
@@ -184,7 +156,7 @@ public:
             message += viewer->getProblem();
             reportError(message);
         }
-        glutSetWindowTitle(viewer->getTitle().c_str());
+        updateTitle();
         glutPostRedisplay();
     }
 
@@ -309,20 +281,23 @@ passiveMotionCallback(int x, int y)
 int
 main(int argc, char **argv)
 {
-    Options options;
-
-    // GLUT takes its own arguments (as -display) out of the list first
-    glutInit(&argc, argv);
-    options = parse(argc, argv);
-    if ( !options.valid ) {
-        reportError("Usage: DoomExample [file.wad] [--map name] [--sky flat] [--sky-texture name]");
-        return 2;
+    DoomExampleOptions options;
+    WindowSystemOptions windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT, "DoomExample", FALSE);
+    CommandLineParser parser("DoomExample", "[options] [FILE.wad]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
     }
-    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);
-    glutInitWindowSize(WINDOW_WIDTH, WINDOW_HEIGHT);
-    glutCreateWindow("DoomExample");
+    options.takeOperands(result);
 
-    app = new DoomExampleApp();
+    GlutSystem::initialize(argv[0], windowOptions);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);
+    GlutSystem::createWindow(windowOptions);
+
+    app = new DoomExampleApp(!windowOptions.isTitleGiven());
     if ( !app->start(options) ) {
         delete app;
         return 1;

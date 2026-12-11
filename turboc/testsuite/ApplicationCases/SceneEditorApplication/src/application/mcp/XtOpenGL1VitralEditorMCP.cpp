@@ -245,8 +245,8 @@ public:
 };
 
 XtOpenGL1VitralEditorMCP::XtOpenGL1VitralEditorMCP(
-    XtOpenGL1SceneEditorApplication* parent)
-    : parent(parent), tcpPort(1234), networkThread(this)
+    XtOpenGL1SceneEditorApplication* parent, int tcpPort)
+    : parent(parent), tcpPort(tcpPort), networkThread(this)
 {
     printf("Waiting for MCP connections on TCP port %d\n", tcpPort);
     fflush(stdout);
@@ -263,8 +263,8 @@ XtOpenGL1VitralEditorMCP::XtOpenGL1VitralEditorMCP(
 #else
 
 XtOpenGL1VitralEditorMCP::XtOpenGL1VitralEditorMCP(
-    XtOpenGL1SceneEditorApplication* parent)
-    : parent(parent), tcpPort(1234), networkThread(this)
+    XtOpenGL1SceneEditorApplication* parent, int tcpPort)
+    : parent(parent), tcpPort(tcpPort), networkThread(this)
 {
     networkThread.setName("XtOpenGL1VitralEditorMCP");
     networkThread.start();

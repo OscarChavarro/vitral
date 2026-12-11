@@ -7,7 +7,6 @@
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2RayGizmoMapper.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
 
-static const char* DEFAULT_TANGIBLE_SERVICE_URL = "ws://127.0.0.1:8090/v1/values";
 static const char* RAY_CUBE_TANGIBLE_ELEMENT_ID = "rayCube1";
 
 static String trim(const String& text)
@@ -25,13 +24,14 @@ static String trim(const String& text)
 }
 
 TangibleInterfaceConnection::TangibleInterfaceConnection(
-    Runnable* eventArrived)
-    : serviceUrl(DEFAULT_TANGIBLE_SERVICE_URL),
+    Runnable* eventArrived, const String& serviceUrl)
+    : serviceUrl(),
       client(NULL),
       eventArrived(eventArrived),
       hasPendingEvent(FALSE)
 {
     pthread_mutex_init(&pendingMutex, NULL);
+    setServiceUrl(serviceUrl);
 }
 
 TangibleInterfaceConnection::~TangibleInterfaceConnection()
@@ -39,15 +39,6 @@ TangibleInterfaceConnection::~TangibleInterfaceConnection()
     delete client;
     client = NULL;
     pthread_mutex_destroy(&pendingMutex);
-}
-
-void TangibleInterfaceConnection::processArguments(int argc, char** argv)
-{
-    for ( int i = 1; i < argc; i++ ) {
-        if ( strcmp(argv[i], "-tangibleServer") == 0 && i + 1 < argc ) {
-            setServiceUrl(argv[++i]);
-        }
-    }
 }
 
 const String& TangibleInterfaceConnection::getServiceUrl() const

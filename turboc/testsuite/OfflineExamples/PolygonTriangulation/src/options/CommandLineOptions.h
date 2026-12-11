@@ -8,7 +8,7 @@
 class Polygon2D;
 
 /**
-Immutable options chosen by the user. `CommandLineParser` creates them.
+Immutable options chosen by the user. `PolygonTriangulationOptions` creates them.
 */
 class CommandLineOptions {
   private:
@@ -20,12 +20,11 @@ class CommandLineOptions {
     const String algorithmName;
     const double edgeLength;
     const int triangleCount;
-    const BOOLEAN showHelp;
 
   public:
     CommandLineOptions(const String& inputName, const String& outputName,
         const String& directory, int width, int height,
-        const String& algorithm, double desiredEdgeLength, int desiredTriangleCount, BOOLEAN isHelpRequested);
+        const String& algorithm, double desiredEdgeLength, int desiredTriangleCount);
 
     PolygonModel toPolygonModel(const Polygon2D& polygon2D) const;
 
@@ -46,8 +45,6 @@ class CommandLineOptions {
     /// Zero to use the triangle count.
     double getEdgeLength() const;
     int getTriangleCount() const;
-
-    BOOLEAN shouldShowHelp() const;
 };
 
 #endif

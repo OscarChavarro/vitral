@@ -13,11 +13,13 @@
 
 #include "java/util/ArrayList.txx"
 #include "java/lang/String.h"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/gui/GlutLabelImageProvider.h"
 #include "vsdk/toolkit/gui/GlutSystem.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommand.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.h"
@@ -25,105 +27,38 @@
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "io/NdjsonFilePersistenceEventSink.h"
+#include "options/Md2ExampleOptions.h"
 #include "viewer/Md2AssetViewer.h"
 
 /*
 A window that shows a Quake II MD2 model with `Md2AssetViewer`, and connects
 it to external tools (`doc/modularVisualizerPluginsPlan.md`):
 
-    Md2MeshExample [model.md2] [--events file] [--commands file]
-                   [--select elementName type]
+    Md2MeshExample [--events FILE] [--commands FILE] [--select NAME TYPE]
+                   [-geometry WxH+X+Y] [-title TEXT] [-display NAME] [-iconic]
+                   [MODEL.md2]
 
-- `--events file`: reads the model through a `MonitoredPersistenceElement`
+(`--help` lists the options, `Md2ExampleOptions`; the window takes the
+window system options, `WindowSystemOptions`.)
+
+- `--events FILE`: reads the model through a `MonitoredPersistenceElement`
   and writes its events as NDJSON to the file
   (`doc/persistenceEventFormat.md`).
-- `--commands file`: polls the file for `GuiViewerCommand` lines.
-- `--select elementName type`: applies one command at start.
+- `--commands FILE`: polls the file for `GuiViewerCommand` lines.
+- `--select NAME TYPE`: applies one command at start.
 
 Without a model, it shows `etc/md2/samourai.md2`. Escape ends it.
 
 C++ port of Java's `Md2MeshExample` (jogl4 MD2Example), with GLUT. C++ port
-note: the Turbo C++ port has no `--connect host:port` (no socket transport
+note: the Turbo C++ port has no `--connect HOST:PORT` (no socket transport
 in its base library); the commands are polled at each frame, 24 times per
 second, which also advances the animation.
 */
-
-#define DEFAULT_MODEL "../../../../etc/md2/samourai.md2"
 
 static const int WINDOW_WIDTH = 640;
 static const int WINDOW_HEIGHT = 480;
 /// 24 frames per second, as Java's `AnimationEventGenerator`
 static const int FRAME_MILLISECONDS = 1000 / 24;
-
-/** The command line, parsed */
-class Options {
-public:
-    const char *modelPath;
-    const char *eventsPath;
-    const char *commandsPath;
-    const char *selectElementName;
-    const char *selectType;
-
-    Options():
-        modelPath(DEFAULT_MODEL), eventsPath(NULL), commandsPath(NULL),
-        selectElementName(NULL), selectType(NULL)
-    {
-    }
-};
-
-static void
-usage(const char *problem, const char *argument)
-{
-    fprintf(stderr, "Md2MeshExample: %s%s\n", problem, argument != NULL ? argument : "");
-    fprintf(stderr, "Usage: Md2MeshExample [model.md2] [--events file] "
-            "[--commands file] [--select elementName type]\n");
-    exit(1);
-}
-
-static const char *
-value(int argc, char **argv, int i, const char *option)
-{
-    if ( i >= argc ) {
-        usage(option, " needs a value");
-    }
-    return argv[i];
-}
-
-static Options
-parse(int argc, char **argv)
-{
-    Options options;
-    BOOLEAN modelGiven = FALSE;
-    int i;
-
-    for ( i = 1; i < argc; i++ ) {
-        if ( strcmp(argv[i], "--events") == 0 ) {
-            i++;
-            options.eventsPath = value(argc, argv, i, "--events");
-        }
-        else if ( strcmp(argv[i], "--commands") == 0 ) {
-            i++;
-            options.commandsPath = value(argc, argv, i, "--commands");
-        }
-        else if ( strcmp(argv[i], "--select") == 0 ) {
-            i++;
-            options.selectElementName = value(argc, argv, i, "--select");
-            i++;
-            options.selectType = value(argc, argv, i, "--select");
-        }
-        else if ( strcmp(argv[i], "--connect") == 0 ) {
-            usage("--connect is not available in the Turbo C++ port", NULL);
-        }
-        else {
-            if ( strncmp(argv[i], "--", 2) == 0 || modelGiven ) {
-                usage("unknown argument ", argv[i]);
-            }
-            options.modelPath = argv[i];
-            modelGiven = TRUE;
-        }
-    }
-    return options;
-}
 
 class Md2MeshExampleApp {
 private:
@@ -138,14 +73,14 @@ private:
     Reads the model, through a monitor that writes its events when
     `--events` asks for them.
     */
-    BOOLEAN loadModel(const Options &options)
+    BOOLEAN loadModel(const Md2ExampleOptions &options)
     {
-        String path(options.modelPath);
+        const String &path = options.getModelFile();
         int slash = path.lastIndexOf('/');
         String name = path.substring(slash + 1);
         String folder(".");
         FilePersistenceElement *file =
-            FilePersistenceElement::open(options.modelPath, FilePersistenceElement::OPEN_READ);
+            FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
         NdjsonFilePersistenceEventSink sink;
         MonitoredPersistenceElement *monitored = NULL;
         BOOLEAN loaded;
@@ -158,12 +93,12 @@ private:
         }
         if ( file == NULL ) {
             fprintf(stderr, "Md2MeshExample: cannot open the MD2 file \"%s\"\n",
-                    options.modelPath);
+                    path.c_str());
             return FALSE;
         }
-        if ( options.eventsPath != NULL ) {
-            if ( !sink.open(options.eventsPath) ) {
-                fprintf(stderr, "Md2MeshExample: cannot create \"%s\"\n", options.eventsPath);
+        if ( !options.getEventsFile().isEmpty() ) {
+            if ( !sink.open(options.getEventsFile().c_str()) ) {
+                fprintf(stderr, "Md2MeshExample: cannot create \"%s\"\n", options.getEventsFile().c_str());
                 file->close();
                 delete file;
                 return FALSE;
@@ -197,20 +132,20 @@ public:
         delete poller;
     }
 
-    BOOLEAN start(const Options &options)
+    BOOLEAN start(const Md2ExampleOptions &options)
     {
         if ( !OpenGL1Loader::load() ) {
             return FALSE;
         }
-        if ( options.selectElementName != NULL ) {
+        if ( options.shouldSelect() ) {
             viewer.getCommandQueue()->push(GuiViewerCommand::selectElement(
-                String(options.selectElementName), String(options.selectType)));
+                options.getSelectElementName(), options.getSelectType()));
         }
         if ( !loadModel(options) ) {
             return FALSE;
         }
-        if ( options.commandsPath != NULL ) {
-            poller = new GuiViewerCommandFilePoller(String(options.commandsPath));
+        if ( !options.getCommandsFile().isEmpty() ) {
+            poller = new GuiViewerCommandFilePoller(options.getCommandsFile());
         }
         viewer.init();
         return TRUE;
@@ -377,14 +312,22 @@ passiveMotionCallback(int x, int y)
 int
 main(int argc, char **argv)
 {
-    Options options;
+    Md2ExampleOptions options;
+    WindowSystemOptions windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT,
+        "VITRAL Quake MD2 mesh test - OpenGL1", FALSE);
+    CommandLineParser parser("Md2MeshExample", "[options] [MODEL.md2]");
+    options.configure(parser);
+    parser.addGroup(windowOptions);
+    const CommandLineParseResult result = parser.parse(argc, argv);
+    int exitCode = 0;
+    if ( CommandLineParser::reportOutcome(parser, result, &exitCode) ) {
+        return exitCode;
+    }
+    options.takeOperands(result);
 
-    // GLUT takes its own arguments (as -display) out of the list first
-    glutInit(&argc, argv);
-    options = parse(argc, argv);
+    GlutSystem::initialize(argv[0], windowOptions);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);
-    glutInitWindowSize(WINDOW_WIDTH, WINDOW_HEIGHT);
-    glutCreateWindow("VITRAL Quake MD2 mesh test - OpenGL1");
+    GlutSystem::createWindow(windowOptions);
 
     app = new Md2MeshExampleApp();
     if ( !app->start(options) ) {

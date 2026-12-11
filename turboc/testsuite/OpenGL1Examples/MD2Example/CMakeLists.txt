@@ -14,6 +14,8 @@ add_executable(Md2MeshExample
     src/gui/KeyboardInteractionTechniques.cpp
     src/io/NdjsonFilePersistenceEventSink.cpp
     src/model/DebuggerModel.cpp
+    src/options/Md2ExampleOptions.cpp
+    src/options/TextPairOption.cpp
     src/render/OpenGL1DebuggerHudRenderer.cpp
     src/render/OpenGL1DebuggerRenderer.cpp
     src/render/OpenGL1Md2ViewerSelectionRenderer.cpp

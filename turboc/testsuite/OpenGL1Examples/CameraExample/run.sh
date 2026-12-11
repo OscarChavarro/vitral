@@ -1,4 +1,6 @@
 #!/bin/sh
+# Usage: ./run.sh [-geometry WxH+X+Y] [-title TEXT] [-display NAME] [-iconic]
+# (./run.sh --help lists the options)
 set -e
 
 SCRIPT_DIR=`dirname "$0"`
