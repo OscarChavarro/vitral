@@ -4,6 +4,7 @@ package vsdk.toolkit.render;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.media.RGBColorPalette;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
+import vsdk.toolkit.render.gizmo.InputGizmo2DPainter;
 
 /**
 Presents an `RGBColorPalette` as 2D overlay primitives (see
@@ -12,8 +13,9 @@ horizontal band per color, from the first color at the top to the last one
 at the bottom, framed by a white rectangle, with the name of the palette
 over it. The bar takes `HEIGHT_FRACTION` of the height of the viewport and
 stands near its right edge. When a color is selected, two white triangles at
-the sides of the bar point to its band: the color is shown inside the
-palette that gives it its meaning.
+the sides of the bar point to its band, and its code (`#RRGGBB`, see
+`colorCode`) is written at the left of the left triangle: the color is
+shown inside the palette that gives it its meaning.
 
 The backends that draw the list are the `RGBColorPaletteRenderer`s of each
 adapter (`Jogl4RGBColorPaletteRenderer`...), as `AwtRGBColorPaletteRenderer`
@@ -30,6 +32,7 @@ public final class RGBColorPalettePainter
     public static final int TRIANGLE_SIZE = 12;
     public static final int TRIANGLE_GAP = 4;
     public static final int FONT_SIZE = 20;
+    public static final int CODE_GAP = 6;
     private static final ColorRgb WHITE = new ColorRgb(1.0, 1.0, 1.0);
     private static final ColorRgb BLACK = new ColorRgb(0.0, 0.0, 0.0);
 
@@ -47,22 +50,90 @@ public final class RGBColorPalettePainter
     -1 for none
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
+    @param measurer measures the code of the selected color as the backend
+    draws it, to end it beside the left triangle
     */
     public static void paint(Gizmo2DDrawList out, RGBColorPalette palette,
                              String name, int selectedColor,
-                             int viewportWidth, int viewportHeight)
+                             int viewportWidth, int viewportHeight,
+                             InputGizmo2DPainter.TextMeasurer measurer)
     {
         final int count = palette.size();
         if ( count <= 0 ) {
             return;
         }
-        final double barHeight = viewportHeight * HEIGHT_FRACTION;
-        final int barWidth = Math.max(MINIMUM_BAR_WIDTH,
-            (int)Math.round(viewportHeight * BAR_WIDTH_FRACTION));
+        final double barHeight = getBarHeight(viewportHeight);
+        final int barWidth = getBarWidth(viewportHeight);
         final double top = (viewportHeight - barHeight) / 2.0;
         final int left = viewportWidth - RIGHT_MARGIN - barWidth;
         final double band = barHeight / count;
 
+        paintBar(out, palette, left, top, barWidth, barHeight);
+        final boolean selected = selectedColor >= 0 && selectedColor < count;
+        final double y = top + (selectedColor + 0.5) * band;
+        if ( selected ) {
+            addPointers(out, left, barWidth, y);
+        }
+        out.addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, WHITE,
+            FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        if ( selected ) {
+            ColorRgb color = palette.getColorAt(selectedColor);
+            String code = colorCode(color != null ? color : BLACK);
+            double right = left - BORDER_GAP - TRIANGLE_GAP - TRIANGLE_SIZE - CODE_GAP;
+            out.addOverlayLabel(right - measurer.getTextWidth(code, FONT_SIZE) / 2.0,
+                y, code, WHITE, FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        }
+    }
+
+    /**
+    @return the code of a color, `#RRGGBB`, with two uppercase hexadecimal
+    digits for each component (from 0 to 1 in the color, 00 to FF in the code)
+    */
+    public static String colorCode(ColorRgb color)
+    {
+        return "#" + hexByte(color.getR()) + hexByte(color.getG()) +
+            hexByte(color.getB());
+    }
+
+    private static String hexByte(double component)
+    {
+        final long value = Math.max(0, Math.min(255, Math.round(component * 255.0)));
+        final String digits = "0123456789ABCDEF";
+        return "" + digits.charAt((int)(value / 16)) + digits.charAt((int)(value % 16));
+    }
+
+    /** @return the height of the bar of a palette in a viewport */
+    public static double getBarHeight(int viewportHeight)
+    {
+        return viewportHeight * HEIGHT_FRACTION;
+    }
+
+    /** @return the width of the bar of a palette in a viewport */
+    public static int getBarWidth(int viewportHeight)
+    {
+        return Math.max(MINIMUM_BAR_WIDTH,
+            (int)Math.round(viewportHeight * BAR_WIDTH_FRACTION));
+    }
+
+    /**
+    Adds the bands of the colors of a palette, from the first one at the top,
+    and the white frame around them (nothing for an empty palette).
+    @param out list that receives the primitives
+    @param palette the palette
+    @param left left pixel of the bar
+    @param top upper pixel of the bar
+    @param barWidth width of the bar, in pixels
+    @param barHeight height of the bar, in pixels
+    */
+    public static void paintBar(Gizmo2DDrawList out, RGBColorPalette palette,
+                                int left, double top, int barWidth,
+                                double barHeight)
+    {
+        final int count = palette.size();
+        if ( count <= 0 ) {
+            return;
+        }
+        final double band = barHeight / count;
         for ( int i = 0; i < count; i++ ) {
             final long y0 = Math.round(top + i * band);
             final long y1 = Math.round(top + (i + 1) * band);
@@ -72,11 +143,6 @@ public final class RGBColorPalettePainter
         }
         addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
             barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
-        if ( selectedColor >= 0 && selectedColor < count ) {
-            addPointers(out, left, barWidth, top + (selectedColor + 0.5) * band);
-        }
-        out.addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, WHITE,
-            FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
     }
 
     /** The white rectangle around the bar. */

@@ -18,7 +18,7 @@ void OpenGL4RGBColorPaletteRenderer::draw(const RGBColorPalette* palette,
 {
     list.clear();
     RGBColorPalettePainter::paint(&list, palette, name, selectedColor,
-        viewportWidth, viewportHeight);
+        viewportWidth, viewportHeight, *listRenderer.getLabelImageCache());
     listRenderer.draw(list, viewportStartX, viewportStartY, viewportWidth,
         viewportHeight, 0, 0);
 }

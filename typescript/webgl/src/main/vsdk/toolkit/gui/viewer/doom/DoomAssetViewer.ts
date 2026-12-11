@@ -1,6 +1,9 @@
 import {
     type ArrayList,
     type ColorRgb,
+    type DoomColorMap,
+    DoomColorMapPersistence,
+    type DoomColorMaps,
     DoomPalettePersistence,
     DoomViewerElementPath,
     GuiViewerController,
@@ -11,6 +14,7 @@ import {
     WadArchivePersistence,
     type WadDirectory,
 } from "@vitral/base";
+import { WebGLDoomColorMapRenderer } from "../../../render/webgl/WebGLDoomColorMapRenderer.js";
 import { WebGLRGBColorPaletteRenderer } from "../../../render/webgl/WebGLRGBColorPaletteRenderer.js";
 import { WebSystem } from "../../WebSystem.js";
 import type { AssetViewer, AssetViewerContext, AssetViewerModule } from "../AssetViewer.js";
@@ -23,6 +27,18 @@ interface DoomViewerPaletteHud {
     readonly palette: RGBColorPalette;
     readonly name: string;
     readonly color: number;
+}
+
+/** The light map drawn over the map, with the palette A it is applied to. */
+interface DoomViewerColorMapHud {
+    readonly original: RGBColorPalette;
+    readonly map: DoomColorMap;
+}
+
+/** The palette A of the light maps: a palette of a lump of palettes. */
+interface DoomViewerColorMapPalette {
+    readonly lump: string;
+    readonly palette: number;
 }
 
 /** The last selection the host sent. */
@@ -47,8 +63,11 @@ the top left corner.
 
 Selecting a palette of PLAYPAL, or one of its colors, draws the palette over
 the map with `WebGLRGBColorPaletteRenderer`, pointing to the selected color
-(the paths are those of `DoomViewerElementPath`); any other selection
-removes it.
+(the paths are those of `DoomViewerElementPath`). Selecting COLORMAP, or one
+of its light maps, draws the map with `WebGLDoomColorMapRenderer`: a palette
+A and the palette B that the map gives it. A is the palette of
+`setColorMapPalette`, the first one of PLAYPAL until the host chooses
+another. Any other selection removes them.
 
 The WAD is read from the primary `PersistenceElement` of the load context,
 which the viewer does not close.
@@ -71,11 +90,15 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     private readonly palettes = new Map<string, ArrayList<RGBColorPalette>>();
     private request: DoomViewerRequest | null = null;
     private paletteHud: DoomViewerPaletteHud | null = null;
+    private readonly colorMaps = new Map<string, DoomColorMaps>();
+    private colorMapPalette: DoomViewerColorMapPalette = { lump: "PLAYPAL", palette: 0 };
+    private colorMapHud: DoomViewerColorMapHud | null = null;
     private readonly labelImageProvider: LabelImageProvider = {
         createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
             WebSystem.calculateLabelImage(text, color, fontSize),
     };
     private readonly paletteRenderer = new WebGLRGBColorPaletteRenderer(this.labelImageProvider);
+    private readonly colorMapRenderer = new WebGLDoomColorMapRenderer(this.labelImageProvider);
 
     public async attach(host: HTMLElement): Promise<void> {
         const canvas = document.createElement("canvas");
@@ -150,6 +173,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.wad = context.primary;
         this.directory = null;
         this.palettes.clear();
+        this.colorMaps.clear();
         context.reportStatus(null);
         this.applyRequest();
         this.updateTitle();
@@ -164,6 +188,16 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
 
     public override unselectAllElements(): void {
         this.request = null;
+        this.applyRequest();
+    }
+
+    /**
+    Chooses the palette A that the light maps are applied to.
+    @param lump the name of a lump of palettes, such as `"PLAYPAL"`
+    @param palette the index of the palette in the lump
+    */
+    public setColorMapPalette(lump: string, palette: number): void {
+        this.colorMapPalette = { lump, palette };
         this.applyRequest();
     }
 
@@ -182,6 +216,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.directory = null;
         this.palettes.clear();
         this.paletteHud = null;
+        this.colorMaps.clear();
+        this.colorMapHud = null;
         this.gl = null;
         this.canvas?.remove();
         this.canvas = null;
@@ -195,9 +231,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             return Promise.resolve();
         }
         if (this.prepared === null) {
-            this.prepared = Promise.all([DoomMapViewer.prepare(gl), WebGLRGBColorPaletteRenderer.prepare(gl)]).then(
-                () => {},
-            );
+            this.prepared = Promise.all([
+                DoomMapViewer.prepare(gl),
+                WebGLRGBColorPaletteRenderer.prepare(gl),
+                WebGLDoomColorMapRenderer.prepare(gl),
+            ]).then(() => {});
         }
         return this.prepared;
     }
@@ -225,7 +263,54 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             }
         }
         this.paletteHud = hud;
+        this.colorMapHud = request === null ? null : this.colorMapHudOf(request);
         this.draw();
+    }
+
+    /** The light map that a selection names, with its palette A; null for none. */
+    private colorMapHudOf(request: DoomViewerRequest): DoomViewerColorMapHud | null {
+        const selection = DoomViewerElementPath.colorMapOf(request.elementName, request.type);
+        if (selection === null) {
+            return null;
+        }
+        try {
+            const maps = this.colorMapsOf(selection.getLump());
+            const palettes = this.palettesOf(this.colorMapPalette.lump);
+            const palette = this.colorMapPalette.palette;
+            if (
+                maps === null ||
+                palettes === null ||
+                selection.getMap() >= maps.getCount() ||
+                palette >= palettes.size()
+            ) {
+                return null;
+            }
+            return { original: palettes.get(palette), map: maps.getMap(selection.getMap()) };
+        } catch (error) {
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The light maps could not be read"));
+            return null;
+        }
+    }
+
+    /** The light maps of a lump, read once; null when the WAD has no such lump. */
+    private colorMapsOf(lumpName: string): DoomColorMaps | null {
+        const cached = this.colorMaps.get(lumpName);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const wad = this.wad!;
+        if (this.directory === null) {
+            this.directory = WadArchivePersistence.importDirectory(wad);
+        }
+        const index = this.directory.findLump(lumpName);
+        if (index < 0) {
+            return null;
+        }
+        const lump = this.directory.getLump(index);
+        wad.seek(lump.getPosition());
+        const maps = DoomColorMapPersistence.importColorMaps(wad, lump.getSize());
+        this.colorMaps.set(lumpName, maps);
+        return maps;
     }
 
     /** The palettes of a lump, read once; null when the WAD has no such lump. */
@@ -380,6 +465,10 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const hud = this.paletteHud;
         if (hud !== null) {
             await this.paletteRenderer.draw(gl, hud.palette, hud.name, hud.color, 0, 0, width, height);
+        }
+        const colorMapHud = this.colorMapHud;
+        if (colorMapHud !== null) {
+            await this.colorMapRenderer.draw(gl, colorMapHud.original, colorMapHud.map, 0, 0, width, height);
         }
     }
 

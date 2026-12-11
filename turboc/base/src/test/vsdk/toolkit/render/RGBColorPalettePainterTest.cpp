@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/render/RGBColorPalettePainter.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
+#include "vsdk/toolkit/render/gizmo/InputGizmo2DPainter.h"
 
 /*
 C++ counterpart of Java's `RGBColorPalettePainterTest`: the HUD bar of a
@@ -16,6 +17,24 @@ pixels high.
 static const double EPS = 1.0e-9;
 static const int WIDTH = 1000;
 static const int HEIGHT = 500;
+
+/// Ten pixels per character, twenty of height
+class FixedWidthMeasurer : public InputGizmo2DPainter::TextMeasurer {
+public:
+    FixedWidthMeasurer() {}
+
+    virtual int getTextWidth(const String& text, int /*fontSize*/) const
+    {
+        return 10 * (int)text.length();
+    }
+
+    virtual int getTextHeight(int /*fontSize*/) const
+    {
+        return 20;
+    }
+};
+
+static const FixedWidthMeasurer MEASURER;
 
 static void initPalette(RGBColorPalette& palette)
 {
@@ -31,7 +50,7 @@ TEST(RGBColorPalettePainterTest, given_paletteWithoutSelection_when_painted_then
     initPalette(palette);
 
     // Action
-    RGBColorPalettePainter::paint(&list, &palette, "palette[0]", -1, WIDTH, HEIGHT);
+    RGBColorPalettePainter::paint(&list, &palette, "palette[0]", -1, WIDTH, HEIGHT, MEASURER);
 
     // Assert
     ArrayList<Gizmo2DDrawList::Primitive> primitives = list.getPrimitivesInDrawingOrder();
@@ -61,11 +80,11 @@ TEST(RGBColorPalettePainterTest, given_selectedColor_when_painted_then_twoTriang
     initPalette(palette);
 
     // Action
-    RGBColorPalettePainter::paint(&list, &palette, "palette[3]", 2, WIDTH, HEIGHT);
+    RGBColorPalettePainter::paint(&list, &palette, "palette[3]", 2, WIDTH, HEIGHT, MEASURER);
 
     // Assert
     ArrayList<Gizmo2DDrawList::Primitive> primitives = list.getPrimitivesInDrawingOrder();
-    ASSERT_EQ(primitives.size(), 2 + 4 + 4 + 1);
+    ASSERT_EQ(primitives.size(), 2 + 4 + 4 + 2);
     const Gizmo2DDrawList::Primitive& before = primitives.get(0);
     EXPECT_FALSE(before.isOverlay());
     EXPECT_NEAR(before.getX(1), 922, EPS);
@@ -73,6 +92,24 @@ TEST(RGBColorPalettePainterTest, given_selectedColor_when_painted_then_twoTriang
     const Gizmo2DDrawList::Primitive& after = primitives.get(1);
     EXPECT_NEAR(after.getX(1), 958, EPS);
     EXPECT_NEAR(after.getY(1), 300, EPS);
+    const Gizmo2DDrawList::Primitive& code = primitives.get(11);
+    EXPECT_STREQ(code.getText().c_str(), "#FF0000");
+    EXPECT_NEAR(code.getX(0), 869, EPS);
+    EXPECT_NEAR(code.getY(0), 300, EPS);
+}
+
+TEST(RGBColorPalettePainterTest, given_colors_when_coded_then_twoUppercaseHexadecimalDigitsPerComponent)
+{
+    // 1. Arrange
+    const ColorRgb doomRed(171 / 255.0, 15 / 255.0, 0.0);
+
+    // Action
+    const String code = RGBColorPalettePainter::colorCode(doomRed);
+
+    // Assert
+    EXPECT_STREQ(code.c_str(), "#AB0F00");
+    EXPECT_STREQ(RGBColorPalettePainter::colorCode(ColorRgb(1, 1, 1)).c_str(), "#FFFFFF");
+    EXPECT_STREQ(RGBColorPalettePainter::colorCode(ColorRgb(-0.5, 0.5, 2)).c_str(), "#0080FF");
 }
 
 TEST(RGBColorPalettePainterTest, given_colorOutOfThePalette_when_painted_then_noTriangles)
@@ -83,7 +120,7 @@ TEST(RGBColorPalettePainterTest, given_colorOutOfThePalette_when_painted_then_no
     initPalette(palette);
 
     // Action
-    RGBColorPalettePainter::paint(&list, &palette, "palette[0]", 4, WIDTH, HEIGHT);
+    RGBColorPalettePainter::paint(&list, &palette, "palette[0]", 4, WIDTH, HEIGHT, MEASURER);
 
     // Assert
     EXPECT_EQ(list.getPrimitivesInDrawingOrder().size(), 4 + 4 + 1);
@@ -97,7 +134,7 @@ TEST(RGBColorPalettePainterTest, given_emptyPalette_when_painted_then_nothing)
     Gizmo2DDrawList list;
 
     // Action
-    RGBColorPalettePainter::paint(&list, &palette, "palette[0]", 0, WIDTH, HEIGHT);
+    RGBColorPalettePainter::paint(&list, &palette, "palette[0]", 0, WIDTH, HEIGHT, MEASURER);
 
     // Assert
     EXPECT_TRUE(list.isEmpty());

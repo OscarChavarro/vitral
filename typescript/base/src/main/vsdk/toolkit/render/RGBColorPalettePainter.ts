@@ -1,6 +1,7 @@
 import { ColorRgb } from "../common/color/ColorRgb.js";
 import type { RGBColorPalette } from "../media/RGBColorPalette.js";
 import { Gizmo2DDrawList } from "./gizmo/Gizmo2DDrawList.js";
+import type { InputGizmo2DPainter } from "./gizmo/InputGizmo2DPainter.js";
 
 /**
 Port of `vsdk.toolkit.render.RGBColorPalettePainter`.
@@ -11,8 +12,9 @@ horizontal band per color, from the first color at the top to the last one
 at the bottom, framed by a white rectangle, with the name of the palette
 over it. The bar takes `HEIGHT_FRACTION` of the height of the viewport and
 stands near its right edge. When a color is selected, two white triangles at
-the sides of the bar point to its band: the color is shown inside the
-palette that gives it its meaning.
+the sides of the bar point to its band, and its code (`#RRGGBB`, see
+`colorCode`) is written at the left of the left triangle: the color is
+shown inside the palette that gives it its meaning.
 
 The backends that draw the list are the `RGBColorPaletteRenderer`s of each
 adapter (`WebGLRGBColorPaletteRenderer`...), as `AwtRGBColorPaletteRenderer`
@@ -28,6 +30,7 @@ export class RGBColorPalettePainter {
     public static readonly TRIANGLE_SIZE = 12;
     public static readonly TRIANGLE_GAP = 4;
     public static readonly FONT_SIZE = 20;
+    public static readonly CODE_GAP = 6;
     private static readonly WHITE = new ColorRgb(1.0, 1.0, 1.0);
     private static readonly BLACK = new ColorRgb(0.0, 0.0, 0.0);
 
@@ -43,6 +46,8 @@ export class RGBColorPalettePainter {
     -1 for none
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
+    @param measurer measures the code of the selected color as the backend
+    draws it, to end it beside the left triangle
     */
     public static paint(
         out: Gizmo2DDrawList,
@@ -51,18 +56,98 @@ export class RGBColorPalettePainter {
         selectedColor: number,
         viewportWidth: number,
         viewportHeight: number,
+        measurer: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const self = RGBColorPalettePainter;
         const count = palette.size();
         if (count <= 0) {
             return;
         }
-        const barHeight = viewportHeight * self.HEIGHT_FRACTION;
-        const barWidth = Math.max(self.MINIMUM_BAR_WIDTH, Math.round(viewportHeight * self.BAR_WIDTH_FRACTION));
+        const barHeight = self.getBarHeight(viewportHeight);
+        const barWidth = self.getBarWidth(viewportHeight);
         const top = (viewportHeight - barHeight) / 2.0;
         const left = viewportWidth - self.RIGHT_MARGIN - barWidth;
         const band = barHeight / count;
 
+        self.paintBar(out, palette, left, top, barWidth, barHeight);
+        const selected = selectedColor >= 0 && selectedColor < count;
+        const y = top + (selectedColor + 0.5) * band;
+        if (selected) {
+            self.addPointers(out, left, barWidth, y);
+        }
+        out.addOverlayLabel(
+            left + barWidth / 2.0,
+            top / 2.0,
+            name,
+            self.WHITE,
+            self.FONT_SIZE,
+            Gizmo2DDrawList.Alignment.CENTER,
+        );
+        if (selected) {
+            const code = self.colorCode(palette.getColorAt(selectedColor) ?? self.BLACK);
+            const right = left - self.BORDER_GAP - self.TRIANGLE_GAP - self.TRIANGLE_SIZE - self.CODE_GAP;
+            out.addOverlayLabel(
+                right - measurer.getTextWidth(code, self.FONT_SIZE) / 2.0,
+                y,
+                code,
+                self.WHITE,
+                self.FONT_SIZE,
+                Gizmo2DDrawList.Alignment.CENTER,
+            );
+        }
+    }
+
+    /**
+    @return the code of a color, `#RRGGBB`, with two uppercase hexadecimal
+    digits for each component (from 0 to 1 in the color, 00 to FF in the code)
+    */
+    public static colorCode(color: ColorRgb): string {
+        const self = RGBColorPalettePainter;
+        return "#" + self.hexByte(color.getR()) + self.hexByte(color.getG()) + self.hexByte(color.getB());
+    }
+
+    private static hexByte(component: number): string {
+        const value = Math.max(0, Math.min(255, Math.round(component * 255.0)));
+        const digits = "0123456789ABCDEF";
+        return digits.charAt(Math.floor(value / 16)) + digits.charAt(value % 16);
+    }
+
+    /** The white rectangle around the bar. */
+    /** @return the height of the bar of a palette in a viewport */
+    public static getBarHeight(viewportHeight: number): number {
+        return viewportHeight * RGBColorPalettePainter.HEIGHT_FRACTION;
+    }
+
+    /** @return the width of the bar of a palette in a viewport */
+    public static getBarWidth(viewportHeight: number): number {
+        const self = RGBColorPalettePainter;
+        return Math.max(self.MINIMUM_BAR_WIDTH, Math.round(viewportHeight * self.BAR_WIDTH_FRACTION));
+    }
+
+    /**
+    Adds the bands of the colors of a palette, from the first one at the top,
+    and the white frame around them (nothing for an empty palette).
+    @param out list that receives the primitives
+    @param palette the palette
+    @param left left pixel of the bar
+    @param top upper pixel of the bar
+    @param barWidth width of the bar, in pixels
+    @param barHeight height of the bar, in pixels
+    */
+    public static paintBar(
+        out: Gizmo2DDrawList,
+        palette: RGBColorPalette,
+        left: number,
+        top: number,
+        barWidth: number,
+        barHeight: number,
+    ): void {
+        const self = RGBColorPalettePainter;
+        const count = palette.size();
+        if (count <= 0) {
+            return;
+        }
+        const band = barHeight / count;
         for (let i = 0; i < count; i++) {
             const y0 = Math.round(top + i * band);
             const y1 = Math.round(top + (i + 1) * band);
@@ -76,20 +161,8 @@ export class RGBColorPalettePainter {
             barWidth + 2 * self.BORDER_GAP,
             barHeight + 2 * self.BORDER_GAP,
         );
-        if (selectedColor >= 0 && selectedColor < count) {
-            self.addPointers(out, left, barWidth, top + (selectedColor + 0.5) * band);
-        }
-        out.addOverlayLabel(
-            left + barWidth / 2.0,
-            top / 2.0,
-            name,
-            self.WHITE,
-            self.FONT_SIZE,
-            Gizmo2DDrawList.Alignment.CENTER,
-        );
     }
 
-    /** The white rectangle around the bar. */
     private static addFrame(out: Gizmo2DDrawList, x: number, y: number, width: number, height: number): void {
         const self = RGBColorPalettePainter;
         const right = x + width;

@@ -61,4 +61,24 @@ describe("DoomViewerElementPathTest", () => {
             expect(parse(path, "RGBColorPalette"), path).toBe("null");
         }
     });
+
+    it("given_lumpOfLightMapsAndMap_when_parsed_then_theirMaps", () => {
+        // 1. Arrange
+        const lump = "wad.contents.COLORMAP";
+        const map = "wad.contents.COLORMAP.colorMap[32]";
+
+        // Action
+        const first = DoomViewerElementPath.colorMapOf(lump, "DoomColorMaps")!;
+        const selected = DoomViewerElementPath.colorMapOf(map, "DoomColorMap")!;
+
+        // Assert
+        expect(first.getLump()).toBe("COLORMAP");
+        expect(first.getMap()).toBe(0);
+        expect(selected.getMap()).toBe(32);
+        expect(selected.getMapName()).toBe("colorMap[32]");
+        expect(DoomViewerElementPath.colorMapOf(lump, "RGBColorPalette[]")).toBeNull();
+        expect(DoomViewerElementPath.colorMapOf("wad.contents.PLAYPAL.palette[0]", "RGBColorPalette")).toBeNull();
+        expect(DoomViewerElementPath.colorMapOf("wad.contents.COLORMAP.colorMap[x]", "DoomColorMap")).toBeNull();
+        expect(DoomViewerElementPath.paletteOf(map, "DoomColorMap")).toBeNull();
+    });
 });

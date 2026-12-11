@@ -1,5 +1,9 @@
 package vsdk.toolkit.media.doom;
 
+// VSDK classes
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.media.RGBColorPalette;
+
 /**
 One light map of the Doom engine: the index of the palette that each of the 256 indexes of the palette becomes
 under one level of light, or tinted (one of the maps of the COLORMAP lump).
@@ -22,5 +26,23 @@ public class DoomColorMap
     public int getIndex(int color)
     {
         return indexes[color] & 0xFF;
+    }
+
+    /**
+    The palette that the map gives: its color i is the color of the palette
+    at the index that the map gives to i, as the Doom engine draws a texel i
+    under this light
+    @param palette a palette of DoomColorMaps.COLORS colors (one of PLAYPAL)
+    @return a new palette, of the same size
+    */
+    public RGBColorPalette remap(RGBColorPalette palette)
+    {
+        RGBColorPalette remapped = new RGBColorPalette();
+        remapped.init(indexes.length);
+        for ( int i = 0; i < indexes.length; i++ ) {
+            ColorRgb color = palette.getColorAt(getIndex(i));
+            remapped.setColorAt(i, color.getR(), color.getG(), color.getB());
+        }
+        return remapped;
     }
 }

@@ -9,7 +9,8 @@ Port of `vsdk.toolkit.render.jogl.Jogl4RGBColorPaletteRenderer`.
 
 Draws an `RGBColorPalette` over a viewport, as a HUD: the bar of
 `RGBColorPalettePainter` (one band per color, a white frame, the name of the
-palette and, for a selected color, two white triangles that point to it),
+palette and, for a selected color, two white triangles that point to it
+and its code `#RRGGBB`),
 drawn by `WebGLGizmo2DDrawListRenderer` with the WebGL2 pipeline. It is the
 WebGL presentation of a palette, as `AwtRGBColorPaletteRenderer` is the AWT
 one. The state of WebGL it changes is restored.
@@ -25,7 +26,7 @@ export class WebGLRGBColorPaletteRenderer {
     private readonly list = new Gizmo2DDrawList();
 
     /**
-    @param provider rasterizer of the name of the palette
+    @param provider rasterizer of the name of the palette and of the code of the color
     */
     public constructor(provider: LabelImageProvider) {
         this.listRenderer = new WebGLGizmo2DDrawListRenderer(provider);
@@ -60,7 +61,15 @@ export class WebGLRGBColorPaletteRenderer {
         viewportHeight: number,
     ): Promise<void> {
         this.list.clear();
-        RGBColorPalettePainter.paint(this.list, palette, name, selectedColor, viewportWidth, viewportHeight);
+        RGBColorPalettePainter.paint(
+            this.list,
+            palette,
+            name,
+            selectedColor,
+            viewportWidth,
+            viewportHeight,
+            this.listRenderer.getLabelImageCache(),
+        );
         await this.listRenderer.draw(
             gl,
             this.list,

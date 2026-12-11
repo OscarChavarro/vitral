@@ -804,6 +804,7 @@ export { MouseEvent } from "./vsdk/toolkit/gui/MouseEvent.js";
 export { CommandListener } from "./vsdk/toolkit/gui/CommandListener.js";
 export { Controller } from "./vsdk/toolkit/gui/Controller.js";
 export { GuiViewerController } from "./vsdk/toolkit/gui/controllers/GuiViewerController.js";
+export { DoomViewerColorMapSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.js";
 export { DoomViewerElementPath } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.js";
 export { DoomViewerPaletteSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.js";
 export { CameraController } from "./vsdk/toolkit/gui/CameraController.js";
@@ -974,4 +975,5 @@ export { DoomPlayerMotion } from "./vsdk/toolkit/physics/doom/DoomPlayerMotion.j
 export { DoomSceneWalker } from "./vsdk/toolkit/physics/doom/DoomSceneWalker.js";
 export { DoomWall } from "./vsdk/toolkit/physics/doom/DoomWall.js";
 export { DoomWallCrossings } from "./vsdk/toolkit/physics/doom/DoomWallCrossings.js";
+export { DoomColorMapPainter } from "./vsdk/toolkit/render/doom/DoomColorMapPainter.js";
 export { DoomSectorMeshGroups } from "./vsdk/toolkit/render/doom/DoomSectorMeshGroups.js";

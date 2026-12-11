@@ -1,3 +1,5 @@
+import { RGBColorPalette } from "../RGBColorPalette.js";
+
 /**
 One light map of the Doom engine: the index of the palette that each of the 256 indexes of the palette becomes
 under one level of light, or tinted (one of the maps of the COLORMAP lump).
@@ -19,5 +21,22 @@ export class DoomColorMap {
     */
     public getIndex(color: number): number {
         return this.indexes[color]!;
+    }
+
+    /**
+    The palette that the map gives: its color i is the color of the palette
+    at the index that the map gives to i, as the Doom engine draws a texel i
+    under this light
+    @param palette a palette of DoomColorMaps.COLORS colors (one of PLAYPAL)
+    @return a new palette, of the same size
+    */
+    public remap(palette: RGBColorPalette): RGBColorPalette {
+        const remapped = new RGBColorPalette();
+        remapped.init(this.indexes.length);
+        for (let i = 0; i < this.indexes.length; i++) {
+            const color = palette.getColorAt(this.getIndex(i))!;
+            remapped.setColorAt(i, color.getR(), color.getG(), color.getB());
+        }
+        return remapped;
     }
 }

@@ -15,12 +15,14 @@ constexpr double RGBColorPalettePainter::BORDER_WIDTH;
 constexpr int RGBColorPalettePainter::TRIANGLE_SIZE;
 constexpr int RGBColorPalettePainter::TRIANGLE_GAP;
 constexpr int RGBColorPalettePainter::FONT_SIZE;
+constexpr int RGBColorPalettePainter::CODE_GAP;
 
 void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
                                    const RGBColorPalette* palette,
                                    const java::String& name,
                                    int selectedColor, int viewportWidth,
-                                   int viewportHeight)
+                                   int viewportHeight,
+                                   const InputGizmo2DPainter::TextMeasurer& measurer)
 {
     if ( out == nullptr || palette == nullptr ) {
         return;
@@ -48,11 +50,47 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
     }
     addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
         barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
-    if ( selectedColor >= 0 && selectedColor < count ) {
-        addPointers(out, left, barWidth, top + (selectedColor + 0.5) * band);
+    const bool selected = selectedColor >= 0 && selectedColor < count;
+    const double y = top + (selectedColor + 0.5) * band;
+    if ( selected ) {
+        addPointers(out, left, barWidth, y);
     }
     out->addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, white,
         FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
+    if ( selected ) {
+        const ColorRgb* color = palette->getColorAt(selectedColor);
+        const java::String code = colorCode(color != nullptr ? *color : black);
+        const double right = left - BORDER_GAP - TRIANGLE_GAP - TRIANGLE_SIZE -
+            CODE_GAP;
+        out->addOverlayLabel(
+            right - measurer.getTextWidth(code, FONT_SIZE) / 2.0, y, code,
+            white, FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
+    }
+}
+
+java::String RGBColorPalettePainter::colorCode(const ColorRgb& color)
+{
+    char code[8];
+    code[0] = '#';
+    hexByte(color.r(), code + 1);
+    hexByte(color.g(), code + 3);
+    hexByte(color.b(), code + 5);
+    code[7] = '\0';
+    return java::String(code);
+}
+
+void RGBColorPalettePainter::hexByte(double component, char* out)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    long value = java::Math::round(component * 255.0);
+    if ( value < 0 ) {
+        value = 0;
+    }
+    if ( value > 255 ) {
+        value = 255;
+    }
+    out[0] = digits[value / 16];
+    out[1] = digits[value % 16];
 }
 
 void RGBColorPalettePainter::addFrame(Gizmo2DDrawList* out, double x,

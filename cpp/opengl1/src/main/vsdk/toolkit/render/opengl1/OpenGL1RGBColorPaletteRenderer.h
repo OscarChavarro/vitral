@@ -11,7 +11,8 @@ class RGBColorPalette;
 /**
 Draws an `RGBColorPalette` over a viewport, as a HUD: the bar of
 `RGBColorPalettePainter` (one band per color, a white frame, the name of the
-palette and, for a selected color, two white triangles that point to it),
+palette and, for a selected color, two white triangles that point to it
+and its code `#RRGGBB`),
 drawn by `OpenGL1Gizmo2DDrawListRenderer` with the fixed function pipeline. The
 state of OpenGL it changes is restored.
 
@@ -29,7 +30,8 @@ private:
 
 public:
     /**
-    @param provider rasterizer of the name of the palette (not owned)
+    @param provider rasterizer of the name of the palette and of the code of the color
+    (not owned)
     */
     explicit OpenGL1RGBColorPaletteRenderer(LabelImageProvider* provider);
 

@@ -13,9 +13,12 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>`, with type `RGBColorPalette[]` | the first palette of the lump |
 | `wad.contents.<lump>.palette[k]` | the palette k of the lump |
 | `wad.contents.<lump>.palette[k].color[i]` | the palette k, pointing to its color i |
+| `wad.contents.<lump>`, with type `DoomColorMaps` | the first light map of the lump |
+| `wad.contents.<lump>.colorMap[k]` | the light map k of the lump |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
-that color; any other path selects nothing.
+that color, and one deeper than a light map selects the map; any other path
+selects nothing.
 */
 public final class DoomViewerElementPath
 {
@@ -24,6 +27,8 @@ public final class DoomViewerElementPath
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
     private static final Pattern PALETTE = Pattern.compile("^palette\\[(\\d{1,9})\\]$");
     private static final Pattern COLOR = Pattern.compile("^color\\[(\\d{1,9})\\]$");
+    private static final String COLOR_MAPS_TYPE = "DoomColorMaps";
+    private static final Pattern COLOR_MAP = Pattern.compile("^colorMap\\[(\\d{1,9})\\]$");
 
     private DoomViewerElementPath()
     {
@@ -57,5 +62,24 @@ public final class DoomViewerElementPath
             return null;
         }
         return new DoomViewerPaletteSelection(lump, paletteIndex, Integer.parseInt(color.group(1)));
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the light map the path names, or null when it names no light map
+    */
+    public static DoomViewerColorMapSelection colorMapOf(String elementName, String type)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 3 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ) {
+            return null;
+        }
+        final String lump = segments[2];
+        if ( segments.length == 3 ) {
+            return type.equals(COLOR_MAPS_TYPE) ? new DoomViewerColorMapSelection(lump, 0) : null;
+        }
+        final Matcher map = COLOR_MAP.matcher(segments[3]);
+        return map.matches() ? new DoomViewerColorMapSelection(lump, Integer.parseInt(map.group(1))) : null;
     }
 }

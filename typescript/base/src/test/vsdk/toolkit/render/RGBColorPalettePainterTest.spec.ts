@@ -4,10 +4,16 @@ import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
 import { RGBColorPalette } from "vsdk/toolkit/media/RGBColorPalette.js";
 import { RGBColorPalettePainter } from "vsdk/toolkit/render/RGBColorPalettePainter.js";
 import { Gizmo2DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.js";
+import type { InputGizmo2DPainter } from "vsdk/toolkit/render/gizmo/InputGizmo2DPainter.js";
 
 const EPS = 1.0e-9;
 const WIDTH = 1000;
 const HEIGHT = 500;
+// Ten pixels per character, twenty of height
+const MEASURER: InputGizmo2DPainter.TextMeasurer = {
+    getTextWidth: (text: string): number => 10 * text.length,
+    getTextHeight: (): number => 20,
+};
 
 function createPalette(): RGBColorPalette {
     const palette = new RGBColorPalette();
@@ -32,7 +38,7 @@ describe("RGBColorPalettePainterTest", () => {
         const list = new Gizmo2DDrawList();
 
         // Action
-        RGBColorPalettePainter.paint(list, createPalette(), "palette[0]", -1, WIDTH, HEIGHT);
+        RGBColorPalettePainter.paint(list, createPalette(), "palette[0]", -1, WIDTH, HEIGHT, MEASURER);
 
         // Assert
         const primitives = list.getPrimitivesInDrawingOrder();
@@ -59,11 +65,11 @@ describe("RGBColorPalettePainterTest", () => {
         const list = new Gizmo2DDrawList();
 
         // Action
-        RGBColorPalettePainter.paint(list, createPalette(), "palette[3]", 2, WIDTH, HEIGHT);
+        RGBColorPalettePainter.paint(list, createPalette(), "palette[3]", 2, WIDTH, HEIGHT, MEASURER);
 
         // Assert
         const primitives = list.getPrimitivesInDrawingOrder();
-        expect(primitives).toHaveLength(2 + 4 + 4 + 1);
+        expect(primitives).toHaveLength(2 + 4 + 4 + 2);
         const before = primitives[0]!;
         expect(before.isOverlay()).toBe(false);
         expectNear(before.getX(1), 922);
@@ -71,6 +77,23 @@ describe("RGBColorPalettePainterTest", () => {
         const after = primitives[1]!;
         expectNear(after.getX(1), 958);
         expectNear(after.getY(1), 300);
+        const code = primitives[11]!;
+        expect(code.getText()).toBe("#FF0000");
+        expectNear(code.getX(0), 869);
+        expectNear(code.getY(0), 300);
+    });
+
+    it("given_colors_when_coded_then_twoUppercaseHexadecimalDigitsPerComponent", () => {
+        // 1. Arrange
+        const doomRed = new ColorRgb(171 / 255.0, 15 / 255.0, 0.0);
+
+        // Action
+        const code = RGBColorPalettePainter.colorCode(doomRed);
+
+        // Assert
+        expect(code).toBe("#AB0F00");
+        expect(RGBColorPalettePainter.colorCode(new ColorRgb(1, 1, 1))).toBe("#FFFFFF");
+        expect(RGBColorPalettePainter.colorCode(new ColorRgb(-0.5, 0.5, 2))).toBe("#0080FF");
     });
 
     it("given_colorOutOfThePalette_when_painted_then_noTriangles", () => {
@@ -78,7 +101,7 @@ describe("RGBColorPalettePainterTest", () => {
         const list = new Gizmo2DDrawList();
 
         // Action
-        RGBColorPalettePainter.paint(list, createPalette(), "palette[0]", 4, WIDTH, HEIGHT);
+        RGBColorPalettePainter.paint(list, createPalette(), "palette[0]", 4, WIDTH, HEIGHT, MEASURER);
 
         // Assert
         expect(list.getPrimitivesInDrawingOrder()).toHaveLength(4 + 4 + 1);
@@ -91,7 +114,7 @@ describe("RGBColorPalettePainterTest", () => {
         const list = new Gizmo2DDrawList();
 
         // Action
-        RGBColorPalettePainter.paint(list, palette, "palette[0]", 0, WIDTH, HEIGHT);
+        RGBColorPalettePainter.paint(list, palette, "palette[0]", 0, WIDTH, HEIGHT, MEASURER);
 
         // Assert
         expect(list.isEmpty()).toBe(true);

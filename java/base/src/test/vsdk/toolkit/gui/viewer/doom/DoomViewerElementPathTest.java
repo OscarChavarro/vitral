@@ -67,4 +67,26 @@ class DoomViewerElementPathTest
             assertThat(parse(path, "RGBColorPalette")).as(path).isEqualTo("null");
         }
     }
+
+    @Test
+    void given_lumpOfLightMapsAndMap_when_parsed_then_theirMaps()
+    {
+        // 1. Arrange
+        String lump = "wad.contents.COLORMAP";
+        String map = "wad.contents.COLORMAP.colorMap[32]";
+
+        // Action
+        DoomViewerColorMapSelection first = DoomViewerElementPath.colorMapOf(lump, "DoomColorMaps");
+        DoomViewerColorMapSelection selected = DoomViewerElementPath.colorMapOf(map, "DoomColorMap");
+
+        // Assert
+        assertThat(first.getLump()).isEqualTo("COLORMAP");
+        assertThat(first.getMap()).isEqualTo(0);
+        assertThat(selected.getMap()).isEqualTo(32);
+        assertThat(selected.getMapName()).isEqualTo("colorMap[32]");
+        assertThat(DoomViewerElementPath.colorMapOf(lump, "RGBColorPalette[]")).isNull();
+        assertThat(DoomViewerElementPath.colorMapOf("wad.contents.PLAYPAL.palette[0]", "RGBColorPalette")).isNull();
+        assertThat(DoomViewerElementPath.colorMapOf("wad.contents.COLORMAP.colorMap[x]", "DoomColorMap")).isNull();
+        assertThat(DoomViewerElementPath.paletteOf(map, "DoomColorMap")).isNull();
+    }
 }

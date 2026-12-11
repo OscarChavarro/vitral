@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.media.RGBColorPalette;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
+import vsdk.toolkit.render.gizmo.InputGizmo2DPainter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.offset;
@@ -21,6 +22,21 @@ class RGBColorPalettePainterTest
     private static final double EPS = 1.0e-9;
     private static final int WIDTH = 1000;
     private static final int HEIGHT = 500;
+    // Ten pixels per character, twenty of height
+    private static final InputGizmo2DPainter.TextMeasurer MEASURER =
+        new InputGizmo2DPainter.TextMeasurer() {
+            @Override
+            public int getTextWidth(String text, int fontSize)
+            {
+                return 10 * text.length();
+            }
+
+            @Override
+            public int getTextHeight(int fontSize)
+            {
+                return 20;
+            }
+        };
 
     private static RGBColorPalette createPalette()
     {
@@ -38,7 +54,7 @@ class RGBColorPalettePainterTest
         Gizmo2DDrawList list = new Gizmo2DDrawList();
 
         // Action
-        RGBColorPalettePainter.paint(list, createPalette(), "palette[0]", -1, WIDTH, HEIGHT);
+        RGBColorPalettePainter.paint(list, createPalette(), "palette[0]", -1, WIDTH, HEIGHT, MEASURER);
 
         // Assert
         List<Gizmo2DDrawList.Primitive> primitives = list.getPrimitivesInDrawingOrder();
@@ -67,11 +83,11 @@ class RGBColorPalettePainterTest
         Gizmo2DDrawList list = new Gizmo2DDrawList();
 
         // Action
-        RGBColorPalettePainter.paint(list, createPalette(), "palette[3]", 2, WIDTH, HEIGHT);
+        RGBColorPalettePainter.paint(list, createPalette(), "palette[3]", 2, WIDTH, HEIGHT, MEASURER);
 
         // Assert
         List<Gizmo2DDrawList.Primitive> primitives = list.getPrimitivesInDrawingOrder();
-        assertThat(primitives).hasSize(2 + 4 + 4 + 1);
+        assertThat(primitives).hasSize(2 + 4 + 4 + 2);
         Gizmo2DDrawList.Primitive before = primitives.get(0);
         assertThat(before.isOverlay()).isFalse();
         assertThat(before.getX(1)).isCloseTo(922, offset(EPS));
@@ -79,6 +95,25 @@ class RGBColorPalettePainterTest
         Gizmo2DDrawList.Primitive after = primitives.get(1);
         assertThat(after.getX(1)).isCloseTo(958, offset(EPS));
         assertThat(after.getY(1)).isCloseTo(300, offset(EPS));
+        Gizmo2DDrawList.Primitive code = primitives.get(11);
+        assertThat(code.getText()).isEqualTo("#FF0000");
+        assertThat(code.getX(0)).isCloseTo(869, offset(EPS));
+        assertThat(code.getY(0)).isCloseTo(300, offset(EPS));
+    }
+
+    @Test
+    void given_colors_when_coded_then_twoUppercaseHexadecimalDigitsPerComponent()
+    {
+        // 1. Arrange
+        ColorRgb doomRed = new ColorRgb(171 / 255.0, 15 / 255.0, 0.0);
+
+        // Action
+        String code = RGBColorPalettePainter.colorCode(doomRed);
+
+        // Assert
+        assertThat(code).isEqualTo("#AB0F00");
+        assertThat(RGBColorPalettePainter.colorCode(new ColorRgb(1, 1, 1))).isEqualTo("#FFFFFF");
+        assertThat(RGBColorPalettePainter.colorCode(new ColorRgb(-0.5, 0.5, 2))).isEqualTo("#0080FF");
     }
 
     @Test
@@ -88,7 +123,7 @@ class RGBColorPalettePainterTest
         Gizmo2DDrawList list = new Gizmo2DDrawList();
 
         // Action
-        RGBColorPalettePainter.paint(list, createPalette(), "palette[0]", 4, WIDTH, HEIGHT);
+        RGBColorPalettePainter.paint(list, createPalette(), "palette[0]", 4, WIDTH, HEIGHT, MEASURER);
 
         // Assert
         assertThat(list.getPrimitivesInDrawingOrder()).hasSize(4 + 4 + 1);
@@ -103,7 +138,7 @@ class RGBColorPalettePainterTest
         Gizmo2DDrawList list = new Gizmo2DDrawList();
 
         // Action
-        RGBColorPalettePainter.paint(list, palette, "palette[0]", 0, WIDTH, HEIGHT);
+        RGBColorPalettePainter.paint(list, palette, "palette[0]", 0, WIDTH, HEIGHT, MEASURER);
 
         // Assert
         assertThat(list.isEmpty()).isTrue();
