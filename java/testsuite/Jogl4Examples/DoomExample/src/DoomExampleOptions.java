@@ -17,6 +17,9 @@ final class DoomExampleOptions extends CommandLineOptionGroup
     private final StringOption map;
     private final StringOption sky;
     private final StringOption skyTexture;
+    private final StringOption select;
+    private final StringOption selectType;
+    private final StringOption commands;
     private String wadFile;
 
     DoomExampleOptions()
@@ -28,10 +31,18 @@ final class DoomExampleOptions extends CommandLineOptionGroup
             + "Strife: F_SKY001).", DEFAULT_SKY_FLAT);
         skyTexture = new StringOption("sky-texture", "NAME", "Sky texture of every map; by default the one of the "
             + "Doom engine for each map (Strife: SKYMNT02).", null);
+        select = new StringOption("select", "PATH", "Apply one selectElement command at start (an element path "
+            + "of the WAD, such as wad.contents.PLAYPAL.palette[3].color[12]).", null);
+        selectType = new StringOption("select-type", "TYPE", "Type of the element of --select (RGBColorPalette[] "
+            + "for a lump of palettes).", "");
+        commands = new StringOption("commands", "FILE", "Poll FILE for GuiViewerCommand lines.", null);
         wadFile = DEFAULT_WAD_FILE;
         addOption(map);
         addOption(sky);
         addOption(skyTexture);
+        addOption(select);
+        addOption(selectType);
+        addOption(commands);
     }
 
     /**
@@ -82,5 +93,27 @@ final class DoomExampleOptions extends CommandLineOptionGroup
     String getSkyTexture()
     {
         return skyTexture.hasValue() ? skyTexture.getValue() : "";
+    }
+
+    /**
+    @return the element path of the selectElement command to apply at start,
+    empty for none
+    */
+    String getSelectPath()
+    {
+        return select.hasValue() ? select.getValue() : "";
+    }
+
+    String getSelectType()
+    {
+        return selectType.getValue();
+    }
+
+    /**
+    @return the file to poll for commands, empty for none
+    */
+    String getCommandsFile()
+    {
+        return commands.hasValue() ? commands.getValue() : "";
     }
 }

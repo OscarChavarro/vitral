@@ -13,7 +13,7 @@ ARGS=("$@")
 i=0
 while [ "$i" -lt "${#ARGS[@]}" ]; do
     case "${ARGS[$i]}" in
-        --map|--sky|--sky-texture|-display|-geometry|-title) i=$((i + 2)) ;;
+        --map|--sky|--sky-texture|--select|--select-type|--commands|-display|-geometry|-title) i=$((i + 2)) ;;
         --) i=$((i + 1)); [ "$i" -lt "${#ARGS[@]}" ] && { HAS_WAD=1; break; } ;;
         -*) i=$((i + 1)) ;;
         *) HAS_WAD=1; break ;;

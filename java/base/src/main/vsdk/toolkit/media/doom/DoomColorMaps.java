@@ -12,14 +12,37 @@ public class DoomColorMaps
     /// The colors that each map maps
     public static final int COLORS = 256;
 
-    private final ArrayList<Integer> indexes;
+    private final ArrayList<DoomColorMap> maps;
+
+    /**
+    No maps: they are given with add
+    */
+    public DoomColorMaps()
+    {
+        maps = new ArrayList<DoomColorMap>();
+    }
 
     /**
     indexes has whole maps of COLORS indexes (unsigned bytes), one after the other
     */
     public DoomColorMaps(ArrayList<Integer> inIndexes)
     {
-        indexes = new ArrayList<Integer>(inIndexes);
+        this();
+        byte[] map = new byte[COLORS];
+        for ( int i = 0; i + COLORS <= inIndexes.size(); i += COLORS ) {
+            for ( int color = 0; color < COLORS; color++ ) {
+                map[color] = (byte)(int)inIndexes.get(i + color);
+            }
+            maps.add(new DoomColorMap(map));
+        }
+    }
+
+    /**
+    Adds a map after the others
+    */
+    public void add(DoomColorMap map)
+    {
+        maps.add(map);
     }
 
     /**
@@ -27,7 +50,15 @@ public class DoomColorMaps
     */
     public int getCount()
     {
-        return indexes.size() / COLORS;
+        return maps.size();
+    }
+
+    /**
+    The map of a level of light
+    */
+    public DoomColorMap getMap(int map)
+    {
+        return maps.get(map);
     }
 
     /**
@@ -35,6 +66,6 @@ public class DoomColorMaps
     */
     public int getIndex(int map, int color)
     {
-        return indexes.get(map * COLORS + color);
+        return maps.get(map).getIndex(color);
     }
 }

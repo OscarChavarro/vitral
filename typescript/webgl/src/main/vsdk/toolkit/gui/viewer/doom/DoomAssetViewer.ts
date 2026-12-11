@@ -1,9 +1,35 @@
-import { GuiViewerController, KeyEvent } from "@vitral/base";
+import {
+    type ArrayList,
+    type ColorRgb,
+    DoomPalettePersistence,
+    DoomViewerElementPath,
+    GuiViewerController,
+    KeyEvent,
+    type LabelImageProvider,
+    type PersistenceElement,
+    type RGBColorPalette,
+    WadArchivePersistence,
+    type WadDirectory,
+} from "@vitral/base";
+import { WebGLRGBColorPaletteRenderer } from "../../../render/webgl/WebGLRGBColorPaletteRenderer.js";
 import { WebSystem } from "../../WebSystem.js";
 import type { AssetViewer, AssetViewerContext, AssetViewerModule } from "../AssetViewer.js";
 import { WebGLContextRecovery } from "../common/WebGLContextRecovery.js";
 import { DOOM_ASSET_VIEWER_DESCRIPTOR } from "./DoomAssetViewerDescriptor.js";
 import { DoomMapViewer } from "./DoomMapViewer.js";
+
+/** The palette drawn over the map, with its name and its selected color. */
+interface DoomViewerPaletteHud {
+    readonly palette: RGBColorPalette;
+    readonly name: string;
+    readonly color: number;
+}
+
+/** The last selection the host sent. */
+interface DoomViewerRequest {
+    readonly elementName: string;
+    readonly type: string;
+}
 
 /**
 The viewer of the WAD files of the Doom engine: the maps of the file, one at
@@ -18,6 +44,11 @@ and Page Up change the map, the function keys change the configuration of
 the renderer, Home starts again. The escape key is left to the host. The
 name of the map, its place among the maps and its triangles are written over
 the top left corner.
+
+Selecting a palette of PLAYPAL, or one of its colors, draws the palette over
+the map with `WebGLRGBColorPaletteRenderer`, pointing to the selected color
+(the paths are those of `DoomViewerElementPath`); any other selection
+removes it.
 
 The WAD is read from the primary `PersistenceElement` of the load context,
 which the viewer does not close.
@@ -35,6 +66,16 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     private repaintRequested = false;
     private disposed = false;
     private reportStatus: (message: string | null) => void = () => {};
+    private wad: PersistenceElement | null = null;
+    private directory: WadDirectory | null = null;
+    private readonly palettes = new Map<string, ArrayList<RGBColorPalette>>();
+    private request: DoomViewerRequest | null = null;
+    private paletteHud: DoomViewerPaletteHud | null = null;
+    private readonly labelImageProvider: LabelImageProvider = {
+        createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
+            WebSystem.calculateLabelImage(text, color, fontSize),
+    };
+    private readonly paletteRenderer = new WebGLRGBColorPaletteRenderer(this.labelImageProvider);
 
     public async attach(host: HTMLElement): Promise<void> {
         const canvas = document.createElement("canvas");
@@ -106,10 +147,24 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         viewer.setMode(DoomMapViewer.FREE_MODE);
         this.viewer?.dispose(this.gl);
         this.viewer = viewer;
+        this.wad = context.primary;
+        this.directory = null;
+        this.palettes.clear();
         context.reportStatus(null);
+        this.applyRequest();
         this.updateTitle();
         this.canvas?.focus({ preventScroll: true });
         this.draw();
+    }
+
+    public override selectElement(elementName: string, type: string): void {
+        this.request = { elementName, type };
+        this.applyRequest();
+    }
+
+    public override unselectAllElements(): void {
+        this.request = null;
+        this.applyRequest();
     }
 
     public dispose(): void {
@@ -123,6 +178,10 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.cleanups.splice(0).forEach((cleanup) => cleanup());
         this.viewer?.dispose(this.gl);
         this.viewer = null;
+        this.wad = null;
+        this.directory = null;
+        this.palettes.clear();
+        this.paletteHud = null;
         this.gl = null;
         this.canvas?.remove();
         this.canvas = null;
@@ -136,9 +195,58 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             return Promise.resolve();
         }
         if (this.prepared === null) {
-            this.prepared = DoomMapViewer.prepare(gl);
+            this.prepared = Promise.all([DoomMapViewer.prepare(gl), WebGLRGBColorPaletteRenderer.prepare(gl)]).then(
+                () => {},
+            );
         }
         return this.prepared;
+    }
+
+    /** Shows what the last selection names, once the WAD is loaded. */
+    private applyRequest(): void {
+        if (this.wad === null) {
+            return;
+        }
+        const request = this.request;
+        const selection = request === null ? null : DoomViewerElementPath.paletteOf(request.elementName, request.type);
+        let hud: DoomViewerPaletteHud | null = null;
+        if (selection !== null) {
+            try {
+                const palettes = this.palettesOf(selection.getLump());
+                if (palettes !== null && selection.getPalette() < palettes.size()) {
+                    hud = {
+                        palette: palettes.get(selection.getPalette()),
+                        name: selection.getPaletteName(),
+                        color: selection.getColor(),
+                    };
+                }
+            } catch (error) {
+                this.reportStatus(DoomAssetViewer.messageOf(error, "The palette could not be read"));
+            }
+        }
+        this.paletteHud = hud;
+        this.draw();
+    }
+
+    /** The palettes of a lump, read once; null when the WAD has no such lump. */
+    private palettesOf(lumpName: string): ArrayList<RGBColorPalette> | null {
+        const cached = this.palettes.get(lumpName);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const wad = this.wad!;
+        if (this.directory === null) {
+            this.directory = WadArchivePersistence.importDirectory(wad);
+        }
+        const index = this.directory.findLump(lumpName);
+        if (index < 0) {
+            return null;
+        }
+        const lump = this.directory.getLump(index);
+        wad.seek(lump.getPosition());
+        const palettes = DoomPalettePersistence.importPalettes(wad, lump.getSize());
+        this.palettes.set(lumpName, palettes);
+        return palettes;
     }
 
     private updateTitle(): void {
@@ -269,6 +377,10 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             viewer.tick(performance.now() / 1000.0);
         }
         await viewer.display(gl);
+        const hud = this.paletteHud;
+        if (hud !== null) {
+            await this.paletteRenderer.draw(gl, hud.palette, hud.name, hud.color, 0, 0, width, height);
+        }
     }
 
     private static messageOf(error: unknown, fallback: string): string {

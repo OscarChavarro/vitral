@@ -1,9 +1,10 @@
 package vsdk.toolkit.io.image.doom;
 
 import java.io.IOException;
-import java.util.ArrayList;
 
 import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.PersistenceLabel;
+import vsdk.toolkit.media.doom.DoomColorMap;
 import vsdk.toolkit.media.doom.DoomColorMaps;
 
 /**
@@ -12,6 +13,9 @@ bytes after the last whole map (the COLORMAP of Doom has none) are not read into
 */
 public final class DoomColorMapPersistence
 {
+    private static final String MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
+    private static final String MAP_TYPE = "vsdk.toolkit.media.doom.DoomColorMap";
+
     private DoomColorMapPersistence()
     {
     }
@@ -21,16 +25,39 @@ public final class DoomColorMapPersistence
     */
     public static DoomColorMaps importColorMaps(PersistenceElement in, int length) throws IOException
     {
-        final DoomLumpBytes lump = new DoomLumpBytes(in, length, "DoomColorMapPersistence",
-            "vsdk.toolkit.media.doom.DoomColorMaps", "colormap");
-        final int size = lump.size() / DoomColorMaps.COLORS * DoomColorMaps.COLORS;
-        if ( size == 0 ) {
-            lump.fail("no whole map");
+        final int count = length / DoomColorMaps.COLORS;
+        if ( count <= 0 ) {
+            throw new IOException("DoomColorMapPersistence: no whole map");
         }
-        ArrayList<Integer> indexes = new ArrayList<Integer>();
-        for ( int i = 0; i < size; i++ ) {
-            indexes.add(lump.readUnsignedByte(i));
+        DoomColorMaps maps = new DoomColorMaps();
+        PersistenceLabel mapsLabel = in.startLabel(MAPS_TYPE, "colorMaps");
+        try {
+            for ( int k = 0; k < count; k++ ) {
+                maps.add(importColorMap(in));
+            }
         }
-        return new DoomColorMaps(indexes);
+        finally {
+            in.endLabel(mapsLabel);
+        }
+        return maps;
+    }
+
+    /**
+    One map
+    */
+    private static DoomColorMap importColorMap(PersistenceElement in) throws IOException
+    {
+        byte[] indexes = new byte[DoomColorMaps.COLORS];
+        PersistenceLabel label = in.startLabel(MAP_TYPE, "colorMap");
+        try {
+            in.readBytes(indexes, 0, indexes.length);
+        }
+        catch ( IOException e ) {
+            throw new IOException("DoomColorMapPersistence: can not read the lump", e);
+        }
+        finally {
+            in.endLabel(label);
+        }
+        return new DoomColorMap(indexes);
     }
 }

@@ -1,0 +1,106 @@
+package vsdk.toolkit.render;
+
+// VSDK classes
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
+
+/**
+Presents an `RGBColorPalette` as 2D overlay primitives (see
+`Gizmo2DDrawList`), for a HUD over a viewport: a vertical bar made of one
+horizontal band per color, from the first color at the top to the last one
+at the bottom, framed by a white rectangle, with the name of the palette
+over it. The bar takes `HEIGHT_FRACTION` of the height of the viewport and
+stands near its right edge. When a color is selected, two white triangles at
+the sides of the bar point to its band: the color is shown inside the
+palette that gives it its meaning.
+
+The backends that draw the list are the `RGBColorPaletteRenderer`s of each
+adapter (`Jogl4RGBColorPaletteRenderer`...), as `AwtRGBColorPaletteRenderer`
+is the AWT presentation of a palette.
+*/
+public final class RGBColorPalettePainter
+{
+    public static final double HEIGHT_FRACTION = 0.8;
+    public static final int MINIMUM_BAR_WIDTH = 24;
+    public static final double BAR_WIDTH_FRACTION = 0.04;
+    public static final int RIGHT_MARGIN = 48;
+    public static final int BORDER_GAP = 2;
+    public static final double BORDER_WIDTH = 2.0;
+    public static final int TRIANGLE_SIZE = 12;
+    public static final int TRIANGLE_GAP = 4;
+    public static final int FONT_SIZE = 20;
+    private static final ColorRgb WHITE = new ColorRgb(1.0, 1.0, 1.0);
+    private static final ColorRgb BLACK = new ColorRgb(0.0, 0.0, 0.0);
+
+    private RGBColorPalettePainter()
+    {
+    }
+
+    /**
+    Adds the bar of a palette to a list (nothing for an empty palette).
+    @param out list that receives the primitives, in pixels of the viewport
+    from its upper left corner
+    @param palette the palette to present
+    @param name the name written over the bar, such as `"palette[0]"`
+    @param selectedColor the index of the color the triangles point to, or
+    -1 for none
+    @param viewportWidth width of the viewport, in pixels
+    @param viewportHeight height of the viewport, in pixels
+    */
+    public static void paint(Gizmo2DDrawList out, RGBColorPalette palette,
+                             String name, int selectedColor,
+                             int viewportWidth, int viewportHeight)
+    {
+        final int count = palette.size();
+        if ( count <= 0 ) {
+            return;
+        }
+        final double barHeight = viewportHeight * HEIGHT_FRACTION;
+        final int barWidth = Math.max(MINIMUM_BAR_WIDTH,
+            (int)Math.round(viewportHeight * BAR_WIDTH_FRACTION));
+        final double top = (viewportHeight - barHeight) / 2.0;
+        final int left = viewportWidth - RIGHT_MARGIN - barWidth;
+        final double band = barHeight / count;
+
+        for ( int i = 0; i < count; i++ ) {
+            final long y0 = Math.round(top + i * band);
+            final long y1 = Math.round(top + (i + 1) * band);
+            ColorRgb color = palette.getColorAt(i);
+            out.addOverlayRectangle(left, y0, barWidth, Math.max(1, y1 - y0),
+                color != null ? color : BLACK);
+        }
+        addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
+            barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
+        if ( selectedColor >= 0 && selectedColor < count ) {
+            addPointers(out, left, barWidth, top + (selectedColor + 0.5) * band);
+        }
+        out.addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, WHITE,
+            FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+    }
+
+    /** The white rectangle around the bar. */
+    private static void addFrame(Gizmo2DDrawList out, double x, double y,
+                                 double width, double height)
+    {
+        final double right = x + width;
+        final double bottom = y + height;
+        out.addOverlayLine(x, y, right, y, WHITE, BORDER_WIDTH);
+        out.addOverlayLine(right, y, right, bottom, WHITE, BORDER_WIDTH);
+        out.addOverlayLine(right, bottom, x, bottom, WHITE, BORDER_WIDTH);
+        out.addOverlayLine(x, bottom, x, y, WHITE, BORDER_WIDTH);
+    }
+
+    /** The two triangles at the sides of the bar, pointing to the height y. */
+    private static void addPointers(Gizmo2DDrawList out, int left,
+                                    int barWidth, double y)
+    {
+        final double half = TRIANGLE_SIZE / 2.0;
+        final double before = left - BORDER_GAP - TRIANGLE_GAP;
+        final double after = left + barWidth + BORDER_GAP + TRIANGLE_GAP;
+        out.addPolygon(new double[] {before - TRIANGLE_SIZE, before, before - TRIANGLE_SIZE},
+            new double[] {y - half, y, y + half}, 0.0, WHITE, 1.0);
+        out.addPolygon(new double[] {after + TRIANGLE_SIZE, after, after + TRIANGLE_SIZE},
+            new double[] {y - half, y, y + half}, 0.0, WHITE, 1.0);
+    }
+}

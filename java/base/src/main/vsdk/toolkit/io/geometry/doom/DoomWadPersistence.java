@@ -28,8 +28,9 @@ Reads a whole WAD file of the Doom engine: its header, the contents of every
 lump with the reader of its kind (DoomLumpKinds), and its directory, so that
 a MonitoredPersistenceElement describes all of its bytes.
 
-Each lump is read inside a label named as the lump, whose type is the name of
-its kind ("palette", "map", "flat"...). A map is its marker and the lumps
+Each lump is read inside a label named as the lump, whose type is the class
+of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
+else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
 Markers are not read, demos are read as bytes, and a lump that its reader
@@ -41,6 +42,8 @@ public final class DoomWadPersistence
 {
     private static final String CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
     private static final String DEMO_TYPE = "demo";
+    private static final String PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
+    private static final String COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
 
     private DoomWadPersistence()
     {
@@ -77,7 +80,7 @@ public final class DoomWadPersistence
                  (kind != DoomLumpKinds.MAP && lump.getSize() <= 0) ) {
                 continue;
             }
-            PersistenceLabel label = wad.startLabel(DoomLumpKinds.getName(kind), lump.getName());
+            PersistenceLabel label = wad.startLabel(labelType(kind), lump.getName());
             try {
                 importLump(wad, directory, index, kind, patchNames);
             }
@@ -88,6 +91,21 @@ public final class DoomWadPersistence
         }
         wad.endLabel(contentsLabel);
         return directory;
+    }
+
+    /**
+    The type of the label of a lump: the class of what its reader gives, or the name of its kind
+    */
+    private static String labelType(int kind)
+    {
+        switch ( kind ) {
+            case DoomLumpKinds.PALETTE:
+                return PALETTES_TYPE;
+            case DoomLumpKinds.COLOR_MAPS:
+                return COLOR_MAPS_TYPE;
+            default:
+                return DoomLumpKinds.getName(kind);
+        }
     }
 
     /**
@@ -105,7 +123,7 @@ public final class DoomWadPersistence
         wad.seek(lump.getPosition());
         switch ( kind ) {
             case DoomLumpKinds.PALETTE:
-                DoomPalettePersistence.importPalette(wad, size);
+                DoomPalettePersistence.importPalettes(wad, size);
                 break;
             case DoomLumpKinds.COLOR_MAPS:
                 DoomColorMapPersistence.importColorMaps(wad, size);

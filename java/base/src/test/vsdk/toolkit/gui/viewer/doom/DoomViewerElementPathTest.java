@@ -1,0 +1,70 @@
+package vsdk.toolkit.gui.viewer.doom;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+The element paths of the palettes of a WAD (`doc/assetViewerContract.md`).
+*/
+class DoomViewerElementPathTest
+{
+    /** The lump, palette and color of the selection of a path, or "null". */
+    private static String parse(String elementName, String type)
+    {
+        DoomViewerPaletteSelection selection = DoomViewerElementPath.paletteOf(elementName, type);
+        if ( selection == null ) {
+            return "null";
+        }
+        return selection.getLump() + " " + selection.getPalette() + " " + selection.getColor();
+    }
+
+    @Test
+    void given_lumpOfPalettes_when_parsed_then_itsFirstPalette()
+    {
+        // 1. Arrange
+        String elementName = "wad.contents.PLAYPAL";
+
+        // Action
+        String selection = parse(elementName, "RGBColorPalette[]");
+        String otherLump = parse("wad.contents.COLORMAP", "DoomColorMaps");
+
+        // Assert
+        assertThat(selection).isEqualTo("PLAYPAL 0 -1");
+        assertThat(otherLump).isEqualTo("null");
+    }
+
+    @Test
+    void given_paletteAndColor_when_parsed_then_theirIndexes()
+    {
+        // 1. Arrange
+        String palette = "wad.contents.PLAYPAL.palette[3]";
+        String color = "wad.contents.PLAYPAL.palette[3].color[12]";
+        String component = "wad.contents.PLAYPAL.palette[3].color[12].red";
+
+        // Action
+        DoomViewerPaletteSelection selection = DoomViewerElementPath.paletteOf(palette, "RGBColorPalette");
+
+        // Assert
+        assertThat(selection.getPaletteName()).isEqualTo("palette[3]");
+        assertThat(parse(palette, "RGBColorPalette")).isEqualTo("PLAYPAL 3 -1");
+        assertThat(parse(color, "RGBPixel")).isEqualTo("PLAYPAL 3 12");
+        assertThat(parse(component, "UINT8")).isEqualTo("PLAYPAL 3 12");
+    }
+
+    @Test
+    void given_otherPaths_when_parsed_then_nothing()
+    {
+        // 1. Arrange
+        String[] paths = {
+            "wad", "wad.header", "md2.contents.PLAYPAL.palette[0]", "wad.contents.E1M1.things[3]",
+            "wad.contents.PLAYPAL.palette[x]", "wad.contents.PLAYPAL.palette[0].pixel[1]",
+            "wad.contents.PLAYPAL.palette[99999999999]"
+        };
+
+        // Action and assert
+        for ( String path : paths ) {
+            assertThat(parse(path, "RGBColorPalette")).as(path).isEqualTo("null");
+        }
+    }
+}

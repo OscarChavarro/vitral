@@ -1,40 +1,71 @@
+import { IOException } from "../../../../../java/io/IOException.js";
+import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import { RGBColorPalette } from "../../../media/RGBColorPalette.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
-import { DoomLumpBytes } from "./DoomLumpBytes.js";
 
 /**
-Reads the palette of the Doom engine: the first of the palettes of PLAYPAL,
-256 colors of 3 bytes (red, green, blue)
+Reads the palettes of the Doom engine (PLAYPAL): palettes of 256 colors of 3
+bytes (red, green, blue), one after the other. Doom has 14: the normal one,
+and the tints of damage, of the items picked up and of the radiation suit.
 */
 export class DoomPalettePersistence {
     public static readonly COLORS = 256;
     public static readonly PALETTE_SIZE = 3 * DoomPalettePersistence.COLORS;
 
+    private static readonly PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
+    private static readonly PALETTE_TYPE = "vsdk.toolkit.media.RGBColorPalette";
+    private static readonly COLOR_TYPE = "vsdk.toolkit.media.RGBPixel";
+
+    private constructor() {}
+
     /**
-    The palette; throws IOException for a lump shorter than a palette
+    The first palette; throws IOException for a lump shorter than a palette
     */
     public static importPalette(input: PersistenceElement, length: number): RGBColorPalette {
-        const lump = new DoomLumpBytes(
-            input,
-            length < DoomPalettePersistence.PALETTE_SIZE ? length : DoomPalettePersistence.PALETTE_SIZE,
-            "DoomPalettePersistence",
-            "vsdk.toolkit.media.RGBColorPalette",
-            "palette",
-        );
-        if (lump.size() < DoomPalettePersistence.PALETTE_SIZE) {
-            lump.fail("the lump is shorter than a palette");
+        if (length < DoomPalettePersistence.PALETTE_SIZE) {
+            throw new IOException("DoomPalettePersistence: the lump is shorter than a palette");
         }
         // A new palette has 256 gray levels
         const palette = new RGBColorPalette();
         palette.init(DoomPalettePersistence.COLORS);
-        for (let i = 0; i < DoomPalettePersistence.COLORS; i++) {
-            palette.setColorAt(
-                i,
-                lump.readUnsignedByte(3 * i) / 255.0,
-                lump.readUnsignedByte(3 * i + 1) / 255.0,
-                lump.readUnsignedByte(3 * i + 2) / 255.0,
-            );
+        const label = input.startLabel(DoomPalettePersistence.PALETTE_TYPE, "palette");
+        try {
+            for (let i = 0; i < DoomPalettePersistence.COLORS; i++) {
+                const colorLabel = input.startLabel(DoomPalettePersistence.COLOR_TYPE, "color");
+                const red = input.readUInt8();
+                const green = input.readUInt8();
+                const blue = input.readUInt8();
+                input.endLabel(colorLabel);
+                palette.setColorAt(i, red / 255.0, green / 255.0, blue / 255.0);
+            }
+        } catch (e) {
+            if (!(e instanceof IOException)) {
+                throw e;
+            }
+            throw new IOException("DoomPalettePersistence: can not read the lump", e);
+        } finally {
+            input.endLabel(label);
         }
         return palette;
+    }
+
+    /**
+    All the whole palettes of the lump; throws IOException for a lump shorter than a palette
+    */
+    public static importPalettes(input: PersistenceElement, length: number): ArrayList<RGBColorPalette> {
+        const count = Math.trunc(length / DoomPalettePersistence.PALETTE_SIZE);
+        if (count <= 0) {
+            throw new IOException("DoomPalettePersistence: the lump is shorter than a palette");
+        }
+        const palettes = new ArrayList<RGBColorPalette>();
+        const label = input.startLabel(DoomPalettePersistence.PALETTES_TYPE, "palettes");
+        try {
+            for (let k = 0; k < count; k++) {
+                palettes.add(DoomPalettePersistence.importPalette(input, DoomPalettePersistence.PALETTE_SIZE));
+            }
+        } finally {
+            input.endLabel(label);
+        }
+        return palettes;
     }
 }

@@ -9,6 +9,7 @@ export { WebGLRendererConfigurationShaderSelector } from "./vsdk/toolkit/render/
 export { WebGLImageRenderer, TextureFilterMode } from "./vsdk/toolkit/render/webgl/WebGLImageRenderer.js";
 export { WebGLColorDepthImageRenderer } from "./vsdk/toolkit/render/webgl/WebGLColorDepthImageRenderer.js";
 export { WebGLRGBImageUncompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBImageUncompressedRenderer.js";
+export { WebGLRGBColorPaletteRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBColorPaletteRenderer.js";
 export { WebGLRGBAImageUncompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBAImageUncompressedRenderer.js";
 export { WebGLRGBAImageCompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBAImageCompressedRenderer.js";
 export { WebImagePersistence } from "./vsdk/toolkit/io/image/WebImagePersistence.js";
