@@ -15,6 +15,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.palette[k].color[i]` | the palette k, pointing to its color i |
 | `wad.contents.<lump>`, with type `DoomColorMaps` | the first light map of the lump |
 | `wad.contents.<lump>.colorMap[k]` | the light map k of the lump |
+| `wad.contents.<lump>`, with type `DoomTextScreen` | the screen of text of the lump (ENDOOM) |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, and one deeper than a light map selects the map; any other path
@@ -29,6 +30,7 @@ public final class DoomViewerElementPath
     private static final Pattern COLOR = Pattern.compile("^color\\[(\\d{1,9})\\]$");
     private static final String COLOR_MAPS_TYPE = "DoomColorMaps";
     private static final Pattern COLOR_MAP = Pattern.compile("^colorMap\\[(\\d{1,9})\\]$");
+    private static final String TEXT_SCREEN_TYPE = "DoomTextScreen";
 
     private DoomViewerElementPath()
     {
@@ -81,5 +83,21 @@ public final class DoomViewerElementPath
         }
         final Matcher map = COLOR_MAP.matcher(segments[3]);
         return map.matches() ? new DoomViewerColorMapSelection(lump, Integer.parseInt(map.group(1))) : null;
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lump of the screen of text the path names, or null when it
+    names no screen
+    */
+    public static String textScreenOf(String elementName, String type)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length != 3 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !type.equals(TEXT_SCREEN_TYPE) ) {
+            return null;
+        }
+        return segments[2];
     }
 }

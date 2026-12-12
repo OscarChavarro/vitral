@@ -37,6 +37,7 @@ export class DoomWadPersistence {
     private static readonly DEMO_TYPE = "demo";
     private static readonly PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
     private static readonly COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
+    private static readonly TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
 
     private constructor() {}
 
@@ -97,6 +98,8 @@ export class DoomWadPersistence {
                 return DoomWadPersistence.PALETTES_TYPE;
             case DoomLumpKinds.COLOR_MAPS:
                 return DoomWadPersistence.COLOR_MAPS_TYPE;
+            case DoomLumpKinds.TEXT_SCREEN:
+                return DoomWadPersistence.TEXT_SCREEN_TYPE;
             default:
                 return DoomLumpKinds.getName(kind);
         }

@@ -89,4 +89,21 @@ class DoomViewerElementPathTest
         assertThat(DoomViewerElementPath.colorMapOf("wad.contents.COLORMAP.colorMap[x]", "DoomColorMap")).isNull();
         assertThat(DoomViewerElementPath.paletteOf(map, "DoomColorMap")).isNull();
     }
+
+    @Test
+    void given_lumpOfTextScreen_when_parsed_then_itsLump()
+    {
+        // Arrange
+        String lump = "wad.contents.ENDOOM";
+
+        // Action
+        String screen = DoomViewerElementPath.textScreenOf(lump, "DoomTextScreen");
+
+        // Assert
+        assertThat(screen).isEqualTo("ENDOOM");
+        assertThat(DoomViewerElementPath.textScreenOf(lump, "textScreen")).isNull();
+        assertThat(DoomViewerElementPath.textScreenOf("wad.contents.ENDOOM.cell[0]", "DoomTextScreen")).isNull();
+        assertThat(DoomViewerElementPath.textScreenOf("map.contents.ENDOOM", "DoomTextScreen")).isNull();
+        assertThat(DoomViewerElementPath.colorMapOf(lump, "DoomTextScreen")).isNull();
+    }
 }

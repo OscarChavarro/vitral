@@ -15,6 +15,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.palette[k].color[i]` | the palette k, pointing to its color i |
 | `wad.contents.<lump>`, with type `DoomColorMaps` | the first light map of the lump |
 | `wad.contents.<lump>.colorMap[k]` | the light map k of the lump |
+| `wad.contents.<lump>`, with type `DoomTextScreen` | the screen of text of the lump (ENDOOM) |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, and one deeper than a light map selects the map; any other path
@@ -28,6 +29,7 @@ export class DoomViewerElementPath {
     private static readonly COLOR = /^color\[(\d{1,9})\]$/;
     private static readonly COLOR_MAPS_TYPE = "DoomColorMaps";
     private static readonly COLOR_MAP = /^colorMap\[(\d{1,9})\]$/;
+    private static readonly TEXT_SCREEN_TYPE = "DoomTextScreen";
 
     private constructor() {}
 
@@ -78,5 +80,25 @@ export class DoomViewerElementPath {
         }
         const map = self.COLOR_MAP.exec(segments[3]!);
         return map === null ? null : new DoomViewerColorMapSelection(lump, Number(map[1]));
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lump of the screen of text the path names, or null when it
+    names no screen
+    */
+    public static textScreenOf(elementName: string, type: string): string | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length !== 3 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            type !== self.TEXT_SCREEN_TYPE
+        ) {
+            return null;
+        }
+        return segments[2]!;
     }
 }

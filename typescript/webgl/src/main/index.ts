@@ -10,6 +10,7 @@ export { WebGLImageRenderer, TextureFilterMode } from "./vsdk/toolkit/render/web
 export { WebGLColorDepthImageRenderer } from "./vsdk/toolkit/render/webgl/WebGLColorDepthImageRenderer.js";
 export { WebGLRGBImageUncompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBImageUncompressedRenderer.js";
 export { WebGLDoomColorMapRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomColorMapRenderer.js";
+export { WebGLVgaTextScreenDumpRenderer } from "./vsdk/toolkit/render/webgl/WebGLVgaTextScreenDumpRenderer.js";
 export { WebGLRGBColorPaletteRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBColorPaletteRenderer.js";
 export { WebGLRGBAImageUncompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBAImageUncompressedRenderer.js";
 export { WebGLRGBAImageCompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBAImageCompressedRenderer.js";

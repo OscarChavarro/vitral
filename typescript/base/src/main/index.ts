@@ -278,6 +278,7 @@ export { RGBAImageCompressed } from "./vsdk/toolkit/media/RGBAImageCompressed.js
 export { RGBAImageUncompressed } from "./vsdk/toolkit/media/RGBAImageUncompressed.js";
 export { RGBAPixel } from "./vsdk/toolkit/media/RGBAPixel.js";
 export { RGBColorPalette } from "./vsdk/toolkit/media/RGBColorPalette.js";
+export { VgaFont } from "./vsdk/toolkit/media/VgaFont.js";
 export { RGBImageFloatUncompressed } from "./vsdk/toolkit/media/RGBImageFloatUncompressed.js";
 export { RGBImageUncompressed } from "./vsdk/toolkit/media/RGBImageUncompressed.js";
 export { RGBPixel } from "./vsdk/toolkit/media/RGBPixel.js";
@@ -588,6 +589,7 @@ export { LABEL_IMAGE_DEFAULT_FONT_SIZE, type LabelImageProvider } from "./vsdk/t
 export { AutoStereogramGenerator } from "./vsdk/toolkit/render/AutoStereogramGenerator.js";
 export { PolyhedralBoundedSolidDebugger } from "./vsdk/toolkit/render/PolyhedralBoundedSolidDebugger.js";
 export { Rasterizer2D } from "./vsdk/toolkit/render/raster/Rasterizer2D.js";
+export { VgaTextScreenDump } from "./vsdk/toolkit/render/raster/VgaTextScreenDump.js";
 export { PolygonBox } from "./vsdk/toolkit/render/raster/polygonScanConverter/PolygonBox.js";
 export { PolygonBoxClipper } from "./vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.js";
 export { PolygonClipOutcome } from "./vsdk/toolkit/render/raster/polygonScanConverter/PolygonClipOutcome.js";
@@ -848,6 +850,7 @@ export { WidgetStringVariable } from "./vsdk/toolkit/gui/widget/variable/WidgetS
 export { WidgetVector3DVariable } from "./vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.js";
 export { GuiPersistence, type GuiPersistenceImageReader } from "./vsdk/toolkit/io/gui/GuiPersistence.js";
 export { RGBColorPalettePersistence } from "./vsdk/toolkit/io/image/RGBColorPalettePersistence.js";
+export { VgaFontPersistence } from "./vsdk/toolkit/io/image/VgaFontPersistence.js";
 export { GizmoSolidTessellator } from "./vsdk/toolkit/gui/gizmo/GizmoSolidTessellator.js";
 export { GizmoVertexArrayBuilder } from "./vsdk/toolkit/gui/gizmo/GizmoVertexArrayBuilder.js";
 export { InputGizmo } from "./vsdk/toolkit/gui/gizmo/InputGizmo.js";

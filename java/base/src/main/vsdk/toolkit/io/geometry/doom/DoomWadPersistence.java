@@ -44,6 +44,7 @@ public final class DoomWadPersistence
     private static final String DEMO_TYPE = "demo";
     private static final String PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
     private static final String COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
+    private static final String TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
 
     private DoomWadPersistence()
     {
@@ -103,6 +104,8 @@ public final class DoomWadPersistence
                 return PALETTES_TYPE;
             case DoomLumpKinds.COLOR_MAPS:
                 return COLOR_MAPS_TYPE;
+            case DoomLumpKinds.TEXT_SCREEN:
+                return TEXT_SCREEN_TYPE;
             default:
                 return DoomLumpKinds.getName(kind);
         }

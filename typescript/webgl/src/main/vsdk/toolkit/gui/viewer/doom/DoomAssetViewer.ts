@@ -5,17 +5,23 @@ import {
     DoomColorMapPersistence,
     type DoomColorMaps,
     DoomPalettePersistence,
+    DoomTextScreenPersistence,
     DoomViewerElementPath,
+    FilePersistenceElement,
     GuiViewerController,
     KeyEvent,
     type LabelImageProvider,
     type PersistenceElement,
     type RGBColorPalette,
+    type VgaFont,
+    VgaFontPersistence,
+    VgaTextScreenDump,
     WadArchivePersistence,
     type WadDirectory,
 } from "@vitral/base";
 import { WebGLDoomColorMapRenderer } from "../../../render/webgl/WebGLDoomColorMapRenderer.js";
 import { WebGLRGBColorPaletteRenderer } from "../../../render/webgl/WebGLRGBColorPaletteRenderer.js";
+import { WebGLVgaTextScreenDumpRenderer } from "../../../render/webgl/WebGLVgaTextScreenDumpRenderer.js";
 import { WebSystem } from "../../WebSystem.js";
 import type { AssetViewer, AssetViewerContext, AssetViewerModule } from "../AssetViewer.js";
 import { WebGLContextRecovery } from "../common/WebGLContextRecovery.js";
@@ -67,12 +73,20 @@ the map with `WebGLRGBColorPaletteRenderer`, pointing to the selected color
 of its light maps, draws the map with `WebGLDoomColorMapRenderer`: a palette
 A and the palette B that the map gives it. A is the palette of
 `setColorMapPalette`, the first one of PLAYPAL until the host chooses
-another. Any other selection removes them.
+another. Selecting ENDOOM (a lump of type `DoomTextScreen`) draws its
+screen of text as the VGA shows it, with `WebGLVgaTextScreenDumpRenderer`:
+the image of its `VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
+(`etc/fonts/ibmVga8x16.f16`, fetched from `VGA_FONT_URL` the first time),
+scaled by the largest whole factor that fits in the view and with the
+nearest pixel. Any other selection removes them.
 
 The WAD is read from the primary `PersistenceElement` of the load context,
 which the viewer does not close.
 */
 export class DoomAssetViewer extends GuiViewerController implements AssetViewer {
+    /** Where the font of the screens of text is fetched from. */
+    public static readonly VGA_FONT_URL = "/etc/fonts/ibmVga8x16.f16";
+
     private canvas: HTMLCanvasElement | null = null;
     private title: HTMLDivElement | null = null;
     private gl: WebGL2RenderingContext | null = null;
@@ -93,12 +107,17 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     private readonly colorMaps = new Map<string, DoomColorMaps>();
     private colorMapPalette: DoomViewerColorMapPalette = { lump: "PLAYPAL", palette: 0 };
     private colorMapHud: DoomViewerColorMapHud | null = null;
+    private readonly textScreens = new Map<string, VgaTextScreenDump>();
+    private textScreen: VgaTextScreenDump | null = null;
+    private vgaFont: VgaFont | null = null;
+    private vgaFontRequest: Promise<void> | null = null;
     private readonly labelImageProvider: LabelImageProvider = {
         createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
             WebSystem.calculateLabelImage(text, color, fontSize),
     };
     private readonly paletteRenderer = new WebGLRGBColorPaletteRenderer(this.labelImageProvider);
     private readonly colorMapRenderer = new WebGLDoomColorMapRenderer(this.labelImageProvider);
+    private readonly textScreenRenderer = new WebGLVgaTextScreenDumpRenderer();
 
     public async attach(host: HTMLElement): Promise<void> {
         const canvas = document.createElement("canvas");
@@ -174,6 +193,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.directory = null;
         this.palettes.clear();
         this.colorMaps.clear();
+        this.textScreens.clear();
         context.reportStatus(null);
         this.applyRequest();
         this.updateTitle();
@@ -218,6 +238,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.paletteHud = null;
         this.colorMaps.clear();
         this.colorMapHud = null;
+        this.textScreens.clear();
+        this.textScreen = null;
+        if (this.gl !== null && !this.gl.isContextLost()) {
+            this.textScreenRenderer.disposeGlResources(this.gl);
+        }
         this.gl = null;
         this.canvas?.remove();
         this.canvas = null;
@@ -235,6 +260,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 DoomMapViewer.prepare(gl),
                 WebGLRGBColorPaletteRenderer.prepare(gl),
                 WebGLDoomColorMapRenderer.prepare(gl),
+                WebGLVgaTextScreenDumpRenderer.prepare(gl),
             ]).then(() => {});
         }
         return this.prepared;
@@ -264,7 +290,73 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         this.paletteHud = hud;
         this.colorMapHud = request === null ? null : this.colorMapHudOf(request);
+        this.textScreen = request === null ? null : this.textScreenOf(request);
+        if (this.textScreen !== null) {
+            this.loadVgaFont();
+        }
         this.draw();
+    }
+
+    /** The screen of text that a selection names; null for none. */
+    private textScreenOf(request: DoomViewerRequest): VgaTextScreenDump | null {
+        const lumpName = DoomViewerElementPath.textScreenOf(request.elementName, request.type);
+        if (lumpName === null) {
+            return null;
+        }
+        const cached = this.textScreens.get(lumpName);
+        if (cached !== undefined) {
+            return cached;
+        }
+        try {
+            const size = this.seekLump(lumpName);
+            if (size < 0) {
+                return null;
+            }
+            const screen = DoomTextScreenPersistence.importTextScreen(this.wad!, size);
+            const dump = new VgaTextScreenDump(screen.toBytes());
+            this.textScreens.set(lumpName, dump);
+            return dump;
+        } catch (error) {
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The screen of text could not be read"));
+            return null;
+        }
+    }
+
+    /** Fetches the font of the screens of text once, and draws when it arrives. */
+    private loadVgaFont(): void {
+        if (this.vgaFontRequest !== null) {
+            return;
+        }
+        this.vgaFontRequest = (async () => {
+            const response = await fetch(DoomAssetViewer.VGA_FONT_URL);
+            if (!response.ok) {
+                throw new Error("The VGA font was not found at " + DoomAssetViewer.VGA_FONT_URL);
+            }
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            this.vgaFont = VgaFontPersistence.importFont(FilePersistenceElement.ofBytes(bytes), bytes.length);
+            this.draw();
+        })().catch((error: unknown) => {
+            this.vgaFontRequest = null;
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The VGA font could not be read"));
+        });
+    }
+
+    /**
+    Moves the WAD to the start of a lump.
+    @return the size of the lump, or -1 when the WAD has no such lump
+    */
+    private seekLump(lumpName: string): number {
+        const wad = this.wad!;
+        if (this.directory === null) {
+            this.directory = WadArchivePersistence.importDirectory(wad);
+        }
+        const index = this.directory.findLump(lumpName);
+        if (index < 0) {
+            return -1;
+        }
+        const lump = this.directory.getLump(index);
+        wad.seek(lump.getPosition());
+        return lump.getSize();
     }
 
     /** The light map that a selection names, with its palette A; null for none. */
@@ -298,17 +390,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (cached !== undefined) {
             return cached;
         }
-        const wad = this.wad!;
-        if (this.directory === null) {
-            this.directory = WadArchivePersistence.importDirectory(wad);
-        }
-        const index = this.directory.findLump(lumpName);
-        if (index < 0) {
+        const size = this.seekLump(lumpName);
+        if (size < 0) {
             return null;
         }
-        const lump = this.directory.getLump(index);
-        wad.seek(lump.getPosition());
-        const maps = DoomColorMapPersistence.importColorMaps(wad, lump.getSize());
+        const maps = DoomColorMapPersistence.importColorMaps(this.wad!, size);
         this.colorMaps.set(lumpName, maps);
         return maps;
     }
@@ -319,17 +405,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (cached !== undefined) {
             return cached;
         }
-        const wad = this.wad!;
-        if (this.directory === null) {
-            this.directory = WadArchivePersistence.importDirectory(wad);
-        }
-        const index = this.directory.findLump(lumpName);
-        if (index < 0) {
+        const size = this.seekLump(lumpName);
+        if (size < 0) {
             return null;
         }
-        const lump = this.directory.getLump(index);
-        wad.seek(lump.getPosition());
-        const palettes = DoomPalettePersistence.importPalettes(wad, lump.getSize());
+        const palettes = DoomPalettePersistence.importPalettes(this.wad!, size);
         this.palettes.set(lumpName, palettes);
         return palettes;
     }
@@ -469,6 +549,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const colorMapHud = this.colorMapHud;
         if (colorMapHud !== null) {
             await this.colorMapRenderer.draw(gl, colorMapHud.original, colorMapHud.map, 0, 0, width, height);
+        }
+        const textScreen = this.textScreen;
+        const vgaFont = this.vgaFont;
+        if (textScreen !== null && vgaFont !== null) {
+            await this.textScreenRenderer.draw(gl, textScreen, vgaFont, 0, 0, width, height);
         }
     }
 

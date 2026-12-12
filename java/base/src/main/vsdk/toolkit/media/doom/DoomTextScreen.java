@@ -60,4 +60,17 @@ public class DoomTextScreen
     {
         return (getAttribute(x, y) & 0x80) != 0;
     }
+
+    /**
+    The character and the attribute of each cell, row by row, as the memory
+    of the text mode of the PC keeps them (a VgaTextScreenDump)
+    */
+    public byte[] toBytes()
+    {
+        byte[] bytes = new byte[cells.size()];
+        for ( int i = 0; i < bytes.length; i++ ) {
+            bytes[i] = (byte)(int)cells.get(i);
+        }
+        return bytes;
+    }
 }

@@ -51,4 +51,16 @@ export class DoomTextScreen {
     public isBlinking(x: number, y: number): boolean {
         return (this.getAttribute(x, y) & 0x80) !== 0;
     }
+
+    /**
+    The character and the attribute of each cell, row by row, as the memory
+    of the text mode of the PC keeps them (a VgaTextScreenDump)
+    */
+    public toBytes(): Uint8Array {
+        const bytes = new Uint8Array(this.cells.size());
+        for (let i = 0; i < bytes.length; i++) {
+            bytes[i] = this.cells.get(i);
+        }
+        return bytes;
+    }
 }

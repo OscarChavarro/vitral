@@ -81,4 +81,19 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.colorMapOf("wad.contents.COLORMAP.colorMap[x]", "DoomColorMap")).toBeNull();
         expect(DoomViewerElementPath.paletteOf(map, "DoomColorMap")).toBeNull();
     });
+
+    it("given_lumpOfTextScreen_when_parsed_then_itsLump", () => {
+        // Arrange
+        const lump = "wad.contents.ENDOOM";
+
+        // Action
+        const screen = DoomViewerElementPath.textScreenOf(lump, "DoomTextScreen");
+
+        // Assert
+        expect(screen).toBe("ENDOOM");
+        expect(DoomViewerElementPath.textScreenOf(lump, "textScreen")).toBeNull();
+        expect(DoomViewerElementPath.textScreenOf("wad.contents.ENDOOM.cell[0]", "DoomTextScreen")).toBeNull();
+        expect(DoomViewerElementPath.textScreenOf("map.contents.ENDOOM", "DoomTextScreen")).toBeNull();
+        expect(DoomViewerElementPath.colorMapOf(lump, "DoomTextScreen")).toBeNull();
+    });
 });
