@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._BoundaryEdge;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMesh;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMeshTriangulator;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.constrainedDelaunay._MarkDomainInTriangulation;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._InteriorConstraints;
 
 /**
 Constrained Delaunay triangulation, as defined in section [LEE1986].2 (definition 2, where it is
@@ -36,8 +36,10 @@ property.
 */
 public class DelaunayTriangulator extends _ConstrainedMeshTriangulator {
     @Override
-    protected void buildMesh(ArrayList<_BoundaryEdge> boundary, _ConstrainedMesh mesh) {
+    protected void buildMesh(
+        ArrayList<_BoundaryEdge> boundary, _InteriorConstraints interior, _ConstrainedMesh mesh) {
         _ConstrainedMesh.insertBoundary(boundary, 0.0, mesh);
-        _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+        _ConstrainedMesh.insertInteriorConstraints(interior, 0.0, mesh);
+        _ConstrainedMesh.markDomain(boundary, interior, mesh);
     }
 }

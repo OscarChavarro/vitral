@@ -30,6 +30,10 @@
  * constrained edge. It is not in an article. The insertion of the constraints is the one of
  * `_ConstrainedTriangulation2::insertConstraint`, that follows section [SHEW2015].3, and it keeps
  * the count when a constraint is divided.
+ *
+ * Segments, inserted with `insertSegmentConstraint`, are not counted: each constrained edge
+ * remembers the lowest segment that covers it, if any. It is the role of the constraint ids of
+ * CGAL's `Constrained_triangulation_plus_2`, reduced to what the triangulators need.
  */
 class _ConstrainedTriangulationPlus2
   : public _ConstrainedMesh
@@ -55,6 +59,9 @@ private:
   // Number of constraints that cover each subconstraint.
   TreeMap<_ConstrainedTriangulationPlus2::Subconstraint, long> multiplicities;
 
+  // Lowest segment that covers each subconstraint, if one does.
+  TreeMap<_ConstrainedTriangulationPlus2::Subconstraint, int> lowestSegments;
+
 public:
   typedef Vector2Dd                                        Point;
   typedef _HandlePair<_DelaunayMeshFaceBase2*, int>        Edge;
@@ -78,6 +85,9 @@ public:
 
   void insertConstraint(VertexHandle va, VertexHandle vb);
 
+  // Inserts the segment [va, vb] without counting it, and remembers its index.
+  void insertSegmentConstraint(VertexHandle va, VertexHandle vb, int segment);
+
   virtual VertexHandle intersect(FaceHandle f, int i,
                                  VertexHandle vaa,
                                  VertexHandle vbb);
@@ -85,11 +95,16 @@ public:
   // Number of constraints that cover the constrained edge [va, vb].
   long numberOfEnclosingConstraints(VertexHandle va, VertexHandle vb) const;
 
+  // Lowest segment that covers the constrained edge [va, vb], or -1.
+  int lowestEnclosingSegment(VertexHandle va, VertexHandle vb) const;
+
 protected:
   void insertSubconstraint(VertexHandle vaa, VertexHandle vbb);
 
 private:
   void addMultiplicity(VertexHandle va, VertexHandle vb, long count);
+
+  void addSegment(VertexHandle va, VertexHandle vb, int segment);
 
   // Replaces the subconstraint [va, vb], if there is one, by [va, vc] and [vc, vb].
   void splitConstraint(VertexHandle va, VertexHandle vb, VertexHandle vc);

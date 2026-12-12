@@ -39,10 +39,17 @@ Constrained triangulation that remembers how many of the inserted constraints co
 constrained edge. It is not in an article. The insertion of the constraints is the one of
 `_ConstrainedTriangulation2.insertConstraint`, that follows section [SHEW2015].3, and it keeps
 the count when a constraint is divided.
+
+Segments, inserted with `insertSegmentConstraint`, are not counted: each constrained edge
+remembers the lowest segment that covers it, if any. It is the role of the constraint ids of
+CGAL's `Constrained_triangulation_plus_2`, reduced to what the triangulators need.
 */
 export class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
     /** Number of constraints that cover each subconstraint. */
     private readonly multiplicities: TreeMap<_ConstrainedTriangulationPlus2.Subconstraint, number> = new TreeMap();
+
+    /** Lowest segment that covers each subconstraint, if one does. */
+    private readonly lowestSegments: TreeMap<_ConstrainedTriangulationPlus2.Subconstraint, number> = new TreeMap();
 
     // INSERTION
     public override insert(a: Vector2Dd, start: Face | null = null): Vertex {
@@ -78,6 +85,15 @@ export class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
         this.insertSubconstraint(va, vb);
     }
 
+    /** Inserts the segment [va, vb] without counting it, and remembers its index. */
+    public insertSegmentConstraint(va: Vertex, vb: Vertex, segment: number): void {
+        if (va === vb) {
+            return;
+        }
+        this.addSegment(va, vb, segment);
+        this.insertSubconstraint(va, vb);
+    }
+
     public override intersect(f: Face, i: number, vaa: Vertex, vbb: Vertex): Vertex {
         const vcc = f.vertex(cw(i));
         const vdd = f.vertex(ccw(i));
@@ -106,6 +122,14 @@ export class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
         return this.multiplicities.getOrDefault(
             new _ConstrainedTriangulationPlus2.Subconstraint(va.point(), vb.point()),
             0,
+        );
+    }
+
+    /** Lowest segment that covers the constrained edge [va, vb], or -1. */
+    public lowestEnclosingSegment(va: Vertex, vb: Vertex): number {
+        return this.lowestSegments.getOrDefault(
+            new _ConstrainedTriangulationPlus2.Subconstraint(va.point(), vb.point()),
+            -1,
         );
     }
 
@@ -172,9 +196,23 @@ export class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
         this.multiplicities.put(subconstraint, this.multiplicities.getOrDefault(subconstraint, 0) + count);
     }
 
+    private addSegment(va: Vertex, vb: Vertex, segment: number): void {
+        const subconstraint = new _ConstrainedTriangulationPlus2.Subconstraint(va.point(), vb.point());
+        const lowest = this.lowestSegments.putIfAbsent(subconstraint, segment) ?? segment;
+        if (segment < lowest) {
+            this.lowestSegments.put(subconstraint, segment);
+        }
+    }
+
     /** Replaces the subconstraint [va, vb], if there is one, by [va, vc] and [vc, vb]. */
     private splitConstraint(va: Vertex, vb: Vertex, vc: Vertex): void {
         const whole = new _ConstrainedTriangulationPlus2.Subconstraint(va.point(), vb.point());
+        const segment = this.lowestSegments.getOrDefault(whole, -1);
+        if (segment >= 0) {
+            this.lowestSegments.remove(whole);
+            this.addSegment(va, vc, segment);
+            this.addSegment(vc, vb, segment);
+        }
         const count = this.multiplicities.getOrDefault(whole, 0);
         if (count === 0) {
             return;

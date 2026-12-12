@@ -26,6 +26,14 @@ class MonotoneDecompositionTriangulator : public PolygonTriangulator {
 
     virtual PolygonTriangulation triangulate(const Polygon2D &input) const;
 
+    /**
+    The interior is divided in faces along the segments, and each face is
+    triangulated. Parts of segments that do not separate two faces, and points
+    inside of a face, are ignored.
+    */
+    virtual PolygonTriangulation triangulate(const Polygon2D &input,
+                                             const TriangulationConstraints &constraints) const;
+
     void triangulate(const Polygon2D &input,
                      ArrayList<Triangle> &triangles,
                      int &triangleCount) const;

@@ -2,6 +2,9 @@ import { VSDKFatalException } from "../../../../../common/VSDKFatalException.js"
 import { Polygon2D } from "../../../surface/polygon/Polygon2D.js";
 import { PolygonTriangulation } from "../PolygonTriangulation.js";
 import type { PolygonTriangulator } from "../PolygonTriangulator.js";
+import { TriangulationConstraints } from "../TriangulationConstraints.js";
+import { _ConstrainedFaceTriangulator } from "../basicTriangulationRoutines/_ConstrainedFaceTriangulator.js";
+import { _TriangulationBuilder } from "../basicTriangulationRoutines/_TriangulationBuilder.js";
 import type { _FilledRegion } from "../basicTriangulationRoutines/contourHierarchy/_FilledRegion.js";
 import { _FilledRegionFinder } from "../basicTriangulationRoutines/contourHierarchy/_FilledRegionFinder.js";
 import { _Construct } from "./_Construct.js";
@@ -30,6 +33,7 @@ export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
             const triangle = triangles[i]!;
             triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
         }
+        _TriangulationBuilder.markEdges(triangulation, []);
         return triangulation;
     }
 
@@ -92,16 +96,28 @@ export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
 
     public triangulate(input: Polygon2D): PolygonTriangulation;
     /**
+    The interior is divided in faces along the segments, and each face is
+    triangulated. Parts of segments that do not separate two faces, and points
+    inside of a face, are ignored.
+    */
+    public triangulate(input: Polygon2D, constraints: TriangulationConstraints): PolygonTriangulation;
+    /**
     @param triangles receives the result, instead of its previous content
     @returns number of triangles
     */
     public triangulate(input: Polygon2D, triangles: MonotoneDecompositionTriangulator.Triangle[]): number;
     public triangulate(
         input: Polygon2D,
-        triangles?: MonotoneDecompositionTriangulator.Triangle[],
+        triangles?: MonotoneDecompositionTriangulator.Triangle[] | TriangulationConstraints,
     ): PolygonTriangulation | number {
         if (triangles === undefined) {
             return this.triangulatePolygon(input);
+        }
+        if (triangles instanceof TriangulationConstraints) {
+            if (triangles.isEmpty()) {
+                return this.triangulatePolygon(input);
+            }
+            return _ConstrainedFaceTriangulator.triangulate(this, input, triangles);
         }
 
         triangles.length = 0;

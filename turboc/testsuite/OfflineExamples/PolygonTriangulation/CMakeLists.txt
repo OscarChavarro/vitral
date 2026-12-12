@@ -21,6 +21,7 @@ add_executable(triangulatePolygon2D
     src/options/CommandLineOptions.cpp
     src/options/PolygonTriangulationOptions.cpp
     src/options/TriangulatorFactory.cpp
+    src/render/ConstraintRasterizer.cpp
     src/render/PolygonRasterizer.cpp
     src/render/TriangleRasterizer.cpp
     src/render/TriangulationImageRenderer.cpp

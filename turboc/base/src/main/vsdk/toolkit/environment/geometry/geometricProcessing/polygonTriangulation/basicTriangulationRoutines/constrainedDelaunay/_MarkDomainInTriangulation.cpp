@@ -18,7 +18,8 @@ markDomainInTriangulation(_ConstrainedTriangulation2& ct,
                           _HandleMap<_DelaunayMeshFaceBase2*, int>& nestingLevel,
                           _ConstrainedTriangulation2::FaceHandle start,
                           int index,
-                          ArrayDeque<_ConstrainedTriangulation2::Edge>& border)
+                          ArrayDeque<_ConstrainedTriangulation2::Edge>& border,
+                          const _ConstrainedEdgeBorder& borders)
 {
   typedef _ConstrainedTriangulation2::FaceHandle FaceHandle;
   typedef _ConstrainedTriangulation2::Edge Edge;
@@ -40,7 +41,7 @@ markDomainInTriangulation(_ConstrainedTriangulation2& ct,
         Edge e(fh,i);
         FaceHandle n = fh->neighbor(i);
         if(nestingLevel.get(n) == -1){
-          if(ct.isConstrained(e)) border.addLast(e);
+          if(borders.isBorder(e)) border.addLast(e);
           else queue.addLast(n);
         }
       }
@@ -49,7 +50,7 @@ markDomainInTriangulation(_ConstrainedTriangulation2& ct,
 }
 
 void
-markDomainInTriangulation(_ConstrainedTriangulation2& cdt)
+markDomainInTriangulation(_ConstrainedTriangulation2& cdt, const _ConstrainedEdgeBorder& borders)
 {
   typedef _ConstrainedTriangulation2::FaceHandle FaceHandle;
   typedef _ConstrainedTriangulation2::Edge Edge;
@@ -64,12 +65,18 @@ markDomainInTriangulation(_ConstrainedTriangulation2& cdt)
   }
 
   ArrayDeque<Edge> border;
-  markDomainInTriangulation(cdt, nestingLevel, cdt.infiniteFace(), 0, border);
+  markDomainInTriangulation(cdt, nestingLevel, cdt.infiniteFace(), 0, border, borders);
   while(! border.isEmpty()){
     Edge e = border.removeFirst();
     FaceHandle n = e.first->neighbor(e.second);
     if(nestingLevel.get(n) == -1){
-      markDomainInTriangulation(cdt, nestingLevel, n, nestingLevel.get(e.first)+1, border);
+      markDomainInTriangulation(cdt, nestingLevel, n, nestingLevel.get(e.first)+1, border, borders);
     }
   }
+}
+
+void
+markDomainInTriangulation(_ConstrainedTriangulation2& cdt)
+{
+  markDomainInTriangulation(cdt, _ConstrainedEdgeBorder(cdt));
 }

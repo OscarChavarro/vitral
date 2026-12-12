@@ -12,7 +12,7 @@
 import type { _BoundaryEdge } from "../basicTriangulationRoutines/_BoundaryEdge.js";
 import { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import { _ConstrainedMeshTriangulator } from "../basicTriangulationRoutines/_ConstrainedMeshTriangulator.js";
-import { _MarkDomainInTriangulation } from "../basicTriangulationRoutines/constrainedDelaunay/_MarkDomainInTriangulation.js";
+import type { _InteriorConstraints } from "../basicTriangulationRoutines/_InteriorConstraints.js";
 
 /**
 Constrained Delaunay triangulation, as defined in section [LEE1986].2 (definition 2, where it is
@@ -31,8 +31,13 @@ for the insertion of the edges, and `_ConstrainedDelaunayTriangulation2` for the
 property.
 */
 export class DelaunayTriangulator extends _ConstrainedMeshTriangulator {
-    protected override buildMesh(boundary: readonly _BoundaryEdge[], mesh: _ConstrainedMesh): void {
+    protected override buildMesh(
+        boundary: readonly _BoundaryEdge[],
+        interior: _InteriorConstraints,
+        mesh: _ConstrainedMesh,
+    ): void {
         _ConstrainedMesh.insertBoundary(boundary, 0.0, mesh);
-        _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+        _ConstrainedMesh.insertInteriorConstraints(interior, 0.0, mesh);
+        _ConstrainedMesh.markDomain(boundary, interior, mesh);
     }
 }

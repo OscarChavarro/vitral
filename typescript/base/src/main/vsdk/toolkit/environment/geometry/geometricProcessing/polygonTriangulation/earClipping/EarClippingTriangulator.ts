@@ -2,6 +2,9 @@ import { VSDKFatalException } from "../../../../../common/VSDKFatalException.js"
 import type { Polygon2D } from "../../../surface/polygon/Polygon2D.js";
 import { PolygonTriangulation } from "../PolygonTriangulation.js";
 import type { PolygonTriangulator } from "../PolygonTriangulator.js";
+import { TriangulationConstraints } from "../TriangulationConstraints.js";
+import { _ConstrainedFaceTriangulator } from "../basicTriangulationRoutines/_ConstrainedFaceTriangulator.js";
+import { _TriangulationBuilder } from "../basicTriangulationRoutines/_TriangulationBuilder.js";
 import type { _FilledRegion } from "../basicTriangulationRoutines/contourHierarchy/_FilledRegion.js";
 import { _FilledRegionFinder } from "../basicTriangulationRoutines/contourHierarchy/_FilledRegionFinder.js";
 import type { _IndexedVertex } from "../basicTriangulationRoutines/contourHierarchy/_IndexedVertex.js";
@@ -27,18 +30,34 @@ export class EarClippingTriangulator implements PolygonTriangulator {
         for (const triangle of triangles) {
             triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
         }
+        _TriangulationBuilder.markEdges(triangulation, []);
         return triangulation;
     }
 
     public triangulate(input: Polygon2D): PolygonTriangulation;
     /**
+    The interior is divided in faces along the segments, and each face is
+    triangulated. Parts of segments that do not separate two faces, and points
+    inside of a face, are ignored.
+    */
+    public triangulate(input: Polygon2D, constraints: TriangulationConstraints): PolygonTriangulation;
+    /**
     @param output receives the triangles, instead of its previous content
     @returns number of triangles
     */
     public triangulate(input: Polygon2D, output: EarClippingTriangulator.Triangle[]): number;
-    public triangulate(input: Polygon2D, output?: EarClippingTriangulator.Triangle[]): PolygonTriangulation | number {
+    public triangulate(
+        input: Polygon2D,
+        output?: EarClippingTriangulator.Triangle[] | TriangulationConstraints,
+    ): PolygonTriangulation | number {
         if (output === undefined) {
             return this.triangulatePolygon(input);
+        }
+        if (output instanceof TriangulationConstraints) {
+            if (output.isEmpty()) {
+                return this.triangulatePolygon(input);
+            }
+            return _ConstrainedFaceTriangulator.triangulate(this, input, output);
         }
 
         output.length = 0;

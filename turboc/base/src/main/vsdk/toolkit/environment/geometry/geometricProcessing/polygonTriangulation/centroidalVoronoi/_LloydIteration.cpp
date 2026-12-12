@@ -39,7 +39,17 @@ _LloydIteration(_ConstrainedMesh& mesh,
   , sizingField(mesh)
   , seeds()
   , seedsMark(FALSE)
+  , frozenPoints()
 {
+}
+
+void
+_LloydIteration::
+setFrozenPoints(const ArrayList<Vector2Dd>& points)
+{
+  frozenPoints.clear();
+  for(long i = 0; i < points.size(); ++i)
+    frozenPoints.add(_PlanarPointKey(points.get(i).x, points.get(i).y));
 }
 
 void
@@ -53,7 +63,8 @@ operator()(const long numberOfIterations)
     vit != cdt.finiteVerticesEnd();
     ++vit )
   {
-    if(!cdt.areThereIncidentConstraints((VertexHandle)vit))
+    if(!cdt.areThereIncidentConstraints((VertexHandle)vit) &&
+       !frozenPoints.contains(_PlanarPointKey(((VertexHandle)vit)->point().x, ((VertexHandle)vit)->point().y)))
       movingVertices.add((VertexHandle)vit);
   }
 

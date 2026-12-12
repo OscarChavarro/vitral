@@ -26,10 +26,12 @@ double RefinedTriangulator::chooseEdgeLength(const ArrayList<_BoundaryEdge>& bou
     return Math::sqrt(4.0 * triangleArea / Math::sqrt(3.0));
 }
 
-void RefinedTriangulator::buildMesh(const ArrayList<_BoundaryEdge>& boundary, _ConstrainedMesh& mesh) const
+void RefinedTriangulator::buildMesh(const ArrayList<_BoundaryEdge>& boundary,
+    const _InteriorConstraints& interior, _ConstrainedMesh& mesh) const
 {
     const double desiredEdgeLength = chooseEdgeLength(boundary);
     insertBoundary(boundary, desiredEdgeLength, mesh);
-    markDomainInTriangulation(mesh);
+    insertInteriorConstraints(interior, desiredEdgeLength, mesh);
+    markDomain(boundary, interior, mesh);
     refineDelaunayMesh(mesh, _DelaunayMeshSizeCriteria2(MINIMUM_ANGLE_BOUND, EDGE_LENGTH_TOLERANCE * desiredEdgeLength));
 }

@@ -8,6 +8,7 @@ import {
     type PolygonTriangulation as Triangulation,
     type PolygonTriangulator,
     RGBImageUncompressed,
+    TriangulationConstraints,
 } from "@vitral/base";
 import { CommandLineParser } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineParser";
 
@@ -23,13 +24,17 @@ import { TriangulatorFactory } from "./options/TriangulatorFactory.js";
 import { TriangulationImageRenderer } from "./render/TriangulationImageRenderer.js";
 
 export class PolygonTriangulation {
-    private static computeTriangulation(polygon: Polygon2D, options: CommandLineOptions): Triangulation {
+    private static computeTriangulation(
+        polygon: Polygon2D,
+        constraints: TriangulationConstraints,
+        options: CommandLineOptions,
+    ): Triangulation {
         const triangulator: PolygonTriangulator = TriangulatorFactory.create(
             options.getAlgorithmName(),
             options.getEdgeLength(),
             options.getTriangleCount(),
         )!;
-        return triangulator.triangulate(polygon);
+        return triangulator.triangulate(polygon, constraints);
     }
 
     private static createDirectory(directory: string): void {
@@ -45,12 +50,19 @@ export class PolygonTriangulation {
         }
 
         const inputPolygon: Polygon2D = new Polygon2D();
-        PolygonReader.read(options.getInputFileName(), inputPolygon);
-        const model: PolygonModel = options.toPolygonModel(inputPolygon);
+        const constraints: TriangulationConstraints = new TriangulationConstraints();
+        PolygonReader.read(options.getInputFileName(), inputPolygon, constraints);
+        const model: PolygonModel = options.toPolygonModel(inputPolygon, constraints);
 
-        const triangulation: Triangulation = PolygonTriangulation.computeTriangulation(inputPolygon, options);
+        const triangulation: Triangulation = PolygonTriangulation.computeTriangulation(
+            inputPolygon,
+            constraints,
+            options,
+        );
+        TriangulationPrinter.printConstraintVertices(triangulation);
         TriangulationPrinter.printAddedVertices(triangulation);
         TriangulationPrinter.printTriangles(triangulation);
+        TriangulationPrinter.printConstrainedEdges(triangulation);
         TriangulationPrinter.printQuality(triangulation, options.getAlgorithmName());
 
         const image: RGBImageUncompressed = new RGBImageUncompressed();

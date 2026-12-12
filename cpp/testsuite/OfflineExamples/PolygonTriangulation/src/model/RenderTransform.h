@@ -22,7 +22,7 @@ class RenderTransform {
   public:
     RenderTransform(double minX, double minY, double scale, double offsetX, double offsetY);
 
-    /// Centers the polygon in the left zone of the image.
+    /// Centers the polygon and its constraints in the left zone of the image.
     static RenderTransform compute(const Polygon2D& polygon, const PolygonModel& model);
 
     /// The same transformation, followed by a displacement to the right.

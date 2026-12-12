@@ -1,0 +1,8 @@
+example88 monotone,earclipping Dangling segment: it does not separate two faces
+example89 monotone,earclipping Floating segment: it does not separate two faces
+example91 monotone,earclipping Dangling part of a segment
+example92 monotone,earclipping Dangling segment that ends on a vertex
+example93 monotone,earclipping Isolated points and a floating segment
+example96 monotone,earclipping Floating segments and a zero-length segment
+example97 monotone,earclipping Floating segments
+example98 monotone,earclipping Floating segments

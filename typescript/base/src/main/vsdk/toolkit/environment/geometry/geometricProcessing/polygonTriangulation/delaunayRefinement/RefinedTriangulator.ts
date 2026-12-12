@@ -11,6 +11,7 @@ import { Math } from "../../../../../../../java/lang/Math.js";
 import type { _BoundaryEdge } from "../basicTriangulationRoutines/_BoundaryEdge.js";
 import { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import { _ConstrainedMeshTriangulator } from "../basicTriangulationRoutines/_ConstrainedMeshTriangulator.js";
+import type { _InteriorConstraints } from "../basicTriangulationRoutines/_InteriorConstraints.js";
 import { _MarkDomainInTriangulation } from "../basicTriangulationRoutines/constrainedDelaunay/_MarkDomainInTriangulation.js";
 import { _DelaunayMeshSizeCriteria2 } from "./_DelaunayMeshSizeCriteria2.js";
 import { _DelaunayTerminator } from "./_DelaunayTerminator.js";
@@ -52,10 +53,15 @@ export class RefinedTriangulator extends _ConstrainedMeshTriangulator {
         this.targetTriangleCount = targetTriangleCount;
     }
 
-    protected override buildMesh(boundary: readonly _BoundaryEdge[], mesh: _ConstrainedMesh): void {
+    protected override buildMesh(
+        boundary: readonly _BoundaryEdge[],
+        interior: _InteriorConstraints,
+        mesh: _ConstrainedMesh,
+    ): void {
         const desiredEdgeLength = this.chooseEdgeLength(boundary);
         _ConstrainedMesh.insertBoundary(boundary, desiredEdgeLength, mesh);
-        _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+        _ConstrainedMesh.insertInteriorConstraints(interior, desiredEdgeLength, mesh);
+        _ConstrainedMesh.markDomain(boundary, interior, mesh);
         _DelaunayTerminator.refineDelaunayMesh(
             mesh,
             new _DelaunayMeshSizeCriteria2(

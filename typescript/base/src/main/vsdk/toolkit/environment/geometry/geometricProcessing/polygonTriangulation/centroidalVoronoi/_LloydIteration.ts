@@ -22,8 +22,10 @@
 //     and Applications 3(2), 2010, pp. 212-222.
 
 import { Math } from "../../../../../../../java/lang/Math.js";
+import { TreeSet } from "../../../../../../../java/util/TreeSet.js";
 import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
 import type { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
+import { _PlanarPointKey } from "../basicTriangulationRoutines/_PlanarPointKey.js";
 import type { _DelaunayMeshFaceBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshFaceBase2.js";
 import type { _DelaunayMeshVertexBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshVertexBase2.js";
 import { _DelaunayTerminator } from "../delaunayRefinement/_DelaunayTerminator.js";
@@ -63,6 +65,7 @@ export class _LloydIteration {
     private readonly sizingField: _MeshSizingField;
     private seeds: readonly Vector2Dd[];
     private seedsMark: boolean;
+    private readonly frozenPoints: TreeSet<_PlanarPointKey> = new TreeSet();
 
     private readonly bigMoves: number[] = [];
 
@@ -90,6 +93,14 @@ export class _LloydIteration {
         this.seedsMark = mark;
     }
 
+    /** The vertices at these positions do not move. It is not in CGAL. */
+    public setFrozenPoints(points: readonly Vector2Dd[]): void {
+        this.frozenPoints.clear();
+        for (const point of points) {
+            this.frozenPoints.add(new _PlanarPointKey(point.x, point.y));
+        }
+    }
+
     /**
     Alternates the relocation of all the vertices to the centroids of their cells and the update
     of the triangulation, as described in sections [DU1999].5.2 and [TOUR2010b].3. The vertices
@@ -106,7 +117,10 @@ export class _LloydIteration {
         const movingVertices: Vertex[] = [];
         const vit = this.cdt.finiteVerticesBegin();
         for (; !vit.equals(this.cdt.finiteVerticesEnd()); vit.increment()) {
-            if (!this.cdt.areThereIncidentConstraints(vit.get())) {
+            if (
+                !this.cdt.areThereIncidentConstraints(vit.get()) &&
+                !this.frozenPoints.contains(new _PlanarPointKey(vit.get().point().x, vit.get().point().y))
+            ) {
                 movingVertices.push(vit.get());
             }
         }

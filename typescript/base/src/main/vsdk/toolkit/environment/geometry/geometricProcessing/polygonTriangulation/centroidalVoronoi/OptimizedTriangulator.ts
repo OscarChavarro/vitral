@@ -11,8 +11,8 @@
 import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
 import type { _BoundaryEdge } from "../basicTriangulationRoutines/_BoundaryEdge.js";
 import { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
+import type { _InteriorConstraints } from "../basicTriangulationRoutines/_InteriorConstraints.js";
 import type { _DelaunayMeshFaceBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshFaceBase2.js";
-import { _MarkDomainInTriangulation } from "../basicTriangulationRoutines/constrainedDelaunay/_MarkDomainInTriangulation.js";
 import { _PlanarConstructions } from "../basicTriangulationRoutines/planar/_PlanarConstructions.js";
 import { _HandleMap } from "../basicTriangulationRoutines/triangulationDataStructure/_HandleMap.js";
 import { RefinedTriangulator } from "../delaunayRefinement/RefinedTriangulator.js";
@@ -79,15 +79,20 @@ export class OptimizedTriangulator extends RefinedTriangulator {
         return seeds;
     }
 
-    protected override buildMesh(boundary: readonly _BoundaryEdge[], mesh: _ConstrainedMesh): void {
-        super.buildMesh(boundary, mesh);
+    protected override buildMesh(
+        boundary: readonly _BoundaryEdge[],
+        interior: _InteriorConstraints,
+        mesh: _ConstrainedMesh,
+    ): void {
+        super.buildMesh(boundary, interior, mesh);
         if (this.lloydIterations > 0) {
             _LloydMethod.optimizeWithLloydMethod(
                 mesh,
                 this.lloydIterations,
                 OptimizedTriangulator.findInteriorSeeds(mesh),
+                interior.getPoints(),
             );
-            _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+            _ConstrainedMesh.markDomain(boundary, interior, mesh);
         }
     }
 }

@@ -1,6 +1,8 @@
 package model;
 
+import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.TriangulationConstraints;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 
@@ -30,7 +32,7 @@ public class RenderTransform
     }
 
     /**
-    Centers the polygon in the left zone of the image.
+    Centers the polygon and its constraints in the left zone of the image.
     */
     public static RenderTransform compute(Polygon2D polygon, PolygonModel model)
     {
@@ -48,6 +50,16 @@ public class RenderTransform
                 maxX = Math.max(maxX, vertex.x);
                 maxY = Math.max(maxY, vertex.y);
             }
+        }
+        TriangulationConstraints constraints = model.getConstraints();
+        for ( int i = 0; i < 2 * constraints.getSegmentCount() + constraints.getPointCount(); ++i ) {
+            Vector2Dd point = i < 2 * constraints.getSegmentCount() ?
+                constraints.getSegmentVertex(i / 2, i % 2) :
+                constraints.getPoint(i - 2 * constraints.getSegmentCount());
+            minX = Math.min(minX, point.x);
+            minY = Math.min(minY, point.y);
+            maxX = Math.max(maxX, point.x);
+            maxY = Math.max(maxY, point.y);
         }
 
         double polygonWidth = maxX - minX;

@@ -18,6 +18,25 @@ to `output`, unless `--output-dir` or an output file is given. They are PNG file
 Each image shows the polygon on the left and its triangulation on the right. The interior of a
 polygon is defined by the even-odd rule.
 
+## Constraints
+
+A `.polygon` file has the number of contours, and then each contour as its number of vertices
+followed by one `x y` line per vertex. After the contours, two optional sections, in this order,
+give the constraints of the triangulation:
+
+```
+segments N
+x0 y0 x1 y1        (N lines)
+points M
+x y                (M lines)
+```
+
+Each segment must be a union of edges of the result, and each point a vertex of it. They do not
+change the interior: the parts outside of the polygon are ignored, and a closed loop of segments
+does not make a hole. Segments get a vertex where they cross each other or the boundary. They are
+drawn in black: as they were given on the left, and as the edges of the result that lie on them on
+the right.
+
 `runAll.sh` creates the images of all the examples with all the algorithms, and `index.html`
 shows them. Open it with a browser, as a local file: the left and right arrow keys go through
 the examples, and each one is shown with all the algorithms.
@@ -92,6 +111,12 @@ Triangulation options:
 that have them are in `etc/polygons/monotoneExclusions.txt`: `runAll.sh` and the tests skip them.
 The other algorithms support any polygon.
 
+All the algorithms support segments that divide the polygon in faces. `monotone` and `earclipping`
+triangulate each face, and ignore the parts of segments that do not separate two faces (dangling or
+floating ones) and the points inside of a face. The examples that have them are in
+`etc/polygons/constraintExclusions.txt`, with the methods that do not support them: `runAll.sh` and
+the tests skip them for those methods. The other algorithms support any constraint.
+
 With many vertices `monotone` is much faster than `earclipping`, which is simpler.
 
 `refined` and `optimized` choose the triangle size from the polygon area and
@@ -109,8 +134,12 @@ the articles that describe them.
 
 ## Output
 
-Input vertices keep their index, in reading order. Added vertices are printed as
-`added vertex #<index>: <x> <y>` and triangles as `triangle #<index>: <a> <b> <c>`.
+Input vertices keep their index, in reading order. The vertices of the constraints that lie in the
+polygon, or on its boundary, follow them, printed as `constraint vertex #<index>: <x> <y>`: the ends
+of the segments and then the points. Added vertices are printed as
+`added vertex #<index>: <x> <y>` and triangles as `triangle #<index>: <a> <b> <c>`. The triangle
+edges that lie on a segment are printed as `constrained edge #<triangle>.<corner>: <segment>`,
+for the edge from that corner to the next one, with the lowest segment when several overlap.
 The last lines summarize the quality of the result:
 
 - Regularity: 1 for an equilateral triangle, 0 for a degenerate one.
@@ -121,31 +150,44 @@ The last lines summarize the quality of the result:
 
 They are in `etc/polygons`. From the example 61 on, they are:
 
-| Example | Description                                                                  |
-| ------- | ---------------------------------------------------------------------------- |
-| 61      | CGAL `star.poly`: star with sharp tips                                       |
-| 62      | CGAL `A.poly`: letter A                                                      |
-| 63      | CGAL `inputG.poly`: ornate letter with 6 holes                               |
-| 64      | CGAL `inputP.poly`: ornate letter with 5 holes                               |
-| 65      | CGAL `input_K.poly`: ornate letter with curved outline                       |
-| 66      | CGAL `many_holes.poly`: 8 holes, some very thin                              |
-| 67      | CGAL `7-SPOKE.poly`: wheel with 7 spokes                                     |
-| 68      | CGAL `wheel_128_spokes.poly`: wheel with 128 spokes                          |
-| 69      | CGAL `double_edge_2.poly`: edges traversed twice                             |
-| 70      | CGAL `consecutive_coincident_vertices_2.poly`: repeated consecutive vertices |
-| 71      | CGAL `nearly_collinear.poly`: nearly collinear vertices                      |
-| 72      | CGAL `poly6.poly`: deviations of 1e-8 along the sides                        |
-| 73      | CGAL `issue5177.poly`: thin frame with needles                               |
-| 74      | CGAL `sample_102.poly`: irregular outline with 781 vertices                  |
-| 75      | CGAL `large_1.poly`: insect, 21 contours and 1766 vertices                   |
-| 76      | CGAL `fish.poly`: fish                                                       |
-| 77      | Strip of 100 by 1                                                            |
-| 78      | Triangle with an angle of 0.3 degrees                                        |
-| 79      | Contour that crosses itself (bow tie)                                        |
-| 80      | Pentagram: its center is outside by the even-odd rule                        |
-| 81      | Two contours that share part of a side                                       |
-| 82      | Two overlapping squares                                                      |
-| 83      | Disk with an eccentric hole                                                  |
-| 84      | Comb with 11 long teeth                                                      |
-| 85      | Unit square far from the origin                                              |
-| 86      | Duplicated contour: the interior is empty                                    |
+| Example | Description                                                                    |
+| ------- | ------------------------------------------------------------------------------ |
+| 61      | CGAL `star.poly`: star with sharp tips                                         |
+| 62      | CGAL `A.poly`: letter A                                                        |
+| 63      | CGAL `inputG.poly`: ornate letter with 6 holes                                 |
+| 64      | CGAL `inputP.poly`: ornate letter with 5 holes                                 |
+| 65      | CGAL `input_K.poly`: ornate letter with curved outline                         |
+| 66      | CGAL `many_holes.poly`: 8 holes, some very thin                                |
+| 67      | CGAL `7-SPOKE.poly`: wheel with 7 spokes                                       |
+| 68      | CGAL `wheel_128_spokes.poly`: wheel with 128 spokes                            |
+| 69      | CGAL `double_edge_2.poly`: edges traversed twice                               |
+| 70      | CGAL `consecutive_coincident_vertices_2.poly`: repeated consecutive vertices   |
+| 71      | CGAL `nearly_collinear.poly`: nearly collinear vertices                        |
+| 72      | CGAL `poly6.poly`: deviations of 1e-8 along the sides                          |
+| 73      | CGAL `issue5177.poly`: thin frame with needles                                 |
+| 74      | CGAL `sample_102.poly`: irregular outline with 781 vertices                    |
+| 75      | CGAL `large_1.poly`: insect, 21 contours and 1766 vertices                     |
+| 76      | CGAL `fish.poly`: fish                                                         |
+| 77      | Strip of 100 by 1                                                              |
+| 78      | Triangle with an angle of 0.3 degrees                                          |
+| 79      | Contour that crosses itself (bow tie)                                          |
+| 80      | Pentagram: its center is outside by the even-odd rule                          |
+| 81      | Two contours that share part of a side                                         |
+| 82      | Two overlapping squares                                                        |
+| 83      | Disk with an eccentric hole                                                    |
+| 84      | Comb with 11 long teeth                                                        |
+| 85      | Unit square far from the origin                                                |
+| 86      | Duplicated contour: the interior is empty                                      |
+| 87      | Constraints: square split in two by a segment from side to side                |
+| 88      | Constraints: segment from a side to the interior                               |
+| 89      | Constraints: segment entirely inside                                           |
+| 90      | Constraints: two segments crossing in an X                                     |
+| 91      | Constraints: segments that leave the polygon, one entirely outside             |
+| 92      | Constraints: segment overlapping a side, and one ending on a vertex            |
+| 93      | Constraints: grid of points, one on a side, one outside, one on a segment      |
+| 94      | Constraints: square with a hole, segments ending on the hole and crossing it   |
+| 95      | Constraints: square of segments inside, which does not become a hole           |
+| 96      | Constraints: T-junctions, a repeated segment and a zero-length one             |
+| 97      | Constraints: fan of segments from one point, with small angles                 |
+| 98      | Constraints: nearly collinear segments, ends 1e-9 apart                        |
+| 99      | Constraints: triangle with the shadow lines of a square lit by a square source |

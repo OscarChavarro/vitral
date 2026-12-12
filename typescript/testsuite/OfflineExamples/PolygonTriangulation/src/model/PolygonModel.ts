@@ -1,12 +1,13 @@
 // VSDK classes
-import type { Polygon2D } from "@vitral/base";
+import type { Polygon2D, TriangulationConstraints } from "@vitral/base";
 
 /**
-Immutable description of the work to do: the polygon to triangulate, and the
-image with two zones of the same size where it is drawn.
+Immutable description of the work to do: the polygon to triangulate, its
+constraints, and the image with two zones of the same size where it is drawn.
 */
 export class PolygonModel {
     private readonly polygon2D: Polygon2D;
+    private readonly constraints: TriangulationConstraints;
     private readonly inputFileName: string;
     private readonly outputFileName: string;
     private readonly zoneWidth: number;
@@ -14,12 +15,14 @@ export class PolygonModel {
 
     public constructor(
         polygon2D: Polygon2D,
+        constraints: TriangulationConstraints,
         inputFileName: string,
         outputFileName: string,
         zoneWidth: number,
         zoneHeight: number,
     ) {
         this.polygon2D = polygon2D;
+        this.constraints = constraints;
         this.inputFileName = inputFileName;
         this.outputFileName = outputFileName;
         this.zoneWidth = zoneWidth;
@@ -28,6 +31,10 @@ export class PolygonModel {
 
     public getPolygon2D(): Polygon2D {
         return this.polygon2D;
+    }
+
+    public getConstraints(): TriangulationConstraints {
+        return this.constraints;
     }
 
     public getInputFileName(): string {

@@ -22,9 +22,11 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.centroidalVoronoi;
 
 import java.util.ArrayList;
+import java.util.TreeSet;
 
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMesh;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._PlanarPointKey;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.constrainedDelaunay._DelaunayMeshFaceBase2;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.constrainedDelaunay._DelaunayMeshVertexBase2;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.planar._PlanarPredicates;
@@ -72,6 +74,7 @@ public class _LloydIteration {
     private final _MeshSizingField sizingField;
     private ArrayList<Vector2Dd> seeds;
     private boolean seedsMark;
+    private final TreeSet<_PlanarPointKey> frozenPoints;
 
     private final ArrayList<Double> bigMoves;
 
@@ -84,6 +87,7 @@ public class _LloydIteration {
         sizingField = new _MeshSizingField(cdt);
         seeds = new ArrayList<>();
         seedsMark = false;
+        frozenPoints = new TreeSet<>();
         bigMoves = new ArrayList<>();
     }
 
@@ -91,6 +95,13 @@ public class _LloydIteration {
     public void setSeeds(ArrayList<Vector2Dd> seeds, boolean mark) {
         this.seeds = new ArrayList<>(seeds);
         seedsMark = mark;
+    }
+
+    /** The vertices at these positions do not move. It is not in CGAL. */
+    public void setFrozenPoints(ArrayList<Vector2Dd> points) {
+        frozenPoints.clear();
+        for (int i = 0; i < points.size(); ++i)
+            frozenPoints.add(new _PlanarPointKey(points.get(i).x, points.get(i).y));
     }
 
     /**
@@ -110,7 +121,8 @@ public class _LloydIteration {
         _FilterIterator<_DelaunayMeshVertexBase2> end = cdt.finiteVerticesEnd();
         for (_FilterIterator<_DelaunayMeshVertexBase2> vit = cdt.finiteVerticesBegin(); !vit.equals(end);
              vit.increment()) {
-            if (!cdt.areThereIncidentConstraints(vit.get()))
+            if (!cdt.areThereIncidentConstraints(vit.get()) &&
+                !frozenPoints.contains(new _PlanarPointKey(vit.get().point().x, vit.get().point().y)))
                 movingVertices.add(vit.get());
         }
 

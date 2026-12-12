@@ -55,6 +55,8 @@
  * @param maxIterations limit on the number of performed iterations, at least 1
  * @param seeds points used to define the domain to mesh: the union of the
  * bounded connected components including at least one seed
+ * @param frozenPoints positions of vertices that do not move, besides the ones
+ * with incident constraints (not in CGAL)
  *
  * A vertex whose displacement is less than 0.001 times the length of its
  * shortest incident edge is frozen, and the process stops when that happens to
@@ -65,6 +67,7 @@
 void
 optimizeWithLloydMethod(_ConstrainedMesh& cdt,
                         const long maxIterations,
-                        const ArrayList<Vector2Dd>& seeds);
+                        const ArrayList<Vector2Dd>& seeds,
+                        const ArrayList<Vector2Dd>& frozenPoints);
 
 #endif

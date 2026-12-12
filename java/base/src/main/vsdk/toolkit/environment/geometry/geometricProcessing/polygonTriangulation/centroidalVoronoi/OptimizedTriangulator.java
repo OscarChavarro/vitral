@@ -15,8 +15,8 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._BoundaryEdge;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMesh;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._InteriorConstraints;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.constrainedDelaunay._DelaunayMeshFaceBase2;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.constrainedDelaunay._MarkDomainInTriangulation;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.planar._PlanarConstructions;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.triangulationDataStructure._HandleMap;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.delaunayRefinement.RefinedTriangulator;
@@ -87,11 +87,12 @@ public class OptimizedTriangulator extends RefinedTriangulator {
     }
 
     @Override
-    protected void buildMesh(ArrayList<_BoundaryEdge> boundary, _ConstrainedMesh mesh) {
-        super.buildMesh(boundary, mesh);
+    protected void buildMesh(
+        ArrayList<_BoundaryEdge> boundary, _InteriorConstraints interior, _ConstrainedMesh mesh) {
+        super.buildMesh(boundary, interior, mesh);
         if (lloydIterations > 0) {
-            _LloydMethod.optimizeWithLloydMethod(mesh, lloydIterations, findInteriorSeeds(mesh));
-            _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+            _LloydMethod.optimizeWithLloydMethod(mesh, lloydIterations, findInteriorSeeds(mesh), interior.getPoints());
+            _ConstrainedMesh.markDomain(boundary, interior, mesh);
         }
     }
 }

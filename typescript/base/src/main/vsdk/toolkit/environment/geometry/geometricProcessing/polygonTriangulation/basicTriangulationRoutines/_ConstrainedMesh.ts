@@ -1,9 +1,13 @@
 import { Math } from "../../../../../../../java/lang/Math.js";
 import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
 import type { _BoundaryEdge } from "./_BoundaryEdge.js";
+import type { _InteriorConstraints } from "./_InteriorConstraints.js";
 import { _ConstrainedDelaunayTriangulation2 } from "./constrainedDelaunay/_ConstrainedDelaunayTriangulation2.js";
 import type { _DelaunayMeshFaceBase2 } from "./constrainedDelaunay/_DelaunayMeshFaceBase2.js";
+import { _MarkDomainInTriangulation } from "./constrainedDelaunay/_MarkDomainInTriangulation.js";
 import { _PlanarConstructions } from "./planar/_PlanarConstructions.js";
+import { _PlanarPredicates } from "./planar/_PlanarPredicates.js";
+import { _HandleMap } from "./triangulationDataStructure/_HandleMap.js";
 
 /**
 Triangulation shared by all the algorithms, and the operations on it that do
@@ -33,6 +37,105 @@ export class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
                 }
                 previous = current;
             }
+        }
+    }
+
+    /** Inserts the edges as constraints, divided as `insertBoundary` does, and the points as vertices. */
+    public static insertInteriorConstraints(
+        interior: _InteriorConstraints,
+        edgeLength: number,
+        mesh: _ConstrainedMesh,
+    ): void {
+        _ConstrainedMesh.insertBoundary(interior.getEdges(), edgeLength, mesh);
+        for (const point of interior.getPoints()) {
+            mesh.insert(point);
+        }
+    }
+
+    /** Even-odd rule, with the crossings of a horizontal ray to the right of the point. */
+    private static isInside(boundary: readonly _BoundaryEdge[], point: Vector2Dd): boolean {
+        let inside = false;
+        for (const edge of boundary) {
+            const a = edge.start;
+            const b = edge.end;
+            if (a.y > point.y !== b.y > point.y) {
+                const side = _PlanarPredicates.orientation(a, b, point);
+                if ((b.y > a.y && side > 0) || (b.y < a.y && side < 0)) {
+                    inside = !inside;
+                }
+            }
+        }
+        return inside;
+    }
+
+    private static markRegionsInDomain(boundary: readonly _BoundaryEdge[], mesh: _ConstrainedMesh): void {
+        for (const face of mesh.allFaceHandles()) {
+            face.setInDomain(false);
+        }
+        const visited = new _HandleMap<_DelaunayMeshFaceBase2, boolean>(() => false);
+        for (const start of mesh.finiteFaceHandles()) {
+            if (visited.get(start)) {
+                continue;
+            }
+            visited.set(start, true);
+            const region: _DelaunayMeshFaceBase2[] = [];
+            const pending: _DelaunayMeshFaceBase2[] = [];
+            pending.push(start);
+            let isUnbounded = false;
+            let largest = start;
+            while (pending.length > 0) {
+                const face = pending.pop()!;
+                region.push(face);
+                if (_ConstrainedMesh.signedArea(mesh, face) > _ConstrainedMesh.signedArea(mesh, largest)) {
+                    largest = face;
+                }
+                for (let i = 0; i < 3; ++i) {
+                    const neighbor = face.neighbor(i);
+                    if (face.isConstrained(i)) {
+                        continue;
+                    }
+                    if (mesh.isInfinite(neighbor)) {
+                        isUnbounded = true;
+                    } else if (!visited.get(neighbor)) {
+                        visited.set(neighbor, true);
+                        pending.push(neighbor);
+                    }
+                }
+            }
+            if (
+                isUnbounded ||
+                !_ConstrainedMesh.isInside(
+                    boundary,
+                    _PlanarConstructions.centroid(
+                        largest.vertex(0).point(),
+                        largest.vertex(1).point(),
+                        largest.vertex(2).point(),
+                    ),
+                )
+            ) {
+                continue;
+            }
+            for (const face of region) {
+                face.setInDomain(true);
+            }
+        }
+    }
+
+    /**
+    Marks the faces of the region enclosed by the boundary as being in the domain. Without interior
+    constraints every constrained edge is on the boundary, and the even-odd rule decides. With them,
+    the faces are grouped in regions separated by constrained edges, and a point of each region is
+    tested against the boundary.
+    */
+    public static markDomain(
+        boundary: readonly _BoundaryEdge[],
+        interior: _InteriorConstraints,
+        mesh: _ConstrainedMesh,
+    ): void {
+        if (interior.isEmpty()) {
+            _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+        } else {
+            _ConstrainedMesh.markRegionsInDomain(boundary, mesh);
         }
     }
 

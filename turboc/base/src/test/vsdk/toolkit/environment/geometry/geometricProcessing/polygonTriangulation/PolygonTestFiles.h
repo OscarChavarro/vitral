@@ -6,6 +6,7 @@
 #include "java/util/ArrayList.h"
 
 class Polygon2D;
+class TriangulationConstraints;
 
 // Example polygons of the repository, in `etc/polygons`.
 class PolygonTestFiles {
@@ -17,9 +18,17 @@ public:
     // do not support.
     static ArrayList<String> monotoneExclusions();
 
+    // Names of the examples whose constraints the method does not support.
+    static ArrayList<String> constraintExclusions(const String& method);
+
     // Adds the contours of the example to the polygon, which must be new. Returns false
     // if the file can not be read.
     static BOOLEAN read(const String& name, Polygon2D& polygon);
+
+    // The same, and adds the constraints of the example, if it has any, to the
+    // constraints, which must be empty.
+    static BOOLEAN read(const String& name, Polygon2D& polygon,
+        TriangulationConstraints& constraints);
 };
 
 #endif

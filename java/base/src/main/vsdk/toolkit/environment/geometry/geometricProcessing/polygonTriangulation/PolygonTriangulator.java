@@ -13,4 +13,12 @@ public interface PolygonTriangulator {
         and so on alternately. Each method tells which polygons it supports.
     */
     PolygonTriangulation triangulate(Polygon2D polygon);
+
+    /**
+        The same, with segments that must be edges of the result and points that
+        must be vertices of it, inside of the polygon. Without constraints, the
+        result is the one of `triangulate(polygon)`. Each method tells which
+        constraints it supports: the ones that it does not are ignored.
+    */
+    PolygonTriangulation triangulate(Polygon2D polygon, TriangulationConstraints constraints);
 }

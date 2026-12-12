@@ -10,7 +10,7 @@
 import type { _BoundaryEdge } from "../basicTriangulationRoutines/_BoundaryEdge.js";
 import { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import { _ConstrainedMeshTriangulator } from "../basicTriangulationRoutines/_ConstrainedMeshTriangulator.js";
-import { _MarkDomainInTriangulation } from "../basicTriangulationRoutines/constrainedDelaunay/_MarkDomainInTriangulation.js";
+import type { _InteriorConstraints } from "../basicTriangulationRoutines/_InteriorConstraints.js";
 import { _DiametralCircleCriterion } from "../basicTriangulationRoutines/encroachedSegments/_DiametralCircleCriterion.js";
 import { _TriangulationConformer2 } from "../basicTriangulationRoutines/encroachedSegments/_TriangulationConformer2.js";
 
@@ -25,9 +25,14 @@ section [SHEW2000].6 for the small angles, and it is the state of the algorithm 
 Delaunay. See `_TriangulationConformer2` and `_DiametralCircleCriterion`.
 */
 export class GabrielTriangulator extends _ConstrainedMeshTriangulator {
-    protected override buildMesh(boundary: readonly _BoundaryEdge[], mesh: _ConstrainedMesh): void {
+    protected override buildMesh(
+        boundary: readonly _BoundaryEdge[],
+        interior: _InteriorConstraints,
+        mesh: _ConstrainedMesh,
+    ): void {
         _ConstrainedMesh.insertBoundary(boundary, 0.0, mesh);
+        _ConstrainedMesh.insertInteriorConstraints(interior, 0.0, mesh);
         new _TriangulationConformer2(mesh, new _DiametralCircleCriterion()).makeConforming();
-        _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+        _ConstrainedMesh.markDomain(boundary, interior, mesh);
     }
 }

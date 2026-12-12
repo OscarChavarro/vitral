@@ -83,6 +83,10 @@ the prefix `get`, or the attribute has a longer name.
 | `cvd_cell` | `boundedCell` | Algorithm [TOUR2010b].2 |
 | `density_2d` | `rho` | ρ, section [TOUR2010b].3 |
 | `lloyd_optimize_mesh_2` | `optimizeWithLloydMethod` | Section [DU1999].5.2 |
+| `insert_constraint` of `Constrained_triangulation_plus_2`, with its `Constraint_id` | `insertSegmentConstraint`, with the index of the segment | Interior constraints of the triangulators |
+| `contexts` of `Constrained_triangulation_plus_2` (the constraints that enclose a subconstraint) | `lowestEnclosingSegment` (only the lowest segment) | Same |
+| `mark_domain_in_triangulation`, with every constrained edge as a border | `markDomainInTriangulation(ct, borders)`, with the borders of `_ConstrainedEdgeBorder` or another predicate | Domain marking when there are constrained edges inside of it |
+| (none: the vertices with incident constraints are the only ones that do not move) | `setFrozenPoints` of `_LloydIteration` | Constraint points that Lloyd's method does not move |
 
 ## Variables
 

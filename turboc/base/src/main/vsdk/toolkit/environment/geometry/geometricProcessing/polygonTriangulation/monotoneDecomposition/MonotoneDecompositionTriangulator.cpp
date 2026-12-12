@@ -5,6 +5,9 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_FilledRegionFinder.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_IndexedVertex.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedFaceTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_TriangulationBuilder.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_RandomSegmentOrder.h"
 
 /**
@@ -84,7 +87,17 @@ PolygonTriangulation MonotoneDecompositionTriangulator::triangulate(
         triangulation.addTriangle(triangle.get(0), triangle.get(1),
                                   triangle.get(2));
     }
+    _TriangulationBuilder::markEdges(triangulation,
+                                     ArrayList<_ConstraintPiece>());
     return triangulation;
+}
+
+PolygonTriangulation MonotoneDecompositionTriangulator::triangulate(
+    const Polygon2D &input, const TriangulationConstraints &constraints) const {
+    if (constraints.isEmpty()) {
+        return triangulate(input);
+    }
+    return _ConstrainedFaceTriangulator::triangulate(*this, input, constraints);
 }
 
 /**

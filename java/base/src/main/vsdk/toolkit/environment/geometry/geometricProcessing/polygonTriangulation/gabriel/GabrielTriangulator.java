@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._BoundaryEdge;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMesh;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMeshTriangulator;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.constrainedDelaunay._MarkDomainInTriangulation;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._InteriorConstraints;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.encroachedSegments._DiametralCircleCriterion;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.encroachedSegments._TriangulationConformer2;
 
@@ -30,9 +30,11 @@ Delaunay. See `_TriangulationConformer2` and `_DiametralCircleCriterion`.
 */
 public class GabrielTriangulator extends _ConstrainedMeshTriangulator {
     @Override
-    protected void buildMesh(ArrayList<_BoundaryEdge> boundary, _ConstrainedMesh mesh) {
+    protected void buildMesh(
+        ArrayList<_BoundaryEdge> boundary, _InteriorConstraints interior, _ConstrainedMesh mesh) {
         _ConstrainedMesh.insertBoundary(boundary, 0.0, mesh);
+        _ConstrainedMesh.insertInteriorConstraints(interior, 0.0, mesh);
         new _TriangulationConformer2(mesh, new _DiametralCircleCriterion()).makeConforming();
-        _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+        _ConstrainedMesh.markDomain(boundary, interior, mesh);
     }
 }

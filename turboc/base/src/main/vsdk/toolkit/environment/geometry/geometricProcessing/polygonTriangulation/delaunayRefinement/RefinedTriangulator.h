@@ -33,7 +33,8 @@ public:
     explicit RefinedTriangulator(double desiredEdgeLength = 0.0, int triangleCount = DEFAULT_TRIANGLE_COUNT);
 
 protected:
-    virtual void buildMesh(const ArrayList<_BoundaryEdge>& boundary, _ConstrainedMesh& mesh) const;
+    virtual void buildMesh(const ArrayList<_BoundaryEdge>& boundary, const _InteriorConstraints& interior,
+        _ConstrainedMesh& mesh) const;
 
 private:
     // Squared sine of the smallest angle (20.7 degrees). It is the largest bound for which the

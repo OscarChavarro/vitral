@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h"
 #include "model/PolygonModel.h"
 #include "model/RenderTransform.h"
 
@@ -35,6 +36,16 @@ RenderTransform::compute(const Polygon2D& polygon, const PolygonModel& model)
             maxX = Math::max(maxX, vertex.x);
             maxY = Math::max(maxY, vertex.y);
         }
+    }
+    const TriangulationConstraints& constraints = model.getConstraints();
+    for (int k = 0; k < 2 * constraints.getSegmentCount() + constraints.getPointCount(); ++k) {
+        const Vector2Dd& point = k < 2 * constraints.getSegmentCount() ?
+            constraints.getSegmentVertex(k / 2, k % 2) :
+            constraints.getPoint(k - 2 * constraints.getSegmentCount());
+        minX = Math::min(minX, point.x);
+        minY = Math::min(minY, point.y);
+        maxX = Math::max(maxX, point.x);
+        maxY = Math::max(maxY, point.y);
     }
 
     const double polygonWidth = maxX - minX;

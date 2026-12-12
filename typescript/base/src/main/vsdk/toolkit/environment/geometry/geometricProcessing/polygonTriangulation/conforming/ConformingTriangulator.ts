@@ -13,7 +13,7 @@
 import type { _BoundaryEdge } from "../basicTriangulationRoutines/_BoundaryEdge.js";
 import { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import { _ConstrainedMeshTriangulator } from "../basicTriangulationRoutines/_ConstrainedMeshTriangulator.js";
-import { _MarkDomainInTriangulation } from "../basicTriangulationRoutines/constrainedDelaunay/_MarkDomainInTriangulation.js";
+import type { _InteriorConstraints } from "../basicTriangulationRoutines/_InteriorConstraints.js";
 import { _TriangulationConformer2 } from "../basicTriangulationRoutines/encroachedSegments/_TriangulationConformer2.js";
 import { _CircleTestCriterion } from "./_CircleTestCriterion.js";
 
@@ -31,9 +31,14 @@ not satisfy the circle criterion of section [LAWS1977].3.1.2, or InCircle test o
 the articles about refinement: it is the one of CGAL. See `_CircleTestCriterion`.
 */
 export class ConformingTriangulator extends _ConstrainedMeshTriangulator {
-    protected override buildMesh(boundary: readonly _BoundaryEdge[], mesh: _ConstrainedMesh): void {
+    protected override buildMesh(
+        boundary: readonly _BoundaryEdge[],
+        interior: _InteriorConstraints,
+        mesh: _ConstrainedMesh,
+    ): void {
         _ConstrainedMesh.insertBoundary(boundary, 0.0, mesh);
+        _ConstrainedMesh.insertInteriorConstraints(interior, 0.0, mesh);
         new _TriangulationConformer2(mesh, new _CircleTestCriterion()).makeConforming();
-        _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+        _ConstrainedMesh.markDomain(boundary, interior, mesh);
     }
 }

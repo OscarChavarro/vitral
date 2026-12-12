@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { PolygonTriangulation } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation";
 import type { PolygonTriangulator } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator";
+import { TriangulationConstraints } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints";
+import { DelaunayTriangulator } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator";
 import { EarClippingTriangulator } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulator";
 import { MonotoneDecompositionTriangulator } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator";
 import { Polygon2D } from "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D";
@@ -113,5 +115,30 @@ describe("PolygonTriangulatorTest", () => {
         expect(triangulation.getVertexCount()).toBe(5);
         expect(triangulation.getTriangleVertexIndex(0, 2)).toBe(4);
         expectDoubleEq(1.0, signedArea);
+    });
+
+    it("ConstraintVerticesFollowTheOnesOfThePolygon", () => {
+        // 1. Arrange
+        const polygon = new Polygon2D();
+        addSquare(polygon, 0.0, 4.0, false);
+        const constraints = new TriangulationConstraints();
+        const crossing = constraints.addSegment(-1.0, 2.0, 5.0, 2.0);
+        const inside = constraints.addSegment(1.0, 1.0, 0.0, 0.0);
+        const point = constraints.addPoint(3.0, 3.0);
+        const outside = constraints.addPoint(9.0, 9.0);
+
+        // Action
+        const triangulation = new DelaunayTriangulator().triangulate(polygon, constraints);
+
+        // Assert
+        expect(triangulation.getInputVertexCount()).toBe(4);
+        expect(triangulation.getConstraintVertexCount()).toBe(2);
+        expect(triangulation.getSegmentVertexIndex(crossing, 0)).toBe(-1);
+        expect(triangulation.getSegmentVertexIndex(crossing, 1)).toBe(-1);
+        expect(triangulation.getSegmentVertexIndex(inside, 0)).toBe(4);
+        expect(triangulation.getSegmentVertexIndex(inside, 1)).toBe(0);
+        expect(triangulation.getPointVertexIndex(point)).toBe(5);
+        expect(triangulation.getPointVertexIndex(outside)).toBe(-1);
+        expect(triangulation.getVertexCount()).toBe(8);
     });
 });

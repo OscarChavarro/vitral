@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._BoundaryEdge;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMesh;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMeshTriangulator;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._InteriorConstraints;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.constrainedDelaunay._MarkDomainInTriangulation;
 
 /**
@@ -72,10 +73,12 @@ public class RefinedTriangulator extends _ConstrainedMeshTriangulator {
     }
 
     @Override
-    protected void buildMesh(ArrayList<_BoundaryEdge> boundary, _ConstrainedMesh mesh) {
+    protected void buildMesh(
+        ArrayList<_BoundaryEdge> boundary, _InteriorConstraints interior, _ConstrainedMesh mesh) {
         double desiredEdgeLength = chooseEdgeLength(boundary);
         _ConstrainedMesh.insertBoundary(boundary, desiredEdgeLength, mesh);
-        _MarkDomainInTriangulation.markDomainInTriangulation(mesh);
+        _ConstrainedMesh.insertInteriorConstraints(interior, desiredEdgeLength, mesh);
+        _ConstrainedMesh.markDomain(boundary, interior, mesh);
         _DelaunayTerminator.refineDelaunayMesh(mesh,
             new _DelaunayMeshSizeCriteria2(MINIMUM_ANGLE_BOUND, EDGE_LENGTH_TOLERANCE * desiredEdgeLength));
     }

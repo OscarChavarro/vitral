@@ -8,8 +8,24 @@ export class TriangulationPrinter {
     /** More digits than the ones of the exact values that can be halfway between two results. */
     private static readonly EXACT_DIGITS: number = 100;
 
+    public static printConstraintVertices(triangulation: PolygonTriangulation): void {
+        const first: number = triangulation.getInputVertexCount();
+        for (let i: number = first; i < first + triangulation.getConstraintVertexCount(); ++i) {
+            const vertex = triangulation.getVertex(i);
+            console.log(
+                "constraint vertex #" +
+                    i +
+                    ": " +
+                    TriangulationPrinter.formatGeneral(vertex.x, 17) +
+                    " " +
+                    TriangulationPrinter.formatGeneral(vertex.y, 17),
+            );
+        }
+    }
+
     public static printAddedVertices(triangulation: PolygonTriangulation): void {
-        for (let i: number = triangulation.getInputVertexCount(); i < triangulation.getVertexCount(); ++i) {
+        const first: number = triangulation.getInputVertexCount() + triangulation.getConstraintVertexCount();
+        for (let i: number = first; i < triangulation.getVertexCount(); ++i) {
             const vertex = triangulation.getVertex(i);
             console.log(
                 "added vertex #" +
@@ -34,6 +50,17 @@ export class TriangulationPrinter {
                     " " +
                     triangulation.getTriangleVertexIndex(triangleIndex, 2),
             );
+        }
+    }
+
+    public static printConstrainedEdges(triangulation: PolygonTriangulation): void {
+        for (let triangleIndex = 0; triangleIndex < triangulation.getTriangleCount(); ++triangleIndex) {
+            for (let corner = 0; corner < 3; ++corner) {
+                const segment: number = triangulation.getTriangleEdgeSegment(triangleIndex, corner);
+                if (segment >= 0) {
+                    console.log("constrained edge #" + triangleIndex + "." + corner + ": " + segment);
+                }
+            }
         }
     }
 

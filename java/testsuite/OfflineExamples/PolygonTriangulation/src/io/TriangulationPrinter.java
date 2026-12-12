@@ -70,9 +70,20 @@ public class TriangulationPrinter
         return value < 0.0 || (value == 0.0 && 1.0 / value < 0.0);
     }
 
+    public static void printConstraintVertices(PolygonTriangulation triangulation)
+    {
+        int first = triangulation.getInputVertexCount();
+        for ( int i = first; i < first + triangulation.getConstraintVertexCount(); ++i ) {
+            Vector2Dd vertex = triangulation.getVertex(i);
+            System.out.print("constraint vertex #" + i + ": " +
+                formatGeneral(vertex.x) + " " + formatGeneral(vertex.y) + "\n");
+        }
+    }
+
     public static void printAddedVertices(PolygonTriangulation triangulation)
     {
-        for ( int i = triangulation.getInputVertexCount(); i < triangulation.getVertexCount(); ++i ) {
+        int first = triangulation.getInputVertexCount() + triangulation.getConstraintVertexCount();
+        for ( int i = first; i < triangulation.getVertexCount(); ++i ) {
             Vector2Dd vertex = triangulation.getVertex(i);
             System.out.print("added vertex #" + i + ": " +
                 formatGeneral(vertex.x) + " " + formatGeneral(vertex.y) + "\n");
@@ -86,6 +97,18 @@ public class TriangulationPrinter
                 triangulation.getTriangleVertexIndex(triangleIndex, 0) + " " +
                 triangulation.getTriangleVertexIndex(triangleIndex, 1) + " " +
                 triangulation.getTriangleVertexIndex(triangleIndex, 2) + "\n");
+        }
+    }
+
+    public static void printConstrainedEdges(PolygonTriangulation triangulation)
+    {
+        for ( int triangleIndex = 0; triangleIndex < triangulation.getTriangleCount(); ++triangleIndex ) {
+            for ( int corner = 0; corner < 3; ++corner ) {
+                int segment = triangulation.getTriangleEdgeSegment(triangleIndex, corner);
+                if ( segment >= 0 ) {
+                    System.out.print("constrained edge #" + triangleIndex + "." + corner + ": " + segment + "\n");
+                }
+            }
         }
     }
 

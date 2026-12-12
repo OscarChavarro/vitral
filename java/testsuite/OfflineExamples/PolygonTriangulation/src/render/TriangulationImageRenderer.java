@@ -18,6 +18,10 @@ public class TriangulationImageRenderer
         borderColor.r = (byte)255;
         borderColor.g = (byte)255;
         borderColor.b = 0;
+        RGBPixel constraintColor = new RGBPixel();
+        constraintColor.r = 0;
+        constraintColor.g = 0;
+        constraintColor.b = 0;
         RenderTransform leftZone = RenderTransform.compute(model.getPolygon2D(), model);
         RenderTransform rightZone = leftZone.movedRight(model.getZoneWidth());
 
@@ -26,5 +30,8 @@ public class TriangulationImageRenderer
         PolygonRasterizer.renderSmoothFilledPolygon(image, model.getPolygon2D(), leftZone, borderColor);
         TriangleRasterizer.renderTriangulatedPolygon(image, model.getPolygon2D(), triangulation,
             rightZone, borderColor);
+        ConstraintRasterizer.renderConstraints(image, model.getConstraints(), leftZone, constraintColor);
+        ConstraintRasterizer.renderConstrainedEdges(image, model.getConstraints(), triangulation, rightZone,
+            constraintColor);
     }
 }

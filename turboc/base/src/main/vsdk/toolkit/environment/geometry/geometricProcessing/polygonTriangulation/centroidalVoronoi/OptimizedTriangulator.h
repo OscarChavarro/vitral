@@ -32,7 +32,8 @@ public:
         int iterations = DEFAULT_LLOYD_ITERATIONS);
 
 protected:
-    virtual void buildMesh(const ArrayList<_BoundaryEdge>& boundary, _ConstrainedMesh& mesh) const;
+    virtual void buildMesh(const ArrayList<_BoundaryEdge>& boundary, const _InteriorConstraints& interior,
+        _ConstrainedMesh& mesh) const;
 
 private:
     const int lloydIterations;

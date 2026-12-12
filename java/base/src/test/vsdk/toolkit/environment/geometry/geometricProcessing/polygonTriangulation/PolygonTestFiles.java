@@ -56,6 +56,32 @@ class PolygonTestFiles
         return names;
     }
 
+    /**
+    Names of the examples whose constraints the method does not support. Each line of
+    the file is the name of an example, the methods separated by commas, and the reason.
+    */
+    static ArrayList<String> constraintExclusions(String method)
+    {
+        ArrayList<String> names = new ArrayList<>();
+        try ( Scanner input = new Scanner(openFile("constraintExclusions.txt"), "UTF-8") ) {
+            while ( input.hasNext() ) {
+                String name = input.next();
+                if ( !input.hasNext() ) {
+                    break;
+                }
+                String methods = input.next();
+                input.nextLine();
+                if ( ("," + methods + ",").indexOf("," + method + ",") >= 0 ) {
+                    names.add(name);
+                }
+            }
+        }
+        catch ( FileNotFoundException exception ) {
+            return names;
+        }
+        return names;
+    }
+
     private static boolean readContours(StringTokenizer input, Polygon2D polygon)
     {
         if ( !input.hasMoreTokens() ) {
@@ -81,6 +107,64 @@ class PolygonTestFiles
             }
         }
         return true;
+    }
+
+    /**
+    Optional sections after the contours: `segments N` with N lines `x0 y0 x1 y1`, and
+    `points M` with M lines `x y`.
+    */
+    private static boolean readConstraints(StringTokenizer input, TriangulationConstraints constraints)
+    {
+        String section = input.hasMoreTokens() ? input.nextToken() : null;
+        if ( section != null && section.equals("segments") ) {
+            if ( !input.hasMoreTokens() ) {
+                return false;
+            }
+            int count = Integer.parseInt(input.nextToken());
+            for ( int i = 0; i < count; ++i ) {
+                if ( input.countTokens() < 4 ) {
+                    return false;
+                }
+                double x0 = Double.parseDouble(input.nextToken());
+                double y0 = Double.parseDouble(input.nextToken());
+                double x1 = Double.parseDouble(input.nextToken());
+                double y1 = Double.parseDouble(input.nextToken());
+                constraints.addSegment(x0, y0, x1, y1);
+            }
+            section = input.hasMoreTokens() ? input.nextToken() : null;
+        }
+        if ( section != null && section.equals("points") ) {
+            if ( !input.hasMoreTokens() ) {
+                return false;
+            }
+            int count = Integer.parseInt(input.nextToken());
+            for ( int i = 0; i < count; ++i ) {
+                if ( input.countTokens() < 2 ) {
+                    return false;
+                }
+                double x = Double.parseDouble(input.nextToken());
+                double y = Double.parseDouble(input.nextToken());
+                constraints.addPoint(x, y);
+            }
+            section = input.hasMoreTokens() ? input.nextToken() : null;
+        }
+        return section == null;
+    }
+
+    /**
+    The same as `read(name, polygon)`, and adds the constraints of the example, if it
+    has any, to the constraints, which must be empty.
+    */
+    static boolean read(String name, Polygon2D polygon, TriangulationConstraints constraints)
+    {
+        try {
+            String contents = Files.readString(openFile(name + ".polygon").toPath());
+            StringTokenizer input = new StringTokenizer(contents);
+            return readContours(input, polygon) && readConstraints(input, constraints);
+        }
+        catch ( IOException | NumberFormatException exception ) {
+            return false;
+        }
     }
 
     /**

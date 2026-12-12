@@ -15,9 +15,10 @@ CommandLineOptions::CommandLineOptions(const java::String& inputFileName, const 
 }
 
 PolygonModel
-CommandLineOptions::toPolygonModel(const Polygon2D& polygon2D) const
+CommandLineOptions::toPolygonModel(const Polygon2D& polygon2D,
+    const TriangulationConstraints& constraints) const
 {
-    return PolygonModel(polygon2D, inputFileName, outputFileName, zoneWidth, zoneHeight);
+    return PolygonModel(polygon2D, constraints, inputFileName, outputFileName, zoneWidth, zoneHeight);
 }
 
 const java::String&

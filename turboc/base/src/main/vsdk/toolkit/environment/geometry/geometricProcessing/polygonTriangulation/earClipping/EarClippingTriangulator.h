@@ -22,6 +22,14 @@ class EarClippingTriangulator : public PolygonTriangulator {
     virtual PolygonTriangulation triangulate(const Polygon2D &input) const;
 
     /**
+    The interior is divided in faces along the segments, and each face is
+    triangulated. Parts of segments that do not separate two faces, and points
+    inside of a face, are ignored.
+    */
+    virtual PolygonTriangulation triangulate(const Polygon2D &input,
+                                             const TriangulationConstraints &constraints) const;
+
+    /**
     @param output receives the triangles, instead of its previous content. Each
     one has three indices, from 0, into the vertices of the input polygon (all
     the contours concatenated)

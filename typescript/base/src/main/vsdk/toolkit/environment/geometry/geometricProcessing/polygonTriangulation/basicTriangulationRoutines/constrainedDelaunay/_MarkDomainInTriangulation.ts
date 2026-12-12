@@ -13,10 +13,16 @@ import { ArrayDeque } from "../../../../../../../../java/util/ArrayDeque.js";
 import type { _ConstrainedMesh } from "../_ConstrainedMesh.js";
 import { _HandleMap } from "../triangulationDataStructure/_HandleMap.js";
 import { _HandlePair } from "../triangulationDataStructure/_HandlePair.js";
+import { _ConstrainedEdgeBorder } from "./_ConstrainedEdgeBorder.js";
 import type { _DelaunayMeshFaceBase2 } from "./_DelaunayMeshFaceBase2.js";
 
 type Face = _DelaunayMeshFaceBase2;
 type Edge = _HandlePair<Face, number>;
+
+/** Tells whether an edge separates the domain from the outside, as `_ConstrainedEdgeBorder`. */
+interface Border {
+    isBorder(e: Edge): boolean;
+}
 
 export class _MarkDomainInTriangulation {
     private constructor() {}
@@ -27,6 +33,7 @@ export class _MarkDomainInTriangulation {
         start: Face,
         index: number,
         border: ArrayDeque<Edge>,
+        borders: Border,
     ): void {
         if (nestingLevel.get(start) !== -1) {
             return;
@@ -45,7 +52,7 @@ export class _MarkDomainInTriangulation {
                     const e = new _HandlePair(fh, i);
                     const n = fh.neighbor(i);
                     if (nestingLevel.get(n) === -1) {
-                        if (ct.isConstrained(e)) {
+                        if (borders.isBorder(e)) {
                             border.addLast(e);
                         } else {
                             queue.addLast(n);
@@ -63,8 +70,15 @@ export class _MarkDomainInTriangulation {
     level of 0. Then we recursively consider the non-explored facets incident
     to constrained edges bounding the former set and increase the nesting level by 1.
     Facets in the domain are those with an odd nesting level.
+
+    Only the edges that `borders` tells are borders of the domain; without it, every constrained
+    edge, as CGAL does. The predicate is not in CGAL: the triangulators use it when there are
+    constrained edges inside of the domain.
     */
-    public static markDomainInTriangulation(cdt: _ConstrainedMesh): void {
+    public static markDomainInTriangulation(
+        cdt: _ConstrainedMesh,
+        borders: Border = new _ConstrainedEdgeBorder(cdt),
+    ): void {
         const nestingLevel = new _HandleMap<Face, number>(() => -1);
 
         for (const f of cdt.allFaceHandles()) {
@@ -72,7 +86,7 @@ export class _MarkDomainInTriangulation {
         }
 
         const border = new ArrayDeque<Edge>();
-        _MarkDomainInTriangulation.markNestingLevel(cdt, nestingLevel, cdt.infiniteFace(), 0, border);
+        _MarkDomainInTriangulation.markNestingLevel(cdt, nestingLevel, cdt.infiniteFace(), 0, border, borders);
         while (!border.isEmpty()) {
             const e = border.removeFirst();
             const n = e.first.neighbor(e.second);
@@ -83,6 +97,7 @@ export class _MarkDomainInTriangulation {
                     n,
                     nestingLevel.get(e.first) + 1,
                     border,
+                    borders,
                 );
             }
         }

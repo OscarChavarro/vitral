@@ -329,6 +329,7 @@ export { FunctionalExplicitSurfaceVoxelization } from "./vsdk/toolkit/environmen
 export { Voxelization } from "./vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.js";
 export type { PolygonTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.js";
 export { PolygonTriangulation } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation.js";
+export { TriangulationConstraints } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.js";
 export { MonotoneDecompositionTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator.js";
 export { EarClippingTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulator.js";
 export { DelaunayTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.js";

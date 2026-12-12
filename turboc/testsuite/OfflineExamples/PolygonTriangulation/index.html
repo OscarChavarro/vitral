@@ -118,6 +118,8 @@
     aside dl { margin: 0; }
     aside dt { color: #fff; font-weight: 600; }
     aside dd { margin: 0 0 6px; }
+    aside p { margin: 0 0 10px; color: #fff; }
+    aside p:empty { display: none; }
 
     @media (max-aspect-ratio: 1/1) {
         :root { --columns: 2; --rows: 4; }
@@ -155,8 +157,56 @@ const METHODS = [
 // It supports all the polygons
 const REFERENCE_METHOD = "delaunay";
 
+// The table of the examples in README.md
+const DESCRIPTIONS = {
+    61: "CGAL star.poly: star with sharp tips",
+    62: "CGAL A.poly: letter A",
+    63: "CGAL inputG.poly: ornate letter with 6 holes",
+    64: "CGAL inputP.poly: ornate letter with 5 holes",
+    65: "CGAL input_K.poly: ornate letter with curved outline",
+    66: "CGAL many_holes.poly: 8 holes, some very thin",
+    67: "CGAL 7-SPOKE.poly: wheel with 7 spokes",
+    68: "CGAL wheel_128_spokes.poly: wheel with 128 spokes",
+    69: "CGAL double_edge_2.poly: edges traversed twice",
+    70: "CGAL consecutive_coincident_vertices_2.poly: repeated consecutive vertices",
+    71: "CGAL nearly_collinear.poly: nearly collinear vertices",
+    72: "CGAL poly6.poly: deviations of 1e-8 along the sides",
+    73: "CGAL issue5177.poly: thin frame with needles",
+    74: "CGAL sample_102.poly: irregular outline with 781 vertices",
+    75: "CGAL large_1.poly: insect, 21 contours and 1766 vertices",
+    76: "CGAL fish.poly: fish",
+    77: "Strip of 100 by 1",
+    78: "Triangle with an angle of 0.3 degrees",
+    79: "Contour that crosses itself (bow tie)",
+    80: "Pentagram: its center is outside by the even-odd rule",
+    81: "Two contours that share part of a side",
+    82: "Two overlapping squares",
+    83: "Disk with an eccentric hole",
+    84: "Comb with 11 long teeth",
+    85: "Unit square far from the origin",
+    86: "Duplicated contour: the interior is empty",
+    87: "Constraints: square split in two by a segment from side to side",
+    88: "Constraints: segment from a side to the interior",
+    89: "Constraints: segment entirely inside",
+    90: "Constraints: two segments crossing in an X",
+    91: "Constraints: segments that leave the polygon, one entirely outside",
+    92: "Constraints: segment overlapping a side, and one ending on a vertex",
+    93: "Constraints: grid of points, one on a side, one outside, one on a segment",
+    94: "Constraints: square with a hole, segments ending on the hole and crossing it",
+    95: "Constraints: square of segments inside, which does not become a hole",
+    96: "Constraints: T-junctions, a repeated segment and a zero-length one",
+    97: "Constraints: fan of segments from one point, with small angles",
+    98: "Constraints: nearly collinear segments, ends 1e-9 apart",
+    99: "Constraints: triangle with the shadow lines of a square lit by a square source"
+};
+
+const CONSTRAINTS_LEGEND = "Constraints are drawn in black: on the left, the segments and points " +
+    "as they were given; on the right, the triangle edges that lie on a segment and the vertices " +
+    "of the points";
+
 const title = document.getElementById("title");
 const panels = document.getElementById("panels");
+let exampleDescription = null;
 let testCount = 0;
 let currentTest = 0;
 
@@ -209,6 +259,8 @@ function addPanel(label, method, isTriangulation) {
 
 function addLegend() {
     const legend = document.createElement("aside");
+    exampleDescription = document.createElement("p");
+    legend.append(exampleDescription);
     const list = document.createElement("dl");
     for (const method of METHODS) {
         const term = document.createElement("dt");
@@ -217,6 +269,11 @@ function addLegend() {
         description.textContent = method.description;
         list.append(term, description);
     }
+    const term = document.createElement("dt");
+    const constraints = document.createElement("dd");
+    term.textContent = "constraints";
+    constraints.textContent = CONSTRAINTS_LEGEND;
+    list.append(term, constraints);
     legend.append(list);
     panels.append(legend);
 }
@@ -228,6 +285,7 @@ function wrap(test) {
 function show(test) {
     currentTest = wrap(test);
     title.textContent = "Test " + String(currentTest).padStart(2, "0") + " of " + testCount;
+    exampleDescription.textContent = DESCRIPTIONS[currentTest] || "";
     for (const image of panels.querySelectorAll("img")) {
         image.src = imagePath(image.dataset.method, currentTest);
         image.alt = image.dataset.method + ", test " + currentTest;

@@ -26,7 +26,7 @@ export class RenderTransform {
         this.offsetY = offsetY;
     }
 
-    /** Centers the polygon in the left zone of the image. */
+    /** Centers the polygon and its constraints in the left zone of the image. */
     public static compute(polygon: Polygon2D, model: PolygonModel): RenderTransform {
         let minX: number = Double.MAX_VALUE;
         let minY: number = Double.MAX_VALUE;
@@ -40,6 +40,17 @@ export class RenderTransform {
                 maxX = JavaMath.max(maxX, vertex.x);
                 maxY = JavaMath.max(maxY, vertex.y);
             }
+        }
+        const constraints = model.getConstraints();
+        for (let i = 0; i < 2 * constraints.getSegmentCount() + constraints.getPointCount(); ++i) {
+            const point =
+                i < 2 * constraints.getSegmentCount()
+                    ? constraints.getSegmentVertex(Math.trunc(i / 2), i % 2)
+                    : constraints.getPoint(i - 2 * constraints.getSegmentCount());
+            minX = JavaMath.min(minX, point.x);
+            minY = JavaMath.min(minY, point.y);
+            maxX = JavaMath.max(maxX, point.x);
+            maxY = JavaMath.max(maxY, point.y);
         }
 
         const polygonWidth: number = maxX - minX;

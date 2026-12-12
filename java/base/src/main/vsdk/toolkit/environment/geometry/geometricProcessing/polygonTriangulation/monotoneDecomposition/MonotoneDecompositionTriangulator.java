@@ -6,6 +6,9 @@ import java.util.List;
 import vsdk.toolkit.common.VSDKFatalException;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulation;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulator;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.TriangulationConstraints;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedFaceTriangulator;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._TriangulationBuilder;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.contourHierarchy._FilledRegion;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.contourHierarchy._FilledRegionFinder;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.contourHierarchy._IndexedVertex;
@@ -112,7 +115,21 @@ public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
             Triangle triangle = triangles.get(i);
             triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
         }
+        _TriangulationBuilder.markEdges(triangulation, new ArrayList<>());
         return triangulation;
+    }
+
+    /**
+    The interior is divided in faces along the segments, and each face is
+    triangulated. Parts of segments that do not separate two faces, and points
+    inside of a face, are ignored.
+    */
+    @Override
+    public PolygonTriangulation triangulate(Polygon2D input, TriangulationConstraints constraints) {
+        if (constraints.isEmpty()) {
+            return triangulate(input);
+        }
+        return _ConstrainedFaceTriangulator.triangulate(this, input, constraints);
     }
 
     /**

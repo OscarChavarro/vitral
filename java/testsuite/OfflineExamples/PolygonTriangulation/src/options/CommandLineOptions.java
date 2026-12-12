@@ -1,6 +1,7 @@
 package options;
 
 import model.PolygonModel;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.TriangulationConstraints;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 
 /**
@@ -31,9 +32,9 @@ public class CommandLineOptions
         this.triangleCount = triangleCount;
     }
 
-    public PolygonModel toPolygonModel(Polygon2D polygon2D)
+    public PolygonModel toPolygonModel(Polygon2D polygon2D, TriangulationConstraints constraints)
     {
-        return new PolygonModel(polygon2D, inputFileName, outputFileName,
+        return new PolygonModel(polygon2D, constraints, inputFileName, outputFileName,
             zoneWidth, zoneHeight);
     }
 

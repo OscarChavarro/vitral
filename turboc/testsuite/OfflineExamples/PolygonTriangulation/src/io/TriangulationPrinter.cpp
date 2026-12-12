@@ -5,9 +5,20 @@
 #include "model/PolygonTriangulationQuality.h"
 
 void
+TriangulationPrinter::printConstraintVertices(const PolygonTriangulation& triangulation)
+{
+    const long int first = triangulation.getInputVertexCount();
+    for (long int i = first; i < first + triangulation.getConstraintVertexCount(); ++i) {
+        const Vector2Dd& vertex = triangulation.getVertex(i);
+        printf("constraint vertex #%ld: %.17g %.17g\n", i, vertex.x, vertex.y);
+    }
+}
+
+void
 TriangulationPrinter::printAddedVertices(const PolygonTriangulation& triangulation)
 {
-    for (long int i = triangulation.getInputVertexCount(); i < triangulation.getVertexCount(); ++i) {
+    const long int first = triangulation.getInputVertexCount() + triangulation.getConstraintVertexCount();
+    for (long int i = first; i < triangulation.getVertexCount(); ++i) {
         const Vector2Dd& vertex = triangulation.getVertex(i);
         printf("added vertex #%ld: %.17g %.17g\n", i, vertex.x, vertex.y);
     }
@@ -22,6 +33,19 @@ TriangulationPrinter::printTriangles(const PolygonTriangulation& triangulation)
             triangulation.getTriangleVertexIndex(triangleIndex, 0),
             triangulation.getTriangleVertexIndex(triangleIndex, 1),
             triangulation.getTriangleVertexIndex(triangleIndex, 2));
+    }
+}
+
+void
+TriangulationPrinter::printConstrainedEdges(const PolygonTriangulation& triangulation)
+{
+    for (long int triangleIndex = 0; triangleIndex < triangulation.getTriangleCount(); ++triangleIndex) {
+        for (int corner = 0; corner < 3; ++corner) {
+            const int segment = triangulation.getTriangleEdgeSegment(triangleIndex, corner);
+            if (segment >= 0) {
+                printf("constrained edge #%ld.%d: %d\n", triangleIndex, corner, segment);
+            }
+        }
     }
 }
 

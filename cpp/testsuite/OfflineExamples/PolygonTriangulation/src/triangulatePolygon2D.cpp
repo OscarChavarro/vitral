@@ -3,6 +3,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "ErrorReporter.h"
@@ -17,12 +18,13 @@
 #include "render/TriangulationImageRenderer.h"
 
 static PolygonTriangulation
-computeTriangulation(const Polygon2D& polygon, const CommandLineOptions& options)
+computeTriangulation(const Polygon2D& polygon, const TriangulationConstraints& constraints,
+    const CommandLineOptions& options)
 {
     const PolygonTriangulator* triangulator = TriangulatorFactory::create(
         options.getAlgorithmName(), options.getEdgeLength(), options.getTriangleCount());
     try {
-        const PolygonTriangulation triangulation = triangulator->triangulate(polygon);
+        const PolygonTriangulation triangulation = triangulator->triangulate(polygon, constraints);
         delete triangulator;
         return triangulation;
     }
@@ -48,12 +50,15 @@ triangulatePolygon(const CommandLineOptions& options)
     }
 
     Polygon2D inputPolygon;
-    PolygonReader::read(options.getInputFileName(), inputPolygon);
-    const PolygonModel model = options.toPolygonModel(inputPolygon);
+    TriangulationConstraints constraints;
+    PolygonReader::read(options.getInputFileName(), inputPolygon, constraints);
+    const PolygonModel model = options.toPolygonModel(inputPolygon, constraints);
 
-    const PolygonTriangulation triangulation = computeTriangulation(inputPolygon, options);
+    const PolygonTriangulation triangulation = computeTriangulation(inputPolygon, constraints, options);
+    TriangulationPrinter::printConstraintVertices(triangulation);
     TriangulationPrinter::printAddedVertices(triangulation);
     TriangulationPrinter::printTriangles(triangulation);
+    TriangulationPrinter::printConstrainedEdges(triangulation);
     TriangulationPrinter::printQuality(triangulation, options.getAlgorithmName());
 
     RGBImageUncompressed image;

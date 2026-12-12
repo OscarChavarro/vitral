@@ -35,6 +35,7 @@ POLYGON_TRIANGULATION_OBJECTS = \
     buildmk/PolygonTriangulation/src/options/CommandLineOptions.o \
     buildmk/PolygonTriangulation/src/options/PolygonTriangulationOptions.o \
     buildmk/PolygonTriangulation/src/options/TriangulatorFactory.o \
+    buildmk/PolygonTriangulation/src/render/ConstraintRasterizer.o \
     buildmk/PolygonTriangulation/src/render/PolygonRasterizer.o \
     buildmk/PolygonTriangulation/src/render/TriangleRasterizer.o \
     buildmk/PolygonTriangulation/src/render/TriangulationImageRenderer.o

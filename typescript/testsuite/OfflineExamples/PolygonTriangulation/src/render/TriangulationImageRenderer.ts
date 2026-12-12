@@ -4,6 +4,7 @@ import { type PolygonTriangulation, type RGBImageUncompressed, RGBPixel, VSDK } 
 // Application classes
 import type { PolygonModel } from "../model/PolygonModel.js";
 import { RenderTransform } from "../model/RenderTransform.js";
+import { ConstraintRasterizer } from "./ConstraintRasterizer.js";
 import { PolygonRasterizer } from "./PolygonRasterizer.js";
 import { TriangleRasterizer } from "./TriangleRasterizer.js";
 
@@ -14,6 +15,10 @@ export class TriangulationImageRenderer {
         borderColor.r = VSDK.unsigned8BitInteger2signedByte(255);
         borderColor.g = VSDK.unsigned8BitInteger2signedByte(255);
         borderColor.b = 0;
+        const constraintColor: RGBPixel = new RGBPixel();
+        constraintColor.r = 0;
+        constraintColor.g = 0;
+        constraintColor.b = 0;
         const leftZone: RenderTransform = RenderTransform.compute(model.getPolygon2D(), model);
         const rightZone: RenderTransform = leftZone.movedRight(model.getZoneWidth());
 
@@ -26,6 +31,14 @@ export class TriangulationImageRenderer {
             triangulation,
             rightZone,
             borderColor,
+        );
+        ConstraintRasterizer.renderConstraints(image, model.getConstraints(), leftZone, constraintColor);
+        ConstraintRasterizer.renderConstrainedEdges(
+            image,
+            model.getConstraints(),
+            triangulation,
+            rightZone,
+            constraintColor,
         );
     }
 }

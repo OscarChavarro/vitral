@@ -6,6 +6,7 @@
 #include "model/PolygonModel.h"
 
 class Polygon2D;
+class TriangulationConstraints;
 
 /**
 Immutable options chosen by the user. `PolygonTriangulationOptions` creates them.
@@ -26,7 +27,8 @@ class CommandLineOptions {
         const String& directory, int width, int height,
         const String& algorithm, double desiredEdgeLength, int desiredTriangleCount);
 
-    PolygonModel toPolygonModel(const Polygon2D& polygon2D) const;
+    PolygonModel toPolygonModel(const Polygon2D& polygon2D,
+        const TriangulationConstraints& constraints) const;
 
     const String& getInputFileName() const;
 

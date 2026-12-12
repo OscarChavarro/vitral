@@ -5,6 +5,7 @@
 #include "model/PolygonModel.h"
 
 class Polygon2D;
+class TriangulationConstraints;
 
 /**
 Immutable options chosen by the user. `PolygonTriangulationOptions` creates them.
@@ -25,7 +26,8 @@ class CommandLineOptions {
         const java::String& outputDirectory, int zoneWidth, int zoneHeight,
         const java::String& algorithmName, double edgeLength, int triangleCount);
 
-    PolygonModel toPolygonModel(const Polygon2D& polygon2D) const;
+    PolygonModel toPolygonModel(const Polygon2D& polygon2D,
+        const TriangulationConstraints& constraints) const;
 
     const java::String& getInputFileName() const;
 

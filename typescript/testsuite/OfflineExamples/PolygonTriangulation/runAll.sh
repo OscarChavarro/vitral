@@ -2,7 +2,9 @@
 # Triangulates every example polygon with every algorithm. For each one, the image
 # (.png) and the mesh (.txt) are written to output/<algorithm>, where index.html
 # shows them. The polygons that the methods monotone and earclipping do not support, listed
-# in monotoneExclusions.txt, are skipped for them. Fails if any triangulation fails.
+# in monotoneExclusions.txt, are skipped for them, and so are the constraints that a method
+# does not support, listed with its name in constraintExclusions.txt. Fails if any
+# triangulation fails.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,6 +28,9 @@ for algorithm in "${algorithms[@]}"; do
         name="$(basename "$polygon_file" .polygon)"
         if { [ "$algorithm" = monotone ] || [ "$algorithm" = earclipping ]; } &&
                 grep -q "^$name " "$polygon_dir/monotoneExclusions.txt"; then
+            continue
+        fi
+        if grep -Eq "^$name ([a-z]+,)*$algorithm(,[a-z]+)* " "$polygon_dir/constraintExclusions.txt"; then
             continue
         fi
         result="output/$algorithm/${name/example/output}"

@@ -52,11 +52,29 @@ insertConstraint(VertexHandle va, VertexHandle vb)
   insertSubconstraint(va,vb);
 }
 
+void
+_ConstrainedTriangulationPlus2::
+insertSegmentConstraint(VertexHandle va, VertexHandle vb, int segment)
+{
+  if(va == vb){
+    return;
+  }
+  addSegment(va, vb, segment);
+  insertSubconstraint(va,vb);
+}
+
 long
 _ConstrainedTriangulationPlus2::
 numberOfEnclosingConstraints(VertexHandle va, VertexHandle vb) const
 {
   return multiplicities.getOrDefault(Subconstraint(va->point(), vb->point()), (long)0);
+}
+
+int
+_ConstrainedTriangulationPlus2::
+lowestEnclosingSegment(VertexHandle va, VertexHandle vb) const
+{
+  return lowestSegments.getOrDefault(Subconstraint(va->point(), vb->point()), -1);
 }
 
 void
@@ -68,9 +86,25 @@ addMultiplicity(VertexHandle va, VertexHandle vb, long count)
 
 void
 _ConstrainedTriangulationPlus2::
+addSegment(VertexHandle va, VertexHandle vb, int segment)
+{
+  int& lowest = lowestSegments.putIfAbsent(Subconstraint(va->point(), vb->point()), segment);
+  if(segment < lowest) {
+    lowest = segment;
+  }
+}
+
+void
+_ConstrainedTriangulationPlus2::
 splitConstraint(VertexHandle va, VertexHandle vb, VertexHandle vc)
 {
   const Subconstraint whole(va->point(), vb->point());
+  const int segment = lowestSegments.getOrDefault(whole, -1);
+  if(segment >= 0) {
+    lowestSegments.remove(whole);
+    addSegment(va, vc, segment);
+    addSegment(vc, vb, segment);
+  }
   const long count = multiplicities.getOrDefault(whole, (long)0);
   if(count == 0) {
     return;

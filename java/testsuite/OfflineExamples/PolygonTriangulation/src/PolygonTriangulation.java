@@ -6,6 +6,7 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulator;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.TriangulationConstraints;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.media.RGBImageUncompressed;
 
@@ -26,11 +27,11 @@ this one, so its full name is used here.
 */
 public class PolygonTriangulation {
     private static vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulation
-    computeTriangulation(Polygon2D polygon, CommandLineOptions options)
+    computeTriangulation(Polygon2D polygon, TriangulationConstraints constraints, CommandLineOptions options)
     {
         PolygonTriangulator triangulator = TriangulatorFactory.create(
             options.getAlgorithmName(), options.getEdgeLength(), options.getTriangleCount());
-        return triangulator.triangulate(polygon);
+        return triangulator.triangulate(polygon, constraints);
     }
 
     private static void
@@ -50,13 +51,16 @@ public class PolygonTriangulation {
         }
 
         Polygon2D inputPolygon = new Polygon2D();
-        PolygonReader.read(options.getInputFileName(), inputPolygon);
-        PolygonModel model = options.toPolygonModel(inputPolygon);
+        TriangulationConstraints constraints = new TriangulationConstraints();
+        PolygonReader.read(options.getInputFileName(), inputPolygon, constraints);
+        PolygonModel model = options.toPolygonModel(inputPolygon, constraints);
 
         vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulation triangulation =
-            computeTriangulation(inputPolygon, options);
+            computeTriangulation(inputPolygon, constraints, options);
+        TriangulationPrinter.printConstraintVertices(triangulation);
         TriangulationPrinter.printAddedVertices(triangulation);
         TriangulationPrinter.printTriangles(triangulation);
+        TriangulationPrinter.printConstrainedEdges(triangulation);
         TriangulationPrinter.printQuality(triangulation, options.getAlgorithmName());
 
         RGBImageUncompressed image = new RGBImageUncompressed();

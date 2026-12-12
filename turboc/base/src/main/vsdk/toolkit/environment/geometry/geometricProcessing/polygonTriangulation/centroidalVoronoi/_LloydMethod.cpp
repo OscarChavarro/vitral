@@ -25,12 +25,14 @@
 void
 optimizeWithLloydMethod(_ConstrainedMesh& cdt,
                         const long maxIterations,
-                        const ArrayList<Vector2Dd>& seeds)
+                        const ArrayList<Vector2Dd>& seeds,
+                        const ArrayList<Vector2Dd>& frozenPoints)
 {
   const double convergenceRatio = 0.001;
   const double freezeBound = 0.001;
 
   _LloydIteration lloyd(cdt, convergenceRatio, freezeBound);
   lloyd.setSeeds(seeds, TRUE);
+  lloyd.setFrozenPoints(frozenPoints);
   lloyd(maxIterations);
 }

@@ -1,5 +1,5 @@
 // VSDK classes
-import type { Polygon2D } from "@vitral/base";
+import type { Polygon2D, TriangulationConstraints } from "@vitral/base";
 
 // Application classes
 import { PolygonModel } from "../model/PolygonModel.js";
@@ -37,8 +37,15 @@ export class CommandLineOptions {
         this.triangleCount = triangleCount;
     }
 
-    public toPolygonModel(polygon2D: Polygon2D): PolygonModel {
-        return new PolygonModel(polygon2D, this.inputFileName, this.outputFileName, this.zoneWidth, this.zoneHeight);
+    public toPolygonModel(polygon2D: Polygon2D, constraints: TriangulationConstraints): PolygonModel {
+        return new PolygonModel(
+            polygon2D,
+            constraints,
+            this.inputFileName,
+            this.outputFileName,
+            this.zoneWidth,
+            this.zoneHeight,
+        );
     }
 
     public getInputFileName(): string {

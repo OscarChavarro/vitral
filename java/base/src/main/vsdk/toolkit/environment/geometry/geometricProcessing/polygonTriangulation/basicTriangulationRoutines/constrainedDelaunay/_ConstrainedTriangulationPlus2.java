@@ -28,6 +28,10 @@ Constrained triangulation that remembers how many of the inserted constraints co
 constrained edge. It is not in an article. The insertion of the constraints is the one of
 `_ConstrainedTriangulation2.insertConstraint`, that follows section [SHEW2015].3, and it keeps
 the count when a constraint is divided.
+
+Segments, inserted with `insertSegmentConstraint`, are not counted: each constrained edge
+remembers the lowest segment that covers it, if any. It is the role of the constraint ids of
+CGAL's `Constrained_triangulation_plus_2`, reduced to what the triangulators need.
 */
 public class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
     /**
@@ -53,8 +57,12 @@ public class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
     // Number of constraints that cover each subconstraint.
     private final TreeMap<Subconstraint, Integer> multiplicities;
 
+    // Lowest segment that covers each subconstraint, if one does.
+    private final TreeMap<Subconstraint, Integer> lowestSegments;
+
     public _ConstrainedTriangulationPlus2() {
         multiplicities = new TreeMap<>();
+        lowestSegments = new TreeMap<>();
     }
 
     // INSERTION
@@ -94,6 +102,15 @@ public class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
         insertSubconstraint(va, vb);
     }
 
+    /** Inserts the segment [va, vb] without counting it, and remembers its index. */
+    public void insertSegmentConstraint(_DelaunayMeshVertexBase2 va, _DelaunayMeshVertexBase2 vb, int segment) {
+        if (va == vb) {
+            return;
+        }
+        addSegment(va, vb, segment);
+        insertSubconstraint(va, vb);
+    }
+
     @Override
     public _DelaunayMeshVertexBase2 intersect(
         _DelaunayMeshFaceBase2 f, int i, _DelaunayMeshVertexBase2 vaa, _DelaunayMeshVertexBase2 vbb) {
@@ -123,6 +140,11 @@ public class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
     /** Number of constraints that cover the constrained edge [va, vb]. */
     public int numberOfEnclosingConstraints(_DelaunayMeshVertexBase2 va, _DelaunayMeshVertexBase2 vb) {
         return multiplicities.getOrDefault(new Subconstraint(va.point(), vb.point()), 0);
+    }
+
+    /** Lowest segment that covers the constrained edge [va, vb], or -1. */
+    public int lowestEnclosingSegment(_DelaunayMeshVertexBase2 va, _DelaunayMeshVertexBase2 vb) {
+        return lowestSegments.getOrDefault(new Subconstraint(va.point(), vb.point()), -1);
     }
 
     /**
@@ -185,10 +207,24 @@ public class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
         multiplicities.put(subconstraint, multiplicities.getOrDefault(subconstraint, 0) + count);
     }
 
+    private void addSegment(_DelaunayMeshVertexBase2 va, _DelaunayMeshVertexBase2 vb, int segment) {
+        Subconstraint subconstraint = new Subconstraint(va.point(), vb.point());
+        Integer lowest = lowestSegments.putIfAbsent(subconstraint, segment);
+        if (lowest != null && segment < lowest) {
+            lowestSegments.put(subconstraint, segment);
+        }
+    }
+
     /** Replaces the subconstraint [va, vb], if there is one, by [va, vc] and [vc, vb]. */
     private void splitConstraint(
         _DelaunayMeshVertexBase2 va, _DelaunayMeshVertexBase2 vb, _DelaunayMeshVertexBase2 vc) {
         Subconstraint whole = new Subconstraint(va.point(), vb.point());
+        int segment = lowestSegments.getOrDefault(whole, -1);
+        if (segment >= 0) {
+            lowestSegments.remove(whole);
+            addSegment(va, vc, segment);
+            addSegment(vc, vb, segment);
+        }
         int count = multiplicities.getOrDefault(whole, 0);
         if (count == 0) {
             return;

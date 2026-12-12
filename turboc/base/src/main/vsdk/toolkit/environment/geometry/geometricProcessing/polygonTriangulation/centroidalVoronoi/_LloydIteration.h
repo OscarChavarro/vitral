@@ -28,8 +28,10 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
+#include "java/util/TreeSet.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMesh.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_PlanarPointKey.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/centroidalVoronoi/_CentroidRelocation.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/centroidalVoronoi/_MeshSizingField.h"
 
@@ -88,6 +90,9 @@ public:
     seeds = points;
     seedsMark = mark;
   }
+
+  /** The vertices at these positions do not move. It is not in CGAL. */
+  void setFrozenPoints(const ArrayList<Vector2Dd>& points);
 
   /**
    * Alternates the relocation of all the vertices to the centroids of their cells and the update
@@ -174,6 +179,7 @@ private:
   _MeshSizingField sizingField;
   ArrayList<Vector2Dd> seeds;
   BOOLEAN seedsMark;
+  TreeSet<_PlanarPointKey> frozenPoints;
 
   ArrayList<double> bigMoves;
 };

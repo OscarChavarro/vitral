@@ -10,6 +10,7 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.constrainedDelaunay;
 
 import java.util.ArrayDeque;
+import java.util.function.Predicate;
 
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMesh;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.triangulationDataStructure._HandleMap;
@@ -18,7 +19,8 @@ import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulatio
 public class _MarkDomainInTriangulation {
     private static void markDomainInTriangulation(_ConstrainedMesh ct,
         _HandleMap<_DelaunayMeshFaceBase2, Integer> nestingLevel, _DelaunayMeshFaceBase2 start, int index,
-        ArrayDeque<_HandlePair<_DelaunayMeshFaceBase2, Integer>> border) {
+        ArrayDeque<_HandlePair<_DelaunayMeshFaceBase2, Integer>> border,
+        Predicate<_HandlePair<_DelaunayMeshFaceBase2, Integer>> borders) {
         if (nestingLevel.get(start) != -1) {
             return;
         }
@@ -37,7 +39,7 @@ public class _MarkDomainInTriangulation {
                         new _HandlePair<_DelaunayMeshFaceBase2, Integer>(fh, i);
                     _DelaunayMeshFaceBase2 n = fh.neighbor(i);
                     if (nestingLevel.get(n) == -1) {
-                        if (ct.isConstrained(e))
+                        if (borders.test(e))
                             border.addLast(e);
                         else
                             queue.addLast(n);
@@ -54,8 +56,13 @@ public class _MarkDomainInTriangulation {
     level of 0. Then we recursively consider the non-explored facets incident
     to constrained edges bounding the former set and increase the nesting level by 1.
     Facets in the domain are those with an odd nesting level.
+
+    Only the edges that `borders` tells are borders of the domain; `markDomainInTriangulation(cdt)`
+    takes every constrained edge, as CGAL does. The predicate is not in CGAL: the triangulators use
+    it when there are constrained edges inside of the domain.
     */
-    public static void markDomainInTriangulation(_ConstrainedMesh cdt) {
+    public static void markDomainInTriangulation(_ConstrainedMesh cdt,
+        Predicate<_HandlePair<_DelaunayMeshFaceBase2, Integer>> borders) {
         _HandleMap<_DelaunayMeshFaceBase2, Integer> nestingLevel = new _HandleMap<>(() -> - 1);
 
         for (_DelaunayMeshFaceBase2 f : cdt.allFaceHandles()) {
@@ -63,13 +70,17 @@ public class _MarkDomainInTriangulation {
         }
 
         ArrayDeque<_HandlePair<_DelaunayMeshFaceBase2, Integer>> border = new ArrayDeque<>();
-        markDomainInTriangulation(cdt, nestingLevel, cdt.infiniteFace(), 0, border);
+        markDomainInTriangulation(cdt, nestingLevel, cdt.infiniteFace(), 0, border, borders);
         while (!border.isEmpty()) {
             _HandlePair<_DelaunayMeshFaceBase2, Integer> e = border.removeFirst();
             _DelaunayMeshFaceBase2 n = e.first.neighbor(e.second);
             if (nestingLevel.get(n) == -1) {
-                markDomainInTriangulation(cdt, nestingLevel, n, nestingLevel.get(e.first) + 1, border);
+                markDomainInTriangulation(cdt, nestingLevel, n, nestingLevel.get(e.first) + 1, border, borders);
             }
         }
+    }
+
+    public static void markDomainInTriangulation(_ConstrainedMesh cdt) {
+        markDomainInTriangulation(cdt, new _ConstrainedEdgeBorder(cdt)::isBorder);
     }
 }

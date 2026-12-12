@@ -28,6 +28,10 @@
  * constrained edge. It is not in an article. The insertion of the constraints is the one of
  * `_ConstrainedTriangulation2::insertConstraint`, that follows section [SHEW2015].3, and it keeps
  * the count when a constraint is divided.
+ *
+ * Segments, inserted with `insertSegmentConstraint`, are not counted: each constrained edge
+ * remembers the lowest segment that covers it, if any. It is the role of the constraint ids of
+ * CGAL's `Constrained_triangulation_plus_2`, reduced to what the triangulators need.
  */
 template < class Tr_>
 class _ConstrainedTriangulationPlus2
@@ -57,6 +61,9 @@ private:
 
   // Number of constraints that cover each subconstraint.
   java::TreeMap<Subconstraint, long> multiplicities;
+
+  // Lowest segment that covers each subconstraint, if one does.
+  java::TreeMap<Subconstraint, int> lowestSegments;
 
 public:
   // type aliases (aka type defs)
@@ -94,6 +101,16 @@ public:
     insertSubconstraint(va,vb);
   }
 
+  // Inserts the segment [va, vb] without counting it, and remembers its index.
+  void insertSegmentConstraint(VertexHandle va, VertexHandle vb, int segment)
+  {
+    if(va == vb){
+      return;
+    }
+    addSegment(va, vb, segment);
+    insertSubconstraint(va,vb);
+  }
+
   VertexHandle intersect(FaceHandle f, int i,
                          VertexHandle vaa,
                          VertexHandle vbb) override;
@@ -102,6 +119,12 @@ public:
   long numberOfEnclosingConstraints(VertexHandle va, VertexHandle vb) const
   {
     return multiplicities.getOrDefault(Subconstraint(va->point(), vb->point()), 0);
+  }
+
+  // Lowest segment that covers the constrained edge [va, vb], or -1.
+  int lowestEnclosingSegment(VertexHandle va, VertexHandle vb) const
+  {
+    return lowestSegments.getOrDefault(Subconstraint(va->point(), vb->point()), -1);
   }
 
 protected:
@@ -113,10 +136,24 @@ private:
     multiplicities.putIfAbsent(Subconstraint(va->point(), vb->point()), 0) += count;
   }
 
+  void addSegment(VertexHandle va, VertexHandle vb, int segment)
+  {
+    int& lowest = lowestSegments.putIfAbsent(Subconstraint(va->point(), vb->point()), segment);
+    if(segment < lowest) {
+      lowest = segment;
+    }
+  }
+
   // Replaces the subconstraint [va, vb], if there is one, by [va, vc] and [vc, vb].
   void splitConstraint(VertexHandle va, VertexHandle vb, VertexHandle vc)
   {
     const Subconstraint whole(va->point(), vb->point());
+    const int segment = lowestSegments.getOrDefault(whole, -1);
+    if(segment >= 0) {
+      lowestSegments.remove(whole);
+      addSegment(va, vc, segment);
+      addSegment(vc, vb, segment);
+    }
     const long count = multiplicities.getOrDefault(whole, 0);
     if(count == 0) {
       return;

@@ -24,7 +24,8 @@
  */
 class GabrielTriangulator : public _ConstrainedMeshTriangulator {
 protected:
-    virtual void buildMesh(const ArrayList<_BoundaryEdge>& boundary, _ConstrainedMesh& mesh) const;
+    virtual void buildMesh(const ArrayList<_BoundaryEdge>& boundary, const _InteriorConstraints& interior,
+        _ConstrainedMesh& mesh) const;
 };
 
 #endif

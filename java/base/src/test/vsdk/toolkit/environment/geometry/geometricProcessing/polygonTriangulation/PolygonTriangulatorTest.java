@@ -2,6 +2,8 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
@@ -82,7 +84,13 @@ class PolygonTriangulatorTest
     // Lowest mean regularity accepted in the optimized triangulations.
     private static final double OPTIMIZED_MINIMUM_REGULARITY = 0.7;
 
-    private static final int MINIMUM_NUMBER_OF_EXAMPLES = 86;
+    private static final int MINIMUM_NUMBER_OF_EXAMPLES = 99;
+
+    // Examples with constraints, from the example 87 on.
+    private static final int MINIMUM_NUMBER_OF_CONSTRAINT_EXAMPLES = 13;
+
+    // Distance, relative to the size of the polygon, under which a point is on a segment.
+    private static final double ON_SEGMENT_TOLERANCE = 1e-11;
 
     private static class TriangulationEdge implements Comparable<TriangulationEdge>
     {
@@ -287,11 +295,11 @@ class PolygonTriangulatorTest
         return sum / triangulation.getTriangleCount();
     }
 
-    private static void checkRefinement(Polygon2D polygon, PolygonTriangulation triangulation, String name)
+    private static void checkLongestEdge(Polygon2D polygon, PolygonTriangulation triangulation,
+        EdgeSet edges, String name)
     {
         double triangleArea = PolygonMeasurer.area(polygon) / RefinedTriangulator.DEFAULT_TRIANGLE_COUNT;
         double desiredEdgeLength = Math.sqrt(4.0 * triangleArea / Math.sqrt(3.0));
-        EdgeSet edges = new EdgeSet(triangulation);
         double longestEdge = 0.0;
         for ( int i = 0; i < edges.size(); ++i ) {
             Vector2Dd start = triangulation.getVertex(edges.get(i).start);
@@ -300,6 +308,12 @@ class PolygonTriangulatorTest
         }
         expectLe(longestEdge, REFINED_MAXIMUM_EDGE * desiredEdgeLength * (1.0 + 1e-9),
             name + ": there is an edge longer than requested");
+    }
+
+    private static void checkRefinement(Polygon2D polygon, PolygonTriangulation triangulation, String name)
+    {
+        EdgeSet edges = new EdgeSet(triangulation);
+        checkLongestEdge(polygon, triangulation, edges, name);
         if ( smallestBoundaryAngle(triangulation, edges) >= REFINED_SAFE_INPUT_ANGLE ) {
             expectGe(smallestAngle(triangulation), REFINED_MINIMUM_ANGLE,
                 name + ": there is an angle below the guaranteed minimum");
@@ -495,5 +509,432 @@ class PolygonTriangulatorTest
             (polygon, triangulation, name) ->
                 expectGe(meanRegularity(triangulation), OPTIMIZED_MINIMUM_REGULARITY,
                     name + ": the triangles are not regular enough"));
+    }
+
+    /**
+    Signed area of the parallelogram of a, b and c.
+    */
+    private static double cross(Vector2Dd a, Vector2Dd b, Vector2Dd c)
+    {
+        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    }
+
+    private static boolean isOnSegment(Vector2Dd point, Vector2Dd start, Vector2Dd end, double tolerance)
+    {
+        Vector2Dd direction = end.subtract(start);
+        double length = direction.length();
+        if ( length == 0.0 ) {
+            return point.subtract(start).length() <= tolerance;
+        }
+        Vector2Dd offset = point.subtract(start);
+        double along = (offset.x * direction.x + offset.y * direction.y) / length;
+        return Math.abs(cross(start, end, point)) / length <= tolerance &&
+            along >= -tolerance && along <= length + tolerance;
+    }
+
+    private static boolean isOnBoundary(Polygon2D polygon, Vector2Dd point, double tolerance)
+    {
+        for ( int i = 0; i < polygon.loops.size(); ++i ) {
+            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+            for ( int j = 0; j < loop.size(); ++j ) {
+                Vertex2D a = loop.get(j);
+                Vertex2D b = loop.get((j + 1) % loop.size());
+                if ( isOnSegment(point, new Vector2Dd(a.x, a.y), new Vector2Dd(b.x, b.y), tolerance) ) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isInClosedDomain(Polygon2D polygon, Vector2Dd point, double tolerance)
+    {
+        return PolygonMeasurer.contains(polygon, point.x, point.y) || isOnBoundary(polygon, point, tolerance);
+    }
+
+    /**
+    Length of the parts of the segment in the polygon or on its boundary: the segment is cut where
+    it crosses the edges of the polygon, and the middle of each part is tested.
+    */
+    private static double lengthInDomain(Polygon2D polygon, Vector2Dd start, Vector2Dd end, double tolerance)
+    {
+        ArrayList<Double> cuts = new ArrayList<>();
+        cuts.add(0.0);
+        cuts.add(1.0);
+        for ( int i = 0; i < polygon.loops.size(); ++i ) {
+            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+            for ( int j = 0; j < loop.size(); ++j ) {
+                Vector2Dd a = new Vector2Dd(loop.get(j).x, loop.get(j).y);
+                Vector2Dd b = new Vector2Dd(loop.get((j + 1) % loop.size()).x, loop.get((j + 1) % loop.size()).y);
+                double denominator = cross(new Vector2Dd(), end.subtract(start), b.subtract(a));
+                if ( denominator != 0.0 ) {
+                    double t = cross(new Vector2Dd(), a.subtract(start), b.subtract(a)) / denominator;
+                    if ( t > 0.0 && t < 1.0 ) {
+                        cuts.add(t);
+                    }
+                }
+            }
+        }
+        cuts.sort(null);
+        double length = end.subtract(start).length();
+        double inside = 0.0;
+        for ( int i = 0; i + 1 < cuts.size(); ++i ) {
+            double middle = (cuts.get(i) + cuts.get(i + 1)) / 2.0;
+            Vector2Dd point = new Vector2Dd(start.x + middle * (end.x - start.x), start.y + middle * (end.y - start.y));
+            if ( isInClosedDomain(polygon, point, tolerance) ) {
+                inside += (cuts.get(i + 1) - cuts.get(i)) * length;
+            }
+        }
+        return inside;
+    }
+
+    /**
+    Whether the interiors of the segments cross at one point, clearly.
+    */
+    private static boolean doCross(Vector2Dd a, Vector2Dd b, Vector2Dd p, Vector2Dd q, double tolerance)
+    {
+        double abLength = b.subtract(a).length();
+        double pqLength = q.subtract(p).length();
+        double ap = cross(a, b, p) / abLength;
+        double aq = cross(a, b, q) / abLength;
+        double pa = cross(p, q, a) / pqLength;
+        double pb = cross(p, q, b) / pqLength;
+        return ((ap > tolerance && aq < -tolerance) || (ap < -tolerance && aq > tolerance)) &&
+            ((pa > tolerance && pb < -tolerance) || (pa < -tolerance && pb > tolerance));
+    }
+
+    private static void checkConstraintVertex(Polygon2D polygon, PolygonTriangulation triangulation,
+        Vector2Dd position, int vertex, double tolerance, String name)
+    {
+        if ( isInClosedDomain(polygon, position, tolerance) ) {
+            expectGe(vertex, 0, name + ": a constraint vertex in the polygon has no index");
+            Vector2Dd result = triangulation.getVertex(vertex);
+            expectTrue(result.x == position.x && result.y == position.y, name + ": a constraint vertex has moved");
+            boolean isUsed = false;
+            for ( int triangle = 0; triangle < triangulation.getTriangleCount() && !isUsed; ++triangle ) {
+                for ( int corner = 0; corner < 3; ++corner ) {
+                    isUsed = isUsed || triangulation.getTriangleVertexIndex(triangle, corner) == vertex;
+                }
+            }
+            expectTrue(isUsed, name + ": a constraint vertex is not a vertex of the triangles");
+        }
+        else if ( !isOnBoundary(polygon, position, 1e3 * tolerance) ) {
+            expectEq(-1, vertex, name + ": a constraint vertex outside of the polygon has an index");
+        }
+    }
+
+    private static void checkConstraints(Polygon2D polygon, TriangulationConstraints constraints,
+        PolygonTriangulation triangulation, String name)
+    {
+        BoundingBox2D box = PolygonMeasurer.boundingBox(polygon);
+        double tolerance = ON_SEGMENT_TOLERANCE * Math.max(box.width(), box.height());
+
+        for ( int i = 0; i < constraints.getPointCount(); ++i ) {
+            checkConstraintVertex(polygon, triangulation, constraints.getPoint(i),
+                triangulation.getPointVertexIndex(i), tolerance, name);
+        }
+        for ( int i = 0; i < constraints.getSegmentCount(); ++i ) {
+            for ( int end = 0; end < 2; ++end ) {
+                checkConstraintVertex(polygon, triangulation, constraints.getSegmentVertex(i, end),
+                    triangulation.getSegmentVertexIndex(i, end), tolerance, name);
+            }
+        }
+
+        // Each edge, once, with the segment that it reports
+        TreeMap<TriangulationEdge, Integer> edges = new TreeMap<>();
+        for ( int triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle ) {
+            for ( int corner = 0; corner < 3; ++corner ) {
+                int a = triangulation.getTriangleVertexIndex(triangle, corner);
+                int b = triangulation.getTriangleVertexIndex(triangle, (corner + 1) % 3);
+                int segment = triangulation.getTriangleEdgeSegment(triangle, corner);
+                edges.put(new TriangulationEdge(Math.min(a, b), Math.max(a, b)), segment);
+                if ( segment >= 0 ) {
+                    expectTrue(isOnSegment(triangulation.getVertex(a), constraints.getSegmentStart(segment),
+                        constraints.getSegmentEnd(segment), tolerance) &&
+                        isOnSegment(triangulation.getVertex(b), constraints.getSegmentStart(segment),
+                        constraints.getSegmentEnd(segment), tolerance),
+                        name + ": an edge is not on the segment that it reports");
+                }
+            }
+        }
+
+        for ( int i = 0; i < constraints.getSegmentCount(); ++i ) {
+            Vector2Dd start = constraints.getSegmentStart(i);
+            Vector2Dd end = constraints.getSegmentEnd(i);
+            double covered = 0.0;
+            for ( Map.Entry<TriangulationEdge, Integer> entry : edges.entrySet() ) {
+                TriangulationEdge edge = entry.getKey();
+                Vector2Dd a = triangulation.getVertex(edge.start);
+                Vector2Dd b = triangulation.getVertex(edge.end);
+                int segment = entry.getValue();
+                if ( segment >= 0 && isOnSegment(a, start, end, tolerance) &&
+                     isOnSegment(b, start, end, tolerance) ) {
+                    covered += b.subtract(a).length();
+                }
+            }
+            expectNear(lengthInDomain(polygon, start, end, tolerance), covered, 1e3 * tolerance,
+                name + ": segment " + i + " is not covered by constrained edges");
+
+            if ( start.x == end.x && start.y == end.y ) {
+                continue;
+            }
+            for ( int triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle ) {
+                for ( int corner = 0; corner < 3; ++corner ) {
+                    expectFalse(doCross(triangulation.getTriangleVertex(triangle, corner),
+                        triangulation.getTriangleVertex(triangle, (corner + 1) % 3), start, end, tolerance),
+                        name + ": triangle " + triangle + " crosses segment " + i);
+                }
+            }
+        }
+    }
+
+    /**
+    The circle of each triangle does not have inside the opposite vertex of a neighbor, unless
+    the edge between them is on the boundary or on a constraint.
+    */
+    private static void checkLocallyDelaunay(Polygon2D polygon, TriangulationConstraints constraints,
+        PolygonTriangulation triangulation, String name)
+    {
+        TreeMap<TriangulationEdge, Integer> opposite = new TreeMap<>();
+        for ( int triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle ) {
+            for ( int corner = 0; corner < 3; ++corner ) {
+                opposite.put(new TriangulationEdge(triangulation.getTriangleVertexIndex(triangle, corner),
+                    triangulation.getTriangleVertexIndex(triangle, (corner + 1) % 3)),
+                    triangulation.getTriangleVertexIndex(triangle, (corner + 2) % 3));
+            }
+        }
+        for ( int triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle ) {
+            for ( int corner = 0; corner < 3; ++corner ) {
+                if ( triangulation.isTriangleEdgeOnBoundary(triangle, corner) ||
+                     triangulation.getTriangleEdgeSegment(triangle, corner) >= 0 ) {
+                    continue;
+                }
+                int a = triangulation.getTriangleVertexIndex(triangle, corner);
+                int b = triangulation.getTriangleVertexIndex(triangle, (corner + 1) % 3);
+                Vector2Dd pa = triangulation.getVertex(a);
+                Vector2Dd pb = triangulation.getVertex(b);
+                Vector2Dd pc = triangulation.getVertex(triangulation.getTriangleVertexIndex(triangle, (corner + 2) % 3));
+                Vector2Dd pd = triangulation.getVertex(opposite.get(new TriangulationEdge(b, a)));
+                // In-circle determinant, relative to the size of the triangles
+                double adx = pa.x - pd.x;
+                double ady = pa.y - pd.y;
+                double bdx = pb.x - pd.x;
+                double bdy = pb.y - pd.y;
+                double cdx = pc.x - pd.x;
+                double cdy = pc.y - pd.y;
+                double determinant = (adx * adx + ady * ady) * (bdx * cdy - cdx * bdy) -
+                    (bdx * bdx + bdy * bdy) * (adx * cdy - cdx * ady) +
+                    (cdx * cdx + cdy * cdy) * (adx * bdy - bdx * ady);
+                double scale = Math.max(adx * adx + ady * ady,
+                    Math.max(bdx * bdx + bdy * bdy, cdx * cdx + cdy * cdy));
+                expectLe(determinant, 1e-9 * scale * scale,
+                    name + ": edge of triangle " + triangle + " is not locally Delaunay");
+            }
+        }
+    }
+
+    /**
+    Smallest angle, in degrees, between edges on the boundary or on a constraint that share a vertex.
+    */
+    private static double smallestInputAngle(PolygonTriangulation triangulation)
+    {
+        double pi = Math.PI;
+        ArrayList<ArrayList<Double>> directions = new ArrayList<>();
+        for ( int i = 0; i < triangulation.getVertexCount(); ++i ) {
+            directions.add(new ArrayList<>());
+        }
+        TreeSet<TriangulationEdge> edges = new TreeSet<>();
+        for ( int triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle ) {
+            for ( int corner = 0; corner < 3; ++corner ) {
+                int a = triangulation.getTriangleVertexIndex(triangle, corner);
+                int b = triangulation.getTriangleVertexIndex(triangle, (corner + 1) % 3);
+                if ( (triangulation.isTriangleEdgeOnBoundary(triangle, corner) ||
+                      triangulation.getTriangleEdgeSegment(triangle, corner) >= 0) &&
+                     edges.add(new TriangulationEdge(Math.min(a, b), Math.max(a, b))) ) {
+                    Vector2Dd vector = triangulation.getVertex(b).subtract(triangulation.getVertex(a));
+                    double direction = Math.atan2(vector.y, vector.x);
+                    directions.get(a).add(direction);
+                    directions.get(b).add(direction > 0.0 ? direction - pi : direction + pi);
+                }
+            }
+        }
+        double smallest = 2.0 * pi;
+        for ( int i = 0; i < directions.size(); ++i ) {
+            ArrayList<Double> angles = directions.get(i);
+            angles.sort(null);
+            for ( int j = 0; j < angles.size(); ++j ) {
+                double next = j + 1 < angles.size() ? angles.get(j + 1) : angles.get(0) + 2.0 * pi;
+                smallest = Math.min(smallest, next - angles.get(j));
+            }
+        }
+        return Math.toDegrees(smallest);
+    }
+
+    /**
+    The guarantees of the refinement, with the constraints as part of the input.
+    */
+    private static void checkConstrainedRefinement(Polygon2D polygon, TriangulationConstraints constraints,
+        PolygonTriangulation triangulation, String name)
+    {
+        checkLongestEdge(polygon, triangulation, new EdgeSet(triangulation), name);
+        if ( smallestInputAngle(triangulation) >= REFINED_SAFE_INPUT_ANGLE ) {
+            expectGe(smallestAngle(triangulation), REFINED_MINIMUM_ANGLE,
+                name + ": there is an angle below the guaranteed minimum");
+        }
+    }
+
+    /**
+    The constraint points are vertices of the result at their positions, that checkConstraints
+    verifies: there is nothing else that may have moved.
+    */
+    private interface ConstrainedTriangulationCheck
+    {
+        void check(Polygon2D polygon, TriangulationConstraints constraints, PolygonTriangulation triangulation,
+            String name);
+    }
+
+    /**
+    `check` is null if the algorithm does not have guarantees of its own.
+    */
+    private static void checkConstraintExamples(PolygonTriangulator triangulator, String method,
+        ConstrainedTriangulationCheck check)
+    {
+        ArrayList<String> names = PolygonTestFiles.names();
+        ArrayList<String> exclusions = PolygonTestFiles.constraintExclusions(method);
+        int constrained = 0;
+        for ( int i = 0; i < names.size(); ++i ) {
+            Polygon2D polygon = new Polygon2D();
+            TriangulationConstraints constraints = new TriangulationConstraints();
+            expectTrue(PolygonTestFiles.read(names.get(i), polygon, constraints), names.get(i));
+            if ( constraints.isEmpty() ) {
+                continue;
+            }
+            ++constrained;
+            if ( exclusions.contains(names.get(i)) ) {
+                continue;
+            }
+            PolygonTriangulation triangulation = triangulator.triangulate(polygon, constraints);
+            checkCoverage(polygon, triangulation, new EdgeSet(triangulation), names.get(i));
+            checkConstraints(polygon, constraints, triangulation, names.get(i));
+            if ( check != null ) {
+                check.check(polygon, constraints, triangulation, names.get(i));
+            }
+        }
+        expectGe(constrained, MINIMUM_NUMBER_OF_CONSTRAINT_EXAMPLES);
+    }
+
+    /**
+    Without constraints, both entry points give the same vertices and triangles.
+    */
+    private static void checkEmptyConstraints(PolygonTriangulator triangulator, ArrayList<String> exclusions)
+    {
+        ArrayList<String> names = PolygonTestFiles.names();
+        for ( int i = 0; i < names.size(); ++i ) {
+            if ( exclusions.contains(names.get(i)) ) {
+                continue;
+            }
+            String name = names.get(i);
+            Polygon2D polygon = new Polygon2D();
+            expectTrue(PolygonTestFiles.read(name, polygon), name);
+            PolygonTriangulation expected = triangulator.triangulate(polygon);
+            PolygonTriangulation result = triangulator.triangulate(polygon, new TriangulationConstraints());
+            expectEq(expected.getVertexCount(), result.getVertexCount(), name);
+            expectEq(expected.getTriangleCount(), result.getTriangleCount(), name);
+            for ( int j = 0; j < expected.getVertexCount(); ++j ) {
+                Vector2Dd a = expected.getVertex(j);
+                Vector2Dd b = result.getVertex(j);
+                expectTrue(a.x == b.x && a.y == b.y, name);
+            }
+            for ( int j = 0; j < expected.getTriangleCount(); ++j ) {
+                for ( int corner = 0; corner < 3; ++corner ) {
+                    expectEq(expected.getTriangleVertexIndex(j, corner), result.getTriangleVertexIndex(j, corner),
+                        name);
+                }
+            }
+        }
+    }
+
+    @Test
+    void constraintVerticesFollowTheOnesOfThePolygon()
+    {
+        // 1. Arrange
+        Polygon2D polygon = new Polygon2D();
+        addSquare(polygon, 0.0, 4.0, false);
+        TriangulationConstraints constraints = new TriangulationConstraints();
+        int crossing = constraints.addSegment(-1.0, 2.0, 5.0, 2.0);
+        int inside = constraints.addSegment(1.0, 1.0, 0.0, 0.0);
+        int point = constraints.addPoint(3.0, 3.0);
+        int outside = constraints.addPoint(9.0, 9.0);
+
+        // Action
+        PolygonTriangulation triangulation = new DelaunayTriangulator().triangulate(polygon, constraints);
+
+        // Assert
+        expectEq(4, triangulation.getInputVertexCount());
+        expectEq(2, triangulation.getConstraintVertexCount());
+        expectEq(-1, triangulation.getSegmentVertexIndex(crossing, 0));
+        expectEq(-1, triangulation.getSegmentVertexIndex(crossing, 1));
+        expectEq(4, triangulation.getSegmentVertexIndex(inside, 0));
+        expectEq(0, triangulation.getSegmentVertexIndex(inside, 1));
+        expectEq(5, triangulation.getPointVertexIndex(point));
+        expectEq(-1, triangulation.getPointVertexIndex(outside));
+        expectEq(8, triangulation.getVertexCount());
+    }
+
+    @Test
+    void monotoneDecompositionWithConstraints()
+    {
+        // Action / Assert
+        checkConstraintExamples(new MonotoneDecompositionTriangulator(), "monotone", null);
+        checkEmptyConstraints(new MonotoneDecompositionTriangulator(), PolygonTestFiles.monotoneExclusions());
+    }
+
+    @Test
+    void earClippingWithConstraints()
+    {
+        // Action / Assert
+        checkConstraintExamples(new EarClippingTriangulator(), "earclipping", null);
+        checkEmptyConstraints(new EarClippingTriangulator(), PolygonTestFiles.monotoneExclusions());
+    }
+
+    @Test
+    void delaunayWithConstraints()
+    {
+        // Action / Assert
+        checkConstraintExamples(new DelaunayTriangulator(), "delaunay", PolygonTriangulatorTest::checkLocallyDelaunay);
+        checkEmptyConstraints(new DelaunayTriangulator(), new ArrayList<>());
+    }
+
+    @Test
+    void conformingWithConstraints()
+    {
+        // Action / Assert
+        checkConstraintExamples(new ConformingTriangulator(), "conforming", null);
+        checkEmptyConstraints(new ConformingTriangulator(), new ArrayList<>());
+    }
+
+    @Test
+    void gabrielWithConstraints()
+    {
+        // Action / Assert
+        checkConstraintExamples(new GabrielTriangulator(), "gabriel", null);
+        checkEmptyConstraints(new GabrielTriangulator(), new ArrayList<>());
+    }
+
+    @Test
+    void delaunayRefinementWithConstraints()
+    {
+        // Action / Assert
+        checkConstraintExamples(new RefinedTriangulator(), "refined",
+            PolygonTriangulatorTest::checkConstrainedRefinement);
+        checkEmptyConstraints(new RefinedTriangulator(), new ArrayList<>());
+    }
+
+    @Test
+    void centroidalVoronoiWithConstraints()
+    {
+        // Action / Assert
+        checkConstraintExamples(new OptimizedTriangulator(), "optimized", null);
+        checkEmptyConstraints(new OptimizedTriangulator(), new ArrayList<>());
     }
 }

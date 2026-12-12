@@ -3,7 +3,6 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_HandleMap.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarConstructions.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/centroidalVoronoi/_LloydMethod.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_MarkDomainInTriangulation.h"
 
 // One point inside each region enclosed by the boundary.
 static ArrayList<Vector2Dd> findInteriorSeeds(const _ConstrainedMesh& mesh)
@@ -47,11 +46,12 @@ OptimizedTriangulator::OptimizedTriangulator(double desiredEdgeLength, int trian
 {
 }
 
-void OptimizedTriangulator::buildMesh(const ArrayList<_BoundaryEdge>& boundary, _ConstrainedMesh& mesh) const
+void OptimizedTriangulator::buildMesh(const ArrayList<_BoundaryEdge>& boundary,
+    const _InteriorConstraints& interior, _ConstrainedMesh& mesh) const
 {
-    RefinedTriangulator::buildMesh(boundary, mesh);
+    RefinedTriangulator::buildMesh(boundary, interior, mesh);
     if (lloydIterations > 0) {
-        optimizeWithLloydMethod(mesh, lloydIterations, findInteriorSeeds(mesh));
-        markDomainInTriangulation(mesh);
+        optimizeWithLloydMethod(mesh, lloydIterations, findInteriorSeeds(mesh), interior.getPoints());
+        markDomain(boundary, interior, mesh);
     }
 }
