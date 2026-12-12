@@ -20,16 +20,31 @@
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerController.h"
+#include "vsdk/toolkit/gui/controllers/GuiViewerListener.h"
+#include "vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadLump.h"
+#include "vsdk/toolkit/io/image/VgaFontPersistence.h"
+#include "vsdk/toolkit/io/image/doom/DoomColorMapPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
+#include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/doom/DoomColorMaps.h"
+#include "vsdk/toolkit/media/doom/DoomTextScreen.h"
+#include "vsdk/toolkit/physics/doom/DoomDemo.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1DoomColorMapRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBColorPaletteRenderer.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1VgaTextScreenDumpRenderer.h"
+#include "vsdk/toolkit/render/raster/VgaTextScreenDump.h"
 #include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
@@ -40,8 +55,9 @@
 A window that shows the maps of a WAD file with `DoomMapViewer`:
 
     DoomExample [--map NAME] [--sky FLAT] [--sky-texture NAME] [--select PATH]
-                [--select-type TYPE] [--commands FILE] [-geometry WxH+X+Y]
-                [-title TEXT] [-display NAME] [-iconic] [FILE.wad]
+                [--select-type TYPE] [--commands FILE] [--requests FILE]
+                [-geometry WxH+X+Y] [-title TEXT] [-display NAME] [-iconic]
+                [FILE.wad]
 
 (`--help` lists the options, `DoomExampleOptions`; the window takes the
 window system options, `WindowSystemOptions`.)
@@ -58,20 +74,40 @@ window system options, `WindowSystemOptions`.)
 - `--select PATH`, `--select-type TYPE`: a `selectElement` command applied
   at start, such as `--select 'wad.contents.PLAYPAL.palette[3].color[12]'`.
 - `--commands FILE`: polls the file for `GuiViewerCommand` lines.
+- `--requests FILE`: appends the `GuiViewerRequest` lines of the window to
+  the file (`GuiViewerRequestFileWriter`).
 
 As a `GuiViewerController`, the window shows the elements its host selects
 (the paths of `DoomViewerElementPath`): a palette of PLAYPAL, or one of its
 colors, is drawn over the map by `OpenGL1RGBColorPaletteRenderer`, with two
-white triangles that point to the selected color.
+white triangles that point to the selected color. COLORMAP, or one of its
+light maps, is drawn by `OpenGL1DoomColorMapRenderer`: a palette A and the
+palette B that the map gives it, where A is the palette of
+`setColorMapPalette`, the first one of PLAYPAL until the host chooses
+another. ENDOOM (a lump of type `DoomTextScreen`) is drawn as the VGA shows
+it by `OpenGL1VgaTextScreenDumpRenderer`: the image of its
+`VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
+(`etc/fonts/ibmVga8x16.f16`, read the first time), scaled by the largest
+whole factor that fits in the window and with the nearest pixel. A demo (a
+lump of type `DoomDemo`, or its array of commands) plays with
+`DoomMapViewer::playDemo`: the map of the demo, at the eyes of the player,
+which walks with the commands of the demo, with the demo and its tic in the
+title; one of its commands pauses it after the tic of that command
+(`DoomMapViewer::pauseDemoAt`), so that going from command to command moves
+the player tic by tic, forward or back; the demo, its commands or another
+element of the same lump go on from there (`resumeDemo`). Any other
+selection removes them, and stops the demo.
 
 The player walks on the map, without a game: no weapon, no doors that open,
 no exits; it goes through the lines with a sector behind them (the doors),
 and only the one sided walls stop it. Page Down and Page Up change the map,
 going round; Shift-2 and Shift-1 go to the next and the previous map, and
 stop at the last and the first one. The function keys change the
-configuration of the renderer (F8 or T: textures); Escape ends it. Tab goes
-to the free camera over the map, where a yellow arrow shows where the player
-is and where it looks.
+configuration of the renderer (F8 or T: textures). Tab goes to the free
+camera over the map, where a yellow arrow shows where the player is and
+where it looks. Escape asks the host to select nothing, through the
+`GuiViewerListener` of `setGuiViewerListener` (the file of `--requests`);
+without a listener it ends the program.
 
 C++ port of the DoomExample of the cpp port (OpenGL 4, GLFW), with GLUT and
 the OpenGL 1 renderers, as the MD2Example of this port. C++ port notes:
@@ -84,6 +120,8 @@ static const int WINDOW_WIDTH = 960;
 static const int WINDOW_HEIGHT = 600;
 /// The frames per second while the camera moves: twice the tics of the engine
 static const int FRAME_MILLISECONDS = 1000 / 70;
+/// The font of the screens of text, relative to the directory of this program
+static const char *const VGA_FONT_FILE = "../../../../etc/fonts/ibmVga8x16.f16";
 
 static void
 reportError(const String &message)
@@ -96,7 +134,7 @@ static const int POLL_MILLISECONDS = 100;
 
 /**
 The GLUT window, which forwards its events to the viewer, and draws over the
-map the palette its host selects
+map what its host selects
 */
 class DoomExampleApp : public GuiViewerController {
 private:
@@ -105,17 +143,40 @@ private:
     String wadFile;
     GlutLabelImageProvider labelImageProvider;
     OpenGL1RGBColorPaletteRenderer paletteRenderer;
+    OpenGL1DoomColorMapRenderer colorMapRenderer;
+    OpenGL1VgaTextScreenDumpRenderer textScreenRenderer;
     GuiViewerCommandQueue commandQueue;
     GuiViewerCommandFilePoller *poller;
     int lastPollMilliseconds;
+    GuiViewerListener *listener;
+    GuiViewerRequestFileWriter *requestWriter;
     WadDirectory *directory;
-    // C++ port note: Java keeps the palettes of every lump read; here, those
-    // of the lump read last
+    // The last selection the host sent
+    BOOLEAN requested;
+    String requestElementName;
+    String requestType;
+    // C++ port note: Java keeps the palettes, the light maps and the screens
+    // of every lump read; here, those of the lump read last
     String paletteLump;
     ArrayList<RGBColorPalette *> palettes;
     const RGBColorPalette *hudPalette;
     String hudName;
     int hudColor;
+    String colorMapLump;
+    DoomColorMaps *colorMaps;
+    // The palette A of the light maps: a palette of a lump of palettes
+    String colorMapPaletteLump;
+    long colorMapPaletteIndex;
+    const RGBColorPalette *hudOriginal;
+    const DoomColorMap *hudColorMap;
+    String textScreenLump;
+    VgaTextScreenDump *textScreen;
+    BOOLEAN textScreenShown;
+    VgaFont *vgaFont;
+    // The demos of every lump read (NULL for one that is not a demo of Doom),
+    // which live while their play lasts
+    ArrayList<String> demoLumps;
+    ArrayList<DoomDemo *> demos;
     int width;
     int height;
 
@@ -129,35 +190,45 @@ public:
     */
     explicit DoomExampleApp(BOOLEAN inTitleFollowsViewer):
         viewer(NULL), titleFollowsViewer(inTitleFollowsViewer), wadFile(), labelImageProvider(),
-        paletteRenderer(&labelImageProvider), commandQueue(), poller(NULL), lastPollMilliseconds(0),
-        directory(NULL), paletteLump(), palettes(), hudPalette(NULL), hudName(), hudColor(-1),
-        width(WINDOW_WIDTH), height(WINDOW_HEIGHT)
+        paletteRenderer(&labelImageProvider), colorMapRenderer(&labelImageProvider), textScreenRenderer(),
+        commandQueue(), poller(NULL), lastPollMilliseconds(0), listener(NULL), requestWriter(NULL),
+        directory(NULL), requested(FALSE), requestElementName(), requestType(), paletteLump(), palettes(),
+        hudPalette(NULL), hudName(), hudColor(-1), colorMapLump(), colorMaps(NULL), colorMapPaletteLump("PLAYPAL"),
+        colorMapPaletteIndex(0), hudOriginal(NULL), hudColorMap(NULL), textScreenLump(), textScreen(NULL),
+        textScreenShown(FALSE), vgaFont(NULL), demoLumps(), demos(), width(WINDOW_WIDTH),
+        height(WINDOW_HEIGHT)
     {
     }
 
     virtual void selectElement(const String &elementName, const String &type)
     {
-        DoomViewerPaletteSelection *selection = DoomViewerElementPath::paletteOf(elementName, type);
-        String problem;
-
-        hudPalette = NULL;
-        if ( selection == NULL ) {
-            return;
-        }
-        if ( !readPalettes(selection->getLump(), &problem) ) {
-            reportError(String("The palette could not be read: ") + problem);
-        }
-        else if ( paletteLump.equals(selection->getLump()) && selection->getPalette() < palettes.size() ) {
-            hudPalette = palettes.get(selection->getPalette());
-            hudName = selection->getPaletteName();
-            hudColor = (int)selection->getColor();
-        }
-        delete selection;
+        requested = TRUE;
+        requestElementName = elementName;
+        requestType = type;
+        applyRequest();
     }
 
     virtual void unselectAllElements()
     {
-        hudPalette = NULL;
+        requested = FALSE;
+        applyRequest();
+    }
+
+    virtual void setGuiViewerListener(GuiViewerListener *inListener)
+    {
+        listener = inListener;
+    }
+
+    /**
+    Chooses the palette A that the light maps are applied to.
+    @param lump the name of a lump of palettes, such as `"PLAYPAL"`
+    @param palette the index of the palette in the lump
+    */
+    void setColorMapPalette(const String &lump, long palette)
+    {
+        colorMapPaletteLump = lump;
+        colorMapPaletteIndex = palette;
+        applyRequest();
     }
 
     void updateTitle()
@@ -169,10 +240,19 @@ public:
 
     ~DoomExampleApp()
     {
+        long k;
+
         delete viewer;
         delete poller;
+        delete requestWriter;
         delete directory;
         releasePalettes();
+        delete colorMaps;
+        delete textScreen;
+        delete vgaFont;
+        for ( k = 0; k < demos.size(); k++ ) {
+            delete demos.get(k);
+        }
     }
 
     GuiViewerCommandQueue *getCommandQueue()
@@ -206,6 +286,10 @@ public:
         if ( !options.getCommandsFile().isEmpty() ) {
             poller = new GuiViewerCommandFilePoller(options.getCommandsFile());
         }
+        if ( !options.getRequestsFile().isEmpty() ) {
+            requestWriter = new GuiViewerRequestFileWriter(options.getRequestsFile());
+            setGuiViewerListener(requestWriter);
+        }
         updateTitle();
         return TRUE;
     }
@@ -214,8 +298,17 @@ public:
     {
         commandQueue.applyPending(this);
         viewer->display();
+        if ( !viewer->getDemoName().isEmpty() ) {
+            updateTitle();
+        }
         if ( hudPalette != NULL ) {
             paletteRenderer.draw(hudPalette, hudName, hudColor, 0, 0, width, height);
+        }
+        if ( hudOriginal != NULL && hudColorMap != NULL ) {
+            colorMapRenderer.draw(hudOriginal, hudColorMap, 0, 0, width, height);
+        }
+        if ( textScreenShown && vgaFont != NULL ) {
+            textScreenRenderer.draw(textScreen, vgaFont, 0, 0, width, height);
         }
         glutSwapBuffers();
     }
@@ -229,7 +322,8 @@ public:
     }
 
     /**
-    In GAME_MODE the player moves with the time: a frame at least each tic of the engine
+    In GAME_MODE and while a demo plays the player moves with the time: a
+    frame at least each tic of the engine
     */
     void frame()
     {
@@ -255,6 +349,10 @@ public:
     void keyPressed(const KeyEvent &event)
     {
         if ( event.keycode == KeyEvent::KEY_ESC ) {
+            if ( listener != NULL ) {
+                listener->unselectAllElementsRequested();
+                return;
+            }
             close();
         }
         if ( !viewer->keyPressed(event) ) {
@@ -314,6 +412,8 @@ public:
     void close()
     {
         paletteRenderer.disposeGlResources();
+        colorMapRenderer.disposeGlResources();
+        textScreenRenderer.disposeGlResources();
         viewer->dispose();
         delete viewer;
         viewer = NULL;
@@ -324,23 +424,171 @@ public:
 
 private:
     /**
-    Reads the palettes of a lump, unless they are the ones read last; none
-    when the WAD has no such lump. FALSE, with the problem, when they can not
-    be read.
+    Shows what the last selection names
     */
-    BOOLEAN readPalettes(const String &lumpName, String *outProblem)
+    void applyRequest()
+    {
+        applyPalette();
+        applyColorMap();
+        applyTextScreen();
+        applyDemo();
+        updateTitle();
+        glutPostRedisplay();
+    }
+
+    /**
+    The palette that the selection names, drawn over the map
+    */
+    void applyPalette()
+    {
+        DoomViewerPaletteSelection *selection = NULL;
+        String problem;
+
+        hudPalette = NULL;
+        if ( requested ) {
+            selection = DoomViewerElementPath::paletteOf(requestElementName, requestType);
+        }
+        if ( selection == NULL ) {
+            return;
+        }
+        if ( !readPalettes(selection->getLump(), &problem) ) {
+            reportError(String("The palette could not be read: ") + problem);
+        }
+        else if ( paletteLump.equals(selection->getLump()) && selection->getPalette() < palettes.size() ) {
+            hudPalette = palettes.get(selection->getPalette());
+            hudName = selection->getPaletteName();
+            hudColor = (int)selection->getColor();
+        }
+        delete selection;
+    }
+
+    /**
+    The light map that the selection names, with its palette A
+    */
+    void applyColorMap()
+    {
+        DoomViewerColorMapSelection *selection = NULL;
+        String problem;
+
+        hudOriginal = NULL;
+        hudColorMap = NULL;
+        if ( requested ) {
+            selection = DoomViewerElementPath::colorMapOf(requestElementName, requestType);
+        }
+        if ( selection == NULL ) {
+            return;
+        }
+        if ( !readColorMaps(selection->getLump(), &problem) ||
+             !readPalettes(colorMapPaletteLump, &problem) ) {
+            reportError(String("The light maps could not be read: ") + problem);
+        }
+        else if ( colorMaps != NULL && colorMapLump.equals(selection->getLump()) &&
+                  paletteLump.equals(colorMapPaletteLump) && selection->getMap() < colorMaps->getCount() &&
+                  colorMapPaletteIndex >= 0 && colorMapPaletteIndex < palettes.size() ) {
+            hudOriginal = palettes.get(colorMapPaletteIndex);
+            hudColorMap = &colorMaps->getMap(selection->getMap());
+        }
+        delete selection;
+    }
+
+    /**
+    The screen of text that the selection names, and the font to draw it
+    */
+    void applyTextScreen()
+    {
+        String lumpName;
+        String problem;
+
+        textScreenShown = FALSE;
+        if ( requested ) {
+            lumpName = DoomViewerElementPath::textScreenOf(requestElementName, requestType);
+        }
+        if ( lumpName.isEmpty() ) {
+            return;
+        }
+        if ( !readTextScreen(lumpName, &problem) ) {
+            reportError(String("The screen of text could not be read: ") + problem);
+            return;
+        }
+        textScreenShown = textScreen != NULL && textScreenLump.equals(lumpName);
+        if ( textScreenShown && vgaFont == NULL && !readVgaFont(&problem) ) {
+            reportError(String("The VGA font could not be read: ") + problem);
+        }
+    }
+
+    /**
+    Plays the demo that the selection names (the lump or its commands), going
+    on from where it is when it is the demo shown; a command pauses it after
+    the tic of the command. Another element of the lump of the demo shown
+    goes on with it, and any other selection stops it
+    */
+    void applyDemo()
+    {
+        DoomViewerDemoSelection *selection = NULL;
+        const DoomDemo *demo;
+        String problem;
+        long command;
+        BOOLEAN played;
+
+        if ( requested ) {
+            selection = DoomViewerElementPath::demoOf(requestElementName, requestType);
+        }
+        if ( selection == NULL ) {
+            String lump;
+            if ( requested ) {
+                lump = DoomViewerElementPath::lumpOf(requestElementName);
+            }
+            if ( !lump.isEmpty() && lump.equals(viewer->getDemoName()) ) {
+                viewer->resumeDemo();
+            }
+            else {
+                viewer->stopDemo();
+            }
+            return;
+        }
+        const String lump(selection->getLump());
+        command = selection->getCommand();
+        delete selection;
+        if ( !readDemo(lump, &demo, &problem) ) {
+            viewer->stopDemo();
+            reportError(String("The demo could not be played: ") + problem);
+            return;
+        }
+        if ( demo == NULL ) {
+            viewer->stopDemo();
+            return;
+        }
+        played = TRUE;
+        if ( command >= 0 ) {
+            played = viewer->pauseDemoAt(lump, demo, command / demo->getPlayerCount() + 1);
+        }
+        else if ( lump.equals(viewer->getDemoName()) ) {
+            viewer->resumeDemo();
+        }
+        else {
+            played = viewer->playDemo(lump, demo, 0);
+        }
+        if ( !played ) {
+            problem = viewer->getProblem();
+            viewer->stopDemo();
+            reportError(String("The demo could not be played: ") + problem);
+        }
+    }
+
+    /**
+    Opens the WAD at the start of a lump. NULL, with the problem, when it can
+    not be read, and NULL with the problem empty when it has no such lump
+    */
+    FilePersistenceElement *openLump(const String &lumpName, long *outSize, String *outProblem)
     {
         FilePersistenceElement *wad;
-        BOOLEAN read = TRUE;
         long index;
 
-        if ( paletteLump.equals(lumpName) ) {
-            return TRUE;
-        }
+        *outProblem = "";
         wad = FilePersistenceElement::open(wadFile.c_str(), FilePersistenceElement::OPEN_READ);
         if ( wad == NULL ) {
             *outProblem = wadFile + " (No such file or directory)";
-            return FALSE;
+            return NULL;
         }
         if ( directory == NULL ) {
             WadDirectory *imported = new WadDirectory();
@@ -349,28 +597,59 @@ private:
             }
             else {
                 delete imported;
-                read = FALSE;
+                closeWad(wad);
+                return NULL;
             }
         }
-        index = read ? directory->findLump(lumpName) : -1;
-        if ( index >= 0 ) {
-            const WadLump &lump = directory->getLump(index);
-            ArrayList<RGBColorPalette *> imported;
-            if ( wad->seek(lump.getPosition()) != PERSISTENCE_OK ) {
-                *outProblem = "can not seek the lump";
-                read = FALSE;
-            }
-            else if ( DoomPalettePersistence::importPalettes(*wad, lump.getSize(), &imported, outProblem) ) {
-                releasePalettes();
-                palettes = imported;
-                paletteLump = lumpName;
-            }
-            else {
-                read = FALSE;
-            }
+        index = directory->findLump(lumpName);
+        if ( index < 0 ) {
+            closeWad(wad);
+            return NULL;
         }
+        const WadLump &lump = directory->getLump(index);
+        if ( wad->seek(lump.getPosition()) != PERSISTENCE_OK ) {
+            *outProblem = "can not seek the lump";
+            closeWad(wad);
+            return NULL;
+        }
+        *outSize = lump.getSize();
+        return wad;
+    }
+
+    static void closeWad(FilePersistenceElement *wad)
+    {
         wad->close();
         delete wad;
+    }
+
+    /**
+    Reads the palettes of a lump, unless they are the ones read last; none
+    when the WAD has no such lump. FALSE, with the problem, when they can not
+    be read.
+    */
+    BOOLEAN readPalettes(const String &lumpName, String *outProblem)
+    {
+        FilePersistenceElement *wad;
+        ArrayList<RGBColorPalette *> imported;
+        long size = 0;
+        BOOLEAN read;
+
+        if ( paletteLump.equals(lumpName) ) {
+            return TRUE;
+        }
+        wad = openLump(lumpName, &size, outProblem);
+        if ( wad == NULL ) {
+            return outProblem->isEmpty();
+        }
+        read = DoomPalettePersistence::importPalettes(*wad, size, &imported, outProblem);
+        if ( read ) {
+            hudPalette = NULL;
+            hudOriginal = NULL;
+            releasePalettes();
+            palettes = imported;
+            paletteLump = lumpName;
+        }
+        closeWad(wad);
         return read;
     }
 
@@ -383,6 +662,130 @@ private:
         }
         palettes.clear();
         paletteLump = "";
+    }
+
+    /**
+    Reads the light maps of a lump, unless they are the ones read last; none
+    when the WAD has no such lump. FALSE, with the problem, when they can not
+    be read.
+    */
+    BOOLEAN readColorMaps(const String &lumpName, String *outProblem)
+    {
+        FilePersistenceElement *wad;
+        DoomColorMaps *imported;
+        long size = 0;
+
+        if ( colorMaps != NULL && colorMapLump.equals(lumpName) ) {
+            return TRUE;
+        }
+        wad = openLump(lumpName, &size, outProblem);
+        if ( wad == NULL ) {
+            return outProblem->isEmpty();
+        }
+        imported = DoomColorMapPersistence::importColorMaps(*wad, size, outProblem);
+        closeWad(wad);
+        if ( imported == NULL ) {
+            return FALSE;
+        }
+        hudColorMap = NULL;
+        delete colorMaps;
+        colorMaps = imported;
+        colorMapLump = lumpName;
+        return TRUE;
+    }
+
+    /**
+    Reads the screen of text of a lump, unless it is the one read last; none
+    when the WAD has no such lump. FALSE, with the problem, when it can not
+    be read.
+    */
+    BOOLEAN readTextScreen(const String &lumpName, String *outProblem)
+    {
+        FilePersistenceElement *wad;
+        DoomTextScreen *screen;
+        VgaTextScreenDump *dump;
+        long size = 0;
+
+        if ( textScreen != NULL && textScreenLump.equals(lumpName) ) {
+            return TRUE;
+        }
+        wad = openLump(lumpName, &size, outProblem);
+        if ( wad == NULL ) {
+            return outProblem->isEmpty();
+        }
+        screen = DoomTextScreenPersistence::importTextScreen(*wad, size, outProblem);
+        closeWad(wad);
+        if ( screen == NULL ) {
+            return FALSE;
+        }
+        dump = new VgaTextScreenDump(screen->toBytes());
+        delete screen;
+        if ( !dump->getProblem().isEmpty() ) {
+            *outProblem = dump->getProblem();
+            delete dump;
+            return FALSE;
+        }
+        textScreenRenderer.disposeGlResources();
+        delete textScreen;
+        textScreen = dump;
+        textScreenLump = lumpName;
+        return TRUE;
+    }
+
+    /**
+    Reads the font of the screens of text
+    */
+    BOOLEAN readVgaFont(String *outProblem)
+    {
+        FilePersistenceElement *in = FilePersistenceElement::open(VGA_FONT_FILE, FilePersistenceElement::OPEN_READ);
+        long size = 0;
+
+        if ( in == NULL ) {
+            *outProblem = String(VGA_FONT_FILE) + " (No such file or directory)";
+            return FALSE;
+        }
+        if ( in->length(&size) != PERSISTENCE_OK ) {
+            *outProblem = "can not read its length";
+            closeWad(in);
+            return FALSE;
+        }
+        vgaFont = VgaFontPersistence::importFont(*in, size, outProblem);
+        closeWad(in);
+        return vgaFont != NULL;
+    }
+
+    /**
+    The demo of a lump, read once; NULL when the WAD has no such lump or it
+    is not a demo of Doom. FALSE, with the problem, when it can not be read.
+    */
+    BOOLEAN readDemo(const String &lumpName, const DoomDemo **outDemo, String *outProblem)
+    {
+        FilePersistenceElement *wad;
+        DoomDemo *demo = NULL;
+        long size = 0;
+        long k;
+
+        for ( k = 0; k < demoLumps.size(); k++ ) {
+            if ( demoLumps.get(k).equals(lumpName) ) {
+                *outDemo = demos.get(k);
+                return TRUE;
+            }
+        }
+        wad = openLump(lumpName, &size, outProblem);
+        if ( wad == NULL && !outProblem->isEmpty() ) {
+            return FALSE;
+        }
+        if ( wad != NULL ) {
+            demo = DoomDemoPersistence::importDemo(*wad, size, outProblem);
+            closeWad(wad);
+            if ( demo == NULL && !outProblem->isEmpty() ) {
+                return FALSE;
+            }
+        }
+        demoLumps.add(lumpName);
+        demos.add(demo);
+        *outDemo = demo;
+        return TRUE;
     }
 };
 

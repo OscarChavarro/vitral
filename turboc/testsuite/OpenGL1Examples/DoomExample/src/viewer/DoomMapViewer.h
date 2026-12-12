@@ -11,8 +11,10 @@
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
+#include "vsdk/toolkit/physics/doom/DoomDemoPlayback.h"
 #include "viewer/PlayerArrow.h"
 
+class DoomDemo;
 class DoomMapScene;
 class DoomSceneWalker;
 class FilePersistenceElement;
@@ -42,6 +44,19 @@ the previous map, going round; Shift-2 and Shift-1 show the next and the
 previous map, and do nothing at the last and at the first map. The host
 calls `tick` with the time while `isAnimated` is true. Escape is left to the
 host.
+
+`playDemo` plays a demo (`DoomDemoPlayback`): it shows the map of the demo
+and the camera is the eyes of the player, which walks with the commands of
+the demo from the start of the first player instead of the keys and the
+mouse. Only the walk: there are no monsters, no weapons and no doors that
+open, so the walk drifts from the one of the game as soon as the game would
+have gone another way. `pauseDemoAt` stops it after a given tic, going
+forward from the tic where it is or playing it again from its start to go
+back, and `resumeDemo` goes on from there. The demo goes on in both modes: Tab
+goes to the free camera, where the yellow arrow walks with the player while the camera flies
+with the keys and the mouse, and back to the eyes of the player. At the eyes
+of the player only Tab and the keys of the renderer act, and the maps do not
+change while it plays; `stopDemo` goes back to the mode before it.
 
 C++ port note: without exceptions (Turbo C++ 3.0), a WAD file or a map that
 can not be read leaves its message (the one of the IOException of the cpp
@@ -76,9 +91,60 @@ public:
     const String& getProblem() const;
 
     /**
-    The name of the WAD, the map, its number and its size, for the title of the window
+    The name of the WAD, the map, its number and its size, for the title of
+    the window, and the demo that plays
     */
     String getTitle() const;
+
+    /**
+    Plays a demo: shows its map and makes the player walk from its start with
+    the commands of the demo, at the eyes of the player, from the tic
+    `firstTic` (the tics before it are played at once). A demo that plays is
+    replaced, in the mode it was watched.
+    @param name the name of the demo, its lump
+    @param inDemo the demo, not owned: it must outlive its play (until
+    `stopDemo`, another `playDemo` or the end of the viewer)
+    @param firstTic the first tic to watch
+    C++ port note: FALSE, with the message in `getProblem` (the IOException
+    of the cpp port), when the WAD has not the map of the demo or it can not
+    be read
+    */
+    BOOLEAN playDemo(const String& name, const DoomDemo* inDemo, long firstTic);
+
+    /**
+    Pauses a demo after its first `tics` tics, playing it when it is not the
+    demo that plays: the tics after the current one are played at once, and
+    an earlier tic plays the demo again from its start
+    @param name the name of the demo, its lump
+    @param inDemo the demo, not owned, as in `playDemo`
+    @param tics the tics played before the pause
+    C++ port note: FALSE, with the message in `getProblem` (the IOException
+    of the cpp port), when the WAD has not the map of the demo or it can not
+    be read
+    */
+    BOOLEAN pauseDemoAt(const String& name, const DoomDemo* inDemo, long tics);
+
+    /**
+    Goes on with a paused demo, from its tic
+    */
+    void resumeDemo();
+
+    /**
+    Whether a demo is paused
+    */
+    BOOLEAN isDemoPaused() const;
+
+    /**
+    Stops the demo that plays, if any, and goes back to the mode of the
+    camera before it
+    */
+    void stopDemo();
+
+    /**
+    The name of the demo that plays, or empty for none (C++ port note: null
+    in the TypeScript port)
+    */
+    String getDemoName() const;
 
     /**
     The sky texture of the Doom engine for a map: SKYx for the episode x of
@@ -119,6 +185,29 @@ public:
     void mouseWheelMoved(const MouseEvent& mouseEvent);
 
 private:
+    /**
+    The demo that plays: its commands, the player that walks with them, with
+    its own eyes for the free mode, the mode of the camera before it, and
+    whether it is paused
+    */
+    class PlayingDemo {
+      public:
+        String name;
+        DoomDemoPlayback playback;
+        Camera eyes;
+        /// Created once the tics before the first one to watch are played
+        CameraControllerWalker* player;
+        long previousMode;
+        BOOLEAN paused;
+
+        PlayingDemo(const String& inName, const DoomDemo* inDemo, long inPreviousMode);
+        ~PlayingDemo();
+
+      private:
+        PlayingDemo(const PlayingDemo& other);
+        PlayingDemo& operator=(const PlayingDemo& other);
+    };
+
     /// The distance a key moves the camera, in map units
     static const double CAMERA_STEP;
     /// The vertical field of view of the engine, in degrees: 2 atan(100 / 160)
@@ -146,6 +235,8 @@ private:
     /// True once the scene went to the GPU
     BOOLEAN drawn;
     String problem;
+    /// The demo that plays, with the mode of the camera before it, or NULL
+    PlayingDemo* demo;
 
     /**
     C++ port note: FALSE, with the message in `problem`, when the map can not
@@ -156,6 +247,15 @@ private:
     void lookAtTheWholeMap();
     void lookAsThePlayer();
     /**
+    C++ port note: deletes the controller of `GAME_MODE`, unless it is the
+    player of the demo, which the demo owns
+    */
+    void releaseGameController();
+    BOOLEAN hasEpisodes() const;
+    long indexOfMap(const String& mapName) const;
+    BOOLEAN isWatchingTheDemo() const;
+    void keyPressedInTheDemo(const KeyEvent& keyEvent);
+    /**
     The controller of the events of the mode
     */
     CameraController& activeController();
@@ -165,11 +265,12 @@ private:
 };
 
 /**
-True in `GAME_MODE`, where the camera moves with the time
+True in `GAME_MODE`, where the camera moves with the time, and while a demo
+plays
 */
 inline BOOLEAN DoomMapViewer::isAnimated() const
 {
-    return mode == GAME_MODE;
+    return mode == GAME_MODE || demo != NULL;
 }
 
 inline const String& DoomMapViewer::getProblem() const

@@ -1,6 +1,8 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 
 /**
+Port of `vsdk.toolkit.media.doom.DoomTextScreen`.
+
 A screen of the text mode of the PC, as the Doom engine shows it when it ends (the ENDOOM lump of Doom, ENDTEXT of
 Heretic and Hexen, ENDSTRF of Strife): 25 rows of 80 cells, each one with a character of the code page 437 and an
 attribute with the colors of the character and of its background, and the blink.
@@ -9,7 +11,7 @@ export class DoomTextScreen {
     public static readonly WIDTH = 80;
     public static readonly HEIGHT = 25;
 
-    // A character and its attribute for each cell, row by row
+    // A character and its attribute for each cell, row by row (unsigned bytes)
     private readonly cells: ArrayList<number>;
 
     /**

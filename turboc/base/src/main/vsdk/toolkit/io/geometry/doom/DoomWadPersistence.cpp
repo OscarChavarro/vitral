@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomWadPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/DoomLumpKinds.h"
@@ -10,7 +11,6 @@
 #include "vsdk/toolkit/io/geometry/doom/wad/WadHeader.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadLump.h"
 #include "vsdk/toolkit/io/image/doom/DoomColorMapPersistence.h"
-#include "vsdk/toolkit/io/image/doom/DoomLumpBytes.h"
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
@@ -30,11 +30,13 @@
 #include "vsdk/toolkit/media/music/MidiSequence.h"
 #include "vsdk/toolkit/media/sound/PcSpeakerSound.h"
 #include "vsdk/toolkit/media/sound/PcmSound.h"
+#include "vsdk/toolkit/physics/doom/DoomDemo.h"
 
 const char *const DoomWadPersistence::CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
-const char *const DoomWadPersistence::DEMO_TYPE = "demo";
+const char *const DoomWadPersistence::DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
 const char *const DoomWadPersistence::PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
 const char *const DoomWadPersistence::COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
+const char *const DoomWadPersistence::TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
 
 BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblem)
 {
@@ -118,6 +120,10 @@ String DoomWadPersistence::labelType(long kind)
         return PALETTES_TYPE;
     case DoomLumpKinds::COLOR_MAPS:
         return COLOR_MAPS_TYPE;
+    case DoomLumpKinds::TEXT_SCREEN:
+        return TEXT_SCREEN_TYPE;
+    case DoomLumpKinds::DEMO:
+        return DEMO_TYPE;
     default:
         return DoomLumpKinds::getName(kind);
     }
@@ -212,8 +218,9 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     }
     case DoomLumpKinds::DEMO:
     {
-        DoomLumpBytes demo(wad, size, "DoomWadPersistence", DEMO_TYPE, "demo", outProblem);
-        imported = !demo.hasFailed();
+        DoomDemo *demo = DoomDemoPersistence::importDemo(wad, size, outProblem);
+        imported = demo != NULL;
+        delete demo;
         break;
     }
     case DoomLumpKinds::INSTRUMENT_BANK:

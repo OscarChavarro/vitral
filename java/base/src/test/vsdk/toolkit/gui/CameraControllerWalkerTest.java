@@ -8,6 +8,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.scene.SceneWalker;
 import vsdk.toolkit.environment.scene.WalkCommand;
+import vsdk.toolkit.environment.scene.WalkCommandSource;
 
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
 import static vsdk.toolkit.GTestAssertions.expectEq;
@@ -213,5 +214,49 @@ class CameraControllerWalkerTest
         expectDoubleEq(start.x(), camera.getPosition().x());
         expectDoubleEq(start.y(), camera.getPosition().y());
         expectDoubleEq(start.z(), camera.getPosition().z());
+    }
+
+    /**
+    A source of the commands given, one for each tic, and then none
+    */
+    static class ListSource implements WalkCommandSource
+    {
+        private final ArrayList<WalkCommand> commands;
+        private int next;
+
+        ListSource(ArrayList<WalkCommand> inCommands)
+        {
+            commands = inCommands;
+            next = 0;
+        }
+
+        @Override
+        public WalkCommand nextCommand()
+        {
+            return next < commands.size() ? commands.get(next++) : null;
+        }
+    }
+
+    @Test
+    void withACommandSourceTheTicsTakeItsCommandsUntilItHasNoMore()
+    {
+        // Arrange: a source of 3 commands, and the key W held
+        ArrayList<WalkCommand> commands = new ArrayList<WalkCommand>();
+        for ( int i = 0; i < 3; i++ ) {
+            commands.add(new WalkCommand(i, -i, 256 * i));
+        }
+        CameraControllerWalker controller = new CameraControllerWalker(camera, walker);
+        controller.setCommandSource(new ListSource(commands));
+        controller.processKeyPressedEvent(key(KeyEvent.KEY_W, 0));
+        controller.tick(START);
+
+        // Action
+        controller.tick(after(5));
+
+        // Assert
+        expectEq(3, walker.getCommands().size());
+        for ( int i = 0; i < 3; i++ ) {
+            expectTrue(walker.getCommands().get(i) == commands.get(i));
+        }
     }
 }

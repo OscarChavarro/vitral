@@ -20,6 +20,7 @@ final class DoomExampleOptions extends CommandLineOptionGroup
     private final StringOption select;
     private final StringOption selectType;
     private final StringOption commands;
+    private final StringOption requests;
     private String wadFile;
 
     DoomExampleOptions()
@@ -36,6 +37,8 @@ final class DoomExampleOptions extends CommandLineOptionGroup
         selectType = new StringOption("select-type", "TYPE", "Type of the element of --select (RGBColorPalette[] "
             + "for a lump of palettes).", "");
         commands = new StringOption("commands", "FILE", "Poll FILE for GuiViewerCommand lines.", null);
+        requests = new StringOption("requests", "FILE", "Append to FILE the GuiViewerRequest lines of the "
+            + "viewer (Escape asks to select nothing instead of ending the program).", null);
         wadFile = DEFAULT_WAD_FILE;
         addOption(map);
         addOption(sky);
@@ -43,6 +46,7 @@ final class DoomExampleOptions extends CommandLineOptionGroup
         addOption(select);
         addOption(selectType);
         addOption(commands);
+        addOption(requests);
     }
 
     /**
@@ -115,5 +119,14 @@ final class DoomExampleOptions extends CommandLineOptionGroup
     String getCommandsFile()
     {
         return commands.hasValue() ? commands.getValue() : "";
+    }
+
+    /**
+    @return the file where the requests of the viewer are appended, empty for
+    none
+    */
+    String getRequestsFile()
+    {
+        return requests.hasValue() ? requests.getValue() : "";
     }
 }

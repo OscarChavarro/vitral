@@ -3,6 +3,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/scene/SceneWalker.h"
+#include "vsdk/toolkit/environment/scene/WalkCommandSource.h"
 #include "vsdk/toolkit/gui/CameraControllerWalker.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 
@@ -37,6 +38,20 @@ class CameraControllerWalkerTest : public ::testing::Test
 
     Camera camera;
     RecordingWalker walker;
+
+    /**
+    A source of the commands given, one for each tic, and then none
+    */
+    class ListSource : public WalkCommandSource
+    {
+      private:
+        const java::ArrayList<WalkCommand> &commands;
+        int next;
+
+      public:
+        explicit ListSource(const java::ArrayList<WalkCommand> &inCommands);
+        const WalkCommand *nextCommand() override;
+    };
 
     /**
     The event of a key, with the modifiers given
@@ -89,6 +104,16 @@ Vector3Dd CameraControllerWalkerTest::RecordingWalker::getEyePosition() const
 double CameraControllerWalkerTest::RecordingWalker::getYaw() const
 {
     return std::acos(-1.0) / 2.0;
+}
+
+CameraControllerWalkerTest::ListSource::ListSource(const java::ArrayList<WalkCommand> &inCommands)
+    : commands(inCommands), next(0)
+{
+}
+
+const WalkCommand *CameraControllerWalkerTest::ListSource::nextCommand()
+{
+    return next < commands.size() ? &commands.get(next++) : nullptr;
 }
 
 KeyEvent CameraControllerWalkerTest::key(int keycode, int modifierMask)
@@ -213,4 +238,31 @@ TEST_F(CameraControllerWalkerTest, WithoutGroundTheCameraFlies)
     EXPECT_DOUBLE_EQ(start.x(), camera.getPosition().x());
     EXPECT_DOUBLE_EQ(start.y(), camera.getPosition().y());
     EXPECT_DOUBLE_EQ(start.z(), camera.getPosition().z());
+}
+
+TEST_F(CameraControllerWalkerTest, WithACommandSourceTheTicsTakeItsCommandsUntilItHasNoMore)
+{
+    // Arrange: a source of 3 commands, and the key W held
+    java::ArrayList<WalkCommand> commands;
+    for (int i = 0; i < 3; i++)
+    {
+        commands.add(WalkCommand(i, -i, 256 * i));
+    }
+    ListSource source(commands);
+    CameraControllerWalker controller(&camera, &walker);
+    controller.setCommandSource(&source);
+    controller.processKeyPressedEvent(key(KeyEvent::KEY_W, 0));
+    controller.tick(START);
+
+    // Action
+    controller.tick(after(5));
+
+    // Assert: C++ port note: the walker keeps copies, compared field by field where Java compares the references
+    ASSERT_EQ(3, walker.getCommands().size());
+    for (int i = 0; i < 3; i++)
+    {
+        EXPECT_EQ(commands.get(i).getForwardMove(), walker.getCommands().get(i).getForwardMove());
+        EXPECT_EQ(commands.get(i).getSideMove(), walker.getCommands().get(i).getSideMove());
+        EXPECT_EQ(commands.get(i).getTurn(), walker.getCommands().get(i).getTurn());
+    }
 }

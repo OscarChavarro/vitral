@@ -12,6 +12,7 @@ import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
 import vsdk.toolkit.environment.material.RendererConfiguration;
+import vsdk.toolkit.environment.scene.WalkCommand;
 import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerAquynza;
 import vsdk.toolkit.gui.CameraControllerWalker;
@@ -23,6 +24,8 @@ import vsdk.toolkit.io.geometry.doom.DoomMapPersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadArchivePersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.io.image.doom.DoomMapMediaPersistence;
+import vsdk.toolkit.physics.doom.DoomDemo;
+import vsdk.toolkit.physics.doom.DoomDemoPlayback;
 import vsdk.toolkit.physics.doom.DoomSceneWalker;
 
 /**
@@ -50,9 +53,48 @@ the previous map, going round; Shift-2 and Shift-1 show the next and the
 previous map, and do nothing at the last and at the first map. The host
 calls `tick` with the time while `isAnimated` is true. Escape is left to the
 host.
+
+`playDemo` plays a demo (`DoomDemoPlayback`): it shows the map of
+the demo and the camera is the eyes of the player, which walks with the
+commands of the demo from the start of the first player instead of the keys
+and the mouse. Only the walk: there are no monsters, no weapons and no doors
+that open, so the walk drifts from the one of the game as soon as the game
+would have gone another way. `pauseDemoAt` stops it after a given tic, going
+forward from the tic where it is or playing it again from its start to go
+back, and `resumeDemo` goes on from there. The demo goes on in both modes: Tab
+goes to the free camera, where the yellow arrow walks with the player while
+the camera flies with the keys and the mouse, and back to the eyes of the
+player. At the eyes of the player only Tab and the keys of the renderer act,
+and the maps do not change while it plays; `stopDemo` goes back to the mode
+before it.
 */
 public class DoomMapViewer
 {
+    /**
+    The demo that plays: its commands, the player that walks with them, with
+    its own eyes for the free mode, and the mode of the camera before it
+    */
+    private static final class DoomMapViewerDemo
+    {
+        private final String name;
+        private final DoomDemoPlayback playback;
+        private CameraControllerWalker player;
+        private final Camera eyes;
+        private final int previousMode;
+        private boolean paused;
+
+        private DoomMapViewerDemo(String inName, DoomDemoPlayback inPlayback,
+            CameraControllerWalker inPlayer, Camera inEyes, int inPreviousMode)
+        {
+            name = inName;
+            playback = inPlayback;
+            player = inPlayer;
+            eyes = inEyes;
+            previousMode = inPreviousMode;
+            paused = false;
+        }
+    }
+
     /// The modes of the camera
     public static final int FREE_MODE = 0;
     public static final int GAME_MODE = 1;
@@ -83,6 +125,8 @@ public class DoomMapViewer
     private final PlayerArrow arrow;
     /// True once the scene went to the GPU
     private boolean drawn;
+    /// The demo that plays, with the mode of the camera before it, or null
+    private DoomMapViewerDemo demo;
 
     /**
     Reads the directory of the WAD and the first map to show.
@@ -115,6 +159,7 @@ public class DoomMapViewer
         scene = null;
         arrow = new PlayerArrow();
         drawn = false;
+        demo = null;
 
         // FileNotFoundException says "wadPath (No such file or directory)"
         wad = new FilePersistenceElement(new File(wadPath));
@@ -154,16 +199,169 @@ public class DoomMapViewer
     }
 
     /**
-    The name of the WAD, the map, its number and its size, for the title of the window
+    The name of the WAD, the map, its number and its size, for the title of the
+    window, and the demo that plays
     */
     public String getTitle()
     {
+        final String demoTitle = demo == null ? "" : " - " + demo.name +
+            ", tic " + String.valueOf((long)demo.playback.getTic()) +
+            " of " + String.valueOf((long)demo.playback.getDemo().getTicCount()) +
+            (demo.paused ? " (paused)" : "");
         return "DoomExample - " + wadName + " - " +
             directory.getLump(maps.get(current)).getName() + " (" +
             String.valueOf((long)(current + 1)) + " of " +
             String.valueOf((long)maps.size()) + "), " +
             String.valueOf((long)scene.getRenderer().getTriangleCount()) +
-            " triangles";
+            " triangles" + demoTitle;
+    }
+
+    /**
+    Plays a demo: shows its map and makes the player walk from
+    its start with the commands of the demo, at the eyes of the player, from
+    the tic `firstTic` (the tics before it are played at once). A demo that
+    plays is replaced, in the mode it was watched.
+    PRE: the OpenGL context of the host is current, as the scene of the
+    previous map leaves the GPU when the map changes
+    @throws IOException when the WAD has not the map of the demo
+    */
+    public void playDemo(GL4 gl, String name, DoomDemo inDemo, int firstTic) throws IOException
+    {
+        final String mapName = inDemo.getMapName(hasEpisodes());
+        final int index = indexOfMap(mapName);
+        if ( index < 0 ) {
+            throw new IOException(wadName + " has no map " + mapName);
+        }
+        final int previousMode = demo == null ? mode : demo.previousMode;
+        final int nextMode = demo == null ? GAME_MODE : mode;
+        demo = null;
+        mode = nextMode;
+        if ( index == current ) {
+            startThePlayer();
+        }
+        else {
+            try {
+                show(gl, index);
+            }
+            catch ( IOException | RuntimeException e ) {
+                setMode(previousMode);
+                throw e;
+            }
+        }
+        final DoomDemoPlayback playback = new DoomDemoPlayback(inDemo);
+        for ( int tic = 0; tic < firstTic; tic++ ) {
+            final WalkCommand command = playback.nextCommand();
+            if ( command == null ) {
+                break;
+            }
+            walker.tic(command);
+        }
+        final Camera eyes = new Camera();
+        final CameraControllerWalker player = new CameraControllerWalker(eyes, walker);
+        player.setCommandSource(playback);
+        demo = new DoomMapViewerDemo(name, playback, player, eyes, previousMode);
+        if ( nextMode == GAME_MODE ) {
+            lookAsThePlayer();
+        }
+    }
+
+    /**
+    Pauses a demo after its first `tics` tics, playing it when it is not the
+    demo that plays: the tics after the current one are played at once, and
+    an earlier tic plays the demo again from its start.
+    PRE: the OpenGL context of the host is current, as `playDemo` may change
+    the map
+    @throws IOException when the WAD has not the map of the demo
+    */
+    public void pauseDemoAt(GL4 gl, String name, DoomDemo inDemo, int tics) throws IOException
+    {
+        if ( demo == null || !demo.name.equals(name) || tics < demo.playback.getTic() ) {
+            playDemo(gl, name, inDemo, tics);
+        }
+        else {
+            while ( demo.playback.getTic() < tics ) {
+                final WalkCommand command = demo.playback.nextCommand();
+                if ( command == null ) {
+                    break;
+                }
+                walker.tic(command);
+            }
+        }
+        demo.paused = true;
+        demo.player.setCamera(mode == GAME_MODE ? camera : demo.eyes);
+    }
+
+    /**
+    Goes on with a paused demo, from its tic
+    */
+    public void resumeDemo()
+    {
+        if ( demo == null || !demo.paused ) {
+            return;
+        }
+        demo.paused = false;
+        final Camera playerCamera = mode == GAME_MODE ? camera : demo.eyes;
+        demo.player = new CameraControllerWalker(playerCamera, walker);
+        demo.player.setCommandSource(demo.playback);
+        if ( mode == GAME_MODE ) {
+            gameController = demo.player;
+        }
+    }
+
+    /**
+    Whether a demo is paused
+    */
+    public boolean isDemoPaused()
+    {
+        return demo != null && demo.paused;
+    }
+
+    /**
+    Stops the demo that plays, if any, and goes back to the mode of the camera
+    before it
+    */
+    public void stopDemo()
+    {
+        if ( demo == null ) {
+            return;
+        }
+        final int previousMode = demo.previousMode;
+        demo = null;
+        setMode(previousMode);
+    }
+
+    /**
+    The name of the demo that plays, or null
+    */
+    public String getDemoName()
+    {
+        return demo == null ? null : demo.name;
+    }
+
+    /**
+    Whether the maps of the WAD are named ExMy, the maps of the games of episodes
+    */
+    private boolean hasEpisodes()
+    {
+        for ( int i = 0; i < maps.size(); i++ ) {
+            if ( directory.getLump(maps.get(i)).getName().matches("(?i)E\\dM\\d") ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+    The index of a map among the maps of the WAD, or -1
+    */
+    private int indexOfMap(String mapName)
+    {
+        for ( int i = 0; i < maps.size(); i++ ) {
+            if ( directory.getLump(maps.get(i)).getName().equalsIgnoreCase(mapName) ) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**
@@ -201,11 +399,11 @@ public class DoomMapViewer
     }
 
     /**
-    True in `GAME_MODE`, where the camera moves with the time
+    True in `GAME_MODE`, where the camera moves with the time, and while a demo plays
     */
     public boolean isAnimated()
     {
-        return mode == GAME_MODE;
+        return mode == GAME_MODE || demo != null;
     }
 
     /**
@@ -262,6 +460,9 @@ public class DoomMapViewer
         camera.setFov(60.0);
         camera.setNearPlaneDistance(4.0);
         camera.setFarPlaneDistance(4.0 * extent + 1000.0);
+        if ( demo != null ) {
+            demo.player.setCamera(demo.eyes);
+        }
     }
 
     /**
@@ -277,7 +478,13 @@ public class DoomMapViewer
         camera.setFov(GAME_FIELD_OF_VIEW);
         camera.setNearPlaneDistance(1.0);
         camera.setFarPlaneDistance(2.0 * extent + 1000.0);
-        gameController = new CameraControllerWalker(camera, walker);
+        if ( demo != null ) {
+            demo.player.setCamera(camera);
+            gameController = demo.player;
+        }
+        else {
+            gameController = new CameraControllerWalker(camera, walker);
+        }
     }
 
     /**
@@ -296,9 +503,23 @@ public class DoomMapViewer
     */
     public void tick(double currentTime)
     {
-        if ( gameController != null ) {
+        if ( demo != null ) {
+            if ( !demo.paused ) {
+                demo.player.tick(currentTime);
+            }
+        }
+        else if ( gameController != null ) {
             gameController.tick(currentTime);
         }
+    }
+
+    /**
+    Whether the events of the keys and the mouse are ignored: at the eyes of
+    the player of a demo
+    */
+    private boolean isWatchingTheDemo()
+    {
+        return demo != null && mode == GAME_MODE;
     }
 
     //= Lifecycle, with the OpenGL context of the host current ==============
@@ -339,6 +560,10 @@ public class DoomMapViewer
     public void keyPressed(GL4 gl, KeyEvent keyEvent) throws IOException
     {
         if ( qualityController.processKeyPressedEvent(keyEvent) ) {
+            return;
+        }
+        if ( demo != null ) {
+            keyPressedInTheDemo(keyEvent);
             return;
         }
         switch ( keyEvent.keycode ) {
@@ -384,38 +609,85 @@ public class DoomMapViewer
         }
     }
 
+    /**
+    The keys while a demo plays: Tab changes the mode, and in the free mode the
+    camera flies and Home puts it over the map again; the maps do not change
+    */
+    private void keyPressedInTheDemo(KeyEvent keyEvent)
+    {
+        switch ( keyEvent.keycode ) {
+          case KeyEvent.KEY_TAB:
+            setMode(mode == GAME_MODE ? FREE_MODE : GAME_MODE);
+            break;
+          case KeyEvent.KEY_PAGEDOWN:
+          case KeyEvent.KEY_PAGEUP:
+            break;
+          case KeyEvent.KEY_HOME:
+            if ( mode == FREE_MODE ) {
+                lookAtTheWholeMap();
+            }
+            break;
+          default:
+            if ( mode == FREE_MODE ) {
+                activeController().processKeyPressedEvent(keyEvent);
+            }
+            break;
+        }
+    }
+
     public void keyReleased(KeyEvent keyEvent)
     {
+        if ( isWatchingTheDemo() ) {
+            return;
+        }
         activeController().processKeyReleasedEvent(keyEvent);
     }
 
     public void mousePressed(MouseEvent mouseEvent)
     {
+        if ( isWatchingTheDemo() ) {
+            return;
+        }
         activeController().processMousePressedEvent(mouseEvent);
     }
 
     public void mouseReleased(MouseEvent mouseEvent)
     {
+        if ( isWatchingTheDemo() ) {
+            return;
+        }
         activeController().processMouseReleasedEvent(mouseEvent);
     }
 
     public void mouseClicked(MouseEvent mouseEvent)
     {
+        if ( isWatchingTheDemo() ) {
+            return;
+        }
         activeController().processMouseClickedEvent(mouseEvent);
     }
 
     public void mouseMoved(MouseEvent mouseEvent)
     {
+        if ( isWatchingTheDemo() ) {
+            return;
+        }
         activeController().processMouseMovedEvent(mouseEvent);
     }
 
     public void mouseDragged(MouseEvent mouseEvent)
     {
+        if ( isWatchingTheDemo() ) {
+            return;
+        }
         activeController().processMouseDraggedEvent(mouseEvent);
     }
 
     public void mouseWheelMoved(MouseEvent mouseEvent)
     {
+        if ( isWatchingTheDemo() ) {
+            return;
+        }
         activeController().processMouseWheelEvent(mouseEvent);
     }
 }

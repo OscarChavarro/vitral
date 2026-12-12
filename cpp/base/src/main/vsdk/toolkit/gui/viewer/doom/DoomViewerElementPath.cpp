@@ -5,24 +5,18 @@
 constexpr const char* DoomViewerElementPath::ROOT;
 constexpr const char* DoomViewerElementPath::CONTENTS;
 constexpr const char* DoomViewerElementPath::PALETTES_TYPE;
+constexpr const char* DoomViewerElementPath::COLOR_MAPS_TYPE;
+constexpr const char* DoomViewerElementPath::TEXT_SCREEN_TYPE;
+constexpr const char* DoomViewerElementPath::DEMO_TYPE;
+constexpr const char* DoomViewerElementPath::COMMANDS;
+constexpr const char* DoomViewerElementPath::COMMANDS_TYPE;
 constexpr int DoomViewerElementPath::MAXIMUM_DIGITS;
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const java::String& elementName, const java::String& type)
 {
-    java::ArrayList<java::String> segments;
-    int start = 0;
-    while ( true ) {
-        int dot = elementName.indexOf('.', start);
-        segments.add(dot < 0 ? elementName.substring(start) :
-            elementName.substring(start, dot));
-        if ( dot < 0 ) {
-            break;
-        }
-        start = dot + 1;
-    }
-    if ( segments.size() < 3 || !segments.get(0).equals(ROOT) ||
-         !segments.get(1).equals(CONTENTS) ) {
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( !isInALump(segments) ) {
         return nullptr;
     }
     const java::String& lump = segments.get(2);
@@ -42,6 +36,89 @@ DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
         return nullptr;
     }
     return new DoomViewerPaletteSelection(lump, palette, color);
+}
+
+DoomViewerColorMapSelection* DoomViewerElementPath::colorMapOf(
+    const java::String& elementName, const java::String& type)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( !isInALump(segments) ) {
+        return nullptr;
+    }
+    const java::String& lump = segments.get(2);
+    if ( segments.size() == 3 ) {
+        return type.equals(COLOR_MAPS_TYPE) ?
+            new DoomViewerColorMapSelection(lump, 0) : nullptr;
+    }
+    const int map = indexOf(segments.get(3), "colorMap");
+    return map >= 0 ? new DoomViewerColorMapSelection(lump, map) : nullptr;
+}
+
+java::String DoomViewerElementPath::textScreenOf(
+    const java::String& elementName, const java::String& type)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( segments.size() != 3 || !isInALump(segments) ||
+         !type.equals(TEXT_SCREEN_TYPE) ) {
+        return java::String();
+    }
+    return segments.get(2);
+}
+
+DoomViewerDemoSelection* DoomViewerElementPath::demoOf(
+    const java::String& elementName, const java::String& type)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( !isInALump(segments) ) {
+        return nullptr;
+    }
+    const java::String& lump = segments.get(2);
+    if ( segments.size() == 3 ) {
+        return type.equals(DEMO_TYPE) ?
+            new DoomViewerDemoSelection(lump, -1) : nullptr;
+    }
+    if ( segments.size() == 4 ) {
+        return segments.get(3).equals(COMMANDS) && type.equals(COMMANDS_TYPE) ?
+            new DoomViewerDemoSelection(lump, -1) : nullptr;
+    }
+    if ( segments.size() < 5 || !segments.get(3).equals(COMMANDS) ) {
+        return nullptr;
+    }
+    const int command = indexOf(segments.get(4), "command");
+    return command >= 0 ? new DoomViewerDemoSelection(lump, command) : nullptr;
+}
+
+java::String DoomViewerElementPath::lumpOf(const java::String& elementName)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( !isInALump(segments) ) {
+        return java::String();
+    }
+    return segments.get(2);
+}
+
+java::ArrayList<java::String> DoomViewerElementPath::split(
+    const java::String& elementName)
+{
+    java::ArrayList<java::String> segments;
+    int start = 0;
+    while ( true ) {
+        int dot = elementName.indexOf('.', start);
+        segments.add(dot < 0 ? elementName.substring(start) :
+            elementName.substring(start, dot));
+        if ( dot < 0 ) {
+            break;
+        }
+        start = dot + 1;
+    }
+    return segments;
+}
+
+bool DoomViewerElementPath::isInALump(
+    const java::ArrayList<java::String>& segments)
+{
+    return segments.size() >= 3 && segments.get(0).equals(ROOT) &&
+        segments.get(1).equals(CONTENTS);
 }
 
 int DoomViewerElementPath::indexOf(const java::String& segment,

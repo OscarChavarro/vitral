@@ -369,6 +369,7 @@ SOURCES = \
     src/main/vsdk/toolkit/render/dithering/ColorCube.cpp \
     src/main/vsdk/toolkit/render/dithering/Dithering.cpp \
     src/main/vsdk/toolkit/render/raster/Rasterizer2D.cpp \
+    src/main/vsdk/toolkit/render/raster/VgaTextScreenDump.cpp \
     src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.cpp \
     src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.cpp \
     src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonScanConverter.cpp \
@@ -430,6 +431,7 @@ SOURCES = \
     src/main/vsdk/toolkit/media/RGBAPixel.cpp \
     src/main/vsdk/toolkit/media/ShapeDescriptor.cpp \
     src/main/vsdk/toolkit/media/RGBColorPalette.cpp \
+    src/main/vsdk/toolkit/media/VgaFont.cpp \
     src/main/vsdk/toolkit/media/RGBAColorPalette.cpp \
     src/main/vsdk/toolkit/media/RGBProceduralColorPalette.cpp \
     src/main/vsdk/toolkit/media/GrayScalePalette.cpp \
@@ -488,6 +490,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/ParametricCurvePersistence.cpp \
     src/main/vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistence.cpp \
     src/main/vsdk/toolkit/io/image/RGBColorPalettePersistence.cpp \
+    src/main/vsdk/toolkit/io/image/VgaFontPersistence.cpp \
     src/main/org/w3c/dom/Node.cpp \
     src/main/javax/xml/parsers/DocumentBuilder.cpp \
     src/main/javax/xml/transform/Transformer.cpp \
@@ -533,6 +536,9 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/controllers/GuiViewerCommand.cpp \
     src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.cpp \
     src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.cpp \
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerListener.cpp \
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerRequest.cpp \
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.cpp \
@@ -676,8 +682,10 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp \
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp \
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp \
+    src/main/vsdk/toolkit/environment/scene/WalkCommandSource.cpp \
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp \
     src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp \
+    src/main/vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.cpp \
     src/main/vsdk/toolkit/io/geometry/doom/DoomMapPersistence.cpp \
     src/main/vsdk/toolkit/io/geometry/doom/DoomWadPersistence.cpp \
     src/main/vsdk/toolkit/io/geometry/doom/wad/DoomLumpKinds.cpp \
@@ -698,6 +706,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/music/MusPersistence.cpp \
     src/main/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.cpp \
     src/main/vsdk/toolkit/io/sound/DmxSoundPersistence.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomColorMap.cpp \
     src/main/vsdk/toolkit/media/doom/DoomColorMaps.cpp \
     src/main/vsdk/toolkit/media/doom/DoomMapMedia.cpp \
     src/main/vsdk/toolkit/media/doom/DoomPicture.cpp \
@@ -714,9 +723,13 @@ SOURCES = \
     src/main/vsdk/toolkit/media/sound/PcmSound.cpp \
     src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp \
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp \
+    src/main/vsdk/toolkit/physics/doom/DoomDemo.cpp \
+    src/main/vsdk/toolkit/physics/doom/DoomDemoPlayback.cpp \
     src/main/vsdk/toolkit/physics/doom/DoomMapCollision.cpp \
     src/main/vsdk/toolkit/physics/doom/DoomPlayerMotion.cpp \
     src/main/vsdk/toolkit/physics/doom/DoomSceneWalker.cpp \
+    src/main/vsdk/toolkit/physics/doom/DoomTicCommand.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp
 
 ifdef WITH_FREETYPE

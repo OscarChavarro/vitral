@@ -24,6 +24,7 @@ class DoomExampleOptions : public CommandLineOptionGroup {
     StringOption select;
     StringOption selectType;
     StringOption commands;
+    StringOption requests;
     java::String wadFile;
 
   public:
@@ -61,6 +62,10 @@ class DoomExampleOptions : public CommandLineOptionGroup {
     The file to poll for commands, or empty for none
     */
     const java::String &getCommandsFile() const;
+    /**
+    The file where the requests of the viewer to its host are appended, or empty for none
+    */
+    const java::String &getRequestsFile() const;
 };
 
 #endif

@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/scene/SceneWalker.h"
+#include "vsdk/toolkit/environment/scene/WalkCommandSource.h"
 #include "vsdk/toolkit/gui/CameraControllerWalker.h"
 
 const long CameraControllerWalker::FORWARD_MOVES[2] = { 0x19, 0x32 };
@@ -27,9 +28,15 @@ long CameraControllerWalker::clampMove(long move)
 CameraControllerWalker::CameraControllerWalker(Camera *inCamera, SceneWalker *inWalker)
     : camera(inCamera), walker(inWalker), flying(inCamera), forward(FALSE), backward(FALSE), turnLeft(FALSE),
       turnRight(FALSE), strafeLeft(FALSE), strafeRight(FALSE), running(FALSE), strafing(FALSE), alwaysRunning(FALSE),
-      turnHeld(0), mouseTurn(0), mouseMove(0), lastMouseX(0), lastMouseY(0), started(FALSE), startTime(0.0), ticsDone(0)
+      turnHeld(0), mouseTurn(0), mouseMove(0), lastMouseX(0), lastMouseY(0), started(FALSE), startTime(0.0), ticsDone(0),
+      commandSource(NULL)
 {
     updateCamera();
+}
+
+void CameraControllerWalker::setCommandSource(WalkCommandSource *source)
+{
+    commandSource = source;
 }
 
 BOOLEAN CameraControllerWalker::isFlying() const
@@ -270,7 +277,17 @@ void CameraControllerWalker::tick(double inCurrentTime)
     // The tics stop at the one that stops the one who walks (the player leaves the map)
     for (; ticsDone < due && walker->getStatus() == SceneWalker::WALKING; ticsDone++)
     {
-        walker->tic(buildCommand());
+        if (commandSource == NULL)
+        {
+            walker->tic(buildCommand());
+            continue;
+        }
+        const WalkCommand *command = commandSource->nextCommand();
+        if (command == NULL)
+        {
+            break;
+        }
+        walker->tic(*command);
     }
     updateCamera();
 }

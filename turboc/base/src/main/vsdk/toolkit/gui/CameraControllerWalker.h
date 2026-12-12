@@ -7,6 +7,7 @@
 
 class Camera;
 class SceneWalker;
+class WalkCommandSource;
 
 /**
 Drives a camera from the eyes of the one who walks in a scene (SceneWalker), as the Doom engine drives the view of
@@ -16,7 +17,9 @@ Keys: the arrows or W and S walk and turn, A and D, the comma and the period ste
 with Alt, Shift runs and Caps Lock runs always, as in the engine.  Dragging the mouse with a button down turns and
 walks.  Only the walk: the other keys are left to the host, as what the one who walks does to the things of its
 scene.
-tick() runs the tics that are due at the tics per second of the one who walks.  While it has no ground (NO_GROUND),
+tick() runs the tics that are due at the tics per second of the one who walks.  With a WalkCommandSource
+(setCommandSource) the commands come from it instead of the keys and the mouse, and the tics stop when it has no
+more.  While it has no ground (NO_GROUND),
 the events and the ticks go to a CameraControllerAquynza of the same camera, which flies.
 */
 class CameraControllerWalker : public CameraController
@@ -69,6 +72,7 @@ class CameraControllerWalker : public CameraController
     BOOLEAN started;
     double startTime;
     long ticsDone;
+    WalkCommandSource *commandSource;
 
     BOOLEAN isFlying() const;
     BOOLEAN setKey(const KeyEvent &keyEvent, BOOLEAN down);
@@ -83,6 +87,12 @@ class CameraControllerWalker : public CameraController
     virtual const Class *getClass() const;
 
     CameraControllerWalker(Camera *inCamera, SceneWalker *inWalker);
+
+    /**
+    @param source where the commands of the next tics come from, or NULL for
+    the keys and the mouse (not owned: it must outlive its use)
+    */
+    void setCommandSource(WalkCommandSource *source);
 
     BOOLEAN processKeyPressedEvent(const KeyEvent &keyEvent);
     BOOLEAN processKeyReleasedEvent(const KeyEvent &keyEvent);

@@ -21,6 +21,9 @@ ignores the others.
 A host may send commands before the viewer has loaded its file: the viewer
 keeps the last one and applies it when the file is loaded. A host in another
 process sends the same commands as `GuiViewerCommand` lines.
+
+What the user asks for inside the viewer goes the other way, to the
+`GuiViewerListener` of the host.
 */
 public interface GuiViewerController
 {
@@ -36,6 +39,14 @@ public interface GuiViewerController
 
     /** The user selected nothing, or the whole file. */
     default void unselectAllElements()
+    {
+    }
+
+    /**
+    @param listener where the viewer sends the requests of the user, or null
+    for none. A viewer that sends no requests ignores it.
+    */
+    default void setGuiViewerListener(GuiViewerListener listener)
     {
     }
 }

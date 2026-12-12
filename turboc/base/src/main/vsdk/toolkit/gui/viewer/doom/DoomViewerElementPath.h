@@ -3,6 +3,9 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
+#include "java/util/ArrayList.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 
 /**
@@ -15,13 +18,23 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>`, with type `RGBColorPalette[]` | the first palette of the lump |
 | `wad.contents.<lump>.palette[k]` | the palette k of the lump |
 | `wad.contents.<lump>.palette[k].color[i]` | the palette k, pointing to its color i |
+| `wad.contents.<lump>`, with type `DoomColorMaps` | the first light map of the lump |
+| `wad.contents.<lump>.colorMap[k]` | the light map k of the lump |
+| `wad.contents.<lump>`, with type `DoomTextScreen` | the screen of text of the lump (ENDOOM) |
+| `wad.contents.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
+| `wad.contents.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
+| `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
-that color; any other path selects nothing.
+that color, one deeper than a light map selects the map, and one deeper than
+a command of a demo selects the command; any other path selects nothing.
+lumpOf gives the lump of any path inside a lump, so that a viewer may keep
+what it shows while the user selects other elements of the same lump.
 
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath`.
-C++ port note: the segments are matched by hand, not with a regular
-expression, as in the cpp port.
+C++ port notes: the segments are matched by hand, not with a regular
+expression, as in the cpp port; the lumps that `textScreenOf` and `lumpOf`
+give are empty where Java gives null.
 */
 class DoomViewerElementPath {
 public:
@@ -30,6 +43,11 @@ public:
 private:
     static const char* const CONTENTS;
     static const char* const PALETTES_TYPE;
+    static const char* const COLOR_MAPS_TYPE;
+    static const char* const TEXT_SCREEN_TYPE;
+    static const char* const DEMO_TYPE;
+    static const char* const COMMANDS;
+    static const char* const COMMANDS_TYPE;
     enum { MAXIMUM_DIGITS = 9 };
 
 public:
@@ -42,7 +60,51 @@ public:
     static DoomViewerPaletteSelection* paletteOf(const String& elementName,
                                                  const String& type);
 
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the light map the path names, owned by the caller, or NULL when
+    it names no light map
+    */
+    static DoomViewerColorMapSelection* colorMapOf(const String& elementName,
+                                                   const String& type);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lump of the screen of text the path names, or empty when it
+    names no screen
+    */
+    static String textScreenOf(const String& elementName, const String& type);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the demo the path names, owned by the caller, or NULL when it
+    names no demo
+    */
+    static DoomViewerDemoSelection* demoOf(const String& elementName,
+                                           const String& type);
+
+    /**
+    @param elementName an element path
+    @return the lump of a path inside a lump (`wad.contents.<lump>` or
+    deeper), or empty for any other path
+    */
+    static String lumpOf(const String& elementName);
+
 private:
+    /**
+    The segments of a path, separated by dots (C++ port note: Java's
+    `split("\\.", -1)`)
+    */
+    static void split(const String& elementName, ArrayList<String>* outSegments);
+
+    /**
+    @return whether the segments start with `wad.contents.<lump>`
+    */
+    static BOOLEAN isInsideALump(const ArrayList<String>& segments);
+
     /**
     @return the index of a segment `<name>[<index>]` with 1 to
     MAXIMUM_DIGITS digits, or -1 when the segment is not one

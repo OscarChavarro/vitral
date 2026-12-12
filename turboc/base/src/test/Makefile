@@ -241,6 +241,8 @@ TESTS = \
     vsdk/toolkit/gui/controllers/GuiViewerCommandQueueTest \
     vsdk/toolkit/gui/controllers/GuiViewerCommandTest \
     vsdk/toolkit/gui/controllers/GuiViewerControllerTest \
+    vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriterTest \
+    vsdk/toolkit/gui/controllers/GuiViewerRequestTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest \
     vsdk/toolkit/gui/viewer/doom/DoomViewerElementPathTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest \
@@ -339,13 +341,16 @@ TESTS = \
     vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainterTest \
     vsdk/toolkit/render/Polygon2DPainterTest \
     vsdk/toolkit/render/RGBColorPalettePainterTest \
+    vsdk/toolkit/render/raster/VgaTextScreenDumpTest \
     vsdk/toolkit/render/Md2FrameBuilderTest \
     vsdk/toolkit/fixtures/SimpleCorridorSampleTest \
     vsdk/toolkit/gui/CameraControllerWalkerTest \
+    vsdk/toolkit/io/geometry/doom/DoomDemoPersistenceTest \
     vsdk/toolkit/io/geometry/doom/DoomMapPersistenceTest \
     vsdk/toolkit/io/geometry/doom/wad/DoomLumpKindsTest \
     vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistenceTest \
     vsdk/toolkit/io/image/ImagePersistencePcxTest \
+    vsdk/toolkit/io/image/VgaFontPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomColorMapPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomMapMediaPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomPalettePersistenceTest \
@@ -363,6 +368,7 @@ TESTS = \
     vsdk/toolkit/media/doom/DoomSkyFacesTest \
     vsdk/toolkit/media/doom/DoomTextureDefinitionTest \
     vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest \
+    vsdk/toolkit/physics/doom/DoomDemoPlaybackTest \
     vsdk/toolkit/physics/doom/DoomPlayerMotionTest \
     vsdk/toolkit/physics/doom/DoomSceneWalkerTest \
     vsdk/toolkit/render/ThickLineTessellatorTest \
@@ -382,6 +388,7 @@ TESTS = \
     vsdk/toolkit/render/BoundingBoxPainterTest \
     vsdk/toolkit/render/MatrixAxesPainterTest \
     vsdk/toolkit/render/SelectionCornersTest \
+    vsdk/toolkit/render/doom/DoomColorMapPainterTest \
     vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \

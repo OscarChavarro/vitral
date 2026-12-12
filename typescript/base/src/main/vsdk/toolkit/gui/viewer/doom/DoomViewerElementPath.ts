@@ -1,4 +1,5 @@
 import { DoomViewerColorMapSelection } from "./DoomViewerColorMapSelection.js";
+import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
 import { DoomViewerPaletteSelection } from "./DoomViewerPaletteSelection.js";
 
 /**
@@ -16,10 +17,15 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>`, with type `DoomColorMaps` | the first light map of the lump |
 | `wad.contents.<lump>.colorMap[k]` | the light map k of the lump |
 | `wad.contents.<lump>`, with type `DoomTextScreen` | the screen of text of the lump (ENDOOM) |
+| `wad.contents.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
+| `wad.contents.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
+| `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
-that color, and one deeper than a light map selects the map; any other path
-selects nothing.
+that color, one deeper than a light map selects the map, and one deeper than
+a command of a demo selects the command; any other path selects nothing.
+lumpOf gives the lump of any path inside a lump, so that a viewer may keep
+what it shows while the user selects other elements of the same lump.
 */
 export class DoomViewerElementPath {
     public static readonly ROOT = "wad";
@@ -30,6 +36,10 @@ export class DoomViewerElementPath {
     private static readonly COLOR_MAPS_TYPE = "DoomColorMaps";
     private static readonly COLOR_MAP = /^colorMap\[(\d{1,9})\]$/;
     private static readonly TEXT_SCREEN_TYPE = "DoomTextScreen";
+    private static readonly DEMO_TYPE = "DoomDemo";
+    private static readonly COMMANDS = "commands";
+    private static readonly COMMANDS_TYPE = "DoomTicCommand[]";
+    private static readonly COMMAND = /^command\[(\d{1,9})\]$/;
 
     private constructor() {}
 
@@ -97,6 +107,47 @@ export class DoomViewerElementPath {
             segments[1] !== self.CONTENTS ||
             type !== self.TEXT_SCREEN_TYPE
         ) {
+            return null;
+        }
+        return segments[2]!;
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the demo the path names, or null when it names no demo
+    */
+    public static demoOf(elementName: string, type: string): DoomViewerDemoSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (segments.length < 3 || segments[0] !== self.ROOT || segments[1] !== self.CONTENTS) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length === 3) {
+            return type === self.DEMO_TYPE ? new DoomViewerDemoSelection(lump, -1) : null;
+        }
+        if (segments.length === 4) {
+            return segments[3] === self.COMMANDS && type === self.COMMANDS_TYPE
+                ? new DoomViewerDemoSelection(lump, -1)
+                : null;
+        }
+        if (segments.length < 5 || segments[3] !== self.COMMANDS) {
+            return null;
+        }
+        const command = self.COMMAND.exec(segments[4]!);
+        return command === null ? null : new DoomViewerDemoSelection(lump, Number(command[1]));
+    }
+
+    /**
+    @param elementName an element path
+    @return the lump of a path inside a lump (`wad.contents.<lump>` or deeper),
+    or null for any other path
+    */
+    public static lumpOf(elementName: string): string | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (segments.length < 3 || segments[0] !== self.ROOT || segments[1] !== self.CONTENTS) {
             return null;
         }
         return segments[2]!;

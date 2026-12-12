@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Usage: ./run.sh [--map NAME] [--sky FLAT] [--sky-texture NAME] [-geometry WxH+X+Y]
+#                 [--select PATH] [--select-type TYPE] [--commands FILE] [--requests FILE]
 #                 [-title TEXT] [-display NAME] [-iconic] [FILE.wad]
 # (./run.sh --help lists the options)
 # Without a WAD file, it shows etc/wad/doom.wad: VITRAL has no WAD files, copy yours to etc/wad.
@@ -17,7 +18,7 @@ ARGS=("$@")
 i=0
 while [ "$i" -lt "${#ARGS[@]}" ]; do
     case "${ARGS[$i]}" in
-        --map|--sky|--sky-texture|--select|--select-type|--commands|-display|-geometry|-title) i=$((i + 2)) ;;
+        --map|--sky|--sky-texture|--select|--select-type|--commands|--requests|-display|-geometry|-title) i=$((i + 2)) ;;
         -h|--help|--print-configuration) ONLY_PRINTS=1; i=$((i + 1)) ;;
         --) i=$((i + 1)); [ "$i" -lt "${#ARGS[@]}" ] && HAS_WAD=1; break ;;
         -*) i=$((i + 1)) ;;

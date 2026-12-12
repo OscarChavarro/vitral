@@ -32,9 +32,13 @@ Doom map viewer options:
       such as wad.contents.PLAYPAL.palette[3].color[12]).
   --select-type TYPE
       Type of the element of --select (RGBColorPalette[] for a lump of
-      palettes).
+      palettes, DoomColorMaps for COLORMAP, DoomTextScreen for ENDOOM, DoomDemo
+      for a demo).
   --commands FILE
       Poll FILE for GuiViewerCommand lines.
+  --requests FILE
+      Append GuiViewerRequest lines to FILE: Escape asks the host to select
+      nothing instead of ending the program.
 
 Window system options:
   -display NAME
@@ -50,3 +54,52 @@ Window system options:
 ```
 
 <!-- End of the generated part -->
+
+## Selections of a host
+
+As a `GuiViewerController`, the window shows what its host selects (the
+element paths of `DoomViewerElementPath`, given with `--select` and
+`--select-type` at start, or as `GuiViewerCommand` lines of the file of
+`--commands`):
+
+- A palette of PLAYPAL, or one of its colors (`wad.contents.PLAYPAL`, type
+  `RGBColorPalette[]`, `wad.contents.PLAYPAL.palette[3]`,
+  `wad.contents.PLAYPAL.palette[3].color[12]`): the palette over the map,
+  with two white triangles pointing to the selected color and its code
+  (`OpenGL1RGBColorPaletteRenderer`).
+- COLORMAP, or one of its light maps (`wad.contents.COLORMAP`, type
+  `DoomColorMaps`, `wad.contents.COLORMAP.colorMap[32]`): the palette A (the
+  first palette of PLAYPAL) and, at its right, the palette B that the map
+  gives it, with "A ⇨ B" over them (`OpenGL1DoomColorMapRenderer`).
+- ENDOOM (`wad.contents.ENDOOM`, type `DoomTextScreen`): its screen of text
+  as the VGA shows it, with the 8 x 16 font of the IBM VGA
+  (`etc/fonts/ibmVga8x16.f16`), centered and scaled by the largest whole
+  factor that fits in the window, with the nearest pixel
+  (`OpenGL1VgaTextScreenDumpRenderer`, which draws the image with
+  `glDrawPixels` and `glPixelZoom`: the textures of OpenGL 1 are scaled to
+  powers of two).
+- A demo (`wad.contents.DEMO1`, type `DoomDemo`, or its commands
+  `wad.contents.DEMO1.commands`, type `DoomTicCommand[]`): the map of the
+  demo, at the eyes of the player, which walks with the commands of the demo
+  at 35 tics per second, with the demo and its tic in the title. Only the
+  walk is played (no monsters, weapons or doors, so it drifts from the
+  game). Tab goes to the free camera, where the yellow arrow walks with the
+  player, and back; at the eyes of the player only Tab and the keys of the
+  renderer act. One of its commands
+  (`wad.contents.DEMO1.commands.command[42]`, type `DoomTicCommand`) pauses
+  it after the tic of that command, with `(paused)` in the title: going from
+  command to command moves the player tic by tic, forward or back. The demo,
+  its commands or another element of the same demo go on from there; any
+  other selection stops it and goes back to the mode before it.
+
+Any other selection removes what was drawn over the map.
+
+With `--requests FILE`, Escape does not end the program: it appends the
+`GuiViewerRequest` line `{"request":"unselectAllElementsRequested"}` to the
+file, and the host answers with its commands (an `unselectAllElements`
+line). For example:
+
+```text
+./run.sh --commands /tmp/commands.ndjson --requests /tmp/requests.ndjson
+echo '{"command":"selectElement","elementName":"wad.contents.DEMO1","type":"DoomDemo"}' >> /tmp/commands.ndjson
+```

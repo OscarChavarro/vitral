@@ -5,7 +5,8 @@ import { ArrayList } from "java/util/ArrayList.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { SceneWalker } from "vsdk/toolkit/environment/scene/SceneWalker.js";
-import type { WalkCommand } from "vsdk/toolkit/environment/scene/WalkCommand.js";
+import { WalkCommand } from "vsdk/toolkit/environment/scene/WalkCommand.js";
+import type { WalkCommandSource } from "vsdk/toolkit/environment/scene/WalkCommandSource.js";
 import { CameraControllerWalker } from "vsdk/toolkit/gui/CameraControllerWalker.js";
 import { KeyEvent } from "vsdk/toolkit/gui/KeyEvent.js";
 
@@ -49,6 +50,23 @@ class RecordingWalker extends SceneWalker {
 
     public override getYaw(): number {
         return Math.acos(-1.0) / 2.0;
+    }
+}
+
+/**
+A source of the commands given, one for each tic, and then none (the nested class `ListSource` of the Java test)
+*/
+class ListSource implements WalkCommandSource {
+    private readonly commands: WalkCommand[];
+    private next: number;
+
+    public constructor(inCommands: WalkCommand[]) {
+        this.commands = inCommands;
+        this.next = 0;
+    }
+
+    public nextCommand(): WalkCommand | null {
+        return this.next < this.commands.length ? this.commands[this.next++]! : null;
     }
 }
 
@@ -197,5 +215,26 @@ describe("CameraControllerWalkerTest", () => {
         expectDoubleEq(start.x(), camera.getPosition().x());
         expectDoubleEq(start.y(), camera.getPosition().y());
         expectDoubleEq(start.z(), camera.getPosition().z());
+    });
+
+    it("WithACommandSourceTheTicsTakeItsCommandsUntilItHasNoMore", () => {
+        // Arrange: a source of 3 commands, and the key W held
+        const commands: WalkCommand[] = [];
+        for (let i = 0; i < 3; i++) {
+            commands.push(new WalkCommand(i, -i, 256 * i));
+        }
+        const controller = new CameraControllerWalker(camera, walker);
+        controller.setCommandSource(new ListSource(commands));
+        controller.processKeyPressedEvent(key(KeyEvent.KEY_W, 0));
+        controller.tick(START);
+
+        // Action
+        controller.tick(after(5));
+
+        // Assert
+        expectEq(3, walker.getCommands().size());
+        for (let i = 0; i < 3; i++) {
+            expectTrue(walker.getCommands().get(i) === commands[i]);
+        }
     });
 });

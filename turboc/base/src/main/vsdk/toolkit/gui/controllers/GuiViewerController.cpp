@@ -21,3 +21,8 @@ void
 GuiViewerController::unselectAllElements()
 {
 }
+
+void
+GuiViewerController::setGuiViewerListener(GuiViewerListener * /*listener*/)
+{
+}

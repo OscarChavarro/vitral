@@ -9,6 +9,9 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,16 +38,32 @@ import vsdk.toolkit.gui.controllers.GuiViewerCommand;
 import vsdk.toolkit.gui.controllers.GuiViewerCommandFilePoller;
 import vsdk.toolkit.gui.controllers.GuiViewerCommandQueue;
 import vsdk.toolkit.gui.controllers.GuiViewerController;
+import vsdk.toolkit.gui.controllers.GuiViewerListener;
+import vsdk.toolkit.gui.controllers.GuiViewerRequestFileWriter;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerColorMapSelection;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPaletteSelection;
 import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.geometry.doom.DoomDemoPersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadArchivePersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.io.geometry.doom.wad.WadLump;
+import vsdk.toolkit.io.image.VgaFontPersistence;
+import vsdk.toolkit.io.image.doom.DoomColorMapPersistence;
 import vsdk.toolkit.io.image.doom.DoomPalettePersistence;
+import vsdk.toolkit.io.image.doom.DoomTextScreenPersistence;
 import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.VgaFont;
+import vsdk.toolkit.media.doom.DoomColorMap;
+import vsdk.toolkit.media.doom.DoomColorMaps;
+import vsdk.toolkit.physics.doom.DoomDemo;
+import vsdk.toolkit.render.jogl.Jogl4DoomColorMapRenderer;
 import vsdk.toolkit.render.jogl.Jogl4RGBColorPaletteRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
+import vsdk.toolkit.render.jogl.Jogl4VgaTextScreenDumpRenderer;
+import vsdk.toolkit.render.raster.VgaTextScreenDump;
 
 import viewer.DoomMapViewer;
 
@@ -53,6 +72,7 @@ A window that shows the maps of a WAD file with `DoomMapViewer`:
 
     DoomExample [file.wad] [--map name] [--sky flat] [--sky-texture name]
         [--select path] [--select-type type] [--commands file]
+        [--requests file]
 
 - `file.wad`: the WAD file; without it, `etc/wad/doom.wad`. VITRAL has no
   WAD files: copy yours to `etc/wad` (doom.wad, or freedoom1.wad of Freedoom,
@@ -65,22 +85,41 @@ A window that shows the maps of a WAD file with `DoomMapViewer`:
   of the Doom engine for each map (Strife: SKYMNT02).
 - `--select path`, `--select-type type`: a `selectElement` command applied
   at start; `--commands file`: a file polled for `GuiViewerCommand` lines.
+- `--requests file`: a file where the requests of the window to its host
+  are appended as `GuiViewerRequest` lines (`GuiViewerRequestFileWriter`).
 
 As a `GuiViewerController`, the window shows the elements its host selects
-(the paths of `DoomViewerElementPath`): a palette of PLAYPAL, or one of its
+(the paths of `DoomViewerElementPath`). A palette of PLAYPAL, or one of its
 colors, is drawn over the map by `Jogl4RGBColorPaletteRenderer`, with two
-white triangles pointing to the selected color; any other selection removes
-it. The commands go through `getCommandQueue()` and are applied once per
-frame, in `display`.
+white triangles pointing to the selected color. COLORMAP, or one of its
+light maps, is drawn by `Jogl4DoomColorMapRenderer`: a palette A and the
+palette B that the map gives it; A is the palette of `setColorMapPalette`,
+the first one of PLAYPAL until the host chooses another. ENDOOM (a lump of
+type `DoomTextScreen`) is drawn as the VGA shows it by
+`Jogl4VgaTextScreenDumpRenderer`: the image of its `VgaTextScreenDump` with
+the 8 x 16 font of the IBM VGA (`etc/fonts/ibmVga8x16.f16`, read the first
+time), scaled by the largest whole factor that fits in the window and with
+the nearest pixel. A demo (a lump of type `DoomDemo`, or its array of
+commands) is played by `DoomMapViewer.playDemo`, with its tic in the title of
+the window; one of its commands pauses it after the tic of that command
+(`DoomMapViewer.pauseDemoAt`), so that going from command to command moves
+the player tic by tic, forward or back; the demo, its commands or another
+element of the same lump go on from there (`resumeDemo`). Any other
+selection removes them, and stops the demo. The palettes, light maps, screens of text and demos are read once
+for each lump. The commands go through `getCommandQueue()` and are applied
+once per frame, in `display`, where the OpenGL context is current.
 
 The player walks on the map, without a game: no weapon, no doors that open,
 no exits; it goes through the lines with a sector behind them (the doors),
 and only the one sided walls stop it. Page Down and Page Up change the map,
 going round; Shift-2 and Shift-1 go to the next and the previous map, and
 stop at the last and the first one. The function keys change the
-configuration of the renderer (F8 or T: textures); Escape ends it. Tab goes
-to the free camera over the map, where a yellow arrow shows where the player
-is and where it looks.
+configuration of the renderer (F8 or T: textures). Tab goes to the free
+camera over the map, where a yellow arrow shows where the player is and
+where it looks. Escape asks the host to select nothing, through the
+`GuiViewerListener` of `setGuiViewerListener` (the one of `--requests`); the
+window clears nothing itself, the host answers with an
+`unselectAllElements` command. Without a listener, Escape ends the program.
 */
 public class DoomExample implements
     GuiViewerController,
@@ -95,6 +134,25 @@ public class DoomExample implements
     /// The frames per second while the camera moves: twice the tics of the engine
     private static final double FRAMES_PER_SECOND = 70.0;
     private static final int COMMAND_POLL_MILLISECONDS = 100;
+    /// The font of the screens of text, in the `etc` folder of VITRAL
+    private static final String VGA_FONT_FILE = "fonts/ibmVga8x16.f16";
+    /// The ancestors of the working folder where `etc` is looked for
+    private static final int ETC_SEARCH_DEPTH = 6;
+
+    /**
+    The last selection the host sent
+    */
+    private record DoomViewerRequest(String elementName, String type)
+    {
+    }
+
+    /**
+    Reads a lump that starts at the position of `in`
+    */
+    private interface LumpReader<T>
+    {
+        T read(PersistenceElement in, int size) throws IOException;
+    }
 
     private final DoomMapViewer viewer;
     // The title of the window is the one of the viewer, unless -title gives one
@@ -103,11 +161,27 @@ public class DoomExample implements
     private final String wadFile;
     private final GuiViewerCommandQueue commandQueue;
     private final Jogl4RGBColorPaletteRenderer paletteRenderer;
+    private final Jogl4DoomColorMapRenderer colorMapRenderer;
+    private final Jogl4VgaTextScreenDumpRenderer textScreenRenderer;
     private final Map<String, ArrayList<RGBColorPalette>> palettes;
+    private final Map<String, DoomColorMaps> colorMaps;
+    private final Map<String, VgaTextScreenDump> textScreens;
+    /// The demo of each lump read, null for a lump that is not a demo of Doom
+    private final Map<String, DoomDemo> demos;
     private WadDirectory directory;
+    private DoomViewerRequest request;
+    /// True when the selection, or the palette A, changed after the last frame
+    private boolean requestPending;
     private RGBColorPalette hudPalette;
     private String hudName;
     private int hudColor;
+    private String colorMapPaletteLump;
+    private int colorMapPalette;
+    private RGBColorPalette hudColorMapOriginal;
+    private DoomColorMap hudColorMap;
+    private VgaTextScreenDump hudTextScreen;
+    private VgaFont vgaFont;
+    private GuiViewerListener listener;
     private int width;
     private int height;
     private boolean closing;
@@ -123,11 +197,25 @@ public class DoomExample implements
         startNanoseconds = System.nanoTime();
         commandQueue = new GuiViewerCommandQueue();
         paletteRenderer = new Jogl4RGBColorPaletteRenderer(AwtSystem::calculateLabelImage);
+        colorMapRenderer = new Jogl4DoomColorMapRenderer(AwtSystem::calculateLabelImage);
+        textScreenRenderer = new Jogl4VgaTextScreenDumpRenderer();
         palettes = new HashMap<String, ArrayList<RGBColorPalette>>();
+        colorMaps = new HashMap<String, DoomColorMaps>();
+        textScreens = new HashMap<String, VgaTextScreenDump>();
+        demos = new HashMap<String, DoomDemo>();
         directory = null;
+        request = null;
+        requestPending = false;
         hudPalette = null;
         hudName = "";
         hudColor = -1;
+        colorMapPaletteLump = "PLAYPAL";
+        colorMapPalette = 0;
+        hudColorMapOriginal = null;
+        hudColorMap = null;
+        hudTextScreen = null;
+        vgaFont = null;
+        listener = null;
         width = WINDOW_WIDTH;
         height = WINDOW_HEIGHT;
         closing = false;
@@ -144,8 +232,58 @@ public class DoomExample implements
     @Override
     public void selectElement(String elementName, String type)
     {
-        DoomViewerPaletteSelection selection = DoomViewerElementPath.paletteOf(elementName, type);
+        request = new DoomViewerRequest(elementName, type);
+        requestPending = true;
+    }
+
+    @Override
+    public void unselectAllElements()
+    {
+        request = null;
+        requestPending = true;
+    }
+
+    @Override
+    public void setGuiViewerListener(GuiViewerListener inListener)
+    {
+        listener = inListener;
+    }
+
+    /**
+    Chooses the palette A that the light maps are applied to, shown in the
+    next frame.
+    @param lump the name of a lump of palettes, such as `"PLAYPAL"`
+    @param palette the index of the palette in the lump
+    */
+    public void setColorMapPalette(String lump, int palette)
+    {
+        colorMapPaletteLump = lump;
+        colorMapPalette = palette;
+        requestPending = true;
+        if ( canvas != null ) {
+            canvas.repaint();
+        }
+    }
+
+    /**
+    Shows what the last selection names.
+    PRE: the OpenGL context is current, as a demo may change the map
+    */
+    private void applyRequest(GL4 gl)
+    {
+        requestPending = false;
+        applyPalette();
+        applyColorMap();
+        applyTextScreen();
+        applyDemo(gl);
+        updateTitle();
+    }
+
+    private void applyPalette()
+    {
         hudPalette = null;
+        DoomViewerPaletteSelection selection = request == null ? null :
+            DoomViewerElementPath.paletteOf(request.elementName(), request.type());
         if ( selection == null ) {
             return;
         }
@@ -162,10 +300,154 @@ public class DoomExample implements
         }
     }
 
-    @Override
-    public void unselectAllElements()
+    /**
+    The light map that the selection names, with its palette A
+    */
+    private void applyColorMap()
     {
-        hudPalette = null;
+        hudColorMapOriginal = null;
+        hudColorMap = null;
+        DoomViewerColorMapSelection selection = request == null ? null :
+            DoomViewerElementPath.colorMapOf(request.elementName(), request.type());
+        if ( selection == null ) {
+            return;
+        }
+        try {
+            DoomColorMaps maps = colorMapsOf(selection.getLump());
+            ArrayList<RGBColorPalette> lumpPalettes = palettesOf(colorMapPaletteLump);
+            if ( maps == null || lumpPalettes == null || selection.getMap() >= maps.getCount() ||
+                 colorMapPalette < 0 || colorMapPalette >= lumpPalettes.size() ) {
+                return;
+            }
+            hudColorMapOriginal = lumpPalettes.get(colorMapPalette);
+            hudColorMap = maps.getMap(selection.getMap());
+        }
+        catch ( IOException e ) {
+            reportError("The light maps could not be read: " + e.getMessage());
+        }
+    }
+
+    /**
+    The screen of text that the selection names, and the font to draw it
+    */
+    private void applyTextScreen()
+    {
+        hudTextScreen = null;
+        String lumpName = request == null ? null :
+            DoomViewerElementPath.textScreenOf(request.elementName(), request.type());
+        if ( lumpName == null ) {
+            return;
+        }
+        try {
+            hudTextScreen = textScreens.get(lumpName);
+            if ( hudTextScreen == null ) {
+                hudTextScreen = readLump(lumpName, (in, size) ->
+                    new VgaTextScreenDump(DoomTextScreenPersistence.importTextScreen(in, size).toBytes()));
+                if ( hudTextScreen != null ) {
+                    textScreens.put(lumpName, hudTextScreen);
+                }
+            }
+        }
+        catch ( IOException e ) {
+            reportError("The screen of text could not be read: " + e.getMessage());
+        }
+        if ( hudTextScreen != null && vgaFont == null ) {
+            loadVgaFont();
+        }
+    }
+
+    /**
+    Reads the font of the screens of text from the `etc` folder of VITRAL
+    */
+    private void loadVgaFont()
+    {
+        Path path = findEtcFile(VGA_FONT_FILE);
+        if ( path == null ) {
+            reportError("The VGA font was not found: etc/" + VGA_FONT_FILE +
+                " (set VITRAL_HOME to the folder of VITRAL)");
+            return;
+        }
+        try {
+            FilePersistenceElement in = new FilePersistenceElement(path.toFile());
+            try {
+                vgaFont = VgaFontPersistence.importFont(in, (int)Files.size(path));
+            }
+            finally {
+                in.close();
+            }
+        }
+        catch ( IOException e ) {
+            reportError("The VGA font could not be read: " + e.getMessage());
+        }
+    }
+
+    /**
+    A file of the `etc` folder of VITRAL: the one of VITRAL_HOME, or else the
+    first `etc` of the working folder or its ancestors (`../../../../etc`
+    from the folder of this program); null when none has it
+    */
+    private static Path findEtcFile(String name)
+    {
+        String home = System.getenv("VITRAL_HOME");
+        if ( home != null && !home.isEmpty() ) {
+            Path candidate = Paths.get(home, "etc").resolve(name);
+            if ( Files.isRegularFile(candidate) ) {
+                return candidate;
+            }
+        }
+        Path folder = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        for ( int i = 0; i <= ETC_SEARCH_DEPTH && folder != null; i++ ) {
+            Path candidate = folder.resolve("etc").resolve(name);
+            if ( Files.isRegularFile(candidate) ) {
+                return candidate;
+            }
+            folder = folder.getParent();
+        }
+        return null;
+    }
+
+    /**
+    Plays the demo that the selection names (the lump or its commands), going
+    on from where it is when it is the demo shown; a command pauses it after
+    the tic of the command. Another element of the lump of the demo shown
+    goes on with it, and any other selection stops it
+    */
+    private void applyDemo(GL4 gl)
+    {
+        DoomViewerDemoSelection selection = request == null ? null :
+            DoomViewerElementPath.demoOf(request.elementName(), request.type());
+        if ( selection == null ) {
+            String lump = request == null ? null : DoomViewerElementPath.lumpOf(request.elementName());
+            if ( lump != null && lump.equals(viewer.getDemoName()) ) {
+                viewer.resumeDemo();
+            }
+            else {
+                viewer.stopDemo();
+            }
+            return;
+        }
+        final String lump = selection.getLump();
+        try {
+            DoomDemo demo = demoOf(lump);
+            if ( demo == null ) {
+                viewer.stopDemo();
+                return;
+            }
+            final int command = selection.getCommand();
+            if ( command >= 0 ) {
+                viewer.pauseDemoAt(gl, lump, demo, command / demo.getPlayerCount() + 1);
+            }
+            else if ( lump.equals(viewer.getDemoName()) ) {
+                viewer.resumeDemo();
+            }
+            else {
+                viewer.playDemo(gl, lump, demo, 0);
+            }
+        }
+        catch ( IOException e ) {
+            viewer.stopDemo();
+            reportError("The demo could not be played: " + e.getMessage());
+        }
     }
 
     /**
@@ -177,6 +459,48 @@ public class DoomExample implements
         if ( cached != null ) {
             return cached;
         }
+        ArrayList<RGBColorPalette> lumpPalettes = readLump(lumpName, DoomPalettePersistence::importPalettes);
+        if ( lumpPalettes != null ) {
+            palettes.put(lumpName, lumpPalettes);
+        }
+        return lumpPalettes;
+    }
+
+    /**
+    The light maps of a lump, read once; null when the WAD has no such lump
+    */
+    private DoomColorMaps colorMapsOf(String lumpName) throws IOException
+    {
+        DoomColorMaps cached = colorMaps.get(lumpName);
+        if ( cached != null ) {
+            return cached;
+        }
+        DoomColorMaps maps = readLump(lumpName, DoomColorMapPersistence::importColorMaps);
+        if ( maps != null ) {
+            colorMaps.put(lumpName, maps);
+        }
+        return maps;
+    }
+
+    /**
+    The demo of a lump, read once; null when the WAD has no such lump or it
+    is not a demo of Doom
+    */
+    private DoomDemo demoOf(String lumpName) throws IOException
+    {
+        if ( demos.containsKey(lumpName) ) {
+            return demos.get(lumpName);
+        }
+        DoomDemo demo = readLump(lumpName, DoomDemoPersistence::importDemo);
+        demos.put(lumpName, demo);
+        return demo;
+    }
+
+    /**
+    Reads a lump of the WAD; null when the WAD has no such lump
+    */
+    private <T> T readLump(String lumpName, LumpReader<T> reader) throws IOException
+    {
         FilePersistenceElement wad = new FilePersistenceElement(new File(wadFile));
         try {
             if ( directory == null ) {
@@ -188,12 +512,24 @@ public class DoomExample implements
             }
             WadLump lump = directory.getLump(index);
             wad.seek(lump.getPosition());
-            ArrayList<RGBColorPalette> lumpPalettes = DoomPalettePersistence.importPalettes(wad, lump.getSize());
-            palettes.put(lumpName, lumpPalettes);
-            return lumpPalettes;
+            return reader.read(wad, lump.getSize());
         }
         finally {
             wad.close();
+        }
+    }
+
+    /**
+    The title of the viewer, unless -title gave one
+    */
+    private void updateTitle()
+    {
+        if ( !titleFromViewer || frame == null ) {
+            return;
+        }
+        final String title = viewer.getTitle();
+        if ( !title.equals(frame.getTitle()) ) {
+            frame.setTitle(title);
         }
     }
 
@@ -214,6 +550,8 @@ public class DoomExample implements
         canvas.addMouseWheelListener(this);
         canvas.addKeyListener(this);
         canvas.setFocusable(true);
+        // Tab changes the mode of the camera instead of moving the focus
+        canvas.setFocusTraversalKeysEnabled(false);
     }
 
     public static void main(String[] args)
@@ -252,6 +590,9 @@ public class DoomExample implements
 
         DoomExample instance = new DoomExample(viewer, options.getWadFile(), !windowOptions.isTitleGiven());
         instance.fillGUIWithCanvas();
+        if ( !options.getRequestsFile().isEmpty() ) {
+            instance.setGuiViewerListener(new GuiViewerRequestFileWriter(new File(options.getRequestsFile())));
+        }
         if ( !options.getSelectPath().isEmpty() ) {
             instance.commandQueue.push(GuiViewerCommand.selectElement(options.getSelectPath(),
                 options.getSelectType()));
@@ -321,12 +662,24 @@ public class DoomExample implements
     {
         GL4 gl = drawable.getGL().getGL4();
         commandQueue.applyPending(this);
+        if ( requestPending ) {
+            applyRequest(gl);
+        }
         if ( viewer.isAnimated() ) {
             viewer.tick(currentTime());
         }
         viewer.display(gl);
+        if ( viewer.getDemoName() != null ) {
+            updateTitle();
+        }
         if ( hudPalette != null ) {
             paletteRenderer.draw(gl, hudPalette, hudName, hudColor, 0, 0, width, height);
+        }
+        if ( hudColorMap != null ) {
+            colorMapRenderer.draw(gl, hudColorMapOriginal, hudColorMap, 0, 0, width, height);
+        }
+        if ( hudTextScreen != null && vgaFont != null ) {
+            textScreenRenderer.draw(gl, hudTextScreen, vgaFont, 0, 0, width, height);
         }
     }
 
@@ -339,6 +692,8 @@ public class DoomExample implements
     public void dispose(GLAutoDrawable drawable)
     {
         paletteRenderer.disposeGlResources(drawable.getGL().getGL4());
+        colorMapRenderer.disposeGlResources(drawable.getGL().getGL4());
+        textScreenRenderer.disposeGlResources(drawable.getGL().getGL4());
         viewer.dispose(drawable.getGL().getGL4());
     }
 
@@ -411,7 +766,12 @@ public class DoomExample implements
     public void keyPressed(KeyEvent e)
     {
         if ( e.getKeyCode() == KeyEvent.VK_ESCAPE ) {
-            requestClose();
+            if ( listener != null ) {
+                listener.unselectAllElementsRequested();
+            }
+            else {
+                requestClose();
+            }
             return;
         }
         final vsdk.toolkit.gui.KeyEvent event = AwtSystem.awt2vsdkEvent(e);
@@ -425,9 +785,7 @@ public class DoomExample implements
             }
             return true;
         });
-        if ( titleFromViewer ) {
-            frame.setTitle(viewer.getTitle());
-        }
+        updateTitle();
         canvas.repaint();
     }
 

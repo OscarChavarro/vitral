@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomMapMediaPersistence.h"
+#include "vsdk/toolkit/physics/doom/DoomDemo.h"
 #include "vsdk/toolkit/physics/doom/DoomSceneWalker.h"
 #include "viewer/DoomMapScene.h"
 #include "viewer/DoomMapViewer.h"
@@ -13,13 +14,24 @@
 const double DoomMapViewer::CAMERA_STEP = 32.0;
 const double DoomMapViewer::GAME_FIELD_OF_VIEW = 64.0107;
 
+DoomMapViewer::PlayingDemo::PlayingDemo(const String& inName, const DoomDemo* inDemo, long inPreviousMode)
+    : name(inName), playback(inDemo), eyes(), player(NULL), previousMode(inPreviousMode),
+      paused(FALSE)
+{
+}
+
+DoomMapViewer::PlayingDemo::~PlayingDemo()
+{
+    delete player;
+}
+
 DoomMapViewer::DoomMapViewer(const String &wadPath,
                              const String &mapName, const String &inSkyFlat,
                              const String &inSkyTexture)
     : wadName(File(wadPath).getName()), wad(NULL), directory(),
       maps(), skyFlat(inSkyFlat), skyTexture(inSkyTexture), current(0),
       mode(GAME_MODE), camera(), controller(&camera), walker(NULL), gameController(NULL), quality(),
-      qualityController(&quality), scene(NULL), arrow(), drawn(FALSE), problem()
+      qualityController(&quality), scene(NULL), arrow(), drawn(FALSE), problem(), demo(NULL)
 {
     long first = 0;
     long i;
@@ -76,7 +88,8 @@ DoomMapViewer::DoomMapViewer(const String &wadPath,
 
 DoomMapViewer::~DoomMapViewer()
 {
-    delete gameController;
+    releaseGameController();
+    delete demo;
     delete walker;
     delete scene;
     if ( wad != NULL ) {
@@ -100,7 +113,160 @@ String DoomMapViewer::getTitle() const
     title += "), ";
     title += String::valueOf(((long)(scene->getRenderer().getTriangleCount())));
     title += " triangles";
+    if ( demo != NULL ) {
+        title += " - ";
+        title += demo->name;
+        title += ", tic ";
+        title += String::valueOf(demo->playback.getTic());
+        title += " of ";
+        title += String::valueOf(demo->playback.getDemo()->getTicCount());
+        if ( demo->paused ) {
+            title += " (paused)";
+        }
+    }
     return title;
+}
+
+BOOLEAN DoomMapViewer::playDemo(const String& name, const DoomDemo* inDemo, long firstTic)
+{
+    const String mapName = inDemo->getMapName(hasEpisodes());
+    const long index = indexOfMap(mapName);
+    const long previousMode = demo == NULL ? mode : demo->previousMode;
+    const long newMode = demo == NULL ? (long)GAME_MODE : mode;
+    long tic;
+
+    problem = "";
+    if ( index < 0 ) {
+        problem = wadName;
+        problem += " has no map ";
+        problem += mapName;
+        return FALSE;
+    }
+    releaseGameController();
+    delete demo;
+    demo = NULL;
+    mode = newMode;
+    if ( index == current ) {
+        startThePlayer();
+    }
+    else if ( !show(index) ) {
+        setMode(previousMode);
+        return FALSE;
+    }
+    PlayingDemo* playing = new PlayingDemo(name, inDemo, previousMode);
+    for ( tic = 0; tic < firstTic; tic++ ) {
+        const WalkCommand* command = playing->playback.nextCommand();
+        if ( command == NULL ) {
+            break;
+        }
+        walker->tic(*command);
+    }
+    playing->player = new CameraControllerWalker(&playing->eyes, walker);
+    playing->player->setCommandSource(&playing->playback);
+    demo = playing;
+    if ( mode == GAME_MODE ) {
+        lookAsThePlayer();
+    }
+    return TRUE;
+}
+
+BOOLEAN DoomMapViewer::pauseDemoAt(const String& name, const DoomDemo* inDemo, long tics)
+{
+    if ( demo == NULL || !demo->name.equals(name) || tics < demo->playback.getTic() ) {
+        if ( !playDemo(name, inDemo, tics) ) {
+            return FALSE;
+        }
+    }
+    else {
+        while ( demo->playback.getTic() < tics ) {
+            const WalkCommand* command = demo->playback.nextCommand();
+            if ( command == NULL ) {
+                break;
+            }
+            walker->tic(*command);
+        }
+    }
+    demo->paused = TRUE;
+    demo->player->setCamera(mode == GAME_MODE ? &camera : &demo->eyes);
+    return TRUE;
+}
+
+void DoomMapViewer::resumeDemo()
+{
+    CameraControllerWalker* previous;
+
+    if ( demo == NULL || !demo->paused ) {
+        return;
+    }
+    demo->paused = FALSE;
+    previous = demo->player;
+    demo->player = new CameraControllerWalker(mode == GAME_MODE ? &camera : &demo->eyes, walker);
+    demo->player->setCommandSource(&demo->playback);
+    if ( mode == GAME_MODE ) {
+        gameController = demo->player;
+    }
+    delete previous;
+}
+
+BOOLEAN DoomMapViewer::isDemoPaused() const
+{
+    return demo != NULL && demo->paused;
+}
+
+void DoomMapViewer::stopDemo()
+{
+    long previousMode;
+
+    if ( demo == NULL ) {
+        return;
+    }
+    previousMode = demo->previousMode;
+    releaseGameController();
+    delete demo;
+    demo = NULL;
+    setMode(previousMode);
+}
+
+String DoomMapViewer::getDemoName() const
+{
+    if ( demo == NULL ) {
+        return String();
+    }
+    return demo->name;
+}
+
+/**
+Whether the maps of the WAD are named ExMy, the maps of the games of episodes
+*/
+BOOLEAN DoomMapViewer::hasEpisodes() const
+{
+    long i;
+
+    for ( i = 0; i < maps.size(); i++ ) {
+        const String& name = directory.getLump(maps.get(i)).getName();
+        if ( name.length() == 4 && (name.charAt(0) == 'E' || name.charAt(0) == 'e') &&
+             (name.charAt(2) == 'M' || name.charAt(2) == 'm') &&
+             name.charAt(1) >= '0' && name.charAt(1) <= '9' &&
+             name.charAt(3) >= '0' && name.charAt(3) <= '9' ) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/**
+The index of a map among the maps of the WAD, or -1
+*/
+long DoomMapViewer::indexOfMap(const String& mapName) const
+{
+    long i;
+
+    for ( i = 0; i < maps.size(); i++ ) {
+        if ( directory.getLump(maps.get(i)).getName().equalsIgnoreCase(mapName) ) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 String DoomMapViewer::skyTextureOf(const String& mapName)
@@ -184,9 +350,8 @@ Puts the player that walks on the map of the scene at its start
 */
 void DoomMapViewer::startThePlayer()
 {
-    delete gameController;
+    releaseGameController();
     delete walker;
-    gameController = NULL;
     walker = new DoomSceneWalker(scene->getMap(), scene->getThings());
 }
 
@@ -195,8 +360,7 @@ Puts the camera south of the map and over it, looking at its center
 */
 void DoomMapViewer::lookAtTheWholeMap()
 {
-    delete gameController;
-    gameController = NULL;
+    releaseGameController();
     const Vector3Dd& minimum = scene->getRenderer().getMinimum();
     const Vector3Dd& maximum = scene->getRenderer().getMaximum();
     const Vector3Dd center = minimum.add(maximum).multiply(0.5);
@@ -208,6 +372,9 @@ void DoomMapViewer::lookAtTheWholeMap()
     camera.setFov(60.0);
     camera.setNearPlaneDistance(4.0);
     camera.setFarPlaneDistance(4.0 * extent + 1000.0);
+    if ( demo != NULL ) {
+        demo->player->setCamera(&demo->eyes);
+    }
 }
 
 /**
@@ -223,8 +390,22 @@ void DoomMapViewer::lookAsThePlayer()
     camera.setFov(GAME_FIELD_OF_VIEW);
     camera.setNearPlaneDistance(1.0);
     camera.setFarPlaneDistance(2.0 * extent + 1000.0);
-    delete gameController;
-    gameController = new CameraControllerWalker(&camera, walker);
+    releaseGameController();
+    if ( demo != NULL ) {
+        demo->player->setCamera(&camera);
+        gameController = demo->player;
+    }
+    else {
+        gameController = new CameraControllerWalker(&camera, walker);
+    }
+}
+
+void DoomMapViewer::releaseGameController()
+{
+    if ( demo == NULL || gameController != demo->player ) {
+        delete gameController;
+    }
+    gameController = NULL;
 }
 
 CameraController& DoomMapViewer::activeController()
@@ -237,9 +418,23 @@ CameraController& DoomMapViewer::activeController()
 
 void DoomMapViewer::tick(double currentTime)
 {
-    if ( gameController != NULL ) {
+    if ( demo != NULL ) {
+        if ( !demo->paused ) {
+            demo->player->tick(currentTime);
+        }
+    }
+    else if ( gameController != NULL ) {
         gameController->tick(currentTime);
     }
+}
+
+/**
+Whether the events of the keys and the mouse are ignored: at the eyes of the
+player of a demo
+*/
+BOOLEAN DoomMapViewer::isWatchingTheDemo() const
+{
+    return demo != NULL && mode == GAME_MODE;
 }
 
 void DoomMapViewer::display()
@@ -274,6 +469,10 @@ BOOLEAN DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
     BOOLEAN shown = TRUE;
 
     if ( qualityController.processKeyPressedEvent(keyEvent) ) {
+        return TRUE;
+    }
+    if ( demo != NULL ) {
+        keyPressedInTheDemo(keyEvent);
         return TRUE;
     }
     switch ( keyEvent.keycode ) {
@@ -320,37 +519,84 @@ BOOLEAN DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
     return shown;
 }
 
+/**
+The keys while a demo plays: Tab changes the mode, and in the free mode the
+camera flies and Home puts it over the map again; the maps do not change
+*/
+void DoomMapViewer::keyPressedInTheDemo(const KeyEvent& keyEvent)
+{
+    switch ( keyEvent.keycode ) {
+      case KeyEvent::KEY_TAB:
+        setMode(mode == GAME_MODE ? FREE_MODE : GAME_MODE);
+        break;
+      case KeyEvent::KEY_PAGEDOWN:
+      case KeyEvent::KEY_PAGEUP:
+        break;
+      case KeyEvent::KEY_HOME:
+        if ( mode == FREE_MODE ) {
+            lookAtTheWholeMap();
+        }
+        break;
+      default:
+        if ( mode == FREE_MODE ) {
+            activeController().processKeyPressedEvent(keyEvent);
+        }
+        break;
+    }
+}
+
 void DoomMapViewer::keyReleased(const KeyEvent& keyEvent)
 {
+    if ( isWatchingTheDemo() ) {
+        return;
+    }
     activeController().processKeyReleasedEvent(keyEvent);
 }
 
 void DoomMapViewer::mousePressed(const MouseEvent& mouseEvent)
 {
+    if ( isWatchingTheDemo() ) {
+        return;
+    }
     activeController().processMousePressedEvent(mouseEvent);
 }
 
 void DoomMapViewer::mouseReleased(const MouseEvent& mouseEvent)
 {
+    if ( isWatchingTheDemo() ) {
+        return;
+    }
     activeController().processMouseReleasedEvent(mouseEvent);
 }
 
 void DoomMapViewer::mouseClicked(const MouseEvent& mouseEvent)
 {
+    if ( isWatchingTheDemo() ) {
+        return;
+    }
     activeController().processMouseClickedEvent(mouseEvent);
 }
 
 void DoomMapViewer::mouseMoved(const MouseEvent& mouseEvent)
 {
+    if ( isWatchingTheDemo() ) {
+        return;
+    }
     activeController().processMouseMovedEvent(mouseEvent);
 }
 
 void DoomMapViewer::mouseDragged(const MouseEvent& mouseEvent)
 {
+    if ( isWatchingTheDemo() ) {
+        return;
+    }
     activeController().processMouseDraggedEvent(mouseEvent);
 }
 
 void DoomMapViewer::mouseWheelMoved(const MouseEvent& mouseEvent)
 {
+    if ( isWatchingTheDemo() ) {
+        return;
+    }
     activeController().processMouseWheelEvent(mouseEvent);
 }

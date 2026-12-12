@@ -1,4 +1,5 @@
 import { Controller } from "../Controller.js";
+import type { GuiViewerListener } from "./GuiViewerListener.js";
 
 /**
 The commands a host application sends to a viewer about the elements of the
@@ -19,6 +20,9 @@ ignores the others.
 
 A host may send commands before the viewer has loaded its file: the viewer
 keeps the last one and applies it when the file is loaded.
+
+What the user asks for inside the viewer goes the other way, to the
+`GuiViewerListener` of the host.
 */
 export abstract class GuiViewerController extends Controller {
     /**
@@ -31,4 +35,10 @@ export abstract class GuiViewerController extends Controller {
 
     /** The user selected nothing, or the whole file. */
     public unselectAllElements(): void {}
+
+    /**
+    @param _listener where the viewer sends the requests of the user, or null
+    for none. A viewer that sends no requests ignores it.
+    */
+    public setGuiViewerListener(_listener: GuiViewerListener | null): void {}
 }

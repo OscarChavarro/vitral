@@ -29,6 +29,7 @@ class DoomTextScreen
     int getForeground(int x, int y) const;
     int getBackground(int x, int y) const;
     bool isBlinking(int x, int y) const;
+    java::ArrayList<unsigned char> toBytes() const;
 };
 
 inline DoomTextScreen::DoomTextScreen(const java::ArrayList<unsigned char> &inCells)
@@ -72,6 +73,15 @@ inline int DoomTextScreen::getBackground(int x, int y) const
 inline bool DoomTextScreen::isBlinking(int x, int y) const
 {
     return (getAttribute(x, y) & 0x80) != 0;
+}
+
+/**
+The character and the attribute of each cell, row by row, as the memory
+of the text mode of the PC keeps them (a VgaTextScreenDump)
+*/
+inline java::ArrayList<unsigned char> DoomTextScreen::toBytes() const
+{
+    return cells;
 }
 
 #endif

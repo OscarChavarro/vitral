@@ -26,6 +26,7 @@ class DoomExampleOptions : public CommandLineOptionGroup {
     StringOption select;
     StringOption selectType;
     StringOption commands;
+    StringOption requests;
     String wadFile;
 
   public:
@@ -65,6 +66,12 @@ class DoomExampleOptions : public CommandLineOptionGroup {
     The file polled for GuiViewerCommand lines, or empty for none
     */
     const String &getCommandsFile() const;
+
+    /**
+    The file where the GuiViewerRequest lines of the viewer are appended, or
+    empty for none
+    */
+    const String &getRequestsFile() const;
 };
 
 #endif

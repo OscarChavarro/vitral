@@ -52,7 +52,9 @@ set(VITRAL_OPENGL1_SOURCES
     src/main/vsdk/toolkit/render/opengl1/OpenGL1MatrixRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ColorDepthImageRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomColorMapRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBColorPaletteRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1VgaTextScreenDumpRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBImageUncompressedRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBAImageUncompressedRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBAImageCompressedRenderer.cpp

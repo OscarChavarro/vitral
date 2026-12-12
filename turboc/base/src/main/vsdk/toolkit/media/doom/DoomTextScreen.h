@@ -29,6 +29,7 @@ class DoomTextScreen
     long getForeground(long x, long y) const;
     long getBackground(long x, long y) const;
     BOOLEAN isBlinking(long x, long y) const;
+    ArrayList<unsigned char> toBytes() const;
 };
 
 inline DoomTextScreen::DoomTextScreen(const ArrayList<unsigned char> &inCells)
@@ -72,6 +73,15 @@ inline long DoomTextScreen::getBackground(long x, long y) const
 inline BOOLEAN DoomTextScreen::isBlinking(long x, long y) const
 {
     return (getAttribute(x, y) & 0x80) != 0;
+}
+
+/**
+The character and the attribute of each cell, row by row, as the memory
+of the text mode of the PC keeps them (a VgaTextScreenDump)
+*/
+inline ArrayList<unsigned char> DoomTextScreen::toBytes() const
+{
+    return cells;
 }
 
 #endif

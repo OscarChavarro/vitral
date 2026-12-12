@@ -4,6 +4,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.scene.SceneWalker;
 import vsdk.toolkit.environment.scene.WalkCommand;
+import vsdk.toolkit.environment.scene.WalkCommandSource;
 
 /**
 Drives a camera from the eyes of the one who walks in a scene (SceneWalker), as the Doom engine drives the view of
@@ -13,7 +14,9 @@ Keys: the arrows or W and S walk and turn, A and D, the comma and the period ste
 with Alt, Shift runs and Caps Lock runs always, as in the engine.  Dragging the mouse with a button down turns and
 walks.  Only the walk: the other keys are left to the host, as what the one who walks does to the things of its
 scene.
-tick() runs the tics that are due at the tics per second of the one who walks.  While it has no ground (NO_GROUND),
+tick() runs the tics that are due at the tics per second of the one who walks.  With a WalkCommandSource
+(setCommandSource) the commands come from it instead of the keys and the mouse, and the tics stop when it has no
+more.  While it has no ground (NO_GROUND),
 the events and the ticks go to a CameraControllerAquynza of the same camera, which flies.
 */
 public class CameraControllerWalker extends CameraController
@@ -61,6 +64,7 @@ public class CameraControllerWalker extends CameraController
     private boolean started;
     private double startTime;
     private long ticsDone;
+    private WalkCommandSource commandSource;
 
     /**
     The controller of the camera of the one who walks, which must outlive it
@@ -87,7 +91,17 @@ public class CameraControllerWalker extends CameraController
         started = false;
         startTime = 0.0;
         ticsDone = 0;
+        commandSource = null;
         updateCamera();
+    }
+
+    /**
+    @param source where the commands of the next tics come from, or null for
+    the keys and the mouse
+    */
+    public void setCommandSource(WalkCommandSource source)
+    {
+        commandSource = source;
     }
 
     private static int clampMove(int move)
@@ -329,7 +343,11 @@ public class CameraControllerWalker extends CameraController
         }
         // The tics stop at the one that stops the one who walks (the player leaves the map)
         for ( ; ticsDone < due && walker.getStatus() == SceneWalker.WALKING; ticsDone++ ) {
-            walker.tic(buildCommand());
+            final WalkCommand command = commandSource == null ? buildCommand() : commandSource.nextCommand();
+            if ( command == null ) {
+                break;
+            }
+            walker.tic(command);
         }
         updateCamera();
     }

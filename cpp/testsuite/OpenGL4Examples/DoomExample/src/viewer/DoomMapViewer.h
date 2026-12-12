@@ -13,6 +13,8 @@
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "viewer/PlayerArrow.h"
 
+class DoomDemo;
+class DoomDemoPlayback;
 class DoomMapScene;
 class DoomSceneWalker;
 class FilePersistenceElement;
@@ -42,7 +44,21 @@ the previous map, going round; Shift-2 and Shift-1 show the next and the
 previous map, and do nothing at the last and at the first map. The host
 calls `tick` with the time while `isAnimated` is true. Escape is left to the
 host.
-*/class DoomMapViewer {
+
+`playDemo` plays a demo (`DoomDemoPlayback`): it shows the map of the demo
+and the camera is the eyes of the player, which walks with the commands of
+the demo from the start of the first player instead of the keys and the
+mouse. Only the walk: there are no monsters, no weapons and no doors that
+open, so the walk drifts from the one of the game as soon as the game would
+have gone another way. `pauseDemoAt` stops it after a given tic, going
+forward from the tic where it is or playing it again from its start to go
+back, and `resumeDemo` goes on from there. The demo goes on in both modes:
+Tab goes to the free camera, where the yellow arrow walks with the player while the camera flies
+with the keys and the mouse, and back to the eyes of the player. At the eyes
+of the player only Tab and the keys of the renderer act, and the maps do not
+change while it plays; `stopDemo` goes back to the mode before it.
+*/
+class DoomMapViewer {
 public:
     /**
     Reads the directory of the WAD and the first map to show.
@@ -64,9 +80,50 @@ public:
     static const int GAME_MODE = 1;
 
     /**
-    The name of the WAD, the map, its number and its size, for the title of the window
+    The name of the WAD, the map, its number and its size, for the title of
+    the window, and the demo that plays
     */
     java::String getTitle() const;
+
+    /**
+    Plays a demo: shows its map and makes the player walk from its start
+    with the commands of the demo, at the eyes of the player, from the tic
+    `firstTic` (the tics before it are played at once). A demo that plays is
+    replaced, in the mode it was watched.
+    @param name the name of the demo, such as its lump
+    @param inDemo the demo, copied
+    @throws java::IOException when the WAD has not the map of the demo
+    */
+    void playDemo(const java::String& name, const DoomDemo& inDemo, int firstTic);
+
+    /**
+    Pauses a demo after its first `tics` tics, playing it when it is not the
+    demo that plays: the tics after the current one are played at once, and
+    an earlier tic plays the demo again from its start
+    @throws java::IOException when the WAD has not the map of the demo
+    */
+    void pauseDemoAt(const java::String& name, const DoomDemo& inDemo, int tics);
+
+    /**
+    Goes on with a paused demo, from its tic
+    */
+    void resumeDemo();
+
+    /**
+    Whether a demo is paused
+    */
+    bool isDemoPaused() const;
+
+    /**
+    Stops the demo that plays, if any, and goes back to the mode of the
+    camera before it
+    */
+    void stopDemo();
+
+    /**
+    The name of the demo that plays, or an empty string when none plays
+    */
+    java::String getDemoName() const;
 
     /**
     The sky texture of the Doom engine for a map: SKYx for the episode x of
@@ -108,6 +165,21 @@ private:
     /// The vertical field of view of the engine, in degrees: 2 atan(100 / 160)
     static const double GAME_FIELD_OF_VIEW;
 
+    /**
+    The demo that plays: its commands, the player that walks with them, with
+    its own eyes for the free mode, and the mode of the camera before it.
+    C++ port note: its objects are owned, and the demo is a copy
+    */
+    struct DoomMapViewerDemo {
+        java::String name;
+        DoomDemo* demo;
+        DoomDemoPlayback* playback;
+        Camera* eyes;
+        CameraControllerWalker* player;
+        int previousMode;
+        bool paused;
+    };
+
     java::String wadName;
     FilePersistenceElement* wad;
     WadDirectory directory;
@@ -120,7 +192,8 @@ private:
     CameraControllerAquynza controller;
     /// The player on the map, also in the free mode, where the arrow shows it
     DoomSceneWalker* walker;
-    /// The camera at the eyes of the player in `GAME_MODE`, or null in the free mode
+    /// The camera at the eyes of the player in `GAME_MODE`, or null in the free mode; the player of the demo
+    /// while one plays
     CameraControllerWalker* gameController;
     RendererConfiguration quality;
     RendererConfigurationController qualityController;
@@ -129,6 +202,8 @@ private:
     PlayerArrow arrow;
     /// True once the scene went to the GPU
     bool drawn;
+    /// The demo that plays, with the mode of the camera before it, or null
+    DoomMapViewerDemo* demo;
 
     void show(int index);
     void startThePlayer();
@@ -138,17 +213,32 @@ private:
     The controller of the events of the mode
     */
     CameraController& activeController();
+    /// Whether the maps of the WAD are named ExMy, the maps of the games of episodes
+    bool hasEpisodes() const;
+    /// The index of a map among the maps of the WAD, or -1
+    int indexOfMap(const java::String& mapName) const;
+    /// Whether the events of the keys and the mouse are ignored: at the eyes of the player of a demo
+    bool isWatchingTheDemo() const;
+    /**
+    The keys while a demo plays: Tab changes the mode, and in the free mode the
+    camera flies and Home puts it over the map again; the maps do not change
+    */
+    void keyPressedInTheDemo(const KeyEvent& keyEvent);
+    /// Deletes the controller of the game, unless it is the player of the demo
+    void releaseGameController();
+    /// Deletes the demo that plays, if any
+    void releaseDemo();
 
     DoomMapViewer(const DoomMapViewer& other);
     DoomMapViewer& operator=(const DoomMapViewer& other);
 };
 
 /**
-True in `GAME_MODE`, where the camera moves with the time
+True in `GAME_MODE`, where the camera moves with the time, and while a demo plays
 */
 inline bool DoomMapViewer::isAnimated() const
 {
-    return mode == GAME_MODE;
+    return mode == GAME_MODE || demo != nullptr;
 }
 
 #endif

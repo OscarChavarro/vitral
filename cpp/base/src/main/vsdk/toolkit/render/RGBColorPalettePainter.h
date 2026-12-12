@@ -61,6 +61,26 @@ public:
     */
     static java::String colorCode(const ColorRgb& color);
 
+    /// @return the height of the bar of a palette in a viewport
+    static double getBarHeight(int viewportHeight);
+
+    /// @return the width of the bar of a palette in a viewport
+    static int getBarWidth(int viewportHeight);
+
+    /**
+    Adds the bands of the colors of a palette, from the first one at the top,
+    and the white frame around them (nothing for an empty palette).
+    @param out list that receives the primitives
+    @param palette the palette
+    @param left left pixel of the bar
+    @param top upper pixel of the bar
+    @param barWidth width of the bar, in pixels
+    @param barHeight height of the bar, in pixels
+    */
+    static void paintBar(Gizmo2DDrawList* out, const RGBColorPalette* palette,
+                         int left, double top, int barWidth,
+                         double barHeight);
+
 private:
     static void hexByte(double component, char* out);
     static void addFrame(Gizmo2DDrawList* out, double x, double y,

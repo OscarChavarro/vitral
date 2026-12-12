@@ -33,23 +33,13 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
     }
     const ColorRgb white(1.0, 1.0, 1.0);
     const ColorRgb black(0.0, 0.0, 0.0);
-    const double barHeight = viewportHeight * HEIGHT_FRACTION;
-    const int barWidth = java::Math::max(MINIMUM_BAR_WIDTH,
-        static_cast<int>(java::Math::round(viewportHeight * BAR_WIDTH_FRACTION)));
+    const double barHeight = getBarHeight(viewportHeight);
+    const int barWidth = getBarWidth(viewportHeight);
     const double top = (viewportHeight - barHeight) / 2.0;
     const int left = viewportWidth - RIGHT_MARGIN - barWidth;
     const double band = barHeight / count;
 
-    for ( int i = 0; i < count; i++ ) {
-        const long y0 = java::Math::round(top + i * band);
-        const long y1 = java::Math::round(top + (i + 1) * band);
-        const ColorRgb* color = palette->getColorAt(i);
-        out->addOverlayRectangle(left, static_cast<double>(y0), barWidth,
-            y1 - y0 > 1 ? static_cast<double>(y1 - y0) : 1.0,
-            color != nullptr ? *color : black);
-    }
-    addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
-        barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
+    paintBar(out, palette, left, top, barWidth, barHeight);
     const bool selected = selectedColor >= 0 && selectedColor < count;
     const double y = top + (selectedColor + 0.5) * band;
     if ( selected ) {
@@ -77,6 +67,43 @@ java::String RGBColorPalettePainter::colorCode(const ColorRgb& color)
     hexByte(color.b(), code + 5);
     code[7] = '\0';
     return java::String(code);
+}
+
+double RGBColorPalettePainter::getBarHeight(int viewportHeight)
+{
+    return viewportHeight * HEIGHT_FRACTION;
+}
+
+int RGBColorPalettePainter::getBarWidth(int viewportHeight)
+{
+    return java::Math::max(MINIMUM_BAR_WIDTH,
+        static_cast<int>(java::Math::round(viewportHeight * BAR_WIDTH_FRACTION)));
+}
+
+void RGBColorPalettePainter::paintBar(Gizmo2DDrawList* out,
+                                      const RGBColorPalette* palette,
+                                      int left, double top, int barWidth,
+                                      double barHeight)
+{
+    if ( out == nullptr || palette == nullptr ) {
+        return;
+    }
+    const int count = palette->size();
+    if ( count <= 0 ) {
+        return;
+    }
+    const ColorRgb black(0.0, 0.0, 0.0);
+    const double band = barHeight / count;
+    for ( int i = 0; i < count; i++ ) {
+        const long y0 = java::Math::round(top + i * band);
+        const long y1 = java::Math::round(top + (i + 1) * band);
+        const ColorRgb* color = palette->getColorAt(i);
+        out->addOverlayRectangle(left, static_cast<double>(y0), barWidth,
+            y1 - y0 > 1 ? static_cast<double>(y1 - y0) : 1.0,
+            color != nullptr ? *color : black);
+    }
+    addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
+        barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
 }
 
 void RGBColorPalettePainter::hexByte(double component, char* out)

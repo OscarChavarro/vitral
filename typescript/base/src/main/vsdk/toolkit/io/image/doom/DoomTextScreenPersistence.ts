@@ -11,6 +11,8 @@ export class DoomTextScreenPersistence {
     /// The bytes of a screen: two for each cell
     public static readonly SIZE = 2 * DoomTextScreen.WIDTH * DoomTextScreen.HEIGHT;
 
+    private constructor() {}
+
     /**
     The screen of the lump; the bytes after SIZE are not read into it. Throws
     IOException when the lump can not be read or is shorter than SIZE.

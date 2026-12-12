@@ -4,6 +4,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/scene/SceneWalker.h"
+#include "vsdk/toolkit/environment/scene/WalkCommandSource.h"
 #include "vsdk/toolkit/gui/CameraControllerWalker.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 
@@ -215,6 +216,59 @@ TEST_F(CameraControllerWalkerTest, WithoutGroundTheCameraFlies)
     EXPECT_DOUBLE_EQ(start.x(), camera.getPosition().x());
     EXPECT_DOUBLE_EQ(start.y(), camera.getPosition().y());
     EXPECT_DOUBLE_EQ(start.z(), camera.getPosition().z());
+}
+
+/**
+A source of the commands given, one for each tic, and then none
+*/
+class ListSource : public WalkCommandSource
+{
+  private:
+    const ArrayList<WalkCommand> *commands;
+    long next;
+
+  public:
+    explicit ListSource(const ArrayList<WalkCommand> *inCommands)
+        : commands(inCommands), next(0)
+    {
+    }
+
+    virtual const WalkCommand *nextCommand()
+    {
+        if (next < commands->size())
+        {
+            return &commands->get(next++);
+        }
+        return NULL;
+    }
+};
+
+TEST_F(CameraControllerWalkerTest, WithACommandSourceTheTicsTakeItsCommandsUntilItHasNoMore)
+{
+    // Arrange: a source of 3 commands, and the key W held
+    ArrayList<WalkCommand> commands;
+    long i;
+    for (i = 0; i < 3; i++)
+    {
+        commands.add(WalkCommand(i, -i, 256 * i));
+    }
+    CameraControllerWalker controller(&camera, &walker);
+    ListSource source(&commands);
+    controller.setCommandSource(&source);
+    controller.processKeyPressedEvent(key(KeyEvent::KEY_W, 0));
+    controller.tick(START);
+
+    // Action
+    controller.tick(after(5));
+
+    // Assert: C++ port note: the walker keeps copies, so the commands are compared by their fields
+    ASSERT_EQ(3, walker.getCommands().size());
+    for (i = 0; i < 3; i++)
+    {
+        EXPECT_EQ(commands.get(i).getForwardMove(), walker.getCommands().get(i).getForwardMove());
+        EXPECT_EQ(commands.get(i).getSideMove(), walker.getCommands().get(i).getSideMove());
+        EXPECT_EQ(commands.get(i).getTurn(), walker.getCommands().get(i).getTurn());
+    }
 }
 
 VITRAL_TEST_MAIN()

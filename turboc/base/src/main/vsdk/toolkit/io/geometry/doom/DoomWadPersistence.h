@@ -18,7 +18,7 @@ of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
-Markers are not read, demos are read as bytes, and a lump that its reader
+Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
 throw java::IOException.
@@ -35,6 +35,7 @@ class DoomWadPersistence
     static const char *const DEMO_TYPE;
     static const char *const PALETTES_TYPE;
     static const char *const COLOR_MAPS_TYPE;
+    static const char *const TEXT_SCREEN_TYPE;
 
     DoomWadPersistence();
 

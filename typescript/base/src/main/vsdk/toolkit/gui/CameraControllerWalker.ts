@@ -2,6 +2,7 @@ import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../environment/camera/Camera.js";
 import { SceneWalker } from "../environment/scene/SceneWalker.js";
 import { WalkCommand } from "../environment/scene/WalkCommand.js";
+import type { WalkCommandSource } from "../environment/scene/WalkCommandSource.js";
 import { CameraController } from "./CameraController.js";
 import { CameraControllerAquynza } from "./CameraControllerAquynza.js";
 import { KeyEvent } from "./KeyEvent.js";
@@ -17,7 +18,9 @@ with Alt, Shift runs and Caps Lock runs always, as in the engine.  Dragging the 
 walks.  Only the walk: the other keys are left to the host, as what the one who walks does to the things of its
 scene.
 
-tick() runs the tics that are due at the tics per second of the one who walks.  While it has no ground (NO_GROUND),
+tick() runs the tics that are due at the tics per second of the one who walks.  With a WalkCommandSource
+(setCommandSource) the commands come from it instead of the keys and the mouse, and the tics stop when it has no
+more.  While it has no ground (NO_GROUND),
 the events and the ticks go to a CameraControllerAquynza of the same camera, which flies.
 */
 export class CameraControllerWalker extends CameraController {
@@ -59,6 +62,7 @@ export class CameraControllerWalker extends CameraController {
     private started: boolean;
     private startTime: number;
     private ticsDone: number;
+    private commandSource: WalkCommandSource | null;
 
     /**
     The controller of the camera of the one who walks, which must outlive it
@@ -85,7 +89,16 @@ export class CameraControllerWalker extends CameraController {
         this.started = false;
         this.startTime = 0.0;
         this.ticsDone = 0;
+        this.commandSource = null;
         this.updateCamera();
+    }
+
+    /**
+    @param source where the commands of the next tics come from, or null for
+    the keys and the mouse
+    */
+    public setCommandSource(source: WalkCommandSource | null): void {
+        this.commandSource = source;
     }
 
     private static clampMove(move: number): number {
@@ -300,7 +313,11 @@ export class CameraControllerWalker extends CameraController {
         }
         // The tics stop at the one that stops the one who walks (the player leaves the map)
         for (; this.ticsDone < due && this.walker.getStatus() === SceneWalker.WALKING; this.ticsDone++) {
-            this.walker.tic(this.buildCommand());
+            const command = this.commandSource === null ? this.buildCommand() : this.commandSource.nextCommand();
+            if (command === null) {
+                break;
+            }
+            this.walker.tic(command);
         }
         this.updateCamera();
     }

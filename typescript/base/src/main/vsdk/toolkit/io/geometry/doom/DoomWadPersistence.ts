@@ -2,7 +2,6 @@ import { IOException } from "../../../../../java/io/IOException.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 import { DoomColorMapPersistence } from "../../image/doom/DoomColorMapPersistence.js";
-import { DoomLumpBytes } from "../../image/doom/DoomLumpBytes.js";
 import { DoomPalettePersistence } from "../../image/doom/DoomPalettePersistence.js";
 import { DoomPicturePersistence } from "../../image/doom/DoomPicturePersistence.js";
 import { DoomTextScreenPersistence } from "../../image/doom/DoomTextScreenPersistence.js";
@@ -12,6 +11,7 @@ import { DmxInstrumentBankPersistence } from "../../music/DmxInstrumentBankPersi
 import { MusPersistence } from "../../music/MusPersistence.js";
 import { DmxPcSpeakerPersistence } from "../../sound/DmxPcSpeakerPersistence.js";
 import { DmxSoundPersistence } from "../../sound/DmxSoundPersistence.js";
+import { DoomDemoPersistence } from "./DoomDemoPersistence.js";
 import { DoomMapPersistence } from "./DoomMapPersistence.js";
 import { DoomLumpKinds } from "./wad/DoomLumpKinds.js";
 import { WadArchivePersistence } from "./wad/WadArchivePersistence.js";
@@ -27,14 +27,14 @@ of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
-Markers are not read, demos are read as bytes, and a lump that its reader
+Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
 throw IOException.
 */
 export class DoomWadPersistence {
     private static readonly CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
-    private static readonly DEMO_TYPE = "demo";
+    private static readonly DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
     private static readonly PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
     private static readonly COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
     private static readonly TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
@@ -100,6 +100,8 @@ export class DoomWadPersistence {
                 return DoomWadPersistence.COLOR_MAPS_TYPE;
             case DoomLumpKinds.TEXT_SCREEN:
                 return DoomWadPersistence.TEXT_SCREEN_TYPE;
+            case DoomLumpKinds.DEMO:
+                return DoomWadPersistence.DEMO_TYPE;
             default:
                 return DoomLumpKinds.getName(kind);
         }
@@ -151,7 +153,7 @@ export class DoomWadPersistence {
                 new MusPersistence().importMus(wad, size);
                 break;
             case DoomLumpKinds.DEMO:
-                new DoomLumpBytes(wad, size, "DoomWadPersistence", DoomWadPersistence.DEMO_TYPE, "demo");
+                DoomDemoPersistence.importDemo(wad, size);
                 break;
             case DoomLumpKinds.INSTRUMENT_BANK:
                 DmxInstrumentBankPersistence.importInstrumentBank(wad, size);

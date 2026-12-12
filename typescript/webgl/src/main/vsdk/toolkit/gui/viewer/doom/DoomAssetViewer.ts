@@ -4,11 +4,14 @@ import {
     type DoomColorMap,
     DoomColorMapPersistence,
     type DoomColorMaps,
+    type DoomDemo,
+    DoomDemoPersistence,
     DoomPalettePersistence,
     DoomTextScreenPersistence,
     DoomViewerElementPath,
     FilePersistenceElement,
     GuiViewerController,
+    type GuiViewerListener,
     KeyEvent,
     type LabelImageProvider,
     type PersistenceElement,
@@ -63,9 +66,9 @@ element, its key and mouse events and its frames, while the camera walks.
 It starts with the free camera over the whole first map. The keys are those
 of `DoomMapViewer`: Tab goes to the eyes of the player and back, Page Down
 and Page Up change the map, the function keys change the configuration of
-the renderer, Home starts again. The escape key is left to the host. The
-name of the map, its place among the maps and its triangles are written over
-the top left corner.
+the renderer, Home starts again (the escape key is below). The name of the
+map, its place among the maps and its triangles, and the tic of the demo
+that plays, are written over the top left corner.
 
 Selecting a palette of PLAYPAL, or one of its colors, draws the palette over
 the map with `WebGLRGBColorPaletteRenderer`, pointing to the selected color
@@ -78,7 +81,20 @@ screen of text as the VGA shows it, with `WebGLVgaTextScreenDumpRenderer`:
 the image of its `VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
 (`etc/fonts/ibmVga8x16.f16`, fetched from `VGA_FONT_URL` the first time),
 scaled by the largest whole factor that fits in the view and with the
-nearest pixel. Any other selection removes them.
+nearest pixel. Selecting a demo (a lump of type `DoomDemo`, or its array of
+commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
+eyes of the player, which walks with the commands of the demo (Tab goes to
+the free camera over the map, where the yellow arrow walks with the player
+while the camera flies with the keys and the mouse, and back); selecting one
+of its commands pauses it after the tic of that command
+(`DoomMapViewer.pauseDemoAt`), so that going from command to command moves
+the player tic by tic, forward or back; selecting the demo, its commands or
+another element of the same lump goes on from there (`resumeDemo`). Any other
+selection removes them, and stops the demo.
+
+The escape key in the viewer asks the host to select nothing, through the
+`GuiViewerListener` of `setGuiViewerListener`; without a listener it is left
+to the host.
 
 The WAD is read from the primary `PersistenceElement` of the load context,
 which the viewer does not close.
@@ -111,6 +127,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     private textScreen: VgaTextScreenDump | null = null;
     private vgaFont: VgaFont | null = null;
     private vgaFontRequest: Promise<void> | null = null;
+    private readonly demos = new Map<string, DoomDemo | null>();
+    private listener: GuiViewerListener | null = null;
     private readonly labelImageProvider: LabelImageProvider = {
         createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
             WebSystem.calculateLabelImage(text, color, fontSize),
@@ -194,6 +212,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.palettes.clear();
         this.colorMaps.clear();
         this.textScreens.clear();
+        this.demos.clear();
         context.reportStatus(null);
         this.applyRequest();
         this.updateTitle();
@@ -209,6 +228,10 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     public override unselectAllElements(): void {
         this.request = null;
         this.applyRequest();
+    }
+
+    public override setGuiViewerListener(listener: GuiViewerListener | null): void {
+        this.listener = listener;
     }
 
     /**
@@ -240,6 +263,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.colorMapHud = null;
         this.textScreens.clear();
         this.textScreen = null;
+        this.demos.clear();
+        this.listener = null;
         if (this.gl !== null && !this.gl.isContextLost()) {
             this.textScreenRenderer.disposeGlResources(this.gl);
         }
@@ -294,7 +319,59 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (this.textScreen !== null) {
             this.loadVgaFont();
         }
+        this.applyDemo(request);
+        this.updateTitle();
         this.draw();
+    }
+
+    /**
+    Plays the demo that a selection names (the lump or its commands), going
+    on from where it is when it is the demo shown; a command pauses it after
+    the tic of the command. Another element of the lump of the demo shown
+    goes on with it, and any other selection stops it
+    */
+    private applyDemo(request: DoomViewerRequest | null): void {
+        const viewer = this.viewer!;
+        const selection = request === null ? null : DoomViewerElementPath.demoOf(request.elementName, request.type);
+        if (selection === null) {
+            const lump = request === null ? null : DoomViewerElementPath.lumpOf(request.elementName);
+            if (lump !== null && lump === viewer.getDemoName()) {
+                viewer.resumeDemo();
+            } else {
+                viewer.stopDemo();
+            }
+            return;
+        }
+        const lump = selection.getLump();
+        try {
+            const demo = this.demoOf(lump);
+            if (demo === null) {
+                viewer.stopDemo();
+                return;
+            }
+            const command = selection.getCommand();
+            if (command >= 0) {
+                viewer.pauseDemoAt(lump, demo, Math.trunc(command / demo.getPlayerCount()) + 1);
+            } else if (lump === viewer.getDemoName()) {
+                viewer.resumeDemo();
+            } else {
+                viewer.playDemo(lump, demo, 0);
+            }
+        } catch (error) {
+            viewer.stopDemo();
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The demo could not be played"));
+        }
+    }
+
+    /** The demo of a lump, read once; null when the WAD has no such lump or it is not a demo of Doom. */
+    private demoOf(lumpName: string): DoomDemo | null {
+        if (this.demos.has(lumpName)) {
+            return this.demos.get(lumpName)!;
+        }
+        const size = this.seekLump(lumpName);
+        const demo = size < 0 ? null : DoomDemoPersistence.importDemo(this.wad!, size);
+        this.demos.set(lumpName, demo);
+        return demo;
     }
 
     /** The screen of text that a selection names; null for none. */
@@ -434,7 +511,14 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
 
     private onKeyDown(event: KeyboardEvent): void {
         const keyEvent = WebSystem.toVitralKeyEvent(event);
-        if (keyEvent.keycode === KeyEvent.KEY_ESC || this.viewer === null || event.ctrlKey || event.metaKey) {
+        if (keyEvent.keycode === KeyEvent.KEY_ESC) {
+            if (this.listener !== null) {
+                event.preventDefault();
+                this.listener.unselectAllElementsRequested();
+            }
+            return;
+        }
+        if (this.viewer === null || event.ctrlKey || event.metaKey) {
             return;
         }
         event.preventDefault();
@@ -542,6 +626,9 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             viewer.tick(performance.now() / 1000.0);
         }
         await viewer.display(gl);
+        if (viewer.getDemoName() !== null) {
+            this.updateTitle();
+        }
         const hud = this.paletteHud;
         if (hud !== null) {
             await this.paletteRenderer.draw(gl, hud.palette, hud.name, hud.color, 0, 0, width, height);

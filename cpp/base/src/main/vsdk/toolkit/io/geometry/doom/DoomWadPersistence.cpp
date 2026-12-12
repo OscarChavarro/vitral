@@ -2,6 +2,7 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomSector.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomWadPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/DoomLumpKinds.h"
@@ -9,7 +10,6 @@
 #include "vsdk/toolkit/io/geometry/doom/wad/WadHeader.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadLump.h"
 #include "vsdk/toolkit/io/image/doom/DoomColorMapPersistence.h"
-#include "vsdk/toolkit/io/image/doom/DoomLumpBytes.h"
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
@@ -32,6 +32,7 @@ constexpr const char *DoomWadPersistence::CONTENTS_TYPE;
 constexpr const char *DoomWadPersistence::DEMO_TYPE;
 constexpr const char *DoomWadPersistence::PALETTES_TYPE;
 constexpr const char *DoomWadPersistence::COLOR_MAPS_TYPE;
+constexpr const char *DoomWadPersistence::TEXT_SCREEN_TYPE;
 
 void DoomWadPersistence::seek(PersistenceElement &wad, int position)
 {
@@ -101,6 +102,10 @@ java::String DoomWadPersistence::labelType(int kind)
         return PALETTES_TYPE;
     case DoomLumpKinds::COLOR_MAPS:
         return COLOR_MAPS_TYPE;
+    case DoomLumpKinds::TEXT_SCREEN:
+        return TEXT_SCREEN_TYPE;
+    case DoomLumpKinds::DEMO:
+        return DEMO_TYPE;
     default:
         return DoomLumpKinds::getName(kind);
     }
@@ -156,7 +161,7 @@ void DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory 
         break;
     }
     case DoomLumpKinds::DEMO:
-        DoomLumpBytes(wad, size, "DoomWadPersistence", DEMO_TYPE, "demo");
+        delete DoomDemoPersistence::importDemo(wad, size);
         break;
     case DoomLumpKinds::INSTRUMENT_BANK:
         delete DmxInstrumentBankPersistence::importInstrumentBank(wad, size);

@@ -13,9 +13,11 @@ DoomExampleOptions::DoomExampleOptions():
         "map (Strife: SKYMNT02).", nullptr),
     select("select", "PATH", "Apply one selectElement command at start (an element path of the WAD, such as "
         "wad.contents.PLAYPAL.palette[3].color[12]).", nullptr),
-    selectType("select-type", "TYPE", "Type of the element of --select (RGBColorPalette[] for a lump of palettes).",
-        ""),
+    selectType("select-type", "TYPE", "Type of the element of --select (RGBColorPalette[] for a lump of palettes, "
+        "DoomColorMaps for COLORMAP, DoomTextScreen for ENDOOM, DoomDemo for a demo).", ""),
     commands("commands", "FILE", "Poll FILE for GuiViewerCommand lines.", nullptr),
+    requests("requests", "FILE", "Append GuiViewerRequest lines to FILE: Escape asks the host to select nothing "
+        "instead of ending the program.", nullptr),
     wadFile(DEFAULT_WAD_FILE)
 {
     addOption(map);
@@ -24,6 +26,7 @@ DoomExampleOptions::DoomExampleOptions():
     addOption(select);
     addOption(selectType);
     addOption(commands);
+    addOption(requests);
 }
 
 void
@@ -76,4 +79,9 @@ DoomExampleOptions::getSelectType() const {
 const java::String &
 DoomExampleOptions::getCommandsFile() const {
     return commands.getValue();
+}
+
+const java::String &
+DoomExampleOptions::getRequestsFile() const {
+    return requests.getValue();
 }

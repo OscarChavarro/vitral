@@ -12,7 +12,6 @@ import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.io.geometry.doom.wad.WadHeader;
 import vsdk.toolkit.io.geometry.doom.wad.WadLump;
 import vsdk.toolkit.io.image.doom.DoomColorMapPersistence;
-import vsdk.toolkit.io.image.doom.DoomLumpBytes;
 import vsdk.toolkit.io.image.doom.DoomPalettePersistence;
 import vsdk.toolkit.io.image.doom.DoomPicturePersistence;
 import vsdk.toolkit.io.image.doom.DoomTextScreenPersistence;
@@ -33,7 +32,7 @@ of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
-Markers are not read, demos are read as bytes, and a lump that its reader
+Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
 throw IOException.
@@ -41,7 +40,7 @@ throw IOException.
 public final class DoomWadPersistence
 {
     private static final String CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
-    private static final String DEMO_TYPE = "demo";
+    private static final String DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
     private static final String PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
     private static final String COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
     private static final String TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
@@ -106,6 +105,8 @@ public final class DoomWadPersistence
                 return COLOR_MAPS_TYPE;
             case DoomLumpKinds.TEXT_SCREEN:
                 return TEXT_SCREEN_TYPE;
+            case DoomLumpKinds.DEMO:
+                return DEMO_TYPE;
             default:
                 return DoomLumpKinds.getName(kind);
         }
@@ -153,7 +154,7 @@ public final class DoomWadPersistence
                 new MusPersistence().importMus(wad, size);
                 break;
             case DoomLumpKinds.DEMO:
-                new DoomLumpBytes(wad, size, "DoomWadPersistence", DEMO_TYPE, "demo");
+                DoomDemoPersistence.importDemo(wad, size);
                 break;
             case DoomLumpKinds.INSTRUMENT_BANK:
                 DmxInstrumentBankPersistence.importInstrumentBank(wad, size);

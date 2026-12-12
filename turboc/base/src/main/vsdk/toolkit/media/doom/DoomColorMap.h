@@ -3,6 +3,8 @@
 
 #include "java/util/ArrayList.txx"
 
+class RGBColorPalette;
+
 /**
 One light map of the Doom engine: the index of the palette that each of the 256 indexes of the palette becomes
 under one level of light, or tinted (one of the maps of the COLORMAP lump).
@@ -22,6 +24,7 @@ class DoomColorMap
     */
     explicit DoomColorMap(const ArrayList<unsigned char> &inIndexes);
     long getIndex(long color) const;
+    void remap(const RGBColorPalette &palette, RGBColorPalette *outRemapped) const;
 };
 
 inline DoomColorMap::DoomColorMap()

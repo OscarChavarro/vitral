@@ -263,14 +263,23 @@ libraries, as `Md2AssetViewer` already does in `@vitral/webgl`:
 
 ## 6. Stage 5: messages from the viewer to the host
 
-Selections are only host to viewer today. Stage 5 adds the other direction,
-so a click in the viewer selects the element in the tree of the host:
+Stage 5 adds the other direction, so that what the user does in the viewer
+reaches the views of the host. Started (Doom viewer, the four ports):
 
-- `GuiViewerListener` (`elementSelected(elementName, type)`,
-  `selectionCleared()`), registered on the viewer.
-- The same NDJSON lines in the other direction
-  (`{"event":"elementSelected",...}`), on the socket of `--connect` or in a
-  second file.
+- `GuiViewerListener` (base), registered on the viewer with
+  `GuiViewerController.setGuiViewerListener`. Its first request is
+  `unselectAllElementsRequested()` (the escape key); the host clears its
+  selection and answers with `unselectAllElements` as usual.
+- `GuiViewerRequest` (Java, C++, Turbo C++): the same NDJSON lines in the
+  other direction, `{"request":"unselectAllElementsRequested"}`, with
+  `toJson`, `fromJson` and `applyTo(listener)`; `GuiViewerRequestFileWriter`
+  appends them to the file of `--requests` (the socket of `--connect` can
+  carry them later in Java and C++).
+
+Next:
+
+- `elementSelected(elementName, type)` when the user picks an element in the
+  viewer.
 - Picking in the viewer (triangle under the mouse: the selection renderer can
   draw ids in an offscreen pass) turns into an element path.
 

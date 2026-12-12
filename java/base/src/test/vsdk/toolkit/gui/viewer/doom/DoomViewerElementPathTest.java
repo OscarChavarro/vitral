@@ -106,4 +106,42 @@ class DoomViewerElementPathTest
         assertThat(DoomViewerElementPath.textScreenOf("map.contents.ENDOOM", "DoomTextScreen")).isNull();
         assertThat(DoomViewerElementPath.colorMapOf(lump, "DoomTextScreen")).isNull();
     }
+
+    @Test
+    void given_demoAndItsCommands_when_parsed_then_theDemoFromTheCommand()
+    {
+        // Arrange
+        String lump = "wad.contents.DEMO1";
+        String field = "wad.contents.DEMO1.commands.command[42].forwardMove";
+
+        // Action
+        DoomViewerDemoSelection whole = DoomViewerElementPath.demoOf(lump, "DoomDemo");
+        DoomViewerDemoSelection command = DoomViewerElementPath.demoOf(field, "int8");
+
+        // Assert
+        assertThat(whole.getLump()).isEqualTo("DEMO1");
+        assertThat(whole.getCommand()).isEqualTo(-1);
+        assertThat(command.getLump()).isEqualTo("DEMO1");
+        assertThat(command.getCommand()).isEqualTo(42);
+        assertThat(DoomViewerElementPath.demoOf(lump, "bytes")).isNull();
+        assertThat(DoomViewerElementPath.demoOf("wad.contents.DEMO1.skill", "uint8")).isNull();
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.DEMO1.skill")).isEqualTo("DEMO1");
+        assertThat(DoomViewerElementPath.lumpOf("wad.header")).isNull();
+    }
+
+    @Test
+    void given_commandsArray_when_parsed_then_theDemoPlaying()
+    {
+        // Arrange
+        String commands = "wad.contents.DEMO1.commands";
+
+        // Action
+        DoomViewerDemoSelection selection = DoomViewerElementPath.demoOf(commands, "DoomTicCommand[]");
+
+        // Assert
+        assertThat(selection.getLump()).isEqualTo("DEMO1");
+        assertThat(selection.getCommand()).isEqualTo(-1);
+        assertThat(DoomViewerElementPath.demoOf(commands, "bytes")).isNull();
+        assertThat(DoomViewerElementPath.demoOf("wad.contents.DEMO1.endMarker", "DoomTicCommand[]")).isNull();
+    }
 }

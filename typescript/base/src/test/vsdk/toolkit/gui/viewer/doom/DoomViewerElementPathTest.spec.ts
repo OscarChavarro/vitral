@@ -96,4 +96,38 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.textScreenOf("map.contents.ENDOOM", "DoomTextScreen")).toBeNull();
         expect(DoomViewerElementPath.colorMapOf(lump, "DoomTextScreen")).toBeNull();
     });
+
+    it("given_demoAndItsCommands_when_parsed_then_theDemoFromTheCommand", () => {
+        // Arrange
+        const lump = "wad.contents.DEMO1";
+        const field = "wad.contents.DEMO1.commands.command[42].forwardMove";
+
+        // Action
+        const whole = DoomViewerElementPath.demoOf(lump, "DoomDemo")!;
+        const command = DoomViewerElementPath.demoOf(field, "int8")!;
+
+        // Assert
+        expect(whole.getLump()).toBe("DEMO1");
+        expect(whole.getCommand()).toBe(-1);
+        expect(command.getLump()).toBe("DEMO1");
+        expect(command.getCommand()).toBe(42);
+        expect(DoomViewerElementPath.demoOf(lump, "bytes")).toBeNull();
+        expect(DoomViewerElementPath.demoOf("wad.contents.DEMO1.skill", "uint8")).toBeNull();
+        expect(DoomViewerElementPath.lumpOf("wad.contents.DEMO1.skill")).toBe("DEMO1");
+        expect(DoomViewerElementPath.lumpOf("wad.header")).toBeNull();
+    });
+
+    it("given_commandsArray_when_parsed_then_theDemoPlaying", () => {
+        // Arrange
+        const commands = "wad.contents.DEMO1.commands";
+
+        // Action
+        const selection = DoomViewerElementPath.demoOf(commands, "DoomTicCommand[]")!;
+
+        // Assert
+        expect(selection.getLump()).toBe("DEMO1");
+        expect(selection.getCommand()).toBe(-1);
+        expect(DoomViewerElementPath.demoOf(commands, "bytes")).toBeNull();
+        expect(DoomViewerElementPath.demoOf("wad.contents.DEMO1.endMarker", "DoomTicCommand[]")).toBeNull();
+    });
 });

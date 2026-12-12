@@ -31,9 +31,15 @@ int CameraControllerWalker::clampMove(int move)
 CameraControllerWalker::CameraControllerWalker(Camera *inCamera, SceneWalker *inWalker)
     : camera(inCamera), walker(inWalker), flying(inCamera), forward(false), backward(false), turnLeft(false),
       turnRight(false), strafeLeft(false), strafeRight(false), running(false), strafing(false), alwaysRunning(false),
-      turnHeld(0), mouseTurn(0), mouseMove(0), lastMouseX(0), lastMouseY(0), started(false), startTime(0.0), ticsDone(0)
+      turnHeld(0), mouseTurn(0), mouseMove(0), lastMouseX(0), lastMouseY(0), started(false), startTime(0.0), ticsDone(0),
+      commandSource(nullptr)
 {
     updateCamera();
+}
+
+void CameraControllerWalker::setCommandSource(WalkCommandSource *source)
+{
+    commandSource = source;
 }
 
 bool CameraControllerWalker::isFlying() const
@@ -274,7 +280,17 @@ void CameraControllerWalker::tick(double inCurrentTime)
     // The tics stop at the one that stops the one who walks (the player leaves the map)
     for (; ticsDone < due && walker->getStatus() == SceneWalker::WALKING; ticsDone++)
     {
-        walker->tic(buildCommand());
+        if (commandSource == nullptr)
+        {
+            walker->tic(buildCommand());
+            continue;
+        }
+        const WalkCommand *command = commandSource->nextCommand();
+        if (command == nullptr)
+        {
+            break;
+        }
+        walker->tic(*command);
     }
     updateCamera();
 }

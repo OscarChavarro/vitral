@@ -2,6 +2,7 @@
 #define __VSDK_CAMERA_CONTROLLER_WALKER__
 
 #include "vsdk/toolkit/environment/scene/WalkCommand.h"
+#include "vsdk/toolkit/environment/scene/WalkCommandSource.h"
 #include "vsdk/toolkit/gui/CameraController.h"
 #include "vsdk/toolkit/gui/CameraControllerAquynza.h"
 
@@ -16,7 +17,9 @@ Keys: the arrows or W and S walk and turn, A and D, the comma and the period ste
 with Alt, Shift runs and Caps Lock runs always, as in the engine.  Dragging the mouse with a button down turns and
 walks.  Only the walk: the other keys are left to the host, as what the one who walks does to the things of its
 scene.
-tick() runs the tics that are due at the tics per second of the one who walks.  While it has no ground (NO_GROUND),
+tick() runs the tics that are due at the tics per second of the one who walks.  With a WalkCommandSource
+(setCommandSource) the commands come from it instead of the keys and the mouse, and the tics stop when it has no
+more.  While it has no ground (NO_GROUND),
 the events and the ticks go to a CameraControllerAquynza of the same camera, which flies.
 */
 class CameraControllerWalker : public CameraController
@@ -69,6 +72,7 @@ class CameraControllerWalker : public CameraController
     bool started;
     double startTime;
     long int ticsDone;
+    WalkCommandSource *commandSource;
 
     bool isFlying() const;
     bool setKey(const KeyEvent &keyEvent, bool down);
@@ -80,6 +84,12 @@ class CameraControllerWalker : public CameraController
     The controller of the camera of the one who walks, which must outlive it
     */
     CameraControllerWalker(Camera *inCamera, SceneWalker *inWalker);
+
+    /**
+    @param source where the commands of the next tics come from, or null for
+    the keys and the mouse (not owned: it must outlive its use here)
+    */
+    void setCommandSource(WalkCommandSource *source);
 
     bool processKeyPressedEvent(const KeyEvent &keyEvent) override;
     bool processKeyReleasedEvent(const KeyEvent &keyEvent) override;

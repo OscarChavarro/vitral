@@ -17,7 +17,7 @@ of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
-Markers are not read, demos are read as bytes, and a lump that its reader
+Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
 throw java::IOException.
@@ -29,9 +29,10 @@ class DoomWadPersistence
 {
   private:
     static constexpr const char *CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
-    static constexpr const char *DEMO_TYPE = "demo";
+    static constexpr const char *DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
     static constexpr const char *PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
     static constexpr const char *COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
+    static constexpr const char *TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
 
     DoomWadPersistence();
 

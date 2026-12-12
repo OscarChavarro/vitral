@@ -2,11 +2,15 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 
 /*
 C++ counterpart of Java's `DoomViewerElementPathTest`: the element paths of
-the palettes of a WAD (`doc/assetViewerContract.md`).
+the palettes of a WAD (`doc/assetViewerContract.md`). C++ port note: the
+selections are deleted after their checks, and an empty string stands for
+the null of Java.
 */
 namespace {
 
@@ -22,6 +26,24 @@ java::String parse(const char* elementName, const char* type)
         java::String::valueOf(static_cast<long>(selection->getColor()));
     delete selection;
     return text;
+}
+
+/// Whether the path names a light map (the selection, owned here, is deleted)
+bool namesAColorMap(const char* elementName, const char* type)
+{
+    DoomViewerColorMapSelection* selection = DoomViewerElementPath::colorMapOf(elementName, type);
+    const bool named = selection != nullptr;
+    delete selection;
+    return named;
+}
+
+/// Whether the path names a demo (the selection, owned here, is deleted)
+bool namesADemo(const char* elementName, const char* type)
+{
+    DoomViewerDemoSelection* selection = DoomViewerElementPath::demoOf(elementName, type);
+    const bool named = selection != nullptr;
+    delete selection;
+    return named;
 }
 
 }
@@ -72,4 +94,87 @@ TEST(DoomViewerElementPathTest, given_otherPaths_when_parsed_then_nothing)
     for ( const char* path : paths ) {
         EXPECT_STREQ(parse(path, "RGBColorPalette").c_str(), "null") << path;
     }
+}
+
+TEST(DoomViewerElementPathTest, given_lumpOfLightMapsAndMap_when_parsed_then_theirMaps)
+{
+    // 1. Arrange
+    const char* lump = "wad.contents.COLORMAP";
+    const char* map = "wad.contents.COLORMAP.colorMap[32]";
+
+    // Action
+    DoomViewerColorMapSelection* first = DoomViewerElementPath::colorMapOf(lump, "DoomColorMaps");
+    DoomViewerColorMapSelection* selected = DoomViewerElementPath::colorMapOf(map, "DoomColorMap");
+
+    // Assert
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(selected, nullptr);
+    EXPECT_STREQ(first->getLump().c_str(), "COLORMAP");
+    EXPECT_EQ(first->getMap(), 0);
+    EXPECT_EQ(selected->getMap(), 32);
+    EXPECT_STREQ(selected->getMapName().c_str(), "colorMap[32]");
+    delete first;
+    delete selected;
+    EXPECT_FALSE(namesAColorMap(lump, "RGBColorPalette[]"));
+    EXPECT_FALSE(namesAColorMap("wad.contents.PLAYPAL.palette[0]", "RGBColorPalette"));
+    EXPECT_FALSE(namesAColorMap("wad.contents.COLORMAP.colorMap[x]", "DoomColorMap"));
+    EXPECT_STREQ(parse(map, "DoomColorMap").c_str(), "null");
+}
+
+TEST(DoomViewerElementPathTest, given_lumpOfTextScreen_when_parsed_then_itsLump)
+{
+    // Arrange
+    const char* lump = "wad.contents.ENDOOM";
+
+    // Action
+    java::String screen = DoomViewerElementPath::textScreenOf(lump, "DoomTextScreen");
+
+    // Assert
+    EXPECT_STREQ(screen.c_str(), "ENDOOM");
+    EXPECT_TRUE(DoomViewerElementPath::textScreenOf(lump, "textScreen").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textScreenOf("wad.contents.ENDOOM.cell[0]", "DoomTextScreen").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textScreenOf("map.contents.ENDOOM", "DoomTextScreen").isEmpty());
+    EXPECT_FALSE(namesAColorMap(lump, "DoomTextScreen"));
+}
+
+TEST(DoomViewerElementPathTest, given_demoAndItsCommands_when_parsed_then_theDemoFromTheCommand)
+{
+    // Arrange
+    const char* lump = "wad.contents.DEMO1";
+    const char* field = "wad.contents.DEMO1.commands.command[42].forwardMove";
+
+    // Action
+    DoomViewerDemoSelection* whole = DoomViewerElementPath::demoOf(lump, "DoomDemo");
+    DoomViewerDemoSelection* command = DoomViewerElementPath::demoOf(field, "int8");
+
+    // Assert
+    ASSERT_NE(whole, nullptr);
+    ASSERT_NE(command, nullptr);
+    EXPECT_STREQ(whole->getLump().c_str(), "DEMO1");
+    EXPECT_EQ(whole->getCommand(), -1);
+    EXPECT_STREQ(command->getLump().c_str(), "DEMO1");
+    EXPECT_EQ(command->getCommand(), 42);
+    delete whole;
+    delete command;
+    EXPECT_FALSE(namesADemo(lump, "bytes"));
+    EXPECT_FALSE(namesADemo("wad.contents.DEMO1.skill", "uint8"));
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.DEMO1.skill").c_str(), "DEMO1");
+    EXPECT_TRUE(DoomViewerElementPath::lumpOf("wad.header").isEmpty());
+}
+
+TEST(DoomViewerElementPathTest, given_commandsArray_when_parsed_then_theDemoPlaying)
+{
+    // Arrange
+    const char* commands = "wad.contents.DEMO1.commands";
+
+    // Action
+    DoomViewerDemoSelection* selection = DoomViewerElementPath::demoOf(commands, "DoomTicCommand[]");
+
+    // Assert
+    ASSERT_NE(selection, nullptr);
+    EXPECT_STREQ(selection->getLump().c_str(), "DEMO1");
+    EXPECT_EQ(selection->getCommand(), -1);
+    delete selection;
+    EXPECT_FALSE(namesADemo(commands, "bytes"));
+    EXPECT_FALSE(namesADemo("wad.contents.DEMO1.endMarker", "DoomTicCommand[]"));
 }

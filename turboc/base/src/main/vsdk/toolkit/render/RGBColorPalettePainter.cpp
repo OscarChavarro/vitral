@@ -19,7 +19,6 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
                                    const InputGizmo2DPainter::TextMeasurer& measurer)
 {
     int count;
-    int i;
     double barHeight;
     int barWidth;
     double top;
@@ -37,28 +36,13 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
     }
     const ColorRgb white(1.0, 1.0, 1.0);
     const ColorRgb black(0.0, 0.0, 0.0);
-    barHeight = viewportHeight * HEIGHT_FRACTION;
-    barWidth = (int)Math::max((long)MINIMUM_BAR_WIDTH,
-        Math::round(viewportHeight * BAR_WIDTH_FRACTION));
+    barHeight = getBarHeight(viewportHeight);
+    barWidth = getBarWidth(viewportHeight);
     top = (viewportHeight - barHeight) / 2.0;
     left = viewportWidth - RIGHT_MARGIN - barWidth;
     band = barHeight / count;
 
-    for ( i = 0; i < count; i++ ) {
-        const long y0 = Math::round(top + i * band);
-        const long y1 = Math::round(top + (i + 1) * band);
-        const ColorRgb* color = palette->getColorAt(i);
-        double height = 1.0;
-        if ( y1 - y0 > 1 ) {
-            height = (double)(y1 - y0);
-        }
-        if ( color == NULL ) {
-            color = &black;
-        }
-        out->addOverlayRectangle(left, (double)y0, barWidth, height, *color);
-    }
-    addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
-        barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
+    paintBar(out, palette, left, top, barWidth, barHeight);
     selected = selectedColor >= 0 && selectedColor < count;
     y = top + (selectedColor + 0.5) * band;
     if ( selected ) {
@@ -75,6 +59,52 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
             right - measurer.getTextWidth(code, FONT_SIZE) / 2.0, y, code,
             white, FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
     }
+}
+
+double RGBColorPalettePainter::getBarHeight(int viewportHeight)
+{
+    return viewportHeight * HEIGHT_FRACTION;
+}
+
+int RGBColorPalettePainter::getBarWidth(int viewportHeight)
+{
+    return (int)Math::max((long)MINIMUM_BAR_WIDTH,
+        Math::round(viewportHeight * BAR_WIDTH_FRACTION));
+}
+
+void RGBColorPalettePainter::paintBar(Gizmo2DDrawList* out,
+                                      const RGBColorPalette* palette,
+                                      int left, double top, int barWidth,
+                                      double barHeight)
+{
+    int count;
+    int i;
+    double band;
+
+    if ( out == NULL || palette == NULL ) {
+        return;
+    }
+    count = palette->size();
+    if ( count <= 0 ) {
+        return;
+    }
+    const ColorRgb black(0.0, 0.0, 0.0);
+    band = barHeight / count;
+    for ( i = 0; i < count; i++ ) {
+        const long y0 = Math::round(top + i * band);
+        const long y1 = Math::round(top + (i + 1) * band);
+        const ColorRgb* color = palette->getColorAt(i);
+        double height = 1.0;
+        if ( y1 - y0 > 1 ) {
+            height = (double)(y1 - y0);
+        }
+        if ( color == NULL ) {
+            color = &black;
+        }
+        out->addOverlayRectangle(left, (double)y0, barWidth, height, *color);
+    }
+    addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
+        barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
 }
 
 String RGBColorPalettePainter::colorCode(const ColorRgb& color)
