@@ -14,6 +14,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
 import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
+import vsdk.toolkit.environment.geometry.doom.DoomMapThingType;
 import vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
 import vsdk.toolkit.io.FilePersistenceElement;
@@ -396,7 +397,7 @@ class DoomMapPersistenceTest
         expectEq(lump.getSize() / DoomMapPersistence.THING_SIZE, things.size());
         int starts = 0;
         for ( int i = 0; i < things.size(); i++ ) {
-            if ( things.get(i).getType() == DoomMapThing.PLAYER_1_START ) {
+            if ( things.get(i).getThingType() == DoomMapThingType.PLAYER_1_START ) {
                 starts++;
                 expectEq(1056, things.get(i).getPosition().x());
                 expectEq(-3616, things.get(i).getPosition().y());

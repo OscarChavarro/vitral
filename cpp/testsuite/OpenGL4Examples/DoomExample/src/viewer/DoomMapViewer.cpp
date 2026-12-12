@@ -24,7 +24,7 @@ DoomMapViewer::DoomMapViewer(const java::String &wadPath,
     : wadName(java::File(wadPath).getName()), wad(nullptr), directory(),
       maps(), skyFlat(inSkyFlat), skyTexture(inSkyTexture), current(0),
       mode(GAME_MODE), camera(), controller(&camera), walker(nullptr), gameController(nullptr), quality(),
-      qualityController(&quality), scene(nullptr), arrow(), drawn(false), demo(nullptr)
+      qualityController(&quality), scene(nullptr), things(), drawn(false), demo(nullptr)
 {
     wad = FilePersistenceElement::open(wadPath.c_str(),
         FilePersistenceElement::OPEN_READ);
@@ -203,6 +203,26 @@ bool DoomMapViewer::showMapNamed(const java::String& mapName)
     return true;
 }
 
+bool DoomMapViewer::selectThings(const java::String& mapName, int thing)
+{
+    if ( indexOfMap(mapName) != current ) {
+        things.unselectAllThings();
+        return false;
+    }
+    if ( thing < 0 ) {
+        things.selectAllThings();
+    }
+    else {
+        things.selectThing(thing);
+    }
+    return true;
+}
+
+void DoomMapViewer::unselectAllThings()
+{
+    things.unselectAllThings();
+}
+
 java::String DoomMapViewer::getDemoName() const
 {
     return demo == nullptr ? java::String() : demo->name;
@@ -275,6 +295,7 @@ void DoomMapViewer::show(int index)
     delete scene;
     scene = next;
     current = index;
+    things.setMap(next->getMap(), next->getThings());
     startThePlayer();
     if ( mode == GAME_MODE ) {
         lookAsThePlayer();
@@ -394,9 +415,8 @@ void DoomMapViewer::display()
     glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     scene->draw(&camera, &quality);
-    if ( mode == FREE_MODE ) {
-        arrow.draw(&camera, walker->getMotion());
-    }
+    const bool free = mode == FREE_MODE;
+    things.draw(&camera, free ? &walker->getMotion() : nullptr, free);
     drawn = true;
 }
 
@@ -410,7 +430,7 @@ void DoomMapViewer::dispose()
 {
     if ( drawn ) {
         scene->dispose();
-        arrow.dispose();
+        things.dispose();
         drawn = false;
     }
 }

@@ -44,6 +44,7 @@ import vsdk.toolkit.gui.viewer.doom.DoomViewerColorMapSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPaletteSelection;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerThingSelection;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.geometry.doom.DoomDemoPersistence;
@@ -106,8 +107,12 @@ commands) is played by `DoomMapViewer.playDemo`, with its tic in the title of
 the window; one of its commands pauses it after the tic of that command
 (`DoomMapViewer.pauseDemoAt`), so that going from command to command moves
 the player tic by tic, forward or back; the demo, its commands or another
-element of the same lump go on from there (`resumeDemo`). Any other
-selection removes them, and stops the demo. The palettes, light maps, screens of text and demos are read once
+element of the same lump go on from there (`resumeDemo`). The things of a
+map (its array `things`, of type `DoomMapThing[]`) are shown in its scene,
+and one of them (`thing[k]` or one of its fields) alone
+(`DoomMapViewer.selectThings`): blocks of the shape and the color of their
+category, standing on the floor and facing their angle, in both modes of the
+camera. Any other selection removes them, and stops the demo. The palettes, light maps, screens of text and demos are read once
 for each lump. The commands go through `getCommandQueue()` and are applied
 once per frame, in `display`, where the OpenGL context is current.
 
@@ -279,6 +284,7 @@ public class DoomExample implements
         applyTextScreen();
         applyDemo(gl);
         applyMap(gl);
+        applyThings();
         updateTitle();
     }
 
@@ -470,6 +476,22 @@ public class DoomExample implements
         catch ( IOException e ) {
             reportError("The map could not be read: " + e.getMessage());
         }
+    }
+
+    /**
+    Shows in the scene the things of a map that the selection names (the
+    array of things of the map, or one of them), when it is the map shown;
+    any other selection removes them
+    */
+    private void applyThings()
+    {
+        DoomViewerThingSelection selection = request == null ? null :
+            DoomViewerElementPath.thingOf(request.elementName(), request.type());
+        if ( selection == null ) {
+            viewer.unselectAllThings();
+            return;
+        }
+        viewer.selectThings(selection.getLump(), selection.getThing());
     }
 
     /**

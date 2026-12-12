@@ -6,15 +6,11 @@ import vsdk.toolkit.common.linealAlgebra.Vector2Di;
 A thing of a map of the Doom engine (a record of the THINGS lump): where it
 starts, the angle it faces (degrees counterclockwise from +x, multiple of
 45), its type (DoomEdNum) and its flags (the skills and the game modes it
-appears in)
+appears in). The type is kept as it was read, so that a type no game knows is written back as it was;
+getThingType names it (DoomMapThingType)
 */
 public class DoomMapThing
 {
-    // The type of the start of the first player
-    public static final int PLAYER_1_START = 1;
-    // Where the teleports of the sector of the thing take the player
-    public static final int TELEPORT_DESTINATION = 14;
-
     private final Vector2Di position;
     private final int angle;
     private final int type;
@@ -46,6 +42,14 @@ public class DoomMapThing
     public int getType()
     {
         return type;
+    }
+
+    /**
+    The type of the thing among the types of DOOM and DOOM II, or DoomMapThingType.UNKNOWN
+    */
+    public DoomMapThingType getThingType()
+    {
+        return DoomMapThingType.of(type);
     }
 
     public int getFlags()

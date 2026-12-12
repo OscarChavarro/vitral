@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 
 /**
 The element paths a viewer of the WAD files of the Doom engine understands
@@ -23,10 +24,13 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
 | `wad.contents.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
+| `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
+| `wad.contents.<map>.things.thing[k]` | the thing k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, and one deeper than
-a command of a demo selects the command; any other path selects nothing.
+a command of a demo selects the command, and one deeper than a thing (its
+fields) selects the thing; any other path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 
@@ -48,6 +52,8 @@ private:
     static constexpr const char* DEMO_TYPE = "DoomDemo";
     static constexpr const char* COMMANDS = "commands";
     static constexpr const char* COMMANDS_TYPE = "DoomTicCommand[]";
+    static constexpr const char* THINGS = "things";
+    static constexpr const char* THINGS_TYPE = "DoomMapThing[]";
     static constexpr int MAXIMUM_DIGITS = 9;
 
 public:
@@ -86,6 +92,15 @@ public:
     */
     static DoomViewerDemoSelection* demoOf(const java::String& elementName,
                                            const java::String& type);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the things of a map the path names, owned by the caller, or
+    nullptr when it names no thing
+    */
+    static DoomViewerThingSelection* thingOf(const java::String& elementName,
+                                             const java::String& type);
 
     /**
     @param elementName an element path

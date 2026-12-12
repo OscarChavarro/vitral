@@ -683,6 +683,8 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspNode.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingCategory.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp \
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp \
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp \
@@ -734,6 +736,7 @@ SOURCES = \
     src/main/vsdk/toolkit/physics/doom/DoomSceneWalker.cpp \
     src/main/vsdk/toolkit/physics/doom/DoomTicCommand.cpp \
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp
 
 ifdef WITH_FREETYPE

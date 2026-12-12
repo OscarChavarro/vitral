@@ -1,6 +1,7 @@
 import type { ArrayList } from "../../../../java/util/ArrayList.js";
 import type { DoomMap } from "../../environment/geometry/doom/DoomMap.js";
-import { DoomMapThing } from "../../environment/geometry/doom/DoomMapThing.js";
+import type { DoomMapThing } from "../../environment/geometry/doom/DoomMapThing.js";
+import { DoomMapThingType } from "../../environment/geometry/doom/DoomMapThingType.js";
 import type { WalkCommand } from "../../environment/scene/WalkCommand.js";
 import { FixedPoint } from "../../numericalAnalysis/fixedPointArithmetic/FixedPoint.js";
 import { FixedPointDefs } from "../../numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
@@ -80,7 +81,7 @@ export class DoomPlayerMotion {
         angle: number[],
     ): void {
         for (let i = 0; i < things.size(); i++) {
-            if (things.get(i).getType() === DoomMapThing.PLAYER_1_START) {
+            if (things.get(i).getThingType() === DoomMapThingType.PLAYER_1_START) {
                 x[0] = things.get(i).getPosition().x();
                 y[0] = things.get(i).getPosition().y();
                 angle[0] = things.get(i).getAngle();

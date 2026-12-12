@@ -11,6 +11,8 @@ const char* const DoomViewerElementPath::TEXT_SCREEN_TYPE = "DoomTextScreen";
 const char* const DoomViewerElementPath::DEMO_TYPE = "DoomDemo";
 const char* const DoomViewerElementPath::COMMANDS = "commands";
 const char* const DoomViewerElementPath::COMMANDS_TYPE = "DoomTicCommand[]";
+const char* const DoomViewerElementPath::THINGS = "things";
+const char* const DoomViewerElementPath::THINGS_TYPE = "DoomMapThing[]";
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const String& elementName, const String& type)
@@ -112,6 +114,31 @@ DoomViewerDemoSelection* DoomViewerElementPath::demoOf(
         return NULL;
     }
     return new DoomViewerDemoSelection(lump, command);
+}
+
+DoomViewerThingSelection* DoomViewerElementPath::thingOf(
+    const String& elementName, const String& type)
+{
+    ArrayList<String> segments;
+    long thing;
+
+    split(elementName, &segments);
+    if ( segments.size() < 4 || !isInsideALump(segments) ||
+         !segments.get(3).equals(THINGS) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        if ( !type.equals(THINGS_TYPE) ) {
+            return NULL;
+        }
+        return new DoomViewerThingSelection(lump, -1);
+    }
+    thing = indexOf(segments.get(4), "thing");
+    if ( thing < 0 ) {
+        return NULL;
+    }
+    return new DoomViewerThingSelection(lump, thing);
 }
 
 String DoomViewerElementPath::lumpOf(const String& elementName)

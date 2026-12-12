@@ -144,4 +144,26 @@ class DoomViewerElementPathTest
         assertThat(DoomViewerElementPath.demoOf(commands, "bytes")).isNull();
         assertThat(DoomViewerElementPath.demoOf("wad.contents.DEMO1.endMarker", "DoomTicCommand[]")).isNull();
     }
+
+    @Test
+    void given_thingsOfAMap_when_parsed_then_allTheThingsOrOne()
+    {
+        // Arrange
+        String things = "wad.contents.E1M1.things";
+        String field = "wad.contents.E1M1.things.thing[7].angle";
+
+        // Action
+        DoomViewerThingSelection all = DoomViewerElementPath.thingOf(things, "DoomMapThing[]");
+        DoomViewerThingSelection one = DoomViewerElementPath.thingOf(field, "int16");
+
+        // Assert
+        assertThat(all.getLump()).isEqualTo("E1M1");
+        assertThat(all.getThing()).isEqualTo(-1);
+        assertThat(one.getLump()).isEqualTo("E1M1");
+        assertThat(one.getThing()).isEqualTo(7);
+        assertThat(DoomViewerElementPath.thingOf(things, "DoomMap")).isNull();
+        assertThat(DoomViewerElementPath.thingOf("wad.contents.E1M1", "DoomMapThing[]")).isNull();
+        assertThat(DoomViewerElementPath.thingOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).isNull();
+        assertThat(DoomViewerElementPath.lumpOf(field)).isEqualTo("E1M1");
+    }
 }

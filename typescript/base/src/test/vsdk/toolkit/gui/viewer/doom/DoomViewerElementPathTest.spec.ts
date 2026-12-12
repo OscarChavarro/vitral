@@ -130,4 +130,24 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.demoOf(commands, "bytes")).toBeNull();
         expect(DoomViewerElementPath.demoOf("wad.contents.DEMO1.endMarker", "DoomTicCommand[]")).toBeNull();
     });
+
+    it("given_thingsOfAMap_when_parsed_then_allTheThingsOrOne", () => {
+        // Arrange
+        const things = "wad.contents.E1M1.things";
+        const field = "wad.contents.E1M1.things.thing[7].angle";
+
+        // Action
+        const all = DoomViewerElementPath.thingOf(things, "DoomMapThing[]")!;
+        const one = DoomViewerElementPath.thingOf(field, "int16")!;
+
+        // Assert
+        expect(all.getLump()).toBe("E1M1");
+        expect(all.getThing()).toBe(-1);
+        expect(one.getLump()).toBe("E1M1");
+        expect(one.getThing()).toBe(7);
+        expect(DoomViewerElementPath.thingOf(things, "DoomMap")).toBeNull();
+        expect(DoomViewerElementPath.thingOf("wad.contents.E1M1", "DoomMapThing[]")).toBeNull();
+        expect(DoomViewerElementPath.thingOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).toBeNull();
+        expect(DoomViewerElementPath.lumpOf(field)).toBe("E1M1");
+    });
 });

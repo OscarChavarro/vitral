@@ -38,8 +38,8 @@ add_executable(DoomExample
     src/DoomExample.cpp
     src/options/DoomExampleOptions.cpp
     src/viewer/DoomMapScene.cpp
+    src/viewer/DoomMapThingViewer.cpp
     src/viewer/DoomMapViewer.cpp
-    src/viewer/PlayerArrow.cpp
 )
 
 target_include_directories(DoomExample PRIVATE

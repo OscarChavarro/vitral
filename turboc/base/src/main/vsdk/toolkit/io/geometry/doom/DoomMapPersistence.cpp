@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 
 const char *const DoomMapPersistence::MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMap";
+const char *const DoomMapPersistence::THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
 const char *const DoomMapPersistence::THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
 const char *const DoomMapPersistence::VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
 const char *const DoomMapPersistence::SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
@@ -327,7 +328,7 @@ BOOLEAN DoomMapPersistence::importThings(PersistenceElement &in, long length, Ar
 {
     const long count = length / THING_SIZE;
     ArrayList<DoomMapThing> things(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "things");
+    PersistenceLabel *lumpLabel = in.startLabel(THINGS_TYPE, "things");
     long i;
 
     for (i = 0; i < count; i++)

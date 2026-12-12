@@ -114,7 +114,7 @@ The testsuite `WebGLExamples/MD2Example` is a host of it: it opens the URL of it
 
 ## Doom viewer
 
-`DoomAssetViewer` (`viewer/doom/`, registry id `doom`, format `WAD`, extension `wad`) hosts `DoomMapViewer`, the viewer of `java/testsuite/Jogl4Examples/DoomExample`, which moved with `DoomMapScene` and `PlayerArrow` from the TypeScript testsuite to `viewer/doom/`. The `WebGLExamples/DoomExample` host imports it from `@vitral/webgl/viewers/doom/DoomMapViewer`.
+`DoomAssetViewer` (`viewer/doom/`, registry id `doom`, format `WAD`, extension `wad`) hosts `DoomMapViewer`, the viewer of `java/testsuite/Jogl4Examples/DoomExample`, which moved with `DoomMapScene` from the TypeScript testsuite to `viewer/doom/`; `DoomMapThingViewer` draws in its scene the selected things of the map and the arrow of the player. The `WebGLExamples/DoomExample` host imports it from `@vitral/webgl/viewers/doom/DoomMapViewer`.
 
 - Reads the maps of the WAD from `context.primary`, which it does not close: `DoomMapViewer` takes `inOwnsWad = false`, so the host keeps the element open until it disposes the viewer, which reads it again for each map.
 - Starts in `DoomMapViewer.FREE_MODE` (`setMode`), the camera over the whole first map, and draws on a WebGL2 canvas with a frame for each animation frame while the camera walks (`isAnimated`).

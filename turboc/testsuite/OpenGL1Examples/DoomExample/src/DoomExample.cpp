@@ -26,6 +26,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.h"
@@ -88,8 +89,12 @@ another. ENDOOM (a lump of type `DoomTextScreen`) is drawn as the VGA shows
 it by `OpenGL1VgaTextScreenDumpRenderer`: the image of its
 `VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
 (`etc/fonts/ibmVga8x16.f16`, read the first time), scaled by the largest
-whole factor that fits in the window and with the nearest pixel. A demo (a
-lump of type `DoomDemo`, or its array of commands) plays with
+whole factor that fits in the window and with the nearest pixel. The things
+of a map (its array `things`, of type `DoomMapThing[]`) are shown in its
+scene, and one of them (`thing[k]` or one of its fields) alone
+(`DoomMapViewer::selectThings`): blocks of the shape and the color of their
+category, standing on the floor and facing their angle, in both modes of the
+camera. A demo (a lump of type `DoomDemo`, or its array of commands) plays with
 `DoomMapViewer::playDemo`: the map of the demo, at the eyes of the player,
 which walks with the commands of the demo, with the demo and its tic in the
 title; one of its commands pauses it after the tic of that command
@@ -435,6 +440,7 @@ private:
         applyTextScreen();
         applyDemo();
         applyMap();
+        applyThings();
         updateTitle();
         glutPostRedisplay();
     }
@@ -597,6 +603,26 @@ private:
         if ( !viewer->getProblem().isEmpty() ) {
             reportError(String("The map could not be read: ") + viewer->getProblem());
         }
+    }
+
+    /**
+    Shows in the scene the things of a map that the selection names (the
+    array of things of the map, or one of them), when it is the map shown;
+    any other selection removes them
+    */
+    void applyThings()
+    {
+        DoomViewerThingSelection *selection = NULL;
+
+        if ( requested ) {
+            selection = DoomViewerElementPath::thingOf(requestElementName, requestType);
+        }
+        if ( selection == NULL ) {
+            viewer->unselectAllThings();
+            return;
+        }
+        viewer->selectThings(selection->getLump(), selection->getThing());
+        delete selection;
     }
 
     /**

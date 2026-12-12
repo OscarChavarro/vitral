@@ -63,6 +63,7 @@ public final class DoomMapPersistence
 
     // Type names of the labels, as the classes are named in VITRAL
     private static final String MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMap";
+    private static final String THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
     private static final String THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
     private static final String VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static final String SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
@@ -341,7 +342,7 @@ public final class DoomMapPersistence
     {
         final int count = length / THING_SIZE;
         ArrayList<DoomMapThing> things = new ArrayList<DoomMapThing>();
-        PersistenceLabel lumpLabel = in.startLabel(MAP_TYPE, "things");
+        PersistenceLabel lumpLabel = in.startLabel(THINGS_TYPE, "things");
         for ( int i = 0; i < count; i++ ) {
             PersistenceLabel label = in.startLabel(THING_TYPE, "thing");
             final int x = readShort(in);

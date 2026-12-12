@@ -5,6 +5,7 @@
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
@@ -437,7 +438,7 @@ TEST_F(DoomMapPersistenceTest, ReadsAndWritesTheThingsOfAMap)
     long starts = 0;
     for (long i = 0; i < things.size(); i++)
     {
-        if (things.get(i).getType() == DoomMapThing::PLAYER_1_START)
+        if (things.get(i).getThingType() == DoomMapThingType::PLAYER_1_START)
         {
             starts++;
             EXPECT_EQ(1056, things.get(i).getPosition().x());

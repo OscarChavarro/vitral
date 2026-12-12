@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 
 /*
 C++ counterpart of Java's `DoomViewerElementPathTest`: the element paths of
@@ -160,6 +161,31 @@ TEST(DoomViewerElementPathTest, given_commandsArray_when_parsed_then_theDemoPlay
     delete selection;
     EXPECT_TRUE(DoomViewerElementPath::demoOf(commands, "bytes") == NULL);
     EXPECT_TRUE(DoomViewerElementPath::demoOf("wad.contents.DEMO1.endMarker", "DoomTicCommand[]") == NULL);
+}
+
+TEST(DoomViewerElementPathTest, given_thingsOfAMap_when_parsed_then_allTheThingsOrOne)
+{
+    // Arrange
+    const char* things = "wad.contents.E1M1.things";
+    const char* field = "wad.contents.E1M1.things.thing[7].angle";
+
+    // Action
+    DoomViewerThingSelection* all = DoomViewerElementPath::thingOf(things, "DoomMapThing[]");
+    DoomViewerThingSelection* one = DoomViewerElementPath::thingOf(field, "int16");
+
+    // Assert
+    ASSERT_TRUE(all != NULL);
+    ASSERT_TRUE(one != NULL);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getThing(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getThing(), 7);
+    delete all;
+    delete one;
+    EXPECT_TRUE(DoomViewerElementPath::thingOf(things, "DoomMap") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::thingOf("wad.contents.E1M1", "DoomMapThing[]") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::thingOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di") == NULL);
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf(field).c_str(), "E1M1");
 }
 
 VITRAL_TEST_MAIN()

@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 
 /*
 C++ counterpart of Java's `DoomViewerElementPathTest`: the element paths of
@@ -41,6 +42,15 @@ bool namesAColorMap(const char* elementName, const char* type)
 bool namesADemo(const char* elementName, const char* type)
 {
     DoomViewerDemoSelection* selection = DoomViewerElementPath::demoOf(elementName, type);
+    const bool named = selection != nullptr;
+    delete selection;
+    return named;
+}
+
+/// Whether the path names things of a map (the selection, owned here, is deleted)
+bool namesThings(const char* elementName, const char* type)
+{
+    DoomViewerThingSelection* selection = DoomViewerElementPath::thingOf(elementName, type);
     const bool named = selection != nullptr;
     delete selection;
     return named;
@@ -177,4 +187,29 @@ TEST(DoomViewerElementPathTest, given_commandsArray_when_parsed_then_theDemoPlay
     delete selection;
     EXPECT_FALSE(namesADemo(commands, "bytes"));
     EXPECT_FALSE(namesADemo("wad.contents.DEMO1.endMarker", "DoomTicCommand[]"));
+}
+
+TEST(DoomViewerElementPathTest, given_thingsOfAMap_when_parsed_then_allTheThingsOrOne)
+{
+    // Arrange
+    const char* things = "wad.contents.E1M1.things";
+    const char* field = "wad.contents.E1M1.things.thing[7].angle";
+
+    // Action
+    DoomViewerThingSelection* all = DoomViewerElementPath::thingOf(things, "DoomMapThing[]");
+    DoomViewerThingSelection* one = DoomViewerElementPath::thingOf(field, "int16");
+
+    // Assert
+    ASSERT_NE(all, nullptr);
+    ASSERT_NE(one, nullptr);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getThing(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getThing(), 7);
+    delete all;
+    delete one;
+    EXPECT_FALSE(namesThings(things, "DoomMap"));
+    EXPECT_FALSE(namesThings("wad.contents.E1M1", "DoomMapThing[]"));
+    EXPECT_FALSE(namesThings("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di"));
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf(field).c_str(), "E1M1");
 }

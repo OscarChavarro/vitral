@@ -1,17 +1,14 @@
 import { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import { DoomMapThingType } from "./DoomMapThingType.js";
 
 /**
 A thing of a map of the Doom engine (a record of the THINGS lump): where it
 starts, the angle it faces (degrees counterclockwise from +x, multiple of
 45), its type (DoomEdNum) and its flags (the skills and the game modes it
-appears in)
+appears in). The type is kept as it was read, so that a type no game knows is written back as it was;
+getThingType names it (DoomMapThingType)
 */
 export class DoomMapThing {
-    // The type of the start of the first player
-    public static readonly PLAYER_1_START = 1;
-    // Where the teleports of the sector of the thing take the player
-    public static readonly TELEPORT_DESTINATION = 14;
-
     private readonly position: Vector2Di;
     private readonly angle: number;
     private readonly type: number;
@@ -34,6 +31,11 @@ export class DoomMapThing {
 
     public getType(): number {
         return this.type;
+    }
+
+    /** The type of the thing among the types of DOOM and DOOM II, or DoomMapThingType.UNKNOWN */
+    public getThingType(): DoomMapThingType {
+        return DoomMapThingType.of(this.type);
     }
 
     public getFlags(): number {

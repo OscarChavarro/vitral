@@ -23,9 +23,9 @@ import {
 import { WebGLImageRenderer } from "../../../render/webgl/WebGLImageRenderer.js";
 import { WebGLLineRenderer } from "../../../render/webgl/WebGLLineRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../../../render/webgl/WebGLRendererConfigurationShaderSelector.js";
-import { WebGLPolyhedralBoundedSolidRenderer } from "../../../render/webgl/volume/polyhedralBoundedSolid/WebGLPolyhedralBoundedSolidRenderer.js";
+import { WebGLDoomMapThingRenderer } from "../../../render/webgl/WebGLDoomMapThingRenderer.js";
 import { DoomMapScene } from "./DoomMapScene.js";
-import { PlayerArrow } from "./PlayerArrow.js";
+import { DoomMapThingViewer } from "./DoomMapThingViewer.js";
 
 /**
  * The demo that plays: its commands, the player that walks with them, with its
@@ -57,7 +57,7 @@ interface DoomMapViewerDemo {
  * and only the one sided walls stop it. Home puts the player at its start
  * again. Tab goes to the free camera, over the whole map and looking at its
  * center, with a yellow arrow where the player is and facing where it looks
- * (`PlayerArrow`), which flies with the keys and the mouse of
+ * (`DoomMapThingViewer`), which flies with the keys and the mouse of
  * `CameraControllerAquynza` (Home puts it over the map again), and back to the
  * player where it was. The function keys change the configuration of the
  * renderer (`RendererConfigurationController`: F2 wires, F3 surfaces, F7 the
@@ -80,6 +80,13 @@ interface DoomMapViewerDemo {
  * the eyes of the player only Tab and the keys of the renderer act, and the
  * maps do not change while it plays; `stopDemo` goes back to the mode before
  * it.
+ *
+ * `selectThings` shows things of the map in its scene (`DoomMapThingViewer`):
+ * all of them or one, as blocks of the shape and the color of their category
+ * (yellow arrows for the starts of the players, red arrows for the monsters,
+ * cyan stars for the destinations of the teleports...), in both modes: over
+ * the scene in the free mode, and in it at the eyes of the player.
+ * `unselectAllThings` removes them, and showing another map too.
  *
  * The C++ viewer opens the WAD file by its path; a browser opens it
  * asynchronously, so the host opens it and the viewer takes it. The viewer
@@ -116,8 +123,8 @@ export class DoomMapViewer {
     private readonly quality: RendererConfiguration;
     private readonly qualityController: RendererConfigurationController;
     private scene: DoomMapScene | null;
-    /** Where the player is, in the free mode */
-    private readonly arrow: PlayerArrow;
+    /** The selected things of the map, and where the player is in the free mode */
+    private readonly things: DoomMapThingViewer;
     /** True once the scene went to the GPU */
     private drawn: boolean;
     /** The context of the last frame, which holds the GPU copies of the scene */
@@ -163,7 +170,7 @@ export class DoomMapViewer {
         this.quality = new RendererConfiguration();
         this.qualityController = new RendererConfigurationController(this.quality);
         this.scene = null;
-        this.arrow = new PlayerArrow();
+        this.things = new DoomMapThingViewer();
         this.drawn = false;
         this.context = null;
         this.demo = null;
@@ -353,6 +360,31 @@ export class DoomMapViewer {
         return true;
     }
 
+    /**
+     * Shows things of the map with a name in its scene: all of them, or the
+     * one with an index among the things of the map; nothing when it is not
+     * the map shown
+     * @param thing the index of the thing, or -1 for all of them
+     * @return whether the map is the map shown
+     */
+    selectThings(mapName: string, thing: number): boolean {
+        if (this.indexOfMap(mapName) !== this.current) {
+            this.things.unselectAllThings();
+            return false;
+        }
+        if (thing < 0) {
+            this.things.selectAllThings();
+        } else {
+            this.things.selectThing(thing);
+        }
+        return true;
+    }
+
+    /** Removes the things shown in the scene */
+    unselectAllThings(): void {
+        this.things.unselectAllThings();
+    }
+
     /** The name of the demo that plays, or null */
     getDemoName(): string | null {
         return this.demo === null ? null : this.demo.name;
@@ -442,6 +474,7 @@ export class DoomMapViewer {
         }
         this.scene = next;
         this.current = index;
+        this.things.setMap(next.getMap(), next.getThings());
         this.startThePlayer();
         if (this.mode === DoomMapViewer.GAME_MODE) {
             this.lookAsThePlayer();
@@ -529,7 +562,7 @@ export class DoomMapViewer {
     static async prepare(gl: WebGL2RenderingContext): Promise<void> {
         await WebGLImageRenderer.prepare(gl);
         await WebGLLineRenderer.prepare(gl);
-        await WebGLPolyhedralBoundedSolidRenderer.prepare(gl);
+        await WebGLDoomMapThingRenderer.prepare(gl);
         const shadingTypes: readonly number[] = [
             RendererConfiguration.SHADING_TYPE_NOLIGHT,
             RendererConfiguration.SHADING_TYPE_FLAT,
@@ -551,9 +584,8 @@ export class DoomMapViewer {
         gl.clearColor(0.45, 0.6, 0.85, 1.0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         await this.scene!.draw(gl, this.camera, this.quality);
-        if (this.mode === DoomMapViewer.FREE_MODE) {
-            await this.arrow.draw(gl, this.camera, this.walker!.getMotion());
-        }
+        const free = this.mode === DoomMapViewer.FREE_MODE;
+        await this.things.draw(gl, this.camera, free ? this.walker!.getMotion() : null, free);
         this.drawn = true;
     }
 
@@ -566,7 +598,7 @@ export class DoomMapViewer {
     dispose(gl: WebGL2RenderingContext | null): void {
         if (this.drawn && gl !== null) {
             this.scene!.dispose(gl);
-            this.arrow.dispose(gl);
+            this.things.dispose(gl);
             this.drawn = false;
         }
         if (this.wad !== null) {

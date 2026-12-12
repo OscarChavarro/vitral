@@ -34,7 +34,7 @@ public:
 
 template <typename CT, typename Border>
 void
-markDomainInTriangulation(CT& ct,
+markDomainInTriangulation(CT& /*ct*/,
                           _HandleMap<typename CT::FaceHandle,int>& nestingLevel,
                           typename CT::FaceHandle start,
                           int index,

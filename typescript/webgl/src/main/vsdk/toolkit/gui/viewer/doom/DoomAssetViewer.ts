@@ -83,7 +83,12 @@ screen of text as the VGA shows it, with `WebGLVgaTextScreenDumpRenderer`:
 the image of its `VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
 (`etc/fonts/ibmVga8x16.f16`, fetched from `VGA_FONT_URL` the first time),
 scaled by the largest whole factor that fits in the view and with the
-nearest pixel. Selecting a demo (a lump of type `DoomDemo`, or its array of
+nearest pixel. Selecting the things of a map (its array `things`, of type
+`DoomMapThing[]`) shows all of them in its scene, and selecting one of them
+(`thing[k]` or one of its fields) shows only that one
+(`DoomMapViewer.selectThings`): blocks of the shape and the color of their
+category, standing on the floor and facing their angle, in both modes of the
+camera. Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
 the free camera over the map, where the yellow arrow walks with the player
@@ -323,6 +328,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         this.applyDemo(request);
         this.applyMap(request);
+        this.applyThings(request);
         this.updateTitle();
         this.draw();
     }
@@ -382,6 +388,21 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         } catch (error) {
             this.reportStatus(DoomAssetViewer.messageOf(error, "The map could not be read"));
         }
+    }
+
+    /**
+    Shows in the scene the things of a map that a selection names (the array
+    of things of the map, or one of them), when it is the map shown; any other
+    selection removes them
+    */
+    private applyThings(request: DoomViewerRequest | null): void {
+        const viewer = this.viewer!;
+        const selection = request === null ? null : DoomViewerElementPath.thingOf(request.elementName, request.type);
+        if (selection === null) {
+            viewer.unselectAllThings();
+            return;
+        }
+        viewer.selectThings(selection.getLump(), selection.getThing());
     }
 
     /** The demo of a lump, read once; null when the WAD has no such lump or it is not a demo of Doom. */

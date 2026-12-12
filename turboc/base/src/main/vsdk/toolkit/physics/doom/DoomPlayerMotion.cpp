@@ -1,6 +1,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.h"
 #include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.h"
 #include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
 #include "vsdk/toolkit/physics/doom/DoomMapCollision.h"
@@ -25,7 +26,7 @@ void DoomPlayerMotion::startOf(const DoomMap &map, const ArrayList<DoomMapThing>
     long i;
     for (i = 0; i < things.size(); i++)
     {
-        if (things.get(i).getType() == DoomMapThing::PLAYER_1_START)
+        if (things.get(i).getThingType() == DoomMapThingType::PLAYER_1_START)
         {
             x = things.get(i).getPosition().x();
             y = things.get(i).getPosition().y();

@@ -1,6 +1,7 @@
 import { DoomViewerColorMapSelection } from "./DoomViewerColorMapSelection.js";
 import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
 import { DoomViewerPaletteSelection } from "./DoomViewerPaletteSelection.js";
+import { DoomViewerThingSelection } from "./DoomViewerThingSelection.js";
 
 /**
 Port of `vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath`.
@@ -20,10 +21,13 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
 | `wad.contents.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
+| `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
+| `wad.contents.<map>.things.thing[k]` | the thing k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, and one deeper than
-a command of a demo selects the command; any other path selects nothing.
+a command of a demo selects the command, and one deeper than a thing (its
+fields) selects the thing; any other path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
@@ -40,6 +44,9 @@ export class DoomViewerElementPath {
     private static readonly COMMANDS = "commands";
     private static readonly COMMANDS_TYPE = "DoomTicCommand[]";
     private static readonly COMMAND = /^command\[(\d{1,9})\]$/;
+    private static readonly THINGS = "things";
+    private static readonly THINGS_TYPE = "DoomMapThing[]";
+    private static readonly THING = /^thing\[(\d{1,9})\]$/;
 
     private constructor() {}
 
@@ -137,6 +144,30 @@ export class DoomViewerElementPath {
         }
         const command = self.COMMAND.exec(segments[4]!);
         return command === null ? null : new DoomViewerDemoSelection(lump, Number(command[1]));
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the things of a map the path names, or null when it names no thing
+    */
+    public static thingOf(elementName: string, type: string): DoomViewerThingSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length < 4 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            segments[3] !== self.THINGS
+        ) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length === 4) {
+            return type === self.THINGS_TYPE ? new DoomViewerThingSelection(lump, -1) : null;
+        }
+        const thing = self.THING.exec(segments[4]!);
+        return thing === null ? null : new DoomViewerThingSelection(lump, Number(thing[1]));
     }
 
     /**

@@ -20,6 +20,7 @@
 #include "vsdk/toolkit/gui/controllers/GuiViewerListener.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
@@ -87,7 +88,11 @@ title; one of its commands pauses it after the tic of that command
 the player tic by tic, forward or back; the demo, its commands or another
 element of the same lump go on from there (`resumeDemo`). A map (its lump,
 such as `wad.contents.E1M3`, or any element inside it) is shown by
-`DoomMapViewer::showMapNamed`, unless a demo plays. Any other selection
+`DoomMapViewer::showMapNamed`, unless a demo plays. The things of a map (its
+array `things`, of type `DoomMapThing[]`) are shown in its scene, and one of
+them (`thing[k]` or one of its fields) alone (`DoomMapViewer::selectThings`):
+blocks of the shape and the color of their category, standing on the floor
+and facing their angle, in both modes of the camera. Any other selection
 removes them, and stops the demo. The commands go through `getCommandQueue()`
 and are applied once per frame, before the frame is drawn.
 
@@ -348,6 +353,7 @@ private:
         }
         applyDemo();
         applyMap();
+        applyThings();
         updateTitle();
     }
 
@@ -462,6 +468,23 @@ private:
         catch ( const java::IOException& e ) {
             reportProblem("The map could not be read", e);
         }
+    }
+
+    /**
+    Shows in the scene the things of a map that the selection names (the
+    array of things of the map, or one of them), when it is the map shown;
+    any other selection removes them
+    */
+    void applyThings()
+    {
+        DoomViewerThingSelection* selection = hasRequest ?
+            DoomViewerElementPath::thingOf(requestElement, requestType) : nullptr;
+        if ( selection == nullptr ) {
+            viewer->unselectAllThings();
+            return;
+        }
+        viewer->selectThings(selection->getLump(), selection->getThing());
+        delete selection;
     }
 
     /**

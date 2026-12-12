@@ -32,6 +32,7 @@ class DoomMapPersistence
   private:
     // Type names of the labels, as the classes are named in VITRAL
     static const char *const MAP_TYPE;
+    static const char *const THINGS_TYPE;
     static const char *const THING_TYPE;
     static const char *const VERTEX_TYPE;
     static const char *const SECTOR_TYPE;

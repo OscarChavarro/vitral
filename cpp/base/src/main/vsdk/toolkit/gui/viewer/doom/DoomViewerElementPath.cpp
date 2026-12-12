@@ -10,6 +10,8 @@ constexpr const char* DoomViewerElementPath::TEXT_SCREEN_TYPE;
 constexpr const char* DoomViewerElementPath::DEMO_TYPE;
 constexpr const char* DoomViewerElementPath::COMMANDS;
 constexpr const char* DoomViewerElementPath::COMMANDS_TYPE;
+constexpr const char* DoomViewerElementPath::THINGS;
+constexpr const char* DoomViewerElementPath::THINGS_TYPE;
 constexpr int DoomViewerElementPath::MAXIMUM_DIGITS;
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
@@ -86,6 +88,23 @@ DoomViewerDemoSelection* DoomViewerElementPath::demoOf(
     }
     const int command = indexOf(segments.get(4), "command");
     return command >= 0 ? new DoomViewerDemoSelection(lump, command) : nullptr;
+}
+
+DoomViewerThingSelection* DoomViewerElementPath::thingOf(
+    const java::String& elementName, const java::String& type)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( segments.size() < 4 || !isInALump(segments) ||
+         !segments.get(3).equals(THINGS) ) {
+        return nullptr;
+    }
+    const java::String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        return type.equals(THINGS_TYPE) ?
+            new DoomViewerThingSelection(lump, -1) : nullptr;
+    }
+    const int thing = indexOf(segments.get(4), "thing");
+    return thing >= 0 ? new DoomViewerThingSelection(lump, thing) : nullptr;
 }
 
 java::String DoomViewerElementPath::lumpOf(const java::String& elementName)

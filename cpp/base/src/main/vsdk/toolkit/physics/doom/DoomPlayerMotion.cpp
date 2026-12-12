@@ -1,6 +1,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.h"
 #include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.h"
 #include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
 #include "vsdk/toolkit/physics/doom/DoomMapCollision.h"
@@ -16,15 +17,13 @@ constexpr fixed_t DoomPlayerMotion::GRAVITY;
 constexpr fixed_t DoomPlayerMotion::FRICTION;
 constexpr fixed_t DoomPlayerMotion::STOP_SPEED;
 constexpr int DoomPlayerMotion::TELEPORT_REACTION_TIME;
-constexpr int DoomMapThing::PLAYER_1_START;
-constexpr int DoomMapThing::TELEPORT_DESTINATION;
 
 void DoomPlayerMotion::startOf(const DoomMap &map, const java::ArrayList<DoomMapThing> &things, int &x, int &y,
                                int &angle)
 {
     for (long int i = 0; i < things.size(); i++)
     {
-        if (things.get(i).getType() == DoomMapThing::PLAYER_1_START)
+        if (things.get(i).getThingType() == DoomMapThingType::PLAYER_1_START)
         {
             x = things.get(i).getPosition().x();
             y = things.get(i).getPosition().y();

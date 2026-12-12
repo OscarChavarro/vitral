@@ -36,8 +36,8 @@ DOOMEXAMPLE_OBJECTS = \
     buildmk/DoomExample/src/DoomExample.o \
     buildmk/DoomExample/src/options/DoomExampleOptions.o \
     buildmk/DoomExample/src/viewer/DoomMapScene.o \
-    buildmk/DoomExample/src/viewer/DoomMapViewer.o \
-    buildmk/DoomExample/src/viewer/PlayerArrow.o
+    buildmk/DoomExample/src/viewer/DoomMapThingViewer.o \
+    buildmk/DoomExample/src/viewer/DoomMapViewer.o
 
 IMAGEEXAMPLE_OBJECTS = \
     buildmk/ImageExample/src/ImageExample.o

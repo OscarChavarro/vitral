@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.h"
 #include "vsdk/toolkit/environment/scene/WalkCommand.h"
 #include "vsdk/toolkit/physics/doom/DoomMapCollision.h"
 #include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
@@ -127,7 +128,8 @@ DoomMap DoomSceneWalkerTest::hall(int eastFloor, int eastCeiling)
 java::ArrayList<DoomMapThing> DoomSceneWalkerTest::playerAt(int x, int y, int angle)
 {
     java::ArrayList<DoomMapThing> things;
-    things.add(DoomMapThing(Vector2Di(x, y), angle, DoomMapThing::PLAYER_1_START, 7));
+    things.add(DoomMapThing(Vector2Di(x, y), angle,
+                            DoomMapThingTypeUtil::getDoomEdNum(DoomMapThingType::PLAYER_1_START), 7));
     return things;
 }
 

@@ -110,6 +110,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest \
     vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapTest \
+    vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest \
     vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest \
     vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest \
     vsdk/toolkit/environment/geometry/element/GeometryBoundsTest \
@@ -389,6 +390,7 @@ TESTS = \
     vsdk/toolkit/render/MatrixAxesPainterTest \
     vsdk/toolkit/render/SelectionCornersTest \
     vsdk/toolkit/render/doom/DoomColorMapPainterTest \
+    vsdk/toolkit/render/doom/DoomMapThingPainterTest \
     vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \

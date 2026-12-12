@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 
 constexpr const char *DoomMapPersistence::MAP_TYPE;
+constexpr const char *DoomMapPersistence::THINGS_TYPE;
 constexpr const char *DoomMapPersistence::THING_TYPE;
 constexpr const char *DoomMapPersistence::VERTEX_TYPE;
 constexpr const char *DoomMapPersistence::SECTOR_TYPE;
@@ -244,7 +245,7 @@ java::ArrayList<DoomMapThing> DoomMapPersistence::importThings(PersistenceElemen
 {
     const int count = length / THING_SIZE;
     java::ArrayList<DoomMapThing> things(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "things");
+    PersistenceLabel *lumpLabel = in.startLabel(THINGS_TYPE, "things");
     for (int i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(THING_TYPE, "thing");

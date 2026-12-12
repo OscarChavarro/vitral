@@ -12,7 +12,7 @@
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "vsdk/toolkit/physics/doom/DoomDemoPlayback.h"
-#include "viewer/PlayerArrow.h"
+#include "viewer/DoomMapThingViewer.h"
 
 class DoomDemo;
 class DoomMapScene;
@@ -35,7 +35,7 @@ lines with a sector behind them (the doors, the secret doors, the windows)
 and only the one sided walls stop it. Home puts the player at its start
 again. Tab goes to the free camera, over the whole map and looking at its
 center, with a yellow arrow where the player is and facing where it looks
-(`PlayerArrow`), which flies with the keys and the mouse of
+(`DoomMapThingViewer`), which flies with the keys and the mouse of
 `CameraControllerAquynza` (Home puts it over the map again), and back to the
 player where it was. The function keys change the configuration of the
 renderer (`RendererConfigurationController`: F2 wires, F3 surfaces, F7 the
@@ -57,6 +57,13 @@ goes to the free camera, where the yellow arrow walks with the player while the 
 with the keys and the mouse, and back to the eyes of the player. At the eyes
 of the player only Tab and the keys of the renderer act, and the maps do not
 change while it plays; `stopDemo` goes back to the mode before it.
+
+`selectThings` shows things of the map in its scene (`DoomMapThingViewer`):
+all of them or one, as blocks of the shape and the color of their category
+(yellow arrows for the starts of the players, red arrows for the monsters,
+cyan stars for the destinations of the teleports...), in both modes: over
+the scene in the free mode, and in it at the eyes of the player.
+`unselectAllThings` removes them, and showing another map too.
 
 C++ port note: without exceptions (Turbo C++ 3.0), a WAD file or a map that
 can not be read leaves its message (the one of the IOException of the cpp
@@ -132,6 +139,20 @@ public:
     `getProblem` (the IOException of the cpp port), empty otherwise
     */
     BOOLEAN showMapNamed(const String& mapName);
+
+    /**
+    Shows things of the map with a name in its scene: all of them, or the
+    one with an index among the things of the map; nothing when it is not
+    the map shown
+    @param thing the index of the thing, or -1 for all of them
+    @return whether the map is the map shown
+    */
+    BOOLEAN selectThings(const String& mapName, long thing);
+
+    /**
+    Removes the things shown in the scene
+    */
+    void unselectAllThings();
 
     /**
     Goes on with a paused demo, from its tic
@@ -239,8 +260,8 @@ private:
     RendererConfiguration quality;
     RendererConfigurationController qualityController;
     DoomMapScene* scene;
-    /// Where the player is, in the free mode
-    PlayerArrow arrow;
+    /// The selected things of the map, and where the player is in the free mode
+    DoomMapThingViewer things;
     /// True once the scene went to the GPU
     BOOLEAN drawn;
     String problem;

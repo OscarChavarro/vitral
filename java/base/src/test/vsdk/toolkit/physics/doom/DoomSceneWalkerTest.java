@@ -16,6 +16,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
+import vsdk.toolkit.environment.geometry.doom.DoomMapThingType;
 import vsdk.toolkit.environment.geometry.doom.DoomSector;
 import vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
@@ -127,7 +128,7 @@ class DoomSceneWalkerTest
     static ArrayList<DoomMapThing> playerAt(int x, int y, int angle)
     {
         ArrayList<DoomMapThing> things = new ArrayList<DoomMapThing>();
-        things.add(new DoomMapThing(new Vector2Di(x, y), angle, DoomMapThing.PLAYER_1_START, 7));
+        things.add(new DoomMapThing(new Vector2Di(x, y), angle, DoomMapThingType.PLAYER_1_START.getDoomEdNum(), 7));
         return things;
     }
 

@@ -31,7 +31,7 @@ DoomMapViewer::DoomMapViewer(const String &wadPath,
     : wadName(File(wadPath).getName()), wad(NULL), directory(),
       maps(), skyFlat(inSkyFlat), skyTexture(inSkyTexture), current(0),
       mode(GAME_MODE), camera(), controller(&camera), walker(NULL), gameController(NULL), quality(),
-      qualityController(&quality), scene(NULL), arrow(), drawn(FALSE), problem(), demo(NULL)
+      qualityController(&quality), scene(NULL), things(), drawn(FALSE), problem(), demo(NULL)
 {
     long first = 0;
     long i;
@@ -205,6 +205,26 @@ BOOLEAN DoomMapViewer::showMapNamed(const String& mapName)
     return TRUE;
 }
 
+BOOLEAN DoomMapViewer::selectThings(const String& mapName, long thing)
+{
+    if ( indexOfMap(mapName) != current ) {
+        things.unselectAllThings();
+        return FALSE;
+    }
+    if ( thing < 0 ) {
+        things.selectAllThings();
+    }
+    else {
+        things.selectThing(thing);
+    }
+    return TRUE;
+}
+
+void DoomMapViewer::unselectAllThings()
+{
+    things.unselectAllThings();
+}
+
 void DoomMapViewer::resumeDemo()
 {
     CameraControllerWalker* previous;
@@ -349,6 +369,7 @@ BOOLEAN DoomMapViewer::show(long index)
     delete scene;
     scene = next;
     current = index;
+    this->things.setMap(next->getMap(), next->getThings());
     startThePlayer();
     if ( mode == GAME_MODE ) {
         lookAsThePlayer();
@@ -457,9 +478,8 @@ void DoomMapViewer::display()
     glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     scene->draw(&camera, &quality);
-    if ( mode == FREE_MODE ) {
-        arrow.draw(&camera, walker->getMotion());
-    }
+    const BOOLEAN freeMode = mode == FREE_MODE;
+    things.draw(&camera, freeMode ? &walker->getMotion() : (const DoomPlayerMotion *)NULL, freeMode);
     drawn = TRUE;
 }
 
@@ -473,7 +493,7 @@ void DoomMapViewer::dispose()
 {
     if ( drawn ) {
         scene->dispose();
-        arrow.dispose();
+        things.dispose();
         drawn = FALSE;
     }
 }

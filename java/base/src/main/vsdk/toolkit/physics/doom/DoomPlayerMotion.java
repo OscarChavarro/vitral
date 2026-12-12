@@ -13,6 +13,7 @@ import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometr
 import vsdk.toolkit.common.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
+import vsdk.toolkit.environment.geometry.doom.DoomMapThingType;
 import vsdk.toolkit.environment.scene.WalkCommand;
 import vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPoint;
 import vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
@@ -81,7 +82,7 @@ public class DoomPlayerMotion
     public static void startOf(DoomMap map, ArrayList<DoomMapThing> things, int[] x, int[] y, int[] angle)
     {
         for ( int i = 0; i < things.size(); i++ ) {
-            if ( things.get(i).getType() == DoomMapThing.PLAYER_1_START ) {
+            if ( things.get(i).getThingType() == DoomMapThingType.PLAYER_1_START ) {
                 x[0] = things.get(i).getPosition().x();
                 y[0] = things.get(i).getPosition().y();
                 angle[0] = things.get(i).getAngle();

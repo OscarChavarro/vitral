@@ -728,6 +728,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/Polygon2DPainter.cpp
     src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
     src/main/vsdk/toolkit/media/VgaFont.cpp
     src/main/vsdk/toolkit/io/image/VgaFontPersistence.cpp
     src/main/vsdk/toolkit/render/raster/VgaTextScreenDump.cpp
@@ -785,6 +786,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp
@@ -1344,6 +1346,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/Polygon2DPainterTest.cpp
     src/test/vsdk/toolkit/render/RGBColorPalettePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomColorMapPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.cpp
     src/test/vsdk/toolkit/io/image/VgaFontPersistenceTest.cpp
     src/test/vsdk/toolkit/render/raster/VgaTextScreenDumpTest.cpp
     src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp
@@ -1369,6 +1372,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp

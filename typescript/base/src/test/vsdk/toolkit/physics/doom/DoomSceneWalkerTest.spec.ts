@@ -13,6 +13,7 @@ import { DoomLineSide } from "vsdk/toolkit/environment/geometry/doom/DoomLineSid
 import { DoomMap } from "vsdk/toolkit/environment/geometry/doom/DoomMap.js";
 import { DoomMapDynamicState } from "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.js";
 import { DoomMapThing } from "vsdk/toolkit/environment/geometry/doom/DoomMapThing.js";
+import { DoomMapThingType } from "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.js";
 import { DoomSector } from "vsdk/toolkit/environment/geometry/doom/DoomSector.js";
 import { DoomSectorSightTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
@@ -143,7 +144,7 @@ describe("DoomSceneWalkerTest", () => {
     */
     const playerAt = (x: number, y: number, angle: number): ArrayList<DoomMapThing> => {
         const things = new ArrayList<DoomMapThing>();
-        things.add(new DoomMapThing(new Vector2Di(x, y), angle, DoomMapThing.PLAYER_1_START, 7));
+        things.add(new DoomMapThing(new Vector2Di(x, y), angle, DoomMapThingType.PLAYER_1_START.getDoomEdNum(), 7));
         return things;
     };
 

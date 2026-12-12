@@ -44,7 +44,7 @@ lines with a sector behind them (the doors, the secret doors, the windows)
 and only the one sided walls stop it. Home puts the player at its start
 again. Tab goes to the free camera, over the whole map and looking at its
 center, with a yellow arrow where the player is and facing where it looks
-(`PlayerArrow`), which flies with the keys and the mouse of
+(`DoomMapThingViewer`), which flies with the keys and the mouse of
 `CameraControllerAquynza` (Home puts it over the map again), and back to the
 player where it was. The function keys change the configuration of the
 renderer (`RendererConfigurationController`: F2 wires, F3 surfaces, F7 the
@@ -67,6 +67,13 @@ the camera flies with the keys and the mouse, and back to the eyes of the
 player. At the eyes of the player only Tab and the keys of the renderer act,
 and the maps do not change while it plays; `stopDemo` goes back to the mode
 before it.
+
+`selectThings` shows things of the map in its scene (`DoomMapThingViewer`):
+all of them or one, as blocks of the shape and the color of their category
+(yellow arrows for the starts of the players, red arrows for the monsters,
+cyan stars for the destinations of the teleports...), in both modes: over
+the scene in the free mode, and in it at the eyes of the player.
+`unselectAllThings` removes them, and showing another map too.
 */
 public class DoomMapViewer
 {
@@ -121,8 +128,8 @@ public class DoomMapViewer
     private final RendererConfiguration quality;
     private final RendererConfigurationController qualityController;
     private DoomMapScene scene;
-    /// Where the player is, in the free mode
-    private final PlayerArrow arrow;
+    /// The selected things of the map, and where the player is in the free mode
+    private final DoomMapThingViewer things;
     /// True once the scene went to the GPU
     private boolean drawn;
     /// The demo that plays, with the mode of the camera before it, or null
@@ -157,7 +164,7 @@ public class DoomMapViewer
         quality = new RendererConfiguration();
         qualityController = new RendererConfigurationController(quality);
         scene = null;
-        arrow = new PlayerArrow();
+        things = new DoomMapThingViewer();
         drawn = false;
         demo = null;
 
@@ -351,6 +358,36 @@ public class DoomMapViewer
     }
 
     /**
+    Shows things of the map with a name in its scene: all of them, or the one
+    with an index among the things of the map; nothing when it is not the map
+    shown
+    @param thing the index of the thing, or -1 for all of them
+    @return whether the map is the map shown
+    */
+    public boolean selectThings(String mapName, int thing)
+    {
+        if ( indexOfMap(mapName) != current ) {
+            things.unselectAllThings();
+            return false;
+        }
+        if ( thing < 0 ) {
+            things.selectAllThings();
+        }
+        else {
+            things.selectThing(thing);
+        }
+        return true;
+    }
+
+    /**
+    Removes the things shown in the scene
+    */
+    public void unselectAllThings()
+    {
+        things.unselectAllThings();
+    }
+
+    /**
     The name of the demo that plays, or null
     */
     public String getDemoName()
@@ -445,6 +482,7 @@ public class DoomMapViewer
         }
         scene = next;
         current = index;
+        things.setMap(next.getMap(), next.getThings());
         startThePlayer();
         if ( mode == GAME_MODE ) {
             lookAsThePlayer();
@@ -550,9 +588,8 @@ public class DoomMapViewer
         gl.glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
         gl.glClear(GL4.GL_COLOR_BUFFER_BIT | GL4.GL_DEPTH_BUFFER_BIT);
         scene.draw(gl, camera, quality);
-        if ( mode == FREE_MODE ) {
-            arrow.draw(gl, camera, walker.getMotion());
-        }
+        final boolean free = mode == FREE_MODE;
+        things.draw(gl, camera, free ? walker.getMotion() : null, free);
         drawn = true;
     }
 
@@ -566,7 +603,7 @@ public class DoomMapViewer
     {
         if ( drawn ) {
             scene.dispose(gl);
-            arrow.dispose(gl);
+            things.dispose(gl);
             drawn = false;
         }
     }
