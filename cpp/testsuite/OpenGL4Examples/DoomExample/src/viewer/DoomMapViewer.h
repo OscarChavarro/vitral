@@ -121,6 +121,14 @@ public:
     void stopDemo();
 
     /**
+    Shows the map with a name (E1M1, MAP01), unless it is the map shown or a
+    demo plays, which keeps its map
+    @return whether the WAD has a map with that name
+    @throws java::IOException when the map cannot be read
+    */
+    bool showMapNamed(const java::String& mapName);
+
+    /**
     The name of the demo that plays, or an empty string when none plays
     */
     java::String getDemoName() const;

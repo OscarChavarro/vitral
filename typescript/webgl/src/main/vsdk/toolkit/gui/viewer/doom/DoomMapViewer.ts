@@ -336,6 +336,23 @@ export class DoomMapViewer {
         this.setMode(previousMode);
     }
 
+    /**
+     * Shows the map with a name (E1M1, MAP01), unless it is the map shown or a
+     * demo plays, which keeps its map
+     * @return whether the WAD has a map with that name
+     * @throws IOException when the map cannot be read
+     */
+    showMapNamed(mapName: string): boolean {
+        const index = this.indexOfMap(mapName);
+        if (index < 0) {
+            return false;
+        }
+        if (index !== this.current && this.demo === null) {
+            this.show(index);
+        }
+        return true;
+    }
+
     /** The name of the demo that plays, or null */
     getDemoName(): string | null {
         return this.demo === null ? null : this.demo.name;

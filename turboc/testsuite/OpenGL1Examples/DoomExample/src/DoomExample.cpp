@@ -96,7 +96,9 @@ title; one of its commands pauses it after the tic of that command
 (`DoomMapViewer::pauseDemoAt`), so that going from command to command moves
 the player tic by tic, forward or back; the demo, its commands or another
 element of the same lump go on from there (`resumeDemo`). Any other
-selection removes them, and stops the demo.
+selection removes them, and stops the demo. A map (its lump, such as
+`wad.contents.E1M3`, or any element inside it) is shown
+(`DoomMapViewer::showMapNamed`), unless a demo plays.
 
 The player walks on the map, without a game: no weapon, no doors that open,
 no exits; it goes through the lines with a sector behind them (the doors),
@@ -432,6 +434,7 @@ private:
         applyColorMap();
         applyTextScreen();
         applyDemo();
+        applyMap();
         updateTitle();
         glutPostRedisplay();
     }
@@ -572,6 +575,27 @@ private:
             problem = viewer->getProblem();
             viewer->stopDemo();
             reportError(String("The demo could not be played: ") + problem);
+        }
+    }
+
+    /**
+    Shows the map that the selection is inside of (the lump of a map or any
+    element of it), unless a demo plays; any other selection keeps the map
+    shown
+    */
+    void applyMap()
+    {
+        String lump;
+
+        if ( requested ) {
+            lump = DoomViewerElementPath::lumpOf(requestElementName);
+        }
+        if ( lump.isEmpty() || !viewer->getDemoName().isEmpty() ) {
+            return;
+        }
+        viewer->showMapNamed(lump);
+        if ( !viewer->getProblem().isEmpty() ) {
+            reportError(String("The map could not be read: ") + viewer->getProblem());
         }
     }
 

@@ -331,6 +331,26 @@ public class DoomMapViewer
     }
 
     /**
+    Shows the map with a name (E1M1, MAP01), unless it is the map shown or a
+    demo plays, which keeps its map.
+    PRE: the OpenGL context of the host is current, as the scene of the
+    previous map leaves the GPU when the map changes
+    @return whether the WAD has a map with that name
+    @throws IOException when the map cannot be read
+    */
+    public boolean showMapNamed(GL4 gl, String mapName) throws IOException
+    {
+        final int index = indexOfMap(mapName);
+        if ( index < 0 ) {
+            return false;
+        }
+        if ( index != current && demo == null ) {
+            show(gl, index);
+        }
+        return true;
+    }
+
+    /**
     The name of the demo that plays, or null
     */
     public String getDemoName()

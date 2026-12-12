@@ -89,7 +89,9 @@ A window that shows the maps of a WAD file with `DoomMapViewer`:
   are appended as `GuiViewerRequest` lines (`GuiViewerRequestFileWriter`).
 
 As a `GuiViewerController`, the window shows the elements its host selects
-(the paths of `DoomViewerElementPath`). A palette of PLAYPAL, or one of its
+(the paths of `DoomViewerElementPath`). A map (its lump, such as
+`wad.contents.E1M3`, or any element inside it) is shown
+(`DoomMapViewer.showMapNamed`), unless a demo plays. A palette of PLAYPAL, or one of its
 colors, is drawn over the map by `Jogl4RGBColorPaletteRenderer`, with two
 white triangles pointing to the selected color. COLORMAP, or one of its
 light maps, is drawn by `Jogl4DoomColorMapRenderer`: a palette A and the
@@ -276,6 +278,7 @@ public class DoomExample implements
         applyColorMap();
         applyTextScreen();
         applyDemo(gl);
+        applyMap(gl);
         updateTitle();
     }
 
@@ -447,6 +450,25 @@ public class DoomExample implements
         catch ( IOException e ) {
             viewer.stopDemo();
             reportError("The demo could not be played: " + e.getMessage());
+        }
+    }
+
+    /**
+    Shows the map that the selection is inside of (the lump of a map or any
+    element of it), unless a demo plays; any other selection keeps the map
+    shown
+    */
+    private void applyMap(GL4 gl)
+    {
+        String lump = request == null ? null : DoomViewerElementPath.lumpOf(request.elementName());
+        if ( lump == null || viewer.getDemoName() != null ) {
+            return;
+        }
+        try {
+            viewer.showMapNamed(gl, lump);
+        }
+        catch ( IOException e ) {
+            reportError("The map could not be read: " + e.getMessage());
         }
     }
 

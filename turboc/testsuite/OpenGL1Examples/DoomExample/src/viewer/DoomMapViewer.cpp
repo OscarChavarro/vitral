@@ -191,6 +191,20 @@ BOOLEAN DoomMapViewer::pauseDemoAt(const String& name, const DoomDemo* inDemo, l
     return TRUE;
 }
 
+BOOLEAN DoomMapViewer::showMapNamed(const String& mapName)
+{
+    const long index = indexOfMap(mapName);
+
+    problem = "";
+    if ( index < 0 ) {
+        return FALSE;
+    }
+    if ( index != current && demo == NULL ) {
+        show(index);
+    }
+    return TRUE;
+}
+
 void DoomMapViewer::resumeDemo()
 {
     CameraControllerWalker* previous;

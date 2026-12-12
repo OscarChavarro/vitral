@@ -125,6 +125,15 @@ public:
     BOOLEAN pauseDemoAt(const String& name, const DoomDemo* inDemo, long tics);
 
     /**
+    Shows the map with a name (E1M1, MAP01), unless it is the map shown or a
+    demo plays, which keeps its map
+    @return whether the WAD has a map with that name
+    C++ port note: when the map can not be read, its message is in
+    `getProblem` (the IOException of the cpp port), empty otherwise
+    */
+    BOOLEAN showMapNamed(const String& mapName);
+
+    /**
     Goes on with a paused demo, from its tic
     */
     void resumeDemo();

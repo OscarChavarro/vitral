@@ -88,6 +88,9 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   back. The demo, its commands or another element of the same demo go on
   from there; any other selection stops it and goes back to the mode before
   it.
+- A map (`wad.contents.E1M3`, type `map`, or any element inside it, such as
+  `wad.contents.E1M5.things.thing[3]`, type `DoomMapThing`): that map, unless
+  a demo plays; other selections keep the map shown.
 
 Any other selection removes what was drawn over the map.
 

@@ -63,7 +63,9 @@ viewer of `DoomExample`), which this class hosts as the example's window
 does: it gives it a WebGL2 `<canvas>` that it creates inside the host
 element, its key and mouse events and its frames, while the camera walks.
 
-It starts with the free camera over the whole first map. The keys are those
+It starts with the free camera over the whole first map. Selecting a map
+(its lump, such as `wad.contents.E1M3`, or any element inside it) shows that
+map (`DoomMapViewer.showMapNamed`), unless a demo plays. The keys are those
 of `DoomMapViewer`: Tab goes to the eyes of the player and back, Page Down
 and Page Up change the map, the function keys change the configuration of
 the renderer, Home starts again (the escape key is below). The name of the
@@ -320,6 +322,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.loadVgaFont();
         }
         this.applyDemo(request);
+        this.applyMap(request);
         this.updateTitle();
         this.draw();
     }
@@ -360,6 +363,24 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         } catch (error) {
             viewer.stopDemo();
             this.reportStatus(DoomAssetViewer.messageOf(error, "The demo could not be played"));
+        }
+    }
+
+    /**
+    Shows the map that a selection is inside of (the lump of a map or any
+    element of it), unless a demo plays; any other selection keeps the map
+    shown
+    */
+    private applyMap(request: DoomViewerRequest | null): void {
+        const viewer = this.viewer!;
+        const lump = request === null ? null : DoomViewerElementPath.lumpOf(request.elementName);
+        if (lump === null || viewer.getDemoName() !== null) {
+            return;
+        }
+        try {
+            viewer.showMapNamed(lump);
+        } catch (error) {
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The map could not be read"));
         }
     }
 

@@ -85,7 +85,9 @@ which walks with the commands of the demo, with the demo and its tic in the
 title; one of its commands pauses it after the tic of that command
 (`DoomMapViewer::pauseDemoAt`), so that going from command to command moves
 the player tic by tic, forward or back; the demo, its commands or another
-element of the same lump go on from there (`resumeDemo`). Any other selection
+element of the same lump go on from there (`resumeDemo`). A map (its lump,
+such as `wad.contents.E1M3`, or any element inside it) is shown by
+`DoomMapViewer::showMapNamed`, unless a demo plays. Any other selection
 removes them, and stops the demo. The commands go through `getCommandQueue()`
 and are applied once per frame, before the frame is drawn.
 
@@ -345,6 +347,7 @@ private:
             readVgaFont();
         }
         applyDemo();
+        applyMap();
         updateTitle();
     }
 
@@ -440,6 +443,25 @@ private:
             reportProblem("The demo could not be played", e);
         }
         delete selection;
+    }
+
+    /**
+    Shows the map that the last selection is inside of (the lump of a map or
+    any element of it), unless a demo plays; any other selection keeps the
+    map shown
+    */
+    void applyMap()
+    {
+        const java::String lump = hasRequest ? DoomViewerElementPath::lumpOf(requestElement) : java::String();
+        if ( lump.isEmpty() || !viewer->getDemoName().isEmpty() ) {
+            return;
+        }
+        try {
+            viewer->showMapNamed(lump);
+        }
+        catch ( const java::IOException& e ) {
+            reportProblem("The map could not be read", e);
+        }
     }
 
     /**

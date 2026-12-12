@@ -191,6 +191,18 @@ void DoomMapViewer::stopDemo()
     setMode(previousMode);
 }
 
+bool DoomMapViewer::showMapNamed(const java::String& mapName)
+{
+    const int index = indexOfMap(mapName);
+    if ( index < 0 ) {
+        return false;
+    }
+    if ( index != current && demo == nullptr ) {
+        show(index);
+    }
+    return true;
+}
+
 java::String DoomMapViewer::getDemoName() const
 {
     return demo == nullptr ? java::String() : demo->name;
