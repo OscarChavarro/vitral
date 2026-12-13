@@ -8,8 +8,42 @@ import { _Polygon2DWA } from "./_Polygon2DWA.js";
 import { _VertexNode2D } from "./_VertexNode2D.js";
 import { PolygonTopologicalMerger } from "./PolygonTopologicalMerger.js";
 
-/** Weiler-Atherton clipping for convex/non-convex polygons and holes. */
+function clippingScale(a: Polygon2D, b: Polygon2D): number {
+    let found = false;
+    let minX = 0;
+    let minY = 0;
+    let maxX = 0;
+    let maxY = 0;
+    const polygons = [a, b];
+    for (let p = 0; p < 2; ++p) {
+        for (let i = 0; i < polygons[p]!.loops.length; ++i) {
+            const loop = polygons[p]!.loops[i]!;
+            for (let j = 0; j < loop.vertices.length; ++j) {
+                const v = loop.vertices[j]!;
+                if (!found) {
+                    minX = maxX = v.x;
+                    minY = maxY = v.y;
+                    found = true;
+                } else {
+                    if (v.x < minX) minX = v.x;
+                    if (v.x > maxX) maxX = v.x;
+                    if (v.y < minY) minY = v.y;
+                    if (v.y > maxY) maxY = v.y;
+                }
+            }
+        }
+    }
+    return Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY));
+}
+
+/**
+ * Weiler-Atherton clipping for convex/non-convex polygons and holes.
+ * Distances for vertex merging, collinearity and contact tests are fractions
+ * of the diagonal of the combined bounding box of the operands.
+ */
 export class WeilerAthertonPolygonClipper {
+    private static readonly CONTACT_FRACTION = 0.0001;
+    private contactDistance = WeilerAthertonPolygonClipper.CONTACT_FRACTION;
     private clipPolyWA: _Polygon2DWA | null = null;
     private subjectPolyWA: _Polygon2DWA | null = null;
     // Contacts of the edges under test while building the intersection graph.
@@ -43,8 +77,10 @@ export class WeilerAthertonPolygonClipper {
         let traversalLimit: number;
         let steps: number;
         this.lastClipAbandoned = false;
-        this.clipPolyWA = new _Polygon2DWA(clip, true);
-        this.subjectPolyWA = new _Polygon2DWA(subject, true);
+        const scale = clippingScale(clip, subject);
+        this.contactDistance = WeilerAthertonPolygonClipper.CONTACT_FRACTION * scale;
+        this.clipPolyWA = new _Polygon2DWA(clip, true, scale);
+        this.subjectPolyWA = new _Polygon2DWA(subject, true, scale);
 
         // Find all intersections and populate the entry/exit lists.
         for (const clipContour of this.clipPolyWA.loops) {
@@ -143,6 +179,11 @@ export class WeilerAthertonPolygonClipper {
             }
         }
 
+        if (this.lastClipAbandoned) {
+            WeilerAthertonPolygonClipper.resetOutputPolygon(inner);
+            WeilerAthertonPolygonClipper.resetOutputPolygon(outer);
+            return;
+        }
         this.classifyHolesAndContours(this.clipPolyWA);
         this.classifyHolesAndContours(this.subjectPolyWA);
         // Non-intersecting clip contours entirely inside the subject.
@@ -352,7 +393,7 @@ export class WeilerAthertonPolygonClipper {
     private areCoincident(a: _VertexNode2D, b: _VertexNode2D): boolean {
         const dx = a.x - b.x;
         const dy = a.y - b.y;
-        return dx * dx + dy * dy < 0.0001 * 0.0001;
+        return dx * dx + dy * dy < this.contactDistance * this.contactDistance;
     }
 
     private haveSameDirection(a: _VertexNode2D, b: _VertexNode2D): boolean {
@@ -549,8 +590,8 @@ export class WeilerAthertonPolygonClipper {
         do {
             let value = node.data.y - node.next.data.y;
             if (
-                Math.abs(value) < 0.0001 &&
-                Math.abs(point.y - (node.next.data.y + value / 2)) < 0.0001 &&
+                Math.abs(value) < this.contactDistance &&
+                Math.abs(point.y - (node.next.data.y + value / 2)) < this.contactDistance &&
                 (node.next.data.x - point.x) * (point.x - node.data.x) >= 0
             )
                 return 0;
@@ -558,7 +599,7 @@ export class WeilerAthertonPolygonClipper {
                 value =
                     ((node.next.data.x - node.data.x) * (point.y - node.data.y)) / (node.next.data.y - node.data.y) +
                     node.data.x;
-                if (Math.abs(point.x - value) < 0.0001) return 0;
+                if (Math.abs(point.x - value) < this.contactDistance) return 0;
                 if (point.x < value) inside = !inside;
             }
             node = node.next;
@@ -578,7 +619,7 @@ export class WeilerAthertonPolygonClipper {
         }
         dx = a.x + t * dx - point.x;
         dy = a.y + t * dy - point.y;
-        return dx * dx + dy * dy < 0.0001 * 0.0001;
+        return dx * dx + dy * dy < this.contactDistance * this.contactDistance;
     }
 
     /**
@@ -612,7 +653,7 @@ export class WeilerAthertonPolygonClipper {
             node = node.next;
         } while (node !== head);
         do {
-            if (node.data.y > lowest + 0.0001) next = Math.min(next, node.data.y);
+            if (node.data.y > lowest + this.contactDistance) next = Math.min(next, node.data.y);
             node = node.next;
         } while (node !== head);
         if (next === Number.MAX_VALUE) return head.data; // Contour without area.

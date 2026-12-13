@@ -1,8 +1,8 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.TreeMap;
-import java.util.TreeSet;
 
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulation;
@@ -23,6 +23,97 @@ public class _TriangulationBuilder {
 
     /** Relative distance from a point to a piece under which the point is on it. */
     private static final double PIECE_TOLERANCE = 1.0e-12;
+
+    // Bounding-volume hierarchy over the pieces. Its boxes conservatively contain
+    // every point accepted by isOnPiece, including its endpoint tolerance.
+    private static class TriangulationPieceIndex {
+        private static class Node {
+            double minX, maxX, minY, maxY;
+            int begin, end;
+            int left, right;
+        }
+        private final ArrayList<_ConstraintPiece> pieces;
+        private final int[] order;
+        private final Node[] nodes;
+        private int count;
+
+        private double center(int index, boolean x) {
+            _ConstraintPiece p = pieces.get(index);
+            return x ? p.getStart().x / 2 + p.getEnd().x / 2 : p.getStart().y / 2 + p.getEnd().y / 2;
+        }
+
+        private int build(int begin, int end) {
+            int index = count++;
+            Node node = new Node();
+            nodes[index] = node;
+            node.begin = begin;
+            node.end = end;
+            node.left = node.right = -1;
+            for (int i = begin; i < end; ++i) {
+                _ConstraintPiece p = pieces.get(order[i]);
+                Vector2Dd a = p.getStart();
+                Vector2Dd b = p.getEnd();
+                double dx = b.x - a.x;
+                double dy = b.y - a.y;
+                double length = Math.sqrt(dx * dx + dy * dy);
+                double magnitude = Math.max(Math.max(Math.abs(a.x), Math.abs(a.y)),
+                    Math.max(Math.abs(b.x), Math.abs(b.y)));
+                double margin = 2.0e-12 * (length + magnitude);
+                double minX = Math.min(a.x, b.x) - margin;
+                double maxX = Math.max(a.x, b.x) + margin;
+                double minY = Math.min(a.y, b.y) - margin;
+                double maxY = Math.max(a.y, b.y) + margin;
+                if (i == begin) {
+                    node.minX = minX; node.maxX = maxX; node.minY = minY; node.maxY = maxY;
+                }
+                else {
+                    node.minX = Math.min(node.minX, minX); node.maxX = Math.max(node.maxX, maxX);
+                    node.minY = Math.min(node.minY, minY); node.maxY = Math.max(node.maxY, maxY);
+                }
+            }
+            if (end - begin > 8) {
+                boolean x = node.maxX - node.minX >= node.maxY - node.minY;
+                int middle = begin + (end - begin) / 2;
+                int low = begin, high = end - 1;
+                while (low < high) {
+                    double pivot = center(order[low + (high - low) / 2], x);
+                    int i = low, j = high;
+                    while (i <= j) {
+                        while (center(order[i], x) < pivot) ++i;
+                        while (center(order[j], x) > pivot) --j;
+                        if (i <= j) {
+                            int tmp = order[i]; order[i++] = order[j]; order[j--] = tmp;
+                        }
+                    }
+                    if (middle <= j) high = j;
+                    else if (middle >= i) low = i;
+                    else break;
+                }
+                node.left = build(begin, middle);
+                node.right = build(middle, end);
+            }
+            return index;
+        }
+
+        TriangulationPieceIndex(ArrayList<_ConstraintPiece> values) {
+            pieces = values;
+            order = new int[values.size()];
+            nodes = new Node[2 * values.size() + 1];
+            count = 0;
+            for (int i = 0; i < values.size(); ++i) order[i] = i;
+            if (values.size() > 0) build(0, values.size());
+        }
+        boolean empty() { return count == 0; }
+        boolean contains(int index, Vector2Dd p) {
+            Node n = nodes[index];
+            return p.x >= n.minX && p.x <= n.maxX && p.y >= n.minY && p.y <= n.maxY;
+        }
+        int left(int index) { return nodes[index].left; }
+        int right(int index) { return nodes[index].right; }
+        int begin(int index) { return nodes[index].begin; }
+        int end(int index) { return nodes[index].end; }
+        int piece(int index) { return order[index]; }
+    }
 
     public _TriangulationBuilder(Polygon2D polygon, TriangulationConstraints constraints,
         _ConstraintArrangement arrangement) {
@@ -120,27 +211,41 @@ public class _TriangulationBuilder {
         ArrayList<Integer> candidateEdges) {
         // Directed edges, as start * vertexCount + end
         long vertexCount = triangulation.getVertexCount();
-        TreeSet<Long> edges = new TreeSet<>();
+        HashMap<Long, Integer> edges = new HashMap<>();
         for (int triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle) {
             for (int corner = 0; corner < 3; ++corner) {
-                edges.add(triangulation.getTriangleVertexIndex(triangle, corner) * vertexCount +
-                    triangulation.getTriangleVertexIndex(triangle, (corner + 1) % 3));
+                edges.put((long)triangulation.getTriangleVertexIndex(triangle, corner) * vertexCount +
+                    triangulation.getTriangleVertexIndex(triangle, (corner + 1) % 3), 1);
             }
         }
+        TriangulationPieceIndex pieceIndex = new TriangulationPieceIndex(pieces);
         for (int triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle) {
             for (int corner = 0; corner < 3; ++corner) {
                 int start = triangulation.getTriangleVertexIndex(triangle, corner);
                 int end = triangulation.getTriangleVertexIndex(triangle, (corner + 1) % 3);
                 triangulation.setTriangleEdgeOnBoundary(triangle, corner,
-                    !edges.contains(end * vertexCount + start));
+                    !edges.containsKey((long)end * vertexCount + start));
                 int segment = -1;
                 boolean isCandidate = (candidateEdges.get(triangle) & (1 << corner)) != 0;
-                for (int i = 0; isCandidate && i < pieces.size(); ++i) {
-                    _ConstraintPiece piece = pieces.get(i);
-                    if ((segment < 0 || piece.getSegment() < segment) &&
-                        isOnPiece(triangulation.getVertex(start), piece) &&
-                        isOnPiece(triangulation.getVertex(end), piece)) {
-                        segment = piece.getSegment();
+                ArrayList<Integer> pending = new ArrayList<>();
+                if (isCandidate && !pieceIndex.empty()) pending.add(0);
+                while (pending.size() > 0) {
+                    int node = pending.get(pending.size() - 1);
+                    pending.remove(pending.size() - 1);
+                    if (!pieceIndex.contains(node, triangulation.getVertex(start)) ||
+                        !pieceIndex.contains(node, triangulation.getVertex(end))) continue;
+                    if (pieceIndex.left(node) >= 0) {
+                        pending.add(pieceIndex.left(node));
+                        pending.add(pieceIndex.right(node));
+                        continue;
+                    }
+                    for (int i = pieceIndex.begin(node); i < pieceIndex.end(node); ++i) {
+                        _ConstraintPiece piece = pieces.get(pieceIndex.piece(i));
+                        if ((segment < 0 || piece.getSegment() < segment) &&
+                            isOnPiece(triangulation.getVertex(start), piece) &&
+                            isOnPiece(triangulation.getVertex(end), piece)) {
+                            segment = piece.getSegment();
+                        }
                     }
                 }
                 triangulation.setTriangleEdgeSegment(triangle, corner, segment);

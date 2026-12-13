@@ -34,7 +34,11 @@ public class PolygonTopologicalMerger
     public void mergeInPlace(Polygon2D polygon, double epsilon)
     {
         int i;
+        int j;
+        int offset;
         List<List<Vertex2D>> canonicalContours;
+        Map<Long, List<Integer>> contourBins;
+        List<Integer> unindexedContours;
         Polygon2D merged;
 
         if ( polygon == null ) {
@@ -42,16 +46,64 @@ public class PolygonTopologicalMerger
         }
 
         canonicalContours = new ArrayList<List<Vertex2D>>();
+        contourBins = new HashMap<Long, List<Integer>>();
+        unindexedContours = new ArrayList<Integer>();
         for ( i = 0; i < polygon.loops.size(); ++i ) {
             _Polygon2DContour contour = polygon.loops.get(i);
             List<Vertex2D> normalized = normalizeContour(contour, epsilon);
             if ( normalized.size() < 3 ) {
                 continue;
             }
-            if ( containsEquivalentContour(canonicalContours, normalized, epsilon) ) {
-                continue;
+
+            double minX = normalized.get(0).x;
+            for ( j = 1; j < normalized.size(); ++j ) {
+                if ( normalized.get(j).x < minX ) {
+                    minX = normalized.get(j).x;
+                }
             }
-            canonicalContours.add(normalized);
+            double cell = epsilon > 0 ? minX / epsilon : 0;
+            // Outside this range floating-point bin numbers can no longer resolve
+            // adjacent cells reliably. Compare those contours without an index.
+            boolean indexed = epsilon > 0 && cell > -1.0e15 && cell < 1.0e15;
+            long bin = indexed ? (long)Math.floor(cell) : 0;
+            boolean duplicate = false;
+            if ( indexed ) {
+                for ( offset = -2; offset <= 2 && !duplicate; ++offset ) {
+                    List<Integer> indices = contourBins.get(Long.valueOf(bin + offset));
+                    if ( indices == null ) {
+                        continue;
+                    }
+                    for ( j = 0; j < indices.size(); ++j ) {
+                        if ( areEquivalentContours(canonicalContours.get(indices.get(j).intValue()), normalized, epsilon) ) {
+                            duplicate = true;
+                            break;
+                        }
+                    }
+                }
+                for ( j = 0; j < unindexedContours.size() && !duplicate; ++j ) {
+                    duplicate = areEquivalentContours(canonicalContours.get(unindexedContours.get(j).intValue()), normalized, epsilon);
+                }
+            } else {
+                for ( j = 0; j < canonicalContours.size() && !duplicate; ++j ) {
+                    duplicate = areEquivalentContours(canonicalContours.get(j), normalized, epsilon);
+                }
+            }
+            if ( !duplicate ) {
+                int index = canonicalContours.size();
+                canonicalContours.add(normalized);
+                if ( indexed ) {
+                    List<Integer> indices = contourBins.get(Long.valueOf(bin));
+                    if ( indices != null ) {
+                        indices.add(Integer.valueOf(index));
+                    } else {
+                        List<Integer> values = new ArrayList<Integer>();
+                        values.add(Integer.valueOf(index));
+                        contourBins.put(Long.valueOf(bin), values);
+                    }
+                } else {
+                    unindexedContours.add(Integer.valueOf(index));
+                }
+            }
         }
         canonicalContours = weldInternalEdges(canonicalContours, epsilon);
 
@@ -109,17 +161,6 @@ public class PolygonTopologicalMerger
         }
 
         return simplified;
-    }
-
-    private static boolean containsEquivalentContour(
-        List<List<Vertex2D>> contours, List<Vertex2D> candidate, double epsilon)
-    {
-        for ( List<Vertex2D> existing : contours ) {
-            if ( areEquivalentContours(existing, candidate, epsilon) ) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static boolean areEquivalentContours(List<Vertex2D> a,
@@ -229,16 +270,48 @@ public class PolygonTopologicalMerger
     {
         int i;
         int j;
+        int vertexCount = 2 * segments.size();
+        MergerVertexIndex vertices[] = new MergerVertexIndex[vertexCount];
+        MergerVertexIndex scratch[] = new MergerVertexIndex[vertexCount];
+        int candidates[] = new int[vertexCount];
+        int candidateScratch[] = new int[vertexCount];
+        for ( i = 0; i < vertexCount; ++i ) {
+            Vertex2D p = i % 2 == 0 ? segments.get(i / 2).start : segments.get(i / 2).end;
+            vertices[i] = new MergerVertexIndex(p.x, p.y, i);
+        }
+        sortMergerVertices(vertices, scratch, 0, vertexCount);
         for ( i = 0; i < segments.size(); ++i ) {
             Segment2D seg = segments.get(i);
             List<SplitPoint> splitPoints = new ArrayList<SplitPoint>();
 
             splitPoints.add(new SplitPoint(0.0, seg.start));
             splitPoints.add(new SplitPoint(1.0, seg.end));
-            for ( j = 0; j < segments.size(); ++j ) {
-                Segment2D other = segments.get(j);
-                maybeAddPointOnSegment(seg, other.start, epsilon, splitPoints);
-                maybeAddPointOnSegment(seg, other.end, epsilon, splitPoints);
+            double minX = (seg.start.x < seg.end.x ? seg.start.x : seg.end.x) - epsilon;
+            double maxX = (seg.start.x > seg.end.x ? seg.start.x : seg.end.x) + epsilon;
+            double minY = (seg.start.y < seg.end.y ? seg.start.y : seg.end.y) - epsilon;
+            double maxY = (seg.start.y > seg.end.y ? seg.start.y : seg.end.y) + epsilon;
+            int low = 0;
+            int high = vertexCount;
+            while ( low < high ) {
+                int middle = low + (high - low) / 2;
+                if ( vertices[middle].x < minX ) {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                }
+            }
+            int candidateCount = 0;
+            for ( j = low; j < vertexCount && vertices[j].x <= maxX; ++j ) {
+                if ( vertices[j].y >= minY && vertices[j].y <= maxY ) {
+                    candidates[candidateCount++] = vertices[j].order;
+                }
+            }
+            // Keep the original order for equal split parameters and coordinates.
+            sortMergerOrders(candidates, candidateScratch, 0, candidateCount);
+            for ( j = 0; j < candidateCount; ++j ) {
+                int order = candidates[j];
+                Segment2D source = segments.get(order / 2);
+                maybeAddPointOnSegment(seg, order % 2 == 0 ? source.start : source.end, epsilon, splitPoints);
             }
 
             Collections.sort(splitPoints);
@@ -254,6 +327,54 @@ public class PolygonTopologicalMerger
                 Integer current = signedUsage.get(key);
                 signedUsage.put(key, Integer.valueOf((current == null ? 0 : current.intValue()) + delta));
             }
+        }
+    }
+
+    private static void sortMergerVertices(MergerVertexIndex values[],
+        MergerVertexIndex scratch[], int begin, int end)
+    {
+        int i;
+        if ( end - begin < 2 ) {
+            return;
+        }
+        int middle = begin + (end - begin) / 2;
+        sortMergerVertices(values, scratch, begin, middle);
+        sortMergerVertices(values, scratch, middle, end);
+        int a = begin;
+        int b = middle;
+        for ( i = begin; i < end; ++i ) {
+            if ( b == end || (a < middle && values[a].x <= values[b].x) ) {
+                scratch[i] = values[a++];
+            } else {
+                scratch[i] = values[b++];
+            }
+        }
+        for ( i = begin; i < end; ++i ) {
+            values[i] = scratch[i];
+        }
+    }
+
+    private static void sortMergerOrders(int values[], int scratch[],
+        int begin, int end)
+    {
+        int i;
+        if ( end - begin < 2 ) {
+            return;
+        }
+        int middle = begin + (end - begin) / 2;
+        sortMergerOrders(values, scratch, begin, middle);
+        sortMergerOrders(values, scratch, middle, end);
+        int a = begin;
+        int b = middle;
+        for ( i = begin; i < end; ++i ) {
+            if ( b == end || (a < middle && values[a] <= values[b]) ) {
+                scratch[i] = values[a++];
+            } else {
+                scratch[i] = values[b++];
+            }
+        }
+        for ( i = begin; i < end; ++i ) {
+            values[i] = scratch[i];
         }
     }
 
@@ -427,6 +548,20 @@ public class PolygonTopologicalMerger
         {
             this.start = a;
             this.end = b;
+        }
+    }
+
+    private static class MergerVertexIndex
+    {
+        final double x;
+        final double y;
+        final int order;
+
+        MergerVertexIndex(double x, double y, int order)
+        {
+            this.x = x;
+            this.y = y;
+            this.order = order;
         }
     }
 

@@ -4,6 +4,11 @@
 #include "java/util/ArrayList.txx"
 #include "java/util/TreeMap.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonMeasurer.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_MesherLevel.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_TriangulationBuilder.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMesh.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_EncroachedSubsegmentsLevelBase.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTestFiles.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h"
@@ -19,6 +24,221 @@
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
 
 namespace {
+
+struct InvalidZoneGeometry {
+    bool equals(const InvalidZoneGeometry&) const { return false; }
+};
+
+struct InvalidZoneTriangulation {
+    typedef Vector2Dd Point;
+    typedef int VertexHandle;
+    enum { VERTEX, FACE };
+    InvalidZoneGeometry geometry(int) const { return InvalidZoneGeometry(); }
+};
+
+struct InvalidZoneTraits {
+    struct Zone {
+        int locateType;
+        java::ArrayList<int> boundaryEdges;
+        Zone() : locateType(InvalidZoneTriangulation::FACE) {}
+    };
+};
+
+struct InvalidZoneVisitor {
+    void beforeConflicts(int, const Vector2Dd&) {}
+    void beforeInsertion(int, const Vector2Dd&, InvalidZoneTraits::Zone&) {}
+    void afterInsertion(int) {}
+    void afterNoInsertion(int, const Vector2Dd&, InvalidZoneTraits::Zone&) {}
+};
+
+class InvalidZoneLevel : public _MesherLevel<InvalidZoneTriangulation, InvalidZoneLevel, int,
+    _NullMesherLevel, InvalidZoneTraits> {
+public:
+    explicit InvalidZoneLevel(_NullMesherLevel& previous)
+        : _MesherLevel<InvalidZoneTriangulation, InvalidZoneLevel, int, _NullMesherLevel, InvalidZoneTraits>(previous),
+          restored(false), inserted(false) {}
+
+    bool restored;
+    bool inserted;
+    InvalidZoneTriangulation triangulationValue;
+    InvalidZoneTriangulation& triangulationRefImpl() { return triangulationValue; }
+    Vector2Dd refinementPointImpl(int) { return Vector2Dd(0, 0); }
+    void beforeConflictsImpl(int, const Vector2Dd&) { restored = false; }
+    InvalidZoneTraits::Zone conflictsZoneImpl(const Vector2Dd&, int) { return InvalidZoneTraits::Zone(); }
+    void afterNoInsertionImpl(int, const Vector2Dd&, InvalidZoneTraits::Zone&) { restored = true; }
+    _RefinementPointStatus checkOwnRefinementPointImpl(const Vector2Dd&, InvalidZoneTraits::Zone&) { return PERMITTED; }
+    void beforeInsertionImpl(int, const Vector2Dd&, InvalidZoneTraits::Zone&) {}
+    int insertImpl(const Vector2Dd&, InvalidZoneTraits::Zone&) { inserted = true; return 0; }
+    void afterInsertionImpl(int) {}
+    bool isToBeRefinedEmptyImpl() const { return true; }
+    int getNextElementImpl() const { return 0; }
+};
+
+TEST(PolygonTriangulatorTest, RejectsAnEmptyConflictZoneBeforeInsertion)
+{
+    _NullMesherLevel previous;
+    InvalidZoneLevel level(previous);
+    InvalidZoneVisitor visitor;
+    EXPECT_THROW(level.tryToRefineElement(0, visitor), VSDKFatalException);
+    EXPECT_TRUE(level.restored);
+    EXPECT_FALSE(level.inserted);
+}
+
+TEST(PolygonTriangulatorTest, KeepsBoundaryEdgeKeysDistinctForLargeVertexIndices)
+{
+    Polygon2D polygon;
+    PolygonTriangulation triangulation(polygon);
+    for (int i = 0; i < 65537; ++i) triangulation.addVertex(Vector2Dd(i, 0));
+    triangulation.addTriangle(1, 0, 3);
+    triangulation.addTriangle(65535, 2, 4);
+    java::ArrayList<_ConstraintPiece> pieces;
+    _TriangulationBuilder::markEdges(triangulation, pieces);
+    EXPECT_TRUE(triangulation.isTriangleEdgeOnBoundary(0, 0));
+    EXPECT_EQ(-1, triangulation.getTriangleEdgeSegment(0, 0));
+}
+
+TEST(PolygonTriangulatorTest, FindsAnAdjacentVertexInAThinConflictZone)
+{
+    // Build the adjacency at a comfortable scale, then restore the nearly
+    // coincident coordinates captured from a real constraint arrangement.
+    _ConstrainedMesh mesh;
+    const Vector2Dd a(1.4562179243950775, 2.4368411534883725);
+    const Vector2Dd b(1.4490503790035585, 2.4397690514687658);
+    const Vector2Dd point(1.4498386656883653, 2.4394470412314608);
+    const Vector2Dd other(1.4522846049802001, 2.4384478901523199);
+    const auto va = mesh.insert(a);
+    const auto vb = mesh.insert(b);
+    const auto vp = mesh.insert(Vector2Dd(point.x + 0.00012, point.y + 0.0003));
+    const auto vo = mesh.insert(Vector2Dd(other.x - 0.00012, other.y - 0.0003));
+    mesh.insertConstraint(va, vb);
+    vp->setPoint(point);
+    vo->setPoint(other);
+    _ConstrainedMesh::FaceHandle face;
+    int index = 0;
+    ASSERT_TRUE(mesh.isEdge(va, vb, face, index));
+    _EncroachedSubsegmentsLevelBase<_ConstrainedMesh> level(mesh);
+    const auto zone = level.conflictsZoneImpl(point, _ConstrainedMesh::Edge(face, index));
+    EXPECT_EQ(_ConstrainedMesh::VERTEX, zone.locateType);
+    EXPECT_EQ(vp, zone.locatedFace->vertex(zone.locatedIndex));
+    const auto opposite = mesh.mirrorEdge(_ConstrainedMesh::Edge(face, index));
+    const auto oppositeZone = level.conflictsZoneImpl(point, opposite);
+    EXPECT_EQ(_ConstrainedMesh::VERTEX, oppositeZone.locateType);
+    EXPECT_EQ(vp, oppositeZone.locatedFace->vertex(oppositeZone.locatedIndex));
+}
+
+TEST(PolygonTriangulatorTest, SnapsASplitNearAnAdjacentVertex)
+{
+    // The positions reproduce a rounded split in a very thin mesh.
+    _ConstrainedMesh mesh;
+    const Vector2Dd a(1.030406386066764, 2.6970246734397669);
+    const Vector2Dd b(1.0304063860667654, 2.6970246734397665);
+    const Vector2Dd point(1.0304063860667649, 2.6970246734397669);
+    const Vector2Dd adjacent(1.0304063860667645, 2.6970246734397669);
+    const Vector2Dd other(1.0304063860667672, 2.6970246734397656);
+    const auto va = mesh.insert(Vector2Dd(0, 0));
+    const auto vb = mesh.insert(Vector2Dd(1, 0));
+    const auto vc = mesh.insert(Vector2Dd(0.5, 1));
+    const auto vd = mesh.insert(Vector2Dd(0.5, -1));
+    mesh.insertConstraint(va, vb);
+    va->setPoint(a);
+    vb->setPoint(b);
+    vc->setPoint(adjacent);
+    vd->setPoint(other);
+    _ConstrainedMesh::FaceHandle face;
+    int index = 0;
+    ASSERT_TRUE(mesh.isEdge(va, vb, face, index));
+    _EncroachedSubsegmentsLevelBase<_ConstrainedMesh> level(mesh);
+    EXPECT_FALSE(mesh.testConflict(point, face));
+    EXPECT_FALSE(mesh.testConflict(point, face->neighbor(index)));
+    EXPECT_EQ(adjacent, level.maybeSnapToExistingVertex(_ConstrainedMesh::Edge(face, index), point));
+    EXPECT_EQ(adjacent, level.maybeSnapToExistingVertex(mesh.mirrorEdge(_ConstrainedMesh::Edge(face, index)), point));
+}
+
+TEST(PolygonTriangulatorTest, KeepsARepresentableSplitAwayFromAdjacentVertices)
+{
+    _ConstrainedMesh mesh;
+    const auto a = mesh.insert(Vector2Dd(0, 0));
+    const auto b = mesh.insert(Vector2Dd(1, 0));
+    mesh.insert(Vector2Dd(0.5, 0.2));
+    mesh.insert(Vector2Dd(0.5, -0.2));
+    mesh.insertConstraint(a, b);
+    _ConstrainedMesh::FaceHandle face;
+    int index = 0;
+    ASSERT_TRUE(mesh.isEdge(a, b, face, index));
+    _EncroachedSubsegmentsLevelBase<_ConstrainedMesh> level(mesh);
+    const Vector2Dd point(0.5, 0);
+    EXPECT_EQ(point, level.maybeSnapToExistingVertex(_ConstrainedMesh::Edge(face, index), point));
+    const Vector2Dd offSegment(0.5, 0.2);
+    EXPECT_EQ(offSegment, level.maybeSnapToExistingVertex(_ConstrainedMesh::Edge(face, index), offSegment));
+}
+
+TEST(PolygonTriangulatorTest, SnapsToTheNearestVertexOfAnUlpsLongSegment)
+{
+    // The vertices of this real segment are only a few representable values apart.
+    _ConstrainedMesh mesh;
+    const Vector2Dd a(1.0149999999999781, 2.7649999999999926);
+    const Vector2Dd b(1.0149999999999739, 2.7649999999999912);
+    const Vector2Dd point(1.0149999999999757, 2.7649999999999912);
+    const Vector2Dd adjacent(1.0149999999999768, 2.7649999999999921);
+    const Vector2Dd other(1.0149999999999855, 2.7649999999999957);
+    const auto va = mesh.insert(Vector2Dd(0, 0));
+    const auto vb = mesh.insert(Vector2Dd(1, 0));
+    const auto vc = mesh.insert(Vector2Dd(0.5, 1));
+    const auto vd = mesh.insert(Vector2Dd(0.5, -1));
+    mesh.insertConstraint(va, vb);
+    va->setPoint(a);
+    vb->setPoint(b);
+    vc->setPoint(adjacent);
+    vd->setPoint(other);
+    _ConstrainedMesh::FaceHandle face;
+    int index = 0;
+    ASSERT_TRUE(mesh.isEdge(va, vb, face, index));
+    _EncroachedSubsegmentsLevelBase<_ConstrainedMesh> level(mesh);
+    EXPECT_EQ(adjacent, level.maybeSnapToExistingVertex(_ConstrainedMesh::Edge(face, index), point));
+}
+
+TEST(PolygonTriangulatorTest, SegmentCanHaveNoExactlyCollinearInteriorDouble)
+{
+    // The endpoints from Patch421 differ by 73 X ulps and 15 Y ulps.
+    const Vector2Dd a(1.0149999999999675, 2.2049999999999863);
+    const Vector2Dd b(1.0149999999999837, 2.204999999999993);
+    int interiorXCount = 0;
+    for (double x = std::nextafter(a.x, b.x); x < b.x; x = std::nextafter(x, b.x)) {
+        ++interiorXCount;
+        for (double y = a.y; y <= b.y; y = std::nextafter(y, b.y)) {
+            EXPECT_NE(0, _PlanarPredicates::orientation(a, b, Vector2Dd(x, y)));
+            if (y == b.y) break;
+        }
+    }
+    EXPECT_EQ(72, interiorXCount);
+}
+
+class TestEncroachedLevel : public _EncroachedSubsegmentsLevelBase<_ConstrainedMesh> {
+public:
+    explicit TestEncroachedLevel(_ConstrainedMesh& mesh) : _EncroachedSubsegmentsLevelBase<_ConstrainedMesh>(mesh) {}
+    void setEndpoints(_ConstrainedMesh::VertexHandle start, _ConstrainedMesh::VertexHandle end) {
+        startVertex = start;
+        endVertex = end;
+    }
+};
+
+TEST(PolygonTriangulatorTest, RejectsARefinementVertexThatDoesNotSplitTheEdge)
+{
+    _ConstrainedMesh mesh;
+    const auto a = mesh.insert(Vector2Dd(0, 0));
+    const auto b = mesh.insert(Vector2Dd(1, 0));
+    const auto c = mesh.insert(Vector2Dd(1, 1));
+    const auto d = mesh.insert(Vector2Dd(0, 1));
+    _ConstrainedMesh::FaceHandle face;
+    int index = 0;
+    const bool acIsEdge = mesh.isEdge(a, c, face, index);
+    const auto start = acIsEdge ? b : a;
+    const auto point = acIsEdge ? d : c;
+    ASSERT_FALSE(mesh.isEdge(start, point, face, index));
+    TestEncroachedLevel level(mesh);
+    level.setEndpoints(start, b);
+    EXPECT_THROW(level.afterInsertionImpl(point), VSDKFatalException);
+}
 
 class TriangulationEdge {
 public:

@@ -10,6 +10,45 @@
 static const double MARGIN = 2.0e-4;
 static const double PI = 3.14159265358979323846;
 
+TEST(WeilerAthertonPolygonClipperTest, HandlesCollapsedContours)
+{
+    Polygon2D subject;
+    const double points[][2] = {
+        {1.1663464011355331, 8.8817841970012523e-16},
+        {1.2249999999999988, 8.4777074610452422e-16},
+        {1.1226269416886401, 0.109893636533873},
+        {-0.17315599999999964, 1.5008679999999999},
+        {2.8344659952495022e-10, -2.4568347076153336e-09},
+        {1.1663464028388262, -3.7252902984619141e-09}
+    };
+    Polygon2D clip;
+    const double clipPoints[][2] = {
+        {0.027040842138776888, 1.2859642023786035},
+        {-0.17315599999999964, 1.5008680000000005},
+        {-0.1286398698419923, 1.1150145774331337},
+        {2.2204460492503131e-16, 0},
+        {0.98678902164101601, 0},
+        {0.99696294399088314, 0.24478922250327634}
+    };
+    for (int i = 0; i < 6; ++i) {
+        subject.addVertex(points[i][0], points[i][1]);
+        clip.addVertex(clipPoints[i][0], clipPoints[i][1]);
+    }
+    Polygon2D inner;
+    Polygon2D outer;
+    WeilerAthertonPolygonClipper clipper;
+    clipper.clipPolygons(&clip, &subject, &inner, &outer);
+
+    Polygon2D degenerate;
+    degenerate.addVertex(0, 0);
+    degenerate.addVertex(0, 0);
+    degenerate.addVertex(0, 0);
+    clipper.clipPolygons(&clip, &degenerate, &inner, &outer);
+    for (long i = 0; i < inner.loops.size(); ++i) {
+        EXPECT_EQ(0, inner.loops.get(i)->vertices.size());
+    }
+}
+
 class TestRandom {
   private:
     unsigned long state;
@@ -110,6 +149,25 @@ static double areaOf(const Polygon2D &polygon)
         }
     }
     return area;
+}
+
+TEST(WeilerAthertonPolygonClipperTest, ClipsRectanglesAtDifferentScales)
+{
+    const double scales[] = {0.001, 1.0, 1000.0};
+    for (int i = 0; i < 3; ++i) {
+        const double s = scales[i];
+        Polygon2D subject;
+        Polygon2D clip;
+        Polygon2D inner;
+        Polygon2D outer;
+        addRectangle(subject, 0, 0, 2 * s, 2 * s);
+        addRectangle(clip, s, -s, 3 * s, s);
+        WeilerAthertonPolygonClipper clipper;
+        clipper.clipPolygons(&clip, &subject, &inner, &outer);
+        EXPECT_FALSE(clipper.isLastClipAbandoned());
+        EXPECT_NEAR(s * s, std::fabs(areaOf(inner)), s * s * 1.0e-8);
+        EXPECT_NEAR(3 * s * s, std::fabs(areaOf(outer)), s * s * 1.0e-8);
+    }
 }
 
 static bool contains(const Polygon2D &polygon, double x, double y)

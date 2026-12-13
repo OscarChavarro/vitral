@@ -251,6 +251,13 @@ exclusions):
 
 ## Order and gates
 
+Run the gates using the execution protocol below. Completion recorded in this
+document is evidence for the revision named in the progress section; do not
+repeat a completed gate merely because an agent session ended. Run any gate
+that was not completed, or whose evidence does not apply to the revision under
+review. In particular, the usage documentation check remains open for the
+recorded revision.
+
 1. Baseline: run `runAll.sh` in the four examples before any change and
    keep a copy of `output/<method>/*.txt` outside the repository.
 2. cpp (reference): contract, extraction, CGAL-based methods, shared
@@ -275,6 +282,95 @@ exclusions):
    package into its VITRAL subset (`cpp/scripts/vitralSubset.txt`) from that
    revision.
 
+## Execution protocol for long checks
+
+The goal is to finish the gates with the existing checks, not to shorten them
+by omitting cases. Keep full output on disk and exchange only gate identifiers,
+state, exit codes and a short diagnosis in agent messages. Do not stream a
+build or `runAll.sh` into the conversation, poll its output repeatedly, or
+stop a healthy process when a session is near its limit.
+
+1. Before launching anything, inventory the existing evidence and running
+   jobs. Choose a persistent directory outside all worktrees, for example
+   `/tmp/vitral-triangulation-checks/<run-id>` (use a persistent filesystem
+   instead of `/tmp` if it can be cleared between sessions). Record the
+   absolute path in the handoff and in the progress record. Give each gate a
+   unique identifier, such as `cpp-compile`, `java-runall`, or
+   `usage-check`, and identify its log and status paths before launch. Never
+   overwrite an earlier attempt: use a new identifier for a retry.
+2. Record the exact revision, worktree path, command, relevant input and
+   baseline paths, and whether the worktree has uncommitted changes. Preserve
+   a diff or equivalent identifier for those changes; a commit hash alone
+   does not identify a dirty tree. Keep baseline and reference output copies
+   immutable and identify their originating revision. Reuse a result only when
+   its inputs, command and revision still apply.
+3. Launch each long gate detached from the agent session, with both streams
+   redirected to its predetermined log. The following Bash pattern records
+   the command, PID and exit status; substitute the run directory, gate ID,
+   worktree and command before launching. The command should run in the same
+   directory it normally requires (use an explicit `cd` in a wrapper if
+   needed). The exit status is published only after the command finishes.
+
+   ```bash
+   run_dir=/absolute/path/to/run
+   gate=cpp-compile
+   worktree=/absolute/path/to/worktree
+   mkdir -p "$run_dir"
+   mkdir "$run_dir/$gate"  # Fails rather than overwriting an attempt.
+   printf '%s\n' "$worktree" > "$run_dir/$gate/worktree"
+   git -C "$worktree" rev-parse HEAD > "$run_dir/$gate/revision"
+   git -C "$worktree" status --short > "$run_dir/$gate/git-status"
+   git -C "$worktree" diff HEAD --binary > "$run_dir/$gate/tracked.diff"
+   # Save any untracked inputs separately, too.
+   nohup bash -c '
+       gate_dir=$1; worktree=$2; shift 2
+       cd "$worktree" || exit 125
+       printf "%q " "$@" > "$gate_dir/command"
+       printf "\n" >> "$gate_dir/command"
+       "$@"
+       result=$?
+       printf "%s\n" "$result" > "$gate_dir/status.tmp"
+       mv "$gate_dir/status.tmp" "$gate_dir/status"
+       exit "$result"
+   ' _ "$run_dir/$gate" "$worktree" ./cpp/scripts/compile.sh \
+       > "$run_dir/$gate/output.log" 2>&1 < /dev/null &
+   echo "$!" > "$run_dir/$gate/pid"
+   ```
+
+   Start commands from the correct working directory for that command, and
+   verify their prerequisites before launch. This example does not capture
+   untracked files. A missing status is not a pass: check the PID and command,
+   accounting for PID reuse, and inspect the log if the job is no longer
+   running. A killed wrapper or failed setup may leave no status; record that
+   attempt as interrupted and start a new one only after establishing that it
+   is no longer running. Some execution sandboxes terminate detached children
+   when the launching command exits; verify that the job survives launch. If
+   it does not, use a supervised persistent process session and keep it open
+   until the command finishes. Do not impose a short timeout on a healthy gate.
+4. Independent ports and independent checks may run concurrently in separate
+   Git worktrees at the intended revision. Build and generated output must be
+   isolated per worktree; do not run two writers against the same build,
+   output, baseline, dependency-group files or other shared resource. Verify
+   toolchain and resource availability first, limit concurrency to available
+   CPU, memory and disk, and serialize jobs that use a shared resource. Respect
+   prerequisites: cpp reference outputs must be complete before comparing the
+   other ports against them, and each port's build must precede checks that
+   require its binaries. Collect changes from worktrees deliberately and run
+   final gates on the actual revision to be delivered.
+5. Check only status files and whether unfinished processes are alive at
+   sensible intervals. A zero exit code is a pass only when the command itself
+   checks the gate's required results; log comparisons and image comparisons
+   as separate commands with their own statuses. On failure, inspect a bounded
+   excerpt of the relevant log, diagnose it, and rerun only the affected gate
+   with more detailed logging if needed. Keep the original failed log and
+   status. Do not rerun successful gates unless their inputs changed.
+6. On handoff, record each gate's revision and input identity, worktree,
+   command, log, PID if still running, status or exit code, and remaining
+   prerequisites. A subsequent session first checks these records and existing
+   processes, waits for jobs still running, and resumes only the missing or
+   invalidated work. Report a gate as complete only after its final status and
+   required comparisons are known.
+
 ## Progress
 
 | Step | cpp | Java | TypeScript | Turbo C++ |
@@ -292,5 +388,10 @@ exclusions):
 
 Implemented in VITRAL revision 9779681f6 (2026-12-12), with the rename of
 the attribute of `_ConstrainedEdgeBorder` in the same revision.
-`scripts/usageDocs.sh --check` was not run to the end: it needs every
-SceneEditor variant built, and no option was added.
+`scripts/usageDocs.sh --check` passed on 2026-12-13 at revision
+`8e2f4d8f1d7007130a921e84cc4ff932fb130240`, with only this plan modified.
+The missing `xaw_opengl1` Scene Editor variant was built for the check; the
+other required executables already existed and their build revisions were not
+verified. Logs and statuses are in `/tmp/vitral-triangulation-checks/20261213-usage`
+(temporary storage). This check therefore documents the observed result,
+not a clean rebuild of all programs at that revision.

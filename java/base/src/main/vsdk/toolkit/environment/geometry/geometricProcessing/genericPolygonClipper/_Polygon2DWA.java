@@ -14,11 +14,21 @@ import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 public class _Polygon2DWA {
 
     public ArrayList<_Polygon2DContourWA> loops;
+    private static final double MERGE_FRACTION = 0.0001;
+    private static final double COLLINEARITY_FRACTION = 0.000001;
     private _Polygon2DContourWA currentLoop;
+    private final double mergeDistance;
+    private final double collinearityDistance;
 
     public _Polygon2DWA() {
+        mergeDistance = MERGE_FRACTION;
+        collinearityDistance = COLLINEARITY_FRACTION;
         loops = new ArrayList<_Polygon2DContourWA>();
         nextLoop();
+    }
+
+    public _Polygon2DWA(Polygon2D polyToCopy, boolean copyClean) {
+        this(polyToCopy, copyClean, 1.0);
     }
 
     /**
@@ -28,13 +38,17 @@ public class _Polygon2DWA {
      *
      * @param polyToCopy The normal polygon to copy.
      * @param copyClean
+     * @param scale The distances for merging vertices and for collinearity
+     * are fractions of this length.
      */
-    public _Polygon2DWA(Polygon2D polyToCopy, boolean copyClean) {
+    public _Polygon2DWA(Polygon2D polyToCopy, boolean copyClean, double scale) {
         boolean oneOrMoreLoops = false;
         Vertex2D prevV, prevPV;
         boolean removeLast, isFirst;
         int i,j;
 
+        mergeDistance = MERGE_FRACTION * scale;
+        collinearityDistance = COLLINEARITY_FRACTION * scale;
         loops = new ArrayList<_Polygon2DContourWA>();
 //        for ( _Polygon2DContour contourToCopy : polyToCopy.loops ) {
         for ( i = 0; i < polyToCopy.loops.size(); ++i ) {
@@ -42,6 +56,10 @@ public class _Polygon2DWA {
             oneOrMoreLoops = true;
             nextLoop();
             if ( contourToCopy.vertices.isEmpty() ) {
+                if ( copyClean ) {
+                    loops.remove(loops.size() - 1);
+                    currentLoop = null;
+                }
                 continue;
             }
             if ( contourToCopy.vertices.size() == 1 ) {
@@ -56,12 +74,12 @@ public class _Polygon2DWA {
                 for ( j = 0; j < contourToCopy.vertices.size(); ++j ) {
                     Vertex2D v = contourToCopy.vertices.get(j);
                     if ( copyClean ) {
-                        if ( Math.abs(prevV.x - v.x) > 0.0001 || Math.abs(prevV.y - v.y) > 0.0001 ) {
+                        if ( Math.abs(prevV.x - v.x) > mergeDistance || Math.abs(prevV.y - v.y) > mergeDistance ) {
                             addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
                             if ( areCollinearAndOposite2DVectors(prevPV, prevV, v) ) {
                                 if ( isFirst ) {
                                     removeLast = true;
-                                } else {
+                                } else if ( currentLoop.vertices.size() >= 2 ) {
                                     //Remove prevV in the copy:
                                     currentLoop.removeVertex(currentLoop.vertices.size() - 2);
                                 }
@@ -76,12 +94,28 @@ public class _Polygon2DWA {
                         addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
                     }
                 }
-                if ( removeLast ) {
+                if ( removeLast && currentLoop.vertices.size() > 0 ) {
                     currentLoop.removeVertex(currentLoop.vertices.size() - 1);
                 }
-                if ( currentLoop.vertices.size() == 0 ) { //In the case of two or more repeated points.
+                if ( !copyClean && currentLoop.vertices.size() == 0 ) { //In the case of two or more repeated points.
                     prevV = contourToCopy.vertices.get(0);
                     addVertex(prevV.x, prevV.y, prevV.color.r(), prevV.color.g(), prevV.color.b());
+                }
+            }
+            if ( copyClean ) {
+                double area = 0.0;
+                _DoubleLinkedListNode<_VertexNode2D> head = currentLoop.vertices.getHead();
+                if ( head != null ) {
+                    _DoubleLinkedListNode<_VertexNode2D> node = head;
+                    do {
+                        area += (node.data.x - head.data.x) * (node.next.data.y - head.data.y) -
+                            (node.data.y - head.data.y) * (node.next.data.x - head.data.x);
+                        node = node.next;
+                    } while ( node != head );
+                }
+                if ( currentLoop.vertices.size() < 3 || area == 0.0 ) {
+                    loops.remove(loops.size() - 1);
+                    currentLoop = null;
                 }
             }
         }
@@ -113,7 +147,7 @@ public class _Polygon2DWA {
         double by = vEndB.y - vStartAB.y;
         double length = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
 
-        return ax * bx + ay * by < 0 && Math.abs(ax * by - ay * bx) <= 0.000001 * length;
+        return ax * bx + ay * by < 0 && Math.abs(ax * by - ay * bx) <= collinearityDistance * length;
     }
 
     public final void addVertex(double x, double y, double r, double g, double b) {

@@ -5,6 +5,7 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper;
 
 import java.util.ArrayList;
+import vsdk.toolkit.environment.geometry.element.Vertex2D;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 
@@ -17,9 +18,14 @@ import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
  *
  * The code in this class corresponds to the "POLYGON CLIPPING ALGORITHM"
  * section of [WEIL1977].
+ *
+ * Distances for vertex merging, collinearity and contact tests are fractions
+ * of the diagonal of the combined bounding box of the operands.
 */
 public class WeilerAthertonPolygonClipper {
 
+    private static final double CONTACT_FRACTION = 0.0001;
+    private double contactDistance;
     private _Polygon2DWA clipPolyWA;
     private _Polygon2DWA subjectPolyWA;
     // Contacts of the edges under test while building the intersection graph.
@@ -31,6 +37,7 @@ public class WeilerAthertonPolygonClipper {
 
     public WeilerAthertonPolygonClipper()
     {
+        contactDistance = CONTACT_FRACTION;
         topologicalMerger = new PolygonTopologicalMerger();
     }
 
@@ -106,6 +113,7 @@ public class WeilerAthertonPolygonClipper {
         int i,j;
         int traversalLimit;
         int steps;
+        double scale;
 
         if ( innerPolyOut == null ) {
             return;
@@ -114,8 +122,10 @@ public class WeilerAthertonPolygonClipper {
             return;
         }
         lastClipAbandoned = false;
-        clipPolyWA = new _Polygon2DWA(clipPoly, true);
-        subjectPolyWA = new _Polygon2DWA(subjectPoly, true);
+        scale = clippingScale(clipPoly, subjectPoly);
+        contactDistance = CONTACT_FRACTION * scale;
+        clipPolyWA = new _Polygon2DWA(clipPoly, true, scale);
+        subjectPolyWA = new _Polygon2DWA(subjectPoly, true, scale);
         // Find all intersections and populate the entry/exit lists.
         for ( i = 0; i < clipPolyWA.loops.size(); ++i ) {
             _Polygon2DContourWA p2DContClip = clipPolyWA.loops.get(i);
@@ -214,6 +224,11 @@ public class WeilerAthertonPolygonClipper {
             }
         }
 
+        if ( lastClipAbandoned ) {
+            resetOutputPolygon(innerPolyOut);
+            resetOutputPolygon(outerPolyOut);
+            return;
+        }
         // Handle loops that never intersected but are fully contained in the other polygon.
         classifyHolesAndContours(getClipPolyWA());
         classifyHolesAndContours(getSubjectPolyWA());
@@ -460,7 +475,7 @@ public class WeilerAthertonPolygonClipper {
         double dx = a.x - b.x;
         double dy = a.y - b.y;
 
-        return dx * dx + dy * dy < 0.0001 * 0.0001;
+        return dx * dx + dy * dy < contactDistance * contactDistance;
     }
 
     private boolean haveSameDirection(_VertexNode2D a, _VertexNode2D b) {
@@ -744,8 +759,8 @@ public class WeilerAthertonPolygonClipper {
         }
         do {
             temp = dllnNode.data.y - dllnNode.next.data.y;
-            if ( Math.abs(temp) < 0.0001 ) { // Horizontal edge.
-                if ( Math.abs(point.y - (dllnNode.next.data.y + temp / 2)) < 0.0001 ) {
+            if ( Math.abs(temp) < contactDistance ) { // Horizontal edge.
+                if ( Math.abs(point.y - (dllnNode.next.data.y + temp / 2)) < contactDistance ) {
                     if ( (dllnNode.next.data.x - point.x) * (point.x - dllnNode.data.x) >= 0 ) {
                         return 0;
                     }
@@ -753,7 +768,7 @@ public class WeilerAthertonPolygonClipper {
             }
             if ( point.y < dllnNode.data.y != point.y < dllnNode.next.data.y ) {
                 temp = ((dllnNode.next.data.x - dllnNode.data.x) * (point.y - dllnNode.data.y) / (dllnNode.next.data.y - dllnNode.data.y) + dllnNode.data.x);
-                if ( Math.abs(point.x - temp) < 0.0001 ) {
+                if ( Math.abs(point.x - temp) < contactDistance ) {
                     return 0;
                 }
                 if ( point.x < temp ) {
@@ -809,7 +824,7 @@ public class WeilerAthertonPolygonClipper {
             dllnNode = dllnNode.next;
         } while ( dllnNode != head );
         do {
-            if ( dllnNode.data.y > lowest + 0.0001 ) {
+            if ( dllnNode.data.y > lowest + contactDistance ) {
                 next = Math.min(next, dllnNode.data.y);
             }
             dllnNode = dllnNode.next;
@@ -967,7 +982,7 @@ public class WeilerAthertonPolygonClipper {
         }
         dx = a.x + t * dx - point.x;
         dy = a.y + t * dy - point.y;
-        return dx * dx + dy * dy < 0.0001 * 0.0001;
+        return dx * dx + dy * dy < contactDistance * contactDistance;
     }
 
     /**
@@ -999,6 +1014,34 @@ public class WeilerAthertonPolygonClipper {
      */
     public _Polygon2DWA getSubjectPolyWA() {
         return subjectPolyWA;
+    }
+
+    private static double clippingScale(Polygon2D a, Polygon2D b)
+    {
+        boolean found = false;
+        double minX = 0, minY = 0, maxX = 0, maxY = 0;
+        Polygon2D polygons[] = {a, b};
+        int p, i, j;
+
+        for ( p = 0; p < 2; ++p ) {
+            for ( i = 0; i < polygons[p].loops.size(); ++i ) {
+                _Polygon2DContour loop = polygons[p].loops.get(i);
+                for ( j = 0; j < loop.vertices.size(); ++j ) {
+                    Vertex2D v = loop.vertices.get(j);
+                    if ( !found ) {
+                        minX = maxX = v.x;
+                        minY = maxY = v.y;
+                        found = true;
+                    } else {
+                        if ( v.x < minX ) minX = v.x;
+                        if ( v.x > maxX ) maxX = v.x;
+                        if ( v.y < minY ) minY = v.y;
+                        if ( v.y > maxY ) maxY = v.y;
+                    }
+                }
+            }
+        }
+        return Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY));
     }
 
     private static void resetOutputPolygon(Polygon2D polygon)

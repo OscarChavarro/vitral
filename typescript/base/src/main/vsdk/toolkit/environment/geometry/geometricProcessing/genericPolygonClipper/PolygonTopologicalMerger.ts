@@ -30,16 +30,78 @@ export class PolygonTopologicalMerger {
         }
 
         canonicalContours = [];
+        const contourBins = new Map<number, number[]>();
+        const unindexedContours: number[] = [];
         for (i = 0; i < polygon.loops.length; ++i) {
             const contour = polygon.loops[i]!;
             const normalized = PolygonTopologicalMerger.normalizeContour(contour, epsilon);
             if (normalized.length < 3) {
                 continue;
             }
-            if (PolygonTopologicalMerger.containsEquivalentContour(canonicalContours, normalized, epsilon)) {
-                continue;
+
+            let minX = normalized[0]!.x;
+            for (let j = 1; j < normalized.length; ++j) {
+                if (normalized[j]!.x < minX) {
+                    minX = normalized[j]!.x;
+                }
             }
-            canonicalContours.push(normalized);
+            const cell = epsilon > 0 ? minX / epsilon : 0;
+            // Outside this range floating-point bin numbers can no longer resolve
+            // adjacent cells reliably. Compare those contours without an index.
+            const indexed = epsilon > 0 && cell > -1.0e15 && cell < 1.0e15;
+            const bin = indexed ? Math.floor(cell) : 0;
+            let duplicate = false;
+            if (indexed) {
+                for (let offset = -2; offset <= 2 && !duplicate; ++offset) {
+                    const indices = contourBins.get(bin + offset);
+                    if (indices === undefined) {
+                        continue;
+                    }
+                    for (let j = 0; j < indices.length; ++j) {
+                        if (
+                            PolygonTopologicalMerger.areEquivalentContours(
+                                canonicalContours[indices[j]!]!,
+                                normalized,
+                                epsilon,
+                            )
+                        ) {
+                            duplicate = true;
+                            break;
+                        }
+                    }
+                }
+                for (let j = 0; j < unindexedContours.length && !duplicate; ++j) {
+                    duplicate = PolygonTopologicalMerger.areEquivalentContours(
+                        canonicalContours[unindexedContours[j]!]!,
+                        normalized,
+                        epsilon,
+                    );
+                }
+            } else {
+                for (let j = 0; j < canonicalContours.length && !duplicate; ++j) {
+                    duplicate = PolygonTopologicalMerger.areEquivalentContours(
+                        canonicalContours[j]!,
+                        normalized,
+                        epsilon,
+                    );
+                }
+            }
+            if (!duplicate) {
+                const index = canonicalContours.length;
+                canonicalContours.push(normalized);
+                if (indexed) {
+                    const indices = contourBins.get(bin);
+                    if (indices !== undefined) {
+                        indices.push(index);
+                    } else {
+                        const values: number[] = [];
+                        values.push(index);
+                        contourBins.set(bin, values);
+                    }
+                } else {
+                    unindexedContours.push(index);
+                }
+            }
         }
         canonicalContours = PolygonTopologicalMerger.weldInternalEdges(canonicalContours, epsilon);
 
@@ -98,15 +160,6 @@ export class PolygonTopologicalMerger {
         }
 
         return simplified;
-    }
-
-    private static containsEquivalentContour(contours: Vertex2D[][], candidate: Vertex2D[], epsilon: number): boolean {
-        for (const existing of contours) {
-            if (PolygonTopologicalMerger.areEquivalentContours(existing, candidate, epsilon)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static areEquivalentContours(a: Vertex2D[], b: Vertex2D[], epsilon: number): boolean {
@@ -208,16 +261,53 @@ export class PolygonTopologicalMerger {
     ): void {
         let i: number;
         let j: number;
+        const vertexCount = 2 * segments.length;
+        const vertices: _MergerVertexIndex[] = new Array<_MergerVertexIndex>(vertexCount);
+        const scratch: _MergerVertexIndex[] = new Array<_MergerVertexIndex>(vertexCount);
+        const candidates: number[] = new Array<number>(vertexCount);
+        const candidateScratch: number[] = new Array<number>(vertexCount);
+        for (i = 0; i < vertexCount; ++i) {
+            const p = i % 2 === 0 ? segments[i >> 1]!.start : segments[i >> 1]!.end;
+            vertices[i] = new _MergerVertexIndex(p.x, p.y, i);
+        }
+        PolygonTopologicalMerger.sortMergerVertices(vertices, scratch, 0, vertexCount);
         for (i = 0; i < segments.length; ++i) {
             const seg = segments[i]!;
             const splitPoints: _SplitPoint[] = [];
 
             splitPoints.push(new _SplitPoint(0.0, seg.start));
             splitPoints.push(new _SplitPoint(1.0, seg.end));
-            for (j = 0; j < segments.length; ++j) {
-                const other = segments[j]!;
-                PolygonTopologicalMerger.maybeAddPointOnSegment(seg, other.start, epsilon, splitPoints);
-                PolygonTopologicalMerger.maybeAddPointOnSegment(seg, other.end, epsilon, splitPoints);
+            const minX = (seg.start.x < seg.end.x ? seg.start.x : seg.end.x) - epsilon;
+            const maxX = (seg.start.x > seg.end.x ? seg.start.x : seg.end.x) + epsilon;
+            const minY = (seg.start.y < seg.end.y ? seg.start.y : seg.end.y) - epsilon;
+            const maxY = (seg.start.y > seg.end.y ? seg.start.y : seg.end.y) + epsilon;
+            let low = 0;
+            let high = vertexCount;
+            while (low < high) {
+                const middle = low + ((high - low) >> 1);
+                if (vertices[middle]!.x < minX) {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                }
+            }
+            let candidateCount = 0;
+            for (j = low; j < vertexCount && vertices[j]!.x <= maxX; ++j) {
+                if (vertices[j]!.y >= minY && vertices[j]!.y <= maxY) {
+                    candidates[candidateCount++] = vertices[j]!.order;
+                }
+            }
+            // Keep the original order for equal split parameters and coordinates.
+            PolygonTopologicalMerger.sortMergerOrders(candidates, candidateScratch, 0, candidateCount);
+            for (j = 0; j < candidateCount; ++j) {
+                const order = candidates[j]!;
+                const source = segments[order >> 1]!;
+                PolygonTopologicalMerger.maybeAddPointOnSegment(
+                    seg,
+                    order % 2 === 0 ? source.start : source.end,
+                    epsilon,
+                    splitPoints,
+                );
             }
 
             // Collections.sort is stable, as Array.prototype.sort.
@@ -234,6 +324,53 @@ export class PolygonTopologicalMerger {
                 const current = signedUsage.get(key);
                 signedUsage.put(key, (current === undefined ? 0 : current) + delta);
             }
+        }
+    }
+
+    private static sortMergerVertices(
+        values: _MergerVertexIndex[],
+        scratch: _MergerVertexIndex[],
+        begin: number,
+        end: number,
+    ): void {
+        if (end - begin < 2) {
+            return;
+        }
+        const middle = begin + ((end - begin) >> 1);
+        PolygonTopologicalMerger.sortMergerVertices(values, scratch, begin, middle);
+        PolygonTopologicalMerger.sortMergerVertices(values, scratch, middle, end);
+        let a = begin;
+        let b = middle;
+        for (let i = begin; i < end; ++i) {
+            if (b === end || (a < middle && values[a]!.x <= values[b]!.x)) {
+                scratch[i] = values[a++]!;
+            } else {
+                scratch[i] = values[b++]!;
+            }
+        }
+        for (let i = begin; i < end; ++i) {
+            values[i] = scratch[i]!;
+        }
+    }
+
+    private static sortMergerOrders(values: number[], scratch: number[], begin: number, end: number): void {
+        if (end - begin < 2) {
+            return;
+        }
+        const middle = begin + ((end - begin) >> 1);
+        PolygonTopologicalMerger.sortMergerOrders(values, scratch, begin, middle);
+        PolygonTopologicalMerger.sortMergerOrders(values, scratch, middle, end);
+        let a = begin;
+        let b = middle;
+        for (let i = begin; i < end; ++i) {
+            if (b === end || (a < middle && values[a]! <= values[b]!)) {
+                scratch[i] = values[a++]!;
+            } else {
+                scratch[i] = values[b++]!;
+            }
+        }
+        for (let i = begin; i < end; ++i) {
+            values[i] = scratch[i]!;
         }
     }
 
@@ -399,6 +536,14 @@ class _Segment2D {
     public constructor(
         public readonly start: Vertex2D,
         public readonly end: Vertex2D,
+    ) {}
+}
+
+class _MergerVertexIndex {
+    public constructor(
+        public readonly x: number,
+        public readonly y: number,
+        public readonly order: number,
     ) {}
 }
 
