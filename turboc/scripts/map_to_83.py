@@ -807,7 +807,14 @@ def main():
         return 1
 
     check_no_build_folders(project_root, present, args.dry_run)
-    generated = generated_files(project_root, mappings, makefile_sources(project_root / "base/Makefile"))
+    base_sources = makefile_sources(project_root / "base/Makefile")
+    mapped = {src for src, _dst in mappings}
+    unmapped = [source for source in base_sources if "base/" + source not in mapped]
+    if unmapped:
+        print(f"Sources of base/Makefile without a row in {csv_path.name} (scripts/checkMappings83.py --add "
+              "proposes them):\n  " + "\n  ".join(unmapped), file=sys.stderr)
+        return 1
+    generated = generated_files(project_root, mappings, base_sources)
 
     # Every change is planned and checked before changing any file
     class_edits = plan_class_renames(clang, project_root, sources, renames)

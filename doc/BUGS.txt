@@ -56,15 +56,6 @@ old reports that could not be checked by reading code.
         output polygons (harmless for filling them).
     (all ports, render/hiddenSurface)
 
-  - `WeilerAthertonPolygonClipper` gives wrong results (areas that do not
-    add up, or parts on the wrong side) with degenerate contacts: vertices
-    on edges of the other polygon, or contours that coincide in part. An
-    iteration guard stops the traversal that used to loop forever
-    (`isLastClipAbandoned`), but the result of such a clip is not correct.
-    `HiddenSurfaceRenderer` works around it by verifying every clip; other
-    callers get the raw result. (seen in java; the other ports are literal
-    ports of it. geometricProcessing/polygonClipper)
-
   - TypeScript web scene editor: the hidden surfaces render mode is not
     offered (no render mode, drawing code nor MCP name), although
     `@vitral/base` has the renderer. `F11` (raytraced image) may be taken by
@@ -126,9 +117,9 @@ old reports that could not be checked by reading code.
   - Tolerances. `VSDK.EPSILON` is used about 250 times next to some 13
     different literal tolerances (1e-12, 1e-9, 1e-6, 1e-5, 1e-3, ...). The
     boundary representation kernel has a numeric policy class
-    (`PolyhedralBoundedSolidNumericPolicy`); the polygon clipper (absolute
-    1e-4 tolerances, which forces its callers to scale their coordinates),
-    the hidden surface renderer and the raytracer each have their own.
+    (`PolyhedralBoundedSolidNumericPolicy`); the polygon clipper (a contact
+    distance of 1e-4 of the size of its operands), the hidden surface
+    renderer and the raytracer each have their own.
     There is no shared layer of robust geometric predicates.
 
   - Overlapping APIs in `Geometry`. Containment has three entry points

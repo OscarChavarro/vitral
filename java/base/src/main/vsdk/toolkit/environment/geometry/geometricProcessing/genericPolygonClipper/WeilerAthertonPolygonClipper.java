@@ -5,809 +5,232 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 
 /**
- * Implements the Weiler-Atherton polygon clipping algorithm for convex and
- * non-convex polygons, including polygons with holes.
- *
- * This implementation also handles degenerate cases in which vertices from the
- * clip polygon and the subject polygon lie on each other's boundary.
- *
- * The code in this class corresponds to the "POLYGON CLIPPING ALGORITHM"
- * section of [WEIL1977].
- *
- * Distances for vertex merging, collinearity and contact tests are fractions
- * of the diagonal of the combined bounding box of the operands.
+Boolean operations between two polygons in the plane, in the way of Weiler
+and Atherton: the contours of both operands get the points where they cross
+or touch as shared nodes, and the contours of the result are walked over the
+parts of the edges of both operands, going from one to the other at the
+shared nodes.
+
+An operand is any set of contours, and a point is inside it when it is
+inside an odd number of its contours: the orientation of the contours does
+not matter, and they can touch, cross or overlap each other or themselves.
+In the result the interior is at the left of each contour (outer contours
+counterclockwise, holes clockwise), and the contours do not cross.
+
+The operation has three steps, none of them with a limit other than the
+memory:
+
+1. Arrangement. The vertices at less than the contact distance (a fraction
+   of the diagonal of the combined bounding box of the operands) are one
+   node, at the first of them (a vertex of the subject, if any). A node at
+   less than the contact distance of an edge is inserted in it, and two
+   edges that cross get a new node in both. A vertex of the clip inserted in
+   one edge of the subject moves to that edge, so that the subject keeps its
+   shape where the clip touches it. This is repeated until nothing changes:
+   each input edge receives each node at most once, and each pair of input
+   edges at most one crossing node, so it ends.
+2. Classification. The parts of the edges between nodes are grouped by
+   their ends (parts over the same two nodes are one group). For each group
+   and each operand, the inside of the operand at each side of the group is
+   found by a ray from the middle of the group, which does not cross the
+   parts of the group: they change the inside an odd or an even number of
+   times.
+3. Walk. A group with the result at only one side is a part of the result,
+   oriented with the result at its left. The parts are walked into
+   contours: from each node the walk takes the part which turns most to the
+   left, which keeps the contours separated at the nodes where they touch.
+   Each part is walked once, so the walk ends.
+
+`isLastClipAbandoned` tells if a walk found a part without continuation,
+which only an inconsistent classification (a rounding error in a nearly
+degenerate arrangement) can give.
 */
 public class WeilerAthertonPolygonClipper {
 
-    private static final double CONTACT_FRACTION = 0.0001;
-    // Flag of the nodes which are cuts of an edge, and not vertices of the
-    // operand (the flags 0x01 and 0x02 are the ones of the traversals).
+    // Flag of the nodes of `getClipPolyWA` and `getSubjectPolyWA` that are
+    // not vertices of their operand (the flags 0x01 and 0x02 are free)
     private static final byte INSERTED_CUT = 0x04;
+    // Operands, also used as bits of the inside of both
+    private static final int SUBJECT = 0;
+    private static final int CLIP = 1;
+    // Operations
+    private static final int INTERSECTION = 0;
+    private static final int DIFFERENCE = 1;
+    private static final int UNION = 2;
+    private static final double CONTACT_FRACTION = 0.0001;
+    private static final long PAIR_BASE = 4294967296L;
+
+    private double scale;
     private double contactDistance;
+    // Lower corner of the operands, origin of the cells of the nodes
+    private double originX;
+    private double originY;
+    // Nodes in square cells as large as the contact distance
+    private final HashMap<Long, ArrayList<Integer>> nodeCells;
     private _Polygon2DWA clipPolyWA;
     private _Polygon2DWA subjectPolyWA;
-    // Contacts of the edges under test while building the intersection graph.
-    private final boolean coincidentPoints[] = new boolean[4];
-    private final PolygonTopologicalMerger topologicalMerger;
-    // True when the last traversal had to be abandoned (see
-    // `isLastClipAbandoned`).
     private boolean lastClipAbandoned;
+
+    // Nodes: coordinates, color, the operands (bits) with a vertex there, and
+    // the times each one was inserted in an edge
+    private final ArrayList<Double> nodeX;
+    private final ArrayList<Double> nodeY;
+    private final ArrayList<Double> nodeR;
+    private final ArrayList<Double> nodeG;
+    private final ArrayList<Double> nodeB;
+    private final ArrayList<Integer> nodeVertexOf;
+    private final ArrayList<Integer> nodeInsertions;
+
+    // Contours of both operands as nodes; for each part of an edge, the
+    // input edge it comes from
+    private final ArrayList<ArrayList<Integer>> loopNodes;
+    private final ArrayList<ArrayList<Integer>> loopInputEdges;
+    private final ArrayList<Integer> loopOperand;
+    private int inputEdgeCount;
+
+    // Keys (input edge, node) inserted, and (input edge, input edge) cut
+    private final HashMap<Long, Integer> insertedNodes;
+    private final HashMap<Long, Integer> crossedEdges;
+
+    // Insertions of one pass of the arrangement
+    private final ArrayList<Integer> insertionLoop;
+    private final ArrayList<Integer> insertionPosition;
+    private final ArrayList<Integer> insertionNode;
+    private final ArrayList<Double> insertionParameter;
+
+    // Groups of parts of edges, from their lower node to the higher one, and
+    // the inside of both operands (bits) at their left and at their right
+    private final ArrayList<Integer> groupFrom;
+    private final ArrayList<Integer> groupTo;
+    private final ArrayList<Integer> groupLeft;
+    private final ArrayList<Integer> groupRight;
+    // Input edge of the first part of each group
+    private final ArrayList<Integer> groupInputEdge;
 
     public WeilerAthertonPolygonClipper()
     {
-        contactDistance = CONTACT_FRACTION;
-        topologicalMerger = new PolygonTopologicalMerger();
+        scale = 0;
+        contactDistance = 0;
+        originX = 0;
+        originY = 0;
+        nodeCells = new HashMap<Long, ArrayList<Integer>>();
+        clipPolyWA = null;
+        subjectPolyWA = null;
+        lastClipAbandoned = false;
+        nodeX = new ArrayList<Double>();
+        nodeY = new ArrayList<Double>();
+        nodeR = new ArrayList<Double>();
+        nodeG = new ArrayList<Double>();
+        nodeB = new ArrayList<Double>();
+        nodeVertexOf = new ArrayList<Integer>();
+        nodeInsertions = new ArrayList<Integer>();
+        loopNodes = new ArrayList<ArrayList<Integer>>();
+        loopInputEdges = new ArrayList<ArrayList<Integer>>();
+        loopOperand = new ArrayList<Integer>();
+        inputEdgeCount = 0;
+        insertedNodes = new HashMap<Long, Integer>();
+        crossedEdges = new HashMap<Long, Integer>();
+        insertionLoop = new ArrayList<Integer>();
+        insertionPosition = new ArrayList<Integer>();
+        insertionNode = new ArrayList<Integer>();
+        insertionParameter = new ArrayList<Double>();
+        groupFrom = new ArrayList<Integer>();
+        groupTo = new ArrayList<Integer>();
+        groupLeft = new ArrayList<Integer>();
+        groupRight = new ArrayList<Integer>();
+        groupInputEdge = new ArrayList<Integer>();
     }
 
     /**
-     * Computes the boolean union {@code A ∪ B}.
-     *
-     * This method composes the result from:
-     * <ul>
-     *   <li>{@code A - B}</li>
-     *   <li>{@code B - A}</li>
-     *   <li>{@code A ∩ B}</li>
-     * </ul>
-     *
-     * using two clipping passes.
-     *
-     * @param polygonA first polygon operand
-     * @param polygonB second polygon operand
-     * @param unionPolyOut output polygon that receives the union
-     */
+    @param polygonA first operand
+    @param polygonB second operand
+    @param unionPolyOut receives the points inside `polygonA` or `polygonB`;
+    its contours have the vertices of the operands and the nodes where they
+    go from an edge to another one
+    */
     public void unionPolygons(Polygon2D polygonA, Polygon2D polygonB,
         Polygon2D unionPolyOut)
     {
-        Polygon2D aMinusB;
-        Polygon2D bMinusA;
-        Polygon2D intersectionAB;
-        Polygon2D temp;
-
         if ( polygonA == null || polygonB == null || unionPolyOut == null ) {
             return;
         }
-
-        aMinusB = new Polygon2D();
-        bMinusA = new Polygon2D();
-        intersectionAB = new Polygon2D();
-        temp = new Polygon2D();
-
-        // A - B and A ∩ B
-        clipPolygons(polygonB, polygonA, intersectionAB, aMinusB);
-        // B - A
-        clipPolygons(polygonA, polygonB, temp, bMinusA);
-
-        resetOutputPolygon(unionPolyOut);
-        appendNonEmptyContours(aMinusB, unionPolyOut);
-        appendNonEmptyContours(bMinusA, unionPolyOut);
-        appendNonEmptyContours(intersectionAB, unionPolyOut);
-        topologicalMerger.mergeInPlace(unionPolyOut);
+        buildArrangement(polygonB, polygonA);
+        walkContours(UNION, unionPolyOut, true);
     }
 
     /**
-     * Computes the intersection and exterior regions produced by clipping the
-     * subject polygon against the clip polygon.
-     *
-     * @param clipPoly clipping polygon
-     * @param subjectPoly polygon to be clipped
-     * @param innerPolyOut output polygon that receives the regions inside the
-     * clipping polygon
-     * @param outerPolyOut output polygon that receives the regions outside the
-     * clipping polygon
-     */
-    public void clipPolygons(Polygon2D clipPoly, Polygon2D subjectPoly, Polygon2D innerPolyOut, Polygon2D outerPolyOut) {
-        _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeC;
-        _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeS;
-        _DoubleLinkedListNode<_VertexNode2D> dllnVertNodePrevC;
-        _DoubleLinkedListNode<_VertexNode2D> dllnVertNodePrevS;
-        _VertexNode2D nodeC, nodePrevC;
-        _VertexNode2D nodeS, nodePrevS;
-        _VertexNode2D nodeIntersecS;
-        ArrayList<_DoubleLinkedListNode<_VertexNode2D>> intersecVertListOut = new ArrayList<_DoubleLinkedListNode<_VertexNode2D>>();
-        ArrayList<_DoubleLinkedListNode<_VertexNode2D>> intersecVertListIn = new ArrayList<_DoubleLinkedListNode<_VertexNode2D>>();
-        _DoubleLinkedListNode<_VertexNode2D> iterator;
-        boolean emptyInnerPolyOut = true;
-        boolean emptyOuterPolyOut = true;
-        int i,j;
-        int traversalLimit;
-        int steps;
-        double scale;
-
-        if ( innerPolyOut == null ) {
+    @param clipPoly clip operand
+    @param subjectPoly subject operand
+    @param innerPolyOut receives the points inside both polygons
+    @param outerPolyOut receives the points of `subjectPoly` outside
+    `clipPoly`
+    */
+    public void clipPolygons(Polygon2D clipPoly, Polygon2D subjectPoly,
+        Polygon2D innerPolyOut, Polygon2D outerPolyOut)
+    {
+        if ( innerPolyOut == null || outerPolyOut == null ||
+             clipPoly == null || subjectPoly == null ) {
             return;
         }
-        if ( outerPolyOut == null ) {
-            return;
-        }
-        lastClipAbandoned = false;
-        scale = clippingScale(clipPoly, subjectPoly);
-        contactDistance = CONTACT_FRACTION * scale;
-        clipPolyWA = new _Polygon2DWA(clipPoly, true, scale);
-        subjectPolyWA = new _Polygon2DWA(subjectPoly, true, scale);
-        // Find all intersections and populate the entry/exit lists.
-        for ( i = 0; i < clipPolyWA.loops.size(); ++i ) {
-            _Polygon2DContourWA p2DContClip = clipPolyWA.loops.get(i);
-            p2DContClip.isClipped = false;
-            if ( p2DContClip.vertices.size() > 1 ) {
-                _DoubleLinkedListNode<_VertexNode2D> firstC = p2DContClip.vertices.getHead();
-
-                dllnVertNodeC = firstC;
-                do {
-                    nodeC = dllnVertNodeC.data;
-                    dllnVertNodePrevC = previousVertex(dllnVertNodeC);
-                    nodePrevC = dllnVertNodePrevC.data;
-                    for ( j = 0; j < subjectPolyWA.loops.size(); ++j ) {
-                        _Polygon2DContourWA p2DContSubj = subjectPolyWA.loops.get(j);
-                        if ( p2DContSubj.vertices.size() > 1 ) {
-                            // A cut before the head is the new head
-                            _DoubleLinkedListNode<_VertexNode2D> firstS = previousVertex(p2DContSubj.vertices.getHead());
-
-                            dllnVertNodeS = firstS;
-                            do {
-                                nodeS = dllnVertNodeS.data;
-                                dllnVertNodePrevS = previousVertex(dllnVertNodeS);
-                                nodePrevS = dllnVertNodePrevS.data;
-                                nodeIntersecS = new _VertexNode2D();
-                                if ( intersecLineLine2D(nodePrevC, nodeC, nodePrevS, nodeS, nodeIntersecS, coincidentPoints) ) {
-                                    makeCut(
-                                        p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS, intersecVertListOut, intersecVertListIn);
-                                }
-                                dllnVertNodeS = nextVertex(dllnVertNodeS);
-                            } while ( dllnVertNodeS != firstS );
-                        }
-                    }
-                    dllnVertNodeC = nextVertex(dllnVertNodeC);
-                } while ( dllnVertNodeC != firstC );
-            }
-        }
-        // A traversal visits each vertex node at most once (once in each
-        // direction): a longer one is caught in a cycle that does not pass
-        // again by its start, as some degenerate contacts can produce.
-        traversalLimit = 2 * (countVertexNodes(clipPolyWA) +
-            countVertexNodes(subjectPolyWA)) + 4;
-        // Traverse the generated intersection structure to build the result.
-        // Inner polygons:
-        for ( i=0; i < intersecVertListOut.size(); ++i ) {
-            _DoubleLinkedListNode<_VertexNode2D> dllnNodeS = intersecVertListOut.get(i);
-            if ( (dllnNodeS.data.flags & 0x01) == 0 ) {
-                if ( emptyInnerPolyOut ) {
-                    emptyInnerPolyOut = false;
-                } else {
-                    innerPolyOut.nextLoop();
-                }
-                iterator = dllnNodeS;
-                steps = 0;
-                do {
-                    if ( ++steps > traversalLimit ) {
-                        lastClipAbandoned = true;
-                        break;
-                    }
-                    iterator.data.flags = (byte) (iterator.data.flags | 0x01); //Now this node may not be used in an interior polygon.
-                    innerPolyOut.addVertex(iterator.data.x, iterator.data.y, iterator.data.color.r(), iterator.data.color.g(), iterator.data.color.b());
-                    iterator = iterator.next;
-                    iterator.data.flags = (byte) (iterator.data.flags | 0x01); //Now this node may not be used in an interior polygon.
-                    if ( iterator.data.pairNode != null ) {
-                        iterator = iterator.data.pairNode;
-                    }
-                } while ( iterator != dllnNodeS && iterator.data.pairNode != dllnNodeS );
-            }
-        }
-        // Outer polygons:
-        for ( i=0; i < intersecVertListIn.size(); ++i ) {
-            _DoubleLinkedListNode<_VertexNode2D> dllnNodeS = intersecVertListIn.get(i);
-            if ( (dllnNodeS.data.flags & 0x02) == 0 ) {
-                boolean isSubject;
-
-                if ( emptyOuterPolyOut ) {
-                    emptyOuterPolyOut = false;
-                } else {
-                    outerPolyOut.nextLoop();
-                }
-                iterator = dllnNodeS;
-                isSubject = true;
-                steps = 0;
-                do {
-                    if ( ++steps > traversalLimit ) {
-                        lastClipAbandoned = true;
-                        break;
-                    }
-                    iterator.data.flags = (byte) (iterator.data.flags | 0x02); //Now this node may not be used in an outer polygon.
-                    outerPolyOut.addVertex(iterator.data.x, iterator.data.y, iterator.data.color.r(), iterator.data.color.g(), iterator.data.color.b());
-                    if ( isSubject ) {
-                        iterator = iterator.next;
-                    } else {
-                        iterator = iterator.previous;
-                    }
-                    iterator.data.flags = (byte) (iterator.data.flags | 0x02); //Now this node may not be used in an outer polygon.
-                    if ( iterator.data.pairNode != null ) {
-                        iterator = iterator.data.pairNode;
-                        isSubject = !isSubject;
-                    }
-                } while ( iterator != dllnNodeS && iterator.data.pairNode != dllnNodeS );
-            }
-        }
-
-        if ( lastClipAbandoned ) {
-            resetOutputPolygon(innerPolyOut);
-            resetOutputPolygon(outerPolyOut);
-            return;
-        }
-        // Handle loops that never intersected but are fully contained in the other polygon.
-        classifyHolesAndContours(getClipPolyWA());
-        classifyHolesAndContours(getSubjectPolyWA());
-
-        // Handle non-intersecting clip contours that lie entirely inside the subject polygon.
-        for ( i=0; i < clipPolyWA.loops.size(); ++i ) {
-            _Polygon2DContourWA p2DContClip = clipPolyWA.loops.get(i);
-            if ( !p2DContClip.isClipped ) {
-                _DoubleLinkedListNode<_VertexNode2D> dllnNode, head;
-                boolean insideAContourNotAHole = false;
-
-                head = p2DContClip.vertices.getHead();
-                if ( head == null ) {
-                    continue;
-                }
-                for ( j=0; j < subjectPolyWA.loops.size(); ++j ) {
-                    _Polygon2DContourWA p2DContSubj = subjectPolyWA.loops.get(j);
-                    if ( isContourInside(p2DContClip.vertices, p2DContSubj.vertices, false) ) {
-                        insideAContourNotAHole = !insideAContourNotAHole;
-                    }
-                }
-                if ( insideAContourNotAHole ) {
-                    if ( emptyInnerPolyOut ) {
-                        emptyInnerPolyOut = false;
-                    } else {
-                        innerPolyOut.nextLoop();
-                    }
-                    if ( emptyOuterPolyOut ) {
-                        emptyOuterPolyOut = false;
-                    } else {
-                        outerPolyOut.nextLoop();
-                    }
-                    dllnNode = head;
-                    do {
-                        innerPolyOut.addVertex(dllnNode.data.x, dllnNode.data.y, dllnNode.data.color.r(), dllnNode.data.color.g(), dllnNode.data.color.b());
-                        dllnNode = dllnNode.next;
-                    } while ( dllnNode != head );
-                    dllnNode = head;
-                    do {
-                        outerPolyOut.addVertex(dllnNode.data.x, dllnNode.data.y, dllnNode.data.color.r(), dllnNode.data.color.g(), dllnNode.data.color.b());
-                        dllnNode = dllnNode.previous;
-                    } while ( dllnNode != head );
-                }
-            }
-        }
-        // Handle non-intersecting subject contours.
-        for ( i=0; i < subjectPolyWA.loops.size(); ++i ) {
-            _Polygon2DContourWA p2DContSubj = subjectPolyWA.loops.get(i);
-            if ( !p2DContSubj.isClipped ) {
-                boolean insideAContourNotAHole = false;
-                _DoubleLinkedListNode<_VertexNode2D> dllnNode, head;
-
-                head = p2DContSubj.vertices.getHead();
-                if ( head == null ) {
-                    continue;
-                }
-                for ( j=0; j < clipPolyWA.loops.size(); ++j ) {
-                    _Polygon2DContourWA p2DContClip = clipPolyWA.loops.get(j);
-                    if ( isContourInside(p2DContSubj.vertices, p2DContClip.vertices, true) ) {
-                        insideAContourNotAHole = !insideAContourNotAHole;
-                    }
-                }
-                head = p2DContSubj.vertices.getHead();
-
-                if ( insideAContourNotAHole ) {
-                    if ( emptyInnerPolyOut ) {
-                        emptyInnerPolyOut = false;
-                    } else {
-                        innerPolyOut.nextLoop();
-                    }
-                } else {
-                    if ( emptyOuterPolyOut ) {
-                        emptyOuterPolyOut = false;
-                    } else {
-                        outerPolyOut.nextLoop();
-                    }
-                }
-
-                dllnNode = head;
-                do {
-                    if ( insideAContourNotAHole ) {
-                        innerPolyOut.addVertex(dllnNode.data.x, dllnNode.data.y, dllnNode.data.color.r(), dllnNode.data.color.g(), dllnNode.data.color.b());
-                    } else {
-                        outerPolyOut.addVertex(dllnNode.data.x, dllnNode.data.y, dllnNode.data.color.r(), dllnNode.data.color.g(), dllnNode.data.color.b());
-                    }
-                    dllnNode = dllnNode.next;
-                } while ( dllnNode != head );
-            }
-        }
-
+        buildArrangement(clipPoly, subjectPoly);
+        walkContours(INTERSECTION, innerPolyOut, false);
+        walkContours(DIFFERENCE, outerPolyOut, false);
     }
 
     /**
-     * Classifies the current edge-edge contact and inserts cut vertices when
-     * the Weiler-Atherton traversal requires them.
-     *
-     * The method handles both regular intersections and degenerate cases with
-     * coincident endpoints or overlapping parallel edges.
-     */
-    private void makeCut(
-        _Polygon2DContourWA p2DContClip, _Polygon2DContourWA p2DContSubj, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeC, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeS, _VertexNode2D nodeIntersecS, ArrayList<_DoubleLinkedListNode<_VertexNode2D>> intersecVertListOut, ArrayList<_DoubleLinkedListNode<_VertexNode2D>> intersecVertListIn) {
-        boolean cutOutOfSubject;
-
-        if ( !coincidentPoints[0] && !coincidentPoints[2] ) {
-            cutOutOfSubject = (crossProduct2D(
-                dllnVertNodePrevS.data, dllnVertNodeS.data, dllnVertNodePrevC.data, dllnVertNodeC.data) < 0);
-            updatePolygonsAndListsWithCuts(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS, cutOutOfSubject, intersecVertListOut, intersecVertListIn);
-            return;
-        }
-        // Each first point is a contact by itself, unless it is the second
-        // point of the other edge (then it is processed with the edge which
-        // starts there).
-        boolean contactC = coincidentPoints[0] && !areCoincident(dllnVertNodePrevC.data, dllnVertNodeS.data);
-        boolean contactS = coincidentPoints[2] && !areCoincident(dllnVertNodePrevS.data, dllnVertNodeC.data);
-
-        if ( areCoincident(dllnVertNodePrevC.data, dllnVertNodePrevS.data) ) {
-            coincidentPoints[0] = true;
-            coincidentPoints[2] = true;
-            cutAtFirstPoints(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS, intersecVertListOut, intersecVertListIn);
-            return;
-        }
-        if ( contactC ) {
-            coincidentPoints[0] = true;
-            coincidentPoints[2] = false;
-            cutAtFirstPoints(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS, intersecVertListOut, intersecVertListIn);
-        }
-        if ( contactS ) {
-            coincidentPoints[0] = false;
-            coincidentPoints[2] = true;
-            cutAtFirstPoints(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS, intersecVertListOut, intersecVertListIn);
-        }
-    }
-
-    private boolean areCoincident(_VertexNode2D a, _VertexNode2D b) {
-        double dx = a.x - b.x;
-        double dy = a.y - b.y;
-
-        return dx * dx + dy * dy < contactDistance * contactDistance;
-    }
-
-    /** The vertex of the operand before a node: the cuts of its edge are skipped. */
-    private static _DoubleLinkedListNode<_VertexNode2D> previousVertex(_DoubleLinkedListNode<_VertexNode2D> dllnNode) {
-        do {
-            dllnNode = dllnNode.previous;
-        } while ( (dllnNode.data.flags & INSERTED_CUT) != 0 );
-        return dllnNode;
-    }
-
-    /** The vertex of the operand after a node: the cuts of its edge are skipped. */
-    private static _DoubleLinkedListNode<_VertexNode2D> nextVertex(_DoubleLinkedListNode<_VertexNode2D> dllnNode) {
-        do {
-            dllnNode = dllnNode.next;
-        } while ( (dllnNode.data.flags & INSERTED_CUT) != 0 );
-        return dllnNode;
-    }
-
-    /**
-     * Cuts the contours at the first point of one or both edges, when the
-     * clip contour crosses the subject contour there.
-     *
-     * The part of the clip contour over an edge of the subject contour, in any
-     * direction, is outside the subject polygon: an overlap is a contact at
-     * each one of its ends, and the clip contour crosses in one of them when
-     * it goes on inside.
-     */
-    private void cutAtFirstPoints(
-        _Polygon2DContourWA p2DContClip, _Polygon2DContourWA p2DContSubj, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeC, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeS, _VertexNode2D nodeIntersecS, ArrayList<_DoubleLinkedListNode<_VertexNode2D>> intersecVertListOut, ArrayList<_DoubleLinkedListNode<_VertexNode2D>> intersecVertListIn) {
-        _VertexNode2D contact = coincidentPoints[0] ? dllnVertNodePrevC.data : dllnVertNodePrevS.data;
-        _VertexNode2D beforeC = dllnVertNodePrevC.data;
-        _VertexNode2D beforeS = dllnVertNodePrevS.data;
-        boolean comesFromInside;
-        boolean goesInside;
-
-        if ( coincidentPoints[0] ) {
-            beforeC = previousVertex(dllnVertNodePrevC).data;
-        }
-        if ( coincidentPoints[2] ) {
-            beforeS = previousVertex(dllnVertNodePrevS).data;
-        }
-        comesFromInside = isEdgeInside(contact, beforeC, beforeS, dllnVertNodeS.data);
-        goesInside = isEdgeInside(contact, dllnVertNodeC.data, beforeS, dllnVertNodeS.data);
-        if ( comesFromInside != goesInside ) {
-            updatePolygonsAndListsWithCuts(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS, comesFromInside, intersecVertListOut, intersecVertListIn);
-        }
-    }
-
-    /**
-     * Tells if the part of a clip edge from a contact to its point {@code end}
-     * is inside the subject polygon, whose contour passes by the contact from
-     * {@code before} to {@code after} with its interior at the left. A part
-     * over the contour is outside.
-     */
-    private boolean isEdgeInside(_VertexNode2D contact, _VertexNode2D end, _VertexNode2D before, _VertexNode2D after) {
-        boolean afterAtLeft;
-        boolean beforeAtLeft;
-
-        if ( areOverlapped(contact, end, before) || areOverlapped(contact, end, after) ) {
-            return false;
-        }
-        afterAtLeft = crossProduct2D(contact, after, contact, end) > 0;
-        beforeAtLeft = crossProduct2D(contact, end, contact, before) > 0;
-        if ( crossProduct2D(contact, after, contact, before) > 0 ) {
-            return afterAtLeft && beforeAtLeft;
-        }
-        return afterAtLeft || beforeAtLeft;
-    }
-
-    /**
-     * Tells if two edges from a contact, with ends {@code a} and {@code b}, go
-     * one over the other up to the end of the shortest one. The test is the
-     * one of the contacts, a distance and not an angle: two long edges with a
-     * small angle are apart at their ends, and there is no contact there.
-     */
-    private boolean areOverlapped(_VertexNode2D contact, _VertexNode2D a, _VertexNode2D b) {
-        return isPointNearSegment(a, contact, b) || isPointNearSegment(b, contact, a);
-    }
-
-    /**
-     * Inserts the cut vertices into both polygon contours, or links existing
-     * vertices when the intersection occurs at coincident endpoints.
-     *
-     * This method also updates the intersection lists used later to traverse
-     * interior and exterior output loops.
-     *
-     * @param cutOutOfSubject true if the clip contour goes out of the subject
-     * polygon at the cut
-     */
-    private void updatePolygonsAndListsWithCuts(
-        _Polygon2DContourWA p2DContClip, _Polygon2DContourWA p2DContSubj, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeC, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeS, _VertexNode2D nodeIntersecS, boolean cutOutOfSubject, ArrayList<_DoubleLinkedListNode<_VertexNode2D>> intersecVertListOut, ArrayList<_DoubleLinkedListNode<_VertexNode2D>> intersecVertListIn) {
-        _VertexNode2D nodeIntersecC;
-        _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeCutS;
-
-        if ( coincidentPoints[0] && coincidentPoints[2] ) {
-            dllnVertNodePrevC.data.pairNode = dllnVertNodePrevS;
-            dllnVertNodePrevS.data.pairNode = dllnVertNodePrevC;
-            dllnVertNodeCutS = dllnVertNodePrevS;
-        } else if ( coincidentPoints[0] ) {
-            dllnVertNodeCutS = insertCut(
-                p2DContSubj.vertices, dllnVertNodePrevS, dllnVertNodeS, new _VertexNode2D(dllnVertNodePrevC.data));
-            dllnVertNodePrevC.data.pairNode = dllnVertNodeCutS;
-            dllnVertNodeCutS.data.pairNode = dllnVertNodePrevC;
-        } else if ( coincidentPoints[2] ) {
-            dllnVertNodeCutS = dllnVertNodePrevS;
-            dllnVertNodePrevS.data.pairNode = insertCut(
-                p2DContClip.vertices, dllnVertNodePrevC, dllnVertNodeC, new _VertexNode2D(dllnVertNodePrevS.data));
-            dllnVertNodePrevS.data.pairNode.data.pairNode = dllnVertNodePrevS;
-        } else {
-            nodeIntersecC = new _VertexNode2D(nodeIntersecS);
-            nodeIntersecS.pairNode = insertCut(
-                p2DContClip.vertices, dllnVertNodePrevC, dllnVertNodeC, nodeIntersecC);
-            dllnVertNodeCutS = insertCut(
-                p2DContSubj.vertices, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS);
-            nodeIntersecC.pairNode = dllnVertNodeCutS;
-        }
-        // Record subject-polygon intersections as exit or entry events for the later traversal pass.
-        p2DContSubj.isClipped = true;
-        p2DContClip.isClipped = true;
-        if ( cutOutOfSubject ) {
-            intersecVertListOut.add(dllnVertNodeCutS);
-        } else {
-            intersecVertListIn.add(dllnVertNodeCutS);
-        }
-    }
-
-    /**
-     * Classifies each loop in the polygon as either an outer contour or a hole.
-     *
-     * The method assumes the polygon loops do not intersect each other.
-     *
-     * @param polygon polygon whose loops will be classified
-     */
-    private void classifyHolesAndContours(_Polygon2DWA polygon) {
-        int i,j;
-        
-        for ( i = 0; i < polygon.loops.size(); ++i ) {
-            _Polygon2DContourWA p2DContTest = polygon.loops.get(i);
-
-            for ( j = 0; j < polygon.loops.size(); ++j ) {
-                _Polygon2DContourWA p2DCont = polygon.loops.get(j);
-                if ( p2DCont != p2DContTest && isContourInside(p2DContTest.vertices, p2DCont.vertices, true) ) {
-                    p2DContTest.isHole = !p2DContTest.isHole;
-                }
-            }
-        }
-    }
-
-    /**
-     * Tells if a contour is inside another one, when they do not cross.
-     *
-     * They can touch, and the points of a contact can be at any side of the
-     * other contour, so the first vertex which is not there decides, or else
-     * the first middle of an edge (i.e. a square with its vertices on the
-     * edges of another one).
-     *
-     * @param insideWhenOver what to answer for a contour which is completely
-     * over the other one
-     */
-    private boolean isContourInside(_CircularDoubleLinkedList<_VertexNode2D> contour, _CircularDoubleLinkedList<_VertexNode2D> other, boolean insideWhenOver) {
-        _DoubleLinkedListNode<_VertexNode2D> head = contour.getHead();
-        _DoubleLinkedListNode<_VertexNode2D> dllnNode = head;
-
-        if ( head == null ) {
-            return false;
-        }
-        do {
-            if ( !isPointNearContour(dllnNode.data, other) ) {
-                return isPointInPolygon2D(dllnNode.data, other) == 1;
-            }
-            dllnNode = dllnNode.next;
-        } while ( dllnNode != head );
-        do {
-            _VertexNode2D middle = new _VertexNode2D(
-                (dllnNode.data.x + dllnNode.next.data.x) / 2, (dllnNode.data.y + dllnNode.next.data.y) / 2);
-
-            if ( !isPointNearContour(middle, other) ) {
-                return isPointInPolygon2D(middle, other) == 1;
-            }
-            dllnNode = dllnNode.next;
-        } while ( dllnNode != head );
-        return insideWhenOver;
-    }
-
-    /* Function isPointInPolygon2D is based on the function developed by
-     * W. Randolph Franklin:
-     * http://www.ecse.rpi.edu/Homepages/wrf/Research/Short_Notes/pnpoly.html
-     * visited on Sep 08, 2014.
-     * The boundary test was added in this implementation.
-    
-     License to Use
-
-     Copyright (c) 1970-2003, Wm. Randolph Franklin
-
-     Permission is hereby granted, free of charge, to any person obtaining a
-     copy of this software and associated documentation files (the "Software"),
-     to deal in the Software without restriction, including without limitation
-     the rights to use, copy, modify, merge, publish, distribute, sublicense,
-     and/or sell copies of the Software, and to permit persons to whom the
-     Software is furnished to do so, subject to the following conditions:
-
-     Redistributions of source code must retain the above copyright notice,
-     this list of conditions and the following disclaimers.
-     Redistributions in binary form must reproduce the above copyright notice
-     in the documentation and/or other materials provided with the distribution.
-     The name of W. Randolph Franklin may not be used to endorse or promote
-     products derived from this Software without specific prior written permission.
-     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
-     OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-     FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-     AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-     WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-     IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-     */
-    /**
-     * Classifies a point as inside, outside, or on the boundary of a polygon loop.
-     *
-     * @param point point to classify
-     * @param polygon polygon loop
-     * @return 1 if the point is inside, -1 if it is outside, or 0 if it lies
-     * on the boundary
-     */
-    private byte isPointInPolygon2D(_VertexNode2D point, _CircularDoubleLinkedList<_VertexNode2D> polygon) {
-        _DoubleLinkedListNode<_VertexNode2D> dllnNode;
-        boolean isInside = false;
-        double temp;
-
-        dllnNode = polygon.getHead();
-        if ( dllnNode == null ) {
-            return -1;
-        }
-        do {
-            temp = dllnNode.data.y - dllnNode.next.data.y;
-            if ( Math.abs(temp) < contactDistance ) { // Horizontal edge.
-                if ( Math.abs(point.y - (dllnNode.next.data.y + temp / 2)) < contactDistance ) {
-                    if ( (dllnNode.next.data.x - point.x) * (point.x - dllnNode.data.x) >= 0 ) {
-                        return 0;
-                    }
-                }
-            }
-            if ( point.y < dllnNode.data.y != point.y < dllnNode.next.data.y ) {
-                temp = ((dllnNode.next.data.x - dllnNode.data.x) * (point.y - dllnNode.data.y) / (dllnNode.next.data.y - dllnNode.data.y) + dllnNode.data.x);
-                if ( Math.abs(point.x - temp) < contactDistance ) {
-                    return 0;
-                }
-                if ( point.x < temp ) {
-                    isInside = !isInside;
-                }
-            }
-            dllnNode = dllnNode.next;
-        } while ( dllnNode != polygon.getHead() );
-        if ( isInside ) {
-            return 1;
-        } else {
-            return -1;
-        }
-    }
-
-    /**
-     * Tells if a point is on the boundary of a contour, at less than the
-     * distance used to consider two points as coincident.
-     */
-    private boolean isPointNearContour(_VertexNode2D point, _CircularDoubleLinkedList<_VertexNode2D> polygon) {
-        _DoubleLinkedListNode<_VertexNode2D> dllnNode;
-
-        dllnNode = polygon.getHead();
-        if ( dllnNode == null ) {
-            return false;
-        }
-        do {
-            if ( isPointNearSegment(point, dllnNode.data, dllnNode.next.data) ) {
-                return true;
-            }
-            dllnNode = dllnNode.next;
-        } while ( dllnNode != polygon.getHead() );
-        return false;
-    }
-
-    /**
-     * Returns the scalar z-component of the 2D cross product between two segments.
-     *
-     * The segments are interpreted as vectors {@code a1->a2} and {@code b1->b2}.
-     */
-    private double crossProduct2D(_VertexNode2D a1, _VertexNode2D a2, _VertexNode2D b1, _VertexNode2D b2) {
-        double[] v1, v2;
-
-        v1 = new double[2];
-        v2 = new double[2];
-        v1[0] = a2.x - a1.x;
-        v1[1] = a2.y - a1.y;
-        v2[0] = b2.x - b1.x;
-        v2[1] = b2.y - b1.y;
-        return v1[0] * v2[1] - v1[1] * v2[0];
-    }
-
-    /**
-     * Inserts an intersection vertex between two existing contour nodes.
-     *
-     * Additional intersection vertices may already exist between the input
-     * nodes; this method preserves the ordering along the segment.
-     */
-    private _DoubleLinkedListNode<_VertexNode2D> insertCut(
-            _CircularDoubleLinkedList<_VertexNode2D> linkedList, _DoubleLinkedListNode<_VertexNode2D> dllnVertNode, _DoubleLinkedListNode<_VertexNode2D> dllnVertNodeNext, _VertexNode2D nodeIntersec) {
-        int sign;
-        _DoubleLinkedListNode<_VertexNode2D> dllnNode;
-
-        nodeIntersec.flags = INSERTED_CUT;
-        dllnNode = dllnVertNode.next;
-        if ( Math.abs(dllnVertNode.data.x - dllnVertNodeNext.data.x) > Math.abs(dllnVertNode.data.y - dllnVertNodeNext.data.y) ) {
-            sign = (int) ((dllnVertNodeNext.data.x - dllnVertNode.data.x) / Math.abs(dllnVertNodeNext.data.x - dllnVertNode.data.x));
-            while ( dllnNode.data.x * sign < nodeIntersec.x * sign && dllnNode != dllnVertNodeNext ) {
-                dllnNode = dllnNode.next;
-            }
-        } else {
-            sign = (int) ((dllnVertNodeNext.data.y - dllnVertNode.data.y) / Math.abs(dllnVertNodeNext.data.y - dllnVertNode.data.y));
-            while ( dllnNode.data.y * sign < nodeIntersec.y * sign && dllnNode != dllnVertNodeNext ) {
-                dllnNode = dllnNode.next;
-            }
-        }
-        return linkedList.insertBefore(nodeIntersec, dllnNode);
-    }
-
-    /**
-     * Computes the intersection between two 2D line segments.
-     *
-     * A point of a segment at less than the tolerance of the other segment is
-     * a contact, and it is the same for any other segment which has the point.
-     * Only the contacts of {@code inP0} and {@code inP2} are considered a
-     * clipping event by this implementation: the ones of the other points are
-     * found with the next edge of their contour.
-     *
-     * @param outPIntersec receives the computed intersection point when the
-     * intersection is not represented only by coincident points
-     * @param outCoincidentPoints four-element array describing which points
-     * are over the opposite segment
-     * @return true if the segments intersect under the rules used by this
-     * clipper
-     */
-    public boolean intersecLineLine2D(
-        _VertexNode2D inP0, _VertexNode2D inP1, _VertexNode2D inP2, _VertexNode2D inP3, _VertexNode2D outPIntersec, boolean[] outCoincidentPoints) {
-        double side0, side1, side2, side3;
-        double t;
-
-        outCoincidentPoints[0] = isPointNearSegment(inP0, inP2, inP3);
-        outCoincidentPoints[1] = isPointNearSegment(inP1, inP2, inP3);
-        outCoincidentPoints[2] = isPointNearSegment(inP2, inP0, inP1);
-        outCoincidentPoints[3] = isPointNearSegment(inP3, inP0, inP1);
-        if ( outCoincidentPoints[0] || outCoincidentPoints[1] ||
-             outCoincidentPoints[2] || outCoincidentPoints[3] ) {
-            return (outCoincidentPoints[0] && !areCoincident(inP0, inP3)) ||
-                (outCoincidentPoints[2] && !areCoincident(inP2, inP1));
-        }
-        side0 = crossProduct2D(inP2, inP3, inP2, inP0);
-        side1 = crossProduct2D(inP2, inP3, inP2, inP1);
-        side2 = crossProduct2D(inP0, inP1, inP0, inP2);
-        side3 = crossProduct2D(inP0, inP1, inP0, inP3);
-        if ( (side0 < 0) == (side1 < 0) || (side2 < 0) == (side3 < 0) ) {
-            return false;
-        }
-        t = side0 / (side0 - side1);
-        outPIntersec.x = inP0.x + t * (inP1.x - inP0.x);
-        outPIntersec.y = inP0.y + t * (inP1.y - inP0.y);
-        return true;
-    }
-
-    private boolean isPointNearSegment(_VertexNode2D point, _VertexNode2D a, _VertexNode2D b) {
-        double dx = b.x - a.x;
-        double dy = b.y - a.y;
-        double length2 = dx * dx + dy * dy;
-        double t = 0;
-
-        if ( length2 > 0 ) {
-            t = ((point.x - a.x) * dx + (point.y - a.y) * dy) / length2;
-            t = Math.max(0, Math.min(1, t));
-        }
-        dx = a.x + t * dx - point.x;
-        dy = a.y + t * dy - point.y;
-        return dx * dx + dy * dy < contactDistance * contactDistance;
-    }
-
-    /**
-     * @return true if a traversal of the last call to {@code clipPolygons}
-     * was caught in a cycle and abandoned, so its output is not complete.
-     * This is only possible with degenerate contacts between the contours.
-     */
-    public boolean isLastClipAbandoned() {
+    @return true if a walk of the last operation found a part of the result
+    without continuation, so its output is not complete
+    */
+    public boolean isLastClipAbandoned()
+    {
         return lastClipAbandoned;
     }
 
-    private static int countVertexNodes(_Polygon2DWA polygon) {
-        int count = 0;
-        for ( _Polygon2DContourWA loop : polygon.loops ) {
-            count += loop.vertices.size();
-        }
-        return count;
-    }
-
     /**
-     * @return internal clip polygon representation after cut vertices have been inserted
-     */
-    public _Polygon2DWA getClipPolyWA() {
+    @return the contours of the clip polygon of the last operation, with the
+    nodes of the arrangement: the ones shared with the other operand have
+    their `pairNode`, and the inserted ones the flag 0x04
+    */
+    public _Polygon2DWA getClipPolyWA()
+    {
         return clipPolyWA;
     }
 
     /**
-     * @return internal subject polygon representation after cut vertices have been inserted
-     */
-    public _Polygon2DWA getSubjectPolyWA() {
+    @return the contours of the subject polygon of the last operation, as
+    the ones of `getClipPolyWA`
+    */
+    public _Polygon2DWA getSubjectPolyWA()
+    {
         return subjectPolyWA;
     }
 
-    private static double clippingScale(Polygon2D a, Polygon2D b)
+    /**
+    Sets the scale (the diagonal of the combined bounding box of the operands)
+    and the origin of the cells of the nodes (its lower corner).
+    */
+    private void computeBounds(Polygon2D a, Polygon2D b)
     {
         boolean found = false;
         double minX = 0, minY = 0, maxX = 0, maxY = 0;
         Polygon2D polygons[] = {a, b};
-        int p, i, j;
-
-        for ( p = 0; p < 2; ++p ) {
-            for ( i = 0; i < polygons[p].loops.size(); ++i ) {
+        for ( int p = 0; p < 2; ++p ) {
+            for ( int i = 0; i < polygons[p].loops.size(); ++i ) {
                 _Polygon2DContour loop = polygons[p].loops.get(i);
-                for ( j = 0; j < loop.vertices.size(); ++j ) {
+                for ( int j = 0; j < loop.vertices.size(); ++j ) {
                     Vertex2D v = loop.vertices.get(j);
                     if ( !found ) {
                         minX = maxX = v.x;
                         minY = maxY = v.y;
                         found = true;
-                    } else {
+                    }
+                    else {
                         if ( v.x < minX ) minX = v.x;
                         if ( v.x > maxX ) maxX = v.x;
                         if ( v.y < minY ) minY = v.y;
@@ -816,7 +239,29 @@ public class WeilerAthertonPolygonClipper {
                 }
             }
         }
-        return Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY));
+        scale = Math.sqrt((maxX - minX)*(maxX - minX) + (maxY - minY)*(maxY - minY));
+        originX = minX;
+        originY = minY;
+    }
+
+    private static long pairKey(long a, long b)
+    {
+        return a * PAIR_BASE + b;
+    }
+
+    /** @param inside bits of the inside of the subject and of the clip */
+    private static boolean isInResult(int operation, int inside)
+    {
+        boolean subject = (inside & (1 << SUBJECT)) != 0;
+        boolean clip = (inside & (1 << CLIP)) != 0;
+        switch ( operation ) {
+          case INTERSECTION:
+            return subject && clip;
+          case DIFFERENCE:
+            return subject && !clip;
+          default:
+            return subject || clip;
+        }
     }
 
     private static void resetOutputPolygon(Polygon2D polygon)
@@ -825,40 +270,973 @@ public class WeilerAthertonPolygonClipper {
         polygon.nextLoop();
     }
 
-    private static void appendNonEmptyContours(Polygon2D source, Polygon2D target)
-    {
-        int i;
-        int j;
-        boolean hasOutputVertices = hasAnyVertex(target);
+    //= Arrangement ===========================================================
 
-        for ( i = 0; i < source.loops.size(); ++i ) {
-            _Polygon2DContour contour = source.loops.get(i);
-            if ( contour.vertices.isEmpty() ) {
+    private void buildArrangement(Polygon2D clipPoly, Polygon2D subjectPoly)
+    {
+        lastClipAbandoned = false;
+        nodeX.clear();
+        nodeY.clear();
+        nodeR.clear();
+        nodeG.clear();
+        nodeB.clear();
+        nodeVertexOf.clear();
+        nodeInsertions.clear();
+        loopNodes.clear();
+        loopInputEdges.clear();
+        loopOperand.clear();
+        inputEdgeCount = 0;
+        insertedNodes.clear();
+        crossedEdges.clear();
+
+        nodeCells.clear();
+        computeBounds(clipPoly, subjectPoly);
+        contactDistance = CONTACT_FRACTION * scale;
+        addOperand(subjectPoly, SUBJECT);
+        addOperand(clipPoly, CLIP);
+        while ( splitEdges() ) {
+        }
+        classifyGroups();
+        buildPolygonsWA();
+    }
+
+    /**
+    Adds the contours of an operand, with their vertices merged in the nodes at
+    less than the contact distance. A contour that collapses to less than three
+    nodes is not added; any other one without area gives parts over the same
+    nodes an even number of times, which are not in the result.
+    */
+    private void addOperand(Polygon2D polygon, int operand)
+    {
+        for ( int i = 0; i < polygon.loops.size(); i++ ) {
+            _Polygon2DContour contour = polygon.loops.get(i);
+            ArrayList<Integer> nodes = new ArrayList<Integer>();
+            for ( int j = 0; j < contour.vertices.size(); j++ ) {
+                Vertex2D v = contour.vertices.get(j);
+                int node = nodeAt(v.x, v.y, -1);
+                if ( node < 0 ) {
+                    node = addNode(v.x, v.y, v.color.r(), v.color.g(), v.color.b(), 0);
+                }
+                nodeVertexOf.set(node, nodeVertexOf.get(node) | (1 << operand));
+                if ( nodes.size() == 0 || nodes.get(nodes.size() - 1) != node ) {
+                    nodes.add(node);
+                }
+            }
+            removeRepeatedNodes(nodes);
+            if ( nodes.size() < 3 ) {
                 continue;
             }
-            if ( hasOutputVertices ) {
-                target.nextLoop();
+            ArrayList<Integer> inputEdges = new ArrayList<Integer>();
+            for ( int j = 0; j < nodes.size(); j++ ) {
+                // The ends of an input edge are in it already: a part of the edge
+                // that ends near one of them does not take it again
+                insertedNodes.put(pairKey(inputEdgeCount, nodes.get(j)), 1);
+                insertedNodes.put(pairKey(inputEdgeCount, nodes.get((j + 1) % nodes.size())), 1);
+                inputEdges.add(inputEdgeCount++);
             }
-            for ( j = 0; j < contour.vertices.size(); ++j ) {
-                target.addVertex(contour.vertices.get(j).x,
-                    contour.vertices.get(j).y,
-                    contour.vertices.get(j).color.r(),
-                    contour.vertices.get(j).color.g(),
-                    contour.vertices.get(j).color.b());
-            }
-            hasOutputVertices = true;
+            loopNodes.add(nodes);
+            loopInputEdges.add(inputEdges);
+            loopOperand.add(operand);
         }
     }
 
-    private static boolean hasAnyVertex(Polygon2D polygon)
+    /**
+    @return the first node at less than the contact distance, or -1. The nodes
+    are kept in square cells as large as the contact distance, so the nodes to
+    test are in the cell of the point and in the eight around it.
+    @param excluded a node that is not returned, or -1
+    */
+    private int nodeAt(double x, double y, int excluded)
     {
-        int i;
-
-        for ( i = 0; i < polygon.loops.size(); ++i ) {
-            if ( !polygon.loops.get(i).vertices.isEmpty() ) {
-                return true;
+        if ( contactDistance <= 0 ) {
+            return -1;
+        }
+        double limit = contactDistance*contactDistance;
+        long column = cellCoordinate(x - originX);
+        long row = cellCoordinate(y - originY);
+        int found = -1;
+        for ( long i = column - 1; i <= column + 1; i++ ) {
+            for ( long j = row - 1; j <= row + 1; j++ ) {
+                ArrayList<Integer> cell = nodeCells.get(i*PAIR_BASE + j);
+                if ( cell == null ) continue;
+                for ( int k = 0; k < cell.size(); k++ ) {
+                    int node = cell.get(k);
+                    double dx = nodeX.get(node) - x;
+                    double dy = nodeY.get(node) - y;
+                    if ( node != excluded && dx*dx + dy*dy < limit && (found < 0 || node < found) ) {
+                        found = node;
+                    }
+                }
             }
         }
-        return false;
+        return found;
+    }
+
+    /** @return the cell of a coordinate relative to the origin, from 1 */
+    private long cellCoordinate(double offset)
+    {
+        return (long)Math.floor(offset/contactDistance) + 2;
+    }
+
+    private long cellKey(int node)
+    {
+        return cellCoordinate(nodeX.get(node) - originX)*PAIR_BASE + cellCoordinate(nodeY.get(node) - originY);
+    }
+
+    private void addToCell(int node)
+    {
+        if ( contactDistance <= 0 ) {
+            return;
+        }
+        long key = cellKey(node);
+        ArrayList<Integer> cell = nodeCells.get(key);
+        if ( cell != null ) {
+            cell.add(node);
+        }
+        else {
+            ArrayList<Integer> nodes = new ArrayList<Integer>();
+            nodes.add(node);
+            nodeCells.put(key, nodes);
+        }
+    }
+
+    private void removeFromCell(int node)
+    {
+        if ( contactDistance <= 0 ) {
+            return;
+        }
+        ArrayList<Integer> cell = nodeCells.get(cellKey(node));
+        cell.remove(cell.indexOf(node));
+    }
+
+    private int addNode(double x, double y, double r, double g, double b, int vertexOf)
+    {
+        nodeX.add(x);
+        nodeY.add(y);
+        nodeR.add(r);
+        nodeG.add(g);
+        nodeB.add(b);
+        nodeVertexOf.add(vertexOf);
+        nodeInsertions.add(0);
+        addToCell(nodeX.size() - 1);
+        return nodeX.size() - 1;
+    }
+
+    /** Removes the repeated nodes and the spikes (a node between two equal ones) */
+    private void removeRepeatedNodes(ArrayList<Integer> nodes)
+    {
+        boolean changed = true;
+        while ( changed ) {
+            changed = false;
+            int n = nodes.size();
+            for ( int i = 0; i < n; i++ ) {
+                int next = (i + 1) % n;
+                int previous = (i + n - 1) % n;
+                if ( n >= 2 && nodes.get(i).intValue() == nodes.get(next).intValue() ) {
+                    nodes.remove(next);
+                    changed = true;
+                    break;
+                }
+                if ( n >= 3 && nodes.get(previous).intValue() == nodes.get(next).intValue() ) {
+                    if ( next > i ) {
+                        nodes.remove(next);
+                        nodes.remove(i);
+                    }
+                    else {
+                        nodes.remove(i);
+                        nodes.remove(next);
+                    }
+                    changed = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    /** @return twice the signed area of a contour, positive if counterclockwise */
+    private double loopArea(ArrayList<Integer> nodes)
+    {
+        double area = 0;
+        if ( nodes.size() == 0 ) {
+            return 0;
+        }
+        double x0 = nodeX.get(nodes.get(0));
+        double y0 = nodeY.get(nodes.get(0));
+        for ( int i = 1; i + 1 < nodes.size(); i++ ) {
+            int a = nodes.get(i);
+            int b = nodes.get(i + 1);
+            area += (nodeX.get(a) - x0)*(nodeY.get(b) - y0) - (nodeY.get(a) - y0)*(nodeX.get(b) - x0);
+        }
+        return area;
+    }
+
+    /**
+    One pass over the pairs of parts of edges of both operands, from different
+    input edges: a node of one part at less than the contact distance of the
+    other part is inserted in it, and two parts without contacts that cross get
+    a node in both.
+    @return true if something was inserted
+    */
+    private boolean splitEdges()
+    {
+        insertionLoop.clear();
+        insertionPosition.clear();
+        insertionNode.clear();
+        insertionParameter.clear();
+
+        // The pairs of parts with overlapping boxes (grown by the contact
+        // distance), by a sweep from the lowest x to the highest one
+        ArrayList<Integer> partLoop = new ArrayList<Integer>();
+        ArrayList<Integer> partPosition = new ArrayList<Integer>();
+        ArrayList<Double> minX = new ArrayList<Double>();
+        ArrayList<Double> maxX = new ArrayList<Double>();
+        ArrayList<Double> minY = new ArrayList<Double>();
+        ArrayList<Double> maxY = new ArrayList<Double>();
+        for ( int a = 0; a < loopNodes.size(); a++ ) {
+            ArrayList<Integer> nodes = loopNodes.get(a);
+            for ( int i = 0; i < nodes.size(); i++ ) {
+                int n0 = nodes.get(i);
+                int n1 = nodes.get((i + 1) % nodes.size());
+                partLoop.add(a);
+                partPosition.add(i);
+                minX.add(Math.min(nodeX.get(n0), nodeX.get(n1)) - contactDistance);
+                maxX.add(Math.max(nodeX.get(n0), nodeX.get(n1)) + contactDistance);
+                minY.add(Math.min(nodeY.get(n0), nodeY.get(n1)) - contactDistance);
+                maxY.add(Math.max(nodeY.get(n0), nodeY.get(n1)) + contactDistance);
+            }
+        }
+        ArrayList<Integer> order = new ArrayList<Integer>();
+        sortByKey(order, minX);
+        ArrayList<Integer> active = new ArrayList<Integer>();
+        for ( int k = 0; k < order.size(); k++ ) {
+            int part = order.get(k);
+            int kept = 0;
+            for ( int m = 0; m < active.size(); m++ ) {
+                int other = active.get(m);
+                if ( maxX.get(other) < minX.get(part) ) continue;
+                active.set(kept++, other);
+                if ( maxY.get(other) < minY.get(part) || minY.get(other) > maxY.get(part) ) continue;
+                // The parts in the order of the contours, so the subject first
+                if ( other < part ) {
+                    splitEdgePair(partLoop.get(other), partPosition.get(other), partLoop.get(part), partPosition.get(part));
+                }
+                else {
+                    splitEdgePair(partLoop.get(part), partPosition.get(part), partLoop.get(other), partPosition.get(other));
+                }
+            }
+            while ( active.size() > kept ) {
+                active.remove(active.size() - 1);
+            }
+            active.add(part);
+        }
+        if ( insertionNode.size() == 0 ) {
+            return false;
+        }
+        applyInsertions();
+        return true;
+    }
+
+    /**
+    Stable merge sort of the indices of the keys, by the keys.
+    @param order receives the indices
+    */
+    private static void sortByKey(ArrayList<Integer> order, ArrayList<Double> keys)
+    {
+        int n = keys.size();
+        ArrayList<Integer> scratch = new ArrayList<Integer>();
+        order.clear();
+        for ( int i = 0; i < n; i++ ) {
+            order.add(i);
+            scratch.add(i);
+        }
+        for ( int width = 1; width < n; width *= 2 ) {
+            for ( int begin = 0; begin < n; begin += 2*width ) {
+                int middle = Math.min(begin + width, n);
+                int end = Math.min(begin + 2*width, n);
+                int a = begin;
+                int b = middle;
+                for ( int i = begin; i < end; i++ ) {
+                    if ( b == end || (a < middle && keys.get(order.get(a)) <= keys.get(order.get(b))) ) {
+                        scratch.set(i, order.get(a++));
+                    }
+                    else {
+                        scratch.set(i, order.get(b++));
+                    }
+                }
+            }
+            for ( int i = 0; i < n; i++ ) {
+                order.set(i, scratch.get(i));
+            }
+        }
+    }
+
+    private void splitEdgePair(int loopA, int positionA, int loopB, int positionB)
+    {
+        if ( loopInputEdges.get(loopA).get(positionA).intValue() == loopInputEdges.get(loopB).get(positionB).intValue() ) {
+            return;
+        }
+        ArrayList<Integer> nodesA = loopNodes.get(loopA);
+        ArrayList<Integer> nodesB = loopNodes.get(loopB);
+        int a0 = nodesA.get(positionA);
+        int a1 = nodesA.get((positionA + 1) % nodesA.size());
+        int b0 = nodesB.get(positionB);
+        int b1 = nodesB.get((positionB + 1) % nodesB.size());
+        double margin = contactDistance;
+        if ( Math.max(nodeX.get(b0), nodeX.get(b1)) < Math.min(nodeX.get(a0), nodeX.get(a1)) - margin ||
+             Math.min(nodeX.get(b0), nodeX.get(b1)) > Math.max(nodeX.get(a0), nodeX.get(a1)) + margin ||
+             Math.max(nodeY.get(b0), nodeY.get(b1)) < Math.min(nodeY.get(a0), nodeY.get(a1)) - margin ||
+             Math.min(nodeY.get(b0), nodeY.get(b1)) > Math.max(nodeY.get(a0), nodeY.get(a1)) + margin ) {
+            return;
+        }
+        boolean contact = false;
+        if ( scheduleContact(b0, loopA, positionA, a0, a1) ) contact = true;
+        if ( scheduleContact(b1, loopA, positionA, a0, a1) ) contact = true;
+        if ( scheduleContact(a0, loopB, positionB, b0, b1) ) contact = true;
+        if ( scheduleContact(a1, loopB, positionB, b0, b1) ) contact = true;
+        if ( !contact && a0 != b0 && a0 != b1 && a1 != b0 && a1 != b1 ) {
+            scheduleCrossing(loopA, positionA, loopB, positionB);
+        }
+    }
+
+    /**
+    Inserts a node in the part of an edge from `from` to `to`, at the position
+    `position` of a contour, if the node is at less than the contact distance of
+    the part and is not one of its ends.
+    @return true if the node is at less than the contact distance of the part
+    */
+    private boolean scheduleContact(int node, int loop, int position, int from, int to)
+    {
+        if ( node == from || node == to ) {
+            return false;
+        }
+        if ( distanceSquaredToSegment(nodeX.get(node), nodeY.get(node), from, to) >= contactDistance*contactDistance ) {
+            return false;
+        }
+        scheduleInsertion(loop, position, node);
+        return true;
+    }
+
+    /**
+    Inserts a node in both parts of edges if they cross. The color of a new node
+    comes from the first part, which is the one of the subject if only one of
+    them is.
+    */
+    private void scheduleCrossing(int loopS, int positionS, int loopC, int positionC)
+    {
+        ArrayList<Integer> nodesS = loopNodes.get(loopS);
+        ArrayList<Integer> nodesC = loopNodes.get(loopC);
+        int s0 = nodesS.get(positionS);
+        int s1 = nodesS.get((positionS + 1) % nodesS.size());
+        int c0 = nodesC.get(positionC);
+        int c1 = nodesC.get((positionC + 1) % nodesC.size());
+        int edgeS = loopInputEdges.get(loopS).get(positionS);
+        int edgeC = loopInputEdges.get(loopC).get(positionC);
+        double side0 = orientation(c0, c1, s0);
+        double side1 = orientation(c0, c1, s1);
+        double side2 = orientation(s0, s1, c0);
+        double side3 = orientation(s0, s1, c1);
+        if ( !((side0 < 0 && side1 > 0) || (side0 > 0 && side1 < 0)) ||
+             !((side2 < 0 && side3 > 0) || (side2 > 0 && side3 < 0)) ) {
+            return;
+        }
+        long key = edgeS < edgeC ? pairKey(edgeS, edgeC) : pairKey(edgeC, edgeS);
+        if ( crossedEdges.containsKey(key) ) {
+            return;
+        }
+        crossedEdges.put(key, 1);
+        double t = side0 / (side0 - side1);
+        double x = nodeX.get(s0) + t*(nodeX.get(s1) - nodeX.get(s0));
+        double y = nodeY.get(s0) + t*(nodeY.get(s1) - nodeY.get(s0));
+        int node = nodeAt(x, y, -1);
+        if ( node < 0 ) {
+            node = addNode(x, y,
+                nodeR.get(s0) + t*(nodeR.get(s1) - nodeR.get(s0)),
+                nodeG.get(s0) + t*(nodeG.get(s1) - nodeG.get(s0)),
+                nodeB.get(s0) + t*(nodeB.get(s1) - nodeB.get(s0)), 0);
+        }
+        if ( node != s0 && node != s1 ) {
+            scheduleInsertion(loopS, positionS, node);
+        }
+        if ( node != c0 && node != c1 ) {
+            scheduleInsertion(loopC, positionC, node);
+        }
+    }
+
+    /** Schedules the insertion of a node, if its input edge does not have it yet */
+    private void scheduleInsertion(int loop, int position, int node)
+    {
+        long key = pairKey(loopInputEdges.get(loop).get(position), node);
+        if ( insertedNodes.containsKey(key) ) {
+            return;
+        }
+        insertedNodes.put(key, 1);
+        ArrayList<Integer> nodes = loopNodes.get(loop);
+        int from = nodes.get(position);
+        int to = nodes.get((position + 1) % nodes.size());
+        double dx = nodeX.get(to) - nodeX.get(from);
+        double dy = nodeY.get(to) - nodeY.get(from);
+        double length2 = dx*dx + dy*dy;
+        double t = 0;
+        if ( length2 > 0 ) {
+            t = ((nodeX.get(node) - nodeX.get(from))*dx + (nodeY.get(node) - nodeY.get(from))*dy) / length2;
+        }
+        insertionLoop.add(loop);
+        insertionPosition.add(position);
+        insertionNode.add(node);
+        insertionParameter.add(t);
+    }
+
+    /**
+    Inserts the scheduled nodes. In each contour they go from the last position to
+    the first one, and in each part from the last parameter to the first one, so
+    that the positions do not change before their insertion.
+
+    A vertex of the clip (only), inserted for the first time and in only one
+    edge, of the subject, moves to its closest point on that edge, unless another
+    node is at less than the contact distance of that point: the nodes stay
+    apart, as an edge that ends near a node would take it again and fold back.
+    */
+    private void applyInsertions()
+    {
+        ArrayList<Integer> pass = new ArrayList<Integer>();
+        for ( int i = 0; i < nodeX.size(); i++ ) {
+            pass.add(0);
+        }
+        for ( int i = 0; i < insertionNode.size(); i++ ) {
+            pass.set(insertionNode.get(i), pass.get(insertionNode.get(i)) + 1);
+        }
+        for ( int i = 0; i < insertionNode.size(); i++ ) {
+            int node = insertionNode.get(i);
+            int loop = insertionLoop.get(i);
+            if ( loopOperand.get(loop) == SUBJECT && nodeVertexOf.get(node) == (1 << CLIP) &&
+                 nodeInsertions.get(node) == 0 && pass.get(node) == 1 ) {
+                ArrayList<Integer> nodes = loopNodes.get(loop);
+                int from = nodes.get(insertionPosition.get(i));
+                int to = nodes.get((insertionPosition.get(i) + 1) % nodes.size());
+                double t = insertionParameter.get(i);
+                if ( t < 0 ) t = 0;
+                if ( t > 1 ) t = 1;
+                double x = nodeX.get(from) + t*(nodeX.get(to) - nodeX.get(from));
+                double y = nodeY.get(from) + t*(nodeY.get(to) - nodeY.get(from));
+                if ( nodeAt(x, y, node) < 0 ) {
+                    removeFromCell(node);
+                    nodeX.set(node, x);
+                    nodeY.set(node, y);
+                    addToCell(node);
+                }
+            }
+        }
+        for ( int i = 0; i < nodeX.size(); i++ ) {
+            nodeInsertions.set(i, nodeInsertions.get(i) + pass.get(i));
+        }
+        ArrayList<Integer> order = new ArrayList<Integer>();
+        ArrayList<Integer> scratch = new ArrayList<Integer>();
+        for ( int i = 0; i < insertionNode.size(); i++ ) {
+            order.add(i);
+            scratch.add(i);
+        }
+        sortInsertions(order, scratch, 0, order.size());
+        for ( int k = 0; k < order.size(); k++ ) {
+            int i = order.get(k);
+            int loop = insertionLoop.get(i);
+            int position = insertionPosition.get(i);
+            ArrayList<Integer> nodes = loopNodes.get(loop);
+            ArrayList<Integer> inputEdges = loopInputEdges.get(loop);
+            nodes.add(position + 1, insertionNode.get(i));
+            inputEdges.add(position + 1, inputEdges.get(position));
+        }
+    }
+
+    private boolean isInsertionBefore(int a, int b)
+    {
+        int loopA = insertionLoop.get(a);
+        int loopB = insertionLoop.get(b);
+        if ( loopA != loopB ) {
+            return loopA < loopB;
+        }
+        int positionA = insertionPosition.get(a);
+        int positionB = insertionPosition.get(b);
+        if ( positionA != positionB ) {
+            return positionA > positionB;
+        }
+        return insertionParameter.get(a) > insertionParameter.get(b);
+    }
+
+    /** Stable merge sort of the insertions, by `isInsertionBefore` */
+    private void sortInsertions(ArrayList<Integer> order, ArrayList<Integer> scratch, int begin, int end)
+    {
+        if ( end - begin < 2 ) {
+            return;
+        }
+        int middle = begin + (end - begin)/2;
+        sortInsertions(order, scratch, begin, middle);
+        sortInsertions(order, scratch, middle, end);
+        int a = begin;
+        int b = middle;
+        for ( int i = begin; i < end; i++ ) {
+            if ( b == end || (a < middle && !isInsertionBefore(order.get(b), order.get(a))) ) {
+                scratch.set(i, order.get(a++));
+            }
+            else {
+                scratch.set(i, order.get(b++));
+            }
+        }
+        for ( int i = begin; i < end; i++ ) {
+            order.set(i, scratch.get(i));
+        }
+    }
+
+    //= Classification ========================================================
+
+    /**
+    Groups the parts of the edges by their ends, and finds the inside of both
+    operands at each side of each group. The ray of the test goes from the middle
+    of the group along the axis closest to its normal, and does not cross the
+    parts of the group: the inside at the other side of the group changes if they
+    are an odd number. The middle is not over another part, which would cross
+    the group or be in it.
+    */
+    private void classifyGroups()
+    {
+        groupFrom.clear();
+        groupTo.clear();
+        groupLeft.clear();
+        groupRight.clear();
+        groupInputEdge.clear();
+        HashMap<Long, Integer> groupOf = new HashMap<Long, Integer>();
+        ArrayList<ArrayList<Integer>> counts = new ArrayList<ArrayList<Integer>>();
+        counts.add(new ArrayList<Integer>());
+        counts.add(new ArrayList<Integer>());
+        ArrayList<Integer> partFrom = new ArrayList<Integer>();
+        ArrayList<Integer> partTo = new ArrayList<Integer>();
+        ArrayList<Integer> partOperand = new ArrayList<Integer>();
+        ArrayList<Integer> partGroup = new ArrayList<Integer>();
+        for ( int i = 0; i < loopNodes.size(); i++ ) {
+            ArrayList<Integer> nodes = loopNodes.get(i);
+            int operand = loopOperand.get(i);
+            for ( int j = 0; j < nodes.size(); j++ ) {
+                int a = nodes.get(j);
+                int b = nodes.get((j + 1) % nodes.size());
+                if ( a == b ) continue;
+                int low = a < b ? a : b;
+                int high = a < b ? b : a;
+                long key = pairKey(low, high);
+                Integer found = groupOf.get(key);
+                int group;
+                if ( found != null ) {
+                    group = found;
+                }
+                else {
+                    group = groupFrom.size();
+                    groupOf.put(key, group);
+                    groupFrom.add(low);
+                    groupTo.add(high);
+                    groupLeft.add(0);
+                    groupRight.add(0);
+                    groupInputEdge.add(loopInputEdges.get(i).get(j));
+                    counts.get(SUBJECT).add(0);
+                    counts.get(CLIP).add(0);
+                }
+                counts.get(operand).set(group, counts.get(operand).get(group) + 1);
+                partFrom.add(a);
+                partTo.add(b);
+                partOperand.add(operand);
+                partGroup.add(group);
+            }
+        }
+
+        // The parts by rows (for the rays to +x) and by columns (to +y): a ray
+        // only needs the parts of its row or column, each one there once
+        ArrayList<Double> partMinX = new ArrayList<Double>();
+        ArrayList<Double> partMaxX = new ArrayList<Double>();
+        ArrayList<Double> partMinY = new ArrayList<Double>();
+        ArrayList<Double> partMaxY = new ArrayList<Double>();
+        for ( int p = 0; p < partFrom.size(); p++ ) {
+            int a = partFrom.get(p);
+            int b = partTo.get(p);
+            partMinX.add(Math.min(nodeX.get(a), nodeX.get(b)));
+            partMaxX.add(Math.max(nodeX.get(a), nodeX.get(b)));
+            partMinY.add(Math.min(nodeY.get(a), nodeY.get(b)));
+            partMaxY.add(Math.max(nodeY.get(a), nodeY.get(b)));
+        }
+        int buckets = 2*(int)Math.ceil(Math.sqrt((double)partFrom.size())) + 1;
+        ArrayList<Integer> rowStart = new ArrayList<Integer>();
+        ArrayList<Integer> rowParts = new ArrayList<Integer>();
+        ArrayList<Integer> columnStart = new ArrayList<Integer>();
+        ArrayList<Integer> columnParts = new ArrayList<Integer>();
+        // Origin and size of the buckets
+        double[] rowOriginAndHeight = new double[2];
+        double[] columnOriginAndWidth = new double[2];
+        bucketParts(partMinY, partMaxY, buckets, rowStart, rowParts, rowOriginAndHeight);
+        bucketParts(partMinX, partMaxX, buckets, columnStart, columnParts, columnOriginAndWidth);
+        double rowOrigin = rowOriginAndHeight[0];
+        double rowHeight = rowOriginAndHeight[1];
+        double columnOrigin = columnOriginAndWidth[0];
+        double columnWidth = columnOriginAndWidth[1];
+
+        for ( int g = 0; g < groupFrom.size(); g++ ) {
+            int low = groupFrom.get(g);
+            int high = groupTo.get(g);
+            double dx = nodeX.get(high) - nodeX.get(low);
+            double dy = nodeY.get(high) - nodeY.get(low);
+            if ( dx == 0 && dy == 0 ) continue;
+            double x = (nodeX.get(low) + nodeX.get(high))/2;
+            double y = (nodeY.get(low) + nodeY.get(high))/2;
+            // A ray to +x for a part closer to the vertical, else to +y
+            boolean alongX = Math.abs(dy) >= Math.abs(dx);
+            boolean rayAtRight = alongX ? dy > 0 : dx < 0;
+            boolean inside[] = {false, false};
+            int bucket = alongX ? bucketOf(y, rowOrigin, rowHeight, buckets) :
+                bucketOf(x, columnOrigin, columnWidth, buckets);
+            ArrayList<Integer> start = alongX ? rowStart : columnStart;
+            ArrayList<Integer> parts = alongX ? rowParts : columnParts;
+            int startEnd = start.get(bucket + 1);
+            for ( int k = start.get(bucket); k < startEnd; k++ ) {
+                int p = parts.get(k);
+                if ( partGroup.get(p) == g ) continue;
+                int a = partFrom.get(p);
+                int b = partTo.get(p);
+                double ax = nodeX.get(a);
+                double ay = nodeY.get(a);
+                double bx = nodeX.get(b);
+                double by = nodeY.get(b);
+                boolean crosses;
+                if ( alongX ) {
+                    crosses = (ay > y) != (by > y) && x < ax + (y - ay)*(bx - ax)/(by - ay);
+                }
+                else {
+                    crosses = (ax > x) != (bx > x) && y < ay + (x - ax)*(by - ay)/(bx - ax);
+                }
+                if ( crosses ) {
+                    inside[partOperand.get(p)] = !inside[partOperand.get(p)];
+                }
+            }
+            int left = 0;
+            int right = 0;
+            for ( int operand = 0; operand < 2; operand++ ) {
+                boolean rayside = inside[operand];
+                boolean other = (counts.get(operand).get(g) % 2 != 0) ? !rayside : rayside;
+                boolean atRight = rayAtRight ? rayside : other;
+                boolean atLeft = rayAtRight ? other : rayside;
+                if ( atRight ) right |= 1 << operand;
+                if ( atLeft ) left |= 1 << operand;
+            }
+            groupLeft.set(g, left);
+            groupRight.set(g, right);
+        }
+    }
+
+    /**
+    Distributes the parts in buckets of equal size along one axis: each part goes
+    to the buckets of its interval.
+    @param start receives, for each bucket, its first position in `parts`, and
+    the end of the last one
+    @param originAndSize receives the origin of the buckets and their size
+    */
+    private static void bucketParts(ArrayList<Double> low, ArrayList<Double> high,
+        int buckets, ArrayList<Integer> start, ArrayList<Integer> parts, double[] originAndSize)
+    {
+        double minimum = 0;
+        double maximum = 0;
+        for ( int p = 0; p < low.size(); p++ ) {
+            if ( p == 0 || low.get(p) < minimum ) minimum = low.get(p);
+            if ( p == 0 || high.get(p) > maximum ) maximum = high.get(p);
+        }
+        double origin = minimum;
+        double size = (maximum - minimum)/buckets;
+        originAndSize[0] = origin;
+        originAndSize[1] = size;
+        start.clear();
+        parts.clear();
+        for ( int b = 0; b <= buckets; b++ ) {
+            start.add(0);
+        }
+        for ( int p = 0; p < low.size(); p++ ) {
+            int last = bucketOf(high.get(p), origin, size, buckets);
+            for ( int b = bucketOf(low.get(p), origin, size, buckets); b <= last; b++ ) {
+                start.set(b + 1, start.get(b + 1) + 1);
+            }
+        }
+        for ( int b = 0; b < buckets; b++ ) {
+            start.set(b + 1, start.get(b + 1) + start.get(b));
+        }
+        ArrayList<Integer> next = new ArrayList<Integer>();
+        for ( int b = 0; b <= buckets; b++ ) {
+            next.add(start.get(b));
+        }
+        for ( int k = 0; k < start.get(buckets); k++ ) {
+            parts.add(0);
+        }
+        for ( int p = 0; p < low.size(); p++ ) {
+            int last = bucketOf(high.get(p), origin, size, buckets);
+            for ( int b = bucketOf(low.get(p), origin, size, buckets); b <= last; b++ ) {
+                parts.set(next.get(b), p);
+                next.set(b, next.get(b) + 1);
+            }
+        }
+    }
+
+    /**
+    @return the bucket of a coordinate, which does not decrease with it, so the
+    bucket of a point between the ends of a part is between theirs
+    */
+    private static int bucketOf(double value, double origin, double size, int buckets)
+    {
+        if ( !(size > 0) ) {
+            return 0;
+        }
+        double position = Math.floor((value - origin)/size);
+        if ( position < 0 ) return 0;
+        if ( position > buckets - 1 ) return buckets - 1;
+        return (int)position;
+    }
+
+    /** Builds the contours of `getClipPolyWA` and `getSubjectPolyWA` */
+    private void buildPolygonsWA()
+    {
+        clipPolyWA = null;
+        subjectPolyWA = null;
+        ArrayList<Integer> usedBy = new ArrayList<Integer>();
+        ArrayList<_DoubleLinkedListNode<_VertexNode2D>> subjectNodes =
+            new ArrayList<_DoubleLinkedListNode<_VertexNode2D>>();
+        ArrayList<_DoubleLinkedListNode<_VertexNode2D>> clipNodes =
+            new ArrayList<_DoubleLinkedListNode<_VertexNode2D>>();
+        for ( int i = 0; i < nodeX.size(); i++ ) {
+            usedBy.add(0);
+            subjectNodes.add(null);
+            clipNodes.add(null);
+        }
+        for ( int i = 0; i < loopNodes.size(); i++ ) {
+            ArrayList<Integer> nodes = loopNodes.get(i);
+            for ( int j = 0; j < nodes.size(); j++ ) {
+                usedBy.set(nodes.get(j), usedBy.get(nodes.get(j)) | (1 << loopOperand.get(i)));
+            }
+        }
+        subjectPolyWA = buildPolygonWA(SUBJECT, usedBy, subjectNodes);
+        clipPolyWA = buildPolygonWA(CLIP, usedBy, clipNodes);
+        for ( int i = 0; i < nodeX.size(); i++ ) {
+            if ( subjectNodes.get(i) != null && clipNodes.get(i) != null ) {
+                subjectNodes.get(i).data.pairNode = clipNodes.get(i);
+                clipNodes.get(i).data.pairNode = subjectNodes.get(i);
+            }
+        }
+    }
+
+    private _Polygon2DWA buildPolygonWA(int operand, ArrayList<Integer> usedBy,
+        ArrayList<_DoubleLinkedListNode<_VertexNode2D>> firstNodes)
+    {
+        _Polygon2DWA polygon = new _Polygon2DWA();
+        boolean first = true;
+        for ( int i = 0; i < loopNodes.size(); i++ ) {
+            if ( loopOperand.get(i) != operand ) continue;
+            if ( !first ) polygon.nextLoop();
+            first = false;
+            _Polygon2DContourWA contour = polygon.loops.get(polygon.loops.size() - 1);
+            ArrayList<Integer> nodes = loopNodes.get(i);
+            for ( int j = 0; j < nodes.size(); j++ ) {
+                int node = nodes.get(j);
+                contour.addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
+            }
+            contour.isHole = loopArea(nodes) < 0;
+            _DoubleLinkedListNode<_VertexNode2D> listNode = contour.vertices.getHead();
+            for ( int j = 0; j < nodes.size(); j++ ) {
+                int node = nodes.get(j);
+                if ( (nodeVertexOf.get(node) & (1 << operand)) == 0 ) {
+                    listNode.data.flags = INSERTED_CUT;
+                }
+                if ( usedBy.get(node) == 3 ) {
+                    contour.isClipped = true;
+                }
+                if ( firstNodes.get(node) == null ) {
+                    firstNodes.set(node, listNode);
+                }
+                listNode = listNode.next;
+            }
+        }
+        return polygon;
+    }
+
+    //= Walk ==================================================================
+
+    /**
+    Walks the parts of the result of an operation into the contours of `output`.
+    @param simplify true to remove the nodes between two collinear parts
+    */
+    private void walkContours(int operation, Polygon2D output, boolean simplify)
+    {
+        // The groups with the result at one side, with the result at their left
+        ArrayList<Integer> from = new ArrayList<Integer>();
+        ArrayList<Integer> to = new ArrayList<Integer>();
+        ArrayList<Integer> inputEdge = new ArrayList<Integer>();
+        for ( int g = 0; g < groupFrom.size(); g++ ) {
+            boolean left = isInResult(operation, groupLeft.get(g));
+            boolean right = isInResult(operation, groupRight.get(g));
+            if ( left && !right ) {
+                from.add(groupFrom.get(g));
+                to.add(groupTo.get(g));
+                inputEdge.add(groupInputEdge.get(g));
+            }
+            else if ( right && !left ) {
+                from.add(groupTo.get(g));
+                to.add(groupFrom.get(g));
+                inputEdge.add(groupInputEdge.get(g));
+            }
+        }
+        resetOutputPolygon(output);
+
+        // Outgoing parts of each node, in their order
+        ArrayList<Integer> firstOut = new ArrayList<Integer>();
+        ArrayList<Integer> nextOut = new ArrayList<Integer>();
+        ArrayList<Integer> used = new ArrayList<Integer>();
+        ArrayList<Integer> outDegree = new ArrayList<Integer>();
+        for ( int i = 0; i < nodeX.size(); i++ ) {
+            firstOut.add(-1);
+            outDegree.add(0);
+        }
+        for ( int i = 0; i < from.size(); i++ ) {
+            nextOut.add(-1);
+            used.add(0);
+        }
+        for ( int i = from.size() - 1; i >= 0; i-- ) {
+            nextOut.set(i, firstOut.get(from.get(i)));
+            firstOut.set(from.get(i), i);
+            outDegree.set(from.get(i), outDegree.get(from.get(i)) + 1);
+        }
+
+        boolean emptyOutput = true;
+        for ( int start = 0; start < from.size(); start++ ) {
+            if ( used.get(start) != 0 ) continue;
+            // The nodes, and the input edge of the part going out of each one
+            ArrayList<Integer> contour = new ArrayList<Integer>();
+            ArrayList<Integer> contourEdges = new ArrayList<Integer>();
+            boolean closed = false;
+            int current = start;
+            int startNode = from.get(start);
+            used.set(start, 1);
+            contour.add(startNode);
+            contourEdges.add(inputEdge.get(start));
+            while ( true ) {
+                int node = to.get(current);
+                int next = nextEdge(current, true, from, to, firstOut, nextOut, used);
+                if ( node == startNode &&
+                     (next < 0 || nextEdge(current, false, from, to, firstOut, nextOut, used) == start) ) {
+                    closed = true;
+                    break;
+                }
+                if ( next < 0 ) {
+                    break;
+                }
+                contour.add(node);
+                contourEdges.add(inputEdge.get(next));
+                used.set(next, 1);
+                current = next;
+            }
+            if ( !closed ) {
+                lastClipAbandoned = true;
+                continue;
+            }
+            if ( simplify ) {
+                removeInsertedNodes(contour, contourEdges, outDegree);
+            }
+            if ( contour.size() < 3 ) continue;
+            if ( !emptyOutput ) output.nextLoop();
+            emptyOutput = false;
+            for ( int i = 0; i < contour.size(); i++ ) {
+                int node = contour.get(i);
+                output.addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
+            }
+        }
+    }
+
+    /**
+    The part that follows another one in a contour of the result: the one going
+    out of its end that turns most to the left.
+    @param onlyUnused true to consider only the parts not walked yet
+    @return the part, or -1 if there is none
+    */
+    private int nextEdge(int edge, boolean onlyUnused, ArrayList<Integer> from,
+        ArrayList<Integer> to, ArrayList<Integer> firstOut, ArrayList<Integer> nextOut,
+        ArrayList<Integer> used)
+    {
+        int node = to.get(edge);
+        double inX = nodeX.get(node) - nodeX.get(from.get(edge));
+        double inY = nodeY.get(node) - nodeY.get(from.get(edge));
+        int best = -1;
+        double bestDot = 0;
+        double bestCross = 0;
+        boolean bestUpper = false;
+        for ( int candidate = firstOut.get(node); candidate >= 0; candidate = nextOut.get(candidate) ) {
+            if ( onlyUnused && used.get(candidate) != 0 ) continue;
+            double outX = nodeX.get(to.get(candidate)) - nodeX.get(node);
+            double outY = nodeY.get(to.get(candidate)) - nodeY.get(node);
+            // The turn, as a direction relative to the incoming one: its angle
+            // is in (0, pi] in the upper half and in (-pi, 0] in the lower one
+            double dot = inX*outX + inY*outY;
+            double cross = inX*outY - inY*outX;
+            boolean upper = cross > 0 || (cross == 0 && dot < 0);
+            boolean better = best < 0;
+            if ( !better ) {
+                if ( upper != bestUpper ) better = upper;
+                else better = bestDot*cross - bestCross*dot > 0;
+            }
+            if ( better ) {
+                best = candidate;
+                bestDot = dot;
+                bestCross = cross;
+                bestUpper = upper;
+            }
+        }
+        return best;
+    }
+
+    /**
+    Removes the nodes between two parts of the same input edge, if no other part
+    of the result goes out of them (a contour touching there would cross the
+    edge): the parts are again the input edge, and the contour keeps the
+    vertices of the operands and the nodes where it goes from an edge to
+    another one.
+    @param contourEdges the input edge of the part going out of each node
+    */
+    private void removeInsertedNodes(ArrayList<Integer> contour, ArrayList<Integer> contourEdges,
+        ArrayList<Integer> outDegree)
+    {
+        boolean changed = true;
+        while ( changed && contour.size() >= 3 ) {
+            changed = false;
+            for ( int i = 0; i < contour.size() && contour.size() >= 3; i++ ) {
+                int previous = (i + contour.size() - 1) % contour.size();
+                if ( outDegree.get(contour.get(i)) == 1 &&
+                     contourEdges.get(previous).intValue() == contourEdges.get(i).intValue() ) {
+                    contour.remove(i);
+                    contourEdges.remove(i);
+                    i--;
+                    changed = true;
+                }
+            }
+        }
+    }
+
+    private double orientation(int a, int b, int c)
+    {
+        return (nodeX.get(b) - nodeX.get(a))*(nodeY.get(c) - nodeY.get(a)) -
+            (nodeY.get(b) - nodeY.get(a))*(nodeX.get(c) - nodeX.get(a));
+    }
+
+    private double distanceSquaredToSegment(double x, double y, int a, int b)
+    {
+        double ax = nodeX.get(a);
+        double ay = nodeY.get(a);
+        double dx = nodeX.get(b) - ax;
+        double dy = nodeY.get(b) - ay;
+        double length2 = dx*dx + dy*dy;
+        double t = 0;
+        if ( length2 > 0 ) {
+            t = ((x - ax)*dx + (y - ay)*dy)/length2;
+            if ( t < 0 ) t = 0;
+            if ( t > 1 ) t = 1;
+        }
+        dx = ax + t*dx - x;
+        dy = ay + t*dy - y;
+        return dx*dx + dy*dy;
     }
 }

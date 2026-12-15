@@ -123,6 +123,195 @@ function isNearBorder(polygon: Polygon2D, x: number, y: number): boolean {
     });
 }
 
+// Helpers of the tests of degenerate operands: a margin relative to the size
+// of the operands, and the crossings between the edges of a result
+
+function diagonalOf(a: Polygon2D, b: Polygon2D): number {
+    let minX = 1e300;
+    let maxX = -1e300;
+    let minY = 1e300;
+    let maxY = -1e300;
+    for (const polygon of [a, b]) {
+        for (const contour of polygon.loops) {
+            for (const v of contour.vertices) {
+                minX = v.x < minX ? v.x : minX;
+                maxX = v.x > maxX ? v.x : maxX;
+                minY = v.y < minY ? v.y : minY;
+                maxY = v.y > maxY ? v.y : maxY;
+            }
+        }
+    }
+    return Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY));
+}
+
+function distanceToBorder(polygon: Polygon2D, x: number, y: number): number {
+    let best = 1e300;
+    for (const contour of polygon.loops) {
+        const n = contour.vertices.length;
+        for (let j = 0; j < n; j++) {
+            const a = contour.vertices[j]!;
+            const b = contour.vertices[(j + 1) % n]!;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const length2 = dx * dx + dy * dy;
+            let t = length2 > 0 ? ((x - a.x) * dx + (y - a.y) * dy) / length2 : 0;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            const ex = a.x + t * dx - x;
+            const ey = a.y + t * dy - y;
+            const d = Math.sqrt(ex * ex + ey * ey);
+            best = d < best ? d : best;
+        }
+    }
+    return best;
+}
+
+function sideOf(a: Vertex2D, b: Vertex2D, c: Vertex2D): number {
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+// Edges that cross at a point inside both; collinear ones do not count
+function countCrossings(polygon: Polygon2D): number {
+    const starts: Vertex2D[] = [];
+    const ends: Vertex2D[] = [];
+    for (const contour of polygon.loops) {
+        const n = contour.vertices.length;
+        for (let j = 0; j < n; j++) {
+            starts.push(contour.vertices[j]!);
+            ends.push(contour.vertices[(j + 1) % n]!);
+        }
+    }
+    let crossings = 0;
+    for (let i = 0; i < starts.length; i++) {
+        for (let j = i + 1; j < starts.length; j++) {
+            const a = starts[i]!;
+            const b = ends[i]!;
+            const c = starts[j]!;
+            const d = ends[j]!;
+            const tolerance =
+                1.0e-12 *
+                Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)) *
+                Math.sqrt((d.x - c.x) * (d.x - c.x) + (d.y - c.y) * (d.y - c.y));
+            const s1 = sideOf(c, d, a);
+            const s2 = sideOf(c, d, b);
+            const s3 = sideOf(a, b, c);
+            const s4 = sideOf(a, b, d);
+            if (
+                Math.abs(s1) <= tolerance ||
+                Math.abs(s2) <= tolerance ||
+                Math.abs(s3) <= tolerance ||
+                Math.abs(s4) <= tolerance
+            ) {
+                continue;
+            }
+            if (s1 < 0 !== s2 < 0 && s3 < 0 !== s4 < 0) {
+                crossings++;
+            }
+        }
+    }
+    return crossings;
+}
+
+/**
+ * Clips and joins two operands, and compares the results with the operands at
+ * points of a grid over them, away from their borders (at three times the
+ * contact distance of the clipper). Also checks that no traversal was
+ * abandoned and that the edges of the results do not cross.
+ * @return the number of points with a wrong result
+ */
+function checkOperations(clip: Polygon2D, subject: Polygon2D, samples: number, label: string): number {
+    const inner = new Polygon2D();
+    const outer = new Polygon2D();
+    const both = new Polygon2D();
+    const clipper = new WeilerAthertonPolygonClipper();
+    clipper.clipPolygons(clip, subject, inner, outer);
+    expect(clipper.isLastClipAbandoned(), label).toBe(false);
+    clipper.unionPolygons(clip, subject, both);
+    expect(clipper.isLastClipAbandoned(), label).toBe(false);
+    expect(countCrossings(inner), label).toBe(0);
+    expect(countCrossings(outer), label).toBe(0);
+    expect(countCrossings(both), label).toBe(0);
+
+    let minX = 1e300;
+    let maxX = -1e300;
+    let minY = 1e300;
+    let maxY = -1e300;
+    for (const polygon of [clip, subject]) {
+        for (const contour of polygon.loops) {
+            for (const v of contour.vertices) {
+                minX = v.x < minX ? v.x : minX;
+                maxX = v.x > maxX ? v.x : maxX;
+                minY = v.y < minY ? v.y : minY;
+                maxY = v.y > maxY ? v.y : maxY;
+            }
+        }
+    }
+    const margin = 3.0e-4 * diagonalOf(clip, subject);
+    let errors = 0;
+    for (let i = 0; i < samples * samples; i++) {
+        const x = minX + ((maxX - minX) * ((i % samples) + 0.37)) / samples;
+        const y = minY + ((maxY - minY) * (Math.floor(i / samples) + 0.41)) / samples;
+        if (distanceToBorder(clip, x, y) < margin || distanceToBorder(subject, x, y) < margin) {
+            continue;
+        }
+        const inClip = contains(clip, x, y);
+        const inSubject = contains(subject, x, y);
+        if (
+            contains(inner, x, y) !== (inClip && inSubject) ||
+            contains(outer, x, y) !== (inSubject && !inClip) ||
+            contains(both, x, y) !== (inClip || inSubject)
+        ) {
+            errors++;
+        }
+    }
+    return errors;
+}
+
+function addContours(polygon: Polygon2D, values: number[]): void {
+    // Number of contours, then for each one its number of vertices and them
+    const contours = values[0]!;
+    let k = 1;
+    for (let c = 0; c < contours; c++) {
+        if (c > 0) {
+            polygon.nextLoop();
+        }
+        const n = values[k++]!;
+        for (let i = 0; i < n; i++, k += 2) {
+            polygon.addVertex(values[k]!, values[k + 1]!);
+        }
+    }
+}
+
+// Vertices of a grid, with noise from none to the contact distance of the
+// clipper: collinear edges over each other, shared vertices, contours that
+// cross themselves and each other, at three scales
+function addGridOperand(polygon: Polygon2D, random: TestRandom, kind: number, scale: number, noise: number): void {
+    const contours = kind === 1 ? 1 + random.nextInt(3) : 1;
+    for (let c = 0; c < contours; c++) {
+        if (c > 0) {
+            polygon.nextLoop();
+        }
+        if (kind === 2) {
+            const x0 = random.nextInt(4);
+            const y0 = random.nextInt(4);
+            const x1 = x0 + 1 + random.nextInt(3);
+            const y1 = y0 + 1 + random.nextInt(3);
+            const nx = noise * (random.next() - 0.5);
+            const ny = noise * (random.next() - 0.5);
+            polygon.addVertex(scale * (x0 + nx), scale * (y0 + ny));
+            polygon.addVertex(scale * (x1 + nx), scale * y0);
+            polygon.addVertex(scale * x1, scale * (y1 + ny));
+            polygon.addVertex(scale * x0, scale * y1);
+            continue;
+        }
+        const n = 3 + random.nextInt(6);
+        for (let i = 0; i < n; i++) {
+            const x = random.nextInt(5) + noise * (random.next() - 0.5);
+            const y = random.nextInt(5) + noise * (random.next() - 0.5);
+            polygon.addVertex(scale * x, scale * y);
+        }
+    }
+}
+
 // The regions given by the clipper are compared, by sampling points, with the
 // point in polygon test of the operands.
 describe("WeilerAthertonPolygonClipperTest", () => {
@@ -251,5 +440,207 @@ describe("WeilerAthertonPolygonClipperTest", () => {
         // Assert
         expect(Math.abs(areaOf(inner) - areaOf(clip))).toBeLessThan(0.1);
         expect(Math.abs(areaOf(inner) + areaOf(outer) - 100)).toBeLessThan(0.01);
+    });
+
+    // Operands of discontinuity meshing in RenderPark (scene 02, corridor) that
+    // the previous traversal abandoned: shadow pieces clipped to the same thin
+    // receiver, with collinear edges over each other and vertices at 1e-10
+    it("GivesTheRegionsOfShadowPiecesOverAReceiver", () => {
+        // A union: a contour of the first operand and the second one are almost
+        // the same thin quadrilateral
+        const union1A = [
+            2, 4, 13.23529411764706, 6.6176470588235299, 19.565217391304351, 0, 20, -8.0401842229833529e-17, 20, 10, 4,
+            11.274999999999999, 5.6375000000000002, 15.462857142857143, 0, 16.60481045691995, 0, 11.850701008533974,
+            5.9253505042669872,
+        ];
+        const union1B = [
+            1, 4, 11.849303907179213, 5.9246519535896063, 16.601979240245075, 0, 16.606205029733246, 0,
+            11.851389124902715, 5.9256945624513566,
+        ];
+        // A penumbra: two pieces that share a vertex, clipped by the receiver
+        const penumbraClip = [
+            2, 5, 5.0997893132930967, 0.026171632396127898, 5.0621900819361976, 0.026171632396128075,
+            5.0516543854003322, 0.0056749455833029153, 5.0275790533050895, 0, 5.086767760052207, 0, 5,
+            4.9111456795362756, -2.3283064365386963e-10, 5.0275790533050895, 0, 5.0409751804716398,
+            0.026171632396128075, 4.9670771575390766, 0.026171632396128075, 4.9148238300230469, 0.0076580450345596828,
+        ];
+        const penumbraSubject = [
+            1, 4, 5.4063120032422374, 0, 5.4207213055786676, 0.026171632396127898, 4.5627573418771092,
+            0.026171632396127898, 4.5511124186450616, 0,
+        ];
+        // A union with an operand whose contours touch themselves
+        const union2A = [
+            2, 10, 4.901870291472294, 0, 4.8912032572703446, 0.023248075305974666, 4.9020162654764583,
+            8.8817841970012523e-16, 5.0359059195921985, 0, 5.0344799226633699, 0.0030291741003480128,
+            5.0360926106325401, 8.8817841970012523e-16, 5.3280472185684209, 0, 5.3148121591368414, 0.026171632387076739,
+            4.8002613793853168, 0.026171632387076649, 4.8122102534063664, 0, 9, 4.507670302356221, 0.026171632387076649,
+            4.5102685401482692, 0.01985899723513276, 4.7917836216883973, 3.0814879110195774e-33, 4.8121419033451893, 0,
+            4.8002613793853168, 0.026171632387076649, 4.5110052024449292, 0.026171632387076649, 4.5126102193714139,
+            0.022275005745202872, 4.7917836216883973, 0, 4.7798856793327307, 0.026171632387076739,
+        ];
+        const union2B = [
+            1, 4, 4.50629110040627, 0.026171632387076649, 4.5099382592829285, 0.017307831959653273, 4.7890963851751174,
+            0, 4.7772051431620621, 0.026171632387076739,
+        ];
+        // A union where a vertex of the second operand, moved onto an edge of the
+        // first one, would be next to the end of that edge
+        const union3A = [
+            2, 3, 13.492063492063492, 6.746031746031746, 20, 0.68181818181818343, 20, 10, 4, 17.425152250914834, 0,
+            12.05270701943032, 6.0263535097151593, 11.311252087548819, 5.6556260437744097, 15.869906097789734, 0,
+        ];
+        const union3B = [
+            1, 4, 11.310486944371176, 5.6552434721855889, 15.868348642683014, 1.7763568394002505e-15,
+            15.872467031818815, 0, 11.312510116230175, 5.6562550581150877,
+        ];
+        const cases = [
+            [union1A, union1B],
+            [penumbraClip, penumbraSubject],
+            [union2A, union2B],
+            [union3A, union3B],
+        ];
+        for (let i = 0; i < 4; i++) {
+            const clip = new Polygon2D();
+            const subject = new Polygon2D();
+            addContours(clip, cases[i]![0]!);
+            addContours(subject, cases[i]![1]!);
+            expect(checkOperations(clip, subject, 200, "case " + i), "case " + i).toBe(0);
+        }
+    });
+
+    it("GivesTheRegionsOfDegeneratePolygons", () => {
+        const scales = [1.0e-6, 1.0, 1.0e6];
+        const noises = [0, 1.0e-12, 1.0e-6, 5.0e-5, 3.0e-4];
+        const random = new TestRandom(41);
+        for (let k = 0; k < 900; k++) {
+            const clip = new Polygon2D();
+            const subject = new Polygon2D();
+            const scale = scales[k % 3]!;
+            const noise = noises[Math.floor(k / 3) % 5]!;
+            addGridOperand(clip, random, Math.floor(k / 15) % 3, scale, noise);
+            addGridOperand(subject, random, Math.floor(k / 45) % 3, scale, noise);
+            expect(checkOperations(clip, subject, 40, "case " + k), "case " + k).toBe(0);
+        }
+    }, 120_000);
+
+    // As discontinuity meshing: trapezoids over a thin strip, some with vertices
+    // off its sides by 1e-10, joined one by one
+    it("JoinsPiecesOverAThinStrip", () => {
+        const random = new TestRandom(7);
+        const width = 20;
+        const height = 0.026;
+        const pieces: Polygon2D[] = [];
+        const accumulated = new Polygon2D();
+        const clipper = new WeilerAthertonPolygonClipper();
+        for (let p = 0; p < 30; p++) {
+            const xa = (width * random.nextInt(40)) / 40.0;
+            const xb = xa + (width * (1 + random.nextInt(6))) / 40.0;
+            const shift = (width * (random.nextInt(3) - 1)) / 80.0;
+            const piece = new Polygon2D();
+            const low = p % 2 === 0 ? 0 : -2.3e-10;
+            piece.addVertex(xa, low);
+            piece.addVertex(xb, 0);
+            piece.addVertex(xb + shift, height);
+            piece.addVertex(xa + shift, p % 3 === 0 ? height * (1 - 1.0e-12) : height);
+            pieces.push(piece);
+            const joined = new Polygon2D();
+            clipper.unionPolygons(accumulated, piece, joined);
+            expect(clipper.isLastClipAbandoned()).toBe(false);
+            expect(countCrossings(joined)).toBe(0);
+            accumulated.loops.length = 0;
+            for (const contour of joined.loops) {
+                accumulated.nextLoop();
+                for (const v of contour.vertices) {
+                    accumulated.addVertex(v.x, v.y);
+                }
+            }
+        }
+        let errors = 0;
+        for (let i = 0; i < 2000; i++) {
+            for (let j = 0; j < 7; j++) {
+                const x = -1 + (23 * (i + 0.37)) / 2000;
+                const y = (height * (j + 0.5)) / 7;
+                let near = false;
+                let covered = false;
+                for (const piece of pieces) {
+                    near = near || distanceToBorder(piece, x, y) < 3.0e-4 * width;
+                    covered = covered || contains(piece, x, y);
+                }
+                if (!near && contains(accumulated, x, y) !== covered) {
+                    errors++;
+                }
+            }
+        }
+        expect(errors).toBe(0);
+    }, 120_000);
+
+    // The traversal used to stop after 5000 vertices
+    it("ClipsContoursOfMoreThanFiveThousandVertices", () => {
+        // 1. Arrange
+        const n = 20000;
+        const first = new Polygon2D();
+        const second = new Polygon2D();
+        const inner = new Polygon2D();
+        const outer = new Polygon2D();
+        const both = new Polygon2D();
+        const clipper = new WeilerAthertonPolygonClipper();
+        for (let i = 0; i < n; i++) {
+            first.addVertex(Math.cos(((i + 0.5) * 2 * Math.PI) / n), Math.sin(((i + 0.5) * 2 * Math.PI) / n));
+            second.addVertex(1 + Math.cos(((i + 0.25) * 2 * Math.PI) / n), Math.sin(((i + 0.25) * 2 * Math.PI) / n));
+        }
+        const half = buildRectangle(0, -2, 2, 2);
+
+        // Action and assert
+        clipper.clipPolygons(half, first, inner, outer);
+        expect(clipper.isLastClipAbandoned()).toBe(false);
+        expect(Math.abs(Math.PI / 2 - areaOf(inner))).toBeLessThanOrEqual(1.0e-6);
+        expect(Math.abs(Math.PI / 2 - areaOf(outer))).toBeLessThanOrEqual(1.0e-6);
+        // Two circles of radius 1 at a distance 1: lens of 2 pi/3 - sqrt(3)/2
+        const lens = (2 * Math.PI) / 3 - Math.sqrt(3.0) / 2;
+        clipper.clipPolygons(second, first, inner, outer);
+        expect(clipper.isLastClipAbandoned()).toBe(false);
+        expect(Math.abs(lens - areaOf(inner))).toBeLessThanOrEqual(1.0e-6);
+        expect(Math.abs(Math.PI - lens - areaOf(outer))).toBeLessThanOrEqual(1.0e-6);
+        clipper.unionPolygons(first, second, both);
+        expect(clipper.isLastClipAbandoned()).toBe(false);
+        expect(Math.abs(2 * Math.PI - lens - areaOf(both))).toBeLessThanOrEqual(1.0e-6);
+    }, 120_000);
+
+    // The contours of the result do not cross where they touch
+    it("SeparatesContoursTouchingAtAVertex", () => {
+        // 1. Arrange
+        const a = buildRectangle(0, 0, 1, 1);
+        const b = buildRectangle(1, 1, 2, 2);
+        const both = new Polygon2D();
+        const clipper = new WeilerAthertonPolygonClipper();
+
+        // Action
+        clipper.unionPolygons(a, b, both);
+
+        // Assert
+        expect(both.loops.length).toBe(2);
+        expect(both.loops[0]!.vertices.length).toBe(4);
+        expect(both.loops[1]!.vertices.length).toBe(4);
+        expect(Math.abs(2.0 - areaOf(both))).toBeLessThanOrEqual(1.0e-12);
+    });
+
+    // A point is inside an operand when it is inside an odd number of contours
+    it("ClipsAContourThatCrossesItself", () => {
+        // 1. Arrange: a bow tie, clipped by its left half
+        const bowTie = buildPolygon(0, 0, 2, 2, 2, 0, 0, 2);
+        const left = buildRectangle(-1, -1, 1, 3);
+        const inner = new Polygon2D();
+        const outer = new Polygon2D();
+        const clipper = new WeilerAthertonPolygonClipper();
+
+        // Action
+        clipper.clipPolygons(left, bowTie, inner, outer);
+
+        // Assert: each half is a triangle, counterclockwise
+        expect(clipper.isLastClipAbandoned()).toBe(false);
+        expect(Math.abs(1.0 - areaOf(inner))).toBeLessThanOrEqual(1.0e-12);
+        expect(Math.abs(1.0 - areaOf(outer))).toBeLessThanOrEqual(1.0e-12);
+        expect(contains(inner, 0.3, 1.0)).toBe(true);
+        expect(contains(outer, 1.7, 1.0)).toBe(true);
+        expect(contains(inner, 1.0, 0.3)).toBe(false);
     });
 });

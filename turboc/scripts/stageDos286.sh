@@ -13,7 +13,11 @@ mv "$stage_root/TURBOC/base/base.bat" "$stage_root/base.bat"
 mv "$stage_root/TURBOC/base/baselink.bat" "$stage_root/baselink.bat"
 (
     cd "$stage_root/TURBOC"
-    python3 scripts/map_to_83.py --clang clang > "$stage_root/MAPPING.LOG" 2>&1
+    if ! python3 scripts/map_to_83.py --clang clang > "$stage_root/MAPPING.LOG" 2>&1; then
+        tail -n 20 "$stage_root/MAPPING.LOG" >&2
+        echo "map_to_83.py failed: see $stage_root/MAPPING.LOG" >&2
+        exit 1
+    fi
 )
 # COMMAND.COM requires CRLF for batch files; keep host sources in Unix format.
 python3 - "$stage_root/TURBOC" <<'PYDOS'

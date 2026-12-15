@@ -111,10 +111,17 @@ are unchanged.
 
 ### Stage C. Verified clipping inside the polygon clipper
 
-Today `WeilerAthertonPolygonClipper.clipPolygons` may return wrong areas
-with degenerate contacts, and only `HiddenSurfaceRenderer` protects itself
-(`verifiedClip`, `isConsistentClip`, `clipByConvexPolygon`, `trapezoids`,
-`_WeilerAthertonEdgeGrid`).
+`WeilerAthertonPolygonClipper` used to return wrong areas with degenerate
+contacts, and only `HiddenSurfaceRenderer` protects itself (`verifiedClip`,
+`isConsistentClip`, `clipByConvexPolygon`, `trapezoids`,
+`_WeilerAthertonEdgeGrid`). The clipper was rewritten (2026-12-15): an
+arrangement of both operands with the contacts merged, edge parts classified
+by the even-odd inside at both sides, and a walk without iteration limits;
+its tests cover vertices on edges, coincident contours, contours that cross
+themselves and contours of 20000 vertices, and no clip is abandoned. The
+verification of the renderer is no longer needed for correctness: this
+stage now means removing it (or keeping only a cheap consistency check),
+not moving it.
 
 1. Move those methods, with the 2D utilities they need (`signedArea`,
    `enclosedArea`, `perimeter`, `contains`, `boundingBox`,

@@ -143,6 +143,15 @@ depth and long file names exceed the limits of the DOS filesystem and tools.
 `scripts/map_to_83.py` produces the mapped layout and updates source includes
 to use it.
 
+Every file of the port needs a row in `scripts/mappings_83.csv`:
+`map_to_83.py` stops on a source of `base/Makefile` without one, and leaves
+out of the DOS payload any other file without one.  After adding files, run
+`python3 scripts/checkMappings83.py`: it lists the files without a row, the
+rows of removed files, names that are not 8.3, collisions (also of the
+object names of the library, which share one folder) and folders over the
+DOS path limit.  With `--add` it appends a proposed row for each missing
+file; check the names it makes.
+
 ### Validated DOS VM transfer procedure
 
 Copying the mapped layout into the DOS VM needs a deliberately reproducible
