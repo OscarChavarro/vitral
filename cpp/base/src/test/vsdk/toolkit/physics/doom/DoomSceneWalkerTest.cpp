@@ -100,15 +100,17 @@ DoomMap DoomSceneWalkerTest::hall(int eastFloor, int eastCeiling)
     {
         sides.add(DoomLineSide(Vector2Di(0, 0), java::String("-"), java::String("-"), java::String("WALL"), sector));
     }
+    const int blocks = DoomLineFlagUtil::getMask(DoomLineFlag::BLOCKS);
+    const int noSide = DoomLineSideIndexUtil::getIndex(DoomLineSideIndex::NO_SIDE);
     // The walls look inside, at their right
     java::ArrayList<DoomLine> lines;
-    lines.add(DoomLine(1, 0, DoomLine::BLOCKS, 0, 0, 0, DoomLine::NO_SIDE));
-    lines.add(DoomLine(2, 1, DoomLine::BLOCKS, 0, 0, 1, DoomLine::NO_SIDE));
-    lines.add(DoomLine(3, 2, DoomLine::BLOCKS, 0, 0, 1, DoomLine::NO_SIDE));
-    lines.add(DoomLine(4, 3, DoomLine::BLOCKS, 0, 0, 1, DoomLine::NO_SIDE));
-    lines.add(DoomLine(5, 4, DoomLine::BLOCKS, 0, 0, 0, DoomLine::NO_SIDE));
-    lines.add(DoomLine(0, 5, DoomLine::BLOCKS, 0, 0, 0, DoomLine::NO_SIDE));
-    lines.add(DoomLine(1, 4, DoomLine::TWO_SIDED, 0, 0, 1, 0));
+    lines.add(DoomLine(1, 0, blocks, 0, 0, 0, noSide));
+    lines.add(DoomLine(2, 1, blocks, 0, 0, 1, noSide));
+    lines.add(DoomLine(3, 2, blocks, 0, 0, 1, noSide));
+    lines.add(DoomLine(4, 3, blocks, 0, 0, 1, noSide));
+    lines.add(DoomLine(5, 4, blocks, 0, 0, 0, noSide));
+    lines.add(DoomLine(0, 5, blocks, 0, 0, 0, noSide));
+    lines.add(DoomLine(1, 4, DoomLineFlagUtil::getMask(DoomLineFlag::TWO_SIDED), 0, 0, 1, 0));
     java::ArrayList<DoomBspLineSegment> segs;
     segs.add(DoomBspLineSegment(1, 4, 0x4000, 6, 0, 0));
     segs.add(DoomBspLineSegment(4, 1, -0x4000, 6, 1, 0));

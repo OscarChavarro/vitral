@@ -109,13 +109,21 @@ public class DoomMap
     }
 
     /**
+    The sector of the front side (0) or of the back side (1) of a line, or NO_SECTOR when it has not that side
+    */
+    public int getLineSector(int line, int side)
+    {
+        final DoomLine l = lines.get(line);
+        return l.hasSide(side) ? lineSides.get(l.getSide(side)).getSector() : NO_SECTOR;
+    }
+
+    /**
     The sector in front of a line segment: the one of the side of its line that it runs along
     */
     public int getLineSegmentFrontSector(int lineSegment)
     {
         final DoomBspLineSegment s = lineSegments.get(lineSegment);
-        final int side = lines.get(s.getLine()).getSide(s.getSide());
-        return side == DoomLine.NO_SIDE ? NO_SECTOR : lineSides.get(side).getSector();
+        return getLineSector(s.getLine(), s.getSide());
     }
 
     /**
@@ -124,8 +132,7 @@ public class DoomMap
     public int getLineSegmentBackSector(int lineSegment)
     {
         final DoomBspLineSegment s = lineSegments.get(lineSegment);
-        final int side = lines.get(s.getLine()).getSide(s.getSide() ^ 1);
-        return side == DoomLine.NO_SIDE ? NO_SECTOR : lineSides.get(side).getSector();
+        return getLineSector(s.getLine(), s.getSide() ^ 1);
     }
 
     /**

@@ -11,6 +11,7 @@
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
+#include "viewer/DoomMapLineViewer.h"
 #include "viewer/DoomMapThingViewer.h"
 #include "viewer/DoomMapVertexViewer.h"
 
@@ -77,6 +78,15 @@ under the pointer there. Tab goes to the eyes of the player, where the
 vertices and the boxes are seen in 3D, and back to the plan view.
 `unselectAllVertices` gives back the configuration and the mode before it, and
 showing another map or playing a demo too.
+
+`selectLines` does the same with the lines of the map (`DoomMapLineViewer`):
+all of them or one, as yellow frames with a line at each height of the floors
+and the ceilings at its sides. The configuration keeps the points and the
+wires, so that the edges of the 3D model are white lines and its vertices red
+points; the numbers of the vertices are written over them, or only those of
+the two vertices of the selected line, and the plan view frames that line with
+what is around it. `pickLineAt` gives the line under the pointer, and
+`unselectAllLines` gives back what was before.
 */
 class DoomMapViewer {
 public:
@@ -189,6 +199,32 @@ public:
     void unselectAllVertices();
 
     /**
+    Shows lines of the map with a name, from above: all of them, or the one
+    with an index among the lines of the map; nothing when it is not the map
+    shown or it has not that line. Selecting again what is selected leaves the
+    view as it is
+    @param line the index of the line, or -1 for all of them
+    @return whether the lines are shown
+    */
+    bool selectLines(const java::String& mapName, int line);
+
+    /**
+    The line of the map near a pixel of the plan view of the lines; a line
+    that only the 3D model has gets a note beside it instead, until the next
+    call
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the line among the lines of the map, or -1 for none
+    */
+    int pickLineAt(double x, double y);
+
+    /**
+    Removes the lines shown, and goes back to the configuration and the mode
+    before them
+    */
+    void unselectAllLines();
+
+    /**
     The name of the map shown
     */
     const java::String& getMapName() const;
@@ -275,10 +311,12 @@ private:
     DoomMapThingViewer things;
     /// The selected vertices of the map
     DoomMapVertexViewer vertices;
-    /// What the viewer goes back to when its vertices are not selected any more, while hasBeforeVertices
-    RendererConfiguration qualityBeforeVertices;
-    int modeBeforeVertices;
-    bool hasBeforeVertices;
+    /// The selected lines of the map
+    DoomMapLineViewer lines;
+    /// What the viewer goes back to when neither its vertices nor its lines are selected any more, while hasBeforePlan
+    RendererConfiguration qualityBeforePlan;
+    int modeBeforePlan;
+    bool hasBeforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
     bool planFramed;
     /// True once the scene went to the GPU
@@ -289,14 +327,22 @@ private:
     void show(int index);
     void startThePlayer();
     void lookAtTheWholeMap();
+    /// Whether vertices or lines of the map are shown, alone and from above
+    bool isInThePlan() const;
     /**
-    Removes the vertices shown, with the configuration and the mode before
-    them, without placing the camera
-    @return whether there were vertices shown
+    Keeps the configuration and the mode to go back to, and turns off
+    everything of the configuration of the renderer but the points, and the
+    wires when they are asked for
     */
-    bool forgetTheVertices();
-    /// Turns off everything of the configuration of the renderer but the points
-    void showOnlyThePoints();
+    void enterThePlan(bool withWires);
+    /// Removes the vertices or the lines shown, and places the camera of the mode before them
+    void leaveThePlan();
+    /**
+    Removes the vertices or the lines shown, with the configuration and the
+    mode before them, without placing the camera
+    @return whether there were any shown
+    */
+    bool forgetThePlan();
     /// The plan view is not the framed one after its camera moves
     void noteTheMove(bool moved);
     void lookAsThePlayer();

@@ -23,6 +23,7 @@ CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
 HELPER_SOURCES = \
     vsdk/toolkit/common/commandLineOptions/CommandLineSampleOptions.cpp \
     vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.cpp \
+    vsdk/toolkit/environment/geometry/doom/DoomMapTestRooms.cpp \
     vsdk/toolkit/environment/geometry/element/RayCrossingTestCollector.cpp \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonMeasurer.cpp \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTestFiles.cpp \
@@ -109,6 +110,8 @@ TESTS = \
     vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest \
     vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest \
     vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest \
+    vsdk/toolkit/environment/geometry/doom/DoomLineTest \
+    vsdk/toolkit/environment/geometry/doom/DoomMapLineFrameTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest \
@@ -247,6 +250,7 @@ TESTS = \
     vsdk/toolkit/gui/controllers/GuiViewerRequestTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest \
     vsdk/toolkit/gui/viewer/doom/DoomViewerElementPathTest \
+    vsdk/toolkit/gui/viewer/doom/DoomMapLinePickerTest \
     vsdk/toolkit/gui/viewer/doom/DoomMapVertexPickerTest \
     vsdk/toolkit/gui/viewer/doom/DoomViewerPlanViewTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest \
@@ -393,6 +397,7 @@ TESTS = \
     vsdk/toolkit/render/MatrixAxesPainterTest \
     vsdk/toolkit/render/SelectionCornersTest \
     vsdk/toolkit/render/doom/DoomColorMapPainterTest \
+    vsdk/toolkit/render/doom/DoomMapLinePainterTest \
     vsdk/toolkit/render/doom/DoomMapThingPainterTest \
     vsdk/toolkit/render/doom/DoomMapVertexPainterTest \
     vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \

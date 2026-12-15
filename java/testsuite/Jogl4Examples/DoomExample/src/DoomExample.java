@@ -44,6 +44,7 @@ import vsdk.toolkit.gui.controllers.GuiViewerRequestFileWriter;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerColorMapSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPaletteSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerThingSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerVertexSelection;
@@ -120,8 +121,12 @@ orthogonal camera, as red points with a white box from the lowest to the
 highest 3D vertex of each selected one and its index
 (`DoomMapViewer.selectVertices`); a click near a vertex there asks the host to
 select it (`selectElementRequested`; without a listener the window selects
-it), and near a vertex that only the 3D model has writes a note beside it. Any
-other selection removes them, and stops the demo. The palettes, light maps, screens of text and demos are read once
+it), and near a vertex that only the 3D model has writes a note beside it. The
+lines of a map (its array `lineDefs`, of type `DoomLine[]`), or one of them
+(`lineDef[k]` or one of its fields), are shown in the same way, in yellow over
+the white edges of the 3D model (`DoomMapViewer.selectLines`), and a click near
+a line asks the host to select it. Any other selection removes them, and stops
+the demo. The palettes, light maps, screens of text and demos are read once
 for each lump. The commands go through `getCommandQueue()` and are applied
 once per frame, in `display`, where the OpenGL context is current.
 
@@ -301,11 +306,19 @@ public class DoomExample implements
         if ( selectedVertices == null ) {
             viewer.unselectAllVertices();
         }
+        DoomViewerLineSelection selectedLines = request == null ? null :
+            DoomViewerElementPath.lineOf(request.elementName(), request.type());
+        if ( selectedLines == null ) {
+            viewer.unselectAllLines();
+        }
         applyDemo(gl);
         applyMap(gl);
         applyThings();
         if ( selectedVertices != null ) {
             viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
+        }
+        if ( selectedLines != null ) {
+            viewer.selectLines(selectedLines.getLump(), selectedLines.getLine());
         }
         updateTitle();
     }
@@ -796,7 +809,7 @@ public class DoomExample implements
         viewer.mouseReleased(AwtSystem.awt2vsdkEvent(e));
         forgetThePressAwayFrom(e);
         if ( pressed != null && e.getButton() == MouseEvent.BUTTON1 ) {
-            pickVertex(e);
+            pickElement(e);
         }
         pressed = null;
         canvas.repaint();
@@ -810,22 +823,32 @@ public class DoomExample implements
     }
 
     /**
-    Asks the host to select the vertex of the map near the pointer; without a
-    host, selects it
+    Asks the host to select the vertex or the line of the map near the pointer;
+    without a host, selects it
     */
-    private void pickVertex(MouseEvent e)
+    private void pickElement(MouseEvent e)
     {
-        final int vertex = viewer.pickVertexAt((double)e.getX() * width / Math.max(1, canvas.getWidth()),
-            (double)e.getY() * height / Math.max(1, canvas.getHeight()));
-        if ( vertex < 0 ) {
-            return;
+        final double x = (double)e.getX() * width / Math.max(1, canvas.getWidth());
+        final double y = (double)e.getY() * height / Math.max(1, canvas.getHeight());
+        final int vertex = viewer.pickVertexAt(x, y);
+        final int line = viewer.pickLineAt(x, y);
+        if ( vertex >= 0 ) {
+            requestElement(DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
+                DoomViewerElementPath.VERTEX_TYPE);
         }
-        final String path = DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex);
+        else if ( line >= 0 ) {
+            requestElement(DoomViewerElementPath.pathOfLine(viewer.getMapName(), line),
+                DoomViewerElementPath.LINE_TYPE);
+        }
+    }
+
+    private void requestElement(String path, String type)
+    {
         if ( listener == null ) {
-            selectElement(path, DoomViewerElementPath.VERTEX_TYPE);
+            selectElement(path, type);
         }
         else {
-            listener.selectElementRequested(path, DoomViewerElementPath.VERTEX_TYPE);
+            listener.selectElementRequested(path, type);
         }
     }
 

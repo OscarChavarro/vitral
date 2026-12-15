@@ -189,6 +189,39 @@ class DoomViewerElementPathTest
     }
 
     @Test
+    void given_linePaths_when_parsed_then_mapAndLine()
+    {
+        // Arrange
+        String lines = "wad.contents.E1M1.lineDefs";
+        String field = "wad.contents.E1M1.lineDefs.lineDef[7].flags";
+
+        // Action
+        DoomViewerLineSelection all = DoomViewerElementPath.lineOf(lines, "DoomLine[]");
+        DoomViewerLineSelection one = DoomViewerElementPath.lineOf(field, "int16");
+
+        // Assert
+        assertThat(all.getLump()).isEqualTo("E1M1");
+        assertThat(all.getLine()).isEqualTo(-1);
+        assertThat(one.getLump()).isEqualTo("E1M1");
+        assertThat(one.getLine()).isEqualTo(7);
+        assertThat(DoomViewerElementPath.lineOf(lines, "DoomMap")).isNull();
+        assertThat(DoomViewerElementPath.lineOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).isNull();
+        assertThat(DoomViewerElementPath.vertexOf(field, "int16")).isNull();
+    }
+
+    @Test
+    void given_line_when_pathMade_then_lineOfGivesItBack()
+    {
+        // Action
+        String path = DoomViewerElementPath.pathOfLine("E1M1", 7);
+        DoomViewerLineSelection selection = DoomViewerElementPath.lineOf(path, DoomViewerElementPath.LINE_TYPE);
+
+        // Assert
+        assertThat(path).isEqualTo("wad.contents.E1M1.lineDefs.lineDef[7]");
+        assertThat(selection.getLine()).isEqualTo(7);
+    }
+
+    @Test
     void given_vertex_when_pathMade_then_vertexOfGivesItBack()
     {
         // Action

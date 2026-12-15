@@ -38,6 +38,7 @@ class DoomMapPersistence
     static const char *const VERTEX_TYPE;
     static const char *const SECTOR_TYPE;
     static const char *const SIDE_DEF_TYPE;
+    static const char *const LINE_DEFS_TYPE;
     static const char *const LINE_DEF_TYPE;
     static const char *const SEG_TYPE;
     static const char *const SUB_SECTOR_TYPE;

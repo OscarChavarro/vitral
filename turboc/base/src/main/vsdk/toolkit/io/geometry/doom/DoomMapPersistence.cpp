@@ -12,6 +12,7 @@ const char *const DoomMapPersistence::VERTICES_TYPE = "vsdk.toolkit.common.linea
 const char *const DoomMapPersistence::VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
 const char *const DoomMapPersistence::SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
 const char *const DoomMapPersistence::SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
+const char *const DoomMapPersistence::LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
 const char *const DoomMapPersistence::LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
 const char *const DoomMapPersistence::SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
 const char *const DoomMapPersistence::SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
@@ -147,7 +148,7 @@ BOOLEAN DoomMapPersistence::checkReferences(const DoomMap &map, String *outProbl
         }
         for (side = 0; side < 2; side++)
         {
-            if (line.getSide(side) != DoomLine::NO_SIDE &&
+            if (line.hasSide(side) &&
                 !checkIndex(line.getSide(side), map.getLineSides().size(), "line", i, outProblem))
             {
                 return FALSE;
@@ -451,7 +452,7 @@ BOOLEAN DoomMapPersistence::importLineDefs(PersistenceElement &in, long length, 
 {
     const long count = length / LINE_DEF_SIZE;
     ArrayList<DoomLine> lines(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "lineDefs");
+    PersistenceLabel *lumpLabel = in.startLabel(LINE_DEFS_TYPE, "lineDefs");
     long i;
 
     for (i = 0; i < count; i++)

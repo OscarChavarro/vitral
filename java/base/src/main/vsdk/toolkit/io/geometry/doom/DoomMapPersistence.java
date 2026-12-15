@@ -69,6 +69,7 @@ public final class DoomMapPersistence
     private static final String VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static final String SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
     private static final String SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
+    private static final String LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
     private static final String LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
     private static final String SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
     private static final String SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
@@ -215,7 +216,7 @@ public final class DoomMapPersistence
             checkIndex(line.getStartVertex(), vertices, "line", i);
             checkIndex(line.getEndVertex(), vertices, "line", i);
             for ( int side = 0; side < 2; side++ ) {
-                if ( line.getSide(side) != DoomLine.NO_SIDE ) {
+                if ( line.hasSide(side) ) {
                     checkIndex(line.getSide(side), map.getLineSides().size(), "line", i);
                 }
             }
@@ -420,7 +421,7 @@ public final class DoomMapPersistence
     {
         final int count = length / LINE_DEF_SIZE;
         ArrayList<DoomLine> lines = new ArrayList<DoomLine>();
-        PersistenceLabel lumpLabel = in.startLabel(MAP_TYPE, "lineDefs");
+        PersistenceLabel lumpLabel = in.startLabel(LINE_DEFS_TYPE, "lineDefs");
         for ( int i = 0; i < count; i++ ) {
             PersistenceLabel label = in.startLabel(LINE_DEF_TYPE, "lineDef");
             final int startVertex = readShort(in);

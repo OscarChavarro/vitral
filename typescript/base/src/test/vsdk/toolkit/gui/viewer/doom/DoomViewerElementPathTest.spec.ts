@@ -170,6 +170,35 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing")).toBeNull();
     });
 
+    it("given_linePaths_when_parsed_then_mapAndLine", () => {
+        // Arrange
+        const lines = "wad.contents.E1M1.lineDefs";
+        const field = "wad.contents.E1M1.lineDefs.lineDef[7].flags";
+
+        // Action
+        const all = DoomViewerElementPath.lineOf(lines, "DoomLine[]")!;
+        const one = DoomViewerElementPath.lineOf(field, "int16")!;
+
+        // Assert
+        expect(all.getLump()).toBe("E1M1");
+        expect(all.getLine()).toBe(-1);
+        expect(one.getLump()).toBe("E1M1");
+        expect(one.getLine()).toBe(7);
+        expect(DoomViewerElementPath.lineOf(lines, "DoomMap")).toBeNull();
+        expect(DoomViewerElementPath.lineOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).toBeNull();
+        expect(DoomViewerElementPath.vertexOf(field, "int16")).toBeNull();
+    });
+
+    it("given_line_when_pathMade_then_lineOfGivesItBack", () => {
+        // Action
+        const path = DoomViewerElementPath.pathOfLine("E1M1", 7);
+        const selection = DoomViewerElementPath.lineOf(path, DoomViewerElementPath.LINE_TYPE)!;
+
+        // Assert
+        expect(path).toBe("wad.contents.E1M1.lineDefs.lineDef[7]");
+        expect(selection.getLine()).toBe(7);
+    });
+
     it("given_vertex_when_pathMade_then_vertexOfGivesItBack", () => {
         // Action
         const path = DoomViewerElementPath.pathOfVertex("E1M1", 7);

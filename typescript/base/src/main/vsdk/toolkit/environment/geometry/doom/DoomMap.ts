@@ -3,7 +3,7 @@ import type { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
 import type { DoomBspLeaf } from "./DoomBspLeaf.js";
 import type { DoomBspLineSegment } from "./DoomBspLineSegment.js";
 import { DoomBspNode } from "./DoomBspNode.js";
-import { DoomLine } from "./DoomLine.js";
+import type { DoomLine } from "./DoomLine.js";
 import type { DoomLineBlockGrid } from "./DoomLineBlockGrid.js";
 import type { DoomLineSide } from "./DoomLineSide.js";
 import type { DoomSector } from "./DoomSector.js";
@@ -113,12 +113,19 @@ export class DoomMap {
     }
 
     /**
+    The sector of the front side (0) or of the back side (1) of a line, or NO_SECTOR when it has not that side
+    */
+    public getLineSector(line: number, side: number): number {
+        const l = this.lines.get(line);
+        return l.hasSide(side) ? this.lineSides.get(l.getSide(side)).getSector() : DoomMap.NO_SECTOR;
+    }
+
+    /**
     The sector in front of a line segment: the one of the side of its line that it runs along
     */
     public getLineSegmentFrontSector(lineSegment: number): number {
         const s = this.lineSegments.get(lineSegment);
-        const side = this.lines.get(s.getLine()).getSide(s.getSide());
-        return side === DoomLine.NO_SIDE ? DoomMap.NO_SECTOR : this.lineSides.get(side).getSector();
+        return this.getLineSector(s.getLine(), s.getSide());
     }
 
     /**
@@ -126,8 +133,7 @@ export class DoomMap {
     */
     public getLineSegmentBackSector(lineSegment: number): number {
         const s = this.lineSegments.get(lineSegment);
-        const side = this.lines.get(s.getLine()).getSide(s.getSide() ^ 1);
-        return side === DoomLine.NO_SIDE ? DoomMap.NO_SECTOR : this.lineSides.get(side).getSector();
+        return this.getLineSector(s.getLine(), s.getSide() ^ 1);
     }
 
     /**

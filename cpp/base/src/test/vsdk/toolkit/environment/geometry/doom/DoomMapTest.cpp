@@ -105,7 +105,7 @@ TEST_F(DoomMapTest, OneSidedLineHasNoBackSector)
     java::ArrayList<DoomLineSide> sides;
     sides.add(DoomLineSide(Vector2Di(), java::String("-"), java::String("-"), java::String("STARTAN3"), 0));
     java::ArrayList<DoomLine> lines;
-    lines.add(DoomLine(0, 1, 1, 0, 0, 0, DoomLine::NO_SIDE));
+    lines.add(DoomLine(0, 1, 1, 0, 0, 0, DoomLineSideIndexUtil::getIndex(DoomLineSideIndex::NO_SIDE)));
     java::ArrayList<DoomBspLineSegment> segs;
     segs.add(DoomBspLineSegment(0, 1, 0, 0, 0, 0));
     const DoomMap map(java::String("MAP01"), DoomSkyBackground(), java::ArrayList<Vector2Di>(),

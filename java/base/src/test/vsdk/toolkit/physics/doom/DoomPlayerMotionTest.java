@@ -14,8 +14,10 @@ import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
 import vsdk.toolkit.environment.geometry.doom.DoomDirectedLine;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
+import vsdk.toolkit.environment.geometry.doom.DoomLineFlag;
 import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
+import vsdk.toolkit.environment.geometry.doom.DoomLineSideIndex;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
@@ -112,13 +114,13 @@ class DoomPlayerMotionTest
         }
         // The walls look inside, at their right
         ArrayList<DoomLine> lines = new ArrayList<DoomLine>();
-        lines.add(new DoomLine(1, 0, DoomLine.BLOCKS, 0, 0, 0, DoomLine.NO_SIDE));
-        lines.add(new DoomLine(2, 1, DoomLine.BLOCKS, 0, 0, 1, DoomLine.NO_SIDE));
-        lines.add(new DoomLine(3, 2, DoomLine.BLOCKS, 0, 0, 1, DoomLine.NO_SIDE));
-        lines.add(new DoomLine(4, 3, DoomLine.BLOCKS, 0, 0, 1, DoomLine.NO_SIDE));
-        lines.add(new DoomLine(5, 4, DoomLine.BLOCKS, 0, 0, 0, DoomLine.NO_SIDE));
-        lines.add(new DoomLine(0, 5, DoomLine.BLOCKS, 0, 0, 0, DoomLine.NO_SIDE));
-        lines.add(new DoomLine(1, 4, DoomLine.TWO_SIDED, 0, 0, 1, 0));
+        lines.add(new DoomLine(1, 0, DoomLineFlag.BLOCKS.getMask(), 0, 0, 0, DoomLineSideIndex.NO_SIDE.getIndex()));
+        lines.add(new DoomLine(2, 1, DoomLineFlag.BLOCKS.getMask(), 0, 0, 1, DoomLineSideIndex.NO_SIDE.getIndex()));
+        lines.add(new DoomLine(3, 2, DoomLineFlag.BLOCKS.getMask(), 0, 0, 1, DoomLineSideIndex.NO_SIDE.getIndex()));
+        lines.add(new DoomLine(4, 3, DoomLineFlag.BLOCKS.getMask(), 0, 0, 1, DoomLineSideIndex.NO_SIDE.getIndex()));
+        lines.add(new DoomLine(5, 4, DoomLineFlag.BLOCKS.getMask(), 0, 0, 0, DoomLineSideIndex.NO_SIDE.getIndex()));
+        lines.add(new DoomLine(0, 5, DoomLineFlag.BLOCKS.getMask(), 0, 0, 0, DoomLineSideIndex.NO_SIDE.getIndex()));
+        lines.add(new DoomLine(1, 4, DoomLineFlag.TWO_SIDED.getMask(), 0, 0, 1, 0));
         ArrayList<DoomBspLineSegment> segs = new ArrayList<DoomBspLineSegment>();
         segs.add(new DoomBspLineSegment(1, 4, 0x4000, 6, 0, 0));
         segs.add(new DoomBspLineSegment(4, 1, -0x4000, 6, 1, 0));

@@ -43,6 +43,7 @@ export class DoomMapPersistence {
     private static readonly VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static readonly SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
     private static readonly SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
+    private static readonly LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
     private static readonly LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
     private static readonly SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
     private static readonly SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
@@ -180,7 +181,7 @@ export class DoomMapPersistence {
             DoomMapPersistence.checkIndex(line.getStartVertex(), vertices, "line", i);
             DoomMapPersistence.checkIndex(line.getEndVertex(), vertices, "line", i);
             for (let side = 0; side < 2; side++) {
-                if (line.getSide(side) !== DoomLine.NO_SIDE) {
+                if (line.hasSide(side)) {
                     DoomMapPersistence.checkIndex(line.getSide(side), map.getLineSides().size(), "line", i);
                 }
             }
@@ -440,7 +441,7 @@ export class DoomMapPersistence {
     public static importLineDefs(input: PersistenceElement, length: number): ArrayList<DoomLine> {
         const count = Math.trunc(length / DoomMapPersistence.LINE_DEF_SIZE);
         const lines = new ArrayList<DoomLine>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.MAP_TYPE, "lineDefs");
+        const lumpLabel = input.startLabel(DoomMapPersistence.LINE_DEFS_TYPE, "lineDefs");
         for (let i = 0; i < count; i++) {
             const label = input.startLabel(DoomMapPersistence.LINE_DEF_TYPE, "lineDef");
             const startVertex = DoomMapPersistence.readShort(input);

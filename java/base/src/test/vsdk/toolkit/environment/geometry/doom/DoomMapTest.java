@@ -110,7 +110,7 @@ class DoomMapTest
         ArrayList<DoomLineSide> sides = new ArrayList<DoomLineSide>();
         sides.add(new DoomLineSide(new Vector2Di(), "-", "-", "STARTAN3", 0));
         ArrayList<DoomLine> lines = new ArrayList<DoomLine>();
-        lines.add(new DoomLine(0, 1, 1, 0, 0, 0, DoomLine.NO_SIDE));
+        lines.add(new DoomLine(0, 1, 1, 0, 0, 0, DoomLineSideIndex.NO_SIDE.getIndex()));
         ArrayList<DoomBspLineSegment> segs = new ArrayList<DoomBspLineSegment>();
         segs.add(new DoomBspLineSegment(0, 1, 0, 0, 0, 0));
         final DoomMap map = new DoomMap("MAP01", new DoomSkyBackground(), new ArrayList<Vector2Di>(),

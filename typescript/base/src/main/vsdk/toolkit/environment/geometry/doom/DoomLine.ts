@@ -1,23 +1,13 @@
+import type { DoomLineFlag } from "./DoomLineFlag.js";
+import { DoomLineSideIndex } from "./DoomLineSideIndex.js";
+
 /**
 A record of the LINEDEFS lump of Doom, Heretic and Strife: a wall between
 two vertices, with a side towards each sector it separates. The flags, the
-special and the tag are kept as numbers; each game gives them a meaning.
+special and the tag are kept as numbers; each game gives them a meaning. The
+flags that the engine uses are those of DoomLineFlag.
 */
 export class DoomLine {
-    // The side number of a line without that side
-    public static readonly NO_SIDE = -1;
-    // Flags of a line: it blocks the moves, it blocks the moves of the
-    // monsters, it has two sides, its upper texture hangs from the ceiling of
-    // its front sector, its lower texture (or its middle texture) is placed
-    // from the bottom, and the automap shows it as a wall of one side (the
-    // secret doors, ML_SECRET)
-    public static readonly BLOCKS = 1;
-    public static readonly BLOCKS_MONSTERS = 2;
-    public static readonly TWO_SIDED = 4;
-    public static readonly UPPER_TEXTURE_UNPEGGED = 8;
-    public static readonly LOWER_TEXTURE_UNPEGGED = 16;
-    public static readonly SECRET = 32;
-
     private readonly startVertex: number;
     private readonly endVertex: number;
     private readonly flags: number;
@@ -32,8 +22,8 @@ export class DoomLine {
         inFlags = 0,
         inSpecial = 0,
         inTag = 0,
-        inFrontSide = DoomLine.NO_SIDE,
-        inBackSide = DoomLine.NO_SIDE,
+        inFrontSide = DoomLineSideIndex.NO_SIDE.getIndex(),
+        inBackSide = DoomLineSideIndex.NO_SIDE.getIndex(),
     ) {
         this.startVertex = inStartVertex;
         this.endVertex = inEndVertex;
@@ -59,6 +49,10 @@ export class DoomLine {
         return this.flags;
     }
 
+    public hasFlag(flag: DoomLineFlag): boolean {
+        return flag.isIn(this.flags);
+    }
+
     public getSpecial(): number {
         return this.special;
     }
@@ -68,7 +62,7 @@ export class DoomLine {
     }
 
     /**
-    Indices in DoomMap.getLineSides(), or NO_SIDE
+    Indices in DoomMap.getLineSides(), or DoomLineSideIndex.NO_SIDE
     */
     public getFrontSide(): number {
         return this.frontSide;
@@ -83,5 +77,20 @@ export class DoomLine {
     */
     public getSide(side: number): number {
         return side === 0 ? this.frontSide : this.backSide;
+    }
+
+    public hasFrontSide(): boolean {
+        return this.frontSide !== DoomLineSideIndex.NO_SIDE.getIndex();
+    }
+
+    public hasBackSide(): boolean {
+        return this.backSide !== DoomLineSideIndex.NO_SIDE.getIndex();
+    }
+
+    /**
+    Whether it has its front side (0) or its back side (1)
+    */
+    public hasSide(side: number): boolean {
+        return side === 0 ? this.hasFrontSide() : this.hasBackSide();
     }
 }

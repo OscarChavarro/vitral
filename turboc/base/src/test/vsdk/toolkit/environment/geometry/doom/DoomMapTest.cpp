@@ -106,7 +106,7 @@ TEST_F(DoomMapTest, OneSidedLineHasNoBackSector)
     ArrayList<DoomLineSide> sides;
     sides.add(DoomLineSide(Vector2Di(), String("-"), String("-"), String("STARTAN3"), 0));
     ArrayList<DoomLine> lines;
-    lines.add(DoomLine(0, 1, 1, 0, 0, 0, DoomLine::NO_SIDE));
+    lines.add(DoomLine(0, 1, 1, 0, 0, 0, DoomLineSideIndex::NO_SIDE));
     ArrayList<DoomBspLineSegment> segs;
     segs.add(DoomBspLineSegment(0, 1, 0, 0, 0, 0));
     const DoomMap map(String("MAP01"), DoomSkyBackground(), ArrayList<Vector2Di>(),

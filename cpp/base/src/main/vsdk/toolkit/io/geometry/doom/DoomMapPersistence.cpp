@@ -13,6 +13,7 @@ constexpr const char *DoomMapPersistence::VERTICES_TYPE;
 constexpr const char *DoomMapPersistence::VERTEX_TYPE;
 constexpr const char *DoomMapPersistence::SECTOR_TYPE;
 constexpr const char *DoomMapPersistence::SIDE_DEF_TYPE;
+constexpr const char *DoomMapPersistence::LINE_DEFS_TYPE;
 constexpr const char *DoomMapPersistence::LINE_DEF_TYPE;
 constexpr const char *DoomMapPersistence::SEG_TYPE;
 constexpr const char *DoomMapPersistence::SUB_SECTOR_TYPE;
@@ -126,7 +127,7 @@ void DoomMapPersistence::checkReferences(const DoomMap &map)
         checkIndex(line.getEndVertex(), vertices, "line", i);
         for (int side = 0; side < 2; side++)
         {
-            if (line.getSide(side) != DoomLine::NO_SIDE)
+            if (line.hasSide(side))
             {
                 checkIndex(line.getSide(side), map.getLineSides().size(), "line", i);
             }
@@ -326,7 +327,7 @@ java::ArrayList<DoomLine> DoomMapPersistence::importLineDefs(PersistenceElement 
 {
     const int count = length / LINE_DEF_SIZE;
     java::ArrayList<DoomLine> lines(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "lineDefs");
+    PersistenceLabel *lumpLabel = in.startLabel(LINE_DEFS_TYPE, "lineDefs");
     for (int i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(LINE_DEF_TYPE, "lineDef");

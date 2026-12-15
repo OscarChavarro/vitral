@@ -1,5 +1,6 @@
 import { DoomViewerColorMapSelection } from "./DoomViewerColorMapSelection.js";
 import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
+import { DoomViewerLineSelection } from "./DoomViewerLineSelection.js";
 import { DoomViewerPaletteSelection } from "./DoomViewerPaletteSelection.js";
 import { DoomViewerThingSelection } from "./DoomViewerThingSelection.js";
 import { DoomViewerVertexSelection } from "./DoomViewerVertexSelection.js";
@@ -26,18 +27,21 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.<map>.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
 | `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
+| `wad.contents.<map>.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
+| `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
-command of a demo selects the command, and one deeper than a thing or a
-vertex (its fields) selects the thing or the vertex; any other path selects
-nothing.
+command of a demo selects the command, and one deeper than a thing, a vertex
+or a line (its fields) selects the thing, the vertex or the line; any other
+path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
 export class DoomViewerElementPath {
     public static readonly ROOT = "wad";
     public static readonly VERTEX_TYPE = "Vector2Di";
+    public static readonly LINE_TYPE = "DoomLine";
     private static readonly CONTENTS = "contents";
     private static readonly PALETTES_TYPE = "RGBColorPalette[]";
     private static readonly PALETTE = /^palette\[(\d{1,9})\]$/;
@@ -55,6 +59,9 @@ export class DoomViewerElementPath {
     private static readonly VERTICES = "vertices";
     private static readonly VERTICES_TYPE = "Vector2Di[]";
     private static readonly VERTEX = /^vertex\[(\d{1,9})\]$/;
+    private static readonly LINES = "lineDefs";
+    private static readonly LINES_TYPE = "DoomLine[]";
+    private static readonly LINE = /^lineDef\[(\d{1,9})\]$/;
 
     private constructor() {}
 
@@ -211,6 +218,41 @@ export class DoomViewerElementPath {
     public static pathOfVertex(lump: string, vertex: number): string {
         const self = DoomViewerElementPath;
         return self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.VERTICES + ".vertex[" + String(vertex) + "]";
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lines of a map the path names, or null when it names no line
+    */
+    public static lineOf(elementName: string, type: string): DoomViewerLineSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length < 4 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            segments[3] !== self.LINES
+        ) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length === 4) {
+            return type === self.LINES_TYPE ? new DoomViewerLineSelection(lump, -1) : null;
+        }
+        const line = self.LINE.exec(segments[4]!);
+        return line === null ? null : new DoomViewerLineSelection(lump, Number(line[1]));
+    }
+
+    /**
+    The converse of lineOf, for a viewer that asks its host to select the line the user picked.
+    @param lump the name of the lump of the map
+    @param line the index of the line among the lines of the map
+    @return the element path of the line, whose type is LINE_TYPE
+    */
+    public static pathOfLine(lump: string, line: number): string {
+        const self = DoomViewerElementPath;
+        return self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.LINES + ".lineDef[" + String(line) + "]";
     }
 
     /**

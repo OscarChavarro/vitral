@@ -11,6 +11,7 @@ export { WebGLColorDepthImageRenderer } from "./vsdk/toolkit/render/webgl/WebGLC
 export { WebGLRGBImageUncompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBImageUncompressedRenderer.js";
 export { WebGLDoomColorMapRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomColorMapRenderer.js";
 export { WebGLDoomMapThingRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingRenderer.js";
+export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapLineRenderer.js";
 export { WebGLDoomMapVertexRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapVertexRenderer.js";
 export { WebGLVgaTextScreenDumpRenderer } from "./vsdk/toolkit/render/webgl/WebGLVgaTextScreenDumpRenderer.js";
 export { WebGLRGBColorPaletteRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBColorPaletteRenderer.js";

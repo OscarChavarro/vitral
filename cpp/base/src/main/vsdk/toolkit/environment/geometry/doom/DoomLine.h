@@ -1,10 +1,14 @@
 #ifndef __DOOM_LINE__
 #define __DOOM_LINE__
 
+#include "vsdk/toolkit/environment/geometry/doom/DoomLineFlag.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomLineSideIndex.h"
+
 /**
 A record of the LINEDEFS lump of Doom, Heretic and Strife: a wall between
 two vertices, with a side towards each sector it separates. The flags, the
-special and the tag are kept as numbers; each game gives them a meaning.
+special and the tag are kept as numbers; each game gives them a meaning. The
+flags that the engine uses are those of DoomLineFlag.
 */
 class DoomLine
 {
@@ -18,20 +22,6 @@ class DoomLine
     int backSide;
 
   public:
-    // The side number of a line without that side
-    static constexpr int NO_SIDE = -1;
-    // Flags of a line: it blocks the moves, it blocks the moves of the
-    // monsters, it has two sides, its upper texture hangs from the ceiling of
-    // its front sector, its lower texture (or its middle texture) is placed
-    // from the bottom, and the automap shows it as a wall of one side (the
-    // secret doors, ML_SECRET)
-    static constexpr int BLOCKS = 1;
-    static constexpr int BLOCKS_MONSTERS = 2;
-    static constexpr int TWO_SIDED = 4;
-    static constexpr int UPPER_TEXTURE_UNPEGGED = 8;
-    static constexpr int LOWER_TEXTURE_UNPEGGED = 16;
-    static constexpr int SECRET = 32;
-
     DoomLine();
 
     DoomLine(int inStartVertex, int inEndVertex, int inFlags, int inSpecial, int inTag, int inFrontSide,
@@ -40,15 +30,21 @@ class DoomLine
     int getStartVertex() const;
     int getEndVertex() const;
     int getFlags() const;
+    bool hasFlag(DoomLineFlag flag) const;
     int getSpecial() const;
     int getTag() const;
     int getFrontSide() const;
     int getBackSide() const;
     int getSide(int side) const;
+    bool hasFrontSide() const;
+    bool hasBackSide() const;
+    bool hasSide(int side) const;
 };
 
 inline DoomLine::DoomLine()
-    : startVertex(), endVertex(), flags(), special(), tag(), frontSide(NO_SIDE), backSide(NO_SIDE)
+    : startVertex(), endVertex(), flags(), special(), tag(),
+      frontSide(DoomLineSideIndexUtil::getIndex(DoomLineSideIndex::NO_SIDE)),
+      backSide(DoomLineSideIndexUtil::getIndex(DoomLineSideIndex::NO_SIDE))
 {
 }
 
@@ -77,6 +73,11 @@ inline int DoomLine::getFlags() const
     return flags;
 }
 
+inline bool DoomLine::hasFlag(DoomLineFlag flag) const
+{
+    return DoomLineFlagUtil::isIn(flag, flags);
+}
+
 inline int DoomLine::getSpecial() const
 {
     return special;
@@ -88,7 +89,7 @@ inline int DoomLine::getTag() const
 }
 
 /**
-Indices in DoomMap::getLineSides(), or NO_SIDE
+Indices in DoomMap::getLineSides(), or DoomLineSideIndex::NO_SIDE
 */
 inline int DoomLine::getFrontSide() const
 {
@@ -106,6 +107,24 @@ The front side (0) or the back side (1)
 inline int DoomLine::getSide(int side) const
 {
     return side == 0 ? frontSide : backSide;
+}
+
+inline bool DoomLine::hasFrontSide() const
+{
+    return frontSide != DoomLineSideIndexUtil::getIndex(DoomLineSideIndex::NO_SIDE);
+}
+
+inline bool DoomLine::hasBackSide() const
+{
+    return backSide != DoomLineSideIndexUtil::getIndex(DoomLineSideIndex::NO_SIDE);
+}
+
+/**
+Whether it has its front side (0) or its back side (1)
+*/
+inline bool DoomLine::hasSide(int side) const
+{
+    return side == 0 ? hasFrontSide() : hasBackSide();
 }
 
 #endif

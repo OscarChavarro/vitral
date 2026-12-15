@@ -95,7 +95,11 @@ with a white box from the lowest to the highest 3D vertex of each selected one
 and its index (`DoomMapViewer.selectVertices`); Tab goes to the eyes of the
 player, where they are seen in 3D, and back. A click near a vertex in the view
 from above asks the host to select it (`selectElementRequested`), and near a
-vertex that only the 3D model has writes a note beside it. Selecting a demo (a lump of type `DoomDemo`, or its array of
+vertex that only the 3D model has writes a note beside it. Selecting the lines
+of a map (its array `lineDefs`, of type `DoomLine[]`) or one of them
+(`lineDef[k]` or one of its fields) does the same with its lines, in yellow over
+the white edges of the 3D model (`DoomMapViewer.selectLines`), and a click near
+a line asks the host to select it. Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
 the free camera over the map, where the yellow arrow walks with the player
@@ -341,11 +345,18 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (vertices === null) {
             this.viewer!.unselectAllVertices();
         }
+        const lines = request === null ? null : DoomViewerElementPath.lineOf(request.elementName, request.type);
+        if (lines === null) {
+            this.viewer!.unselectAllLines();
+        }
         this.applyDemo(request);
         this.applyMap(request);
         this.applyThings(request);
         if (vertices !== null) {
             this.viewer!.selectVertices(vertices.getLump(), vertices.getVertex());
+        }
+        if (lines !== null) {
+            this.viewer!.selectLines(lines.getLump(), lines.getLine());
         }
         this.updateTitle();
         this.draw();
@@ -630,7 +641,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.viewer.mouseClicked(mouseEvent);
             this.forgetThePressAwayFrom(event);
             if (this.pressed !== null && event.button === 0) {
-                this.pickVertex(event, canvas);
+                this.pickElement(event, canvas);
             }
         }
         this.pressed = null;
@@ -650,22 +661,32 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
     }
 
-    /** Asks the host to select the vertex of the map near the pointer; without a host, selects it. */
-    private pickVertex(event: PointerEvent, canvas: HTMLCanvasElement): void {
+    /** Asks the host to select the vertex or the line of the map near the pointer; without a host, selects it. */
+    private pickElement(event: PointerEvent, canvas: HTMLCanvasElement): void {
         const viewer = this.viewer!;
         const bounds = canvas.getBoundingClientRect();
-        const vertex = viewer.pickVertexAt(
-            ((event.clientX - bounds.left) * canvas.width) / Math.max(1, bounds.width),
-            ((event.clientY - bounds.top) * canvas.height) / Math.max(1, bounds.height),
-        );
-        if (vertex < 0) {
-            return;
+        const x = ((event.clientX - bounds.left) * canvas.width) / Math.max(1, bounds.width);
+        const y = ((event.clientY - bounds.top) * canvas.height) / Math.max(1, bounds.height);
+        const vertex = viewer.pickVertexAt(x, y);
+        const line = viewer.pickLineAt(x, y);
+        if (vertex >= 0) {
+            this.requestElement(
+                DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
+                DoomViewerElementPath.VERTEX_TYPE,
+            );
+        } else if (line >= 0) {
+            this.requestElement(
+                DoomViewerElementPath.pathOfLine(viewer.getMapName(), line),
+                DoomViewerElementPath.LINE_TYPE,
+            );
         }
-        const path = DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex);
+    }
+
+    private requestElement(path: string, type: string): void {
         if (this.listener === null) {
-            this.selectElement(path, DoomViewerElementPath.VERTEX_TYPE);
+            this.selectElement(path, type);
         } else {
-            this.listener.selectElementRequested(path, DoomViewerElementPath.VERTEX_TYPE);
+            this.listener.selectElementRequested(path, type);
         }
     }
 

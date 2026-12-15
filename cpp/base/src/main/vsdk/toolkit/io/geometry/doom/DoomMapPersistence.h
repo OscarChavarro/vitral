@@ -31,6 +31,7 @@ class DoomMapPersistence
     static constexpr const char *VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     static constexpr const char *SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
     static constexpr const char *SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
+    static constexpr const char *LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
     static constexpr const char *LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
     static constexpr const char *SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
     static constexpr const char *SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";

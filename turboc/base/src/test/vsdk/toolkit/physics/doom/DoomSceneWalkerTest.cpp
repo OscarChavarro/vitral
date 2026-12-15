@@ -101,13 +101,13 @@ DoomMap DoomSceneWalkerTest::hall(long eastFloor, long eastCeiling)
     }
     // The walls look inside, at their right
     ArrayList<DoomLine> lines;
-    lines.add(DoomLine(1, 0, DoomLine::BLOCKS, 0, 0, 0, DoomLine::NO_SIDE));
-    lines.add(DoomLine(2, 1, DoomLine::BLOCKS, 0, 0, 1, DoomLine::NO_SIDE));
-    lines.add(DoomLine(3, 2, DoomLine::BLOCKS, 0, 0, 1, DoomLine::NO_SIDE));
-    lines.add(DoomLine(4, 3, DoomLine::BLOCKS, 0, 0, 1, DoomLine::NO_SIDE));
-    lines.add(DoomLine(5, 4, DoomLine::BLOCKS, 0, 0, 0, DoomLine::NO_SIDE));
-    lines.add(DoomLine(0, 5, DoomLine::BLOCKS, 0, 0, 0, DoomLine::NO_SIDE));
-    lines.add(DoomLine(1, 4, DoomLine::TWO_SIDED, 0, 0, 1, 0));
+    lines.add(DoomLine(1, 0, DoomLineFlag::BLOCKS, 0, 0, 0, DoomLineSideIndex::NO_SIDE));
+    lines.add(DoomLine(2, 1, DoomLineFlag::BLOCKS, 0, 0, 1, DoomLineSideIndex::NO_SIDE));
+    lines.add(DoomLine(3, 2, DoomLineFlag::BLOCKS, 0, 0, 1, DoomLineSideIndex::NO_SIDE));
+    lines.add(DoomLine(4, 3, DoomLineFlag::BLOCKS, 0, 0, 1, DoomLineSideIndex::NO_SIDE));
+    lines.add(DoomLine(5, 4, DoomLineFlag::BLOCKS, 0, 0, 0, DoomLineSideIndex::NO_SIDE));
+    lines.add(DoomLine(0, 5, DoomLineFlag::BLOCKS, 0, 0, 0, DoomLineSideIndex::NO_SIDE));
+    lines.add(DoomLine(1, 4, DoomLineFlag::TWO_SIDED, 0, 0, 1, 0));
     ArrayList<DoomBspLineSegment> segs;
     segs.add(DoomBspLineSegment(1, 4, 0x4000, 6, 0, 0));
     segs.add(DoomBspLineSegment(4, 1, -0x4000, 6, 1, 0));

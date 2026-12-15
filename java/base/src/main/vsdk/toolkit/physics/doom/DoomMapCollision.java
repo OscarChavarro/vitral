@@ -12,6 +12,8 @@ import vsdk.toolkit.common.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
 import vsdk.toolkit.environment.geometry.doom.DoomDirectedLine;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
+import vsdk.toolkit.environment.geometry.doom.DoomLineFlag;
+import vsdk.toolkit.environment.geometry.doom.DoomLineSideIndex;
 import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
@@ -101,7 +103,7 @@ public class DoomMapCollision
     */
     private static int sectorOfSide(DoomMap map, int side)
     {
-        if ( side == DoomLine.NO_SIDE || side < 0 || side >= map.getLineSides().size() ) {
+        if ( side == DoomLineSideIndex.NO_SIDE.getIndex() || side < 0 || side >= map.getLineSides().size() ) {
             return DoomWall.NO_SECTOR;
         }
         return map.getLineSides().get(side).getSector();
@@ -232,7 +234,7 @@ public class DoomMapCollision
         if ( throughTwoSidedWalls ) {
             return true; // a wall with a sector behind it neither stops nor clips, even when it blocks
         }
-        if ( (wall.getFlags() & DoomLine.BLOCKS) != 0 ) {
+        if ( DoomLineFlag.BLOCKS.isIn(wall.getFlags()) ) {
             return false;
         }
         int[] top = new int[1];
@@ -406,7 +408,7 @@ public class DoomMapCollision
     */
     private boolean stopsSlide(DoomBody body, DoomWall wall)
     {
-        if ( (wall.getFlags() & DoomLine.TWO_SIDED) == 0 ) {
+        if ( !DoomLineFlag.TWO_SIDED.isIn(wall.getFlags()) ) {
             final DoomDirectedLine line = wall.getLine();
             // The body slides along the back of a one sided line
             return DoomPlanarGeometry.pointOnLineSide(body.getX(), body.getY(), line.getX(), line.getY(),

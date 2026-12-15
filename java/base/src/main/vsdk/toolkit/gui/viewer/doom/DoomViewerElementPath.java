@@ -23,12 +23,14 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.<map>.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
 | `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
+| `wad.contents.<map>.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
+| `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
-command of a demo selects the command, and one deeper than a thing or a
-vertex (its fields) selects the thing or the vertex; any other path selects
-nothing.
+command of a demo selects the command, and one deeper than a thing, a vertex
+or a line (its fields) selects the thing, the vertex or the line; any other
+path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
@@ -36,6 +38,7 @@ public final class DoomViewerElementPath
 {
     public static final String ROOT = "wad";
     public static final String VERTEX_TYPE = "Vector2Di";
+    public static final String LINE_TYPE = "DoomLine";
     private static final String CONTENTS = "contents";
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
     private static final Pattern PALETTE = Pattern.compile("^palette\\[(\\d{1,9})\\]$");
@@ -53,6 +56,9 @@ public final class DoomViewerElementPath
     private static final String VERTICES = "vertices";
     private static final String VERTICES_TYPE = "Vector2Di[]";
     private static final Pattern VERTEX = Pattern.compile("^vertex\\[(\\d{1,9})\\]$");
+    private static final String LINES = "lineDefs";
+    private static final String LINES_TYPE = "DoomLine[]";
+    private static final Pattern LINE = Pattern.compile("^lineDef\\[(\\d{1,9})\\]$");
 
     private DoomViewerElementPath()
     {
@@ -197,6 +203,37 @@ public final class DoomViewerElementPath
     public static String pathOfVertex(String lump, int vertex)
     {
         return ROOT + "." + CONTENTS + "." + lump + "." + VERTICES + ".vertex[" + vertex + "]";
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lines of a map the path names, or null when it names no line
+    */
+    public static DoomViewerLineSelection lineOf(String elementName, String type)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[3].equals(LINES) ) {
+            return null;
+        }
+        final String lump = segments[2];
+        if ( segments.length == 4 ) {
+            return type.equals(LINES_TYPE) ? new DoomViewerLineSelection(lump, -1) : null;
+        }
+        final Matcher line = LINE.matcher(segments[4]);
+        return line.matches() ? new DoomViewerLineSelection(lump, Integer.parseInt(line.group(1))) : null;
+    }
+
+    /**
+    The converse of lineOf, for a viewer that asks its host to select the line the user picked.
+    @param lump the name of the lump of the map
+    @param line the index of the line among the lines of the map
+    @return the element path of the line, whose type is LINE_TYPE
+    */
+    public static String pathOfLine(String lump, int line)
+    {
+        return ROOT + "." + CONTENTS + "." + lump + "." + LINES + ".lineDef[" + line + "]";
     }
 
     /**

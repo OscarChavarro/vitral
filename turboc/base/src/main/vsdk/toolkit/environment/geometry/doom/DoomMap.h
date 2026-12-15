@@ -70,6 +70,10 @@ class DoomMap
     const DoomSectorSightTable &getSectorSightTable() const;
 
     /**
+    The sector of the front side (0) or of the back side (1) of a line, or NO_SECTOR when it has not that side
+    */
+    long getLineSector(long line, long side) const;
+    /**
     The sector in front of a line segment: the one of the side of its line that it runs along
     */
     long getLineSegmentFrontSector(long lineSegment) const;

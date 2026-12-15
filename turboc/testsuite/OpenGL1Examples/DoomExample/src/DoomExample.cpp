@@ -25,6 +25,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
@@ -108,7 +109,11 @@ camera, as red points with a white box from the lowest to the highest 3D
 vertex of each selected one and its index (`DoomMapViewer::selectVertices`);
 a click near a vertex there asks the host to select it
 (`selectElementRequested`; without a listener the window selects it), and
-near a vertex that only the 3D model has writes a note beside it. Any other
+near a vertex that only the 3D model has writes a note beside it. The lines of
+a map (its array `lineDefs`, of type `DoomLine[]`), or one of them
+(`lineDef[k]` or one of its fields), are shown in the same way, in yellow over
+the white edges of the 3D model (`DoomMapViewer::selectLines`), and a click
+near a line asks the host to select it. Any other
 selection removes them, and stops the demo. A map (its lump, such as
 `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
@@ -417,7 +422,7 @@ public:
             viewer->mouseClicked(event);
             forgetThePressAwayFrom(x, y);
             if ( pressed && button == GLUT_LEFT_BUTTON ) {
-                pickVertex(x, y);
+                pickElement(x, y);
             }
             pressed = FALSE;
         }
@@ -464,18 +469,26 @@ private:
     }
 
     /**
-    Asks the host to select the vertex of the map near the pointer; without a
-    host, selects it
+    Asks the host to select the vertex or the line of the map near the
+    pointer; without a host, selects it
     */
-    void pickVertex(int x, int y)
+    void pickElement(int x, int y)
     {
         const long vertex = viewer->pickVertexAt(x, y);
+        const long line = viewer->pickLineAt(x, y);
 
-        if ( vertex < 0 ) {
-            return;
+        if ( vertex >= 0 ) {
+            requestElement(DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex),
+                           String(DoomViewerElementPath::VERTEX_TYPE));
         }
-        const String path = DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex);
-        const String type(DoomViewerElementPath::VERTEX_TYPE);
+        else if ( line >= 0 ) {
+            requestElement(DoomViewerElementPath::pathOfLine(viewer->getMapName(), line),
+                           String(DoomViewerElementPath::LINE_TYPE));
+        }
+    }
+
+    void requestElement(const String &path, const String &type)
+    {
         if ( listener == NULL ) {
             selectElement(path, type);
         }
@@ -490,15 +503,20 @@ private:
     void applyRequest()
     {
         DoomViewerVertexSelection *selectedVertices = NULL;
+        DoomViewerLineSelection *selectedLines = NULL;
 
         applyPalette();
         applyColorMap();
         applyTextScreen();
         if ( requested ) {
             selectedVertices = DoomViewerElementPath::vertexOf(requestElementName, requestType);
+            selectedLines = DoomViewerElementPath::lineOf(requestElementName, requestType);
         }
         if ( selectedVertices == NULL ) {
             viewer->unselectAllVertices();
+        }
+        if ( selectedLines == NULL ) {
+            viewer->unselectAllLines();
         }
         applyDemo();
         applyMap();
@@ -506,6 +524,10 @@ private:
         if ( selectedVertices != NULL ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
             delete selectedVertices;
+        }
+        if ( selectedLines != NULL ) {
+            viewer->selectLines(selectedLines->getLump(), selectedLines->getLine());
+            delete selectedLines;
         }
         updateTitle();
         glutPostRedisplay();

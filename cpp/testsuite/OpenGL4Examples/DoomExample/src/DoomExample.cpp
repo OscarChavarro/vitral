@@ -21,6 +21,7 @@
 #include "vsdk/toolkit/gui/controllers/GuiViewerListener.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
@@ -101,7 +102,11 @@ points with a white box from the lowest to the highest 3D vertex of each
 selected one and its index (`DoomMapViewer::selectVertices`); a click near a
 vertex there asks the host to select it (`selectElementRequested`; without a
 listener the window selects it), and near a vertex that only the 3D model has
-writes a note beside it. Any other selection removes them, and stops the demo. The commands go through `getCommandQueue()`
+writes a note beside it. The lines of a map (its array `lineDefs`, of type
+`DoomLine[]`), or one of them (`lineDef[k]` or one of its fields), do the same
+in yellow over the white edges of the 3D model (`DoomMapViewer::selectLines`),
+and a click near a line asks the host to select it. Any other selection
+removes them, and stops the demo. The commands go through `getCommandQueue()`
 and are applied once per frame, before the frame is drawn.
 
 The player walks on the map, without a game: no weapon, no doors that open,
@@ -370,12 +375,21 @@ private:
         if ( selectedVertices == nullptr ) {
             viewer->unselectAllVertices();
         }
+        DoomViewerLineSelection* selectedLines = hasRequest ?
+            DoomViewerElementPath::lineOf(requestElement, requestType) : nullptr;
+        if ( selectedLines == nullptr ) {
+            viewer->unselectAllLines();
+        }
         applyDemo();
         applyMap();
         applyThings();
         if ( selectedVertices != nullptr ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
             delete selectedVertices;
+        }
+        if ( selectedLines != nullptr ) {
+            viewer->selectLines(selectedLines->getLump(), selectedLines->getLine());
+            delete selectedLines;
         }
         updateTitle();
     }
@@ -744,25 +758,35 @@ private:
     }
 
     /**
-    Asks the host to select the vertex of the map near the pointer; without a
-    host, selects it
+    Asks the host to select the vertex or the line of the map near the
+    pointer; without a host, selects it
     */
-    void pickVertex(double x, double y)
+    void pickElement(double windowX, double windowY)
     {
         int windowWidth = 1;
         int windowHeight = 1;
         glfwGetWindowSize(window, &windowWidth, &windowHeight);
-        const int vertex = viewer->pickVertexAt(x * width / java::Math::max(1, windowWidth),
-            y * height / java::Math::max(1, windowHeight));
-        if ( vertex < 0 ) {
-            return;
+        const double x = windowX * width / java::Math::max(1, windowWidth);
+        const double y = windowY * height / java::Math::max(1, windowHeight);
+        const int vertex = viewer->pickVertexAt(x, y);
+        const int line = viewer->pickLineAt(x, y);
+        if ( vertex >= 0 ) {
+            requestElementSelection(DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex),
+                DoomViewerElementPath::VERTEX_TYPE);
         }
-        const java::String path = DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex);
+        else if ( line >= 0 ) {
+            requestElementSelection(DoomViewerElementPath::pathOfLine(viewer->getMapName(), line),
+                DoomViewerElementPath::LINE_TYPE);
+        }
+    }
+
+    void requestElementSelection(const java::String& path, const java::String& type)
+    {
         if ( listener == nullptr ) {
-            selectElement(path, DoomViewerElementPath::VERTEX_TYPE);
+            selectElement(path, type);
         }
         else {
-            listener->selectElementRequested(path, DoomViewerElementPath::VERTEX_TYPE);
+            listener->selectElementRequested(path, type);
         }
     }
 
@@ -825,7 +849,7 @@ private:
             app->viewer->mouseClicked(event);
             app->forgetThePressAwayFrom(x, y);
             if ( app->pressed && button == GLFW_MOUSE_BUTTON_LEFT ) {
-                app->pickVertex(x, y);
+                app->pickElement(x, y);
             }
             app->pressed = false;
         }

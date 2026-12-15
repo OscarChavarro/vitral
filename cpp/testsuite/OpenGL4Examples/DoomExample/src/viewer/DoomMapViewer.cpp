@@ -24,8 +24,9 @@ DoomMapViewer::DoomMapViewer(const java::String &wadPath,
     : wadName(java::File(wadPath).getName()), wad(nullptr), directory(),
       maps(), skyFlat(inSkyFlat), skyTexture(inSkyTexture), current(0),
       mode(GAME_MODE), camera(), controller(&camera), walker(nullptr), gameController(nullptr), quality(),
-      qualityController(&quality), scene(nullptr), things(), vertices(), qualityBeforeVertices(),
-      modeBeforeVertices(GAME_MODE), hasBeforeVertices(false), planFramed(false), drawn(false), demo(nullptr)
+      qualityController(&quality), scene(nullptr), things(), vertices(), lines(),
+      qualityBeforePlan(), modeBeforePlan(GAME_MODE), hasBeforePlan(false), planFramed(false), drawn(false),
+      demo(nullptr)
 {
     wad = FilePersistenceElement::open(wadPath.c_str(),
         FilePersistenceElement::OPEN_READ);
@@ -103,7 +104,7 @@ void DoomMapViewer::playDemo(const java::String& name, const DoomDemo& inDemo, i
     if ( index < 0 ) {
         throw java::IOException(wadName + " has no map " + mapName);
     }
-    unselectAllVertices();
+    leaveThePlan();
     const int previousMode = demo == nullptr ? mode : demo->previousMode;
     const int nextMode = demo == nullptr ? GAME_MODE : mode;
     releaseDemo();
@@ -234,12 +235,8 @@ bool DoomMapViewer::selectVertices(const java::String& mapName, int vertex)
     if ( vertices.isSelected(vertex) ) {
         return true;
     }
-    if ( !hasBeforeVertices ) {
-        qualityBeforeVertices.cloneFrom(quality);
-        modeBeforeVertices = mode;
-        hasBeforeVertices = true;
-        showOnlyThePoints();
-    }
+    lines.unselectAllLines();
+    enterThePlan(false);
     if ( vertex < 0 ) {
         vertices.selectAllVertices();
     }
@@ -258,6 +255,35 @@ int DoomMapViewer::pickVertexAt(double x, double y)
     return vertices.pick(&camera, *scene, x, y);
 }
 
+bool DoomMapViewer::selectLines(const java::String& mapName, int line)
+{
+    if ( indexOfMap(mapName) != current || demo != nullptr || line >= scene->getMap().getLines().size() ) {
+        unselectAllLines();
+        return false;
+    }
+    if ( lines.isSelected(line) ) {
+        return true;
+    }
+    vertices.unselectAllVertices();
+    enterThePlan(true);
+    if ( line < 0 ) {
+        lines.selectAllLines();
+    }
+    else {
+        lines.selectLine(line);
+    }
+    setMode(FREE_MODE);
+    return true;
+}
+
+int DoomMapViewer::pickLineAt(double x, double y)
+{
+    if ( !lines.hasSelection() || mode != FREE_MODE ) {
+        return -1;
+    }
+    return lines.pick(&camera, *scene, x, y);
+}
+
 const java::String& DoomMapViewer::getMapName() const
 {
     return directory.getLump(maps.get(current)).getName();
@@ -265,32 +291,57 @@ const java::String& DoomMapViewer::getMapName() const
 
 void DoomMapViewer::unselectAllVertices()
 {
-    if ( forgetTheVertices() ) {
-        setMode(mode);
+    if ( vertices.hasSelection() ) {
+        leaveThePlan();
     }
 }
 
-bool DoomMapViewer::forgetTheVertices()
+void DoomMapViewer::unselectAllLines()
 {
-    if ( !hasBeforeVertices ) {
-        return false;
+    if ( lines.hasSelection() ) {
+        leaveThePlan();
     }
-    vertices.unselectAllVertices();
-    quality.cloneFrom(qualityBeforeVertices);
-    mode = modeBeforeVertices;
-    hasBeforeVertices = false;
-    return true;
 }
 
-void DoomMapViewer::showOnlyThePoints()
+bool DoomMapViewer::isInThePlan() const
 {
+    return vertices.hasSelection() || lines.hasSelection();
+}
+
+void DoomMapViewer::enterThePlan(bool withWires)
+{
+    if ( !hasBeforePlan ) {
+        qualityBeforePlan.cloneFrom(quality);
+        modeBeforePlan = mode;
+        hasBeforePlan = true;
+    }
     quality.setPoints(true);
-    quality.setWires(false);
+    quality.setWires(withWires);
     quality.setSurfaces(false);
     quality.setBoundingVolume(false);
     quality.setNormals(false);
     quality.setTrianglesNormals(false);
     quality.setSelectionCorners(false);
+}
+
+void DoomMapViewer::leaveThePlan()
+{
+    if ( forgetThePlan() ) {
+        setMode(mode);
+    }
+}
+
+bool DoomMapViewer::forgetThePlan()
+{
+    if ( !hasBeforePlan ) {
+        return false;
+    }
+    hasBeforePlan = false;
+    vertices.unselectAllVertices();
+    lines.unselectAllLines();
+    quality.cloneFrom(qualityBeforePlan);
+    mode = modeBeforePlan;
+    return true;
 }
 
 java::String DoomMapViewer::getDemoName() const
@@ -365,9 +416,10 @@ void DoomMapViewer::show(int index)
     delete scene;
     scene = next;
     current = index;
-    forgetTheVertices();
+    forgetThePlan();
     things.setMap(next->getMap(), next->getThings());
     vertices.setMap(next->getMap());
+    lines.setMap(next->getMap());
     startThePlayer();
     if ( mode == GAME_MODE ) {
         lookAsThePlayer();
@@ -389,15 +441,20 @@ void DoomMapViewer::startThePlayer()
 
 /**
 Puts the camera south of the map and over it, looking at its center, or in
-the plan view of the selected vertices
+the plan view of the selected vertices or lines
 */
 void DoomMapViewer::lookAtTheWholeMap()
 {
     releaseGameController();
     const Vector3Dd& minimum = scene->getRenderer().getMinimum();
     const Vector3Dd& maximum = scene->getRenderer().getMaximum();
-    if ( vertices.hasSelection() ) {
-        vertices.lookFromAbove(&camera, minimum, maximum);
+    if ( isInThePlan() ) {
+        if ( lines.hasSelection() ) {
+            lines.lookFromAbove(&camera, minimum, maximum);
+        }
+        else {
+            vertices.lookFromAbove(&camera, minimum, maximum);
+        }
         planFramed = true;
         return;
     }
@@ -493,11 +550,12 @@ void DoomMapViewer::display()
 {
     glEnable(GL_DEPTH_TEST);
     const bool free = mode == FREE_MODE;
-    if ( vertices.hasSelection() ) {
+    if ( isInThePlan() ) {
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         scene->drawWithoutSky(&camera, &quality);
         vertices.draw(&camera, free);
+        lines.draw(&camera, free);
     }
     else {
         glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
@@ -513,7 +571,7 @@ void DoomMapViewer::reshape(int width, int height)
     const bool resized = camera.getViewportXSize() != width || camera.getViewportYSize() != height;
     glViewport(0, 0, width, height);
     camera.updateViewportResize(width, height);
-    if ( resized && planFramed && vertices.hasSelection() && mode == FREE_MODE ) {
+    if ( resized && planFramed && isInThePlan() && mode == FREE_MODE ) {
         lookAtTheWholeMap();
     }
 }
@@ -524,6 +582,7 @@ void DoomMapViewer::dispose()
         scene->dispose();
         things.dispose();
         vertices.dispose();
+        lines.dispose();
         drawn = false;
     }
 }

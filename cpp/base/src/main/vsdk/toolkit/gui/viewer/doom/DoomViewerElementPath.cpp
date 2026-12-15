@@ -4,6 +4,7 @@
 
 constexpr const char* DoomViewerElementPath::ROOT;
 constexpr const char* DoomViewerElementPath::VERTEX_TYPE;
+constexpr const char* DoomViewerElementPath::LINE_TYPE;
 constexpr const char* DoomViewerElementPath::CONTENTS;
 constexpr const char* DoomViewerElementPath::PALETTES_TYPE;
 constexpr const char* DoomViewerElementPath::COLOR_MAPS_TYPE;
@@ -15,6 +16,8 @@ constexpr const char* DoomViewerElementPath::THINGS;
 constexpr const char* DoomViewerElementPath::THINGS_TYPE;
 constexpr const char* DoomViewerElementPath::VERTICES;
 constexpr const char* DoomViewerElementPath::VERTICES_TYPE;
+constexpr const char* DoomViewerElementPath::LINES;
+constexpr const char* DoomViewerElementPath::LINES_TYPE;
 constexpr int DoomViewerElementPath::MAXIMUM_DIGITS;
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
@@ -132,6 +135,30 @@ java::String DoomViewerElementPath::pathOfVertex(const java::String& lump,
 {
     return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + VERTICES +
         ".vertex[" + java::String::valueOf(vertex) + "]";
+}
+
+DoomViewerLineSelection* DoomViewerElementPath::lineOf(
+    const java::String& elementName, const java::String& type)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( segments.size() < 4 || !isInALump(segments) ||
+         !segments.get(3).equals(LINES) ) {
+        return nullptr;
+    }
+    const java::String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        return type.equals(LINES_TYPE) ?
+            new DoomViewerLineSelection(lump, -1) : nullptr;
+    }
+    const int line = indexOf(segments.get(4), "lineDef");
+    return line >= 0 ? new DoomViewerLineSelection(lump, line) : nullptr;
+}
+
+java::String DoomViewerElementPath::pathOfLine(const java::String& lump,
+                                               int line)
+{
+    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + LINES +
+        ".lineDef[" + java::String::valueOf(line) + "]";
 }
 
 java::String DoomViewerElementPath::lumpOf(const java::String& elementName)

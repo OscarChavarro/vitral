@@ -150,7 +150,7 @@ describe("DoomBspLeafPolygonsTest", () => {
         }
         for (let i = 0; i < map.getLines().size(); i++) {
             const line = map.getLines().get(i);
-            if (line.getFrontSide() !== DoomLine.NO_SIDE) {
+            if (line.hasFrontSide()) {
                 const sector = map.getLineSides().get(line.getFrontSide()).getSector();
                 balance.set(
                     sector * vertices + line.getStartVertex(),
@@ -161,7 +161,7 @@ describe("DoomBspLeafPolygonsTest", () => {
                     balance.get(sector * vertices + line.getEndVertex()) - 1,
                 );
             }
-            if (line.getBackSide() !== DoomLine.NO_SIDE) {
+            if (line.hasBackSide()) {
                 const sector = map.getLineSides().get(line.getBackSide()).getSector();
                 balance.set(
                     sector * vertices + line.getEndVertex(),
@@ -207,16 +207,10 @@ describe("DoomBspLeafPolygonsTest", () => {
             const a = map.getVertices().get(line.getStartVertex());
             const b = map.getVertices().get(line.getEndVertex());
             const cross = a.x() * b.y() - b.x() * a.y();
-            if (
-                line.getFrontSide() !== DoomLine.NO_SIDE &&
-                closed.get(map.getLineSides().get(line.getFrontSide()).getSector())
-            ) {
+            if (line.hasFrontSide() && closed.get(map.getLineSides().get(line.getFrontSide()).getSector())) {
                 area -= cross / 2.0;
             }
-            if (
-                line.getBackSide() !== DoomLine.NO_SIDE &&
-                closed.get(map.getLineSides().get(line.getBackSide()).getSector())
-            ) {
+            if (line.hasBackSide() && closed.get(map.getLineSides().get(line.getBackSide()).getSector())) {
                 area += cross / 2.0;
             }
         }

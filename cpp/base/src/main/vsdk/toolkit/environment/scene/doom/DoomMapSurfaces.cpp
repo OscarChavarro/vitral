@@ -227,7 +227,7 @@ void DoomMapSurfaces::addSeg(const DoomMap &map, const DoomMapMedia &media, cons
     {
         const int height = media.getTexture(middleTexture).getHeight();
         const double middle =
-            (line.getFlags() & DoomLine::LOWER_TEXTURE_UNPEGGED) != 0 ? frontFloor + height : frontCeiling;
+            line.hasFlag(DoomLineFlag::LOWER_TEXTURE_UNPEGGED) ? frontFloor + height : frontCeiling;
         addPart(frame, middleTexture, frontFloor, frontCeiling, middle + rowOffset);
         return;
     }
@@ -243,12 +243,12 @@ void DoomMapSurfaces::addSeg(const DoomMap &map, const DoomMapMedia &media, cons
     {
         const int height = media.getTexture(upperTexture).getHeight();
         const double middle =
-            (line.getFlags() & DoomLine::UPPER_TEXTURE_UNPEGGED) != 0 ? frontCeiling : backCeiling + height;
+            line.hasFlag(DoomLineFlag::UPPER_TEXTURE_UNPEGGED) ? frontCeiling : backCeiling + height;
         addPart(frame, upperTexture, backCeiling, frontCeiling, middle + rowOffset);
     }
     if (backFloor > frontFloor)
     {
-        const double middle = (line.getFlags() & DoomLine::LOWER_TEXTURE_UNPEGGED) != 0 ? frontCeiling : backFloor;
+        const double middle = line.hasFlag(DoomLineFlag::LOWER_TEXTURE_UNPEGGED) ? frontCeiling : backFloor;
         addPart(frame, lowerTexture, frontFloor, backFloor, middle + rowOffset);
     }
     if (hasTexture(middleTexture))
@@ -257,7 +257,7 @@ void DoomMapSurfaces::addSeg(const DoomMap &map, const DoomMapMedia &media, cons
         const int height = media.getTexture(middleTexture).getHeight();
         const double low = maximum(frontFloor, backFloor);
         const double high = minimum(frontTop, backCeiling);
-        const double middle = (line.getFlags() & DoomLine::LOWER_TEXTURE_UNPEGGED) != 0 ? low + height : high;
+        const double middle = line.hasFlag(DoomLineFlag::LOWER_TEXTURE_UNPEGGED) ? low + height : high;
         addMaskedPart(frame, columns, low, high, middle + rowOffset, height);
     }
 }

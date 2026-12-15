@@ -10,6 +10,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeafPolygons;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
+import vsdk.toolkit.environment.geometry.doom.DoomLineFlag;
 import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
@@ -25,13 +26,13 @@ engine places them (R_StoreWallRange, R_RenderMaskedSegRange, R_MapPlane):
   the floors and the ceilings of the sky;
 - the middle part of a seg of one side, from the floor to the ceiling; its
   texture hangs from the ceiling, or stands on the floor with
-  DoomLine.LOWER_TEXTURE_UNPEGGED;
+  DoomLineFlag.LOWER_TEXTURE_UNPEGGED;
 - the lower part of a seg of two sides, up to the floor behind; its texture
   starts at the floor behind, or at the ceiling in front with
   LOWER_TEXTURE_UNPEGGED;
 - the upper part of a seg of two sides, down to the ceiling behind, but
   between two ceilings of the sky; its texture stands on the ceiling behind,
-  or hangs from the ceiling in front with DoomLine.UPPER_TEXTURE_UNPEGGED;
+  or hangs from the ceiling in front with DoomLineFlag.UPPER_TEXTURE_UNPEGGED;
 - the middle part of a seg of two sides with a middle texture: the texture
   once, not repeated up nor down, hanging from the lower ceiling or, with
   LOWER_TEXTURE_UNPEGGED, standing on the higher floor, cut to the opening; only
@@ -328,7 +329,7 @@ public class DoomMapSurfaces
         if ( backIndex == DoomMap.NO_SECTOR ) {
             final int height = media.getTexture(middleTexture).getHeight();
             final double middle =
-                (line.getFlags() & DoomLine.LOWER_TEXTURE_UNPEGGED) != 0 ? frontFloor + height : frontCeiling;
+                line.hasFlag(DoomLineFlag.LOWER_TEXTURE_UNPEGGED) ? frontFloor + height : frontCeiling;
             addPart(frame, middleTexture, frontFloor, frontCeiling, middle + rowOffset);
             return;
         }
@@ -342,12 +343,12 @@ public class DoomMapSurfaces
         if ( backCeiling < frontCeiling ) {
             final int height = media.getTexture(upperTexture).getHeight();
             final double middle =
-                (line.getFlags() & DoomLine.UPPER_TEXTURE_UNPEGGED) != 0 ? frontCeiling : backCeiling + height;
+                line.hasFlag(DoomLineFlag.UPPER_TEXTURE_UNPEGGED) ? frontCeiling : backCeiling + height;
             addPart(frame, upperTexture, backCeiling, frontCeiling, middle + rowOffset);
         }
         if ( backFloor > frontFloor ) {
             final double middle =
-                (line.getFlags() & DoomLine.LOWER_TEXTURE_UNPEGGED) != 0 ? frontCeiling : backFloor;
+                line.hasFlag(DoomLineFlag.LOWER_TEXTURE_UNPEGGED) ? frontCeiling : backFloor;
             addPart(frame, lowerTexture, frontFloor, backFloor, middle + rowOffset);
         }
         if ( hasTexture(middleTexture) ) {
@@ -355,7 +356,7 @@ public class DoomMapSurfaces
             final int height = media.getTexture(middleTexture).getHeight();
             final double low = maximum(frontFloor, backFloor);
             final double high = minimum(frontTop, backCeiling);
-            final double middle = (line.getFlags() & DoomLine.LOWER_TEXTURE_UNPEGGED) != 0 ? low + height : high;
+            final double middle = line.hasFlag(DoomLineFlag.LOWER_TEXTURE_UNPEGGED) ? low + height : high;
             addMaskedPart(frame, columns, low, high, middle + rowOffset, height);
         }
     }

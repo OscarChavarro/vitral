@@ -13,6 +13,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomBspLeaf;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
+import vsdk.toolkit.environment.geometry.doom.DoomLineFlag;
 import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
@@ -120,7 +121,7 @@ class DoomMapSurfacesTest
         sides.add(new DoomLineSide(new Vector2Di(8, rowOffset), "UP", "LOW", middle, 0));
         sides.add(new DoomLineSide(new Vector2Di(0, 0), "-", "-", "-", 1));
         ArrayList<DoomLine> lines = new ArrayList<DoomLine>();
-        lines.add(new DoomLine(1, 4, DoomLine.TWO_SIDED | flags, 0, 0, 0, 1));
+        lines.add(new DoomLine(1, 4, DoomLineFlag.TWO_SIDED.getMask() | flags, 0, 0, 0, 1));
         ArrayList<DoomBspLineSegment> segs = new ArrayList<DoomBspLineSegment>();
         segs.add(new DoomBspLineSegment(1, 4, 0x4000, 0, 0, 0));
         segs.add(new DoomBspLineSegment(4, 1, -0x4000, 0, 1, 0));
@@ -195,7 +196,8 @@ class DoomMapSurfacesTest
 
         // Action
         final DoomMapSurfaces surfaces = new DoomMapSurfaces(
-            rooms(DoomLine.UPPER_TEXTURE_UNPEGGED | DoomLine.LOWER_TEXTURE_UNPEGGED, "-", 0, false), images);
+            rooms(DoomLineFlag.UPPER_TEXTURE_UNPEGGED.getMask() | DoomLineFlag.LOWER_TEXTURE_UNPEGGED.getMask(), "-", 0,
+                false), images);
 
         // Assert
         final ArrayList<DoomSurface> upper = surfacesOf(surfaces, "UP");
@@ -242,7 +244,7 @@ class DoomMapSurfacesTest
 
         // Action: from 16 + 8 + 4 down to 16 + 4, the rows 0 to 3 under 24
         final DoomMapSurfaces surfaces =
-            new DoomMapSurfaces(rooms(DoomLine.LOWER_TEXTURE_UNPEGGED, "MASK", 4, false), images);
+            new DoomMapSurfaces(rooms(DoomLineFlag.LOWER_TEXTURE_UNPEGGED.getMask(), "MASK", 4, false), images);
 
         // Assert
         final ArrayList<DoomSurface> masked = surfacesOf(surfaces, "MASK");

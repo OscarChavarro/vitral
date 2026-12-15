@@ -598,6 +598,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.cpp
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomMapLinePick.cpp
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomMapLinePicker.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPick.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPicker.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.cpp
@@ -739,6 +741,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspNode.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingCategory.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.cpp
@@ -793,6 +796,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/physics/doom/DoomSceneWalker.cpp
     src/main/vsdk/toolkit/physics/doom/DoomTicCommand.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomMapLinePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp

@@ -20,13 +20,13 @@ engine places them (R_StoreWallRange, R_RenderMaskedSegRange, R_MapPlane):
   the floors and the ceilings of the sky;
 - the middle part of a seg of one side, from the floor to the ceiling; its
   texture hangs from the ceiling, or stands on the floor with
-  DoomLine::LOWER_TEXTURE_UNPEGGED;
+  DoomLineFlag::LOWER_TEXTURE_UNPEGGED;
 - the lower part of a seg of two sides, up to the floor behind; its texture
   starts at the floor behind, or at the ceiling in front with
   LOWER_TEXTURE_UNPEGGED;
 - the upper part of a seg of two sides, down to the ceiling behind, but
   between two ceilings of the sky; its texture stands on the ceiling behind,
-  or hangs from the ceiling in front with DoomLine::UPPER_TEXTURE_UNPEGGED;
+  or hangs from the ceiling in front with DoomLineFlag::UPPER_TEXTURE_UNPEGGED;
 - the middle part of a seg of two sides with a middle texture: the texture
   once, not repeated up nor down, hanging from the lower ceiling or, with
   LOWER_TEXTURE_UNPEGGED, standing on the higher floor, cut to the opening; only

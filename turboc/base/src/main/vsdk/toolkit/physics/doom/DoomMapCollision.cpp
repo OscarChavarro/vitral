@@ -20,7 +20,7 @@ const fixed_t DoomMapCollision::MAXIMUM_STEP = (24L << FixedPointDefs::FRACBITS)
 
 long DoomMapCollision::sectorOfSide(const DoomMap &map, long side)
 {
-    if (side == DoomLine::NO_SIDE || side < 0 || side >= map.getLineSides().size())
+    if (side == DoomLineSideIndex::NO_SIDE || side < 0 || side >= map.getLineSides().size())
     {
         return DoomWall::NO_SECTOR;
     }
@@ -164,7 +164,7 @@ BOOLEAN DoomMapCollision::checkWall(const DoomWall &wall, const Bounds2Di &box, 
     {
         return TRUE; // a wall with a sector behind it neither stops nor clips, even when it blocks
     }
-    if ((wall.getFlags() & DoomLine::BLOCKS) != 0)
+    if (DoomLineFlag(DoomLineFlag::BLOCKS).isIn(wall.getFlags()))
     {
         return FALSE;
     }
@@ -332,7 +332,7 @@ fixed_t DoomMapCollision::getOpeningHeight(long wall) const
 
 BOOLEAN DoomMapCollision::stopsSlide(const DoomBody &body, const DoomWall &wall) const
 {
-    if ((wall.getFlags() & DoomLine::TWO_SIDED) == 0)
+    if (!DoomLineFlag(DoomLineFlag::TWO_SIDED).isIn(wall.getFlags()))
     {
         const DoomDirectedLine &line = wall.getLine();
         // The body slides along the back of a one sided line

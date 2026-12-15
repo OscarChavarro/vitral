@@ -173,13 +173,13 @@ ArrayList<BOOLEAN> DoomBspLeafPolygonsTest::closedSectors(const DoomMap &map)
     for (i = 0; i < map.getLines().size(); i++)
     {
         const DoomLine &line = map.getLines().get(i);
-        if (line.getFrontSide() != DoomLine::NO_SIDE)
+        if (line.hasFrontSide())
         {
             const long sector = map.getLineSides().get(line.getFrontSide()).getSector();
             balance.get(sector * vertices + line.getStartVertex())++;
             balance.get(sector * vertices + line.getEndVertex())--;
         }
-        if (line.getBackSide() != DoomLine::NO_SIDE)
+        if (line.hasBackSide())
         {
             const long sector = map.getLineSides().get(line.getBackSide()).getSector();
             balance.get(sector * vertices + line.getEndVertex())++;
@@ -215,12 +215,12 @@ double DoomBspLeafPolygonsTest::sectorsArea(const DoomMap &map, const ArrayList<
         const Vector2Di &a = map.getVertices().get(line.getStartVertex());
         const Vector2Di &b = map.getVertices().get(line.getEndVertex());
         const double cross = ((double)(a.x())) * b.y() - ((double)(b.x())) * a.y();
-        if (line.getFrontSide() != DoomLine::NO_SIDE &&
+        if (line.hasFrontSide() &&
             closed.get(map.getLineSides().get(line.getFrontSide()).getSector()))
         {
             area -= cross / 2.0;
         }
-        if (line.getBackSide() != DoomLine::NO_SIDE &&
+        if (line.hasBackSide() &&
             closed.get(map.getLineSides().get(line.getBackSide()).getSector()))
         {
             area += cross / 2.0;

@@ -6,13 +6,6 @@ constexpr int DoomLineBlockGrid::HEADER_WORDS;
 constexpr int DoomLineBlockGrid::BLOCK_SIZE;
 constexpr int DoomLineBlockGrid::LIST_END;
 constexpr int DoomBspNode::LEAF_FLAG;
-constexpr int DoomLine::NO_SIDE;
-constexpr int DoomLine::BLOCKS;
-constexpr int DoomLine::BLOCKS_MONSTERS;
-constexpr int DoomLine::TWO_SIDED;
-constexpr int DoomLine::UPPER_TEXTURE_UNPEGGED;
-constexpr int DoomLine::LOWER_TEXTURE_UNPEGGED;
-constexpr int DoomLine::SECRET;
 constexpr int DoomMap::NO_SECTOR;
 
 DoomMap::DoomMap(const java::String &inName, const DoomSkyBackground &inSkyBackground,
@@ -27,18 +20,22 @@ DoomMap::DoomMap(const java::String &inName, const DoomSkyBackground &inSkyBackg
 {
 }
 
+int DoomMap::getLineSector(int line, int side) const
+{
+    const DoomLine &l = lines.get(line);
+    return l.hasSide(side) ? lineSides.get(l.getSide(side)).getSector() : NO_SECTOR;
+}
+
 int DoomMap::getLineSegmentFrontSector(int lineSegment) const
 {
     const DoomBspLineSegment &s = lineSegments.get(lineSegment);
-    const int side = lines.get(s.getLine()).getSide(s.getSide());
-    return side == DoomLine::NO_SIDE ? NO_SECTOR : lineSides.get(side).getSector();
+    return getLineSector(s.getLine(), s.getSide());
 }
 
 int DoomMap::getLineSegmentBackSector(int lineSegment) const
 {
     const DoomBspLineSegment &s = lineSegments.get(lineSegment);
-    const int side = lines.get(s.getLine()).getSide(s.getSide() ^ 1);
-    return side == DoomLine::NO_SIDE ? NO_SECTOR : lineSides.get(side).getSector();
+    return getLineSector(s.getLine(), s.getSide() ^ 1);
 }
 
 int DoomMap::getLeafSector(int leaf) const

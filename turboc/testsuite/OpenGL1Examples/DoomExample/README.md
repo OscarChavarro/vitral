@@ -110,6 +110,17 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (without it, the window selects the vertex); near a vertex that only the 3D
   model has, it writes a note beside it. Tab goes to the eyes of the player
   and back, and Home frames the view again.
+- The lines of a map (`wad.contents.E1M1.lineDefs`, type `DoomLine[]`), or
+  one of them (`wad.contents.E1M1.lineDefs.lineDef[308]`, or one of its
+  fields), when it is the map shown (`DoomMapViewer::selectLines`): the same
+  view from above, where the edges of the 3D model are white lines, its
+  vertices red points, and each selected line is a yellow frame with a line at
+  each height of the floors and the ceilings at its sides
+  (`OpenGL1DoomMapLineRenderer`), with the numbers of all the vertices, or of
+  the two of the selected line. A click near a line appends a
+  `selectElementRequested` line to the file of `--requests` (without it, the
+  window selects the line); near an edge that only the 3D model has, it writes
+  a note beside it. Tab and Home act as with the vertices.
 - A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
   inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps

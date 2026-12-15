@@ -86,6 +86,15 @@ under the pointer there. Tab goes to the eyes of the player, where the
 vertices and the boxes are seen in 3D, and back to the plan view.
 `unselectAllVertices` gives back the configuration and the mode before it, and
 showing another map or playing a demo too.
+
+`selectLines` does the same with the lines of the map (`DoomMapLineViewer`):
+all of them or one, as yellow frames with a line at each height of the floors
+and the ceilings at its sides. The configuration keeps the points and the
+wires, so that the edges of the 3D model are white lines and its vertices red
+points; the numbers of the vertices are written over them, or only those of
+the two vertices of the selected line, and the plan view frames that line with
+what is around it. `pickLineAt` gives the line under the pointer, and
+`unselectAllLines` gives back what was before.
 */
 public class DoomMapViewer
 {
@@ -115,9 +124,10 @@ public class DoomMapViewer
     }
 
     /**
-    What the viewer goes back to when its vertices are not selected any more
+    What the viewer goes back to when neither its vertices nor its lines are
+    selected any more
     */
-    private record DoomMapViewerBeforeVertices(RendererConfiguration quality, int mode)
+    private record DoomMapViewerBeforePlan(RendererConfiguration quality, int mode)
     {
     }
 
@@ -150,7 +160,9 @@ public class DoomMapViewer
     /// The selected things of the map, and where the player is in the free mode
     private final DoomMapThingViewer things;
     private final DoomMapVertexViewer vertices;
-    private DoomMapViewerBeforeVertices beforeVertices;
+    private final DoomMapLineViewer lines;
+    /// What was before the plan view of the vertices or of the lines, or null when none is selected
+    private DoomMapViewerBeforePlan beforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
     private boolean planFramed;
     /// True once the scene went to the GPU
@@ -189,7 +201,8 @@ public class DoomMapViewer
         scene = null;
         things = new DoomMapThingViewer();
         vertices = new DoomMapVertexViewer();
-        beforeVertices = null;
+        lines = new DoomMapLineViewer();
+        beforePlan = null;
         planFramed = false;
         drawn = false;
         demo = null;
@@ -265,7 +278,7 @@ public class DoomMapViewer
         if ( index < 0 ) {
             throw new IOException(wadName + " has no map " + mapName);
         }
-        unselectAllVertices();
+        leaveThePlan();
         final int previousMode = demo == null ? mode : demo.previousMode;
         final int nextMode = demo == null ? GAME_MODE : mode;
         demo = null;
@@ -431,12 +444,8 @@ public class DoomMapViewer
         if ( vertices.isSelected(vertex) ) {
             return true;
         }
-        if ( beforeVertices == null ) {
-            final RendererConfiguration before = new RendererConfiguration();
-            before.clone(quality);
-            beforeVertices = new DoomMapViewerBeforeVertices(before, mode);
-            showOnlyThePoints();
-        }
+        lines.unselectAllLines();
+        enterThePlan(false);
         if ( vertex < 0 ) {
             vertices.selectAllVertices();
         }
@@ -445,6 +454,51 @@ public class DoomMapViewer
         }
         setMode(FREE_MODE);
         return true;
+    }
+
+    /**
+    Shows lines of the map with a name, from above: all of them, or the one
+    with an index among the lines of the map; nothing when it is not the map
+    shown or it has not that line. Selecting again what is selected leaves
+    the view as it is
+    @param line the index of the line, or -1 for all of them
+    @return whether the lines are shown
+    */
+    public boolean selectLines(String mapName, int line)
+    {
+        if ( indexOfMap(mapName) != current || demo != null || line >= scene.getMap().getLines().size() ) {
+            unselectAllLines();
+            return false;
+        }
+        if ( lines.isSelected(line) ) {
+            return true;
+        }
+        vertices.unselectAllVertices();
+        enterThePlan(true);
+        if ( line < 0 ) {
+            lines.selectAllLines();
+        }
+        else {
+            lines.selectLine(line);
+        }
+        setMode(FREE_MODE);
+        return true;
+    }
+
+    /**
+    The line of the map near a pixel of the plan view of the lines; a line
+    that only the 3D model has gets a note beside it instead, until the next
+    call
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the line among the lines of the map, or -1 for none
+    */
+    public int pickLineAt(double x, double y)
+    {
+        if ( !lines.hasSelection() || mode != FREE_MODE ) {
+            return -1;
+        }
+        return lines.pick(camera, scene::createSurfaces, x, y);
     }
 
     /**
@@ -477,40 +531,78 @@ public class DoomMapViewer
     */
     public void unselectAllVertices()
     {
-        if ( forgetTheVertices() ) {
-            setMode(mode);
+        if ( vertices.hasSelection() ) {
+            leaveThePlan();
         }
     }
 
     /**
-    Removes the vertices shown, with the configuration and the mode before
-    them, without placing the camera
-    @return whether there were vertices shown
+    Removes the lines shown, and goes back to the configuration and the mode
+    before them
     */
-    private boolean forgetTheVertices()
+    public void unselectAllLines()
     {
-        if ( beforeVertices == null ) {
-            return false;
+        if ( lines.hasSelection() ) {
+            leaveThePlan();
         }
-        vertices.unselectAllVertices();
-        quality.clone(beforeVertices.quality());
-        mode = beforeVertices.mode();
-        beforeVertices = null;
-        return true;
     }
 
     /**
-    Turns off everything of the configuration of the renderer but the points
+    Whether vertices or lines of the map are shown, alone and from above
     */
-    private void showOnlyThePoints()
+    private boolean isInThePlan()
     {
+        return vertices.hasSelection() || lines.hasSelection();
+    }
+
+    /**
+    Keeps the configuration and the mode to go back to, and turns off
+    everything of the configuration of the renderer but the points, and the
+    wires when they are asked for
+    */
+    private void enterThePlan(boolean withWires)
+    {
+        if ( beforePlan == null ) {
+            final RendererConfiguration before = new RendererConfiguration();
+            before.clone(quality);
+            beforePlan = new DoomMapViewerBeforePlan(before, mode);
+        }
         quality.setPoints(true);
-        quality.setWires(false);
+        quality.setWires(withWires);
         quality.setSurfaces(false);
         quality.setBoundingVolume(false);
         quality.setNormals(false);
         quality.setTrianglesNormals(false);
         quality.setSelectionCorners(false);
+    }
+
+    /**
+    Removes the vertices or the lines shown, and places the camera of the mode
+    before them
+    */
+    private void leaveThePlan()
+    {
+        if ( forgetThePlan() ) {
+            setMode(mode);
+        }
+    }
+
+    /**
+    Removes the vertices or the lines shown, with the configuration and the
+    mode before them, without placing the camera
+    @return whether there were any shown
+    */
+    private boolean forgetThePlan()
+    {
+        if ( beforePlan == null ) {
+            return false;
+        }
+        vertices.unselectAllVertices();
+        lines.unselectAllLines();
+        quality.clone(beforePlan.quality());
+        mode = beforePlan.mode();
+        beforePlan = null;
+        return true;
     }
 
     /**
@@ -608,9 +700,10 @@ public class DoomMapViewer
         }
         scene = next;
         current = index;
-        forgetTheVertices();
+        forgetThePlan();
         things.setMap(next.getMap(), next.getThings());
         vertices.setMap(next.getMap());
+        lines.setMap(next.getMap());
         startThePlayer();
         if ( mode == GAME_MODE ) {
             lookAsThePlayer();
@@ -631,15 +724,20 @@ public class DoomMapViewer
 
     /**
     Puts the camera south of the map and over it, looking at its center, or
-    in the plan view of the selected vertices
+    in the plan view of the selected vertices or lines
     */
     private void lookAtTheWholeMap()
     {
         gameController = null;
         final Vector3Dd minimum = scene.getRenderer().getMinimum();
         final Vector3Dd maximum = scene.getRenderer().getMaximum();
-        if ( vertices.hasSelection() ) {
-            vertices.lookFromAbove(camera, minimum, maximum);
+        if ( isInThePlan() ) {
+            if ( lines.hasSelection() ) {
+                lines.lookFromAbove(camera, minimum, maximum);
+            }
+            else {
+                vertices.lookFromAbove(camera, minimum, maximum);
+            }
             planFramed = true;
             return;
         }
@@ -722,11 +820,12 @@ public class DoomMapViewer
     {
         gl.glEnable(GL4.GL_DEPTH_TEST);
         final boolean free = mode == FREE_MODE;
-        if ( vertices.hasSelection() ) {
+        if ( isInThePlan() ) {
             gl.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             gl.glClear(GL4.GL_COLOR_BUFFER_BIT | GL4.GL_DEPTH_BUFFER_BIT);
             scene.drawWithoutSky(gl, camera, quality);
             vertices.draw(gl, camera, free);
+            lines.draw(gl, camera, free);
         }
         else {
             gl.glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
@@ -742,7 +841,7 @@ public class DoomMapViewer
         gl.glViewport(0, 0, width, height);
         final boolean resized = camera.getViewportXSize() != width || camera.getViewportYSize() != height;
         camera.updateViewportResize(width, height);
-        if ( resized && planFramed && vertices.hasSelection() && mode == FREE_MODE ) {
+        if ( resized && planFramed && isInThePlan() && mode == FREE_MODE ) {
             lookAtTheWholeMap();
         }
     }
@@ -753,6 +852,7 @@ public class DoomMapViewer
             scene.dispose(gl);
             things.dispose(gl);
             vertices.dispose(gl);
+            lines.dispose(gl);
             drawn = false;
         }
     }

@@ -3,7 +3,8 @@ import { Bounds2Di } from "../../common/linealAlgebra/Bounds2Di.js";
 import { Vector2Di } from "../../common/linealAlgebra/Vector2Di.js";
 import { DoomBspNode } from "../../environment/geometry/doom/DoomBspNode.js";
 import { DoomDirectedLine } from "../../environment/geometry/doom/DoomDirectedLine.js";
-import { DoomLine } from "../../environment/geometry/doom/DoomLine.js";
+import { DoomLineFlag } from "../../environment/geometry/doom/DoomLineFlag.js";
+import { DoomLineSideIndex } from "../../environment/geometry/doom/DoomLineSideIndex.js";
 import { DoomLineBlockGrid } from "../../environment/geometry/doom/DoomLineBlockGrid.js";
 import type { DoomMap } from "../../environment/geometry/doom/DoomMap.js";
 import type { DoomMapDynamicState } from "../../environment/geometry/doom/DoomMapDynamicState.js";
@@ -100,7 +101,7 @@ export class DoomMapCollision {
     The sector of a side of a line, or NO_SECTOR when it has no such side
     */
     private static sectorOfSide(map: DoomMap, side: number): number {
-        if (side === DoomLine.NO_SIDE || side < 0 || side >= map.getLineSides().size()) {
+        if (side === DoomLineSideIndex.NO_SIDE.getIndex() || side < 0 || side >= map.getLineSides().size()) {
             return DoomWall.NO_SECTOR;
         }
         return map.getLineSides().get(side).getSector();
@@ -258,7 +259,7 @@ export class DoomMapCollision {
         if (this.throughTwoSidedWalls) {
             return true; // a wall with a sector behind it neither stops nor clips, even when it blocks
         }
-        if ((wall.getFlags() & DoomLine.BLOCKS) !== 0) {
+        if (DoomLineFlag.BLOCKS.isIn(wall.getFlags())) {
             return false;
         }
         const top = [0];
@@ -430,7 +431,7 @@ export class DoomMapCollision {
     Whether the body stops at a wall crossed by its slide
     */
     private stopsSlide(body: DoomBody, wall: DoomWall): boolean {
-        if ((wall.getFlags() & DoomLine.TWO_SIDED) === 0) {
+        if (!DoomLineFlag.TWO_SIDED.isIn(wall.getFlags())) {
             const line = wall.getLine();
             // The body slides along the back of a one sided line
             return (

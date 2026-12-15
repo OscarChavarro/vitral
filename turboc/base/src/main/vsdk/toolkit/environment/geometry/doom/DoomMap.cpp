@@ -18,18 +18,22 @@ DoomMap::DoomMap(const String &inName, const DoomSkyBackground &inSkyBackground,
 {
 }
 
+long DoomMap::getLineSector(long line, long side) const
+{
+    const DoomLine &l = lines.get(line);
+    return l.hasSide(side) ? lineSides.get(l.getSide(side)).getSector() : (long)NO_SECTOR;
+}
+
 long DoomMap::getLineSegmentFrontSector(long lineSegment) const
 {
     const DoomBspLineSegment &s = lineSegments.get(lineSegment);
-    const long side = lines.get(s.getLine()).getSide(s.getSide());
-    return side == DoomLine::NO_SIDE ? NO_SECTOR : lineSides.get(side).getSector();
+    return getLineSector(s.getLine(), s.getSide());
 }
 
 long DoomMap::getLineSegmentBackSector(long lineSegment) const
 {
     const DoomBspLineSegment &s = lineSegments.get(lineSegment);
-    const long side = lines.get(s.getLine()).getSide(s.getSide() ^ 1);
-    return side == DoomLine::NO_SIDE ? NO_SECTOR : lineSides.get(side).getSector();
+    return getLineSector(s.getLine(), s.getSide() ^ 1);
 }
 
 long DoomMap::getLeafSector(long leaf) const

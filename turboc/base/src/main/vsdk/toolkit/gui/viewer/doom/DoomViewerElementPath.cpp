@@ -5,6 +5,7 @@
 
 const char* const DoomViewerElementPath::ROOT = "wad";
 const char* const DoomViewerElementPath::VERTEX_TYPE = "Vector2Di";
+const char* const DoomViewerElementPath::LINE_TYPE = "DoomLine";
 const char* const DoomViewerElementPath::CONTENTS = "contents";
 const char* const DoomViewerElementPath::PALETTES_TYPE = "RGBColorPalette[]";
 const char* const DoomViewerElementPath::COLOR_MAPS_TYPE = "DoomColorMaps";
@@ -16,6 +17,8 @@ const char* const DoomViewerElementPath::THINGS = "things";
 const char* const DoomViewerElementPath::THINGS_TYPE = "DoomMapThing[]";
 const char* const DoomViewerElementPath::VERTICES = "vertices";
 const char* const DoomViewerElementPath::VERTICES_TYPE = "Vector2Di[]";
+const char* const DoomViewerElementPath::LINES = "lineDefs";
+const char* const DoomViewerElementPath::LINES_TYPE = "DoomLine[]";
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const String& elementName, const String& type)
@@ -181,6 +184,47 @@ String DoomViewerElementPath::pathOfVertex(const String& lump, long vertex)
     path += VERTICES;
     path += ".vertex[";
     path += String::valueOf(vertex);
+    path += "]";
+    return path;
+}
+
+DoomViewerLineSelection* DoomViewerElementPath::lineOf(
+    const String& elementName, const String& type)
+{
+    ArrayList<String> segments;
+    long line;
+
+    split(elementName, &segments);
+    if ( segments.size() < 4 || !isInsideALump(segments) ||
+         !segments.get(3).equals(LINES) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        if ( !type.equals(LINES_TYPE) ) {
+            return NULL;
+        }
+        return new DoomViewerLineSelection(lump, -1);
+    }
+    line = indexOf(segments.get(4), "lineDef");
+    if ( line < 0 ) {
+        return NULL;
+    }
+    return new DoomViewerLineSelection(lump, line);
+}
+
+String DoomViewerElementPath::pathOfLine(const String& lump, long line)
+{
+    String path(ROOT);
+
+    path += ".";
+    path += CONTENTS;
+    path += ".";
+    path += lump;
+    path += ".";
+    path += LINES;
+    path += ".lineDef[";
+    path += String::valueOf(line);
     path += "]";
     return path;
 }

@@ -212,6 +212,43 @@ TEST(DoomViewerElementPathTest, given_verticesOfAMap_when_parsed_then_allTheVert
     EXPECT_TRUE(DoomViewerElementPath::vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing") == NULL);
 }
 
+TEST(DoomViewerElementPathTest, given_linePaths_when_parsed_then_mapAndLine)
+{
+    // Arrange
+    const char* lines = "wad.contents.E1M1.lineDefs";
+    const char* field = "wad.contents.E1M1.lineDefs.lineDef[7].flags";
+
+    // Action
+    DoomViewerLineSelection* all = DoomViewerElementPath::lineOf(lines, "DoomLine[]");
+    DoomViewerLineSelection* one = DoomViewerElementPath::lineOf(field, "int16");
+
+    // Assert
+    ASSERT_TRUE(all != NULL);
+    ASSERT_TRUE(one != NULL);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getLine(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getLine(), 7);
+    delete all;
+    delete one;
+    EXPECT_TRUE(DoomViewerElementPath::lineOf(lines, "DoomMap") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::lineOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::vertexOf(field, "int16") == NULL);
+}
+
+TEST(DoomViewerElementPathTest, given_line_when_pathMade_then_lineOfGivesItBack)
+{
+    // Action
+    const String path = DoomViewerElementPath::pathOfLine("E1M1", 7);
+    DoomViewerLineSelection* selection = DoomViewerElementPath::lineOf(path, DoomViewerElementPath::LINE_TYPE);
+
+    // Assert
+    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.lineDefs.lineDef[7]");
+    ASSERT_TRUE(selection != NULL);
+    EXPECT_EQ(selection->getLine(), 7);
+    delete selection;
+}
+
 TEST(DoomViewerElementPathTest, given_vertex_when_pathMade_then_vertexOfGivesItBack)
 {
     // Action

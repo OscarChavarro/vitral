@@ -116,7 +116,7 @@ DoomMap DoomMapSurfacesTest::rooms(int flags, const char *middle, int rowOffset,
     sides.add(DoomLineSide(Vector2Di(8, rowOffset), java::String("UP"), java::String("LOW"), java::String(middle), 0));
     sides.add(DoomLineSide(Vector2Di(0, 0), java::String("-"), java::String("-"), java::String("-"), 1));
     java::ArrayList<DoomLine> lines;
-    lines.add(DoomLine(1, 4, DoomLine::TWO_SIDED | flags, 0, 0, 0, 1));
+    lines.add(DoomLine(1, 4, DoomLineFlagUtil::getMask(DoomLineFlag::TWO_SIDED) | flags, 0, 0, 0, 1));
     java::ArrayList<DoomBspLineSegment> segs;
     segs.add(DoomBspLineSegment(1, 4, 0x4000, 0, 0, 0));
     segs.add(DoomBspLineSegment(4, 1, -0x4000, 0, 1, 0));
@@ -186,7 +186,8 @@ TEST_F(DoomMapSurfacesTest, UnpeggedPartsStartAtTheCeilingInFront)
 
     // Action
     const DoomMapSurfaces surfaces(
-        rooms(DoomLine::UPPER_TEXTURE_UNPEGGED | DoomLine::LOWER_TEXTURE_UNPEGGED, "-", 0, false), *images);
+        rooms(DoomLineFlagUtil::getMask(DoomLineFlag::UPPER_TEXTURE_UNPEGGED) |
+              DoomLineFlagUtil::getMask(DoomLineFlag::LOWER_TEXTURE_UNPEGGED), "-", 0, false), *images);
 
     // Assert
     const java::ArrayList<DoomSurface> upper = surfacesOf(surfaces, "UP");
@@ -232,7 +233,8 @@ TEST_F(DoomMapSurfacesTest, AnUnpeggedMaskedTextureStandsOnTheHigherFloorCutToTh
     DoomMapMedia *images = media();
 
     // Action: from 16 + 8 + 4 down to 16 + 4, the rows 0 to 3 under 24
-    const DoomMapSurfaces surfaces(rooms(DoomLine::LOWER_TEXTURE_UNPEGGED, "MASK", 4, false), *images);
+    const DoomMapSurfaces surfaces(
+        rooms(DoomLineFlagUtil::getMask(DoomLineFlag::LOWER_TEXTURE_UNPEGGED), "MASK", 4, false), *images);
 
     // Assert
     const java::ArrayList<DoomSurface> masked = surfacesOf(surfaces, "MASK");
