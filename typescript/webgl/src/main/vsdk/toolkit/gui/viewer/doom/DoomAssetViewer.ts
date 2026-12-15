@@ -88,7 +88,14 @@ nearest pixel. Selecting the things of a map (its array `things`, of type
 (`thing[k]` or one of its fields) shows only that one
 (`DoomMapViewer.selectThings`): blocks of the shape and the color of their
 category, standing on the floor and facing their angle, in both modes of the
-camera. Selecting a demo (a lump of type `DoomDemo`, or its array of
+camera. Selecting the vertices of a map (its array `vertices`, of type
+`Vector2Di[]`) or one of them (`vertex[k]` or one of its fields) shows only
+the vertices of the map, as red points, from above with an orthogonal camera,
+with a white box from the lowest to the highest 3D vertex of each selected one
+and its index (`DoomMapViewer.selectVertices`); Tab goes to the eyes of the
+player, where they are seen in 3D, and back. A click near a vertex in the view
+from above asks the host to select it (`selectElementRequested`), and near a
+vertex that only the 3D model has writes a note beside it. Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
 the free camera over the map, where the yellow arrow walks with the player
@@ -109,6 +116,8 @@ which the viewer does not close.
 export class DoomAssetViewer extends GuiViewerController implements AssetViewer {
     /** Where the font of the screens of text is fetched from. */
     public static readonly VGA_FONT_URL = "/etc/fonts/ibmVga8x16.f16";
+    /** How far the pointer goes between its press and its release in a click, in pixels of the page. */
+    private static readonly CLICK_DISTANCE = 4;
 
     private canvas: HTMLCanvasElement | null = null;
     private title: HTMLDivElement | null = null;
@@ -136,6 +145,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     private vgaFontRequest: Promise<void> | null = null;
     private readonly demos = new Map<string, DoomDemo | null>();
     private listener: GuiViewerListener | null = null;
+    /** Where the main button was pressed, until the pointer goes away from there. */
+    private pressed: { readonly x: number; readonly y: number } | null = null;
     private readonly labelImageProvider: LabelImageProvider = {
         createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
             WebSystem.calculateLabelImage(text, color, fontSize),
@@ -326,9 +337,16 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (this.textScreen !== null) {
             this.loadVgaFont();
         }
+        const vertices = request === null ? null : DoomViewerElementPath.vertexOf(request.elementName, request.type);
+        if (vertices === null) {
+            this.viewer!.unselectAllVertices();
+        }
         this.applyDemo(request);
         this.applyMap(request);
         this.applyThings(request);
+        if (vertices !== null) {
+            this.viewer!.selectVertices(vertices.getLump(), vertices.getVertex());
+        }
         this.updateTitle();
         this.draw();
     }
@@ -585,6 +603,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const canvas = this.canvas!;
         canvas.focus({ preventScroll: true });
         canvas.setPointerCapture(event.pointerId);
+        this.pressed = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
         this.viewer?.mousePressed(WebSystem.toVitralMouseEvent(event, canvas));
         this.draw();
     }
@@ -595,6 +614,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         const mouseEvent = WebSystem.toVitralMouseEvent(event, this.canvas!);
         if (event.buttons !== 0) {
+            this.forgetThePressAwayFrom(event);
             this.viewer.mouseDragged(mouseEvent);
         } else {
             this.viewer.mouseMoved(mouseEvent);
@@ -608,11 +628,45 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             const mouseEvent = WebSystem.toVitralMouseEvent(event, canvas);
             this.viewer.mouseReleased(mouseEvent);
             this.viewer.mouseClicked(mouseEvent);
+            this.forgetThePressAwayFrom(event);
+            if (this.pressed !== null && event.button === 0) {
+                this.pickVertex(event, canvas);
+            }
         }
+        this.pressed = null;
         if (canvas.hasPointerCapture(event.pointerId)) {
             canvas.releasePointerCapture(event.pointerId);
         }
         this.draw();
+    }
+
+    private forgetThePressAwayFrom(event: PointerEvent): void {
+        const pressed = this.pressed;
+        if (
+            pressed !== null &&
+            Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > DoomAssetViewer.CLICK_DISTANCE
+        ) {
+            this.pressed = null;
+        }
+    }
+
+    /** Asks the host to select the vertex of the map near the pointer; without a host, selects it. */
+    private pickVertex(event: PointerEvent, canvas: HTMLCanvasElement): void {
+        const viewer = this.viewer!;
+        const bounds = canvas.getBoundingClientRect();
+        const vertex = viewer.pickVertexAt(
+            ((event.clientX - bounds.left) * canvas.width) / Math.max(1, bounds.width),
+            ((event.clientY - bounds.top) * canvas.height) / Math.max(1, bounds.height),
+        );
+        if (vertex < 0) {
+            return;
+        }
+        const path = DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex);
+        if (this.listener === null) {
+            this.selectElement(path, DoomViewerElementPath.VERTEX_TYPE);
+        } else {
+            this.listener.selectElementRequested(path, DoomViewerElementPath.VERTEX_TYPE);
+        }
     }
 
     private onWheel(event: WheelEvent): void {

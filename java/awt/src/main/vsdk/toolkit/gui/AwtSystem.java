@@ -280,6 +280,12 @@ public class AwtSystem extends PresentationElement
               case java.awt.event.KeyEvent.VK_PAGE_DOWN:
                 evsdk.keycode = KeyEvent.KEY_PAGEDOWN;
                 break;
+              case java.awt.event.KeyEvent.VK_HOME:
+                evsdk.keycode = KeyEvent.KEY_HOME;
+                break;
+              case java.awt.event.KeyEvent.VK_END:
+                evsdk.keycode = KeyEvent.KEY_END;
+                break;
               case java.awt.event.KeyEvent.VK_ALT:
                 evsdk.keycode = KeyEvent.KEY_LALT;
                 break;

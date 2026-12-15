@@ -457,6 +457,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.cpp
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPick.cpp
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPicker.cpp
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.cpp
@@ -729,6 +732,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
     src/main/vsdk/toolkit/media/VgaFont.cpp
     src/main/vsdk/toolkit/io/image/VgaFontPersistence.cpp
     src/main/vsdk/toolkit/render/raster/VgaTextScreenDump.cpp
@@ -787,6 +791,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp
@@ -1216,6 +1221,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriterTest.cpp
     src/test/vsdk/toolkit/gui/controllers/GuiViewerRequestTest.cpp
     src/test/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPathTest.cpp
+    src/test/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPickerTest.cpp
+    src/test/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanViewTest.cpp
     src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest.cpp
     src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest.cpp
     src/test/vsdk/toolkit/gui/KeyEventTest.cpp
@@ -1347,6 +1354,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/RGBColorPalettePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomColorMapPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.cpp
     src/test/vsdk/toolkit/io/image/VgaFontPersistenceTest.cpp
     src/test/vsdk/toolkit/render/raster/VgaTextScreenDumpTest.cpp
     src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp
@@ -1373,6 +1381,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp

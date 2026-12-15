@@ -15,11 +15,20 @@ class GuiViewerRequestTest
         implements GuiViewerListener
     {
         private int unselectAllElementsRequestedCalls = 0;
+        private String elementName = null;
+        private String type = null;
 
         @Override
         public void unselectAllElementsRequested()
         {
             unselectAllElementsRequestedCalls++;
+        }
+
+        @Override
+        public void selectElementRequested(String elementName, String type)
+        {
+            this.elementName = elementName;
+            this.type = type;
         }
     }
 
@@ -72,6 +81,7 @@ class GuiViewerRequestTest
             "{}",
             "{\"request\":5}",
             "{\"request\":\"other\"}",
+            "{\"request\":\"selectElementRequested\",\"type\":\"Vector2Di\"}",
             null
         };
 
@@ -95,5 +105,27 @@ class GuiViewerRequestTest
 
         // Assert
         assertThat(listener.unselectAllElementsRequestedCalls).isEqualTo(1);
+    }
+
+    @Test
+    void given_selectElementRequested_when_writtenReadAndApplied_then_theSameElement()
+    {
+        // 1. Arrange
+        RecordingGuiViewerListener listener = new RecordingGuiViewerListener();
+        GuiViewerRequest request = GuiViewerRequest.selectElementRequested(
+            "wad.contents.E1M1.vertices.vertex[7]", "Vector2Di");
+
+        // Action
+        String line = request.toJson();
+        GuiViewerRequest read = GuiViewerRequest.fromJson(line);
+        read.applyTo(listener);
+
+        // Assert
+        assertThat(line).isEqualTo("{\"request\":\"selectElementRequested\"," +
+            "\"elementName\":\"wad.contents.E1M1.vertices.vertex[7]\",\"type\":\"Vector2Di\"}");
+        assertThat(read).isEqualTo(request);
+        assertThat(listener.elementName).isEqualTo("wad.contents.E1M1.vertices.vertex[7]");
+        assertThat(listener.type).isEqualTo("Vector2Di");
+        assertThat(listener.unselectAllElementsRequestedCalls).isZero();
     }
 }

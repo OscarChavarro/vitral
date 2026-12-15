@@ -1,6 +1,8 @@
 #ifndef __GUI_VIEWER_LISTENER__
 #define __GUI_VIEWER_LISTENER__
 
+#include "java/lang/String.h"
+
 /**
 The requests a viewer sends to its host when the user acts inside the viewer:
 the converse of GuiViewerController, whose commands go from the host to the
@@ -19,6 +21,15 @@ public:
 
     /// The user asked the viewer to select nothing (with the escape key)
     virtual void unselectAllElementsRequested() = 0;
+
+    /**
+    The user picked an element in the viewer: the host selects it in its
+    views, and then sends selectElement as usual
+    @param elementName the path of the element, as selectElement receives it
+    @param type the type of the element
+    */
+    virtual void selectElementRequested(const java::String& elementName,
+                                        const java::String& type) = 0;
 };
 
 #endif

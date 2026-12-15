@@ -90,6 +90,12 @@ function buildRectangle(x0: number, y0: number, x1: number, y1: number): Polygon
     return polygon;
 }
 
+function buildPolygon(...coordinates: number[]): Polygon2D {
+    const polygon = new Polygon2D();
+    for (let i = 0; i < coordinates.length; i += 2) polygon.addVertex(coordinates[i]!, coordinates[i + 1]!);
+    return polygon;
+}
+
 function edgesOf(polygon: Polygon2D): [Vertex2D, Vertex2D][] {
     return polygon.loops.flatMap((loop) =>
         loop.vertices.map((v, i): [Vertex2D, Vertex2D] => [v, loop.vertices[(i + 1) % loop.vertices.length]!]),
@@ -213,5 +219,37 @@ describe("WeilerAthertonPolygonClipperTest", () => {
         // Assert
         expect(areaOf(inner)).toBeCloseTo(areaOf(circle) / 2, 6);
         expect(areaOf(outer)).toBeCloseTo(areaOf(circle) / 2, 6);
+    });
+
+    // The vertex (5, 0.4995) is under the edge, at less than the tolerance.
+    it("given a contour touching an edge with a vertex when clipped then it is outside", () => {
+        // 1. Arrange
+        const subject = buildPolygon(0, 0, 10, 0, 10, 1);
+        const clip = buildPolygon(5, 0.4995, 6, 3, 4, 3);
+        const inner = new Polygon2D();
+        const outer = new Polygon2D();
+
+        // Action
+        new WeilerAthertonPolygonClipper().clipPolygons(clip, subject, inner, outer);
+
+        // Assert
+        expect(areaOf(inner)).toBe(0);
+        expect(areaOf(outer)).toBeCloseTo(5, 9);
+    });
+
+    // The edge to (5, 0.0003) crosses the one of the square with an angle of 0.4 degrees.
+    it("given a contour crossing at a vertex with a small angle when clipped then the cut is found", () => {
+        // 1. Arrange
+        const subject = buildRectangle(0, 0, 10, 10);
+        const clip = buildPolygon(0.5, -0.03, 5, 0.0003, 9, 5, 2, 8);
+        const inner = new Polygon2D();
+        const outer = new Polygon2D();
+
+        // Action
+        new WeilerAthertonPolygonClipper().clipPolygons(clip, subject, inner, outer);
+
+        // Assert
+        expect(Math.abs(areaOf(inner) - areaOf(clip))).toBeLessThan(0.1);
+        expect(Math.abs(areaOf(inner) + areaOf(outer) - 100)).toBeLessThan(0.01);
     });
 });

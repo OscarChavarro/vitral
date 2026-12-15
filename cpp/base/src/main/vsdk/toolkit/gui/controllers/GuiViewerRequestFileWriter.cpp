@@ -30,6 +30,12 @@ void GuiViewerRequestFileWriter::unselectAllElementsRequested()
     write(GuiViewerRequest::unselectAllElementsRequested());
 }
 
+void GuiViewerRequestFileWriter::selectElementRequested(
+    const java::String& elementName, const java::String& type)
+{
+    write(GuiViewerRequest::selectElementRequested(elementName, type));
+}
+
 void GuiViewerRequestFileWriter::warn(const GuiViewerRequest& request,
                                       const char* reason) const
 {

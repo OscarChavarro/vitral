@@ -10,6 +10,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
 import vsdk.toolkit.environment.material.RendererConfiguration;
+import vsdk.toolkit.environment.scene.doom.DoomMapSurfaces;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.media.doom.DoomSkyFaces;
 import vsdk.toolkit.render.jogl.Jogl4CubemapBackgroundRenderer;
@@ -85,12 +86,28 @@ public class DoomMapScene
     }
 
     /**
+    The surfaces that the renderer draws, made again each time
+    */
+    public DoomMapSurfaces createSurfaces()
+    {
+        return new DoomMapSurfaces(map, media);
+    }
+
+    /**
     Draws the sky and then the map. PRE: an OpenGL 4 context is current.
     The sky is the first link of the chain of renderers, and the map the next one
     */
     public void draw(GL4 gl, Camera camera, RendererConfiguration quality)
     {
         backgroundRenderer.draw(gl, camera, quality);
+    }
+
+    /**
+    Draws the map alone, over what is behind it. PRE: an OpenGL 4 context is current.
+    */
+    public void drawWithoutSky(GL4 gl, Camera camera, RendererConfiguration quality)
+    {
+        renderer.draw(gl, camera, quality);
     }
 
     /**

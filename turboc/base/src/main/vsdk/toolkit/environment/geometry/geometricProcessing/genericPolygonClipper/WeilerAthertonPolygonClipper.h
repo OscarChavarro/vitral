@@ -13,6 +13,9 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.h"
 class WeilerAthertonPolygonClipper {
 private:
+    // Flag of the nodes which are cuts of an edge, and not vertices of the
+    // operand (the flags 0x01 and 0x02 are the ones of the traversals).
+    enum { INSERTED_CUT = 0x04 };
     _Polygon2DWA* clipPolyWA;
     _Polygon2DWA* subjectPolyWA;
     BOOLEAN coincidentPoints[4];
@@ -43,22 +46,20 @@ private:
         _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS,
         _VertexNode2D& nodeIntersecS, BOOLEAN cutOutOfSubject,
         ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
-        ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn,
-        BOOLEAN operateOnFirstPointsOfLines);
+        ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn);
 
     void classifyHolesAndContours(_Polygon2DWA* polygon);
-    signed char are3VectorsOrderedCounterclockwise2D(_VertexNode2D v1, _VertexNode2D v2, _VertexNode2D v3);
     signed char isPointInPolygon2D(const _VertexNode2D& point, _CircularDoubleLinkedList<_VertexNode2D>& polygon);
     BOOLEAN isPointNearSegment(const _VertexNode2D& point, const _VertexNode2D& a, const _VertexNode2D& b);
     BOOLEAN isPointNearContour(const _VertexNode2D& point, _CircularDoubleLinkedList<_VertexNode2D>& polygon);
     BOOLEAN areCoincident(const _VertexNode2D& a, const _VertexNode2D& b);
-    BOOLEAN haveSameDirection(const _VertexNode2D& a, const _VertexNode2D& b);
-    _VertexNode2D findInteriorPoint(_CircularDoubleLinkedList<_VertexNode2D>& polygon);
+    BOOLEAN isEdgeInside(const _VertexNode2D& contact, const _VertexNode2D& end, const _VertexNode2D& before, const _VertexNode2D& after);
+    BOOLEAN areOverlapped(const _VertexNode2D& contact, const _VertexNode2D& a, const _VertexNode2D& b);
+    BOOLEAN isContourInside(_CircularDoubleLinkedList<_VertexNode2D>& contour, _CircularDoubleLinkedList<_VertexNode2D>& other, BOOLEAN insideWhenOver);
     double crossProduct2D(const _VertexNode2D& a1, const _VertexNode2D& a2, const _VertexNode2D& b1, const _VertexNode2D& b2);
-    double crossProduct2D(const _VertexNode2D& v1, const _VertexNode2D& v2);
-    double dotProduct2D(const _VertexNode2D& v1, const _VertexNode2D& v2);
-    double dotProductNorm2D(const _VertexNode2D& a1, const _VertexNode2D& a2, const _VertexNode2D& b1, const _VertexNode2D& b2);
-    _DoubleLinkedListNode<_VertexNode2D>* insertOrderedNodeBetweenTwoNodes(
+    static _DoubleLinkedListNode<_VertexNode2D>* previousVertex(_DoubleLinkedListNode<_VertexNode2D>* dllnNode);
+    static _DoubleLinkedListNode<_VertexNode2D>* nextVertex(_DoubleLinkedListNode<_VertexNode2D>* dllnNode);
+    _DoubleLinkedListNode<_VertexNode2D>* insertCut(
         _CircularDoubleLinkedList<_VertexNode2D>& linkedList,
         _DoubleLinkedListNode<_VertexNode2D>* dllnVertNode, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeNext,
         const _VertexNode2D& nodeIntersec);

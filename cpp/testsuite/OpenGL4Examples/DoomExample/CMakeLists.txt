@@ -39,6 +39,7 @@ add_executable(DoomExample
     src/options/DoomExampleOptions.cpp
     src/viewer/DoomMapScene.cpp
     src/viewer/DoomMapThingViewer.cpp
+    src/viewer/DoomMapVertexViewer.cpp
     src/viewer/DoomMapViewer.cpp
 )
 

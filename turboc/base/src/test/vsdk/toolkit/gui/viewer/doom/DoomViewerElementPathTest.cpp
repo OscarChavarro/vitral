@@ -188,4 +188,43 @@ TEST(DoomViewerElementPathTest, given_thingsOfAMap_when_parsed_then_allTheThings
     EXPECT_STREQ(DoomViewerElementPath::lumpOf(field).c_str(), "E1M1");
 }
 
+TEST(DoomViewerElementPathTest, given_verticesOfAMap_when_parsed_then_allTheVerticesOrOne)
+{
+    // Arrange
+    const char* vertices = "wad.contents.E1M1.vertices";
+    const char* field = "wad.contents.E1M1.vertices.vertex[7].x";
+
+    // Action
+    DoomViewerVertexSelection* all = DoomViewerElementPath::vertexOf(vertices, "Vector2Di[]");
+    DoomViewerVertexSelection* one = DoomViewerElementPath::vertexOf(field, "int16");
+
+    // Assert
+    ASSERT_TRUE(all != NULL);
+    ASSERT_TRUE(one != NULL);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getVertex(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getVertex(), 7);
+    delete all;
+    delete one;
+    EXPECT_TRUE(DoomViewerElementPath::vertexOf(vertices, "DoomMap") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::vertexOf("wad.contents.E1M1", "Vector2Di[]") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing") == NULL);
+}
+
+TEST(DoomViewerElementPathTest, given_vertex_when_pathMade_then_vertexOfGivesItBack)
+{
+    // Action
+    const String path = DoomViewerElementPath::pathOfVertex("E1M1", 7);
+    DoomViewerVertexSelection* selection =
+        DoomViewerElementPath::vertexOf(path, DoomViewerElementPath::VERTEX_TYPE);
+
+    // Assert
+    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.vertices.vertex[7]");
+    ASSERT_TRUE(selection != NULL);
+    EXPECT_STREQ(selection->getLump().c_str(), "E1M1");
+    EXPECT_EQ(selection->getVertex(), 7);
+    delete selection;
+}
+
 VITRAL_TEST_MAIN()

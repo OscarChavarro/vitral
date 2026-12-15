@@ -49,6 +49,12 @@ public class GuiViewerRequestFileWriter implements GuiViewerListener
     {
         write(GuiViewerRequest.unselectAllElementsRequested());
     }
+
+    @Override
+    public void selectElementRequested(String elementName, String type)
+    {
+        write(GuiViewerRequest.selectElementRequested(elementName, type));
+    }
 }
 
 //===========================================================================

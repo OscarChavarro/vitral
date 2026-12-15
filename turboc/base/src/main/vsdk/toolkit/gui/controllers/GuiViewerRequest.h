@@ -13,25 +13,32 @@ the converse of `GuiViewerCommand`:
 
 <pre>
 {"request":"unselectAllElementsRequested"}
+{"request":"selectElementRequested","elementName":"wad.contents.E1M1.vertices.vertex[7]","type":"Vector2Di"}
 </pre>
 
 `fromJson` never fails with an exception: a line that is not a JSON object,
-has no textual request or names an unknown request gives NULL and a warning
-in `Logger`, so every port of Vitral behaves the same with a malformed line.
+has no textual request, names an unknown request or lacks a field gives NULL
+and a warning in `Logger`, so every port of Vitral behaves the same with a
+malformed line.
 
-C++ port notes: requests are values (copied), and `fromJson` returns a new
-request owned by the caller.
+C++ port notes: requests are values (copied); the element name and the type
+of `UNSELECT_ALL_ELEMENTS_REQUESTED` are empty texts (null in Java), and
+`fromJson` returns a new request owned by the caller.
 */
 class GuiViewerRequest {
 private:
     String request;
+    String elementName;
+    String type;
 
-    explicit GuiViewerRequest(const char *request);
+    GuiViewerRequest(const char *request, const String &elementName, const String &type);
     static GuiViewerRequest *reject(const String &line, const char *reason);
 
 public:
     /** The name of `GuiViewerListener::unselectAllElementsRequested` in the messages */
     static const char *UNSELECT_ALL_ELEMENTS_REQUESTED;
+    /** The name of `GuiViewerListener::selectElementRequested` in the messages */
+    static const char *SELECT_ELEMENT_REQUESTED;
 
     /** An `UNSELECT_ALL_ELEMENTS_REQUESTED` request */
     GuiViewerRequest();
@@ -39,8 +46,17 @@ public:
     /** The request that calls `unselectAllElementsRequested()` */
     static GuiViewerRequest unselectAllElementsRequested();
 
-    /** `UNSELECT_ALL_ELEMENTS_REQUESTED` */
+    /** The request that calls `selectElementRequested(elementName, type)` */
+    static GuiViewerRequest selectElementRequested(const String &elementName, const String &type);
+
+    /** `UNSELECT_ALL_ELEMENTS_REQUESTED` or `SELECT_ELEMENT_REQUESTED` */
     const String &getRequest() const;
+
+    /** The path of the element; empty for `UNSELECT_ALL_ELEMENTS_REQUESTED` */
+    const String &getElementName() const;
+
+    /** The type of the element; empty for `UNSELECT_ALL_ELEMENTS_REQUESTED` */
+    const String &getType() const;
 
     /** Calls the method of the listener this request names */
     void applyTo(GuiViewerListener *listener) const;
@@ -52,7 +68,7 @@ public:
     @param line one line of NDJSON, with or without its line end
     @return the request of the line (new, owned by the caller), or NULL (with
     a warning in `Logger`) when it is not a JSON object, has no textual
-    request or names an unknown request
+    request, names an unknown request or lacks a field
     */
     static GuiViewerRequest *fromJson(const String &line);
 

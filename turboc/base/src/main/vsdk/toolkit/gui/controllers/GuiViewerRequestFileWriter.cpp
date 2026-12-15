@@ -49,3 +49,9 @@ GuiViewerRequestFileWriter::unselectAllElementsRequested()
 {
     write(GuiViewerRequest::unselectAllElementsRequested());
 }
+
+void
+GuiViewerRequestFileWriter::selectElementRequested(const String &elementName, const String &type)
+{
+    write(GuiViewerRequest::selectElementRequested(elementName, type));
+}

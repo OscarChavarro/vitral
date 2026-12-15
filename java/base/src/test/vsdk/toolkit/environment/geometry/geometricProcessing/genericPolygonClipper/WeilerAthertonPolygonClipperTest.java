@@ -278,6 +278,51 @@ class WeilerAthertonPolygonClipperTest
         assertThat(areaOf(outer)).isZero();
     }
 
+    private static Polygon2D buildPolygon(double... coordinates)
+    {
+        Polygon2D polygon = new Polygon2D();
+        for ( int i = 0; i < coordinates.length; i += 2 ) {
+            polygon.addVertex(coordinates[i], coordinates[i + 1]);
+        }
+        return polygon;
+    }
+
+    /** The vertex (5, 0.4995) is under the edge, at less than the tolerance. */
+    @Test
+    void given_contourTouchingAnEdgeWithAVertex_when_clipped_then_itIsOutside()
+    {
+        // 1. Arrange
+        Polygon2D subject = buildPolygon(0, 0, 10, 0, 10, 1);
+        Polygon2D clip = buildPolygon(5, 0.4995, 6, 3, 4, 3);
+        Polygon2D inner = new Polygon2D();
+        Polygon2D outer = new Polygon2D();
+
+        // Action
+        new WeilerAthertonPolygonClipper().clipPolygons(clip, subject, inner, outer);
+
+        // Assert
+        assertThat(areaOf(inner)).isZero();
+        assertThat(areaOf(outer)).isCloseTo(5, within(1e-9));
+    }
+
+    /** The edge to (5, 0.0003) crosses the one of the square with an angle of 0.4 degrees. */
+    @Test
+    void given_contourCrossingAtAVertexWithASmallAngle_when_clipped_then_theCutIsFound()
+    {
+        // 1. Arrange
+        Polygon2D subject = buildRectangle(0, 0, 10, 10);
+        Polygon2D clip = buildPolygon(0.5, -0.03, 5, 0.0003, 9, 5, 2, 8);
+        Polygon2D inner = new Polygon2D();
+        Polygon2D outer = new Polygon2D();
+
+        // Action
+        new WeilerAthertonPolygonClipper().clipPolygons(clip, subject, inner, outer);
+
+        // Assert
+        assertThat(areaOf(inner)).isCloseTo(areaOf(clip), within(0.1));
+        assertThat(areaOf(inner) + areaOf(outer)).isCloseTo(100, within(0.01));
+    }
+
     @Test
     void given_nestedContours_when_clipped_then_theHolesAreClassified()
     {

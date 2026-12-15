@@ -2,6 +2,7 @@ import {
     ArrayList,
     CubemapBackground,
     DoomMapDynamicState,
+    DoomMapSurfaces,
     DoomSkyFaces,
     type Camera,
     type DoomMap,
@@ -86,9 +87,19 @@ export class DoomMapScene {
         return this.renderer;
     }
 
+    /** The surfaces that the renderer draws, made again each time */
+    createSurfaces(): DoomMapSurfaces {
+        return new DoomMapSurfaces(this.map, this.media);
+    }
+
     /** The sky is the first link of the chain of renderers, and the map the next one */
     async draw(gl: WebGL2RenderingContext, camera: Camera, quality: RendererConfiguration): Promise<void> {
         await this.backgroundRenderer.draw(gl, camera, quality);
+    }
+
+    /** Draws the map alone, over what is behind it */
+    async drawWithoutSky(gl: WebGL2RenderingContext, camera: Camera, quality: RendererConfiguration): Promise<void> {
+        await this.renderer.draw(gl, camera, quality);
     }
 
     /** Releases the GPU copies of what was drawn. PRE: the context that drew it is the given one. */

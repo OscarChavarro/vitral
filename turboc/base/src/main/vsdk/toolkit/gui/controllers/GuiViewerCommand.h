@@ -71,6 +71,12 @@ public:
     */
     static GuiViewerCommand *fromJson(const String &line);
 
+    /**
+    Appends a text to a JSON line, between quotes and with its escapes. It is
+    for this class and `GuiViewerRequest` (Java: package access)
+    */
+    static void appendText(String &json, const String &text);
+
     BOOLEAN equals(const GuiViewerCommand &other) const;
 
     /** @return the command as `toJson` writes it */

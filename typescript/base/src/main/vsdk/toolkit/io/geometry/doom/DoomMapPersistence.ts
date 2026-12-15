@@ -37,7 +37,9 @@ function, as C++ takes a pointer to it.
 export class DoomMapPersistence {
     // Type names of the labels, as the classes are named in VITRAL
     private static readonly MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMap";
+    private static readonly THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
     private static readonly THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
+    private static readonly VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
     private static readonly VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static readonly SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
     private static readonly SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
@@ -366,7 +368,7 @@ export class DoomMapPersistence {
     public static importThings(input: PersistenceElement, length: number): ArrayList<DoomMapThing> {
         const count = Math.trunc(length / DoomMapPersistence.THING_SIZE);
         const things = new ArrayList<DoomMapThing>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.MAP_TYPE, "things");
+        const lumpLabel = input.startLabel(DoomMapPersistence.THINGS_TYPE, "things");
         for (let i = 0; i < count; i++) {
             const label = input.startLabel(DoomMapPersistence.THING_TYPE, "thing");
             const x = DoomMapPersistence.readShort(input);
@@ -384,7 +386,7 @@ export class DoomMapPersistence {
     public static importVertices(input: PersistenceElement, length: number): ArrayList<Vector2Di> {
         const count = Math.trunc(length / DoomMapPersistence.VERTEX_SIZE);
         const vertices = new ArrayList<Vector2Di>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.MAP_TYPE, "vertices");
+        const lumpLabel = input.startLabel(DoomMapPersistence.VERTICES_TYPE, "vertices");
         for (let i = 0; i < count; i++) {
             const label = input.startLabel(DoomMapPersistence.VERTEX_TYPE, "vertex");
             const x = DoomMapPersistence.readShort(input);

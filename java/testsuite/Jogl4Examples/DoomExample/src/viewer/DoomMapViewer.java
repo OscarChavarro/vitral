@@ -74,6 +74,18 @@ all of them or one, as blocks of the shape and the color of their category
 cyan stars for the destinations of the teleports...), in both modes: over
 the scene in the free mode, and in it at the eyes of the player.
 `unselectAllThings` removes them, and showing another map too.
+
+`selectVertices` shows vertices of the map (`DoomMapVertexViewer`): all of
+them or one, as white boxes from the lowest to the highest 3D vertex of each
+one, with its index. It turns off everything of the configuration of the
+renderer but the points, so that the map is only its vertices, red, over
+black, and goes to the free mode with the camera in a plan view: orthogonal,
+looking down, with the whole map framed, or the selected vertex in its center
+with what is around it (Home frames it again). `pickVertexAt` gives the vertex
+under the pointer there. Tab goes to the eyes of the player, where the
+vertices and the boxes are seen in 3D, and back to the plan view.
+`unselectAllVertices` gives back the configuration and the mode before it, and
+showing another map or playing a demo too.
 */
 public class DoomMapViewer
 {
@@ -100,6 +112,13 @@ public class DoomMapViewer
             previousMode = inPreviousMode;
             paused = false;
         }
+    }
+
+    /**
+    What the viewer goes back to when its vertices are not selected any more
+    */
+    private record DoomMapViewerBeforeVertices(RendererConfiguration quality, int mode)
+    {
     }
 
     /// The modes of the camera
@@ -130,6 +149,10 @@ public class DoomMapViewer
     private DoomMapScene scene;
     /// The selected things of the map, and where the player is in the free mode
     private final DoomMapThingViewer things;
+    private final DoomMapVertexViewer vertices;
+    private DoomMapViewerBeforeVertices beforeVertices;
+    /// Whether the plan view is as it was framed: the camera was not moved since then
+    private boolean planFramed;
     /// True once the scene went to the GPU
     private boolean drawn;
     /// The demo that plays, with the mode of the camera before it, or null
@@ -165,6 +188,9 @@ public class DoomMapViewer
         qualityController = new RendererConfigurationController(quality);
         scene = null;
         things = new DoomMapThingViewer();
+        vertices = new DoomMapVertexViewer();
+        beforeVertices = null;
+        planFramed = false;
         drawn = false;
         demo = null;
 
@@ -239,6 +265,7 @@ public class DoomMapViewer
         if ( index < 0 ) {
             throw new IOException(wadName + " has no map " + mapName);
         }
+        unselectAllVertices();
         final int previousMode = demo == null ? mode : demo.previousMode;
         final int nextMode = demo == null ? GAME_MODE : mode;
         demo = null;
@@ -388,6 +415,105 @@ public class DoomMapViewer
     }
 
     /**
+    Shows vertices of the map with a name, from above: all of them, or the one
+    with an index among the vertices of the map; nothing when it is not the map
+    shown or it has not that vertex. Selecting again what is selected leaves
+    the view as it is
+    @param vertex the index of the vertex, or -1 for all of them
+    @return whether the vertices are shown
+    */
+    public boolean selectVertices(String mapName, int vertex)
+    {
+        if ( indexOfMap(mapName) != current || demo != null || vertex >= scene.getMap().getVertices().size() ) {
+            unselectAllVertices();
+            return false;
+        }
+        if ( vertices.isSelected(vertex) ) {
+            return true;
+        }
+        if ( beforeVertices == null ) {
+            final RendererConfiguration before = new RendererConfiguration();
+            before.clone(quality);
+            beforeVertices = new DoomMapViewerBeforeVertices(before, mode);
+            showOnlyThePoints();
+        }
+        if ( vertex < 0 ) {
+            vertices.selectAllVertices();
+        }
+        else {
+            vertices.selectVertex(vertex);
+        }
+        setMode(FREE_MODE);
+        return true;
+    }
+
+    /**
+    The vertex of the map near a pixel of the plan view of the vertices; a
+    vertex that only the 3D model has gets a note beside it instead, until the
+    next call
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the vertex among the vertices of the map, or -1 for none
+    */
+    public int pickVertexAt(double x, double y)
+    {
+        if ( !vertices.hasSelection() || mode != FREE_MODE ) {
+            return -1;
+        }
+        return vertices.pick(camera, scene::createSurfaces, x, y);
+    }
+
+    /**
+    The name of the map shown
+    */
+    public String getMapName()
+    {
+        return directory.getLump(maps.get(current)).getName();
+    }
+
+    /**
+    Removes the vertices shown, and goes back to the configuration and the mode
+    before them
+    */
+    public void unselectAllVertices()
+    {
+        if ( forgetTheVertices() ) {
+            setMode(mode);
+        }
+    }
+
+    /**
+    Removes the vertices shown, with the configuration and the mode before
+    them, without placing the camera
+    @return whether there were vertices shown
+    */
+    private boolean forgetTheVertices()
+    {
+        if ( beforeVertices == null ) {
+            return false;
+        }
+        vertices.unselectAllVertices();
+        quality.clone(beforeVertices.quality());
+        mode = beforeVertices.mode();
+        beforeVertices = null;
+        return true;
+    }
+
+    /**
+    Turns off everything of the configuration of the renderer but the points
+    */
+    private void showOnlyThePoints()
+    {
+        quality.setPoints(true);
+        quality.setWires(false);
+        quality.setSurfaces(false);
+        quality.setBoundingVolume(false);
+        quality.setNormals(false);
+        quality.setTrianglesNormals(false);
+        quality.setSelectionCorners(false);
+    }
+
+    /**
     The name of the demo that plays, or null
     */
     public String getDemoName()
@@ -482,7 +608,9 @@ public class DoomMapViewer
         }
         scene = next;
         current = index;
+        forgetTheVertices();
         things.setMap(next.getMap(), next.getThings());
+        vertices.setMap(next.getMap());
         startThePlayer();
         if ( mode == GAME_MODE ) {
             lookAsThePlayer();
@@ -502,13 +630,20 @@ public class DoomMapViewer
     }
 
     /**
-    Puts the camera south of the map and over it, looking at its center
+    Puts the camera south of the map and over it, looking at its center, or
+    in the plan view of the selected vertices
     */
     private void lookAtTheWholeMap()
     {
         gameController = null;
         final Vector3Dd minimum = scene.getRenderer().getMinimum();
         final Vector3Dd maximum = scene.getRenderer().getMaximum();
+        if ( vertices.hasSelection() ) {
+            vertices.lookFromAbove(camera, minimum, maximum);
+            planFramed = true;
+            return;
+        }
+        camera.setProjectionMode(Camera.PROJECTION_MODE_PERSPECTIVE);
         final Vector3Dd center = minimum.add(maximum).multiply(0.5);
         final Vector3Dd size = maximum.subtract(minimum);
         final double extent = size.x() > size.y() ? size.x() : size.y();
@@ -533,6 +668,7 @@ public class DoomMapViewer
         final Vector3Dd maximum = scene.getRenderer().getMaximum();
         final Vector3Dd size = maximum.subtract(minimum);
         final double extent = size.x() > size.y() ? size.x() : size.y();
+        camera.setProjectionMode(Camera.PROJECTION_MODE_PERSPECTIVE);
         camera.setFov(GAME_FIELD_OF_VIEW);
         camera.setNearPlaneDistance(1.0);
         camera.setFarPlaneDistance(2.0 * extent + 1000.0);
@@ -585,18 +721,30 @@ public class DoomMapViewer
     public void display(GL4 gl)
     {
         gl.glEnable(GL4.GL_DEPTH_TEST);
-        gl.glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
-        gl.glClear(GL4.GL_COLOR_BUFFER_BIT | GL4.GL_DEPTH_BUFFER_BIT);
-        scene.draw(gl, camera, quality);
         final boolean free = mode == FREE_MODE;
-        things.draw(gl, camera, free ? walker.getMotion() : null, free);
+        if ( vertices.hasSelection() ) {
+            gl.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            gl.glClear(GL4.GL_COLOR_BUFFER_BIT | GL4.GL_DEPTH_BUFFER_BIT);
+            scene.drawWithoutSky(gl, camera, quality);
+            vertices.draw(gl, camera, free);
+        }
+        else {
+            gl.glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
+            gl.glClear(GL4.GL_COLOR_BUFFER_BIT | GL4.GL_DEPTH_BUFFER_BIT);
+            scene.draw(gl, camera, quality);
+            things.draw(gl, camera, free ? walker.getMotion() : null, free);
+        }
         drawn = true;
     }
 
     public void reshape(GL4 gl, int width, int height)
     {
         gl.glViewport(0, 0, width, height);
+        final boolean resized = camera.getViewportXSize() != width || camera.getViewportYSize() != height;
         camera.updateViewportResize(width, height);
+        if ( resized && planFramed && vertices.hasSelection() && mode == FREE_MODE ) {
+            lookAtTheWholeMap();
+        }
     }
 
     public void dispose(GL4 gl)
@@ -604,6 +752,7 @@ public class DoomMapViewer
         if ( drawn ) {
             scene.dispose(gl);
             things.dispose(gl);
+            vertices.dispose(gl);
             drawn = false;
         }
     }
@@ -661,8 +810,18 @@ public class DoomMapViewer
             setMode(mode == GAME_MODE ? FREE_MODE : GAME_MODE);
             break;
           default:
-            activeController().processKeyPressedEvent(keyEvent);
+            noteTheMove(activeController().processKeyPressedEvent(keyEvent));
             break;
+        }
+    }
+
+    /**
+    The plan view is not the framed one after its camera moves
+    */
+    private void noteTheMove(boolean moved)
+    {
+        if ( moved ) {
+            planFramed = false;
         }
     }
 
@@ -737,7 +896,7 @@ public class DoomMapViewer
         if ( isWatchingTheDemo() ) {
             return;
         }
-        activeController().processMouseDraggedEvent(mouseEvent);
+        noteTheMove(activeController().processMouseDraggedEvent(mouseEvent));
     }
 
     public void mouseWheelMoved(MouseEvent mouseEvent)
@@ -745,6 +904,6 @@ public class DoomMapViewer
         if ( isWatchingTheDemo() ) {
             return;
         }
-        activeController().processMouseWheelEvent(mouseEvent);
+        noteTheMove(activeController().processMouseWheelEvent(mouseEvent));
     }
 }

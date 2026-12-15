@@ -141,7 +141,7 @@ public final class GuiViewerCommand
         return null;
     }
 
-    private static void appendText(StringBuilder json, String text)
+    static void appendText(StringBuilder json, String text)
     {
         json.append('"');
         for ( int i = 0; i < text.length(); i++ ) {

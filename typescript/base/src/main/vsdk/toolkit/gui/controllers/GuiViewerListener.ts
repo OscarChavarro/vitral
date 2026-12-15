@@ -14,4 +14,11 @@ export interface GuiViewerListener {
     The user asked the viewer to select nothing (with the escape key)
     */
     unselectAllElementsRequested(): void;
+
+    /**
+    The user picked an element in the viewer: the host selects it in its views, and then sends selectElement as usual
+    @param elementName the path of the element, as selectElement receives it
+    @param type the type of the element
+    */
+    selectElementRequested(elementName: string, type: string): void;
 }

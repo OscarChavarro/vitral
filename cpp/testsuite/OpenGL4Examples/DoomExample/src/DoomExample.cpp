@@ -5,6 +5,7 @@
 
 #include "java/io/IOException.h"
 #include "java/lang/IllegalStateException.h"
+#include "java/lang/Math.h"
 #include "java/io/File.h"
 #include "java/lang/String.h"
 #include "java/lang/System.h"
@@ -21,6 +22,7 @@
 #include "vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
@@ -92,8 +94,14 @@ such as `wad.contents.E1M3`, or any element inside it) is shown by
 array `things`, of type `DoomMapThing[]`) are shown in its scene, and one of
 them (`thing[k]` or one of its fields) alone (`DoomMapViewer::selectThings`):
 blocks of the shape and the color of their category, standing on the floor
-and facing their angle, in both modes of the camera. Any other selection
-removes them, and stops the demo. The commands go through `getCommandQueue()`
+and facing their angle, in both modes of the camera. The vertices of a map
+(its array `vertices`, of type `Vector2Di[]`), or one of them (`vertex[k]` or
+one of its fields), are shown from above with an orthogonal camera, as red
+points with a white box from the lowest to the highest 3D vertex of each
+selected one and its index (`DoomMapViewer::selectVertices`); a click near a
+vertex there asks the host to select it (`selectElementRequested`; without a
+listener the window selects it), and near a vertex that only the 3D model has
+writes a note beside it. Any other selection removes them, and stops the demo. The commands go through `getCommandQueue()`
 and are applied once per frame, before the frame is drawn.
 
 The player walks on the map, without a game: no weapon, no doors that open,
@@ -133,7 +141,7 @@ public:
           hudPalette(nullptr), hudName(), hudColor(-1), colorMapLumps(), colorMapPaletteLump("PLAYPAL"),
           colorMapPalette(0), hudOriginal(nullptr), hudMap(nullptr), textScreenLumps(), textScreen(nullptr),
           vgaFont(nullptr), vgaFontRead(false), demoLumps(), title(), width(WINDOW_WIDTH),
-          height(WINDOW_HEIGHT)
+          height(WINDOW_HEIGHT), pressed(false), pressedX(0.0), pressedY(0.0)
     {
         glfwSetWindowUserPointer(window, this);
         glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
@@ -259,6 +267,8 @@ private:
     /// The frames per second while the camera moves: twice the tics of the engine
     static constexpr double FRAMES_PER_SECOND = 70.0;
     static constexpr int COMMAND_POLL_MILLISECONDS = 100;
+    /// How far the pointer goes between its press and its release in a click, in pixels
+    static constexpr double CLICK_DISTANCE = 4.0;
     /// The font of the screens of text, in `etc/fonts`
     static constexpr const char* VGA_FONT_FILE = "ibmVga8x16.f16";
 
@@ -322,6 +332,10 @@ private:
     java::String title;
     int width;
     int height;
+    /// Whether the main button was pressed and the pointer is still near there
+    bool pressed;
+    double pressedX;
+    double pressedY;
 
     void readCommands()
     {
@@ -351,9 +365,18 @@ private:
         if ( textScreen != nullptr ) {
             readVgaFont();
         }
+        DoomViewerVertexSelection* selectedVertices = hasRequest ?
+            DoomViewerElementPath::vertexOf(requestElement, requestType) : nullptr;
+        if ( selectedVertices == nullptr ) {
+            viewer->unselectAllVertices();
+        }
         applyDemo();
         applyMap();
         applyThings();
+        if ( selectedVertices != nullptr ) {
+            viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
+            delete selectedVertices;
+        }
         updateTitle();
     }
 
@@ -711,6 +734,38 @@ private:
         }
     }
 
+    void forgetThePressAwayFrom(double x, double y)
+    {
+        const double dx = x - pressedX;
+        const double dy = y - pressedY;
+        if ( dx * dx + dy * dy > CLICK_DISTANCE * CLICK_DISTANCE ) {
+            pressed = false;
+        }
+    }
+
+    /**
+    Asks the host to select the vertex of the map near the pointer; without a
+    host, selects it
+    */
+    void pickVertex(double x, double y)
+    {
+        int windowWidth = 1;
+        int windowHeight = 1;
+        glfwGetWindowSize(window, &windowWidth, &windowHeight);
+        const int vertex = viewer->pickVertexAt(x * width / java::Math::max(1, windowWidth),
+            y * height / java::Math::max(1, windowHeight));
+        if ( vertex < 0 ) {
+            return;
+        }
+        const java::String path = DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex);
+        if ( listener == nullptr ) {
+            selectElement(path, DoomViewerElementPath::VERTEX_TYPE);
+        }
+        else {
+            listener->selectElementRequested(path, DoomViewerElementPath::VERTEX_TYPE);
+        }
+    }
+
     static DoomExample* of(GLFWwindow* win)
     {
         return static_cast<DoomExample*>(glfwGetWindowUserPointer(win));
@@ -760,11 +815,19 @@ private:
         glfwGetCursorPos(win, &x, &y);
         MouseEvent event = GlfwSystem::glfw2vsdkMouseEvent(button, action, x, y);
         if ( action == GLFW_PRESS ) {
+            app->pressed = button == GLFW_MOUSE_BUTTON_LEFT;
+            app->pressedX = x;
+            app->pressedY = y;
             app->viewer->mousePressed(event);
         }
         else if ( action == GLFW_RELEASE ) {
             app->viewer->mouseReleased(event);
             app->viewer->mouseClicked(event);
+            app->forgetThePressAwayFrom(x, y);
+            if ( app->pressed && button == GLFW_MOUSE_BUTTON_LEFT ) {
+                app->pickVertex(x, y);
+            }
+            app->pressed = false;
         }
     }
 
@@ -772,6 +835,7 @@ private:
     {
         DoomExample* app = of(win);
         MouseEvent event = GlfwSystem::glfw2vsdkMotionEvent(x, y);
+        app->forgetThePressAwayFrom(x, y);
         int modifiers = 0;
         if ( glfwGetMouseButton(win, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS ) {
             modifiers |= MouseEvent::BUTTON1_DOWN_MASK;

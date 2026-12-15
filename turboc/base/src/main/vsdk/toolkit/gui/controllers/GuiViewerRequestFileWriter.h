@@ -34,6 +34,8 @@ public:
     void write(const GuiViewerRequest &request);
 
     virtual void unselectAllElementsRequested();
+
+    virtual void selectElementRequested(const String &elementName, const String &type);
 };
 
 #endif

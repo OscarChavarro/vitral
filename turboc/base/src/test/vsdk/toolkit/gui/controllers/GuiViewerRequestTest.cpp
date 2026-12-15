@@ -15,13 +15,31 @@
 class RecordingGuiViewerListener : public GuiViewerListener {
 private:
     int unselectAllElementsRequests;
+    String elementName;
+    String type;
 
 public:
-    RecordingGuiViewerListener(): unselectAllElementsRequests(0) {}
+    RecordingGuiViewerListener(): unselectAllElementsRequests(0), elementName(), type() {}
 
     virtual void unselectAllElementsRequested()
     {
         unselectAllElementsRequests++;
+    }
+
+    virtual void selectElementRequested(const String &inElementName, const String &inType)
+    {
+        elementName = inElementName;
+        type = inType;
+    }
+
+    const String &getElementName() const
+    {
+        return elementName;
+    }
+
+    const String &getType() const
+    {
+        return type;
     }
 
     int getUnselectAllElementsRequests() const
@@ -70,11 +88,12 @@ TEST(GuiViewerRequestTest, given_malformedLines_when_read_then_theyGiveNull)
         "[1]",
         "{}",
         "{\"request\":5}",
-        "{\"request\":\"other\"}"
+        "{\"request\":\"other\"}",
+        "{\"request\":\"selectElementRequested\",\"type\":\"Vector2Di\"}"
     };
     int i;
 
-    for ( i = 0; i < 5; i++ ) {
+    for ( i = 0; i < 6; i++ ) {
         // Action
         GuiViewerRequest *read = GuiViewerRequest::fromJson(String(lines[i]));
 
@@ -97,6 +116,29 @@ TEST(GuiViewerRequestTest, given_aRequest_when_appliedToAListener_then_itCallsIt
 
     // Assert
     EXPECT_EQ(1, listener.getUnselectAllElementsRequests());
+}
+
+TEST(GuiViewerRequestTest, given_selectElementRequested_when_writtenReadAndApplied_then_theSameElement)
+{
+    // 1. Arrange
+    RecordingGuiViewerListener listener;
+    GuiViewerRequest request = GuiViewerRequest::selectElementRequested(
+        "wad.contents.E1M1.vertices.vertex[7]", "Vector2Di");
+
+    // Action
+    String line = request.toJson();
+    GuiViewerRequest* read = GuiViewerRequest::fromJson(line);
+    ASSERT_TRUE(read != NULL);
+    read->applyTo(&listener);
+
+    // Assert
+    EXPECT_STREQ("{\"request\":\"selectElementRequested\","
+        "\"elementName\":\"wad.contents.E1M1.vertices.vertex[7]\",\"type\":\"Vector2Di\"}", line.c_str());
+    EXPECT_TRUE(read->equals(request));
+    EXPECT_STREQ("wad.contents.E1M1.vertices.vertex[7]", listener.getElementName().c_str());
+    EXPECT_STREQ("Vector2Di", listener.getType().c_str());
+    EXPECT_EQ(0, listener.getUnselectAllElementsRequests());
+    delete read;
 }
 
 VITRAL_TEST_MAIN()

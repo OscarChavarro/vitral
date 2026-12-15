@@ -13,6 +13,7 @@
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "vsdk/toolkit/physics/doom/DoomDemoPlayback.h"
 #include "viewer/DoomMapThingViewer.h"
+#include "viewer/DoomMapVertexViewer.h"
 
 class DoomDemo;
 class DoomMapScene;
@@ -64,6 +65,18 @@ all of them or one, as blocks of the shape and the color of their category
 cyan stars for the destinations of the teleports...), in both modes: over
 the scene in the free mode, and in it at the eyes of the player.
 `unselectAllThings` removes them, and showing another map too.
+
+`selectVertices` shows vertices of the map (`DoomMapVertexViewer`): all of
+them or one, as white boxes from the lowest to the highest 3D vertex of each
+one, with its index. It turns off everything of the configuration of the
+renderer but the points, so that the map is only its vertices, red, over
+black, and goes to the free mode with the camera in a plan view: orthogonal,
+looking down, with the whole map framed, or the selected vertex in its center
+with what is around it (Home frames it again). `pickVertexAt` gives the vertex
+under the pointer there. Tab goes to the eyes of the player, where the
+vertices and the boxes are seen in 3D, and back to the plan view.
+`unselectAllVertices` gives back the configuration and the mode before it, and
+showing another map or playing a demo too.
 
 C++ port note: without exceptions (Turbo C++ 3.0), a WAD file or a map that
 can not be read leaves its message (the one of the IOException of the cpp
@@ -153,6 +166,37 @@ public:
     Removes the things shown in the scene
     */
     void unselectAllThings();
+
+    /**
+    Shows vertices of the map with a name, from above: all of them, or the one
+    with an index among the vertices of the map; nothing when it is not the map
+    shown or it has not that vertex. Selecting again what is selected leaves
+    the view as it is
+    @param vertex the index of the vertex, or -1 for all of them
+    @return whether the vertices are shown
+    */
+    BOOLEAN selectVertices(const String& mapName, long vertex);
+
+    /**
+    The vertex of the map near a pixel of the plan view of the vertices; a
+    vertex that only the 3D model has gets a note beside it instead, until the
+    next call
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the vertex among the vertices of the map, or -1 for none
+    */
+    long pickVertexAt(double x, double y);
+
+    /**
+    Removes the vertices shown, and goes back to the configuration and the mode
+    before them
+    */
+    void unselectAllVertices();
+
+    /**
+    The name of the map shown
+    */
+    const String& getMapName() const;
 
     /**
     Goes on with a paused demo, from its tic
@@ -262,6 +306,14 @@ private:
     DoomMapScene* scene;
     /// The selected things of the map, and where the player is in the free mode
     DoomMapThingViewer things;
+    /// The selected vertices of the map
+    DoomMapVertexViewer vertices;
+    /// What the viewer goes back to when its vertices are not selected any more, while hasBeforeVertices
+    RendererConfiguration qualityBeforeVertices;
+    long modeBeforeVertices;
+    BOOLEAN hasBeforeVertices;
+    /// Whether the plan view is as it was framed: the camera was not moved since then
+    BOOLEAN planFramed;
     /// True once the scene went to the GPU
     BOOLEAN drawn;
     String problem;
@@ -275,6 +327,16 @@ private:
     BOOLEAN show(long index);
     void startThePlayer();
     void lookAtTheWholeMap();
+    /**
+    Removes the vertices shown, with the configuration and the mode before
+    them, without placing the camera
+    @return whether there were vertices shown
+    */
+    BOOLEAN forgetTheVertices();
+    /// Turns off everything of the configuration of the renderer but the points
+    void showOnlyThePoints();
+    /// The plan view is not the framed one after its camera moves
+    void noteTheMove(BOOLEAN moved);
     void lookAsThePlayer();
     /**
     C++ port note: deletes the controller of `GAME_MODE`, unless it is the

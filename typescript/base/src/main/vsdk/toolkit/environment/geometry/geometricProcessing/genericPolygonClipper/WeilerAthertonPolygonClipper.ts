@@ -43,6 +43,9 @@ function clippingScale(a: Polygon2D, b: Polygon2D): number {
  */
 export class WeilerAthertonPolygonClipper {
     private static readonly CONTACT_FRACTION = 0.0001;
+    // Flag of the nodes which are cuts of an edge, and not vertices of the
+    // operand (the flags 0x01 and 0x02 are the ones of the traversals).
+    private static readonly INSERTED_CUT = 0x04;
     private contactDistance = WeilerAthertonPolygonClipper.CONTACT_FRACTION;
     private clipPolyWA: _Polygon2DWA | null = null;
     private subjectPolyWA: _Polygon2DWA | null = null;
@@ -85,15 +88,19 @@ export class WeilerAthertonPolygonClipper {
         // Find all intersections and populate the entry/exit lists.
         for (const clipContour of this.clipPolyWA.loops) {
             clipContour.isClipped = false;
-            let clipNode = clipContour.vertices.getHead();
-            if (clipContour.vertices.size() > 1 && clipNode !== null) {
+            const firstClipNode = clipContour.vertices.getHead();
+            if (clipContour.vertices.size() > 1 && firstClipNode !== null) {
+                let clipNode = firstClipNode;
                 do {
-                    const clipPrevious = clipNode.previous;
+                    const clipPrevious = WeilerAthertonPolygonClipper.previousVertex(clipNode);
                     for (const subjectContour of this.subjectPolyWA.loops) {
-                        let subjectNode = subjectContour.vertices.getHead();
-                        if (subjectContour.vertices.size() > 1 && subjectNode !== null) {
+                        const subjectHead = subjectContour.vertices.getHead();
+                        if (subjectContour.vertices.size() > 1 && subjectHead !== null) {
+                            // A cut before the head is the new head
+                            const firstSubjectNode = WeilerAthertonPolygonClipper.previousVertex(subjectHead);
+                            let subjectNode = firstSubjectNode;
                             do {
-                                const subjectPrevious = subjectNode.previous;
+                                const subjectPrevious = WeilerAthertonPolygonClipper.previousVertex(subjectNode);
                                 const intersection = new _VertexNode2D();
                                 if (
                                     this.intersecLineLine2D(
@@ -117,12 +124,12 @@ export class WeilerAthertonPolygonClipper {
                                         entries,
                                     );
                                 }
-                                subjectNode = subjectNode.next;
-                            } while (subjectNode !== subjectContour.vertices.getHead());
+                                subjectNode = WeilerAthertonPolygonClipper.nextVertex(subjectNode);
+                            } while (subjectNode !== firstSubjectNode);
                         }
                     }
-                    clipNode = clipNode.next;
-                } while (clipNode !== clipContour.vertices.getHead());
+                    clipNode = WeilerAthertonPolygonClipper.nextVertex(clipNode);
+                } while (clipNode !== firstClipNode);
             }
         }
 
@@ -193,16 +200,7 @@ export class WeilerAthertonPolygonClipper {
             if (head === null) continue;
             let inside = false;
             for (const subjectContour of this.subjectPolyWA.loops) {
-                let node: _DoubleLinkedListNode<_VertexNode2D> = head;
-                let pointInPolygon = false;
-                do {
-                    if (this.isPointInPolygon2D(node.data, subjectContour.vertices) === 1) {
-                        pointInPolygon = true;
-                        break;
-                    }
-                    node = node.next;
-                } while (node !== head);
-                if (pointInPolygon) inside = !inside;
+                if (this.isContourInside(clipContour.vertices, subjectContour.vertices, false)) inside = !inside;
             }
             if (inside) {
                 if (emptyInner) emptyInner = false;
@@ -228,24 +226,7 @@ export class WeilerAthertonPolygonClipper {
             if (head === null) continue;
             let inside = false;
             for (const clipContour of this.clipPolyWA.loops) {
-                let node: _DoubleLinkedListNode<_VertexNode2D> = head;
-                let pointInPolygon = false;
-                let allOnContour = true;
-                do {
-                    if (this.isPointInPolygon2D(node.data, clipContour.vertices) === 1) {
-                        pointInPolygon = true;
-                        break;
-                    }
-                    if (!this.isPointNearContour(node.data, clipContour.vertices)) allOnContour = false;
-                    node = node.next;
-                } while (node !== head);
-                if (!pointInPolygon && allOnContour) {
-                    // The vertices do not tell the side: i.e. a rectangle
-                    // with three of its edges on the other contour.
-                    const interior = this.findInteriorPoint(head);
-                    pointInPolygon = this.isPointInPolygon2D(interior, clipContour.vertices) === 1;
-                }
-                if (pointInPolygon) inside = !inside;
+                if (this.isContourInside(subjectContour.vertices, clipContour.vertices, true)) inside = !inside;
             }
             if (inside) {
                 if (emptyInner) emptyInner = false;
@@ -292,101 +273,42 @@ export class WeilerAthertonPolygonClipper {
                 cutOut,
                 exits,
                 entries,
-                true,
             );
             return;
         }
-        const dot = this.dotProductNorm2D(clipPrevious.data, clipNode.data, subjectPrevious.data, subjectNode.data);
-        if (dot >= 0.9999 && dot <= 1.0001) {
-            const parallel = new _VertexNode2D(
-                clipNode.data.x - clipPrevious.data.x,
-                clipNode.data.y - clipPrevious.data.y,
+        // Each first point is a contact by itself, unless it is the second
+        // point of the other edge (then it is processed with the edge which
+        // starts there).
+        const contactC = this.coincidentPoints[0]! && !this.areCoincident(clipPrevious.data, subjectNode.data);
+        const contactS = this.coincidentPoints[2]! && !this.areCoincident(subjectPrevious.data, clipNode.data);
+        const cut = (): void =>
+            this.cutAtFirstPoints(
+                clipContour,
+                subjectContour,
+                clipPrevious,
+                clipNode,
+                subjectPrevious,
+                subjectNode,
+                intersection,
+                exits,
+                entries,
             );
-            const negative = new _VertexNode2D(-parallel.x, -parallel.y);
-            const away1C = this.coincidentPoints[0]
-                ? new _VertexNode2D(
-                      clipPrevious.previous.data.x - clipPrevious.data.x,
-                      clipPrevious.previous.data.y - clipPrevious.data.y,
-                  )
-                : new _VertexNode2D(negative.x, negative.y);
-            const away1S = this.coincidentPoints[2]
-                ? new _VertexNode2D(
-                      subjectPrevious.previous.data.x - subjectPrevious.data.x,
-                      subjectPrevious.previous.data.y - subjectPrevious.data.y,
-                  )
-                : new _VertexNode2D(negative.x, negative.y);
-            const away2C = this.coincidentPoints[1]
-                ? new _VertexNode2D(clipNode.next.data.x - clipNode.data.x, clipNode.next.data.y - clipNode.data.y)
-                : new _VertexNode2D(parallel.x, parallel.y);
-            const away2S = this.coincidentPoints[3]
-                ? new _VertexNode2D(
-                      subjectNode.next.data.x - subjectNode.data.x,
-                      subjectNode.next.data.y - subjectNode.data.y,
-                  )
-                : new _VertexNode2D(parallel.x, parallel.y);
-            if (this.are3VectorsOrderedCounterclockwise2D(parallel, away1C, away1S) === 1) {
-                this.updatePolygonsAndListsWithCuts(
-                    clipContour,
-                    subjectContour,
-                    clipPrevious,
-                    clipNode,
-                    subjectPrevious,
-                    subjectNode,
-                    intersection,
-                    true,
-                    exits,
-                    entries,
-                    true,
-                );
-            }
-            if (this.are3VectorsOrderedCounterclockwise2D(negative, away2S, away2C) === 1) {
-                this.updatePolygonsAndListsWithCuts(
-                    clipContour,
-                    subjectContour,
-                    clipPrevious,
-                    clipNode,
-                    subjectPrevious,
-                    subjectNode,
-                    intersection,
-                    false,
-                    exits,
-                    entries,
-                    false,
-                );
-            }
-        } else {
-            // Each first point is a contact by itself, unless it is the second
-            // point of the other edge (then it is processed with the edge
-            // which starts there).
-            const contactC = this.coincidentPoints[0]! && !this.areCoincident(clipPrevious.data, subjectNode.data);
-            const contactS = this.coincidentPoints[2]! && !this.areCoincident(subjectPrevious.data, clipNode.data);
-            const cut = (): void =>
-                this.cutAtFirstPoints(
-                    clipContour,
-                    subjectContour,
-                    clipPrevious,
-                    clipNode,
-                    subjectPrevious,
-                    subjectNode,
-                    intersection,
-                    exits,
-                    entries,
-                );
 
-            if (this.areCoincident(clipPrevious.data, subjectPrevious.data)) {
-                cut();
-                return;
-            }
-            if (contactC) {
-                this.coincidentPoints[0] = true;
-                this.coincidentPoints[2] = false;
-                cut();
-            }
-            if (contactS) {
-                this.coincidentPoints[0] = false;
-                this.coincidentPoints[2] = true;
-                cut();
-            }
+        if (this.areCoincident(clipPrevious.data, subjectPrevious.data)) {
+            this.coincidentPoints[0] = true;
+            this.coincidentPoints[2] = true;
+            cut();
+            return;
+        }
+        if (contactC) {
+            this.coincidentPoints[0] = true;
+            this.coincidentPoints[2] = false;
+            cut();
+        }
+        if (contactS) {
+            this.coincidentPoints[0] = false;
+            this.coincidentPoints[2] = true;
+            cut();
         }
     }
 
@@ -396,16 +318,32 @@ export class WeilerAthertonPolygonClipper {
         return dx * dx + dy * dy < this.contactDistance * this.contactDistance;
     }
 
-    private haveSameDirection(a: _VertexNode2D, b: _VertexNode2D): boolean {
-        return this.dotProduct2D(a, b) > 0.9999 * Math.sqrt(this.dotProduct2D(a, a) * this.dotProduct2D(b, b));
+    /** The vertex of the operand before a node: the cuts of its edge are skipped. */
+    private static previousVertex(node: _DoubleLinkedListNode<_VertexNode2D>): _DoubleLinkedListNode<_VertexNode2D> {
+        let vertex = node;
+        do {
+            vertex = vertex.previous;
+        } while ((vertex.data.flags & WeilerAthertonPolygonClipper.INSERTED_CUT) !== 0);
+        return vertex;
+    }
+
+    /** The vertex of the operand after a node: the cuts of its edge are skipped. */
+    private static nextVertex(node: _DoubleLinkedListNode<_VertexNode2D>): _DoubleLinkedListNode<_VertexNode2D> {
+        let vertex = node;
+        do {
+            vertex = vertex.next;
+        } while ((vertex.data.flags & WeilerAthertonPolygonClipper.INSERTED_CUT) !== 0);
+        return vertex;
     }
 
     /**
      * Cuts the contours at the first point of one or both edges, when the
      * clip contour crosses the subject contour there.
      *
-     * An edge of the clip contour over an edge of the subject contour in the
-     * opposite direction is outside the subject polygon.
+     * The part of the clip contour over an edge of the subject contour, in any
+     * direction, is outside the subject polygon: an overlap is a contact at
+     * each one of its ends, and the clip contour crosses in one of them when
+     * it goes on inside.
      */
     private cutAtFirstPoints(
         clipContour: _Polygon2DContourWA,
@@ -418,27 +356,16 @@ export class WeilerAthertonPolygonClipper {
         exits: _DoubleLinkedListNode<_VertexNode2D>[],
         entries: _DoubleLinkedListNode<_VertexNode2D>[],
     ): void {
-        const ac = new _VertexNode2D(clipNode.data.x - clipPrevious.data.x, clipNode.data.y - clipPrevious.data.y);
-        const bc = this.coincidentPoints[0]
-            ? new _VertexNode2D(
-                  clipPrevious.previous.data.x - clipPrevious.data.x,
-                  clipPrevious.previous.data.y - clipPrevious.data.y,
-              )
-            : new _VertexNode2D(-ac.x, -ac.y);
-        const as = new _VertexNode2D(
-            subjectNode.data.x - subjectPrevious.data.x,
-            subjectNode.data.y - subjectPrevious.data.y,
-        );
-        const bs = this.coincidentPoints[2]
-            ? new _VertexNode2D(
-                  subjectPrevious.previous.data.x - subjectPrevious.data.x,
-                  subjectPrevious.previous.data.y - subjectPrevious.data.y,
-              )
-            : new _VertexNode2D(-as.x, -as.y);
-        const orderAC = this.haveSameDirection(ac, bs) ? -1 : this.are3VectorsOrderedCounterclockwise2D(as, ac, bs);
-        const orderBC = this.haveSameDirection(bc, as) ? -1 : this.are3VectorsOrderedCounterclockwise2D(as, bc, bs);
-        if (orderAC !== 0 && orderBC !== 0 && (orderAC === 1) !== (orderBC === 1)) {
-            const cutOut = orderAC === -1;
+        const contact = this.coincidentPoints[0] ? clipPrevious.data : subjectPrevious.data;
+        const beforeC = this.coincidentPoints[0]
+            ? WeilerAthertonPolygonClipper.previousVertex(clipPrevious).data
+            : clipPrevious.data;
+        const beforeS = this.coincidentPoints[2]
+            ? WeilerAthertonPolygonClipper.previousVertex(subjectPrevious).data
+            : subjectPrevious.data;
+        const comesFromInside = this.isEdgeInside(contact, beforeC, beforeS, subjectNode.data);
+        const goesInside = this.isEdgeInside(contact, clipNode.data, beforeS, subjectNode.data);
+        if (comesFromInside !== goesInside) {
             this.updatePolygonsAndListsWithCuts(
                 clipContour,
                 subjectContour,
@@ -447,12 +374,40 @@ export class WeilerAthertonPolygonClipper {
                 subjectPrevious,
                 subjectNode,
                 intersection,
-                cutOut,
+                comesFromInside,
                 exits,
                 entries,
-                true,
             );
         }
+    }
+
+    /**
+     * Tells if the part of a clip edge from a contact to its point `end` is
+     * inside the subject polygon, whose contour passes by the contact from
+     * `before` to `after` with its interior at the left. A part over the
+     * contour is outside.
+     */
+    private isEdgeInside(
+        contact: _VertexNode2D,
+        end: _VertexNode2D,
+        before: _VertexNode2D,
+        after: _VertexNode2D,
+    ): boolean {
+        if (this.areOverlapped(contact, end, before) || this.areOverlapped(contact, end, after)) return false;
+        const afterAtLeft = this.crossProductSegments(contact, after, contact, end) > 0;
+        const beforeAtLeft = this.crossProductSegments(contact, end, contact, before) > 0;
+        if (this.crossProductSegments(contact, after, contact, before) > 0) return afterAtLeft && beforeAtLeft;
+        return afterAtLeft || beforeAtLeft;
+    }
+
+    /**
+     * Tells if two edges from a contact, with ends `a` and `b`, go one over
+     * the other up to the end of the shortest one. The test is the one of the
+     * contacts, a distance and not an angle: two long edges with a small angle
+     * are apart at their ends, and there is no contact there.
+     */
+    private areOverlapped(contact: _VertexNode2D, a: _VertexNode2D, b: _VertexNode2D): boolean {
+        return this.isPointNearSegment(a, contact, b) || this.isPointNearSegment(b, contact, a);
     }
 
     private updatePolygonsAndListsWithCuts(
@@ -462,74 +417,25 @@ export class WeilerAthertonPolygonClipper {
         clipNode: _DoubleLinkedListNode<_VertexNode2D>,
         subjectPrevious: _DoubleLinkedListNode<_VertexNode2D>,
         subjectNode: _DoubleLinkedListNode<_VertexNode2D>,
-        intersectionS: _VertexNode2D,
+        intersection: _VertexNode2D,
         cutOut: boolean,
         exits: _DoubleLinkedListNode<_VertexNode2D>[],
         entries: _DoubleLinkedListNode<_VertexNode2D>[],
-        firstPoints: boolean,
     ): void {
-        let cutS: _DoubleLinkedListNode<_VertexNode2D> | null = null;
-        if (!this.coincidentPoints[0] && !this.coincidentPoints[2]) {
-            const intersectionC = new _VertexNode2D(intersectionS);
-            intersectionS.pairNode = this.insertOrderedNodeBetweenTwoNodes(
-                clipContour.vertices,
-                clipPrevious,
-                clipNode,
-                intersectionC,
-            );
-            intersectionC.pairNode = subjectContour.vertices.insertBefore(intersectionS, subjectNode);
-            cutS = intersectionC.pairNode;
-        } else if (firstPoints) {
-            if (this.coincidentPoints[0]) {
-                if (this.coincidentPoints[2]) {
-                    clipPrevious.data.pairNode = subjectPrevious;
-                    subjectPrevious.data.pairNode = clipPrevious;
-                    cutS = subjectPrevious;
-                } else {
-                    const intersection = new _VertexNode2D(clipPrevious.data);
-                    clipPrevious.data.pairNode = subjectContour.vertices.insertBefore(intersection, subjectNode);
-                    intersection.pairNode = clipPrevious;
-                    cutS = clipPrevious.data.pairNode;
-                }
-            } else if (this.coincidentPoints[2]) {
-                const intersection = new _VertexNode2D(subjectPrevious.data);
-                subjectPrevious.data.pairNode = this.insertOrderedNodeBetweenTwoNodes(
-                    clipContour.vertices,
-                    clipPrevious,
-                    clipNode,
-                    intersection,
-                );
-                intersection.pairNode = subjectPrevious;
-                cutS = subjectPrevious;
-            }
-        } else if (this.coincidentPoints[1]) {
-            if (this.coincidentPoints[3]) {
-                clipNode.data.pairNode = subjectNode;
-                subjectNode.data.pairNode = clipNode;
-                cutS = subjectNode;
-            } else {
-                const intersection = new _VertexNode2D(clipNode.data);
-                clipNode.data.pairNode = subjectContour.vertices.insertBefore(intersection, subjectNode);
-                intersection.pairNode = clipNode;
-                cutS = clipNode.data.pairNode;
-            }
-        } else if (this.coincidentPoints[3]) {
-            const intersection = new _VertexNode2D(subjectNode.data);
-            subjectNode.data.pairNode = this.insertOrderedNodeBetweenTwoNodes(
-                clipContour.vertices,
-                clipPrevious,
-                clipNode,
-                intersection,
-            );
-            intersection.pairNode = subjectNode;
-            cutS = subjectNode;
+        let cutC: _DoubleLinkedListNode<_VertexNode2D>;
+        let cutS: _DoubleLinkedListNode<_VertexNode2D>;
+        if (this.coincidentPoints[0]) cutC = clipPrevious;
+        else {
+            const point = this.coincidentPoints[2] ? subjectPrevious.data : intersection;
+            cutC = this.insertCut(clipContour.vertices, clipPrevious, clipNode, new _VertexNode2D(point));
         }
-        if (cutS === null) {
-            // The Java decision tree reaches this point only after establishing
-            // one of the endpoint configurations above; a null is the same
-            // invalid internal state that would produce a NullPointerException.
-            throw new TypeError("Cut classification did not establish a subject traversal node");
+        if (this.coincidentPoints[2]) cutS = subjectPrevious;
+        else {
+            const point = this.coincidentPoints[0] ? clipPrevious.data : intersection;
+            cutS = this.insertCut(subjectContour.vertices, subjectPrevious, subjectNode, new _VertexNode2D(point));
         }
+        cutC.data.pairNode = cutS;
+        cutS.data.pairNode = cutC;
         subjectContour.isClipped = true;
         clipContour.isClipped = true;
         if (cutOut) exits.push(cutS);
@@ -540,46 +446,42 @@ export class WeilerAthertonPolygonClipper {
         for (const test of polygon.loops) {
             for (const contour of polygon.loops) {
                 if (contour === test) continue;
-                const head = test.vertices.getHead();
-                if (head === null) continue;
-                let node = head;
-                let inside = false;
-                do {
-                    if (this.isPointInPolygon2D(node.data, contour.vertices) === 1) {
-                        inside = true;
-                        break;
-                    }
-                    node = node.next;
-                } while (node !== head);
-                if (inside) test.isHole = !test.isHole;
+                if (this.isContourInside(test.vertices, contour.vertices, true)) test.isHole = !test.isHole;
             }
         }
     }
 
-    private are3VectorsOrderedCounterclockwise2D(a: _VertexNode2D, b: _VertexNode2D, c: _VertexNode2D): number {
-        let length = Math.hypot(a.x, a.y);
-        a.x /= length;
-        a.y /= length;
-        length = Math.hypot(b.x, b.y);
-        b.x /= length;
-        b.y /= length;
-        length = Math.hypot(c.x, c.y);
-        c.x /= length;
-        c.y /= length;
-        let value = this.dotProduct2D(a, b);
-        if (value > 0.9999 && value < 1.0001) return 0;
-        value = this.dotProduct2D(b, c);
-        if (value > 0.9999 && value < 1.0001) return 0;
-        value = this.dotProduct2D(a, c);
-        if (value > 0.9999 && value < 1.0001) return 0;
-        if (this.crossProduct2D(a, c) < 0) {
-            if (this.crossProduct2D(b, c) >= 0) return 1;
-            if (this.crossProduct2D(a, b) > 0) return 1;
-            return -1;
-        }
-        if (this.crossProduct2D(b, c) <= 0) return -1;
-        if (this.crossProduct2D(b, a) > 0) return -1;
-        return 1;
+    /**
+     * Tells if a contour is inside another one, when they do not cross.
+     *
+     * They can touch, and the points of a contact can be at any side of the
+     * other contour, so the first vertex which is not there decides, or else
+     * the first middle of an edge (i.e. a square with its vertices on the
+     * edges of another one).
+     * @param insideWhenOver what to answer for a contour which is completely
+     * over the other one
+     */
+    private isContourInside(
+        contour: _CircularDoubleLinkedList<_VertexNode2D>,
+        other: _CircularDoubleLinkedList<_VertexNode2D>,
+        insideWhenOver: boolean,
+    ): boolean {
+        const head = contour.getHead();
+        if (head === null) return false;
+        let node = head;
+        do {
+            if (!this.isPointNearContour(node.data, other)) return this.isPointInPolygon2D(node.data, other) === 1;
+            node = node.next;
+        } while (node !== head);
+        do {
+            const middle = new _VertexNode2D(
+                (node.data.x + node.next.data.x) / 2,
+                (node.data.y + node.next.data.y) / 2,
+            );
+            if (!this.isPointNearContour(middle, other)) return this.isPointInPolygon2D(middle, other) === 1;
+            node = node.next;
+        } while (node !== head);
+        return insideWhenOver;
     }
 
     // Franklin point-in-polygon test with the Java boundary extension.
@@ -636,73 +538,18 @@ export class WeilerAthertonPolygonClipper {
         return false;
     }
 
-    /**
-     * Returns a point in the interior of a contour without self-intersections:
-     * the middle of the first span of the horizontal line which passes between
-     * its lowest vertex and the next one in height.
-     */
-    private findInteriorPoint(head: _DoubleLinkedListNode<_VertexNode2D>): _VertexNode2D {
-        let lowest = Number.MAX_VALUE;
-        let next = Number.MAX_VALUE;
-        let firstX = Number.MAX_VALUE;
-        let secondX = Number.MAX_VALUE;
-        let node = head;
-
-        do {
-            lowest = Math.min(lowest, node.data.y);
-            node = node.next;
-        } while (node !== head);
-        do {
-            if (node.data.y > lowest + this.contactDistance) next = Math.min(next, node.data.y);
-            node = node.next;
-        } while (node !== head);
-        if (next === Number.MAX_VALUE) return head.data; // Contour without area.
-        const y = (lowest + next) / 2;
-        do {
-            const a = node.data;
-            const b = node.next.data;
-            if (y < a.y !== y < b.y) {
-                const x = a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
-                if (x < firstX) {
-                    secondX = firstX;
-                    firstX = x;
-                } else if (x < secondX) secondX = x;
-            }
-            node = node.next;
-        } while (node !== head);
-        return new _VertexNode2D((firstX + secondX) / 2, y);
-    }
-
     private crossProductSegments(a1: _VertexNode2D, a2: _VertexNode2D, b1: _VertexNode2D, b2: _VertexNode2D): number {
         return (a2.x - a1.x) * (b2.y - b1.y) - (a2.y - a1.y) * (b2.x - b1.x);
     }
-    private crossProduct2D(a: _VertexNode2D, b: _VertexNode2D): number {
-        return a.x * b.y - a.y * b.x;
-    }
-    private dotProduct2D(a: _VertexNode2D, b: _VertexNode2D): number {
-        return a.x * b.x + a.y * b.y;
-    }
-    private dotProductNorm2D(a1: _VertexNode2D, a2: _VertexNode2D, b1: _VertexNode2D, b2: _VertexNode2D): number {
-        let x1 = a2.x - a1.x;
-        let y1 = a2.y - a1.y;
-        let x2 = b2.x - b1.x;
-        let y2 = b2.y - b1.y;
-        let length = Math.hypot(x1, y1);
-        x1 /= length;
-        y1 /= length;
-        length = Math.hypot(x2, y2);
-        x2 /= length;
-        y2 /= length;
-        return x1 * x2 + y1 * y2;
-    }
 
-    private insertOrderedNodeBetweenTwoNodes(
+    private insertCut(
         list: _CircularDoubleLinkedList<_VertexNode2D>,
         node: _DoubleLinkedListNode<_VertexNode2D>,
         next: _DoubleLinkedListNode<_VertexNode2D>,
         intersection: _VertexNode2D,
-    ): _DoubleLinkedListNode<_VertexNode2D> | null {
-        let iterator = node;
+    ): _DoubleLinkedListNode<_VertexNode2D> {
+        let iterator = node.next;
+        intersection.flags = WeilerAthertonPolygonClipper.INSERTED_CUT;
         if (Math.abs(node.data.x - next.data.x) > Math.abs(node.data.y - next.data.y)) {
             const sign = (next.data.x - node.data.x) / Math.abs(next.data.x - node.data.x);
             while (iterator.data.x * sign < intersection.x * sign && iterator !== next) iterator = iterator.next;
@@ -710,7 +557,7 @@ export class WeilerAthertonPolygonClipper {
             const sign = (next.data.y - node.data.y) / Math.abs(next.data.y - node.data.y);
             while (iterator.data.y * sign < intersection.y * sign && iterator !== next) iterator = iterator.next;
         }
-        return list.insertBefore(intersection, iterator);
+        return list.insertBefore(intersection, iterator)!;
     }
 
     /**

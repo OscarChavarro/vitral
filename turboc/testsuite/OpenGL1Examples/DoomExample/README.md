@@ -99,6 +99,17 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   arrows for the monsters, cyan stars for the destinations of the
   teleports...), standing on the floor and facing their angle
   (`OpenGL1DoomMapThingRenderer`), in both modes of the camera.
+- The vertices of a map (`wad.contents.E1M1.vertices`, type `Vector2Di[]`),
+  or one of them (`wad.contents.E1M1.vertices.vertex[43]`, or one of its
+  fields), when it is the map shown (`DoomMapViewer::selectVertices`): the
+  map only as its vertices, red over black, from above with an orthogonal
+  camera that frames the whole map or the selected vertex with what is around
+  it, and for each selected vertex a white box from its lowest to its highest
+  3D vertex and its index (`OpenGL1DoomMapVertexRenderer`). A click near a
+  vertex appends a `selectElementRequested` line to the file of `--requests`
+  (without it, the window selects the vertex); near a vertex that only the 3D
+  model has, it writes a note beside it. Tab goes to the eyes of the player
+  and back, and Home frames the view again.
 - A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
   inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps

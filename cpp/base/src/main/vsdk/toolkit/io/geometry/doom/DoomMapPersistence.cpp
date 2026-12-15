@@ -9,6 +9,7 @@
 constexpr const char *DoomMapPersistence::MAP_TYPE;
 constexpr const char *DoomMapPersistence::THINGS_TYPE;
 constexpr const char *DoomMapPersistence::THING_TYPE;
+constexpr const char *DoomMapPersistence::VERTICES_TYPE;
 constexpr const char *DoomMapPersistence::VERTEX_TYPE;
 constexpr const char *DoomMapPersistence::SECTOR_TYPE;
 constexpr const char *DoomMapPersistence::SIDE_DEF_TYPE;
@@ -265,7 +266,7 @@ java::ArrayList<Vector2Di> DoomMapPersistence::importVertices(PersistenceElement
 {
     const int count = length / VERTEX_SIZE;
     java::ArrayList<Vector2Di> vertices(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "vertices");
+    PersistenceLabel *lumpLabel = in.startLabel(VERTICES_TYPE, "vertices");
     for (int i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(VERTEX_TYPE, "vertex");

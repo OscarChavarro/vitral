@@ -166,4 +166,39 @@ class DoomViewerElementPathTest
         assertThat(DoomViewerElementPath.thingOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).isNull();
         assertThat(DoomViewerElementPath.lumpOf(field)).isEqualTo("E1M1");
     }
+
+    @Test
+    void given_verticesOfAMap_when_parsed_then_allTheVerticesOrOne()
+    {
+        // Arrange
+        String vertices = "wad.contents.E1M1.vertices";
+        String field = "wad.contents.E1M1.vertices.vertex[7].x";
+
+        // Action
+        DoomViewerVertexSelection all = DoomViewerElementPath.vertexOf(vertices, "Vector2Di[]");
+        DoomViewerVertexSelection one = DoomViewerElementPath.vertexOf(field, "int16");
+
+        // Assert
+        assertThat(all.getLump()).isEqualTo("E1M1");
+        assertThat(all.getVertex()).isEqualTo(-1);
+        assertThat(one.getLump()).isEqualTo("E1M1");
+        assertThat(one.getVertex()).isEqualTo(7);
+        assertThat(DoomViewerElementPath.vertexOf(vertices, "DoomMap")).isNull();
+        assertThat(DoomViewerElementPath.vertexOf("wad.contents.E1M1", "Vector2Di[]")).isNull();
+        assertThat(DoomViewerElementPath.vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing")).isNull();
+    }
+
+    @Test
+    void given_vertex_when_pathMade_then_vertexOfGivesItBack()
+    {
+        // Action
+        String path = DoomViewerElementPath.pathOfVertex("E1M1", 7);
+        DoomViewerVertexSelection selection =
+            DoomViewerElementPath.vertexOf(path, DoomViewerElementPath.VERTEX_TYPE);
+
+        // Assert
+        assertThat(path).isEqualTo("wad.contents.E1M1.vertices.vertex[7]");
+        assertThat(selection.getLump()).isEqualTo("E1M1");
+        assertThat(selection.getVertex()).isEqualTo(7);
+    }
 }

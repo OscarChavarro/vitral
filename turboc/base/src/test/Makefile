@@ -111,6 +111,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest \
+    vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest \
     vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest \
     vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest \
     vsdk/toolkit/environment/geometry/element/GeometryBoundsTest \
@@ -246,6 +247,8 @@ TESTS = \
     vsdk/toolkit/gui/controllers/GuiViewerRequestTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest \
     vsdk/toolkit/gui/viewer/doom/DoomViewerElementPathTest \
+    vsdk/toolkit/gui/viewer/doom/DoomMapVertexPickerTest \
+    vsdk/toolkit/gui/viewer/doom/DoomViewerPlanViewTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest \
     vsdk/toolkit/gui/RendererConfigurationControllerTest \
     vsdk/toolkit/gui/HudIconTest \
@@ -391,6 +394,7 @@ TESTS = \
     vsdk/toolkit/render/SelectionCornersTest \
     vsdk/toolkit/render/doom/DoomColorMapPainterTest \
     vsdk/toolkit/render/doom/DoomMapThingPainterTest \
+    vsdk/toolkit/render/doom/DoomMapVertexPainterTest \
     vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \

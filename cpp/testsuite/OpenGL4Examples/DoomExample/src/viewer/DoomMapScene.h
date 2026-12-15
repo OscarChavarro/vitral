@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
+#include "vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 #include "vsdk/toolkit/media/doom/DoomSkyFaces.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4CubemapBackgroundRenderer.h"
@@ -49,6 +50,14 @@ class DoomMapScene {
     Draws the sky and then the map. PRE: an OpenGL 4 context is current.
     */
     void draw(Camera *camera, const RendererConfiguration *quality);
+    /**
+    The surfaces that the renderer draws, made again each time
+    */
+    DoomMapSurfaces createSurfaces() const;
+    /**
+    Draws the map alone, over what is behind it. PRE: an OpenGL 4 context is current.
+    */
+    void drawWithoutSky(Camera *camera, const RendererConfiguration *quality);
     /**
     Releases the GPU copies of what was drawn. PRE: the OpenGL context that drew it is current.
     */

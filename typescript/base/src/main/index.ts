@@ -811,6 +811,10 @@ export type { GuiViewerListener } from "./vsdk/toolkit/gui/controllers/GuiViewer
 export { DoomViewerColorMapSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.js";
 export { DoomViewerDemoSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.js";
 export { DoomViewerThingSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.js";
+export { DoomViewerVertexSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.js";
+export { DoomViewerPlanView } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.js";
+export { DoomMapVertexPick } from "./vsdk/toolkit/gui/viewer/doom/DoomMapVertexPick.js";
+export { DoomMapVertexPicker } from "./vsdk/toolkit/gui/viewer/doom/DoomMapVertexPicker.js";
 export { DoomViewerElementPath } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.js";
 export { DoomViewerPaletteSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.js";
 export { CameraController } from "./vsdk/toolkit/gui/CameraController.js";
@@ -921,6 +925,7 @@ export { DoomMapDynamicState } from "./vsdk/toolkit/environment/geometry/doom/Do
 export { DoomMapThing } from "./vsdk/toolkit/environment/geometry/doom/DoomMapThing.js";
 export { DoomMapThingCategory } from "./vsdk/toolkit/environment/geometry/doom/DoomMapThingCategory.js";
 export { DoomMapThingType } from "./vsdk/toolkit/environment/geometry/doom/DoomMapThingType.js";
+export { DoomMapVertexColumn } from "./vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.js";
 export { DoomPlanarGeometry } from "./vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.js";
 export { DoomSector } from "./vsdk/toolkit/environment/geometry/doom/DoomSector.js";
 export { DoomSectorSightTable } from "./vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
@@ -992,4 +997,5 @@ export { DoomWallCrossings } from "./vsdk/toolkit/physics/doom/DoomWallCrossings
 export { DoomColorMapPainter } from "./vsdk/toolkit/render/doom/DoomColorMapPainter.js";
 export { DoomMapThingPainter } from "./vsdk/toolkit/render/doom/DoomMapThingPainter.js";
 export { DoomMapThingShape } from "./vsdk/toolkit/render/doom/DoomMapThingShape.js";
+export { DoomMapVertexPainter } from "./vsdk/toolkit/render/doom/DoomMapVertexPainter.js";
 export { DoomSectorMeshGroups } from "./vsdk/toolkit/render/doom/DoomSectorMeshGroups.js";

@@ -278,9 +278,9 @@ reaches the views of the host. Started (Doom viewer, the four ports):
 
 Next:
 
-- `elementSelected(elementName, type)` when the user picks an element in the
-  viewer.
-- Picking in the viewer (triangle under the mouse: the selection renderer can
+- `selectElementRequested(elementName, type)`, when the user picks an element
+  in the viewer, is in the four ports (a vertex of a Doom map).
+- Picking in the MD2 viewer (triangle under the mouse: the selection renderer can
   draw ids in an offscreen pass) turns into an element path.
 
 ## 7. Stage 6: a viewer in place of a viewport

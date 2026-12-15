@@ -32,6 +32,9 @@ public:
     void write(const GuiViewerRequest& request);
 
     void unselectAllElementsRequested() override;
+
+    void selectElementRequested(const java::String& elementName,
+                                const java::String& type) override;
 };
 
 #endif

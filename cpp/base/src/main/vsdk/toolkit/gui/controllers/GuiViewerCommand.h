@@ -35,7 +35,6 @@ private:
 
     static GuiViewerCommand* reject(const java::String& line,
                                     const char* reason);
-    static void appendText(java::String& json, const java::String& text);
 
 public:
     /// The name of `GuiViewerController::selectElement` in the messages
@@ -74,6 +73,12 @@ public:
     unknown command or lacks a field
     */
     static GuiViewerCommand* fromJson(const java::String& line);
+
+    /**
+    Appends a text to a JSON line, between quotes and with its escapes. It is
+    for this class and `GuiViewerRequest` (Java: package access)
+    */
+    static void appendText(java::String& json, const java::String& text);
 
     bool equals(const GuiViewerCommand& other) const;
     bool operator==(const GuiViewerCommand& other) const;

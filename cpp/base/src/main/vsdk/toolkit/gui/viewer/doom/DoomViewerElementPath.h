@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 
 /**
 The element paths a viewer of the WAD files of the Doom engine understands
@@ -26,11 +27,14 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.<map>.things.thing[k]` | the thing k of the map |
+| `wad.contents.<map>.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
+| `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
-that color, one deeper than a light map selects the map, and one deeper than
-a command of a demo selects the command, and one deeper than a thing (its
-fields) selects the thing; any other path selects nothing.
+that color, one deeper than a light map selects the map, one deeper than a
+command of a demo selects the command, and one deeper than a thing or a
+vertex (its fields) selects the thing or the vertex; any other path selects
+nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 
@@ -43,6 +47,7 @@ selections are new objects owned by the caller, and `textScreenOf` and
 class DoomViewerElementPath {
 public:
     static constexpr const char* ROOT = "wad";
+    static constexpr const char* VERTEX_TYPE = "Vector2Di";
 
 private:
     static constexpr const char* CONTENTS = "contents";
@@ -54,6 +59,8 @@ private:
     static constexpr const char* COMMANDS_TYPE = "DoomTicCommand[]";
     static constexpr const char* THINGS = "things";
     static constexpr const char* THINGS_TYPE = "DoomMapThing[]";
+    static constexpr const char* VERTICES = "vertices";
+    static constexpr const char* VERTICES_TYPE = "Vector2Di[]";
     static constexpr int MAXIMUM_DIGITS = 9;
 
 public:
@@ -101,6 +108,24 @@ public:
     */
     static DoomViewerThingSelection* thingOf(const java::String& elementName,
                                              const java::String& type);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the vertices of a map the path names, owned by the caller, or
+    nullptr when it names no vertex
+    */
+    static DoomViewerVertexSelection* vertexOf(
+        const java::String& elementName, const java::String& type);
+
+    /**
+    The converse of vertexOf, for a viewer that asks its host to select the
+    vertex the user picked.
+    @param lump the name of the lump of the map
+    @param vertex the index of the vertex among the vertices of the map
+    @return the element path of the vertex, whose type is VERTEX_TYPE
+    */
+    static java::String pathOfVertex(const java::String& lump, int vertex);
 
     /**
     @param elementName an element path

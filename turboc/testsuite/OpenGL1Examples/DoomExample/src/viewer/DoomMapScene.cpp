@@ -37,6 +37,16 @@ void DoomMapScene::draw(Camera* camera, const RendererConfiguration* quality)
     backgroundRenderer.draw(camera, quality);
 }
 
+DoomMapSurfaces DoomMapScene::createSurfaces() const
+{
+    return DoomMapSurfaces(map, *media);
+}
+
+void DoomMapScene::drawWithoutSky(Camera* camera, const RendererConfiguration* quality)
+{
+    renderer.draw(camera, quality);
+}
+
 void DoomMapScene::dispose()
 {
     backgroundRenderer.release();

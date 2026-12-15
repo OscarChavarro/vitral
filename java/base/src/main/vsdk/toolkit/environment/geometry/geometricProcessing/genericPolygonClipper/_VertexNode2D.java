@@ -10,7 +10,7 @@ public class _VertexNode2D {
     public double x;
     public double y;
     public ColorRgb color;
-    public byte flags; //The first two bits are used
+    public byte flags; //The first three bits are used
     /**
      * pairNode is the node in the other polygon(in the intersection)
      */

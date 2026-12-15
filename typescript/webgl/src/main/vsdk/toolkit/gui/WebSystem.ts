@@ -378,6 +378,12 @@ export class WebSystem {
                 case "PageDown":
                     evsdk.keycode = KeyEvent.KEY_PAGEDOWN;
                     break;
+                case "Home":
+                    evsdk.keycode = KeyEvent.KEY_HOME;
+                    break;
+                case "End":
+                    evsdk.keycode = KeyEvent.KEY_END;
+                    break;
                 case "Alt":
                     evsdk.keycode = KeyEvent.KEY_LALT;
                     break;

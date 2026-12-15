@@ -4,6 +4,7 @@
 #include "java/util/ArrayList.txx"
 
 const char* const DoomViewerElementPath::ROOT = "wad";
+const char* const DoomViewerElementPath::VERTEX_TYPE = "Vector2Di";
 const char* const DoomViewerElementPath::CONTENTS = "contents";
 const char* const DoomViewerElementPath::PALETTES_TYPE = "RGBColorPalette[]";
 const char* const DoomViewerElementPath::COLOR_MAPS_TYPE = "DoomColorMaps";
@@ -13,6 +14,8 @@ const char* const DoomViewerElementPath::COMMANDS = "commands";
 const char* const DoomViewerElementPath::COMMANDS_TYPE = "DoomTicCommand[]";
 const char* const DoomViewerElementPath::THINGS = "things";
 const char* const DoomViewerElementPath::THINGS_TYPE = "DoomMapThing[]";
+const char* const DoomViewerElementPath::VERTICES = "vertices";
+const char* const DoomViewerElementPath::VERTICES_TYPE = "Vector2Di[]";
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const String& elementName, const String& type)
@@ -139,6 +142,47 @@ DoomViewerThingSelection* DoomViewerElementPath::thingOf(
         return NULL;
     }
     return new DoomViewerThingSelection(lump, thing);
+}
+
+DoomViewerVertexSelection* DoomViewerElementPath::vertexOf(
+    const String& elementName, const String& type)
+{
+    ArrayList<String> segments;
+    long vertex;
+
+    split(elementName, &segments);
+    if ( segments.size() < 4 || !isInsideALump(segments) ||
+         !segments.get(3).equals(VERTICES) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        if ( !type.equals(VERTICES_TYPE) ) {
+            return NULL;
+        }
+        return new DoomViewerVertexSelection(lump, -1);
+    }
+    vertex = indexOf(segments.get(4), "vertex");
+    if ( vertex < 0 ) {
+        return NULL;
+    }
+    return new DoomViewerVertexSelection(lump, vertex);
+}
+
+String DoomViewerElementPath::pathOfVertex(const String& lump, long vertex)
+{
+    String path(ROOT);
+
+    path += ".";
+    path += CONTENTS;
+    path += ".";
+    path += lump;
+    path += ".";
+    path += VERTICES;
+    path += ".vertex[";
+    path += String::valueOf(vertex);
+    path += "]";
+    return path;
 }
 
 String DoomViewerElementPath::lumpOf(const String& elementName)

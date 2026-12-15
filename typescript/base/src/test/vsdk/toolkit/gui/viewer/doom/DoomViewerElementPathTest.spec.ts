@@ -150,4 +150,34 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.thingOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).toBeNull();
         expect(DoomViewerElementPath.lumpOf(field)).toBe("E1M1");
     });
+
+    it("given_verticesOfAMap_when_parsed_then_allTheVerticesOrOne", () => {
+        // Arrange
+        const vertices = "wad.contents.E1M1.vertices";
+        const field = "wad.contents.E1M1.vertices.vertex[7].x";
+
+        // Action
+        const all = DoomViewerElementPath.vertexOf(vertices, "Vector2Di[]")!;
+        const one = DoomViewerElementPath.vertexOf(field, "int16")!;
+
+        // Assert
+        expect(all.getLump()).toBe("E1M1");
+        expect(all.getVertex()).toBe(-1);
+        expect(one.getLump()).toBe("E1M1");
+        expect(one.getVertex()).toBe(7);
+        expect(DoomViewerElementPath.vertexOf(vertices, "DoomMap")).toBeNull();
+        expect(DoomViewerElementPath.vertexOf("wad.contents.E1M1", "Vector2Di[]")).toBeNull();
+        expect(DoomViewerElementPath.vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing")).toBeNull();
+    });
+
+    it("given_vertex_when_pathMade_then_vertexOfGivesItBack", () => {
+        // Action
+        const path = DoomViewerElementPath.pathOfVertex("E1M1", 7);
+        const selection = DoomViewerElementPath.vertexOf(path, DoomViewerElementPath.VERTEX_TYPE)!;
+
+        // Assert
+        expect(path).toBe("wad.contents.E1M1.vertices.vertex[7]");
+        expect(selection.getLump()).toBe("E1M1");
+        expect(selection.getVertex()).toBe(7);
+    });
 });

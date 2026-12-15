@@ -27,6 +27,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.h"
@@ -100,7 +101,14 @@ which walks with the commands of the demo, with the demo and its tic in the
 title; one of its commands pauses it after the tic of that command
 (`DoomMapViewer::pauseDemoAt`), so that going from command to command moves
 the player tic by tic, forward or back; the demo, its commands or another
-element of the same lump go on from there (`resumeDemo`). Any other
+element of the same lump go on from there (`resumeDemo`). The vertices of a
+map (its array `vertices`, of type `Vector2Di[]`), or one of them
+(`vertex[k]` or one of its fields), are shown from above with an orthogonal
+camera, as red points with a white box from the lowest to the highest 3D
+vertex of each selected one and its index (`DoomMapViewer::selectVertices`);
+a click near a vertex there asks the host to select it
+(`selectElementRequested`; without a listener the window selects it), and
+near a vertex that only the 3D model has writes a note beside it. Any other
 selection removes them, and stops the demo. A map (its lump, such as
 `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
@@ -138,6 +146,8 @@ reportError(const String &message)
 
 /// The milliseconds between two polls of the file of commands
 static const int POLL_MILLISECONDS = 100;
+/// How far the pointer goes between its press and its release in a click, in pixels
+static const double CLICK_DISTANCE = 4.0;
 
 /**
 The GLUT window, which forwards its events to the viewer, and draws over the
@@ -186,6 +196,10 @@ private:
     ArrayList<DoomDemo *> demos;
     int width;
     int height;
+    /// Whether the main button was pressed and the pointer is still near there
+    BOOLEAN pressed;
+    int pressedX;
+    int pressedY;
 
     DoomExampleApp(const DoomExampleApp &other);
     DoomExampleApp &operator=(const DoomExampleApp &other);
@@ -203,7 +217,7 @@ public:
         hudPalette(NULL), hudName(), hudColor(-1), colorMapLump(), colorMaps(NULL), colorMapPaletteLump("PLAYPAL"),
         colorMapPaletteIndex(0), hudOriginal(NULL), hudColorMap(NULL), textScreenLump(), textScreen(NULL),
         textScreenShown(FALSE), vgaFont(NULL), demoLumps(), demos(), width(WINDOW_WIDTH),
-        height(WINDOW_HEIGHT)
+        height(WINDOW_HEIGHT), pressed(FALSE), pressedX(0), pressedY(0)
     {
     }
 
@@ -391,6 +405,9 @@ public:
         }
         GlutSystem::updateMouseButtonsState(button, state);
         if ( state == GLUT_DOWN ) {
+            pressed = button == GLUT_LEFT_BUTTON;
+            pressedX = x;
+            pressedY = y;
             viewer->mousePressed(GlutSystem::glut2vsdkMouseEvent(button, state, x, y));
         }
         else {
@@ -398,6 +415,11 @@ public:
 
             viewer->mouseReleased(event);
             viewer->mouseClicked(event);
+            forgetThePressAwayFrom(x, y);
+            if ( pressed && button == GLUT_LEFT_BUTTON ) {
+                pickVertex(x, y);
+            }
+            pressed = FALSE;
         }
         glutPostRedisplay();
     }
@@ -406,6 +428,7 @@ public:
     {
         MouseEvent event = GlutSystem::glut2vsdkMotionEvent(x, y);
 
+        forgetThePressAwayFrom(x, y);
         if ( dragged ) {
             event.setModifiers(GlutSystem::getMouseButtonsDownMask());
             viewer->mouseDragged(event);
@@ -430,17 +453,60 @@ public:
     }
 
 private:
+    void forgetThePressAwayFrom(int x, int y)
+    {
+        const double dx = (double)x - pressedX;
+        const double dy = (double)y - pressedY;
+
+        if ( dx * dx + dy * dy > CLICK_DISTANCE * CLICK_DISTANCE ) {
+            pressed = FALSE;
+        }
+    }
+
+    /**
+    Asks the host to select the vertex of the map near the pointer; without a
+    host, selects it
+    */
+    void pickVertex(int x, int y)
+    {
+        const long vertex = viewer->pickVertexAt(x, y);
+
+        if ( vertex < 0 ) {
+            return;
+        }
+        const String path = DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex);
+        const String type(DoomViewerElementPath::VERTEX_TYPE);
+        if ( listener == NULL ) {
+            selectElement(path, type);
+        }
+        else {
+            listener->selectElementRequested(path, type);
+        }
+    }
+
     /**
     Shows what the last selection names
     */
     void applyRequest()
     {
+        DoomViewerVertexSelection *selectedVertices = NULL;
+
         applyPalette();
         applyColorMap();
         applyTextScreen();
+        if ( requested ) {
+            selectedVertices = DoomViewerElementPath::vertexOf(requestElementName, requestType);
+        }
+        if ( selectedVertices == NULL ) {
+            viewer->unselectAllVertices();
+        }
         applyDemo();
         applyMap();
         applyThings();
+        if ( selectedVertices != NULL ) {
+            viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
+            delete selectedVertices;
+        }
         updateTitle();
         glutPostRedisplay();
     }

@@ -2,6 +2,7 @@ import { DoomViewerColorMapSelection } from "./DoomViewerColorMapSelection.js";
 import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
 import { DoomViewerPaletteSelection } from "./DoomViewerPaletteSelection.js";
 import { DoomViewerThingSelection } from "./DoomViewerThingSelection.js";
+import { DoomViewerVertexSelection } from "./DoomViewerVertexSelection.js";
 
 /**
 Port of `vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath`.
@@ -23,16 +24,20 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.<map>.things.thing[k]` | the thing k of the map |
+| `wad.contents.<map>.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
+| `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
-that color, one deeper than a light map selects the map, and one deeper than
-a command of a demo selects the command, and one deeper than a thing (its
-fields) selects the thing; any other path selects nothing.
+that color, one deeper than a light map selects the map, one deeper than a
+command of a demo selects the command, and one deeper than a thing or a
+vertex (its fields) selects the thing or the vertex; any other path selects
+nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
 export class DoomViewerElementPath {
     public static readonly ROOT = "wad";
+    public static readonly VERTEX_TYPE = "Vector2Di";
     private static readonly CONTENTS = "contents";
     private static readonly PALETTES_TYPE = "RGBColorPalette[]";
     private static readonly PALETTE = /^palette\[(\d{1,9})\]$/;
@@ -47,6 +52,9 @@ export class DoomViewerElementPath {
     private static readonly THINGS = "things";
     private static readonly THINGS_TYPE = "DoomMapThing[]";
     private static readonly THING = /^thing\[(\d{1,9})\]$/;
+    private static readonly VERTICES = "vertices";
+    private static readonly VERTICES_TYPE = "Vector2Di[]";
+    private static readonly VERTEX = /^vertex\[(\d{1,9})\]$/;
 
     private constructor() {}
 
@@ -168,6 +176,41 @@ export class DoomViewerElementPath {
         }
         const thing = self.THING.exec(segments[4]!);
         return thing === null ? null : new DoomViewerThingSelection(lump, Number(thing[1]));
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the vertices of a map the path names, or null when it names no vertex
+    */
+    public static vertexOf(elementName: string, type: string): DoomViewerVertexSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length < 4 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            segments[3] !== self.VERTICES
+        ) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length === 4) {
+            return type === self.VERTICES_TYPE ? new DoomViewerVertexSelection(lump, -1) : null;
+        }
+        const vertex = self.VERTEX.exec(segments[4]!);
+        return vertex === null ? null : new DoomViewerVertexSelection(lump, Number(vertex[1]));
+    }
+
+    /**
+    The converse of vertexOf, for a viewer that asks its host to select the vertex the user picked.
+    @param lump the name of the lump of the map
+    @param vertex the index of the vertex among the vertices of the map
+    @return the element path of the vertex, whose type is VERTEX_TYPE
+    */
+    public static pathOfVertex(lump: string, vertex: number): string {
+        const self = DoomViewerElementPath;
+        return self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.VERTICES + ".vertex[" + String(vertex) + "]";
     }
 
     /**

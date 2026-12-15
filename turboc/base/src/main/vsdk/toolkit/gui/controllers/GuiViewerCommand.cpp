@@ -64,8 +64,8 @@ GuiViewerCommand::applyTo(GuiViewerController *controller) const
     }
 }
 
-static void
-appendText(String &json, const String &text)
+void
+GuiViewerCommand::appendText(String &json, const String &text)
 {
     char escape[8];
     int i;

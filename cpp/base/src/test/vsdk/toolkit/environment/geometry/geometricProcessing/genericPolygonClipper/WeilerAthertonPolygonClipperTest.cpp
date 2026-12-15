@@ -308,3 +308,44 @@ TEST(WeilerAthertonPolygonClipperTest, KeepsTheVerticesOfACircle)
     EXPECT_NEAR(PI/2, areaOf(inner), 1.0e-4);
     EXPECT_NEAR(PI/2, areaOf(outer), 1.0e-4);
 }
+
+// The vertex (5, 0.4995) is under the edge, at less than the tolerance
+TEST(WeilerAthertonPolygonClipperTest, KeepsOutsideAContourTouchingAnEdgeWithAVertex)
+{
+    Polygon2D subject;
+    Polygon2D clip;
+    Polygon2D inner;
+    Polygon2D outer;
+    subject.addVertex(0, 0);
+    subject.addVertex(10, 0);
+    subject.addVertex(10, 1);
+    clip.addVertex(5, 0.4995);
+    clip.addVertex(6, 3);
+    clip.addVertex(4, 3);
+
+    WeilerAthertonPolygonClipper clipper;
+    clipper.clipPolygons(&clip, &subject, &inner, &outer);
+
+    EXPECT_NEAR(0.0, areaOf(inner), 1.0e-12);
+    EXPECT_NEAR(5.0, areaOf(outer), 1.0e-9);
+}
+
+// The edge to (5, 0.0003) crosses the one of the square with a small angle
+TEST(WeilerAthertonPolygonClipperTest, FindsTheCutAtAVertexWithASmallAngle)
+{
+    Polygon2D subject;
+    Polygon2D clip;
+    Polygon2D inner;
+    Polygon2D outer;
+    addRectangle(subject, 0, 0, 10, 10);
+    clip.addVertex(0.5, -0.03);
+    clip.addVertex(5, 0.0003);
+    clip.addVertex(9, 5);
+    clip.addVertex(2, 8);
+
+    WeilerAthertonPolygonClipper clipper;
+    clipper.clipPolygons(&clip, &subject, &inner, &outer);
+
+    EXPECT_NEAR(areaOf(clip), areaOf(inner), 0.1);
+    EXPECT_NEAR(100.0, areaOf(inner) + areaOf(outer), 0.01);
+}

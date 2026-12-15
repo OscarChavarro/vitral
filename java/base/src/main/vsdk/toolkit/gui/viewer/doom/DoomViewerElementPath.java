@@ -21,17 +21,21 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.<map>.things.thing[k]` | the thing k of the map |
+| `wad.contents.<map>.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
+| `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
-that color, one deeper than a light map selects the map, and one deeper than
-a command of a demo selects the command, and one deeper than a thing (its
-fields) selects the thing; any other path selects nothing.
+that color, one deeper than a light map selects the map, one deeper than a
+command of a demo selects the command, and one deeper than a thing or a
+vertex (its fields) selects the thing or the vertex; any other path selects
+nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
 public final class DoomViewerElementPath
 {
     public static final String ROOT = "wad";
+    public static final String VERTEX_TYPE = "Vector2Di";
     private static final String CONTENTS = "contents";
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
     private static final Pattern PALETTE = Pattern.compile("^palette\\[(\\d{1,9})\\]$");
@@ -46,6 +50,9 @@ public final class DoomViewerElementPath
     private static final String THINGS = "things";
     private static final String THINGS_TYPE = "DoomMapThing[]";
     private static final Pattern THING = Pattern.compile("^thing\\[(\\d{1,9})\\]$");
+    private static final String VERTICES = "vertices";
+    private static final String VERTICES_TYPE = "Vector2Di[]";
+    private static final Pattern VERTEX = Pattern.compile("^vertex\\[(\\d{1,9})\\]$");
 
     private DoomViewerElementPath()
     {
@@ -159,6 +166,37 @@ public final class DoomViewerElementPath
         }
         final Matcher thing = THING.matcher(segments[4]);
         return thing.matches() ? new DoomViewerThingSelection(lump, Integer.parseInt(thing.group(1))) : null;
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the vertices of a map the path names, or null when it names no vertex
+    */
+    public static DoomViewerVertexSelection vertexOf(String elementName, String type)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[3].equals(VERTICES) ) {
+            return null;
+        }
+        final String lump = segments[2];
+        if ( segments.length == 4 ) {
+            return type.equals(VERTICES_TYPE) ? new DoomViewerVertexSelection(lump, -1) : null;
+        }
+        final Matcher vertex = VERTEX.matcher(segments[4]);
+        return vertex.matches() ? new DoomViewerVertexSelection(lump, Integer.parseInt(vertex.group(1))) : null;
+    }
+
+    /**
+    The converse of vertexOf, for a viewer that asks its host to select the vertex the user picked.
+    @param lump the name of the lump of the map
+    @param vertex the index of the vertex among the vertices of the map
+    @return the element path of the vertex, whose type is VERTEX_TYPE
+    */
+    public static String pathOfVertex(String lump, int vertex)
+    {
+        return ROOT + "." + CONTENTS + "." + lump + "." + VERTICES + ".vertex[" + vertex + "]";
     }
 
     /**

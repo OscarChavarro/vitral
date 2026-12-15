@@ -1,5 +1,6 @@
 // Java Awt/Swing classes
 import java.awt.BorderLayout;
+import java.awt.Point;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -45,6 +46,7 @@ import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPaletteSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerThingSelection;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerVertexSelection;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.geometry.doom.DoomDemoPersistence;
@@ -112,7 +114,14 @@ map (its array `things`, of type `DoomMapThing[]`) are shown in its scene,
 and one of them (`thing[k]` or one of its fields) alone
 (`DoomMapViewer.selectThings`): blocks of the shape and the color of their
 category, standing on the floor and facing their angle, in both modes of the
-camera. Any other selection removes them, and stops the demo. The palettes, light maps, screens of text and demos are read once
+camera. The vertices of a map (its array `vertices`, of type `Vector2Di[]`),
+or one of them (`vertex[k]` or one of its fields), are shown from above with an
+orthogonal camera, as red points with a white box from the lowest to the
+highest 3D vertex of each selected one and its index
+(`DoomMapViewer.selectVertices`); a click near a vertex there asks the host to
+select it (`selectElementRequested`; without a listener the window selects
+it), and near a vertex that only the 3D model has writes a note beside it. Any
+other selection removes them, and stops the demo. The palettes, light maps, screens of text and demos are read once
 for each lump. The commands go through `getCommandQueue()` and are applied
 once per frame, in `display`, where the OpenGL context is current.
 
@@ -141,6 +150,8 @@ public class DoomExample implements
     /// The frames per second while the camera moves: twice the tics of the engine
     private static final double FRAMES_PER_SECOND = 70.0;
     private static final int COMMAND_POLL_MILLISECONDS = 100;
+    /// How far the pointer goes between its press and its release in a click, in pixels
+    private static final double CLICK_DISTANCE = 4.0;
     /// The font of the screens of text, in the `etc` folder of VITRAL
     private static final String VGA_FONT_FILE = "fonts/ibmVga8x16.f16";
     /// The ancestors of the working folder where `etc` is looked for
@@ -189,6 +200,8 @@ public class DoomExample implements
     private VgaTextScreenDump hudTextScreen;
     private VgaFont vgaFont;
     private GuiViewerListener listener;
+    /// Where the main button was pressed, until the pointer goes away from there, or null
+    private Point pressed;
     private int width;
     private int height;
     private boolean closing;
@@ -223,6 +236,7 @@ public class DoomExample implements
         hudTextScreen = null;
         vgaFont = null;
         listener = null;
+        pressed = null;
         width = WINDOW_WIDTH;
         height = WINDOW_HEIGHT;
         closing = false;
@@ -282,9 +296,17 @@ public class DoomExample implements
         applyPalette();
         applyColorMap();
         applyTextScreen();
+        DoomViewerVertexSelection selectedVertices = request == null ? null :
+            DoomViewerElementPath.vertexOf(request.elementName(), request.type());
+        if ( selectedVertices == null ) {
+            viewer.unselectAllVertices();
+        }
         applyDemo(gl);
         applyMap(gl);
         applyThings();
+        if ( selectedVertices != null ) {
+            viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
+        }
         updateTitle();
     }
 
@@ -763,6 +785,7 @@ public class DoomExample implements
     @Override
     public void mousePressed(MouseEvent e)
     {
+        pressed = e.getButton() == MouseEvent.BUTTON1 ? e.getPoint() : null;
         viewer.mousePressed(AwtSystem.awt2vsdkEvent(e));
         canvas.repaint();
     }
@@ -771,7 +794,39 @@ public class DoomExample implements
     public void mouseReleased(MouseEvent e)
     {
         viewer.mouseReleased(AwtSystem.awt2vsdkEvent(e));
+        forgetThePressAwayFrom(e);
+        if ( pressed != null && e.getButton() == MouseEvent.BUTTON1 ) {
+            pickVertex(e);
+        }
+        pressed = null;
         canvas.repaint();
+    }
+
+    private void forgetThePressAwayFrom(MouseEvent e)
+    {
+        if ( pressed != null && pressed.distance(e.getPoint()) > CLICK_DISTANCE ) {
+            pressed = null;
+        }
+    }
+
+    /**
+    Asks the host to select the vertex of the map near the pointer; without a
+    host, selects it
+    */
+    private void pickVertex(MouseEvent e)
+    {
+        final int vertex = viewer.pickVertexAt((double)e.getX() * width / Math.max(1, canvas.getWidth()),
+            (double)e.getY() * height / Math.max(1, canvas.getHeight()));
+        if ( vertex < 0 ) {
+            return;
+        }
+        final String path = DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex);
+        if ( listener == null ) {
+            selectElement(path, DoomViewerElementPath.VERTEX_TYPE);
+        }
+        else {
+            listener.selectElementRequested(path, DoomViewerElementPath.VERTEX_TYPE);
+        }
     }
 
     @Override
@@ -791,6 +846,7 @@ public class DoomExample implements
     @Override
     public void mouseDragged(MouseEvent e)
     {
+        forgetThePressAwayFrom(e);
         viewer.mouseDragged(AwtSystem.awt2vsdkEvent(e));
         canvas.repaint();
     }

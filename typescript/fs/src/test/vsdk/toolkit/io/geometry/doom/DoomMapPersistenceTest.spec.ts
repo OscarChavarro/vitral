@@ -7,7 +7,7 @@ import { Bounds2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Bounds
 import { Vector2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Di";
 import { DoomBspNode } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspNode";
 import type { DoomLineBlockGrid } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid";
-import { DoomMapThing } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomMapThing";
+import { DoomMapThingType } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomMapThingType";
 import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground";
 import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersistenceElement";
 import type { PersistenceElement } from "@vitral/base/vsdk/toolkit/io/PersistenceElement";
@@ -450,7 +450,7 @@ describe("DoomMapPersistenceTest", () => {
         expectEq(Math.trunc(lump.getSize() / DoomMapPersistence.THING_SIZE), things.size());
         let starts = 0;
         for (let i = 0; i < things.size(); i++) {
-            if (things.get(i).getType() === DoomMapThing.PLAYER_1_START) {
+            if (things.get(i).getThingType() === DoomMapThingType.PLAYER_1_START) {
                 starts++;
                 expectEq(1056, things.get(i).getPosition().x());
                 expectEq(-3616, things.get(i).getPosition().y());

@@ -24,8 +24,10 @@ import { WebGLImageRenderer } from "../../../render/webgl/WebGLImageRenderer.js"
 import { WebGLLineRenderer } from "../../../render/webgl/WebGLLineRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../../../render/webgl/WebGLRendererConfigurationShaderSelector.js";
 import { WebGLDoomMapThingRenderer } from "../../../render/webgl/WebGLDoomMapThingRenderer.js";
+import { WebGLDoomMapVertexRenderer } from "../../../render/webgl/WebGLDoomMapVertexRenderer.js";
 import { DoomMapScene } from "./DoomMapScene.js";
 import { DoomMapThingViewer } from "./DoomMapThingViewer.js";
+import { DoomMapVertexViewer } from "./DoomMapVertexViewer.js";
 
 /**
  * The demo that plays: its commands, the player that walks with them, with its
@@ -38,6 +40,12 @@ interface DoomMapViewerDemo {
     readonly eyes: Camera;
     readonly previousMode: number;
     paused: boolean;
+}
+
+/** What the viewer goes back to when its vertices are not selected any more */
+interface DoomMapViewerBeforeVertices {
+    readonly quality: RendererConfiguration;
+    readonly mode: number;
 }
 
 /**
@@ -88,6 +96,18 @@ interface DoomMapViewerDemo {
  * the scene in the free mode, and in it at the eyes of the player.
  * `unselectAllThings` removes them, and showing another map too.
  *
+ * `selectVertices` shows vertices of the map (`DoomMapVertexViewer`): all of
+ * them or one, as white boxes from the lowest to the highest 3D vertex of each
+ * one, with its index. It turns off everything of the configuration of the
+ * renderer but the points, so that the map is only its vertices, red, over
+ * black, and goes to the free mode with the camera in a plan view: orthogonal,
+ * looking down, with the whole map framed, or the selected vertex in its center
+ * with what is around it (Home frames it again). `pickVertexAt` gives the vertex
+ * under the pointer there. Tab goes to the eyes of the player, where the vertices and the
+ * boxes are seen in 3D, and back to the plan view. `unselectAllVertices` gives
+ * back the configuration and the mode before it, and showing another map or
+ * playing a demo too.
+ *
  * The C++ viewer opens the WAD file by its path; a browser opens it
  * asynchronously, so the host opens it and the viewer takes it. The viewer
  * keeps the context it last displayed with (`context`), as C++ relies on the
@@ -125,6 +145,10 @@ export class DoomMapViewer {
     private scene: DoomMapScene | null;
     /** The selected things of the map, and where the player is in the free mode */
     private readonly things: DoomMapThingViewer;
+    private readonly vertices: DoomMapVertexViewer;
+    private beforeVertices: DoomMapViewerBeforeVertices | null;
+    /** Whether the plan view is as it was framed: the camera was not moved since then */
+    private planFramed: boolean;
     /** True once the scene went to the GPU */
     private drawn: boolean;
     /** The context of the last frame, which holds the GPU copies of the scene */
@@ -171,6 +195,9 @@ export class DoomMapViewer {
         this.qualityController = new RendererConfigurationController(this.quality);
         this.scene = null;
         this.things = new DoomMapThingViewer();
+        this.vertices = new DoomMapVertexViewer();
+        this.beforeVertices = null;
+        this.planFramed = false;
         this.drawn = false;
         this.context = null;
         this.demo = null;
@@ -258,6 +285,7 @@ export class DoomMapViewer {
         if (index < 0) {
             throw new IOException(this.wadName + " has no map " + mapName);
         }
+        this.unselectAllVertices();
         const previousMode = this.demo === null ? this.mode : this.demo.previousMode;
         const mode = this.demo === null ? DoomMapViewer.GAME_MODE : this.mode;
         this.demo = null;
@@ -385,6 +413,94 @@ export class DoomMapViewer {
         this.things.unselectAllThings();
     }
 
+    /**
+     * Shows vertices of the map with a name, from above: all of them, or the
+     * one with an index among the vertices of the map; nothing when it is not
+     * the map shown or it has not that vertex. Selecting again what is
+     * selected leaves the view as it is
+     * @param vertex the index of the vertex, or -1 for all of them
+     * @return whether the vertices are shown
+     */
+    selectVertices(mapName: string, vertex: number): boolean {
+        if (
+            this.indexOfMap(mapName) !== this.current ||
+            this.demo !== null ||
+            vertex >= this.scene!.getMap().getVertices().size()
+        ) {
+            this.unselectAllVertices();
+            return false;
+        }
+        if (this.vertices.isSelected(vertex)) {
+            return true;
+        }
+        if (this.beforeVertices === null) {
+            this.beforeVertices = { quality: this.quality.clone(), mode: this.mode };
+            this.showOnlyThePoints();
+        }
+        if (vertex < 0) {
+            this.vertices.selectAllVertices();
+        } else {
+            this.vertices.selectVertex(vertex);
+        }
+        this.setMode(DoomMapViewer.FREE_MODE);
+        return true;
+    }
+
+    /**
+     * The vertex of the map near a pixel of the plan view of the vertices; a
+     * vertex that only the 3D model has gets a note beside it instead, until
+     * the next call
+     * @param x from the left of the viewport, in its pixels
+     * @param y from the top of the viewport, in its pixels
+     * @return the index of the vertex among the vertices of the map, or -1 for none
+     */
+    pickVertexAt(x: number, y: number): number {
+        if (!this.vertices.hasSelection() || this.mode !== DoomMapViewer.FREE_MODE) {
+            return -1;
+        }
+        return this.vertices.pick(this.camera, () => this.scene!.createSurfaces(), x, y);
+    }
+
+    /** The name of the map shown */
+    getMapName(): string {
+        return this.directory.getLump(this.maps.get(this.current)).getName();
+    }
+
+    /** Removes the vertices shown, and goes back to the configuration and the mode before them */
+    unselectAllVertices(): void {
+        if (this.forgetTheVertices()) {
+            this.setMode(this.mode);
+        }
+    }
+
+    /**
+     * Removes the vertices shown, with the configuration and the mode before
+     * them, without placing the camera
+     * @return whether there were vertices shown
+     */
+    private forgetTheVertices(): boolean {
+        const before = this.beforeVertices;
+        if (before === null) {
+            return false;
+        }
+        this.beforeVertices = null;
+        this.vertices.unselectAllVertices();
+        this.quality.clone(before.quality);
+        this.mode = before.mode;
+        return true;
+    }
+
+    /** Turns off everything of the configuration of the renderer but the points */
+    private showOnlyThePoints(): void {
+        this.quality.setPoints(true);
+        this.quality.setWires(false);
+        this.quality.setSurfaces(false);
+        this.quality.setBoundingVolume(false);
+        this.quality.setNormals(false);
+        this.quality.setTrianglesNormals(false);
+        this.quality.setSelectionCorners(false);
+    }
+
     /** The name of the demo that plays, or null */
     getDemoName(): string | null {
         return this.demo === null ? null : this.demo.name;
@@ -474,7 +590,9 @@ export class DoomMapViewer {
         }
         this.scene = next;
         this.current = index;
+        this.forgetTheVertices();
         this.things.setMap(next.getMap(), next.getThings());
+        this.vertices.setMap(next.getMap());
         this.startThePlayer();
         if (this.mode === DoomMapViewer.GAME_MODE) {
             this.lookAsThePlayer();
@@ -489,11 +607,20 @@ export class DoomMapViewer {
         this.walker = new DoomSceneWalker(this.scene!.getMap(), this.scene!.getThings());
     }
 
-    /** Puts the camera south of the map and over it, looking at its center */
+    /**
+     * Puts the camera south of the map and over it, looking at its center, or
+     * in the plan view of the selected vertices
+     */
     private lookAtTheWholeMap(): void {
         this.gameController = null;
         const minimum = this.scene!.getRenderer().getMinimum();
         const maximum = this.scene!.getRenderer().getMaximum();
+        if (this.vertices.hasSelection()) {
+            this.vertices.lookFromAbove(this.camera, minimum, maximum);
+            this.planFramed = true;
+            return;
+        }
+        this.camera.setProjectionMode(Camera.PROJECTION_MODE_PERSPECTIVE);
         const center = minimum.add(maximum).multiply(0.5);
         const size = maximum.subtract(minimum);
         const extent = size.x() > size.y() ? size.x() : size.y();
@@ -517,6 +644,7 @@ export class DoomMapViewer {
         const maximum = this.scene!.getRenderer().getMaximum();
         const size = maximum.subtract(minimum);
         const extent = size.x() > size.y() ? size.x() : size.y();
+        this.camera.setProjectionMode(Camera.PROJECTION_MODE_PERSPECTIVE);
         this.camera.setFov(DoomMapViewer.GAME_FIELD_OF_VIEW);
         this.camera.setNearPlaneDistance(1.0);
         this.camera.setFarPlaneDistance(2.0 * extent + 1000.0);
@@ -563,6 +691,7 @@ export class DoomMapViewer {
         await WebGLImageRenderer.prepare(gl);
         await WebGLLineRenderer.prepare(gl);
         await WebGLDoomMapThingRenderer.prepare(gl);
+        await WebGLDoomMapVertexRenderer.prepare(gl);
         const shadingTypes: readonly number[] = [
             RendererConfiguration.SHADING_TYPE_NOLIGHT,
             RendererConfiguration.SHADING_TYPE_FLAT,
@@ -581,17 +710,28 @@ export class DoomMapViewer {
     async display(gl: WebGL2RenderingContext): Promise<void> {
         this.context = gl;
         gl.enable(gl.DEPTH_TEST);
-        gl.clearColor(0.45, 0.6, 0.85, 1.0);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        await this.scene!.draw(gl, this.camera, this.quality);
         const free = this.mode === DoomMapViewer.FREE_MODE;
-        await this.things.draw(gl, this.camera, free ? this.walker!.getMotion() : null, free);
+        if (this.vertices.hasSelection()) {
+            gl.clearColor(0.0, 0.0, 0.0, 1.0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            await this.scene!.drawWithoutSky(gl, this.camera, this.quality);
+            await this.vertices.draw(gl, this.camera, free);
+        } else {
+            gl.clearColor(0.45, 0.6, 0.85, 1.0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            await this.scene!.draw(gl, this.camera, this.quality);
+            await this.things.draw(gl, this.camera, free ? this.walker!.getMotion() : null, free);
+        }
         this.drawn = true;
     }
 
     reshape(gl: WebGL2RenderingContext, width: number, height: number): void {
         gl.viewport(0, 0, width, height);
+        const resized = this.camera.getViewportXSize() !== width || this.camera.getViewportYSize() !== height;
         this.camera.updateViewportResize(width, height);
+        if (resized && this.planFramed && this.vertices.hasSelection() && this.mode === DoomMapViewer.FREE_MODE) {
+            this.lookAtTheWholeMap();
+        }
     }
 
     /** Releases the GPU copies and closes the WAD file, when the viewer owns it */
@@ -599,6 +739,7 @@ export class DoomMapViewer {
         if (this.drawn && gl !== null) {
             this.scene!.dispose(gl);
             this.things.dispose(gl);
+            this.vertices.dispose(gl);
             this.drawn = false;
         }
         if (this.wad !== null) {
@@ -654,8 +795,15 @@ export class DoomMapViewer {
                 this.setMode(this.mode === DoomMapViewer.GAME_MODE ? DoomMapViewer.FREE_MODE : DoomMapViewer.GAME_MODE);
                 break;
             default:
-                this.activeController().processKeyPressedEvent(keyEvent);
+                this.noteTheMove(this.activeController().processKeyPressedEvent(keyEvent));
                 break;
+        }
+    }
+
+    /** The plan view is not the framed one after its camera moves */
+    private noteTheMove(moved: boolean): void {
+        if (moved) {
+            this.planFramed = false;
         }
     }
 
@@ -723,13 +871,13 @@ export class DoomMapViewer {
         if (this.isWatchingTheDemo()) {
             return;
         }
-        this.activeController().processMouseDraggedEvent(mouseEvent);
+        this.noteTheMove(this.activeController().processMouseDraggedEvent(mouseEvent));
     }
 
     mouseWheelMoved(mouseEvent: MouseEvent): void {
         if (this.isWatchingTheDemo()) {
             return;
         }
-        this.activeController().processMouseWheelEvent(mouseEvent);
+        this.noteTheMove(this.activeController().processMouseWheelEvent(mouseEvent));
     }
 }

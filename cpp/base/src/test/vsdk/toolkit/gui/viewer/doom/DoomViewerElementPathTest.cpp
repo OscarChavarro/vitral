@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 
 /*
 C++ counterpart of Java's `DoomViewerElementPathTest`: the element paths of
@@ -212,4 +213,43 @@ TEST(DoomViewerElementPathTest, given_thingsOfAMap_when_parsed_then_allTheThings
     EXPECT_FALSE(namesThings("wad.contents.E1M1", "DoomMapThing[]"));
     EXPECT_FALSE(namesThings("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di"));
     EXPECT_STREQ(DoomViewerElementPath::lumpOf(field).c_str(), "E1M1");
+}
+
+TEST(DoomViewerElementPathTest, given_verticesOfAMap_when_parsed_then_allTheVerticesOrOne)
+{
+    // Arrange
+    const char* vertices = "wad.contents.E1M1.vertices";
+    const char* field = "wad.contents.E1M1.vertices.vertex[7].x";
+
+    // Action
+    DoomViewerVertexSelection* all = DoomViewerElementPath::vertexOf(vertices, "Vector2Di[]");
+    DoomViewerVertexSelection* one = DoomViewerElementPath::vertexOf(field, "int16");
+
+    // Assert
+    ASSERT_NE(all, nullptr);
+    ASSERT_NE(one, nullptr);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getVertex(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getVertex(), 7);
+    delete all;
+    delete one;
+    EXPECT_EQ(DoomViewerElementPath::vertexOf(vertices, "DoomMap"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.E1M1", "Vector2Di[]"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing"), nullptr);
+}
+
+TEST(DoomViewerElementPathTest, given_vertex_when_pathMade_then_vertexOfGivesItBack)
+{
+    // Action
+    const java::String path = DoomViewerElementPath::pathOfVertex("E1M1", 7);
+    DoomViewerVertexSelection* selection =
+        DoomViewerElementPath::vertexOf(path, DoomViewerElementPath::VERTEX_TYPE);
+
+    // Assert
+    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.vertices.vertex[7]");
+    ASSERT_NE(selection, nullptr);
+    EXPECT_STREQ(selection->getLump().c_str(), "E1M1");
+    EXPECT_EQ(selection->getVertex(), 7);
+    delete selection;
 }
