@@ -234,4 +234,38 @@ class DoomViewerElementPathTest
         assertThat(selection.getLump()).isEqualTo("E1M1");
         assertThat(selection.getVertex()).isEqualTo(7);
     }
+
+    @Test
+    void given_lineSidePaths_when_parsed_then_mapAndSide()
+    {
+        // Arrange
+        String sides = "wad.contents.E1M1.sideDefs";
+        String field = "wad.contents.E1M1.sideDefs.sideDef[7].sector";
+
+        // Action
+        DoomViewerLineSideSelection all = DoomViewerElementPath.lineSideOf(sides, "DoomLineSide[]");
+        DoomViewerLineSideSelection one = DoomViewerElementPath.lineSideOf(field, "int16");
+
+        // Assert
+        assertThat(all.getLump()).isEqualTo("E1M1");
+        assertThat(all.getLineSide()).isEqualTo(-1);
+        assertThat(one.getLump()).isEqualTo("E1M1");
+        assertThat(one.getLineSide()).isEqualTo(7);
+        assertThat(DoomViewerElementPath.lineSideOf(sides, "DoomMap")).isNull();
+        assertThat(DoomViewerElementPath.lineSideOf("wad.contents.E1M1.lineDefs.lineDef[7]", "DoomLine")).isNull();
+        assertThat(DoomViewerElementPath.lineOf(field, "int16")).isNull();
+    }
+
+    @Test
+    void given_lineSide_when_pathMade_then_lineSideOfGivesItBack()
+    {
+        // Action
+        String path = DoomViewerElementPath.pathOfLineSide("E1M1", 7);
+        DoomViewerLineSideSelection selection =
+            DoomViewerElementPath.lineSideOf(path, DoomViewerElementPath.LINE_SIDE_TYPE);
+
+        // Assert
+        assertThat(path).isEqualTo("wad.contents.E1M1.sideDefs.sideDef[7]");
+        assertThat(selection.getLineSide()).isEqualTo(7);
+    }
 }

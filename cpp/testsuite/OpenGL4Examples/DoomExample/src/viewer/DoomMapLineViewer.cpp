@@ -10,12 +10,13 @@
 #include "viewer/DoomMapScene.h"
 
 constexpr double DoomMapLineViewer::CONTEXT_DISTANCE;
+constexpr double DoomMapLineViewer::SECTOR_MARGIN;
 constexpr int DoomMapLineViewer::NONE;
 constexpr int DoomMapLineViewer::ALL;
 
 DoomMapLineViewer::DoomMapLineViewer()
-    : labelImageProvider(), renderer(&labelImageProvider), frames(), columns(), selected(NONE), picker(nullptr),
-      noted(), hasNote(false)
+    : labelImageProvider(), renderer(&labelImageProvider), frames(), columns(), lines(), sides(),
+      selectedSides(), sectorSides(), selected(NONE), withSides(false), picker(nullptr), noted(), hasNote(false)
 {
 }
 
@@ -28,28 +29,61 @@ void DoomMapLineViewer::setMap(const DoomMap &map)
 {
     frames = DoomMapLineFrame::framesOf(map);
     columns = DoomMapVertexColumn::columnsOf(map);
+    lines = map.getLines();
+    sides = DoomMapLineSideFrame::framesOf(map);
     delete picker;
     picker = nullptr;
-    unselectAllLines();
+    unselectAll();
 }
 
 void DoomMapLineViewer::selectAllLines()
 {
+    unselectAll();
     selected = ALL;
-    hasNote = false;
 }
 
 void DoomMapLineViewer::selectLine(int index)
 {
-    unselectAllLines();
+    unselectAll();
     if ( index >= 0 && index < frames.size() ) {
         selected = index;
     }
 }
 
-void DoomMapLineViewer::unselectAllLines()
+void DoomMapLineViewer::selectAllLineSides()
+{
+    unselectAll();
+    selected = ALL;
+    withSides = true;
+}
+
+void DoomMapLineViewer::selectLineSide(int index)
+{
+    unselectAll();
+    for ( int i = 0; i < sides.size(); i++ ) {
+        if ( sides.get(i).getLineSide() == index ) {
+            selectedSides.add(sides.get(i));
+        }
+    }
+    if ( selectedSides.isEmpty() ) {
+        return;
+    }
+    selected = index;
+    withSides = true;
+    for ( int i = 0; i < sides.size(); i++ ) {
+        const DoomMapLineSideFrame &side = sides.get(i);
+        if ( side.getSector() == selectedSides.get(0).getSector() && side.getLineSide() != index ) {
+            sectorSides.add(side);
+        }
+    }
+}
+
+void DoomMapLineViewer::unselectAll()
 {
     selected = NONE;
+    withSides = false;
+    selectedSides.clear();
+    sectorSides.clear();
     hasNote = false;
 }
 
@@ -58,12 +92,45 @@ bool DoomMapLineViewer::hasSelection() const
     return selected != NONE;
 }
 
-bool DoomMapLineViewer::isSelected(int line) const
+bool DoomMapLineViewer::hasLineSelection() const
 {
-    return hasSelection() && selected == (line < 0 ? ALL : line);
+    return hasSelection() && !withSides;
 }
 
-int DoomMapLineViewer::pick(Camera *camera, const DoomMapScene &scene, double x, double y)
+bool DoomMapLineViewer::hasLineSideSelection() const
+{
+    return hasSelection() && withSides;
+}
+
+bool DoomMapLineViewer::isLineSelected(int line) const
+{
+    return hasLineSelection() && selected == (line < 0 ? ALL : line);
+}
+
+bool DoomMapLineViewer::isLineSideSelected(int lineSide) const
+{
+    return hasLineSideSelection() && selected == (lineSide < 0 ? ALL : lineSide);
+}
+
+int DoomMapLineViewer::pickLine(Camera *camera, const DoomMapScene &scene, double x, double y)
+{
+    DoomMapLinePick found;
+    return pick(camera, scene, x, y, &found) ? found.getLine() : -1;
+}
+
+int DoomMapLineViewer::pickLineSide(Camera *camera, const DoomMapScene &scene, double x, double y)
+{
+    DoomMapLinePick found;
+    if ( !pick(camera, scene, x, y, &found) ) {
+        return -1;
+    }
+    const DoomLine &line = lines.get(found.getLine());
+    const int side = line.hasSide(found.getSide()) ? found.getSide() : 1 - found.getSide();
+    const bool isSelected = isLineSideSelected(line.getSide(side));
+    return line.getSide(isSelected && line.hasSide(1 - side) ? 1 - side : side);
+}
+
+bool DoomMapLineViewer::pick(Camera *camera, const DoomMapScene &scene, double x, double y, DoomMapLinePick *outPick)
 {
     if ( picker == nullptr ) {
         const DoomMapSurfaces surfaces = scene.createSurfaces();
@@ -72,17 +139,16 @@ int DoomMapLineViewer::pick(Camera *camera, const DoomMapScene &scene, double x,
             picker->addSurface(surfaces.getSurface(i));
         }
     }
-    DoomMapLinePick pick;
     hasNote = false;
-    if ( !picker->pick(camera, x, y, &pick) ) {
-        return -1;
+    if ( !(withSides ? picker->pickSide(camera, x, y, outPick) : picker->pick(camera, x, y, outPick)) ) {
+        return false;
     }
-    if ( pick.getKind() != DoomMapLinePick::MAP_LINE ) {
-        noted = pick;
+    if ( outPick->getKind() != DoomMapLinePick::MAP_LINE ) {
+        noted = *outPick;
         hasNote = true;
-        return -1;
+        return false;
     }
-    return pick.getLine();
+    return true;
 }
 
 void DoomMapLineViewer::lookFromAbove(Camera *camera, const Vector3Dd &minimum, const Vector3Dd &maximum) const
@@ -91,13 +157,32 @@ void DoomMapLineViewer::lookFromAbove(Camera *camera, const Vector3Dd &minimum, 
         DoomViewerPlanView::frame(camera, minimum, maximum);
         return;
     }
-    const Vector2Di &start = frames.get(selected).getStart().getPosition();
-    const Vector2Di &end = frames.get(selected).getEnd().getPosition();
+    java::ArrayList<DoomMapLineFrame> framed;
+    if ( withSides ) {
+        for ( int i = 0; i < selectedSides.size(); i++ ) {
+            framed.add(selectedSides.get(i).getFrame());
+        }
+        for ( int i = 0; i < sectorSides.size(); i++ ) {
+            framed.add(sectorSides.get(i).getFrame());
+        }
+    }
+    else {
+        framed.add(frames.get(selected));
+    }
+    Vector2Di low = framed.get(0).getStart().getPosition();
+    Vector2Di high = low;
+    for ( int i = 0; i < framed.size(); i++ ) {
+        const Vector2Di &start = framed.get(i).getStart().getPosition();
+        const Vector2Di &end = framed.get(i).getEnd().getPosition();
+        low = Vector2Di(java::Math::min(low.x(), java::Math::min(start.x(), end.x())),
+            java::Math::min(low.y(), java::Math::min(start.y(), end.y())));
+        high = Vector2Di(java::Math::max(high.x(), java::Math::max(start.x(), end.x())),
+            java::Math::max(high.y(), java::Math::max(start.y(), end.y())));
+    }
+    const double distance = withSides ? SECTOR_MARGIN : CONTEXT_DISTANCE;
     DoomViewerPlanView::frame(camera,
-        Vector3Dd(java::Math::min(start.x(), end.x()) - CONTEXT_DISTANCE,
-            java::Math::min(start.y(), end.y()) - CONTEXT_DISTANCE, minimum.z()),
-        Vector3Dd(java::Math::max(start.x(), end.x()) + CONTEXT_DISTANCE,
-            java::Math::max(start.y(), end.y()) + CONTEXT_DISTANCE, maximum.z()));
+        Vector3Dd(low.x() - distance, low.y() - distance, minimum.z()),
+        Vector3Dd(high.x() + distance, high.y() + distance, maximum.z()));
 }
 
 void DoomMapLineViewer::draw(Camera *camera, bool overTheScene)
@@ -109,8 +194,14 @@ void DoomMapLineViewer::draw(Camera *camera, bool overTheScene)
         glClear(GL_DEPTH_BUFFER_BIT);
     }
     const Vector3Dd *position = hasNote ? &noted.getPosition() : nullptr;
-    const java::String note = hasNote ? noted.getNote() : java::String();
-    if ( selected >= 0 ) {
+    const java::String note = hasNote ? noted.getNote(withSides ? "sideDefs" : "lineDefs") : java::String();
+    if ( withSides && selected >= 0 ) {
+        renderer.drawSide(camera, selectedSides, sectorSides, position, note);
+    }
+    else if ( withSides ) {
+        renderer.drawAllSides(camera, sides, columns, position, note);
+    }
+    else if ( selected >= 0 ) {
         renderer.drawOne(camera, frames.get(selected), position, note);
     }
     else {

@@ -76,6 +76,19 @@ BOOLEAN DoomMapLinePicker::isOnLine(const DoomMapLineFrame& frame,
 BOOLEAN DoomMapLinePicker::pick(Camera* camera, double x, double y,
                                 DoomMapLinePick* outPick) const
 {
+    return pickWith(camera, x, y, PREFERENCE, outPick);
+}
+
+BOOLEAN DoomMapLinePicker::pickSide(Camera* camera, double x, double y,
+                                    DoomMapLinePick* outPick) const
+{
+    return pickWith(camera, x, y, GRAVITY, outPick);
+}
+
+BOOLEAN DoomMapLinePicker::pickWith(Camera* camera, double x, double y,
+                                    double preference,
+                                    DoomMapLinePick* outPick) const
+{
     long i;
     long j;
     BOOLEAN picked = FALSE;
@@ -94,13 +107,13 @@ BOOLEAN DoomMapLinePicker::pick(Camera* camera, double x, double y,
             if ( distance < nearest ) {
                 nearest = distance;
                 *outPick = DoomMapLinePick(DoomMapLinePick::MAP_LINE,
-                    frame.getIndex(), position);
+                    frame.getIndex(), sideOf(frame, position, ray), position);
                 picked = TRUE;
             }
         }
     }
     if ( picked ) {
-        nearest -= PREFERENCE;
+        nearest -= preference;
     }
     for ( i = 0; i < edgeKinds.size(); i++ ) {
         const Vector3Dd position = nearestPointOfSegment(ray,
@@ -108,11 +121,29 @@ BOOLEAN DoomMapLinePicker::pick(Camera* camera, double x, double y,
         const double distance = distanceInPixels(sampler, ray, position);
         if ( distance < nearest ) {
             nearest = distance;
-            *outPick = DoomMapLinePick(edgeKinds.get(i), -1, position);
+            *outPick = DoomMapLinePick(edgeKinds.get(i), -1, -1, position);
             picked = TRUE;
         }
     }
     return picked;
+}
+
+long DoomMapLinePicker::sideOf(const DoomMapLineFrame& frame,
+                               const Vector3Dd& position, const Ray& ray)
+{
+    const double alongX =
+        frame.getEnd().getPosition().x() - frame.getStart().getPosition().x();
+    const double alongY =
+        frame.getEnd().getPosition().y() - frame.getStart().getPosition().y();
+    const Vector3Dd fromRay = position.subtract(ray.getOrigin());
+    const Vector3Dd& direction = ray.getDirection();
+    double t = fromRay.dotProduct(direction);
+
+    if ( Math::abs(direction.z()) > 1.0e-6 ) {
+        t = fromRay.z() / direction.z();
+    }
+    const Vector3Dd away = direction.multiply(t).subtract(fromRay);
+    return alongX * away.y() - alongY * away.x() <= 0.0 ? 0 : 1;
 }
 
 Vector3Dd DoomMapLinePicker::pointOf(const DoomMapVertexColumn& column,

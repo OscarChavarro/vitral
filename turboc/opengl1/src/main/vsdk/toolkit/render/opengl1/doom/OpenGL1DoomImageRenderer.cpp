@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/render/opengl1/doom/OpenGL1DoomImageRenderer.h"
 
 OpenGL1DoomImageRenderer::OpenGL1DoomImageRenderer(const DoomMapMedia &inMedia)
-    : media(inMedia), images(), repeated()
+    : media(inMedia), images(), repeated(), frames(), ticsPerFrame()
 {
     long i;
     for (i = 0; i < media.getTextureNames().size(); i++)
@@ -24,6 +24,10 @@ OpenGL1DoomImageRenderer::OpenGL1DoomImageRenderer(const DoomMapMedia &inMedia)
     {
         repeated.add(FALSE);
     }
+    for (i = 0; i < images.size(); i++)
+    {
+        addFrames(i);
+    }
 }
 
 OpenGL1DoomImageRenderer::~OpenGL1DoomImageRenderer()
@@ -34,15 +38,52 @@ OpenGL1DoomImageRenderer::~OpenGL1DoomImageRenderer()
     }
 }
 
+void OpenGL1DoomImageRenderer::addFrames(long image)
+{
+    long i;
+    const ArrayList<String> &textures = media.getTextureNames();
+    const BOOLEAN flat = image >= textures.size();
+    const String &name = flat ? media.getFlatNames().get(image - textures.size()) : textures.get(image);
+    const DoomPictureAnimation *animation = media.findAnimation(name, flat);
+    ArrayList<long> numbers;
+    long tics = 1;
+    if (animation != NULL)
+    {
+        tics = animation->getTicsPerFrame();
+        for (i = 0; i < animation->getNames().size(); i++)
+        {
+            const long frame = indexOf(animation->getNameAt(name, i * tics), flat);
+            numbers.add(frame < 0 ? image : frame);
+        }
+    }
+    frames.add(numbers);
+    ticsPerFrame.add(tics);
+}
+
+long OpenGL1DoomImageRenderer::frameAt(long image, long tic) const
+{
+    if (image < 0 || frames.get(image).size() == 0)
+    {
+        return image;
+    }
+    const ArrayList<long> &numbers = frames.get(image);
+    return numbers.get(tic / ticsPerFrame.get(image) % (long)numbers.size());
+}
+
 long OpenGL1DoomImageRenderer::imageOf(const DoomSurface &surface) const
 {
+    return indexOf(surface.getImage(), surface.isFlat());
+}
+
+long OpenGL1DoomImageRenderer::indexOf(const String &name, BOOLEAN flat) const
+{
     const ArrayList<String> &textures = media.getTextureNames();
-    const ArrayList<String> &names = surface.isFlat() ? media.getFlatNames() : textures;
+    const ArrayList<String> &names = flat ? media.getFlatNames() : textures;
     for (long i = 0; i < names.size(); i++)
     {
-        if (names.get(i).equalsIgnoreCase(surface.getImage()))
+        if (names.get(i).equalsIgnoreCase(name))
         {
-            const long image = surface.isFlat() ? ((long)(textures.size())) + i : i;
+            const long image = flat ? ((long)(textures.size())) + i : i;
             return images.get(image) == NULL ? -1 : image;
         }
     }

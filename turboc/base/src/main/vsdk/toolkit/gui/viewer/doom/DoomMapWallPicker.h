@@ -1,0 +1,112 @@
+#ifndef __DOOM_MAP_WALL_PICKER__
+#define __DOOM_MAP_WALL_PICKER__
+
+#include "vsdk/toolkit/common/VSDK.h"
+
+class Camera;
+class DoomMap;
+class DoomMapMedia;
+class DoomSurface;
+class Ray;
+class Vector2Di;
+class Vector3Dd;
+
+/**
+The walls of a map of the Doom engine, to find the one that is seen at a pixel of a view of its surfaces, such as the
+one of the eyes of the player.
+
+It answers the question of visibility as the engine does (R_RenderBSPNode), for one ray instead of the columns of the
+screen: it walks the BSP from its root, at each node first the side where the ray comes from and then, when the ray
+crosses the partition line, the other one, so that the leaves come from the nearest to the farthest. The first surface
+that the ray meets is the one that is seen, and nothing behind it is looked at. The ray meets the floor and the ceiling
+of a leaf, but those of the sky, which are not drawn, and the parts of the walls as DoomMapSurfaces makes them: it goes
+through the openings and through the holes of the masked textures.
+
+C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomMapWallPicker`.
+*/
+class DoomMapWallPicker {
+public:
+    /// What pick gives when no wall is seen at the pixel
+    enum { NONE = -1 };
+
+private:
+    /// What the walk gives to go on with the next leaf
+    enum { NOTHING_YET = -2 };
+    /// The length of the rays, in map units: longer than any map
+    static const double REACH;
+    /// How far from its leaf a seg may be, in map units: the vertices where the BSP cuts the lines are rounded
+    static const double ROUNDING;
+
+    const DoomMap& map;
+    const DoomMapMedia& media;
+
+    DoomMapWallPicker(const DoomMapWallPicker& other);
+    DoomMapWallPicker& operator=(const DoomMapWallPicker& other);
+
+    /**
+    Looks for the first surface in a child of a node, for the part of the ray
+    inside it
+    @return the index of a side, NONE when the first surface is not a wall, or
+    NOTHING_YET
+    */
+    long walk(long child, const Ray& ray, double from, double to) const;
+
+    long walkLeaf(long leafIndex, const Ray& ray, double from,
+                  double to) const;
+
+    /**
+    Where the ray meets the floor or the ceiling of a leaf, or REACH * 2 when
+    it does not
+    */
+    double flatAlong(long leafIndex, const Ray& ray, double from,
+                     double to) const;
+
+    /**
+    Whether a seg has a part of a wall at a point of its plane
+    */
+    BOOLEAN hasWallAt(long segIndex, const Vector3Dd& point) const;
+
+    /**
+    Whether a point of the plane of a wall, a rectangle that starts at its
+    lower left corner, is inside it
+    */
+    static BOOLEAN isInside(const DoomSurface& wall, const Vector3Dd& point);
+
+    /**
+    The cross product, in the plan, of a direction and the vector to the
+    origin of the ray: negative at its right side
+    */
+    static double crossFrom(const Vector2Di& start, const Vector2Di& direction,
+                            const Ray& ray);
+
+    /**
+    What that cross product grows for each map unit along the ray
+    */
+    static double crossAlong(const Vector2Di& direction, const Ray& ray);
+
+public:
+    /**
+    @param inMap the map, not owned: it must outlive the picker
+    @param inMedia the images of the map, which give the holes of its masked
+    textures, not owned: they must outlive the picker
+    */
+    DoomMapWallPicker(const DoomMap& inMap, const DoomMapMedia& inMedia);
+
+    /**
+    The side of a line whose wall is seen at a pixel
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the side in DoomMap::getLineSides(), or NONE when a
+    floor, a ceiling or the sky is seen
+    */
+    long pick(Camera* camera, double x, double y) const;
+
+    /**
+    The side of a line whose wall is the first surface that a ray meets, or
+    NONE
+    */
+    long pickAlong(const Ray& ray) const;
+};
+
+#endif

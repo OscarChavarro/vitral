@@ -14,8 +14,15 @@ export class _DoomMapSurfacesSegFrame {
     private readonly firstColumn: number;
     private readonly length: number;
     private readonly lightLevel: number;
+    private readonly scrolling: boolean;
 
-    public constructor(inStart: Vector2Dd, inEnd: Vector2Dd, inFirstColumn: number, inLightLevel: number) {
+    public constructor(
+        inStart: Vector2Dd,
+        inEnd: Vector2Dd,
+        inFirstColumn: number,
+        inLightLevel: number,
+        inScrolling: boolean,
+    ) {
         this.start = inStart;
         this.end = inEnd;
         this.firstColumn = inFirstColumn;
@@ -23,6 +30,7 @@ export class _DoomMapSurfacesSegFrame {
             (inEnd.x - inStart.x) * (inEnd.x - inStart.x) + (inEnd.y - inStart.y) * (inEnd.y - inStart.y),
         );
         this.lightLevel = inLightLevel;
+        this.scrolling = inScrolling;
     }
 
     public getFirstColumn(): number {
@@ -41,7 +49,15 @@ export class _DoomMapSurfacesSegFrame {
     The wall between the columns of the texture from and to, the heights bottom and top, and the row of the
     texture at the height 0 (its middle: the row at the height z is middle - z)
     */
-    public quad(image: string, from: number, to: number, bottom: number, top: number, middle: number): DoomSurface {
+    public quad(
+        image: string,
+        from: number,
+        to: number,
+        bottom: number,
+        top: number,
+        middle: number,
+        sidePart: number,
+    ): DoomSurface {
         const a = this.length > 0.0 ? (from - this.firstColumn) / this.length : 0.0;
         const b = this.length > 0.0 ? (to - this.firstColumn) / this.length : 0.0;
         const p = new Vector2Dd(
@@ -62,6 +78,6 @@ export class _DoomMapSurfacesSegFrame {
         texels.add(new Vector2Dd(to, middle - bottom));
         texels.add(new Vector2Dd(to, middle - top));
         texels.add(new Vector2Dd(from, middle - top));
-        return new DoomSurface(DoomSurface.WALL, image, this.lightLevel, vertices, texels);
+        return new DoomSurface(DoomSurface.WALL, image, this.lightLevel, vertices, texels, this.scrolling, sidePart);
     }
 }

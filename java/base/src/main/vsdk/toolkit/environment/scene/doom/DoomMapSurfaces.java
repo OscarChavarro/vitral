@@ -12,6 +12,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
 import vsdk.toolkit.environment.geometry.doom.DoomLineFlag;
 import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
+import vsdk.toolkit.environment.geometry.doom.DoomLineSpecial;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
 import vsdk.toolkit.environment.geometry.doom.DoomSector;
@@ -41,7 +42,8 @@ engine places them (R_StoreWallRange, R_RenderMaskedSegRange, R_MapPlane):
 Every texture starts at the offset of the side plus the offset of the seg,
 and goes down from the row offset of the side. The light level of a wall is
 the one of its sector, a bit brighter along the y axis and a bit darker
-along the x axis.
+along the x axis. The walls of the front side of a line with the special
+DoomLineSpecial.SCROLL_FRONT_SIDE scroll.
 */
 public class DoomMapSurfaces
 {
@@ -128,8 +130,9 @@ public class DoomMapSurfaces
         private final double firstColumn;
         private final double length;
         private final int lightLevel;
+        private final boolean scrolling;
 
-        SegFrame(Vector2Dd inStart, Vector2Dd inEnd, double inFirstColumn, int inLightLevel)
+        SegFrame(Vector2Dd inStart, Vector2Dd inEnd, double inFirstColumn, int inLightLevel, boolean inScrolling)
         {
             start = inStart;
             end = inEnd;
@@ -137,6 +140,7 @@ public class DoomMapSurfaces
             length = Math.sqrt((inEnd.x - inStart.x) * (inEnd.x - inStart.x) +
                 (inEnd.y - inStart.y) * (inEnd.y - inStart.y));
             lightLevel = inLightLevel;
+            scrolling = inScrolling;
         }
 
         double getFirstColumn()
@@ -158,7 +162,8 @@ public class DoomMapSurfaces
         The wall between the columns of the texture from and to, the heights bottom and top, and the row of the
         texture at the height 0 (its middle: the row at the height z is middle - z)
         */
-        DoomSurface quad(String image, double from, double to, double bottom, double top, double middle)
+        DoomSurface quad(String image, double from, double to, double bottom, double top, double middle,
+                         int sidePart)
         {
             final double a = length > 0.0 ? (from - firstColumn) / length : 0.0;
             final double b = length > 0.0 ? (to - firstColumn) / length : 0.0;
@@ -174,7 +179,8 @@ public class DoomMapSurfaces
             texels.add(new Vector2Dd(to, middle - bottom));
             texels.add(new Vector2Dd(to, middle - top));
             texels.add(new Vector2Dd(from, middle - top));
-            return new DoomSurface(DoomSurface.WALL, image, lightLevel, vertices, texels);
+            return new DoomSurface(DoomSurface.WALL, image, lightLevel, vertices, texels, scrolling,
+                sidePart);
         }
     }
 
@@ -199,6 +205,38 @@ public class DoomMapSurfaces
     {
         surfaces = new ArrayList<DoomSurface>();
         build(map, media, state, polygons, subSectors, segs);
+    }
+
+    private DoomMapSurfaces()
+    {
+        surfaces = new ArrayList<DoomSurface>();
+    }
+
+    /**
+    The surfaces of the whole wall of one side of a line of a map, as it is, without the cuts of its segs
+    @param line the index of the line in DoomMap.getLines()
+    @param side the front side (0) or the back side (1), which the line has
+    */
+    public static DoomMapSurfaces ofLineSide(DoomMap map, DoomMapMedia media, int line, int side)
+    {
+        final DoomMapSurfaces wall = new DoomMapSurfaces();
+        final DoomLine l = map.getLines().get(line);
+        final Vector2Di start = map.getVertices().get(side == 0 ? l.getStartVertex() : l.getEndVertex());
+        final Vector2Di end = map.getVertices().get(side == 0 ? l.getEndVertex() : l.getStartVertex());
+        wall.addWall(map, media, new DoomMapDynamicState(map), line, side, start, end, 0,
+            new ArrayList<ColumnRuns>());
+        return wall;
+    }
+
+    /**
+    The surfaces of the wall of one seg of a map, as it is
+    @param segIndex the index of the seg in DoomMap.getLineSegments()
+    */
+    public static DoomMapSurfaces ofLineSegment(DoomMap map, DoomMapMedia media, int segIndex)
+    {
+        final DoomMapSurfaces wall = new DoomMapSurfaces();
+        wall.addSeg(map, media, new DoomMapDynamicState(map), segIndex, new ArrayList<ColumnRuns>());
+        return wall;
     }
 
     public int getSurfaceCount()
@@ -297,19 +335,27 @@ public class DoomMapSurfaces
     private void addSeg(DoomMap map, DoomMapMedia media, DoomMapDynamicState state, int segIndex,
                         ArrayList<ColumnRuns> runs)
     {
-        final int frontIndex = map.getLineSegmentFrontSector(segIndex);
+        final DoomBspLineSegment seg = map.getLineSegments().get(segIndex);
+        addWall(map, media, state, seg.getLine(), seg.getSide(), map.getVertices().get(seg.getStartVertex()),
+            map.getVertices().get(seg.getEndVertex()), seg.getOffset(), runs);
+    }
+
+    /**
+    The parts of the wall of a side of a line from start to end, which is offset map units after the start of the side
+    */
+    private void addWall(DoomMap map, DoomMapMedia media, DoomMapDynamicState state, int lineIndex, int sideOfLine,
+                         Vector2Di start, Vector2Di end, int offset, ArrayList<ColumnRuns> runs)
+    {
+        final int frontIndex = map.getLineSector(lineIndex, sideOfLine);
         if ( frontIndex == DoomMap.NO_SECTOR ) {
             return;
         }
-        final DoomBspLineSegment seg = map.getLineSegments().get(segIndex);
-        final DoomLine line = map.getLines().get(seg.getLine());
-        final int sideIndex = line.getSide(seg.getSide());
+        final DoomLine line = map.getLines().get(lineIndex);
+        final int sideIndex = line.getSide(sideOfLine);
         final DoomLineSide side = map.getLineSides().get(sideIndex);
         final String upperTexture = state.getTexture(sideIndex, DoomMapDynamicState.UPPER);
         final String middleTexture = state.getTexture(sideIndex, DoomMapDynamicState.MIDDLE);
         final String lowerTexture = state.getTexture(sideIndex, DoomMapDynamicState.LOWER);
-        final Vector2Di start = map.getVertices().get(seg.getStartVertex());
-        final Vector2Di end = map.getVertices().get(seg.getEndVertex());
         final DoomSector front = map.getSectors().get(frontIndex);
         int light = front.getLightLevel() & (LIGHT_LEVELS - 1);
         if ( start.x() == end.x() ) {
@@ -320,17 +366,18 @@ public class DoomMapSurfaces
         }
         light = light < 0 ? 0 : (light >= LIGHT_LEVELS ? LIGHT_LEVELS - 1 : light);
         final SegFrame frame = new SegFrame(new Vector2Dd(start.x(), start.y()), new Vector2Dd(end.x(), end.y()),
-            side.getTextureOffset().x() + seg.getOffset(), light);
+            side.getTextureOffset().x() + offset, light,
+            sideOfLine == 0 && DoomLineSpecial.SCROLL_FRONT_SIDE.isSpecial(state.getLineSpecial(lineIndex)));
         final double rowOffset = side.getTextureOffset().y();
         final double frontFloor = unitsOf(state.getFloorZ(frontIndex));
         final double frontTop = unitsOf(state.getCeilingZ(frontIndex));
         double frontCeiling = frontTop;
-        final int backIndex = map.getLineSegmentBackSector(segIndex);
+        final int backIndex = map.getLineSector(lineIndex, sideOfLine ^ 1);
         if ( backIndex == DoomMap.NO_SECTOR ) {
             final int height = media.getTexture(middleTexture).getHeight();
             final double middle =
                 line.hasFlag(DoomLineFlag.LOWER_TEXTURE_UNPEGGED) ? frontFloor + height : frontCeiling;
-            addPart(frame, middleTexture, frontFloor, frontCeiling, middle + rowOffset);
+            addPart(frame, middleTexture, frontFloor, frontCeiling, middle + rowOffset, DoomMapDynamicState.MIDDLE);
             return;
         }
         final DoomSector back = map.getSectors().get(backIndex);
@@ -344,12 +391,12 @@ public class DoomMapSurfaces
             final int height = media.getTexture(upperTexture).getHeight();
             final double middle =
                 line.hasFlag(DoomLineFlag.UPPER_TEXTURE_UNPEGGED) ? frontCeiling : backCeiling + height;
-            addPart(frame, upperTexture, backCeiling, frontCeiling, middle + rowOffset);
+            addPart(frame, upperTexture, backCeiling, frontCeiling, middle + rowOffset, DoomMapDynamicState.UPPER);
         }
         if ( backFloor > frontFloor ) {
             final double middle =
                 line.hasFlag(DoomLineFlag.LOWER_TEXTURE_UNPEGGED) ? frontCeiling : backFloor;
-            addPart(frame, lowerTexture, frontFloor, backFloor, middle + rowOffset);
+            addPart(frame, lowerTexture, frontFloor, backFloor, middle + rowOffset, DoomMapDynamicState.LOWER);
         }
         if ( hasTexture(middleTexture) ) {
             final ColumnRuns columns = runsOf(runs, media, middleTexture);
@@ -364,14 +411,15 @@ public class DoomMapSurfaces
     /**
     A part of a wall that repeats its texture, empty when it is missing
     */
-    private void addPart(SegFrame frame, String texture, double bottom, double top, double middle)
+    private void addPart(SegFrame frame, String texture, double bottom, double top, double middle,
+                         int sidePart)
     {
         if ( top <= bottom ) {
             return;
         }
         final String image = hasTexture(texture) ? texture : "";
         surfaces.add(frame.quad(image, frame.getFirstColumn(), frame.getFirstColumn() + frame.getLength(), bottom,
-            top, middle));
+            top, middle, sidePart));
     }
 
     /**
@@ -399,7 +447,8 @@ public class DoomMapSurfaces
                 final double runTop = minimum(middle - columnRuns.get(r), top);
                 final double runBottom = maximum(middle - columnRuns.get(r + 1), bottom);
                 if ( runBottom < runTop ) {
-                    surfaces.add(frame.quad(runs.getName(), from, to, runBottom, runTop, middle));
+                    surfaces.add(frame.quad(runs.getName(), from, to, runBottom, runTop, middle,
+                        DoomMapDynamicState.MIDDLE));
                 }
             }
             from = to;

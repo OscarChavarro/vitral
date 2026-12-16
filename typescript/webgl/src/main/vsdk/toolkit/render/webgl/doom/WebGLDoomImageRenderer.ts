@@ -7,7 +7,8 @@ Port of `cpp/opengl4` `OpenGL4DoomImageRenderer`.
 The images of a map of the Doom engine for the WebGL renderers of
 VITRAL: an RGB copy of each wall texture and then of each flat of its media
 (DoomMapMedia), numbered in that order, and their upload as textures that
-repeat, as the engine repeats them. The GPU copies are kept by VITRAL (see
+repeat, as the engine repeats them. An image that is a frame of an
+animation gives way to the other frames with the tics (frameAt). The GPU copies are kept by VITRAL (see
 WebGLDoomRenderer.dispose).
 */
 export class WebGLDoomImageRenderer {
@@ -16,6 +17,9 @@ export class WebGLDoomImageRenderer {
     private readonly images: ArrayList<RGBImageUncompressed | null>;
     // Whether each image was made to repeat on the GPU
     private readonly repeated: ArrayList<boolean>;
+    // The numbers of the images that take turns from each one, itself first; null when it is not animated
+    private readonly frames: ArrayList<ArrayList<number> | null>;
+    private readonly ticsPerFrame: ArrayList<number>;
 
     /**
     The images of a media, which must outlive the renderer
@@ -35,6 +39,39 @@ export class WebGLDoomImageRenderer {
         for (let i = 0; i < this.images.size(); i++) {
             this.repeated.add(false);
         }
+        this.frames = new ArrayList<ArrayList<number> | null>();
+        this.ticsPerFrame = new ArrayList<number>();
+        for (let i = 0; i < this.images.size(); i++) {
+            this.addFrames(i);
+        }
+    }
+
+    private addFrames(image: number): void {
+        const textures = this.media.getTextureNames();
+        const flat = image >= textures.size();
+        const name = flat ? this.media.getFlatNames().get(image - textures.size()) : textures.get(image);
+        const animation = this.media.findAnimation(name, flat);
+        if (animation === null) {
+            this.frames.add(null);
+            this.ticsPerFrame.add(1);
+            return;
+        }
+        const numbers = new ArrayList<number>();
+        for (let i = 0; i < animation.getNames().size(); i++) {
+            const frame = this.indexOf(animation.getNameAt(name, i * animation.getTicsPerFrame()), flat);
+            numbers.add(frame < 0 ? image : frame);
+        }
+        this.frames.add(numbers);
+        this.ticsPerFrame.add(animation.getTicsPerFrame());
+    }
+
+    /**
+    The image that the places with an image show at a tic, from 0: the image itself when it is not animated. The frames
+    of an animation have the same size, as those of the games
+    */
+    public frameAt(image: number, tic: number): number {
+        const numbers = image < 0 ? null : this.frames.get(image);
+        return numbers === null ? image : numbers.get(Math.trunc(tic / this.ticsPerFrame.get(image)) % numbers.size());
     }
 
     public getImageCount(): number {
@@ -52,11 +89,18 @@ export class WebGLDoomImageRenderer {
     The number of the image of a surface, or -1 when it has none or the WAD has not it
     */
     public imageOf(surface: DoomSurface): number {
+        return this.indexOf(surface.getImage(), surface.isFlat());
+    }
+
+    /**
+    The number of the image of a flat or of a wall texture, or -1 when the WAD has not it
+    */
+    public indexOf(name: string, flat: boolean): number {
         const textures = this.media.getTextureNames();
-        const names = surface.isFlat() ? this.media.getFlatNames() : textures;
+        const names = flat ? this.media.getFlatNames() : textures;
         for (let i = 0; i < names.size(); i++) {
-            if (names.get(i).toUpperCase() === surface.getImage().toUpperCase()) {
-                const image = surface.isFlat() ? textures.size() + i : i;
+            if (names.get(i).toUpperCase() === name.toUpperCase()) {
+                const image = flat ? textures.size() + i : i;
                 return this.images.get(image) === null ? -1 : image;
             }
         }

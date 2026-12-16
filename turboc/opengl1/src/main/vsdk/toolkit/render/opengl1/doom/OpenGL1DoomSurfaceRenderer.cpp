@@ -59,6 +59,28 @@ TriangleMesh *OpenGL1DoomSurfaceRenderer::Batch::toMesh() const
     return mesh;
 }
 
+BOOLEAN OpenGL1DoomSurfaceRenderer::Piece::scrollTo(long tic)
+{
+    long i;
+    if (scrollWidth <= 0 || geometry == NULL)
+    {
+        return FALSE;
+    }
+    const long next = tic % scrollWidth;
+    if (next == scroll)
+    {
+        return FALSE;
+    }
+    const double step = (double)(next - scroll) / scrollWidth;
+    ArrayList<double> &uvs = geometry->getVertexUvs();
+    for (i = 0; i < uvs.size(); i += 2)
+    {
+        uvs.set(i, uvs.get(i) + step);
+    }
+    scroll = next;
+    return TRUE;
+}
+
 OpenGL1DoomSurfaceRenderer::OpenGL1DoomSurfaceRenderer(const DoomMap &inMap, const DoomMapMedia &inMedia,
                                                        const DoomMapDynamicState &inState,
                                                        const DoomBspLeafPolygons &inPolygons,
@@ -67,7 +89,7 @@ OpenGL1DoomSurfaceRenderer::OpenGL1DoomSurfaceRenderer(const DoomMap &inMap, con
                                                        const ColorRgb &inTint, OpenGL1ChainedRenderer *inNext)
     : OpenGL1ChainedRenderer(inNext), map(inMap), media(inMedia), state(inState), polygons(inPolygons),
       images(inImages), kind(inKind), tint(inTint), meshGroups(inState, movable), groups(), touching(),
-      triangleCount(0)
+      triangleCount(0), animationTic(0)
 {
 }
 
@@ -77,6 +99,23 @@ OpenGL1DoomSurfaceRenderer::~OpenGL1DoomSurfaceRenderer()
     {
         deleteGroup(i);
     }
+}
+
+BOOLEAN OpenGL1DoomSurfaceRenderer::hasScrollingSurfaces() const
+{
+    long i;
+    long j;
+    for (i = 0; i < groups.size(); i++)
+    {
+        for (j = 0; j < groups.get(i).size(); j++)
+        {
+            if (groups.get(i).get(j).isScrolling())
+            {
+                return TRUE;
+            }
+        }
+    }
+    return FALSE;
 }
 
 void OpenGL1DoomSurfaceRenderer::buildAll()
@@ -197,10 +236,10 @@ void OpenGL1DoomSurfaceRenderer::build(long group)
     }
     const DoomMapSurfaces *surfaces = surfacesOf(elements);
 
-    // The batch of each image (the first one for no image) and light level, or -1
+    // The batch of each image (the first one for no image), light level and scroll, or -1
     const long levels = DoomMapSurfaces::LIGHT_LEVELS;
     ArrayList<long> batchOf;
-    for (i = 0; i < (images.getImageCount() + 1) * levels; i++)
+    for (i = 0; i < 2 * (images.getImageCount() + 1) * levels; i++)
     {
         batchOf.add(-1);
     }
@@ -213,11 +252,12 @@ void OpenGL1DoomSurfaceRenderer::build(long group)
             continue;
         }
         const long image = images.imageOf(surface);
-        const long slot = (image + 1) * levels + surface.getLightLevel();
+        const long slot =
+            2 * ((image + 1) * levels + surface.getLightLevel()) + (surface.isScrolling() ? 1 : 0);
         if (batchOf.get(slot) < 0)
         {
             batchOf.set(slot, ((long)(batches.size())));
-            batches.add(Batch(image, surface.getLightLevel()));
+            batches.add(Batch(image, surface.getLightLevel(), surface.isScrolling()));
         }
         const RGBImageUncompressed *picture = images.getImage(image);
         batches.get(batchOf.get(slot))
@@ -229,9 +269,11 @@ void OpenGL1DoomSurfaceRenderer::build(long group)
     for (i = 0; i < batches.size(); i++)
     {
         TriangleMesh *mesh = batches.get(i).toMesh();
+        const RGBImageUncompressed *picture = images.getImage(batches.get(i).getImage());
         triangleCount += mesh->getNumTriangles();
         pieces.add(Piece(mesh, batches.get(i).getImage(), texturedMaterialOf(batches.get(i).getLightLevel()),
-                         plainMaterialOf(batches.get(i).getLightLevel())));
+                         plainMaterialOf(batches.get(i).getLightLevel()),
+                         batches.get(i).isScrolling() && picture != NULL ? picture->getXSize() : 0));
     }
 }
 
@@ -299,6 +341,12 @@ void OpenGL1DoomSurfaceRenderer::drawElements(Camera *camera, const RendererConf
         for (long i = 0; i < pieces.size(); i++)
         {
             Piece &piece = pieces.get(i);
+            if (quality->isTextureSet() && piece.scrollTo(animationTic) && piece.getGpuMesh() != NULL)
+            {
+                OpenGL1MeshRenderer::release(piece.getGpuMesh());
+                delete piece.getGpuMesh();
+                piece.setGpuMesh(NULL);
+            }
             if (piece.getGpuMesh() == NULL)
             {
                 TriangleArrayBuilder::TriangleArrays *arrays =
@@ -310,7 +358,8 @@ void OpenGL1DoomSurfaceRenderer::drawElements(Camera *camera, const RendererConf
                     continue;
                 }
             }
-            RGBImageUncompressed *texture = quality->isTextureSet() ? images.activate(piece.getImage()) : NULL;
+            RGBImageUncompressed *texture =
+                quality->isTextureSet() ? images.activate(images.frameAt(piece.getImage(), animationTic)) : NULL;
             OpenGL1MeshRenderer::draw(piece.getGpuMesh(), piece.getGeometry(), camera, NULL,
                                       texture != NULL ? &piece.getTexturedMaterial() : &piece.getPlainMaterial(),
                                       quality, texture, NULL, identity);

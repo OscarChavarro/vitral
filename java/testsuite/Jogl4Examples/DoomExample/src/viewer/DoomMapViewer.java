@@ -13,20 +13,28 @@ import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.scene.WalkCommand;
+import vsdk.toolkit.environment.scene.doom.DoomLineSideElevation;
+import vsdk.toolkit.environment.scene.doom.DoomLineSideElevationPart;
+import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerAquynza;
 import vsdk.toolkit.gui.CameraControllerWalker;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.MouseEvent;
 import vsdk.toolkit.gui.RendererConfigurationController;
+import vsdk.toolkit.gui.viewer.doom.DoomMapWallPicker;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.geometry.doom.DoomMapPersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadArchivePersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.io.image.doom.DoomMapMediaPersistence;
+import vsdk.toolkit.media.doom.DoomMapMedia;
+import vsdk.toolkit.media.doom.DoomPictureAnimationRange;
 import vsdk.toolkit.physics.doom.DoomDemo;
 import vsdk.toolkit.physics.doom.DoomDemoPlayback;
+import vsdk.toolkit.physics.doom.DoomPlayerMotion;
 import vsdk.toolkit.physics.doom.DoomSceneWalker;
+import vsdk.toolkit.render.jogl.Jogl4DoomLineSideElevationRenderer;
 
 /**
 Shows the maps of a WAD file with OpenGL 4, one at a time, with their
@@ -51,8 +59,8 @@ renderer (`RendererConfigurationController`: F2 wires, F3 surfaces, F7 the
 shading, F8 or T the textures, ...). Page Down and Page Up show the next and
 the previous map, going round; Shift-2 and Shift-1 show the next and the
 previous map, and do nothing at the last and at the first map. The host
-calls `tick` with the time while `isAnimated` is true. Escape is left to the
-host.
+calls `tick` with the time while `isAnimated` is true, and draws again when
+`isFrameDue`. Escape is left to the host.
 
 `playDemo` plays a demo (`DoomDemoPlayback`): it shows the map of
 the demo and the camera is the eyes of the player, which walks with the
@@ -95,6 +103,23 @@ points; the numbers of the vertices are written over them, or only those of
 the two vertices of the selected line, and the plan view frames that line with
 what is around it. `pickLineAt` gives the line under the pointer, and
 `unselectAllLines` gives back what was before.
+
+`selectLineSides` shows their oriented edges instead, over the surfaces of the
+map without its wires and points, which are the sides of the lines: each one
+with a mark into its sector, which is at its right; one alone is drawn among
+the other edges of its sector, which the plan view frames, and its wall is
+seen from the front, with its textures, in the upper right corner
+(`DoomLineSideElevation`), in both modes. `pickLineSideAt` also works at the
+eyes of the player, where it gives the wall under the pointer.
+
+The configuration of the plan view is set only when it is entered: what the
+user changes then with the function keys (the surfaces, the textures) stays
+while other elements of the same kind are selected. Vertices, lines and sides
+have each their own.
+
+The liquids and the walls that change or scroll in the game do it here too,
+with the tics of the clock that the host gives to `tick`; when nothing else
+moves, `isFrameDue` says when there is something new to draw.
 */
 public class DoomMapViewer
 {
@@ -124,16 +149,23 @@ public class DoomMapViewer
     }
 
     /**
-    What the viewer goes back to when neither its vertices nor its lines are
-    selected any more
+    What the viewer goes back to when neither its vertices nor its lines or
+    their sides are selected any more
+    @param plan what the plan view was entered for: `PLAN_OF_VERTICES`,
+    `PLAN_OF_LINES` or `PLAN_OF_LINE_SIDES`
     */
-    private record DoomMapViewerBeforePlan(RendererConfiguration quality, int mode)
+    private record DoomMapViewerBeforePlan(RendererConfiguration quality, int mode, int plan)
     {
     }
 
     /// The modes of the camera
     public static final int FREE_MODE = 0;
     public static final int GAME_MODE = 1;
+
+    /// The kinds of the plan view, each one with its own configuration
+    private static final int PLAN_OF_VERTICES = 0;
+    private static final int PLAN_OF_LINES = 1;
+    private static final int PLAN_OF_LINE_SIDES = 2;
 
     /// The distance a key moves the camera, in map units
     private static final double CAMERA_STEP = 32.0;
@@ -161,6 +193,13 @@ public class DoomMapViewer
     private final DoomMapThingViewer things;
     private final DoomMapVertexViewer vertices;
     private final DoomMapLineViewer lines;
+    /// The wall of the selected side of a line, seen from the front in the HUD, or null
+    private DoomLineSideElevation elevation;
+    /// The side picked last at the eyes of the player, whose selection stays there; -1 for none
+    private int pickedAtTheEyes;
+    private final Jogl4DoomLineSideElevationRenderer elevationRenderer;
+    /// The tic of the animations of the images, from the clock of the host
+    private int animationTic;
     /// What was before the plan view of the vertices or of the lines, or null when none is selected
     private DoomMapViewerBeforePlan beforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
@@ -202,6 +241,10 @@ public class DoomMapViewer
         things = new DoomMapThingViewer();
         vertices = new DoomMapVertexViewer();
         lines = new DoomMapLineViewer();
+        elevation = null;
+        pickedAtTheEyes = -1;
+        elevationRenderer = new Jogl4DoomLineSideElevationRenderer(AwtSystem::calculateLabelImage);
+        animationTic = 0;
         beforePlan = null;
         planFramed = false;
         drawn = false;
@@ -382,17 +425,26 @@ public class DoomMapViewer
     demo plays, which keeps its map.
     PRE: the OpenGL context of the host is current, as the scene of the
     previous map leaves the GPU when the map changes
+    @param keepsThePlan whether elements of the kind shown in the plan view
+    will be selected in the new map, which keeps the configuration
     @return whether the WAD has a map with that name
     @throws IOException when the map cannot be read
     */
-    public boolean showMapNamed(GL4 gl, String mapName) throws IOException
+    public boolean showMapNamed(GL4 gl, String mapName, boolean keepsThePlan) throws IOException
     {
         final int index = indexOfMap(mapName);
         if ( index < 0 ) {
             return false;
         }
         if ( index != current && demo == null ) {
+            final DoomMapViewerBeforePlan before = beforePlan;
+            final RendererConfiguration previousQuality = new RendererConfiguration();
+            previousQuality.clone(quality);
             show(gl, index);
+            if ( keepsThePlan && before != null ) {
+                beforePlan = before;
+                quality.clone(previousQuality);
+            }
         }
         return true;
     }
@@ -438,14 +490,15 @@ public class DoomMapViewer
     public boolean selectVertices(String mapName, int vertex)
     {
         if ( indexOfMap(mapName) != current || demo != null || vertex >= scene.getMap().getVertices().size() ) {
-            unselectAllVertices();
+            leaveThePlan();
             return false;
         }
         if ( vertices.isSelected(vertex) ) {
             return true;
         }
-        lines.unselectAllLines();
-        enterThePlan(false);
+        lines.unselectAll();
+        elevation = null;
+        enterThePlan(PLAN_OF_VERTICES);
         if ( vertex < 0 ) {
             vertices.selectAllVertices();
         }
@@ -467,14 +520,15 @@ public class DoomMapViewer
     public boolean selectLines(String mapName, int line)
     {
         if ( indexOfMap(mapName) != current || demo != null || line >= scene.getMap().getLines().size() ) {
-            unselectAllLines();
+            leaveThePlan();
             return false;
         }
-        if ( lines.isSelected(line) ) {
+        if ( lines.isLineSelected(line) ) {
             return true;
         }
         vertices.unselectAllVertices();
-        enterThePlan(true);
+        enterThePlan(PLAN_OF_LINES);
+        elevation = null;
         if ( line < 0 ) {
             lines.selectAllLines();
         }
@@ -495,10 +549,73 @@ public class DoomMapViewer
     */
     public int pickLineAt(double x, double y)
     {
-        if ( !lines.hasSelection() || mode != FREE_MODE ) {
+        if ( !lines.hasLineSelection() || mode != FREE_MODE ) {
             return -1;
         }
-        return lines.pick(camera, scene::createSurfaces, x, y);
+        return lines.pickLine(camera, scene::createSurfaces, x, y);
+    }
+
+    /**
+    Shows sides of the lines of the map with a name, as oriented edges and
+    from above: all of them, or the one with an index among the sides of the
+    map; nothing when it is not the map shown or it has not that side.
+    Selecting again what is selected leaves the view as it is, and selecting
+    the side that `pickLineSideAt` gave at the eyes of the player stays there
+    @param lineSide the index of the side, or -1 for all of them
+    @return whether the sides are shown
+    */
+    public boolean selectLineSides(String mapName, int lineSide)
+    {
+        if ( indexOfMap(mapName) != current || demo != null || lineSide >= scene.getMap().getLineSides().size() ) {
+            leaveThePlan();
+            return false;
+        }
+        if ( lines.isLineSideSelected(lineSide) ) {
+            return true;
+        }
+        final boolean staysAtTheEyes = lineSide >= 0 && mode == GAME_MODE && lineSide == pickedAtTheEyes;
+        pickedAtTheEyes = -1;
+        vertices.unselectAllVertices();
+        enterThePlan(PLAN_OF_LINE_SIDES);
+        elevation = null;
+        if ( lineSide < 0 ) {
+            lines.selectAllLineSides();
+        }
+        else {
+            lines.selectLineSide(lineSide);
+            elevation = DoomLineSideElevation.ofLineSide(scene.getMap(), scene.getMedia(), lineSide);
+        }
+        if ( !lines.hasSelection() ) {
+            leaveThePlan();
+            return false;
+        }
+        if ( !staysAtTheEyes ) {
+            setMode(FREE_MODE);
+        }
+        return true;
+    }
+
+    /**
+    The side of a line of the map at a pixel while the sides are shown. In the
+    plan view it is the one where the pixel is, near the line, or the other one
+    of the line when that one is selected; with the notes of `pickLineAt`. At
+    the eyes of the player it is the one of the wall that is seen at the pixel
+    (`DoomMapWallPicker`), and none over a floor, a ceiling or the sky
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the side among the sides of the map, or -1 for none
+    */
+    public int pickLineSideAt(double x, double y)
+    {
+        if ( !lines.hasLineSideSelection() ) {
+            return -1;
+        }
+        if ( mode == GAME_MODE ) {
+            final DoomMapWallPicker picker = new DoomMapWallPicker(scene.getMap(), scene.getMedia());
+            pickedAtTheEyes = picker.pick(camera, x, y);
+            return pickedAtTheEyes;
+        }
+        return lines.pickLineSide(camera, scene::createSurfaces, x, y);
     }
 
     /**
@@ -542,7 +659,18 @@ public class DoomMapViewer
     */
     public void unselectAllLines()
     {
-        if ( lines.hasSelection() ) {
+        if ( lines.hasLineSelection() ) {
+            leaveThePlan();
+        }
+    }
+
+    /**
+    Removes the sides of the lines shown, and goes back to the configuration
+    and the mode before them
+    */
+    public void unselectAllLineSides()
+    {
+        if ( lines.hasLineSideSelection() ) {
             leaveThePlan();
         }
     }
@@ -556,20 +684,28 @@ public class DoomMapViewer
     }
 
     /**
-    Keeps the configuration and the mode to go back to, and turns off
-    everything of the configuration of the renderer but the points, and the
-    wires when they are asked for
+    Keeps the configuration and the mode to go back to, and leaves in
+    the configuration of the renderer only what the plan view of a kind shows:
+    the points for the vertices, the points and the wires for the lines, and
+    the surfaces for the sides of the lines. In the plan view of the same kind
+    it leaves the configuration as the user has it
     */
-    private void enterThePlan(boolean withWires)
+    private void enterThePlan(int plan)
     {
         if ( beforePlan == null ) {
             final RendererConfiguration before = new RendererConfiguration();
             before.clone(quality);
-            beforePlan = new DoomMapViewerBeforePlan(before, mode);
+            beforePlan = new DoomMapViewerBeforePlan(before, mode, plan);
         }
-        quality.setPoints(true);
-        quality.setWires(withWires);
-        quality.setSurfaces(false);
+        else if ( beforePlan.plan() == plan ) {
+            return;
+        }
+        else {
+            beforePlan = new DoomMapViewerBeforePlan(beforePlan.quality(), beforePlan.mode(), plan);
+        }
+        quality.setPoints(plan != PLAN_OF_LINE_SIDES);
+        quality.setWires(plan == PLAN_OF_LINES);
+        quality.setSurfaces(plan == PLAN_OF_LINE_SIDES);
         quality.setBoundingVolume(false);
         quality.setNormals(false);
         quality.setTrianglesNormals(false);
@@ -598,7 +734,8 @@ public class DoomMapViewer
             return false;
         }
         vertices.unselectAllVertices();
-        lines.unselectAllLines();
+        lines.unselectAll();
+        elevation = null;
         quality.clone(beforePlan.quality());
         mode = beforePlan.mode();
         beforePlan = null;
@@ -674,11 +811,82 @@ public class DoomMapViewer
     }
 
     /**
-    True in `GAME_MODE`, where the camera moves with the time, and while a demo plays
+    True in `GAME_MODE`, where the camera moves with the time, while a demo
+    plays, and when the images that are seen change with the time
     */
     public boolean isAnimated()
     {
+        return isWalking() || hasScrollingImages() || hasAnimatedImages();
+    }
+
+    /**
+    Whether a frame drawn at a time, in seconds, is not as the last one: always
+    when the player walks, and else at the tics that change the images
+    */
+    public boolean isFrameDue(double currentTime)
+    {
+        if ( isWalking() ) {
+            return true;
+        }
+        final int tic = ticOf(currentTime);
+        if ( hasScrollingImages() ) {
+            return tic != animationTic;
+        }
+        final int ticsPerFrame = DoomPictureAnimationRange.TICS_PER_FRAME;
+        return hasAnimatedImages() && tic / ticsPerFrame != animationTic / ticsPerFrame;
+    }
+
+    private static int ticOf(double currentTime)
+    {
+        return (int)Math.floor(currentTime * DoomPlayerMotion.TICS_PER_SECOND);
+    }
+
+    private boolean isWalking()
+    {
         return mode == GAME_MODE || demo != null;
+    }
+
+    /**
+    Whether the images of the surfaces of the map are seen
+    */
+    private boolean showsImages()
+    {
+        return quality.isSurfacesSet() && quality.isTextureSet();
+    }
+
+    /**
+    Whether a wall that scrolls is seen, in the map or in the HUD
+    */
+    private boolean hasScrollingImages()
+    {
+        if ( showsImages() && scene.getRenderer().hasScrollingWalls() ) {
+            return true;
+        }
+        final ArrayList<DoomLineSideElevationPart> parts = elevation == null ? null : elevation.getParts();
+        for ( int i = 0; parts != null && i < parts.size(); i++ ) {
+            if ( parts.get(i).isScrolling() ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+    Whether an image made of several frames is seen, in the map or in the HUD
+    */
+    private boolean hasAnimatedImages()
+    {
+        final DoomMapMedia media = scene.getMedia();
+        if ( showsImages() && media.getAnimations().size() > 0 ) {
+            return true;
+        }
+        final ArrayList<DoomLineSideElevationPart> parts = elevation == null ? null : elevation.getParts();
+        for ( int i = 0; parts != null && i < parts.size(); i++ ) {
+            if ( media.findAnimation(parts.get(i).getImage(), false) != null ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -791,10 +999,12 @@ public class DoomMapViewer
     }
 
     /**
-    Runs the tics of the player that are due at a time, in seconds
+    Runs the tics of the player and of the animations that are due at a time,
+    in seconds
     */
     public void tick(double currentTime)
     {
+        animationTic = ticOf(currentTime);
         if ( demo != null ) {
             if ( !demo.paused ) {
                 demo.player.tick(currentTime);
@@ -819,6 +1029,7 @@ public class DoomMapViewer
     public void display(GL4 gl)
     {
         gl.glEnable(GL4.GL_DEPTH_TEST);
+        scene.getRenderer().setAnimationTic(animationTic);
         final boolean free = mode == FREE_MODE;
         if ( isInThePlan() ) {
             gl.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -826,6 +1037,10 @@ public class DoomMapViewer
             scene.drawWithoutSky(gl, camera, quality);
             vertices.draw(gl, camera, free);
             lines.draw(gl, camera, free);
+            if ( elevation != null ) {
+                elevationRenderer.draw(gl, elevation, scene.getRenderer().getImages(), animationTic,
+                    (int)camera.getViewportXSize(), (int)camera.getViewportYSize());
+            }
         }
         else {
             gl.glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
@@ -853,6 +1068,7 @@ public class DoomMapViewer
             things.dispose(gl);
             vertices.dispose(gl);
             lines.dispose(gl);
+            elevationRenderer.disposeGlResources(gl);
             drawn = false;
         }
     }

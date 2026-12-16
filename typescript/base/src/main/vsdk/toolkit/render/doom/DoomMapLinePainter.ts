@@ -4,6 +4,7 @@ import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 import type { DoomMapLineFrame } from "../../environment/geometry/doom/DoomMapLineFrame.js";
+import type { DoomMapLineSideFrame } from "../../environment/geometry/doom/DoomMapLineSideFrame.js";
 import type { DoomMapVertexColumn } from "../../environment/geometry/doom/DoomMapVertexColumn.js";
 import { Gizmo2DDrawList } from "../gizmo/Gizmo2DDrawList.js";
 import type { Gizmo3DDrawList } from "../gizmo/Gizmo3DDrawList.js";
@@ -20,12 +21,24 @@ Each line of a frame is a quadrilateral that faces the camera, so that it has a 
 at any distance: WIDTH, or EMPHASIZED_WIDTH for a line drawn alone, which also has the numbers of its two vertices in
 yellow beyond its ends.
 
+An oriented edge (DoomMapLineSideFrame) is the frame of its line with a mark at each height: a short line from the middle
+of the edge into its sector, perpendicular to it. The sector is at the right of the edge, so the mark tells its direction.
+An edge selected in the ring of its sector has SELECTED_SIDE_WIDTH, and the others RING_SIDE_WIDTH.
+
 The backends that draw the lists are the `DoomMapLineRenderer`s of each adapter (`WebGLDoomMapLineRenderer`...).
 */
 export class DoomMapLinePainter {
     /** The thickness of a line, in pixels */
     public static readonly WIDTH = 3.0;
     public static readonly EMPHASIZED_WIDTH = 6.0;
+    /** The thickness of an oriented edge selected in the ring of its sector, and of the other edges of the ring */
+    public static readonly SELECTED_SIDE_WIDTH = 12.0;
+    public static readonly RING_SIDE_WIDTH = 1.5;
+    /** The length of the mark of an oriented edge, in pixels */
+    public static readonly MARK_LENGTH = 12.0;
+    public static readonly EMPHASIZED_MARK_LENGTH = 24.0;
+    /** The longest mark of an edge, as a part of its length, so that the marks of short edges do not cover them */
+    public static readonly MARK_PROPORTION = 0.4;
     public static readonly FONT_SIZE = 22;
     /** The distance from an end of the line to the number of its vertex, in pixels */
     public static readonly LABEL_GAP = 10.0;
@@ -51,36 +64,85 @@ export class DoomMapLinePainter {
         const triangles = new ArrayList<Vector3Dd>();
 
         for (let i = 0; i < frames.size(); i++) {
-            const start = frames.get(i).getStart();
-            const end = frames.get(i).getEnd();
-            for (let j = 0; j < frames.get(i).getHeightCount(); j++) {
-                DoomMapLinePainter.addLine(
-                    triangles,
-                    DoomMapLinePainter.pointOf(start, start.getHeight(j)),
-                    DoomMapLinePainter.pointOf(end, end.getHeight(j)),
-                    view,
-                    near,
-                    width,
-                );
-            }
-            DoomMapLinePainter.addLine(
-                triangles,
-                DoomMapLinePainter.pointOf(start, start.getLowest()),
-                DoomMapLinePainter.pointOf(start, start.getHighest()),
-                view,
-                near,
-                width,
-            );
-            DoomMapLinePainter.addLine(
-                triangles,
-                DoomMapLinePainter.pointOf(end, end.getLowest()),
-                DoomMapLinePainter.pointOf(end, end.getHighest()),
-                view,
-                near,
-                width,
-            );
+            DoomMapLinePainter.addFrame(triangles, frames.get(i), view, near, width);
         }
         out.addTriangles(triangles.toArray(), DoomMapLinePainter.YELLOW, 1.0);
+    }
+
+    /**
+    Adds the quadrilaterals of some oriented edges, with their marks, as one list of triangles.
+    @param out list that receives the triangles, in map units
+    @param camera the camera that shows the map, with its vectors updated
+    @param width the thickness of the lines, in pixels: WIDTH, SELECTED_SIDE_WIDTH or RING_SIDE_WIDTH
+    @param markLength the length of the marks, in pixels: MARK_LENGTH or EMPHASIZED_MARK_LENGTH
+    */
+    public static paintSides(
+        out: Gizmo3DDrawList,
+        sides: ArrayList<DoomMapLineSideFrame>,
+        camera: Camera,
+        width: number,
+        markLength: number,
+    ): void {
+        const view = new CameraRaySampler(camera);
+        const near = camera.getNearPlaneDistance();
+        const triangles = new ArrayList<Vector3Dd>();
+
+        for (let i = 0; i < sides.size(); i++) {
+            DoomMapLinePainter.addFrame(triangles, sides.get(i).getFrame(), view, near, width);
+            DoomMapLinePainter.addMarks(triangles, sides.get(i).getFrame(), view, near, width, markLength);
+        }
+        out.addTriangles(triangles.toArray(), DoomMapLinePainter.YELLOW, 1.0);
+    }
+
+    private static addFrame(
+        triangles: ArrayList<Vector3Dd>,
+        frame: DoomMapLineFrame,
+        view: CameraRaySampler,
+        near: number,
+        width: number,
+    ): void {
+        const self = DoomMapLinePainter;
+        const start = frame.getStart();
+        const end = frame.getEnd();
+        for (let i = 0; i < frame.getHeightCount(); i++) {
+            const from = self.pointOf(start, start.getHeight(i));
+            self.addLine(triangles, from, self.pointOf(end, end.getHeight(i)), view, near, width);
+        }
+        const startTop = self.pointOf(start, start.getHighest());
+        const endTop = self.pointOf(end, end.getHighest());
+        self.addLine(triangles, self.pointOf(start, start.getLowest()), startTop, view, near, width);
+        self.addLine(triangles, self.pointOf(end, end.getLowest()), endTop, view, near, width);
+    }
+
+    /**
+    Adds the mark of each height of an edge, from its middle to its right
+    */
+    private static addMarks(
+        triangles: ArrayList<Vector3Dd>,
+        frame: DoomMapLineFrame,
+        view: CameraRaySampler,
+        near: number,
+        width: number,
+        markLength: number,
+    ): void {
+        const orthogonal = view.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL;
+        for (let i = 0; i < frame.getHeightCount(); i++) {
+            const start = DoomMapLinePainter.pointOf(frame.getStart(), frame.getHeight(i));
+            const along = DoomMapLinePainter.pointOf(frame.getEnd(), frame.getHeight(i)).subtract(start);
+            const edgeLength = along.length();
+            if (edgeLength <= 0.0) {
+                continue;
+            }
+            const middle = start.add(along.multiply(0.5));
+            const depth = middle.subtract(view.getEyePosition()).dotProduct(view.getFront());
+            let pixel = view.getViewPlaneHeight() / Math.max(1.0, view.getViewportYSize());
+            if (!orthogonal) {
+                pixel *= Math.max(near, depth);
+            }
+            const length = Math.min(markLength * pixel, DoomMapLinePainter.MARK_PROPORTION * edgeLength);
+            const right = new Vector3Dd(along.y() / edgeLength, -along.x() / edgeLength, 0.0);
+            DoomMapLinePainter.addLine(triangles, middle, middle.add(right.multiply(length)), view, near, width);
+        }
     }
 
     private static pointOf(column: DoomMapVertexColumn, height: number): Vector3Dd {

@@ -31,6 +31,9 @@ surface whose image is missing), the tint of the renderer at that level.
 Every surface faces the side the player sees it from, and its back is not
 drawn.
 
+The images that are frames of an animation, and the surfaces that scroll
+(DoomSurface::isScrolling), are drawn as they are at a tic (setAnimationTic).
+
 The elements are split in the groups of DoomSectorMeshGroups: an element
 goes with the group of the first sector it depends on that has a group of
 its own, or else with the static group 0. When a sector changes, the meshes
@@ -42,22 +45,24 @@ class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
 {
   private:
     /**
-    The surfaces of one image and one light level, while their mesh is built
+    The surfaces of one image and one light level, all of them scrolling or none, while their mesh is built
     */
     class Batch
     {
       private:
         long image;
         long lightLevel;
+        BOOLEAN scrolling;
         ArrayList<double> positions;
         ArrayList<double> uvs;
         ArrayList<long> triangles;
 
       public:
         Batch();
-        Batch(long inImage, long inLightLevel);
+        Batch(long inImage, long inLightLevel, BOOLEAN inScrolling);
         long getImage() const;
         long getLightLevel() const;
+        BOOLEAN isScrolling() const;
         /**
         A convex polygon, as a fan of triangles from its first vertex, its texels divided by the size of its image
         */
@@ -66,7 +71,8 @@ class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
     };
 
     /**
-    A built mesh, with its GPU copy (null until it is drawn) and its materials
+    A built mesh, with its GPU copy (null until it is drawn) and its materials. The texture coordinates of a
+    scrolling piece move with the tics (scrollTo)
     */
     class Piece
     {
@@ -76,13 +82,23 @@ class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
         long image;
         SimpleMaterial texturedMaterial;
         SimpleMaterial plainMaterial;
+        // The width of the image of a scrolling piece, or 0
+        long scrollWidth;
+        long scroll;
 
       public:
         Piece();
-        Piece(TriangleMesh *inGeometry, long inImage, const SimpleMaterial &inTextured, const SimpleMaterial &inPlain);
+        Piece(TriangleMesh *inGeometry, long inImage, const SimpleMaterial &inTextured, const SimpleMaterial &inPlain,
+              long inScrollWidth);
         TriangleMesh *getGeometry() const;
         OpenGL1MeshRenderer::Mesh *getGpuMesh() const;
         void setGpuMesh(OpenGL1MeshRenderer::Mesh *mesh);
+        BOOLEAN isScrolling() const;
+        /**
+        Moves the image of a scrolling piece to its place at a tic, one column further for each one
+        @return whether the mesh changed, and then its GPU copy is old
+        */
+        BOOLEAN scrollTo(long tic);
         long getImage() const;
         const SimpleMaterial &getTexturedMaterial() const;
         const SimpleMaterial &getPlainMaterial() const;
@@ -101,6 +117,7 @@ class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
     // The groups whose elements depend on each sector
     ArrayList<ArrayList<long> > touching;
     long triangleCount;
+    long animationTic;
 
     long groupOf(long element) const;
     void findTouching();
@@ -157,16 +174,24 @@ class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
   public:
     ~OpenGL1DoomSurfaceRenderer();
 
+    /**
+    The tic, from 0, of the animations of the images
+    */
+    void setAnimationTic(long tic);
+    /**
+    Whether some surface scrolls
+    */
+    BOOLEAN hasScrollingSurfaces() const;
     long getTriangleCount() const;
 };
 
 inline OpenGL1DoomSurfaceRenderer::Batch::Batch()
-    : image(-1), lightLevel(0), positions(), uvs(), triangles()
+    : image(-1), lightLevel(0), scrolling(FALSE), positions(), uvs(), triangles()
 {
 }
 
-inline OpenGL1DoomSurfaceRenderer::Batch::Batch(long inImage, long inLightLevel)
-    : image(inImage), lightLevel(inLightLevel), positions(), uvs(), triangles()
+inline OpenGL1DoomSurfaceRenderer::Batch::Batch(long inImage, long inLightLevel, BOOLEAN inScrolling)
+    : image(inImage), lightLevel(inLightLevel), scrolling(inScrolling), positions(), uvs(), triangles()
 {
 }
 
@@ -180,14 +205,20 @@ inline long OpenGL1DoomSurfaceRenderer::Batch::getLightLevel() const
     return lightLevel;
 }
 
+inline BOOLEAN OpenGL1DoomSurfaceRenderer::Batch::isScrolling() const
+{
+    return scrolling;
+}
+
 inline OpenGL1DoomSurfaceRenderer::Piece::Piece()
-    : geometry(NULL), gpuMesh(NULL), image(-1), texturedMaterial(), plainMaterial()
+    : geometry(NULL), gpuMesh(NULL), image(-1), texturedMaterial(), plainMaterial(), scrollWidth(0), scroll(0)
 {
 }
 
 inline OpenGL1DoomSurfaceRenderer::Piece::Piece(TriangleMesh *inGeometry, long inImage, const SimpleMaterial &inTextured,
-                                                const SimpleMaterial &inPlain)
-    : geometry(inGeometry), gpuMesh(NULL), image(inImage), texturedMaterial(inTextured), plainMaterial(inPlain)
+                                                const SimpleMaterial &inPlain, long inScrollWidth)
+    : geometry(inGeometry), gpuMesh(NULL), image(inImage), texturedMaterial(inTextured), plainMaterial(inPlain),
+      scrollWidth(inScrollWidth), scroll(0)
 {
 }
 
@@ -204,6 +235,11 @@ inline OpenGL1MeshRenderer::Mesh *OpenGL1DoomSurfaceRenderer::Piece::getGpuMesh(
 inline void OpenGL1DoomSurfaceRenderer::Piece::setGpuMesh(OpenGL1MeshRenderer::Mesh *mesh)
 {
     gpuMesh = mesh;
+}
+
+inline BOOLEAN OpenGL1DoomSurfaceRenderer::Piece::isScrolling() const
+{
+    return scrollWidth > 0;
 }
 
 inline long OpenGL1DoomSurfaceRenderer::Piece::getImage() const
@@ -224,6 +260,11 @@ inline const SimpleMaterial &OpenGL1DoomSurfaceRenderer::Piece::getPlainMaterial
 inline const DoomMap &OpenGL1DoomSurfaceRenderer::getMap() const
 {
     return map;
+}
+
+inline void OpenGL1DoomSurfaceRenderer::setAnimationTic(long tic)
+{
+    animationTic = tic;
 }
 
 inline long OpenGL1DoomSurfaceRenderer::getTriangleCount() const

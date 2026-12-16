@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomLineSpecial.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 
 constexpr int DoomMapSurfaces::LIGHT_LEVELS;
@@ -10,6 +11,7 @@ constexpr int DoomMapSurfaces::WALL_CONTRAST;
 constexpr int DoomSurface::FLOOR;
 constexpr int DoomSurface::CEILING;
 constexpr int DoomSurface::WALL;
+constexpr int DoomSurface::NO_SIDE_PART;
 
 bool DoomMapSurfaces::isSky(const DoomMap &map, const java::String &flat)
 {
@@ -91,15 +93,15 @@ bool DoomMapSurfaces::ColumnRuns::sameRuns(int a, int b) const
 }
 
 DoomMapSurfaces::SegFrame::SegFrame(const Vector2Dd &inStart, const Vector2Dd &inEnd, double inFirstColumn,
-                                    int inLightLevel)
+                                    int inLightLevel, bool inScrolling)
     : start(inStart), end(inEnd), firstColumn(inFirstColumn),
       length(std::sqrt((inEnd.x - inStart.x) * (inEnd.x - inStart.x) + (inEnd.y - inStart.y) * (inEnd.y - inStart.y))),
-      lightLevel(inLightLevel)
+      lightLevel(inLightLevel), scrolling(inScrolling)
 {
 }
 
 DoomSurface DoomMapSurfaces::SegFrame::quad(const java::String &image, double from, double to, double bottom,
-                                            double top, double middle) const
+                                            double top, double middle, int sidePart) const
 {
     const double a = length > 0.0 ? (from - firstColumn) / length : 0.0;
     const double b = length > 0.0 ? (to - firstColumn) / length : 0.0;
@@ -115,7 +117,7 @@ DoomSurface DoomMapSurfaces::SegFrame::quad(const java::String &image, double fr
     texels.add(Vector2Dd(to, middle - bottom));
     texels.add(Vector2Dd(to, middle - top));
     texels.add(Vector2Dd(from, middle - top));
-    return DoomSurface(DoomSurface::WALL, image, lightLevel, vertices, texels);
+    return DoomSurface(DoomSurface::WALL, image, lightLevel, vertices, texels, scrolling, sidePart);
 }
 
 DoomMapSurfaces::DoomMapSurfaces(const DoomMap &map, const DoomMapMedia &media)
@@ -133,6 +135,30 @@ DoomMapSurfaces::DoomMapSurfaces(const DoomMap &map, const DoomMapMedia &media, 
     : surfaces()
 {
     build(map, media, state, polygons, subSectors, segs);
+}
+
+DoomMapSurfaces::DoomMapSurfaces()
+    : surfaces()
+{
+}
+
+DoomMapSurfaces DoomMapSurfaces::ofLineSide(const DoomMap &map, const DoomMapMedia &media, int line, int side)
+{
+    DoomMapSurfaces wall;
+    const DoomLine &l = map.getLines().get(line);
+    const Vector2Di &start = map.getVertices().get(side == 0 ? l.getStartVertex() : l.getEndVertex());
+    const Vector2Di &end = map.getVertices().get(side == 0 ? l.getEndVertex() : l.getStartVertex());
+    java::ArrayList<ColumnRuns> runs;
+    wall.addWall(map, media, DoomMapDynamicState(map), line, side, start, end, 0, runs);
+    return wall;
+}
+
+DoomMapSurfaces DoomMapSurfaces::ofLineSegment(const DoomMap &map, const DoomMapMedia &media, int segIndex)
+{
+    DoomMapSurfaces wall;
+    java::ArrayList<ColumnRuns> runs;
+    wall.addSeg(map, media, DoomMapDynamicState(map), segIndex, runs);
+    return wall;
 }
 
 void DoomMapSurfaces::build(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
@@ -191,20 +217,29 @@ void DoomMapSurfaces::addFlats(const DoomMap &map, const DoomMapDynamicState &st
 void DoomMapSurfaces::addSeg(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
                              int segIndex, java::ArrayList<ColumnRuns> &runs)
 {
-    const int frontIndex = map.getLineSegmentFrontSector(segIndex);
+    const DoomBspLineSegment &seg = map.getLineSegments().get(segIndex);
+    addWall(map, media, state, seg.getLine(), seg.getSide(), map.getVertices().get(seg.getStartVertex()),
+            map.getVertices().get(seg.getEndVertex()), seg.getOffset(), runs);
+}
+
+/**
+The parts of the wall of a side of a line from start to end, which is offset map units after the start of the side
+*/
+void DoomMapSurfaces::addWall(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
+                              int lineIndex, int sideOfLine, const Vector2Di &start, const Vector2Di &end, int offset,
+                              java::ArrayList<ColumnRuns> &runs)
+{
+    const int frontIndex = map.getLineSector(lineIndex, sideOfLine);
     if (frontIndex == DoomMap::NO_SECTOR)
     {
         return;
     }
-    const DoomBspLineSegment &seg = map.getLineSegments().get(segIndex);
-    const DoomLine &line = map.getLines().get(seg.getLine());
-    const int sideIndex = line.getSide(seg.getSide());
+    const DoomLine &line = map.getLines().get(lineIndex);
+    const int sideIndex = line.getSide(sideOfLine);
     const DoomLineSide &side = map.getLineSides().get(sideIndex);
     const java::String &upperTexture = state.getTexture(sideIndex, DoomMapDynamicState::UPPER);
     const java::String &middleTexture = state.getTexture(sideIndex, DoomMapDynamicState::MIDDLE);
     const java::String &lowerTexture = state.getTexture(sideIndex, DoomMapDynamicState::LOWER);
-    const Vector2Di &start = map.getVertices().get(seg.getStartVertex());
-    const Vector2Di &end = map.getVertices().get(seg.getEndVertex());
     const DoomSector &front = map.getSectors().get(frontIndex);
     int light = front.getLightLevel() & (LIGHT_LEVELS - 1);
     if (start.x() == end.x())
@@ -217,18 +252,20 @@ void DoomMapSurfaces::addSeg(const DoomMap &map, const DoomMapMedia &media, cons
     }
     light = light < 0 ? 0 : (light >= LIGHT_LEVELS ? LIGHT_LEVELS - 1 : light);
     const SegFrame frame(Vector2Dd(start.x(), start.y()), Vector2Dd(end.x(), end.y()),
-                         side.getTextureOffset().x() + seg.getOffset(), light);
+                         side.getTextureOffset().x() + offset, light,
+                         sideOfLine == 0 && DoomLineSpecialUtil::isSpecial(DoomLineSpecial::SCROLL_FRONT_SIDE,
+                                                                           state.getLineSpecial(lineIndex)));
     const double rowOffset = side.getTextureOffset().y();
     const double frontFloor = unitsOf(state.getFloorZ(frontIndex));
     const double frontTop = unitsOf(state.getCeilingZ(frontIndex));
     double frontCeiling = frontTop;
-    const int backIndex = map.getLineSegmentBackSector(segIndex);
+    const int backIndex = map.getLineSector(lineIndex, sideOfLine ^ 1);
     if (backIndex == DoomMap::NO_SECTOR)
     {
         const int height = media.getTexture(middleTexture).getHeight();
         const double middle =
             line.hasFlag(DoomLineFlag::LOWER_TEXTURE_UNPEGGED) ? frontFloor + height : frontCeiling;
-        addPart(frame, middleTexture, frontFloor, frontCeiling, middle + rowOffset);
+        addPart(frame, middleTexture, frontFloor, frontCeiling, middle + rowOffset, DoomMapDynamicState::MIDDLE);
         return;
     }
     const DoomSector &back = map.getSectors().get(backIndex);
@@ -244,12 +281,12 @@ void DoomMapSurfaces::addSeg(const DoomMap &map, const DoomMapMedia &media, cons
         const int height = media.getTexture(upperTexture).getHeight();
         const double middle =
             line.hasFlag(DoomLineFlag::UPPER_TEXTURE_UNPEGGED) ? frontCeiling : backCeiling + height;
-        addPart(frame, upperTexture, backCeiling, frontCeiling, middle + rowOffset);
+        addPart(frame, upperTexture, backCeiling, frontCeiling, middle + rowOffset, DoomMapDynamicState::UPPER);
     }
     if (backFloor > frontFloor)
     {
         const double middle = line.hasFlag(DoomLineFlag::LOWER_TEXTURE_UNPEGGED) ? frontCeiling : backFloor;
-        addPart(frame, lowerTexture, frontFloor, backFloor, middle + rowOffset);
+        addPart(frame, lowerTexture, frontFloor, backFloor, middle + rowOffset, DoomMapDynamicState::LOWER);
     }
     if (hasTexture(middleTexture))
     {
@@ -266,7 +303,7 @@ void DoomMapSurfaces::addSeg(const DoomMap &map, const DoomMapMedia &media, cons
 A part of a wall that repeats its texture, empty when it is missing
 */
 void DoomMapSurfaces::addPart(const SegFrame &frame, const java::String &texture, double bottom, double top,
-                              double middle)
+                              double middle, int sidePart)
 {
     if (top <= bottom)
     {
@@ -274,7 +311,7 @@ void DoomMapSurfaces::addPart(const SegFrame &frame, const java::String &texture
     }
     const java::String image = hasTexture(texture) ? texture : java::String();
     surfaces.add(frame.quad(image, frame.getFirstColumn(), frame.getFirstColumn() + frame.getLength(), bottom, top,
-                            middle));
+                            middle, sidePart));
 }
 
 /**
@@ -307,7 +344,8 @@ void DoomMapSurfaces::addMaskedPart(const SegFrame &frame, const ColumnRuns &run
             const double runBottom = maximum(middle - columnRuns.get(r + 1), bottom);
             if (runBottom < runTop)
             {
-                surfaces.add(frame.quad(runs.getName(), from, to, runBottom, runTop, middle));
+                surfaces.add(frame.quad(runs.getName(), from, to, runBottom, runTop, middle,
+                                        DoomMapDynamicState::MIDDLE));
             }
         }
         from = to;

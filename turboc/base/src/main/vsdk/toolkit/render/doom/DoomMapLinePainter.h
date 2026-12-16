@@ -9,6 +9,7 @@
 class Camera;
 class CameraRaySampler;
 class DoomMapLineFrame;
+class DoomMapLineSideFrame;
 class DoomMapVertexColumn;
 class Gizmo2DDrawList;
 class Gizmo3DDrawList;
@@ -22,6 +23,10 @@ Each line of a frame is a quadrilateral that faces the camera, so that it has a 
 at any distance: WIDTH, or EMPHASIZED_WIDTH for a line drawn alone, which also has the numbers of its two vertices in
 yellow beyond its ends.
 
+An oriented edge (DoomMapLineSideFrame) is the frame of its line with a mark at each height: a short line from the middle
+of the edge into its sector, perpendicular to it. The sector is at the right of the edge, so the mark tells its direction.
+An edge selected in the ring of its sector has SELECTED_SIDE_WIDTH, and the others RING_SIDE_WIDTH.
+
 The backends that draw the lists are the `DoomMapLineRenderer`s of each adapter (`OpenGL1DoomMapLineRenderer`...).
 
 C++ port of Java's `vsdk.toolkit.render.doom.DoomMapLinePainter`.
@@ -31,11 +36,32 @@ public:
     /// The thickness of a line, in pixels
     static const double WIDTH;
     static const double EMPHASIZED_WIDTH;
+    /// The thickness of an oriented edge selected in the ring of its sector, and of the other edges of the ring
+    static const double SELECTED_SIDE_WIDTH;
+    static const double RING_SIDE_WIDTH;
+    /// The length of the mark of an oriented edge, in pixels
+    static const double MARK_LENGTH;
+    static const double EMPHASIZED_MARK_LENGTH;
+    /// The longest mark of an edge, as a part of its length, so that the marks of short edges do not cover them
+    static const double MARK_PROPORTION;
     enum { FONT_SIZE = 22 };
     /// The distance from an end of the line to the number of its vertex, in pixels
     static const double LABEL_GAP;
 
 private:
+    static void addFrame(ArrayList<Vector3Dd>* triangles,
+                         const DoomMapLineFrame& frame,
+                         const CameraRaySampler& view, double nearPlane,
+                         double width);
+
+    /**
+    Adds the mark of each height of an edge, from its middle to its right
+    */
+    static void addMarks(ArrayList<Vector3Dd>* triangles,
+                         const DoomMapLineFrame& frame,
+                         const CameraRaySampler& view, double nearPlane,
+                         double width, double markLength);
+
     static Vector3Dd pointOf(const DoomMapVertexColumn& column, long height);
 
     /**
@@ -66,6 +92,21 @@ public:
     static void paintFrames(Gizmo3DDrawList* out,
                             const ArrayList<DoomMapLineFrame>& frames,
                             const Camera& camera, BOOLEAN emphasized);
+
+    /**
+    Adds the quadrilaterals of some oriented edges, with their marks, as one
+    list of triangles.
+    @param out list that receives the triangles, in map units
+    @param camera the camera that shows the map, with its vectors updated
+    @param width the thickness of the lines, in pixels: WIDTH,
+    SELECTED_SIDE_WIDTH or RING_SIDE_WIDTH
+    @param markLength the length of the marks, in pixels: MARK_LENGTH or
+    EMPHASIZED_MARK_LENGTH
+    */
+    static void paintSides(Gizmo3DDrawList* out,
+                           const ArrayList<DoomMapLineSideFrame>& sides,
+                           const Camera& camera, double width,
+                           double markLength);
 
     /**
     Adds the numbers of the two vertices of a frame, each one beyond its end

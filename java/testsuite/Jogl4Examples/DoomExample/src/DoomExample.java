@@ -45,6 +45,7 @@ import vsdk.toolkit.gui.viewer.doom.DoomViewerColorMapSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSelection;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSideSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPaletteSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerThingSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerVertexSelection;
@@ -125,7 +126,14 @@ it), and near a vertex that only the 3D model has writes a note beside it. The
 lines of a map (its array `lineDefs`, of type `DoomLine[]`), or one of them
 (`lineDef[k]` or one of its fields), are shown in the same way, in yellow over
 the white edges of the 3D model (`DoomMapViewer.selectLines`), and a click near
-a line asks the host to select it. Any other selection removes them, and stops
+a line asks the host to select it. The sides of the lines (the array
+`sideDefs`, of type `DoomLineSide[]`), or one of them (`sideDef[k]` or one of
+its fields), are shown as oriented edges, each one with a mark into its
+sector, and one of them among the edges of its sector
+(`DoomMapViewer.selectLineSides`), with its wall seen from the front, with its
+textures, in the upper right corner; a click asks the host for the side of the
+line where the pointer is, or for the wall that is seen there at the eyes of
+the player. Any other selection removes them, and stops
 the demo. The palettes, light maps, screens of text and demos are read once
 for each lump. The commands go through `getCommandQueue()` and are applied
 once per frame, in `display`, where the OpenGL context is current.
@@ -308,17 +316,24 @@ public class DoomExample implements
         }
         DoomViewerLineSelection selectedLines = request == null ? null :
             DoomViewerElementPath.lineOf(request.elementName(), request.type());
-        if ( selectedLines == null ) {
+        DoomViewerLineSideSelection selectedLineSides = request == null ? null :
+            DoomViewerElementPath.lineSideOf(request.elementName(), request.type());
+        // Going from the lines to their sides or back stays in the plan view, with the configuration of the other one
+        if ( selectedLines == null && selectedLineSides == null ) {
             viewer.unselectAllLines();
+            viewer.unselectAllLineSides();
         }
         applyDemo(gl);
-        applyMap(gl);
+        applyMap(gl, selectedVertices != null || selectedLines != null || selectedLineSides != null);
         applyThings();
         if ( selectedVertices != null ) {
             viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
         }
         if ( selectedLines != null ) {
             viewer.selectLines(selectedLines.getLump(), selectedLines.getLine());
+        }
+        if ( selectedLineSides != null ) {
+            viewer.selectLineSides(selectedLineSides.getLump(), selectedLineSides.getLineSide());
         }
         updateTitle();
     }
@@ -498,15 +513,16 @@ public class DoomExample implements
     Shows the map that the selection is inside of (the lump of a map or any
     element of it), unless a demo plays; any other selection keeps the map
     shown
+    @param keepsThePlan whether the selection is seen in the plan view
     */
-    private void applyMap(GL4 gl)
+    private void applyMap(GL4 gl, boolean keepsThePlan)
     {
         String lump = request == null ? null : DoomViewerElementPath.lumpOf(request.elementName());
         if ( lump == null || viewer.getDemoName() != null ) {
             return;
         }
         try {
-            viewer.showMapNamed(gl, lump);
+            viewer.showMapNamed(gl, lump, keepsThePlan);
         }
         catch ( IOException e ) {
             reportError("The map could not be read: " + e.getMessage());
@@ -697,9 +713,9 @@ public class DoomExample implements
         instance.canvas.requestFocusInWindow();
 
         // In GAME_MODE the player moves with the time: a frame at least
-        // each tic of the engine
+        // each tic of the engine. Else, a frame when the images seen change
         instance.timer = new Timer((int)(1000.0 / FRAMES_PER_SECOND), (e) -> {
-            if ( instance.viewer.isAnimated() ) {
+            if ( instance.viewer.isAnimated() && instance.viewer.isFrameDue(instance.currentTime()) ) {
                 instance.canvas.repaint();
             }
         });
@@ -823,8 +839,8 @@ public class DoomExample implements
     }
 
     /**
-    Asks the host to select the vertex or the line of the map near the pointer;
-    without a host, selects it
+    Asks the host to select the vertex, the line or the side of a line near
+    the pointer; without a host, selects it
     */
     private void pickElement(MouseEvent e)
     {
@@ -832,6 +848,7 @@ public class DoomExample implements
         final double y = (double)e.getY() * height / Math.max(1, canvas.getHeight());
         final int vertex = viewer.pickVertexAt(x, y);
         final int line = viewer.pickLineAt(x, y);
+        final int lineSide = viewer.pickLineSideAt(x, y);
         if ( vertex >= 0 ) {
             requestElement(DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
                 DoomViewerElementPath.VERTEX_TYPE);
@@ -839,6 +856,10 @@ public class DoomExample implements
         else if ( line >= 0 ) {
             requestElement(DoomViewerElementPath.pathOfLine(viewer.getMapName(), line),
                 DoomViewerElementPath.LINE_TYPE);
+        }
+        else if ( lineSide >= 0 ) {
+            requestElement(DoomViewerElementPath.pathOfLineSide(viewer.getMapName(), lineSide),
+                DoomViewerElementPath.LINE_SIDE_TYPE);
         }
     }
 

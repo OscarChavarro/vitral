@@ -121,12 +121,50 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `selectElementRequested` line to the file of `--requests` (without it, the
   window selects the line); near an edge that only the 3D model has, it writes
   a note beside it. Tab and Home act as with the vertices.
+- The sides of the lines of a map (`wad.contents.E1M1.sideDefs`, type
+  `DoomLineSide[]`), or one of them (`wad.contents.E1M1.sideDefs.sideDef[161]`,
+  or one of its fields), when it is the map shown
+  (`DoomMapViewer::selectLineSides`): the same view from above, over the
+  surfaces of the map without its wires and points, where each side is an
+  oriented edge: the yellow frame of its line at the floor and the ceiling of
+  its sector, which is at its right, with a short mark from its middle into the
+  sector. One side alone is drawn thick, with the numbers of its vertices,
+  among the other edges of its sector, thin, and the view frames the sector;
+  its wall is seen from the front in the upper right corner
+  (`OpenGL1DoomLineSideElevationRenderer`): a yellow frame as long as the line
+  and as high as the sector, with its textures where the engine places them,
+  its number and its size over it, the names of its upper, middle and lower
+  textures at its left, black where it opens to the sector behind, and the
+  word `opening` when it has no part of a wall. The textures of OpenGL 1 are
+  scaled to powers of two, so the texels of a texture of another size are
+  those of the scaled image. A click picks the side of the line where the
+  pointer is (a second click on a selected side picks the other side of its
+  line), and appends a `selectElementRequested` line to the file of
+  `--requests`. Tab goes to the eyes of the player, where the edges and the
+  wall of the corner are still drawn and a click picks the side of the wall
+  under the pointer (none over a floor, a ceiling or the sky), whose selection
+  stays at the eyes of the player.
 - A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
   inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps
   the map shown.
 
 Any other selection removes what was drawn over the map.
+
+The configuration of the renderer of the plan view is set only when a kind of
+element is entered (the points for the vertices, the wires and the points for
+the lines, the surfaces for the sides): what the function keys change then
+stays while other elements of the same kind are selected, also in another map,
+and the configuration and the mode before the plan view come back when the
+selection is removed.
+
+The images of the map are animated as in the game, at 35 tics per second: the
+flats and the wall textures of `DoomPictureAnimationRange` change every 8 tics
+(the nukage of E1M1, the `SLADRIP` walls of E1M2), and the walls of the front
+side of a line with the special 48 go one texel to the left in each tic (the
+`TEKWALL1` computers of E1M1), in the scene and in the wall of the corner. When
+the player does not walk, the window draws only at the tics that change an
+image that is seen (`DoomMapViewer::isFrameDue`).
 
 With `--requests FILE`, Escape does not end the program: it appends the
 `GuiViewerRequest` line `{"request":"unselectAllElementsRequested"}` to the

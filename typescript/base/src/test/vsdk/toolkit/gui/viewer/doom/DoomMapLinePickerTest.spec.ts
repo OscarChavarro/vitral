@@ -54,7 +54,7 @@ describe("DoomMapLinePickerTest", () => {
         expect(bottom.getLine()).toBe(0);
         expect(bottom.getPosition().x()).toBeCloseTo(70.0, 6);
         expect(bottom.getPosition().y()).toBeCloseTo(0.0, 6);
-        expect(bottom.getNote()).toBe("");
+        expect(bottom.getNote("lineDefs")).toBe("");
         expect(right.getLine()).toBe(1);
     });
 
@@ -72,9 +72,9 @@ describe("DoomMapLinePickerTest", () => {
         // Assert
         expect(side.getKind()).toBe(DoomMapLinePick.BSP_EDGE);
         expect(side.getLine()).toBe(-1);
-        expect(side.getNote()).toBe("BSP only, not in lineDefs[]");
+        expect(side.getNote("lineDefs")).toBe("BSP only, not in lineDefs[]");
         expect(diagonal.getKind()).toBe(DoomMapLinePick.TRIANGULATION_EDGE);
-        expect(diagonal.getNote()).toBe("Triangulation only, not in lineDefs[]");
+        expect(diagonal.getNote("sideDefs")).toBe("Triangulation only, not in sideDefs[]");
     });
 
     it("given_edgeAsNearAsALineOfTheMap_when_picked_then_theLineOfTheMap", () => {
@@ -113,5 +113,51 @@ describe("DoomMapLinePickerTest", () => {
 
         // Action / Assert
         expect(picker(DoomSurface.WALL).pick(camera, 200.0, 100.0)).toBeNull();
+    });
+
+    it("given_pointerAtEachSideOfALine_when_picked_then_theFrontAtItsRightAndTheBackAtItsLeft", () => {
+        // Action: the line 0 goes to the right of the view, so its right is below it
+        const below = picker(DoomSurface.WALL).pick(planCamera(), 250.0, 104.0)!;
+        const above = picker(DoomSurface.WALL).pick(planCamera(), 250.0, 96.0)!;
+        const edge = picker(DoomSurface.FLOOR).pick(planCamera(), 230.0, 38.0)!;
+
+        // Assert
+        expect(below.getSide()).toBe(0);
+        expect(above.getLine()).toBe(0);
+        expect(above.getSide()).toBe(1);
+        expect(edge.getSide()).toBe(-1);
+    });
+
+    it("given_tiltedView_when_picked_then_theSideOnThePlaneOfTheLine", () => {
+        // Arrange: the eye at the south of the line 0, over it, looks at its middle at the height 128
+        const camera = new Camera();
+        camera.updateViewportResize(400, 200);
+        camera.setPosition(new Vector3Dd(50, -100, 158));
+        camera.setUpDirect(new Vector3Dd(0, 0, 1));
+        camera.setFocusedPositionMaintainingOrthogonality(new Vector3Dd(50, 0, 128));
+
+        // Action
+        const nearer = picker(DoomSurface.WALL).pick(camera, 200.0, 103.0)!;
+        const farther = picker(DoomSurface.WALL).pick(camera, 200.0, 97.0)!;
+
+        // Assert
+        expect(nearer.getLine()).toBe(0);
+        expect(nearer.getSide()).toBe(0);
+        expect(farther.getLine()).toBe(0);
+        expect(farther.getSide()).toBe(1);
+    });
+
+    it("given_pointerBesideALineAndOnAnEdge_when_sidePicked_then_theSideOfTheLine", () => {
+        // Action: on the diagonal from (0, 0), 11 units over the line 0
+        const line = picker(DoomSurface.FLOOR).pick(planCamera(), 218.0, 89.0)!;
+        const side = picker(DoomSurface.FLOOR).pickSide(planCamera(), 218.0, 89.0)!;
+        const far = picker(DoomSurface.FLOOR).pickSide(planCamera(), 250.0, 70.0)!;
+
+        // Assert
+        expect(line.getKind()).toBe(DoomMapLinePick.TRIANGULATION_EDGE);
+        expect(side.getKind()).toBe(DoomMapLinePick.MAP_LINE);
+        expect(side.getLine()).toBe(0);
+        expect(side.getSide()).toBe(1);
+        expect(far.getKind()).toBe(DoomMapLinePick.TRIANGULATION_EDGE);
     });
 });

@@ -6,6 +6,7 @@ import {
     Gizmo3DDrawList,
     type Camera,
     type DoomMapLineFrame,
+    type DoomMapLineSideFrame,
     type DoomMapVertexColumn,
     type LabelImageProvider,
     type Vector3Dd,
@@ -22,6 +23,7 @@ The WebGL member of the family of the `DoomMapLineRenderer`s.
 Draws lines of a map of the Doom engine in the scene of the map: the yellow quadrilaterals that `DoomMapLinePainter`
 makes for each frame and over them the vertices as red points (`DoomMapVertexPainter`), with
 `WebGLGizmo3DDrawListRenderer`, and over the whole view the numbers of the vertices, with `WebGLGizmo2DDrawListRenderer`.
+The oriented edges of the lines (`DoomMapLineSideFrame`) are drawn the same way, with their marks.
 The lines and the points are drawn with the depth buffer as it is: whoever calls it clears it first to draw them over
 what was drawn before.
 */
@@ -63,10 +65,7 @@ export class WebGLDoomMapLineRenderer {
         this.solids.clear();
         this.labels.clear();
         DoomMapLinePainter.paintFrames(this.solids, frames, camera, false);
-        for (let i = 0; i < columns.size(); i++) {
-            DoomMapVertexPainter.paintPoints(this.solids, columns.get(i), false);
-            DoomMapVertexPainter.paintLabel(this.labels, columns.get(i), camera, 0.0, false);
-        }
+        this.paintColumns(columns, camera);
         await this.drawLists(gl, camera, notePosition, note);
     }
 
@@ -88,10 +87,88 @@ export class WebGLDoomMapLineRenderer {
         this.solids.clear();
         this.labels.clear();
         DoomMapLinePainter.paintFrames(this.solids, frames, camera, true);
+        this.paintEnds(frame, camera);
+        await this.drawLists(gl, camera, notePosition, note);
+    }
+
+    /**
+    Draws all the oriented edges of a map, with all its vertices.
+    @param sides the edges to draw
+    @param columns the vertices to draw, with their numbers
+    @param notePosition where a line of the 3D model with a note is, or null for none
+    @param note the text of the note
+    */
+    public async drawAllSides(
+        gl: WebGL2RenderingContext,
+        camera: Camera,
+        sides: ArrayList<DoomMapLineSideFrame>,
+        columns: ArrayList<DoomMapVertexColumn>,
+        notePosition: Vector3Dd | null,
+        note: string,
+    ): Promise<void> {
+        camera.updateVectors();
+        this.solids.clear();
+        this.labels.clear();
+        DoomMapLinePainter.paintSides(
+            this.solids,
+            sides,
+            camera,
+            DoomMapLinePainter.WIDTH,
+            DoomMapLinePainter.MARK_LENGTH,
+        );
+        this.paintColumns(columns, camera);
+        await this.drawLists(gl, camera, notePosition, note);
+    }
+
+    /**
+    Draws the oriented edges of a side, thick and with their vertices, among the other edges of its sector, thin.
+    @param sides the edges of the side: one, unless several lines share it
+    @param sectorSides the other edges of the sector of the side
+    @param notePosition where a line of the 3D model with a note is, or null for none
+    @param note the text of the note
+    */
+    public async drawSide(
+        gl: WebGL2RenderingContext,
+        camera: Camera,
+        sides: ArrayList<DoomMapLineSideFrame>,
+        sectorSides: ArrayList<DoomMapLineSideFrame>,
+        notePosition: Vector3Dd | null,
+        note: string,
+    ): Promise<void> {
+        camera.updateVectors();
+        this.solids.clear();
+        this.labels.clear();
+        DoomMapLinePainter.paintSides(
+            this.solids,
+            sectorSides,
+            camera,
+            DoomMapLinePainter.RING_SIDE_WIDTH,
+            DoomMapLinePainter.MARK_LENGTH,
+        );
+        DoomMapLinePainter.paintSides(
+            this.solids,
+            sides,
+            camera,
+            DoomMapLinePainter.SELECTED_SIDE_WIDTH,
+            DoomMapLinePainter.EMPHASIZED_MARK_LENGTH,
+        );
+        for (let i = 0; i < sides.size(); i++) {
+            this.paintEnds(sides.get(i).getFrame(), camera);
+        }
+        await this.drawLists(gl, camera, notePosition, note);
+    }
+
+    private paintColumns(columns: ArrayList<DoomMapVertexColumn>, camera: Camera): void {
+        for (let i = 0; i < columns.size(); i++) {
+            DoomMapVertexPainter.paintPoints(this.solids, columns.get(i), false);
+            DoomMapVertexPainter.paintLabel(this.labels, columns.get(i), camera, 0.0, false);
+        }
+    }
+
+    private paintEnds(frame: DoomMapLineFrame, camera: Camera): void {
         DoomMapVertexPainter.paintPoints(this.solids, frame.getStart(), true);
         DoomMapVertexPainter.paintPoints(this.solids, frame.getEnd(), true);
         DoomMapLinePainter.paintLabels(this.labels, frame, camera, this.labelRenderer.getLabelImageCache());
-        await this.drawLists(gl, camera, notePosition, note);
     }
 
     private async drawLists(

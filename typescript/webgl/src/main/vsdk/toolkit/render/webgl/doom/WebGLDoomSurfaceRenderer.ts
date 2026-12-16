@@ -36,6 +36,9 @@ surface whose image is missing), the tint of the renderer at that level.
 Every surface faces the side the player sees it from, and its back is not
 drawn.
 
+The images that are frames of an animation, and the surfaces that scroll
+(DoomSurface.isScrolling), are drawn as they are at a tic (setAnimationTic).
+
 The elements are split in the groups of DoomSectorMeshGroups: an element
 goes with the group of the first sector it depends on that has a group of
 its own, or else with the static group 0. When a sector changes, the meshes
@@ -63,6 +66,7 @@ export abstract class WebGLDoomSurfaceRenderer extends WebGLChainedRenderer {
     // The groups whose elements depend on each sector
     private readonly touching: ArrayList<ArrayList<number>>;
     private triangleCount: number;
+    private animationTic: number;
 
     /**
     The renderer of the surfaces of a kind, drawn with a tint when they have no image, with a group for each
@@ -92,10 +96,32 @@ export abstract class WebGLDoomSurfaceRenderer extends WebGLChainedRenderer {
         this.groups = new ArrayList<ArrayList<_WebGLDoomSurfaceRendererPiece>>();
         this.touching = new ArrayList<ArrayList<number>>();
         this.triangleCount = 0;
+        this.animationTic = 0;
     }
 
     protected getMap(): DoomMap {
         return this.map;
+    }
+
+    /**
+    The tic, from 0, of the animations of the images
+    */
+    public setAnimationTic(tic: number): void {
+        this.animationTic = tic;
+    }
+
+    /**
+    Whether some surface scrolls
+    */
+    public hasScrollingSurfaces(): boolean {
+        for (let i = 0; i < this.groups.size(); i++) {
+            for (let j = 0; j < this.groups.get(i).size(); j++) {
+                if (this.groups.get(i).get(j).isScrolling()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public getTriangleCount(): number {
@@ -218,10 +244,10 @@ export abstract class WebGLDoomSurfaceRenderer extends WebGLChainedRenderer {
             }
         }
         const surfaces = this.surfacesOf(elements);
-        // The batch of each image (the first one for no image) and light level, or -1
+        // The batch of each image (the first one for no image), light level and scroll, or -1
         const levels = DoomMapSurfaces.LIGHT_LEVELS;
         const batchOf = new ArrayList<number>();
-        for (let i = 0; i < (this.images.getImageCount() + 1) * levels; i++) {
+        for (let i = 0; i < 2 * (this.images.getImageCount() + 1) * levels; i++) {
             batchOf.add(-1);
         }
         const batches = new ArrayList<_WebGLDoomSurfaceRendererBatch>();
@@ -231,10 +257,10 @@ export abstract class WebGLDoomSurfaceRenderer extends WebGLChainedRenderer {
                 continue;
             }
             const image = this.images.imageOf(surface);
-            const slot = (image + 1) * levels + surface.getLightLevel();
+            const slot = 2 * ((image + 1) * levels + surface.getLightLevel()) + (surface.isScrolling() ? 1 : 0);
             if (batchOf.get(slot) < 0) {
                 batchOf.set(slot, batches.size());
-                batches.add(new _WebGLDoomSurfaceRendererBatch(image, surface.getLightLevel()));
+                batches.add(new _WebGLDoomSurfaceRendererBatch(image, surface.getLightLevel(), surface.isScrolling()));
             }
             const picture = this.images.getImage(image);
             batches
@@ -248,6 +274,7 @@ export abstract class WebGLDoomSurfaceRenderer extends WebGLChainedRenderer {
         const pieces = this.groups.get(group);
         for (let i = 0; i < batches.size(); i++) {
             const mesh = batches.get(i).toMesh();
+            const picture = this.images.getImage(batches.get(i).getImage());
             this.triangleCount += mesh.getNumTriangles();
             pieces.add(
                 new _WebGLDoomSurfaceRendererPiece(
@@ -255,6 +282,7 @@ export abstract class WebGLDoomSurfaceRenderer extends WebGLChainedRenderer {
                     batches.get(i).getImage(),
                     WebGLDoomSurfaceRenderer.texturedMaterialOf(batches.get(i).getLightLevel()),
                     this.plainMaterialOf(batches.get(i).getLightLevel()),
+                    batches.get(i).isScrolling() && picture !== null ? picture.getXSize() : 0,
                 ),
             );
         }
@@ -334,6 +362,10 @@ export abstract class WebGLDoomSurfaceRenderer extends WebGLChainedRenderer {
             const pieces = this.groups.get(g);
             for (let i = 0; i < pieces.size(); i++) {
                 const piece = pieces.get(i);
+                if (quality.isTextureSet() && piece.scrollTo(this.animationTic) && piece.getGpuMesh() !== null) {
+                    WebGLMeshRenderer.release(gl, piece.getGpuMesh());
+                    piece.setGpuMesh(null);
+                }
                 if (piece.getGpuMesh() === null) {
                     const arrays = GeometryTessellator.tessellate(piece.getGeometry(), true);
                     piece.setGpuMesh(WebGLMeshBuilder.toMesh(arrays));
@@ -341,7 +373,9 @@ export abstract class WebGLDoomSurfaceRenderer extends WebGLChainedRenderer {
                         continue;
                     }
                 }
-                const texture = quality.isTextureSet() ? this.images.activate(gl, piece.getImage()) : null;
+                const texture = quality.isTextureSet()
+                    ? this.images.activate(gl, this.images.frameAt(piece.getImage(), this.animationTic))
+                    : null;
                 await WebGLMeshRenderer.draw(
                     gl,
                     piece.getGpuMesh(),

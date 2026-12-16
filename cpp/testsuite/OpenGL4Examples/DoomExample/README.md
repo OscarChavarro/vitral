@@ -111,6 +111,29 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `selectElementRequested` line to the file of `--requests` (without it, the
   window selects the line); near an edge that only the 3D model has, it writes
   a note beside it. Tab and Home do the same as with the vertices.
+- The sides of the lines of a map (`wad.contents.E1M1.sideDefs`, type
+  `DoomLineSide[]`), or one of them (`wad.contents.E1M1.sideDefs.sideDef[161]`,
+  or one of its fields), when it is the map shown
+  (`DoomMapViewer::selectLineSides`): the surfaces of the map from above,
+  without its wires and points, and each side as an oriented edge in yellow,
+  which runs with its sector at its right and has a short mark from its middle
+  into that sector. A side alone is drawn thick, with the numbers of its
+  vertices, among the other edges of its sector, thin, and the view frames that
+  sector; its wall is drawn in the upper right corner as it is seen from inside
+  its sector (`OpenGL4DoomLineSideElevationRenderer`): a yellow frame with its
+  textures where the engine places them, its number and its size over it, the
+  names of its upper, middle and lower textures at its left, and `opening`
+  when it has no part of a wall. A click selects the side of the line where the
+  pointer is, and a second click on a selected side goes to the other side of
+  its line. Tab goes to the eyes of the player, where a click on a wall that is
+  seen selects its side and stays there. What the function keys change in the
+  plan view (F3 for the surfaces, for example) stays while other elements of
+  the same kind are selected, also in another map.
+- The flats and the wall textures that the game animates change every 8 tics
+  (the nukage of E1M1), and the walls of the front side of a line with the
+  special 48 scroll one texel to the left in each tic, in the map and in the
+  wall of a side; the window draws again only when an image that is seen
+  changes.
 - A map (`wad.contents.E1M3`, type `map`, or any element inside it, such as
   `wad.contents.E1M5.things.thing[3]`, type `DoomMapThing`): that map, unless
   a demo plays; other selections keep the map shown.

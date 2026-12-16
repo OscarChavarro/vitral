@@ -5,6 +5,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrame.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
@@ -24,6 +25,8 @@ quadrilaterals that `DoomMapLinePainter` makes for each frame and over them the
 vertices as red points (`DoomMapVertexPainter`), with
 `OpenGL4Gizmo3DDrawListRenderer`, and over the whole view the numbers of the
 vertices, with `OpenGL4Gizmo2DDrawListRenderer`, with the GL4 core pipeline.
+The oriented edges of the lines (`DoomMapLineSideFrame`) are drawn the same
+way, with their marks.
 The lines and the points are drawn with the depth buffer as it is: whoever
 calls it clears it first to draw them over what was drawn before.
 
@@ -36,6 +39,9 @@ private:
     Gizmo3DDrawList solids;
     Gizmo2DDrawList labels;
 
+    void paintColumns(const java::ArrayList<DoomMapVertexColumn>& columns,
+                      Camera* camera);
+    void paintEnds(const DoomMapLineFrame& frame, Camera* camera);
     void drawLists(Camera* camera, const Vector3Dd* notePosition,
                    const java::String& note);
 
@@ -73,6 +79,36 @@ public:
     */
     void drawOne(Camera* camera, const DoomMapLineFrame& frame,
                  const Vector3Dd* notePosition, const java::String& note);
+
+    /**
+    Draws all the oriented edges of a map, with all its vertices.
+    PRE: an OpenGL 4 context is current.
+    @param sides the edges to draw
+    @param columns the vertices to draw, with their numbers
+    @param notePosition where a line of the 3D model with a note is, or null
+    for none
+    @param note the text of the note
+    */
+    void drawAllSides(Camera* camera,
+                      const java::ArrayList<DoomMapLineSideFrame>& sides,
+                      const java::ArrayList<DoomMapVertexColumn>& columns,
+                      const Vector3Dd* notePosition,
+                      const java::String& note);
+
+    /**
+    Draws the oriented edges of a side, thick and with their vertices, among
+    the other edges of its sector, thin.
+    PRE: an OpenGL 4 context is current.
+    @param sides the edges of the side: one, unless several lines share it
+    @param sectorSides the other edges of the sector of the side
+    @param notePosition where a line of the 3D model with a note is, or null
+    for none
+    @param note the text of the note
+    */
+    void drawSide(Camera* camera,
+                  const java::ArrayList<DoomMapLineSideFrame>& sides,
+                  const java::ArrayList<DoomMapLineSideFrame>& sectorSides,
+                  const Vector3Dd* notePosition, const java::String& note);
 
     /**
     Deletes the textures of the numbers.

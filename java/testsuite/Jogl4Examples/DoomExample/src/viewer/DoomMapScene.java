@@ -80,6 +80,11 @@ public class DoomMapScene
         return things;
     }
 
+    public DoomMapMedia getMedia()
+    {
+        return media;
+    }
+
     public Jogl4DoomRenderer getRenderer()
     {
         return renderer;

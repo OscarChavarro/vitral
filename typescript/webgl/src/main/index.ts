@@ -10,6 +10,7 @@ export { WebGLImageRenderer, TextureFilterMode } from "./vsdk/toolkit/render/web
 export { WebGLColorDepthImageRenderer } from "./vsdk/toolkit/render/webgl/WebGLColorDepthImageRenderer.js";
 export { WebGLRGBImageUncompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBImageUncompressedRenderer.js";
 export { WebGLDoomColorMapRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomColorMapRenderer.js";
+export { WebGLDoomLineSideElevationRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomLineSideElevationRenderer.js";
 export { WebGLDoomMapThingRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingRenderer.js";
 export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapLineRenderer.js";
 export { WebGLDoomMapVertexRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapVertexRenderer.js";

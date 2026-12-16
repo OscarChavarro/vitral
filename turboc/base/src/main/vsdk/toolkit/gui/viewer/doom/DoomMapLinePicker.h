@@ -22,7 +22,9 @@ pick casts the ray of the pointer against a cylinder around each line, with roun
 the ray meets the cylinder when its least distance to the line is less than the radius. Of all the lines it meets it
 gives the one whose axis is the nearest to the ray, in pixels, and not the first one along the ray, so that a line is
 picked as it is seen and lines that are near each other do not hide one another. A line of the lump wins an edge of the
-model unless that edge is nearer by more than PREFERENCE pixels.
+model unless that edge is nearer by more than PREFERENCE pixels. The side of the line where the pointer is tells which of
+its two oriented edges the user points to; pickSide is for a view of those edges, where the user points beside the line,
+so there a line of the lump wins every edge of the model.
 
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomMapLinePicker`.
 */
@@ -61,6 +63,16 @@ private:
     static double distanceInPixels(const CameraRaySampler& sampler,
                                    const Ray& ray, const Vector3Dd& point);
 
+    /**
+    The side of a line where a ray goes through the horizontal plane of a
+    point of it: 0 at its right, 1 at its left
+    */
+    static long sideOf(const DoomMapLineFrame& frame, const Vector3Dd& position,
+                       const Ray& ray);
+
+    BOOLEAN pickWith(Camera* camera, double x, double y, double preference,
+                     DoomMapLinePick* outPick) const;
+
 public:
     /**
     @param inFrames the frames of all the lines of the map, copied
@@ -84,6 +96,13 @@ public:
     */
     BOOLEAN pick(Camera* camera, double x, double y,
                  DoomMapLinePick* outPick) const;
+
+    /**
+    As pick, but an edge of the model is picked only where no line of the map
+    is near
+    */
+    BOOLEAN pickSide(Camera* camera, double x, double y,
+                     DoomMapLinePick* outPick) const;
 };
 
 #endif

@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/render/opengl4/doom/OpenGL4DoomImageRenderer.h"
 
 OpenGL4DoomImageRenderer::OpenGL4DoomImageRenderer(const DoomMapMedia &inMedia)
-    : media(inMedia), images(), repeated()
+    : media(inMedia), images(), repeated(), frames(), ticsPerFrame()
 {
     for (int i = 0; i < media.getTextureNames().size(); i++)
     {
@@ -23,6 +23,40 @@ OpenGL4DoomImageRenderer::OpenGL4DoomImageRenderer(const DoomMapMedia &inMedia)
     {
         repeated.add(false);
     }
+    for (int i = 0; i < images.size(); i++)
+    {
+        addFrames(i);
+    }
+}
+
+void OpenGL4DoomImageRenderer::addFrames(int image)
+{
+    const java::ArrayList<java::String> &textures = media.getTextureNames();
+    const bool flat = image >= textures.size();
+    const java::String &name =
+        flat ? media.getFlatNames().get(image - static_cast<int>(textures.size())) : textures.get(image);
+    const DoomPictureAnimation *animation = media.findAnimation(name, flat);
+    java::ArrayList<int> numbers;
+    if (animation != nullptr)
+    {
+        for (int i = 0; i < animation->getNames().size(); i++)
+        {
+            const int frame = indexOf(animation->getNameAt(name, i * animation->getTicsPerFrame()), flat);
+            numbers.add(frame < 0 ? image : frame);
+        }
+    }
+    frames.add(numbers);
+    ticsPerFrame.add(animation == nullptr ? 1 : animation->getTicsPerFrame());
+}
+
+int OpenGL4DoomImageRenderer::frameAt(int image, int tic) const
+{
+    if (image < 0 || frames.get(image).isEmpty())
+    {
+        return image;
+    }
+    const java::ArrayList<int> &numbers = frames.get(image);
+    return numbers.get((tic / ticsPerFrame.get(image)) % numbers.size());
 }
 
 OpenGL4DoomImageRenderer::~OpenGL4DoomImageRenderer()
@@ -35,13 +69,18 @@ OpenGL4DoomImageRenderer::~OpenGL4DoomImageRenderer()
 
 int OpenGL4DoomImageRenderer::imageOf(const DoomSurface &surface) const
 {
+    return indexOf(surface.getImage(), surface.isFlat());
+}
+
+int OpenGL4DoomImageRenderer::indexOf(const java::String &name, bool flat) const
+{
     const java::ArrayList<java::String> &textures = media.getTextureNames();
-    const java::ArrayList<java::String> &names = surface.isFlat() ? media.getFlatNames() : textures;
+    const java::ArrayList<java::String> &names = flat ? media.getFlatNames() : textures;
     for (int i = 0; i < names.size(); i++)
     {
-        if (names.get(i).equalsIgnoreCase(surface.getImage()))
+        if (names.get(i).equalsIgnoreCase(name))
         {
-            const int image = surface.isFlat() ? static_cast<int>(textures.size()) + i : i;
+            const int image = flat ? static_cast<int>(textures.size()) + i : i;
             return images.get(image) == nullptr ? -1 : image;
         }
     }

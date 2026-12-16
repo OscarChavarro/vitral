@@ -113,3 +113,31 @@ TEST_F(DoomMapMediaPersistenceTest, ReadsTheTexturesTheFlatsAndTheSkyOfAMap)
     EXPECT_EQ(256, media->getPalette().size());
     delete media;
 }
+
+TEST_F(DoomMapMediaPersistenceTest, ReadsAllTheFramesOfTheAnimationsOfAMap)
+{
+    // Arrange and action: E1M1 names only NUKAGE3, and E1M2 only SLADRIP2
+    DoomMapMedia *first = importMedia("doom.wad", "E1M1", DoomSkyBackground("F_SKY1", "SKY1"));
+    DoomMapMedia *second = importMedia("doom.wad", "E1M2", DoomSkyBackground("F_SKY1", "SKY1"));
+    if (first == nullptr || second == nullptr)
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+
+    // Assert
+    EXPECT_EQ(1, first->getAnimations().size());
+    const DoomPictureAnimation *nukage = first->findAnimation("NUKAGE3", true);
+    ASSERT_NE(nukage, nullptr);
+    EXPECT_EQ(3, nukage->getNames().size());
+    EXPECT_STREQ("NUKAGE1", nukage->getNameAt("NUKAGE3", 8).c_str());
+    EXPECT_FALSE(first->getFlat("NUKAGE1").isEmpty());
+    EXPECT_FALSE(first->getFlat("NUKAGE2").isEmpty());
+    EXPECT_EQ(first->findAnimation("NUKAGE3", false), nullptr);
+    EXPECT_EQ(first->findAnimation("STARTAN3", false), nullptr);
+    const DoomPictureAnimation *sladrip = second->findAnimation("SLADRIP2", false);
+    ASSERT_NE(sladrip, nullptr);
+    EXPECT_STREQ("SLADRIP3", sladrip->getNameAt("SLADRIP2", 8).c_str());
+    EXPECT_FALSE(second->getTexture("SLADRIP1").isEmpty());
+    delete first;
+    delete second;
+}

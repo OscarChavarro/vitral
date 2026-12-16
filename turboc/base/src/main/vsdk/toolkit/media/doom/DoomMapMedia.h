@@ -4,6 +4,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/media/doom/DoomPicture.h"
+#include "vsdk/toolkit/media/doom/DoomPictureAnimation.h"
 
 class RGBColorPalette;
 
@@ -12,6 +13,9 @@ The images a map of the Doom engine shows: the palette, the wall textures
 and the flats its sides and sectors name, and its sky texture. Names are
 looked for without case, as the engine does; the name of no texture ("-")
 and a texture or a flat that the WAD has not give an empty picture.
+
+It also has the animations of those textures and flats, with the pictures of
+all their frames, also those that the map does not name.
 */
 class DoomMapMedia
 {
@@ -23,6 +27,7 @@ class DoomMapMedia
     ArrayList<DoomPicture> flats;
     DoomPicture sky;
     DoomPicture none;
+    ArrayList<DoomPictureAnimation> animations;
 
     static long find(const ArrayList<String> &names, const String &name);
 
@@ -33,6 +38,13 @@ class DoomMapMedia
     DoomMapMedia(RGBColorPalette *inPalette, const ArrayList<String> &inTextureNames,
                  const ArrayList<DoomPicture> &inTextures, const ArrayList<String> &inFlatNames,
                  const ArrayList<DoomPicture> &inFlats, const DoomPicture &inSky);
+    /**
+    The same, with the animations of its pictures
+    */
+    DoomMapMedia(RGBColorPalette *inPalette, const ArrayList<String> &inTextureNames,
+                 const ArrayList<DoomPicture> &inTextures, const ArrayList<String> &inFlatNames,
+                 const ArrayList<DoomPicture> &inFlats, const DoomPicture &inSky,
+                 const ArrayList<DoomPictureAnimation> &inAnimations);
     ~DoomMapMedia();
 
     const RGBColorPalette &getPalette() const;
@@ -41,6 +53,11 @@ class DoomMapMedia
     const DoomPicture &getTexture(const String &name) const;
     const DoomPicture &getFlat(const String &name) const;
     const DoomPicture &getSky() const;
+    const ArrayList<DoomPictureAnimation> &getAnimations() const;
+    /**
+    The animation of a flat or of a wall texture, owned by the media, or NULL when it does not change
+    */
+    const DoomPictureAnimation *findAnimation(const String &name, BOOLEAN flat) const;
 };
 
 inline const RGBColorPalette &DoomMapMedia::getPalette() const
@@ -61,6 +78,11 @@ inline const ArrayList<String> &DoomMapMedia::getFlatNames() const
 inline const DoomPicture &DoomMapMedia::getSky() const
 {
     return sky;
+}
+
+inline const ArrayList<DoomPictureAnimation> &DoomMapMedia::getAnimations() const
+{
+    return animations;
 }
 
 #endif

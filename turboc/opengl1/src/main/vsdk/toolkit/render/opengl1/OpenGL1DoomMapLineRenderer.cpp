@@ -19,17 +19,11 @@ void OpenGL1DoomMapLineRenderer::drawAll(
     const ArrayList<DoomMapVertexColumn>& columns,
     const Vector3Dd* notePosition, const String& note)
 {
-    long i;
-
     camera->updateVectors();
     solids.clear();
     labels.clear();
     DoomMapLinePainter::paintFrames(&solids, frames, *camera, FALSE);
-    for ( i = 0; i < columns.size(); i++ ) {
-        DoomMapVertexPainter::paintPoints(&solids, columns.get(i), FALSE);
-        DoomMapVertexPainter::paintLabel(&labels, columns.get(i), camera, 0.0,
-            FALSE);
-    }
+    paintColumns(columns, camera);
     drawLists(camera, notePosition, note);
 }
 
@@ -44,11 +38,64 @@ void OpenGL1DoomMapLineRenderer::drawOne(
     solids.clear();
     labels.clear();
     DoomMapLinePainter::paintFrames(&solids, frames, *camera, TRUE);
+    paintEnds(frame, camera);
+    drawLists(camera, notePosition, note);
+}
+
+void OpenGL1DoomMapLineRenderer::drawAllSides(
+    Camera* camera, const ArrayList<DoomMapLineSideFrame>& sides,
+    const ArrayList<DoomMapVertexColumn>& columns,
+    const Vector3Dd* notePosition, const String& note)
+{
+    camera->updateVectors();
+    solids.clear();
+    labels.clear();
+    DoomMapLinePainter::paintSides(&solids, sides, *camera,
+        DoomMapLinePainter::WIDTH, DoomMapLinePainter::MARK_LENGTH);
+    paintColumns(columns, camera);
+    drawLists(camera, notePosition, note);
+}
+
+void OpenGL1DoomMapLineRenderer::drawSide(
+    Camera* camera, const ArrayList<DoomMapLineSideFrame>& sides,
+    const ArrayList<DoomMapLineSideFrame>& sectorSides,
+    const Vector3Dd* notePosition, const String& note)
+{
+    long i;
+
+    camera->updateVectors();
+    solids.clear();
+    labels.clear();
+    DoomMapLinePainter::paintSides(&solids, sectorSides, *camera,
+        DoomMapLinePainter::RING_SIDE_WIDTH, DoomMapLinePainter::MARK_LENGTH);
+    DoomMapLinePainter::paintSides(&solids, sides, *camera,
+        DoomMapLinePainter::SELECTED_SIDE_WIDTH,
+        DoomMapLinePainter::EMPHASIZED_MARK_LENGTH);
+    for ( i = 0; i < sides.size(); i++ ) {
+        paintEnds(sides.get(i).getFrame(), camera);
+    }
+    drawLists(camera, notePosition, note);
+}
+
+void OpenGL1DoomMapLineRenderer::paintColumns(
+    const ArrayList<DoomMapVertexColumn>& columns, Camera* camera)
+{
+    long i;
+
+    for ( i = 0; i < columns.size(); i++ ) {
+        DoomMapVertexPainter::paintPoints(&solids, columns.get(i), FALSE);
+        DoomMapVertexPainter::paintLabel(&labels, columns.get(i), camera, 0.0,
+            FALSE);
+    }
+}
+
+void OpenGL1DoomMapLineRenderer::paintEnds(const DoomMapLineFrame& frame,
+                                           Camera* camera)
+{
     DoomMapVertexPainter::paintPoints(&solids, frame.getStart(), TRUE);
     DoomMapVertexPainter::paintPoints(&solids, frame.getEnd(), TRUE);
     DoomMapLinePainter::paintLabels(&labels, frame, camera,
         labelRenderer.getLabelImageCache());
-    drawLists(camera, notePosition, note);
 }
 
 void OpenGL1DoomMapLineRenderer::drawLists(

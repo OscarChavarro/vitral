@@ -11,6 +11,7 @@ const char *const DoomMapPersistence::THING_TYPE = "vsdk.toolkit.environment.geo
 const char *const DoomMapPersistence::VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
 const char *const DoomMapPersistence::VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
 const char *const DoomMapPersistence::SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
+const char *const DoomMapPersistence::SIDE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide[]";
 const char *const DoomMapPersistence::SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
 const char *const DoomMapPersistence::LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
 const char *const DoomMapPersistence::LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
@@ -420,7 +421,7 @@ BOOLEAN DoomMapPersistence::importSideDefs(PersistenceElement &in, long length, 
 {
     const long count = length / SIDE_DEF_SIZE;
     ArrayList<DoomLineSide> sides(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "sideDefs");
+    PersistenceLabel *lumpLabel = in.startLabel(SIDE_DEFS_TYPE, "sideDefs");
     long i;
 
     for (i = 0; i < count; i++)

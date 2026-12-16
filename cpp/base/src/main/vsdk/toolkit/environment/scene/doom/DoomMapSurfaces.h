@@ -35,7 +35,8 @@ engine places them (R_StoreWallRange, R_RenderMaskedSegRange, R_MapPlane):
 Every texture starts at the offset of the side plus the offset of the seg,
 and goes down from the row offset of the side. The light level of a wall is
 the one of its sector, a bit brighter along the y axis and a bit darker
-along the x axis.
+along the x axis. The walls of the front side of a line with the special
+DoomLineSpecial::SCROLL_FRONT_SIDE scroll.
 */
 class DoomMapSurfaces
 {
@@ -91,9 +92,11 @@ class DoomMapSurfaces
         double firstColumn;
         double length;
         int lightLevel;
+        bool scrolling;
 
       public:
-        SegFrame(const Vector2Dd &inStart, const Vector2Dd &inEnd, double inFirstColumn, int inLightLevel);
+        SegFrame(const Vector2Dd &inStart, const Vector2Dd &inEnd, double inFirstColumn, int inLightLevel,
+                 bool inScrolling);
         double getFirstColumn() const;
         double getLength() const;
         int getLightLevel() const;
@@ -102,9 +105,10 @@ class DoomMapSurfaces
         texture at the height 0 (its middle: the row at the height z is middle - z)
         */
         DoomSurface quad(const java::String &image, double from, double to, double bottom, double top,
-                         double middle) const;
+                         double middle, int sidePart) const;
     };
 
+    DoomMapSurfaces();
     void build(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
                const DoomBspLeafPolygons &polygons, const java::ArrayList<int> &subSectors,
                const java::ArrayList<int> &segs);
@@ -112,7 +116,11 @@ class DoomMapSurfaces
                   int subSector);
     void addSeg(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state, int seg,
                 java::ArrayList<ColumnRuns> &runs);
-    void addPart(const SegFrame &frame, const java::String &texture, double bottom, double top, double middle);
+    void addWall(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state, int lineIndex,
+                 int sideOfLine, const Vector2Di &start, const Vector2Di &end, int offset,
+                 java::ArrayList<ColumnRuns> &runs);
+    void addPart(const SegFrame &frame, const java::String &texture, double bottom, double top, double middle,
+                 int sidePart);
     void addMaskedPart(const SegFrame &frame, const ColumnRuns &runs, double bottom, double top, double middle,
                        int height);
     static const ColumnRuns &runsOf(java::ArrayList<ColumnRuns> &runs, const DoomMapMedia &media,
@@ -131,6 +139,18 @@ class DoomMapSurfaces
     DoomMapSurfaces(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
                     const DoomBspLeafPolygons &polygons, const java::ArrayList<int> &subSectors,
                     const java::ArrayList<int> &segs);
+
+    /**
+    The surfaces of the whole wall of one side of a line of a map, as it is, without the cuts of its segs
+    @param line the index of the line in DoomMap::getLines()
+    @param side the front side (0) or the back side (1), which the line has
+    */
+    static DoomMapSurfaces ofLineSide(const DoomMap &map, const DoomMapMedia &media, int line, int side);
+    /**
+    The surfaces of the wall of one seg of a map, as it is
+    @param segIndex the index of the seg in DoomMap::getLineSegments()
+    */
+    static DoomMapSurfaces ofLineSegment(const DoomMap &map, const DoomMapMedia &media, int segIndex);
 
     int getSurfaceCount() const;
     const DoomSurface &getSurface(int index) const;

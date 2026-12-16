@@ -12,6 +12,7 @@ constexpr const char *DoomMapPersistence::THING_TYPE;
 constexpr const char *DoomMapPersistence::VERTICES_TYPE;
 constexpr const char *DoomMapPersistence::VERTEX_TYPE;
 constexpr const char *DoomMapPersistence::SECTOR_TYPE;
+constexpr const char *DoomMapPersistence::SIDE_DEFS_TYPE;
 constexpr const char *DoomMapPersistence::SIDE_DEF_TYPE;
 constexpr const char *DoomMapPersistence::LINE_DEFS_TYPE;
 constexpr const char *DoomMapPersistence::LINE_DEF_TYPE;
@@ -306,7 +307,7 @@ java::ArrayList<DoomLineSide> DoomMapPersistence::importSideDefs(PersistenceElem
 {
     const int count = length / SIDE_DEF_SIZE;
     java::ArrayList<DoomLineSide> sides(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "sideDefs");
+    PersistenceLabel *lumpLabel = in.startLabel(SIDE_DEFS_TYPE, "sideDefs");
     for (int i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(SIDE_DEF_TYPE, "sideDef");

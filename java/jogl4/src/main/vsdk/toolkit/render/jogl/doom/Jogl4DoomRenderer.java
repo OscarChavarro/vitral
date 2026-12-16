@@ -107,6 +107,29 @@ public class Jogl4DoomRenderer extends Jogl4ChainedRenderer
         return maximum;
     }
 
+    /**
+    Draws the animated images and the walls that scroll as they are at a tic, from 0
+    */
+    public void setAnimationTic(int tic)
+    {
+        walls.setAnimationTic(tic);
+        floors.setAnimationTic(tic);
+        ceilings.setAnimationTic(tic);
+    }
+
+    /**
+    Whether some wall scrolls, so that each tic is drawn in another way
+    */
+    public boolean hasScrollingWalls()
+    {
+        return walls.hasScrollingSurfaces();
+    }
+
+    public Jogl4DoomImageRenderer getImages()
+    {
+        return images;
+    }
+
     public int getTriangleCount()
     {
         return walls.getTriangleCount() + floors.getTriangleCount() + ceilings.getTriangleCount();

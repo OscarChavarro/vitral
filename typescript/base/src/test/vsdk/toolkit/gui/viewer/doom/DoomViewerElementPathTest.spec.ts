@@ -209,4 +209,33 @@ describe("DoomViewerElementPathTest", () => {
         expect(selection.getLump()).toBe("E1M1");
         expect(selection.getVertex()).toBe(7);
     });
+
+    it("given_lineSidePaths_when_parsed_then_mapAndSide", () => {
+        // Arrange
+        const sides = "wad.contents.E1M1.sideDefs";
+        const field = "wad.contents.E1M1.sideDefs.sideDef[7].sector";
+
+        // Action
+        const all = DoomViewerElementPath.lineSideOf(sides, "DoomLineSide[]")!;
+        const one = DoomViewerElementPath.lineSideOf(field, "int16")!;
+
+        // Assert
+        expect(all.getLump()).toBe("E1M1");
+        expect(all.getLineSide()).toBe(-1);
+        expect(one.getLump()).toBe("E1M1");
+        expect(one.getLineSide()).toBe(7);
+        expect(DoomViewerElementPath.lineSideOf(sides, "DoomMap")).toBeNull();
+        expect(DoomViewerElementPath.lineSideOf("wad.contents.E1M1.lineDefs.lineDef[7]", "DoomLine")).toBeNull();
+        expect(DoomViewerElementPath.lineOf(field, "int16")).toBeNull();
+    });
+
+    it("given_lineSide_when_pathMade_then_lineSideOfGivesItBack", () => {
+        // Action
+        const path = DoomViewerElementPath.pathOfLineSide("E1M1", 7);
+        const selection = DoomViewerElementPath.lineSideOf(path, DoomViewerElementPath.LINE_SIDE_TYPE)!;
+
+        // Assert
+        expect(path).toBe("wad.contents.E1M1.sideDefs.sideDef[7]");
+        expect(selection.getLineSide()).toBe(7);
+    });
 });

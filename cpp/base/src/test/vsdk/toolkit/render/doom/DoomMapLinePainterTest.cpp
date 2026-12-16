@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrame.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.h"
 #include "vsdk/toolkit/render/doom/DoomMapLinePainter.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
@@ -68,6 +69,32 @@ void placeEyes(Camera* camera, double distance)
     camera->setFov(90.0);
     camera->setNearPlaneDistance(1.0);
     camera->updateVectors();
+}
+
+java::ArrayList<DoomMapLineSideFrame> sides(int startX, int endX)
+{
+    java::ArrayList<DoomMapLineSideFrame> made;
+    made.add(DoomMapLineSideFrame(5, 2, DoomMapLineFrame(3, column(17, startX), column(18, endX))));
+    return made;
+}
+
+/// The least (0) and the greatest (1) y of the mark of the lowest height, after the lines of the three heights
+void extentOfTheMark(const java::ArrayList<DoomMapLineSideFrame>& edges, double width, double markLength,
+                     double outExtent[2])
+{
+    Gizmo3DDrawList list;
+    Camera camera;
+    placePlanCamera(&camera);
+    DoomMapLinePainter::paintSides(&list, edges, &camera, width, markLength);
+    const Gizmo3DDrawList::Primitive& triangles = list.getPrimitives().get(0);
+    ASSERT_EQ(triangles.getNumberOfVertices(), 6 * 6);
+    outExtent[0] = 1000.0;
+    outExtent[1] = -1000.0;
+    for ( int i = 18; i < 24; i++ ) {
+        EXPECT_NEAR(java::Math::abs(triangles.getVertex(i).x()), width / 2.0, EPS);
+        outExtent[0] = java::Math::min(outExtent[0], triangles.getVertex(i).y());
+        outExtent[1] = java::Math::max(outExtent[1], triangles.getVertex(i).y());
+    }
 }
 
 }
@@ -184,4 +211,45 @@ TEST(DoomMapLinePainterTest, given_endOutOfTheView_when_labelsPainted_then_onlyT
     EXPECT_STREQ(labels.get(0).getText().c_str(), "18");
     EXPECT_NEAR(labels.get(0).getX(0), 50.0, EPS);
     EXPECT_NEAR(labels.get(0).getY(0), 90.0 - DoomMapLinePainter::LABEL_GAP, EPS);
+}
+
+TEST(DoomMapLinePainterTest, given_edgesInBothDirections_when_sidesPainted_then_theMarkFromTheMiddleToTheRight)
+{
+    // Action: to the east the right is the south, and to the west it is the north
+    double east[2] = { 0.0, 0.0 };
+    double west[2] = { 0.0, 0.0 };
+    extentOfTheMark(sides(-50, 50), DoomMapLinePainter::RING_SIDE_WIDTH, DoomMapLinePainter::MARK_LENGTH, east);
+    extentOfTheMark(sides(50, -50), DoomMapLinePainter::SELECTED_SIDE_WIDTH,
+                    DoomMapLinePainter::EMPHASIZED_MARK_LENGTH, west);
+
+    // Assert
+    EXPECT_NEAR(east[0], -DoomMapLinePainter::MARK_LENGTH, EPS);
+    EXPECT_NEAR(east[1], 0.0, EPS);
+    EXPECT_NEAR(west[0], 0.0, EPS);
+    EXPECT_NEAR(west[1], DoomMapLinePainter::EMPHASIZED_MARK_LENGTH, EPS);
+}
+
+TEST(DoomMapLinePainterTest, given_shortEdge_when_sidesPainted_then_theMarkInProportionToIt)
+{
+    // Action
+    double extent[2] = { 0.0, 0.0 };
+    extentOfTheMark(sides(-5, 5), DoomMapLinePainter::RING_SIDE_WIDTH, DoomMapLinePainter::MARK_LENGTH, extent);
+
+    // Assert
+    EXPECT_NEAR(extent[0], -10.0 * DoomMapLinePainter::MARK_PROPORTION, EPS);
+}
+
+TEST(DoomMapLinePainterTest, given_eyesOfThePlayer_when_sidesPainted_then_aMarkAtEachHeight)
+{
+    // Arrange
+    Gizmo3DDrawList list;
+    Camera camera;
+    placeEyes(&camera, 100.0);
+
+    // Action
+    DoomMapLinePainter::paintSides(&list, sides(-50, 50), &camera, DoomMapLinePainter::WIDTH,
+                                   DoomMapLinePainter::MARK_LENGTH);
+
+    // Assert: the mark at the height of the eyes is seen along its direction, without quadrilateral
+    EXPECT_EQ(list.getPrimitives().get(0).getNumberOfVertices(), (5 + 2) * 6);
 }

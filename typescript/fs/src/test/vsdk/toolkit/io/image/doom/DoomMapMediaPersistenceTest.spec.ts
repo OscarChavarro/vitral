@@ -69,4 +69,24 @@ describe("DoomMapMediaPersistenceTest", () => {
         expectEq(128, media.getSky().getHeight());
         expectEq(256, media.getPalette().size());
     });
+
+    it("ReadsAllTheFramesOfTheAnimationsOfAMap", (context: TestContext) => {
+        // Arrange and action: E1M1 names only NUKAGE3, and E1M2 only SLADRIP2
+        const first = importMedia("doom.wad", "E1M1", new DoomSkyBackground("F_SKY1", "SKY1"));
+        const second = importMedia("doom.wad", "E1M2", new DoomSkyBackground("F_SKY1", "SKY1"));
+        if (first === null || second === null) {
+            context.skip(DoomTestWads.notFound("doom.wad"));
+        }
+
+        // Assert
+        expectEq(1, first.getAnimations().size());
+        expectEq(3, first.findAnimation("NUKAGE3", true)!.getNames().size());
+        expectEq("NUKAGE1", first.findAnimation("NUKAGE3", true)!.getNameAt("NUKAGE3", 8));
+        expectFalse(first.getFlat("NUKAGE1").isEmpty());
+        expectFalse(first.getFlat("NUKAGE2").isEmpty());
+        expectTrue(first.findAnimation("NUKAGE3", false) === null);
+        expectTrue(first.findAnimation("STARTAN3", false) === null);
+        expectEq("SLADRIP3", second.findAnimation("SLADRIP2", false)!.getNameAt("SLADRIP2", 8));
+        expectFalse(second.getTexture("SLADRIP1").isEmpty());
+    });
 });

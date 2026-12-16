@@ -7,7 +7,17 @@ DoomMapMedia::DoomMapMedia(RGBColorPalette *inPalette, const java::ArrayList<jav
                            const java::ArrayList<DoomPicture> &inFlats,
                            const DoomPicture &inSky)
     : palette(inPalette), textureNames(inTextureNames), textures(inTextures), flatNames(inFlatNames), flats(inFlats),
-      sky(inSky), none()
+      sky(inSky), none(), animations()
+{
+}
+
+DoomMapMedia::DoomMapMedia(RGBColorPalette *inPalette, const java::ArrayList<java::String> &inTextureNames,
+                           const java::ArrayList<DoomPicture> &inTextures,
+                           const java::ArrayList<java::String> &inFlatNames,
+                           const java::ArrayList<DoomPicture> &inFlats,
+                           const DoomPicture &inSky, const java::ArrayList<DoomPictureAnimation> &inAnimations)
+    : palette(inPalette), textureNames(inTextureNames), textures(inTextures), flatNames(inFlatNames), flats(inFlats),
+      sky(inSky), none(), animations(inAnimations)
 {
 }
 
@@ -38,4 +48,16 @@ const DoomPicture &DoomMapMedia::getFlat(const java::String &name) const
 {
     const int i = find(flatNames, name);
     return i < 0 ? none : flats.get(i);
+}
+
+const DoomPictureAnimation *DoomMapMedia::findAnimation(const java::String &name, bool flat) const
+{
+    for (int i = 0; i < animations.size(); i++)
+    {
+        if (animations.get(i).isFlat() == flat && animations.get(i).indexOf(name) >= 0)
+        {
+            return &animations.get(i);
+        }
+    }
+    return nullptr;
 }

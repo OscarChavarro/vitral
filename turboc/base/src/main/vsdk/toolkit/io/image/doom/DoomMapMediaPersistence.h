@@ -16,6 +16,8 @@ its sectors name (lumps between F_START and F_END, or FF_START and FF_END),
 but the flat of the sky, that is not drawn, and the sky texture of the map.
 The textures that the map may show later (the other texture of each of its
 switches) are given apart.
+When the map shows a frame of an animation of the engine
+(DoomPictureAnimationRange), all the frames of the animation are read.
 As in the engine, the first definition of a texture counts, and a patch is
 the last lump of its name. A lump that can not be read throws
 java::IOException.
@@ -51,6 +53,34 @@ class DoomMapMediaPersistence
     The index of the last flat of the name, between the markers of the flats, or -1
     */
     static long findFlat(const WadDirectory &directory, const String &name);
+
+    /**
+    The animation that takes the pictures from the first to the last in a list of names, with its names added to those
+    of the map, when the map has one of them; a range that the WAD has not, or with a single picture, gives none
+    @param first the place of the first picture in the names of the WAD, or -1
+    @param last the place of the last picture in the names of the WAD, or -1
+    */
+    static void addAnimation(ArrayList<DoomPictureAnimation> &animations, BOOLEAN flat,
+                             const ArrayList<String> &namesOfTheWad, long first, long last,
+                             ArrayList<String> &namesOfTheMap);
+
+    /**
+    The place of the first definition of the name, or -1
+    */
+    static long findDefinition(const ArrayList<DoomTextureDefinition> &definitions, const String &name);
+
+    /**
+    Adds the animations of the wall textures of the map, in the order of their definitions
+    */
+    static void addTextureAnimations(ArrayList<DoomPictureAnimation> &animations,
+                                     const ArrayList<DoomTextureDefinition> &definitions,
+                                     ArrayList<String> &textureNames);
+
+    /**
+    Adds the animations of the flats of the map, in the order of the directory
+    */
+    static void addFlatAnimations(ArrayList<DoomPictureAnimation> &animations, const WadDirectory &directory,
+                                  ArrayList<String> &flatNames);
 
   public:
     /**

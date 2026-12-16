@@ -6,6 +6,7 @@
 const char* const DoomViewerElementPath::ROOT = "wad";
 const char* const DoomViewerElementPath::VERTEX_TYPE = "Vector2Di";
 const char* const DoomViewerElementPath::LINE_TYPE = "DoomLine";
+const char* const DoomViewerElementPath::LINE_SIDE_TYPE = "DoomLineSide";
 const char* const DoomViewerElementPath::CONTENTS = "contents";
 const char* const DoomViewerElementPath::PALETTES_TYPE = "RGBColorPalette[]";
 const char* const DoomViewerElementPath::COLOR_MAPS_TYPE = "DoomColorMaps";
@@ -19,6 +20,8 @@ const char* const DoomViewerElementPath::VERTICES = "vertices";
 const char* const DoomViewerElementPath::VERTICES_TYPE = "Vector2Di[]";
 const char* const DoomViewerElementPath::LINES = "lineDefs";
 const char* const DoomViewerElementPath::LINES_TYPE = "DoomLine[]";
+const char* const DoomViewerElementPath::LINE_SIDES = "sideDefs";
+const char* const DoomViewerElementPath::LINE_SIDES_TYPE = "DoomLineSide[]";
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const String& elementName, const String& type)
@@ -225,6 +228,47 @@ String DoomViewerElementPath::pathOfLine(const String& lump, long line)
     path += LINES;
     path += ".lineDef[";
     path += String::valueOf(line);
+    path += "]";
+    return path;
+}
+
+DoomViewerLineSideSelection* DoomViewerElementPath::lineSideOf(
+    const String& elementName, const String& type)
+{
+    ArrayList<String> segments;
+    long side;
+
+    split(elementName, &segments);
+    if ( segments.size() < 4 || !isInsideALump(segments) ||
+         !segments.get(3).equals(LINE_SIDES) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        if ( !type.equals(LINE_SIDES_TYPE) ) {
+            return NULL;
+        }
+        return new DoomViewerLineSideSelection(lump, -1);
+    }
+    side = indexOf(segments.get(4), "sideDef");
+    if ( side < 0 ) {
+        return NULL;
+    }
+    return new DoomViewerLineSideSelection(lump, side);
+}
+
+String DoomViewerElementPath::pathOfLineSide(const String& lump, long lineSide)
+{
+    String path(ROOT);
+
+    path += ".";
+    path += CONTENTS;
+    path += ".";
+    path += lump;
+    path += ".";
+    path += LINE_SIDES;
+    path += ".sideDef[";
+    path += String::valueOf(lineSide);
     path += "]";
     return path;
 }

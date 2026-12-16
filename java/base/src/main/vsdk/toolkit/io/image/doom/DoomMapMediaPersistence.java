@@ -12,6 +12,8 @@ import vsdk.toolkit.io.geometry.doom.wad.WadLump;
 import vsdk.toolkit.media.RGBColorPalette;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.media.doom.DoomPicture;
+import vsdk.toolkit.media.doom.DoomPictureAnimation;
+import vsdk.toolkit.media.doom.DoomPictureAnimationRange;
 import vsdk.toolkit.media.doom.DoomTextureDefinition;
 
 /**
@@ -22,6 +24,8 @@ its sectors name (lumps between F_START and F_END, or FF_START and FF_END),
 but the flat of the sky, that is not drawn, and the sky texture of the map.
 The textures that the map may show later (the other texture of each of its
 switches) are given apart.
+When the map shows a frame of an animation of the engine
+(DoomPictureAnimationRange), all the frames of the animation are read.
 As in the engine, the first definition of a texture counts, and a patch is
 the last lump of its name. A lump that can not be read throws
 IOException.
@@ -140,6 +144,82 @@ public final class DoomMapMediaPersistence
     }
 
     /**
+    The animation that takes the pictures from the first to the last in a list of names, with its names added to those
+    of the map, when the map has one of them; a range that the WAD has not, or with a single picture, gives none
+    @param first the place of the first picture in the names of the WAD, or -1
+    @param last the place of the last picture in the names of the WAD, or -1
+    */
+    private static void addAnimation(ArrayList<DoomPictureAnimation> animations, boolean flat,
+                                     ArrayList<String> namesOfTheWad, int first, int last,
+                                     ArrayList<String> namesOfTheMap)
+    {
+        if ( first < 0 || last <= first ) {
+            return;
+        }
+        ArrayList<String> frames = new ArrayList<String>();
+        for ( int i = first; i <= last; i++ ) {
+            frames.add(namesOfTheWad.get(i));
+        }
+        final DoomPictureAnimation animation =
+            new DoomPictureAnimation(flat, frames, DoomPictureAnimationRange.TICS_PER_FRAME);
+        boolean shown = false;
+        for ( int i = 0; i < namesOfTheMap.size() && !shown; i++ ) {
+            shown = animation.indexOf(namesOfTheMap.get(i)) >= 0;
+        }
+        if ( !shown ) {
+            return;
+        }
+        animations.add(animation);
+        for ( int i = 0; i < frames.size(); i++ ) {
+            addName(namesOfTheMap, frames.get(i));
+        }
+    }
+
+    /**
+    Adds the animations of the wall textures of the map, in the order of their definitions
+    */
+    private static void addTextureAnimations(ArrayList<DoomPictureAnimation> animations,
+                                             ArrayList<DoomTextureDefinition> definitions,
+                                             ArrayList<String> textureNames)
+    {
+        ArrayList<String> names = new ArrayList<String>();
+        HashMap<String, Integer> places = new HashMap<String, Integer>();
+        for ( int i = 0; i < definitions.size(); i++ ) {
+            final String name = definitions.get(i).getName().toUpperCase();
+            names.add(name);
+            if ( !places.containsKey(name) ) {
+                places.put(name, i);
+            }
+        }
+        final DoomPictureAnimationRange[] ranges = DoomPictureAnimationRange.values();
+        for ( int i = 0; i < ranges.length; i++ ) {
+            if ( !ranges[i].isFlat() ) {
+                addAnimation(animations, false, names, places.getOrDefault(ranges[i].getFirstName(), -1),
+                    places.getOrDefault(ranges[i].getLastName(), -1), textureNames);
+            }
+        }
+    }
+
+    /**
+    Adds the animations of the flats of the map, in the order of the directory
+    */
+    private static void addFlatAnimations(ArrayList<DoomPictureAnimation> animations, WadDirectory directory,
+                                          HashMap<String, Integer> flatIndex, ArrayList<String> flatNames)
+    {
+        ArrayList<String> names = new ArrayList<String>();
+        for ( int i = 0; i < directory.getLumpCount(); i++ ) {
+            names.add(directory.getLump(i).getName());
+        }
+        final DoomPictureAnimationRange[] ranges = DoomPictureAnimationRange.values();
+        for ( int i = 0; i < ranges.length; i++ ) {
+            if ( ranges[i].isFlat() ) {
+                addAnimation(animations, true, names, flatIndex.getOrDefault(ranges[i].getFirstName(), -1),
+                    flatIndex.getOrDefault(ranges[i].getLastName(), -1), flatNames);
+            }
+        }
+    }
+
+    /**
     The media of the map
     */
     public static DoomMapMedia importMedia(PersistenceElement wad, WadDirectory directory, DoomMap map)
@@ -171,6 +251,8 @@ public final class DoomMapMediaPersistence
             addName(textureNames, otherTextureNames.get(i));
         }
         final ArrayList<DoomTextureDefinition> definitions = importDefinitions(wad, directory);
+        ArrayList<DoomPictureAnimation> animations = new ArrayList<DoomPictureAnimation>();
+        addTextureAnimations(animations, definitions, textureNames);
         ArrayList<DoomPicture> textures = new ArrayList<DoomPicture>();
         for ( int i = 0; i < textureNames.size(); i++ ) {
             textures.add(importTexture(wad, directory, definitions, textureNames.get(i)));
@@ -188,6 +270,7 @@ public final class DoomMapMediaPersistence
         }
         flatNames = drawnFlatNames;
         final HashMap<String, Integer> flatIndex = indexFlats(directory);
+        addFlatAnimations(animations, directory, flatIndex, flatNames);
         ArrayList<DoomPicture> flats = new ArrayList<DoomPicture>();
         for ( int i = 0; i < flatNames.size(); i++ ) {
             final int lump = flatIndex.getOrDefault(flatNames.get(i).toUpperCase(), -1);
@@ -199,6 +282,6 @@ public final class DoomMapMediaPersistence
             flats.add(DoomPicturePersistence.importFlat(wad, directory.getLump(lump).getSize()));
         }
         final DoomPicture sky = importTexture(wad, directory, definitions, map.getSkyBackground().getTexture());
-        return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky);
+        return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky, animations);
     }
 }

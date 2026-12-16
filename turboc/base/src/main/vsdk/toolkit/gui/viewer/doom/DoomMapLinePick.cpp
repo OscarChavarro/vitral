@@ -2,13 +2,13 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomMapLinePick.h"
 
 DoomMapLinePick::DoomMapLinePick()
-    : kind(MAP_LINE), line(-1), position()
+    : kind(MAP_LINE), line(-1), side(-1), position()
 {
 }
 
-DoomMapLinePick::DoomMapLinePick(long inKind, long inLine,
+DoomMapLinePick::DoomMapLinePick(long inKind, long inLine, long inSide,
                                  const Vector3Dd& inPosition)
-    : kind(inKind), line(inLine), position(inPosition)
+    : kind(inKind), line(inLine), side(inSide), position(inPosition)
 {
 }
 
@@ -22,18 +22,31 @@ long DoomMapLinePick::getLine() const
     return line;
 }
 
+long DoomMapLinePick::getSide() const
+{
+    return side;
+}
+
 const Vector3Dd& DoomMapLinePick::getPosition() const
 {
     return position;
 }
 
-String DoomMapLinePick::getNote() const
+String DoomMapLinePick::getNote(const String& array) const
 {
+    // C++ port note: one String temporary per statement (gcc 2.7.2)
+    String note;
+
     if ( kind == BSP_EDGE ) {
-        return String("BSP only, not in lineDefs[]");
+        note = "BSP only, not in ";
     }
-    if ( kind == TRIANGULATION_EDGE ) {
-        return String("Triangulation only, not in lineDefs[]");
+    else if ( kind == TRIANGULATION_EDGE ) {
+        note = "Triangulation only, not in ";
     }
-    return String();
+    else {
+        return note;
+    }
+    note += array;
+    note += "[]";
+    return note;
 }

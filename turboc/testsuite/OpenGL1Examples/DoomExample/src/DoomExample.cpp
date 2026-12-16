@@ -26,6 +26,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
@@ -113,7 +114,14 @@ near a vertex that only the 3D model has writes a note beside it. The lines of
 a map (its array `lineDefs`, of type `DoomLine[]`), or one of them
 (`lineDef[k]` or one of its fields), are shown in the same way, in yellow over
 the white edges of the 3D model (`DoomMapViewer::selectLines`), and a click
-near a line asks the host to select it. Any other
+near a line asks the host to select it. The sides of the lines (the array
+`sideDefs`, of type `DoomLineSide[]`), or one of them (`sideDef[k]` or one of
+its fields), are shown as oriented edges, each one with a mark into its
+sector, and one of them among the edges of its sector
+(`DoomMapViewer::selectLineSides`), with its wall seen from the front, with
+its textures, in the upper right corner; a click asks the host for the side of
+the line where the pointer is, and at the eyes of the player for the side of
+the wall under it. Any other
 selection removes them, and stops the demo. A map (its lump, such as
 `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
@@ -133,7 +141,9 @@ C++ port of the DoomExample of the cpp port (OpenGL 4, GLFW), with GLUT and
 the OpenGL 1 renderers, as the MD2Example of this port. C++ port notes:
 without exceptions (Turbo C++ 3.0), the viewer reports what it could not
 read (`DoomMapViewer::getProblem`); the frames of the walk come from a GLUT
-timer, 70 times per second, instead of the wait with a timeout of GLFW.
+timer, 70 times per second, instead of the wait with a timeout of GLFW. The
+same timer asks the viewer whether the images that change with the time have
+something new to draw (`DoomMapViewer::isFrameDue`), and draws only then.
 */
 
 static const int WINDOW_WIDTH = 960;
@@ -349,7 +359,8 @@ public:
 
     /**
     In GAME_MODE and while a demo plays the player moves with the time: a
-    frame at least each tic of the engine
+    frame at least each tic of the engine. When only the images of the map
+    change, a frame at the tics that change them
     */
     void frame()
     {
@@ -367,8 +378,12 @@ public:
             }
         }
         if ( viewer->isAnimated() ) {
-            viewer->tick(glutGet(GLUT_ELAPSED_TIME) / 1000.0);
-            glutPostRedisplay();
+            const double time = glutGet(GLUT_ELAPSED_TIME) / 1000.0;
+
+            if ( viewer->isFrameDue(time) ) {
+                viewer->tick(time);
+                glutPostRedisplay();
+            }
         }
     }
 
@@ -469,13 +484,14 @@ private:
     }
 
     /**
-    Asks the host to select the vertex or the line of the map near the
-    pointer; without a host, selects it
+    Asks the host to select the vertex, the line or the side of a line near
+    the pointer; without a host, selects it
     */
     void pickElement(int x, int y)
     {
         const long vertex = viewer->pickVertexAt(x, y);
         const long line = viewer->pickLineAt(x, y);
+        const long lineSide = viewer->pickLineSideAt(x, y);
 
         if ( vertex >= 0 ) {
             requestElement(DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex),
@@ -484,6 +500,10 @@ private:
         else if ( line >= 0 ) {
             requestElement(DoomViewerElementPath::pathOfLine(viewer->getMapName(), line),
                            String(DoomViewerElementPath::LINE_TYPE));
+        }
+        else if ( lineSide >= 0 ) {
+            requestElement(DoomViewerElementPath::pathOfLineSide(viewer->getMapName(), lineSide),
+                           String(DoomViewerElementPath::LINE_SIDE_TYPE));
         }
     }
 
@@ -504,6 +524,7 @@ private:
     {
         DoomViewerVertexSelection *selectedVertices = NULL;
         DoomViewerLineSelection *selectedLines = NULL;
+        DoomViewerLineSideSelection *selectedLineSides = NULL;
 
         applyPalette();
         applyColorMap();
@@ -511,15 +532,18 @@ private:
         if ( requested ) {
             selectedVertices = DoomViewerElementPath::vertexOf(requestElementName, requestType);
             selectedLines = DoomViewerElementPath::lineOf(requestElementName, requestType);
+            selectedLineSides = DoomViewerElementPath::lineSideOf(requestElementName, requestType);
         }
         if ( selectedVertices == NULL ) {
             viewer->unselectAllVertices();
         }
-        if ( selectedLines == NULL ) {
+        // Going from the lines to their sides or back stays in the plan view, with the configuration of the other one
+        if ( selectedLines == NULL && selectedLineSides == NULL ) {
             viewer->unselectAllLines();
+            viewer->unselectAllLineSides();
         }
         applyDemo();
-        applyMap();
+        applyMap(selectedVertices != NULL || selectedLines != NULL || selectedLineSides != NULL);
         applyThings();
         if ( selectedVertices != NULL ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -528,6 +552,10 @@ private:
         if ( selectedLines != NULL ) {
             viewer->selectLines(selectedLines->getLump(), selectedLines->getLine());
             delete selectedLines;
+        }
+        if ( selectedLineSides != NULL ) {
+            viewer->selectLineSides(selectedLineSides->getLump(), selectedLineSides->getLineSide());
+            delete selectedLineSides;
         }
         updateTitle();
         glutPostRedisplay();
@@ -676,8 +704,9 @@ private:
     Shows the map that the selection is inside of (the lump of a map or any
     element of it), unless a demo plays; any other selection keeps the map
     shown
+    @param keepsThePlan whether the selection is seen in the plan view
     */
-    void applyMap()
+    void applyMap(BOOLEAN keepsThePlan)
     {
         String lump;
 
@@ -687,7 +716,7 @@ private:
         if ( lump.isEmpty() || !viewer->getDemoName().isEmpty() ) {
             return;
         }
-        viewer->showMapNamed(lump);
+        viewer->showMapNamed(lump, keepsThePlan);
         if ( !viewer->getProblem().isEmpty() ) {
             reportError(String("The map could not be read: ") + viewer->getProblem());
         }

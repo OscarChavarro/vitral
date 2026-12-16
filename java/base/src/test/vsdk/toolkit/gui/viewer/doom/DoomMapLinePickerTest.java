@@ -65,7 +65,7 @@ class DoomMapLinePickerTest
         assertThat(bottom.getLine()).isZero();
         assertThat(bottom.getPosition().x()).isCloseTo(70.0, offset(1.0e-6));
         assertThat(bottom.getPosition().y()).isCloseTo(0.0, offset(1.0e-6));
-        assertThat(bottom.getNote()).isEmpty();
+        assertThat(bottom.getNote("lineDefs")).isEmpty();
         assertThat(right.getLine()).isEqualTo(1);
     }
 
@@ -87,9 +87,9 @@ class DoomMapLinePickerTest
         // Assert
         assertThat(side.getKind()).isEqualTo(DoomMapLinePick.BSP_EDGE);
         assertThat(side.getLine()).isEqualTo(-1);
-        assertThat(side.getNote()).isEqualTo("BSP only, not in lineDefs[]");
+        assertThat(side.getNote("lineDefs")).isEqualTo("BSP only, not in lineDefs[]");
         assertThat(diagonal.getKind()).isEqualTo(DoomMapLinePick.TRIANGULATION_EDGE);
-        assertThat(diagonal.getNote()).isEqualTo("Triangulation only, not in lineDefs[]");
+        assertThat(diagonal.getNote("sideDefs")).isEqualTo("Triangulation only, not in sideDefs[]");
     }
 
     @Test
@@ -134,5 +134,59 @@ class DoomMapLinePickerTest
 
         // Action / Assert
         assertThat(picker(DoomSurface.WALL).pick(camera, 200.0, 100.0)).isNull();
+    }
+
+    @Test
+    void given_pointerAtEachSideOfALine_when_picked_then_theFrontAtItsRightAndTheBackAtItsLeft()
+    {
+        // Action: the line 0 goes to the right of the view, so its right is below it
+        DoomMapLinePicker picker = picker(DoomSurface.WALL);
+        DoomMapLinePick below = picker.pick(planCamera(), 250.0, 104.0);
+        DoomMapLinePick above = picker.pick(planCamera(), 250.0, 96.0);
+        DoomMapLinePick edge = picker(DoomSurface.FLOOR).pick(planCamera(), 230.0, 38.0);
+
+        // Assert
+        assertThat(below.getSide()).isZero();
+        assertThat(above.getLine()).isZero();
+        assertThat(above.getSide()).isEqualTo(1);
+        assertThat(edge.getSide()).isEqualTo(-1);
+    }
+
+    @Test
+    void given_tiltedView_when_picked_then_theSideOnThePlaneOfTheLine()
+    {
+        // Arrange: the eye at the south of the line 0, over it, looks at its middle at the height 128
+        Camera camera = new Camera();
+        camera.updateViewportResize(400, 200);
+        camera.setPosition(new Vector3Dd(50, -100, 158));
+        camera.setUpDirect(new Vector3Dd(0, 0, 1));
+        camera.setFocusedPositionMaintainingOrthogonality(new Vector3Dd(50, 0, 128));
+
+        // Action
+        DoomMapLinePick nearer = picker(DoomSurface.WALL).pick(camera, 200.0, 103.0);
+        DoomMapLinePick farther = picker(DoomSurface.WALL).pick(camera, 200.0, 97.0);
+
+        // Assert
+        assertThat(nearer.getLine()).isZero();
+        assertThat(nearer.getSide()).isZero();
+        assertThat(farther.getLine()).isZero();
+        assertThat(farther.getSide()).isEqualTo(1);
+    }
+
+    @Test
+    void given_pointerBesideALineAndOnAnEdge_when_sidePicked_then_theSideOfTheLine()
+    {
+        // Action: on the diagonal from (0, 0), 11 units over the line 0
+        DoomMapLinePicker picker = picker(DoomSurface.FLOOR);
+        DoomMapLinePick line = picker.pick(planCamera(), 218.0, 89.0);
+        DoomMapLinePick side = picker.pickSide(planCamera(), 218.0, 89.0);
+        DoomMapLinePick far = picker.pickSide(planCamera(), 250.0, 70.0);
+
+        // Assert
+        assertThat(line.getKind()).isEqualTo(DoomMapLinePick.TRIANGULATION_EDGE);
+        assertThat(side.getKind()).isEqualTo(DoomMapLinePick.MAP_LINE);
+        assertThat(side.getLine()).isZero();
+        assertThat(side.getSide()).isEqualTo(1);
+        assertThat(far.getKind()).isEqualTo(DoomMapLinePick.TRIANGULATION_EDGE);
     }
 }

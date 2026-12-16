@@ -3,8 +3,12 @@ import {
     Camera,
     CameraControllerAquynza,
     CameraControllerWalker,
+    DoomLineSideElevation,
+    DoomMapWallPicker,
     DoomMapMediaPersistence,
     DoomDemoPlayback,
+    DoomPictureAnimationRange,
+    DoomPlayerMotion,
     DoomMapPersistence,
     DoomSceneWalker,
     DoomSkyBackground,
@@ -16,6 +20,7 @@ import {
     WadArchivePersistence,
     WadDirectory,
     type CameraController,
+    type ColorRgb,
     type DoomDemo,
     type MouseEvent,
     type PersistenceElement,
@@ -23,9 +28,11 @@ import {
 import { WebGLImageRenderer } from "../../../render/webgl/WebGLImageRenderer.js";
 import { WebGLLineRenderer } from "../../../render/webgl/WebGLLineRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../../../render/webgl/WebGLRendererConfigurationShaderSelector.js";
+import { WebGLDoomLineSideElevationRenderer } from "../../../render/webgl/WebGLDoomLineSideElevationRenderer.js";
 import { WebGLDoomMapThingRenderer } from "../../../render/webgl/WebGLDoomMapThingRenderer.js";
 import { WebGLDoomMapLineRenderer } from "../../../render/webgl/WebGLDoomMapLineRenderer.js";
 import { WebGLDoomMapVertexRenderer } from "../../../render/webgl/WebGLDoomMapVertexRenderer.js";
+import { WebSystem } from "../../WebSystem.js";
 import { DoomMapLineViewer } from "./DoomMapLineViewer.js";
 import { DoomMapScene } from "./DoomMapScene.js";
 import { DoomMapThingViewer } from "./DoomMapThingViewer.js";
@@ -44,10 +51,12 @@ interface DoomMapViewerDemo {
     paused: boolean;
 }
 
-/** What the viewer goes back to when neither its vertices nor its lines are selected any more */
+/** What the viewer goes back to when neither its vertices nor its lines or their sides are selected any more */
 interface DoomMapViewerBeforePlan {
     readonly quality: RendererConfiguration;
     readonly mode: number;
+    /** What the plan view was entered for: `PLAN_OF_VERTICES`, `PLAN_OF_LINES` or `PLAN_OF_LINE_SIDES` */
+    readonly plan: number;
 }
 
 /**
@@ -118,6 +127,21 @@ interface DoomMapViewerBeforePlan {
  * over them, or only those of the two vertices of the selected line, and the
  * plan view frames that line with what is around it. `pickLineAt` gives the
  * line under the pointer, and `unselectAllLines` gives back what was before.
+ * `selectLineSides` shows their oriented edges instead, over the surfaces of the
+ * map without its wires and points, which are the sides of the lines: each one with a mark into its sector, which is at its right; one
+ * alone is drawn among the other edges of its sector, which the plan view
+ * frames, and its wall is seen from the front, with its textures, in the upper
+ * right corner (`DoomLineSideElevation`), in both modes. `pickLineSideAt` also
+ * works at the eyes of the player, where it gives the wall under the pointer.
+ *
+ * The configuration of the plan view is set only when it is entered: what the
+ * user changes then with the function keys (the surfaces, the textures) stays
+ * while other elements of the same kind are selected. Vertices, lines and sides
+ * have each their own.
+ *
+ * The liquids and the walls that change or scroll in the game do it here too,
+ * with the tics of the clock that the host gives to `tick`; when nothing else
+ * moves, `isFrameDue` says when there is something new to draw.
  *
  * The C++ viewer opens the WAD file by its path; a browser opens it
  * asynchronously, so the host opens it and the viewer takes it. The viewer
@@ -129,6 +153,11 @@ export class DoomMapViewer {
     /** The modes of the camera */
     static readonly FREE_MODE = 0;
     static readonly GAME_MODE = 1;
+
+    /** The kinds of the plan view, each one with its own configuration */
+    private static readonly PLAN_OF_VERTICES = 0;
+    private static readonly PLAN_OF_LINES = 1;
+    private static readonly PLAN_OF_LINE_SIDES = 2;
 
     /** The distance a key moves the camera, in map units */
     private static readonly CAMERA_STEP = 32.0;
@@ -158,6 +187,13 @@ export class DoomMapViewer {
     private readonly things: DoomMapThingViewer;
     private readonly vertices: DoomMapVertexViewer;
     private readonly lines: DoomMapLineViewer;
+    /** The wall of the selected side of a line, seen from the front in the HUD, or null */
+    private elevation: DoomLineSideElevation | null;
+    /** The side picked last at the eyes of the player, whose selection stays there; -1 for none */
+    private pickedAtTheEyes: number;
+    private readonly elevationRenderer: WebGLDoomLineSideElevationRenderer;
+    /** The tic of the animations of the images, from the clock of the host */
+    private animationTic: number;
     /** What was before the plan view of the vertices or of the lines, or null when none is selected */
     private beforePlan: DoomMapViewerBeforePlan | null;
     /** Whether the plan view is as it was framed: the camera was not moved since then */
@@ -210,6 +246,13 @@ export class DoomMapViewer {
         this.things = new DoomMapThingViewer();
         this.vertices = new DoomMapVertexViewer();
         this.lines = new DoomMapLineViewer();
+        this.elevation = null;
+        this.pickedAtTheEyes = -1;
+        this.elevationRenderer = new WebGLDoomLineSideElevationRenderer({
+            createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
+                WebSystem.calculateLabelImage(text, color, fontSize),
+        });
+        this.animationTic = 0;
         this.beforePlan = null;
         this.planFramed = false;
         this.drawn = false;
@@ -388,16 +431,24 @@ export class DoomMapViewer {
     /**
      * Shows the map with a name (E1M1, MAP01), unless it is the map shown or a
      * demo plays, which keeps its map
+     * @param keepsThePlan whether elements of the kind shown in the plan view
+     * will be selected in the new map, which keeps the configuration
      * @return whether the WAD has a map with that name
      * @throws IOException when the map cannot be read
      */
-    showMapNamed(mapName: string): boolean {
+    showMapNamed(mapName: string, keepsThePlan: boolean): boolean {
         const index = this.indexOfMap(mapName);
         if (index < 0) {
             return false;
         }
         if (index !== this.current && this.demo === null) {
+            const before = this.beforePlan;
+            const quality = this.quality.clone();
             this.show(index);
+            if (keepsThePlan && before !== null) {
+                this.beforePlan = before;
+                this.quality.clone(quality);
+            }
         }
         return true;
     }
@@ -441,14 +492,15 @@ export class DoomMapViewer {
             this.demo !== null ||
             vertex >= this.scene!.getMap().getVertices().size()
         ) {
-            this.unselectAllVertices();
+            this.leaveThePlan();
             return false;
         }
         if (this.vertices.isSelected(vertex)) {
             return true;
         }
-        this.lines.unselectAllLines();
-        this.enterThePlan(false);
+        this.lines.unselectAll();
+        this.elevation = null;
+        this.enterThePlan(DoomMapViewer.PLAN_OF_VERTICES);
         if (vertex < 0) {
             this.vertices.selectAllVertices();
         } else {
@@ -472,14 +524,15 @@ export class DoomMapViewer {
             this.demo !== null ||
             line >= this.scene!.getMap().getLines().size()
         ) {
-            this.unselectAllLines();
+            this.leaveThePlan();
             return false;
         }
-        if (this.lines.isSelected(line)) {
+        if (this.lines.isLineSelected(line)) {
             return true;
         }
         this.vertices.unselectAllVertices();
-        this.enterThePlan(true);
+        this.enterThePlan(DoomMapViewer.PLAN_OF_LINES);
+        this.elevation = null;
         if (line < 0) {
             this.lines.selectAllLines();
         } else {
@@ -498,10 +551,75 @@ export class DoomMapViewer {
      * @return the index of the line among the lines of the map, or -1 for none
      */
     pickLineAt(x: number, y: number): number {
-        if (!this.lines.hasSelection() || this.mode !== DoomMapViewer.FREE_MODE) {
+        if (!this.lines.hasLineSelection() || this.mode !== DoomMapViewer.FREE_MODE) {
             return -1;
         }
-        return this.lines.pick(this.camera, () => this.scene!.createSurfaces(), x, y);
+        return this.lines.pickLine(this.camera, () => this.scene!.createSurfaces(), x, y);
+    }
+
+    /**
+     * Shows sides of the lines of the map with a name, as oriented edges and
+     * from above: all of them, or the one with an index among the sides of the
+     * map; nothing when it is not the map shown or it has not that side.
+     * Selecting again what is selected leaves the view as it is, and selecting
+     * the side that `pickLineSideAt` gave at the eyes of the player stays there
+     * @param lineSide the index of the side, or -1 for all of them
+     * @return whether the sides are shown
+     */
+    selectLineSides(mapName: string, lineSide: number): boolean {
+        if (
+            this.indexOfMap(mapName) !== this.current ||
+            this.demo !== null ||
+            lineSide >= this.scene!.getMap().getLineSides().size()
+        ) {
+            this.leaveThePlan();
+            return false;
+        }
+        if (this.lines.isLineSideSelected(lineSide)) {
+            return true;
+        }
+        const staysAtTheEyes =
+            lineSide >= 0 && this.mode === DoomMapViewer.GAME_MODE && lineSide === this.pickedAtTheEyes;
+        this.pickedAtTheEyes = -1;
+        this.vertices.unselectAllVertices();
+        this.enterThePlan(DoomMapViewer.PLAN_OF_LINE_SIDES);
+        this.elevation = null;
+        if (lineSide < 0) {
+            this.lines.selectAllLineSides();
+        } else {
+            this.lines.selectLineSide(lineSide);
+            this.elevation = DoomLineSideElevation.ofLineSide(this.scene!.getMap(), this.scene!.getMedia(), lineSide);
+        }
+        if (!this.lines.hasSelection()) {
+            this.leaveThePlan();
+            return false;
+        }
+        if (!staysAtTheEyes) {
+            this.setMode(DoomMapViewer.FREE_MODE);
+        }
+        return true;
+    }
+
+    /**
+     * The side of a line of the map at a pixel while the sides are shown. In the
+     * plan view it is the one where the pixel is, near the line, or the other one
+     * of the line when that one is selected; with the notes of `pickLineAt`. At
+     * the eyes of the player it is the one of the wall that is seen at the pixel
+     * (`DoomMapWallPicker`), and none over a floor, a ceiling or the sky
+     * @param x from the left of the viewport, in its pixels
+     * @param y from the top of the viewport, in its pixels
+     * @return the index of the side among the sides of the map, or -1 for none
+     */
+    pickLineSideAt(x: number, y: number): number {
+        if (!this.lines.hasLineSideSelection()) {
+            return -1;
+        }
+        if (this.mode === DoomMapViewer.GAME_MODE) {
+            const picker = new DoomMapWallPicker(this.scene!.getMap(), this.scene!.getMedia());
+            this.pickedAtTheEyes = picker.pick(this.camera, x, y);
+            return this.pickedAtTheEyes;
+        }
+        return this.lines.pickLineSide(this.camera, () => this.scene!.createSurfaces(), x, y);
     }
 
     /**
@@ -533,7 +651,14 @@ export class DoomMapViewer {
 
     /** Removes the lines shown, and goes back to the configuration and the mode before them */
     unselectAllLines(): void {
-        if (this.lines.hasSelection()) {
+        if (this.lines.hasLineSelection()) {
+            this.leaveThePlan();
+        }
+    }
+
+    /** Removes the sides of the lines shown, and goes back to the configuration and the mode before them */
+    unselectAllLineSides(): void {
+        if (this.lines.hasLineSideSelection()) {
             this.leaveThePlan();
         }
     }
@@ -544,17 +669,25 @@ export class DoomMapViewer {
     }
 
     /**
-     * Keeps the configuration and the mode to go back to, and turns off
-     * everything of the configuration of the renderer but the points, and the
-     * wires when they are asked for
+     * Keeps the configuration and the mode to go back to, and leaves in
+     * the configuration of the renderer only what the plan view of a kind shows:
+     * the points for the vertices, the points and the wires for the lines, and the
+     * surfaces for the sides of the lines. In the plan view of the same kind it
+     * leaves the configuration as the user has it
      */
-    private enterThePlan(withWires: boolean): void {
-        if (this.beforePlan === null) {
-            this.beforePlan = { quality: this.quality.clone(), mode: this.mode };
+    private enterThePlan(plan: number): void {
+        const before = this.beforePlan;
+        if (before !== null && before.plan === plan) {
+            return;
         }
-        this.quality.setPoints(true);
-        this.quality.setWires(withWires);
-        this.quality.setSurfaces(false);
+        this.beforePlan = {
+            quality: before === null ? this.quality.clone() : before.quality,
+            mode: before === null ? this.mode : before.mode,
+            plan,
+        };
+        this.quality.setPoints(plan !== DoomMapViewer.PLAN_OF_LINE_SIDES);
+        this.quality.setWires(plan === DoomMapViewer.PLAN_OF_LINES);
+        this.quality.setSurfaces(plan === DoomMapViewer.PLAN_OF_LINE_SIDES);
         this.quality.setBoundingVolume(false);
         this.quality.setNormals(false);
         this.quality.setTrianglesNormals(false);
@@ -580,7 +713,8 @@ export class DoomMapViewer {
         }
         this.beforePlan = null;
         this.vertices.unselectAllVertices();
-        this.lines.unselectAllLines();
+        this.lines.unselectAll();
+        this.elevation = null;
         this.quality.clone(before.quality);
         this.mode = before.mode;
         return true;
@@ -647,9 +781,72 @@ export class DoomMapViewer {
         }
     }
 
-    /** True in `GAME_MODE`, where the camera moves with the time, and while a demo plays */
+    /**
+     * True in `GAME_MODE`, where the camera moves with the time, while a demo
+     * plays, and when the images that are seen change with the time
+     */
     isAnimated(): boolean {
+        return this.isWalking() || this.hasScrollingImages() || this.hasAnimatedImages();
+    }
+
+    /**
+     * Whether a frame drawn at a time, in seconds, is not as the last one: always
+     * when the player walks, and else at the tics that change the images
+     */
+    isFrameDue(currentTime: number): boolean {
+        if (this.isWalking()) {
+            return true;
+        }
+        const tic = DoomMapViewer.ticOf(currentTime);
+        if (this.hasScrollingImages()) {
+            return tic !== this.animationTic;
+        }
+        const ticsPerFrame = DoomPictureAnimationRange.TICS_PER_FRAME;
+        return (
+            this.hasAnimatedImages() && Math.trunc(tic / ticsPerFrame) !== Math.trunc(this.animationTic / ticsPerFrame)
+        );
+    }
+
+    private static ticOf(currentTime: number): number {
+        return Math.floor(currentTime * DoomPlayerMotion.TICS_PER_SECOND);
+    }
+
+    private isWalking(): boolean {
         return this.mode === DoomMapViewer.GAME_MODE || this.demo !== null;
+    }
+
+    /** Whether the images of the surfaces of the map are seen */
+    private showsImages(): boolean {
+        return this.quality.isSurfacesSet() && this.quality.isTextureSet();
+    }
+
+    /** Whether a wall that scrolls is seen, in the map or in the HUD */
+    private hasScrollingImages(): boolean {
+        if (this.showsImages() && this.scene!.getRenderer().hasScrollingWalls()) {
+            return true;
+        }
+        const parts = this.elevation === null ? null : this.elevation.getParts();
+        for (let i = 0; parts !== null && i < parts.size(); i++) {
+            if (parts.get(i).isScrolling()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether an image made of several frames is seen, in the map or in the HUD */
+    private hasAnimatedImages(): boolean {
+        const media = this.scene!.getMedia();
+        if (this.showsImages() && media.getAnimations().size() > 0) {
+            return true;
+        }
+        const parts = this.elevation === null ? null : this.elevation.getParts();
+        for (let i = 0; parts !== null && i < parts.size(); i++) {
+            if (media.findAnimation(parts.get(i).getImage(), false) !== null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -754,8 +951,9 @@ export class DoomMapViewer {
         return this.controller;
     }
 
-    /** Runs the tics of the player that are due at a time, in seconds */
+    /** Runs the tics of the player and of the animations that are due at a time, in seconds */
     tick(currentTime: number): void {
+        this.animationTic = DoomMapViewer.ticOf(currentTime);
         if (this.demo !== null) {
             if (!this.demo.paused) {
                 this.demo.player.tick(currentTime);
@@ -783,6 +981,7 @@ export class DoomMapViewer {
         await WebGLDoomMapThingRenderer.prepare(gl);
         await WebGLDoomMapVertexRenderer.prepare(gl);
         await WebGLDoomMapLineRenderer.prepare(gl);
+        await WebGLDoomLineSideElevationRenderer.prepare(gl);
         const shadingTypes: readonly number[] = [
             RendererConfiguration.SHADING_TYPE_NOLIGHT,
             RendererConfiguration.SHADING_TYPE_FLAT,
@@ -801,6 +1000,7 @@ export class DoomMapViewer {
     async display(gl: WebGL2RenderingContext): Promise<void> {
         this.context = gl;
         gl.enable(gl.DEPTH_TEST);
+        this.scene!.getRenderer().setAnimationTic(this.animationTic);
         const free = this.mode === DoomMapViewer.FREE_MODE;
         if (this.isInThePlan()) {
             gl.clearColor(0.0, 0.0, 0.0, 1.0);
@@ -808,6 +1008,16 @@ export class DoomMapViewer {
             await this.scene!.drawWithoutSky(gl, this.camera, this.quality);
             await this.vertices.draw(gl, this.camera, free);
             await this.lines.draw(gl, this.camera, free);
+            if (this.elevation !== null) {
+                await this.elevationRenderer.draw(
+                    gl,
+                    this.elevation,
+                    this.scene!.getRenderer().getImages(),
+                    this.animationTic,
+                    this.camera.getViewportXSize(),
+                    this.camera.getViewportYSize(),
+                );
+            }
         } else {
             gl.clearColor(0.45, 0.6, 0.85, 1.0);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -833,6 +1043,7 @@ export class DoomMapViewer {
             this.things.dispose(gl);
             this.vertices.dispose(gl);
             this.lines.dispose(gl);
+            this.elevationRenderer.release(gl);
             this.drawn = false;
         }
         if (this.wad !== null) {

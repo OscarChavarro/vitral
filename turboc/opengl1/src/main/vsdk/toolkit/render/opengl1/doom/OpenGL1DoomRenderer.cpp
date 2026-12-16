@@ -45,6 +45,18 @@ void OpenGL1DoomRenderer::measure(const DoomMap &map)
     }
 }
 
+void OpenGL1DoomRenderer::setAnimationTic(long tic)
+{
+    walls.setAnimationTic(tic);
+    floors.setAnimationTic(tic);
+    ceilings.setAnimationTic(tic);
+}
+
+BOOLEAN OpenGL1DoomRenderer::hasScrollingWalls() const
+{
+    return walls.hasScrollingSurfaces();
+}
+
 long OpenGL1DoomRenderer::getTriangleCount() const
 {
     return walls.getTriangleCount() + floors.getTriangleCount() + ceilings.getTriangleCount();

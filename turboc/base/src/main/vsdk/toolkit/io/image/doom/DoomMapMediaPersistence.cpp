@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/doom/DoomPictureAnimationRange.h"
 
 BOOLEAN DoomMapMediaPersistence::seekLump(PersistenceElement &wad, const WadLump &lump, String *outProblem)
 {
@@ -146,6 +147,98 @@ long DoomMapMediaPersistence::findFlat(const WadDirectory &directory, const Stri
     return found;
 }
 
+void DoomMapMediaPersistence::addAnimation(ArrayList<DoomPictureAnimation> &animations, BOOLEAN flat,
+                                           const ArrayList<String> &namesOfTheWad, long first, long last,
+                                           ArrayList<String> &namesOfTheMap)
+{
+    long i;
+    BOOLEAN shown = FALSE;
+    ArrayList<String> frames;
+
+    if (first < 0 || last <= first)
+    {
+        return;
+    }
+    for (i = first; i <= last; i++)
+    {
+        frames.add(namesOfTheWad.get(i));
+    }
+    const DoomPictureAnimation animation(flat, frames, DoomPictureAnimationRange::TICS_PER_FRAME);
+    for (i = 0; i < namesOfTheMap.size() && !shown; i++)
+    {
+        shown = animation.indexOf(namesOfTheMap.get(i)) >= 0;
+    }
+    if (!shown)
+    {
+        return;
+    }
+    animations.add(animation);
+    for (i = 0; i < frames.size(); i++)
+    {
+        addName(namesOfTheMap, frames.get(i));
+    }
+}
+
+long DoomMapMediaPersistence::findDefinition(const ArrayList<DoomTextureDefinition> &definitions,
+                                             const String &name)
+{
+    long i;
+
+    for (i = 0; i < definitions.size(); i++)
+    {
+        if (definitions.get(i).getName().equalsIgnoreCase(name))
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void DoomMapMediaPersistence::addTextureAnimations(ArrayList<DoomPictureAnimation> &animations,
+                                                   const ArrayList<DoomTextureDefinition> &definitions,
+                                                   ArrayList<String> &textureNames)
+{
+    long i;
+    ArrayList<String> names;
+
+    for (i = 0; i < definitions.size(); i++)
+    {
+        names.add(definitions.get(i).getName().toUpperCase());
+    }
+    for (i = 0; i < DoomPictureAnimationRange::COUNT; i++)
+    {
+        const DoomPictureAnimationRange range((DoomPictureAnimationRange::Value)i);
+
+        if (!range.isFlat())
+        {
+            addAnimation(animations, FALSE, names, findDefinition(definitions, range.getFirstName()),
+                         findDefinition(definitions, range.getLastName()), textureNames);
+        }
+    }
+}
+
+void DoomMapMediaPersistence::addFlatAnimations(ArrayList<DoomPictureAnimation> &animations,
+                                                const WadDirectory &directory, ArrayList<String> &flatNames)
+{
+    long i;
+    ArrayList<String> names;
+
+    for (i = 0; i < directory.getLumpCount(); i++)
+    {
+        names.add(directory.getLump(i).getName());
+    }
+    for (i = 0; i < DoomPictureAnimationRange::COUNT; i++)
+    {
+        const DoomPictureAnimationRange range((DoomPictureAnimationRange::Value)i);
+
+        if (range.isFlat())
+        {
+            addAnimation(animations, TRUE, names, findFlat(directory, range.getFirstName()),
+                         findFlat(directory, range.getLastName()), flatNames);
+        }
+    }
+}
+
 DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, const WadDirectory &directory,
                                                    const DoomMap &map, String *outProblem)
 {
@@ -202,6 +295,9 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
         return NULL;
     }
 
+    ArrayList<DoomPictureAnimation> animations;
+    addTextureAnimations(animations, definitions, textureNames);
+
     ArrayList<DoomPicture> textures;
     for (i = 0; i < textureNames.size(); i++)
     {
@@ -230,6 +326,7 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
         }
     }
     flatNames = drawnFlatNames;
+    addFlatAnimations(animations, directory, flatNames);
 
     ArrayList<DoomPicture> flats;
     for (i = 0; i < flatNames.size(); i++)
@@ -255,5 +352,5 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
         delete palette;
         return NULL;
     }
-    return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky);
+    return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky, animations);
 }

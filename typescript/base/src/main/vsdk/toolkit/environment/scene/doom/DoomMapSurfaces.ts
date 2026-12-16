@@ -1,10 +1,12 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { FixedPointDefs } from "../../../numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
 import type { DoomMapMedia } from "../../../media/doom/DoomMapMedia.js";
 import { DoomBspLeafPolygons } from "../../geometry/doom/DoomBspLeafPolygons.js";
 import { DoomLineFlag } from "../../geometry/doom/DoomLineFlag.js";
+import { DoomLineSpecial } from "../../geometry/doom/DoomLineSpecial.js";
 import { DoomMap } from "../../geometry/doom/DoomMap.js";
 import { DoomMapDynamicState } from "../../geometry/doom/DoomMapDynamicState.js";
 import { DoomSurface } from "./DoomSurface.js";
@@ -34,13 +36,15 @@ engine places them (R_StoreWallRange, R_RenderMaskedSegRange, R_MapPlane):
 Every texture starts at the offset of the side plus the offset of the seg,
 and goes down from the row offset of the side. The light level of a wall is
 the one of its sector, a bit brighter along the y axis and a bit darker
-along the x axis.
+along the x axis. The walls of the front side of a line with the special
+DoomLineSpecial.SCROLL_FRONT_SIDE scroll.
 
 C++ has two constructors: the one of the whole map, as it is (map and media),
 and the one of some sub sectors and some segs of a map, with the heights, the
 floor flats and the textures of a state of the map, and the polygons of its
 sub sectors. TypeScript has one constructor whose last four parameters are
-optional together. The nested classes `ColumnRuns` and `SegFrame` are
+optional together, and a null map gives no surfaces, for `ofLineSide` (the
+private constructor of Java). The nested classes `ColumnRuns` and `SegFrame` are
 `_DoomMapSurfacesColumnRuns` and `_DoomMapSurfacesSegFrame`.
 */
 export class DoomMapSurfaces {
@@ -50,7 +54,7 @@ export class DoomMapSurfaces {
     private readonly surfaces: ArrayList<DoomSurface>;
 
     public constructor(
-        map: DoomMap,
+        map: DoomMap | null,
         media: DoomMapMedia,
         state: DoomMapDynamicState | null = null,
         polygons: DoomBspLeafPolygons | null = null,
@@ -58,6 +62,9 @@ export class DoomMapSurfaces {
         segs: ArrayList<number> | null = null,
     ) {
         this.surfaces = new ArrayList<DoomSurface>();
+        if (map === null) {
+            return;
+        }
         if (state === null || polygons === null || subSectors === null || segs === null) {
             // The surfaces of the whole map, as it is
             const wholeState = new DoomMapDynamicState(map);
@@ -73,6 +80,40 @@ export class DoomMapSurfaces {
             return;
         }
         this.build(map, media, state, polygons, subSectors, segs);
+    }
+
+    /**
+    The surfaces of the whole wall of one side of a line of a map, as it is, without the cuts of its segs
+    @param line the index of the line in DoomMap.getLines()
+    @param side the front side (0) or the back side (1), which the line has
+    */
+    public static ofLineSide(map: DoomMap, media: DoomMapMedia, line: number, side: number): DoomMapSurfaces {
+        const wall = new DoomMapSurfaces(null, media);
+        const l = map.getLines().get(line);
+        const start = map.getVertices().get(side === 0 ? l.getStartVertex() : l.getEndVertex());
+        const end = map.getVertices().get(side === 0 ? l.getEndVertex() : l.getStartVertex());
+        wall.addWall(
+            map,
+            media,
+            new DoomMapDynamicState(map),
+            line,
+            side,
+            start,
+            end,
+            0,
+            new ArrayList<_DoomMapSurfacesColumnRuns>(),
+        );
+        return wall;
+    }
+
+    /**
+    The surfaces of the wall of one seg of a map, as it is
+    @param segIndex the index of the seg in DoomMap.getLineSegments()
+    */
+    public static ofLineSegment(map: DoomMap, media: DoomMapMedia, segIndex: number): DoomMapSurfaces {
+        const wall = new DoomMapSurfaces(null, media);
+        wall.addSeg(map, media, new DoomMapDynamicState(map), segIndex, new ArrayList<_DoomMapSurfacesColumnRuns>());
+        return wall;
     }
 
     public getSurfaceCount(): number {
@@ -172,19 +213,44 @@ export class DoomMapSurfaces {
         segIndex: number,
         runs: ArrayList<_DoomMapSurfacesColumnRuns>,
     ): void {
-        const frontIndex = map.getLineSegmentFrontSector(segIndex);
+        const seg = map.getLineSegments().get(segIndex);
+        this.addWall(
+            map,
+            media,
+            state,
+            seg.getLine(),
+            seg.getSide(),
+            map.getVertices().get(seg.getStartVertex()),
+            map.getVertices().get(seg.getEndVertex()),
+            seg.getOffset(),
+            runs,
+        );
+    }
+
+    /**
+    The parts of the wall of a side of a line from start to end, which is offset map units after the start of the side
+    */
+    private addWall(
+        map: DoomMap,
+        media: DoomMapMedia,
+        state: DoomMapDynamicState,
+        lineIndex: number,
+        sideOfLine: number,
+        start: Vector2Di,
+        end: Vector2Di,
+        offset: number,
+        runs: ArrayList<_DoomMapSurfacesColumnRuns>,
+    ): void {
+        const frontIndex = map.getLineSector(lineIndex, sideOfLine);
         if (frontIndex === DoomMap.NO_SECTOR) {
             return;
         }
-        const seg = map.getLineSegments().get(segIndex);
-        const line = map.getLines().get(seg.getLine());
-        const sideIndex = line.getSide(seg.getSide());
+        const line = map.getLines().get(lineIndex);
+        const sideIndex = line.getSide(sideOfLine);
         const side = map.getLineSides().get(sideIndex);
         const upperTexture = state.getTexture(sideIndex, DoomMapDynamicState.UPPER);
         const middleTexture = state.getTexture(sideIndex, DoomMapDynamicState.MIDDLE);
         const lowerTexture = state.getTexture(sideIndex, DoomMapDynamicState.LOWER);
-        const start = map.getVertices().get(seg.getStartVertex());
-        const end = map.getVertices().get(seg.getEndVertex());
         const front = map.getSectors().get(frontIndex);
         let light = front.getLightLevel() & (DoomMapSurfaces.LIGHT_LEVELS - 1);
         if (start.x() === end.x()) {
@@ -196,18 +262,26 @@ export class DoomMapSurfaces {
         const frame = new _DoomMapSurfacesSegFrame(
             new Vector2Dd(start.x(), start.y()),
             new Vector2Dd(end.x(), end.y()),
-            (side.getTextureOffset().x() + seg.getOffset()) | 0,
+            (side.getTextureOffset().x() + offset) | 0,
             light,
+            sideOfLine === 0 && DoomLineSpecial.SCROLL_FRONT_SIDE.isSpecial(state.getLineSpecial(lineIndex)),
         );
         const rowOffset = side.getTextureOffset().y();
         const frontFloor = DoomMapSurfaces.unitsOf(state.getFloorZ(frontIndex));
         const frontTop = DoomMapSurfaces.unitsOf(state.getCeilingZ(frontIndex));
         let frontCeiling = frontTop;
-        const backIndex = map.getLineSegmentBackSector(segIndex);
+        const backIndex = map.getLineSector(lineIndex, sideOfLine ^ 1);
         if (backIndex === DoomMap.NO_SECTOR) {
             const height = media.getTexture(middleTexture).getHeight();
             const middle = line.hasFlag(DoomLineFlag.LOWER_TEXTURE_UNPEGGED) ? frontFloor + height : frontCeiling;
-            this.addPart(frame, middleTexture, frontFloor, frontCeiling, middle + rowOffset);
+            this.addPart(
+                frame,
+                middleTexture,
+                frontFloor,
+                frontCeiling,
+                middle + rowOffset,
+                DoomMapDynamicState.MIDDLE,
+            );
             return;
         }
         const back = map.getSectors().get(backIndex);
@@ -220,11 +294,11 @@ export class DoomMapSurfaces {
         if (backCeiling < frontCeiling) {
             const height = media.getTexture(upperTexture).getHeight();
             const middle = line.hasFlag(DoomLineFlag.UPPER_TEXTURE_UNPEGGED) ? frontCeiling : backCeiling + height;
-            this.addPart(frame, upperTexture, backCeiling, frontCeiling, middle + rowOffset);
+            this.addPart(frame, upperTexture, backCeiling, frontCeiling, middle + rowOffset, DoomMapDynamicState.UPPER);
         }
         if (backFloor > frontFloor) {
             const middle = line.hasFlag(DoomLineFlag.LOWER_TEXTURE_UNPEGGED) ? frontCeiling : backFloor;
-            this.addPart(frame, lowerTexture, frontFloor, backFloor, middle + rowOffset);
+            this.addPart(frame, lowerTexture, frontFloor, backFloor, middle + rowOffset, DoomMapDynamicState.LOWER);
         }
         if (DoomMapSurfaces.hasTexture(middleTexture)) {
             const columns = DoomMapSurfaces.runsOf(runs, media, middleTexture);
@@ -245,13 +319,22 @@ export class DoomMapSurfaces {
         bottom: number,
         top: number,
         middle: number,
+        sidePart: number,
     ): void {
         if (top <= bottom) {
             return;
         }
         const image = DoomMapSurfaces.hasTexture(texture) ? texture : "";
         this.surfaces.add(
-            frame.quad(image, frame.getFirstColumn(), frame.getFirstColumn() + frame.getLength(), bottom, top, middle),
+            frame.quad(
+                image,
+                frame.getFirstColumn(),
+                frame.getFirstColumn() + frame.getLength(),
+                bottom,
+                top,
+                middle,
+                sidePart,
+            ),
         );
     }
 
@@ -285,7 +368,9 @@ export class DoomMapSurfaces {
                 const runTop = DoomMapSurfaces.minimum(middle - columnRuns.get(r), top);
                 const runBottom = DoomMapSurfaces.maximum(middle - columnRuns.get(r + 1), bottom);
                 if (runBottom < runTop) {
-                    this.surfaces.add(frame.quad(runs.getName(), from, to, runBottom, runTop, middle));
+                    this.surfaces.add(
+                        frame.quad(runs.getName(), from, to, runBottom, runTop, middle, DoomMapDynamicState.MIDDLE),
+                    );
                 }
             }
             from = to;

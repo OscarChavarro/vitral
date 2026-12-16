@@ -68,6 +68,15 @@ class OpenGL4DoomRenderer : public OpenGL4ChainedRenderer
 
     const Vector3Dd &getMinimum() const;
     const Vector3Dd &getMaximum() const;
+    /**
+    Draws the animated images and the walls that scroll as they are at a tic, from 0
+    */
+    void setAnimationTic(int tic);
+    /**
+    Whether some wall scrolls, so that each tic is drawn in another way
+    */
+    bool hasScrollingWalls() const;
+    OpenGL4DoomImageRenderer &getImages();
     int getTriangleCount() const;
     /**
     Releases the GPU copies of the images, the meshes kept by VITRAL (as the ones of the sky) and the programs
@@ -87,6 +96,11 @@ inline const Vector3Dd &OpenGL4DoomRenderer::getMinimum() const
 inline const Vector3Dd &OpenGL4DoomRenderer::getMaximum() const
 {
     return maximum;
+}
+
+inline OpenGL4DoomImageRenderer &OpenGL4DoomRenderer::getImages()
+{
+    return images;
 }
 
 #endif

@@ -68,6 +68,15 @@ class OpenGL1DoomRenderer : public OpenGL1ChainedRenderer
 
     const Vector3Dd &getMinimum() const;
     const Vector3Dd &getMaximum() const;
+    /**
+    Draws the animated images and the walls that scroll as they are at a tic, from 0
+    */
+    void setAnimationTic(long tic);
+    /**
+    Whether some wall scrolls, so that each tic is drawn in another way
+    */
+    BOOLEAN hasScrollingWalls() const;
+    OpenGL1DoomImageRenderer &getImages();
     long getTriangleCount() const;
     /**
     Releases the GPU copies of the images, the meshes kept by VITRAL (as the ones of the sky) and the programs
@@ -87,6 +96,11 @@ inline const Vector3Dd &OpenGL1DoomRenderer::getMinimum() const
 inline const Vector3Dd &OpenGL1DoomRenderer::getMaximum() const
 {
     return maximum;
+}
+
+inline OpenGL1DoomImageRenderer &OpenGL1DoomRenderer::getImages()
+{
+    return images;
 }
 
 #endif

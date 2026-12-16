@@ -65,7 +65,7 @@ TEST(DoomMapLinePickerTest, given_pointerNearALineOfTheMap_when_picked_then_itsI
     EXPECT_EQ(bottom.getLine(), 0);
     EXPECT_NEAR(bottom.getPosition().x(), 70.0, 1.0e-6);
     EXPECT_NEAR(bottom.getPosition().y(), 0.0, 1.0e-6);
-    EXPECT_TRUE(bottom.getNote().isEmpty());
+    EXPECT_TRUE(bottom.getNote("lineDefs").isEmpty());
     EXPECT_TRUE(rightPicked);
     EXPECT_EQ(right.getLine(), 1);
 }
@@ -99,10 +99,10 @@ TEST(DoomMapLinePickerTest, given_edgeThatOnlyTheModelHas_when_picked_then_itsKi
     EXPECT_TRUE(sidePicked);
     EXPECT_EQ(side.getKind(), DoomMapLinePick::BSP_EDGE);
     EXPECT_EQ(side.getLine(), -1);
-    EXPECT_STREQ(side.getNote().c_str(), "BSP only, not in lineDefs[]");
+    EXPECT_STREQ(side.getNote("lineDefs").c_str(), "BSP only, not in lineDefs[]");
     EXPECT_TRUE(diagonalPicked);
     EXPECT_EQ(diagonal.getKind(), DoomMapLinePick::TRIANGULATION_EDGE);
-    EXPECT_STREQ(diagonal.getNote().c_str(), "Triangulation only, not in lineDefs[]");
+    EXPECT_STREQ(diagonal.getNote("sideDefs").c_str(), "Triangulation only, not in sideDefs[]");
 }
 
 TEST(DoomMapLinePickerTest, given_edgeAsNearAsALineOfTheMap_when_picked_then_theLineOfTheMap)
@@ -155,4 +155,77 @@ TEST(DoomMapLinePickerTest, given_linesBehindThePerspectiveCamera_when_picked_th
 
     // Action / Assert
     EXPECT_FALSE(picker(DoomSurface::WALL).pick(&camera, 200.0, 100.0, &pick));
+}
+
+TEST(DoomMapLinePickerTest, given_pointerAtEachSideOfALine_when_picked_then_theFrontAtItsRightAndTheBackAtItsLeft)
+{
+    // Arrange
+    Camera camera;
+    DoomMapLinePick below;
+    DoomMapLinePick above;
+    DoomMapLinePick edge;
+    placePlanCamera(&camera);
+
+    // Action: the line 0 goes to the right of the view, so its right is below it
+    const bool belowPicked = picker(DoomSurface::WALL).pick(&camera, 250.0, 104.0, &below);
+    const bool abovePicked = picker(DoomSurface::WALL).pick(&camera, 250.0, 96.0, &above);
+    const bool edgePicked = picker(DoomSurface::FLOOR).pick(&camera, 230.0, 38.0, &edge);
+
+    // Assert
+    EXPECT_TRUE(belowPicked);
+    EXPECT_EQ(below.getSide(), 0);
+    EXPECT_TRUE(abovePicked);
+    EXPECT_EQ(above.getLine(), 0);
+    EXPECT_EQ(above.getSide(), 1);
+    EXPECT_TRUE(edgePicked);
+    EXPECT_EQ(edge.getSide(), -1);
+}
+
+TEST(DoomMapLinePickerTest, given_tiltedView_when_picked_then_theSideOnThePlaneOfTheLine)
+{
+    // Arrange: the eye at the south of the line 0, over it, looks at its middle at the height 128
+    Camera camera;
+    DoomMapLinePick nearer;
+    DoomMapLinePick farther;
+    camera.updateViewportResize(400, 200);
+    camera.setPosition(Vector3Dd(50, -100, 158));
+    camera.setUpDirect(Vector3Dd(0, 0, 1));
+    camera.setFocusedPositionMaintainingOrthogonality(Vector3Dd(50, 0, 128));
+
+    // Action
+    const bool nearerPicked = picker(DoomSurface::WALL).pick(&camera, 200.0, 103.0, &nearer);
+    const bool fartherPicked = picker(DoomSurface::WALL).pick(&camera, 200.0, 97.0, &farther);
+
+    // Assert
+    EXPECT_TRUE(nearerPicked);
+    EXPECT_EQ(nearer.getLine(), 0);
+    EXPECT_EQ(nearer.getSide(), 0);
+    EXPECT_TRUE(fartherPicked);
+    EXPECT_EQ(farther.getLine(), 0);
+    EXPECT_EQ(farther.getSide(), 1);
+}
+
+TEST(DoomMapLinePickerTest, given_pointerBesideALineAndOnAnEdge_when_sidePicked_then_theSideOfTheLine)
+{
+    // Arrange
+    Camera camera;
+    DoomMapLinePick line;
+    DoomMapLinePick side;
+    DoomMapLinePick far;
+    placePlanCamera(&camera);
+
+    // Action: on the diagonal from (0, 0), 11 units over the line 0
+    const bool linePicked = picker(DoomSurface::FLOOR).pick(&camera, 218.0, 89.0, &line);
+    const bool sidePicked = picker(DoomSurface::FLOOR).pickSide(&camera, 218.0, 89.0, &side);
+    const bool farPicked = picker(DoomSurface::FLOOR).pickSide(&camera, 250.0, 70.0, &far);
+
+    // Assert
+    EXPECT_TRUE(linePicked);
+    EXPECT_EQ(line.getKind(), DoomMapLinePick::TRIANGULATION_EDGE);
+    EXPECT_TRUE(sidePicked);
+    EXPECT_EQ(side.getKind(), DoomMapLinePick::MAP_LINE);
+    EXPECT_EQ(side.getLine(), 0);
+    EXPECT_EQ(side.getSide(), 1);
+    EXPECT_TRUE(farPicked);
+    EXPECT_EQ(far.getKind(), DoomMapLinePick::TRIANGULATION_EDGE);
 }

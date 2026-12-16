@@ -83,6 +83,10 @@ export class DoomMapScene {
         return this.things;
     }
 
+    getMedia(): DoomMapMedia {
+        return this.media;
+    }
+
     getRenderer(): WebGLDoomRenderer {
         return this.renderer;
     }

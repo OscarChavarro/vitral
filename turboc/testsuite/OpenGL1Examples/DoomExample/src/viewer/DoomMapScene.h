@@ -44,7 +44,9 @@ class DoomMapScene {
 
     const DoomMap &getMap() const;
     const ArrayList<DoomMapThing> &getThings() const;
+    const DoomMapMedia &getMedia() const;
     const OpenGL1DoomRenderer &getRenderer() const;
+    OpenGL1DoomRenderer &getRenderer();
 
     /**
     Draws the sky and then the map. PRE: an OpenGL 1 context is current.
@@ -87,7 +89,17 @@ inline const ArrayList<DoomMapThing> &DoomMapScene::getThings() const
     return things;
 }
 
+inline const DoomMapMedia &DoomMapScene::getMedia() const
+{
+    return *media;
+}
+
 inline const OpenGL1DoomRenderer &DoomMapScene::getRenderer() const
+{
+    return renderer;
+}
+
+inline OpenGL1DoomRenderer &DoomMapScene::getRenderer()
 {
     return renderer;
 }

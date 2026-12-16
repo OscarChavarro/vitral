@@ -149,6 +149,26 @@ export class WebGLDoomRenderer extends WebGLChainedRenderer {
         return this.maximum;
     }
 
+    /**
+    Draws the animated images and the walls that scroll as they are at a tic, from 0
+    */
+    public setAnimationTic(tic: number): void {
+        this.walls.setAnimationTic(tic);
+        this.floors.setAnimationTic(tic);
+        this.ceilings.setAnimationTic(tic);
+    }
+
+    /**
+    Whether some wall scrolls, so that each tic is drawn in another way
+    */
+    public hasScrollingWalls(): boolean {
+        return this.walls.hasScrollingSurfaces();
+    }
+
+    public getImages(): WebGLDoomImageRenderer {
+        return this.images;
+    }
+
     public getTriangleCount(): number {
         return this.walls.getTriangleCount() + this.floors.getTriangleCount() + this.ceilings.getTriangleCount();
     }

@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/doom/DoomPictureAnimationRange.h"
 
 void DoomMapMediaPersistence::seekLump(PersistenceElement &wad, const WadLump &lump)
 {
@@ -113,6 +114,85 @@ java::HashMap<java::String, int> DoomMapMediaPersistence::indexFlats(const WadDi
     return flats;
 }
 
+void DoomMapMediaPersistence::addAnimation(java::ArrayList<DoomPictureAnimation> &animations, bool flat,
+                                           const java::ArrayList<java::String> &namesOfTheWad, int first, int last,
+                                           java::ArrayList<java::String> &namesOfTheMap)
+{
+    if (first < 0 || last <= first)
+    {
+        return;
+    }
+    java::ArrayList<java::String> frames;
+    for (int i = first; i <= last; i++)
+    {
+        frames.add(namesOfTheWad.get(i));
+    }
+    const DoomPictureAnimation animation(flat, frames, DoomPictureAnimationRangeUtil::TICS_PER_FRAME);
+    bool shown = false;
+    for (int i = 0; i < namesOfTheMap.size() && !shown; i++)
+    {
+        shown = animation.indexOf(namesOfTheMap.get(i)) >= 0;
+    }
+    if (!shown)
+    {
+        return;
+    }
+    animations.add(animation);
+    for (int i = 0; i < frames.size(); i++)
+    {
+        addName(namesOfTheMap, frames.get(i));
+    }
+}
+
+void DoomMapMediaPersistence::addTextureAnimations(java::ArrayList<DoomPictureAnimation> &animations,
+                                                   const java::ArrayList<DoomTextureDefinition> &definitions,
+                                                   java::ArrayList<java::String> &textureNames)
+{
+    java::ArrayList<java::String> names;
+    java::HashMap<java::String, int> places;
+    for (int i = 0; i < definitions.size(); i++)
+    {
+        const java::String name = definitions.get(i).getName().toUpperCase();
+        names.add(name);
+        if (!places.containsKey(name))
+        {
+            places.put(name, i);
+        }
+    }
+    const DoomPictureAnimationRange *ranges = DoomPictureAnimationRangeUtil::values();
+    for (int i = 0; i < DoomPictureAnimationRangeUtil::COUNT; i++)
+    {
+        if (!DoomPictureAnimationRangeUtil::isFlat(ranges[i]))
+        {
+            addAnimation(animations, false, names,
+                         places.getOrDefault(DoomPictureAnimationRangeUtil::getFirstName(ranges[i]), -1),
+                         places.getOrDefault(DoomPictureAnimationRangeUtil::getLastName(ranges[i]), -1), textureNames);
+        }
+    }
+}
+
+void DoomMapMediaPersistence::addFlatAnimations(java::ArrayList<DoomPictureAnimation> &animations,
+                                                const WadDirectory &directory,
+                                                const java::HashMap<java::String, int> &flatIndex,
+                                                java::ArrayList<java::String> &flatNames)
+{
+    java::ArrayList<java::String> names;
+    for (int i = 0; i < directory.getLumpCount(); i++)
+    {
+        names.add(directory.getLump(i).getName());
+    }
+    const DoomPictureAnimationRange *ranges = DoomPictureAnimationRangeUtil::values();
+    for (int i = 0; i < DoomPictureAnimationRangeUtil::COUNT; i++)
+    {
+        if (DoomPictureAnimationRangeUtil::isFlat(ranges[i]))
+        {
+            addAnimation(animations, true, names,
+                         flatIndex.getOrDefault(DoomPictureAnimationRangeUtil::getFirstName(ranges[i]), -1),
+                         flatIndex.getOrDefault(DoomPictureAnimationRangeUtil::getLastName(ranges[i]), -1), flatNames);
+        }
+    }
+}
+
 DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, const WadDirectory &directory,
                                                    const DoomMap &map)
 {
@@ -145,6 +225,8 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
             addName(textureNames, otherTextureNames.get(i));
         }
         const java::ArrayList<DoomTextureDefinition> definitions = importDefinitions(wad, directory);
+        java::ArrayList<DoomPictureAnimation> animations;
+        addTextureAnimations(animations, definitions, textureNames);
         java::ArrayList<DoomPicture> textures;
         for (int i = 0; i < textureNames.size(); i++)
         {
@@ -166,6 +248,7 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
         }
         flatNames = drawnFlatNames;
         const java::HashMap<java::String, int> flatIndex = indexFlats(directory);
+        addFlatAnimations(animations, directory, flatIndex, flatNames);
         java::ArrayList<DoomPicture> flats;
         for (int i = 0; i < flatNames.size(); i++)
         {
@@ -179,7 +262,7 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
             flats.add(DoomPicturePersistence::importFlat(wad, directory.getLump(lump).getSize()));
         }
         const DoomPicture sky = importTexture(wad, directory, definitions, map.getSkyBackground().getTexture());
-        return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky);
+        return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky, animations);
     }
     catch (...)
     {

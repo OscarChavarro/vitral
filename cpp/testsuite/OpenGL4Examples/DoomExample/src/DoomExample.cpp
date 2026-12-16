@@ -22,6 +22,7 @@
 #include "vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
@@ -105,7 +106,13 @@ listener the window selects it), and near a vertex that only the 3D model has
 writes a note beside it. The lines of a map (its array `lineDefs`, of type
 `DoomLine[]`), or one of them (`lineDef[k]` or one of its fields), do the same
 in yellow over the white edges of the 3D model (`DoomMapViewer::selectLines`),
-and a click near a line asks the host to select it. Any other selection
+and a click near a line asks the host to select it. The sides of the lines
+(the array `sideDefs`, of type `DoomLineSide[]`), or one of them (`sideDef[k]`
+or one of its fields), are shown as oriented edges, each one with a mark into
+its sector, and one of them among the edges of its sector
+(`DoomMapViewer::selectLineSides`), with its wall seen from the front, with
+its textures, in the upper right corner; a click asks the host for the side of
+the line where the pointer is. Any other selection
 removes them, and stops the demo. The commands go through `getCommandQueue()`
 and are applied once per frame, before the frame is drawn.
 
@@ -146,10 +153,11 @@ public:
           hudPalette(nullptr), hudName(), hudColor(-1), colorMapLumps(), colorMapPaletteLump("PLAYPAL"),
           colorMapPalette(0), hudOriginal(nullptr), hudMap(nullptr), textScreenLumps(), textScreen(nullptr),
           vgaFont(nullptr), vgaFontRead(false), demoLumps(), title(), width(WINDOW_WIDTH),
-          height(WINDOW_HEIGHT), pressed(false), pressedX(0.0), pressedY(0.0)
+          height(WINDOW_HEIGHT), redraw(true), pressed(false), pressedX(0.0), pressedY(0.0)
     {
         glfwSetWindowUserPointer(window, this);
         glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
+        glfwSetWindowRefreshCallback(window, refreshCallback);
         glfwSetKeyCallback(window, keyCallback);
         glfwSetMouseButtonCallback(window, mouseButtonCallback);
         glfwSetCursorPosCallback(window, cursorPosCallback);
@@ -233,25 +241,12 @@ public:
         while ( !glfwWindowShouldClose(window) ) {
             readCommands();
             commandQueue.applyPending(this);
+            if ( redraw || viewer->isFrameDue(glfwGetTime()) ) {
+                redraw = false;
+                drawFrame();
+            }
             // In GAME_MODE, and while a demo plays, the player moves with the
             // time: a frame at least each tic of the engine
-            if ( viewer->isAnimated() ) {
-                viewer->tick(glfwGetTime());
-            }
-            viewer->display();
-            if ( !viewer->getDemoName().isEmpty() ) {
-                updateTitle();
-            }
-            if ( hudPalette != nullptr ) {
-                paletteRenderer.draw(hudPalette, hudName, hudColor, 0, 0, width, height);
-            }
-            if ( hudOriginal != nullptr && hudMap != nullptr ) {
-                colorMapRenderer.draw(hudOriginal, *hudMap, 0, 0, width, height);
-            }
-            if ( textScreen != nullptr && vgaFont != nullptr ) {
-                textScreenRenderer.draw(textScreen, vgaFont, 0, 0, width, height);
-            }
-            glfwSwapBuffers(window);
             if ( viewer->isAnimated() ) {
                 glfwWaitEventsTimeout(1.0 / FRAMES_PER_SECOND);
             }
@@ -337,10 +332,34 @@ private:
     java::String title;
     int width;
     int height;
+    /// Whether something changed since the last frame, besides what the time changes
+    bool redraw;
     /// Whether the main button was pressed and the pointer is still near there
     bool pressed;
     double pressedX;
     double pressedY;
+
+    /// Draws the map as it is at this time, and over it what the host selected
+    void drawFrame()
+    {
+        if ( viewer->isAnimated() ) {
+            viewer->tick(glfwGetTime());
+        }
+        viewer->display();
+        if ( !viewer->getDemoName().isEmpty() ) {
+            updateTitle();
+        }
+        if ( hudPalette != nullptr ) {
+            paletteRenderer.draw(hudPalette, hudName, hudColor, 0, 0, width, height);
+        }
+        if ( hudOriginal != nullptr && hudMap != nullptr ) {
+            colorMapRenderer.draw(hudOriginal, *hudMap, 0, 0, width, height);
+        }
+        if ( textScreen != nullptr && vgaFont != nullptr ) {
+            textScreenRenderer.draw(textScreen, vgaFont, 0, 0, width, height);
+        }
+        glfwSwapBuffers(window);
+    }
 
     void readCommands()
     {
@@ -364,6 +383,7 @@ private:
     /// Shows what the last selection names
     void applyRequest()
     {
+        redraw = true;
         applyPalette();
         applyColorMap();
         textScreen = hasRequest ? textScreenOf(requestElement, requestType) : nullptr;
@@ -377,11 +397,15 @@ private:
         }
         DoomViewerLineSelection* selectedLines = hasRequest ?
             DoomViewerElementPath::lineOf(requestElement, requestType) : nullptr;
-        if ( selectedLines == nullptr ) {
+        DoomViewerLineSideSelection* selectedSides = hasRequest ?
+            DoomViewerElementPath::lineSideOf(requestElement, requestType) : nullptr;
+        // Going from the lines to their sides or back stays in the plan view, with the configuration of the other one
+        if ( selectedLines == nullptr && selectedSides == nullptr ) {
             viewer->unselectAllLines();
+            viewer->unselectAllLineSides();
         }
         applyDemo();
-        applyMap();
+        applyMap(selectedVertices != nullptr || selectedLines != nullptr || selectedSides != nullptr);
         applyThings();
         if ( selectedVertices != nullptr ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -390,6 +414,10 @@ private:
         if ( selectedLines != nullptr ) {
             viewer->selectLines(selectedLines->getLump(), selectedLines->getLine());
             delete selectedLines;
+        }
+        if ( selectedSides != nullptr ) {
+            viewer->selectLineSides(selectedSides->getLump(), selectedSides->getLineSide());
+            delete selectedSides;
         }
         updateTitle();
     }
@@ -492,15 +520,16 @@ private:
     Shows the map that the last selection is inside of (the lump of a map or
     any element of it), unless a demo plays; any other selection keeps the
     map shown
+    @param keepsThePlan whether the selection is seen in the plan view
     */
-    void applyMap()
+    void applyMap(bool keepsThePlan)
     {
         const java::String lump = hasRequest ? DoomViewerElementPath::lumpOf(requestElement) : java::String();
         if ( lump.isEmpty() || !viewer->getDemoName().isEmpty() ) {
             return;
         }
         try {
-            viewer->showMapNamed(lump);
+            viewer->showMapNamed(lump, keepsThePlan);
         }
         catch ( const java::IOException& e ) {
             reportProblem("The map could not be read", e);
@@ -758,8 +787,8 @@ private:
     }
 
     /**
-    Asks the host to select the vertex or the line of the map near the
-    pointer; without a host, selects it
+    Asks the host to select the vertex, the line or the side of a line near
+    the pointer; without a host, selects it
     */
     void pickElement(double windowX, double windowY)
     {
@@ -770,6 +799,7 @@ private:
         const double y = windowY * height / java::Math::max(1, windowHeight);
         const int vertex = viewer->pickVertexAt(x, y);
         const int line = viewer->pickLineAt(x, y);
+        const int lineSide = viewer->pickLineSideAt(x, y);
         if ( vertex >= 0 ) {
             requestElementSelection(DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex),
                 DoomViewerElementPath::VERTEX_TYPE);
@@ -777,6 +807,10 @@ private:
         else if ( line >= 0 ) {
             requestElementSelection(DoomViewerElementPath::pathOfLine(viewer->getMapName(), line),
                 DoomViewerElementPath::LINE_TYPE);
+        }
+        else if ( lineSide >= 0 ) {
+            requestElementSelection(DoomViewerElementPath::pathOfLineSide(viewer->getMapName(), lineSide),
+                DoomViewerElementPath::LINE_SIDE_TYPE);
         }
     }
 
@@ -795,9 +829,22 @@ private:
         return static_cast<DoomExample*>(glfwGetWindowUserPointer(win));
     }
 
-    static void framebufferSizeCallback(GLFWwindow* win, int newWidth, int newHeight)
+    /// The application of a window that got an event, whose next frame may be another one
+    static DoomExample* changed(GLFWwindow* win)
     {
         DoomExample* app = of(win);
+        app->redraw = true;
+        return app;
+    }
+
+    static void refreshCallback(GLFWwindow* win)
+    {
+        changed(win);
+    }
+
+    static void framebufferSizeCallback(GLFWwindow* win, int newWidth, int newHeight)
+    {
+        DoomExample* app = changed(win);
         app->width = newWidth;
         app->height = newHeight;
         app->viewer->reshape(newWidth, newHeight);
@@ -805,7 +852,7 @@ private:
 
     static void keyCallback(GLFWwindow* win, int key, int, int action, int mods)
     {
-        DoomExample* app = of(win);
+        DoomExample* app = changed(win);
         const KeyEvent event = GlfwSystem::glfw2vsdkKeyEvent(key, mods);
         if ( action == GLFW_PRESS || action == GLFW_REPEAT ) {
             if ( event.keycode == KeyEvent::KEY_ESC ) {
@@ -833,7 +880,7 @@ private:
 
     static void mouseButtonCallback(GLFWwindow* win, int button, int action, int)
     {
-        DoomExample* app = of(win);
+        DoomExample* app = changed(win);
         double x = 0.0;
         double y = 0.0;
         glfwGetCursorPos(win, &x, &y);
@@ -857,7 +904,7 @@ private:
 
     static void cursorPosCallback(GLFWwindow* win, double x, double y)
     {
-        DoomExample* app = of(win);
+        DoomExample* app = changed(win);
         MouseEvent event = GlfwSystem::glfw2vsdkMotionEvent(x, y);
         app->forgetThePressAwayFrom(x, y);
         int modifiers = 0;
@@ -881,7 +928,7 @@ private:
 
     static void scrollCallback(GLFWwindow* win, double xoffset, double yoffset)
     {
-        of(win)->viewer->mouseWheelMoved(GlfwSystem::glfw2vsdkWheelEvent(xoffset, yoffset));
+        changed(win)->viewer->mouseWheelMoved(GlfwSystem::glfw2vsdkWheelEvent(xoffset, yoffset));
     }
 
     DoomExample(const DoomExample& other);

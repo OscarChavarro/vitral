@@ -461,6 +461,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapLinePicker.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPick.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPicker.cpp
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomMapWallPicker.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp
@@ -733,6 +734,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/Polygon2DPainter.cpp
     src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomLineSideElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapLinePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
@@ -794,11 +796,13 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrame.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp
+    src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
     src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.cpp
@@ -825,6 +829,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/doom/DoomColorMaps.cpp
     src/main/vsdk/toolkit/media/doom/DoomMapMedia.cpp
     src/main/vsdk/toolkit/media/doom/DoomPicture.cpp
+    src/main/vsdk/toolkit/media/doom/DoomPictureAnimation.cpp
+    src/main/vsdk/toolkit/media/doom/DoomPictureAnimationRange.cpp
     src/main/vsdk/toolkit/media/doom/DoomSkyFaces.cpp
     src/main/vsdk/toolkit/media/doom/DoomSpriteFrames.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextScreen.cpp
@@ -1358,6 +1364,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/Polygon2DPainterTest.cpp
     src/test/vsdk/toolkit/render/RGBColorPalettePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomColorMapPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomLineSideElevationPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapLinePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.cpp
@@ -1387,12 +1394,15 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomLineTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrameTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrameTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest.cpp
+    src/test/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp
+    src/test/vsdk/toolkit/environment/scene/doom/DoomMapWallPickerTest.cpp
     src/test/vsdk/toolkit/gui/CameraControllerWalkerTest.cpp
     src/test/vsdk/toolkit/io/geometry/doom/DoomDemoPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/doom/DoomMapPersistenceTest.cpp
@@ -1412,6 +1422,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/music/MusPersistenceTest.cpp
     src/test/vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest.cpp
     src/test/vsdk/toolkit/io/sound/DmxSoundPersistenceTest.cpp
+    src/test/vsdk/toolkit/media/doom/DoomPictureAnimationTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomPictureTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomSkyFacesTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomTextureDefinitionTest.cpp

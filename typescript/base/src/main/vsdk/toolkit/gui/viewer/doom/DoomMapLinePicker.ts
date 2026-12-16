@@ -20,7 +20,9 @@ pick casts the ray of the pointer against a cylinder around each line, with roun
 the ray meets the cylinder when its least distance to the line is less than the radius. Of all the lines it meets it
 gives the one whose axis is the nearest to the ray, in pixels, and not the first one along the ray, so that a line is
 picked as it is seen and lines that are near each other do not hide one another. A line of the lump wins an edge of the
-model unless that edge is nearer by more than PREFERENCE pixels.
+model unless that edge is nearer by more than PREFERENCE pixels. The side of the line where the pointer is tells which of
+its two oriented edges the user points to; pickSide is for a view of those edges, where the user points beside the line,
+so there a line of the lump wins every edge of the model.
 */
 export class DoomMapLinePicker {
     /** The radius of the cylinder around each line, in pixels */
@@ -100,6 +102,17 @@ export class DoomMapLinePicker {
     @return the nearest line to the pointer, or null when none is near
     */
     public pick(camera: Camera, x: number, y: number): DoomMapLinePick | null {
+        return this.pickWith(camera, x, y, DoomMapLinePicker.PREFERENCE);
+    }
+
+    /**
+    As pick, but an edge of the model is picked only where no line of the map is near
+    */
+    public pickSide(camera: Camera, x: number, y: number): DoomMapLinePick | null {
+        return this.pickWith(camera, x, y, DoomMapLinePicker.GRAVITY);
+    }
+
+    private pickWith(camera: Camera, x: number, y: number, preference: number): DoomMapLinePick | null {
         camera.updateVectors();
         const sampler = new CameraRaySampler(camera);
         const ray = sampler.generateRay(x, y);
@@ -117,22 +130,43 @@ export class DoomMapLinePicker {
                 const distance = DoomMapLinePicker.distanceInPixels(sampler, ray, position);
                 if (distance < nearest) {
                     nearest = distance;
-                    picked = new DoomMapLinePick(DoomMapLinePick.MAP_LINE, frame.getIndex(), position);
+                    picked = new DoomMapLinePick(
+                        DoomMapLinePick.MAP_LINE,
+                        frame.getIndex(),
+                        DoomMapLinePicker.sideOf(frame, position, ray),
+                        position,
+                    );
                 }
             }
         }
         if (picked !== null) {
-            nearest -= DoomMapLinePicker.PREFERENCE;
+            nearest -= preference;
         }
         for (let i = 0; i < this.edgeKinds.size(); i++) {
             const position = DoomMapLinePicker.nearestPointOfSegment(ray, this.edgeStarts.get(i), this.edgeEnds.get(i));
             const distance = DoomMapLinePicker.distanceInPixels(sampler, ray, position);
             if (distance < nearest) {
                 nearest = distance;
-                picked = new DoomMapLinePick(this.edgeKinds.get(i), -1, position);
+                picked = new DoomMapLinePick(this.edgeKinds.get(i), -1, -1, position);
             }
         }
         return picked;
+    }
+
+    /**
+    The side of a line where a ray goes through the horizontal plane of a point of it: 0 at its right, 1 at its left
+    */
+    private static sideOf(frame: DoomMapLineFrame, position: Vector3Dd, ray: Ray): number {
+        const alongX = frame.getEnd().getPosition().x() - frame.getStart().getPosition().x();
+        const alongY = frame.getEnd().getPosition().y() - frame.getStart().getPosition().y();
+        const fromRay = position.subtract(ray.getOrigin());
+        const direction = ray.getDirection();
+        let t = fromRay.dotProduct(direction);
+        if (Math.abs(direction.z()) > 1.0e-6) {
+            t = fromRay.z() / direction.z();
+        }
+        const away = direction.multiply(t).subtract(fromRay);
+        return alongX * away.y() - alongY * away.x() <= 0.0 ? 0 : 1;
     }
 
     private static pointOf(column: DoomMapVertexColumn, height: number): Vector3Dd {

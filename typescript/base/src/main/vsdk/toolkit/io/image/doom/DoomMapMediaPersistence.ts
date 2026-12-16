@@ -4,6 +4,8 @@ import { HashMap } from "../../../../../java/util/HashMap.js";
 import type { DoomMap } from "../../../environment/geometry/doom/DoomMap.js";
 import { DoomMapMedia } from "../../../media/doom/DoomMapMedia.js";
 import { DoomPicture } from "../../../media/doom/DoomPicture.js";
+import { DoomPictureAnimation } from "../../../media/doom/DoomPictureAnimation.js";
+import { DoomPictureAnimationRange } from "../../../media/doom/DoomPictureAnimationRange.js";
 import type { DoomTextureDefinition } from "../../../media/doom/DoomTextureDefinition.js";
 import type { WadDirectory } from "../../geometry/doom/wad/WadDirectory.js";
 import type { WadLump } from "../../geometry/doom/wad/WadLump.js";
@@ -20,6 +22,8 @@ its sectors name (lumps between F_START and F_END, or FF_START and FF_END),
 but the flat of the sky, that is not drawn, and the sky texture of the map.
 The textures that the map may show later (the other texture of each of its
 switches) are given apart.
+When the map shows a frame of an animation of the engine
+(DoomPictureAnimationRange), all the frames of the animation are read.
 
 As in the engine, the first definition of a texture counts, and a patch is
 the last lump of its name. A lump that can not be read throws
@@ -135,6 +139,99 @@ export class DoomMapMediaPersistence {
     }
 
     /**
+    The animation that takes the pictures from the first to the last in a list of names, with its names added to those
+    of the map, when the map has one of them; a range that the WAD has not, or with a single picture, gives none
+    @param first the place of the first picture in the names of the WAD, or -1
+    @param last the place of the last picture in the names of the WAD, or -1
+    */
+    private static addAnimation(
+        animations: ArrayList<DoomPictureAnimation>,
+        flat: boolean,
+        namesOfTheWad: ArrayList<string>,
+        first: number,
+        last: number,
+        namesOfTheMap: ArrayList<string>,
+    ): void {
+        if (first < 0 || last <= first) {
+            return;
+        }
+        const frames = new ArrayList<string>();
+        for (let i = first; i <= last; i++) {
+            frames.add(namesOfTheWad.get(i));
+        }
+        const animation = new DoomPictureAnimation(flat, frames, DoomPictureAnimationRange.TICS_PER_FRAME);
+        let shown = false;
+        for (let i = 0; i < namesOfTheMap.size() && !shown; i++) {
+            shown = animation.indexOf(namesOfTheMap.get(i)) >= 0;
+        }
+        if (!shown) {
+            return;
+        }
+        animations.add(animation);
+        for (let i = 0; i < frames.size(); i++) {
+            DoomMapMediaPersistence.addName(namesOfTheMap, frames.get(i));
+        }
+    }
+
+    /**
+    Adds the animations of the wall textures of the map, in the order of their definitions
+    */
+    private static addTextureAnimations(
+        animations: ArrayList<DoomPictureAnimation>,
+        definitions: ArrayList<DoomTextureDefinition>,
+        textureNames: ArrayList<string>,
+    ): void {
+        const names = new ArrayList<string>();
+        const places = new HashMap<string, number>();
+        for (let i = 0; i < definitions.size(); i++) {
+            const name = definitions.get(i).getName().toUpperCase();
+            names.add(name);
+            if (!places.containsKey(name)) {
+                places.put(name, i);
+            }
+        }
+        for (const range of DoomPictureAnimationRange.values()) {
+            if (!range.isFlat()) {
+                DoomMapMediaPersistence.addAnimation(
+                    animations,
+                    false,
+                    names,
+                    places.getOrDefault(range.getFirstName(), -1),
+                    places.getOrDefault(range.getLastName(), -1),
+                    textureNames,
+                );
+            }
+        }
+    }
+
+    /**
+    Adds the animations of the flats of the map, in the order of the directory
+    */
+    private static addFlatAnimations(
+        animations: ArrayList<DoomPictureAnimation>,
+        directory: WadDirectory,
+        flatIndex: HashMap<string, number>,
+        flatNames: ArrayList<string>,
+    ): void {
+        const names = new ArrayList<string>();
+        for (let i = 0; i < directory.getLumpCount(); i++) {
+            names.add(directory.getLump(i).getName());
+        }
+        for (const range of DoomPictureAnimationRange.values()) {
+            if (range.isFlat()) {
+                DoomMapMediaPersistence.addAnimation(
+                    animations,
+                    true,
+                    names,
+                    flatIndex.getOrDefault(range.getFirstName(), -1),
+                    flatIndex.getOrDefault(range.getLastName(), -1),
+                    flatNames,
+                );
+            }
+        }
+    }
+
+    /**
     The media of the map, with the textures of its sides and, when they are
     given, the other textures (C++ has an overload without them)
     */
@@ -161,6 +258,8 @@ export class DoomMapMediaPersistence {
             DoomMapMediaPersistence.addName(textureNames, otherTextureNames.get(i));
         }
         const definitions = DoomMapMediaPersistence.importDefinitions(wad, directory);
+        const animations = new ArrayList<DoomPictureAnimation>();
+        DoomMapMediaPersistence.addTextureAnimations(animations, definitions, textureNames);
         const textures = new ArrayList<DoomPicture>();
         for (let i = 0; i < textureNames.size(); i++) {
             textures.add(DoomMapMediaPersistence.importTexture(wad, directory, definitions, textureNames.get(i)));
@@ -178,6 +277,7 @@ export class DoomMapMediaPersistence {
         }
         flatNames = drawnFlatNames;
         const flatIndex = DoomMapMediaPersistence.indexFlats(directory);
+        DoomMapMediaPersistence.addFlatAnimations(animations, directory, flatIndex, flatNames);
         const flats = new ArrayList<DoomPicture>();
         for (let i = 0; i < flatNames.size(); i++) {
             const lump = flatIndex.getOrDefault(flatNames.get(i).toUpperCase(), -1);
@@ -194,6 +294,6 @@ export class DoomMapMediaPersistence {
             definitions,
             map.getSkyBackground().getTexture(),
         );
-        return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky);
+        return new DoomMapMedia(palette, textureNames, textures, flatNames, flats, sky, animations);
     }
 }

@@ -1,12 +1,17 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 
 #include "java/io/File.h"
+#include "java/lang/Math.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomMapWallPicker.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomMapMediaPersistence.h"
+#include "vsdk/toolkit/media/doom/DoomPictureAnimationRange.h"
 #include "vsdk/toolkit/physics/doom/DoomDemo.h"
+#include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
 #include "vsdk/toolkit/physics/doom/DoomSceneWalker.h"
 #include "viewer/DoomMapScene.h"
 #include "viewer/DoomMapViewer.h"
@@ -31,8 +36,9 @@ DoomMapViewer::DoomMapViewer(const String &wadPath,
     : wadName(File(wadPath).getName()), wad(NULL), directory(),
       maps(), skyFlat(inSkyFlat), skyTexture(inSkyTexture), current(0),
       mode(GAME_MODE), camera(), controller(&camera), walker(NULL), gameController(NULL), quality(),
-      qualityController(&quality), scene(NULL), things(), vertices(), lines(), qualityBeforePlan(),
-      modeBeforePlan(GAME_MODE), hasBeforePlan(FALSE), planFramed(FALSE), drawn(FALSE), problem(), demo(NULL)
+      qualityController(&quality), scene(NULL), things(), vertices(), lines(), elevation(NULL),
+      pickedAtTheEyes(-1), labelImageProvider(), elevationRenderer(&labelImageProvider), animationTic(0),
+      qualityBeforePlan(), modeBeforePlan(GAME_MODE), planBeforePlan(PLAN_OF_VERTICES), hasBeforePlan(FALSE), planFramed(FALSE), drawn(FALSE), problem(), demo(NULL)
 {
     long first = 0;
     long i;
@@ -91,6 +97,7 @@ DoomMapViewer::~DoomMapViewer()
 {
     releaseGameController();
     delete demo;
+    delete elevation;
     delete walker;
     delete scene;
     if ( wad != NULL ) {
@@ -194,7 +201,7 @@ BOOLEAN DoomMapViewer::pauseDemoAt(const String& name, const DoomDemo* inDemo, l
     return TRUE;
 }
 
-BOOLEAN DoomMapViewer::showMapNamed(const String& mapName)
+BOOLEAN DoomMapViewer::showMapNamed(const String& mapName, BOOLEAN keepsThePlan)
 {
     const long index = indexOfMap(mapName);
 
@@ -203,7 +210,20 @@ BOOLEAN DoomMapViewer::showMapNamed(const String& mapName)
         return FALSE;
     }
     if ( index != current && demo == NULL ) {
-        show(index);
+        const BOOLEAN hadBeforePlan = hasBeforePlan;
+        const long modeBefore = modeBeforePlan;
+        const long planBefore = planBeforePlan;
+        RendererConfiguration qualityBefore;
+        RendererConfiguration qualityNow;
+        qualityBefore.cloneFrom(qualityBeforePlan);
+        qualityNow.cloneFrom(quality);
+        if ( show(index) && keepsThePlan && hadBeforePlan ) {
+            hasBeforePlan = TRUE;
+            qualityBeforePlan.cloneFrom(qualityBefore);
+            modeBeforePlan = modeBefore;
+            planBeforePlan = planBefore;
+            quality.cloneFrom(qualityNow);
+        }
     }
     return TRUE;
 }
@@ -231,14 +251,15 @@ void DoomMapViewer::unselectAllThings()
 BOOLEAN DoomMapViewer::selectVertices(const String& mapName, long vertex)
 {
     if ( indexOfMap(mapName) != current || demo != NULL || vertex >= scene->getMap().getVertices().size() ) {
-        unselectAllVertices();
+        leaveThePlan();
         return FALSE;
     }
     if ( vertices.isSelected(vertex) ) {
         return TRUE;
     }
-    lines.unselectAllLines();
-    enterThePlan(FALSE);
+    lines.unselectAll();
+    forgetTheElevation();
+    enterThePlan(PLAN_OF_VERTICES);
     if ( vertex < 0 ) {
         vertices.selectAllVertices();
     }
@@ -272,14 +293,15 @@ void DoomMapViewer::unselectAllVertices()
 BOOLEAN DoomMapViewer::selectLines(const String& mapName, long line)
 {
     if ( indexOfMap(mapName) != current || demo != NULL || line >= scene->getMap().getLines().size() ) {
-        unselectAllLines();
+        leaveThePlan();
         return FALSE;
     }
-    if ( lines.isSelected(line) ) {
+    if ( lines.isLineSelected(line) ) {
         return TRUE;
     }
     vertices.unselectAllVertices();
-    enterThePlan(TRUE);
+    enterThePlan(PLAN_OF_LINES);
+    forgetTheElevation();
     if ( line < 0 ) {
         lines.selectAllLines();
     }
@@ -292,17 +314,74 @@ BOOLEAN DoomMapViewer::selectLines(const String& mapName, long line)
 
 long DoomMapViewer::pickLineAt(double x, double y)
 {
-    if ( !lines.hasSelection() || mode != FREE_MODE ) {
+    if ( !lines.hasLineSelection() || mode != FREE_MODE ) {
         return -1;
     }
-    return lines.pick(&camera, *scene, x, y);
+    return lines.pickLine(&camera, *scene, x, y);
+}
+
+BOOLEAN DoomMapViewer::selectLineSides(const String& mapName, long lineSide)
+{
+    if ( indexOfMap(mapName) != current || demo != NULL || lineSide >= scene->getMap().getLineSides().size() ) {
+        leaveThePlan();
+        return FALSE;
+    }
+    if ( lines.isLineSideSelected(lineSide) ) {
+        return TRUE;
+    }
+    const BOOLEAN staysAtTheEyes = lineSide >= 0 && mode == GAME_MODE && lineSide == pickedAtTheEyes;
+    pickedAtTheEyes = -1;
+    vertices.unselectAllVertices();
+    enterThePlan(PLAN_OF_LINE_SIDES);
+    forgetTheElevation();
+    if ( lineSide < 0 ) {
+        lines.selectAllLineSides();
+    }
+    else {
+        lines.selectLineSide(lineSide);
+        elevation = DoomLineSideElevation::ofLineSide(scene->getMap(), scene->getMedia(), lineSide);
+    }
+    if ( !lines.hasSelection() ) {
+        leaveThePlan();
+        return FALSE;
+    }
+    if ( !staysAtTheEyes ) {
+        setMode(FREE_MODE);
+    }
+    return TRUE;
+}
+
+long DoomMapViewer::pickLineSideAt(double x, double y)
+{
+    if ( !lines.hasLineSideSelection() ) {
+        return -1;
+    }
+    if ( mode == GAME_MODE ) {
+        const DoomMapWallPicker picker(scene->getMap(), scene->getMedia());
+        pickedAtTheEyes = picker.pick(&camera, x, y);
+        return pickedAtTheEyes;
+    }
+    return lines.pickLineSide(&camera, *scene, x, y);
 }
 
 void DoomMapViewer::unselectAllLines()
 {
-    if ( lines.hasSelection() ) {
+    if ( lines.hasLineSelection() ) {
         leaveThePlan();
     }
+}
+
+void DoomMapViewer::unselectAllLineSides()
+{
+    if ( lines.hasLineSideSelection() ) {
+        leaveThePlan();
+    }
+}
+
+void DoomMapViewer::forgetTheElevation()
+{
+    delete elevation;
+    elevation = NULL;
 }
 
 BOOLEAN DoomMapViewer::isInThePlan() const
@@ -310,16 +389,20 @@ BOOLEAN DoomMapViewer::isInThePlan() const
     return vertices.hasSelection() || lines.hasSelection();
 }
 
-void DoomMapViewer::enterThePlan(BOOLEAN withWires)
+void DoomMapViewer::enterThePlan(long plan)
 {
+    if ( hasBeforePlan && planBeforePlan == plan ) {
+        return;
+    }
     if ( !hasBeforePlan ) {
         qualityBeforePlan.cloneFrom(quality);
         modeBeforePlan = mode;
         hasBeforePlan = TRUE;
     }
-    quality.setPoints(TRUE);
-    quality.setWires(withWires);
-    quality.setSurfaces(FALSE);
+    planBeforePlan = plan;
+    quality.setPoints(plan != PLAN_OF_LINE_SIDES);
+    quality.setWires(plan == PLAN_OF_LINES);
+    quality.setSurfaces(plan == PLAN_OF_LINE_SIDES);
     quality.setBoundingVolume(FALSE);
     quality.setNormals(FALSE);
     quality.setTrianglesNormals(FALSE);
@@ -340,7 +423,8 @@ BOOLEAN DoomMapViewer::forgetThePlan()
     }
     hasBeforePlan = FALSE;
     vertices.unselectAllVertices();
-    lines.unselectAllLines();
+    lines.unselectAll();
+    forgetTheElevation();
     quality.cloneFrom(qualityBeforePlan);
     mode = modeBeforePlan;
     return TRUE;
@@ -516,7 +600,7 @@ void DoomMapViewer::startThePlayer()
 
 /**
 Puts the camera south of the map and over it, looking at its center, or in
-the plan view of the selected vertices or lines
+the plan view of the selected vertices, lines or sides of the lines
 */
 void DoomMapViewer::lookAtTheWholeMap()
 {
@@ -588,8 +672,73 @@ CameraController& DoomMapViewer::activeController()
     return controller;
 }
 
+BOOLEAN DoomMapViewer::isAnimated() const
+{
+    return isWalking() || hasScrollingImages() || hasAnimatedImages();
+}
+
+BOOLEAN DoomMapViewer::isFrameDue(double currentTime) const
+{
+    if ( isWalking() ) {
+        return TRUE;
+    }
+    const long tic = ticOf(currentTime);
+    if ( hasScrollingImages() ) {
+        return tic != animationTic;
+    }
+    const long ticsPerFrame = DoomPictureAnimationRange::TICS_PER_FRAME;
+    return hasAnimatedImages() && tic / ticsPerFrame != animationTic / ticsPerFrame;
+}
+
+long DoomMapViewer::ticOf(double currentTime)
+{
+    return (long)Math::floor(currentTime * DoomPlayerMotion::TICS_PER_SECOND);
+}
+
+BOOLEAN DoomMapViewer::isWalking() const
+{
+    return mode == GAME_MODE || demo != NULL;
+}
+
+BOOLEAN DoomMapViewer::showsImages() const
+{
+    return quality.isSurfacesSet() && quality.isTextureSet();
+}
+
+BOOLEAN DoomMapViewer::hasScrollingImages() const
+{
+    long i;
+
+    if ( showsImages() && scene->getRenderer().hasScrollingWalls() ) {
+        return TRUE;
+    }
+    for ( i = 0; elevation != NULL && i < elevation->getParts().size(); i++ ) {
+        if ( elevation->getParts().get(i).isScrolling() ) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+BOOLEAN DoomMapViewer::hasAnimatedImages() const
+{
+    long i;
+    const DoomMapMedia& media = scene->getMedia();
+
+    if ( showsImages() && media.getAnimations().size() > 0 ) {
+        return TRUE;
+    }
+    for ( i = 0; elevation != NULL && i < elevation->getParts().size(); i++ ) {
+        if ( media.findAnimation(elevation->getParts().get(i).getImage(), FALSE) != NULL ) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 void DoomMapViewer::tick(double currentTime)
 {
+    animationTic = ticOf(currentTime);
     if ( demo != NULL ) {
         if ( !demo->paused ) {
             demo->player->tick(currentTime);
@@ -612,6 +761,7 @@ BOOLEAN DoomMapViewer::isWatchingTheDemo() const
 void DoomMapViewer::display()
 {
     glEnable(GL_DEPTH_TEST);
+    scene->getRenderer().setAnimationTic(animationTic);
     const BOOLEAN freeMode = mode == FREE_MODE;
     if ( isInThePlan() ) {
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -619,6 +769,10 @@ void DoomMapViewer::display()
         scene->drawWithoutSky(&camera, &quality);
         vertices.draw(&camera, freeMode);
         lines.draw(&camera, freeMode);
+        if ( elevation != NULL ) {
+            elevationRenderer.draw(*elevation, scene->getRenderer().getImages(), animationTic,
+                                   (int)camera.getViewportXSize(), (int)camera.getViewportYSize());
+        }
     }
     else {
         glClearColor(0.45f, 0.6f, 0.85f, 1.0f);
@@ -646,6 +800,7 @@ void DoomMapViewer::dispose()
         things.dispose();
         vertices.dispose();
         lines.dispose();
+        elevationRenderer.disposeGlResources();
         drawn = FALSE;
     }
 }

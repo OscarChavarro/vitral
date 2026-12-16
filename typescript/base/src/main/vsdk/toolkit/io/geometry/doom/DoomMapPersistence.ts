@@ -42,6 +42,7 @@ export class DoomMapPersistence {
     private static readonly VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
     private static readonly VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static readonly SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
+    private static readonly SIDE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide[]";
     private static readonly SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
     private static readonly LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
     private static readonly LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
@@ -422,7 +423,7 @@ export class DoomMapPersistence {
     public static importSideDefs(input: PersistenceElement, length: number): ArrayList<DoomLineSide> {
         const count = Math.trunc(length / DoomMapPersistence.SIDE_DEF_SIZE);
         const sides = new ArrayList<DoomLineSide>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.MAP_TYPE, "sideDefs");
+        const lumpLabel = input.startLabel(DoomMapPersistence.SIDE_DEFS_TYPE, "sideDefs");
         for (let i = 0; i < count; i++) {
             const label = input.startLabel(DoomMapPersistence.SIDE_DEF_TYPE, "sideDef");
             const x = DoomMapPersistence.readShort(input);

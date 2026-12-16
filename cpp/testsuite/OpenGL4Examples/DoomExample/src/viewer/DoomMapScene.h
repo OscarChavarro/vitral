@@ -44,7 +44,9 @@ class DoomMapScene {
 
     const DoomMap &getMap() const;
     const java::ArrayList<DoomMapThing> &getThings() const;
+    const DoomMapMedia &getMedia() const;
     const OpenGL4DoomRenderer &getRenderer() const;
+    OpenGL4DoomRenderer &getRenderer();
 
     /**
     Draws the sky and then the map. PRE: an OpenGL 4 context is current.
@@ -87,7 +89,17 @@ inline const java::ArrayList<DoomMapThing> &DoomMapScene::getThings() const
     return things;
 }
 
+inline const DoomMapMedia &DoomMapScene::getMedia() const
+{
+    return *media;
+}
+
 inline const OpenGL4DoomRenderer &DoomMapScene::getRenderer() const
+{
+    return renderer;
+}
+
+inline OpenGL4DoomRenderer &DoomMapScene::getRenderer()
 {
     return renderer;
 }

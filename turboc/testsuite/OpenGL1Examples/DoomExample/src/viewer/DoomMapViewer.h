@@ -7,16 +7,19 @@
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/gui/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/CameraControllerWalker.h"
+#include "vsdk/toolkit/gui/GlutLabelImageProvider.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "vsdk/toolkit/physics/doom/DoomDemoPlayback.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1DoomLineSideElevationRenderer.h"
 #include "viewer/DoomMapLineViewer.h"
 #include "viewer/DoomMapThingViewer.h"
 #include "viewer/DoomMapVertexViewer.h"
 
 class DoomDemo;
+class DoomLineSideElevation;
 class DoomMapScene;
 class DoomSceneWalker;
 class FilePersistenceElement;
@@ -86,7 +89,23 @@ wires, so that the edges of the 3D model are white lines and its vertices red
 points; the numbers of the vertices are written over them, or only those of
 the two vertices of the selected line, and the plan view frames that line with
 what is around it. `pickLineAt` gives the line under the pointer, and
-`unselectAllLines` gives back what was before.
+`unselectAllLines` gives back what was before. `selectLineSides` shows their
+oriented edges instead, over the surfaces of the map without its wires and
+points, which are the sides of the lines: each one with a mark into its
+sector, which is at its right; one alone is drawn among the other edges of
+its sector, which the plan view frames, and its wall is seen from the front,
+with its textures, in the upper right corner (`DoomLineSideElevation`), in
+both modes. `pickLineSideAt` also works at the eyes of the player, where it
+gives the wall under the pointer.
+
+The configuration of the plan view is set only when it is entered: what the
+user changes then with the function keys (the surfaces, the textures) stays
+while other elements of the same kind are selected. Vertices, lines and sides
+have each their own.
+
+The liquids and the walls that change or scroll in the game do it here too,
+with the tics of the clock that the host gives to `tick`; when nothing else
+moves, `isFrameDue` says when there is something new to draw.
 
 C++ port note: without exceptions (Turbo C++ 3.0), a WAD file or a map that
 can not be read leaves its message (the one of the IOException of the cpp
@@ -157,11 +176,13 @@ public:
     /**
     Shows the map with a name (E1M1, MAP01), unless it is the map shown or a
     demo plays, which keeps its map
+    @param keepsThePlan whether elements of the kind shown in the plan view
+    will be selected in the new map, which keeps the configuration
     @return whether the WAD has a map with that name
     C++ port note: when the map can not be read, its message is in
     `getProblem` (the IOException of the cpp port), empty otherwise
     */
-    BOOLEAN showMapNamed(const String& mapName);
+    BOOLEAN showMapNamed(const String& mapName, BOOLEAN keepsThePlan);
 
     /**
     Shows things of the map with a name in its scene: all of them, or the
@@ -230,6 +251,35 @@ public:
     void unselectAllLines();
 
     /**
+    Shows sides of the lines of the map with a name, as oriented edges and
+    from above: all of them, or the one with an index among the sides of the
+    map; nothing when it is not the map shown or it has not that side.
+    Selecting again what is selected leaves the view as it is, and selecting
+    the side that `pickLineSideAt` gave at the eyes of the player stays there
+    @param lineSide the index of the side, or -1 for all of them
+    @return whether the sides are shown
+    */
+    BOOLEAN selectLineSides(const String& mapName, long lineSide);
+
+    /**
+    The side of a line of the map at a pixel while the sides are shown. In the
+    plan view it is the one where the pixel is, near the line, or the other one
+    of the line when that one is selected; with the notes of `pickLineAt`. At
+    the eyes of the player it is the one of the wall that is seen at the pixel
+    (`DoomMapWallPicker`), and none over a floor, a ceiling or the sky
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the side among the sides of the map, or -1 for none
+    */
+    long pickLineSideAt(double x, double y);
+
+    /**
+    Removes the sides of the lines shown, and goes back to the configuration
+    and the mode before them
+    */
+    void unselectAllLineSides();
+
+    /**
     The name of the map shown
     */
     const String& getMapName() const;
@@ -268,9 +318,19 @@ public:
     eyes of the player, where it is, or the camera over the whole map
     */
     void setMode(long inMode);
+    /**
+    True in `GAME_MODE`, where the camera moves with the time, while a demo
+    plays, and when the images that are seen change with the time
+    */
     BOOLEAN isAnimated() const;
     /**
-    Runs the tics of the player that are due at a time, in seconds
+    Whether a frame drawn at a time, in seconds, is not as the last one: always
+    when the player walks, and else at the tics that change the images
+    */
+    BOOLEAN isFrameDue(double currentTime) const;
+    /**
+    Runs the tics of the player and of the animations that are due at a time,
+    in seconds
     */
     void tick(double currentTime);
     //= Lifecycle, with the OpenGL context of the host current ==============
@@ -318,6 +378,9 @@ private:
         PlayingDemo& operator=(const PlayingDemo& other);
     };
 
+    /// The kinds of the plan view, each one with its own configuration
+    enum { PLAN_OF_VERTICES = 0, PLAN_OF_LINES = 1, PLAN_OF_LINE_SIDES = 2 };
+
     /// The distance a key moves the camera, in map units
     static const double CAMERA_STEP;
     /// The vertical field of view of the engine, in degrees: 2 atan(100 / 160)
@@ -346,9 +409,20 @@ private:
     DoomMapVertexViewer vertices;
     /// The selected lines of the map
     DoomMapLineViewer lines;
-    /// What the viewer goes back to when neither its vertices nor its lines are selected any more, while hasBeforePlan
+    /// The wall of the selected side of a line, seen from the front in the HUD, owned, or NULL
+    DoomLineSideElevation* elevation;
+    /// The side picked last at the eyes of the player, whose selection stays there; -1 for none
+    long pickedAtTheEyes;
+    GlutLabelImageProvider labelImageProvider;
+    OpenGL1DoomLineSideElevationRenderer elevationRenderer;
+    /// The tic of the animations of the images, from the clock of the host
+    long animationTic;
+    /// What the viewer goes back to when neither its vertices nor its lines or their sides are selected any more,
+    /// while hasBeforePlan
     RendererConfiguration qualityBeforePlan;
     long modeBeforePlan;
+    /// What the plan view was entered for: PLAN_OF_VERTICES, PLAN_OF_LINES or PLAN_OF_LINE_SIDES
+    long planBeforePlan;
     BOOLEAN hasBeforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
     BOOLEAN planFramed;
@@ -365,14 +439,25 @@ private:
     BOOLEAN show(long index);
     void startThePlayer();
     void lookAtTheWholeMap();
-    /// Whether vertices or lines of the map are shown, alone and from above
+    /// Whether vertices, lines or sides of the lines of the map are shown, alone and from above
     BOOLEAN isInThePlan() const;
     /**
-    Keeps the configuration and the mode to go back to, and turns off
-    everything of the configuration of the renderer but the points, and the
-    wires when they are asked for
+    Keeps the configuration and the mode to go back to, and leaves in the
+    configuration of the renderer only what the plan view of a kind shows: the
+    points for the vertices, the points and the wires for the lines, and the
+    surfaces for the sides of the lines. In the plan view of the same kind it
+    leaves the configuration as the user has it
     */
-    void enterThePlan(BOOLEAN withWires);
+    void enterThePlan(long plan);
+    void forgetTheElevation();
+    static long ticOf(double currentTime);
+    BOOLEAN isWalking() const;
+    /// Whether the images of the surfaces of the map are seen
+    BOOLEAN showsImages() const;
+    /// Whether a wall that scrolls is seen, in the map or in the HUD
+    BOOLEAN hasScrollingImages() const;
+    /// Whether an image made of several frames is seen, in the map or in the HUD
+    BOOLEAN hasAnimatedImages() const;
     /// Removes the vertices or the lines shown, and places the camera of the mode before them
     void leaveThePlan();
     /**
@@ -401,15 +486,6 @@ private:
     DoomMapViewer(const DoomMapViewer& other);
     DoomMapViewer& operator=(const DoomMapViewer& other);
 };
-
-/**
-True in `GAME_MODE`, where the camera moves with the time, and while a demo
-plays
-*/
-inline BOOLEAN DoomMapViewer::isAnimated() const
-{
-    return mode == GAME_MODE || demo != NULL;
-}
 
 inline const String& DoomMapViewer::getProblem() const
 {

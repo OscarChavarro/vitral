@@ -3,18 +3,20 @@ import { ArrayList, TriangleMesh, type DoomSurface } from "@vitral/base";
 /**
 The C++ nested class `OpenGL4DoomSurfaceRenderer::Batch`.
 
-The surfaces of one image and one light level, while their mesh is built
+The surfaces of one image and one light level, all of them scrolling or none, while their mesh is built
 */
 export class _WebGLDoomSurfaceRendererBatch {
     private readonly image: number;
     private readonly lightLevel: number;
+    private readonly scrolling: boolean;
     private readonly positions: ArrayList<number>;
     private readonly uvs: ArrayList<number>;
     private readonly triangles: ArrayList<number>;
 
-    public constructor(inImage = -1, inLightLevel = 0) {
+    public constructor(inImage = -1, inLightLevel = 0, inScrolling = false) {
         this.image = inImage;
         this.lightLevel = inLightLevel;
+        this.scrolling = inScrolling;
         this.positions = new ArrayList<number>();
         this.uvs = new ArrayList<number>();
         this.triangles = new ArrayList<number>();
@@ -26,6 +28,10 @@ export class _WebGLDoomSurfaceRendererBatch {
 
     public getLightLevel(): number {
         return this.lightLevel;
+    }
+
+    public isScrolling(): boolean {
+        return this.scrolling;
     }
 
     /**

@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
@@ -33,12 +34,14 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
 | `wad.contents.<map>.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
 | `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
+| `wad.contents.<map>.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
+| `wad.contents.<map>.sideDefs.sideDef[k]` | the side k of the lines of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
-command of a demo selects the command, and one deeper than a thing, a vertex
-or a line (its fields) selects the thing, the vertex or the line; any other
-path selects nothing.
+command of a demo selects the command, and one deeper than a thing, a vertex,
+a line or a side (its fields) selects the thing, the vertex, the line or the
+side; any other path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 
@@ -52,6 +55,7 @@ public:
     static const char* const ROOT;
     static const char* const VERTEX_TYPE;
     static const char* const LINE_TYPE;
+    static const char* const LINE_SIDE_TYPE;
 
 private:
     static const char* const CONTENTS;
@@ -67,6 +71,8 @@ private:
     static const char* const VERTICES_TYPE;
     static const char* const LINES;
     static const char* const LINES_TYPE;
+    static const char* const LINE_SIDES;
+    static const char* const LINE_SIDES_TYPE;
     enum { MAXIMUM_DIGITS = 9 };
 
 public:
@@ -149,6 +155,25 @@ public:
     @return the element path of the line, whose type is LINE_TYPE
     */
     static String pathOfLine(const String& lump, long line);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the sides of the lines of a map the path names, owned by the
+    caller, or NULL when it names no side
+    */
+    static DoomViewerLineSideSelection* lineSideOf(const String& elementName,
+                                                   const String& type);
+
+    /**
+    The converse of lineSideOf, for a viewer that asks its host to select the
+    side the user picked.
+    @param lump the name of the lump of the map
+    @param lineSide the index of the side among the sides of the lines of the
+    map
+    @return the element path of the side, whose type is LINE_SIDE_TYPE
+    */
+    static String pathOfLineSide(const String& lump, long lineSide);
 
     /**
     @param elementName an element path

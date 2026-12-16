@@ -47,6 +47,7 @@ HELPER_SOURCES = \
     vsdk/toolkit/environment/scene/csg/CsgPolicyTestTree.cpp \
     vsdk/toolkit/environment/scene/csg/CsgTestOperand.cpp \
     vsdk/toolkit/environment/scene/csg/UncertifiedTestBody.cpp \
+    vsdk/toolkit/environment/scene/doom/DoomMapTestScene.cpp \
     vsdk/toolkit/io/geometry/mgf/MgfReaderTestSupport.cpp \
     vsdk/toolkit/processing/TessellationMeshCheck.cpp
 
@@ -113,6 +114,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest \
     vsdk/toolkit/environment/geometry/doom/DoomLineTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapLineFrameTest \
+    vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrameTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest \
@@ -227,7 +229,9 @@ TESTS = \
     vsdk/toolkit/environment/scene/csg/CsgStructureTest \
     vsdk/toolkit/environment/scene/csg/CsgTreeTest \
     vsdk/toolkit/environment/scene/csg/CsgVersionStampTest \
+    vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest \
     vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest \
+    vsdk/toolkit/environment/scene/doom/DoomMapWallPickerTest \
     vsdk/toolkit/gui/gizmo/RayGizmoPresentationTest \
     vsdk/toolkit/gui/gizmo/RayGizmoRollIndicatorTest \
     vsdk/toolkit/gui/gizmo/RayGizmoViewThicknessTest \
@@ -374,6 +378,7 @@ TESTS = \
     vsdk/toolkit/io/music/MusPersistenceTest \
     vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest \
     vsdk/toolkit/io/sound/DmxSoundPersistenceTest \
+    vsdk/toolkit/media/doom/DoomPictureAnimationTest \
     vsdk/toolkit/media/doom/DoomPictureTest \
     vsdk/toolkit/media/doom/DoomSkyFacesTest \
     vsdk/toolkit/media/doom/DoomTextureDefinitionTest \
@@ -399,6 +404,7 @@ TESTS = \
     vsdk/toolkit/render/MatrixAxesPainterTest \
     vsdk/toolkit/render/SelectionCornersTest \
     vsdk/toolkit/render/doom/DoomColorMapPainterTest \
+    vsdk/toolkit/render/doom/DoomLineSideElevationPainterTest \
     vsdk/toolkit/render/doom/DoomMapLinePainterTest \
     vsdk/toolkit/render/doom/DoomMapThingPainterTest \
     vsdk/toolkit/render/doom/DoomMapVertexPainterTest \

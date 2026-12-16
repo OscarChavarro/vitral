@@ -8,6 +8,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector2Di;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomMapLineFrame;
+import vsdk.toolkit.environment.geometry.doom.DoomMapLineSideFrame;
 import vsdk.toolkit.environment.geometry.doom.DoomMapVertexColumn;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPlanView;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
@@ -54,6 +55,30 @@ class DoomMapLinePainterTest
         ArrayList<DoomMapLineFrame> frames = new ArrayList<DoomMapLineFrame>();
         frames.add(new DoomMapLineFrame(3, column(17, -50), column(18, 50)));
         return frames;
+    }
+
+    private static ArrayList<DoomMapLineSideFrame> sides(int startX, int endX)
+    {
+        ArrayList<DoomMapLineSideFrame> sides = new ArrayList<DoomMapLineSideFrame>();
+        sides.add(new DoomMapLineSideFrame(5, 2, new DoomMapLineFrame(3, column(17, startX), column(18, endX))));
+        return sides;
+    }
+
+    /** The least (0) and the greatest (1) y of the mark of the lowest height, after the lines of the three heights */
+    private static double[] extentOfTheMark(ArrayList<DoomMapLineSideFrame> sides, double width,
+                                            double markLength)
+    {
+        Gizmo3DDrawList list = new Gizmo3DDrawList();
+        DoomMapLinePainter.paintSides(list, sides, planCamera(), width, markLength);
+        Gizmo3DDrawList.Primitive triangles = list.getPrimitives().get(0);
+        assertThat(triangles.getNumberOfVertices()).isEqualTo(6 * 6);
+        double[] extent = {1000.0, -1000.0};
+        for ( int i = 18; i < 24; i++ ) {
+            assertThat(Math.abs(triangles.getVertex(i).x())).isCloseTo(width / 2.0, offset(EPS));
+            extent[0] = Math.min(extent[0], triangles.getVertex(i).y());
+            extent[1] = Math.max(extent[1], triangles.getVertex(i).y());
+        }
+        return extent;
     }
 
     /** A plan view where a map unit is a pixel */
@@ -189,5 +214,46 @@ class DoomMapLinePainterTest
         assertThat(end.getText()).isEqualTo("18");
         assertThat(end.getX(0)).isCloseTo(50.0, offset(EPS));
         assertThat(end.getY(0)).isCloseTo(90.0 - DoomMapLinePainter.LABEL_GAP, offset(EPS));
+    }
+
+    @Test
+    void given_edgesInBothDirections_when_sidesPainted_then_theMarkFromTheMiddleToTheRight()
+    {
+        // Action: to the east the right is the south, and to the west it is the north
+        double[] east = extentOfTheMark(sides(-50, 50), DoomMapLinePainter.RING_SIDE_WIDTH,
+            DoomMapLinePainter.MARK_LENGTH);
+        double[] west = extentOfTheMark(sides(50, -50), DoomMapLinePainter.SELECTED_SIDE_WIDTH,
+            DoomMapLinePainter.EMPHASIZED_MARK_LENGTH);
+
+        // Assert
+        assertThat(east[0]).isCloseTo(-DoomMapLinePainter.MARK_LENGTH, offset(EPS));
+        assertThat(east[1]).isCloseTo(0.0, offset(EPS));
+        assertThat(west[0]).isCloseTo(0.0, offset(EPS));
+        assertThat(west[1]).isCloseTo(DoomMapLinePainter.EMPHASIZED_MARK_LENGTH, offset(EPS));
+    }
+
+    @Test
+    void given_shortEdge_when_sidesPainted_then_theMarkInProportionToIt()
+    {
+        // Action
+        double[] extent = extentOfTheMark(sides(-5, 5), DoomMapLinePainter.RING_SIDE_WIDTH,
+            DoomMapLinePainter.MARK_LENGTH);
+
+        // Assert
+        assertThat(extent[0]).isCloseTo(-10.0 * DoomMapLinePainter.MARK_PROPORTION, offset(EPS));
+    }
+
+    @Test
+    void given_eyesOfThePlayer_when_sidesPainted_then_aMarkAtEachHeight()
+    {
+        // Arrange
+        Gizmo3DDrawList list = new Gizmo3DDrawList();
+
+        // Action
+        DoomMapLinePainter.paintSides(list, sides(-50, 50), eyes(100.0), DoomMapLinePainter.WIDTH,
+            DoomMapLinePainter.MARK_LENGTH);
+
+        // Assert: the mark at the height of the eyes is seen along its direction, without quadrilateral
+        assertThat(list.getPrimitives().get(0).getNumberOfVertices()).isEqualTo((5 + 2) * 6);
     }
 }

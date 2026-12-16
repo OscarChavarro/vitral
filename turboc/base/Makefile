@@ -588,6 +588,7 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapLinePicker.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPick.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPicker.cpp \
+    src/main/vsdk/toolkit/gui/viewer/doom/DoomMapWallPicker.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.cpp \
@@ -727,6 +728,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrame.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingCategory.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.cpp \
@@ -734,6 +736,8 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp \
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp \
     src/main/vsdk/toolkit/environment/scene/WalkCommandSource.cpp \
+    src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.cpp \
+    src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationPart.cpp \
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp \
     src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp \
     src/main/vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.cpp \
@@ -761,6 +765,8 @@ SOURCES = \
     src/main/vsdk/toolkit/media/doom/DoomColorMaps.cpp \
     src/main/vsdk/toolkit/media/doom/DoomMapMedia.cpp \
     src/main/vsdk/toolkit/media/doom/DoomPicture.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomPictureAnimation.cpp \
+    src/main/vsdk/toolkit/media/doom/DoomPictureAnimationRange.cpp \
     src/main/vsdk/toolkit/media/doom/DoomSkyFaces.cpp \
     src/main/vsdk/toolkit/media/doom/DoomSpriteFrames.cpp \
     src/main/vsdk/toolkit/media/doom/DoomTextScreen.cpp \
@@ -781,6 +787,7 @@ SOURCES = \
     src/main/vsdk/toolkit/physics/doom/DoomSceneWalker.cpp \
     src/main/vsdk/toolkit/physics/doom/DoomTicCommand.cpp \
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomLineSideElevationPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomMapLinePainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp \

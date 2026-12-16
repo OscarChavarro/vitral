@@ -5,6 +5,7 @@ import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { DoomMapLineFrame } from "vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.js";
+import { DoomMapLineSideFrame } from "vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrame.js";
 import { DoomMapVertexColumn } from "vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.js";
 import { DoomViewerPlanView } from "vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.js";
 import { DoomMapLinePainter } from "vsdk/toolkit/render/doom/DoomMapLinePainter.js";
@@ -32,6 +33,27 @@ function frames(): ArrayList<DoomMapLineFrame> {
     const frames = new ArrayList<DoomMapLineFrame>();
     frames.add(new DoomMapLineFrame(3, column(17, -50), column(18, 50)));
     return frames;
+}
+
+function sides(startX: number, endX: number): ArrayList<DoomMapLineSideFrame> {
+    const sides = new ArrayList<DoomMapLineSideFrame>();
+    sides.add(new DoomMapLineSideFrame(5, 2, new DoomMapLineFrame(3, column(17, startX), column(18, endX))));
+    return sides;
+}
+
+/** The least (0) and the greatest (1) y of the mark of the lowest height, after the lines of the three heights */
+function extentOfTheMark(sides: ArrayList<DoomMapLineSideFrame>, width: number, markLength: number): [number, number] {
+    const list = new Gizmo3DDrawList();
+    DoomMapLinePainter.paintSides(list, sides, planCamera(), width, markLength);
+    const triangles = list.getPrimitives()[0]!;
+    expect(triangles.getNumberOfVertices()).toBe(6 * 6);
+    const extent: [number, number] = [1000.0, -1000.0];
+    for (let i = 18; i < 24; i++) {
+        expect(Math.abs(triangles.getVertex(i).x())).toBeCloseTo(width / 2.0, 6);
+        extent[0] = Math.min(extent[0], triangles.getVertex(i).y());
+        extent[1] = Math.max(extent[1], triangles.getVertex(i).y());
+    }
+    return extent;
 }
 
 /** A plan view where a map unit is a pixel */
@@ -155,5 +177,54 @@ describe("DoomMapLinePainterTest", () => {
         expect(end.getText()).toBe("18");
         expect(end.getX(0)).toBeCloseTo(50.0, 6);
         expect(end.getY(0)).toBeCloseTo(90.0 - DoomMapLinePainter.LABEL_GAP, 6);
+    });
+
+    it("given_edgesInBothDirections_when_sidesPainted_then_theMarkFromTheMiddleToTheRight", () => {
+        // Action: to the east the right is the south, and to the west it is the north
+        const east = extentOfTheMark(
+            sides(-50, 50),
+            DoomMapLinePainter.RING_SIDE_WIDTH,
+            DoomMapLinePainter.MARK_LENGTH,
+        );
+        const west = extentOfTheMark(
+            sides(50, -50),
+            DoomMapLinePainter.SELECTED_SIDE_WIDTH,
+            DoomMapLinePainter.EMPHASIZED_MARK_LENGTH,
+        );
+
+        // Assert
+        expect(east[0]).toBeCloseTo(-DoomMapLinePainter.MARK_LENGTH, 6);
+        expect(east[1]).toBeCloseTo(0.0, 6);
+        expect(west[0]).toBeCloseTo(0.0, 6);
+        expect(west[1]).toBeCloseTo(DoomMapLinePainter.EMPHASIZED_MARK_LENGTH, 6);
+    });
+
+    it("given_shortEdge_when_sidesPainted_then_theMarkInProportionToIt", () => {
+        // Action
+        const extent = extentOfTheMark(
+            sides(-5, 5),
+            DoomMapLinePainter.RING_SIDE_WIDTH,
+            DoomMapLinePainter.MARK_LENGTH,
+        );
+
+        // Assert
+        expect(extent[0]).toBeCloseTo(-10.0 * DoomMapLinePainter.MARK_PROPORTION, 6);
+    });
+
+    it("given_eyesOfThePlayer_when_sidesPainted_then_aMarkAtEachHeight", () => {
+        // Arrange
+        const list = new Gizmo3DDrawList();
+
+        // Action
+        DoomMapLinePainter.paintSides(
+            list,
+            sides(-50, 50),
+            eyes(100.0),
+            DoomMapLinePainter.WIDTH,
+            DoomMapLinePainter.MARK_LENGTH,
+        );
+
+        // Assert: the mark at the height of the eyes is seen along its direction, without quadrilateral
+        expect(list.getPrimitives()[0]!.getNumberOfVertices()).toBe((5 + 2) * 6);
     });
 });

@@ -22,7 +22,9 @@ pick casts the ray of the pointer against a cylinder around each line, with roun
 the ray meets the cylinder when its least distance to the line is less than the radius. Of all the lines it meets it
 gives the one whose axis is the nearest to the ray, in pixels, and not the first one along the ray, so that a line is
 picked as it is seen and lines that are near each other do not hide one another. A line of the lump wins an edge of the
-model unless that edge is nearer by more than PREFERENCE pixels.
+model unless that edge is nearer by more than PREFERENCE pixels. The side of the line where the pointer is tells which of
+its two oriented edges the user points to; pickSide is for a view of those edges, where the user points beside the line,
+so there a line of the lump wins every edge of the model.
 */
 public class DoomMapLinePicker
 {
@@ -105,6 +107,19 @@ public class DoomMapLinePicker
     */
     public DoomMapLinePick pick(Camera camera, double x, double y)
     {
+        return pickWith(camera, x, y, PREFERENCE);
+    }
+
+    /**
+    As pick, but an edge of the model is picked only where no line of the map is near
+    */
+    public DoomMapLinePick pickSide(Camera camera, double x, double y)
+    {
+        return pickWith(camera, x, y, GRAVITY);
+    }
+
+    private DoomMapLinePick pickWith(Camera camera, double x, double y, double preference)
+    {
         camera.updateVectors();
         final CameraRaySampler sampler = new CameraRaySampler(camera);
         final Ray ray = sampler.generateRay(x, y);
@@ -119,22 +134,40 @@ public class DoomMapLinePicker
                 final double distance = distanceInPixels(sampler, ray, position);
                 if ( distance < nearest ) {
                     nearest = distance;
-                    picked = new DoomMapLinePick(DoomMapLinePick.MAP_LINE, frame.getIndex(), position);
+                    picked = new DoomMapLinePick(DoomMapLinePick.MAP_LINE, frame.getIndex(),
+                        sideOf(frame, position, ray), position);
                 }
             }
         }
         if ( picked != null ) {
-            nearest -= PREFERENCE;
+            nearest -= preference;
         }
         for ( int i = 0; i < edgeKinds.size(); i++ ) {
             final Vector3Dd position = nearestPointOfSegment(ray, edgeStarts.get(i), edgeEnds.get(i));
             final double distance = distanceInPixels(sampler, ray, position);
             if ( distance < nearest ) {
                 nearest = distance;
-                picked = new DoomMapLinePick(edgeKinds.get(i), -1, position);
+                picked = new DoomMapLinePick(edgeKinds.get(i), -1, -1, position);
             }
         }
         return picked;
+    }
+
+    /**
+    The side of a line where a ray goes through the horizontal plane of a point of it: 0 at its right, 1 at its left
+    */
+    private static int sideOf(DoomMapLineFrame frame, Vector3Dd position, Ray ray)
+    {
+        final double alongX = frame.getEnd().getPosition().x() - frame.getStart().getPosition().x();
+        final double alongY = frame.getEnd().getPosition().y() - frame.getStart().getPosition().y();
+        final Vector3Dd fromRay = position.subtract(ray.getOrigin());
+        final Vector3Dd direction = ray.getDirection();
+        double t = fromRay.dotProduct(direction);
+        if ( Math.abs(direction.z()) > 1.0e-6 ) {
+            t = fromRay.z() / direction.z();
+        }
+        final Vector3Dd away = direction.multiply(t).subtract(fromRay);
+        return alongX * away.y() - alongY * away.x() <= 0.0 ? 0 : 1;
     }
 
     private static Vector3Dd pointOf(DoomMapVertexColumn column, int height)

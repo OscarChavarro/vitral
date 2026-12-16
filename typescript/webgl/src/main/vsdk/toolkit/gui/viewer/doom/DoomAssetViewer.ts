@@ -99,7 +99,12 @@ vertex that only the 3D model has writes a note beside it. Selecting the lines
 of a map (its array `lineDefs`, of type `DoomLine[]`) or one of them
 (`lineDef[k]` or one of its fields) does the same with its lines, in yellow over
 the white edges of the 3D model (`DoomMapViewer.selectLines`), and a click near
-a line asks the host to select it. Selecting a demo (a lump of type `DoomDemo`, or its array of
+a line asks the host to select it. Selecting the sides of the lines (the array
+`sideDefs`, of type `DoomLineSide[]`) or one of them (`sideDef[k]` or one of its
+fields) shows them as oriented edges, each one with a mark into its sector, and
+one of them among the edges of its sector (`DoomMapViewer.selectLineSides`), with
+its wall seen from the front, with its textures, in the upper right corner; a
+click asks the host for the side of the line where the pointer is. Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
 the free camera over the map, where the yellow arrow walks with the player
@@ -346,17 +351,23 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.viewer!.unselectAllVertices();
         }
         const lines = request === null ? null : DoomViewerElementPath.lineOf(request.elementName, request.type);
-        if (lines === null) {
+        const lineSides = request === null ? null : DoomViewerElementPath.lineSideOf(request.elementName, request.type);
+        // Going from the lines to their sides or back stays in the plan view, with the configuration of the other one
+        if (lines === null && lineSides === null) {
             this.viewer!.unselectAllLines();
+            this.viewer!.unselectAllLineSides();
         }
         this.applyDemo(request);
-        this.applyMap(request);
+        this.applyMap(request, vertices !== null || lines !== null || lineSides !== null);
         this.applyThings(request);
         if (vertices !== null) {
             this.viewer!.selectVertices(vertices.getLump(), vertices.getVertex());
         }
         if (lines !== null) {
             this.viewer!.selectLines(lines.getLump(), lines.getLine());
+        }
+        if (lineSides !== null) {
+            this.viewer!.selectLineSides(lineSides.getLump(), lineSides.getLineSide());
         }
         this.updateTitle();
         this.draw();
@@ -405,15 +416,16 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     Shows the map that a selection is inside of (the lump of a map or any
     element of it), unless a demo plays; any other selection keeps the map
     shown
+    @param keepsThePlan whether the selection is seen in the plan view
     */
-    private applyMap(request: DoomViewerRequest | null): void {
+    private applyMap(request: DoomViewerRequest | null, keepsThePlan: boolean): void {
         const viewer = this.viewer!;
         const lump = request === null ? null : DoomViewerElementPath.lumpOf(request.elementName);
         if (lump === null || viewer.getDemoName() !== null) {
             return;
         }
         try {
-            viewer.showMapNamed(lump);
+            viewer.showMapNamed(lump, keepsThePlan);
         } catch (error) {
             this.reportStatus(DoomAssetViewer.messageOf(error, "The map could not be read"));
         }
@@ -661,7 +673,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
     }
 
-    /** Asks the host to select the vertex or the line of the map near the pointer; without a host, selects it. */
+    /** Asks the host to select the vertex, the line or the side of a line near the pointer; without a host, selects it. */
     private pickElement(event: PointerEvent, canvas: HTMLCanvasElement): void {
         const viewer = this.viewer!;
         const bounds = canvas.getBoundingClientRect();
@@ -669,6 +681,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const y = ((event.clientY - bounds.top) * canvas.height) / Math.max(1, bounds.height);
         const vertex = viewer.pickVertexAt(x, y);
         const line = viewer.pickLineAt(x, y);
+        const lineSide = viewer.pickLineSideAt(x, y);
         if (vertex >= 0) {
             this.requestElement(
                 DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
@@ -678,6 +691,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.requestElement(
                 DoomViewerElementPath.pathOfLine(viewer.getMapName(), line),
                 DoomViewerElementPath.LINE_TYPE,
+            );
+        } else if (lineSide >= 0) {
+            this.requestElement(
+                DoomViewerElementPath.pathOfLineSide(viewer.getMapName(), lineSide),
+                DoomViewerElementPath.LINE_SIDE_TYPE,
             );
         }
     }
@@ -717,12 +735,29 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         } finally {
             this.rendering = false;
         }
-        if (this.viewer !== null && this.viewer.isAnimated() && this.animationFrame === null && !this.disposed) {
-            this.animationFrame = requestAnimationFrame(() => {
-                this.animationFrame = null;
-                this.draw();
-            });
+        this.waitForTheNextFrame();
+    }
+
+    /** While the viewer is animated, draws again when there is something new to see. */
+    private waitForTheNextFrame(): void {
+        if (
+            this.viewer === null ||
+            !this.viewer.isAnimated() ||
+            this.animationFrame !== null ||
+            this.disposed ||
+            this.gl === null ||
+            this.gl.isContextLost()
+        ) {
+            return;
         }
+        this.animationFrame = requestAnimationFrame(() => {
+            this.animationFrame = null;
+            if (this.viewer !== null && this.viewer.isFrameDue(performance.now() / 1000.0)) {
+                this.draw();
+            } else {
+                this.waitForTheNextFrame();
+            }
+        });
     }
 
     private async drawFrame(): Promise<void> {

@@ -41,6 +41,9 @@ surface whose image is missing), the tint of the renderer at that level.
 Every surface faces the side the player sees it from, and its back is not
 drawn.
 
+The images that are frames of an animation, and the surfaces that scroll
+(DoomSurface.isScrolling), are drawn as they are at a tic (setAnimationTic).
+
 The elements are split in the groups of DoomSectorMeshGroups: an element
 goes with the group of the first sector it depends on that has a group of
 its own, or else with the static group 0. When a sector changes, the meshes
@@ -51,25 +54,27 @@ with the OpenGL context current before dropping it.
 public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
 {
     /**
-    The surfaces of one image and one light level, while their mesh is built
+    The surfaces of one image and one light level, all of them scrolling or none, while their mesh is built
     */
     private static class Batch
     {
         private final int image;
         private final int lightLevel;
+        private final boolean scrolling;
         private final ArrayList<Double> positions;
         private final ArrayList<Double> uvs;
         private final ArrayList<Integer> triangles;
 
         Batch()
         {
-            this(-1, 0);
+            this(-1, 0, false);
         }
 
-        Batch(int inImage, int inLightLevel)
+        Batch(int inImage, int inLightLevel, boolean inScrolling)
         {
             image = inImage;
             lightLevel = inLightLevel;
+            scrolling = inScrolling;
             positions = new ArrayList<Double>();
             uvs = new ArrayList<Double>();
             triangles = new ArrayList<Integer>();
@@ -83,6 +88,11 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
         int getLightLevel()
         {
             return lightLevel;
+        }
+
+        boolean isScrolling()
+        {
+            return scrolling;
         }
 
         /**
@@ -132,7 +142,8 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
     }
 
     /**
-    A built mesh, with its GPU copy (null until it is drawn) and its materials
+    A built mesh, with its GPU copy (null until it is drawn) and its materials. The texture coordinates of a scrolling
+    piece move with the tics (scrollTo)
     */
     private static class Piece
     {
@@ -141,19 +152,25 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
         private final int image;
         private final SimpleMaterial texturedMaterial;
         private final SimpleMaterial plainMaterial;
+        // The width of the image of a scrolling piece, or 0
+        private final int scrollWidth;
+        private int scroll;
 
         Piece()
         {
-            this(null, -1, new SimpleMaterial(), new SimpleMaterial());
+            this(null, -1, new SimpleMaterial(), new SimpleMaterial(), 0);
         }
 
-        Piece(TriangleMesh inGeometry, int inImage, SimpleMaterial inTextured, SimpleMaterial inPlain)
+        Piece(TriangleMesh inGeometry, int inImage, SimpleMaterial inTextured, SimpleMaterial inPlain,
+              int inScrollWidth)
         {
             geometry = inGeometry;
             gpuMesh = null;
             image = inImage;
             texturedMaterial = inTextured;
             plainMaterial = inPlain;
+            scrollWidth = inScrollWidth;
+            scroll = 0;
         }
 
         TriangleMesh getGeometry()
@@ -169,6 +186,33 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
         void setGpuMesh(Jogl4MeshRenderer.Mesh mesh)
         {
             gpuMesh = mesh;
+        }
+
+        boolean isScrolling()
+        {
+            return scrollWidth > 0;
+        }
+
+        /**
+        Moves the image of a scrolling piece to its place at a tic, one column further for each one
+        @return whether the mesh changed, and then its GPU copy is old
+        */
+        boolean scrollTo(int tic)
+        {
+            final double[] uvs = geometry == null ? null : geometry.getVertexUvs();
+            if ( scrollWidth <= 0 || uvs == null ) {
+                return false;
+            }
+            final int next = tic % scrollWidth;
+            if ( next == scroll ) {
+                return false;
+            }
+            final double step = (double)(next - scroll) / scrollWidth;
+            for ( int i = 0; i < uvs.length; i += 2 ) {
+                uvs[i] += step;
+            }
+            scroll = next;
+            return true;
         }
 
         int getImage()
@@ -200,6 +244,7 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
     // The groups whose elements depend on each sector
     private final ArrayList<ArrayList<Integer>> touching;
     private int triangleCount;
+    private int animationTic;
 
     /**
     The renderer of the surfaces of a kind, drawn with a tint when they have no image, with a group for each
@@ -222,11 +267,35 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
         groups = new ArrayList<ArrayList<Piece>>();
         touching = new ArrayList<ArrayList<Integer>>();
         triangleCount = 0;
+        animationTic = 0;
     }
 
     protected DoomMap getMap()
     {
         return map;
+    }
+
+    /**
+    The tic, from 0, of the animations of the images
+    */
+    public void setAnimationTic(int tic)
+    {
+        animationTic = tic;
+    }
+
+    /**
+    Whether some surface scrolls
+    */
+    public boolean hasScrollingSurfaces()
+    {
+        for ( int i = 0; i < groups.size(); i++ ) {
+            for ( int j = 0; j < groups.get(i).size(); j++ ) {
+                if ( groups.get(i).get(j).isScrolling() ) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public int getTriangleCount()
@@ -354,10 +423,10 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
         }
         final DoomMapSurfaces surfaces = surfacesOf(elements);
 
-        // The batch of each image (the first one for no image) and light level, or -1
+        // The batch of each image (the first one for no image), light level and scroll, or -1
         final int levels = DoomMapSurfaces.LIGHT_LEVELS;
         ArrayList<Integer> batchOf = new ArrayList<Integer>();
-        for ( int i = 0; i < (images.getImageCount() + 1) * levels; i++ ) {
+        for ( int i = 0; i < 2 * (images.getImageCount() + 1) * levels; i++ ) {
             batchOf.add(-1);
         }
         ArrayList<Batch> batches = new ArrayList<Batch>();
@@ -367,10 +436,10 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
                 continue;
             }
             final int image = images.imageOf(surface);
-            final int slot = (image + 1) * levels + surface.getLightLevel();
+            final int slot = 2 * ((image + 1) * levels + surface.getLightLevel()) + (surface.isScrolling() ? 1 : 0);
             if ( batchOf.get(slot) < 0 ) {
                 batchOf.set(slot, batches.size());
-                batches.add(new Batch(image, surface.getLightLevel()));
+                batches.add(new Batch(image, surface.getLightLevel(), surface.isScrolling()));
             }
             final RGBImageUncompressed picture = images.getImage(image);
             batches.get(batchOf.get(slot)).addSurface(surface, picture == null ? 0 : picture.getXSize(),
@@ -379,9 +448,11 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
         ArrayList<Piece> pieces = groups.get(group);
         for ( int i = 0; i < batches.size(); i++ ) {
             TriangleMesh mesh = batches.get(i).toMesh();
+            final RGBImageUncompressed picture = images.getImage(batches.get(i).getImage());
             triangleCount += mesh.getNumTriangles();
             pieces.add(new Piece(mesh, batches.get(i).getImage(), texturedMaterialOf(batches.get(i).getLightLevel()),
-                plainMaterialOf(batches.get(i).getLightLevel())));
+                plainMaterialOf(batches.get(i).getLightLevel()),
+                batches.get(i).isScrolling() && picture != null ? picture.getXSize() : 0));
         }
     }
 
@@ -443,6 +514,10 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
             ArrayList<Piece> pieces = groups.get(g);
             for ( int i = 0; i < pieces.size(); i++ ) {
                 Piece piece = pieces.get(i);
+                if ( quality.isTextureSet() && piece.scrollTo(animationTic) && piece.getGpuMesh() != null ) {
+                    Jogl4MeshRenderer.release(gl, piece.getGpuMesh());
+                    piece.setGpuMesh(null);
+                }
                 if ( piece.getGpuMesh() == null ) {
                     TriangleArrayBuilder.TriangleArrays arrays =
                         GeometryTessellator.tessellate(piece.getGeometry(), true);
@@ -451,7 +526,8 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
                         continue;
                     }
                 }
-                RGBImageUncompressed texture = quality.isTextureSet() ? images.activate(gl, piece.getImage()) : null;
+                RGBImageUncompressed texture = quality.isTextureSet() ?
+                    images.activate(gl, images.frameAt(piece.getImage(), animationTic)) : null;
                 Jogl4MeshRenderer.draw(gl, piece.getGpuMesh(), piece.getGeometry(), camera, (Light)null,
                     texture != null ? piece.getTexturedMaterial() : piece.getPlainMaterial(),
                     quality, texture, null, identity);

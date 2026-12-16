@@ -264,4 +264,42 @@ TEST(DoomViewerElementPathTest, given_vertex_when_pathMade_then_vertexOfGivesItB
     delete selection;
 }
 
+TEST(DoomViewerElementPathTest, given_lineSidePaths_when_parsed_then_mapAndSide)
+{
+    // Arrange
+    const char* sides = "wad.contents.E1M1.sideDefs";
+    const char* field = "wad.contents.E1M1.sideDefs.sideDef[7].sector";
+
+    // Action
+    DoomViewerLineSideSelection* all = DoomViewerElementPath::lineSideOf(sides, "DoomLineSide[]");
+    DoomViewerLineSideSelection* one = DoomViewerElementPath::lineSideOf(field, "int16");
+
+    // Assert
+    ASSERT_TRUE(all != NULL);
+    ASSERT_TRUE(one != NULL);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getLineSide(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getLineSide(), 7);
+    delete all;
+    delete one;
+    EXPECT_TRUE(DoomViewerElementPath::lineSideOf(sides, "DoomMap") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::lineSideOf("wad.contents.E1M1.lineDefs.lineDef[7]", "DoomLine") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::lineOf(field, "int16") == NULL);
+}
+
+TEST(DoomViewerElementPathTest, given_lineSide_when_pathMade_then_lineSideOfGivesItBack)
+{
+    // Action
+    const String path = DoomViewerElementPath::pathOfLineSide("E1M1", 7);
+    DoomViewerLineSideSelection* selection =
+        DoomViewerElementPath::lineSideOf(path, DoomViewerElementPath::LINE_SIDE_TYPE);
+
+    // Assert
+    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.sideDefs.sideDef[7]");
+    ASSERT_TRUE(selection != NULL);
+    EXPECT_EQ(selection->getLineSide(), 7);
+    delete selection;
+}
+
 VITRAL_TEST_MAIN()
