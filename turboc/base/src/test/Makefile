@@ -47,6 +47,7 @@ HELPER_SOURCES = \
     vsdk/toolkit/environment/scene/csg/CsgPolicyTestTree.cpp \
     vsdk/toolkit/environment/scene/csg/CsgTestOperand.cpp \
     vsdk/toolkit/environment/scene/csg/UncertifiedTestBody.cpp \
+    vsdk/toolkit/io/geometry/mgf/MgfReaderTestSupport.cpp \
     vsdk/toolkit/processing/TessellationMeshCheck.cpp
 
 TESTS = \
@@ -278,6 +279,7 @@ TESTS = \
     vsdk/toolkit/io/PersistenceElementContractTest \
     vsdk/toolkit/io/MonitoredPersistenceElementTest \
     vsdk/toolkit/io/geometry/Md2PersistenceTest \
+    vsdk/toolkit/io/geometry/mgf/MgfReaderSpecificationTest \
     vsdk/toolkit/io/geometry/Reader3dsTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
     vsdk/toolkit/io/image/ImagePersistenceTest \

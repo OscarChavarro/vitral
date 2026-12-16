@@ -29,6 +29,10 @@ class MgfReaderSpecificationTest
         "v b =\n p 1 0 0\n" +
         "v c =\n p 0 1 0\n";
 
+    // A light and a reflector
+    private static final String LAMP = "m lamp =\n c\n ed 100\n";
+    private static final String WHITE = "m white =\n c\n rd .5\n";
+
     private static MgfSceneRecord read(String text)
     {
         return MgfReaderTestSupport.read(text);
@@ -628,6 +632,131 @@ class MgfReaderSpecificationTest
             Vector3Dd tubeCenter = new Vector3Dd(2.0 * p.x() / radial, 2.0 * p.y() / radial, 0.0);
             assertThat(inverted.faceNormal(inverted.faces.get(i)).dotProduct(p.subtract(tubeCenter))).isLessThan(0.0);
         }
+    }
+
+    /** Emitted power (in the builder's units) and number of the faces whose material emits */
+    private static double emittedPower(MgfSceneRecord scene, int[] emittingFaces)
+    {
+        double power = 0.0;
+        emittingFaces[0] = 0;
+        for ( int i = 0; i < scene.faces.size(); i++ ) {
+            MgfMaterialRecord material = scene.materials.get(scene.faces.get(i).material);
+            if ( material.hasEmission ) {
+                power += scene.faceArea(scene.faces.get(i)) * MgfReaderTestSupport.gray(material.emissionDiffuse);
+                emittingFaces[0]++;
+            }
+        }
+        return power;
+    }
+
+    private static MgfReaderConfiguration divisions(int lights, int reflectors)
+    {
+        MgfReaderConfiguration configuration = new MgfReaderConfiguration();
+        configuration.setLightQuarterCircleDivs(lights);
+        configuration.setReflectorQuarterCircleDivs(reflectors);
+        return configuration;
+    }
+
+    // Lights (emitting materials) and reflectors take their own quarter circle
+    // divisions: a sphere has 4n x 2n faces for n divisions
+    @Test
+    void lightsAndReflectorsTakeTheirOwnDivisions()
+    {
+        String scene = LAMP + "v c =\n p 0 0 0\nsph c 1\n"
+            + WHITE + "v d =\n p 5 0 0\nsph d 1\n";
+        MgfSceneRecord classic = MgfReaderTestSupport.read(scene, divisions(4, 4));
+        MgfSceneRecord coarse = MgfReaderTestSupport.read(scene, divisions(1, 4));
+        int[] lightFaces = {0};
+        emittedPower(classic, lightFaces);
+        assertThat(lightFaces[0]).isEqualTo(16 * 8);
+        assertThat(classic.faces.size()).isEqualTo(2 * 16 * 8);
+        emittedPower(coarse, lightFaces);
+        assertThat(lightFaces[0]).isEqualTo(4 * 2);
+        assertThat(coarse.faces.size()).isEqualTo(4 * 2 + 16 * 8);
+
+        MgfSceneRecord fine = MgfReaderTestSupport.read(scene, divisions(4, 2));
+        emittedPower(fine, lightFaces);
+        assertThat(lightFaces[0]).isEqualTo(16 * 8);
+        assertThat(fine.faces.size()).isEqualTo(16 * 8 + 8 * 4);
+    }
+
+    // A light tessellated with other divisions than the reflectors keeps the
+    // power it has with theirs, on every curved primitive; with equal divisions
+    // its material is the one written
+    @Test
+    void tessellatedLightKeepsItsPower()
+    {
+        String[] primitives = {
+            "v c =\n p 0 0 0\nsph c 1\n",
+            "v v1 =\n p 0 0 0\nv v2 =\n p 0 0 3\ncyl v1 1 v2\n",
+            "v v1 =\n p 0 0 0\nv v2 =\n p 0 0 4\ncone v1 3 v2 1\n",
+            "v c =\n p 0 0 1\n n 0 0 1\nring c 1 2\n",
+            "v c =\n p 0 0 0\n n 0 0 1\ntorus c 1 3\n"
+        };
+        for ( int k = 0; k < primitives.length; k++ ) {
+            String scene = LAMP + primitives[k];
+            MgfSceneRecord classic = MgfReaderTestSupport.read(scene, divisions(4, 4));
+            int[] classicFaces = {0};
+            double classicPower = emittedPower(classic, classicFaces);
+            assertThat(classicPower).as(primitives[k]).isGreaterThan(0.0);
+            assertThat(classic.materials.get(classic.faces.get(0).material).name).isEqualTo("lamp");
+            for ( int lights = 1; lights <= 3; lights++ ) {
+                MgfSceneRecord coarse = MgfReaderTestSupport.read(scene, divisions(lights, 4));
+                int[] coarseFaces = {0};
+                double coarsePower = emittedPower(coarse, coarseFaces);
+                assertThat(coarseFaces[0]).as(primitives[k]).isLessThan(classicFaces[0]);
+                assertThat(coarse.totalArea()).as(primitives[k]).isLessThan(classic.totalArea());
+                expectNear(classicPower, coarsePower, 1e-12 * classicPower, primitives[k]);
+                assertThat(coarse.materials.get(coarse.faces.get(0).material).name).isEqualTo("lamp (tessellated light)");
+            }
+        }
+    }
+
+    // After a tessellated light, the faces of its material and of the others
+    // have the materials written: the scaled one is never found by its name
+    @Test
+    void tessellatedLightLeavesTheMaterialsAsWritten()
+    {
+        String scene = TRIANGLE + LAMP + "f a b c\n"
+            + "v s =\n p 0 0 5\nsph s 1\n"
+            + "f a b c\n"
+            + WHITE + "f a b c\n"
+            + "m lamp\nf a b c\n"
+            + "sph s 1\n"
+            + "m lamp\n ed 50\nsph s 1\nf a b c\n";
+        MgfSceneRecord classic = MgfReaderTestSupport.read(scene, divisions(4, 4));
+        MgfSceneRecord coarse = MgfReaderTestSupport.read(scene, divisions(1, 4));
+        // The triangles, in order, and their emission
+        ArrayList<Double> classicTriangles = new ArrayList<Double>();
+        ArrayList<Double> coarseTriangles = new ArrayList<Double>();
+        ArrayList<String> coarseNames = new ArrayList<String>();
+        for ( int i = 0; i < classic.faces.size(); i++ ) {
+            if ( classic.faces.get(i).points.size() == 3 && Math.abs(classic.faceArea(classic.faces.get(i)) - 0.5) < 1e-12 ) {
+                classicTriangles.add(MgfReaderTestSupport.gray(classic.materials.get(classic.faces.get(i).material).emissionDiffuse));
+            }
+        }
+        for ( int i = 0; i < coarse.faces.size(); i++ ) {
+            if ( coarse.faces.get(i).points.size() == 3 && Math.abs(coarse.faceArea(coarse.faces.get(i)) - 0.5) < 1e-12 ) {
+                MgfMaterialRecord material = coarse.materials.get(coarse.faces.get(i).material);
+                coarseTriangles.add(MgfReaderTestSupport.gray(material.emissionDiffuse));
+                coarseNames.add(material.name);
+            }
+        }
+        assertThat(classicTriangles.size()).isEqualTo(5);
+        assertThat(coarseTriangles.size()).isEqualTo(5);
+        for ( int i = 0; i < classicTriangles.size(); i++ ) {
+            expectDoubleEq(classicTriangles.get(i), coarseTriangles.get(i), String.valueOf(i));
+        }
+        assertThat(coarseNames.get(0)).isEqualTo("lamp");
+        assertThat(coarseNames.get(1)).isEqualTo("lamp");
+        assertThat(coarseNames.get(2)).isEqualTo("white");
+        assertThat(coarseNames.get(3)).isEqualTo("lamp");
+        assertThat(coarseNames.get(4)).isEqualTo("lamp");
+        assertThat(classicTriangles.get(4)).isLessThan(classicTriangles.get(0));
+        // Sums over hundreds of faces: rounding of 1e-12 relative
+        int[] lightFaces = {0};
+        expectNear(emittedPower(classic, lightFaces), emittedPower(coarse, lightFaces),
+            1e-10 * emittedPower(classic, lightFaces));
     }
 
     // The MGF material reaches the scene builder as written: the spectrum of a

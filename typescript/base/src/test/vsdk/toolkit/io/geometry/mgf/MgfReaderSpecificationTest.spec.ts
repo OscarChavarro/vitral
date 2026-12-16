@@ -16,7 +16,7 @@ import { MgfError } from "vsdk/toolkit/io/geometry/mgf/MgfError.js";
 import { MgfMaterialConverter } from "vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.js";
 import { MgfMaterialDefinition } from "vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition.js";
 import { MgfReaderConfiguration } from "vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.js";
-import { expectDoubleEq, expectNear } from "../../../GTestAssertions.js";
+import { expectDoubleEq, expectGt, expectLt, expectNear } from "../../../GTestAssertions.js";
 import {
     type MgfFaceRecord,
     type MgfMaterialRecord,
@@ -27,6 +27,9 @@ import {
 const PI = 3.14159265358979323846;
 
 const TRIANGLE = "v a =\n p 0 0 0\n" + "v b =\n p 1 0 0\n" + "v c =\n p 0 1 0\n";
+
+const LAMP = "m lamp =\n c\n ed 100\n";
+const WHITE = "m white =\n c\n rd .5\n";
 
 function read(text: string): MgfSceneRecord {
     return MgfReaderTestSupport.read(text);
@@ -77,6 +80,28 @@ function materialOnTriangle(materialLines: string): string {
 function whiteEfficacyInLumensPerWatt(): number {
     const colorSpace = new Cie();
     return colorSpace.getEfficacyInLumensPerWatt();
+}
+
+/** Emitted power (in the builder's units) and number of the faces whose
+material emits, in emittingFaces[0] */
+function emittedPower(scene: MgfSceneRecord, emittingFaces: number[]): number {
+    let power = 0.0;
+    emittingFaces[0] = 0;
+    for (const face of scene.faces) {
+        const material = scene.materials[face.material]!;
+        if (material.hasEmission) {
+            power += scene.faceArea(face) * MgfReaderTestSupport.gray(material.emissionDiffuse);
+            emittingFaces[0]!++;
+        }
+    }
+    return power;
+}
+
+function divisions(lights: number, reflectors: number): MgfReaderConfiguration {
+    const configuration = new MgfReaderConfiguration();
+    configuration.setLightQuarterCircleDivs(lights);
+    configuration.setReflectorQuarterCircleDivs(reflectors);
+    return configuration;
 }
 
 /** The material the converter makes of the record of a material read */
@@ -559,6 +584,108 @@ describe("MgfReaderSpecificationTest", () => {
             const tubeCenter = new Vector3Dd((2.0 * p.x()) / radial, (2.0 * p.y()) / radial, 0.0);
             expect(inverted.faceNormal(face).dotProduct(p.subtract(tubeCenter))).toBeLessThan(0.0);
         }
+    });
+
+    // Lights (emitting materials) and reflectors take their own quarter circle
+    // divisions: a sphere has 4n x 2n faces for n divisions
+    it("lightsAndReflectorsTakeTheirOwnDivisions", () => {
+        const scene = LAMP + "v c =\n p 0 0 0\nsph c 1\n" + WHITE + "v d =\n p 5 0 0\nsph d 1\n";
+        const classic = MgfReaderTestSupport.read(scene, divisions(4, 4));
+        const coarse = MgfReaderTestSupport.read(scene, divisions(1, 4));
+        const lightFaces = [0];
+        emittedPower(classic, lightFaces);
+        expect(lightFaces[0]).toBe(16 * 8);
+        expect(classic.faces.length).toBe(2 * 16 * 8);
+        emittedPower(coarse, lightFaces);
+        expect(lightFaces[0]).toBe(4 * 2);
+        expect(coarse.faces.length).toBe(4 * 2 + 16 * 8);
+
+        const fine = MgfReaderTestSupport.read(scene, divisions(4, 2));
+        emittedPower(fine, lightFaces);
+        expect(lightFaces[0]).toBe(16 * 8);
+        expect(fine.faces.length).toBe(16 * 8 + 8 * 4);
+    });
+
+    // A light tessellated with other divisions than the reflectors keeps the
+    // power it has with theirs, on every curved primitive; with equal divisions
+    // its material is the one written
+    it("tessellatedLightKeepsItsPower", () => {
+        const primitives = [
+            "v c =\n p 0 0 0\nsph c 1\n",
+            "v v1 =\n p 0 0 0\nv v2 =\n p 0 0 3\ncyl v1 1 v2\n",
+            "v v1 =\n p 0 0 0\nv v2 =\n p 0 0 4\ncone v1 3 v2 1\n",
+            "v c =\n p 0 0 1\n n 0 0 1\nring c 1 2\n",
+            "v c =\n p 0 0 0\n n 0 0 1\ntorus c 1 3\n",
+        ];
+        for (const primitive of primitives) {
+            const scene = LAMP + primitive;
+            const classic = MgfReaderTestSupport.read(scene, divisions(4, 4));
+            const classicFaces = [0];
+            const classicPower = emittedPower(classic, classicFaces);
+            expectGt(classicPower, 0.0, primitive);
+            expect(classic.materials[classic.faces[0]!.material]!.name).toBe("lamp");
+            for (let lights = 1; lights <= 3; lights++) {
+                const coarse = MgfReaderTestSupport.read(scene, divisions(lights, 4));
+                const coarseFaces = [0];
+                const coarsePower = emittedPower(coarse, coarseFaces);
+                expectLt(coarseFaces[0]!, classicFaces[0]!, primitive);
+                expectLt(coarse.totalArea(), classic.totalArea(), primitive);
+                expectNear(coarsePower, classicPower, 1e-12 * classicPower, primitive);
+                expect(coarse.materials[coarse.faces[0]!.material]!.name).toBe("lamp (tessellated light)");
+            }
+        }
+    });
+
+    // After a tessellated light, the faces of its material and of the others
+    // have the materials written: the scaled one is never found by its name
+    it("tessellatedLightLeavesTheMaterialsAsWritten", () => {
+        const scene =
+            TRIANGLE +
+            LAMP +
+            "f a b c\n" +
+            "v s =\n p 0 0 5\nsph s 1\n" +
+            "f a b c\n" +
+            WHITE +
+            "f a b c\n" +
+            "m lamp\nf a b c\n" +
+            "sph s 1\n" +
+            "m lamp\n ed 50\nsph s 1\nf a b c\n";
+        const classic = MgfReaderTestSupport.read(scene, divisions(4, 4));
+        const coarse = MgfReaderTestSupport.read(scene, divisions(1, 4));
+        // The triangles, in order, and their emission
+        const classicTriangles: number[] = [];
+        const coarseTriangles: number[] = [];
+        const coarseNames: string[] = [];
+        for (const face of classic.faces) {
+            if (face.points.length === 3 && Math.abs(classic.faceArea(face) - 0.5) < 1e-12) {
+                classicTriangles.push(MgfReaderTestSupport.gray(classic.materials[face.material]!.emissionDiffuse));
+            }
+        }
+        for (const face of coarse.faces) {
+            if (face.points.length === 3 && Math.abs(coarse.faceArea(face) - 0.5) < 1e-12) {
+                const material = coarse.materials[face.material]!;
+                coarseTriangles.push(MgfReaderTestSupport.gray(material.emissionDiffuse));
+                coarseNames.push(material.name);
+            }
+        }
+        expect(classicTriangles.length).toBe(5);
+        expect(coarseTriangles.length).toBe(5);
+        for (let i = 0; i < classicTriangles.length; i++) {
+            expectDoubleEq(coarseTriangles[i]!, classicTriangles[i]!, String(i));
+        }
+        expect(coarseNames[0]).toBe("lamp");
+        expect(coarseNames[1]).toBe("lamp");
+        expect(coarseNames[2]).toBe("white");
+        expect(coarseNames[3]).toBe("lamp");
+        expect(coarseNames[4]).toBe("lamp");
+        expectLt(classicTriangles[4]!, classicTriangles[0]!);
+        // Sums over hundreds of faces: rounding of 1e-12 relative
+        const lightFaces = [0];
+        expectNear(
+            emittedPower(coarse, lightFaces),
+            emittedPower(classic, lightFaces),
+            1e-10 * emittedPower(classic, lightFaces),
+        );
     });
 
     // The MGF material reaches the scene builder as written: the spectrum of a

@@ -565,6 +565,132 @@ TEST(MgfReaderSpecification, Torus) {
     }
 }
 
+namespace {
+
+/** Emitted power (in the builder's units) and number of the faces whose material emits */
+double
+emittedPower(const MgfSceneRecord &scene, int *emittingFaces) {
+    double power = 0.0;
+    *emittingFaces = 0;
+    for ( size_t i = 0; i < scene.faces.size(); i++ ) {
+        const MgfMaterialRecord &material = scene.materials[scene.faces[i].material];
+        if ( material.hasEmission ) {
+            power += scene.faceArea(scene.faces[i]) * MgfReaderTestSupport::gray(material.emissionDiffuse);
+            (*emittingFaces)++;
+        }
+    }
+    return power;
+}
+
+MgfReaderConfiguration
+divisions(int lights, int reflectors) {
+    MgfReaderConfiguration configuration;
+    configuration.setLightQuarterCircleDivs(lights);
+    configuration.setReflectorQuarterCircleDivs(reflectors);
+    return configuration;
+}
+
+const char *LAMP = "m lamp =\n c\n ed 100\n";
+const char *WHITE = "m white =\n c\n rd .5\n";
+
+} // namespace
+
+// Lights (emitting materials) and reflectors take their own quarter circle
+// divisions: a sphere has 4n x 2n faces for n divisions
+TEST(MgfReaderSpecification, LightsAndReflectorsTakeTheirOwnDivisions) {
+    const std::string scene = std::string(LAMP) + "v c =\n p 0 0 0\nsph c 1\n"
+        + WHITE + "v d =\n p 5 0 0\nsph d 1\n";
+    std::unique_ptr<MgfSceneRecord> classic(MgfReaderTestSupport::read(scene, divisions(4, 4)));
+    std::unique_ptr<MgfSceneRecord> coarse(MgfReaderTestSupport::read(scene, divisions(1, 4)));
+    int lightFaces;
+    emittedPower(*classic, &lightFaces);
+    EXPECT_EQ(lightFaces, 16 * 8);
+    EXPECT_EQ(classic->faces.size(), 2u * 16 * 8);
+    emittedPower(*coarse, &lightFaces);
+    EXPECT_EQ(lightFaces, 4 * 2);
+    EXPECT_EQ(coarse->faces.size(), 4u * 2 + 16 * 8);
+
+    std::unique_ptr<MgfSceneRecord> fine(MgfReaderTestSupport::read(scene, divisions(4, 2)));
+    emittedPower(*fine, &lightFaces);
+    EXPECT_EQ(lightFaces, 16 * 8);
+    EXPECT_EQ(fine->faces.size(), 16u * 8 + 8 * 4);
+}
+
+// A light tessellated with other divisions than the reflectors keeps the
+// power it has with theirs, on every curved primitive; with equal divisions
+// its material is the one written
+TEST(MgfReaderSpecification, TessellatedLightKeepsItsPower) {
+    const char *primitives[] = {
+        "v c =\n p 0 0 0\nsph c 1\n",
+        "v v1 =\n p 0 0 0\nv v2 =\n p 0 0 3\ncyl v1 1 v2\n",
+        "v v1 =\n p 0 0 0\nv v2 =\n p 0 0 4\ncone v1 3 v2 1\n",
+        "v c =\n p 0 0 1\n n 0 0 1\nring c 1 2\n",
+        "v c =\n p 0 0 0\n n 0 0 1\ntorus c 1 3\n"
+    };
+    for ( size_t k = 0; k < sizeof(primitives) / sizeof(primitives[0]); k++ ) {
+        const std::string scene = std::string(LAMP) + primitives[k];
+        std::unique_ptr<MgfSceneRecord> classic(MgfReaderTestSupport::read(scene, divisions(4, 4)));
+        int classicFaces;
+        const double classicPower = emittedPower(*classic, &classicFaces);
+        ASSERT_GT(classicPower, 0.0) << primitives[k];
+        EXPECT_EQ(classic->materials[classic->faces[0].material].name, "lamp");
+        for ( int lights = 1; lights <= 3; lights++ ) {
+            std::unique_ptr<MgfSceneRecord> coarse(MgfReaderTestSupport::read(scene, divisions(lights, 4)));
+            int coarseFaces;
+            const double coarsePower = emittedPower(*coarse, &coarseFaces);
+            EXPECT_LT(coarseFaces, classicFaces) << primitives[k];
+            EXPECT_LT(coarse->totalArea(), classic->totalArea()) << primitives[k];
+            EXPECT_NEAR(coarsePower, classicPower, 1e-12 * classicPower) << primitives[k];
+            EXPECT_EQ(coarse->materials[coarse->faces[0].material].name, "lamp (tessellated light)");
+        }
+    }
+}
+
+// After a tessellated light, the faces of its material and of the others
+// have the materials written: the scaled one is never found by its name
+TEST(MgfReaderSpecification, TessellatedLightLeavesTheMaterialsAsWritten) {
+    const std::string scene = std::string(TRIANGLE) + LAMP + "f a b c\n"
+        + "v s =\n p 0 0 5\nsph s 1\n"
+        + "f a b c\n"
+        + WHITE + "f a b c\n"
+        + "m lamp\nf a b c\n"
+        + "sph s 1\n"
+        + "m lamp\n ed 50\nsph s 1\nf a b c\n";
+    std::unique_ptr<MgfSceneRecord> classic(MgfReaderTestSupport::read(scene, divisions(4, 4)));
+    std::unique_ptr<MgfSceneRecord> coarse(MgfReaderTestSupport::read(scene, divisions(1, 4)));
+    // The triangles, in order, and their emission
+    std::vector<double> classicTriangles;
+    std::vector<double> coarseTriangles;
+    std::vector<std::string> coarseNames;
+    for ( size_t i = 0; i < classic->faces.size(); i++ ) {
+        if ( classic->faces[i].points.size() == 3 && std::fabs(classic->faceArea(classic->faces[i]) - 0.5) < 1e-12 ) {
+            classicTriangles.push_back(MgfReaderTestSupport::gray(classic->materials[classic->faces[i].material].emissionDiffuse));
+        }
+    }
+    for ( size_t i = 0; i < coarse->faces.size(); i++ ) {
+        if ( coarse->faces[i].points.size() == 3 && std::fabs(coarse->faceArea(coarse->faces[i]) - 0.5) < 1e-12 ) {
+            const MgfMaterialRecord &material = coarse->materials[coarse->faces[i].material];
+            coarseTriangles.push_back(MgfReaderTestSupport::gray(material.emissionDiffuse));
+            coarseNames.push_back(material.name);
+        }
+    }
+    ASSERT_EQ(classicTriangles.size(), 5u);
+    ASSERT_EQ(coarseTriangles.size(), 5u);
+    for ( size_t i = 0; i < classicTriangles.size(); i++ ) {
+        EXPECT_DOUBLE_EQ(coarseTriangles[i], classicTriangles[i]) << i;
+    }
+    EXPECT_EQ(coarseNames[0], "lamp");
+    EXPECT_EQ(coarseNames[1], "lamp");
+    EXPECT_EQ(coarseNames[2], "white");
+    EXPECT_EQ(coarseNames[3], "lamp");
+    EXPECT_EQ(coarseNames[4], "lamp");
+    EXPECT_LT(classicTriangles[4], classicTriangles[0]);
+    // Sums over hundreds of faces: rounding of 1e-12 relative
+    int lightFaces;
+    EXPECT_NEAR(emittedPower(*coarse, &lightFaces), emittedPower(*classic, &lightFaces),
+        1e-10 * emittedPower(*classic, &lightFaces));
+}
+
 // The MGF material reaches the scene builder as written: the spectrum of a
 // component's color, its luminous efficacy, and a complex index of
 // refraction, also on an opaque material
