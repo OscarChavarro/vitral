@@ -161,6 +161,39 @@ DoomMapSurfaces DoomMapSurfaces::ofLineSegment(const DoomMap &map, const DoomMap
     return wall;
 }
 
+DoomMapSurfaces DoomMapSurfaces::ofSector(const DoomMap &map, const DoomMapMedia &media, int sector)
+{
+    return ofSectors(map, media, sector, true);
+}
+
+DoomMapSurfaces DoomMapSurfaces::withoutSector(const DoomMap &map, const DoomMapMedia &media, int sector)
+{
+    return ofSectors(map, media, sector, false);
+}
+
+DoomMapSurfaces DoomMapSurfaces::ofSectors(const DoomMap &map, const DoomMapMedia &media, int sector, bool inside)
+{
+    java::ArrayList<int> subSectors;
+    for (int i = 0; i < static_cast<int>(map.getLeaves().size()); i++)
+    {
+        if ((map.getLeafSector(i) == sector) == inside)
+        {
+            subSectors.add(i);
+        }
+    }
+    java::ArrayList<int> segs;
+    for (int i = 0; i < static_cast<int>(map.getLineSegments().size()); i++)
+    {
+        if ((map.getLineSegmentFrontSector(i) == sector) == inside)
+        {
+            segs.add(i);
+        }
+    }
+    const DoomMapDynamicState state(map);
+    const DoomBspLeafPolygons polygons(map);
+    return DoomMapSurfaces(map, media, state, polygons, subSectors, segs);
+}
+
 void DoomMapSurfaces::build(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
                             const DoomBspLeafPolygons &polygons, const java::ArrayList<int> &subSectors,
                             const java::ArrayList<int> &segs)

@@ -328,3 +328,41 @@ TEST(DoomViewerElementPathTest, given_lineSide_when_pathMade_then_lineSideOfGive
     EXPECT_EQ(selection->getLineSide(), 7);
     delete selection;
 }
+
+TEST(DoomViewerElementPathTest, given_sectorPaths_when_parsed_then_mapAndSector)
+{
+    // Arrange
+    const char* sectors = "wad.contents.E1M1.sectors";
+    const char* field = "wad.contents.E1M1.sectors.sector[12].floorFlat";
+
+    // Action
+    DoomViewerSectorSelection* all = DoomViewerElementPath::sectorOf(sectors, "DoomSector[]");
+    DoomViewerSectorSelection* one = DoomViewerElementPath::sectorOf(field, "string");
+
+    // Assert
+    ASSERT_NE(all, nullptr);
+    ASSERT_NE(one, nullptr);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getSector(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getSector(), 12);
+    delete all;
+    delete one;
+    EXPECT_EQ(DoomViewerElementPath::sectorOf(sectors, "DoomMap"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::sectorOf("wad.contents.E1M1.sideDefs.sideDef[12]", "DoomLineSide"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::lineSideOf(field, "string"), nullptr);
+}
+
+TEST(DoomViewerElementPathTest, given_sector_when_pathMade_then_sectorOfGivesItBack)
+{
+    // Action
+    const java::String path = DoomViewerElementPath::pathOfSector("E1M1", 12);
+    DoomViewerSectorSelection* selection =
+        DoomViewerElementPath::sectorOf(path, DoomViewerElementPath::SECTOR_TYPE);
+
+    // Assert
+    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.sectors.sector[12]");
+    ASSERT_NE(selection, nullptr);
+    EXPECT_EQ(selection->getSector(), 12);
+    delete selection;
+}

@@ -22,6 +22,9 @@ that the ray meets is the one that is seen, and nothing behind it is looked at. 
 of a leaf, but those of the sky, which are not drawn, and the parts of the walls as DoomMapSurfaces makes them: it goes
 through the openings and through the holes of the masked textures.
 
+The same walk gives the sector of the surface that is seen (pickSector): the one of the floor or the ceiling, or the one
+in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces::ofSector gives with that wall.
+
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomMapWallPicker`.
 */
 class DoomMapWallPicker {
@@ -39,6 +42,8 @@ private:
 
     const DoomMap& map;
     const DoomMapMedia& media;
+    /// The sector of the surface that the last walk found, or NONE
+    long sector;
 
     DoomMapWallPicker(const DoomMapWallPicker& other);
     DoomMapWallPicker& operator=(const DoomMapWallPicker& other);
@@ -49,10 +54,10 @@ private:
     @return the index of a side, NONE when the first surface is not a wall, or
     NOTHING_YET
     */
-    long walk(long child, const Ray& ray, double from, double to) const;
+    long walk(long child, const Ray& ray, double from, double to);
 
     long walkLeaf(long leafIndex, const Ray& ray, double from,
-                  double to) const;
+                  double to);
 
     /**
     Where the ray meets the floor or the ceiling of a leaf, or REACH * 2 when
@@ -100,13 +105,29 @@ public:
     @return the index of the side in DoomMap::getLineSides(), or NONE when a
     floor, a ceiling or the sky is seen
     */
-    long pick(Camera* camera, double x, double y) const;
+    long pick(Camera* camera, double x, double y);
 
     /**
     The side of a line whose wall is the first surface that a ray meets, or
     NONE
     */
-    long pickAlong(const Ray& ray) const;
+    long pickAlong(const Ray& ray);
+
+    /**
+    The sector of the surface that is seen at a pixel: the one of a floor or a
+    ceiling, or the one in front of a wall
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the sector in DoomMap::getSectors(), or NONE when the
+    sky or nothing is seen
+    */
+    long pickSector(Camera* camera, double x, double y);
+
+    /**
+    The sector of the first surface that a ray meets, or NONE
+    */
+    long pickSectorAlong(const Ray& ray);
 };
 
 #endif

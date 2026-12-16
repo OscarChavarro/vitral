@@ -12,8 +12,10 @@
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "viewer/DoomMapLineViewer.h"
+#include "viewer/DoomMapSectorViewer.h"
 #include "viewer/DoomMapThingViewer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4DoomLineSideElevationRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4DoomSectorFlatsRenderer.h"
 #include "viewer/DoomMapVertexViewer.h"
 
 class DoomDemo;
@@ -97,10 +99,22 @@ seen from the front, with its textures, in the upper right corner
 (`DoomLineSideElevation`), in both modes. `pickLineSideAt` also works at the
 eyes of the player, where it gives the wall under the pointer.
 
+`selectSectors` shows the sectors of the map (`DoomMapSectorViewer`): the
+configuration keeps only the wires, so that the map is the white edges of its
+3D model, and a sector alone is drawn with its surfaces, its floor, its
+ceiling and the walls that face it, with their textures and without wires,
+which the plan view frames with what is around it. With all of them selected
+the whole map is framed. A sector alone also has its ceiling over its floor
+in the upper left corner, each one with its name (`DoomSectorFlatsPainter`),
+in both modes. `pickSectorAt` gives the sector of the surface under the
+pointer, in the plan view and at the eyes of the player.
+
 The configuration of the plan view is set only when it is entered: what the
 user changes then with the function keys (the surfaces, the textures) stays
-while other elements of the same kind are selected. Vertices, lines and sides
-have each their own.
+while other elements of the same kind are selected. Vertices, lines, sides
+and sectors have each their own. The sides and the sectors also keep the
+mode: the plan view is entered in the free mode, and the eyes of the player
+(Tab) stay while other sides or sectors are selected.
 
 The liquids and the walls that change or scroll in the game do it here too,
 with the tics of the clock that the host gives to `tick`; when nothing else
@@ -249,7 +263,7 @@ public:
     from above: all of them, or the one with an index among the sides of the
     map; nothing when it is not the map shown or it has not that side.
     Selecting again what is selected leaves the view as it is, and selecting
-    the side that `pickLineSideAt` gave at the eyes of the player stays there
+    other sides at the eyes of the player stays there
     @param lineSide the index of the side, or -1 for all of them
     @return whether the sides are shown
     */
@@ -272,6 +286,33 @@ public:
     and the mode before them
     */
     void unselectAllLineSides();
+
+    /**
+    Shows sectors of the map with a name: the whole map as its wires, and the
+    sector with an index with its surfaces, from above; all of them, framing
+    the whole map, with -1; nothing when it is not the map shown or it has not
+    that sector. Selecting again what is selected leaves the view as it is,
+    and selecting other sectors at the eyes of the player stays there
+    @param sector the index of the sector, or -1 for all of them
+    @return whether the sectors are shown
+    */
+    bool selectSectors(const java::String& mapName, int sector);
+
+    /**
+    The sector of the surface under a pixel while the sectors are shown, in
+    the plan view and at the eyes of the player (`DoomMapWallPicker`); none
+    over the sky
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the sector among the sectors of the map, or -1 for none
+    */
+    int pickSectorAt(double x, double y);
+
+    /**
+    Removes the sectors shown, and goes back to the configuration and the mode
+    before them
+    */
+    void unselectAllSectors();
 
     /**
     The name of the map shown
@@ -332,6 +373,7 @@ private:
     static const int PLAN_OF_VERTICES = 0;
     static const int PLAN_OF_LINES = 1;
     static const int PLAN_OF_LINE_SIDES = 2;
+    static const int PLAN_OF_SECTORS = 3;
 
     /// The distance a key moves the camera, in map units
     static const double CAMERA_STEP;
@@ -377,19 +419,22 @@ private:
     DoomMapVertexViewer vertices;
     /// The selected lines of the map, or their sides
     DoomMapLineViewer lines;
+    /// The selected sectors of the map
+    DoomMapSectorViewer sectors;
     /// The wall of the selected side of a line, seen from the front in the HUD, or null
     DoomLineSideElevation* elevation;
-    /// The side picked last at the eyes of the player, whose selection stays there; -1 for none
-    int pickedAtTheEyes;
     GlfwLabelImageProvider labelImageProvider;
     OpenGL4DoomLineSideElevationRenderer elevationRenderer;
+    /// The flats of the selected sector, in the HUD
+    OpenGL4DoomSectorFlatsRenderer flatsRenderer;
     /// The tic of the animations of the images, from the clock of the host
     int animationTic;
-    /// What the viewer goes back to when neither its vertices nor its lines or their sides are selected any more,
-    /// while hasBeforePlan
+    /// What the viewer goes back to when neither its vertices nor its lines, their sides or its sectors are selected
+    /// any more, while hasBeforePlan
     RendererConfiguration qualityBeforePlan;
     int modeBeforePlan;
-    /// What the plan view was entered for: `PLAN_OF_VERTICES`, `PLAN_OF_LINES` or `PLAN_OF_LINE_SIDES`
+    /// What the plan view was entered for: `PLAN_OF_VERTICES`, `PLAN_OF_LINES`, `PLAN_OF_LINE_SIDES` or
+    /// `PLAN_OF_SECTORS`
     int planKind;
     bool hasBeforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
@@ -402,21 +447,24 @@ private:
     void show(int index);
     void startThePlayer();
     void lookAtTheWholeMap();
-    /// Whether vertices or lines of the map are shown, alone and from above
+    /// Whether vertices, lines, sides or sectors of the map are shown, alone and from above
     bool isInThePlan() const;
     /**
     Keeps the configuration and the mode to go back to, and leaves in the
     configuration of the renderer only what the plan view of a kind shows: the
-    points for the vertices, the points and the wires for the lines, and the
-    surfaces for the sides of the lines. In the plan view of the same kind it
-    leaves the configuration as the user has it
+    points for the vertices, the points and the wires for the lines, the
+    surfaces for the sides of the lines, and the wires for the sectors (whose
+    selected sector has its surfaces anyway). In the plan view of the same kind
+    it leaves the configuration as the user has it
+    @return whether the plan view of the kind was entered now, from another one
+    or from outside the plan view
     */
-    void enterThePlan(int plan);
-    /// Removes the vertices or the lines shown, and places the camera of the mode before them
+    bool enterThePlan(int plan);
+    /// Removes the vertices, the lines, their sides or the sectors shown, and places the camera of the mode before them
     void leaveThePlan();
     /**
-    Removes the vertices or the lines shown, with the configuration and the
-    mode before them, without placing the camera
+    Removes the vertices, the lines, their sides or the sectors shown, with the
+    configuration and the mode before them, without placing the camera
     @return whether there were any shown
     */
     bool forgetThePlan();
@@ -424,9 +472,9 @@ private:
     bool isWalking() const;
     /// Whether the images of the surfaces of the map are seen
     bool showsImages() const;
-    /// Whether a wall that scrolls is seen, in the map or in the HUD
+    /// Whether a wall that scrolls is seen, in the map, in its selected sector or in the HUD
     bool hasScrollingImages() const;
-    /// Whether an image made of several frames is seen, in the map or in the HUD
+    /// Whether an image made of several frames is seen, in the map, in its selected sector or in the HUD
     bool hasAnimatedImages() const;
     void releaseElevation();
     /// The plan view is not the framed one after its camera moves

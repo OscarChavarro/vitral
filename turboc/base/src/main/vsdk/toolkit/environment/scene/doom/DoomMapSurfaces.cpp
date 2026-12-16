@@ -157,6 +157,41 @@ DoomMapSurfaces DoomMapSurfaces::ofLineSegment(const DoomMap &map, const DoomMap
     return wall;
 }
 
+DoomMapSurfaces DoomMapSurfaces::ofSector(const DoomMap &map, const DoomMapMedia &media, long sector)
+{
+    return ofSectors(map, media, sector, TRUE);
+}
+
+DoomMapSurfaces DoomMapSurfaces::withoutSector(const DoomMap &map, const DoomMapMedia &media, long sector)
+{
+    return ofSectors(map, media, sector, FALSE);
+}
+
+DoomMapSurfaces DoomMapSurfaces::ofSectors(const DoomMap &map, const DoomMapMedia &media, long sector,
+                                           BOOLEAN inside)
+{
+    long i;
+    ArrayList<long> subSectors;
+    for (i = 0; i < ((long)(map.getLeaves().size())); i++)
+    {
+        if ((map.getLeafSector(i) == sector) == inside)
+        {
+            subSectors.add(i);
+        }
+    }
+    ArrayList<long> segs;
+    for (i = 0; i < ((long)(map.getLineSegments().size())); i++)
+    {
+        if ((map.getLineSegmentFrontSector(i) == sector) == inside)
+        {
+            segs.add(i);
+        }
+    }
+    const DoomMapDynamicState state(map);
+    const DoomBspLeafPolygons polygons(map);
+    return DoomMapSurfaces(map, media, state, polygons, subSectors, segs);
+}
+
 void DoomMapSurfaces::build(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
                             const DoomBspLeafPolygons &polygons, const ArrayList<long> &subSectors,
                             const ArrayList<long> &segs)

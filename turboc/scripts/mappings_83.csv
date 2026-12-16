@@ -3479,3 +3479,13 @@ base/src/test/vsdk/toolkit/media/doom/DoomPictureAnimationTest.cpp,BASE/SRC/TEST
 base/src/test/vsdk/toolkit/render/doom/DoomLineSideElevationPainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/DOOM/DOLSEPTE.CPP,DoomLineSideElevationPainterTest.cpp,DOLSEPTE.CPP
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomLineSideElevationRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DLSER.CPP,OpenGL1DoomLineSideElevationRenderer.cpp,OG1DLSER.CPP
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomLineSideElevationRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DLSER.H,OpenGL1DoomLineSideElevationRenderer.h,OG1DLSER.H
+base/src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h,BASE/SRC/MAIN/V/T/GUI/VIEWER/DOOM/DOVISESE.H,DoomViewerSectorSelection.h,DOVISESE.H
+base/src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOSEFLPA.CPP,DoomSectorFlatsPainter.cpp,DOSEFLPA.CPP
+base/src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.h,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOSEFLPA.H,DoomSectorFlatsPainter.h,DOSEFLPA.H
+base/src/test/vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/DOOM/DOSEFPTE.CPP,DoomSectorFlatsPainterTest.cpp,DOSEFPTE.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomSectorFlatsRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1DSFR.CPP,OpenGL1DoomSectorFlatsRenderer.cpp,OPG1DSFR.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomSectorFlatsRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1DSFR.H,OpenGL1DoomSectorFlatsRenderer.h,OPG1DSFR.H
+opengl1/src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomSurfaceListRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/DOOM/OPG1DSLR.CPP,OpenGL1DoomSurfaceListRenderer.cpp,OPG1DSLR.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomSurfaceListRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/DOOM/OPG1DSLR.H,OpenGL1DoomSurfaceListRenderer.h,OPG1DSLR.H
+testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapSectorViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMASEVI.CPP,DoomMapSectorViewer.cpp,DOMASEVI.CPP
+testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapSectorViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMASEVI.H,DoomMapSectorViewer.h,DOMASEVI.H

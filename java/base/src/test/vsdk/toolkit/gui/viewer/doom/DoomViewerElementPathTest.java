@@ -268,4 +268,37 @@ class DoomViewerElementPathTest
         assertThat(path).isEqualTo("wad.contents.E1M1.sideDefs.sideDef[7]");
         assertThat(selection.getLineSide()).isEqualTo(7);
     }
+
+    @Test
+    void given_sectorPaths_when_parsed_then_mapAndSector()
+    {
+        // Arrange
+        String sectors = "wad.contents.E1M1.sectors";
+        String field = "wad.contents.E1M1.sectors.sector[12].floorFlat";
+
+        // Action
+        DoomViewerSectorSelection all = DoomViewerElementPath.sectorOf(sectors, "DoomSector[]");
+        DoomViewerSectorSelection one = DoomViewerElementPath.sectorOf(field, "string");
+
+        // Assert
+        assertThat(all.getLump()).isEqualTo("E1M1");
+        assertThat(all.getSector()).isEqualTo(-1);
+        assertThat(one.getLump()).isEqualTo("E1M1");
+        assertThat(one.getSector()).isEqualTo(12);
+        assertThat(DoomViewerElementPath.sectorOf(sectors, "DoomMap")).isNull();
+        assertThat(DoomViewerElementPath.sectorOf("wad.contents.E1M1.sideDefs.sideDef[12]", "DoomLineSide")).isNull();
+        assertThat(DoomViewerElementPath.lineSideOf(field, "string")).isNull();
+    }
+
+    @Test
+    void given_sector_when_pathMade_then_sectorOfGivesItBack()
+    {
+        // Action
+        String path = DoomViewerElementPath.pathOfSector("E1M1", 12);
+        DoomViewerSectorSelection selection = DoomViewerElementPath.sectorOf(path, DoomViewerElementPath.SECTOR_TYPE);
+
+        // Assert
+        assertThat(path).isEqualTo("wad.contents.E1M1.sectors.sector[12]");
+        assertThat(selection.getSector()).isEqualTo(12);
+    }
 }

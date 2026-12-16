@@ -27,6 +27,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
@@ -121,7 +122,13 @@ sector, and one of them among the edges of its sector
 (`DoomMapViewer::selectLineSides`), with its wall seen from the front, with
 its textures, in the upper right corner; a click asks the host for the side of
 the line where the pointer is, and at the eyes of the player for the side of
-the wall under it. Any other
+the wall under it. The sectors of a map (its array `sectors`, of type
+`DoomSector[]`) are shown as the wires of its 3D model from above, and one of
+them (`sector[k]` or one of its fields) with its floor, its ceiling and the
+walls that face it, with their textures, among those wires, and its ceiling
+over its floor in the upper left corner (`DoomMapViewer::selectSectors`); a
+click asks the host for the sector of the surface under the pointer, in the
+plan view and at the eyes of the player. Any other
 selection removes them, and stops the demo. A map (its lump, such as
 `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
@@ -485,13 +492,14 @@ private:
 
     /**
     Asks the host to select the vertex, the line or the side of a line near
-    the pointer; without a host, selects it
+    the pointer, or the sector under it; without a host, selects it
     */
     void pickElement(int x, int y)
     {
         const long vertex = viewer->pickVertexAt(x, y);
         const long line = viewer->pickLineAt(x, y);
         const long lineSide = viewer->pickLineSideAt(x, y);
+        const long sector = viewer->pickSectorAt(x, y);
 
         if ( vertex >= 0 ) {
             requestElement(DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex),
@@ -504,6 +512,10 @@ private:
         else if ( lineSide >= 0 ) {
             requestElement(DoomViewerElementPath::pathOfLineSide(viewer->getMapName(), lineSide),
                            String(DoomViewerElementPath::LINE_SIDE_TYPE));
+        }
+        else if ( sector >= 0 ) {
+            requestElement(DoomViewerElementPath::pathOfSector(viewer->getMapName(), sector),
+                           String(DoomViewerElementPath::SECTOR_TYPE));
         }
     }
 
@@ -525,6 +537,7 @@ private:
         DoomViewerVertexSelection *selectedVertices = NULL;
         DoomViewerLineSelection *selectedLines = NULL;
         DoomViewerLineSideSelection *selectedLineSides = NULL;
+        DoomViewerSectorSelection *selectedSectors = NULL;
 
         applyPalette();
         applyColorMap();
@@ -533,6 +546,7 @@ private:
             selectedVertices = DoomViewerElementPath::vertexOf(requestElementName, requestType);
             selectedLines = DoomViewerElementPath::lineOf(requestElementName, requestType);
             selectedLineSides = DoomViewerElementPath::lineSideOf(requestElementName, requestType);
+            selectedSectors = DoomViewerElementPath::sectorOf(requestElementName, requestType);
         }
         if ( selectedVertices == NULL ) {
             viewer->unselectAllVertices();
@@ -542,8 +556,12 @@ private:
             viewer->unselectAllLines();
             viewer->unselectAllLineSides();
         }
+        if ( selectedSectors == NULL ) {
+            viewer->unselectAllSectors();
+        }
         applyDemo();
-        applyMap(selectedVertices != NULL || selectedLines != NULL || selectedLineSides != NULL);
+        applyMap(selectedVertices != NULL || selectedLines != NULL || selectedLineSides != NULL ||
+                 selectedSectors != NULL);
         applyThings();
         if ( selectedVertices != NULL ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -556,6 +574,10 @@ private:
         if ( selectedLineSides != NULL ) {
             viewer->selectLineSides(selectedLineSides->getLump(), selectedLineSides->getLineSide());
             delete selectedLineSides;
+        }
+        if ( selectedSectors != NULL ) {
+            viewer->selectSectors(selectedSectors->getLump(), selectedSectors->getSector());
+            delete selectedSectors;
         }
         updateTitle();
         glutPostRedisplay();

@@ -46,6 +46,47 @@ describe("DoomMapSurfacesTest", () => {
         expectDoubleEq(row, wall.getTexels().get(corner).y, "corner " + corner);
     };
 
+    it("TheSurfacesOfASectorAreItsFlatsAndTheWallsThatFaceIt", () => {
+        // Arrange
+        const map = rooms(0, "-", 0, false);
+        const images = media();
+
+        // Action
+        const right = DoomMapSurfaces.ofSector(map, images, 0);
+        const left = DoomMapSurfaces.ofSector(map, images, 1);
+
+        // Assert: the right room has its floor, its ceiling and the upper and lower parts of the wall that faces it;
+        // the left room only its floor and its ceiling, as nothing of the wall faces it
+        expectEq(4, right.getSurfaceCount());
+        expectEq(1, surfacesOf(right, "FLOOR").size());
+        expectEq(1, surfacesOf(right, "CEIL").size());
+        expectEq(1, surfacesOf(right, "UP").size());
+        expectEq(1, surfacesOf(right, "LOW").size());
+        expectDoubleEq(0.0, surfacesOf(right, "FLOOR").get(0).getVertices().get(0).z(), "floor");
+        expectEq(2, left.getSurfaceCount());
+        expectDoubleEq(16.0, surfacesOf(left, "FLOOR").get(0).getVertices().get(0).z(), "floor");
+        expectDoubleEq(96.0, surfacesOf(left, "CEIL").get(0).getVertices().get(0).z(), "ceiling");
+    });
+
+    it("TheMapWithoutASectorHasAllTheOtherSurfaces", () => {
+        // Arrange
+        const map = rooms(0, "-", 0, false);
+        const images = media();
+
+        // Action
+        const whole = new DoomMapSurfaces(map, images);
+        const withoutRight = DoomMapSurfaces.withoutSector(map, images, 0);
+        const withoutLeft = DoomMapSurfaces.withoutSector(map, images, 1);
+
+        // Assert: each one is the whole map less the surfaces of its sector
+        expectEq(6, whole.getSurfaceCount());
+        expectEq(2, withoutRight.getSurfaceCount());
+        expectEq(0, surfacesOf(withoutRight, "UP").size());
+        expectDoubleEq(16.0, surfacesOf(withoutRight, "FLOOR").get(0).getVertices().get(0).z(), "floor");
+        expectEq(4, withoutLeft.getSurfaceCount());
+        expectEq(1, surfacesOf(withoutLeft, "LOW").size());
+    });
+
     it("PegsTheUpperAndTheLowerPartsAsTheEngine", () => {
         // Arrange
         const images = media();

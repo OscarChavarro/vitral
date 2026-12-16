@@ -116,6 +116,51 @@ export class DoomMapSurfaces {
         return wall;
     }
 
+    /**
+    The surfaces of a sector of a map, as it is: the floor and the ceiling of
+    each of its sub sectors and the walls of the segs that face it (whose
+    front sector it is), which are the walls of the sides of the lines that
+    the sector has
+    @param sector the index of the sector in DoomMap.getSectors()
+    */
+    public static ofSector(map: DoomMap, media: DoomMapMedia, sector: number): DoomMapSurfaces {
+        return DoomMapSurfaces.ofSectors(map, media, sector, true);
+    }
+
+    /**
+    The surfaces of a map, as it is, but those that ofSector gives for a sector
+    @param sector the index of the sector in DoomMap.getSectors()
+    */
+    public static withoutSector(map: DoomMap, media: DoomMapMedia, sector: number): DoomMapSurfaces {
+        return DoomMapSurfaces.ofSectors(map, media, sector, false);
+    }
+
+    /**
+    The surfaces of the sub sectors and the segs of a sector, or of all the other ones
+    */
+    private static ofSectors(map: DoomMap, media: DoomMapMedia, sector: number, inside: boolean): DoomMapSurfaces {
+        const subSectors = new ArrayList<number>();
+        for (let i = 0; i < map.getLeaves().size(); i++) {
+            if ((map.getLeafSector(i) === sector) === inside) {
+                subSectors.add(i);
+            }
+        }
+        const segs = new ArrayList<number>();
+        for (let i = 0; i < map.getLineSegments().size(); i++) {
+            if ((map.getLineSegmentFrontSector(i) === sector) === inside) {
+                segs.add(i);
+            }
+        }
+        return new DoomMapSurfaces(
+            map,
+            media,
+            new DoomMapDynamicState(map),
+            new DoomBspLeafPolygons(map),
+            subSectors,
+            segs,
+        );
+    }
+
     public getSurfaceCount(): number {
         return this.surfaces.size();
     }

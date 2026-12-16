@@ -69,6 +69,23 @@ class DoomMapWallPickerTest
         expectEq(DoomMapWallPicker.NONE, pick("MASK", new Vector3Dd(120, 65.5, 95.5), west));
     }
 
+    private static int pickSector(Vector3Dd origin, Vector3Dd direction)
+    {
+        return new DoomMapWallPicker(DoomMapSurfacesTest.rooms(0, "-", 0, false), DoomMapSurfacesTest.media())
+            .pickSectorAlong(new Ray(origin, direction));
+    }
+
+    @Test
+    void theSectorOfTheSurfaceSeenIsPicked()
+    {
+        // Action and assert: the lower part of the wall faces the right room (sector 0), the floor of the right room,
+        // the ceiling of the left room (sector 1), and nothing through the opening of a map without outer walls
+        expectEq(0, pickSector(new Vector3Dd(120, 64, 8), new Vector3Dd(-1, 0, 0)));
+        expectEq(0, pickSector(new Vector3Dd(120, 64, 10), new Vector3Dd(-1, 0, -1)));
+        expectEq(1, pickSector(new Vector3Dd(10, 64, 50), new Vector3Dd(1, 0, 1)));
+        expectEq(DoomMapWallPicker.NONE, pickSector(new Vector3Dd(120, 64, 50), new Vector3Dd(-1, 0, 0)));
+    }
+
     /**
     The distance along a ray to a surface, or infinity; its polygon is convex
     */
@@ -171,6 +188,76 @@ class DoomMapWallPickerTest
 
         // Assert
         expectTrue(walls > 500 && rays - walls > 500);
+        expectEq(0, wrong);
+    }
+
+    @Test
+    void thePickedSectorIsTheOneOfTheNearestSurfaceOfE1M1() throws IOException
+    {
+        // Arrange
+        if ( !new File(DoomTestWads.pathOf("doom.wad")).exists() ) {
+            Assumptions.abort(DoomTestWads.notFound("doom.wad"));
+        }
+        final FilePersistenceElement in = new FilePersistenceElement(new File(DoomTestWads.pathOf("doom.wad")));
+        final DoomMap map;
+        final ArrayList<DoomMapThing> things;
+        final DoomMapMedia media;
+        try {
+            final WadDirectory directory = WadArchivePersistence.importDirectory(in);
+            final int index = directory.findLump("E1M1");
+            map = DoomMapPersistence.importMap(in, directory, index, new DoomSkyBackground("F_SKY1", "SKY1"));
+            things = DoomMapPersistence.importMapThings(in, directory, index);
+            media = DoomMapMediaPersistence.importMedia(in, directory, map);
+        }
+        finally {
+            in.close();
+        }
+        ArrayList<DoomMapSurfaces> sectors = new ArrayList<DoomMapSurfaces>();
+        for ( int s = 0; s < map.getSectors().size(); s++ ) {
+            sectors.add(DoomMapSurfaces.ofSector(map, media, s));
+        }
+        final DoomMapWallPicker picker = new DoomMapWallPicker(map, media);
+        int rays = 0;
+        int wrong = 0;
+
+        // Action: rays from the eyes of a player at some things, in all directions
+        for ( int t = 0; t < things.size(); t += 8 ) {
+            final Vector2Di place = things.get(t).getPosition();
+            final DoomSector sector = map.getSectors().get(map.getLeafSector(map.leafAt(place)));
+            final Vector3Dd eyes = new Vector3Dd(place.x(), place.y(), sector.getFloorHeight() + 41);
+            for ( int i = 0; i < 100; i++ ) {
+                final double yaw = 0.0137 + i * 2.39996;
+                final double pitch = -0.6 + 0.0121 * i;
+                final Ray ray = new Ray(eyes, new Vector3Dd(Math.cos(yaw) * Math.cos(pitch),
+                    Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch)));
+                // The nearest surface of each sector, the nearest sector, and the nearest one of the others
+                double nearest = Double.POSITIVE_INFINITY;
+                double second = Double.POSITIVE_INFINITY;
+                int expected = DoomMapWallPicker.NONE;
+                for ( int s = 0; s < sectors.size(); s++ ) {
+                    double ofSector = Double.POSITIVE_INFINITY;
+                    for ( int k = 0; k < sectors.get(s).getSurfaceCount(); k++ ) {
+                        ofSector = Math.min(ofSector, distanceTo(sectors.get(s).getSurface(k), ray));
+                    }
+                    if ( ofSector < nearest ) {
+                        second = nearest;
+                        nearest = ofSector;
+                        expected = s;
+                    }
+                    else {
+                        second = Math.min(second, ofSector);
+                    }
+                }
+                rays++;
+                // Where two sectors meet, both are as near: the rounding of the segs may give either one
+                if ( second - nearest > 1.0 && picker.pickSectorAlong(ray) != expected ) {
+                    wrong++;
+                }
+            }
+        }
+
+        // Assert
+        expectTrue(rays > 1000);
         expectEq(0, wrong);
     }
 }

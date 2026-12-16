@@ -738,6 +738,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomMapLinePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp
     src/main/vsdk/toolkit/media/VgaFont.cpp
     src/main/vsdk/toolkit/io/image/VgaFontPersistence.cpp
     src/main/vsdk/toolkit/render/raster/VgaTextScreenDump.cpp
@@ -1368,6 +1369,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomMapLinePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest.cpp
     src/test/vsdk/toolkit/io/image/VgaFontPersistenceTest.cpp
     src/test/vsdk/toolkit/render/raster/VgaTextScreenDumpTest.cpp
     src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp

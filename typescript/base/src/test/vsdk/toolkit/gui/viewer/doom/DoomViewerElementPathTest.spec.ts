@@ -238,4 +238,33 @@ describe("DoomViewerElementPathTest", () => {
         expect(path).toBe("wad.contents.E1M1.sideDefs.sideDef[7]");
         expect(selection.getLineSide()).toBe(7);
     });
+
+    it("given_sectorPaths_when_parsed_then_mapAndSector", () => {
+        // Arrange
+        const sectors = "wad.contents.E1M1.sectors";
+        const field = "wad.contents.E1M1.sectors.sector[12].floorFlat";
+
+        // Action
+        const all = DoomViewerElementPath.sectorOf(sectors, "DoomSector[]")!;
+        const one = DoomViewerElementPath.sectorOf(field, "string")!;
+
+        // Assert
+        expect(all.getLump()).toBe("E1M1");
+        expect(all.getSector()).toBe(-1);
+        expect(one.getLump()).toBe("E1M1");
+        expect(one.getSector()).toBe(12);
+        expect(DoomViewerElementPath.sectorOf(sectors, "DoomMap")).toBeNull();
+        expect(DoomViewerElementPath.sectorOf("wad.contents.E1M1.sideDefs.sideDef[12]", "DoomLineSide")).toBeNull();
+        expect(DoomViewerElementPath.lineSideOf(field, "string")).toBeNull();
+    });
+
+    it("given_sector_when_pathMade_then_sectorOfGivesItBack", () => {
+        // Action
+        const path = DoomViewerElementPath.pathOfSector("E1M1", 12);
+        const selection = DoomViewerElementPath.sectorOf(path, DoomViewerElementPath.SECTOR_TYPE)!;
+
+        // Assert
+        expect(path).toBe("wad.contents.E1M1.sectors.sector[12]");
+        expect(selection.getSector()).toBe(12);
+    });
 });

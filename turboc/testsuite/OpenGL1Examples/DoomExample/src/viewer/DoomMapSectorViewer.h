@@ -1,0 +1,136 @@
+#ifndef __DOOM_EXAMPLE_SECTOR_VIEWER__
+#define __DOOM_EXAMPLE_SECTOR_VIEWER__
+
+#include "vsdk/toolkit/common/VSDK.h"
+#include "java/util/ArrayList.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+
+class Camera;
+class DoomMap;
+class DoomMapMedia;
+class DoomSector;
+class OpenGL1DoomImageRenderer;
+class OpenGL1DoomSurfaceListRenderer;
+class RendererConfiguration;
+
+/**
+The sectors of a map of the Doom engine in the scene of the map that `DoomMapViewer` shows. With one sector selected it
+draws the map itself, in two parts: the sector with its surfaces (its floor, its ceiling and the walls that face it,
+`DoomMapSurfaces::ofSector`) with their images and without wires, whatever the configuration of the viewer says, and the
+rest of the map (`DoomMapSurfaces::withoutSector`) as the configuration says, which in the plan view of the sectors is
+only its wires. With all of them selected it draws nothing, and the viewer draws its map as the configuration says.
+
+It puts a camera over the selection in a plan view (`DoomViewerPlanView`) that frames the whole map or the selected
+sector with what is around it, and `pick` finds the sector of the surface under the pointer (`DoomMapWallPicker`), in the
+plan view and at the eyes of the player.
+
+C++ port of the `DoomMapSectorViewer` of the TypeScript port, with the OpenGL 1 renderer
+(`OpenGL1DoomSurfaceListRenderer`).
+*/
+class DoomMapSectorViewer
+{
+  public:
+    /// The distance from a sector to the side of the box that the view frames, in map units
+    static const double SECTOR_MARGIN;
+
+  private:
+    enum { NONE = -2, ALL = -1 };
+
+    /// The map, its media and its images, not owned, or NULL
+    const DoomMap *map;
+    const DoomMapMedia *media;
+    OpenGL1DoomImageRenderer *images;
+    long selected;
+    /// The surfaces of the selected sector, and those of the rest of the map, owned, or NULL
+    OpenGL1DoomSurfaceListRenderer *sector;
+    OpenGL1DoomSurfaceListRenderer *rest;
+    /// The renderers of a selection before, owned, whose GPU copies are released with the next frame
+    ArrayList<OpenGL1DoomSurfaceListRenderer *> stale;
+
+    /**
+    The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else
+    */
+    static void surfacesOf(const RendererConfiguration &quality, RendererConfiguration *outSurfaces);
+
+    void releaseStale();
+
+    DoomMapSectorViewer(const DoomMapSectorViewer &other);
+    DoomMapSectorViewer &operator=(const DoomMapSectorViewer &other);
+
+  public:
+    DoomMapSectorViewer();
+    ~DoomMapSectorViewer();
+
+    /**
+    Takes the sectors of a map, none of them selected
+    @param inImages the images of the map, as its renderer has them; the map, the media and the images must outlive the
+    selection
+    */
+    void setMap(const DoomMap &inMap, const DoomMapMedia &inMedia, OpenGL1DoomImageRenderer &inImages);
+
+    void selectAllSectors();
+
+    /**
+    Selects only a sector, by its index among the sectors of the map; an index out of them selects none
+    */
+    void selectSector(long index);
+
+    void unselectAll();
+
+    BOOLEAN hasSelection() const;
+
+    /**
+    Whether one sector is selected, so that this viewer draws the map
+    */
+    BOOLEAN drawsTheMap() const;
+
+    /**
+    The selected sector, when there is only one, or NULL
+    */
+    const DoomSector *getSelectedSector() const;
+
+    /**
+    Whether a sector, or all of them with -1, is what is selected
+    */
+    BOOLEAN isSelected(long sectorIndex) const;
+
+    /**
+    Whether a wall of the selected sector scrolls
+    */
+    BOOLEAN hasScrollingSurfaces() const;
+
+    /**
+    Whether an image of the selected sector is animated
+    */
+    BOOLEAN hasAnimatedImages() const;
+
+    /**
+    The sector of the surface under the pointer, in any view of the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the sector among the sectors of the map, or -1 when there is none
+    */
+    long pick(Camera *camera, double x, double y) const;
+
+    /**
+    Puts a camera over the selected sectors, looking down.
+    @param minimum the lower corner of the map
+    @param maximum the upper corner of the map
+    */
+    void lookFromAbove(Camera *camera, const Vector3Dd &minimum, const Vector3Dd &maximum) const;
+
+    /**
+    Draws the map with its selected sector: first the sector with its surfaces, so that the rest of the map, drawn as
+    the configuration says, is hidden behind it and not over it. PRE: an OpenGL 1 context is current.
+    @param quality the configuration of the rest of the map
+    @param tic the tic of the animations of the images, from 0
+    */
+    void draw(Camera *camera, const RendererConfiguration *quality, long tic);
+
+    /**
+    Releases the GPU objects. PRE: the OpenGL context that drew the sectors is current.
+    */
+    void dispose();
+};
+
+#endif

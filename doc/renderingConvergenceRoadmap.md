@@ -734,8 +734,9 @@ MGF belongs with VITRAL's other scene readers. rpkCpp `doc/mgfPlan.md`
 (2026-12-08) prepared the C++ reader and moved it (step M8, 2026-12-09):
 it is VITRAL's package `io/geometry/mgf`, beside `io/geometry/vrml`, 78
 files (6 214 lines), with its 42 unit tests in `vitral_base_tests`. RPK
-takes it in its subset and keeps only its own builder, 2 files in
-`io/mgfRpk` (`MgfRpkSceneBuilder`). The Java port followed (rpkCpp
+takes it in its subset and keeps only its own builder, 2 files
+(`MgfRpkSceneBuilder`, in `io/mgfRpk` until 2026-12-11, now in
+`scene/builder`). The Java port followed (rpkCpp
 `doc/mgfPortsPlan.md` P-J1 and P-J2, 2026-12-09): VITRAL Java's
 `io/geometry/mgf` (40 classes, the same 42 tests), whose trace on the 37
 gate scenes is byte-identical to the C++ one. So did TypeScript (P-T1
@@ -744,10 +745,18 @@ and P-T2, 2026-12-09): VITRAL TypeScript's `io/geometry/mgf` in `base`
 whose trace equals the C++ one on 36 of the 37 gate scenes; in the
 hospital, 204 vertex normals differ in the last bits because V8's `cos`
 (fdlibm, as Java's `StrictMath`) rounds cos(55°) one ulp away from glibc's.
-The Turbo C++ reader has not moved yet. Before the plan it was 69 files in
-three packages (`io/mgf` 26, `io/context` 40, `io/mgfBuilder` 3) and
-5 886 lines; it grew by the encapsulation (private state with getters and
-setters) and by the data that the builder did not get before.
+Turbo C++ followed on 2026-12-16 (P-C1 and P-C2): VITRAL Turbo C++'s
+`io/geometry/mgf`, the 78 C++ files under that port's rules (no STL,
+identifiers of at most 31 characters, so four error codes and three header
+guards are shorter there, and the DOS 8.3 name table), whose trace is
+byte-identical to the C++ one. The same day the quarter circle divisions of
+`MgfReaderConfiguration` were split into lights and reflectors (a light
+tessellated otherwise keeps the power of the reflector tessellation), in the
+four ports: the C++ package is now 6 377 lines, and every port runs the same
+46 tests. Before the plan the reader was 69 files in three RenderPark
+packages (`io/mgf` 26, `io/context` 40, `io/mgfBuilder` 3) and 5 886 lines;
+it grew by the encapsulation (private state with getters and setters) and by
+the data that the builder did not get before.
 
 - **Public classes**, VITRAL's naming (as `ReaderObj` and its
   `_ReaderObj*` helpers):
@@ -954,7 +963,9 @@ In progress elsewhere: the removal of RPK's material layer (§1.4).
 Since 2026-12-09: step 7a is done in C++. rpkCpp `doc/mgfPlan.md` prepared
 the MGF reader (one package with VITRAL's naming, a full material record,
 trace, oracle and unit test gates) and moved it to VITRAL's
-`io/geometry/mgf` (§8). The other three ports of the reader remain.
+`io/geometry/mgf` (§8). Since 2026-12-16 step 7a is done in the four
+ports: Java and TypeScript followed on 2026-12-09 and Turbo C++ on
+2026-12-16 (rpkCpp `doc/mgfPortsPlan.md`).
 
 Recommended next step before 2026-12-09: **step 7a, the MGF parser.** Reasons:
 

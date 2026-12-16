@@ -791,6 +791,7 @@ SOURCES = \
     src/main/vsdk/toolkit/render/doom/DoomMapLinePainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp
 
 ifdef WITH_FREETYPE

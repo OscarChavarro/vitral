@@ -43,6 +43,9 @@ with the OpenGL context current before deleting it.
 */
 class OpenGL4DoomSurfaceRenderer : public OpenGL4ChainedRenderer
 {
+    // It makes and draws its batches and pieces as this renderer does
+    friend class OpenGL4DoomSurfaceListRenderer;
+
   private:
     /**
     The surfaces of one image and one light level, all of them scrolling or none, while their mesh is built

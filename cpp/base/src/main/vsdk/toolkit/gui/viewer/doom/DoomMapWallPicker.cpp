@@ -14,7 +14,7 @@ constexpr double DoomMapWallPicker::ROUNDING;
 
 DoomMapWallPicker::DoomMapWallPicker(const DoomMap& inMap,
                                      const DoomMapMedia& inMedia)
-    : map(inMap), media(inMedia)
+    : map(inMap), media(inMedia), sector(NONE)
 {
 }
 
@@ -26,6 +26,7 @@ int DoomMapWallPicker::pick(Camera* camera, double x, double y) const
 
 int DoomMapWallPicker::pickAlong(const Ray& ray) const
 {
+    sector = NONE;
     if ( map.getLeaves().size() == 0 ) {
         return NONE;
     }
@@ -34,6 +35,18 @@ int DoomMapWallPicker::pickAlong(const Ray& ray) const
         +DoomBspNode::LEAF_FLAG : static_cast<int>(map.getNodes().size()) - 1;
     const int found = walk(root, ray, 0.0, REACH);
     return found == NOTHING_YET ? +NONE : found;
+}
+
+int DoomMapWallPicker::pickSector(Camera* camera, double x, double y) const
+{
+    camera->updateVectors();
+    return pickSectorAlong(CameraRaySampler(*camera).generateRay(x, y));
+}
+
+int DoomMapWallPicker::pickSectorAlong(const Ray& ray) const
+{
+    pickAlong(ray);
+    return sector;
 }
 
 int DoomMapWallPicker::walk(int child, const Ray& ray, double from,
@@ -65,9 +78,11 @@ int DoomMapWallPicker::walkLeaf(int leafIndex, const Ray& ray, double from,
 {
     const DoomBspLeaf& leaf = map.getLeaves().get(leafIndex);
     int found = NOTHING_YET;
+    int seen = NONE;
     double nearest = flatAlong(leafIndex, ray, from, to);
     if ( nearest <= to ) {
         found = NONE;
+        seen = map.getLeafSector(leafIndex);
     }
     for ( int i = 0; i < leaf.getLineSegmentCount(); i++ ) {
         const int segIndex = leaf.getFirstLineSegment() + i;
@@ -89,7 +104,11 @@ int DoomMapWallPicker::walkLeaf(int leafIndex, const Ray& ray, double from,
                  ray.getOrigin().add(ray.getDirection().multiply(crossing))) ) {
             nearest = crossing;
             found = map.getLines().get(seg.getLine()).getSide(seg.getSide());
+            seen = map.getLineSegmentFrontSector(segIndex);
         }
+    }
+    if ( found != NOTHING_YET ) {
+        sector = seen;
     }
     return found;
 }

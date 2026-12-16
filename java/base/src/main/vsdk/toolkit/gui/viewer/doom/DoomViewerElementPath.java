@@ -27,12 +27,14 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
 | `wad.contents.<map>.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
 | `wad.contents.<map>.sideDefs.sideDef[k]` | the side k of the lines of the map |
+| `wad.contents.<map>.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
+| `wad.contents.<map>.sectors.sector[k]` | the sector k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line or a side (its fields) selects the thing, the vertex, the line or the
-side; any other path selects nothing.
+a line, a side or a sector (its fields) selects the thing, the vertex, the
+line, the side or the sector; any other path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
@@ -42,6 +44,7 @@ public final class DoomViewerElementPath
     public static final String VERTEX_TYPE = "Vector2Di";
     public static final String LINE_TYPE = "DoomLine";
     public static final String LINE_SIDE_TYPE = "DoomLineSide";
+    public static final String SECTOR_TYPE = "DoomSector";
     private static final String CONTENTS = "contents";
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
     private static final Pattern PALETTE = Pattern.compile("^palette\\[(\\d{1,9})\\]$");
@@ -65,6 +68,9 @@ public final class DoomViewerElementPath
     private static final String LINE_SIDES = "sideDefs";
     private static final String LINE_SIDES_TYPE = "DoomLineSide[]";
     private static final Pattern LINE_SIDE = Pattern.compile("^sideDef\\[(\\d{1,9})\\]$");
+    private static final String SECTORS = "sectors";
+    private static final String SECTORS_TYPE = "DoomSector[]";
+    private static final Pattern SECTOR = Pattern.compile("^sector\\[(\\d{1,9})\\]$");
 
     private DoomViewerElementPath()
     {
@@ -271,6 +277,37 @@ public final class DoomViewerElementPath
     public static String pathOfLineSide(String lump, int lineSide)
     {
         return ROOT + "." + CONTENTS + "." + lump + "." + LINE_SIDES + ".sideDef[" + lineSide + "]";
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the sectors of a map the path names, or null when it names no sector
+    */
+    public static DoomViewerSectorSelection sectorOf(String elementName, String type)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[3].equals(SECTORS) ) {
+            return null;
+        }
+        final String lump = segments[2];
+        if ( segments.length == 4 ) {
+            return type.equals(SECTORS_TYPE) ? new DoomViewerSectorSelection(lump, -1) : null;
+        }
+        final Matcher sector = SECTOR.matcher(segments[4]);
+        return sector.matches() ? new DoomViewerSectorSelection(lump, Integer.parseInt(sector.group(1))) : null;
+    }
+
+    /**
+    The converse of sectorOf, for a viewer that asks its host to select the sector the user picked.
+    @param lump the name of the lump of the map
+    @param sector the index of the sector among the sectors of the map
+    @return the element path of the sector, whose type is SECTOR_TYPE
+    */
+    public static String pathOfSector(String lump, int sector)
+    {
+        return ROOT + "." + CONTENTS + "." + lump + "." + SECTORS + ".sector[" + sector + "]";
     }
 
     /**

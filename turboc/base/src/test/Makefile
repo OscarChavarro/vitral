@@ -408,6 +408,7 @@ TESTS = \
     vsdk/toolkit/render/doom/DoomMapLinePainterTest \
     vsdk/toolkit/render/doom/DoomMapThingPainterTest \
     vsdk/toolkit/render/doom/DoomMapVertexPainterTest \
+    vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest \
     vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \

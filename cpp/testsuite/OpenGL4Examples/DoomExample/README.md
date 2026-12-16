@@ -126,9 +126,23 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   when it has no part of a wall. A click selects the side of the line where the
   pointer is, and a second click on a selected side goes to the other side of
   its line. Tab goes to the eyes of the player, where a click on a wall that is
-  seen selects its side and stays there. What the function keys change in the
-  plan view (F3 for the surfaces, for example) stays while other elements of
-  the same kind are selected, also in another map.
+  seen selects its side and stays there, also while other sides are selected.
+  What the function keys change in the plan view (F3 for the surfaces, for
+  example) stays while other elements of the same kind are selected, also in
+  another map.
+- The sectors of a map (`wad.contents.E1M1.sectors`, type `DoomSector[]`), or
+  one of them (`wad.contents.E1M1.sectors.sector[29]`, or one of its fields),
+  when it is the map shown (`DoomMapViewer::selectSectors`): the edges of the
+  3D model in white over black, from above, framing the whole map; a sector
+  alone is drawn with its surfaces (its floor, its ceiling and the walls that
+  face it, `DoomMapSurfaces::ofSector`), with their textures and without wires,
+  among the wires of the rest of the map, and the view frames it with 256 map
+  units around its lines. Its ceiling is drawn over its floor in the upper left
+  corner, each one under its name (`OpenGL4DoomSectorFlatsRenderer`), and a
+  flat of the sky shows the left square of the picture of the sky of the map
+  (`Ceiling: F_SKY1 (sky SKY1)`). A click selects the sector of the surface
+  under the pointer, in the plan view and at the eyes of the player (Tab),
+  where it stays while other sectors are selected; nothing over the sky.
 - The flats and the wall textures that the game animates change every 8 tics
   (the nukage of E1M1), and the walls of the front side of a line with the
   special 48 scroll one texel to the left in each tic, in the map and in the

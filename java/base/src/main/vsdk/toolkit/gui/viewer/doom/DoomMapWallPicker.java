@@ -28,6 +28,9 @@ crosses the partition line, the other one, so that the leaves come from the near
 that the ray meets is the one that is seen, and nothing behind it is looked at. The ray meets the floor and the ceiling
 of a leaf, but those of the sky, which are not drawn, and the parts of the walls as DoomMapSurfaces makes them: it goes
 through the openings and through the holes of the masked textures.
+
+The same walk gives the sector of the surface that is seen (pickSector): the one of the floor or the ceiling, or the one
+in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces.ofSector gives with that wall.
 */
 public class DoomMapWallPicker
 {
@@ -42,6 +45,8 @@ public class DoomMapWallPicker
 
     private final DoomMap map;
     private final DoomMapMedia media;
+    /// The sector of the surface that the last walk found, or NONE
+    private int sector;
 
     /**
     @param inMedia the images of the map, which give the holes of its masked textures
@@ -50,6 +55,7 @@ public class DoomMapWallPicker
     {
         map = inMap;
         media = inMedia;
+        sector = NONE;
     }
 
     /**
@@ -70,6 +76,7 @@ public class DoomMapWallPicker
     */
     public int pickAlong(Ray ray)
     {
+        sector = NONE;
         if ( map.getLeaves().size() == 0 ) {
             return NONE;
         }
@@ -77,6 +84,28 @@ public class DoomMapWallPicker
         final int root = map.getNodes().size() == 0 ? DoomBspNode.LEAF_FLAG : map.getNodes().size() - 1;
         final int found = walk(root, ray, 0.0, REACH);
         return found == NOTHING_YET ? NONE : found;
+    }
+
+    /**
+    The sector of the surface that is seen at a pixel: the one of a floor or a ceiling, or the one in front of a wall
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the sector in DoomMap.getSectors(), or NONE when the sky or nothing is seen
+    */
+    public int pickSector(Camera camera, double x, double y)
+    {
+        camera.updateVectors();
+        return pickSectorAlong(new CameraRaySampler(camera).generateRay(x, y));
+    }
+
+    /**
+    The sector of the first surface that a ray meets, or NONE
+    */
+    public int pickSectorAlong(Ray ray)
+    {
+        pickAlong(ray);
+        return sector;
     }
 
     /**
@@ -109,9 +138,11 @@ public class DoomMapWallPicker
     {
         final DoomBspLeaf leaf = map.getLeaves().get(leafIndex);
         int found = NOTHING_YET;
+        int seen = NONE;
         double nearest = flatAlong(leafIndex, ray, from, to);
         if ( nearest <= to ) {
             found = NONE;
+            seen = map.getLeafSector(leafIndex);
         }
         for ( int i = 0; i < leaf.getLineSegmentCount(); i++ ) {
             final int segIndex = leaf.getFirstLineSegment() + i;
@@ -130,7 +161,11 @@ public class DoomMapWallPicker
             if ( hasWallAt(segIndex, ray.getOrigin().add(ray.getDirection().multiply(crossing))) ) {
                 nearest = crossing;
                 found = map.getLines().get(seg.getLine()).getSide(seg.getSide());
+                seen = map.getLineSegmentFrontSector(segIndex);
             }
+        }
+        if ( found != NOTHING_YET ) {
+            sector = seen;
         }
         return found;
     }

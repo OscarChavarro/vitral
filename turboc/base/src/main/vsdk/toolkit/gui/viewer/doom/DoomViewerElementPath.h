@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 
@@ -36,12 +37,14 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
 | `wad.contents.<map>.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
 | `wad.contents.<map>.sideDefs.sideDef[k]` | the side k of the lines of the map |
+| `wad.contents.<map>.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
+| `wad.contents.<map>.sectors.sector[k]` | the sector k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line or a side (its fields) selects the thing, the vertex, the line or the
-side; any other path selects nothing.
+a line, a side or a sector (its fields) selects the thing, the vertex, the
+line, the side or the sector; any other path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 
@@ -56,6 +59,7 @@ public:
     static const char* const VERTEX_TYPE;
     static const char* const LINE_TYPE;
     static const char* const LINE_SIDE_TYPE;
+    static const char* const SECTOR_TYPE;
 
 private:
     static const char* const CONTENTS;
@@ -73,6 +77,8 @@ private:
     static const char* const LINES_TYPE;
     static const char* const LINE_SIDES;
     static const char* const LINE_SIDES_TYPE;
+    static const char* const SECTORS;
+    static const char* const SECTORS_TYPE;
     enum { MAXIMUM_DIGITS = 9 };
 
 public:
@@ -174,6 +180,24 @@ public:
     @return the element path of the side, whose type is LINE_SIDE_TYPE
     */
     static String pathOfLineSide(const String& lump, long lineSide);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the sectors of a map the path names, owned by the caller, or NULL
+    when it names no sector
+    */
+    static DoomViewerSectorSelection* sectorOf(const String& elementName,
+                                               const String& type);
+
+    /**
+    The converse of sectorOf, for a viewer that asks its host to select the
+    sector the user picked.
+    @param lump the name of the lump of the map
+    @param sector the index of the sector among the sectors of the map
+    @return the element path of the sector, whose type is SECTOR_TYPE
+    */
+    static String pathOfSector(const String& lump, long sector);
 
     /**
     @param elementName an element path

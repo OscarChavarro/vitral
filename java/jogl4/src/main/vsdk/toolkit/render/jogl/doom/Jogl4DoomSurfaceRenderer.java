@@ -56,7 +56,7 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
     /**
     The surfaces of one image and one light level, all of them scrolling or none, while their mesh is built
     */
-    private static class Batch
+    static class Batch
     {
         private final int image;
         private final int lightLevel;
@@ -145,7 +145,7 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
     A built mesh, with its GPU copy (null until it is drawn) and its materials. The texture coordinates of a scrolling
     piece move with the tics (scrollTo)
     */
-    private static class Piece
+    static class Piece
     {
         private final TriangleMesh geometry;
         private Jogl4MeshRenderer.Mesh gpuMesh;

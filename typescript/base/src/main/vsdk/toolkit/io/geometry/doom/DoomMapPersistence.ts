@@ -41,6 +41,7 @@ export class DoomMapPersistence {
     private static readonly THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
     private static readonly VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
     private static readonly VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    private static readonly SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector[]";
     private static readonly SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
     private static readonly SIDE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide[]";
     private static readonly SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
@@ -403,7 +404,7 @@ export class DoomMapPersistence {
     public static importSectors(input: PersistenceElement, length: number): ArrayList<DoomSector> {
         const count = Math.trunc(length / DoomMapPersistence.SECTOR_SIZE);
         const sectors = new ArrayList<DoomSector>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.MAP_TYPE, "sectors");
+        const lumpLabel = input.startLabel(DoomMapPersistence.SECTORS_TYPE, "sectors");
         for (let i = 0; i < count; i++) {
             const label = input.startLabel(DoomMapPersistence.SECTOR_TYPE, "sector");
             const floorHeight = DoomMapPersistence.readShort(input);

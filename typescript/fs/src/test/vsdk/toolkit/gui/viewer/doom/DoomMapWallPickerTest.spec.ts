@@ -75,6 +75,18 @@ describe("DoomMapWallPickerTest", () => {
         expectEq(DoomMapWallPicker.NONE, pick("MASK", new Vector3Dd(120, 65.5, 95.5), west));
     });
 
+    const pickSector = (origin: Vector3Dd, direction: Vector3Dd): number =>
+        new DoomMapWallPicker(rooms(0, "-", 0, false), imagesOfTheRooms()).pickSectorAlong(new Ray(origin, direction));
+
+    it("TheSectorOfTheSurfaceSeenIsPicked", () => {
+        // Action and assert: the lower part of the wall faces the right room (sector 0), the floor of the right room,
+        // the ceiling of the left room (sector 1), and nothing through the opening of a map without outer walls
+        expectEq(0, pickSector(new Vector3Dd(120, 64, 8), new Vector3Dd(-1, 0, 0)));
+        expectEq(0, pickSector(new Vector3Dd(120, 64, 10), new Vector3Dd(-1, 0, -1)));
+        expectEq(1, pickSector(new Vector3Dd(10, 64, 50), new Vector3Dd(1, 0, 1)));
+        expectEq(DoomMapWallPicker.NONE, pickSector(new Vector3Dd(120, 64, 50), new Vector3Dd(-1, 0, 0)));
+    });
+
     it("ThePickedWallIsTheNearestSurfaceOfE1M1", (context: TestContext) => {
         // Arrange
         const input = DoomTestWads.open(DoomTestWads.pathOf("doom.wad"));
@@ -125,6 +137,67 @@ describe("DoomMapWallPickerTest", () => {
 
         // Assert
         expectTrue(counts.walls > 500 && counts.rays - counts.walls > 500, JSON.stringify(counts));
+        expectEq(0, counts.wrong, JSON.stringify(counts));
+    });
+
+    it("ThePickedSectorIsTheOneOfTheNearestSurfaceOfE1M1", (context: TestContext) => {
+        // Arrange
+        const input = DoomTestWads.open(DoomTestWads.pathOf("doom.wad"));
+        if (input === null) {
+            context.skip(DoomTestWads.notFound("doom.wad"));
+        }
+        const directory = WadArchivePersistence.importDirectory(input);
+        const index = directory.findLump("E1M1");
+        const map = DoomMapPersistence.importMap(input, directory, index, new DoomSkyBackground("F_SKY1", "SKY1"));
+        const things = DoomMapPersistence.importMapThings(input, directory, index);
+        const media = DoomMapMediaPersistence.importMedia(input, directory, map);
+        input.close();
+        const sectors: DoomMapSurfaces[] = [];
+        for (let s = 0; s < map.getSectors().size(); s++) {
+            sectors.push(DoomMapSurfaces.ofSector(map, media, s));
+        }
+        const picker = new DoomMapWallPicker(map, media);
+        const counts = { rays: 0, wrong: 0 };
+
+        // Action: rays from the eyes of a player at some things, in all directions
+        for (let t = 0; t < things.size(); t += 8) {
+            const place = things.get(t).getPosition();
+            const sector = map.getSectors().get(map.getLeafSector(map.leafAt(new Vector2Di(place.x(), place.y()))));
+            const eyes = new Vector3Dd(place.x(), place.y(), sector.getFloorHeight() + 41);
+            for (let i = 0; i < 100; i++) {
+                const yaw = 0.0137 + i * 2.39996;
+                const pitch = -0.6 + 0.0121 * i;
+                const ray = new Ray(
+                    eyes,
+                    new Vector3Dd(Math.cos(yaw) * Math.cos(pitch), Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch)),
+                );
+                // The nearest surface of each sector, the nearest sector, and the nearest one of the others
+                let nearest = Number.POSITIVE_INFINITY;
+                let second = Number.POSITIVE_INFINITY;
+                let expected = DoomMapWallPicker.NONE;
+                for (let s = 0; s < sectors.length; s++) {
+                    let ofSector = Number.POSITIVE_INFINITY;
+                    for (let k = 0; k < sectors[s]!.getSurfaceCount(); k++) {
+                        ofSector = Math.min(ofSector, distanceTo(sectors[s]!.getSurface(k), ray));
+                    }
+                    if (ofSector < nearest) {
+                        second = nearest;
+                        nearest = ofSector;
+                        expected = s;
+                    } else {
+                        second = Math.min(second, ofSector);
+                    }
+                }
+                counts.rays++;
+                // Where two sectors meet, both are as near: the rounding of the segs may give either one
+                if (second - nearest > 1.0 && picker.pickSectorAlong(ray) !== expected) {
+                    counts.wrong++;
+                }
+            }
+        }
+
+        // Assert
+        expectTrue(counts.rays > 1000, JSON.stringify(counts));
         expectEq(0, counts.wrong, JSON.stringify(counts));
     });
 });

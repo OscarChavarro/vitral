@@ -67,6 +67,7 @@ public final class DoomMapPersistence
     private static final String THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
     private static final String VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
     private static final String VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    private static final String SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector[]";
     private static final String SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
     private static final String SIDE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide[]";
     private static final String SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
@@ -380,7 +381,7 @@ public final class DoomMapPersistence
     {
         final int count = length / SECTOR_SIZE;
         ArrayList<DoomSector> sectors = new ArrayList<DoomSector>();
-        PersistenceLabel lumpLabel = in.startLabel(MAP_TYPE, "sectors");
+        PersistenceLabel lumpLabel = in.startLabel(SECTORS_TYPE, "sectors");
         for ( int i = 0; i < count; i++ ) {
             PersistenceLabel label = in.startLabel(SECTOR_TYPE, "sector");
             final int floorHeight = readShort(in);

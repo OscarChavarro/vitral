@@ -3,6 +3,7 @@ import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
 import { DoomViewerLineSideSelection } from "./DoomViewerLineSideSelection.js";
 import { DoomViewerLineSelection } from "./DoomViewerLineSelection.js";
 import { DoomViewerPaletteSelection } from "./DoomViewerPaletteSelection.js";
+import { DoomViewerSectorSelection } from "./DoomViewerSectorSelection.js";
 import { DoomViewerThingSelection } from "./DoomViewerThingSelection.js";
 import { DoomViewerVertexSelection } from "./DoomViewerVertexSelection.js";
 
@@ -32,12 +33,14 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
 | `wad.contents.<map>.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
 | `wad.contents.<map>.sideDefs.sideDef[k]` | the side k of the lines of the map |
+| `wad.contents.<map>.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
+| `wad.contents.<map>.sectors.sector[k]` | the sector k of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line or a side (its fields) selects the thing, the vertex, the line or the
-side; any other path selects nothing.
+a line, a side or a sector (its fields) selects the thing, the vertex, the
+line, the side or the sector; any other path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
@@ -46,6 +49,7 @@ export class DoomViewerElementPath {
     public static readonly VERTEX_TYPE = "Vector2Di";
     public static readonly LINE_TYPE = "DoomLine";
     public static readonly LINE_SIDE_TYPE = "DoomLineSide";
+    public static readonly SECTOR_TYPE = "DoomSector";
     private static readonly CONTENTS = "contents";
     private static readonly PALETTES_TYPE = "RGBColorPalette[]";
     private static readonly PALETTE = /^palette\[(\d{1,9})\]$/;
@@ -69,6 +73,9 @@ export class DoomViewerElementPath {
     private static readonly LINE_SIDES = "sideDefs";
     private static readonly LINE_SIDES_TYPE = "DoomLineSide[]";
     private static readonly LINE_SIDE = /^sideDef\[(\d{1,9})\]$/;
+    private static readonly SECTORS = "sectors";
+    private static readonly SECTORS_TYPE = "DoomSector[]";
+    private static readonly SECTOR = /^sector\[(\d{1,9})\]$/;
 
     private constructor() {}
 
@@ -297,6 +304,41 @@ export class DoomViewerElementPath {
         return (
             self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.LINE_SIDES + ".sideDef[" + String(lineSide) + "]"
         );
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the sectors of a map the path names, or null when it names no sector
+    */
+    public static sectorOf(elementName: string, type: string): DoomViewerSectorSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length < 4 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            segments[3] !== self.SECTORS
+        ) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length === 4) {
+            return type === self.SECTORS_TYPE ? new DoomViewerSectorSelection(lump, -1) : null;
+        }
+        const sector = self.SECTOR.exec(segments[4]!);
+        return sector === null ? null : new DoomViewerSectorSelection(lump, Number(sector[1]));
+    }
+
+    /**
+    The converse of sectorOf, for a viewer that asks its host to select the sector the user picked.
+    @param lump the name of the lump of the map
+    @param sector the index of the sector among the sectors of the map
+    @return the element path of the sector, whose type is SECTOR_TYPE
+    */
+    public static pathOfSector(lump: string, sector: number): string {
+        const self = DoomViewerElementPath;
+        return self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.SECTORS + ".sector[" + String(sector) + "]";
     }
 
     /**

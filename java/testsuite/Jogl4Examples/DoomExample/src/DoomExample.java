@@ -47,6 +47,7 @@ import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSideSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPaletteSelection;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerSectorSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerThingSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerVertexSelection;
 import vsdk.toolkit.io.FilePersistenceElement;
@@ -133,7 +134,13 @@ sector, and one of them among the edges of its sector
 (`DoomMapViewer.selectLineSides`), with its wall seen from the front, with its
 textures, in the upper right corner; a click asks the host for the side of the
 line where the pointer is, or for the wall that is seen there at the eyes of
-the player. Any other selection removes them, and stops
+the player. The sectors of a map (its array `sectors`, of type
+`DoomSector[]`) are shown as the wires of its 3D model from above, and one of
+them (`sector[k]` or one of its fields) with its floor, its ceiling and the
+walls that face it, with their textures, among those wires, and its flats in
+the upper left corner (`DoomMapViewer.selectSectors`); a click asks the host
+for the sector of the surface under the pointer, in the plan view and at the
+eyes of the player. Any other selection removes them, and stops
 the demo. The palettes, light maps, screens of text and demos are read once
 for each lump. The commands go through `getCommandQueue()` and are applied
 once per frame, in `display`, where the OpenGL context is current.
@@ -323,8 +330,14 @@ public class DoomExample implements
             viewer.unselectAllLines();
             viewer.unselectAllLineSides();
         }
+        DoomViewerSectorSelection selectedSectors = request == null ? null :
+            DoomViewerElementPath.sectorOf(request.elementName(), request.type());
+        if ( selectedSectors == null ) {
+            viewer.unselectAllSectors();
+        }
         applyDemo(gl);
-        applyMap(gl, selectedVertices != null || selectedLines != null || selectedLineSides != null);
+        applyMap(gl, selectedVertices != null || selectedLines != null || selectedLineSides != null ||
+            selectedSectors != null);
         applyThings();
         if ( selectedVertices != null ) {
             viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
@@ -334,6 +347,9 @@ public class DoomExample implements
         }
         if ( selectedLineSides != null ) {
             viewer.selectLineSides(selectedLineSides.getLump(), selectedLineSides.getLineSide());
+        }
+        if ( selectedSectors != null ) {
+            viewer.selectSectors(selectedSectors.getLump(), selectedSectors.getSector());
         }
         updateTitle();
     }
@@ -840,7 +856,7 @@ public class DoomExample implements
 
     /**
     Asks the host to select the vertex, the line or the side of a line near
-    the pointer; without a host, selects it
+    the pointer, or the sector under it; without a host, selects it
     */
     private void pickElement(MouseEvent e)
     {
@@ -849,6 +865,7 @@ public class DoomExample implements
         final int vertex = viewer.pickVertexAt(x, y);
         final int line = viewer.pickLineAt(x, y);
         final int lineSide = viewer.pickLineSideAt(x, y);
+        final int sector = viewer.pickSectorAt(x, y);
         if ( vertex >= 0 ) {
             requestElement(DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
                 DoomViewerElementPath.VERTEX_TYPE);
@@ -860,6 +877,10 @@ public class DoomExample implements
         else if ( lineSide >= 0 ) {
             requestElement(DoomViewerElementPath.pathOfLineSide(viewer.getMapName(), lineSide),
                 DoomViewerElementPath.LINE_SIDE_TYPE);
+        }
+        else if ( sector >= 0 ) {
+            requestElement(DoomViewerElementPath.pathOfSector(viewer.getMapName(), sector),
+                DoomViewerElementPath.SECTOR_TYPE);
         }
     }
 

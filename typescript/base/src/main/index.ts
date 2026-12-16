@@ -812,6 +812,7 @@ export { DoomViewerColorMapSelection } from "./vsdk/toolkit/gui/viewer/doom/Doom
 export { DoomViewerDemoSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.js";
 export { DoomViewerThingSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.js";
 export { DoomViewerLineSideSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.js";
+export { DoomViewerSectorSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.js";
 export { DoomViewerLineSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.js";
 export { DoomViewerVertexSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.js";
 export { DoomViewerPlanView } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.js";
@@ -1010,6 +1011,7 @@ export { DoomWall } from "./vsdk/toolkit/physics/doom/DoomWall.js";
 export { DoomWallCrossings } from "./vsdk/toolkit/physics/doom/DoomWallCrossings.js";
 export { DoomColorMapPainter } from "./vsdk/toolkit/render/doom/DoomColorMapPainter.js";
 export { DoomLineSideElevationPainter } from "./vsdk/toolkit/render/doom/DoomLineSideElevationPainter.js";
+export { DoomSectorFlatsPainter } from "./vsdk/toolkit/render/doom/DoomSectorFlatsPainter.js";
 export { DoomMapLinePainter } from "./vsdk/toolkit/render/doom/DoomMapLinePainter.js";
 export { DoomMapThingPainter } from "./vsdk/toolkit/render/doom/DoomMapThingPainter.js";
 export { DoomMapThingShape } from "./vsdk/toolkit/render/doom/DoomMapThingShape.js";

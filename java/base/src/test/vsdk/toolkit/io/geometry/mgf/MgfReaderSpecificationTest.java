@@ -876,4 +876,32 @@ class MgfReaderSpecificationTest
         converter.setMgfNotesPhongExponent(true);
         expectNear(200.0, convert(converter, scene.materials.get(0)).getReflection().getExponent(), 1e-9);
     }
+
+    // Monochrome conversion (RenderPark's --monochrome): every lobe becomes the
+    // gray of its color in the color space, as RenderPark's original user guide
+    // describes the option
+    @Test
+    void monochromeOption()
+    {
+        MgfSceneRecord scene = read(TRIANGLE +
+            "c green =\n cxy .3 .6\n" +
+            "m paint =\n c green\n rd .4\n rs .2 .1\nf a b c\n");
+        assertThat(scene.materials.size()).isEqualTo(1);
+        MgfMaterialConverter converter = new MgfMaterialConverter();
+        assertThat(converter.isMonochrome()).isFalse();
+        PhongMaterial colored = convert(converter, scene.materials.get(0));
+        converter.setMonochrome(true);
+        PhongMaterial gray = convert(converter, scene.materials.get(0));
+
+        ColorRgb coloredDiffuse = colored.getReflection().getDiffuse();
+        assertThat(coloredDiffuse.getG() - coloredDiffuse.getR()).isGreaterThan(0.01);
+        ColorRgb diffuse = gray.getReflection().getDiffuse();
+        ColorRgb specular = gray.getReflection().getNonDiffuse();
+        assertThat(diffuse.getR()).isEqualTo(diffuse.getG());
+        assertThat(diffuse.getG()).isEqualTo(diffuse.getB());
+        assertThat(diffuse.getR()).isGreaterThan(0.0);
+        assertThat(specular.getR()).isEqualTo(specular.getG());
+        assertThat(specular.getG()).isEqualTo(specular.getB());
+        assertThat(specular.getR()).isGreaterThan(0.0);
+    }
 }

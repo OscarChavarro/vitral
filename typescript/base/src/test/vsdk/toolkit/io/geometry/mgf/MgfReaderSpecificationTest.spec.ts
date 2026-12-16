@@ -790,4 +790,28 @@ describe("MgfReaderSpecificationTest", () => {
         converter.setMgfNotesPhongExponent(true);
         expectNear(200.0, convert(converter, scene.materials[0]!).getReflection()!.getExponent(), 1e-9);
     });
+
+    // Monochrome conversion (RenderPark's --monochrome): every lobe becomes the
+    // gray of its color in the color space, as RenderPark's original user guide
+    // describes the option
+    it("monochromeOption", () => {
+        const scene = read(TRIANGLE + "c green =\n cxy .3 .6\n" + "m paint =\n c green\n rd .4\n rs .2 .1\nf a b c\n");
+        expect(scene.materials.length).toBe(1);
+        const converter = new MgfMaterialConverter();
+        expect(converter.isMonochrome()).toBe(false);
+        const colored = convert(converter, scene.materials[0]!);
+        converter.setMonochrome(true);
+        const gray = convert(converter, scene.materials[0]!);
+
+        const coloredDiffuse = colored.getReflection()!.getDiffuse();
+        expect(coloredDiffuse.getG() - coloredDiffuse.getR()).toBeGreaterThan(0.01);
+        const diffuse = gray.getReflection()!.getDiffuse();
+        const specular = gray.getReflection()!.getNonDiffuse();
+        expect(diffuse.getR()).toBe(diffuse.getG());
+        expect(diffuse.getG()).toBe(diffuse.getB());
+        expect(diffuse.getR()).toBeGreaterThan(0.0);
+        expect(specular.getR()).toBe(specular.getG());
+        expect(specular.getG()).toBe(specular.getB());
+        expect(specular.getR()).toBeGreaterThan(0.0);
+    });
 });

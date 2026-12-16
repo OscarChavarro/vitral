@@ -128,6 +128,11 @@ class DoomMapSurfaces
     static const ColumnRuns &runsOf(ArrayList<ColumnRuns> &runs, const DoomMapMedia &media,
                                     const String &texture);
 
+    /**
+    The surfaces of the sub sectors and the segs of a sector, or of all the other ones
+    */
+    static DoomMapSurfaces ofSectors(const DoomMap &map, const DoomMapMedia &media, long sector, BOOLEAN inside);
+
     DoomMapSurfaces();
 
   public:
@@ -156,6 +161,21 @@ class DoomMapSurfaces
     @param segIndex the index of the seg in DoomMap::getLineSegments()
     */
     static DoomMapSurfaces ofLineSegment(const DoomMap &map, const DoomMapMedia &media, long segIndex);
+
+    /**
+    The surfaces of a sector of a map, as it is: the floor and the ceiling of
+    each of its sub sectors and the walls of the segs that face it (whose
+    front sector it is), which are the walls of the sides of the lines that
+    the sector has
+    @param sector the index of the sector in DoomMap::getSectors()
+    */
+    static DoomMapSurfaces ofSector(const DoomMap &map, const DoomMapMedia &media, long sector);
+
+    /**
+    The surfaces of a map, as it is, but those that ofSector gives for a sector
+    @param sector the index of the sector in DoomMap::getSectors()
+    */
+    static DoomMapSurfaces withoutSector(const DoomMap &map, const DoomMapMedia &media, long sector);
 
     long getSurfaceCount() const;
     const DoomSurface &getSurface(long index) const;

@@ -11,6 +11,7 @@ constexpr const char *DoomMapPersistence::THINGS_TYPE;
 constexpr const char *DoomMapPersistence::THING_TYPE;
 constexpr const char *DoomMapPersistence::VERTICES_TYPE;
 constexpr const char *DoomMapPersistence::VERTEX_TYPE;
+constexpr const char *DoomMapPersistence::SECTORS_TYPE;
 constexpr const char *DoomMapPersistence::SECTOR_TYPE;
 constexpr const char *DoomMapPersistence::SIDE_DEFS_TYPE;
 constexpr const char *DoomMapPersistence::SIDE_DEF_TYPE;
@@ -285,7 +286,7 @@ java::ArrayList<DoomSector> DoomMapPersistence::importSectors(PersistenceElement
 {
     const int count = length / SECTOR_SIZE;
     java::ArrayList<DoomSector> sectors(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "sectors");
+    PersistenceLabel *lumpLabel = in.startLabel(SECTORS_TYPE, "sectors");
     for (int i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(SECTOR_TYPE, "sector");

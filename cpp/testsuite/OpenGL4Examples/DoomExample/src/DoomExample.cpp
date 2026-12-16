@@ -23,6 +23,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
@@ -112,7 +113,14 @@ or one of its fields), are shown as oriented edges, each one with a mark into
 its sector, and one of them among the edges of its sector
 (`DoomMapViewer::selectLineSides`), with its wall seen from the front, with
 its textures, in the upper right corner; a click asks the host for the side of
-the line where the pointer is. Any other selection
+the line where the pointer is. The sectors of a map (its array `sectors`, of
+type `DoomSector[]`) are shown as the wires of its 3D model from above, and
+one of them (`sector[k]` or one of its fields) with its floor, its ceiling and
+the walls that face it, with their textures, among those wires, and its
+ceiling over its floor in the upper left corner
+(`DoomMapViewer::selectSectors`); a click asks the host for the sector of the
+surface under the pointer, in the plan view and at the eyes of the player.
+Any other selection
 removes them, and stops the demo. The commands go through `getCommandQueue()`
 and are applied once per frame, before the frame is drawn.
 
@@ -404,8 +412,14 @@ private:
             viewer->unselectAllLines();
             viewer->unselectAllLineSides();
         }
+        DoomViewerSectorSelection* selectedSectors = hasRequest ?
+            DoomViewerElementPath::sectorOf(requestElement, requestType) : nullptr;
+        if ( selectedSectors == nullptr ) {
+            viewer->unselectAllSectors();
+        }
         applyDemo();
-        applyMap(selectedVertices != nullptr || selectedLines != nullptr || selectedSides != nullptr);
+        applyMap(selectedVertices != nullptr || selectedLines != nullptr || selectedSides != nullptr ||
+                 selectedSectors != nullptr);
         applyThings();
         if ( selectedVertices != nullptr ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -418,6 +432,10 @@ private:
         if ( selectedSides != nullptr ) {
             viewer->selectLineSides(selectedSides->getLump(), selectedSides->getLineSide());
             delete selectedSides;
+        }
+        if ( selectedSectors != nullptr ) {
+            viewer->selectSectors(selectedSectors->getLump(), selectedSectors->getSector());
+            delete selectedSectors;
         }
         updateTitle();
     }
@@ -788,7 +806,7 @@ private:
 
     /**
     Asks the host to select the vertex, the line or the side of a line near
-    the pointer; without a host, selects it
+    the pointer, or the sector under it; without a host, selects it
     */
     void pickElement(double windowX, double windowY)
     {
@@ -800,6 +818,7 @@ private:
         const int vertex = viewer->pickVertexAt(x, y);
         const int line = viewer->pickLineAt(x, y);
         const int lineSide = viewer->pickLineSideAt(x, y);
+        const int sector = viewer->pickSectorAt(x, y);
         if ( vertex >= 0 ) {
             requestElementSelection(DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex),
                 DoomViewerElementPath::VERTEX_TYPE);
@@ -811,6 +830,10 @@ private:
         else if ( lineSide >= 0 ) {
             requestElementSelection(DoomViewerElementPath::pathOfLineSide(viewer->getMapName(), lineSide),
                 DoomViewerElementPath::LINE_SIDE_TYPE);
+        }
+        else if ( sector >= 0 ) {
+            requestElementSelection(DoomViewerElementPath::pathOfSector(viewer->getMapName(), sector),
+                DoomViewerElementPath::SECTOR_TYPE);
         }
     }
 

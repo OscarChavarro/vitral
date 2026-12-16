@@ -104,7 +104,13 @@ a line asks the host to select it. Selecting the sides of the lines (the array
 fields) shows them as oriented edges, each one with a mark into its sector, and
 one of them among the edges of its sector (`DoomMapViewer.selectLineSides`), with
 its wall seen from the front, with its textures, in the upper right corner; a
-click asks the host for the side of the line where the pointer is. Selecting a demo (a lump of type `DoomDemo`, or its array of
+click asks the host for the side of the line where the pointer is. Selecting the
+sectors of a map (its array `sectors`, of type `DoomSector[]`) shows the map as
+the wires of its 3D model from above, and one of them (`sector[k]` or one of its
+fields) with its floor, its ceiling and the walls that face it, with their
+textures, among those wires (`DoomMapViewer.selectSectors`); a click asks the
+host for the sector of the surface under the pointer, in the plan view and at
+the eyes of the player. Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
 the free camera over the map, where the yellow arrow walks with the player
@@ -357,8 +363,12 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.viewer!.unselectAllLines();
             this.viewer!.unselectAllLineSides();
         }
+        const sectors = request === null ? null : DoomViewerElementPath.sectorOf(request.elementName, request.type);
+        if (sectors === null) {
+            this.viewer!.unselectAllSectors();
+        }
         this.applyDemo(request);
-        this.applyMap(request, vertices !== null || lines !== null || lineSides !== null);
+        this.applyMap(request, vertices !== null || lines !== null || lineSides !== null || sectors !== null);
         this.applyThings(request);
         if (vertices !== null) {
             this.viewer!.selectVertices(vertices.getLump(), vertices.getVertex());
@@ -368,6 +378,9 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         if (lineSides !== null) {
             this.viewer!.selectLineSides(lineSides.getLump(), lineSides.getLineSide());
+        }
+        if (sectors !== null) {
+            this.viewer!.selectSectors(sectors.getLump(), sectors.getSector());
         }
         this.updateTitle();
         this.draw();
@@ -673,7 +686,10 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
     }
 
-    /** Asks the host to select the vertex, the line or the side of a line near the pointer; without a host, selects it. */
+    /**
+    Asks the host to select the vertex, the line or the side of a line near the pointer, or the sector under it; without a
+    host, selects it.
+    */
     private pickElement(event: PointerEvent, canvas: HTMLCanvasElement): void {
         const viewer = this.viewer!;
         const bounds = canvas.getBoundingClientRect();
@@ -682,6 +698,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const vertex = viewer.pickVertexAt(x, y);
         const line = viewer.pickLineAt(x, y);
         const lineSide = viewer.pickLineSideAt(x, y);
+        const sector = viewer.pickSectorAt(x, y);
         if (vertex >= 0) {
             this.requestElement(
                 DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
@@ -696,6 +713,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.requestElement(
                 DoomViewerElementPath.pathOfLineSide(viewer.getMapName(), lineSide),
                 DoomViewerElementPath.LINE_SIDE_TYPE,
+            );
+        } else if (sector >= 0) {
+            this.requestElement(
+                DoomViewerElementPath.pathOfSector(viewer.getMapName(), sector),
+                DoomViewerElementPath.SECTOR_TYPE,
             );
         }
     }

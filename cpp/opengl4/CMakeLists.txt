@@ -67,6 +67,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/OpenGL4RGBColorPaletteRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomColorMapRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomLineSideElevationRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomSectorFlatsRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapLineRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapThingRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapVertexRenderer.cpp
@@ -92,6 +93,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomImageRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomSurfaceRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomSurfaceListRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomWallOutlineRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomWallRenderer.cpp
 )

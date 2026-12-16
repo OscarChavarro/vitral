@@ -63,6 +63,51 @@ void DoomMapSurfacesTest::expectCorner(const DoomSurface &wall, long corner, dou
     }
 }
 
+TEST_F(DoomMapSurfacesTest, TheSurfacesOfASectorAreItsFlatsAndTheWallsThatFaceIt)
+{
+    // Arrange
+    const DoomMap map = rooms(0, "-", 0, FALSE);
+    DoomMapMedia *images = media();
+
+    // Action
+    const DoomMapSurfaces right = DoomMapSurfaces::ofSector(map, *images, 0);
+    const DoomMapSurfaces left = DoomMapSurfaces::ofSector(map, *images, 1);
+
+    // Assert: the right room has its floor, its ceiling and the upper and lower parts of the wall that faces it;
+    // the left room only its floor and its ceiling, as nothing of the wall faces it
+    EXPECT_EQ(4, right.getSurfaceCount());
+    EXPECT_EQ(1, surfacesOf(right, "FLOOR").size());
+    EXPECT_EQ(1, surfacesOf(right, "CEIL").size());
+    EXPECT_EQ(1, surfacesOf(right, "UP").size());
+    EXPECT_EQ(1, surfacesOf(right, "LOW").size());
+    EXPECT_DOUBLE_EQ(0.0, surfacesOf(right, "FLOOR").get(0).getVertices().get(0).z());
+    EXPECT_EQ(2, left.getSurfaceCount());
+    EXPECT_DOUBLE_EQ(16.0, surfacesOf(left, "FLOOR").get(0).getVertices().get(0).z());
+    EXPECT_DOUBLE_EQ(96.0, surfacesOf(left, "CEIL").get(0).getVertices().get(0).z());
+    delete images;
+}
+
+TEST_F(DoomMapSurfacesTest, TheMapWithoutASectorHasAllTheOtherSurfaces)
+{
+    // Arrange
+    const DoomMap map = rooms(0, "-", 0, FALSE);
+    DoomMapMedia *images = media();
+
+    // Action
+    const DoomMapSurfaces whole(map, *images);
+    const DoomMapSurfaces withoutRight = DoomMapSurfaces::withoutSector(map, *images, 0);
+    const DoomMapSurfaces withoutLeft = DoomMapSurfaces::withoutSector(map, *images, 1);
+
+    // Assert: each one is the whole map less the surfaces of its sector
+    EXPECT_EQ(6, whole.getSurfaceCount());
+    EXPECT_EQ(2, withoutRight.getSurfaceCount());
+    EXPECT_EQ(0, surfacesOf(withoutRight, "UP").size());
+    EXPECT_DOUBLE_EQ(16.0, surfacesOf(withoutRight, "FLOOR").get(0).getVertices().get(0).z());
+    EXPECT_EQ(4, withoutLeft.getSurfaceCount());
+    EXPECT_EQ(1, surfacesOf(withoutLeft, "LOW").size());
+    delete images;
+}
+
 TEST_F(DoomMapSurfacesTest, PegsTheUpperAndTheLowerPartsAsTheEngine)
 {
     // Arrange

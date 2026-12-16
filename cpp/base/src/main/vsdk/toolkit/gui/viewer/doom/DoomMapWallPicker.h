@@ -20,7 +20,11 @@ that the ray meets is the one that is seen, and nothing behind it is looked at. 
 of a leaf, but those of the sky, which are not drawn, and the parts of the walls as DoomMapSurfaces makes them: it goes
 through the openings and through the holes of the masked textures.
 
+The same walk gives the sector of the surface that is seen (pickSector): the one of the floor or the ceiling, or the one
+in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces::ofSector gives with that wall.
+
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomMapWallPicker`.
+C++ port note: the picks are const, as they were before the sectors, so the sector of the last walk is mutable.
 */
 class DoomMapWallPicker {
 public:
@@ -37,6 +41,8 @@ private:
 
     const DoomMap& map;
     const DoomMapMedia& media;
+    /// The sector of the surface that the last walk found, or NONE
+    mutable int sector;
 
     /**
     Looks for the first surface in a child of a node, for the part of the ray
@@ -104,6 +110,22 @@ public:
     NONE
     */
     int pickAlong(const Ray& ray) const;
+
+    /**
+    The sector of the surface that is seen at a pixel: the one of a floor or a
+    ceiling, or the one in front of a wall
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the sector in DoomMap::getSectors(), or NONE when the
+    sky or nothing is seen
+    */
+    int pickSector(Camera* camera, double x, double y) const;
+
+    /**
+    The sector of the first surface that a ray meets, or NONE
+    */
+    int pickSectorAlong(const Ray& ray) const;
 };
 
 #endif

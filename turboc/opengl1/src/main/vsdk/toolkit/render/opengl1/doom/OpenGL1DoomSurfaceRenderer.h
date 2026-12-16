@@ -43,7 +43,10 @@ with the OpenGL context current before deleting it.
 */
 class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
 {
-  private:
+  public:
+    // Batch and Piece are shared with OpenGL1DoomSurfaceListRenderer (the TypeScript port has them in files of their
+    // own, _WebGLDoomSurfaceRendererBatch and _WebGLDoomSurfaceRendererPiece)
+
     /**
     The surfaces of one image and one light level, all of them scrolling or none, while their mesh is built
     */
@@ -104,6 +107,7 @@ class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
         const SimpleMaterial &getPlainMaterial() const;
     };
 
+  private:
     const DoomMap &map;
     const DoomMapMedia &media;
     const DoomMapDynamicState &state;

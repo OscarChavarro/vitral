@@ -1,5 +1,6 @@
 #include <cmath>
 #include <gtest/gtest.h>
+#include <vector>
 
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
@@ -22,6 +23,8 @@ class DoomMapWallPickerTest : public ::testing::Test, protected DoomMapSurfacesT
   protected:
     static int pick(const char *middle, const Vector3Dd &origin, const Vector3Dd &direction);
 
+    static int pickSector(const Vector3Dd &origin, const Vector3Dd &direction);
+
     /**
     The distance along a ray to a surface, or infinity; its polygon is convex
     */
@@ -38,6 +41,15 @@ int DoomMapWallPickerTest::pick(const char *middle, const Vector3Dd &origin, con
     const DoomMap map = rooms(0, middle, 0, false);
     DoomMapMedia *images = media();
     const int picked = DoomMapWallPicker(map, *images).pickAlong(Ray(origin, direction));
+    delete images;
+    return picked;
+}
+
+int DoomMapWallPickerTest::pickSector(const Vector3Dd &origin, const Vector3Dd &direction)
+{
+    const DoomMap map = rooms(0, "-", 0, false);
+    DoomMapMedia *images = media();
+    const int picked = DoomMapWallPicker(map, *images).pickSectorAlong(Ray(origin, direction));
     delete images;
     return picked;
 }
@@ -114,6 +126,16 @@ TEST_F(DoomMapWallPickerTest, ARayGoesThroughTheHolesOfAMaskedTexture)
     EXPECT_EQ(none, pick("MASK", Vector3Dd(120, 65.5, 95.5), west));
 }
 
+TEST_F(DoomMapWallPickerTest, TheSectorOfTheSurfaceSeenIsPicked)
+{
+    // Action and assert: the lower part of the wall faces the right room (sector 0), the floor of the right room,
+    // the ceiling of the left room (sector 1), and nothing through the opening of a map without outer walls
+    EXPECT_EQ(0, pickSector(Vector3Dd(120, 64, 8), Vector3Dd(-1, 0, 0)));
+    EXPECT_EQ(0, pickSector(Vector3Dd(120, 64, 10), Vector3Dd(-1, 0, -1)));
+    EXPECT_EQ(1, pickSector(Vector3Dd(10, 64, 50), Vector3Dd(1, 0, 1)));
+    EXPECT_EQ(DoomMapWallPicker::NONE, pickSector(Vector3Dd(120, 64, 50), Vector3Dd(-1, 0, 0)));
+}
+
 TEST_F(DoomMapWallPickerTest, ThePickedWallIsTheNearestSurfaceOfE1M1)
 {
     // Arrange
@@ -175,5 +197,80 @@ TEST_F(DoomMapWallPickerTest, ThePickedWallIsTheNearestSurfaceOfE1M1)
     // Assert
     EXPECT_GT(walls, 500);
     EXPECT_GT(rays - walls, 500);
+    EXPECT_EQ(0, wrong) << "of " << rays;
+}
+
+TEST_F(DoomMapWallPickerTest, ThePickedSectorIsTheOneOfTheNearestSurfaceOfE1M1)
+{
+    // Arrange
+    const java::String path = DoomTestWads::pathOf("doom.wad");
+    FilePersistenceElement *in = FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
+    if (in == nullptr)
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+    const WadDirectory directory = WadArchivePersistence::importDirectory(*in);
+    const int index = directory.findLump("E1M1");
+    const DoomMap map = DoomMapPersistence::importMap(*in, directory, index, DoomSkyBackground("F_SKY1", "SKY1"));
+    const java::ArrayList<DoomMapThing> things = DoomMapPersistence::importMapThings(*in, directory, index);
+    DoomMapMedia *images = DoomMapMediaPersistence::importMedia(*in, directory, map);
+    in->close();
+    delete in;
+    // C++ port note: a vector, as DoomMapSurfaces has no public default constructor for java::ArrayList
+    std::vector<DoomMapSurfaces> sectors;
+    for (int s = 0; s < map.getSectors().size(); s++)
+    {
+        sectors.push_back(DoomMapSurfaces::ofSector(map, *images, s));
+    }
+    const DoomMapWallPicker picker(map, *images);
+    int rays = 0;
+    int wrong = 0;
+
+    // Action: rays from the eyes of a player at some things, in all directions
+    for (int t = 0; t < things.size(); t += 8)
+    {
+        const Vector2Di place = things.get(t).getPosition();
+        const DoomSector &sector = map.getSectors().get(map.getLeafSector(map.leafAt(place)));
+        const Vector3Dd eyes(place.x(), place.y(), sector.getFloorHeight() + 41);
+        for (int i = 0; i < 100; i++)
+        {
+            const double yaw = 0.0137 + i * 2.39996;
+            const double pitch = -0.6 + 0.0121 * i;
+            const Ray ray(eyes, Vector3Dd(std::cos(yaw) * std::cos(pitch), std::sin(yaw) * std::cos(pitch),
+                                          std::sin(pitch)));
+            // The nearest surface of each sector, the nearest sector, and the nearest one of the others
+            double nearest = java::Double::POSITIVE_INFINITY;
+            double second = java::Double::POSITIVE_INFINITY;
+            int expected = DoomMapWallPicker::NONE;
+            for (int s = 0; s < static_cast<int>(sectors.size()); s++)
+            {
+                double ofSector = java::Double::POSITIVE_INFINITY;
+                for (int k = 0; k < sectors[s].getSurfaceCount(); k++)
+                {
+                    ofSector = java::Math::min(ofSector, distanceTo(sectors[s].getSurface(k), ray));
+                }
+                if (ofSector < nearest)
+                {
+                    second = nearest;
+                    nearest = ofSector;
+                    expected = s;
+                }
+                else
+                {
+                    second = java::Math::min(second, ofSector);
+                }
+            }
+            rays++;
+            // Where two sectors meet, both are as near: the rounding of the segs may give either one
+            if (second - nearest > 1.0 && picker.pickSectorAlong(ray) != expected)
+            {
+                wrong++;
+            }
+        }
+    }
+    delete images;
+
+    // Assert
+    EXPECT_GT(rays, 1000);
     EXPECT_EQ(0, wrong) << "of " << rays;
 }
