@@ -116,7 +116,14 @@ wires of the map from above (`DoomMapViewer.selectNodes`): the yellow frames of
 the boxes of its children, its partition line clipped to the box of the
 vertices of the map, and the arrow of its direction from the square of its
 origin; selecting the whole array frames the map and draws the root of the
-tree the same way.
+tree the same way. Selecting one leaf of the BSP, a sub sector (`subSector[k]`
+of its array `subSectors`, of type `DoomBspLeaf[]`, or one of its fields), draws
+it with its surfaces among the wires of the map from above
+(`DoomMapViewer.selectLeaves`): its walls in yellow, its openings, which the
+partition lines of the nodes above it make, in dashed cyan, and its table in
+the upper left corner; selecting the whole array draws every leaf over the
+whole map. A click asks the host for the leaf of the surface under the pointer,
+in the plan view and at the eyes of the player.
 Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
@@ -378,10 +385,19 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (nodes === null) {
             this.viewer!.unselectAllNodes();
         }
+        const leaves = request === null ? null : DoomViewerElementPath.leafOf(request.elementName, request.type);
+        if (leaves === null) {
+            this.viewer!.unselectAllLeaves();
+        }
         this.applyDemo(request);
         this.applyMap(
             request,
-            vertices !== null || lines !== null || lineSides !== null || sectors !== null || nodes !== null,
+            vertices !== null ||
+                lines !== null ||
+                lineSides !== null ||
+                sectors !== null ||
+                nodes !== null ||
+                leaves !== null,
         );
         this.applyThings(request);
         if (vertices !== null) {
@@ -398,6 +414,9 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         if (nodes !== null) {
             this.viewer!.selectNodes(nodes.getLump(), nodes.getNode());
+        }
+        if (leaves !== null) {
+            this.viewer!.selectLeaves(leaves.getLump(), leaves.getLeaf());
         }
         this.updateTitle();
         this.draw();
@@ -704,8 +723,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     }
 
     /**
-    Asks the host to select the vertex, the line or the side of a line near the pointer, or the sector under it; without a
-    host, selects it.
+    Asks the host to select the vertex, the line or the side of a line near the pointer, or the sector or the leaf of the
+    BSP under it; without a host, selects it.
     */
     private pickElement(event: PointerEvent, canvas: HTMLCanvasElement): void {
         const viewer = this.viewer!;
@@ -716,6 +735,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const line = viewer.pickLineAt(x, y);
         const lineSide = viewer.pickLineSideAt(x, y);
         const sector = viewer.pickSectorAt(x, y);
+        const leaf = viewer.pickLeafAt(x, y);
         if (vertex >= 0) {
             this.requestElement(
                 DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
@@ -735,6 +755,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.requestElement(
                 DoomViewerElementPath.pathOfSector(viewer.getMapName(), sector),
                 DoomViewerElementPath.SECTOR_TYPE,
+            );
+        } else if (leaf >= 0) {
+            this.requestElement(
+                DoomViewerElementPath.pathOfLeaf(viewer.getMapName(), leaf),
+                DoomViewerElementPath.LEAF_TYPE,
             );
         }
     }

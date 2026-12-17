@@ -5,7 +5,6 @@
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 
-const char *const DoomMapPersistence::MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMap";
 const char *const DoomMapPersistence::THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
 const char *const DoomMapPersistence::THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
 const char *const DoomMapPersistence::VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
@@ -16,7 +15,9 @@ const char *const DoomMapPersistence::SIDE_DEFS_TYPE = "vsdk.toolkit.environment
 const char *const DoomMapPersistence::SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
 const char *const DoomMapPersistence::LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
 const char *const DoomMapPersistence::LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
+const char *const DoomMapPersistence::SEGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment[]";
 const char *const DoomMapPersistence::SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
+const char *const DoomMapPersistence::SUB_SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf[]";
 const char *const DoomMapPersistence::SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
 const char *const DoomMapPersistence::NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
 const char *const DoomMapPersistence::NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
@@ -509,7 +510,7 @@ BOOLEAN DoomMapPersistence::importSegs(PersistenceElement &in, long length, Arra
 {
     const long count = length / SEG_SIZE;
     ArrayList<DoomBspLineSegment> segs(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "segs");
+    PersistenceLabel *lumpLabel = in.startLabel(SEGS_TYPE, "segs");
     long i;
 
     for (i = 0; i < count; i++)
@@ -541,7 +542,7 @@ BOOLEAN DoomMapPersistence::importSubSectors(PersistenceElement &in, long length
 {
     const long count = length / SUB_SECTOR_SIZE;
     ArrayList<DoomBspLeaf> subSectors(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "subSectors");
+    PersistenceLabel *lumpLabel = in.startLabel(SUB_SECTORS_TYPE, "subSectors");
     long i;
 
     for (i = 0; i < count; i++)

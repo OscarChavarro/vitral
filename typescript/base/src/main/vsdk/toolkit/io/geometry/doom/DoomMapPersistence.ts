@@ -36,7 +36,6 @@ function, as C++ takes a pointer to it.
 */
 export class DoomMapPersistence {
     // Type names of the labels, as the classes are named in VITRAL
-    private static readonly MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMap";
     private static readonly THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
     private static readonly THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
     private static readonly VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
@@ -47,7 +46,9 @@ export class DoomMapPersistence {
     private static readonly SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
     private static readonly LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
     private static readonly LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
+    private static readonly SEGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment[]";
     private static readonly SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
+    private static readonly SUB_SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf[]";
     private static readonly SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
     private static readonly NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
     private static readonly NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
@@ -479,7 +480,7 @@ export class DoomMapPersistence {
     public static importSegs(input: PersistenceElement, length: number): ArrayList<DoomBspLineSegment> {
         const count = Math.trunc(length / DoomMapPersistence.SEG_SIZE);
         const segs = new ArrayList<DoomBspLineSegment>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.MAP_TYPE, "segs");
+        const lumpLabel = input.startLabel(DoomMapPersistence.SEGS_TYPE, "segs");
         for (let i = 0; i < count; i++) {
             const label = input.startLabel(DoomMapPersistence.SEG_TYPE, "seg");
             const startVertex = DoomMapPersistence.readShort(input);
@@ -498,7 +499,7 @@ export class DoomMapPersistence {
     public static importSubSectors(input: PersistenceElement, length: number): ArrayList<DoomBspLeaf> {
         const count = Math.trunc(length / DoomMapPersistence.SUB_SECTOR_SIZE);
         const subSectors = new ArrayList<DoomBspLeaf>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.MAP_TYPE, "subSectors");
+        const lumpLabel = input.startLabel(DoomMapPersistence.SUB_SECTORS_TYPE, "subSectors");
         for (let i = 0; i < count; i++) {
             const label = input.startLabel(DoomMapPersistence.SUB_SECTOR_TYPE, "subSector");
             const segCount = DoomMapPersistence.readShort(input);

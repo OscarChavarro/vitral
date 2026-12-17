@@ -73,6 +73,7 @@ class DoomMapSurfaces
         java::ArrayList<java::ArrayList<int>> columns;
 
       public:
+        // Only used by ArrayList
         ColumnRuns();
         ColumnRuns(const java::String &inName, const DoomPicture &picture);
         const java::String &getName() const;

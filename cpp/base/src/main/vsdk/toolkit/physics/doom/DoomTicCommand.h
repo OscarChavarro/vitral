@@ -35,6 +35,7 @@ class DoomTicCommand : public WalkCommand
     C++ port note: a command that asks for nothing, which java::ArrayList
     needs to hold commands
     */
+    // Only used by ArrayList
     DoomTicCommand();
     DoomTicCommand(int inForwardMove, int inSideMove, int inAngleTurn, int inButtons);
 

@@ -113,7 +113,7 @@ class GuiViewerRequestTest
         // 1. Arrange
         RecordingGuiViewerListener listener = new RecordingGuiViewerListener();
         GuiViewerRequest request = GuiViewerRequest.selectElementRequested(
-            "wad.contents.E1M1.vertices.vertex[7]", "Vector2Di");
+            "wad.contents.E1M1.Geometry.vertices.vertex[7]", "Vector2Di");
 
         // Action
         String line = request.toJson();
@@ -122,9 +122,9 @@ class GuiViewerRequestTest
 
         // Assert
         assertThat(line).isEqualTo("{\"request\":\"selectElementRequested\"," +
-            "\"elementName\":\"wad.contents.E1M1.vertices.vertex[7]\",\"type\":\"Vector2Di\"}");
+            "\"elementName\":\"wad.contents.E1M1.Geometry.vertices.vertex[7]\",\"type\":\"Vector2Di\"}");
         assertThat(read).isEqualTo(request);
-        assertThat(listener.elementName).isEqualTo("wad.contents.E1M1.vertices.vertex[7]");
+        assertThat(listener.elementName).isEqualTo("wad.contents.E1M1.Geometry.vertices.vertex[7]");
         assertThat(listener.type).isEqualTo("Vector2Di");
         assertThat(listener.unselectAllElementsRequestedCalls).isZero();
     }

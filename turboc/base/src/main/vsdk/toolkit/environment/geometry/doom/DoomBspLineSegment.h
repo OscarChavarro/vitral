@@ -19,6 +19,7 @@ class DoomBspLineSegment
     long offset;
 
   public:
+    // Only used by ArrayList
     DoomBspLineSegment();
 
     DoomBspLineSegment(long inStartVertex, long inEndVertex, long inAngle, long inLine, long inSide, long inOffset);

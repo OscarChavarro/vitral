@@ -71,6 +71,7 @@ public:
         Alignment alignment;
 
     public:
+        // Only used by ArrayList
         Primitive();
         Primitive(Kind kind, const java::ArrayList<double>& x,
                   const java::ArrayList<double>& y, const ColorRgb& color,

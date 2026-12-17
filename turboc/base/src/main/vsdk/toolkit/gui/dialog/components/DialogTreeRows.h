@@ -25,6 +25,7 @@ public:
     class Row {
     public:
         /// Empty row, only for `ArrayList` storage
+        // Only used by ArrayList
         Row();
         Row(const DialogTreeNode* node, int depth);
 

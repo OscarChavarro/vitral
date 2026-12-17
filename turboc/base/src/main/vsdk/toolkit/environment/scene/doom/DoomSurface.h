@@ -35,6 +35,7 @@ class DoomSurface
     long sidePart;
 
   public:
+    // Only used by ArrayList
     DoomSurface();
     DoomSurface(long inKind, const String &inImage, long inLightLevel, const ArrayList<Vector3Dd> &inVertices,
                 const ArrayList<Vector2Dd> &inTexels);

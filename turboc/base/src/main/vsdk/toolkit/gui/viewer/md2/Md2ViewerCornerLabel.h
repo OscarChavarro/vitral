@@ -19,6 +19,7 @@ private:
     BOOLEAN emphasized;
 
 public:
+    // Only used by ArrayList
     Md2ViewerCornerLabel();
     Md2ViewerCornerLabel(const Vector3Dd &position, const String &text, BOOLEAN emphasized);
 

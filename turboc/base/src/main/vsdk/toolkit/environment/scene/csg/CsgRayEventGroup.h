@@ -10,6 +10,7 @@ private:
     double t;
     ArrayList<CsgRayEventReference> references;
 public:
+    // Only used by ArrayList
     CsgRayEventGroup();
     explicit CsgRayEventGroup(double t);
     CsgRayEventGroup(const CsgRayEventGroup& other);

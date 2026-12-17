@@ -61,6 +61,7 @@ class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
         ArrayList<long> triangles;
 
       public:
+        // Only used by ArrayList
         Batch();
         Batch(long inImage, long inLightLevel, BOOLEAN inScrolling);
         long getImage() const;
@@ -90,6 +91,7 @@ class OpenGL1DoomSurfaceRenderer : public OpenGL1ChainedRenderer
         long scroll;
 
       public:
+        // Only used by ArrayList
         Piece();
         Piece(TriangleMesh *inGeometry, long inImage, const SimpleMaterial &inTextured, const SimpleMaterial &inPlain,
               long inScrollWidth);

@@ -30,7 +30,11 @@ a MonitoredPersistenceElement describes all of its bytes.
 Each lump is read inside a label named as the lump, whose type is the class
 of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
-that follow it, read with the readers of DoomMapPersistence. PNAMES is read
+that follow it, read with the readers of DoomMapPersistence; inside it,
+LINEDEFS, SIDEDEFS, VERTEXES and SECTORS are grouped in a label named
+GEOMETRY, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
+in one named BSP_2D. SECTORS is read with the geometry, before the BSP that
+is before it in the file, so the range of GEOMETRY holds that of BSP_2D. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
@@ -44,6 +48,10 @@ public final class DoomWadPersistence
     private static final String PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
     private static final String COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
     private static final String TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
+    private static final String GEOMETRY_TYPE = "mapGeometry";
+    private static final String BSP_2D_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspTree";
+    public static final String GEOMETRY = "Geometry";
+    public static final String BSP_2D = "Bsp2D";
 
     private DoomWadPersistence()
     {
@@ -196,20 +204,24 @@ public final class DoomWadPersistence
         }
         DoomMapPersistence.importThings(wad,
             seekMapLump(wad, directory, marker, DoomMapPersistence.THINGS_LUMP));
+        PersistenceLabel geometryLabel = wad.startLabel(GEOMETRY_TYPE, GEOMETRY);
         DoomMapPersistence.importLineDefs(wad,
             seekMapLump(wad, directory, marker, DoomMapPersistence.LINE_DEFS_LUMP));
         DoomMapPersistence.importSideDefs(wad,
             seekMapLump(wad, directory, marker, DoomMapPersistence.SIDE_DEFS_LUMP));
         DoomMapPersistence.importVertices(wad,
             seekMapLump(wad, directory, marker, DoomMapPersistence.VERTEXES_LUMP));
+        final ArrayList<DoomSector> sectors = DoomMapPersistence.importSectors(wad,
+            seekMapLump(wad, directory, marker, DoomMapPersistence.SECTORS_LUMP));
+        wad.endLabel(geometryLabel);
+        PersistenceLabel bspLabel = wad.startLabel(BSP_2D_TYPE, BSP_2D);
         DoomMapPersistence.importSegs(wad,
             seekMapLump(wad, directory, marker, DoomMapPersistence.SEGS_LUMP));
         DoomMapPersistence.importSubSectors(wad,
             seekMapLump(wad, directory, marker, DoomMapPersistence.SUB_SECTORS_LUMP));
         DoomMapPersistence.importNodes(wad,
             seekMapLump(wad, directory, marker, DoomMapPersistence.NODES_LUMP));
-        final ArrayList<DoomSector> sectors = DoomMapPersistence.importSectors(wad,
-            seekMapLump(wad, directory, marker, DoomMapPersistence.SECTORS_LUMP));
+        wad.endLabel(bspLabel);
         DoomMapPersistence.importReject(wad,
             seekMapLump(wad, directory, marker, DoomMapPersistence.REJECT_LUMP), sectors.size());
         DoomMapPersistence.importBlockMap(wad,

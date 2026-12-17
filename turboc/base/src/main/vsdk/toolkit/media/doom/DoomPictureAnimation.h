@@ -20,6 +20,7 @@ class DoomPictureAnimation {
     long ticsPerFrame;
 
   public:
+    // Only used by ArrayList
     DoomPictureAnimation();
 
     /**

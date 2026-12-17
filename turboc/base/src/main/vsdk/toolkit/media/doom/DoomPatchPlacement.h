@@ -16,6 +16,7 @@ class DoomPatchPlacement
     long originY;
 
   public:
+    // Only used by ArrayList
     DoomPatchPlacement();
     DoomPatchPlacement(const String &inPatchName, long inOriginX, long inOriginY);
 

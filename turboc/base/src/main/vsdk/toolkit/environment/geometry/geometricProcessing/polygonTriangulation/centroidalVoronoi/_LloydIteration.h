@@ -68,6 +68,7 @@ public:
     VertexHandle vertex;
     Point2 position;
 
+    // Only used by ArrayList
     Move() : vertex(NULL), position() {}
     Move(VertexHandle v, const Point2& p) : vertex(v), position(p) {}
   };

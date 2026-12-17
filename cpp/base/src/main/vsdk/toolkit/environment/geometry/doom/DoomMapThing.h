@@ -20,6 +20,7 @@ class DoomMapThing
     int flags;
 
   public:
+    // Only used by ArrayList
     DoomMapThing();
     DoomMapThing(const Vector2Di &inPosition, int inAngle, int inType, int inFlags);
 

@@ -37,6 +37,7 @@ public:
         BOOLEAN selectedValue;
 
     public:
+        // Only used by ArrayList
         Entry() : indexValue(0), elementValue(NULL), selectedValue(FALSE) {}
 
         /**

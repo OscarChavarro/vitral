@@ -5,6 +5,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.h"
@@ -31,31 +32,34 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.<map>.things.thing[k]` | the thing k of the map |
-| `wad.contents.<map>.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
-| `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
-| `wad.contents.<map>.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
-| `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
-| `wad.contents.<map>.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
-| `wad.contents.<map>.sideDefs.sideDef[k]` | the side k of the lines of the map |
-| `wad.contents.<map>.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
-| `wad.contents.<map>.sectors.sector[k]` | the sector k of the map |
-| `wad.contents.<map>.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
-| `wad.contents.<map>.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
+| `wad.contents.<map>.Geometry.vertices.vertex[k]` | the vertex k of the map |
+| `wad.contents.<map>.Geometry.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
+| `wad.contents.<map>.Geometry.lineDefs.lineDef[k]` | the line k of the map |
+| `wad.contents.<map>.Geometry.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
+| `wad.contents.<map>.Geometry.sideDefs.sideDef[k]` | the side k of the lines of the map |
+| `wad.contents.<map>.Geometry.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
+| `wad.contents.<map>.Geometry.sectors.sector[k]` | the sector k of the map |
+| `wad.contents.<map>.Bsp2D.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
+| `wad.contents.<map>.Bsp2D.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
+| `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line, a side, a sector or a node (its fields) selects the thing, the
-vertex, the line, the side, the sector or the node; any other path selects
-nothing.
+a line, a side, a sector, a node or a leaf (its fields) selects the thing,
+the vertex, the line, the side, the sector, the node or the leaf; any other
+path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath`.
 C++ port notes: the segments are matched by hand, not with
 `java::util::regex`, which the minimalistic kernel does not have; the
-selections are new objects owned by the caller, and `textScreenOf` and
-`lumpOf` give an empty string where Java gives null.
+selections are new objects owned by the caller, `textScreenOf` and
+`lumpOf` give an empty string where Java gives null, and
+`segmentsOfGroupedArray` an empty list.
 */
 class DoomViewerElementPath {
 public:
@@ -65,9 +69,12 @@ public:
     static constexpr const char* LINE_SIDE_TYPE = "DoomLineSide";
     static constexpr const char* SECTOR_TYPE = "DoomSector";
     static constexpr const char* NODE_TYPE = "DoomBspNode";
+    static constexpr const char* LEAF_TYPE = "DoomBspLeaf";
 
 private:
     static constexpr const char* CONTENTS = "contents";
+    static constexpr const char* GEOMETRY = "Geometry";
+    static constexpr const char* BSP_2D = "Bsp2D";
     static constexpr const char* PALETTES_TYPE = "RGBColorPalette[]";
     static constexpr const char* COLOR_MAPS_TYPE = "DoomColorMaps";
     static constexpr const char* TEXT_SCREEN_TYPE = "DoomTextScreen";
@@ -86,6 +93,8 @@ private:
     static constexpr const char* SECTORS_TYPE = "DoomSector[]";
     static constexpr const char* NODES = "nodes";
     static constexpr const char* NODES_TYPE = "DoomBspNode[]";
+    static constexpr const char* LEAVES = "subSectors";
+    static constexpr const char* LEAVES_TYPE = "DoomBspLeaf[]";
     static constexpr int MAXIMUM_DIGITS = 9;
 
 public:
@@ -227,6 +236,24 @@ public:
 
     /**
     @param elementName an element path
+    @param type the type of the element given by the host
+    @return the leaves of the BSP of a map the path names, owned by the
+    caller, or nullptr when it names no leaf
+    */
+    static DoomViewerLeafSelection* leafOf(
+        const java::String& elementName, const java::String& type);
+
+    /**
+    The converse of leafOf, for a viewer that asks its host to select the leaf
+    the user picked.
+    @param lump the name of the lump of the map
+    @param leaf the index of the leaf among the leaves of the BSP of the map
+    @return the element path of the leaf, whose type is LEAF_TYPE
+    */
+    static java::String pathOfLeaf(const java::String& lump, int leaf);
+
+    /**
+    @param elementName an element path
     @return the lump of a path inside a lump (`wad.contents.<lump>` or
     deeper), or an empty string for any other path
     */
@@ -243,6 +270,15 @@ private:
     @return whether the segments name a lump: `wad.contents.<lump>` or deeper
     */
     static bool isInALump(const java::ArrayList<java::String>& segments);
+
+    /**
+    The segments of the path of an array of a map that DoomWadPersistence
+    puts in a group of the map (`wad.contents.<map>.<group>.<array>` or
+    deeper), without the group, so that the lump is the third one and the
+    array the fourth; an empty list for any other path
+    */
+    static java::ArrayList<java::String> segmentsOfGroupedArray(
+        const java::String& elementName, const char* group, const char* array);
 
     /**
     @return the index of a segment `<name>[<index>]` with 1 to

@@ -133,6 +133,7 @@ struct EdgeKey {
 struct Segment2D {
     Vertex2D start;
     Vertex2D end;
+    // Only used by ArrayList
     Segment2D() : start(), end() {}
     Segment2D(const Vertex2D& startIn, const Vertex2D& endIn) : start(startIn), end(endIn) {}
 };
@@ -140,6 +141,7 @@ struct Segment2D {
 struct SplitPoint {
     double segmentParameter;
     Vertex2D point;
+    // Only used by ArrayList
     SplitPoint() : segmentParameter(0.0), point() {}
     SplitPoint(double segmentParameterIn, const Vertex2D& pointIn) : segmentParameter(segmentParameterIn), point(pointIn) {}
     BOOLEAN operator<(const SplitPoint& o) const { return segmentParameter < o.segmentParameter; }
@@ -161,6 +163,7 @@ static void sortSplitPoints(ArrayList<SplitPoint>& values)
 struct DirectedEdge {
     Vertex2D start;
     Vertex2D end;
+    // Only used by ArrayList
     DirectedEdge() : start(), end() {}
     DirectedEdge(const Vertex2D& s, const Vertex2D& e) : start(s), end(e) {}
 };

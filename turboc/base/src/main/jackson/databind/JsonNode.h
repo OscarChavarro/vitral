@@ -40,6 +40,7 @@ class JsonNode {
 public:
     enum Type { NULL_VALUE, BOOLEAN_VALUE, NUMBER, STRING, ARRAY, OBJECT, MISSING };
 
+    // Only used by ArrayList
     JsonNode();
     JsonNode(const JsonNode& other);
     JsonNode& operator=(const JsonNode& other);

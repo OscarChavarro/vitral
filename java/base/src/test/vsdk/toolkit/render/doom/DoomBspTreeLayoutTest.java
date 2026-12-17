@@ -135,6 +135,22 @@ class DoomBspTreeLayoutTest
     }
 
     @Test
+    void boxesOfNodesAndOfLeavesArePicked()
+    {
+        // Action
+        final DoomBspTreeLayout layout = new DoomBspTreeLayout(balanced());
+        final int leaf = layout.getElement(3);
+
+        // Assert
+        assertThat(layout.isLeaf(3)).isTrue();
+        assertThat(layout.pickBox(0.0, 0.0)).isEqualTo(0);
+        assertThat(layout.pickBox(layout.getX(3), layout.getY(3))).isEqualTo(3);
+        assertThat(layout.pickBox(1000.0, 0.0)).isEqualTo(DoomBspTreeLayout.NO_BOX);
+        assertThat(layout.getBoxOfLeaf(leaf)).isEqualTo(3);
+        assertThat(layout.getBoxOfLeaf(99)).isEqualTo(DoomBspTreeLayout.NO_BOX);
+    }
+
+    @Test
     void aTreeWithoutRootHasNoBoxes()
     {
         // Action

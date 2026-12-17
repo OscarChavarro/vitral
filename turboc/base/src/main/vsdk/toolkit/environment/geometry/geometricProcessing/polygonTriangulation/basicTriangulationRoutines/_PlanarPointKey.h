@@ -9,6 +9,7 @@ public:
     double x;
     double y;
 
+    // Only used by ArrayList
     _PlanarPointKey() : x(0.0), y(0.0) {}
     _PlanarPointKey(double px, double py) : x(px), y(py) {}
 

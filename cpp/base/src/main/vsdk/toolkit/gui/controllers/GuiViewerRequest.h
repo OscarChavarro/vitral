@@ -11,7 +11,7 @@ it travels between processes: one JSON object per line (NDJSON, UTF-8, `\n`
 after it), with its fields in this order:
 
     {"request":"unselectAllElementsRequested"}
-    {"request":"selectElementRequested","elementName":"wad.contents.E1M1.vertices.vertex[7]","type":"Vector2Di"}
+    {"request":"selectElementRequested","elementName":"wad.contents.E1M1.Geometry.vertices.vertex[7]","type":"Vector2Di"}
 
 `fromJson` never throws: a line that is not a JSON object, has no request,
 names an unknown request or lacks a field gives null and a warning in

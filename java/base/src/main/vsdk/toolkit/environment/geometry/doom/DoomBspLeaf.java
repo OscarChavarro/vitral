@@ -9,11 +9,6 @@ public class DoomBspLeaf
     private final int lineSegmentCount;
     private final int firstLineSegment;
 
-    public DoomBspLeaf()
-    {
-        this(0, 0);
-    }
-
     public DoomBspLeaf(int inLineSegmentCount, int inFirstLineSegment)
     {
         lineSegmentCount = inLineSegmentCount;

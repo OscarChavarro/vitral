@@ -73,6 +73,7 @@ class DoomMapSurfaces
         ArrayList<ArrayList<long> > columns;
 
       public:
+        // Only used by ArrayList
         ColumnRuns();
         ColumnRuns(const String &inName, const DoomPicture &picture);
         const String &getName() const;

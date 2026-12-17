@@ -17,6 +17,7 @@ class WadLump
     long size;
 
   public:
+    // Only used by ArrayList
     WadLump();
     WadLump(const String &inName, long inPosition, long inSize);
 

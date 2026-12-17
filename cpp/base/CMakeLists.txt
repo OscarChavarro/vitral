@@ -739,6 +739,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
@@ -796,6 +797,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/gizmo/ScaleGizmo.cpp
     src/main/vsdk/toolkit/gui/gizmo/ScaleGizmoInteractionTechnique.cpp
     # The worlds of the Doom engine: their geometry, media and readers, and the walk on them
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundary.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLine.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspTree.cpp
@@ -1375,6 +1377,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomBspLeafPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspNodePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspTreeLayoutTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspTreePainterTest.cpp
@@ -1399,6 +1402,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/raytracing/SnellRefractionTest.cpp
     src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
     # The worlds of the Doom engine; the tests of the WAD files skip without them (etc/wad)
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundaryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLineTest.cpp

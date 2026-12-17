@@ -18,6 +18,7 @@ public:
     C++ port note: an empty filter (no suffix), only for `ArrayList`
     storage (see `DialogFormLayout::collectFileFilters`).
     */
+    // Only used by ArrayList
     DialogFileFilter();
 
     /**

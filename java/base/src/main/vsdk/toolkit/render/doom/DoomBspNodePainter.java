@@ -209,8 +209,8 @@ public final class DoomBspNodePainter
     The two triangles of a band of the plane from one point to another, as wide in pixels at both ends as it is given
     @param capped whether the band goes beyond each point by half its width
     */
-    private static void addBand(ArrayList<Vector3Dd> triangles, Vector2Dd from, Vector2Dd to, double height,
-                                double width, boolean capped, CameraRaySampler view, double near)
+    public static void addBand(ArrayList<Vector3Dd> triangles, Vector2Dd from, Vector2Dd to, double height,
+                               double width, boolean capped, CameraRaySampler view, double near)
     {
         final double length = to.subtract(from).length();
         if ( length == 0.0 ) {
@@ -243,7 +243,7 @@ public final class DoomBspNodePainter
     The map units of a pixel at a point of the plane: the same everywhere in an orthogonal view, and growing with the
     distance in a perspective one, never nearer than the near plane
     */
-    private static double unitsPerPixel(Vector2Dd point, double height, CameraRaySampler view, double near)
+    public static double unitsPerPixel(Vector2Dd point, double height, CameraRaySampler view, double near)
     {
         final double pixel = view.getViewPlaneHeight() / Math.max(1.0, view.getViewportYSize());
         if ( view.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {

@@ -15,7 +15,7 @@ after it), with its fields in this order:
 
 <pre>
 {"request":"unselectAllElementsRequested"}
-{"request":"selectElementRequested","elementName":"wad.contents.E1M1.vertices.vertex[7]","type":"Vector2Di"}
+{"request":"selectElementRequested","elementName":"wad.contents.E1M1.Geometry.vertices.vertex[7]","type":"Vector2Di"}
 </pre>
 
 `fromJson` never throws: a line that is not a JSON object, has no request,

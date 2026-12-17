@@ -14,6 +14,7 @@ private:
     BOOLEAN onBoundary;
 
 public:
+    // Only used by ArrayList
     _ConstraintPiece() : start(), end(), segment(-1), onBoundary(FALSE) {}
 
     _ConstraintPiece(const Vector2Dd& startPoint, const Vector2Dd& endPoint, int segmentIndex,

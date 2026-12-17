@@ -28,6 +28,7 @@ class DoomLineSideElevationPart
     int sidePart;
 
   public:
+    // Only used by ArrayList
     DoomLineSideElevationPart();
     DoomLineSideElevationPart(const java::String &inImage, double inStart, double inEnd, double inBottom, double inTop,
                               double inFirstColumn, double inLastColumn, double inBottomRow, double inTopRow,

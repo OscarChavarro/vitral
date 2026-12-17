@@ -118,6 +118,20 @@ describe("DoomBspTreeLayoutTest", () => {
         expect(layout.pickNode(1000.0, 0.0)).toBe(-1);
     });
 
+    it("boxesOfNodesAndOfLeavesArePicked", () => {
+        // Action
+        const layout = new DoomBspTreeLayout(balanced());
+        const leaf = layout.getElement(3);
+
+        // Assert
+        expect(layout.isLeaf(3)).toBe(true);
+        expect(layout.pickBox(0.0, 0.0)).toBe(0);
+        expect(layout.pickBox(layout.getX(3), layout.getY(3))).toBe(3);
+        expect(layout.pickBox(1000.0, 0.0)).toBe(DoomBspTreeLayout.NO_BOX);
+        expect(layout.getBoxOfLeaf(leaf)).toBe(3);
+        expect(layout.getBoxOfLeaf(99)).toBe(DoomBspTreeLayout.NO_BOX);
+    });
+
     it("aTreeWithoutRootHasNoBoxes", () => {
         // Action
         const layout = new DoomBspTreeLayout(new DoomBspTree(new ArrayList<DoomBspNode>()));

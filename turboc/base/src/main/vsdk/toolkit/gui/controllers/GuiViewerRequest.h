@@ -13,7 +13,7 @@ the converse of `GuiViewerCommand`:
 
 <pre>
 {"request":"unselectAllElementsRequested"}
-{"request":"selectElementRequested","elementName":"wad.contents.E1M1.vertices.vertex[7]","type":"Vector2Di"}
+{"request":"selectElementRequested","elementName":"wad.contents.E1M1.Geometry.vertices.vertex[7]","type":"Vector2Di"}
 </pre>
 
 `fromJson` never fails with an exception: a line that is not a JSON object,

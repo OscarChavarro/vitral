@@ -203,6 +203,7 @@ public:
     Display* display;
     int pixelSize;
 
+    // Only used by ArrayList
     FontSetKey() : display(NULL), pixelSize(0) {}
     FontSetKey(Display* display, int pixelSize) :
         display(display), pixelSize(pixelSize) {}

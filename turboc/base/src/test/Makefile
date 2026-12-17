@@ -23,6 +23,7 @@ CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
 HELPER_SOURCES = \
     vsdk/toolkit/common/commandLineOptions/CommandLineSampleOptions.cpp \
     vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.cpp \
+    vsdk/toolkit/environment/geometry/doom/DoomBspLeafTestFixtures.cpp \
     vsdk/toolkit/environment/geometry/doom/DoomMapTestRooms.cpp \
     vsdk/toolkit/environment/geometry/element/RayCrossingTestCollector.cpp \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonMeasurer.cpp \
@@ -109,6 +110,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchyTest \
     vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocalsTest \
     vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodTest \
+    vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundaryTest \
     vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest \
     vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest \
     vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLineTest \
@@ -405,6 +407,7 @@ TESTS = \
     vsdk/toolkit/render/BoundingBoxPainterTest \
     vsdk/toolkit/render/MatrixAxesPainterTest \
     vsdk/toolkit/render/SelectionCornersTest \
+    vsdk/toolkit/render/doom/DoomBspLeafPainterTest \
     vsdk/toolkit/render/doom/DoomBspNodePainterTest \
     vsdk/toolkit/render/doom/DoomBspTreeLayoutTest \
     vsdk/toolkit/render/doom/DoomBspTreePainterTest \

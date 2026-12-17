@@ -21,23 +21,25 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.<map>.things.thing[k]` | the thing k of the map |
-| `wad.contents.<map>.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
-| `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
-| `wad.contents.<map>.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
-| `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
-| `wad.contents.<map>.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
-| `wad.contents.<map>.sideDefs.sideDef[k]` | the side k of the lines of the map |
-| `wad.contents.<map>.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
-| `wad.contents.<map>.sectors.sector[k]` | the sector k of the map |
-| `wad.contents.<map>.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
-| `wad.contents.<map>.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
+| `wad.contents.<map>.Geometry.vertices.vertex[k]` | the vertex k of the map |
+| `wad.contents.<map>.Geometry.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
+| `wad.contents.<map>.Geometry.lineDefs.lineDef[k]` | the line k of the map |
+| `wad.contents.<map>.Geometry.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
+| `wad.contents.<map>.Geometry.sideDefs.sideDef[k]` | the side k of the lines of the map |
+| `wad.contents.<map>.Geometry.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
+| `wad.contents.<map>.Geometry.sectors.sector[k]` | the sector k of the map |
+| `wad.contents.<map>.Bsp2D.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
+| `wad.contents.<map>.Bsp2D.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
+| `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line, a side, a sector or a node (its fields) selects the thing, the
-vertex, the line, the side, the sector or the node; any other path selects
-nothing.
+a line, a side, a sector, a node or a leaf (its fields) selects the thing,
+the vertex, the line, the side, the sector, the node or the leaf; any other
+path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
@@ -49,7 +51,10 @@ public final class DoomViewerElementPath
     public static final String LINE_SIDE_TYPE = "DoomLineSide";
     public static final String SECTOR_TYPE = "DoomSector";
     public static final String NODE_TYPE = "DoomBspNode";
+    public static final String LEAF_TYPE = "DoomBspLeaf";
     private static final String CONTENTS = "contents";
+    private static final String GEOMETRY = "Geometry";
+    private static final String BSP_2D = "Bsp2D";
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
     private static final Pattern PALETTE = Pattern.compile("^palette\\[(\\d{1,9})\\]$");
     private static final Pattern COLOR = Pattern.compile("^color\\[(\\d{1,9})\\]$");
@@ -78,6 +83,9 @@ public final class DoomViewerElementPath
     private static final String NODES = "nodes";
     private static final String NODES_TYPE = "DoomBspNode[]";
     private static final Pattern NODE = Pattern.compile("^node\\[(\\d{1,9})\\]$");
+    private static final String LEAVES = "subSectors";
+    private static final String LEAVES_TYPE = "DoomBspLeaf[]";
+    private static final Pattern LEAF = Pattern.compile("^subSector\\[(\\d{1,9})\\]$");
 
     private DoomViewerElementPath()
     {
@@ -200,9 +208,8 @@ public final class DoomViewerElementPath
     */
     public static DoomViewerVertexSelection vertexOf(String elementName, String type)
     {
-        final String[] segments = elementName.split("\\.", -1);
-        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
-             !segments[3].equals(VERTICES) ) {
+        final String[] segments = segmentsOfGroupedArray(elementName, GEOMETRY, VERTICES);
+        if ( segments == null ) {
             return null;
         }
         final String lump = segments[2];
@@ -221,7 +228,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfVertex(String lump, int vertex)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + VERTICES + ".vertex[" + vertex + "]";
+        return ROOT + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." + VERTICES + ".vertex[" + vertex + "]";
     }
 
     /**
@@ -231,9 +238,8 @@ public final class DoomViewerElementPath
     */
     public static DoomViewerLineSelection lineOf(String elementName, String type)
     {
-        final String[] segments = elementName.split("\\.", -1);
-        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
-             !segments[3].equals(LINES) ) {
+        final String[] segments = segmentsOfGroupedArray(elementName, GEOMETRY, LINES);
+        if ( segments == null ) {
             return null;
         }
         final String lump = segments[2];
@@ -252,7 +258,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfLine(String lump, int line)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + LINES + ".lineDef[" + line + "]";
+        return ROOT + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." + LINES + ".lineDef[" + line + "]";
     }
 
     /**
@@ -262,9 +268,8 @@ public final class DoomViewerElementPath
     */
     public static DoomViewerLineSideSelection lineSideOf(String elementName, String type)
     {
-        final String[] segments = elementName.split("\\.", -1);
-        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
-             !segments[3].equals(LINE_SIDES) ) {
+        final String[] segments = segmentsOfGroupedArray(elementName, GEOMETRY, LINE_SIDES);
+        if ( segments == null ) {
             return null;
         }
         final String lump = segments[2];
@@ -283,7 +288,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfLineSide(String lump, int lineSide)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + LINE_SIDES + ".sideDef[" + lineSide + "]";
+        return ROOT + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." + LINE_SIDES + ".sideDef[" + lineSide + "]";
     }
 
     /**
@@ -293,9 +298,8 @@ public final class DoomViewerElementPath
     */
     public static DoomViewerSectorSelection sectorOf(String elementName, String type)
     {
-        final String[] segments = elementName.split("\\.", -1);
-        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
-             !segments[3].equals(SECTORS) ) {
+        final String[] segments = segmentsOfGroupedArray(elementName, GEOMETRY, SECTORS);
+        if ( segments == null ) {
             return null;
         }
         final String lump = segments[2];
@@ -314,7 +318,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfSector(String lump, int sector)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + SECTORS + ".sector[" + sector + "]";
+        return ROOT + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." + SECTORS + ".sector[" + sector + "]";
     }
 
     /**
@@ -324,9 +328,8 @@ public final class DoomViewerElementPath
     */
     public static DoomViewerNodeSelection nodeOf(String elementName, String type)
     {
-        final String[] segments = elementName.split("\\.", -1);
-        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
-             !segments[3].equals(NODES) ) {
+        final String[] segments = segmentsOfGroupedArray(elementName, BSP_2D, NODES);
+        if ( segments == null ) {
             return null;
         }
         final String lump = segments[2];
@@ -345,7 +348,37 @@ public final class DoomViewerElementPath
     */
     public static String pathOfNode(String lump, int node)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + NODES + ".node[" + node + "]";
+        return ROOT + "." + CONTENTS + "." + lump + "." + BSP_2D + "." + NODES + ".node[" + node + "]";
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the leaves of the BSP of a map the path names, or null when it names no leaf
+    */
+    public static DoomViewerLeafSelection leafOf(String elementName, String type)
+    {
+        final String[] segments = segmentsOfGroupedArray(elementName, BSP_2D, LEAVES);
+        if ( segments == null ) {
+            return null;
+        }
+        final String lump = segments[2];
+        if ( segments.length == 4 ) {
+            return type.equals(LEAVES_TYPE) ? new DoomViewerLeafSelection(lump, -1) : null;
+        }
+        final Matcher leaf = LEAF.matcher(segments[4]);
+        return leaf.matches() ? new DoomViewerLeafSelection(lump, Integer.parseInt(leaf.group(1))) : null;
+    }
+
+    /**
+    The converse of leafOf, for a viewer that asks its host to select the leaf the user picked.
+    @param lump the name of the lump of the map
+    @param leaf the index of the leaf among the leaves of the BSP of the map
+    @return the element path of the leaf, whose type is LEAF_TYPE
+    */
+    public static String pathOfLeaf(String lump, int leaf)
+    {
+        return ROOT + "." + CONTENTS + "." + lump + "." + BSP_2D + "." + LEAVES + ".subSector[" + leaf + "]";
     }
 
     /**
@@ -360,5 +393,24 @@ public final class DoomViewerElementPath
             return null;
         }
         return segments[2];
+    }
+
+    /**
+    The segments of the path of an array of a map that DoomWadPersistence
+    puts in a group of the map (`wad.contents.<map>.<group>.<array>` or
+    deeper), without the group, so that the lump is the third one and the
+    array the fourth; null for any other path
+    */
+    private static String[] segmentsOfGroupedArray(String elementName, String group, String array)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 5 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[3].equals(group) || !segments[4].equals(array) ) {
+            return null;
+        }
+        final String[] withoutGroup = new String[segments.length - 1];
+        System.arraycopy(segments, 0, withoutGroup, 0, 3);
+        System.arraycopy(segments, 4, withoutGroup, 3, segments.length - 4);
+        return withoutGroup;
     }
 }

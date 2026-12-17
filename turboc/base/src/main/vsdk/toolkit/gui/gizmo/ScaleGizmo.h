@@ -108,6 +108,7 @@ public:
         ColorRgb segmentColor;
 
     public:
+        // Only used by ArrayList
         ContourSegment() {}
         ContourSegment(const Vector3Dd& start, const Vector3Dd& end,
                        const ColorRgb& color)

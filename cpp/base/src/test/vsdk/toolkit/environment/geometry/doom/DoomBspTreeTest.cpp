@@ -104,3 +104,15 @@ TEST(DoomBspTreeTest, SubtreeOfANodeHasItsNodesAndItsLeaves)
     EXPECT_EQ(tree.getSubtreeLeaves(0).get(1), 1);
     EXPECT_EQ(tree.getSubtreeLeaves(1).get(0), 2);
 }
+
+TEST(DoomBspTreeTest, LeafParentIsTheNodeThatNamesTheLeaf)
+{
+    // Action
+    const DoomBspTree tree(threeNodes());
+
+    // Assert
+    EXPECT_EQ(tree.getLeafParent(0), 0);
+    EXPECT_EQ(tree.getLeafParent(1), 0);
+    EXPECT_EQ(tree.getLeafParent(3), 1);
+    EXPECT_EQ(tree.getLeafParent(4), DoomBspTree::NO_NODE);
+}

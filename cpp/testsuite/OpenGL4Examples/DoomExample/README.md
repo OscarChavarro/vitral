@@ -88,8 +88,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   back. The demo, its commands or another element of the same demo go on
   from there; any other selection stops it and goes back to the mode before
   it.
-- The vertices of a map (`wad.contents.E1M1.vertices`, type `Vector2Di[]`),
-  or one of them (`wad.contents.E1M1.vertices.vertex[43]`, or one of its
+- The vertices of a map (`wad.contents.E1M1.Geometry.vertices`, type `Vector2Di[]`),
+  or one of them (`wad.contents.E1M1.Geometry.vertices.vertex[43]`, or one of its
   fields), when it is the map shown (`DoomMapViewer::selectVertices`): the
   map only as its vertices, red over black, from above with an orthogonal
   camera that frames the whole map or the selected vertex with what is around
@@ -99,8 +99,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (without it, the window selects the vertex); near a vertex that only the 3D
   model has, it writes a note beside it. Tab goes to the eyes of the player
   and back, and Home frames the view again.
-- The lines of a map (`wad.contents.E1M1.lineDefs`, type `DoomLine[]`), or one
-  of them (`wad.contents.E1M1.lineDefs.lineDef[308]`, or one of its fields),
+- The lines of a map (`wad.contents.E1M1.Geometry.lineDefs`, type `DoomLine[]`), or one
+  of them (`wad.contents.E1M1.Geometry.lineDefs.lineDef[308]`, or one of its fields),
   when it is the map shown (`DoomMapViewer::selectLines`): the edges of the 3D
   model in white and its vertices in red, over black, from above with an
   orthogonal camera that frames the whole map or the selected line with what
@@ -111,8 +111,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `selectElementRequested` line to the file of `--requests` (without it, the
   window selects the line); near an edge that only the 3D model has, it writes
   a note beside it. Tab and Home do the same as with the vertices.
-- The sides of the lines of a map (`wad.contents.E1M1.sideDefs`, type
-  `DoomLineSide[]`), or one of them (`wad.contents.E1M1.sideDefs.sideDef[161]`,
+- The sides of the lines of a map (`wad.contents.E1M1.Geometry.sideDefs`, type
+  `DoomLineSide[]`), or one of them (`wad.contents.E1M1.Geometry.sideDefs.sideDef[161]`,
   or one of its fields), when it is the map shown
   (`DoomMapViewer::selectLineSides`): the surfaces of the map from above,
   without its wires and points, and each side as an oriented edge in yellow,
@@ -130,8 +130,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   What the function keys change in the plan view (F3 for the surfaces, for
   example) stays while other elements of the same kind are selected, also in
   another map.
-- The sectors of a map (`wad.contents.E1M1.sectors`, type `DoomSector[]`), or
-  one of them (`wad.contents.E1M1.sectors.sector[29]`, or one of its fields),
+- The sectors of a map (`wad.contents.E1M1.Geometry.sectors`, type `DoomSector[]`), or
+  one of them (`wad.contents.E1M1.Geometry.sectors.sector[29]`, or one of its fields),
   when it is the map shown (`DoomMapViewer::selectSectors`): the edges of the
   3D model in white over black, from above, framing the whole map; a sector
   alone is drawn with its surfaces (its floor, its ceiling and the walls that
@@ -143,8 +143,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (`Ceiling: F_SKY1 (sky SKY1)`). A click selects the sector of the surface
   under the pointer, in the plan view and at the eyes of the player (Tab),
   where it stays while other sectors are selected; nothing over the sky.
-- The nodes of the BSP of a map (`wad.contents.E1M1.nodes`, type
-  `DoomBspNode[]`), or one of them (`wad.contents.E1M1.nodes.node[237]`, or one
+- The nodes of the BSP of a map (`wad.contents.E1M1.Bsp2D.nodes`, type
+  `DoomBspNode[]`), or one of them (`wad.contents.E1M1.Bsp2D.nodes.node[237]`, or one
   of its fields), when it is the map shown (`DoomMapViewer::selectNodes`): the
   edges of the 3D model in white over black, from above, as the sectors. A
   node alone has the sub sectors of its subtree drawn with their surfaces
@@ -160,6 +160,27 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   followed by `(root)` (`237 (root)` in E1M1). Tab goes to the eyes of the
   player, where it stays while other nodes are selected. No pick of nodes with
   the pointer.
+- The leaves of the BSP of a map, its sub sectors
+  (`wad.contents.E1M1.Bsp2D.subSectors`, type `DoomBspLeaf[]`), or one of them
+  (`wad.contents.E1M1.Bsp2D.subSectors.subSector[59]`, or one of its fields),
+  when it is the map shown (`DoomMapViewer::selectLeaves`): the edges of the
+  3D model in white over black, from above, as the nodes. A leaf alone is
+  drawn with its surfaces (`DoomMapSurfaces::ofLeaves`), and over the map its
+  convex polygon (`DoomBspLeafPolygons`, `DoomBspLeafBoundary`) as a figure on
+  the floor of its sector (`DoomBspLeafPainter`, `OpenGL4DoomBspLeafRenderer`):
+  its walls, the edges that are line segments of the leaf, in yellow, with the
+  number of the seg and a mark into the leaf, its openings, the edges that the
+  partition lines of the nodes above it make, in dashed cyan, with `node N`,
+  and its name `s<k>` at its center; the view frames it with 256 map units
+  around it. Its table is in the upper left corner: `Sub sector s59, sector
+  29`, one yellow row per seg (`seg 202: vertex 19 to 13, lineDef 50, back`)
+  and one cyan row per opening (`opening: partition of node 66`, or `opening:
+  box of the map`). The whole array draws every leaf with its surfaces, thin,
+  with its name only when it is at least 48 pixels wide on the screen. A click
+  selects the leaf of the surface under the pointer
+  (`DoomMapWallPicker::pickLeaf`), in the plan view and at the eyes of the
+  player (Tab), where it stays while other leaves are selected; nothing over
+  the sky.
 - The flats and the wall textures that the game animates change every 8 tics
   (the nukage of E1M1), and the walls of the front side of a line with the
   special 48 scroll one texel to the left in each tic, in the map and in the

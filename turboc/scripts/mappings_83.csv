@@ -3509,3 +3509,16 @@ opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomBspNodeRenderer.cpp,OPEN
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomBspNodeRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1DBNR.H,OpenGL1DoomBspNodeRenderer.h,OPG1DBNR.H
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapNodeViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMANOVI.CPP,DoomMapNodeViewer.cpp,DOMANOVI.CPP
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapNodeViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMANOVI.H,DoomMapNodeViewer.h,DOMANOVI.H
+base/src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundary.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOBSLEBO.CPP,DoomBspLeafBoundary.cpp,DOBSLEBO.CPP
+base/src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundary.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOBSLEBO.H,DoomBspLeafBoundary.h,DOBSLEBO.H
+base/src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.h,BASE/SRC/MAIN/V/T/GUI/VIEWER/DOOM/DOVILESE.H,DoomViewerLeafSelection.h,DOVILESE.H
+base/src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.cpp,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOBSLEPA.CPP,DoomBspLeafPainter.cpp,DOBSLEPA.CPP
+base/src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.h,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOBSLEPA.H,DoomBspLeafPainter.h,DOBSLEPA.H
+base/src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundaryTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOBSLBTE.CPP,DoomBspLeafBoundaryTest.cpp,DOBSLBTE.CPP
+base/src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafTestFixtures.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOBSLETF.CPP,DoomBspLeafTestFixtures.cpp,DOBSLETF.CPP
+base/src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafTestFixtures.h,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOBSLETF.H,DoomBspLeafTestFixtures.h,DOBSLETF.H
+base/src/test/vsdk/toolkit/render/doom/DoomBspLeafPainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/DOOM/DOBSLPTE.CPP,DoomBspLeafPainterTest.cpp,DOBSLPTE.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomBspLeafRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1DBLR.CPP,OpenGL1DoomBspLeafRenderer.cpp,OPG1DBLR.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomBspLeafRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1DBLR.H,OpenGL1DoomBspLeafRenderer.h,OPG1DBLR.H
+testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapLeafViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMALEVI.CPP,DoomMapLeafViewer.cpp,DOMALEVI.CPP
+testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapLeafViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMALEVI.H,DoomMapLeafViewer.h,DOMALEVI.H

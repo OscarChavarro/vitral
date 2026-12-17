@@ -35,6 +35,7 @@ class DoomSurface
     int sidePart;
 
   public:
+    // Only used by ArrayList
     DoomSurface();
     DoomSurface(int inKind, const java::String &inImage, int inLightLevel, const java::ArrayList<Vector3Dd> &inVertices,
                 const java::ArrayList<Vector2Dd> &inTexels);

@@ -78,6 +78,7 @@ private:
         double endX;
         double endY;
 
+        // Only used by ArrayList
         Cut();
         Cut(double startX, double startY, double endX, double endY);
     };

@@ -42,6 +42,7 @@ public:
     /// The name of `GuiViewerController::unselectAllElements` in the messages
     static const char* const UNSELECT_ALL_ELEMENTS;
 
+    // Only used by ArrayList
     GuiViewerCommand();
 
     /// The command that calls `selectElement(elementName, type)`

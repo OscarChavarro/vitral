@@ -49,6 +49,7 @@ struct HudVertexLabelGroup {
     ArrayList<Vector3Dd> projectedPositions;
     Vector3Dd projectedPosition;
 
+    // Only used by ArrayList
     HudVertexLabelGroup() {}
 
     HudVertexLabelGroup(_PolyhedralBoundedSolidVertex* vertex,

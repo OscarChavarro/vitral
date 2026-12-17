@@ -25,7 +25,11 @@ a MonitoredPersistenceElement describes all of its bytes.
 Each lump is read inside a label named as the lump, whose type is the class
 of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
-that follow it, read with the readers of DoomMapPersistence. PNAMES is read
+that follow it, read with the readers of DoomMapPersistence; inside it,
+LINEDEFS, SIDEDEFS, VERTEXES and SECTORS are grouped in a label named
+GEOMETRY, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
+in one named BSP_2D. SECTORS is read with the geometry, before the BSP that
+is before it in the file, so the range of GEOMETRY holds that of BSP_2D. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
@@ -38,6 +42,10 @@ export class DoomWadPersistence {
     private static readonly PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
     private static readonly COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
     private static readonly TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
+    private static readonly GEOMETRY_TYPE = "mapGeometry";
+    private static readonly BSP_2D_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspTree";
+    public static readonly GEOMETRY = "Geometry";
+    public static readonly BSP_2D = "Bsp2D";
 
     private constructor() {}
 
@@ -196,6 +204,7 @@ export class DoomWadPersistence {
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.THINGS_LUMP),
         );
+        const geometryLabel = wad.startLabel(DoomWadPersistence.GEOMETRY_TYPE, DoomWadPersistence.GEOMETRY);
         DoomMapPersistence.importLineDefs(
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.LINE_DEFS_LUMP),
@@ -208,6 +217,12 @@ export class DoomWadPersistence {
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.VERTEXES_LUMP),
         );
+        const sectors = DoomMapPersistence.importSectors(
+            wad,
+            DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.SECTORS_LUMP),
+        );
+        wad.endLabel(geometryLabel);
+        const bspLabel = wad.startLabel(DoomWadPersistence.BSP_2D_TYPE, DoomWadPersistence.BSP_2D);
         DoomMapPersistence.importSegs(
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.SEGS_LUMP),
@@ -220,10 +235,7 @@ export class DoomWadPersistence {
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.NODES_LUMP),
         );
-        const sectors = DoomMapPersistence.importSectors(
-            wad,
-            DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.SECTORS_LUMP),
-        );
+        wad.endLabel(bspLabel);
         DoomMapPersistence.importReject(
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.REJECT_LUMP),

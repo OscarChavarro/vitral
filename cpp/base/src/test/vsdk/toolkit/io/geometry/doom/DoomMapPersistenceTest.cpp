@@ -29,6 +29,7 @@ class DoomMapPersistenceTest : public ::testing::Test
         java::ArrayList<unsigned char> bytes;
 
       public:
+        // Only used by ArrayList
         TestLump();
         TestLump(const java::String &inName, const java::ArrayList<unsigned char> &inBytes);
         const java::String &getName() const;

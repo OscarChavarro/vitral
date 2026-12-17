@@ -19,6 +19,7 @@ class DoomLineSide
     int sector;
 
   public:
+    // Only used by ArrayList
     DoomLineSide();
 
     DoomLineSide(const Vector2Di &inTextureOffset, const java::String &inUpperTexture,

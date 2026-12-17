@@ -25,6 +25,7 @@ class DmxInstrument
     String name;
 
   public:
+    // Only used by ArrayList
     DmxInstrument();
     DmxInstrument(long inFlags, long inFineTuning, long inFixedNote, const DmxOplVoice &inFirstVoice,
                   const DmxOplVoice &inSecondVoice, const String &inName);

@@ -21,6 +21,7 @@ class DoomSector
     int tag;
 
   public:
+    // Only used by ArrayList
     DoomSector();
 
     DoomSector(int inFloorHeight, int inCeilingHeight, const java::String &inFloorFlat,

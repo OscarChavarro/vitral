@@ -78,6 +78,22 @@ export class DoomBspTree {
     }
 
     /**
+    The index of the node that has a leaf (a sub sector) as its child, or NO_NODE when no node names it (a map with a
+    single leaf has no nodes)
+    */
+    public getLeafParent(leaf: number): number {
+        for (let i = 0; i < this.nodes.size(); i++) {
+            for (let side = 0; side < 2; side++) {
+                const child = this.nodes.get(i).getChild(side);
+                if (DoomBspNode.isLeaf(child) && DoomBspNode.indexOf(child) === leaf) {
+                    return i;
+                }
+            }
+        }
+        return DoomBspTree.NO_NODE;
+    }
+
+    /**
     The number of nodes from the root down to a node: 0 for the root, or -1 for a node that the root does not reach
     */
     public getDepth(index: number): number {

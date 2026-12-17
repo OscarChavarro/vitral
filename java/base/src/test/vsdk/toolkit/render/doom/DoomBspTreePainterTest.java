@@ -32,8 +32,14 @@ class DoomBspTreePainterTest
 
     private static List<Gizmo2DDrawList.Primitive> paint(ColorRgb[] selections, double scale)
     {
+        return paint(selections, null, scale);
+    }
+
+    private static List<Gizmo2DDrawList.Primitive> paint(ColorRgb[] selections, ColorRgb[] leafSelections,
+                                                         double scale)
+    {
         Gizmo2DDrawList out = new Gizmo2DDrawList();
-        DoomBspTreePainter.paintTree(out, layout(), selections, 0.0, 0.0, scale, 200.0, 100.0);
+        DoomBspTreePainter.paintTree(out, layout(), selections, leafSelections, 0.0, 0.0, scale, 200.0, 100.0);
         return out.getPrimitivesInDrawingOrder();
     }
 
@@ -68,6 +74,25 @@ class DoomBspTreePainterTest
         assertThat(frame.getColor().getB()).isCloseTo(1.0, offset(EPS));
         assertThat(frame.getX(0)).isCloseTo(
             100.0 - DoomBspTreeLayout.NODE_WIDTH / 2.0 - DoomBspTreePainter.SELECTION_WIDTH, offset(EPS));
+    }
+
+    @Test
+    void aSelectedLeafHasAThickFrameOfItsColor()
+    {
+        // Arrange: the leaf 6, the left child, is the second box
+        final ColorRgb red = new ColorRgb(1.0, 0.0, 0.0);
+        final ColorRgb[] leafSelections = new ColorRgb[7];
+        leafSelections[6] = red;
+
+        // Action
+        final List<Gizmo2DDrawList.Primitive> primitives = paint(null, leafSelections, 1.0);
+
+        // Assert: the frame of the root is not selected, the one of the leaf 6 is red and wider
+        assertThat(primitives.get(2).getColor().getR()).isLessThan(0.5);
+        final Gizmo2DDrawList.Primitive frame = primitives.get(5);
+        assertThat(frame.getColor().getR()).isCloseTo(1.0, offset(EPS));
+        assertThat(frame.getX(1) - frame.getX(0)).isCloseTo(
+            DoomBspTreeLayout.LEAF_WIDTH + 2.0 * DoomBspTreePainter.SELECTION_WIDTH, offset(EPS));
     }
 
     @Test

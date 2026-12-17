@@ -53,6 +53,7 @@ private:
       public:
         int id;
         Light* light;
+        // Only used by ArrayList
         ActiveLight() : id(0), light(nullptr) {}
         ActiveLight(int id, Light* light) : id(id), light(light) {}
     };

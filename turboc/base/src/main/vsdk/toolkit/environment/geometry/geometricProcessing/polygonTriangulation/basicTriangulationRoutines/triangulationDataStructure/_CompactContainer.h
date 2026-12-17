@@ -95,6 +95,7 @@ public:
   T* items;
   long size;
 
+  // Only used by ArrayList
   _CompactContainerBlock() : items(NULL), size(0) {}
   _CompactContainerBlock(T* i, long s) : items(i), size(s) {}
 

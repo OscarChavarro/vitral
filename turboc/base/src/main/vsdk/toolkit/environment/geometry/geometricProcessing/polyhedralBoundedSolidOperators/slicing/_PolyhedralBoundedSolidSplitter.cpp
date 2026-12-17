@@ -49,6 +49,7 @@ public:
     double z;
     double shell;
 
+    // Only used by ArrayList
     _SplitterShellPoint() : x(0.0), y(0.0), z(0.0), shell(0.0) {}
     _SplitterShellPoint(double x, double y, double z, double shell) :
         x(x), y(y), z(z), shell(shell) {}

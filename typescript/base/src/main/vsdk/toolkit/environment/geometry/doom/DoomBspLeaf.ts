@@ -6,7 +6,7 @@ export class DoomBspLeaf {
     private readonly lineSegmentCount: number;
     private readonly firstLineSegment: number;
 
-    public constructor(inLineSegmentCount = 0, inFirstLineSegment = 0) {
+    public constructor(inLineSegmentCount: number, inFirstLineSegment: number) {
         this.lineSegmentCount = inLineSegmentCount;
         this.firstLineSegment = inFirstLineSegment;
     }

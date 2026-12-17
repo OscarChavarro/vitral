@@ -6,7 +6,6 @@
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 
-constexpr const char *DoomMapPersistence::MAP_TYPE;
 constexpr const char *DoomMapPersistence::THINGS_TYPE;
 constexpr const char *DoomMapPersistence::THING_TYPE;
 constexpr const char *DoomMapPersistence::VERTICES_TYPE;
@@ -17,7 +16,9 @@ constexpr const char *DoomMapPersistence::SIDE_DEFS_TYPE;
 constexpr const char *DoomMapPersistence::SIDE_DEF_TYPE;
 constexpr const char *DoomMapPersistence::LINE_DEFS_TYPE;
 constexpr const char *DoomMapPersistence::LINE_DEF_TYPE;
+constexpr const char *DoomMapPersistence::SEGS_TYPE;
 constexpr const char *DoomMapPersistence::SEG_TYPE;
+constexpr const char *DoomMapPersistence::SUB_SECTORS_TYPE;
 constexpr const char *DoomMapPersistence::SUB_SECTOR_TYPE;
 constexpr const char *DoomMapPersistence::NODES_TYPE;
 constexpr const char *DoomMapPersistence::NODE_TYPE;
@@ -365,7 +366,7 @@ java::ArrayList<DoomBspLineSegment> DoomMapPersistence::importSegs(PersistenceEl
 {
     const int count = length / SEG_SIZE;
     java::ArrayList<DoomBspLineSegment> segs(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "segs");
+    PersistenceLabel *lumpLabel = in.startLabel(SEGS_TYPE, "segs");
     for (int i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(SEG_TYPE, "seg");
@@ -386,7 +387,7 @@ java::ArrayList<DoomBspLeaf> DoomMapPersistence::importSubSectors(PersistenceEle
 {
     const int count = length / SUB_SECTOR_SIZE;
     java::ArrayList<DoomBspLeaf> subSectors(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "subSectors");
+    PersistenceLabel *lumpLabel = in.startLabel(SUB_SECTORS_TYPE, "subSectors");
     for (int i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(SUB_SECTOR_TYPE, "subSector");

@@ -31,6 +31,7 @@ private:
     SimpleMaterial material;
 
 public:
+    // Only used by ArrayList
     RenderPrimitive() : referencedGeometry(NULL) {}
 
     /**

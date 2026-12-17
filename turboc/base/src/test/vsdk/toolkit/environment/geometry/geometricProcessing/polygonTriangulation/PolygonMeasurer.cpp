@@ -10,6 +10,7 @@ public:
     Vertex2D low;
     Vertex2D high;
 
+    // Only used by ArrayList
     Segment() {}
     Segment(const Vertex2D& a, const Vertex2D& b) : low(a), high(b) {}
 

@@ -189,6 +189,18 @@ export class DoomBspTreeLayout {
     }
 
     /**
+    The box of a leaf (a sub sector), or NO_BOX for a leaf that no node of the drawing names
+    */
+    public getBoxOfLeaf(leaf: number): number {
+        for (let box = 0; box < this.elements.length; box++) {
+            if (this.leaves[box] && this.elements[box] === leaf) {
+                return box;
+            }
+        }
+        return DoomBspTreeLayout.NO_BOX;
+    }
+
+    /**
     The box of the right child (side 0) or of the left child (side 1) of a box, or NO_BOX
     */
     public getChildBox(box: number, side: number): number {
@@ -244,6 +256,21 @@ export class DoomBspTreeLayout {
             }
         }
         return -1;
+    }
+
+    /**
+    The box, of a node or of a leaf, that holds a point of the drawing, or NO_BOX for none
+    */
+    public pickBox(x: number, y: number): number {
+        for (let box = 0; box < this.elements.length; box++) {
+            if (
+                Math.abs(x - this.getX(box)) <= this.getWidth(box) / 2.0 &&
+                Math.abs(y - this.getY(box)) <= this.getHeight(box) / 2.0
+            ) {
+                return box;
+            }
+        }
+        return DoomBspTreeLayout.NO_BOX;
     }
 
     /**

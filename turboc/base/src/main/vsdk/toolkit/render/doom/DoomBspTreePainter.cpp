@@ -16,7 +16,8 @@ const ColorRgb DoomBspTreePainter::FRAME_COLOR(0.25, 0.27, 0.3);
 const ColorRgb DoomBspTreePainter::TEXT_COLOR(0.0, 0.0, 0.0);
 
 void DoomBspTreePainter::paintTree(Gizmo2DDrawList *out, const DoomBspTreeLayout &layout,
-                                   const ColorRgb *const *selections, long selectionCount, double centerX,
+                                   const ColorRgb *const *selections, long selectionCount,
+                                   const ColorRgb *const *leafSelections, long leafSelectionCount, double centerX,
                                    double centerY, double scale, double viewWidth, double viewHeight)
 {
     long box;
@@ -36,7 +37,14 @@ void DoomBspTreePainter::paintTree(Gizmo2DDrawList *out, const DoomBspTreeLayout
     }
     for (box = 0; box < layout.getNumberOfBoxes(); box++)
     {
-        paintBox(out, layout, box, selectionOf(layout, box, selections, selectionCount), view);
+        if (layout.isLeaf(box))
+        {
+            paintBox(out, layout, box, selectionOf(layout, box, leafSelections, leafSelectionCount), view);
+        }
+        else
+        {
+            paintBox(out, layout, box, selectionOf(layout, box, selections, selectionCount), view);
+        }
     }
 }
 
@@ -50,7 +58,7 @@ void DoomBspTreePainter::toDrawing(double pixelX, double pixelY, double centerX,
 const ColorRgb *DoomBspTreePainter::selectionOf(const DoomBspTreeLayout &layout, long box,
                                                 const ColorRgb *const *selections, long selectionCount)
 {
-    if (layout.isLeaf(box) || selections == NULL || layout.getElement(box) >= selectionCount)
+    if (selections == NULL || layout.getElement(box) >= selectionCount)
     {
         return NULL;
     }

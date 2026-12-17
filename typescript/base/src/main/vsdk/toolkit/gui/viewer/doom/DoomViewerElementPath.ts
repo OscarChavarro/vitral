@@ -2,6 +2,7 @@ import { DoomViewerColorMapSelection } from "./DoomViewerColorMapSelection.js";
 import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
 import { DoomViewerLineSideSelection } from "./DoomViewerLineSideSelection.js";
 import { DoomViewerLineSelection } from "./DoomViewerLineSelection.js";
+import { DoomViewerLeafSelection } from "./DoomViewerLeafSelection.js";
 import { DoomViewerNodeSelection } from "./DoomViewerNodeSelection.js";
 import { DoomViewerPaletteSelection } from "./DoomViewerPaletteSelection.js";
 import { DoomViewerSectorSelection } from "./DoomViewerSectorSelection.js";
@@ -28,23 +29,25 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.<map>.things.thing[k]` | the thing k of the map |
-| `wad.contents.<map>.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
-| `wad.contents.<map>.vertices.vertex[k]` | the vertex k of the map |
-| `wad.contents.<map>.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
-| `wad.contents.<map>.lineDefs.lineDef[k]` | the line k of the map |
-| `wad.contents.<map>.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
-| `wad.contents.<map>.sideDefs.sideDef[k]` | the side k of the lines of the map |
-| `wad.contents.<map>.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
-| `wad.contents.<map>.sectors.sector[k]` | the sector k of the map |
-| `wad.contents.<map>.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
-| `wad.contents.<map>.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
+| `wad.contents.<map>.Geometry.vertices.vertex[k]` | the vertex k of the map |
+| `wad.contents.<map>.Geometry.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
+| `wad.contents.<map>.Geometry.lineDefs.lineDef[k]` | the line k of the map |
+| `wad.contents.<map>.Geometry.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
+| `wad.contents.<map>.Geometry.sideDefs.sideDef[k]` | the side k of the lines of the map |
+| `wad.contents.<map>.Geometry.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
+| `wad.contents.<map>.Geometry.sectors.sector[k]` | the sector k of the map |
+| `wad.contents.<map>.Bsp2D.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
+| `wad.contents.<map>.Bsp2D.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
+| `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line, a side, a sector or a node (its fields) selects the thing, the
-vertex, the line, the side, the sector or the node; any other path selects
-nothing.
+a line, a side, a sector, a node or a leaf (its fields) selects the thing,
+the vertex, the line, the side, the sector, the node or the leaf; any other
+path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 */
@@ -55,7 +58,10 @@ export class DoomViewerElementPath {
     public static readonly LINE_SIDE_TYPE = "DoomLineSide";
     public static readonly SECTOR_TYPE = "DoomSector";
     public static readonly NODE_TYPE = "DoomBspNode";
+    public static readonly LEAF_TYPE = "DoomBspLeaf";
     private static readonly CONTENTS = "contents";
+    private static readonly GEOMETRY = "Geometry";
+    private static readonly BSP_2D = "Bsp2D";
     private static readonly PALETTES_TYPE = "RGBColorPalette[]";
     private static readonly PALETTE = /^palette\[(\d{1,9})\]$/;
     private static readonly COLOR = /^color\[(\d{1,9})\]$/;
@@ -84,6 +90,9 @@ export class DoomViewerElementPath {
     private static readonly NODES = "nodes";
     private static readonly NODES_TYPE = "DoomBspNode[]";
     private static readonly NODE = /^node\[(\d{1,9})\]$/;
+    private static readonly LEAVES = "subSectors";
+    private static readonly LEAVES_TYPE = "DoomBspLeaf[]";
+    private static readonly LEAF = /^subSector\[(\d{1,9})\]$/;
 
     private constructor() {}
 
@@ -214,13 +223,8 @@ export class DoomViewerElementPath {
     */
     public static vertexOf(elementName: string, type: string): DoomViewerVertexSelection | null {
         const self = DoomViewerElementPath;
-        const segments = elementName.split(".");
-        if (
-            segments.length < 4 ||
-            segments[0] !== self.ROOT ||
-            segments[1] !== self.CONTENTS ||
-            segments[3] !== self.VERTICES
-        ) {
+        const segments = self.segmentsOfGroupedArray(elementName, self.GEOMETRY, self.VERTICES);
+        if (segments === null) {
             return null;
         }
         const lump = segments[2]!;
@@ -239,7 +243,20 @@ export class DoomViewerElementPath {
     */
     public static pathOfVertex(lump: string, vertex: number): string {
         const self = DoomViewerElementPath;
-        return self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.VERTICES + ".vertex[" + String(vertex) + "]";
+        return (
+            self.ROOT +
+            "." +
+            self.CONTENTS +
+            "." +
+            lump +
+            "." +
+            self.GEOMETRY +
+            "." +
+            self.VERTICES +
+            ".vertex[" +
+            String(vertex) +
+            "]"
+        );
     }
 
     /**
@@ -249,13 +266,8 @@ export class DoomViewerElementPath {
     */
     public static lineOf(elementName: string, type: string): DoomViewerLineSelection | null {
         const self = DoomViewerElementPath;
-        const segments = elementName.split(".");
-        if (
-            segments.length < 4 ||
-            segments[0] !== self.ROOT ||
-            segments[1] !== self.CONTENTS ||
-            segments[3] !== self.LINES
-        ) {
+        const segments = self.segmentsOfGroupedArray(elementName, self.GEOMETRY, self.LINES);
+        if (segments === null) {
             return null;
         }
         const lump = segments[2]!;
@@ -274,7 +286,20 @@ export class DoomViewerElementPath {
     */
     public static pathOfLine(lump: string, line: number): string {
         const self = DoomViewerElementPath;
-        return self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.LINES + ".lineDef[" + String(line) + "]";
+        return (
+            self.ROOT +
+            "." +
+            self.CONTENTS +
+            "." +
+            lump +
+            "." +
+            self.GEOMETRY +
+            "." +
+            self.LINES +
+            ".lineDef[" +
+            String(line) +
+            "]"
+        );
     }
 
     /**
@@ -284,13 +309,8 @@ export class DoomViewerElementPath {
     */
     public static lineSideOf(elementName: string, type: string): DoomViewerLineSideSelection | null {
         const self = DoomViewerElementPath;
-        const segments = elementName.split(".");
-        if (
-            segments.length < 4 ||
-            segments[0] !== self.ROOT ||
-            segments[1] !== self.CONTENTS ||
-            segments[3] !== self.LINE_SIDES
-        ) {
+        const segments = self.segmentsOfGroupedArray(elementName, self.GEOMETRY, self.LINE_SIDES);
+        if (segments === null) {
             return null;
         }
         const lump = segments[2]!;
@@ -310,7 +330,18 @@ export class DoomViewerElementPath {
     public static pathOfLineSide(lump: string, lineSide: number): string {
         const self = DoomViewerElementPath;
         return (
-            self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.LINE_SIDES + ".sideDef[" + String(lineSide) + "]"
+            self.ROOT +
+            "." +
+            self.CONTENTS +
+            "." +
+            lump +
+            "." +
+            self.GEOMETRY +
+            "." +
+            self.LINE_SIDES +
+            ".sideDef[" +
+            String(lineSide) +
+            "]"
         );
     }
 
@@ -321,13 +352,8 @@ export class DoomViewerElementPath {
     */
     public static sectorOf(elementName: string, type: string): DoomViewerSectorSelection | null {
         const self = DoomViewerElementPath;
-        const segments = elementName.split(".");
-        if (
-            segments.length < 4 ||
-            segments[0] !== self.ROOT ||
-            segments[1] !== self.CONTENTS ||
-            segments[3] !== self.SECTORS
-        ) {
+        const segments = self.segmentsOfGroupedArray(elementName, self.GEOMETRY, self.SECTORS);
+        if (segments === null) {
             return null;
         }
         const lump = segments[2]!;
@@ -346,7 +372,20 @@ export class DoomViewerElementPath {
     */
     public static pathOfSector(lump: string, sector: number): string {
         const self = DoomViewerElementPath;
-        return self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.SECTORS + ".sector[" + String(sector) + "]";
+        return (
+            self.ROOT +
+            "." +
+            self.CONTENTS +
+            "." +
+            lump +
+            "." +
+            self.GEOMETRY +
+            "." +
+            self.SECTORS +
+            ".sector[" +
+            String(sector) +
+            "]"
+        );
     }
 
     /**
@@ -356,13 +395,8 @@ export class DoomViewerElementPath {
     */
     public static nodeOf(elementName: string, type: string): DoomViewerNodeSelection | null {
         const self = DoomViewerElementPath;
-        const segments = elementName.split(".");
-        if (
-            segments.length < 4 ||
-            segments[0] !== self.ROOT ||
-            segments[1] !== self.CONTENTS ||
-            segments[3] !== self.NODES
-        ) {
+        const segments = self.segmentsOfGroupedArray(elementName, self.BSP_2D, self.NODES);
+        if (segments === null) {
             return null;
         }
         const lump = segments[2]!;
@@ -381,7 +415,63 @@ export class DoomViewerElementPath {
     */
     public static pathOfNode(lump: string, node: number): string {
         const self = DoomViewerElementPath;
-        return self.ROOT + "." + self.CONTENTS + "." + lump + "." + self.NODES + ".node[" + String(node) + "]";
+        return (
+            self.ROOT +
+            "." +
+            self.CONTENTS +
+            "." +
+            lump +
+            "." +
+            self.BSP_2D +
+            "." +
+            self.NODES +
+            ".node[" +
+            String(node) +
+            "]"
+        );
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the leaves of the BSP of a map the path names, or null when it names no leaf
+    */
+    public static leafOf(elementName: string, type: string): DoomViewerLeafSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = self.segmentsOfGroupedArray(elementName, self.BSP_2D, self.LEAVES);
+        if (segments === null) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length === 4) {
+            return type === self.LEAVES_TYPE ? new DoomViewerLeafSelection(lump, -1) : null;
+        }
+        const leaf = self.LEAF.exec(segments[4]!);
+        return leaf === null ? null : new DoomViewerLeafSelection(lump, Number(leaf[1]));
+    }
+
+    /**
+    The converse of leafOf, for a viewer that asks its host to select the leaf the user picked.
+    @param lump the name of the lump of the map
+    @param leaf the index of the leaf among the leaves of the BSP of the map
+    @return the element path of the leaf, whose type is LEAF_TYPE
+    */
+    public static pathOfLeaf(lump: string, leaf: number): string {
+        const self = DoomViewerElementPath;
+        return (
+            self.ROOT +
+            "." +
+            self.CONTENTS +
+            "." +
+            lump +
+            "." +
+            self.BSP_2D +
+            "." +
+            self.LEAVES +
+            ".subSector[" +
+            String(leaf) +
+            "]"
+        );
     }
 
     /**
@@ -396,5 +486,26 @@ export class DoomViewerElementPath {
             return null;
         }
         return segments[2]!;
+    }
+
+    /**
+    The segments of the path of an array of a map that DoomWadPersistence
+    puts in a group of the map (`wad.contents.<map>.<group>.<array>` or
+    deeper), without the group, so that the lump is the third one and the
+    array the fourth; null for any other path
+    */
+    private static segmentsOfGroupedArray(elementName: string, group: string, array: string): string[] | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length < 5 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            segments[3] !== group ||
+            segments[4] !== array
+        ) {
+            return null;
+        }
+        return [...segments.slice(0, 3), ...segments.slice(4)];
     }
 }

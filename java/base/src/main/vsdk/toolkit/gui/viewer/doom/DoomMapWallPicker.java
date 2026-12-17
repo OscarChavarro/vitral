@@ -30,7 +30,8 @@ of a leaf, but those of the sky, which are not drawn, and the parts of the walls
 through the openings and through the holes of the masked textures.
 
 The same walk gives the sector of the surface that is seen (pickSector): the one of the floor or the ceiling, or the one
-in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces.ofSector gives with that wall.
+in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces.ofSector gives with that wall. It
+also gives the leaf of the BSP where that surface is (pickLeaf), whose surfaces DoomMapSurfaces.ofLeaves gives.
 */
 public class DoomMapWallPicker
 {
@@ -47,6 +48,8 @@ public class DoomMapWallPicker
     private final DoomMapMedia media;
     /// The sector of the surface that the last walk found, or NONE
     private int sector;
+    /// The leaf where the last walk found its surface, or NONE
+    private int leaf;
 
     /**
     @param inMedia the images of the map, which give the holes of its masked textures
@@ -56,6 +59,7 @@ public class DoomMapWallPicker
         map = inMap;
         media = inMedia;
         sector = NONE;
+        leaf = NONE;
     }
 
     /**
@@ -77,6 +81,7 @@ public class DoomMapWallPicker
     public int pickAlong(Ray ray)
     {
         sector = NONE;
+        leaf = NONE;
         if ( map.getLeaves().size() == 0 ) {
             return NONE;
         }
@@ -106,6 +111,29 @@ public class DoomMapWallPicker
     {
         pickAlong(ray);
         return sector;
+    }
+
+    /**
+    The leaf of the BSP where the surface that is seen at a pixel is: the one of a floor or a ceiling, or the one in front
+    of a wall
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the leaf in DoomMap.getLeaves(), or NONE when the sky or nothing is seen
+    */
+    public int pickLeaf(Camera camera, double x, double y)
+    {
+        camera.updateVectors();
+        return pickLeafAlong(new CameraRaySampler(camera).generateRay(x, y));
+    }
+
+    /**
+    The leaf of the first surface that a ray meets, or NONE
+    */
+    public int pickLeafAlong(Ray ray)
+    {
+        pickAlong(ray);
+        return leaf;
     }
 
     /**
@@ -166,6 +194,7 @@ public class DoomMapWallPicker
         }
         if ( found != NOTHING_YET ) {
             sector = seen;
+            this.leaf = leafIndex;
         }
         return found;
     }

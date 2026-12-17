@@ -87,28 +87,10 @@ private:
                          const DoomBspNode& node, double height,
                          const CameraRaySampler& view, double near);
 
-    /**
-    The two triangles of a band of the plane from one point to another, as
-    wide in pixels at both ends as it is given
-    @param capped whether the band goes beyond each point by half its width
-    */
-    static void addBand(java::ArrayList<Vector3Dd>* triangles,
-                        const Vector2Dd& from, const Vector2Dd& to,
-                        double height, double width, bool capped,
-                        const CameraRaySampler& view, double near);
-
     static void addQuadrilateral(java::ArrayList<Vector3Dd>* triangles,
                                  double height, const Vector2Dd& a,
                                  const Vector2Dd& b, const Vector2Dd& c,
                                  const Vector2Dd& d);
-
-    /**
-    The map units of a pixel at a point of the plane: the same everywhere in
-    an orthogonal view, and growing with the distance in a perspective one,
-    never nearer than the near plane
-    */
-    static double unitsPerPixel(const Vector2Dd& point, double height,
-                                const CameraRaySampler& view, double near);
 
     static Vector3Dd at(const Vector2Dd& point, double height);
 
@@ -163,6 +145,24 @@ public:
     @param child the value of `rightChild` or `leftChild`
     */
     static java::String getChildName(int child);
+
+    /**
+    The two triangles of a band of the plane from one point to another, as
+    wide in pixels at both ends as it is given
+    @param capped whether the band goes beyond each point by half its width
+    */
+    static void addBand(java::ArrayList<Vector3Dd>* triangles,
+                        const Vector2Dd& from, const Vector2Dd& to,
+                        double height, double width, bool capped,
+                        const CameraRaySampler& view, double near);
+
+    /**
+    The map units of a pixel at a point of the plane: the same everywhere in
+    an orthogonal view, and growing with the distance in a perspective one,
+    never nearer than the near plane
+    */
+    static double unitsPerPixel(const Vector2Dd& point, double height,
+                                const CameraRaySampler& view, double near);
 };
 
 #endif

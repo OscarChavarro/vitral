@@ -28,6 +28,7 @@ class DoomMapPersistenceTest
         ArrayList<unsigned char> bytes;
 
       public:
+        // Only used by ArrayList
         TestLump();
         TestLump(const String &inName, const ArrayList<unsigned char> &inBytes);
         const String &getName() const;

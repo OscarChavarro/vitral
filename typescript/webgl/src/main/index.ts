@@ -15,6 +15,7 @@ export { WebGLDoomSectorFlatsRenderer } from "./vsdk/toolkit/render/webgl/WebGLD
 export { WebGLDoomMapThingRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingRenderer.js";
 export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapLineRenderer.js";
 export { WebGLDoomBspNodeRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspNodeRenderer.js";
+export { WebGLDoomBspLeafRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspLeafRenderer.js";
 export { WebGLDoomMapVertexRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapVertexRenderer.js";
 export { WebGLVgaTextScreenDumpRenderer } from "./vsdk/toolkit/render/webgl/WebGLVgaTextScreenDumpRenderer.js";
 export { WebGLRGBColorPaletteRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBColorPaletteRenderer.js";

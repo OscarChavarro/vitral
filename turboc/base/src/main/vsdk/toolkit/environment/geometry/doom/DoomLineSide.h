@@ -19,6 +19,7 @@ class DoomLineSide
     long sector;
 
   public:
+    // Only used by ArrayList
     DoomLineSide();
 
     DoomLineSide(const Vector2Di &inTextureOffset, const String &inUpperTexture,

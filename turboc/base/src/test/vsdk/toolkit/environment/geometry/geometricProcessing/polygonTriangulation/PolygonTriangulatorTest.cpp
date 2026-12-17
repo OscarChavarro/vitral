@@ -61,6 +61,7 @@ public:
     int start;
     int end;
 
+    // Only used by ArrayList
     TriangulationEdge() : start(0), end(0) {}
     TriangulationEdge(int from, int to) : start(from), end(to) {}
 

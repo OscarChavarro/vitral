@@ -111,4 +111,17 @@ class DoomBspTreeTest
         expectEq(tree.getSubtreeLeaves(0).get(1), 1);
         expectEq(tree.getSubtreeLeaves(1).get(0), 2);
     }
+
+    @Test
+    void leafParentIsTheNodeThatNamesTheLeaf()
+    {
+        // Action
+        final DoomBspTree tree = new DoomBspTree(threeNodes());
+
+        // Assert
+        expectEq(tree.getLeafParent(0), 0);
+        expectEq(tree.getLeafParent(1), 0);
+        expectEq(tree.getLeafParent(3), 1);
+        expectEq(tree.getLeafParent(4), DoomBspTree.NO_NODE);
+    }
 }

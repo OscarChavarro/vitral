@@ -16,6 +16,7 @@ private:
     BOOLEAN entering;
     Payload payload;
 public:
+    // Only used by ArrayList
     CsgSegmentEvent() : t(0.0), entering(FALSE), payload(vsdkDefaultValue((Payload*)0)) {}
     CsgSegmentEvent(double t, BOOLEAN entering, const Payload& payload) :
         t(t), entering(entering), payload(payload) {}

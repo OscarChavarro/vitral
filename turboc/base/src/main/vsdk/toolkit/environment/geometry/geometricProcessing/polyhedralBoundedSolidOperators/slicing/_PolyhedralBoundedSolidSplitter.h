@@ -55,6 +55,7 @@ public:
     _PolyhedralBoundedSolidEdge* e;
 
     /// The default (null edge) is needed by the storage of `ArrayList`
+    // Only used by ArrayList
     _PolyhedralBoundedSolidSplitterNullEdge();
 
     /**

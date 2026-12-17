@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "viewer/DoomMapLineViewer.h"
+#include "viewer/DoomMapLeafViewer.h"
 #include "viewer/DoomMapNodeViewer.h"
 #include "viewer/DoomMapSectorViewer.h"
 #include "viewer/DoomMapThingViewer.h"
@@ -122,11 +123,24 @@ boxes with what is around them. With all of them selected the whole map is
 framed, with the root of the tree drawn the same way, its number followed by
 `(root)`, and its subtree, the whole map, with its surfaces.
 
+`selectLeaves` shows the leaves of the BSP of the map, its sub sectors
+(`DoomMapLeafViewer`), in the same plan view, with the wires of the map as
+the nodes do: a leaf alone is drawn with its surfaces among the wires of the
+rest of the map, and over it its figure (`DoomBspLeafPainter`): its walls,
+the line segments of the leaf, in yellow with a mark into it, and its
+openings, the edges that the partition lines of the nodes above it make, in
+dashed cyan with the number of the node of each one, with its table (its
+sector, its line segments and its openings) in the upper left corner; the
+view frames it with what is around it. With all of them selected the whole
+map is framed with its surfaces and every leaf over it, thin.
+`pickLeafAt` gives the leaf of the surface under the pointer, in the plan
+view and at the eyes of the player.
+
 The configuration of the plan view is set only when it is entered: what the
 user changes then with the function keys (the surfaces, the textures) stays
 while other elements of the same kind are selected. Vertices, lines, sides,
-sectors and nodes have each their own. The sides, the sectors and the nodes
-also keep the mode: the plan view is entered in the free mode, and the eyes
+sectors, nodes and leaves have each their own. The sides, the sectors, the
+nodes and the leaves also keep the mode: the plan view is entered in the free mode, and the eyes
 of the player (Tab) stay while other elements of the same kind are selected.
 
 The liquids and the walls that change or scroll in the game do it here too,
@@ -346,6 +360,35 @@ public:
     void unselectAllNodes();
 
     /**
+    Shows leaves of the BSP of the map with a name (its sub sectors), from
+    above, over the wires of the map: the leaf with an index with its
+    surfaces, its walls, its openings and its table, framing it; all of them,
+    framing the whole map with its surfaces, with -1; nothing when it is not
+    the map shown or it has not that leaf. Selecting again what is selected
+    leaves the view as it is, and selecting other leaves at the eyes of the
+    player stays there
+    @param leaf the index of the leaf, or -1 for all of them
+    @return whether the leaves are shown
+    */
+    bool selectLeaves(const java::String& mapName, int leaf);
+
+    /**
+    The leaf of the BSP of the surface under a pixel while the leaves are
+    shown, in the plan view and at the eyes of the player
+    (`DoomMapWallPicker`); none over the sky
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the leaf among the leaves of the map, or -1 for none
+    */
+    int pickLeafAt(double x, double y);
+
+    /**
+    Removes the leaves shown, and goes back to the configuration and the mode
+    before them
+    */
+    void unselectAllLeaves();
+
+    /**
     The name of the map shown
     */
     const java::String& getMapName() const;
@@ -406,6 +449,7 @@ private:
     static const int PLAN_OF_LINE_SIDES = 2;
     static const int PLAN_OF_SECTORS = 3;
     static const int PLAN_OF_NODES = 4;
+    static const int PLAN_OF_LEAVES = 5;
 
     /// The distance a key moves the camera, in map units
     static const double CAMERA_STEP;
@@ -455,6 +499,8 @@ private:
     DoomMapSectorViewer sectors;
     /// The selected nodes of the BSP of the map
     DoomMapNodeViewer nodes;
+    /// The selected leaves of the BSP of the map
+    DoomMapLeafViewer leaves;
     /// The wall of the selected side of a line, seen from the front in the HUD, or null
     DoomLineSideElevation* elevation;
     GlfwLabelImageProvider labelImageProvider;
@@ -463,12 +509,12 @@ private:
     OpenGL4DoomSectorFlatsRenderer flatsRenderer;
     /// The tic of the animations of the images, from the clock of the host
     int animationTic;
-    /// What the viewer goes back to when none of its vertices, lines, their sides, sectors or nodes are selected any
-    /// more, while hasBeforePlan
+    /// What the viewer goes back to when none of its vertices, lines, their sides, sectors, nodes or leaves are
+    /// selected any more, while hasBeforePlan
     RendererConfiguration qualityBeforePlan;
     int modeBeforePlan;
     /// What the plan view was entered for: `PLAN_OF_VERTICES`, `PLAN_OF_LINES`, `PLAN_OF_LINE_SIDES`,
-    /// `PLAN_OF_SECTORS` or `PLAN_OF_NODES`
+    /// `PLAN_OF_SECTORS`, `PLAN_OF_NODES` or `PLAN_OF_LEAVES`
     int planKind;
     bool hasBeforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
@@ -481,25 +527,26 @@ private:
     void show(int index);
     void startThePlayer();
     void lookAtTheWholeMap();
-    /// Whether vertices, lines, sides, sectors or nodes of the map are shown, alone and from above
+    /// Whether vertices, lines, sides, sectors, nodes or leaves of the map are shown, alone and from above
     bool isInThePlan() const;
     /**
     Keeps the configuration and the mode to go back to, and leaves in the
     configuration of the renderer only what the plan view of a kind shows: the
     points for the vertices, the points and the wires for the lines, the
     surfaces for the sides of the lines, and the wires for the sectors (whose
-    selected sector has its surfaces anyway) and for the nodes. In the plan
+    selected sector has its surfaces anyway), for the nodes and for the
+    leaves. In the plan
     view of the same kind it leaves the configuration as the user has it
     @return whether the plan view of the kind was entered now, from another one
     or from outside the plan view
     */
     bool enterThePlan(int plan);
-    /// Removes the vertices, the lines, their sides, the sectors or the nodes shown, and places the camera of the mode
-    /// before them
+    /// Removes the vertices, the lines, their sides, the sectors, the nodes or the leaves shown, and places the camera of
+    /// the mode before them
     void leaveThePlan();
     /**
-    Removes the vertices, the lines, their sides, the sectors or the nodes
-    shown, with the configuration and the mode before them, without placing
+    Removes the vertices, the lines, their sides, the sectors, the nodes or
+    the leaves shown, with the configuration and the mode before them, without placing
     the camera
     @return whether there were any shown
     */
@@ -508,10 +555,11 @@ private:
     bool isWalking() const;
     /// Whether the images of the surfaces of the map are seen
     bool showsImages() const;
-    /// Whether a wall that scrolls is seen, in the map, in its selected sector, in the subtree of its node or in the HUD
+    /// Whether a wall that scrolls is seen, in the map, in its selected sector, in the subtree of its node, in its
+    /// selected leaves or in the HUD
     bool hasScrollingImages() const;
-    /// Whether an image made of several frames is seen, in the map, in its selected sector, in the subtree of its node
-    /// or in the HUD
+    /// Whether an image made of several frames is seen, in the map, in its selected sector, in the subtree of its node,
+    /// in its selected leaves or in the HUD
     bool hasAnimatedImages() const;
     void releaseElevation();
     /// The plan view is not the framed one after its camera moves

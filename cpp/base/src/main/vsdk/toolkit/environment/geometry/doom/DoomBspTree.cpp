@@ -59,6 +59,19 @@ int DoomBspTree::getChildNode(int index, int side) const
     return child;
 }
 
+int DoomBspTree::getLeafParent(int leaf) const
+{
+    for ( int i = 0; i < nodes.size(); i++ ) {
+        for ( int side = 0; side < 2; side++ ) {
+            const int child = nodes.get(i).getChild(side);
+            if ( DoomBspNode::isLeaf(child) && DoomBspNode::indexOf(child) == leaf ) {
+                return i;
+            }
+        }
+    }
+    return NO_NODE;
+}
+
 int DoomBspTree::getDepth(int index) const
 {
     const int count = getNumberOfNodes();

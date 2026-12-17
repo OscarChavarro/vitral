@@ -20,6 +20,7 @@ class DoomPictureAnimation
     int ticsPerFrame;
 
   public:
+    // Only used by ArrayList
     DoomPictureAnimation();
 
     /**

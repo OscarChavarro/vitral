@@ -30,6 +30,7 @@ public:
     /**
     Empty element, needed by the storage of `ArrayList`
     */
+    // Only used by ArrayList
     WidgetDialogElement();
 
     WidgetDialogElement(const String& kind, const String& id,

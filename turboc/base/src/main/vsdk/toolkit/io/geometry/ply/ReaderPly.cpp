@@ -25,6 +25,7 @@ struct ReaderPlyTriangleIndices {
     int point1;
     int point2;
 
+    // Only used by ArrayList
     ReaderPlyTriangleIndices() : point0(0), point1(0), point2(0)
     {
     }

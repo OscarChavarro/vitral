@@ -183,6 +183,16 @@ int DoomBspTreeLayout::getBoxOfNode(int node) const
         boxOfNode.get(node) : NO_BOX;
 }
 
+int DoomBspTreeLayout::getBoxOfLeaf(int leaf) const
+{
+    for ( int box = 0; box < static_cast<int>(elements.size()); box++ ) {
+        if ( leaves.get(box) && elements.get(box) == leaf ) {
+            return box;
+        }
+    }
+    return NO_BOX;
+}
+
 int DoomBspTreeLayout::getChildBox(int box, int side) const
 {
     return side == 0 ? rightBoxes.get(box) : leftBoxes.get(box);
@@ -232,6 +242,17 @@ int DoomBspTreeLayout::pickNode(double x, double y) const
         }
     }
     return -1;
+}
+
+int DoomBspTreeLayout::pickBox(double x, double y) const
+{
+    for ( int box = 0; box < static_cast<int>(elements.size()); box++ ) {
+        if ( java::Math::abs(x - getX(box)) <= getWidth(box) / 2.0 &&
+             java::Math::abs(y - getY(box)) <= getHeight(box) / 2.0 ) {
+            return box;
+        }
+    }
+    return NO_BOX;
 }
 
 void DoomBspTreeLayout::calculateBounds(double outBounds[4]) const

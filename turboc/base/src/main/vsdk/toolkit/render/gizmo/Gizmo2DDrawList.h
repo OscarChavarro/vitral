@@ -90,6 +90,7 @@ public:
         Alignment alignment;
 
     public:
+        // Only used by ArrayList
         Primitive();
         Primitive(Kind kind, const ArrayList<double>& x,
                   const ArrayList<double>& y, const ColorRgb& color,

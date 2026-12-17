@@ -23,6 +23,7 @@ public:
     /**
     Filter of no suffix, needed by the storage of `ArrayList`
     */
+    // Only used by ArrayList
     FileSuffixFilter();
 
     /**

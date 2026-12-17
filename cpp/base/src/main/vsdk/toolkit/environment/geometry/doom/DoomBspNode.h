@@ -11,6 +11,10 @@ partition line goes through `partitionOrigin` in the direction of
 front), the left child the space at its left (the back). Each child comes
 with the bounds of its space. A child is another node, or a leaf when
 it has LEAF_FLAG.
+
+The 2D BSP of a map (DoomBspTree) is the one whose root is the last node
+of the sequence of nodes of the .wad, the last record of the NODES lump:
+the node builders write the children of a node before the node itself.
 */
 class DoomBspNode
 {
@@ -25,6 +29,7 @@ class DoomBspNode
   public:
     static constexpr int LEAF_FLAG = 0x8000;
 
+    // Only used by ArrayList
     DoomBspNode();
 
     DoomBspNode(const Vector2Di &inPartitionOrigin, const Vector2Di &inPartitionDirection,

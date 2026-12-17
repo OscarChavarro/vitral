@@ -24,12 +24,20 @@ static DoomBspTree tree()
 }
 
 static ArrayList<Gizmo2DDrawList::Primitive> paint(const ColorRgb *const *selections, long selectionCount,
+                                                   const ColorRgb *const *leafSelections, long leafSelectionCount,
                                                    double scale)
 {
     Gizmo2DDrawList out;
     const DoomBspTreeLayout layout(tree());
-    DoomBspTreePainter::paintTree(&out, layout, selections, selectionCount, 0.0, 0.0, scale, 200.0, 100.0);
+    DoomBspTreePainter::paintTree(&out, layout, selections, selectionCount, leafSelections, leafSelectionCount, 0.0,
+                                  0.0, scale, 200.0, 100.0);
     return out.getPrimitivesInDrawingOrder();
+}
+
+static ArrayList<Gizmo2DDrawList::Primitive> paint(const ColorRgb *const *selections, long selectionCount,
+                                                   double scale)
+{
+    return paint(selections, selectionCount, NULL, 0, scale);
 }
 
 TEST(DoomBspTreePainterTest, ArcsThenBoxesWithTheirIndexes)
@@ -62,6 +70,29 @@ TEST(DoomBspTreePainterTest, ASelectedNodeHasAThickFrameOfItsColor)
     const Gizmo2DDrawList::Primitive &frame = primitives.get(2);
     EXPECT_NEAR(frame.getColor().getB(), 1.0, EPS);
     EXPECT_NEAR(frame.getX(0), 100.0 - DoomBspTreeLayout::NODE_WIDTH / 2.0 - DoomBspTreePainter::SELECTION_WIDTH,
+                EPS);
+}
+
+TEST(DoomBspTreePainterTest, ASelectedLeafHasAThickFrameOfItsColor)
+{
+    // Arrange: the leaf 6, the left child, is the second box
+    const ColorRgb red(1.0, 0.0, 0.0);
+    const ColorRgb *leafSelections[7];
+    long i;
+    for (i = 0; i < 7; i++)
+    {
+        leafSelections[i] = NULL;
+    }
+    leafSelections[6] = &red;
+
+    // Action
+    const ArrayList<Gizmo2DDrawList::Primitive> primitives = paint(NULL, 0, leafSelections, 7, 1.0);
+
+    // Assert: the frame of the root is not selected, the one of the leaf 6 is red and wider
+    EXPECT_TRUE(primitives.get(2).getColor().getR() < 0.5);
+    const Gizmo2DDrawList::Primitive &frame = primitives.get(5);
+    EXPECT_NEAR(frame.getColor().getR(), 1.0, EPS);
+    EXPECT_NEAR(frame.getX(1) - frame.getX(0), DoomBspTreeLayout::LEAF_WIDTH + 2.0 * DoomBspTreePainter::SELECTION_WIDTH,
                 EPS);
 }
 

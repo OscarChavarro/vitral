@@ -21,6 +21,7 @@ class DoomSector
     long tag;
 
   public:
+    // Only used by ArrayList
     DoomSector();
 
     DoomSector(long inFloorHeight, long inCeilingHeight, const String &inFloorFlat,

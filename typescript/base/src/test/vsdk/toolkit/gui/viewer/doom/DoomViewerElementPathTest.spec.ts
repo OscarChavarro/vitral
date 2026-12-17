@@ -147,14 +147,14 @@ describe("DoomViewerElementPathTest", () => {
         expect(one.getThing()).toBe(7);
         expect(DoomViewerElementPath.thingOf(things, "DoomMap")).toBeNull();
         expect(DoomViewerElementPath.thingOf("wad.contents.E1M1", "DoomMapThing[]")).toBeNull();
-        expect(DoomViewerElementPath.thingOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).toBeNull();
+        expect(DoomViewerElementPath.thingOf("wad.contents.E1M1.Geometry.vertices.vertex[7]", "Vector2Di")).toBeNull();
         expect(DoomViewerElementPath.lumpOf(field)).toBe("E1M1");
     });
 
     it("given_verticesOfAMap_when_parsed_then_allTheVerticesOrOne", () => {
         // Arrange
-        const vertices = "wad.contents.E1M1.vertices";
-        const field = "wad.contents.E1M1.vertices.vertex[7].x";
+        const vertices = "wad.contents.E1M1.Geometry.vertices";
+        const field = "wad.contents.E1M1.Geometry.vertices.vertex[7].x";
 
         // Action
         const all = DoomViewerElementPath.vertexOf(vertices, "Vector2Di[]")!;
@@ -168,12 +168,14 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.vertexOf(vertices, "DoomMap")).toBeNull();
         expect(DoomViewerElementPath.vertexOf("wad.contents.E1M1", "Vector2Di[]")).toBeNull();
         expect(DoomViewerElementPath.vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing")).toBeNull();
+        expect(DoomViewerElementPath.vertexOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).toBeNull();
+        expect(DoomViewerElementPath.vertexOf("wad.contents.E1M1.Bsp2D.vertices.vertex[7]", "Vector2Di")).toBeNull();
     });
 
     it("given_linePaths_when_parsed_then_mapAndLine", () => {
         // Arrange
-        const lines = "wad.contents.E1M1.lineDefs";
-        const field = "wad.contents.E1M1.lineDefs.lineDef[7].flags";
+        const lines = "wad.contents.E1M1.Geometry.lineDefs";
+        const field = "wad.contents.E1M1.Geometry.lineDefs.lineDef[7].flags";
 
         // Action
         const all = DoomViewerElementPath.lineOf(lines, "DoomLine[]")!;
@@ -185,7 +187,7 @@ describe("DoomViewerElementPathTest", () => {
         expect(one.getLump()).toBe("E1M1");
         expect(one.getLine()).toBe(7);
         expect(DoomViewerElementPath.lineOf(lines, "DoomMap")).toBeNull();
-        expect(DoomViewerElementPath.lineOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).toBeNull();
+        expect(DoomViewerElementPath.lineOf("wad.contents.E1M1.Geometry.vertices.vertex[7]", "Vector2Di")).toBeNull();
         expect(DoomViewerElementPath.vertexOf(field, "int16")).toBeNull();
     });
 
@@ -195,7 +197,7 @@ describe("DoomViewerElementPathTest", () => {
         const selection = DoomViewerElementPath.lineOf(path, DoomViewerElementPath.LINE_TYPE)!;
 
         // Assert
-        expect(path).toBe("wad.contents.E1M1.lineDefs.lineDef[7]");
+        expect(path).toBe("wad.contents.E1M1.Geometry.lineDefs.lineDef[7]");
         expect(selection.getLine()).toBe(7);
     });
 
@@ -205,15 +207,15 @@ describe("DoomViewerElementPathTest", () => {
         const selection = DoomViewerElementPath.vertexOf(path, DoomViewerElementPath.VERTEX_TYPE)!;
 
         // Assert
-        expect(path).toBe("wad.contents.E1M1.vertices.vertex[7]");
+        expect(path).toBe("wad.contents.E1M1.Geometry.vertices.vertex[7]");
         expect(selection.getLump()).toBe("E1M1");
         expect(selection.getVertex()).toBe(7);
     });
 
     it("given_lineSidePaths_when_parsed_then_mapAndSide", () => {
         // Arrange
-        const sides = "wad.contents.E1M1.sideDefs";
-        const field = "wad.contents.E1M1.sideDefs.sideDef[7].sector";
+        const sides = "wad.contents.E1M1.Geometry.sideDefs";
+        const field = "wad.contents.E1M1.Geometry.sideDefs.sideDef[7].sector";
 
         // Action
         const all = DoomViewerElementPath.lineSideOf(sides, "DoomLineSide[]")!;
@@ -225,7 +227,9 @@ describe("DoomViewerElementPathTest", () => {
         expect(one.getLump()).toBe("E1M1");
         expect(one.getLineSide()).toBe(7);
         expect(DoomViewerElementPath.lineSideOf(sides, "DoomMap")).toBeNull();
-        expect(DoomViewerElementPath.lineSideOf("wad.contents.E1M1.lineDefs.lineDef[7]", "DoomLine")).toBeNull();
+        expect(
+            DoomViewerElementPath.lineSideOf("wad.contents.E1M1.Geometry.lineDefs.lineDef[7]", "DoomLine"),
+        ).toBeNull();
         expect(DoomViewerElementPath.lineOf(field, "int16")).toBeNull();
     });
 
@@ -235,14 +239,14 @@ describe("DoomViewerElementPathTest", () => {
         const selection = DoomViewerElementPath.lineSideOf(path, DoomViewerElementPath.LINE_SIDE_TYPE)!;
 
         // Assert
-        expect(path).toBe("wad.contents.E1M1.sideDefs.sideDef[7]");
+        expect(path).toBe("wad.contents.E1M1.Geometry.sideDefs.sideDef[7]");
         expect(selection.getLineSide()).toBe(7);
     });
 
     it("given_sectorPaths_when_parsed_then_mapAndSector", () => {
         // Arrange
-        const sectors = "wad.contents.E1M1.sectors";
-        const field = "wad.contents.E1M1.sectors.sector[12].floorFlat";
+        const sectors = "wad.contents.E1M1.Geometry.sectors";
+        const field = "wad.contents.E1M1.Geometry.sectors.sector[12].floorFlat";
 
         // Action
         const all = DoomViewerElementPath.sectorOf(sectors, "DoomSector[]")!;
@@ -254,7 +258,9 @@ describe("DoomViewerElementPathTest", () => {
         expect(one.getLump()).toBe("E1M1");
         expect(one.getSector()).toBe(12);
         expect(DoomViewerElementPath.sectorOf(sectors, "DoomMap")).toBeNull();
-        expect(DoomViewerElementPath.sectorOf("wad.contents.E1M1.sideDefs.sideDef[12]", "DoomLineSide")).toBeNull();
+        expect(
+            DoomViewerElementPath.sectorOf("wad.contents.E1M1.Geometry.sideDefs.sideDef[12]", "DoomLineSide"),
+        ).toBeNull();
         expect(DoomViewerElementPath.lineSideOf(field, "string")).toBeNull();
     });
 
@@ -264,14 +270,14 @@ describe("DoomViewerElementPathTest", () => {
         const selection = DoomViewerElementPath.sectorOf(path, DoomViewerElementPath.SECTOR_TYPE)!;
 
         // Assert
-        expect(path).toBe("wad.contents.E1M1.sectors.sector[12]");
+        expect(path).toBe("wad.contents.E1M1.Geometry.sectors.sector[12]");
         expect(selection.getSector()).toBe(12);
     });
 
     it("given_nodePaths_when_parsed_then_mapAndNode", () => {
         // Arrange
-        const nodes = "wad.contents.E1M1.nodes";
-        const field = "wad.contents.E1M1.nodes.node[237].partitionOrigin.x";
+        const nodes = "wad.contents.E1M1.Bsp2D.nodes";
+        const field = "wad.contents.E1M1.Bsp2D.nodes.node[237].partitionOrigin.x";
 
         // Action
         const all = DoomViewerElementPath.nodeOf(nodes, "DoomBspNode[]")!;
@@ -283,7 +289,8 @@ describe("DoomViewerElementPathTest", () => {
         expect(one.getLump()).toBe("E1M1");
         expect(one.getNode()).toBe(237);
         expect(DoomViewerElementPath.nodeOf(nodes, "DoomMap")).toBeNull();
-        expect(DoomViewerElementPath.nodeOf("wad.contents.E1M1.sectors.sector[12]", "DoomSector")).toBeNull();
+        expect(DoomViewerElementPath.nodeOf("wad.contents.E1M1.Geometry.sectors.sector[12]", "DoomSector")).toBeNull();
+        expect(DoomViewerElementPath.nodeOf("wad.contents.E1M1.nodes.node[56]", "DoomBspNode")).toBeNull();
         expect(DoomViewerElementPath.sectorOf(field, "int16")).toBeNull();
     });
 
@@ -293,7 +300,36 @@ describe("DoomViewerElementPathTest", () => {
         const selection = DoomViewerElementPath.nodeOf(path, DoomViewerElementPath.NODE_TYPE)!;
 
         // Assert
-        expect(path).toBe("wad.contents.E1M1.nodes.node[237]");
+        expect(path).toBe("wad.contents.E1M1.Bsp2D.nodes.node[237]");
         expect(selection.getNode()).toBe(237);
+    });
+
+    it("given_leafPaths_when_parsed_then_lumpAndLeafAreFound", () => {
+        // Arrange
+        const leaves = "wad.contents.E1M1.Bsp2D.subSectors";
+        const field = "wad.contents.E1M1.Bsp2D.subSectors.subSector[59].firstSeg";
+
+        // Action
+        const all = DoomViewerElementPath.leafOf(leaves, "DoomBspLeaf[]")!;
+        const one = DoomViewerElementPath.leafOf(field, "int16")!;
+
+        // Assert
+        expect(all.getLump()).toBe("E1M1");
+        expect(all.getLeaf()).toBe(-1);
+        expect(one.getLump()).toBe("E1M1");
+        expect(one.getLeaf()).toBe(59);
+        expect(DoomViewerElementPath.leafOf(leaves, "DoomMap")).toBeNull();
+        expect(DoomViewerElementPath.leafOf("wad.contents.E1M1.Bsp2D.nodes.node[56]", "DoomBspNode")).toBeNull();
+        expect(DoomViewerElementPath.nodeOf(field, "int16")).toBeNull();
+    });
+
+    it("given_leaf_when_pathMade_then_leafOfGivesItBack", () => {
+        // Action
+        const path = DoomViewerElementPath.pathOfLeaf("E1M1", 59);
+        const selection = DoomViewerElementPath.leafOf(path, DoomViewerElementPath.LEAF_TYPE)!;
+
+        // Assert
+        expect(path).toBe("wad.contents.E1M1.Bsp2D.subSectors.subSector[59]");
+        expect(selection.getLeaf()).toBe(59);
     });
 });

@@ -61,6 +61,7 @@ class OpenGL4DoomSurfaceRenderer : public OpenGL4ChainedRenderer
         java::ArrayList<int> triangles;
 
       public:
+        // Only used by ArrayList
         Batch();
         Batch(int inImage, int inLightLevel, bool inScrolling);
         int getImage() const;
@@ -90,6 +91,7 @@ class OpenGL4DoomSurfaceRenderer : public OpenGL4ChainedRenderer
         int scroll;
 
       public:
+        // Only used by ArrayList
         Piece();
         Piece(TriangleMesh *inGeometry, int inImage, const SimpleMaterial &inTextured, const SimpleMaterial &inPlain,
               int inScrollWidth);

@@ -24,6 +24,7 @@ class DoomWall
     long backSector;
 
   public:
+    // Only used by ArrayList
     DoomWall();
     DoomWall(const DoomDirectedLine &inLine, const Bounds2Di &inBox, long inSlope, long inFlags, long inFrontSector,
              long inBackSector);

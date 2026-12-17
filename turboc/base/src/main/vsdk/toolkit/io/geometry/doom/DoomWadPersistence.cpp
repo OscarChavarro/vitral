@@ -37,6 +37,10 @@ const char *const DoomWadPersistence::DEMO_TYPE = "vsdk.toolkit.physics.doom.Doo
 const char *const DoomWadPersistence::PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
 const char *const DoomWadPersistence::COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
 const char *const DoomWadPersistence::TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
+const char *const DoomWadPersistence::GEOMETRY_TYPE = "mapGeometry";
+const char *const DoomWadPersistence::BSP_2D_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspTree";
+const char *const DoomWadPersistence::GEOMETRY = "Geometry";
+const char *const DoomWadPersistence::BSP_2D = "Bsp2D";
 
 BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblem)
 {
@@ -291,23 +295,39 @@ BOOLEAN DoomWadPersistence::importMapLumps(PersistenceElement &wad, const WadDir
     DoomSectorSightTable reject;
     DoomLineBlockGrid blockMap;
 
-    return seekMapLump(wad, directory, marker, DoomMapPersistence::THINGS_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importThings(wad, size, &things, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::LINE_DEFS_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importLineDefs(wad, size, &lines, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::SIDE_DEFS_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importSideDefs(wad, size, &sides, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::VERTEXES_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importVertices(wad, size, &vertices, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::SEGS_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importSegs(wad, size, &segs, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::SUB_SECTORS_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importSubSectors(wad, size, &subSectors, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::NODES_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importNodes(wad, size, &nodes, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::SECTORS_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importSectors(wad, size, &sectors, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::REJECT_LUMP, &size, outProblem) &&
+    PersistenceLabel *geometryLabel;
+    PersistenceLabel *bspLabel;
+
+    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::THINGS_LUMP, &size, outProblem) ||
+        !DoomMapPersistence::importThings(wad, size, &things, outProblem))
+    {
+        return FALSE;
+    }
+    geometryLabel = wad.startLabel(GEOMETRY_TYPE, GEOMETRY);
+    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::LINE_DEFS_LUMP, &size, outProblem) ||
+        !DoomMapPersistence::importLineDefs(wad, size, &lines, outProblem) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::SIDE_DEFS_LUMP, &size, outProblem) ||
+        !DoomMapPersistence::importSideDefs(wad, size, &sides, outProblem) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::VERTEXES_LUMP, &size, outProblem) ||
+        !DoomMapPersistence::importVertices(wad, size, &vertices, outProblem) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::SECTORS_LUMP, &size, outProblem) ||
+        !DoomMapPersistence::importSectors(wad, size, &sectors, outProblem))
+    {
+        return FALSE;
+    }
+    wad.endLabel(geometryLabel);
+    bspLabel = wad.startLabel(BSP_2D_TYPE, BSP_2D);
+    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::SEGS_LUMP, &size, outProblem) ||
+        !DoomMapPersistence::importSegs(wad, size, &segs, outProblem) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::SUB_SECTORS_LUMP, &size, outProblem) ||
+        !DoomMapPersistence::importSubSectors(wad, size, &subSectors, outProblem) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::NODES_LUMP, &size, outProblem) ||
+        !DoomMapPersistence::importNodes(wad, size, &nodes, outProblem))
+    {
+        return FALSE;
+    }
+    wad.endLabel(bspLabel);
+    return seekMapLump(wad, directory, marker, DoomMapPersistence::REJECT_LUMP, &size, outProblem) &&
            DoomMapPersistence::importReject(wad, size, sectors.size(), &reject, outProblem) &&
            seekMapLump(wad, directory, marker, DoomMapPersistence::BLOCK_MAP_LUMP, &size, outProblem) &&
            DoomMapPersistence::importBlockMap(wad, size, &blockMap, outProblem);

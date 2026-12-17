@@ -21,6 +21,7 @@
 #include "vsdk/toolkit/gui/controllers/GuiViewerListener.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.h"
@@ -128,7 +129,17 @@ their surfaces: the frames of the boxes of its children, of the colors of
 their boxes in the drawing of the tree, with `right:` and `left:` and their
 children, its partition line clipped to the box of the vertices of the map,
 and the arrow of its direction from the square of its origin; the whole array
-frames the map and draws the root of the tree the same way.
+frames the map and draws the root of the tree the same way. One leaf of the
+BSP, a sub sector (`subSector[k]` of its array `subSectors`, of type
+`DoomBspLeaf[]`, or one of its fields), is drawn with its surfaces among the
+wires of the map from above (`DoomMapViewer::selectLeaves`): its walls in
+yellow, its openings, which the partition lines of the nodes above it make, in
+dashed cyan, and its table in the upper left corner; the whole array draws
+every leaf over the whole map. A click asks the host for the leaf of the
+surface under the pointer, in the plan view and at the eyes of the player.
+The arrays of the geometry of a map are in its group `Geometry`
+(`wad.contents.E1M1.Geometry.vertices`) and those of its BSP in its group
+`Bsp2D` (`wad.contents.E1M1.Bsp2D.nodes`).
 Any other selection
 removes them, and stops the demo. The commands go through `getCommandQueue()`
 and are applied once per frame, before the frame is drawn.
@@ -431,9 +442,14 @@ private:
         if ( selectedNodes == nullptr ) {
             viewer->unselectAllNodes();
         }
+        DoomViewerLeafSelection* selectedLeaves = hasRequest ?
+            DoomViewerElementPath::leafOf(requestElement, requestType) : nullptr;
+        if ( selectedLeaves == nullptr ) {
+            viewer->unselectAllLeaves();
+        }
         applyDemo();
         applyMap(selectedVertices != nullptr || selectedLines != nullptr || selectedSides != nullptr ||
-                 selectedSectors != nullptr || selectedNodes != nullptr);
+                 selectedSectors != nullptr || selectedNodes != nullptr || selectedLeaves != nullptr);
         applyThings();
         if ( selectedVertices != nullptr ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -454,6 +470,10 @@ private:
         if ( selectedNodes != nullptr ) {
             viewer->selectNodes(selectedNodes->getLump(), selectedNodes->getNode());
             delete selectedNodes;
+        }
+        if ( selectedLeaves != nullptr ) {
+            viewer->selectLeaves(selectedLeaves->getLump(), selectedLeaves->getLeaf());
+            delete selectedLeaves;
         }
         updateTitle();
     }
@@ -824,7 +844,8 @@ private:
 
     /**
     Asks the host to select the vertex, the line or the side of a line near
-    the pointer, or the sector under it; without a host, selects it
+    the pointer, or the sector or the leaf of the BSP under it; without a
+    host, selects it
     */
     void pickElement(double windowX, double windowY)
     {
@@ -837,6 +858,7 @@ private:
         const int line = viewer->pickLineAt(x, y);
         const int lineSide = viewer->pickLineSideAt(x, y);
         const int sector = viewer->pickSectorAt(x, y);
+        const int leaf = viewer->pickLeafAt(x, y);
         if ( vertex >= 0 ) {
             requestElementSelection(DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex),
                 DoomViewerElementPath::VERTEX_TYPE);
@@ -852,6 +874,10 @@ private:
         else if ( sector >= 0 ) {
             requestElementSelection(DoomViewerElementPath::pathOfSector(viewer->getMapName(), sector),
                 DoomViewerElementPath::SECTOR_TYPE);
+        }
+        else if ( leaf >= 0 ) {
+            requestElementSelection(DoomViewerElementPath::pathOfLeaf(viewer->getMapName(), leaf),
+                DoomViewerElementPath::LEAF_TYPE);
         }
     }
 

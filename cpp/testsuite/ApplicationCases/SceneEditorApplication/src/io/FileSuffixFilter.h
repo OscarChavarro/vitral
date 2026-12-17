@@ -20,6 +20,7 @@ private:
 
 public:
     /** An empty filter, for the containers of the port */
+    // Only used by ArrayList
     FileSuffixFilter() {}
 
     /**

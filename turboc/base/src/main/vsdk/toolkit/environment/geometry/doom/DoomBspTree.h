@@ -52,6 +52,12 @@ class DoomBspTree
     long getChildNode(long index, long side) const;
 
     /**
+    The index of the node that has a leaf (a sub sector) as its child, or NO_NODE when no node names it (a map with a
+    single leaf has no nodes)
+    */
+    long getLeafParent(long leaf) const;
+
+    /**
     The number of nodes from the root down to a node: 0 for the root, or -1 for a node that the root does not reach
     */
     long getDepth(long index) const;

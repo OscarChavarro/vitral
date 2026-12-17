@@ -14,6 +14,7 @@ class _ReaderObjVertex {
     int textureCoordinate;
     int normal;
 
+    // Only used by ArrayList
     _ReaderObjVertex();
     _ReaderObjVertex(int position, int textureCoordinate, int normal);
 

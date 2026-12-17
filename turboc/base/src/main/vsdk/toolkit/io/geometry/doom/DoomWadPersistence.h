@@ -16,7 +16,11 @@ a MonitoredPersistenceElement describes all of its bytes.
 Each lump is read inside a label named as the lump, whose type is the class
 of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
-that follow it, read with the readers of DoomMapPersistence. PNAMES is read
+that follow it, read with the readers of DoomMapPersistence; inside it,
+LINEDEFS, SIDEDEFS, VERTEXES and SECTORS are grouped in a label named
+GEOMETRY, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
+in one named BSP_2D. SECTORS is read with the geometry, before the BSP that
+is before it in the file, so the range of GEOMETRY holds that of BSP_2D. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
@@ -36,6 +40,8 @@ class DoomWadPersistence
     static const char *const PALETTES_TYPE;
     static const char *const COLOR_MAPS_TYPE;
     static const char *const TEXT_SCREEN_TYPE;
+    static const char *const GEOMETRY_TYPE;
+    static const char *const BSP_2D_TYPE;
 
     DoomWadPersistence();
 
@@ -68,6 +74,9 @@ class DoomWadPersistence
                                   String *outProblem);
 
   public:
+    static const char *const GEOMETRY;
+    static const char *const BSP_2D;
+
     /**
     Reads the file and gives its directory
     */

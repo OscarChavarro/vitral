@@ -31,6 +31,7 @@ class _ReaderPlyElement {
     int count;
     ArrayList<_ReaderPlyProperty> properties;
 
+    // Only used by ArrayList
     _ReaderPlyElement();
     _ReaderPlyElement(const String& name, int count);
 };

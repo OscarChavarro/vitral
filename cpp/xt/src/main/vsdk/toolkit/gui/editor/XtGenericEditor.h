@@ -34,6 +34,7 @@ private:
       public:
         Widget widget;
         const ControlSpecification* specification;
+        // Only used by ArrayList
         Field() : widget(nullptr), specification(nullptr) {}
         Field(Widget widget, const ControlSpecification* specification)
             : widget(widget), specification(specification) {}

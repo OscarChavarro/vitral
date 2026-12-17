@@ -221,6 +221,19 @@ public class DoomBspTreeLayout
     }
 
     /**
+    The box of a leaf (a sub sector), or NO_BOX for a leaf that no node of the drawing names
+    */
+    public int getBoxOfLeaf(int leaf)
+    {
+        for ( int box = 0; box < elements.size(); box++ ) {
+            if ( leaves.get(box) && elements.get(box) == leaf ) {
+                return box;
+            }
+        }
+        return NO_BOX;
+    }
+
+    /**
     The box of the right child (side 0) or of the left child (side 1) of a box, or NO_BOX
     */
     public int getChildBox(int box, int side)
@@ -281,6 +294,19 @@ public class DoomBspTreeLayout
             }
         }
         return -1;
+    }
+
+    /**
+    The box, of a node or of a leaf, that holds a point of the drawing, or NO_BOX for none
+    */
+    public int pickBox(double x, double y)
+    {
+        for ( int box = 0; box < elements.size(); box++ ) {
+            if ( Math.abs(x - getX(box)) <= getWidth(box) / 2.0 && Math.abs(y - getY(box)) <= getHeight(box) / 2.0 ) {
+                return box;
+            }
+        }
+        return NO_BOX;
     }
 
     /**

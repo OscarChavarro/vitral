@@ -12,6 +12,7 @@ class DoomBspLeaf
     int firstLineSegment;
 
   public:
+    // Only used by ArrayList
     DoomBspLeaf();
 
     DoomBspLeaf(int inLineSegmentCount, int inFirstLineSegment);

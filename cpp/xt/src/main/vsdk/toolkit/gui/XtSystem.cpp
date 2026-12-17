@@ -199,6 +199,7 @@ class FontSetKey {
     Display* display;
     int pixelSize;
 
+    // Only used by ArrayList
     FontSetKey() : display(nullptr), pixelSize(0) {}
     FontSetKey(Display* display, int pixelSize)
         : display(display), pixelSize(pixelSize) {}

@@ -22,6 +22,7 @@ class DmxGusPatch
     String name;
 
   public:
+    // Only used by ArrayList
     DmxGusPatch();
     DmxGusPatch(long inInstrument, const long inPatches[MEMORY_SIZES], const String &inName);
 

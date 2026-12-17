@@ -99,8 +99,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   arrows for the monsters, cyan stars for the destinations of the
   teleports...), standing on the floor and facing their angle
   (`OpenGL1DoomMapThingRenderer`), in both modes of the camera.
-- The vertices of a map (`wad.contents.E1M1.vertices`, type `Vector2Di[]`),
-  or one of them (`wad.contents.E1M1.vertices.vertex[43]`, or one of its
+- The vertices of a map (`wad.contents.E1M1.Geometry.vertices`, type `Vector2Di[]`),
+  or one of them (`wad.contents.E1M1.Geometry.vertices.vertex[43]`, or one of its
   fields), when it is the map shown (`DoomMapViewer::selectVertices`): the
   map only as its vertices, red over black, from above with an orthogonal
   camera that frames the whole map or the selected vertex with what is around
@@ -110,8 +110,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (without it, the window selects the vertex); near a vertex that only the 3D
   model has, it writes a note beside it. Tab goes to the eyes of the player
   and back, and Home frames the view again.
-- The lines of a map (`wad.contents.E1M1.lineDefs`, type `DoomLine[]`), or
-  one of them (`wad.contents.E1M1.lineDefs.lineDef[308]`, or one of its
+- The lines of a map (`wad.contents.E1M1.Geometry.lineDefs`, type `DoomLine[]`), or
+  one of them (`wad.contents.E1M1.Geometry.lineDefs.lineDef[308]`, or one of its
   fields), when it is the map shown (`DoomMapViewer::selectLines`): the same
   view from above, where the edges of the 3D model are white lines, its
   vertices red points, and each selected line is a yellow frame with a line at
@@ -121,8 +121,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `selectElementRequested` line to the file of `--requests` (without it, the
   window selects the line); near an edge that only the 3D model has, it writes
   a note beside it. Tab and Home act as with the vertices.
-- The sides of the lines of a map (`wad.contents.E1M1.sideDefs`, type
-  `DoomLineSide[]`), or one of them (`wad.contents.E1M1.sideDefs.sideDef[161]`,
+- The sides of the lines of a map (`wad.contents.E1M1.Geometry.sideDefs`, type
+  `DoomLineSide[]`), or one of them (`wad.contents.E1M1.Geometry.sideDefs.sideDef[161]`,
   or one of its fields), when it is the map shown
   (`DoomMapViewer::selectLineSides`): the same view from above, over the
   surfaces of the map without its wires and points, where each side is an
@@ -144,8 +144,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   wall of the corner are still drawn and a click picks the side of the wall
   under the pointer (none over a floor, a ceiling or the sky). The eyes of the
   player stay while other sides are selected, by any gesture.
-- The sectors of a map (`wad.contents.E1M1.sectors`, type `DoomSector[]`), or
-  one of them (`wad.contents.E1M1.sectors.sector[29]`, or one of its fields),
+- The sectors of a map (`wad.contents.E1M1.Geometry.sectors`, type `DoomSector[]`), or
+  one of them (`wad.contents.E1M1.Geometry.sectors.sector[29]`, or one of its fields),
   when it is the map shown (`DoomMapViewer::selectSectors`): the same view from
   above, where the map is only the wires of its 3D model. One sector alone is
   drawn with its surfaces (its floor, its ceiling and the walls that face it)
@@ -159,8 +159,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   eyes of the player (Tab), and appends a `selectElementRequested` line to the
   file of `--requests`. The eyes of the player stay while other sectors are
   selected.
-- The nodes of the BSP of a map (`wad.contents.E1M1.nodes`, type
-  `DoomBspNode[]`), or one of them (`wad.contents.E1M1.nodes.node[0]`, or one
+- The nodes of the BSP of a map (`wad.contents.E1M1.Bsp2D.nodes`, type
+  `DoomBspNode[]`), or one of them (`wad.contents.E1M1.Bsp2D.nodes.node[0]`, or one
   of its fields), when it is the map shown (`DoomMapViewer::selectNodes`): the
   same view from above, over the wires of the map, with the sub sectors of the
   subtree of the node drawn with their surfaces and textures
@@ -175,6 +175,25 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   and draws the root of the tree the same way, with `(root)` after its number
   (`237 (root)` in E1M1). The eyes of the player stay while other nodes are
   selected.
+- The leaves of the BSP of a map, its sub sectors
+  (`wad.contents.E1M1.Bsp2D.subSectors`, type `DoomBspLeaf[]`), or one of them
+  (`wad.contents.E1M1.Bsp2D.subSectors.subSector[59]`, or one of its fields),
+  when it is the map shown (`DoomMapViewer::selectLeaves`): the same view from
+  above, over the wires of the map, with the leaf drawn with its surfaces and
+  textures (`DoomMapSurfaces::ofLeaves`), and over it its convex polygon on the
+  floor of its sector (`DoomBspLeafBoundary`, `OpenGL1DoomBspLeafRenderer`):
+  its walls, the edges that are line segments of the leaf, in yellow, with the
+  number of the seg and a mark into the leaf, its openings, the edges that the
+  partition lines of the nodes above it make, in dashed cyan, with `node N`,
+  and its name `s<k>` at its center; the view frames it with 256 map units
+  around it. Its table is in the upper left corner: `Sub sector s59, sector
+  29`, one yellow row per seg (`seg 202: vertex 19 to 13, lineDef 50, back`)
+  and one cyan row per opening (`opening: partition of node 66`). The whole
+  array draws every leaf with its surfaces, thin, with its name only when it
+  is wide enough on the screen. A click picks the leaf of the surface under
+  the pointer (none over the sky), in the plan view and at the eyes of the
+  player (Tab), and appends a `selectElementRequested` line to the file of
+  `--requests`. The eyes of the player stay while other leaves are selected.
 - A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
   inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps
@@ -184,11 +203,12 @@ Any other selection removes what was drawn over the map.
 
 The configuration of the renderer of the plan view is set only when a kind of
 element is entered (the points for the vertices, the wires and the points for
-the lines, the surfaces for the sides, the wires for the sectors and the
-nodes): what the function keys change then stays while other elements of the
-same kind are selected, also in another map, and the configuration and the
-mode before the plan view come back when the selection is removed. The sides,
-the sectors and the nodes also keep the mode: their plan view is entered in the
+the lines, the surfaces for the sides, the wires for the sectors, the nodes
+and the leaves): what the function keys change then stays while other
+elements of the same kind are selected, also in another map, and the
+configuration and the mode before the plan view come back when the selection
+is removed. The sides, the sectors, the nodes and the leaves also keep the
+mode: their plan view is entered in the
 free mode, and the eyes of the player stay while other elements of the same
 kind are selected.
 

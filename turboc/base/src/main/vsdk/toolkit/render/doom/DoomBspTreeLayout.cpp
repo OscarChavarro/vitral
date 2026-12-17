@@ -200,6 +200,20 @@ long DoomBspTreeLayout::getBoxOfNode(long node) const
     return NO_BOX;
 }
 
+long DoomBspTreeLayout::getBoxOfLeaf(long leaf) const
+{
+    long box;
+
+    for (box = 0; box < elements.size(); box++)
+    {
+        if (leaves.get(box) && elements.get(box) == leaf)
+        {
+            return box;
+        }
+    }
+    return NO_BOX;
+}
+
 long DoomBspTreeLayout::getChildBox(long box, long side) const
 {
     return side == 0 ? rightBoxes.get(box) : leftBoxes.get(box);
@@ -255,6 +269,20 @@ long DoomBspTreeLayout::pickNode(double x, double y) const
         }
     }
     return -1;
+}
+
+long DoomBspTreeLayout::pickBox(double x, double y) const
+{
+    long box;
+
+    for (box = 0; box < elements.size(); box++)
+    {
+        if (Math::abs(x - getX(box)) <= getWidth(box) / 2.0 && Math::abs(y - getY(box)) <= getHeight(box) / 2.0)
+        {
+            return box;
+        }
+    }
+    return NO_BOX;
 }
 
 void DoomBspTreeLayout::calculateBounds(double *outBounds) const

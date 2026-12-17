@@ -17,6 +17,7 @@ class WadLump
     int size;
 
   public:
+    // Only used by ArrayList
     WadLump();
     WadLump(const java::String &inName, int inPosition, int inSize);
 

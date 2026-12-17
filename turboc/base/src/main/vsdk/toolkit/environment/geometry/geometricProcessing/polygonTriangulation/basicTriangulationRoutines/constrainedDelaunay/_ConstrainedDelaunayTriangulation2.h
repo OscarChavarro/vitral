@@ -191,6 +191,7 @@ public:
     Point first;
     Point second;
 
+    // Only used by ArrayList
     PositionedEdge() { }
 
     explicit PositionedEdge(const Edge& e)

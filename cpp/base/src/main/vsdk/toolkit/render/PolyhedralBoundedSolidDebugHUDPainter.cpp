@@ -51,6 +51,7 @@ struct VertexLabelGroup {
     java::ArrayList<Vector3Dd> projectedPositions;
     Vector3Dd projectedPosition;
 
+    // Only used by ArrayList
     VertexLabelGroup() {}
 
     VertexLabelGroup(_PolyhedralBoundedSolidVertex* vertex,

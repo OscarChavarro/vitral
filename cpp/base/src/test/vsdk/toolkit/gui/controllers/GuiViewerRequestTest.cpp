@@ -108,7 +108,7 @@ TEST(GuiViewerRequestTest, given_selectElementRequested_when_writtenReadAndAppli
     // 1. Arrange
     RecordingGuiViewerListener listener;
     GuiViewerRequest request = GuiViewerRequest::selectElementRequested(
-        "wad.contents.E1M1.vertices.vertex[7]", "Vector2Di");
+        "wad.contents.E1M1.Geometry.vertices.vertex[7]", "Vector2Di");
 
     // Action
     java::String line = request.toJson();
@@ -118,9 +118,9 @@ TEST(GuiViewerRequestTest, given_selectElementRequested_when_writtenReadAndAppli
 
     // Assert
     EXPECT_STREQ("{\"request\":\"selectElementRequested\","
-        "\"elementName\":\"wad.contents.E1M1.vertices.vertex[7]\",\"type\":\"Vector2Di\"}", line.c_str());
+        "\"elementName\":\"wad.contents.E1M1.Geometry.vertices.vertex[7]\",\"type\":\"Vector2Di\"}", line.c_str());
     EXPECT_TRUE(read->equals(request));
-    EXPECT_STREQ("wad.contents.E1M1.vertices.vertex[7]", listener.elementName.c_str());
+    EXPECT_STREQ("wad.contents.E1M1.Geometry.vertices.vertex[7]", listener.elementName.c_str());
     EXPECT_STREQ("Vector2Di", listener.type.c_str());
     EXPECT_EQ(0, listener.unselectAllElementsRequestedCalls);
     delete read;

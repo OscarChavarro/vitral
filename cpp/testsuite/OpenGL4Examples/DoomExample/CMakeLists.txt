@@ -37,6 +37,7 @@ endif()
 add_executable(DoomExample
     src/DoomExample.cpp
     src/options/DoomExampleOptions.cpp
+    src/viewer/DoomMapLeafViewer.cpp
     src/viewer/DoomMapLineViewer.cpp
     src/viewer/DoomMapScene.cpp
     src/viewer/DoomMapNodeViewer.cpp

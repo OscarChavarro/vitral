@@ -278,7 +278,7 @@ export class DoomBspNodePainter {
     The two triangles of a band of the plane from one point to another, as wide in pixels at both ends as it is given
     @param capped whether the band goes beyond each point by half its width
     */
-    private static addBand(
+    public static addBand(
         triangles: ArrayList<Vector3Dd>,
         from: Vector2Dd,
         to: Vector2Dd,
@@ -331,7 +331,7 @@ export class DoomBspNodePainter {
     The map units of a pixel at a point of the plane: the same everywhere in an orthogonal view, and growing with the
     distance in a perspective one, never nearer than the near plane
     */
-    private static unitsPerPixel(point: Vector2Dd, height: number, view: CameraRaySampler, near: number): number {
+    public static unitsPerPixel(point: Vector2Dd, height: number, view: CameraRaySampler, near: number): number {
         const pixel = view.getViewPlaneHeight() / Math.max(1.0, view.getViewportYSize());
         if (view.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
             return pixel;

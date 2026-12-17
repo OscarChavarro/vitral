@@ -20,6 +20,7 @@ public:
     Vector2Dd start;
     Vector2Dd end;
 
+    // Only used by ArrayList
     _BoundaryEdge() {}
     _BoundaryEdge(const Vector2Dd& startPoint, const Vector2Dd& endPoint)
         : start(startPoint), end(endPoint) {}

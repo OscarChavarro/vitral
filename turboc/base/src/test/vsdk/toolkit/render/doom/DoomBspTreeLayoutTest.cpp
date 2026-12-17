@@ -125,6 +125,21 @@ TEST(DoomBspTreeLayoutTest, PicksTheNodeUnderAPoint)
     EXPECT_EQ(layout.pickNode(1000.0, 0.0), -1);
 }
 
+TEST(DoomBspTreeLayoutTest, BoxesOfNodesAndOfLeavesArePicked)
+{
+    // Action
+    const DoomBspTreeLayout layout(balanced());
+    const long leaf = layout.getElement(3);
+
+    // Assert
+    EXPECT_TRUE(layout.isLeaf(3));
+    EXPECT_EQ(layout.pickBox(0.0, 0.0), 0);
+    EXPECT_EQ(layout.pickBox(layout.getX(3), layout.getY(3)), 3);
+    EXPECT_EQ(layout.pickBox(1000.0, 0.0), DoomBspTreeLayout::NO_BOX);
+    EXPECT_EQ(layout.getBoxOfLeaf(leaf), 3);
+    EXPECT_EQ(layout.getBoxOfLeaf(99), DoomBspTreeLayout::NO_BOX);
+}
+
 TEST(DoomBspTreeLayoutTest, ATreeWithoutRootHasNoBoxes)
 {
     // Action

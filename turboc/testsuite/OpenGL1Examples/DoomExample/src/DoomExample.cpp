@@ -27,6 +27,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
@@ -137,7 +138,14 @@ of the boxes of its children, of the colors of their boxes in the drawing of
 the tree, with `right:` and `left:` and their children, its partition line
 clipped to the box of the vertices of the map, and the arrow of its direction
 from the square of its origin; selecting the whole array frames the map and
-draws the root of the tree the same way. Any other
+draws the root of the tree the same way. One leaf of the BSP, a sub sector
+(`subSector[k]` of its array `subSectors`, of type `DoomBspLeaf[]`, or one of
+its fields), is drawn with its surfaces among the wires of the map from above
+(`DoomMapViewer::selectLeaves`): its walls in yellow, its openings, which the
+partition lines of the nodes above it make, in dashed cyan, and its table in
+the upper left corner; selecting the whole array draws every leaf over the
+whole map. A click asks the host for the leaf of the surface under the
+pointer, in the plan view and at the eyes of the player. Any other
 selection removes them, and stops the demo. A map (its lump, such as
 `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
@@ -501,7 +509,8 @@ private:
 
     /**
     Asks the host to select the vertex, the line or the side of a line near
-    the pointer, or the sector under it; without a host, selects it
+    the pointer, or the sector or the leaf of the BSP under it; without a
+    host, selects it
     */
     void pickElement(int x, int y)
     {
@@ -509,6 +518,7 @@ private:
         const long line = viewer->pickLineAt(x, y);
         const long lineSide = viewer->pickLineSideAt(x, y);
         const long sector = viewer->pickSectorAt(x, y);
+        const long leaf = viewer->pickLeafAt(x, y);
 
         if ( vertex >= 0 ) {
             requestElement(DoomViewerElementPath::pathOfVertex(viewer->getMapName(), vertex),
@@ -525,6 +535,10 @@ private:
         else if ( sector >= 0 ) {
             requestElement(DoomViewerElementPath::pathOfSector(viewer->getMapName(), sector),
                            String(DoomViewerElementPath::SECTOR_TYPE));
+        }
+        else if ( leaf >= 0 ) {
+            requestElement(DoomViewerElementPath::pathOfLeaf(viewer->getMapName(), leaf),
+                           String(DoomViewerElementPath::LEAF_TYPE));
         }
     }
 
@@ -548,6 +562,7 @@ private:
         DoomViewerLineSideSelection *selectedLineSides = NULL;
         DoomViewerSectorSelection *selectedSectors = NULL;
         DoomViewerNodeSelection *selectedNodes = NULL;
+        DoomViewerLeafSelection *selectedLeaves = NULL;
 
         applyPalette();
         applyColorMap();
@@ -558,6 +573,7 @@ private:
             selectedLineSides = DoomViewerElementPath::lineSideOf(requestElementName, requestType);
             selectedSectors = DoomViewerElementPath::sectorOf(requestElementName, requestType);
             selectedNodes = DoomViewerElementPath::nodeOf(requestElementName, requestType);
+            selectedLeaves = DoomViewerElementPath::leafOf(requestElementName, requestType);
         }
         if ( selectedVertices == NULL ) {
             viewer->unselectAllVertices();
@@ -573,9 +589,12 @@ private:
         if ( selectedNodes == NULL ) {
             viewer->unselectAllNodes();
         }
+        if ( selectedLeaves == NULL ) {
+            viewer->unselectAllLeaves();
+        }
         applyDemo();
         applyMap(selectedVertices != NULL || selectedLines != NULL || selectedLineSides != NULL ||
-                 selectedSectors != NULL || selectedNodes != NULL);
+                 selectedSectors != NULL || selectedNodes != NULL || selectedLeaves != NULL);
         applyThings();
         if ( selectedVertices != NULL ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -596,6 +615,10 @@ private:
         if ( selectedNodes != NULL ) {
             viewer->selectNodes(selectedNodes->getLump(), selectedNodes->getNode());
             delete selectedNodes;
+        }
+        if ( selectedLeaves != NULL ) {
+            viewer->selectLeaves(selectedLeaves->getLump(), selectedLeaves->getLeaf());
+            delete selectedLeaves;
         }
         updateTitle();
         glutPostRedisplay();

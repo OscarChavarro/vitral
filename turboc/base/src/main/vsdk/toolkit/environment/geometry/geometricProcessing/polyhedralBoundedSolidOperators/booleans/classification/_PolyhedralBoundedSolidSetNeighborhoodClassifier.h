@@ -124,6 +124,7 @@ private:
         _PolyhedralBoundedSolidHalfEdge* halfEdge;
         _SetOperationCurveRay* ray;
 
+        // Only used by ArrayList
         _Token() : halfEdge(NULL), ray(NULL) {}
         _Token(_PolyhedralBoundedSolidHalfEdge* halfEdge,
                _SetOperationCurveRay* ray)

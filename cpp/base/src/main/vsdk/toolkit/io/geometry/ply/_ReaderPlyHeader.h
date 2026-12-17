@@ -16,6 +16,7 @@ class _ReaderPlyProperty {
     java::String countType;
     java::String type;
 
+    // Only used by ArrayList
     _ReaderPlyProperty();
     /** A scalar property. */
     _ReaderPlyProperty(const java::String& name, const java::String& type);
@@ -33,6 +34,7 @@ class _ReaderPlyElement {
     int count;
     java::ArrayList<_ReaderPlyProperty> properties;
 
+    // Only used by ArrayList
     _ReaderPlyElement();
     _ReaderPlyElement(const java::String& name, int count);
 };

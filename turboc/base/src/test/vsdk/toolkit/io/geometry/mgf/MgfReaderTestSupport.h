@@ -152,6 +152,7 @@ class MgfTestFile {
     String name;
     String text;
 
+    // Only used by ArrayList
     MgfTestFile();
     MgfTestFile(const String &inName, const String &inText);
 };

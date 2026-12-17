@@ -25,6 +25,7 @@ class DmxInstrument
     java::String name;
 
   public:
+    // Only used by ArrayList
     DmxInstrument();
     DmxInstrument(int inFlags, int inFineTuning, int inFixedNote, const DmxOplVoice &inFirstVoice,
                   const DmxOplVoice &inSecondVoice, const java::String &inName);

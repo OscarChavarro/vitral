@@ -18,6 +18,7 @@ struct FaceSegment {
     Vector3Dd end;
 
     /// Needed by the storage of `ArrayList`
+    // Only used by ArrayList
     FaceSegment() : start(), end() {}
 
     FaceSegment(const Vector3Dd& start, const Vector3Dd& end)

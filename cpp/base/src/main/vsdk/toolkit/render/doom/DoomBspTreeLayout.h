@@ -112,6 +112,12 @@ public:
     int getBoxOfNode(int node) const;
 
     /**
+    The box of a leaf (a sub sector), or NO_BOX for a leaf that no node of the
+    drawing names
+    */
+    int getBoxOfLeaf(int leaf) const;
+
+    /**
     The box of the right child (side 0) or of the left child (side 1) of a
     box, or NO_BOX
     */
@@ -141,6 +147,12 @@ public:
     of the leaves give none)
     */
     int pickNode(double x, double y) const;
+
+    /**
+    The box, of a node or of a leaf, that holds a point of the drawing, or
+    NO_BOX for none
+    */
+    int pickBox(double x, double y) const;
 
     /**
     The smallest box of the drawing that holds all the boxes

@@ -112,6 +112,7 @@ public:
       VertexHandle vertex;
       BOOLEAN reduced; ///< Has the corresponding segment already been split?
 
+      // Only used by ArrayList
       Member() : vertex(NULL), reduced(FALSE) {}
       Member(VertexHandle v, BOOLEAN b) : vertex(v), reduced(b) {}
     };

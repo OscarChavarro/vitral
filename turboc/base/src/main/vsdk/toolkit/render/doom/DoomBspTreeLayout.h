@@ -106,6 +106,11 @@ class DoomBspTreeLayout
     long getBoxOfNode(long node) const;
 
     /**
+    The box of a leaf (a sub sector), or NO_BOX for a leaf that no node of the drawing names
+    */
+    long getBoxOfLeaf(long leaf) const;
+
+    /**
     The box of the right child (side 0) or of the left child (side 1) of a box, or NO_BOX
     */
     long getChildBox(long box, long side) const;
@@ -131,6 +136,11 @@ class DoomBspTreeLayout
     The node whose box holds a point of the drawing, or -1 for none (the boxes of the leaves give none)
     */
     long pickNode(double x, double y) const;
+
+    /**
+    The box, of a node or of a leaf, that holds a point of the drawing, or NO_BOX for none
+    */
+    long pickBox(double x, double y) const;
 
     /**
     The smallest box of the drawing that holds all the boxes

@@ -33,6 +33,10 @@ constexpr const char *DoomWadPersistence::DEMO_TYPE;
 constexpr const char *DoomWadPersistence::PALETTES_TYPE;
 constexpr const char *DoomWadPersistence::COLOR_MAPS_TYPE;
 constexpr const char *DoomWadPersistence::TEXT_SCREEN_TYPE;
+constexpr const char *DoomWadPersistence::GEOMETRY_TYPE;
+constexpr const char *DoomWadPersistence::BSP_2D_TYPE;
+constexpr const char *DoomWadPersistence::GEOMETRY;
+constexpr const char *DoomWadPersistence::BSP_2D;
 
 void DoomWadPersistence::seek(PersistenceElement &wad, int position)
 {
@@ -196,15 +200,19 @@ void DoomWadPersistence::importMapLumps(PersistenceElement &wad, const WadDirect
                                 " is a map of Hexen");
     }
     DoomMapPersistence::importThings(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::THINGS_LUMP));
+    PersistenceLabel *geometryLabel = wad.startLabel(GEOMETRY_TYPE, GEOMETRY);
     DoomMapPersistence::importLineDefs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::LINE_DEFS_LUMP));
     DoomMapPersistence::importSideDefs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SIDE_DEFS_LUMP));
     DoomMapPersistence::importVertices(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::VERTEXES_LUMP));
+    const java::ArrayList<DoomSector> sectors =
+        DoomMapPersistence::importSectors(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SECTORS_LUMP));
+    wad.endLabel(geometryLabel);
+    PersistenceLabel *bspLabel = wad.startLabel(BSP_2D_TYPE, BSP_2D);
     DoomMapPersistence::importSegs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SEGS_LUMP));
     DoomMapPersistence::importSubSectors(wad,
                                          seekMapLump(wad, directory, marker, DoomMapPersistence::SUB_SECTORS_LUMP));
     DoomMapPersistence::importNodes(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::NODES_LUMP));
-    const java::ArrayList<DoomSector> sectors =
-        DoomMapPersistence::importSectors(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SECTORS_LUMP));
+    wad.endLabel(bspLabel);
     DoomMapPersistence::importReject(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::REJECT_LUMP),
                                      sectors.size());
     DoomMapPersistence::importBlockMap(wad,

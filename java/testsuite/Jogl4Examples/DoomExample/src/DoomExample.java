@@ -44,6 +44,7 @@ import vsdk.toolkit.gui.controllers.GuiViewerRequestFileWriter;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerColorMapSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerLeafSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSideSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerNodeSelection;
@@ -96,8 +97,11 @@ A window that shows the maps of a WAD file with `DoomMapViewer`:
   are appended as `GuiViewerRequest` lines (`GuiViewerRequestFileWriter`).
 
 As a `GuiViewerController`, the window shows the elements its host selects
-(the paths of `DoomViewerElementPath`). A map (its lump, such as
-`wad.contents.E1M3`, or any element inside it) is shown
+(the paths of `DoomViewerElementPath`, where the arrays of the geometry of
+a map, `vertices`, `lineDefs`, `sideDefs` and `sectors`, are in its group
+`Geometry`, and those of its BSP, `segs`, `subSectors` and `nodes`, in its
+group `Bsp2D`: `wad.contents.E1M1.Bsp2D.nodes.node[237]`). A map (its lump,
+such as `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer.showMapNamed`), unless a demo plays. A palette of PLAYPAL, or one of its
 colors, is drawn over the map by `Jogl4RGBColorPaletteRenderer`, with two
 white triangles pointing to the selected color. COLORMAP, or one of its
@@ -149,10 +153,17 @@ children, of the colors of their boxes in the drawing of the tree and with
 the names of the children, its partition line clipped to the box of the
 vertices of the map, and the arrow of its direction from the square of its
 origin; the whole array frames the map and draws the root of the tree the
-same way. Any other selection removes them, and stops
-the demo. The palettes, light maps, screens of text and demos are read once
-for each lump. The commands go through `getCommandQueue()` and are applied
-once per frame, in `display`, where the OpenGL context is current.
+same way. One leaf of the BSP, a sub sector (`subSector[k]` of its array
+`subSectors`, of type `DoomBspLeaf[]`, or one of its fields), is drawn with
+its surfaces among the wires of the map from above
+(`DoomMapViewer.selectLeaves`): its walls in yellow, its openings, which the
+partition lines of the nodes above it make, in dashed cyan, and its table in
+the upper left corner; the whole array draws every leaf over the whole map. A
+click asks the host for the leaf of the surface under the pointer, in the
+plan view and at the eyes of the player. Any other selection removes them,
+and stops the demo. The palettes, light maps, screens of text and demos are
+read once for each lump. The commands go through `getCommandQueue()` and are
+applied once per frame, in `display`, where the OpenGL context is current.
 
 The player walks on the map, without a game: no weapon, no doors that open,
 no exits; it goes through the lines with a sector behind them (the doors),
@@ -349,9 +360,14 @@ public class DoomExample implements
         if ( selectedNodes == null ) {
             viewer.unselectAllNodes();
         }
+        DoomViewerLeafSelection selectedLeaves = request == null ? null :
+            DoomViewerElementPath.leafOf(request.elementName(), request.type());
+        if ( selectedLeaves == null ) {
+            viewer.unselectAllLeaves();
+        }
         applyDemo(gl);
         applyMap(gl, selectedVertices != null || selectedLines != null || selectedLineSides != null ||
-            selectedSectors != null || selectedNodes != null);
+            selectedSectors != null || selectedNodes != null || selectedLeaves != null);
         applyThings();
         if ( selectedVertices != null ) {
             viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
@@ -367,6 +383,9 @@ public class DoomExample implements
         }
         if ( selectedNodes != null ) {
             viewer.selectNodes(selectedNodes.getLump(), selectedNodes.getNode());
+        }
+        if ( selectedLeaves != null ) {
+            viewer.selectLeaves(selectedLeaves.getLump(), selectedLeaves.getLeaf());
         }
         updateTitle();
     }
@@ -873,7 +892,8 @@ public class DoomExample implements
 
     /**
     Asks the host to select the vertex, the line or the side of a line near
-    the pointer, or the sector under it; without a host, selects it
+    the pointer, or the sector or the leaf of the BSP under it; without a
+    host, selects it
     */
     private void pickElement(MouseEvent e)
     {
@@ -883,6 +903,7 @@ public class DoomExample implements
         final int line = viewer.pickLineAt(x, y);
         final int lineSide = viewer.pickLineSideAt(x, y);
         final int sector = viewer.pickSectorAt(x, y);
+        final int leaf = viewer.pickLeafAt(x, y);
         if ( vertex >= 0 ) {
             requestElement(DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
                 DoomViewerElementPath.VERTEX_TYPE);
@@ -898,6 +919,10 @@ public class DoomExample implements
         else if ( sector >= 0 ) {
             requestElement(DoomViewerElementPath.pathOfSector(viewer.getMapName(), sector),
                 DoomViewerElementPath.SECTOR_TYPE);
+        }
+        else if ( leaf >= 0 ) {
+            requestElement(DoomViewerElementPath.pathOfLeaf(viewer.getMapName(), leaf),
+                DoomViewerElementPath.LEAF_TYPE);
         }
     }
 

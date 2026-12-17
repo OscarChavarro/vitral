@@ -54,6 +54,7 @@ public:
     double boxB[6];
     BOOLEAN overlap;
 
+    // Only used by ArrayList
     InteriorOverlapCase() : overlap(FALSE)
     {
         int i;

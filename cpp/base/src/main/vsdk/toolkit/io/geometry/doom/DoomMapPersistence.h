@@ -24,7 +24,6 @@ class DoomMapPersistence
 {
   private:
     // Type names of the labels, as the classes are named in VITRAL
-    static constexpr const char *MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMap";
     static constexpr const char *THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
     static constexpr const char *THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
     static constexpr const char *VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
@@ -35,7 +34,9 @@ class DoomMapPersistence
     static constexpr const char *SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
     static constexpr const char *LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
     static constexpr const char *LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
+    static constexpr const char *SEGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment[]";
     static constexpr const char *SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
+    static constexpr const char *SUB_SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf[]";
     static constexpr const char *SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
     static constexpr const char *NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
     static constexpr const char *NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";

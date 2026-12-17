@@ -88,6 +88,7 @@ public:
         PolyhedralBoundedSolidVolumeOracle::OrientedBox firstBox;
         PolyhedralBoundedSolidVolumeOracle::OrientedBox secondBox;
 
+        // Only used by ArrayList
         BoxPair();
         BoxPair(const PolyhedralBoundedSolidVolumeOracle::OrientedBox& a,
             const PolyhedralBoundedSolidVolumeOracle::OrientedBox& b);

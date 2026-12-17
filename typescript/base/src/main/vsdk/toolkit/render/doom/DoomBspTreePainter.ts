@@ -11,8 +11,8 @@ Presents the BSP of a map of the Doom engine as a binary tree (the drawing of
 DoomBspTreeLayout) in a view of pixels: the arcs from each node to its two
 children as gray lines, and each box filled with its color, framed in dark
 gray, with the index of its node (`12`) or of its sub sector (`s12`) in
-black. The boxes of the selected nodes have a thick frame of the color of
-their selection.
+black. The boxes of the selected nodes and of the selected leaves have a
+thick frame of the color of their selection.
 
 The view shows the drawing at a scale (pixels by unit of the drawing) with a
 point of the drawing at its center; what is out of the view is left out, and
@@ -39,6 +39,7 @@ export class DoomBspTreePainter {
     @param out list that receives the drawing, in pixels of the view from its upper left corner
     @param selections the color of the selection of each node (by its index among the nodes of the map), or null for a
     node that is not selected; the array may be shorter than the nodes
+    @param leafSelections the same for the leaves (by their index among the sub sectors of the map), or null for none
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
@@ -46,6 +47,7 @@ export class DoomBspTreePainter {
         out: Gizmo2DDrawList,
         layout: DoomBspTreeLayout,
         selections: readonly (ColorRgb | null)[] | null,
+        leafSelections: readonly (ColorRgb | null)[] | null,
         centerX: number,
         centerY: number,
         scale: number,
@@ -68,7 +70,7 @@ export class DoomBspTreePainter {
                 out,
                 layout,
                 box,
-                DoomBspTreePainter.selectionOf(layout, box, selections),
+                DoomBspTreePainter.selectionOf(layout, box, layout.isLeaf(box) ? leafSelections : selections),
                 view,
             );
         }
@@ -94,7 +96,7 @@ export class DoomBspTreePainter {
         box: number,
         selections: readonly (ColorRgb | null)[] | null,
     ): ColorRgb | null {
-        if (layout.isLeaf(box) || selections === null || layout.getElement(box) >= selections.length) {
+        if (selections === null || layout.getElement(box) >= selections.length) {
             return null;
         }
         return selections[layout.getElement(box)] ?? null;

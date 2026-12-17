@@ -18,6 +18,7 @@ class DoomColorMap
     /**
     C++ port note: a map without indexes, which java::ArrayList needs to hold maps
     */
+    // Only used by ArrayList
     DoomColorMap();
     /**
     indexes has DoomColorMaps::COLORS indexes

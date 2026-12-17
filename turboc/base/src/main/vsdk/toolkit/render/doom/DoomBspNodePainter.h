@@ -89,22 +89,8 @@ class DoomBspNodePainter
     static void addArrow(ArrayList<Vector3Dd> *triangles, const DoomBspNode &node, double height,
                          const CameraRaySampler &view, double nearPlane);
 
-    /**
-    The two triangles of a band of the plane from one point to another, as wide in pixels at both ends as it is given
-    @param capped whether the band goes beyond each point by half its width
-    */
-    static void addBand(ArrayList<Vector3Dd> *triangles, const Vector2Dd &from, const Vector2Dd &to, double height,
-                        double width, BOOLEAN capped, const CameraRaySampler &view, double nearPlane);
-
     static void addQuadrilateral(ArrayList<Vector3Dd> *triangles, double height, const Vector2Dd &a,
                                  const Vector2Dd &b, const Vector2Dd &c, const Vector2Dd &d);
-
-    /**
-    The map units of a pixel at a point of the plane: the same everywhere in an orthogonal view, and growing with the
-    distance in a perspective one, never nearer than the near plane
-    */
-    static double unitsPerPixel(const Vector2Dd &point, double height, const CameraRaySampler &view,
-                                double nearPlane);
 
     static Vector2Dd toPoint(const Vector2Di &vector);
     static Vector3Dd at(const Vector2Dd &point, double height);
@@ -147,6 +133,20 @@ class DoomBspNodePainter
     @param child the value of `rightChild` or `leftChild`
     */
     static String getChildName(long child);
+
+    /**
+    The two triangles of a band of the plane from one point to another, as wide in pixels at both ends as it is given
+    @param capped whether the band goes beyond each point by half its width
+    */
+    static void addBand(ArrayList<Vector3Dd> *triangles, const Vector2Dd &from, const Vector2Dd &to, double height,
+                        double width, BOOLEAN capped, const CameraRaySampler &view, double nearPlane);
+
+    /**
+    The map units of a pixel at a point of the plane: the same everywhere in an orthogonal view, and growing with the
+    distance in a perspective one, never nearer than the near plane
+    */
+    static double unitsPerPixel(const Vector2Dd &point, double height, const CameraRaySampler &view,
+                                double nearPlane);
 };
 
 #endif

@@ -26,6 +26,7 @@ class DoomMapLineSideFrame {
     DoomMapLineFrame frame;
 
   public:
+    // Only used by ArrayList
     DoomMapLineSideFrame();
 
     /**

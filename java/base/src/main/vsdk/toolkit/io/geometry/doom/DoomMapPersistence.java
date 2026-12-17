@@ -62,7 +62,6 @@ public final class DoomMapPersistence
     public static final int BEHAVIOR_LUMP = 11;
 
     // Type names of the labels, as the classes are named in VITRAL
-    private static final String MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMap";
     private static final String THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
     private static final String THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
     private static final String VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
@@ -73,7 +72,9 @@ public final class DoomMapPersistence
     private static final String SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
     private static final String LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
     private static final String LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
+    private static final String SEGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment[]";
     private static final String SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
+    private static final String SUB_SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf[]";
     private static final String SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
     private static final String NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
     private static final String NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
@@ -461,7 +462,7 @@ public final class DoomMapPersistence
     {
         final int count = length / SEG_SIZE;
         ArrayList<DoomBspLineSegment> segs = new ArrayList<DoomBspLineSegment>();
-        PersistenceLabel lumpLabel = in.startLabel(MAP_TYPE, "segs");
+        PersistenceLabel lumpLabel = in.startLabel(SEGS_TYPE, "segs");
         for ( int i = 0; i < count; i++ ) {
             PersistenceLabel label = in.startLabel(SEG_TYPE, "seg");
             final int startVertex = readShort(in);
@@ -481,7 +482,7 @@ public final class DoomMapPersistence
     {
         final int count = length / SUB_SECTOR_SIZE;
         ArrayList<DoomBspLeaf> subSectors = new ArrayList<DoomBspLeaf>();
-        PersistenceLabel lumpLabel = in.startLabel(MAP_TYPE, "subSectors");
+        PersistenceLabel lumpLabel = in.startLabel(SUB_SECTORS_TYPE, "subSectors");
         for ( int i = 0; i < count; i++ ) {
             PersistenceLabel label = in.startLabel(SUB_SECTOR_TYPE, "subSector");
             final int segCount = readShort(in);

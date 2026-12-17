@@ -23,7 +23,8 @@ of a leaf, but those of the sky, which are not drawn, and the parts of the walls
 through the openings and through the holes of the masked textures.
 
 The same walk gives the sector of the surface that is seen (pickSector): the one of the floor or the ceiling, or the one
-in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces::ofSector gives with that wall.
+in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces::ofSector gives with that wall. It
+also gives the leaf of the BSP where that surface is (pickLeaf), whose surfaces DoomMapSurfaces::ofLeaves gives.
 
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomMapWallPicker`.
 */
@@ -44,6 +45,8 @@ private:
     const DoomMapMedia& media;
     /// The sector of the surface that the last walk found, or NONE
     long sector;
+    /// The leaf where the last walk found its surface, or NONE
+    long leaf;
 
     DoomMapWallPicker(const DoomMapWallPicker& other);
     DoomMapWallPicker& operator=(const DoomMapWallPicker& other);
@@ -128,6 +131,22 @@ public:
     The sector of the first surface that a ray meets, or NONE
     */
     long pickSectorAlong(const Ray& ray);
+
+    /**
+    The leaf of the BSP where the surface that is seen at a pixel is: the one
+    of a floor or a ceiling, or the one in front of a wall
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the leaf in DoomMap::getLeaves(), or NONE when the
+    sky or nothing is seen
+    */
+    long pickLeaf(Camera* camera, double x, double y);
+
+    /**
+    The leaf of the first surface that a ray meets, or NONE
+    */
+    long pickLeafAlong(const Ray& ray);
 };
 
 #endif

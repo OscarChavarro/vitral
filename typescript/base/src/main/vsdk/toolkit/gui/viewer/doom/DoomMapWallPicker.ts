@@ -23,7 +23,8 @@ of a leaf, but those of the sky, which are not drawn, and the parts of the walls
 through the openings and through the holes of the masked textures.
 
 The same walk gives the sector of the surface that is seen (pickSector): the one of the floor or the ceiling, or the one
-in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces.ofSector gives with that wall.
+in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces.ofSector gives with that wall. It
+also gives the leaf of the BSP where that surface is (pickLeaf), whose surfaces DoomMapSurfaces.ofLeaves gives.
 */
 export class DoomMapWallPicker {
     /** What pick gives when no wall is seen at the pixel */
@@ -39,6 +40,8 @@ export class DoomMapWallPicker {
     private readonly media: DoomMapMedia;
     /** The sector of the surface that the last walk found, or NONE */
     private sector: number;
+    /** The leaf where the last walk found its surface, or NONE */
+    private leaf: number;
 
     /**
     @param inMedia the images of the map, which give the holes of its masked textures
@@ -47,6 +50,7 @@ export class DoomMapWallPicker {
         this.map = inMap;
         this.media = inMedia;
         this.sector = DoomMapWallPicker.NONE;
+        this.leaf = DoomMapWallPicker.NONE;
     }
 
     /**
@@ -66,6 +70,7 @@ export class DoomMapWallPicker {
     */
     public pickAlong(ray: Ray): number {
         this.sector = DoomMapWallPicker.NONE;
+        this.leaf = DoomMapWallPicker.NONE;
         if (this.map.getLeaves().size() === 0) {
             return DoomMapWallPicker.NONE;
         }
@@ -93,6 +98,27 @@ export class DoomMapWallPicker {
     public pickSectorAlong(ray: Ray): number {
         this.pickAlong(ray);
         return this.sector;
+    }
+
+    /**
+    The leaf of the BSP where the surface that is seen at a pixel is: the one of a floor or a ceiling, or the one in front
+    of a wall
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the leaf in DoomMap.getLeaves(), or NONE when the sky or nothing is seen
+    */
+    public pickLeaf(camera: Camera, x: number, y: number): number {
+        camera.updateVectors();
+        return this.pickLeafAlong(new CameraRaySampler(camera).generateRay(x, y));
+    }
+
+    /**
+    The leaf of the first surface that a ray meets, or NONE
+    */
+    public pickLeafAlong(ray: Ray): number {
+        this.pickAlong(ray);
+        return this.leaf;
     }
 
     /**
@@ -156,6 +182,7 @@ export class DoomMapWallPicker {
         }
         if (found !== DoomMapWallPicker.NOTHING_YET) {
             this.sector = seen;
+            this.leaf = leafIndex;
         }
         return found;
     }

@@ -14,6 +14,7 @@ class _FilledRegion {
     ArrayList< ArrayList<_IndexedVertex> > holes;
 
   public:
+    // Only used by ArrayList
     _FilledRegion() : outer(), holes() {}
     explicit _FilledRegion(const ArrayList<_IndexedVertex> &inOuter)
         : outer(inOuter), holes() {}

@@ -14,7 +14,7 @@ constexpr double DoomMapWallPicker::ROUNDING;
 
 DoomMapWallPicker::DoomMapWallPicker(const DoomMap& inMap,
                                      const DoomMapMedia& inMedia)
-    : map(inMap), media(inMedia), sector(NONE)
+    : map(inMap), media(inMedia), sector(NONE), leaf(NONE)
 {
 }
 
@@ -27,6 +27,7 @@ int DoomMapWallPicker::pick(Camera* camera, double x, double y) const
 int DoomMapWallPicker::pickAlong(const Ray& ray) const
 {
     sector = NONE;
+    leaf = NONE;
     if ( map.getLeaves().size() == 0 ) {
         return NONE;
     }
@@ -47,6 +48,18 @@ int DoomMapWallPicker::pickSectorAlong(const Ray& ray) const
 {
     pickAlong(ray);
     return sector;
+}
+
+int DoomMapWallPicker::pickLeaf(Camera* camera, double x, double y) const
+{
+    camera->updateVectors();
+    return pickLeafAlong(CameraRaySampler(*camera).generateRay(x, y));
+}
+
+int DoomMapWallPicker::pickLeafAlong(const Ray& ray) const
+{
+    pickAlong(ray);
+    return leaf;
 }
 
 int DoomMapWallPicker::walk(int child, const Ray& ray, double from,
@@ -109,6 +122,7 @@ int DoomMapWallPicker::walkLeaf(int leafIndex, const Ray& ray, double from,
     }
     if ( found != NOTHING_YET ) {
         sector = seen;
+        this->leaf = leafIndex;
     }
     return found;
 }

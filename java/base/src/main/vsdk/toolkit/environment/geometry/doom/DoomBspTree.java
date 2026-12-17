@@ -87,6 +87,23 @@ public class DoomBspTree
     }
 
     /**
+    The index of the node that has a leaf (a sub sector) as its child, or NO_NODE when no node names it (a map with a
+    single leaf has no nodes)
+    */
+    public int getLeafParent(int leaf)
+    {
+        for ( int i = 0; i < nodes.size(); i++ ) {
+            for ( int side = 0; side < 2; side++ ) {
+                final int child = nodes.get(i).getChild(side);
+                if ( DoomBspNode.isLeaf(child) && DoomBspNode.indexOf(child) == leaf ) {
+                    return i;
+                }
+            }
+        }
+        return NO_NODE;
+    }
+
+    /**
     The number of nodes from the root down to a node: 0 for the root, or -1 for a node that the root does not reach
     */
     public int getDepth(int index)

@@ -27,9 +27,13 @@ function layout(): DoomBspTreeLayout {
     return new DoomBspTreeLayout(new DoomBspTree(nodes));
 }
 
-function paint(selections: (ColorRgb | null)[] | null, scale: number): Gizmo2DDrawList.Primitive[] {
+function paint(
+    selections: (ColorRgb | null)[] | null,
+    scale: number,
+    leafSelections: (ColorRgb | null)[] | null = null,
+): Gizmo2DDrawList.Primitive[] {
     const out = new Gizmo2DDrawList();
-    DoomBspTreePainter.paintTree(out, layout(), selections, 0.0, 0.0, scale, 200.0, 100.0);
+    DoomBspTreePainter.paintTree(out, layout(), selections, leafSelections, 0.0, 0.0, scale, 200.0, 100.0);
     return out.getPrimitivesInDrawingOrder();
 }
 
@@ -61,6 +65,25 @@ describe("DoomBspTreePainterTest", () => {
         expect(frame.getColor().getB()).toBeCloseTo(1.0, 9);
         expect(frame.getX(0)).toBeCloseTo(
             100.0 - DoomBspTreeLayout.NODE_WIDTH / 2.0 - DoomBspTreePainter.SELECTION_WIDTH,
+            9,
+        );
+    });
+
+    it("aSelectedLeafHasAThickFrameOfItsColor", () => {
+        // Arrange: the leaf 6, the left child, is the second box
+        const red = new ColorRgb(1.0, 0.0, 0.0);
+        const leafSelections = new Array<ColorRgb | null>(7).fill(null);
+        leafSelections[6] = red;
+
+        // Action
+        const primitives = paint(null, 1.0, leafSelections);
+
+        // Assert: the frame of the root is not selected, the one of the leaf 6 is red and wider
+        expect(primitives[2]!.getColor().getR()).toBeLessThan(0.5);
+        const frame = primitives[5]!;
+        expect(frame.getColor().getR()).toBeCloseTo(1.0, 9);
+        expect(frame.getX(1) - frame.getX(0)).toBeCloseTo(
+            DoomBspTreeLayout.LEAF_WIDTH + 2.0 * DoomBspTreePainter.SELECTION_WIDTH,
             9,
         );
     });

@@ -9,7 +9,10 @@ const char* const DoomViewerElementPath::LINE_TYPE = "DoomLine";
 const char* const DoomViewerElementPath::LINE_SIDE_TYPE = "DoomLineSide";
 const char* const DoomViewerElementPath::SECTOR_TYPE = "DoomSector";
 const char* const DoomViewerElementPath::NODE_TYPE = "DoomBspNode";
+const char* const DoomViewerElementPath::LEAF_TYPE = "DoomBspLeaf";
 const char* const DoomViewerElementPath::CONTENTS = "contents";
+const char* const DoomViewerElementPath::GEOMETRY = "Geometry";
+const char* const DoomViewerElementPath::BSP_2D = "Bsp2D";
 const char* const DoomViewerElementPath::PALETTES_TYPE = "RGBColorPalette[]";
 const char* const DoomViewerElementPath::COLOR_MAPS_TYPE = "DoomColorMaps";
 const char* const DoomViewerElementPath::TEXT_SCREEN_TYPE = "DoomTextScreen";
@@ -28,6 +31,8 @@ const char* const DoomViewerElementPath::SECTORS = "sectors";
 const char* const DoomViewerElementPath::SECTORS_TYPE = "DoomSector[]";
 const char* const DoomViewerElementPath::NODES = "nodes";
 const char* const DoomViewerElementPath::NODES_TYPE = "DoomBspNode[]";
+const char* const DoomViewerElementPath::LEAVES = "subSectors";
+const char* const DoomViewerElementPath::LEAVES_TYPE = "DoomBspLeaf[]";
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const String& elementName, const String& type)
@@ -162,9 +167,7 @@ DoomViewerVertexSelection* DoomViewerElementPath::vertexOf(
     ArrayList<String> segments;
     long vertex;
 
-    split(elementName, &segments);
-    if ( segments.size() < 4 || !isInsideALump(segments) ||
-         !segments.get(3).equals(VERTICES) ) {
+    if ( !segmentsOfGroupedArray(elementName, GEOMETRY, VERTICES, &segments) ) {
         return NULL;
     }
     const String& lump = segments.get(2);
@@ -190,6 +193,8 @@ String DoomViewerElementPath::pathOfVertex(const String& lump, long vertex)
     path += ".";
     path += lump;
     path += ".";
+    path += GEOMETRY;
+    path += ".";
     path += VERTICES;
     path += ".vertex[";
     path += String::valueOf(vertex);
@@ -203,9 +208,7 @@ DoomViewerLineSelection* DoomViewerElementPath::lineOf(
     ArrayList<String> segments;
     long line;
 
-    split(elementName, &segments);
-    if ( segments.size() < 4 || !isInsideALump(segments) ||
-         !segments.get(3).equals(LINES) ) {
+    if ( !segmentsOfGroupedArray(elementName, GEOMETRY, LINES, &segments) ) {
         return NULL;
     }
     const String& lump = segments.get(2);
@@ -231,6 +234,8 @@ String DoomViewerElementPath::pathOfLine(const String& lump, long line)
     path += ".";
     path += lump;
     path += ".";
+    path += GEOMETRY;
+    path += ".";
     path += LINES;
     path += ".lineDef[";
     path += String::valueOf(line);
@@ -244,9 +249,7 @@ DoomViewerLineSideSelection* DoomViewerElementPath::lineSideOf(
     ArrayList<String> segments;
     long side;
 
-    split(elementName, &segments);
-    if ( segments.size() < 4 || !isInsideALump(segments) ||
-         !segments.get(3).equals(LINE_SIDES) ) {
+    if ( !segmentsOfGroupedArray(elementName, GEOMETRY, LINE_SIDES, &segments) ) {
         return NULL;
     }
     const String& lump = segments.get(2);
@@ -272,6 +275,8 @@ String DoomViewerElementPath::pathOfLineSide(const String& lump, long lineSide)
     path += ".";
     path += lump;
     path += ".";
+    path += GEOMETRY;
+    path += ".";
     path += LINE_SIDES;
     path += ".sideDef[";
     path += String::valueOf(lineSide);
@@ -285,9 +290,7 @@ DoomViewerSectorSelection* DoomViewerElementPath::sectorOf(
     ArrayList<String> segments;
     long sector;
 
-    split(elementName, &segments);
-    if ( segments.size() < 4 || !isInsideALump(segments) ||
-         !segments.get(3).equals(SECTORS) ) {
+    if ( !segmentsOfGroupedArray(elementName, GEOMETRY, SECTORS, &segments) ) {
         return NULL;
     }
     const String& lump = segments.get(2);
@@ -313,6 +316,8 @@ String DoomViewerElementPath::pathOfSector(const String& lump, long sector)
     path += ".";
     path += lump;
     path += ".";
+    path += GEOMETRY;
+    path += ".";
     path += SECTORS;
     path += ".sector[";
     path += String::valueOf(sector);
@@ -326,9 +331,7 @@ DoomViewerNodeSelection* DoomViewerElementPath::nodeOf(
     ArrayList<String> segments;
     long node;
 
-    split(elementName, &segments);
-    if ( segments.size() < 4 || !isInsideALump(segments) ||
-         !segments.get(3).equals(NODES) ) {
+    if ( !segmentsOfGroupedArray(elementName, BSP_2D, NODES, &segments) ) {
         return NULL;
     }
     const String& lump = segments.get(2);
@@ -354,9 +357,52 @@ String DoomViewerElementPath::pathOfNode(const String& lump, long node)
     path += ".";
     path += lump;
     path += ".";
+    path += BSP_2D;
+    path += ".";
     path += NODES;
     path += ".node[";
     path += String::valueOf(node);
+    path += "]";
+    return path;
+}
+
+DoomViewerLeafSelection* DoomViewerElementPath::leafOf(
+    const String& elementName, const String& type)
+{
+    ArrayList<String> segments;
+    long leaf;
+
+    if ( !segmentsOfGroupedArray(elementName, BSP_2D, LEAVES, &segments) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        if ( !type.equals(LEAVES_TYPE) ) {
+            return NULL;
+        }
+        return new DoomViewerLeafSelection(lump, -1);
+    }
+    leaf = indexOf(segments.get(4), "subSector");
+    if ( leaf < 0 ) {
+        return NULL;
+    }
+    return new DoomViewerLeafSelection(lump, leaf);
+}
+
+String DoomViewerElementPath::pathOfLeaf(const String& lump, long leaf)
+{
+    String path(ROOT);
+
+    path += ".";
+    path += CONTENTS;
+    path += ".";
+    path += lump;
+    path += ".";
+    path += BSP_2D;
+    path += ".";
+    path += LEAVES;
+    path += ".subSector[";
+    path += String::valueOf(leaf);
     path += "]";
     return path;
 }
@@ -392,6 +438,26 @@ BOOLEAN DoomViewerElementPath::isInsideALump(const ArrayList<String>& segments)
 {
     return segments.size() >= 3 && segments.get(0).equals(ROOT) &&
            segments.get(1).equals(CONTENTS);
+}
+
+BOOLEAN DoomViewerElementPath::segmentsOfGroupedArray(
+    const String& elementName, const char* group, const char* array,
+    ArrayList<String>* outSegments)
+{
+    ArrayList<String> segments;
+    long i;
+
+    split(elementName, &segments);
+    if ( segments.size() < 5 || !isInsideALump(segments) ||
+         !segments.get(3).equals(group) || !segments.get(4).equals(array) ) {
+        return FALSE;
+    }
+    for ( i = 0; i < segments.size(); i++ ) {
+        if ( i != 3 ) {
+            outSegments->add(segments.get(i));
+        }
+    }
+    return TRUE;
 }
 
 long DoomViewerElementPath::indexOf(const String& segment, const char* name)
