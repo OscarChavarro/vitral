@@ -124,12 +124,24 @@ in the upper left corner, each one with its name (`DoomSectorFlatsPainter`),
 in both modes. `pickSectorAt` gives the sector of the surface under the
 pointer, in the plan view and at the eyes of the player.
 
+`selectNodes` shows the nodes of the BSP of the map (`DoomMapNodeViewer`) in
+the same plan view, with the wires of the map as the sectors do: a node alone
+has the sub sectors of its subtree drawn with their surfaces among the wires
+of the rest of the map, and over them its figure (`DoomBspNodePainter`), the
+frames of the boxes of its children, of the colors of their boxes in the
+drawing of the tree (`DoomBspTreeLayout`), its partition line clipped to the
+box of the vertices of the map and the arrow of its direction from the square
+of its origin, and the view frames its boxes with what is around them. With
+all of them selected the whole map is framed, with the root of the tree drawn
+the same way, its number followed by `(root)`, and its subtree, the whole
+map, with its surfaces.
+
 The configuration of the plan view is set only when it is entered: what the
 user changes then with the function keys (the surfaces, the textures) stays
-while other elements of the same kind are selected. Vertices, lines, sides
-and sectors have each their own. The sides and the sectors also keep the
-mode: the plan view is entered in the free mode, and the eyes of the player
-(Tab) stay while other sides or sectors are selected.
+while other elements of the same kind are selected. Vertices, lines, sides,
+sectors and nodes have each their own. The sides, the sectors and the nodes
+also keep the mode: the plan view is entered in the free mode, and the eyes
+of the player (Tab) stay while other elements of the same kind are selected.
 
 The liquids and the walls that change or scroll in the game do it here too,
 with the tics of the clock that the host gives to `tick`; when nothing else
@@ -163,10 +175,11 @@ public class DoomMapViewer
     }
 
     /**
-    What the viewer goes back to when neither its vertices nor its lines,
-    their sides or its sectors are selected any more
+    What the viewer goes back to when none of its vertices, lines, their
+    sides, sectors or nodes are selected any more
     @param plan what the plan view was entered for: `PLAN_OF_VERTICES`,
-    `PLAN_OF_LINES`, `PLAN_OF_LINE_SIDES` or `PLAN_OF_SECTORS`
+    `PLAN_OF_LINES`, `PLAN_OF_LINE_SIDES`, `PLAN_OF_SECTORS` or
+    `PLAN_OF_NODES`
     */
     private record DoomMapViewerBeforePlan(RendererConfiguration quality, int mode, int plan)
     {
@@ -181,6 +194,7 @@ public class DoomMapViewer
     private static final int PLAN_OF_LINES = 1;
     private static final int PLAN_OF_LINE_SIDES = 2;
     private static final int PLAN_OF_SECTORS = 3;
+    private static final int PLAN_OF_NODES = 4;
 
     /// The distance a key moves the camera, in map units
     private static final double CAMERA_STEP = 32.0;
@@ -209,6 +223,7 @@ public class DoomMapViewer
     private final DoomMapVertexViewer vertices;
     private final DoomMapLineViewer lines;
     private final DoomMapSectorViewer sectors;
+    private final DoomMapNodeViewer nodes;
     /// The wall of the selected side of a line, seen from the front in the HUD, or null
     private DoomLineSideElevation elevation;
     private final Jogl4DoomLineSideElevationRenderer elevationRenderer;
@@ -258,6 +273,7 @@ public class DoomMapViewer
         vertices = new DoomMapVertexViewer();
         lines = new DoomMapLineViewer();
         sectors = new DoomMapSectorViewer();
+        nodes = new DoomMapNodeViewer();
         elevation = null;
         elevationRenderer = new Jogl4DoomLineSideElevationRenderer(AwtSystem::calculateLabelImage);
         flatsRenderer = new Jogl4DoomSectorFlatsRenderer(AwtSystem::calculateLabelImage);
@@ -515,6 +531,7 @@ public class DoomMapViewer
         }
         lines.unselectAll();
         sectors.unselectAll();
+        nodes.unselectAll();
         elevation = null;
         enterThePlan(PLAN_OF_VERTICES);
         if ( vertex < 0 ) {
@@ -546,6 +563,7 @@ public class DoomMapViewer
         }
         vertices.unselectAllVertices();
         sectors.unselectAll();
+        nodes.unselectAll();
         enterThePlan(PLAN_OF_LINES);
         elevation = null;
         if ( line < 0 ) {
@@ -594,6 +612,7 @@ public class DoomMapViewer
         }
         vertices.unselectAllVertices();
         sectors.unselectAll();
+        nodes.unselectAll();
         final boolean staysAtTheEyes = !enterThePlan(PLAN_OF_LINE_SIDES) && mode == GAME_MODE;
         elevation = null;
         if ( lineSide < 0 ) {
@@ -654,6 +673,7 @@ public class DoomMapViewer
         }
         vertices.unselectAllVertices();
         lines.unselectAll();
+        nodes.unselectAll();
         elevation = null;
         final boolean staysAtTheEyes = !enterThePlan(PLAN_OF_SECTORS) && mode == GAME_MODE;
         if ( sector < 0 ) {
@@ -661,6 +681,42 @@ public class DoomMapViewer
         }
         else {
             sectors.selectSector(sector);
+        }
+        if ( !staysAtTheEyes ) {
+            setMode(FREE_MODE);
+        }
+        return true;
+    }
+
+    /**
+    Shows nodes of the BSP of the map with a name, from above, over the wires
+    of the map: the node with an index as its figure, framing the boxes of its
+    children; all of them, framing the whole map with the root of the tree
+    drawn, with -1; nothing when it is not the map shown or it has not that
+    node. Selecting again what is selected leaves the view as it is, and
+    selecting other nodes at the eyes of the player stays there
+    @param node the index of the node, or -1 for all of them
+    @return whether the nodes are shown
+    */
+    public boolean selectNodes(String mapName, int node)
+    {
+        if ( indexOfMap(mapName) != current || demo != null || node >= scene.getMap().getNodes().size() ) {
+            leaveThePlan();
+            return false;
+        }
+        if ( nodes.isSelected(node) ) {
+            return true;
+        }
+        vertices.unselectAllVertices();
+        lines.unselectAll();
+        sectors.unselectAll();
+        elevation = null;
+        final boolean staysAtTheEyes = !enterThePlan(PLAN_OF_NODES) && mode == GAME_MODE;
+        if ( node < 0 ) {
+            nodes.selectAllNodes();
+        }
+        else {
+            nodes.selectNode(node);
         }
         if ( !staysAtTheEyes ) {
             setMode(FREE_MODE);
@@ -753,12 +809,23 @@ public class DoomMapViewer
     }
 
     /**
-    Whether vertices, lines, sides or sectors of the map are shown, alone and
-    from above
+    Removes the nodes shown, and goes back to the configuration and the mode
+    before them
+    */
+    public void unselectAllNodes()
+    {
+        if ( nodes.hasSelection() ) {
+            leaveThePlan();
+        }
+    }
+
+    /**
+    Whether vertices, lines, sides, sectors or nodes of the map are shown,
+    alone and from above
     */
     private boolean isInThePlan()
     {
-        return vertices.hasSelection() || lines.hasSelection() || sectors.hasSelection();
+        return vertices.hasSelection() || lines.hasSelection() || sectors.hasSelection() || nodes.hasSelection();
     }
 
     /**
@@ -766,8 +833,8 @@ public class DoomMapViewer
     the configuration of the renderer only what the plan view of a kind shows:
     the points for the vertices, the points and the wires for the lines, the
     surfaces for the sides of the lines, and the wires for the sectors (whose
-    selected sector has its surfaces anyway). In the plan view of the same kind
-    it leaves the configuration as the user has it
+    selected sector has its surfaces anyway) and for the nodes. In the plan
+    view of the same kind it leaves the configuration as the user has it
     @return whether the plan view of the kind was entered now, from another one
     or from outside the plan view
     */
@@ -785,7 +852,7 @@ public class DoomMapViewer
             beforePlan = new DoomMapViewerBeforePlan(beforePlan.quality(), beforePlan.mode(), plan);
         }
         quality.setPoints(plan == PLAN_OF_VERTICES || plan == PLAN_OF_LINES);
-        quality.setWires(plan == PLAN_OF_LINES || plan == PLAN_OF_SECTORS);
+        quality.setWires(plan == PLAN_OF_LINES || plan == PLAN_OF_SECTORS || plan == PLAN_OF_NODES);
         quality.setSurfaces(plan == PLAN_OF_LINE_SIDES);
         quality.setBoundingVolume(false);
         quality.setNormals(false);
@@ -795,8 +862,8 @@ public class DoomMapViewer
     }
 
     /**
-    Removes the vertices, the lines, their sides or the sectors shown, and
-    places the camera of the mode before them
+    Removes the vertices, the lines, their sides, the sectors or the nodes
+    shown, and places the camera of the mode before them
     */
     private void leaveThePlan()
     {
@@ -806,8 +873,9 @@ public class DoomMapViewer
     }
 
     /**
-    Removes the vertices, the lines, their sides or the sectors shown, with the
-    configuration and the mode before them, without placing the camera
+    Removes the vertices, the lines, their sides, the sectors or the nodes
+    shown, with the configuration and the mode before them, without placing
+    the camera
     @return whether there were any shown
     */
     private boolean forgetThePlan()
@@ -818,6 +886,7 @@ public class DoomMapViewer
         vertices.unselectAllVertices();
         lines.unselectAll();
         sectors.unselectAll();
+        nodes.unselectAll();
         elevation = null;
         quality.clone(beforePlan.quality());
         mode = beforePlan.mode();
@@ -946,7 +1015,7 @@ public class DoomMapViewer
         if ( showsImages() && scene.getRenderer().hasScrollingWalls() ) {
             return true;
         }
-        if ( sectors.hasScrollingSurfaces() ) {
+        if ( sectors.hasScrollingSurfaces() || nodes.hasScrollingSurfaces() ) {
             return true;
         }
         final ArrayList<DoomLineSideElevationPart> parts = elevation == null ? null : elevation.getParts();
@@ -965,7 +1034,8 @@ public class DoomMapViewer
     private boolean hasAnimatedImages()
     {
         final DoomMapMedia media = scene.getMedia();
-        if ( (showsImages() && media.getAnimations().size() > 0) || sectors.hasAnimatedImages() ) {
+        if ( (showsImages() && media.getAnimations().size() > 0) || sectors.hasAnimatedImages() ||
+            nodes.hasAnimatedImages() ) {
             return true;
         }
         final ArrayList<DoomLineSideElevationPart> parts = elevation == null ? null : elevation.getParts();
@@ -1003,6 +1073,7 @@ public class DoomMapViewer
         vertices.setMap(next.getMap());
         lines.setMap(next.getMap());
         sectors.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
+        nodes.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         startThePlayer();
         if ( mode == GAME_MODE ) {
             lookAsThePlayer();
@@ -1023,7 +1094,7 @@ public class DoomMapViewer
 
     /**
     Puts the camera south of the map and over it, looking at its center, or
-    in the plan view of the selected vertices or lines
+    in the plan view of the selected elements
     */
     private void lookAtTheWholeMap()
     {
@@ -1036,6 +1107,9 @@ public class DoomMapViewer
             }
             else if ( sectors.hasSelection() ) {
                 sectors.lookFromAbove(camera, minimum, maximum);
+            }
+            else if ( nodes.hasSelection() ) {
+                nodes.lookFromAbove(camera, minimum, maximum);
             }
             else {
                 vertices.lookFromAbove(camera, minimum, maximum);
@@ -1131,11 +1205,15 @@ public class DoomMapViewer
             if ( sectors.drawsTheMap() ) {
                 sectors.draw(gl, camera, quality, animationTic);
             }
+            else if ( nodes.drawsTheMap() ) {
+                nodes.drawMap(gl, camera, quality, animationTic);
+            }
             else {
                 scene.drawWithoutSky(gl, camera, quality);
             }
             vertices.draw(gl, camera, free);
             lines.draw(gl, camera, free);
+            nodes.draw(gl, camera);
             if ( elevation != null ) {
                 elevationRenderer.draw(gl, elevation, scene.getRenderer().getImages(), animationTic,
                     (int)camera.getViewportXSize(), (int)camera.getViewportYSize());
@@ -1174,6 +1252,7 @@ public class DoomMapViewer
             vertices.dispose(gl);
             lines.dispose(gl);
             sectors.dispose(gl);
+            nodes.dispose(gl);
             elevationRenderer.disposeGlResources(gl);
             flatsRenderer.disposeGlResources(gl);
             drawn = false;

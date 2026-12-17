@@ -3,6 +3,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
@@ -68,6 +69,11 @@ class DoomMap
     const ArrayList<DoomBspNode> &getNodes() const;
     const DoomLineBlockGrid &getLineBlockGrid() const;
     const DoomSectorSightTable &getSectorSightTable() const;
+
+    /**
+    The smallest box that holds all the vertices of the map, or an empty box at the origin for a map without vertices
+    */
+    Bounds2Di calculateVertexBounds() const;
 
     /**
     The sector of the front side (0) or of the back side (1) of a line, or NO_SECTOR when it has not that side

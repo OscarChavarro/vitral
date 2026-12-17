@@ -739,6 +739,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
     src/main/vsdk/toolkit/media/VgaFont.cpp
     src/main/vsdk/toolkit/io/image/VgaFontPersistence.cpp
     src/main/vsdk/toolkit/render/raster/VgaTextScreenDump.cpp
@@ -794,6 +797,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/gizmo/ScaleGizmoInteractionTechnique.cpp
     # The worlds of the Doom engine: their geometry, media and readers, and the walk on them
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLine.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomBspTree.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.cpp
@@ -1370,6 +1375,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomBspNodePainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomBspTreeLayoutTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomBspTreePainterTest.cpp
     src/test/vsdk/toolkit/io/image/VgaFontPersistenceTest.cpp
     src/test/vsdk/toolkit/render/raster/VgaTextScreenDumpTest.cpp
     src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp
@@ -1393,6 +1401,8 @@ if(VITRAL_BUILD_TESTS)
     # The worlds of the Doom engine; the tests of the WAD files skip without them (etc/wad)
     src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLineTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomBspTreeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomLineTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrameTest.cpp

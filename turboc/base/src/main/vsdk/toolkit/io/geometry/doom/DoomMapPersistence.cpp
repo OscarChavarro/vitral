@@ -18,7 +18,10 @@ const char *const DoomMapPersistence::LINE_DEFS_TYPE = "vsdk.toolkit.environment
 const char *const DoomMapPersistence::LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
 const char *const DoomMapPersistence::SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
 const char *const DoomMapPersistence::SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
+const char *const DoomMapPersistence::NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
 const char *const DoomMapPersistence::NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
+const char *const DoomMapPersistence::POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+const char *const DoomMapPersistence::BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
 const char *const DoomMapPersistence::BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
 const char *const DoomMapPersistence::REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable";
 
@@ -88,8 +91,9 @@ BOOLEAN DoomMapPersistence::writeName(PersistenceElement &out, const String &nam
     return check(out.writeBytes(bytes, 0, DoomMapPersistence::NAME_SIZE), "write a map lump", outProblem);
 }
 
-BOOLEAN DoomMapPersistence::readBox(PersistenceElement &in, Bounds2Di *outBox, String *outProblem)
+BOOLEAN DoomMapPersistence::readBox(PersistenceElement &in, const char *name, Bounds2Di *outBox, String *outProblem)
 {
+    PersistenceLabel *label = in.startLabel(BOUNDS_TYPE, name);
     long top;
     long bottom;
     long left;
@@ -100,7 +104,24 @@ BOOLEAN DoomMapPersistence::readBox(PersistenceElement &in, Bounds2Di *outBox, S
     {
         return FALSE;
     }
+    in.endLabel(label);
     *outBox = Bounds2Di(Vector2Di(left, bottom), Vector2Di(right, top));
+    return TRUE;
+}
+
+BOOLEAN DoomMapPersistence::readPoint(PersistenceElement &in, const char *name, Vector2Di *outPoint,
+                                      String *outProblem)
+{
+    PersistenceLabel *label = in.startLabel(POINT_TYPE, name);
+    long x;
+    long y;
+
+    if (!readShort(in, &x, outProblem) || !readShort(in, &y, outProblem))
+    {
+        return FALSE;
+    }
+    in.endLabel(label);
+    *outPoint = Vector2Di(x, y);
     return TRUE;
 }
 
@@ -546,28 +567,28 @@ BOOLEAN DoomMapPersistence::importNodes(PersistenceElement &in, long length, Arr
 {
     const long count = length / NODE_SIZE;
     ArrayList<DoomBspNode> nodes(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "nodes");
+    PersistenceLabel *lumpLabel = in.startLabel(NODES_TYPE, "nodes");
     long i;
 
     for (i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(NODE_TYPE, "node");
-        long x;
-        long y;
-        long dx;
-        long dy;
-        Bounds2Di right;
-        Bounds2Di left;
+        Vector2Di partitionOrigin;
+        Vector2Di partitionDirection;
+        Bounds2Di rightBounds;
+        Bounds2Di leftBounds;
         long rightChild;
         long leftChild;
 
-        if (!readShort(in, &x, outProblem) || !readShort(in, &y, outProblem) || !readShort(in, &dx, outProblem) ||
-            !readShort(in, &dy, outProblem) || !readBox(in, &right, outProblem) || !readBox(in, &left, outProblem) ||
+        if (!readPoint(in, "partitionOrigin", &partitionOrigin, outProblem) ||
+            !readPoint(in, "partitionDirection", &partitionDirection, outProblem) ||
+            !readBox(in, "rightBounds", &rightBounds, outProblem) ||
+            !readBox(in, "leftBounds", &leftBounds, outProblem) ||
             !readUnsignedShort(in, &rightChild, outProblem) || !readUnsignedShort(in, &leftChild, outProblem))
         {
             return FALSE;
         }
-        nodes.add(DoomBspNode(Vector2Di(x, y), Vector2Di(dx, dy), right, left, rightChild, leftChild));
+        nodes.add(DoomBspNode(partitionOrigin, partitionDirection, rightBounds, leftBounds, rightChild, leftChild));
         in.endLabel(label);
     }
     in.endLabel(lumpLabel);

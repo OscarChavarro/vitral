@@ -136,6 +136,58 @@ export class DoomMapSurfaces {
     }
 
     /**
+    The surfaces of some sub sectors of a map, as it is: the floor and the
+    ceiling of each one and the walls of its segs, such as the leaves of a
+    subtree of its BSP (DoomBspTree.getSubtreeLeaves)
+    @param leaves indexes in DoomMap.getLeaves()
+    */
+    public static ofLeaves(map: DoomMap, media: DoomMapMedia, leaves: ArrayList<number>): DoomMapSurfaces {
+        return DoomMapSurfaces.ofLeafSet(map, media, leaves, true);
+    }
+
+    /**
+    The surfaces of a map, as it is, but those that ofLeaves gives for some sub sectors
+    @param leaves indexes in DoomMap.getLeaves()
+    */
+    public static withoutLeaves(map: DoomMap, media: DoomMapMedia, leaves: ArrayList<number>): DoomMapSurfaces {
+        return DoomMapSurfaces.ofLeafSet(map, media, leaves, false);
+    }
+
+    private static ofLeafSet(
+        map: DoomMap,
+        media: DoomMapMedia,
+        leaves: ArrayList<number>,
+        inside: boolean,
+    ): DoomMapSurfaces {
+        const marked = new Array<boolean>(map.getLeaves().size()).fill(false);
+        for (const leaf of leaves) {
+            if (leaf >= 0 && leaf < marked.length) {
+                marked[leaf] = true;
+            }
+        }
+        const subSectors = new ArrayList<number>();
+        const segs = new ArrayList<number>();
+        for (let i = 0; i < marked.length; i++) {
+            if (marked[i] !== inside) {
+                continue;
+            }
+            subSectors.add(i);
+            const leaf = map.getLeaves().get(i);
+            for (let k = 0; k < leaf.getLineSegmentCount(); k++) {
+                segs.add(leaf.getFirstLineSegment() + k);
+            }
+        }
+        return new DoomMapSurfaces(
+            map,
+            media,
+            new DoomMapDynamicState(map),
+            new DoomBspLeafPolygons(map),
+            subSectors,
+            segs,
+        );
+    }
+
+    /**
     The surfaces of the sub sectors and the segs of a sector, or of all the other ones
     */
     private static ofSectors(map: DoomMap, media: DoomMapMedia, sector: number, inside: boolean): DoomMapSurfaces {

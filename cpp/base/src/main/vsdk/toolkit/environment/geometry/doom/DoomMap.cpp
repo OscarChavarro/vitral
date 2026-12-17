@@ -1,5 +1,7 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 
+#include "java/lang/Math.h"
+
 // Definitions of the constants of the package (C++11 needs them when they are
 // bound to a reference)
 constexpr int DoomLineBlockGrid::HEADER_WORDS;
@@ -18,6 +20,27 @@ DoomMap::DoomMap(const java::String &inName, const DoomSkyBackground &inSkyBackg
       lines(inLines), lineSegments(inLineSegments), leaves(inLeaves), nodes(inNodes), lineBlockGrid(inLineBlockGrid),
       sectorSightTable(inSectorSightTable)
 {
+}
+
+Bounds2Di DoomMap::calculateVertexBounds() const
+{
+    if (vertices.isEmpty())
+    {
+        return Bounds2Di();
+    }
+    int minimumX = vertices.get(0).x();
+    int minimumY = vertices.get(0).y();
+    int maximumX = minimumX;
+    int maximumY = minimumY;
+    for (int i = 1; i < static_cast<int>(vertices.size()); i++)
+    {
+        const Vector2Di &vertex = vertices.get(i);
+        minimumX = java::Math::min(minimumX, vertex.x());
+        minimumY = java::Math::min(minimumY, vertex.y());
+        maximumX = java::Math::max(maximumX, vertex.x());
+        maximumY = java::Math::max(maximumY, vertex.y());
+    }
+    return Bounds2Di(Vector2Di(minimumX, minimumY), Vector2Di(maximumX, maximumY));
 }
 
 int DoomMap::getLineSector(int line, int side) const

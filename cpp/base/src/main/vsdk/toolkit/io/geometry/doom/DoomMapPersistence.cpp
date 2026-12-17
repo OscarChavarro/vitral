@@ -19,7 +19,10 @@ constexpr const char *DoomMapPersistence::LINE_DEFS_TYPE;
 constexpr const char *DoomMapPersistence::LINE_DEF_TYPE;
 constexpr const char *DoomMapPersistence::SEG_TYPE;
 constexpr const char *DoomMapPersistence::SUB_SECTOR_TYPE;
+constexpr const char *DoomMapPersistence::NODES_TYPE;
 constexpr const char *DoomMapPersistence::NODE_TYPE;
+constexpr const char *DoomMapPersistence::POINT_TYPE;
+constexpr const char *DoomMapPersistence::BOUNDS_TYPE;
 constexpr const char *DoomMapPersistence::BLOCK_MAP_TYPE;
 constexpr const char *DoomMapPersistence::REJECT_TYPE;
 
@@ -86,13 +89,24 @@ void DoomMapPersistence::writeName(PersistenceElement &out, const java::String &
     check(out.writeBytes(bytes, 0, DoomMapPersistence::NAME_SIZE), "write a map lump");
 }
 
-Bounds2Di DoomMapPersistence::readBox(PersistenceElement &in)
+Bounds2Di DoomMapPersistence::readBox(PersistenceElement &in, const char *name)
 {
+    PersistenceLabel *label = in.startLabel(BOUNDS_TYPE, name);
     const int top = readShort(in);
     const int bottom = readShort(in);
     const int left = readShort(in);
     const int right = readShort(in);
+    in.endLabel(label);
     return Bounds2Di(Vector2Di(left, bottom), Vector2Di(right, top));
+}
+
+Vector2Di DoomMapPersistence::readPoint(PersistenceElement &in, const char *name)
+{
+    PersistenceLabel *label = in.startLabel(POINT_TYPE, name);
+    const int x = readShort(in);
+    const int y = readShort(in);
+    in.endLabel(label);
+    return Vector2Di(x, y);
 }
 
 void DoomMapPersistence::writeBox(PersistenceElement &out, const Bounds2Di &box)
@@ -389,19 +403,17 @@ java::ArrayList<DoomBspNode> DoomMapPersistence::importNodes(PersistenceElement 
 {
     const int count = length / NODE_SIZE;
     java::ArrayList<DoomBspNode> nodes(count);
-    PersistenceLabel *lumpLabel = in.startLabel(MAP_TYPE, "nodes");
+    PersistenceLabel *lumpLabel = in.startLabel(NODES_TYPE, "nodes");
     for (int i = 0; i < count; i++)
     {
         PersistenceLabel *label = in.startLabel(NODE_TYPE, "node");
-        const int x = readShort(in);
-        const int y = readShort(in);
-        const int dx = readShort(in);
-        const int dy = readShort(in);
-        const Bounds2Di right = readBox(in);
-        const Bounds2Di left = readBox(in);
+        const Vector2Di partitionOrigin = readPoint(in, "partitionOrigin");
+        const Vector2Di partitionDirection = readPoint(in, "partitionDirection");
+        const Bounds2Di rightBounds = readBox(in, "rightBounds");
+        const Bounds2Di leftBounds = readBox(in, "leftBounds");
         const int rightChild = readUnsignedShort(in);
         const int leftChild = readUnsignedShort(in);
-        nodes.add(DoomBspNode(Vector2Di(x, y), Vector2Di(dx, dy), right, left, rightChild, leftChild));
+        nodes.add(DoomBspNode(partitionOrigin, partitionDirection, rightBounds, leftBounds, rightChild, leftChild));
         in.endLabel(label);
     }
     in.endLabel(lumpLabel);

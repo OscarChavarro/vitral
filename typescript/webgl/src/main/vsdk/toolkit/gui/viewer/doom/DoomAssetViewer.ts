@@ -110,7 +110,14 @@ the wires of its 3D model from above, and one of them (`sector[k]` or one of its
 fields) with its floor, its ceiling and the walls that face it, with their
 textures, among those wires (`DoomMapViewer.selectSectors`); a click asks the
 host for the sector of the surface under the pointer, in the plan view and at
-the eyes of the player. Selecting a demo (a lump of type `DoomDemo`, or its array of
+the eyes of the player. Selecting one node of the BSP of a map (`node[k]` of its
+array `nodes`, of type `DoomBspNode[]`, or one of its fields) draws it over the
+wires of the map from above (`DoomMapViewer.selectNodes`): the yellow frames of
+the boxes of its children, its partition line clipped to the box of the
+vertices of the map, and the arrow of its direction from the square of its
+origin; selecting the whole array frames the map and draws the root of the
+tree the same way.
+Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
 the free camera over the map, where the yellow arrow walks with the player
@@ -367,8 +374,15 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (sectors === null) {
             this.viewer!.unselectAllSectors();
         }
+        const nodes = request === null ? null : DoomViewerElementPath.nodeOf(request.elementName, request.type);
+        if (nodes === null) {
+            this.viewer!.unselectAllNodes();
+        }
         this.applyDemo(request);
-        this.applyMap(request, vertices !== null || lines !== null || lineSides !== null || sectors !== null);
+        this.applyMap(
+            request,
+            vertices !== null || lines !== null || lineSides !== null || sectors !== null || nodes !== null,
+        );
         this.applyThings(request);
         if (vertices !== null) {
             this.viewer!.selectVertices(vertices.getLump(), vertices.getVertex());
@@ -381,6 +395,9 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         if (sectors !== null) {
             this.viewer!.selectSectors(sectors.getLump(), sectors.getSector());
+        }
+        if (nodes !== null) {
+            this.viewer!.selectNodes(nodes.getLump(), nodes.getNode());
         }
         this.updateTitle();
         this.draw();

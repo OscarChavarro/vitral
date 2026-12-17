@@ -1,5 +1,6 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import type { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "../../../common/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
 import type { DoomBspLeaf } from "./DoomBspLeaf.js";
 import type { DoomBspLineSegment } from "./DoomBspLineSegment.js";
 import { DoomBspNode } from "./DoomBspNode.js";
@@ -78,6 +79,27 @@ export class DoomMap {
 
     public getVertices(): ArrayList<Vector2Di> {
         return this.vertices;
+    }
+
+    /**
+    The smallest box that holds all the vertices of the map, or an empty box at the origin for a map without vertices
+    */
+    public calculateVertexBounds(): Bounds2Di {
+        if (this.vertices.isEmpty()) {
+            return new Bounds2Di();
+        }
+        let minimumX = this.vertices.get(0).x();
+        let minimumY = this.vertices.get(0).y();
+        let maximumX = minimumX;
+        let maximumY = minimumY;
+        for (let i = 1; i < this.vertices.size(); i++) {
+            const vertex = this.vertices.get(i);
+            minimumX = Math.min(minimumX, vertex.x());
+            minimumY = Math.min(minimumY, vertex.y());
+            maximumX = Math.max(maximumX, vertex.x());
+            maximumY = Math.max(maximumY, vertex.y());
+        }
+        return new Bounds2Di(new Vector2Di(minimumX, minimumY), new Vector2Di(maximumX, maximumY));
     }
 
     public getSectors(): ArrayList<DoomSector> {

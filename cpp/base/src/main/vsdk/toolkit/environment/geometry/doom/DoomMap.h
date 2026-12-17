@@ -3,6 +3,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
@@ -53,6 +54,10 @@ class DoomMap
     const java::String &getName() const;
     const DoomSkyBackground &getSkyBackground() const;
     const java::ArrayList<Vector2Di> &getVertices() const;
+    /**
+    The smallest box that holds all the vertices of the map, or an empty box at the origin for a map without vertices
+    */
+    Bounds2Di calculateVertexBounds() const;
     const java::ArrayList<DoomSector> &getSectors() const;
     const java::ArrayList<DoomLineSide> &getLineSides() const;
     const java::ArrayList<DoomLine> &getLines() const;

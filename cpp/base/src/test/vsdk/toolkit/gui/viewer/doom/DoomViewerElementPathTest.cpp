@@ -366,3 +366,41 @@ TEST(DoomViewerElementPathTest, given_sector_when_pathMade_then_sectorOfGivesItB
     EXPECT_EQ(selection->getSector(), 12);
     delete selection;
 }
+
+TEST(DoomViewerElementPathTest, given_nodePaths_when_parsed_then_mapAndNode)
+{
+    // Arrange
+    const char* nodes = "wad.contents.E1M1.nodes";
+    const char* field = "wad.contents.E1M1.nodes.node[237].partitionOrigin.x";
+
+    // Action
+    DoomViewerNodeSelection* all = DoomViewerElementPath::nodeOf(nodes, "DoomBspNode[]");
+    DoomViewerNodeSelection* one = DoomViewerElementPath::nodeOf(field, "int16");
+
+    // Assert
+    ASSERT_NE(all, nullptr);
+    ASSERT_NE(one, nullptr);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getNode(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getNode(), 237);
+    delete all;
+    delete one;
+    EXPECT_EQ(DoomViewerElementPath::nodeOf(nodes, "DoomMap"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::nodeOf("wad.contents.E1M1.sectors.sector[12]", "DoomSector"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::sectorOf(field, "int16"), nullptr);
+}
+
+TEST(DoomViewerElementPathTest, given_node_when_pathMade_then_nodeOfGivesItBack)
+{
+    // Action
+    const java::String path = DoomViewerElementPath::pathOfNode("E1M1", 237);
+    DoomViewerNodeSelection* selection =
+        DoomViewerElementPath::nodeOf(path, DoomViewerElementPath::NODE_TYPE);
+
+    // Assert
+    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.nodes.node[237]");
+    ASSERT_NE(selection, nullptr);
+    EXPECT_EQ(selection->getNode(), 237);
+    delete selection;
+}

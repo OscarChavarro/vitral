@@ -49,7 +49,10 @@ export class DoomMapPersistence {
     private static readonly LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
     private static readonly SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
     private static readonly SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
+    private static readonly NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
     private static readonly NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
+    private static readonly POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    private static readonly BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     private static readonly BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
     private static readonly REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable";
 
@@ -125,14 +128,27 @@ export class DoomMapPersistence {
     }
 
     /**
-    A box of the NODES lump: top, bottom, left, right
+    A box as the NODES lump writes it: top, bottom, left and right, labeled with a name
     */
-    private static readBox(input: PersistenceElement): Bounds2Di {
+    private static readBox(input: PersistenceElement, name: string): Bounds2Di {
+        const label = input.startLabel(DoomMapPersistence.BOUNDS_TYPE, name);
         const top = DoomMapPersistence.readShort(input);
         const bottom = DoomMapPersistence.readShort(input);
         const left = DoomMapPersistence.readShort(input);
         const right = DoomMapPersistence.readShort(input);
+        input.endLabel(label);
         return new Bounds2Di(new Vector2Di(left, bottom), new Vector2Di(right, top));
+    }
+
+    /**
+    A point or a vector of two shorts, labeled with a name
+    */
+    private static readPoint(input: PersistenceElement, name: string): Vector2Di {
+        const label = input.startLabel(DoomMapPersistence.POINT_TYPE, name);
+        const x = DoomMapPersistence.readShort(input);
+        const y = DoomMapPersistence.readShort(input);
+        input.endLabel(label);
+        return new Vector2Di(x, y);
     }
 
     private static writeBox(out: PersistenceElement, box: Bounds2Di): void {
@@ -497,18 +513,18 @@ export class DoomMapPersistence {
     public static importNodes(input: PersistenceElement, length: number): ArrayList<DoomBspNode> {
         const count = Math.trunc(length / DoomMapPersistence.NODE_SIZE);
         const nodes = new ArrayList<DoomBspNode>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.MAP_TYPE, "nodes");
+        const lumpLabel = input.startLabel(DoomMapPersistence.NODES_TYPE, "nodes");
         for (let i = 0; i < count; i++) {
             const label = input.startLabel(DoomMapPersistence.NODE_TYPE, "node");
-            const x = DoomMapPersistence.readShort(input);
-            const y = DoomMapPersistence.readShort(input);
-            const dx = DoomMapPersistence.readShort(input);
-            const dy = DoomMapPersistence.readShort(input);
-            const right = DoomMapPersistence.readBox(input);
-            const left = DoomMapPersistence.readBox(input);
+            const partitionOrigin = DoomMapPersistence.readPoint(input, "partitionOrigin");
+            const partitionDirection = DoomMapPersistence.readPoint(input, "partitionDirection");
+            const rightBounds = DoomMapPersistence.readBox(input, "rightBounds");
+            const leftBounds = DoomMapPersistence.readBox(input, "leftBounds");
             const rightChild = DoomMapPersistence.readUnsignedShort(input);
             const leftChild = DoomMapPersistence.readUnsignedShort(input);
-            nodes.add(new DoomBspNode(new Vector2Di(x, y), new Vector2Di(dx, dy), right, left, rightChild, leftChild));
+            nodes.add(
+                new DoomBspNode(partitionOrigin, partitionDirection, rightBounds, leftBounds, rightChild, leftChild),
+            );
             input.endLabel(label);
         }
         input.endLabel(lumpLabel);

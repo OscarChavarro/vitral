@@ -372,4 +372,30 @@ class DoomMapSurfacesTest
     {
         expectTheSurfacesHaveTheirImages("doomShareware.wad");
     }
+
+    @Test
+    void theSurfacesOfSomeLeavesAreTheirFlatsAndTheWallsOfTheirSegs()
+    {
+        // Arrange: the leaf 0 is the right room, with the seg that faces it
+        final DoomMap map = rooms(0, "-", 0, false);
+        final DoomMapMedia images = media();
+        ArrayList<Integer> right = new ArrayList<Integer>();
+        right.add(0);
+        ArrayList<Integer> both = new ArrayList<Integer>();
+        both.add(0);
+        both.add(1);
+
+        // Action
+        final DoomMapSurfaces ofRight = DoomMapSurfaces.ofLeaves(map, images, right);
+        final DoomMapSurfaces withoutRight = DoomMapSurfaces.withoutLeaves(map, images, right);
+        final DoomMapSurfaces withoutBoth = DoomMapSurfaces.withoutLeaves(map, images, both);
+
+        // Assert: as the sector of the right room, and the rest of the map
+        expectEq(4, ofRight.getSurfaceCount());
+        expectEq(1, surfacesOf(ofRight, "UP").size());
+        expectEq(1, surfacesOf(ofRight, "LOW").size());
+        expectEq(2, withoutRight.getSurfaceCount());
+        expectDoubleEq(16.0, surfacesOf(withoutRight, "FLOOR").get(0).getVertices().get(0).z(), "floor");
+        expectEq(0, withoutBoth.getSurfaceCount());
+    }
 }

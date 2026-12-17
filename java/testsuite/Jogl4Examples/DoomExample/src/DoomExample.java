@@ -46,6 +46,7 @@ import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSideSelection;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerNodeSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPaletteSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerSectorSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerThingSelection;
@@ -140,7 +141,15 @@ them (`sector[k]` or one of its fields) with its floor, its ceiling and the
 walls that face it, with their textures, among those wires, and its flats in
 the upper left corner (`DoomMapViewer.selectSectors`); a click asks the host
 for the sector of the surface under the pointer, in the plan view and at the
-eyes of the player. Any other selection removes them, and stops
+eyes of the player. One node of the BSP of a map (`node[k]` of its array
+`nodes`, of type `DoomBspNode[]`, or one of its fields) is drawn over the
+wires of the map from above (`DoomMapViewer.selectNodes`), with the sub
+sectors of its subtree with their surfaces: the frames of the boxes of its
+children, of the colors of their boxes in the drawing of the tree and with
+the names of the children, its partition line clipped to the box of the
+vertices of the map, and the arrow of its direction from the square of its
+origin; the whole array frames the map and draws the root of the tree the
+same way. Any other selection removes them, and stops
 the demo. The palettes, light maps, screens of text and demos are read once
 for each lump. The commands go through `getCommandQueue()` and are applied
 once per frame, in `display`, where the OpenGL context is current.
@@ -335,9 +344,14 @@ public class DoomExample implements
         if ( selectedSectors == null ) {
             viewer.unselectAllSectors();
         }
+        DoomViewerNodeSelection selectedNodes = request == null ? null :
+            DoomViewerElementPath.nodeOf(request.elementName(), request.type());
+        if ( selectedNodes == null ) {
+            viewer.unselectAllNodes();
+        }
         applyDemo(gl);
         applyMap(gl, selectedVertices != null || selectedLines != null || selectedLineSides != null ||
-            selectedSectors != null);
+            selectedSectors != null || selectedNodes != null);
         applyThings();
         if ( selectedVertices != null ) {
             viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
@@ -350,6 +364,9 @@ public class DoomExample implements
         }
         if ( selectedSectors != null ) {
             viewer.selectSectors(selectedSectors.getLump(), selectedSectors.getSector());
+        }
+        if ( selectedNodes != null ) {
+            viewer.selectNodes(selectedNodes.getLump(), selectedNodes.getNode());
         }
         updateTitle();
     }

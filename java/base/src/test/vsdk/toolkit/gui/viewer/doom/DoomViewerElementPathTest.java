@@ -301,4 +301,37 @@ class DoomViewerElementPathTest
         assertThat(path).isEqualTo("wad.contents.E1M1.sectors.sector[12]");
         assertThat(selection.getSector()).isEqualTo(12);
     }
+
+    @Test
+    void given_nodePaths_when_parsed_then_mapAndNode()
+    {
+        // Arrange
+        String nodes = "wad.contents.E1M1.nodes";
+        String field = "wad.contents.E1M1.nodes.node[237].partitionOrigin.x";
+
+        // Action
+        DoomViewerNodeSelection all = DoomViewerElementPath.nodeOf(nodes, "DoomBspNode[]");
+        DoomViewerNodeSelection one = DoomViewerElementPath.nodeOf(field, "int16");
+
+        // Assert
+        assertThat(all.getLump()).isEqualTo("E1M1");
+        assertThat(all.getNode()).isEqualTo(-1);
+        assertThat(one.getLump()).isEqualTo("E1M1");
+        assertThat(one.getNode()).isEqualTo(237);
+        assertThat(DoomViewerElementPath.nodeOf(nodes, "DoomMap")).isNull();
+        assertThat(DoomViewerElementPath.nodeOf("wad.contents.E1M1.sectors.sector[12]", "DoomSector")).isNull();
+        assertThat(DoomViewerElementPath.sectorOf(field, "int16")).isNull();
+    }
+
+    @Test
+    void given_node_when_pathMade_then_nodeOfGivesItBack()
+    {
+        // Action
+        String path = DoomViewerElementPath.pathOfNode("E1M1", 237);
+        DoomViewerNodeSelection selection = DoomViewerElementPath.nodeOf(path, DoomViewerElementPath.NODE_TYPE);
+
+        // Assert
+        assertThat(path).isEqualTo("wad.contents.E1M1.nodes.node[237]");
+        assertThat(selection.getNode()).isEqualTo(237);
+    }
 }

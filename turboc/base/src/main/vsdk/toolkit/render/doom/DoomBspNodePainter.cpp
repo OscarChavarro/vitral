@@ -1,0 +1,226 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/render/doom/DoomBspNodePainter.h"
+
+#include "java/lang/Math.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/environment/camera/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLine.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
+
+const double DoomBspNodePainter::ORIGIN_SIZE = 14.0;
+const double DoomBspNodePainter::ARROW_WIDTH = 4.0;
+const double DoomBspNodePainter::PARTITION_WIDTH = 2.0;
+const double DoomBspNodePainter::FRAME_WIDTH = 2.0;
+const double DoomBspNodePainter::HEAD_LENGTH = 28.0;
+const double DoomBspNodePainter::HEAD_WIDTH = 20.0;
+const double DoomBspNodePainter::HEAD_PROPORTION = 0.5;
+const double DoomBspNodePainter::LABEL_GAP = 8.0;
+const ColorRgb DoomBspNodePainter::YELLOW(1.0, 1.0, 0.0);
+const ColorRgb DoomBspNodePainter::CYAN(0.0, 1.0, 1.0);
+const ColorRgb DoomBspNodePainter::MAGENTA(1.0, 0.0, 1.0);
+const ColorRgb DoomBspNodePainter::WHITE(1.0, 1.0, 1.0);
+
+void DoomBspNodePainter::paintNode(Gizmo3DDrawList *out, const DoomBspNode &node,
+                                   const DoomBspPartitionLine *partition, double height, const Camera &camera,
+                                   const ColorRgb *rightColor, const ColorRgb *leftColor)
+{
+    const CameraRaySampler view(camera);
+    const double nearPlane = camera.getNearPlaneDistance();
+    ArrayList<Vector3Dd> triangles;
+
+    addFrame(&triangles, node.getRightBounds(), height, view, nearPlane);
+    addAll(out, &triangles, orYellow(rightColor));
+    addFrame(&triangles, node.getLeftBounds(), height, view, nearPlane);
+    addAll(out, &triangles, orYellow(leftColor));
+
+    if (partition != NULL)
+    {
+        addBand(&triangles, partition->getStart(), partition->getEnd(), height, PARTITION_WIDTH, FALSE, view,
+                nearPlane);
+        addAll(out, &triangles, CYAN);
+    }
+
+    addArrow(&triangles, node, height, view, nearPlane);
+    const Vector2Dd origin = toPoint(node.getPartitionOrigin());
+    const double half = ORIGIN_SIZE / 2.0 * unitsPerPixel(origin, height, view, nearPlane);
+    addQuadrilateral(&triangles, height, Vector2Dd(origin.x - half, origin.y - half),
+                     Vector2Dd(origin.x + half, origin.y - half), Vector2Dd(origin.x + half, origin.y + half),
+                     Vector2Dd(origin.x - half, origin.y + half));
+    addAll(out, &triangles, MAGENTA);
+}
+
+void DoomBspNodePainter::paintLabels(Gizmo2DDrawList *out, long index, BOOLEAN root, const DoomBspNode &node,
+                                     double height, Camera *camera, const ColorRgb *rightColor,
+                                     const ColorRgb *leftColor)
+{
+    const Vector2Di &origin = node.getPartitionOrigin();
+    Vector3Dd pixel;
+    String rightText("right: ");
+    String leftText("left: ");
+
+    if (camera->projectPoint(Vector3Dd(origin.x(), origin.y(), height), &pixel))
+    {
+        out->addOverlayLabel(pixel.x() + ORIGIN_SIZE / 2.0 + LABEL_GAP, pixel.y() + FONT_SIZE / 2.0,
+                             getName(index, root), WHITE, FONT_SIZE, Gizmo2DDrawList::Alignment::LOWER_LEFT);
+    }
+    rightText += getChildName(node.getRightChild());
+    leftText += getChildName(node.getLeftChild());
+    addFrameLabel(out, node.getRightBounds(), rightText, orYellow(rightColor), height, camera);
+    addFrameLabel(out, node.getLeftBounds(), leftText, orYellow(leftColor), height, camera);
+}
+
+String DoomBspNodePainter::getName(long index, BOOLEAN root)
+{
+    String name = String::valueOf(index);
+
+    if (root)
+    {
+        name += " (root)";
+    }
+    return name;
+}
+
+String DoomBspNodePainter::getChildName(long child)
+{
+    String name;
+
+    if (DoomBspNode::isLeaf(child))
+    {
+        name = "s";
+    }
+    name += String::valueOf(DoomBspNode::indexOf(child));
+    return name;
+}
+
+const ColorRgb &DoomBspNodePainter::orYellow(const ColorRgb *color)
+{
+    if (color == NULL)
+    {
+        return YELLOW;
+    }
+    return *color;
+}
+
+void DoomBspNodePainter::addFrameLabel(Gizmo2DDrawList *out, const Bounds2Di &bounds, const String &text,
+                                       const ColorRgb &color, double height, Camera *camera)
+{
+    Vector3Dd corner;
+
+    if (camera->projectPoint(Vector3Dd(bounds.getMinimum().x(), bounds.getMaximum().y(), height), &corner))
+    {
+        out->addOverlayLabel(corner.x() + LABEL_GAP, corner.y() + LABEL_GAP + FONT_SIZE, text, color, FONT_SIZE,
+                             Gizmo2DDrawList::Alignment::LOWER_LEFT);
+    }
+}
+
+void DoomBspNodePainter::addAll(Gizmo3DDrawList *out, ArrayList<Vector3Dd> *triangles, const ColorRgb &color)
+{
+    out->addTriangles(*triangles, color, 1.0);
+    triangles->clear();
+}
+
+void DoomBspNodePainter::addFrame(ArrayList<Vector3Dd> *triangles, const Bounds2Di &bounds, double height,
+                                  const CameraRaySampler &view, double nearPlane)
+{
+    int i;
+    Vector2Dd corners[4];
+
+    corners[0] = Vector2Dd(bounds.getMinimum().x(), bounds.getMinimum().y());
+    corners[1] = Vector2Dd(bounds.getMaximum().x(), bounds.getMinimum().y());
+    corners[2] = Vector2Dd(bounds.getMaximum().x(), bounds.getMaximum().y());
+    corners[3] = Vector2Dd(bounds.getMinimum().x(), bounds.getMaximum().y());
+    for (i = 0; i < 4; i++)
+    {
+        addBand(triangles, corners[i], corners[(i + 1) % 4], height, FRAME_WIDTH, TRUE, view, nearPlane);
+    }
+}
+
+void DoomBspNodePainter::addArrow(ArrayList<Vector3Dd> *triangles, const DoomBspNode &node, double height,
+                                  const CameraRaySampler &view, double nearPlane)
+{
+    const Vector2Dd origin = toPoint(node.getPartitionOrigin());
+    const Vector2Dd tip = origin.add(toPoint(node.getPartitionDirection()));
+    const double length = tip.subtract(origin).length();
+
+    if (length == 0.0)
+    {
+        return;
+    }
+    const Vector2Dd along = tip.subtract(origin).multiply(1.0 / length);
+    const Vector2Dd across(-along.y, along.x);
+    const double headLength =
+        Math::min(HEAD_LENGTH * unitsPerPixel(tip, height, view, nearPlane), HEAD_PROPORTION * length);
+    const double headHalfWidth = headLength * HEAD_WIDTH / HEAD_LENGTH / 2.0;
+    const Vector2Dd base = tip.subtract(along.multiply(headLength));
+
+    addBand(triangles, origin, base, height, ARROW_WIDTH, FALSE, view, nearPlane);
+    triangles->add(at(tip, height));
+    triangles->add(at(base.add(across.multiply(headHalfWidth)), height));
+    triangles->add(at(base.subtract(across.multiply(headHalfWidth)), height));
+}
+
+void DoomBspNodePainter::addBand(ArrayList<Vector3Dd> *triangles, const Vector2Dd &from, const Vector2Dd &to,
+                                 double height, double width, BOOLEAN capped, const CameraRaySampler &view,
+                                 double nearPlane)
+{
+    const double length = to.subtract(from).length();
+
+    if (length == 0.0)
+    {
+        return;
+    }
+    const Vector2Dd along = to.subtract(from).multiply(1.0 / length);
+    const Vector2Dd across(-along.y, along.x);
+    const double fromHalf = width / 2.0 * unitsPerPixel(from, height, view, nearPlane);
+    const double toHalf = width / 2.0 * unitsPerPixel(to, height, view, nearPlane);
+    Vector2Dd start = from;
+    Vector2Dd end = to;
+    if (capped)
+    {
+        start = from.subtract(along.multiply(fromHalf));
+        end = to.add(along.multiply(toHalf));
+    }
+
+    addQuadrilateral(triangles, height, start.subtract(across.multiply(fromHalf)),
+                     end.subtract(across.multiply(toHalf)), end.add(across.multiply(toHalf)),
+                     start.add(across.multiply(fromHalf)));
+}
+
+void DoomBspNodePainter::addQuadrilateral(ArrayList<Vector3Dd> *triangles, double height, const Vector2Dd &a,
+                                          const Vector2Dd &b, const Vector2Dd &c, const Vector2Dd &d)
+{
+    triangles->add(at(a, height));
+    triangles->add(at(b, height));
+    triangles->add(at(c, height));
+    triangles->add(at(a, height));
+    triangles->add(at(c, height));
+    triangles->add(at(d, height));
+}
+
+double DoomBspNodePainter::unitsPerPixel(const Vector2Dd &point, double height, const CameraRaySampler &view,
+                                         double nearPlane)
+{
+    const double pixel = view.getViewPlaneHeight() / Math::max(1.0, view.getViewportYSize());
+
+    if (view.getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL)
+    {
+        return pixel;
+    }
+    const double depth = at(point, height).subtract(view.getEyePosition()).dotProduct(view.getFront());
+    return pixel * Math::max(nearPlane, depth);
+}
+
+Vector2Dd DoomBspNodePainter::toPoint(const Vector2Di &vector)
+{
+    return Vector2Dd(vector.x(), vector.y());
+}
+
+Vector3Dd DoomBspNodePainter::at(const Vector2Dd &point, double height)
+{
+    return Vector3Dd(point.x, point.y, height);
+}

@@ -133,6 +133,12 @@ class DoomMapSurfaces
     */
     static DoomMapSurfaces ofSectors(const DoomMap &map, const DoomMapMedia &media, long sector, BOOLEAN inside);
 
+    /**
+    The surfaces of the sub sectors of a list and the walls of their segs, or of all the other ones
+    */
+    static DoomMapSurfaces ofLeafSet(const DoomMap &map, const DoomMapMedia &media, const ArrayList<long> &leaves,
+                                     BOOLEAN inside);
+
     DoomMapSurfaces();
 
   public:
@@ -176,6 +182,20 @@ class DoomMapSurfaces
     @param sector the index of the sector in DoomMap::getSectors()
     */
     static DoomMapSurfaces withoutSector(const DoomMap &map, const DoomMapMedia &media, long sector);
+
+    /**
+    The surfaces of some sub sectors of a map, as it is: the floor and the
+    ceiling of each one and the walls of its segs, such as the leaves of a
+    subtree of its BSP (DoomBspTree::getSubtreeLeaves)
+    @param leaves indexes in DoomMap::getLeaves()
+    */
+    static DoomMapSurfaces ofLeaves(const DoomMap &map, const DoomMapMedia &media, const ArrayList<long> &leaves);
+
+    /**
+    The surfaces of a map, as it is, but those that ofLeaves gives for some sub sectors
+    @param leaves indexes in DoomMap::getLeaves()
+    */
+    static DoomMapSurfaces withoutLeaves(const DoomMap &map, const DoomMapMedia &media, const ArrayList<long> &leaves);
 
     long getSurfaceCount() const;
     const DoomSurface &getSurface(long index) const;

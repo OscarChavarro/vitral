@@ -813,6 +813,7 @@ export { DoomViewerDemoSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomView
 export { DoomViewerThingSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.js";
 export { DoomViewerLineSideSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.js";
 export { DoomViewerSectorSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.js";
+export { DoomViewerNodeSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.js";
 export { DoomViewerLineSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.js";
 export { DoomViewerVertexSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.js";
 export { DoomViewerPlanView } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.js";
@@ -922,6 +923,8 @@ export { DoomBspLeaf } from "./vsdk/toolkit/environment/geometry/doom/DoomBspLea
 export { DoomBspLeafPolygons } from "./vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.js";
 export { DoomBspLineSegment } from "./vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment.js";
 export { DoomBspNode } from "./vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";
+export { DoomBspTree } from "./vsdk/toolkit/environment/geometry/doom/DoomBspTree.js";
+export { DoomBspPartitionLine } from "./vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLine.js";
 export { DoomDirectedLine } from "./vsdk/toolkit/environment/geometry/doom/DoomDirectedLine.js";
 export { DoomLine } from "./vsdk/toolkit/environment/geometry/doom/DoomLine.js";
 export { DoomLineFlag } from "./vsdk/toolkit/environment/geometry/doom/DoomLineFlag.js";
@@ -1012,6 +1015,9 @@ export { DoomWallCrossings } from "./vsdk/toolkit/physics/doom/DoomWallCrossings
 export { DoomColorMapPainter } from "./vsdk/toolkit/render/doom/DoomColorMapPainter.js";
 export { DoomLineSideElevationPainter } from "./vsdk/toolkit/render/doom/DoomLineSideElevationPainter.js";
 export { DoomSectorFlatsPainter } from "./vsdk/toolkit/render/doom/DoomSectorFlatsPainter.js";
+export { DoomBspNodePainter } from "./vsdk/toolkit/render/doom/DoomBspNodePainter.js";
+export { DoomBspTreeLayout } from "./vsdk/toolkit/render/doom/DoomBspTreeLayout.js";
+export { DoomBspTreePainter } from "./vsdk/toolkit/render/doom/DoomBspTreePainter.js";
 export { DoomMapLinePainter } from "./vsdk/toolkit/render/doom/DoomMapLinePainter.js";
 export { DoomMapThingPainter } from "./vsdk/toolkit/render/doom/DoomMapThingPainter.js";
 export { DoomMapThingShape } from "./vsdk/toolkit/render/doom/DoomMapThingShape.js";

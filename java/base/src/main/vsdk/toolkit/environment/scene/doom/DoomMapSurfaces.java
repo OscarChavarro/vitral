@@ -7,6 +7,7 @@ import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector2Di;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.geometry.doom.DoomBspLeaf;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeafPolygons;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
@@ -258,6 +259,51 @@ public class DoomMapSurfaces
     public static DoomMapSurfaces withoutSector(DoomMap map, DoomMapMedia media, int sector)
     {
         return ofSectors(map, media, sector, false);
+    }
+
+    /**
+    The surfaces of some sub sectors of a map, as it is: the floor and the
+    ceiling of each one and the walls of its segs, such as the leaves of a
+    subtree of its BSP (DoomBspTree.getSubtreeLeaves)
+    @param leaves indexes in DoomMap.getLeaves()
+    */
+    public static DoomMapSurfaces ofLeaves(DoomMap map, DoomMapMedia media, ArrayList<Integer> leaves)
+    {
+        return ofLeafSet(map, media, leaves, true);
+    }
+
+    /**
+    The surfaces of a map, as it is, but those that ofLeaves gives for some sub sectors
+    @param leaves indexes in DoomMap.getLeaves()
+    */
+    public static DoomMapSurfaces withoutLeaves(DoomMap map, DoomMapMedia media, ArrayList<Integer> leaves)
+    {
+        return ofLeafSet(map, media, leaves, false);
+    }
+
+    private static DoomMapSurfaces ofLeafSet(DoomMap map, DoomMapMedia media, ArrayList<Integer> leaves,
+                                             boolean inside)
+    {
+        boolean[] marked = new boolean[map.getLeaves().size()];
+        for ( int leaf : leaves ) {
+            if ( leaf >= 0 && leaf < marked.length ) {
+                marked[leaf] = true;
+            }
+        }
+        ArrayList<Integer> subSectors = new ArrayList<Integer>();
+        ArrayList<Integer> segs = new ArrayList<Integer>();
+        for ( int i = 0; i < marked.length; i++ ) {
+            if ( marked[i] != inside ) {
+                continue;
+            }
+            subSectors.add(i);
+            final DoomBspLeaf leaf = map.getLeaves().get(i);
+            for ( int k = 0; k < leaf.getLineSegmentCount(); k++ ) {
+                segs.add(leaf.getFirstLineSegment() + k);
+            }
+        }
+        return new DoomMapSurfaces(map, media, new DoomMapDynamicState(map), new DoomBspLeafPolygons(map),
+            subSectors, segs);
     }
 
     /**

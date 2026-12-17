@@ -52,6 +52,7 @@ set(VITRAL_OPENGL1_SOURCES
     src/main/vsdk/toolkit/render/opengl1/OpenGL1MatrixRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ColorDepthImageRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomBspNodeRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomColorMapRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomLineSideElevationRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomMapLineRenderer.cpp

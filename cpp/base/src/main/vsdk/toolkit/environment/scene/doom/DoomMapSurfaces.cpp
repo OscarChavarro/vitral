@@ -171,6 +171,55 @@ DoomMapSurfaces DoomMapSurfaces::withoutSector(const DoomMap &map, const DoomMap
     return ofSectors(map, media, sector, false);
 }
 
+DoomMapSurfaces DoomMapSurfaces::ofLeaves(const DoomMap &map, const DoomMapMedia &media,
+                                          const java::ArrayList<int> &leaves)
+{
+    return ofLeafSet(map, media, leaves, true);
+}
+
+DoomMapSurfaces DoomMapSurfaces::withoutLeaves(const DoomMap &map, const DoomMapMedia &media,
+                                               const java::ArrayList<int> &leaves)
+{
+    return ofLeafSet(map, media, leaves, false);
+}
+
+DoomMapSurfaces DoomMapSurfaces::ofLeafSet(const DoomMap &map, const DoomMapMedia &media,
+                                           const java::ArrayList<int> &leaves, bool inside)
+{
+    const int count = static_cast<int>(map.getLeaves().size());
+    java::ArrayList<bool> marked;
+    for (int i = 0; i < count; i++)
+    {
+        marked.add(false);
+    }
+    for (int i = 0; i < static_cast<int>(leaves.size()); i++)
+    {
+        const int leaf = leaves.get(i);
+        if (leaf >= 0 && leaf < count)
+        {
+            marked.set(leaf, true);
+        }
+    }
+    java::ArrayList<int> subSectors;
+    java::ArrayList<int> segs;
+    for (int i = 0; i < count; i++)
+    {
+        if (marked.get(i) != inside)
+        {
+            continue;
+        }
+        subSectors.add(i);
+        const DoomBspLeaf &leaf = map.getLeaves().get(i);
+        for (int k = 0; k < leaf.getLineSegmentCount(); k++)
+        {
+            segs.add(leaf.getFirstLineSegment() + k);
+        }
+    }
+    const DoomMapDynamicState state(map);
+    const DoomBspLeafPolygons polygons(map);
+    return DoomMapSurfaces(map, media, state, polygons, subSectors, segs);
+}
+
 DoomMapSurfaces DoomMapSurfaces::ofSectors(const DoomMap &map, const DoomMapMedia &media, int sector, bool inside)
 {
     java::ArrayList<int> subSectors;

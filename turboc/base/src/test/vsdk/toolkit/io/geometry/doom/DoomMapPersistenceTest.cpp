@@ -5,6 +5,7 @@
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/doom/DoomBspTree.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
@@ -315,6 +316,50 @@ TEST_F(DoomMapPersistenceTest, ReadsAMapOfAWadFile)
               map.getNodes().size());
     EXPECT_EQ(directory.getLump(marker + DoomMapPersistence::REJECT_LUMP).getSize(),
               map.getSectorSightTable().getBytes().size());
+}
+
+TEST_F(DoomMapPersistenceTest, TheNodesOfEveryMapAreATreeWithTheLastNodeAsRoot)
+{
+    // Arrange
+    FilePersistenceElement *in = openWad("doom.wad");
+    if (in == NULL)
+    {
+        VITRAL_SKIP(DoomTestWads::notFound("doom.wad").c_str());
+    }
+    String problem;
+    WadDirectory directory;
+    ASSERT_TRUE(WadArchivePersistence::importDirectory(*in, &directory, &problem));
+    const ArrayList<long> maps = DoomMapPersistence::findMaps(directory);
+    long m;
+    long i;
+    long side;
+
+    for (m = 0; m < maps.size(); m++)
+    {
+        // Action
+        DoomMap map;
+        ASSERT_TRUE(DoomMapPersistence::importMap(*in, directory, maps.get(m), DoomSkyBackground("F_SKY1", "SKY1"),
+                                                  &map, &problem));
+        const DoomBspTree tree(map.getNodes());
+
+        // Assert: the root is the last node, and every node hangs from it, named by one parent only
+        EXPECT_EQ(tree.getRoot(), map.getNodes().size() - 1);
+        long namedChildren = 0;
+        for (i = 0; i < tree.getNumberOfNodes(); i++)
+        {
+            EXPECT_TRUE(tree.getDepth(i) >= 0);
+            for (side = 0; side < 2; side++)
+            {
+                if (tree.getChildNode(i, side) != DoomBspTree::NO_NODE)
+                {
+                    namedChildren++;
+                }
+            }
+        }
+        EXPECT_EQ(namedChildren, tree.getNumberOfNodes() - 1);
+    }
+    in->close();
+    delete in;
 }
 
 TEST_F(DoomMapPersistenceTest, AMapWhoseSegsReferToNoLineIsNotRead)

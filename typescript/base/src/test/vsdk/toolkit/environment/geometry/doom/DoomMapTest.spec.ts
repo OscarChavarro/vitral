@@ -2,6 +2,7 @@
 import { describe, it } from "vitest";
 import { expectEq, expectTrue } from "../../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
+import { Bounds2Di } from "vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";
 import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
 import { DoomBspLeaf } from "vsdk/toolkit/environment/geometry/doom/DoomBspLeaf.js";
 import { DoomBspLineSegment } from "vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment.js";
@@ -110,5 +111,33 @@ describe("DoomMapTest", () => {
 
         // Assert
         expectEq(map.leafAt(new Vector2Di(1000, -1000)), 0);
+    });
+
+    it("VertexBoundsHoldAllTheVertices", () => {
+        // Action
+        const bounds = twoRooms().calculateVertexBounds();
+
+        // Assert
+        expectTrue(bounds.equals(new Bounds2Di(new Vector2Di(0, 0), new Vector2Di(128, 128))));
+    });
+
+    it("VertexBoundsWithoutVertices", () => {
+        // Arrange
+        const map = new DoomMap(
+            "MAP01",
+            new DoomSkyBackground(),
+            new ArrayList<Vector2Di>(),
+            new ArrayList<DoomSector>(),
+            new ArrayList<DoomLineSide>(),
+            new ArrayList<DoomLine>(),
+            new ArrayList<DoomBspLineSegment>(),
+            new ArrayList<DoomBspLeaf>(),
+            new ArrayList<DoomBspNode>(),
+            new DoomLineBlockGrid(),
+            new DoomSectorSightTable(),
+        );
+
+        // Assert
+        expectTrue(map.calculateVertexBounds().equals(new Bounds2Di()));
     });
 });

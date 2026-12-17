@@ -159,6 +159,22 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   eyes of the player (Tab), and appends a `selectElementRequested` line to the
   file of `--requests`. The eyes of the player stay while other sectors are
   selected.
+- The nodes of the BSP of a map (`wad.contents.E1M1.nodes`, type
+  `DoomBspNode[]`), or one of them (`wad.contents.E1M1.nodes.node[0]`, or one
+  of its fields), when it is the map shown (`DoomMapViewer::selectNodes`): the
+  same view from above, over the wires of the map, with the sub sectors of the
+  subtree of the node drawn with their surfaces and textures
+  (`DoomMapSurfaces::ofLeaves`), and over them its figure
+  (`OpenGL1DoomBspNodeRenderer`): the frames of the boxes of its two children,
+  of the colors of their boxes in the drawing of the tree
+  (`DoomBspTreeLayout`), with `right: M` and `left: N` (the number of a node, or
+  `s` and the number of a sub sector), its partition line in cyan clipped to the
+  box of the vertices of the map, a magenta arrow from its origin in its
+  direction, and a magenta square at its origin with its number. The view frames
+  its two boxes with 256 map units around them. The whole array frames the map
+  and draws the root of the tree the same way, with `(root)` after its number
+  (`237 (root)` in E1M1). The eyes of the player stay while other nodes are
+  selected.
 - A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
   inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps
@@ -168,12 +184,13 @@ Any other selection removes what was drawn over the map.
 
 The configuration of the renderer of the plan view is set only when a kind of
 element is entered (the points for the vertices, the wires and the points for
-the lines, the surfaces for the sides, the wires for the sectors): what the
-function keys change then stays while other elements of the same kind are
-selected, also in another map, and the configuration and the mode before the
-plan view come back when the selection is removed. The sides and the sectors
-also keep the mode: their plan view is entered in the free mode, and the eyes
-of the player stay while other elements of the same kind are selected.
+the lines, the surfaces for the sides, the wires for the sectors and the
+nodes): what the function keys change then stays while other elements of the
+same kind are selected, also in another map, and the configuration and the
+mode before the plan view come back when the selection is removed. The sides,
+the sectors and the nodes also keep the mode: their plan view is entered in the
+free mode, and the eyes of the player stay while other elements of the same
+kind are selected.
 
 The images of the map are animated as in the game, at 35 tics per second: the
 flats and the wall textures of `DoomPictureAnimationRange` change every 8 tics

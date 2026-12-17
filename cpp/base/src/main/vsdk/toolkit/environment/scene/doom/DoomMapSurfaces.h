@@ -129,6 +129,8 @@ class DoomMapSurfaces
     The surfaces of the sub sectors and the segs of a sector, or of all the other ones
     */
     static DoomMapSurfaces ofSectors(const DoomMap &map, const DoomMapMedia &media, int sector, bool inside);
+    static DoomMapSurfaces ofLeafSet(const DoomMap &map, const DoomMapMedia &media, const java::ArrayList<int> &leaves,
+                                     bool inside);
 
   public:
     /**
@@ -168,6 +170,19 @@ class DoomMapSurfaces
     @param sector the index of the sector in DoomMap::getSectors()
     */
     static DoomMapSurfaces withoutSector(const DoomMap &map, const DoomMapMedia &media, int sector);
+    /**
+    The surfaces of some sub sectors of a map, as it is: the floor and the
+    ceiling of each one and the walls of its segs, such as the leaves of a
+    subtree of its BSP (DoomBspTree::getSubtreeLeaves)
+    @param leaves indexes in DoomMap::getLeaves()
+    */
+    static DoomMapSurfaces ofLeaves(const DoomMap &map, const DoomMapMedia &media, const java::ArrayList<int> &leaves);
+    /**
+    The surfaces of a map, as it is, but those that ofLeaves gives for some sub sectors
+    @param leaves indexes in DoomMap::getLeaves()
+    */
+    static DoomMapSurfaces withoutLeaves(const DoomMap &map, const DoomMapMedia &media,
+                                         const java::ArrayList<int> &leaves);
 
     int getSurfaceCount() const;
     const DoomSurface &getSurface(int index) const;

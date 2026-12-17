@@ -139,3 +139,24 @@ TEST_F(DoomMapTest, SubSectorAtWithoutNodes)
     // Assert
     EXPECT_EQ(map.leafAt(Vector2Di(1000, -1000)), 0);
 }
+
+TEST_F(DoomMapTest, VertexBoundsHoldAllTheVertices)
+{
+    // Action
+    const Bounds2Di bounds = twoRooms().calculateVertexBounds();
+
+    // Assert
+    EXPECT_EQ(bounds, Bounds2Di(Vector2Di(0, 0), Vector2Di(128, 128)));
+}
+
+TEST_F(DoomMapTest, VertexBoundsWithoutVertices)
+{
+    // Arrange
+    const DoomMap map(java::String("MAP01"), DoomSkyBackground(), java::ArrayList<Vector2Di>(),
+                      java::ArrayList<DoomSector>(), java::ArrayList<DoomLineSide>(), java::ArrayList<DoomLine>(),
+                      java::ArrayList<DoomBspLineSegment>(), java::ArrayList<DoomBspLeaf>(),
+                      java::ArrayList<DoomBspNode>(), DoomLineBlockGrid(), DoomSectorSightTable());
+
+    // Assert
+    EXPECT_EQ(map.calculateVertexBounds(), Bounds2Di());
+}

@@ -16,6 +16,7 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomLineSideElevationRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomSectorFlatsRenderer.h"
 #include "viewer/DoomMapLineViewer.h"
+#include "viewer/DoomMapNodeViewer.h"
 #include "viewer/DoomMapSectorViewer.h"
 #include "viewer/DoomMapThingViewer.h"
 #include "viewer/DoomMapVertexViewer.h"
@@ -110,12 +111,24 @@ in the upper left corner, each one with its name (`DoomSectorFlatsPainter`),
 in both modes. `pickSectorAt` gives the sector of the surface under the
 pointer, in the plan view and at the eyes of the player.
 
+`selectNodes` shows the nodes of the BSP of the map (`DoomMapNodeViewer`)
+in the same plan view, with the wires of the map as the sectors do: a node
+alone has the sub sectors of its subtree drawn with their surfaces among the
+wires of the rest of the map, and over them its figure
+(`DoomBspNodePainter`), the frames of the boxes of its children, of the
+colors of their boxes in the drawing of the tree (`DoomBspTreeLayout`), its
+partition line clipped to the box of the vertices of the map and the arrow
+of its direction from the square of its origin, and the view frames its
+boxes with what is around them. With all of them selected the whole map is
+framed, with the root of the tree drawn the same way, its number followed by
+`(root)`, and its subtree, the whole map, with its surfaces.
+
 The configuration of the plan view is set only when it is entered: what the
 user changes then with the function keys (the surfaces, the textures) stays
-while other elements of the same kind are selected. Vertices, lines, sides
-and sectors have each their own. The sides and the sectors also keep the
-mode: the plan view is entered in the free mode, and the eyes of the player
-(Tab) stay while other sides or sectors are selected.
+while other elements of the same kind are selected. Vertices, lines, sides,
+sectors and nodes have each their own. The sides, the sectors and the nodes
+also keep the mode: the plan view is entered in the free mode, and the eyes
+of the player (Tab) stay while other elements of the same kind are selected.
 
 The liquids and the walls that change or scroll in the game do it here too,
 with the tics of the clock that the host gives to `tick`; when nothing else
@@ -321,6 +334,24 @@ public:
     void unselectAllSectors();
 
     /**
+    Shows nodes of the BSP of the map with a name, from above, over the wires
+    of the map: the node with an index as its figure, framing the boxes of its
+    children; all of them, framing the whole map with the root of the tree
+    drawn, with -1; nothing when it is not the map shown or it has not that
+    node. Selecting again what is selected leaves the view as it is, and
+    selecting other nodes at the eyes of the player stays there
+    @param node the index of the node, or -1 for all of them
+    @return whether the nodes are shown
+    */
+    BOOLEAN selectNodes(const String& mapName, long node);
+
+    /**
+    Removes the nodes shown, and goes back to the configuration and the mode
+    before them
+    */
+    void unselectAllNodes();
+
+    /**
     The name of the map shown
     */
     const String& getMapName() const;
@@ -420,7 +451,7 @@ private:
     };
 
     /// The kinds of the plan view, each one with its own configuration
-    enum { PLAN_OF_VERTICES = 0, PLAN_OF_LINES = 1, PLAN_OF_LINE_SIDES = 2, PLAN_OF_SECTORS = 3 };
+    enum { PLAN_OF_VERTICES = 0, PLAN_OF_LINES = 1, PLAN_OF_LINE_SIDES = 2, PLAN_OF_SECTORS = 3, PLAN_OF_NODES = 4 };
 
     /// The distance a key moves the camera, in map units
     static const double CAMERA_STEP;
@@ -458,13 +489,16 @@ private:
     OpenGL1DoomLineSideElevationRenderer elevationRenderer;
     /// The flats of the selected sector, in the HUD
     OpenGL1DoomSectorFlatsRenderer flatsRenderer;
+    /// The selected nodes of the BSP of the map, after the provider of its labels
+    DoomMapNodeViewer nodes;
     /// The tic of the animations of the images, from the clock of the host
     long animationTic;
-    /// What the viewer goes back to when neither its vertices nor its lines, their sides or its sectors are selected
-    /// any more, while hasBeforePlan
+    /// What the viewer goes back to when none of its vertices, lines, their sides, sectors or nodes are selected any
+    /// more, while hasBeforePlan
     RendererConfiguration qualityBeforePlan;
     long modeBeforePlan;
-    /// What the plan view was entered for: PLAN_OF_VERTICES, PLAN_OF_LINES, PLAN_OF_LINE_SIDES or PLAN_OF_SECTORS
+    /// What the plan view was entered for: PLAN_OF_VERTICES, PLAN_OF_LINES, PLAN_OF_LINE_SIDES, PLAN_OF_SECTORS or
+    /// PLAN_OF_NODES
     long planBeforePlan;
     BOOLEAN hasBeforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
@@ -482,15 +516,15 @@ private:
     BOOLEAN show(long index);
     void startThePlayer();
     void lookAtTheWholeMap();
-    /// Whether vertices, lines, sides or sectors of the map are shown, alone and from above
+    /// Whether vertices, lines, sides, sectors or nodes of the map are shown, alone and from above
     BOOLEAN isInThePlan() const;
     /**
     Keeps the configuration and the mode to go back to, and leaves in the
     configuration of the renderer only what the plan view of a kind shows: the
     points for the vertices, the points and the wires for the lines, the
     surfaces for the sides of the lines, and the wires for the sectors (whose
-    selected sector has its surfaces anyway). In the plan view of the same kind
-    it leaves the configuration as the user has it
+    selected sector has its surfaces anyway) and for the nodes. In the plan
+    view of the same kind it leaves the configuration as the user has it
     @return whether the plan view of the kind was entered now, from another one
     or from outside the plan view
     */
@@ -500,15 +534,17 @@ private:
     BOOLEAN isWalking() const;
     /// Whether the images of the surfaces of the map are seen
     BOOLEAN showsImages() const;
-    /// Whether a wall that scrolls is seen, in the map, in its selected sector or in the HUD
+    /// Whether a wall that scrolls is seen, in the map, in its selected sector or node or in the HUD
     BOOLEAN hasScrollingImages() const;
-    /// Whether an image made of several frames is seen, in the map, in its selected sector or in the HUD
+    /// Whether an image made of several frames is seen, in the map, in its selected sector or node or in the HUD
     BOOLEAN hasAnimatedImages() const;
-    /// Removes the vertices, the lines, their sides or the sectors shown, and places the camera of the mode before them
+    /// Removes the vertices, the lines, their sides, the sectors or the nodes shown, and places the camera of the mode
+    /// before them
     void leaveThePlan();
     /**
-    Removes the vertices, the lines, their sides or the sectors shown, with the
-    configuration and the mode before them, without placing the camera
+    Removes the vertices, the lines, their sides, the sectors or the nodes
+    shown, with the configuration and the mode before them, without placing
+    the camera
     @return whether there were any shown
     */
     BOOLEAN forgetThePlan();

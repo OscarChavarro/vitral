@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
 import vsdk.toolkit.common.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
+import vsdk.toolkit.environment.geometry.doom.DoomBspTree;
 import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
@@ -289,6 +290,39 @@ class DoomMapPersistenceTest
             DoomMapPersistence.NODE_SIZE, map.getNodes().size());
         expectEq(directory.getLump(marker + DoomMapPersistence.REJECT_LUMP).getSize(),
             map.getSectorSightTable().getBytes().size());
+    }
+
+    @Test
+    void theNodesOfEveryMapAreATreeWithTheLastNodeAsRoot() throws IOException
+    {
+        // Arrange
+        FilePersistenceElement in = openWad("doom.wad");
+        if ( in == null ) {
+            Assumptions.abort(DoomTestWads.notFound("doom.wad"));
+        }
+        final WadDirectory directory = WadArchivePersistence.importDirectory(in);
+        final ArrayList<Integer> maps = DoomMapPersistence.findMaps(directory);
+
+        for ( int marker : maps ) {
+            // Action
+            final DoomMap map = DoomMapPersistence.importMap(in, directory, marker,
+                new DoomSkyBackground("F_SKY1", "SKY1"));
+            final DoomBspTree tree = new DoomBspTree(map.getNodes());
+
+            // Assert: the root is the last node, and every node hangs from it, named by one parent only
+            expectEq(tree.getRoot(), map.getNodes().size() - 1);
+            int namedChildren = 0;
+            for ( int i = 0; i < tree.getNumberOfNodes(); i++ ) {
+                expectTrue(tree.getDepth(i) >= 0);
+                for ( int side = 0; side < 2; side++ ) {
+                    if ( tree.getChildNode(i, side) != DoomBspTree.NO_NODE ) {
+                        namedChildren++;
+                    }
+                }
+            }
+            expectEq(namedChildren, tree.getNumberOfNodes() - 1);
+        }
+        in.close();
     }
 
     @Test

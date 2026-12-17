@@ -87,6 +87,30 @@ describe("DoomMapSurfacesTest", () => {
         expectEq(1, surfacesOf(withoutLeft, "LOW").size());
     });
 
+    it("TheSurfacesOfSomeLeavesAreTheirFlatsAndTheWallsOfTheirSegs", () => {
+        // Arrange: the leaf 0 is the right room, with the seg that faces it
+        const map = rooms(0, "-", 0, false);
+        const images = media();
+        const right = new ArrayList<number>();
+        right.add(0);
+        const both = new ArrayList<number>();
+        both.add(0);
+        both.add(1);
+
+        // Action
+        const ofRight = DoomMapSurfaces.ofLeaves(map, images, right);
+        const withoutRight = DoomMapSurfaces.withoutLeaves(map, images, right);
+        const withoutBoth = DoomMapSurfaces.withoutLeaves(map, images, both);
+
+        // Assert: as the sector of the right room, and the rest of the map
+        expectEq(4, ofRight.getSurfaceCount());
+        expectEq(1, surfacesOf(ofRight, "UP").size());
+        expectEq(1, surfacesOf(ofRight, "LOW").size());
+        expectEq(2, withoutRight.getSurfaceCount());
+        expectDoubleEq(16.0, surfacesOf(withoutRight, "FLOOR").get(0).getVertices().get(0).z(), "floor");
+        expectEq(0, withoutBoth.getSurfaceCount());
+    });
+
     it("PegsTheUpperAndTheLowerPartsAsTheEngine", () => {
         // Arrange
         const images = media();

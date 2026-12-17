@@ -75,7 +75,10 @@ public final class DoomMapPersistence
     private static final String LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
     private static final String SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
     private static final String SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
+    private static final String NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
     private static final String NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
+    private static final String POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    private static final String BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     private static final String BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
     private static final String REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable";
 
@@ -166,15 +169,29 @@ public final class DoomMapPersistence
     }
 
     /**
-    A box of the NODES lump: top, bottom, left, right
+    A box as the NODES lump writes it: top, bottom, left and right, labeled with a name
     */
-    private static Bounds2Di readBox(PersistenceElement in) throws IOException
+    private static Bounds2Di readBox(PersistenceElement in, String name) throws IOException
     {
+        PersistenceLabel label = in.startLabel(BOUNDS_TYPE, name);
         final int top = readShort(in);
         final int bottom = readShort(in);
         final int left = readShort(in);
         final int right = readShort(in);
+        in.endLabel(label);
         return new Bounds2Di(new Vector2Di(left, bottom), new Vector2Di(right, top));
+    }
+
+    /**
+    A point or a vector of two shorts, labeled with a name
+    */
+    private static Vector2Di readPoint(PersistenceElement in, String name) throws IOException
+    {
+        PersistenceLabel label = in.startLabel(POINT_TYPE, name);
+        final int x = readShort(in);
+        final int y = readShort(in);
+        in.endLabel(label);
+        return new Vector2Di(x, y);
     }
 
     private static void writeBox(PersistenceElement out, Bounds2Di box) throws IOException
@@ -480,18 +497,16 @@ public final class DoomMapPersistence
     {
         final int count = length / NODE_SIZE;
         ArrayList<DoomBspNode> nodes = new ArrayList<DoomBspNode>();
-        PersistenceLabel lumpLabel = in.startLabel(MAP_TYPE, "nodes");
+        PersistenceLabel lumpLabel = in.startLabel(NODES_TYPE, "nodes");
         for ( int i = 0; i < count; i++ ) {
             PersistenceLabel label = in.startLabel(NODE_TYPE, "node");
-            final int x = readShort(in);
-            final int y = readShort(in);
-            final int dx = readShort(in);
-            final int dy = readShort(in);
-            final Bounds2Di right = readBox(in);
-            final Bounds2Di left = readBox(in);
+            final Vector2Di partitionOrigin = readPoint(in, "partitionOrigin");
+            final Vector2Di partitionDirection = readPoint(in, "partitionDirection");
+            final Bounds2Di rightBounds = readBox(in, "rightBounds");
+            final Bounds2Di leftBounds = readBox(in, "leftBounds");
             final int rightChild = readUnsignedShort(in);
             final int leftChild = readUnsignedShort(in);
-            nodes.add(new DoomBspNode(new Vector2Di(x, y), new Vector2Di(dx, dy), right, left, rightChild,
+            nodes.add(new DoomBspNode(partitionOrigin, partitionDirection, rightBounds, leftBounds, rightChild,
                 leftChild));
             in.endLabel(label);
         }

@@ -37,7 +37,10 @@ class DoomMapPersistence
     static constexpr const char *LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
     static constexpr const char *SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
     static constexpr const char *SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
+    static constexpr const char *NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
     static constexpr const char *NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
+    static constexpr const char *POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    static constexpr const char *BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     static constexpr const char *BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
     static constexpr const char *REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable";
 
@@ -57,9 +60,14 @@ class DoomMapPersistence
     static void writeName(PersistenceElement &out, const java::String &name);
 
     /**
-    A box of the NODES lump: top, bottom, left, right
+    A box as the NODES lump writes it: top, bottom, left and right, labeled with a name
     */
-    static Bounds2Di readBox(PersistenceElement &in);
+    static Bounds2Di readBox(PersistenceElement &in, const char *name);
+
+    /**
+    A point or a vector of two shorts, labeled with a name
+    */
+    static Vector2Di readPoint(PersistenceElement &in, const char *name);
 
     static void writeBox(PersistenceElement &out, const Bounds2Di &box);
 

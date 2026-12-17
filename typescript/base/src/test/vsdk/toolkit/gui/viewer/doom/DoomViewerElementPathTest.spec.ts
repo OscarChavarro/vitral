@@ -267,4 +267,33 @@ describe("DoomViewerElementPathTest", () => {
         expect(path).toBe("wad.contents.E1M1.sectors.sector[12]");
         expect(selection.getSector()).toBe(12);
     });
+
+    it("given_nodePaths_when_parsed_then_mapAndNode", () => {
+        // Arrange
+        const nodes = "wad.contents.E1M1.nodes";
+        const field = "wad.contents.E1M1.nodes.node[237].partitionOrigin.x";
+
+        // Action
+        const all = DoomViewerElementPath.nodeOf(nodes, "DoomBspNode[]")!;
+        const one = DoomViewerElementPath.nodeOf(field, "int16")!;
+
+        // Assert
+        expect(all.getLump()).toBe("E1M1");
+        expect(all.getNode()).toBe(-1);
+        expect(one.getLump()).toBe("E1M1");
+        expect(one.getNode()).toBe(237);
+        expect(DoomViewerElementPath.nodeOf(nodes, "DoomMap")).toBeNull();
+        expect(DoomViewerElementPath.nodeOf("wad.contents.E1M1.sectors.sector[12]", "DoomSector")).toBeNull();
+        expect(DoomViewerElementPath.sectorOf(field, "int16")).toBeNull();
+    });
+
+    it("given_node_when_pathMade_then_nodeOfGivesItBack", () => {
+        // Action
+        const path = DoomViewerElementPath.pathOfNode("E1M1", 237);
+        const selection = DoomViewerElementPath.nodeOf(path, DoomViewerElementPath.NODE_TYPE)!;
+
+        // Assert
+        expect(path).toBe("wad.contents.E1M1.nodes.node[237]");
+        expect(selection.getNode()).toBe(237);
+    });
 });

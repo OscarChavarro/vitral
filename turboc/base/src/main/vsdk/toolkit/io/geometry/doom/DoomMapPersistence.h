@@ -44,7 +44,10 @@ class DoomMapPersistence
     static const char *const LINE_DEF_TYPE;
     static const char *const SEG_TYPE;
     static const char *const SUB_SECTOR_TYPE;
+    static const char *const NODES_TYPE;
     static const char *const NODE_TYPE;
+    static const char *const POINT_TYPE;
+    static const char *const BOUNDS_TYPE;
     static const char *const BLOCK_MAP_TYPE;
     static const char *const REJECT_TYPE;
 
@@ -60,9 +63,14 @@ class DoomMapPersistence
     static BOOLEAN writeName(PersistenceElement &out, const String &name, String *outProblem);
 
     /**
-    A box of the NODES lump: top, bottom, left, right
+    A box as the NODES lump writes it: top, bottom, left and right, labeled with a name
     */
-    static BOOLEAN readBox(PersistenceElement &in, Bounds2Di *outBox, String *outProblem);
+    static BOOLEAN readBox(PersistenceElement &in, const char *name, Bounds2Di *outBox, String *outProblem);
+
+    /**
+    A point or a vector of two shorts, labeled with a name
+    */
+    static BOOLEAN readPoint(PersistenceElement &in, const char *name, Vector2Di *outPoint, String *outProblem);
     static BOOLEAN writeBox(PersistenceElement &out, const Bounds2Di &box, String *outProblem);
 
     /**

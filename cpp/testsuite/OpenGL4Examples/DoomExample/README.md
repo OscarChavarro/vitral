@@ -143,6 +143,23 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (`Ceiling: F_SKY1 (sky SKY1)`). A click selects the sector of the surface
   under the pointer, in the plan view and at the eyes of the player (Tab),
   where it stays while other sectors are selected; nothing over the sky.
+- The nodes of the BSP of a map (`wad.contents.E1M1.nodes`, type
+  `DoomBspNode[]`), or one of them (`wad.contents.E1M1.nodes.node[237]`, or one
+  of its fields), when it is the map shown (`DoomMapViewer::selectNodes`): the
+  edges of the 3D model in white over black, from above, as the sectors. A
+  node alone has the sub sectors of its subtree drawn with their surfaces
+  (`DoomBspTree::getSubtreeLeaves`, `DoomMapSurfaces::ofLeaves`), and over the
+  map its figure (`DoomBspNodePainter`, `OpenGL4DoomBspNodeRenderer`): the
+  frames of the boxes of its children, of the colors of their boxes in the
+  drawing of the tree (`DoomBspTreeLayout`), with `right: M` and `left: N`
+  (`s59` for a sub sector), its partition line in cyan clipped to the box of
+  the vertices of the map, a magenta arrow with a flat head from its origin
+  along its direction and a magenta square at its origin with its number; the
+  view frames its two boxes with 256 map units around them. The whole array
+  frames the map and draws the root of the tree the same way, its number
+  followed by `(root)` (`237 (root)` in E1M1). Tab goes to the eyes of the
+  player, where it stays while other nodes are selected. No pick of nodes with
+  the pointer.
 - The flats and the wall textures that the game animates change every 8 tics
   (the nukage of E1M1), and the walls of the front side of a line with the
   special 48 scroll one texel to the left in each tic, in the map and in the

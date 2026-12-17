@@ -778,6 +778,8 @@ set(VITRAL_BASE_SOURCES
     # The worlds of the Doom engine: their geometry, media and readers, and the walk on them
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspNode.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLine.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomBspTree.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.cpp
@@ -839,6 +841,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/physics/doom/DoomPlayerMotion.cpp
     src/main/vsdk/toolkit/physics/doom/DoomSceneWalker.cpp
     src/main/vsdk/toolkit/physics/doom/DoomTicCommand.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomLineSideElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapLinePainter.cpp

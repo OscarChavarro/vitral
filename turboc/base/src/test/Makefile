@@ -111,6 +111,8 @@ TESTS = \
     vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodTest \
     vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest \
     vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest \
+    vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLineTest \
+    vsdk/toolkit/environment/geometry/doom/DoomBspTreeTest \
     vsdk/toolkit/environment/geometry/doom/DoomLineBlockGridTest \
     vsdk/toolkit/environment/geometry/doom/DoomLineTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapLineFrameTest \
@@ -403,6 +405,9 @@ TESTS = \
     vsdk/toolkit/render/BoundingBoxPainterTest \
     vsdk/toolkit/render/MatrixAxesPainterTest \
     vsdk/toolkit/render/SelectionCornersTest \
+    vsdk/toolkit/render/doom/DoomBspNodePainterTest \
+    vsdk/toolkit/render/doom/DoomBspTreeLayoutTest \
+    vsdk/toolkit/render/doom/DoomBspTreePainterTest \
     vsdk/toolkit/render/doom/DoomColorMapPainterTest \
     vsdk/toolkit/render/doom/DoomLineSideElevationPainterTest \
     vsdk/toolkit/render/doom/DoomMapLinePainterTest \

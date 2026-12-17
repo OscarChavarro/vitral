@@ -7,6 +7,7 @@ constexpr const char* DoomViewerElementPath::VERTEX_TYPE;
 constexpr const char* DoomViewerElementPath::LINE_TYPE;
 constexpr const char* DoomViewerElementPath::LINE_SIDE_TYPE;
 constexpr const char* DoomViewerElementPath::SECTOR_TYPE;
+constexpr const char* DoomViewerElementPath::NODE_TYPE;
 constexpr const char* DoomViewerElementPath::CONTENTS;
 constexpr const char* DoomViewerElementPath::PALETTES_TYPE;
 constexpr const char* DoomViewerElementPath::COLOR_MAPS_TYPE;
@@ -24,6 +25,8 @@ constexpr const char* DoomViewerElementPath::LINE_SIDES;
 constexpr const char* DoomViewerElementPath::LINE_SIDES_TYPE;
 constexpr const char* DoomViewerElementPath::SECTORS;
 constexpr const char* DoomViewerElementPath::SECTORS_TYPE;
+constexpr const char* DoomViewerElementPath::NODES;
+constexpr const char* DoomViewerElementPath::NODES_TYPE;
 constexpr int DoomViewerElementPath::MAXIMUM_DIGITS;
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
@@ -213,6 +216,30 @@ java::String DoomViewerElementPath::pathOfSector(const java::String& lump,
 {
     return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + SECTORS +
         ".sector[" + java::String::valueOf(sector) + "]";
+}
+
+DoomViewerNodeSelection* DoomViewerElementPath::nodeOf(
+    const java::String& elementName, const java::String& type)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( segments.size() < 4 || !isInALump(segments) ||
+         !segments.get(3).equals(NODES) ) {
+        return nullptr;
+    }
+    const java::String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        return type.equals(NODES_TYPE) ?
+            new DoomViewerNodeSelection(lump, -1) : nullptr;
+    }
+    const int node = indexOf(segments.get(4), "node");
+    return node >= 0 ? new DoomViewerNodeSelection(lump, node) : nullptr;
+}
+
+java::String DoomViewerElementPath::pathOfNode(const java::String& lump,
+                                               int node)
+{
+    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + NODES +
+        ".node[" + java::String::valueOf(node) + "]";
 }
 
 java::String DoomViewerElementPath::lumpOf(const java::String& elementName)

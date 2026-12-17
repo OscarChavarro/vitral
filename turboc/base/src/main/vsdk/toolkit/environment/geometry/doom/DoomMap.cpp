@@ -18,6 +18,33 @@ DoomMap::DoomMap(const String &inName, const DoomSkyBackground &inSkyBackground,
 {
 }
 
+Bounds2Di DoomMap::calculateVertexBounds() const
+{
+    long i;
+    long minimumX;
+    long minimumY;
+    long maximumX;
+    long maximumY;
+
+    if (vertices.size() == 0)
+    {
+        return Bounds2Di();
+    }
+    minimumX = vertices.get(0).x();
+    minimumY = vertices.get(0).y();
+    maximumX = minimumX;
+    maximumY = minimumY;
+    for (i = 1; i < ((long)(vertices.size())); i++)
+    {
+        const Vector2Di &vertex = vertices.get(i);
+        minimumX = vertex.x() < minimumX ? vertex.x() : minimumX;
+        minimumY = vertex.y() < minimumY ? vertex.y() : minimumY;
+        maximumX = vertex.x() > maximumX ? vertex.x() : maximumX;
+        maximumY = vertex.y() > maximumY ? vertex.y() : maximumY;
+    }
+    return Bounds2Di(Vector2Di(minimumX, minimumY), Vector2Di(maximumX, maximumY));
+}
+
 long DoomMap::getLineSector(long line, long side) const
 {
     const DoomLine &l = lines.get(line);

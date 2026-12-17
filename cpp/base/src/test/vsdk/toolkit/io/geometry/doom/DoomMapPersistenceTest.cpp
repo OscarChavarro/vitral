@@ -5,6 +5,7 @@
 #include "java/io/IOException.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/doom/DoomBspTree.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
@@ -284,6 +285,44 @@ TEST_F(DoomMapPersistenceTest, ReadsAMapOfAWadFile)
               map.getNodes().size());
     EXPECT_EQ(directory.getLump(marker + DoomMapPersistence::REJECT_LUMP).getSize(),
               map.getSectorSightTable().getBytes().size());
+}
+
+TEST_F(DoomMapPersistenceTest, TheNodesOfEveryMapAreATreeWithTheLastNodeAsRoot)
+{
+    // Arrange
+    FilePersistenceElement *in = openWad("doom.wad");
+    if (in == nullptr)
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+    const WadDirectory directory = WadArchivePersistence::importDirectory(*in);
+    const java::ArrayList<int> maps = DoomMapPersistence::findMaps(directory);
+
+    for (int m = 0; m < static_cast<int>(maps.size()); m++)
+    {
+        // Action
+        const DoomMap map =
+            DoomMapPersistence::importMap(*in, directory, maps.get(m), DoomSkyBackground("F_SKY1", "SKY1"));
+        const DoomBspTree tree(map.getNodes());
+
+        // Assert: the root is the last node, and every node hangs from it, named by one parent only
+        EXPECT_EQ(tree.getRoot(), static_cast<int>(map.getNodes().size()) - 1) << map.getName().c_str();
+        int namedChildren = 0;
+        for (int i = 0; i < tree.getNumberOfNodes(); i++)
+        {
+            EXPECT_TRUE(tree.getDepth(i) >= 0) << map.getName().c_str() << " node " << i;
+            for (int side = 0; side < 2; side++)
+            {
+                if (tree.getChildNode(i, side) != DoomBspTree::NO_NODE)
+                {
+                    namedChildren++;
+                }
+            }
+        }
+        EXPECT_EQ(namedChildren, tree.getNumberOfNodes() - 1) << map.getName().c_str();
+    }
+    in->close();
+    delete in;
 }
 
 TEST_F(DoomMapPersistenceTest, AMapWhoseSegsReferToNoLineIsNotRead)

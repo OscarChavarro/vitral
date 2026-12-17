@@ -146,4 +146,27 @@ class DoomMapTest
         // Assert
         expectEq(map.leafAt(new Vector2Di(1000, -1000)), 0);
     }
+
+    @Test
+    void vertexBoundsHoldAllTheVertices()
+    {
+        // Action
+        final Bounds2Di bounds = twoRooms().calculateVertexBounds();
+
+        // Assert
+        expectEq(bounds, new Bounds2Di(new Vector2Di(0, 0), new Vector2Di(128, 128)));
+    }
+
+    @Test
+    void vertexBoundsWithoutVertices()
+    {
+        // Arrange
+        final DoomMap map = new DoomMap("MAP01", new DoomSkyBackground(), new ArrayList<Vector2Di>(),
+            new ArrayList<DoomSector>(), new ArrayList<DoomLineSide>(), new ArrayList<DoomLine>(),
+            new ArrayList<DoomBspLineSegment>(), new ArrayList<DoomBspLeaf>(),
+            new ArrayList<DoomBspNode>(), new DoomLineBlockGrid(), new DoomSectorSightTable());
+
+        // Assert
+        expectEq(map.calculateVertexBounds(), new Bounds2Di());
+    }
 }

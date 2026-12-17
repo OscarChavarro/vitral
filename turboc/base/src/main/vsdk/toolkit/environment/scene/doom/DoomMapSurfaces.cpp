@@ -192,6 +192,57 @@ DoomMapSurfaces DoomMapSurfaces::ofSectors(const DoomMap &map, const DoomMapMedi
     return DoomMapSurfaces(map, media, state, polygons, subSectors, segs);
 }
 
+DoomMapSurfaces DoomMapSurfaces::ofLeaves(const DoomMap &map, const DoomMapMedia &media,
+                                          const ArrayList<long> &leaves)
+{
+    return ofLeafSet(map, media, leaves, TRUE);
+}
+
+DoomMapSurfaces DoomMapSurfaces::withoutLeaves(const DoomMap &map, const DoomMapMedia &media,
+                                               const ArrayList<long> &leaves)
+{
+    return ofLeafSet(map, media, leaves, FALSE);
+}
+
+DoomMapSurfaces DoomMapSurfaces::ofLeafSet(const DoomMap &map, const DoomMapMedia &media,
+                                           const ArrayList<long> &leaves, BOOLEAN inside)
+{
+    long i;
+    long k;
+    const long count = map.getLeaves().size();
+    ArrayList<BOOLEAN> marked;
+    for (i = 0; i < count; i++)
+    {
+        marked.add(FALSE);
+    }
+    for (i = 0; i < leaves.size(); i++)
+    {
+        const long leaf = leaves.get(i);
+        if (leaf >= 0 && leaf < count)
+        {
+            marked.set(leaf, TRUE);
+        }
+    }
+    ArrayList<long> subSectors;
+    ArrayList<long> segs;
+    for (i = 0; i < count; i++)
+    {
+        if (marked.get(i) != inside)
+        {
+            continue;
+        }
+        subSectors.add(i);
+        const DoomBspLeaf &leaf = map.getLeaves().get(i);
+        for (k = 0; k < leaf.getLineSegmentCount(); k++)
+        {
+            segs.add(leaf.getFirstLineSegment() + k);
+        }
+    }
+    const DoomMapDynamicState state(map);
+    const DoomBspLeafPolygons polygons(map);
+    return DoomMapSurfaces(map, media, state, polygons, subSectors, segs);
+}
+
 void DoomMapSurfaces::build(const DoomMap &map, const DoomMapMedia &media, const DoomMapDynamicState &state,
                             const DoomBspLeafPolygons &polygons, const ArrayList<long> &subSectors,
                             const ArrayList<long> &segs)

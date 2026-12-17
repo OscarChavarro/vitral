@@ -2,6 +2,7 @@ package vsdk.toolkit.environment.geometry.doom;
 
 import java.util.ArrayList;
 
+import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
 import vsdk.toolkit.common.linealAlgebra.Vector2Di;
 
 /**
@@ -66,6 +67,28 @@ public class DoomMap
     public ArrayList<Vector2Di> getVertices()
     {
         return vertices;
+    }
+
+    /**
+    The smallest box that holds all the vertices of the map, or an empty box at the origin for a map without vertices
+    */
+    public Bounds2Di calculateVertexBounds()
+    {
+        if ( vertices.isEmpty() ) {
+            return new Bounds2Di();
+        }
+        int minimumX = vertices.get(0).x();
+        int minimumY = vertices.get(0).y();
+        int maximumX = minimumX;
+        int maximumY = minimumY;
+        for ( int i = 1; i < vertices.size(); i++ ) {
+            final Vector2Di vertex = vertices.get(i);
+            minimumX = Math.min(minimumX, vertex.x());
+            minimumY = Math.min(minimumY, vertex.y());
+            maximumX = Math.max(maximumX, vertex.x());
+            maximumY = Math.max(maximumY, vertex.y());
+        }
+        return new Bounds2Di(new Vector2Di(minimumX, minimumY), new Vector2Di(maximumX, maximumY));
     }
 
     public ArrayList<DoomSector> getSectors()

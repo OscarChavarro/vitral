@@ -27,6 +27,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
@@ -128,7 +129,15 @@ them (`sector[k]` or one of its fields) with its floor, its ceiling and the
 walls that face it, with their textures, among those wires, and its ceiling
 over its floor in the upper left corner (`DoomMapViewer::selectSectors`); a
 click asks the host for the sector of the surface under the pointer, in the
-plan view and at the eyes of the player. Any other
+plan view and at the eyes of the player. One node of the BSP of a map
+(`node[k]` of its array `nodes`, of type `DoomBspNode[]`, or one of its
+fields) is drawn over the wires of the map from above, with the sub sectors
+of its subtree with their surfaces (`DoomMapViewer::selectNodes`): the frames
+of the boxes of its children, of the colors of their boxes in the drawing of
+the tree, with `right:` and `left:` and their children, its partition line
+clipped to the box of the vertices of the map, and the arrow of its direction
+from the square of its origin; selecting the whole array frames the map and
+draws the root of the tree the same way. Any other
 selection removes them, and stops the demo. A map (its lump, such as
 `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
@@ -538,6 +547,7 @@ private:
         DoomViewerLineSelection *selectedLines = NULL;
         DoomViewerLineSideSelection *selectedLineSides = NULL;
         DoomViewerSectorSelection *selectedSectors = NULL;
+        DoomViewerNodeSelection *selectedNodes = NULL;
 
         applyPalette();
         applyColorMap();
@@ -547,6 +557,7 @@ private:
             selectedLines = DoomViewerElementPath::lineOf(requestElementName, requestType);
             selectedLineSides = DoomViewerElementPath::lineSideOf(requestElementName, requestType);
             selectedSectors = DoomViewerElementPath::sectorOf(requestElementName, requestType);
+            selectedNodes = DoomViewerElementPath::nodeOf(requestElementName, requestType);
         }
         if ( selectedVertices == NULL ) {
             viewer->unselectAllVertices();
@@ -559,9 +570,12 @@ private:
         if ( selectedSectors == NULL ) {
             viewer->unselectAllSectors();
         }
+        if ( selectedNodes == NULL ) {
+            viewer->unselectAllNodes();
+        }
         applyDemo();
         applyMap(selectedVertices != NULL || selectedLines != NULL || selectedLineSides != NULL ||
-                 selectedSectors != NULL);
+                 selectedSectors != NULL || selectedNodes != NULL);
         applyThings();
         if ( selectedVertices != NULL ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -578,6 +592,10 @@ private:
         if ( selectedSectors != NULL ) {
             viewer->selectSectors(selectedSectors->getLump(), selectedSectors->getSector());
             delete selectedSectors;
+        }
+        if ( selectedNodes != NULL ) {
+            viewer->selectNodes(selectedNodes->getLump(), selectedNodes->getNode());
+            delete selectedNodes;
         }
         updateTitle();
         glutPostRedisplay();

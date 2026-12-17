@@ -8,6 +8,7 @@ const char* const DoomViewerElementPath::VERTEX_TYPE = "Vector2Di";
 const char* const DoomViewerElementPath::LINE_TYPE = "DoomLine";
 const char* const DoomViewerElementPath::LINE_SIDE_TYPE = "DoomLineSide";
 const char* const DoomViewerElementPath::SECTOR_TYPE = "DoomSector";
+const char* const DoomViewerElementPath::NODE_TYPE = "DoomBspNode";
 const char* const DoomViewerElementPath::CONTENTS = "contents";
 const char* const DoomViewerElementPath::PALETTES_TYPE = "RGBColorPalette[]";
 const char* const DoomViewerElementPath::COLOR_MAPS_TYPE = "DoomColorMaps";
@@ -25,6 +26,8 @@ const char* const DoomViewerElementPath::LINE_SIDES = "sideDefs";
 const char* const DoomViewerElementPath::LINE_SIDES_TYPE = "DoomLineSide[]";
 const char* const DoomViewerElementPath::SECTORS = "sectors";
 const char* const DoomViewerElementPath::SECTORS_TYPE = "DoomSector[]";
+const char* const DoomViewerElementPath::NODES = "nodes";
+const char* const DoomViewerElementPath::NODES_TYPE = "DoomBspNode[]";
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const String& elementName, const String& type)
@@ -313,6 +316,47 @@ String DoomViewerElementPath::pathOfSector(const String& lump, long sector)
     path += SECTORS;
     path += ".sector[";
     path += String::valueOf(sector);
+    path += "]";
+    return path;
+}
+
+DoomViewerNodeSelection* DoomViewerElementPath::nodeOf(
+    const String& elementName, const String& type)
+{
+    ArrayList<String> segments;
+    long node;
+
+    split(elementName, &segments);
+    if ( segments.size() < 4 || !isInsideALump(segments) ||
+         !segments.get(3).equals(NODES) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        if ( !type.equals(NODES_TYPE) ) {
+            return NULL;
+        }
+        return new DoomViewerNodeSelection(lump, -1);
+    }
+    node = indexOf(segments.get(4), "node");
+    if ( node < 0 ) {
+        return NULL;
+    }
+    return new DoomViewerNodeSelection(lump, node);
+}
+
+String DoomViewerElementPath::pathOfNode(const String& lump, long node)
+{
+    String path(ROOT);
+
+    path += ".";
+    path += CONTENTS;
+    path += ".";
+    path += lump;
+    path += ".";
+    path += NODES;
+    path += ".node[";
+    path += String::valueOf(node);
     path += "]";
     return path;
 }

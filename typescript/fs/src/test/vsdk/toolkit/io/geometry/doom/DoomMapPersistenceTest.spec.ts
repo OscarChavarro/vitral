@@ -6,6 +6,7 @@ import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { Bounds2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Bounds2Di";
 import { Vector2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Di";
 import { DoomBspNode } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspNode";
+import { DoomBspTree } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspTree";
 import type { DoomLineBlockGrid } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid";
 import { DoomMapThingType } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomMapThingType";
 import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground";
@@ -312,6 +313,36 @@ describe("DoomMapPersistenceTest", () => {
             map.getSectorSightTable().getBytes().size(),
         );
     });
+
+    it("TheNodesOfEveryMapAreATreeWithTheLastNodeAsRoot", (context: TestContext) => {
+        // Arrange
+        const input = DoomTestWads.open(DoomTestWads.pathOf("doom.wad"));
+        if (input === null) {
+            context.skip(DoomTestWads.notFound("doom.wad"));
+        }
+        const directory = WadArchivePersistence.importDirectory(input);
+        const maps = DoomMapPersistence.findMaps(directory);
+
+        for (const marker of maps) {
+            // Action
+            const map = DoomMapPersistence.importMap(input, directory, marker, new DoomSkyBackground("F_SKY1", "SKY1"));
+            const tree = new DoomBspTree(map.getNodes());
+
+            // Assert: the root is the last node, and every node hangs from it, named by one parent only
+            expectEq(tree.getRoot(), map.getNodes().size() - 1);
+            let namedChildren = 0;
+            for (let i = 0; i < tree.getNumberOfNodes(); i++) {
+                expectTrue(tree.getDepth(i) >= 0);
+                for (let side = 0; side < 2; side++) {
+                    if (tree.getChildNode(i, side) !== DoomBspTree.NO_NODE) {
+                        namedChildren++;
+                    }
+                }
+            }
+            expectEq(namedChildren, tree.getNumberOfNodes() - 1);
+        }
+        input.close();
+    }, 300000);
 
     it("AMapWhoseSegsReferToNoLineIsNotRead", (context: TestContext) => {
         // Arrange: a WAD with the lumps of E1M1 of doom.wad, whose first seg
