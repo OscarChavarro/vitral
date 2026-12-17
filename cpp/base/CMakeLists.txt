@@ -740,6 +740,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
@@ -810,6 +811,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp
+    src/main/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
     src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp
@@ -1378,6 +1380,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspLeafPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspNodePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspTreeLayoutTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspTreePainterTest.cpp
@@ -1416,6 +1419,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest.cpp
+    src/test/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapWallPickerTest.cpp

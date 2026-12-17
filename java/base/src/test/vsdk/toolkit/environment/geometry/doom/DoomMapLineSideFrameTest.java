@@ -40,6 +40,32 @@ class DoomMapLineSideFrameTest
     }
 
     @Test
+    void given_lineSegments_when_framesMade_then_edgesBetweenTheirVerticesWithTheSideAndTheSectorOfTheirLine()
+    {
+        // Arrange
+        DoomMap split = DoomBspLeafTestFixtures.splitLines();
+
+        // Action
+        ArrayList<DoomMapLineSideFrame> frames = DoomMapLineSideFrame.framesOfLineSegments(split);
+        DoomMapLineSideFrame back = DoomMapLineSideFrame.ofLineSegment(DoomMapTest.twoRooms(), 1);
+
+        // Assert: the seg 0 is the right half of the line 0; the seg 1 of the two rooms runs along the back side
+        assertThat(frames).hasSize(6);
+        assertThat(frames.get(0).getLineSide()).isZero();
+        assertThat(frames.get(0).getSector()).isZero();
+        assertThat(frames.get(0).getFrame().getIndex()).isZero();
+        assertThat(frames.get(0).getFrame().getStart().getIndex()).isEqualTo(4);
+        assertThat(frames.get(0).getFrame().getEnd().getIndex()).isEqualTo(3);
+        assertThat(frames.get(0).getFrame().getHeight(0)).isEqualTo(0);
+        assertThat(frames.get(0).getFrame().getHeight(1)).isEqualTo(128);
+        assertThat(frames.get(3).getFrame().getIndex()).isEqualTo(2);
+        assertThat(back.getLineSide()).isEqualTo(1);
+        assertThat(back.getSector()).isZero();
+        assertThat(back.getFrame().getStart().getIndex()).isEqualTo(4);
+        assertThat(back.getFrame().getEnd().getIndex()).isEqualTo(1);
+    }
+
+    @Test
     void given_sideSharedByTwoLinesAndLineWithoutSides_when_framesMade_then_anEdgeInEachLineThatHasIt()
     {
         // Arrange

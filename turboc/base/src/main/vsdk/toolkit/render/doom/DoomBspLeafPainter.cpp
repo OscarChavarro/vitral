@@ -117,14 +117,22 @@ void DoomBspLeafPainter::paintLabels(Gizmo2DDrawList *out, const DoomMap &map, c
 
 void DoomBspLeafPainter::paintHud(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary)
 {
+    paintHud(out, map, boundary, -1);
+}
+
+void DoomBspLeafPainter::paintHud(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary,
+                                  long selectedLineSegment)
+{
     const ArrayList<String> rows = getHudRows(map, boundary);
     const long walls = countLineSegments(map, boundary.getLeaf());
+    const long selectedRow = selectedLineSegment - map.getLeaves().get(boundary.getLeaf()).getFirstLineSegment() + 1;
     long i;
 
     for (i = 0; i < rows.size(); i++)
     {
+        const BOOLEAN white = i == 0 || (i == selectedRow && i <= walls);
         const ColorRgb *color = &CYAN;
-        if (i == 0)
+        if (white)
         {
             color = &WHITE;
         }

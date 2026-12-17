@@ -233,6 +233,7 @@ TESTS = \
     vsdk/toolkit/environment/scene/csg/CsgStructureTest \
     vsdk/toolkit/environment/scene/csg/CsgTreeTest \
     vsdk/toolkit/environment/scene/csg/CsgVersionStampTest \
+    vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevationTest \
     vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest \
     vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest \
     vsdk/toolkit/environment/scene/doom/DoomMapWallPickerTest \
@@ -408,6 +409,7 @@ TESTS = \
     vsdk/toolkit/render/MatrixAxesPainterTest \
     vsdk/toolkit/render/SelectionCornersTest \
     vsdk/toolkit/render/doom/DoomBspLeafPainterTest \
+    vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainterTest \
     vsdk/toolkit/render/doom/DoomBspNodePainterTest \
     vsdk/toolkit/render/doom/DoomBspTreeLayoutTest \
     vsdk/toolkit/render/doom/DoomBspTreePainterTest \

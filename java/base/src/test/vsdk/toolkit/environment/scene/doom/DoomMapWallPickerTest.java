@@ -86,6 +86,22 @@ class DoomMapWallPickerTest
         expectEq(DoomMapWallPicker.NONE, pickSector(new Vector3Dd(120, 64, 50), new Vector3Dd(-1, 0, 0)));
     }
 
+    @Test
+    void theLineSegmentOfTheWallSeenIsPicked()
+    {
+        // Arrange
+        final DoomMapWallPicker picker =
+            new DoomMapWallPicker(DoomMapSurfacesTest.rooms(0, "-", 0, false), DoomMapSurfacesTest.media());
+
+        // Action and assert: the lower part of the wall is on the seg 0, which runs along the front side; a floor and
+        // the opening have no seg
+        expectEq(0, picker.pickLineSegmentAlong(new Ray(new Vector3Dd(120, 64, 8), new Vector3Dd(-1, 0, 0))));
+        expectEq(DoomMapWallPicker.NONE,
+            picker.pickLineSegmentAlong(new Ray(new Vector3Dd(120, 64, 10), new Vector3Dd(-1, 0, -1))));
+        expectEq(DoomMapWallPicker.NONE,
+            picker.pickLineSegmentAlong(new Ray(new Vector3Dd(120, 64, 50), new Vector3Dd(-1, 0, 0))));
+    }
+
     /**
     The distance along a ray to a surface, or infinity; its polygon is convex
     */

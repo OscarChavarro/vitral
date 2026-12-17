@@ -53,7 +53,11 @@ export class DoomLineSideElevationPainter {
         return byWidth < byHeight ? byWidth : byHeight;
     }
 
-    private static getLeft(elevation: DoomLineSideElevation, viewportWidth: number, scale: number): number {
+    /**
+    The left side of the frame, in pixels from the left of the viewport
+    @param scale the pixels of a map unit (getScale)
+    */
+    public static getLeft(elevation: DoomLineSideElevation, viewportWidth: number, scale: number): number {
         return viewportWidth - DoomLineSideElevationPainter.MARGIN - elevation.getLength() * scale;
     }
 

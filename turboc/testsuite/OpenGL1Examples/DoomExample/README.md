@@ -194,6 +194,29 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   the pointer (none over the sky), in the plan view and at the eyes of the
   player (Tab), and appends a `selectElementRequested` line to the file of
   `--requests`. The eyes of the player stay while other leaves are selected.
+- The line segments of the BSP of a map, its segs
+  (`wad.contents.E1M1.Bsp2D.segs`, type `DoomBspLineSegment[]`), or one of
+  them (`wad.contents.E1M1.Bsp2D.segs.seg[391]`, or one of its fields), when it
+  is the map shown (`DoomMapViewer::selectLineSegments`): the seg inside its
+  leaf, drawn as the leaves are, with the row of the seg in white in the table
+  of the leaf, and over it the seg as an oriented edge
+  (`DoomMapLineSideFrame::ofLineSegment`), yellow, 12 pixels wide, with a mark
+  into its leaf and the numbers of its two vertices; the view frames its leaf
+  with 256 map units around it. Its wall is in the upper right corner, in both
+  modes: the wall of the whole side of its line, as the sides show it, with
+  the span of the seg framed in white, the rest of the wall under a dark veil,
+  the cuts of the BSP (where the other segs of the side start or end) in cyan,
+  and under the frame its name, its offset and its length (`seg[391]  offset
+  23, length 552`; `DoomBspLineSegmentElevation`,
+  `OpenGL1DoomBspLineSegmentElevationRenderer`). The whole array draws every
+  seg as an oriented edge over the whole map with its surfaces. A click in the
+  plan view picks the seg of the side of the nearest line where the pointer is
+  (`DoomMapLinePicker::pickSide` and `DoomMap::findLineSegment`; a second
+  click picks the seg of the other side), near an edge that only the 3D model
+  has it writes a note beside it, and at the eyes of the player (Tab) a click
+  picks the seg of the wall under the pointer; the click appends a
+  `selectElementRequested` line to the file of `--requests`. The eyes of the
+  player stay while other segs are selected.
 - A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
   inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps
@@ -203,12 +226,12 @@ Any other selection removes what was drawn over the map.
 
 The configuration of the renderer of the plan view is set only when a kind of
 element is entered (the points for the vertices, the wires and the points for
-the lines, the surfaces for the sides, the wires for the sectors, the nodes
-and the leaves): what the function keys change then stays while other
-elements of the same kind are selected, also in another map, and the
+the lines, the surfaces for the sides, the wires for the sectors, the nodes,
+the leaves and the segs): what the function keys change then stays while
+other elements of the same kind are selected, also in another map, and the
 configuration and the mode before the plan view come back when the selection
-is removed. The sides, the sectors, the nodes and the leaves also keep the
-mode: their plan view is entered in the
+is removed. The sides, the sectors, the nodes, the leaves and the segs also
+keep the mode: their plan view is entered in the
 free mode, and the eyes of the player stay while other elements of the same
 kind are selected.
 

@@ -182,7 +182,7 @@ void DoomMapLeafViewer::drawMap(Camera *camera, const RendererConfiguration &qua
     rest->draw(camera, &quality, tic);
 }
 
-void DoomMapLeafViewer::draw(Camera *camera)
+void DoomMapLeafViewer::draw(Camera *camera, int selectedLineSegment)
 {
     if ( map == nullptr || boundaries.isEmpty() || selected == NONE ) {
         return;
@@ -193,7 +193,7 @@ void DoomMapLeafViewer::draw(Camera *camera)
     else {
         java::ArrayList<const DoomBspLeafBoundary *> alone;
         alone.add(boundaries.get(selected));
-        renderer.draw(camera, *map, alone, true);
+        renderer.draw(camera, *map, alone, true, selectedLineSegment);
     }
 }
 

@@ -42,6 +42,18 @@ class DoomMapLineSideFrame {
     */
     static ArrayList<DoomMapLineSideFrame> framesOf(const DoomMap &map);
 
+    /**
+    The oriented edge of a line segment (DoomBspLineSegment): the part of the edge of the side of its line that it runs
+    along, from its start to its end vertex, which has the sector of that side at its right
+    @param lineSegment the index of the line segment in DoomMap::getLineSegments()
+    */
+    static DoomMapLineSideFrame ofLineSegment(const DoomMap &map, long lineSegment);
+
+    /**
+    The oriented edges of all the line segments of a map, in their order
+    */
+    static ArrayList<DoomMapLineSideFrame> framesOfLineSegments(const DoomMap &map);
+
     long getLineSide() const;
     long getSector() const;
     const DoomMapLineFrame &getFrame() const;

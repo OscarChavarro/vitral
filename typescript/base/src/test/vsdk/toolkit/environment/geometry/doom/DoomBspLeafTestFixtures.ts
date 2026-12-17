@@ -75,3 +75,39 @@ export function splitRoom(): DoomMap {
         new DoomSectorSightTable(1, new ArrayList<number>()),
     );
 }
+
+/**
+The room of splitRoom with four lines, one per wall, so that the node cuts the top line (0, from (0, 128) to (128, 128))
+and the bottom line (2, from (128, 0) to (0, 0)) in two line segments each: the leaf 0 (x > 64) has the segs 0 (the
+right half of the line 0, offset 64), 1 (the line 1) and 2 (the first half of the line 2), and the leaf 1 the segs 3
+(the second half of the line 2, offset 64), 4 (the line 3) and 5 (the left half of the line 0).
+*/
+export function splitLines(): DoomMap {
+    const room = splitRoom();
+    const none = DoomLineSideIndex.NO_SIDE.getIndex();
+    const lines = new ArrayList<DoomLine>();
+    lines.add(new DoomLine(5, 3, 1, 0, 0, 0, none));
+    lines.add(new DoomLine(3, 2, 1, 0, 0, 0, none));
+    lines.add(new DoomLine(2, 0, 1, 0, 0, 0, none));
+    lines.add(new DoomLine(0, 5, 1, 0, 0, 0, none));
+    const segs = new ArrayList<DoomBspLineSegment>();
+    segs.add(new DoomBspLineSegment(4, 3, 0, 0, 0, 64));
+    segs.add(new DoomBspLineSegment(3, 2, -0x4000, 1, 0, 0));
+    segs.add(new DoomBspLineSegment(2, 1, -0x8000, 2, 0, 0));
+    segs.add(new DoomBspLineSegment(1, 0, -0x8000, 2, 0, 64));
+    segs.add(new DoomBspLineSegment(0, 5, 0x4000, 3, 0, 0));
+    segs.add(new DoomBspLineSegment(5, 4, 0, 0, 0, 0));
+    return new DoomMap(
+        "TEST",
+        new DoomSkyBackground("F_SKY1", "SKY1"),
+        room.getVertices(),
+        room.getSectors(),
+        room.getLineSides(),
+        lines,
+        segs,
+        room.getLeaves(),
+        room.getNodes(),
+        new DoomLineBlockGrid(new ArrayList<number>()),
+        new DoomSectorSightTable(1, new ArrayList<number>()),
+    );
+}

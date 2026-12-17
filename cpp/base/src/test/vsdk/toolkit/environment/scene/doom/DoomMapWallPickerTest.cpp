@@ -136,6 +136,23 @@ TEST_F(DoomMapWallPickerTest, TheSectorOfTheSurfaceSeenIsPicked)
     EXPECT_EQ(DoomMapWallPicker::NONE, pickSector(Vector3Dd(120, 64, 50), Vector3Dd(-1, 0, 0)));
 }
 
+TEST_F(DoomMapWallPickerTest, TheLineSegmentOfTheWallSeenIsPicked)
+{
+    // Arrange
+    const DoomMap map = rooms(0, "-", 0, false);
+    DoomMapMedia *images = media();
+    const DoomMapWallPicker picker(map, *images);
+
+    // Action and assert: the lower part of the wall is on the seg 0, which runs along the front side; a floor and
+    // the opening have no seg
+    EXPECT_EQ(0, picker.pickLineSegmentAlong(Ray(Vector3Dd(120, 64, 8), Vector3Dd(-1, 0, 0))));
+    EXPECT_EQ(DoomMapWallPicker::NONE,
+              picker.pickLineSegmentAlong(Ray(Vector3Dd(120, 64, 10), Vector3Dd(-1, 0, -1))));
+    EXPECT_EQ(DoomMapWallPicker::NONE,
+              picker.pickLineSegmentAlong(Ray(Vector3Dd(120, 64, 50), Vector3Dd(-1, 0, 0))));
+    delete images;
+}
+
 TEST_F(DoomMapWallPickerTest, ThePickedWallIsTheNearestSurfaceOfE1M1)
 {
     // Arrange

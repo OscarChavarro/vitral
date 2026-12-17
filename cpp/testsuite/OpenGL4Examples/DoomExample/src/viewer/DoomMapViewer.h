@@ -13,6 +13,7 @@
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "viewer/DoomMapLineViewer.h"
 #include "viewer/DoomMapLeafViewer.h"
+#include "viewer/DoomMapLineSegmentViewer.h"
 #include "viewer/DoomMapNodeViewer.h"
 #include "viewer/DoomMapSectorViewer.h"
 #include "viewer/DoomMapThingViewer.h"
@@ -23,6 +24,7 @@
 class DoomDemo;
 class DoomDemoPlayback;
 class DoomLineSideElevation;
+class DoomLineSideElevationPart;
 class DoomMapScene;
 class DoomSceneWalker;
 class FilePersistenceElement;
@@ -136,12 +138,28 @@ map is framed with its surfaces and every leaf over it, thin.
 `pickLeafAt` gives the leaf of the surface under the pointer, in the plan
 view and at the eyes of the player.
 
+`selectLineSegments` shows the line segments of the BSP of the map, its
+segs (`DoomMapLineSegmentViewer`), in the same plan view and with the same
+configuration as the leaves: a line segment alone is drawn inside its leaf,
+which the viewer of the leaves draws (its surfaces, its walls, its openings
+and its table, where the row of the line segment is white), as an oriented
+edge with a mark into the leaf and the numbers of its vertices, and its wall
+is seen from the front in the upper right corner, in both modes: the wall of
+the whole side of its line, with its textures, the span of the line segment
+framed in white, the rest under a veil and the cuts of the BSP in cyan
+(`DoomBspLineSegmentElevation`). With all of them selected the whole map is
+framed with its surfaces and every line segment over it.
+`pickLineSegmentAt` gives the line segment of the side where the pointer is,
+near a line, in the plan view, and the one of the wall that is seen at the
+eyes of the player.
+
 The configuration of the plan view is set only when it is entered: what the
 user changes then with the function keys (the surfaces, the textures) stays
 while other elements of the same kind are selected. Vertices, lines, sides,
-sectors, nodes and leaves have each their own. The sides, the sectors, the
-nodes and the leaves also keep the mode: the plan view is entered in the free mode, and the eyes
-of the player (Tab) stay while other elements of the same kind are selected.
+sectors, nodes, leaves and line segments have each their own. The sides, the
+sectors, the nodes, the leaves and the line segments also keep the mode: the
+plan view is entered in the free mode, and the eyes of the player (Tab) stay
+while other elements of the same kind are selected.
 
 The liquids and the walls that change or scroll in the game do it here too,
 with the tics of the clock that the host gives to `tick`; when nothing else
@@ -389,6 +407,39 @@ public:
     void unselectAllLeaves();
 
     /**
+    Shows line segments of the BSP of the map with a name (its segs), from
+    above, over the wires of the map: the line segment with an index inside
+    its leaf, with its wall in the HUD, framing the leaf; all of them,
+    framing the whole map with its surfaces, with -1; nothing when it is not
+    the map shown or it has not that line segment. Selecting again what is
+    selected leaves the view as it is, and selecting other line segments at
+    the eyes of the player stays there
+    @param lineSegment the index of the line segment, or -1 for all of them
+    @return whether the line segments are shown
+    */
+    bool selectLineSegments(const java::String& mapName, int lineSegment);
+
+    /**
+    The line segment of the BSP at a pixel while the line segments are shown.
+    In the plan view it is the one of the side of the nearest line where the
+    pixel is, or the one of the other side when that one is selected, with
+    the notes of `pickLineAt`; at the eyes of the player it is the one of the
+    wall that is seen at the pixel (`DoomMapWallPicker`), and none over a
+    floor, a ceiling or the sky
+    @param x from the left of the viewport, in its pixels
+    @param y from the top of the viewport, in its pixels
+    @return the index of the line segment among the line segments of the map,
+    or -1 for none
+    */
+    int pickLineSegmentAt(double x, double y);
+
+    /**
+    Removes the line segments shown, and goes back to the configuration and
+    the mode before them
+    */
+    void unselectAllLineSegments();
+
+    /**
     The name of the map shown
     */
     const java::String& getMapName() const;
@@ -450,6 +501,7 @@ private:
     static const int PLAN_OF_SECTORS = 3;
     static const int PLAN_OF_NODES = 4;
     static const int PLAN_OF_LEAVES = 5;
+    static const int PLAN_OF_LINE_SEGMENTS = 6;
 
     /// The distance a key moves the camera, in map units
     static const double CAMERA_STEP;
@@ -501,6 +553,8 @@ private:
     DoomMapNodeViewer nodes;
     /// The selected leaves of the BSP of the map
     DoomMapLeafViewer leaves;
+    /// The selected line segments, inside their leaves, with the wall of one in the HUD
+    DoomMapLineSegmentViewer segs;
     /// The wall of the selected side of a line, seen from the front in the HUD, or null
     DoomLineSideElevation* elevation;
     GlfwLabelImageProvider labelImageProvider;
@@ -509,12 +563,12 @@ private:
     OpenGL4DoomSectorFlatsRenderer flatsRenderer;
     /// The tic of the animations of the images, from the clock of the host
     int animationTic;
-    /// What the viewer goes back to when none of its vertices, lines, their sides, sectors, nodes or leaves are
-    /// selected any more, while hasBeforePlan
+    /// What the viewer goes back to when none of its vertices, lines, their sides, sectors, nodes, leaves or line
+    /// segments are selected any more, while hasBeforePlan
     RendererConfiguration qualityBeforePlan;
     int modeBeforePlan;
     /// What the plan view was entered for: `PLAN_OF_VERTICES`, `PLAN_OF_LINES`, `PLAN_OF_LINE_SIDES`,
-    /// `PLAN_OF_SECTORS`, `PLAN_OF_NODES` or `PLAN_OF_LEAVES`
+    /// `PLAN_OF_SECTORS`, `PLAN_OF_NODES`, `PLAN_OF_LEAVES` or `PLAN_OF_LINE_SEGMENTS`
     int planKind;
     bool hasBeforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
@@ -527,27 +581,28 @@ private:
     void show(int index);
     void startThePlayer();
     void lookAtTheWholeMap();
-    /// Whether vertices, lines, sides, sectors, nodes or leaves of the map are shown, alone and from above
+    /// Whether vertices, lines, sides, sectors, nodes, leaves or line segments of the map are shown, alone and from
+    /// above
     bool isInThePlan() const;
     /**
     Keeps the configuration and the mode to go back to, and leaves in the
     configuration of the renderer only what the plan view of a kind shows: the
     points for the vertices, the points and the wires for the lines, the
     surfaces for the sides of the lines, and the wires for the sectors (whose
-    selected sector has its surfaces anyway), for the nodes and for the
-    leaves. In the plan
+    selected sector has its surfaces anyway), for the nodes, for the leaves
+    and for the line segments. In the plan
     view of the same kind it leaves the configuration as the user has it
     @return whether the plan view of the kind was entered now, from another one
     or from outside the plan view
     */
     bool enterThePlan(int plan);
-    /// Removes the vertices, the lines, their sides, the sectors, the nodes or the leaves shown, and places the camera of
-    /// the mode before them
+    /// Removes the vertices, the lines, their sides, the sectors, the nodes, the leaves or the line segments shown, and
+    /// places the camera of the mode before them
     void leaveThePlan();
     /**
-    Removes the vertices, the lines, their sides, the sectors, the nodes or
-    the leaves shown, with the configuration and the mode before them, without placing
-    the camera
+    Removes the vertices, the lines, their sides, the sectors, the nodes, the
+    leaves or the line segments shown, with the configuration and the mode
+    before them, without placing the camera
     @return whether there were any shown
     */
     bool forgetThePlan();
@@ -555,6 +610,8 @@ private:
     bool isWalking() const;
     /// Whether the images of the surfaces of the map are seen
     bool showsImages() const;
+    /// The parts of the wall in the HUD, of the selected side or of the side of the selected line segment, or null
+    const java::ArrayList<DoomLineSideElevationPart>* partsOfTheHud() const;
     /// Whether a wall that scrolls is seen, in the map, in its selected sector, in the subtree of its node, in its
     /// selected leaves or in the HUD
     bool hasScrollingImages() const;

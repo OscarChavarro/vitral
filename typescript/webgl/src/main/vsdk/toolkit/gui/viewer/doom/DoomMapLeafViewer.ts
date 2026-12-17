@@ -226,8 +226,11 @@ export class DoomMapLeafViewer {
         await this.rest.draw(gl, camera, quality, tic);
     }
 
-    /** Draws the figures of the selected leaves over what was drawn before, or nothing */
-    public async draw(gl: WebGL2RenderingContext, camera: Camera): Promise<void> {
+    /**
+    Draws the figures of the selected leaves over what was drawn before, or nothing
+    @param selectedLineSegment a line segment of the selected leaf whose row of its table is white, or -1 for none
+    */
+    public async draw(gl: WebGL2RenderingContext, camera: Camera, selectedLineSegment = -1): Promise<void> {
         const map = this.map;
         const boundaries = this.boundaries;
         if (map === null || boundaries === null || this.selected === DoomMapLeafViewer.NONE) {
@@ -236,7 +239,7 @@ export class DoomMapLeafViewer {
         if (this.selected === DoomMapLeafViewer.ALL) {
             await this.renderer.draw(gl, camera, map, boundaries, false);
         } else {
-            await this.renderer.draw(gl, camera, map, [boundaries[this.selected]!], true);
+            await this.renderer.draw(gl, camera, map, [boundaries[this.selected]!], true, selectedLineSegment);
         }
     }
 

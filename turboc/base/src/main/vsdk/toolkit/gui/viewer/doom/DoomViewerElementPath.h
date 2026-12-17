@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSegmentSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.h"
@@ -43,15 +44,17 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Geometry.sectors.sector[k]` | the sector k of the map |
 | `wad.contents.<map>.Bsp2D.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
 | `wad.contents.<map>.Bsp2D.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Bsp2D.segs`, with type `DoomBspLineSegment[]` | all the line segments of the BSP of the map (line segment -1) |
+| `wad.contents.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line, a side, a sector, a node or a leaf (its fields) selects the thing,
-the vertex, the line, the side, the sector, the node or the leaf; any other
-path selects nothing.
+a line, a side, a sector, a node, a line segment or a leaf (its fields)
+selects the thing, the vertex, the line, the side, the sector, the node, the
+line segment or the leaf; any other path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
 
@@ -69,6 +72,7 @@ public:
     static const char* const SECTOR_TYPE;
     static const char* const NODE_TYPE;
     static const char* const LEAF_TYPE;
+    static const char* const LINE_SEGMENT_TYPE;
 
 private:
     static const char* const CONTENTS;
@@ -92,6 +96,8 @@ private:
     static const char* const SECTORS_TYPE;
     static const char* const NODES;
     static const char* const NODES_TYPE;
+    static const char* const LINE_SEGMENTS;
+    static const char* const LINE_SEGMENTS_TYPE;
     static const char* const LEAVES;
     static const char* const LEAVES_TYPE;
     enum { MAXIMUM_DIGITS = 9 };
@@ -231,6 +237,26 @@ public:
     @return the element path of the node, whose type is NODE_TYPE
     */
     static String pathOfNode(const String& lump, long node);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the line segments of the BSP of a map the path names, owned by
+    the caller, or NULL when it names no line segment
+    */
+    static DoomViewerLineSegmentSelection* lineSegmentOf(
+        const String& elementName, const String& type);
+
+    /**
+    The converse of lineSegmentOf, for a viewer that asks its host to select
+    the line segment the user picked.
+    @param lump the name of the lump of the map
+    @param lineSegment the index of the line segment among the line segments
+    of the BSP of the map
+    @return the element path of the line segment, whose type is
+    LINE_SEGMENT_TYPE
+    */
+    static String pathOfLineSegment(const String& lump, long lineSegment);
 
     /**
     @param elementName an element path

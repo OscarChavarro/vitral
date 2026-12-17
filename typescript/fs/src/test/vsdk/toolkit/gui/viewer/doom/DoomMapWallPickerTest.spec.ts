@@ -87,6 +87,23 @@ describe("DoomMapWallPickerTest", () => {
         expectEq(DoomMapWallPicker.NONE, pickSector(new Vector3Dd(120, 64, 50), new Vector3Dd(-1, 0, 0)));
     });
 
+    it("TheLineSegmentOfTheWallSeenIsPicked", () => {
+        // Arrange
+        const picker = new DoomMapWallPicker(rooms(0, "-", 0, false), imagesOfTheRooms());
+
+        // Action and assert: the lower part of the wall is on the seg 0, which runs along the front side; a floor and
+        // the opening have no seg
+        expectEq(0, picker.pickLineSegmentAlong(new Ray(new Vector3Dd(120, 64, 8), new Vector3Dd(-1, 0, 0))));
+        expectEq(
+            DoomMapWallPicker.NONE,
+            picker.pickLineSegmentAlong(new Ray(new Vector3Dd(120, 64, 10), new Vector3Dd(-1, 0, -1))),
+        );
+        expectEq(
+            DoomMapWallPicker.NONE,
+            picker.pickLineSegmentAlong(new Ray(new Vector3Dd(120, 64, 50), new Vector3Dd(-1, 0, 0))),
+        );
+    });
+
     it("ThePickedWallIsTheNearestSurfaceOfE1M1", (context: TestContext) => {
         // Arrange
         const input = DoomTestWads.open(DoomTestWads.pathOf("doom.wad"));

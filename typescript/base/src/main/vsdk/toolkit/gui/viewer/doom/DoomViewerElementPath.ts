@@ -1,6 +1,7 @@
 import { DoomViewerColorMapSelection } from "./DoomViewerColorMapSelection.js";
 import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
 import { DoomViewerLineSideSelection } from "./DoomViewerLineSideSelection.js";
+import { DoomViewerLineSegmentSelection } from "./DoomViewerLineSegmentSelection.js";
 import { DoomViewerLineSelection } from "./DoomViewerLineSelection.js";
 import { DoomViewerLeafSelection } from "./DoomViewerLeafSelection.js";
 import { DoomViewerNodeSelection } from "./DoomViewerNodeSelection.js";
@@ -39,14 +40,17 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Geometry.sectors.sector[k]` | the sector k of the map |
 | `wad.contents.<map>.Bsp2D.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
 | `wad.contents.<map>.Bsp2D.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Bsp2D.segs`, with type `DoomBspLineSegment[]` | all the line segments of the BSP of the map (line segment -1) |
+| `wad.contents.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line, a side, a sector, a node or a leaf (its fields) selects the thing,
-the vertex, the line, the side, the sector, the node or the leaf; any other
+a line, a side, a sector, a node, a line segment or a leaf (its fields)
+selects the thing, the vertex, the line, the side, the sector, the node, the
+line segment or the leaf; any other
 path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
@@ -59,6 +63,7 @@ export class DoomViewerElementPath {
     public static readonly SECTOR_TYPE = "DoomSector";
     public static readonly NODE_TYPE = "DoomBspNode";
     public static readonly LEAF_TYPE = "DoomBspLeaf";
+    public static readonly LINE_SEGMENT_TYPE = "DoomBspLineSegment";
     private static readonly CONTENTS = "contents";
     private static readonly GEOMETRY = "Geometry";
     private static readonly BSP_2D = "Bsp2D";
@@ -90,6 +95,9 @@ export class DoomViewerElementPath {
     private static readonly NODES = "nodes";
     private static readonly NODES_TYPE = "DoomBspNode[]";
     private static readonly NODE = /^node\[(\d{1,9})\]$/;
+    private static readonly LINE_SEGMENTS = "segs";
+    private static readonly LINE_SEGMENTS_TYPE = "DoomBspLineSegment[]";
+    private static readonly LINE_SEGMENT = /^seg\[(\d{1,9})\]$/;
     private static readonly LEAVES = "subSectors";
     private static readonly LEAVES_TYPE = "DoomBspLeaf[]";
     private static readonly LEAF = /^subSector\[(\d{1,9})\]$/;
@@ -427,6 +435,49 @@ export class DoomViewerElementPath {
             self.NODES +
             ".node[" +
             String(node) +
+            "]"
+        );
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the line segments of the BSP of a map the path names, or null when it names no line segment
+    */
+    public static lineSegmentOf(elementName: string, type: string): DoomViewerLineSegmentSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = self.segmentsOfGroupedArray(elementName, self.BSP_2D, self.LINE_SEGMENTS);
+        if (segments === null) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length === 4) {
+            return type === self.LINE_SEGMENTS_TYPE ? new DoomViewerLineSegmentSelection(lump, -1) : null;
+        }
+        const lineSegment = self.LINE_SEGMENT.exec(segments[4]!);
+        return lineSegment === null ? null : new DoomViewerLineSegmentSelection(lump, Number(lineSegment[1]));
+    }
+
+    /**
+    The converse of lineSegmentOf, for a viewer that asks its host to select the line segment the user picked.
+    @param lump the name of the lump of the map
+    @param lineSegment the index of the line segment among the line segments of the BSP of the map
+    @return the element path of the line segment, whose type is LINE_SEGMENT_TYPE
+    */
+    public static pathOfLineSegment(lump: string, lineSegment: number): string {
+        const self = DoomViewerElementPath;
+        return (
+            self.ROOT +
+            "." +
+            self.CONTENTS +
+            "." +
+            lump +
+            "." +
+            self.BSP_2D +
+            "." +
+            self.LINE_SEGMENTS +
+            ".seg[" +
+            String(lineSegment) +
             "]"
         );
     }

@@ -267,6 +267,16 @@ public class DoomMapLeafViewer
     */
     public void draw(GL4 gl, Camera camera)
     {
+        draw(gl, camera, -1);
+    }
+
+    /**
+    Draws the figures of the selected leaves over what was drawn before, or nothing. PRE: an OpenGL 4 context is
+    current.
+    @param selectedLineSegment a line segment of the selected leaf whose row of its table is white, or -1 for none
+    */
+    public void draw(GL4 gl, Camera camera, int selectedLineSegment)
+    {
         if ( map == null || boundaries == null || selected == NONE ) {
             return;
         }
@@ -276,7 +286,7 @@ public class DoomMapLeafViewer
         else {
             final ArrayList<DoomBspLeafBoundary> one = new ArrayList<DoomBspLeafBoundary>();
             one.add(boundaries.get(selected));
-            renderer.draw(gl, camera, map, one, true);
+            renderer.draw(gl, camera, map, one, true, selectedLineSegment);
         }
     }
 

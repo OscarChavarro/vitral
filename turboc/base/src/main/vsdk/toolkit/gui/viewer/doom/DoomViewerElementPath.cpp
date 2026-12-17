@@ -10,6 +10,7 @@ const char* const DoomViewerElementPath::LINE_SIDE_TYPE = "DoomLineSide";
 const char* const DoomViewerElementPath::SECTOR_TYPE = "DoomSector";
 const char* const DoomViewerElementPath::NODE_TYPE = "DoomBspNode";
 const char* const DoomViewerElementPath::LEAF_TYPE = "DoomBspLeaf";
+const char* const DoomViewerElementPath::LINE_SEGMENT_TYPE = "DoomBspLineSegment";
 const char* const DoomViewerElementPath::CONTENTS = "contents";
 const char* const DoomViewerElementPath::GEOMETRY = "Geometry";
 const char* const DoomViewerElementPath::BSP_2D = "Bsp2D";
@@ -31,6 +32,8 @@ const char* const DoomViewerElementPath::SECTORS = "sectors";
 const char* const DoomViewerElementPath::SECTORS_TYPE = "DoomSector[]";
 const char* const DoomViewerElementPath::NODES = "nodes";
 const char* const DoomViewerElementPath::NODES_TYPE = "DoomBspNode[]";
+const char* const DoomViewerElementPath::LINE_SEGMENTS = "segs";
+const char* const DoomViewerElementPath::LINE_SEGMENTS_TYPE = "DoomBspLineSegment[]";
 const char* const DoomViewerElementPath::LEAVES = "subSectors";
 const char* const DoomViewerElementPath::LEAVES_TYPE = "DoomBspLeaf[]";
 
@@ -362,6 +365,47 @@ String DoomViewerElementPath::pathOfNode(const String& lump, long node)
     path += NODES;
     path += ".node[";
     path += String::valueOf(node);
+    path += "]";
+    return path;
+}
+
+DoomViewerLineSegmentSelection* DoomViewerElementPath::lineSegmentOf(
+    const String& elementName, const String& type)
+{
+    ArrayList<String> segments;
+    long lineSegment;
+
+    if ( !segmentsOfGroupedArray(elementName, BSP_2D, LINE_SEGMENTS, &segments) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        if ( !type.equals(LINE_SEGMENTS_TYPE) ) {
+            return NULL;
+        }
+        return new DoomViewerLineSegmentSelection(lump, -1);
+    }
+    lineSegment = indexOf(segments.get(4), "seg");
+    if ( lineSegment < 0 ) {
+        return NULL;
+    }
+    return new DoomViewerLineSegmentSelection(lump, lineSegment);
+}
+
+String DoomViewerElementPath::pathOfLineSegment(const String& lump, long lineSegment)
+{
+    String path(ROOT);
+
+    path += ".";
+    path += CONTENTS;
+    path += ".";
+    path += lump;
+    path += ".";
+    path += BSP_2D;
+    path += ".";
+    path += LINE_SEGMENTS;
+    path += ".seg[";
+    path += String::valueOf(lineSegment);
     path += "]";
     return path;
 }

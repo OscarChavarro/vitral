@@ -22,6 +22,7 @@ import {
     type CameraController,
     type ColorRgb,
     type DoomDemo,
+    type DoomLineSideElevationPart,
     type MouseEvent,
     type PersistenceElement,
 } from "@vitral/base";
@@ -30,6 +31,7 @@ import { WebGLLineRenderer } from "../../../render/webgl/WebGLLineRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../../../render/webgl/WebGLRendererConfigurationShaderSelector.js";
 import { WebGLDoomLineSideElevationRenderer } from "../../../render/webgl/WebGLDoomLineSideElevationRenderer.js";
 import { WebGLDoomBspLeafRenderer } from "../../../render/webgl/WebGLDoomBspLeafRenderer.js";
+import { WebGLDoomBspLineSegmentElevationRenderer } from "../../../render/webgl/WebGLDoomBspLineSegmentElevationRenderer.js";
 import { WebGLDoomBspNodeRenderer } from "../../../render/webgl/WebGLDoomBspNodeRenderer.js";
 import { WebGLDoomSectorFlatsRenderer } from "../../../render/webgl/WebGLDoomSectorFlatsRenderer.js";
 import { WebGLDoomMapThingRenderer } from "../../../render/webgl/WebGLDoomMapThingRenderer.js";
@@ -39,6 +41,7 @@ import { WebSystem } from "../../WebSystem.js";
 import { DoomMapLineViewer } from "./DoomMapLineViewer.js";
 import { DoomMapScene } from "./DoomMapScene.js";
 import { DoomMapLeafViewer } from "./DoomMapLeafViewer.js";
+import { DoomMapLineSegmentViewer } from "./DoomMapLineSegmentViewer.js";
 import { DoomMapNodeViewer } from "./DoomMapNodeViewer.js";
 import { DoomMapSectorViewer } from "./DoomMapSectorViewer.js";
 import { DoomMapThingViewer } from "./DoomMapThingViewer.js";
@@ -57,13 +60,16 @@ interface DoomMapViewerDemo {
     paused: boolean;
 }
 
-/** What the viewer goes back to when none of its vertices, lines, their sides, sectors or nodes are selected any more */
+/**
+ * What the viewer goes back to when none of its vertices, lines, their sides, sectors, nodes, leaves or line segments
+ * are selected any more
+ */
 interface DoomMapViewerBeforePlan {
     readonly quality: RendererConfiguration;
     readonly mode: number;
     /**
      * What the plan view was entered for: `PLAN_OF_VERTICES`, `PLAN_OF_LINES`, `PLAN_OF_LINE_SIDES`, `PLAN_OF_SECTORS`
-     * `PLAN_OF_NODES` or `PLAN_OF_LEAVES`
+     * `PLAN_OF_NODES`, `PLAN_OF_LEAVES` or `PLAN_OF_LINE_SEGMENTS`
      */
     readonly plan: number;
 }
@@ -178,11 +184,26 @@ interface DoomMapViewerBeforePlan {
  * `pickLeafAt` gives the leaf of the surface under the pointer, in the plan
  * view and at the eyes of the player.
  *
+ * `selectLineSegments` shows the line segments of the BSP of the map, its
+ * segs (`DoomMapLineSegmentViewer`), in the same plan view and with the same
+ * configuration as the leaves: a line segment alone is drawn inside its leaf,
+ * which the viewer of the leaves draws (its surfaces, its walls, its openings
+ * and its table, where the row of the line segment is white), as an oriented
+ * edge with a mark into the leaf and the numbers of its vertices, and its wall
+ * is seen from the front in the upper right corner, in both modes: the wall of
+ * the whole side of its line, with its textures, the span of the line segment
+ * framed in white, the rest under a veil and the cuts of the BSP in cyan
+ * (`DoomBspLineSegmentElevation`). With all of them selected the whole map is
+ * framed with its surfaces and every line segment over it.
+ * `pickLineSegmentAt` gives the line segment of the side where the pointer is,
+ * near a line, in the plan view, and the one of the wall that is seen at the
+ * eyes of the player.
+ *
  * The configuration of the plan view is set only when it is entered: what the
  * user changes then with the function keys (the surfaces, the textures) stays
  * while other elements of the same kind are selected. Vertices, lines, sides,
- * sectors, nodes and leaves have each their own. The sides, the sectors, the nodes and the leaves
- * also keep the mode: the plan view is entered in the free mode, and the eyes
+ * sectors, nodes, leaves and line segments have each their own. The sides, the sectors, the nodes, the leaves and
+ * the line segments also keep the mode: the plan view is entered in the free mode, and the eyes
  * of the player (Tab) stay while other elements of the same kind are selected.
  *
  * The liquids and the walls that change or scroll in the game do it here too,
@@ -207,6 +228,7 @@ export class DoomMapViewer {
     private static readonly PLAN_OF_SECTORS = 3;
     private static readonly PLAN_OF_NODES = 4;
     private static readonly PLAN_OF_LEAVES = 5;
+    private static readonly PLAN_OF_LINE_SEGMENTS = 6;
 
     /** The distance a key moves the camera, in map units */
     private static readonly CAMERA_STEP = 32.0;
@@ -239,6 +261,8 @@ export class DoomMapViewer {
     private readonly sectors: DoomMapSectorViewer;
     private readonly nodes: DoomMapNodeViewer;
     private readonly leaves: DoomMapLeafViewer;
+    /** The selected line segments, inside their leaves, with the wall of one in the HUD */
+    private readonly segs: DoomMapLineSegmentViewer;
     /** The wall of the selected side of a line, seen from the front in the HUD, or null */
     private elevation: DoomLineSideElevation | null;
     private readonly elevationRenderer: WebGLDoomLineSideElevationRenderer;
@@ -301,6 +325,7 @@ export class DoomMapViewer {
         this.sectors = new DoomMapSectorViewer();
         this.nodes = new DoomMapNodeViewer();
         this.leaves = new DoomMapLeafViewer();
+        this.segs = new DoomMapLineSegmentViewer();
         this.elevation = null;
         this.elevationRenderer = new WebGLDoomLineSideElevationRenderer({
             createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
@@ -561,6 +586,7 @@ export class DoomMapViewer {
         this.nodes.unselectAll();
         this.leaves.unselectAll();
         this.elevation = null;
+        this.segs.unselectAll();
         this.enterThePlan(DoomMapViewer.PLAN_OF_VERTICES);
         if (vertex < 0) {
             this.vertices.selectAllVertices();
@@ -597,6 +623,7 @@ export class DoomMapViewer {
         this.leaves.unselectAll();
         this.enterThePlan(DoomMapViewer.PLAN_OF_LINES);
         this.elevation = null;
+        this.segs.unselectAll();
         if (line < 0) {
             this.lines.selectAllLines();
         } else {
@@ -649,6 +676,7 @@ export class DoomMapViewer {
         const staysAtTheEyes =
             !this.enterThePlan(DoomMapViewer.PLAN_OF_LINE_SIDES) && this.mode === DoomMapViewer.GAME_MODE;
         this.elevation = null;
+        this.segs.unselectAll();
         if (lineSide < 0) {
             this.lines.selectAllLineSides();
         } else {
@@ -711,6 +739,7 @@ export class DoomMapViewer {
         this.nodes.unselectAll();
         this.leaves.unselectAll();
         this.elevation = null;
+        this.segs.unselectAll();
         const staysAtTheEyes =
             !this.enterThePlan(DoomMapViewer.PLAN_OF_SECTORS) && this.mode === DoomMapViewer.GAME_MODE;
         if (sector < 0) {
@@ -751,6 +780,7 @@ export class DoomMapViewer {
         this.sectors.unselectAll();
         this.leaves.unselectAll();
         this.elevation = null;
+        this.segs.unselectAll();
         const staysAtTheEyes = !this.enterThePlan(DoomMapViewer.PLAN_OF_NODES) && this.mode === DoomMapViewer.GAME_MODE;
         if (node < 0) {
             this.nodes.selectAllNodes();
@@ -791,6 +821,7 @@ export class DoomMapViewer {
         this.sectors.unselectAll();
         this.nodes.unselectAll();
         this.elevation = null;
+        this.segs.unselectAll();
         const staysAtTheEyes =
             !this.enterThePlan(DoomMapViewer.PLAN_OF_LEAVES) && this.mode === DoomMapViewer.GAME_MODE;
         if (leaf < 0) {
@@ -817,6 +848,76 @@ export class DoomMapViewer {
             return -1;
         }
         return this.leaves.pick(this.camera, x, y);
+    }
+
+    /**
+     * Shows line segments of the BSP of the map with a name (its segs), from
+     * above, over the wires of the map: the line segment with an index inside
+     * its leaf, with its wall in the HUD, framing the leaf; all of them,
+     * framing the whole map with its surfaces, with -1; nothing when it is not
+     * the map shown or it has not that line segment. Selecting again what is
+     * selected leaves the view as it is, and selecting other line segments at
+     * the eyes of the player stays there
+     * @param lineSegment the index of the line segment, or -1 for all of them
+     * @return whether the line segments are shown
+     */
+    selectLineSegments(mapName: string, lineSegment: number): boolean {
+        if (
+            this.indexOfMap(mapName) !== this.current ||
+            this.demo !== null ||
+            lineSegment >= this.scene!.getMap().getLineSegments().size()
+        ) {
+            this.leaveThePlan();
+            return false;
+        }
+        if (this.segs.isSelected(lineSegment)) {
+            return true;
+        }
+        this.vertices.unselectAllVertices();
+        this.lines.unselectAll();
+        this.sectors.unselectAll();
+        this.nodes.unselectAll();
+        this.leaves.unselectAll();
+        this.elevation = null;
+        const staysAtTheEyes =
+            !this.enterThePlan(DoomMapViewer.PLAN_OF_LINE_SEGMENTS) && this.mode === DoomMapViewer.GAME_MODE;
+        if (lineSegment < 0) {
+            this.segs.selectAllLineSegments();
+        } else {
+            this.segs.selectLineSegment(lineSegment);
+        }
+        if (!this.segs.hasSelection()) {
+            this.leaveThePlan();
+            return false;
+        }
+        if (!staysAtTheEyes) {
+            this.setMode(DoomMapViewer.FREE_MODE);
+        }
+        return true;
+    }
+
+    /**
+     * The line segment of the BSP at a pixel while the line segments are shown.
+     * In the plan view it is the one of the side of the nearest line where the
+     * pixel is, or the one of the other side when that one is selected, with
+     * the notes of `pickLineAt`; at the eyes of the player it is the one of the
+     * wall that is seen at the pixel (`DoomMapWallPicker`), and none over a
+     * floor, a ceiling or the sky
+     * @param x from the left of the viewport, in its pixels
+     * @param y from the top of the viewport, in its pixels
+     * @return the index of the line segment among the line segments of the map, or -1 for none
+     */
+    pickLineSegmentAt(x: number, y: number): number {
+        if (!this.segs.hasSelection()) {
+            return -1;
+        }
+        return this.segs.pick(
+            this.camera,
+            () => this.scene!.createSurfaces(),
+            x,
+            y,
+            this.mode === DoomMapViewer.GAME_MODE,
+        );
     }
 
     /**
@@ -896,14 +997,25 @@ export class DoomMapViewer {
         }
     }
 
-    /** Whether vertices, lines, sides, sectors, nodes or leaves of the map are shown, alone and from above */
+    /** Removes the line segments shown, and goes back to the configuration and the mode before them */
+    unselectAllLineSegments(): void {
+        if (this.segs.hasSelection()) {
+            this.leaveThePlan();
+        }
+    }
+
+    /**
+     * Whether vertices, lines, sides, sectors, nodes, leaves or line segments of the map are shown, alone and from
+     * above
+     */
     private isInThePlan(): boolean {
         return (
             this.vertices.hasSelection() ||
             this.lines.hasSelection() ||
             this.sectors.hasSelection() ||
             this.nodes.hasSelection() ||
-            this.leaves.hasSelection()
+            this.leaves.hasSelection() ||
+            this.segs.hasSelection()
         );
     }
 
@@ -912,7 +1024,8 @@ export class DoomMapViewer {
      * the configuration of the renderer only what the plan view of a kind shows:
      * the points for the vertices, the points and the wires for the lines, the
      * surfaces for the sides of the lines, and the wires for the sectors (whose
-     * selected sector has its surfaces anyway), for the nodes and for the leaves. In the plan view of the same kind it
+     * selected sector has its surfaces anyway), for the nodes, for the leaves and for the line segments. In the plan
+     * view of the same kind it
      * leaves the configuration as the user has it
      * @return whether the plan view of the kind was entered now, from another one or from outside the plan view
      */
@@ -931,7 +1044,8 @@ export class DoomMapViewer {
             plan === DoomMapViewer.PLAN_OF_LINES ||
                 plan === DoomMapViewer.PLAN_OF_SECTORS ||
                 plan === DoomMapViewer.PLAN_OF_NODES ||
-                plan === DoomMapViewer.PLAN_OF_LEAVES,
+                plan === DoomMapViewer.PLAN_OF_LEAVES ||
+                plan === DoomMapViewer.PLAN_OF_LINE_SEGMENTS,
         );
         this.quality.setSurfaces(plan === DoomMapViewer.PLAN_OF_LINE_SIDES);
         this.quality.setBoundingVolume(false);
@@ -965,6 +1079,7 @@ export class DoomMapViewer {
         this.nodes.unselectAll();
         this.leaves.unselectAll();
         this.elevation = null;
+        this.segs.unselectAll();
         this.quality.clone(before.quality);
         this.mode = before.mode;
         return true;
@@ -1070,6 +1185,15 @@ export class DoomMapViewer {
         return this.quality.isSurfacesSet() && this.quality.isTextureSet();
     }
 
+    /** The parts of the wall in the HUD, of the selected side or of the side of the selected line segment, or null */
+    private partsOfTheHud(): ArrayList<DoomLineSideElevationPart> | null {
+        if (this.elevation !== null) {
+            return this.elevation.getParts();
+        }
+        const lineSegment = this.segs.getElevation();
+        return lineSegment === null ? null : lineSegment.getSide().getParts();
+    }
+
     /** Whether a wall that scrolls is seen, in the map, in its selected sector or in the HUD */
     private hasScrollingImages(): boolean {
         if (this.showsImages() && this.scene!.getRenderer().hasScrollingWalls()) {
@@ -1078,11 +1202,12 @@ export class DoomMapViewer {
         if (
             this.sectors.hasScrollingSurfaces() ||
             this.nodes.hasScrollingSurfaces() ||
-            this.leaves.hasScrollingSurfaces()
+            this.leaves.hasScrollingSurfaces() ||
+            this.segs.hasScrollingSurfaces()
         ) {
             return true;
         }
-        const parts = this.elevation === null ? null : this.elevation.getParts();
+        const parts = this.partsOfTheHud();
         for (let i = 0; parts !== null && i < parts.size(); i++) {
             if (parts.get(i).isScrolling()) {
                 return true;
@@ -1098,11 +1223,12 @@ export class DoomMapViewer {
             (this.showsImages() && media.getAnimations().size() > 0) ||
             this.sectors.hasAnimatedImages() ||
             this.nodes.hasAnimatedImages() ||
-            this.leaves.hasAnimatedImages()
+            this.leaves.hasAnimatedImages() ||
+            this.segs.hasAnimatedImages()
         ) {
             return true;
         }
-        const parts = this.elevation === null ? null : this.elevation.getParts();
+        const parts = this.partsOfTheHud();
         for (let i = 0; parts !== null && i < parts.size(); i++) {
             if (media.findAnimation(parts.get(i).getImage(), false) !== null) {
                 return true;
@@ -1146,6 +1272,7 @@ export class DoomMapViewer {
         this.sectors.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         this.nodes.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         this.leaves.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
+        this.segs.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         this.startThePlayer();
         if (this.mode === DoomMapViewer.GAME_MODE) {
             this.lookAsThePlayer();
@@ -1177,6 +1304,8 @@ export class DoomMapViewer {
                 this.nodes.lookFromAbove(this.camera, minimum, maximum);
             } else if (this.leaves.hasSelection()) {
                 this.leaves.lookFromAbove(this.camera, minimum, maximum);
+            } else if (this.segs.hasSelection()) {
+                this.segs.lookFromAbove(this.camera, minimum, maximum);
             } else {
                 this.vertices.lookFromAbove(this.camera, minimum, maximum);
             }
@@ -1261,6 +1390,7 @@ export class DoomMapViewer {
         await WebGLDoomSectorFlatsRenderer.prepare(gl);
         await WebGLDoomBspNodeRenderer.prepare(gl);
         await WebGLDoomBspLeafRenderer.prepare(gl);
+        await WebGLDoomBspLineSegmentElevationRenderer.prepare(gl);
         const shadingTypes: readonly number[] = [
             RendererConfiguration.SHADING_TYPE_NOLIGHT,
             RendererConfiguration.SHADING_TYPE_FLAT,
@@ -1290,6 +1420,8 @@ export class DoomMapViewer {
                 await this.nodes.drawMap(gl, this.camera, this.quality, this.animationTic);
             } else if (this.leaves.drawsTheMap()) {
                 await this.leaves.drawMap(gl, this.camera, this.quality, this.animationTic);
+            } else if (this.segs.drawsTheMap()) {
+                await this.segs.drawMap(gl, this.camera, this.quality, this.animationTic);
             } else {
                 await this.scene!.drawWithoutSky(gl, this.camera, this.quality);
             }
@@ -1297,6 +1429,14 @@ export class DoomMapViewer {
             await this.lines.draw(gl, this.camera, free);
             await this.nodes.draw(gl, this.camera);
             await this.leaves.draw(gl, this.camera);
+            await this.segs.draw(gl, this.camera, free);
+            await this.segs.drawHud(
+                gl,
+                this.scene!.getRenderer().getImages(),
+                this.animationTic,
+                this.camera.getViewportXSize(),
+                this.camera.getViewportYSize(),
+            );
             if (this.elevation !== null) {
                 await this.elevationRenderer.draw(
                     gl,
@@ -1348,6 +1488,7 @@ export class DoomMapViewer {
             this.sectors.dispose(gl);
             this.nodes.dispose(gl);
             this.leaves.dispose(gl);
+            this.segs.dispose(gl);
             this.elevationRenderer.release(gl);
             this.flatsRenderer.release(gl);
             this.drawn = false;

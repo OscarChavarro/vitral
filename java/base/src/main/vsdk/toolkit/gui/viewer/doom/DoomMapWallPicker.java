@@ -31,7 +31,8 @@ through the openings and through the holes of the masked textures.
 
 The same walk gives the sector of the surface that is seen (pickSector): the one of the floor or the ceiling, or the one
 in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces.ofSector gives with that wall. It
-also gives the leaf of the BSP where that surface is (pickLeaf), whose surfaces DoomMapSurfaces.ofLeaves gives.
+also gives the leaf of the BSP where that surface is (pickLeaf), whose surfaces DoomMapSurfaces.ofLeaves gives, and
+the line segment of the wall (pickLineSegment), whose surfaces DoomMapSurfaces.ofLineSegment gives.
 */
 public class DoomMapWallPicker
 {
@@ -50,6 +51,8 @@ public class DoomMapWallPicker
     private int sector;
     /// The leaf where the last walk found its surface, or NONE
     private int leaf;
+    /// The line segment of the wall that the last walk found, or NONE
+    private int lineSegment;
 
     /**
     @param inMedia the images of the map, which give the holes of its masked textures
@@ -60,6 +63,7 @@ public class DoomMapWallPicker
         media = inMedia;
         sector = NONE;
         leaf = NONE;
+        lineSegment = NONE;
     }
 
     /**
@@ -82,6 +86,7 @@ public class DoomMapWallPicker
     {
         sector = NONE;
         leaf = NONE;
+        lineSegment = NONE;
         if ( map.getLeaves().size() == 0 ) {
             return NONE;
         }
@@ -137,6 +142,29 @@ public class DoomMapWallPicker
     }
 
     /**
+    The line segment whose wall is seen at a pixel
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the line segment in DoomMap.getLineSegments(), or NONE when a floor, a ceiling or the sky is
+    seen
+    */
+    public int pickLineSegment(Camera camera, double x, double y)
+    {
+        camera.updateVectors();
+        return pickLineSegmentAlong(new CameraRaySampler(camera).generateRay(x, y));
+    }
+
+    /**
+    The line segment of the wall that is the first surface that a ray meets, or NONE
+    */
+    public int pickLineSegmentAlong(Ray ray)
+    {
+        pickAlong(ray);
+        return lineSegment;
+    }
+
+    /**
     Looks for the first surface in a child of a node, for the part of the ray inside it
     @return the index of a side, NONE when the first surface is not a wall, or NOTHING_YET
     */
@@ -167,6 +195,7 @@ public class DoomMapWallPicker
         final DoomBspLeaf leaf = map.getLeaves().get(leafIndex);
         int found = NOTHING_YET;
         int seen = NONE;
+        int wall = NONE;
         double nearest = flatAlong(leafIndex, ray, from, to);
         if ( nearest <= to ) {
             found = NONE;
@@ -190,11 +219,13 @@ public class DoomMapWallPicker
                 nearest = crossing;
                 found = map.getLines().get(seg.getLine()).getSide(seg.getSide());
                 seen = map.getLineSegmentFrontSector(segIndex);
+                wall = segIndex;
             }
         }
         if ( found != NOTHING_YET ) {
             sector = seen;
             this.leaf = leafIndex;
+            lineSegment = wall;
         }
         return found;
     }

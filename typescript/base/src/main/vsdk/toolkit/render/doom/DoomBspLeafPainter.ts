@@ -206,15 +206,25 @@ export class DoomBspLeafPainter {
 
     /**
     Writes the boundary of a leaf in the upper left corner of the view, a row under the other: the rows of getHudRows,
-    the first one in white, those of its line segments in yellow and those of its openings in cyan.
+    the first one in white, those of its line segments in yellow and those of its openings in cyan. The row of a line
+    segment of the leaf may be white too, as the first one, which the viewer of the line segments uses to point to the
+    selected one.
     @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param selectedLineSegment the index of that line segment in DoomMap.getLineSegments(), or -1 for none
     */
-    public static paintHud(out: Gizmo2DDrawList, map: DoomMap, boundary: DoomBspLeafBoundary): void {
+    public static paintHud(
+        out: Gizmo2DDrawList,
+        map: DoomMap,
+        boundary: DoomBspLeafBoundary,
+        selectedLineSegment = -1,
+    ): void {
         const self = DoomBspLeafPainter;
         const rows = self.getHudRows(map, boundary);
         const walls = self.countLineSegments(map, boundary.getLeaf());
+        const selectedRow = selectedLineSegment - map.getLeaves().get(boundary.getLeaf()).getFirstLineSegment() + 1;
         for (let i = 0; i < rows.size(); i++) {
-            const color = i === 0 ? self.WHITE : i <= walls ? self.YELLOW : self.CYAN;
+            const white = i === 0 || (i === selectedRow && i <= walls);
+            const color = white ? self.WHITE : i <= walls ? self.YELLOW : self.CYAN;
             out.addOverlayLabel(
                 self.HUD_MARGIN,
                 self.HUD_TOP + (i + 1) * self.HUD_ROW_HEIGHT,

@@ -15,7 +15,8 @@ const double DoomMapWallPicker::ROUNDING = 1.0;
 
 DoomMapWallPicker::DoomMapWallPicker(const DoomMap& inMap,
                                      const DoomMapMedia& inMedia)
-    : map(inMap), media(inMedia), sector(NONE), leaf(NONE)
+    : map(inMap), media(inMedia), sector(NONE), leaf(NONE),
+      lineSegment(NONE)
 {
 }
 
@@ -33,6 +34,7 @@ long DoomMapWallPicker::pickAlong(const Ray& ray)
 
     sector = NONE;
     leaf = NONE;
+    lineSegment = NONE;
     if ( map.getLeaves().size() == 0 ) {
         return NONE;
     }
@@ -71,6 +73,19 @@ long DoomMapWallPicker::pickLeafAlong(const Ray& ray)
     return leaf;
 }
 
+long DoomMapWallPicker::pickLineSegment(Camera* camera, double x, double y)
+{
+    camera->updateVectors();
+    const CameraRaySampler sampler(*camera);
+    return pickLineSegmentAlong(sampler.generateRay(x, y));
+}
+
+long DoomMapWallPicker::pickLineSegmentAlong(const Ray& ray)
+{
+    pickAlong(ray);
+    return lineSegment;
+}
+
 long DoomMapWallPicker::walk(long child, const Ray& ray, double from,
                              double to)
 {
@@ -105,6 +120,7 @@ long DoomMapWallPicker::walkLeaf(long leafIndex, const Ray& ray, double from,
     long i;
     long found = NOTHING_YET;
     long seen = NONE;
+    long wall = NONE;
     const DoomBspLeaf& leaf = map.getLeaves().get(leafIndex);
     double nearest = flatAlong(leafIndex, ray, from, to);
 
@@ -133,11 +149,13 @@ long DoomMapWallPicker::walkLeaf(long leafIndex, const Ray& ray, double from,
             nearest = crossing;
             found = map.getLines().get(seg.getLine()).getSide(seg.getSide());
             seen = map.getLineSegmentFrontSector(segIndex);
+            wall = segIndex;
         }
     }
     if ( found != NOTHING_YET ) {
         sector = seen;
         this->leaf = leafIndex;
+        lineSegment = wall;
     }
     return found;
 }

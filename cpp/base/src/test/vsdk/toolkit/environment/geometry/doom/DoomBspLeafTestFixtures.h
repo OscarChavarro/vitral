@@ -23,6 +23,16 @@ public:
     on x = 64 is an opening.
     */
     static DoomMap splitRoom();
+
+    /**
+    The room of splitRoom with four lines, one per wall, so that the node cuts
+    the top line (0, from (0, 128) to (128, 128)) and the bottom line (2, from
+    (128, 0) to (0, 0)) in two line segments each: the leaf 0 (x > 64) has the
+    segs 0 (the right half of the line 0, offset 64), 1 (the line 1) and 2 (the
+    first half of the line 2), and the leaf 1 the segs 3 (the second half of
+    the line 2, offset 64), 4 (the line 3) and 5 (the left half of the line 0).
+    */
+    static DoomMap splitLines();
 };
 
 inline DoomMap DoomBspLeafTestFixtures::splitRoom()
@@ -59,6 +69,29 @@ inline DoomMap DoomBspLeafTestFixtures::splitRoom()
     return DoomMap(java::String("TEST"), DoomSkyBackground(java::String("F_SKY1"), java::String("SKY1")), vertices,
                    sectors, sides, lines, segs, subSectors, nodes, DoomLineBlockGrid(blockWords),
                    DoomSectorSightTable(1, rejectBytes));
+}
+
+inline DoomMap DoomBspLeafTestFixtures::splitLines()
+{
+    const DoomMap room = splitRoom();
+    const int none = DoomLineSideIndexUtil::getIndex(DoomLineSideIndex::NO_SIDE);
+    java::ArrayList<DoomLine> lines;
+    lines.add(DoomLine(5, 3, 1, 0, 0, 0, none));
+    lines.add(DoomLine(3, 2, 1, 0, 0, 0, none));
+    lines.add(DoomLine(2, 0, 1, 0, 0, 0, none));
+    lines.add(DoomLine(0, 5, 1, 0, 0, 0, none));
+    java::ArrayList<DoomBspLineSegment> segs;
+    segs.add(DoomBspLineSegment(4, 3, 0, 0, 0, 64));
+    segs.add(DoomBspLineSegment(3, 2, -0x4000, 1, 0, 0));
+    segs.add(DoomBspLineSegment(2, 1, -0x8000, 2, 0, 0));
+    segs.add(DoomBspLineSegment(1, 0, -0x8000, 2, 0, 64));
+    segs.add(DoomBspLineSegment(0, 5, 0x4000, 3, 0, 0));
+    segs.add(DoomBspLineSegment(5, 4, 0, 0, 0, 0));
+    java::ArrayList<short> blockWords;
+    java::ArrayList<unsigned char> rejectBytes;
+    return DoomMap(java::String("TEST"), DoomSkyBackground(java::String("F_SKY1"), java::String("SKY1")),
+                   room.getVertices(), room.getSectors(), room.getLineSides(), lines, segs, room.getLeaves(),
+                   room.getNodes(), DoomLineBlockGrid(blockWords), DoomSectorSightTable(1, rejectBytes));
 }
 
 #endif

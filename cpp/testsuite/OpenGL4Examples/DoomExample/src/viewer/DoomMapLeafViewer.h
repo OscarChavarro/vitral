@@ -148,8 +148,9 @@ class DoomMapLeafViewer
     /**
     Draws the figures of the selected leaves over what was drawn before, or nothing. PRE: an OpenGL 4 context is
     current.
+    @param selectedLineSegment a line segment of the selected leaf whose row of its table is white, or -1 for none
     */
-    void draw(Camera *camera);
+    void draw(Camera *camera, int selectedLineSegment = -1);
 
     /**
     Releases the GPU objects. PRE: the OpenGL context that drew the leaves is current.

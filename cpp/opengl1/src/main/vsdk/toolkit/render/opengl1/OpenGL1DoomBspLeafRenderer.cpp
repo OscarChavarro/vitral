@@ -16,7 +16,8 @@ OpenGL1DoomBspLeafRenderer::OpenGL1DoomBspLeafRenderer(
 
 void OpenGL1DoomBspLeafRenderer::draw(
     Camera* camera, const DoomMap& map,
-    const java::ArrayList<const DoomBspLeafBoundary*>& boundaries, bool alone)
+    const java::ArrayList<const DoomBspLeafBoundary*>& boundaries, bool alone,
+    int selectedLineSegment)
 {
     camera->updateVectors();
     solids.clear();
@@ -31,7 +32,8 @@ void OpenGL1DoomBspLeafRenderer::draw(
             camera, alone);
     }
     if ( alone && boundaries.size() == 1 ) {
-        DoomBspLeafPainter::paintHud(&labels, map, *boundaries.get(0));
+        DoomBspLeafPainter::paintHud(&labels, map, *boundaries.get(0),
+            selectedLineSegment);
     }
     const GLboolean depthTest = glIsEnabled(GL_DEPTH_TEST);
     glDisable(GL_DEPTH_TEST);

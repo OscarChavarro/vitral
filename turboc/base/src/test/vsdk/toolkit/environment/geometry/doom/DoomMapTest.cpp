@@ -1,6 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
+#include "vsdk/toolkit/environment/geometry/doom/DoomBspLeafTestFixtures.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 
 /**
@@ -61,6 +62,35 @@ DoomMap DoomMapTest::twoRooms()
     return DoomMap(String("E1M1"), DoomSkyBackground(String("F_SKY1"), String("SKY1")), vertices,
                    sectors, sides, lines, segs, subSectors, nodes, DoomLineBlockGrid(blockWords),
                    DoomSectorSightTable(2, rejectBytes));
+}
+
+TEST_F(DoomMapTest, TheLeafOfALineSegmentIsTheOneWhoseRangeHasIt)
+{
+    // Arrange
+    const DoomMap map = DoomBspLeafTestFixtures::splitLines();
+
+    // Action and assert
+    EXPECT_EQ(0, map.getLineSegmentLeaf(0));
+    EXPECT_EQ(0, map.getLineSegmentLeaf(2));
+    EXPECT_EQ(1, map.getLineSegmentLeaf(3));
+    EXPECT_EQ(1, map.getLineSegmentLeaf(5));
+    EXPECT_EQ(-1, map.getLineSegmentLeaf(6));
+}
+
+TEST_F(DoomMapTest, TheLineSegmentOfASideAtAPointIsTheOneThatHoldsItsProjection)
+{
+    // Arrange
+    const DoomMap split = DoomBspLeafTestFixtures::splitLines();
+    const DoomMap rooms = twoRooms();
+
+    // Action and assert: the halves of the line 0, a point beyond its end, the two sides of a line, and no seg
+    EXPECT_EQ(5, split.findLineSegment(0, 0, 20.0, 120.0));
+    EXPECT_EQ(0, split.findLineSegment(0, 0, 100.0, 120.0));
+    EXPECT_EQ(0, split.findLineSegment(0, 0, 140.0, 128.0));
+    EXPECT_EQ(3, split.findLineSegment(2, 0, 10.0, 4.0));
+    EXPECT_EQ(0, rooms.findLineSegment(0, 0, 70.0, 64.0));
+    EXPECT_EQ(1, rooms.findLineSegment(0, 1, 60.0, 64.0));
+    EXPECT_EQ(-1, split.findLineSegment(0, 1, 20.0, 120.0));
 }
 
 TEST_F(DoomMapTest, KeepsTheLists)

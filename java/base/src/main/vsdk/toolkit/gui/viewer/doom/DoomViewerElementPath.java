@@ -31,14 +31,17 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Geometry.sectors.sector[k]` | the sector k of the map |
 | `wad.contents.<map>.Bsp2D.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
 | `wad.contents.<map>.Bsp2D.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.<map>.Bsp2D.segs`, with type `DoomBspLineSegment[]` | all the line segments of the BSP of the map (line segment -1) |
+| `wad.contents.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
 command of a demo selects the command, and one deeper than a thing, a vertex,
-a line, a side, a sector, a node or a leaf (its fields) selects the thing,
-the vertex, the line, the side, the sector, the node or the leaf; any other
+a line, a side, a sector, a node, a line segment or a leaf (its fields)
+selects the thing, the vertex, the line, the side, the sector, the node, the
+line segment or the leaf; any other
 path selects nothing.
 lumpOf gives the lump of any path inside a lump, so that a viewer may keep
 what it shows while the user selects other elements of the same lump.
@@ -52,6 +55,7 @@ public final class DoomViewerElementPath
     public static final String SECTOR_TYPE = "DoomSector";
     public static final String NODE_TYPE = "DoomBspNode";
     public static final String LEAF_TYPE = "DoomBspLeaf";
+    public static final String LINE_SEGMENT_TYPE = "DoomBspLineSegment";
     private static final String CONTENTS = "contents";
     private static final String GEOMETRY = "Geometry";
     private static final String BSP_2D = "Bsp2D";
@@ -83,6 +87,9 @@ public final class DoomViewerElementPath
     private static final String NODES = "nodes";
     private static final String NODES_TYPE = "DoomBspNode[]";
     private static final Pattern NODE = Pattern.compile("^node\\[(\\d{1,9})\\]$");
+    private static final String LINE_SEGMENTS = "segs";
+    private static final String LINE_SEGMENTS_TYPE = "DoomBspLineSegment[]";
+    private static final Pattern LINE_SEGMENT = Pattern.compile("^seg\\[(\\d{1,9})\\]$");
     private static final String LEAVES = "subSectors";
     private static final String LEAVES_TYPE = "DoomBspLeaf[]";
     private static final Pattern LEAF = Pattern.compile("^subSector\\[(\\d{1,9})\\]$");
@@ -349,6 +356,37 @@ public final class DoomViewerElementPath
     public static String pathOfNode(String lump, int node)
     {
         return ROOT + "." + CONTENTS + "." + lump + "." + BSP_2D + "." + NODES + ".node[" + node + "]";
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the line segments of the BSP of a map the path names, or null when it names no line segment
+    */
+    public static DoomViewerLineSegmentSelection lineSegmentOf(String elementName, String type)
+    {
+        final String[] segments = segmentsOfGroupedArray(elementName, BSP_2D, LINE_SEGMENTS);
+        if ( segments == null ) {
+            return null;
+        }
+        final String lump = segments[2];
+        if ( segments.length == 4 ) {
+            return type.equals(LINE_SEGMENTS_TYPE) ? new DoomViewerLineSegmentSelection(lump, -1) : null;
+        }
+        final Matcher lineSegment = LINE_SEGMENT.matcher(segments[4]);
+        return lineSegment.matches() ?
+            new DoomViewerLineSegmentSelection(lump, Integer.parseInt(lineSegment.group(1))) : null;
+    }
+
+    /**
+    The converse of lineSegmentOf, for a viewer that asks its host to select the line segment the user picked.
+    @param lump the name of the lump of the map
+    @param lineSegment the index of the line segment among the line segments of the BSP of the map
+    @return the element path of the line segment, whose type is LINE_SEGMENT_TYPE
+    */
+    public static String pathOfLineSegment(String lump, int lineSegment)
+    {
+        return ROOT + "." + CONTENTS + "." + lump + "." + BSP_2D + "." + LINE_SEGMENTS + ".seg[" + lineSegment + "]";
     }
 
     /**

@@ -123,7 +123,15 @@ it with its surfaces among the wires of the map from above
 partition lines of the nodes above it make, in dashed cyan, and its table in
 the upper left corner; selecting the whole array draws every leaf over the
 whole map. A click asks the host for the leaf of the surface under the pointer,
-in the plan view and at the eyes of the player.
+in the plan view and at the eyes of the player. Selecting one line segment of
+the BSP, a seg (`seg[k]` of its array `segs`, of type `DoomBspLineSegment[]`,
+or one of its fields), draws it inside its leaf, as the leaves are drawn, as an
+oriented edge with a mark into the leaf (`DoomMapViewer.selectLineSegments`),
+with the wall of the side of its line in the upper right corner and the span
+of the line segment framed on it; selecting the whole array draws every line
+segment over the whole map. A click asks the host for the line segment of the
+side where the pointer is, near a line, in the plan view, and for the one of
+the wall under the pointer at the eyes of the player.
 Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
@@ -389,6 +397,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (leaves === null) {
             this.viewer!.unselectAllLeaves();
         }
+        const lineSegments =
+            request === null ? null : DoomViewerElementPath.lineSegmentOf(request.elementName, request.type);
+        if (lineSegments === null) {
+            this.viewer!.unselectAllLineSegments();
+        }
         this.applyDemo(request);
         this.applyMap(
             request,
@@ -397,7 +410,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 lineSides !== null ||
                 sectors !== null ||
                 nodes !== null ||
-                leaves !== null,
+                leaves !== null ||
+                lineSegments !== null,
         );
         this.applyThings(request);
         if (vertices !== null) {
@@ -417,6 +431,9 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         if (leaves !== null) {
             this.viewer!.selectLeaves(leaves.getLump(), leaves.getLeaf());
+        }
+        if (lineSegments !== null) {
+            this.viewer!.selectLineSegments(lineSegments.getLump(), lineSegments.getLineSegment());
         }
         this.updateTitle();
         this.draw();
@@ -723,8 +740,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     }
 
     /**
-    Asks the host to select the vertex, the line or the side of a line near the pointer, or the sector or the leaf of the
-    BSP under it; without a host, selects it.
+    Asks the host to select the vertex, the line, the side of a line or the line segment of the BSP near the pointer, or
+    the sector or the leaf of the BSP under it; without a host, selects it.
     */
     private pickElement(event: PointerEvent, canvas: HTMLCanvasElement): void {
         const viewer = this.viewer!;
@@ -736,6 +753,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const lineSide = viewer.pickLineSideAt(x, y);
         const sector = viewer.pickSectorAt(x, y);
         const leaf = viewer.pickLeafAt(x, y);
+        const lineSegment = viewer.pickLineSegmentAt(x, y);
         if (vertex >= 0) {
             this.requestElement(
                 DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
@@ -760,6 +778,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.requestElement(
                 DoomViewerElementPath.pathOfLeaf(viewer.getMapName(), leaf),
                 DoomViewerElementPath.LEAF_TYPE,
+            );
+        } else if (lineSegment >= 0) {
+            this.requestElement(
+                DoomViewerElementPath.pathOfLineSegment(viewer.getMapName(), lineSegment),
+                DoomViewerElementPath.LINE_SEGMENT_TYPE,
             );
         }
     }

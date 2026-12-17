@@ -40,6 +40,30 @@ ArrayList<DoomMapLineSideFrame> DoomMapLineSideFrame::framesOf(const DoomMap &ma
     return frames;
 }
 
+DoomMapLineSideFrame DoomMapLineSideFrame::ofLineSegment(const DoomMap &map, long lineSegment)
+{
+    const DoomBspLineSegment &seg = map.getLineSegments().get(lineSegment);
+    const long sector = map.getLineSegmentFrontSector(lineSegment);
+    ArrayList<long> heights;
+    heights.add(map.getSectors().get(sector).getFloorHeight());
+    heights.add(map.getSectors().get(sector).getCeilingHeight());
+    return DoomMapLineSideFrame(map.getLines().get(seg.getLine()).getSide(seg.getSide()), sector,
+        DoomMapLineFrame(seg.getLine(),
+            DoomMapVertexColumn(seg.getStartVertex(), map.getVertices().get(seg.getStartVertex()), heights),
+            DoomMapVertexColumn(seg.getEndVertex(), map.getVertices().get(seg.getEndVertex()), heights)));
+}
+
+ArrayList<DoomMapLineSideFrame> DoomMapLineSideFrame::framesOfLineSegments(const DoomMap &map)
+{
+    long i;
+    ArrayList<DoomMapLineSideFrame> frames;
+
+    for ( i = 0; i < map.getLineSegments().size(); i++ ) {
+        frames.add(ofLineSegment(map, i));
+    }
+    return frames;
+}
+
 long DoomMapLineSideFrame::getLineSide() const
 {
     return lineSide;

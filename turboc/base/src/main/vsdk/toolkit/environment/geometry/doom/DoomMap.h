@@ -92,6 +92,19 @@ class DoomMap
     */
     long getLeafSector(long leaf) const;
     /**
+    The leaf whose line segments have a line segment, or -1 when no leaf has it
+    */
+    long getLineSegmentLeaf(long lineSegment) const;
+    /**
+    The line segment of a side of a line at a point of the plan: of the line segments that run along that side, the one
+    whose ends hold the projection of the point on the line, or the nearest one to it, since the BSP rounds the vertices
+    where it cuts a line
+    @param line the index of the line in getLines()
+    @param side the front side (0) or the back side (1) of the line
+    @return the index of the line segment in getLineSegments(), or -1 when the side has none
+    */
+    long findLineSegment(long line, long side, double x, double y) const;
+    /**
     The leaf that holds a point, found by walking the BSP from its root.
     A point on a partition line goes to the left child.
     */

@@ -15,12 +15,40 @@ import { DoomMap } from "vsdk/toolkit/environment/geometry/doom/DoomMap.js";
 import { DoomSector } from "vsdk/toolkit/environment/geometry/doom/DoomSector.js";
 import { DoomSectorSightTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
+import { splitLines } from "./DoomBspLeafTestFixtures.js";
 import { twoRooms } from "./DoomMapTestRooms.js";
 
 /**
 The tests of DoomMap, with the rooms of DoomMapTestRooms. The C++ `operator==` of Vector2Di is its `equals`.
 */
 describe("DoomMapTest", () => {
+    it("TheLeafOfALineSegmentIsTheOneWhoseRangeHasIt", () => {
+        // Arrange
+        const map = splitLines();
+
+        // Action and assert
+        expectEq(0, map.getLineSegmentLeaf(0));
+        expectEq(0, map.getLineSegmentLeaf(2));
+        expectEq(1, map.getLineSegmentLeaf(3));
+        expectEq(1, map.getLineSegmentLeaf(5));
+        expectEq(-1, map.getLineSegmentLeaf(6));
+    });
+
+    it("TheLineSegmentOfASideAtAPointIsTheOneThatHoldsItsProjection", () => {
+        // Arrange
+        const split = splitLines();
+        const rooms = twoRooms();
+
+        // Action and assert: the halves of the line 0, a point beyond its end, the two sides of a line, and no seg
+        expectEq(5, split.findLineSegment(0, 0, 20.0, 120.0));
+        expectEq(0, split.findLineSegment(0, 0, 100.0, 120.0));
+        expectEq(0, split.findLineSegment(0, 0, 140.0, 128.0));
+        expectEq(3, split.findLineSegment(2, 0, 10.0, 4.0));
+        expectEq(0, rooms.findLineSegment(0, 0, 70.0, 64.0));
+        expectEq(1, rooms.findLineSegment(0, 1, 60.0, 64.0));
+        expectEq(-1, split.findLineSegment(0, 1, 20.0, 120.0));
+    });
+
     it("KeepsTheLists", () => {
         // Action
         const map = twoRooms();

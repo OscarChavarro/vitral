@@ -24,7 +24,8 @@ through the openings and through the holes of the masked textures.
 
 The same walk gives the sector of the surface that is seen (pickSector): the one of the floor or the ceiling, or the one
 in front of the seg of the wall, which is the sector whose surfaces DoomMapSurfaces.ofSector gives with that wall. It
-also gives the leaf of the BSP where that surface is (pickLeaf), whose surfaces DoomMapSurfaces.ofLeaves gives.
+also gives the leaf of the BSP where that surface is (pickLeaf), whose surfaces DoomMapSurfaces.ofLeaves gives, and
+the line segment of the wall (pickLineSegment), whose surfaces DoomMapSurfaces.ofLineSegment gives.
 */
 export class DoomMapWallPicker {
     /** What pick gives when no wall is seen at the pixel */
@@ -42,6 +43,8 @@ export class DoomMapWallPicker {
     private sector: number;
     /** The leaf where the last walk found its surface, or NONE */
     private leaf: number;
+    /** The line segment of the wall that the last walk found, or NONE */
+    private lineSegment: number;
 
     /**
     @param inMedia the images of the map, which give the holes of its masked textures
@@ -51,6 +54,7 @@ export class DoomMapWallPicker {
         this.media = inMedia;
         this.sector = DoomMapWallPicker.NONE;
         this.leaf = DoomMapWallPicker.NONE;
+        this.lineSegment = DoomMapWallPicker.NONE;
     }
 
     /**
@@ -71,6 +75,7 @@ export class DoomMapWallPicker {
     public pickAlong(ray: Ray): number {
         this.sector = DoomMapWallPicker.NONE;
         this.leaf = DoomMapWallPicker.NONE;
+        this.lineSegment = DoomMapWallPicker.NONE;
         if (this.map.getLeaves().size() === 0) {
             return DoomMapWallPicker.NONE;
         }
@@ -122,6 +127,27 @@ export class DoomMapWallPicker {
     }
 
     /**
+    The line segment whose wall is seen at a pixel
+    @param camera the camera that shows the map
+    @param x the pointer in the viewport of the camera, in pixels from its left
+    @param y the pointer in the viewport of the camera, in pixels from its top
+    @return the index of the line segment in DoomMap.getLineSegments(), or NONE when a floor, a ceiling or the sky is
+    seen
+    */
+    public pickLineSegment(camera: Camera, x: number, y: number): number {
+        camera.updateVectors();
+        return this.pickLineSegmentAlong(new CameraRaySampler(camera).generateRay(x, y));
+    }
+
+    /**
+    The line segment of the wall that is the first surface that a ray meets, or NONE
+    */
+    public pickLineSegmentAlong(ray: Ray): number {
+        this.pickAlong(ray);
+        return this.lineSegment;
+    }
+
+    /**
     Looks for the first surface in a child of a node, for the part of the ray inside it
     @return the index of a side, NONE when the first surface is not a wall, or NOTHING_YET
     */
@@ -150,6 +176,7 @@ export class DoomMapWallPicker {
         const leaf = this.map.getLeaves().get(leafIndex);
         let found = DoomMapWallPicker.NOTHING_YET;
         let seen = DoomMapWallPicker.NONE;
+        let wall = DoomMapWallPicker.NONE;
         let nearest = this.flatAlong(leafIndex, ray, from, to);
         if (nearest <= to) {
             found = DoomMapWallPicker.NONE;
@@ -178,11 +205,13 @@ export class DoomMapWallPicker {
                 nearest = crossing;
                 found = this.map.getLines().get(seg.getLine()).getSide(seg.getSide());
                 seen = this.map.getLineSegmentFrontSector(segIndex);
+                wall = segIndex;
             }
         }
         if (found !== DoomMapWallPicker.NOTHING_YET) {
             this.sector = seen;
             this.leaf = leafIndex;
+            this.lineSegment = wall;
         }
         return found;
     }

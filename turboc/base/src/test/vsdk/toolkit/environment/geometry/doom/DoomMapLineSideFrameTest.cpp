@@ -2,6 +2,7 @@
 #include "vsdk/toolkit/VitralTest.h"
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/doom/DoomBspLeafTestFixtures.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrame.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapTestRooms.h"
@@ -38,6 +39,32 @@ TEST(DoomMapLineSideFrameTest,
     EXPECT_EQ(back.getFrame().getEnd().getIndex(), 1);
     EXPECT_EQ(back.getFrame().getHeight(0), 0);
     EXPECT_EQ(back.getFrame().getHeight(1), 128);
+}
+
+TEST(DoomMapLineSideFrameTest,
+     given_lineSegments_when_framesMade_then_edgesBetweenTheirVerticesWithTheSideAndTheSectorOfTheirLine)
+{
+    // Arrange
+    const DoomMap split = DoomBspLeafTestFixtures::splitLines();
+
+    // Action
+    const ArrayList<DoomMapLineSideFrame> frames = DoomMapLineSideFrame::framesOfLineSegments(split);
+    const DoomMapLineSideFrame back = DoomMapLineSideFrame::ofLineSegment(DoomMapTestRooms::twoRooms(), 1);
+
+    // Assert: the seg 0 is the right half of the line 0; the seg 1 of the two rooms runs along the back side
+    ASSERT_EQ(frames.size(), 6);
+    EXPECT_EQ(frames.get(0).getLineSide(), 0);
+    EXPECT_EQ(frames.get(0).getSector(), 0);
+    EXPECT_EQ(frames.get(0).getFrame().getIndex(), 0);
+    EXPECT_EQ(frames.get(0).getFrame().getStart().getIndex(), 4);
+    EXPECT_EQ(frames.get(0).getFrame().getEnd().getIndex(), 3);
+    EXPECT_EQ(frames.get(0).getFrame().getHeight(0), 0);
+    EXPECT_EQ(frames.get(0).getFrame().getHeight(1), 128);
+    EXPECT_EQ(frames.get(3).getFrame().getIndex(), 2);
+    EXPECT_EQ(back.getLineSide(), 1);
+    EXPECT_EQ(back.getSector(), 0);
+    EXPECT_EQ(back.getFrame().getStart().getIndex(), 4);
+    EXPECT_EQ(back.getFrame().getEnd().getIndex(), 1);
 }
 
 TEST(DoomMapLineSideFrameTest,

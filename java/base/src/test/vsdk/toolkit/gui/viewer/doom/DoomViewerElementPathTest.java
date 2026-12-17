@@ -360,6 +360,43 @@ class DoomViewerElementPathTest
     }
 
     @Test
+    void given_lineSegmentPaths_when_parsed_then_lumpAndLineSegmentAreFound()
+    {
+        // Arrange
+        String segs = "wad.contents.E1M1.Bsp2D.segs";
+        String field = "wad.contents.E1M1.Bsp2D.segs.seg[202].offset";
+
+        // Action
+        DoomViewerLineSegmentSelection all = DoomViewerElementPath.lineSegmentOf(segs, "DoomBspLineSegment[]");
+        DoomViewerLineSegmentSelection one = DoomViewerElementPath.lineSegmentOf(field, "int16");
+
+        // Assert
+        assertThat(all.getLump()).isEqualTo("E1M1");
+        assertThat(all.getLineSegment()).isEqualTo(-1);
+        assertThat(one.getLump()).isEqualTo("E1M1");
+        assertThat(one.getLineSegment()).isEqualTo(202);
+        assertThat(DoomViewerElementPath.lineSegmentOf(segs, "DoomMap")).isNull();
+        assertThat(DoomViewerElementPath.lineSegmentOf("wad.contents.E1M1.segs.seg[202]", "DoomBspLineSegment"))
+            .isNull();
+        assertThat(DoomViewerElementPath.lineSegmentOf("wad.contents.E1M1.Bsp2D.subSectors.subSector[2]",
+            "DoomBspLeaf")).isNull();
+    }
+
+    @Test
+    void given_lineSegment_when_pathMade_then_lineSegmentOfGivesItBack()
+    {
+        // Action
+        String path = DoomViewerElementPath.pathOfLineSegment("E1M1", 202);
+        DoomViewerLineSegmentSelection selection =
+            DoomViewerElementPath.lineSegmentOf(path, DoomViewerElementPath.LINE_SEGMENT_TYPE);
+
+        // Assert
+        assertThat(path).isEqualTo("wad.contents.E1M1.Bsp2D.segs.seg[202]");
+        assertThat(selection.getLump()).isEqualTo("E1M1");
+        assertThat(selection.getLineSegment()).isEqualTo(202);
+    }
+
+    @Test
     void given_leaf_when_pathMade_then_leafOfGivesItBack()
     {
         // Action

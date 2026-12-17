@@ -42,9 +42,6 @@ public:
 private:
     DoomLineSideElevationPainter();
 
-    static double getLeft(const DoomLineSideElevation& elevation,
-                          int viewportWidth, double scale);
-
     /**
     Adds the names of the textures of the parts that are seen, at the left of
     the frame and over black
@@ -60,6 +57,13 @@ public:
     */
     static double getScale(const DoomLineSideElevation& elevation,
                            int viewportWidth, int viewportHeight);
+
+    /**
+    The left side of the frame, in pixels from the left of the viewport
+    @param scale the pixels of a map unit (getScale)
+    */
+    static double getLeft(const DoomLineSideElevation& elevation,
+                          int viewportWidth, double scale);
 
     /**
     The place of a part in the viewport

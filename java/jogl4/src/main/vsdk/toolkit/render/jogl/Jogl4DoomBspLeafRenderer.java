@@ -52,6 +52,17 @@ public class Jogl4DoomBspLeafRenderer
     */
     public void draw(GL4 gl, Camera camera, DoomMap map, ArrayList<DoomBspLeafBoundary> boundaries, boolean alone)
     {
+        draw(gl, camera, map, boundaries, alone, -1);
+    }
+
+    /**
+    Draws leaves of a map, and the row of a line segment white in the table of a leaf alone. PRE: an OpenGL 4
+    context is current.
+    @param selectedLineSegment the line segment whose row is white, or -1
+    */
+    public void draw(GL4 gl, Camera camera, DoomMap map, ArrayList<DoomBspLeafBoundary> boundaries, boolean alone,
+                     int selectedLineSegment)
+    {
         camera.updateVectors();
         solids.clear();
         labels.clear();
@@ -61,7 +72,7 @@ public class Jogl4DoomBspLeafRenderer
             DoomBspLeafPainter.paintLabels(labels, map, boundary, height, camera, alone);
         }
         if ( alone && boundaries.size() == 1 ) {
-            DoomBspLeafPainter.paintHud(labels, map, boundaries.get(0));
+            DoomBspLeafPainter.paintHud(labels, map, boundaries.get(0), selectedLineSegment);
         }
         final boolean depthTest = gl.glIsEnabled(GL4.GL_DEPTH_TEST);
         gl.glDisable(GL4.GL_DEPTH_TEST);

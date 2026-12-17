@@ -44,6 +44,7 @@ export class WebGLDoomBspLeafRenderer {
     @param boundaries the boundaries of the leaves to draw
     @param alone whether there is one leaf alone, with wide strokes, its numbers and its table, or the leaves are drawn
     among the others, thin; each one on the floor of its sector (DoomBspLeafPainter.getFigureHeight)
+    @param selectedLineSegment a line segment of a leaf alone whose row of the table is white, or -1 for none
     */
     public async draw(
         gl: WebGL2RenderingContext,
@@ -51,6 +52,7 @@ export class WebGLDoomBspLeafRenderer {
         map: DoomMap,
         boundaries: readonly DoomBspLeafBoundary[],
         alone: boolean,
+        selectedLineSegment = -1,
     ): Promise<void> {
         camera.updateVectors();
         this.solids.clear();
@@ -61,7 +63,7 @@ export class WebGLDoomBspLeafRenderer {
             DoomBspLeafPainter.paintLabels(this.labels, map, boundary, height, camera, alone);
         }
         if (alone && boundaries.length === 1) {
-            DoomBspLeafPainter.paintHud(this.labels, map, boundaries[0]!);
+            DoomBspLeafPainter.paintHud(this.labels, map, boundaries[0]!, selectedLineSegment);
         }
         const depthTest = gl.isEnabled(gl.DEPTH_TEST);
         gl.disable(gl.DEPTH_TEST);

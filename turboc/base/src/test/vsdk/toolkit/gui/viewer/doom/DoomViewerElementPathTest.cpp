@@ -405,6 +405,47 @@ TEST(DoomViewerElementPathTest, given_leafPaths_when_parsed_then_lumpAndLeafAreF
     EXPECT_TRUE(DoomViewerElementPath::nodeOf(field, "int16") == NULL);
 }
 
+TEST(DoomViewerElementPathTest, given_lineSegmentPaths_when_parsed_then_lumpAndLineSegmentAreFound)
+{
+    // Arrange
+    const char* segs = "wad.contents.E1M1.Bsp2D.segs";
+    const char* field = "wad.contents.E1M1.Bsp2D.segs.seg[202].offset";
+
+    // Action
+    DoomViewerLineSegmentSelection* all = DoomViewerElementPath::lineSegmentOf(segs, "DoomBspLineSegment[]");
+    DoomViewerLineSegmentSelection* one = DoomViewerElementPath::lineSegmentOf(field, "int16");
+
+    // Assert
+    ASSERT_TRUE(all != NULL);
+    ASSERT_TRUE(one != NULL);
+    EXPECT_STREQ(all->getLump().c_str(), "E1M1");
+    EXPECT_EQ(all->getLineSegment(), -1);
+    EXPECT_STREQ(one->getLump().c_str(), "E1M1");
+    EXPECT_EQ(one->getLineSegment(), 202);
+    delete all;
+    delete one;
+    EXPECT_TRUE(DoomViewerElementPath::lineSegmentOf(segs, "DoomMap") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::lineSegmentOf("wad.contents.E1M1.segs.seg[202]", "DoomBspLineSegment") ==
+                NULL);
+    EXPECT_TRUE(DoomViewerElementPath::lineSegmentOf("wad.contents.E1M1.Bsp2D.subSectors.subSector[2]",
+                                                     "DoomBspLeaf") == NULL);
+}
+
+TEST(DoomViewerElementPathTest, given_lineSegment_when_pathMade_then_lineSegmentOfGivesItBack)
+{
+    // Action
+    const String path = DoomViewerElementPath::pathOfLineSegment("E1M1", 202);
+    DoomViewerLineSegmentSelection* selection =
+        DoomViewerElementPath::lineSegmentOf(path, DoomViewerElementPath::LINE_SEGMENT_TYPE);
+
+    // Assert
+    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.Bsp2D.segs.seg[202]");
+    ASSERT_TRUE(selection != NULL);
+    EXPECT_STREQ(selection->getLump().c_str(), "E1M1");
+    EXPECT_EQ(selection->getLineSegment(), 202);
+    delete selection;
+}
+
 TEST(DoomViewerElementPathTest, given_leaf_when_pathMade_then_leafOfGivesItBack)
 {
     // Action

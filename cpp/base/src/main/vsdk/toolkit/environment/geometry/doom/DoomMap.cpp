@@ -1,5 +1,6 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 
+#include "java/lang/Double.h"
 #include "java/lang/Math.h"
 
 // Definitions of the constants of the package (C++11 needs them when they are
@@ -64,6 +65,52 @@ int DoomMap::getLineSegmentBackSector(int lineSegment) const
 int DoomMap::getLeafSector(int leaf) const
 {
     return getLineSegmentFrontSector(leaves.get(leaf).getFirstLineSegment());
+}
+
+int DoomMap::getLineSegmentLeaf(int lineSegment) const
+{
+    for (int i = 0; i < leaves.size(); i++)
+    {
+        const DoomBspLeaf &leaf = leaves.get(i);
+        if (lineSegment >= leaf.getFirstLineSegment() &&
+            lineSegment < leaf.getFirstLineSegment() + leaf.getLineSegmentCount())
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int DoomMap::findLineSegment(int line, int side, double x, double y) const
+{
+    const DoomLine &l = lines.get(line);
+    const Vector2Di &start = vertices.get(l.getStartVertex());
+    const double alongX = vertices.get(l.getEndVertex()).x() - start.x();
+    const double alongY = vertices.get(l.getEndVertex()).y() - start.y();
+    const double point = (x - start.x()) * alongX + (y - start.y()) * alongY;
+    int found = -1;
+    double nearest = java::Double::MAX_VALUE;
+    for (int i = 0; i < lineSegments.size(); i++)
+    {
+        const DoomBspLineSegment &s = lineSegments.get(i);
+        if (s.getLine() != line || s.getSide() != side)
+        {
+            continue;
+        }
+        const Vector2Di &a = vertices.get(s.getStartVertex());
+        const Vector2Di &b = vertices.get(s.getEndVertex());
+        const double first = (a.x() - start.x()) * alongX + (a.y() - start.y()) * alongY;
+        const double second = (b.x() - start.x()) * alongX + (b.y() - start.y()) * alongY;
+        const double low = java::Math::min(first, second);
+        const double high = java::Math::max(first, second);
+        const double distance = point < low ? low - point : (point > high ? point - high : 0.0);
+        if (distance < nearest)
+        {
+            nearest = distance;
+            found = i;
+        }
+    }
+    return found;
 }
 
 int DoomMap::leafAt(const Vector2Di &point) const

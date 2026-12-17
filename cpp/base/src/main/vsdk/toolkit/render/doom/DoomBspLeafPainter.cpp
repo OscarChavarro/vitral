@@ -123,10 +123,20 @@ void DoomBspLeafPainter::paintLabels(Gizmo2DDrawList* out, const DoomMap& map,
 void DoomBspLeafPainter::paintHud(Gizmo2DDrawList* out, const DoomMap& map,
                                   const DoomBspLeafBoundary& boundary)
 {
+    paintHud(out, map, boundary, -1);
+}
+
+void DoomBspLeafPainter::paintHud(Gizmo2DDrawList* out, const DoomMap& map,
+                                  const DoomBspLeafBoundary& boundary,
+                                  int selectedLineSegment)
+{
     const java::ArrayList<java::String> rows = getHudRows(map, boundary);
     const int walls = countLineSegments(map, boundary.getLeaf());
+    const int selectedRow = selectedLineSegment -
+        map.getLeaves().get(boundary.getLeaf()).getFirstLineSegment() + 1;
     for ( int i = 0; i < rows.size(); i++ ) {
-        const ColorRgb& color = i == 0 ? WHITE : (i <= walls ? YELLOW : CYAN);
+        const bool white = i == 0 || (i == selectedRow && i <= walls);
+        const ColorRgb& color = white ? WHITE : (i <= walls ? YELLOW : CYAN);
         out->addOverlayLabel(HUD_MARGIN, HUD_TOP + (i + 1) * HUD_ROW_HEIGHT,
             rows.get(i), color, HUD_FONT_SIZE,
             Gizmo2DDrawList::Alignment::LOWER_LEFT);

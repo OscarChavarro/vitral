@@ -167,6 +167,58 @@ public class DoomMap
     }
 
     /**
+    The leaf whose line segments have a line segment, or -1 when no leaf has it
+    */
+    public int getLineSegmentLeaf(int lineSegment)
+    {
+        for ( int i = 0; i < leaves.size(); i++ ) {
+            final DoomBspLeaf leaf = leaves.get(i);
+            if ( lineSegment >= leaf.getFirstLineSegment() &&
+                 lineSegment < leaf.getFirstLineSegment() + leaf.getLineSegmentCount() ) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+    The line segment of a side of a line at a point of the plan: of the line segments that run along that side, the one
+    whose ends hold the projection of the point on the line, or the nearest one to it, since the BSP rounds the vertices
+    where it cuts a line
+    @param line the index of the line in getLines()
+    @param side the front side (0) or the back side (1) of the line
+    @return the index of the line segment in getLineSegments(), or -1 when the side has none
+    */
+    public int findLineSegment(int line, int side, double x, double y)
+    {
+        final DoomLine l = lines.get(line);
+        final Vector2Di start = vertices.get(l.getStartVertex());
+        final double alongX = vertices.get(l.getEndVertex()).x() - start.x();
+        final double alongY = vertices.get(l.getEndVertex()).y() - start.y();
+        final double point = (x - start.x()) * alongX + (y - start.y()) * alongY;
+        int found = -1;
+        double nearest = Double.MAX_VALUE;
+        for ( int i = 0; i < lineSegments.size(); i++ ) {
+            final DoomBspLineSegment s = lineSegments.get(i);
+            if ( s.getLine() != line || s.getSide() != side ) {
+                continue;
+            }
+            final Vector2Di a = vertices.get(s.getStartVertex());
+            final Vector2Di b = vertices.get(s.getEndVertex());
+            final double first = (a.x() - start.x()) * alongX + (a.y() - start.y()) * alongY;
+            final double second = (b.x() - start.x()) * alongX + (b.y() - start.y()) * alongY;
+            final double low = Math.min(first, second);
+            final double high = Math.max(first, second);
+            final double distance = point < low ? low - point : (point > high ? point - high : 0.0);
+            if ( distance < nearest ) {
+                nearest = distance;
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    /**
     The leaf that holds a point, found by walking the BSP from its root.
     A point on a partition line goes to the left child.
     */

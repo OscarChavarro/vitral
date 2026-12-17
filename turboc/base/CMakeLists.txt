@@ -792,6 +792,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommandSource.cpp
+    src/main/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationPart.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
@@ -843,6 +844,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/physics/doom/DoomSceneWalker.cpp
     src/main/vsdk/toolkit/physics/doom/DoomTicCommand.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp

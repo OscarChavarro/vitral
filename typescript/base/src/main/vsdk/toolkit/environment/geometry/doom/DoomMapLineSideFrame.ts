@@ -59,6 +59,39 @@ export class DoomMapLineSideFrame {
         return frames;
     }
 
+    /**
+    The oriented edge of a line segment (DoomBspLineSegment): the part of the edge of the side of its line that it runs
+    along, from its start to its end vertex, which has the sector of that side at its right
+    @param lineSegment the index of the line segment in DoomMap.getLineSegments()
+    */
+    public static ofLineSegment(map: DoomMap, lineSegment: number): DoomMapLineSideFrame {
+        const seg = map.getLineSegments().get(lineSegment);
+        const sector = map.getLineSegmentFrontSector(lineSegment);
+        const heights = new ArrayList<number>();
+        heights.add(map.getSectors().get(sector).getFloorHeight());
+        heights.add(map.getSectors().get(sector).getCeilingHeight());
+        return new DoomMapLineSideFrame(
+            map.getLines().get(seg.getLine()).getSide(seg.getSide()),
+            sector,
+            new DoomMapLineFrame(
+                seg.getLine(),
+                new DoomMapVertexColumn(seg.getStartVertex(), map.getVertices().get(seg.getStartVertex()), heights),
+                new DoomMapVertexColumn(seg.getEndVertex(), map.getVertices().get(seg.getEndVertex()), heights),
+            ),
+        );
+    }
+
+    /**
+    The oriented edges of all the line segments of a map, in their order
+    */
+    public static framesOfLineSegments(map: DoomMap): ArrayList<DoomMapLineSideFrame> {
+        const frames = new ArrayList<DoomMapLineSideFrame>();
+        for (let i = 0; i < map.getLineSegments().size(); i++) {
+            frames.add(DoomMapLineSideFrame.ofLineSegment(map, i));
+        }
+        return frames;
+    }
+
     public getLineSide(): number {
         return this.lineSide;
     }

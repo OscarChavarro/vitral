@@ -323,6 +323,38 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.nodeOf(field, "int16")).toBeNull();
     });
 
+    it("given_lineSegmentPaths_when_parsed_then_lumpAndLineSegmentAreFound", () => {
+        // Arrange
+        const segs = "wad.contents.E1M1.Bsp2D.segs";
+        const field = "wad.contents.E1M1.Bsp2D.segs.seg[202].offset";
+
+        // Action
+        const all = DoomViewerElementPath.lineSegmentOf(segs, "DoomBspLineSegment[]")!;
+        const one = DoomViewerElementPath.lineSegmentOf(field, "int16")!;
+
+        // Assert
+        expect(all.getLump()).toBe("E1M1");
+        expect(all.getLineSegment()).toBe(-1);
+        expect(one.getLump()).toBe("E1M1");
+        expect(one.getLineSegment()).toBe(202);
+        expect(DoomViewerElementPath.lineSegmentOf(segs, "DoomMap")).toBeNull();
+        expect(DoomViewerElementPath.lineSegmentOf("wad.contents.E1M1.segs.seg[202]", "DoomBspLineSegment")).toBeNull();
+        expect(
+            DoomViewerElementPath.lineSegmentOf("wad.contents.E1M1.Bsp2D.subSectors.subSector[2]", "DoomBspLeaf"),
+        ).toBeNull();
+    });
+
+    it("given_lineSegment_when_pathMade_then_lineSegmentOfGivesItBack", () => {
+        // Action
+        const path = DoomViewerElementPath.pathOfLineSegment("E1M1", 202);
+        const selection = DoomViewerElementPath.lineSegmentOf(path, DoomViewerElementPath.LINE_SEGMENT_TYPE)!;
+
+        // Assert
+        expect(path).toBe("wad.contents.E1M1.Bsp2D.segs.seg[202]");
+        expect(selection.getLump()).toBe("E1M1");
+        expect(selection.getLineSegment()).toBe(202);
+    });
+
     it("given_leaf_when_pathMade_then_leafOfGivesItBack", () => {
         // Action
         const path = DoomViewerElementPath.pathOfLeaf("E1M1", 59);

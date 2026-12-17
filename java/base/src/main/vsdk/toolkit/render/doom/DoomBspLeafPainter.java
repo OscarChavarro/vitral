@@ -177,10 +177,23 @@ public class DoomBspLeafPainter
     */
     public static void paintHud(Gizmo2DDrawList out, DoomMap map, DoomBspLeafBoundary boundary)
     {
+        paintHud(out, map, boundary, -1);
+    }
+
+    /**
+    As paintHud, with the row of a line segment of the leaf in white, as the first one, which the viewer of the line
+    segments uses to point to the selected one
+    @param selectedLineSegment the index of the line segment in DoomMap.getLineSegments(), or -1 for none
+    */
+    public static void paintHud(Gizmo2DDrawList out, DoomMap map, DoomBspLeafBoundary boundary, int selectedLineSegment)
+    {
         final ArrayList<String> rows = getHudRows(map, boundary);
         final int walls = countLineSegments(map, boundary.getLeaf());
+        final int selectedRow = selectedLineSegment -
+            map.getLeaves().get(boundary.getLeaf()).getFirstLineSegment() + 1;
         for ( int i = 0; i < rows.size(); i++ ) {
-            final ColorRgb color = i == 0 ? WHITE : (i <= walls ? YELLOW : CYAN);
+            final boolean white = i == 0 || (i == selectedRow && i <= walls);
+            final ColorRgb color = white ? WHITE : (i <= walls ? YELLOW : CYAN);
             out.addOverlayLabel(HUD_MARGIN, HUD_TOP + (i + 1) * HUD_ROW_HEIGHT, rows.get(i), color, HUD_FONT_SIZE,
                 Gizmo2DDrawList.Alignment.LOWER_LEFT);
         }

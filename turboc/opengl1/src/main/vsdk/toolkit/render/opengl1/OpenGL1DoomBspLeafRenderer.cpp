@@ -17,7 +17,8 @@ OpenGL1DoomBspLeafRenderer::OpenGL1DoomBspLeafRenderer(
 
 void OpenGL1DoomBspLeafRenderer::draw(
     Camera* camera, const DoomMap& map,
-    const ArrayList<DoomBspLeafBoundary>& boundaries, BOOLEAN alone)
+    const ArrayList<DoomBspLeafBoundary>& boundaries, BOOLEAN alone,
+    long selectedLineSegment)
 {
     long i;
 
@@ -34,7 +35,8 @@ void OpenGL1DoomBspLeafRenderer::draw(
             camera, alone);
     }
     if ( alone && boundaries.size() == 1 ) {
-        DoomBspLeafPainter::paintHud(&labels, map, boundaries.get(0));
+        DoomBspLeafPainter::paintHud(&labels, map, boundaries.get(0),
+            selectedLineSegment);
     }
     const GLboolean depthTestWasEnabled = glIsEnabled(GL_DEPTH_TEST);
     glDisable(GL_DEPTH_TEST);

@@ -112,6 +112,22 @@ describe("DoomBspLeafPainterTest", () => {
         expect(list.getPrimitivesInDrawingOrder()[4]!.getColor().getR()).toBeCloseTo(0.0, 6);
     });
 
+    it("given_selectedLineSegment_when_hudPainted_then_itsRowIsWhite", () => {
+        // Arrange
+        const map = splitRoom();
+        const list = new Gizmo2DDrawList();
+
+        // Action
+        DoomBspLeafPainter.paintHud(list, map, boundaryOf(map, 1), 4);
+
+        // Assert: the rows of the segs 3, 4 and 5, with the seg 4 in white
+        const rows = list.getPrimitivesInDrawingOrder();
+        expect(rows[2]!.getText()).toMatch(/^seg 4:/);
+        expect(rows[1]!.getColor().getB()).toBeCloseTo(0.0, 6);
+        expect(rows[2]!.getColor().getB()).toBeCloseTo(1.0, 6);
+        expect(rows[3]!.getColor().getB()).toBeCloseTo(0.0, 6);
+    });
+
     it("given_leaf_when_figureHeightAsked_then_floorOfItsSector", () => {
         // Arrange
         const map = splitRoom();

@@ -166,6 +166,58 @@ export class DoomMap {
     }
 
     /**
+    The leaf whose line segments have a line segment, or -1 when no leaf has it
+    */
+    public getLineSegmentLeaf(lineSegment: number): number {
+        for (let i = 0; i < this.leaves.size(); i++) {
+            const leaf = this.leaves.get(i);
+            if (
+                lineSegment >= leaf.getFirstLineSegment() &&
+                lineSegment < leaf.getFirstLineSegment() + leaf.getLineSegmentCount()
+            ) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+    The line segment of a side of a line at a point of the plan: of the line segments that run along that side, the one
+    whose ends hold the projection of the point on the line, or the nearest one to it, since the BSP rounds the vertices
+    where it cuts a line
+    @param line the index of the line in getLines()
+    @param side the front side (0) or the back side (1) of the line
+    @return the index of the line segment in getLineSegments(), or -1 when the side has none
+    */
+    public findLineSegment(line: number, side: number, x: number, y: number): number {
+        const l = this.lines.get(line);
+        const start = this.vertices.get(l.getStartVertex());
+        const alongX = this.vertices.get(l.getEndVertex()).x() - start.x();
+        const alongY = this.vertices.get(l.getEndVertex()).y() - start.y();
+        const point = (x - start.x()) * alongX + (y - start.y()) * alongY;
+        let found = -1;
+        let nearest = Number.MAX_VALUE;
+        for (let i = 0; i < this.lineSegments.size(); i++) {
+            const s = this.lineSegments.get(i);
+            if (s.getLine() !== line || s.getSide() !== side) {
+                continue;
+            }
+            const a = this.vertices.get(s.getStartVertex());
+            const b = this.vertices.get(s.getEndVertex());
+            const first = (a.x() - start.x()) * alongX + (a.y() - start.y()) * alongY;
+            const second = (b.x() - start.x()) * alongX + (b.y() - start.y()) * alongY;
+            const low = Math.min(first, second);
+            const high = Math.max(first, second);
+            const distance = point < low ? low - point : point > high ? point - high : 0.0;
+            if (distance < nearest) {
+                nearest = distance;
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    /**
     The leaf that holds a point, found by walking the BSP from its root.
     A point on a partition line goes to the left child.
     */

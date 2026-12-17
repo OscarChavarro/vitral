@@ -45,6 +45,7 @@ import vsdk.toolkit.gui.viewer.doom.DoomViewerColorMapSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLeafSelection;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSegmentSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerLineSideSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerNodeSelection;
@@ -160,7 +161,15 @@ its surfaces among the wires of the map from above
 partition lines of the nodes above it make, in dashed cyan, and its table in
 the upper left corner; the whole array draws every leaf over the whole map. A
 click asks the host for the leaf of the surface under the pointer, in the
-plan view and at the eyes of the player. Any other selection removes them,
+plan view and at the eyes of the player. One line segment of the BSP, a seg
+(`seg[k]` of its array `segs`, of type `DoomBspLineSegment[]`, or one of its
+fields), is drawn inside its leaf, as the leaves are drawn, as an oriented
+edge with a mark into the leaf (`DoomMapViewer.selectLineSegments`), with the
+wall of the side of its line in the upper right corner and the span of the
+line segment framed on it; the whole array draws every line segment over the
+whole map. A click asks the host for the line segment of the side where the
+pointer is, near a line, in the plan view, and for the one of the wall under
+the pointer at the eyes of the player. Any other selection removes them,
 and stops the demo. The palettes, light maps, screens of text and demos are
 read once for each lump. The commands go through `getCommandQueue()` and are
 applied once per frame, in `display`, where the OpenGL context is current.
@@ -365,9 +374,15 @@ public class DoomExample implements
         if ( selectedLeaves == null ) {
             viewer.unselectAllLeaves();
         }
+        DoomViewerLineSegmentSelection selectedLineSegments = request == null ? null :
+            DoomViewerElementPath.lineSegmentOf(request.elementName(), request.type());
+        if ( selectedLineSegments == null ) {
+            viewer.unselectAllLineSegments();
+        }
         applyDemo(gl);
         applyMap(gl, selectedVertices != null || selectedLines != null || selectedLineSides != null ||
-            selectedSectors != null || selectedNodes != null || selectedLeaves != null);
+            selectedSectors != null || selectedNodes != null || selectedLeaves != null ||
+            selectedLineSegments != null);
         applyThings();
         if ( selectedVertices != null ) {
             viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
@@ -386,6 +401,9 @@ public class DoomExample implements
         }
         if ( selectedLeaves != null ) {
             viewer.selectLeaves(selectedLeaves.getLump(), selectedLeaves.getLeaf());
+        }
+        if ( selectedLineSegments != null ) {
+            viewer.selectLineSegments(selectedLineSegments.getLump(), selectedLineSegments.getLineSegment());
         }
         updateTitle();
     }
@@ -891,9 +909,9 @@ public class DoomExample implements
     }
 
     /**
-    Asks the host to select the vertex, the line or the side of a line near
-    the pointer, or the sector or the leaf of the BSP under it; without a
-    host, selects it
+    Asks the host to select the vertex, the line, the side of a line or the
+    line segment of the BSP near the pointer, or the sector or the leaf of the
+    BSP under it; without a host, selects it
     */
     private void pickElement(MouseEvent e)
     {
@@ -904,6 +922,7 @@ public class DoomExample implements
         final int lineSide = viewer.pickLineSideAt(x, y);
         final int sector = viewer.pickSectorAt(x, y);
         final int leaf = viewer.pickLeafAt(x, y);
+        final int lineSegment = viewer.pickLineSegmentAt(x, y);
         if ( vertex >= 0 ) {
             requestElement(DoomViewerElementPath.pathOfVertex(viewer.getMapName(), vertex),
                 DoomViewerElementPath.VERTEX_TYPE);
@@ -923,6 +942,10 @@ public class DoomExample implements
         else if ( leaf >= 0 ) {
             requestElement(DoomViewerElementPath.pathOfLeaf(viewer.getMapName(), leaf),
                 DoomViewerElementPath.LEAF_TYPE);
+        }
+        else if ( lineSegment >= 0 ) {
+            requestElement(DoomViewerElementPath.pathOfLineSegment(viewer.getMapName(), lineSegment),
+                DoomViewerElementPath.LINE_SEGMENT_TYPE);
         }
     }
 

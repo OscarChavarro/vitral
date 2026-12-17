@@ -41,3 +41,30 @@ DoomMap DoomBspLeafTestFixtures::splitRoom()
                    sectors, sides, lines, segs, subSectors, nodes, DoomLineBlockGrid(blockWords),
                    DoomSectorSightTable(1, rejectBytes));
 }
+
+DoomMap DoomBspLeafTestFixtures::splitLines()
+{
+    static const long walls[4][2] = {{5, 3}, {3, 2}, {2, 0}, {0, 5}};
+    static const long segRecords[6][6] = {
+        {4, 3, 0, 0, 0, 64}, {3, 2, -0x4000, 1, 0, 0}, {2, 1, -0x8000L, 2, 0, 0},
+        {1, 0, -0x8000L, 2, 0, 64}, {0, 5, 0x4000, 3, 0, 0}, {5, 4, 0, 0, 0, 0}};
+    const DoomMap room = splitRoom();
+    long i;
+
+    ArrayList<DoomLine> lines;
+    for (i = 0; i < 4; i++)
+    {
+        lines.add(DoomLine(walls[i][0], walls[i][1], 1, 0, 0, 0, DoomLineSideIndex::NO_SIDE));
+    }
+    ArrayList<DoomBspLineSegment> segs;
+    for (i = 0; i < 6; i++)
+    {
+        segs.add(DoomBspLineSegment(segRecords[i][0], segRecords[i][1], segRecords[i][2], segRecords[i][3],
+                                    segRecords[i][4], segRecords[i][5]));
+    }
+    ArrayList<short> blockWords;
+    ArrayList<unsigned char> rejectBytes;
+    return DoomMap(String("TEST"), DoomSkyBackground(String("F_SKY1"), String("SKY1")), room.getVertices(),
+                   room.getSectors(), room.getLineSides(), lines, segs, room.getLeaves(), room.getNodes(),
+                   DoomLineBlockGrid(blockWords), DoomSectorSightTable(1, rejectBytes));
+}

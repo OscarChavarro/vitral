@@ -51,10 +51,12 @@ public:
     @param alone whether there is one leaf alone, with wide strokes, its
     numbers and its table, or the leaves are drawn among the others, thin;
     each one on the floor of its sector (DoomBspLeafPainter::getFigureHeight)
+    @param selectedLineSegment a line segment of a leaf alone whose row of the
+    table is white, or -1 for none
     */
     void draw(Camera* camera, const DoomMap& map,
               const java::ArrayList<const DoomBspLeafBoundary*>& boundaries,
-              bool alone);
+              bool alone, int selectedLineSegment = -1);
 
     /**
     Deletes the textures of the labels.

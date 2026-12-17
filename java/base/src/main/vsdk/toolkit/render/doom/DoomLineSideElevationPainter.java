@@ -53,7 +53,11 @@ public final class DoomLineSideElevationPainter
         return byWidth < byHeight ? byWidth : byHeight;
     }
 
-    private static double getLeft(DoomLineSideElevation elevation, int viewportWidth, double scale)
+    /**
+    The left side of the frame, in pixels from the left of the viewport
+    @param scale the pixels of a map unit (getScale)
+    */
+    public static double getLeft(DoomLineSideElevation elevation, int viewportWidth, double scale)
     {
         return viewportWidth - MARGIN - elevation.getLength() * scale;
     }

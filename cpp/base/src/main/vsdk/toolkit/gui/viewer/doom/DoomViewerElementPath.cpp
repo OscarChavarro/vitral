@@ -9,6 +9,7 @@ constexpr const char* DoomViewerElementPath::LINE_SIDE_TYPE;
 constexpr const char* DoomViewerElementPath::SECTOR_TYPE;
 constexpr const char* DoomViewerElementPath::NODE_TYPE;
 constexpr const char* DoomViewerElementPath::LEAF_TYPE;
+constexpr const char* DoomViewerElementPath::LINE_SEGMENT_TYPE;
 constexpr const char* DoomViewerElementPath::CONTENTS;
 constexpr const char* DoomViewerElementPath::GEOMETRY;
 constexpr const char* DoomViewerElementPath::BSP_2D;
@@ -30,6 +31,8 @@ constexpr const char* DoomViewerElementPath::SECTORS;
 constexpr const char* DoomViewerElementPath::SECTORS_TYPE;
 constexpr const char* DoomViewerElementPath::NODES;
 constexpr const char* DoomViewerElementPath::NODES_TYPE;
+constexpr const char* DoomViewerElementPath::LINE_SEGMENTS;
+constexpr const char* DoomViewerElementPath::LINE_SEGMENTS_TYPE;
 constexpr const char* DoomViewerElementPath::LEAVES;
 constexpr const char* DoomViewerElementPath::LEAVES_TYPE;
 constexpr int DoomViewerElementPath::MAXIMUM_DIGITS;
@@ -250,6 +253,31 @@ java::String DoomViewerElementPath::pathOfNode(const java::String& lump,
     return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + BSP_2D + "." +
         NODES +
         ".node[" + java::String::valueOf(node) + "]";
+}
+
+DoomViewerLineSegmentSelection* DoomViewerElementPath::lineSegmentOf(
+    const java::String& elementName, const java::String& type)
+{
+    const java::ArrayList<java::String> segments =
+        segmentsOfGroupedArray(elementName, BSP_2D, LINE_SEGMENTS);
+    if ( segments.isEmpty() ) {
+        return nullptr;
+    }
+    const java::String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        return type.equals(LINE_SEGMENTS_TYPE) ?
+            new DoomViewerLineSegmentSelection(lump, -1) : nullptr;
+    }
+    const int lineSegment = indexOf(segments.get(4), "seg");
+    return lineSegment >= 0 ?
+        new DoomViewerLineSegmentSelection(lump, lineSegment) : nullptr;
+}
+
+java::String DoomViewerElementPath::pathOfLineSegment(const java::String& lump,
+                                                      int lineSegment)
+{
+    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + BSP_2D + "." +
+        LINE_SEGMENTS + ".seg[" + java::String::valueOf(lineSegment) + "]";
 }
 
 DoomViewerLeafSelection* DoomViewerElementPath::leafOf(

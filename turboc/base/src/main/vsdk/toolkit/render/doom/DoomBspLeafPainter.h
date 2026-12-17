@@ -144,6 +144,14 @@ class DoomBspLeafPainter
     static void paintHud(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary);
 
     /**
+    As paintHud, with the row of a line segment of the leaf in white, as the first one, which the viewer of the line
+    segments uses to point to the selected one
+    @param selectedLineSegment the index of the line segment in DoomMap::getLineSegments(), or -1 for none
+    */
+    static void paintHud(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary,
+                         long selectedLineSegment);
+
+    /**
     The rows of the table of a leaf: its name and its sector (`Sub sector s59, sector 29`), a row for each line segment
     (`seg 202: vertex 19 to 13, lineDef 50, back`), and a row for each opening (`opening: partition of node 56`, or
     `opening: box of the map`)

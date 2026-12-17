@@ -181,6 +181,31 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (`DoomMapWallPicker::pickLeaf`), in the plan view and at the eyes of the
   player (Tab), where it stays while other leaves are selected; nothing over
   the sky.
+- The line segments of the BSP of a map, its segs
+  (`wad.contents.E1M1.Bsp2D.segs`, type `DoomBspLineSegment[]`), or one of
+  them (`wad.contents.E1M1.Bsp2D.segs.seg[391]`, or one of its fields), when
+  it is the map shown (`DoomMapViewer::selectLineSegments`, with
+  `DoomMapLineSegmentViewer`): a seg alone is drawn inside its leaf, as the
+  leaves are drawn (the surfaces of the leaf among the wires of the map, its
+  figure, and its table with the row of the seg in white), and over them as
+  an oriented edge (`DoomMapLineSideFrame::ofLineSegment`), yellow and wide,
+  with a mark into its leaf and the numbers of its two vertices; the view
+  frames its leaf with 256 map units around it. Its wall is in the upper
+  right corner, in both modes: the wall of the whole side of its line, as the
+  sides show it, with the span of the seg framed in white, the rest of the
+  wall under a dark veil, the cuts of the BSP (where the other segs of the
+  side start or end) in cyan, and under the frame its name, its offset and
+  its length (`seg[391]  offset 23, length 552`;
+  `DoomBspLineSegmentElevation`, `DoomBspLineSegmentElevationPainter`,
+  `OpenGL4DoomBspLineSegmentElevationRenderer`). The whole array draws every
+  seg as an oriented edge over the whole map with its surfaces. A click in
+  the plan view selects the seg of the side of the nearest line where the
+  pointer is (`DoomMapLinePicker::pickSide` and `DoomMap::findLineSegment`),
+  or the one of the other side when that one is selected; near an edge that
+  only the 3D model has, it writes a note beside it. At the eyes of the
+  player (Tab) a click on a visible wall selects its seg
+  (`DoomMapWallPicker::pickLineSegment`), and it stays there while other
+  segs are selected.
 - The flats and the wall textures that the game animates change every 8 tics
   (the nukage of E1M1), and the walls of the front side of a line with the
   special 48 scroll one texel to the left in each tic, in the map and in the

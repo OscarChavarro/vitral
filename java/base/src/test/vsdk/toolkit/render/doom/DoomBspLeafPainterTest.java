@@ -138,6 +138,24 @@ class DoomBspLeafPainterTest
     }
 
     @Test
+    void given_selectedLineSegment_when_hudPainted_then_itsRowIsWhite()
+    {
+        // Arrange
+        final DoomMap map = DoomBspLeafTestFixtures.splitRoom();
+        Gizmo2DDrawList list = new Gizmo2DDrawList();
+
+        // Action
+        DoomBspLeafPainter.paintHud(list, map, boundaryOf(map, 1), 4);
+
+        // Assert: the rows of the segs 3, 4 and 5, with the seg 4 in white
+        final List<Gizmo2DDrawList.Primitive> rows = list.getPrimitivesInDrawingOrder();
+        assertThat(rows.get(2).getText()).startsWith("seg 4:");
+        assertThat(rows.get(1).getColor().getB()).isCloseTo(0.0, offset(EPS));
+        assertThat(rows.get(2).getColor().getB()).isCloseTo(1.0, offset(EPS));
+        assertThat(rows.get(3).getColor().getB()).isCloseTo(0.0, offset(EPS));
+    }
+
+    @Test
     void given_leaf_when_figureHeightAsked_then_floorOfItsSector()
     {
         // Arrange

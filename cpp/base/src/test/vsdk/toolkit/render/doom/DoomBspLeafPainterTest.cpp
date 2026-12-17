@@ -144,6 +144,23 @@ TEST(DoomBspLeafPainterTest, given_leaf_when_hudPainted_then_nameSegsAndOpenings
     EXPECT_NEAR(list.getPrimitivesInDrawingOrder().get(4).getColor().getR(), 0.0, EPS);
 }
 
+TEST(DoomBspLeafPainterTest, given_selectedLineSegment_when_hudPainted_then_itsRowIsWhite)
+{
+    // Arrange
+    const DoomMap map = DoomBspLeafTestFixtures::splitRoom();
+    Gizmo2DDrawList list;
+
+    // Action
+    DoomBspLeafPainter::paintHud(&list, map, boundaryOf(map, 1), 4);
+
+    // Assert: the rows of the segs 3, 4 and 5, with the seg 4 in white
+    const java::ArrayList<Gizmo2DDrawList::Primitive> rows = list.getPrimitivesInDrawingOrder();
+    EXPECT_TRUE(rows.get(2).getText().startsWith("seg 4:"));
+    EXPECT_NEAR(rows.get(1).getColor().getB(), 0.0, EPS);
+    EXPECT_NEAR(rows.get(2).getColor().getB(), 1.0, EPS);
+    EXPECT_NEAR(rows.get(3).getColor().getB(), 0.0, EPS);
+}
+
 TEST(DoomBspLeafPainterTest, given_leaf_when_figureHeightAsked_then_floorOfItsSector)
 {
     // Arrange

@@ -65,6 +65,37 @@ class DoomMapTest
     }
 
     @Test
+    void theLeafOfALineSegmentIsTheOneWhoseRangeHasIt()
+    {
+        // Arrange
+        final DoomMap map = DoomBspLeafTestFixtures.splitLines();
+
+        // Action and assert
+        expectEq(0, map.getLineSegmentLeaf(0));
+        expectEq(0, map.getLineSegmentLeaf(2));
+        expectEq(1, map.getLineSegmentLeaf(3));
+        expectEq(1, map.getLineSegmentLeaf(5));
+        expectEq(-1, map.getLineSegmentLeaf(6));
+    }
+
+    @Test
+    void theLineSegmentOfASideAtAPointIsTheOneThatHoldsItsProjection()
+    {
+        // Arrange
+        final DoomMap split = DoomBspLeafTestFixtures.splitLines();
+        final DoomMap rooms = twoRooms();
+
+        // Action and assert: the halves of the line 0, a point beyond its end, the two sides of a line, and no seg
+        expectEq(5, split.findLineSegment(0, 0, 20.0, 120.0));
+        expectEq(0, split.findLineSegment(0, 0, 100.0, 120.0));
+        expectEq(0, split.findLineSegment(0, 0, 140.0, 128.0));
+        expectEq(3, split.findLineSegment(2, 0, 10.0, 4.0));
+        expectEq(0, rooms.findLineSegment(0, 0, 70.0, 64.0));
+        expectEq(1, rooms.findLineSegment(0, 1, 60.0, 64.0));
+        expectEq(-1, split.findLineSegment(0, 1, 20.0, 120.0));
+    }
+
+    @Test
     void keepsTheLists()
     {
         // Action

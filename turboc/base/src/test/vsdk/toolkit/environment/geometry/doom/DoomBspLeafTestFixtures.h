@@ -18,6 +18,16 @@ class DoomBspLeafTestFixtures {
     on x = 64 is an opening.
     */
     static DoomMap splitRoom();
+
+    /**
+    The room of splitRoom with four lines, one per wall, so that the node cuts
+    the top line (0, from (0, 128) to (128, 128)) and the bottom line (2, from
+    (128, 0) to (0, 0)) in two line segments each: the leaf 0 (x > 64) has the
+    segs 0 (the right half of the line 0, offset 64), 1 (the line 1) and 2 (the
+    first half of the line 2), and the leaf 1 the segs 3 (the second half of
+    the line 2, offset 64), 4 (the line 3) and 5 (the left half of the line 0).
+    */
+    static DoomMap splitLines();
 };
 
 #endif
