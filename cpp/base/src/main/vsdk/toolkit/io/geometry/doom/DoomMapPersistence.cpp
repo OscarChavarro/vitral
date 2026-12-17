@@ -243,7 +243,8 @@ DoomMap DoomMapPersistence::importMap(PersistenceElement &wad, const WadDirector
 
     const WadLump &rejectLump = directory.getLump(marker + REJECT_LUMP);
     check(wad.seek(rejectLump.getPosition()), "seek a map lump");
-    const DoomSectorSightTable reject = importReject(wad, rejectLump.getSize(), static_cast<int>(sectors.size()));
+    const DoomSectorReachRejectionTable reject =
+        importReject(wad, rejectLump.getSize(), static_cast<int>(sectors.size()));
 
     const DoomLineBlockGrid blockMap = importLump(wad, directory.getLump(marker + BLOCK_MAP_LUMP), &importBlockMap);
 
@@ -434,18 +435,20 @@ DoomLineBlockGrid DoomMapPersistence::importBlockMap(PersistenceElement &in, int
     return DoomLineBlockGrid(words);
 }
 
-DoomSectorSightTable DoomMapPersistence::importReject(PersistenceElement &in, int length, int sectorCount)
+DoomSectorReachRejectionTable DoomMapPersistence::importReject(PersistenceElement &in, int length, int sectorCount)
 {
-    java::ArrayList<unsigned char> bytes(length);
-    PersistenceLabel *label = in.startLabel(REJECT_TYPE, "reject");
-    for (int i = 0; i < length; i++)
+    // The bits are one matrix, not records: one read of the whole lump
+    const int count = length > 0 ? length : 0;
+    java::ArrayList<unsigned char> bytes(count);
+    for (int i = 0; i < count; i++)
     {
-        int value = 0;
-        check(in.readUInt8(&value), "read a map lump");
-        bytes.add(static_cast<unsigned char>(value));
+        bytes.add(0);
     }
+    PersistenceLabel *label = in.startLabel(REJECT_TYPE, "reject");
+    const int status = count == 0 ? PERSISTENCE_OK : in.readBytes(&bytes.get(0), 0, count);
     in.endLabel(label);
-    return DoomSectorSightTable(sectorCount, bytes);
+    check(status, "read a map lump");
+    return DoomSectorReachRejectionTable(sectorCount, bytes);
 }
 
 void DoomMapPersistence::exportThings(PersistenceElement &out, const java::ArrayList<DoomMapThing> &things)
@@ -561,7 +564,7 @@ void DoomMapPersistence::exportBlockMap(PersistenceElement &out, const DoomLineB
     }
 }
 
-void DoomMapPersistence::exportReject(PersistenceElement &out, const DoomSectorSightTable &reject)
+void DoomMapPersistence::exportReject(PersistenceElement &out, const DoomSectorReachRejectionTable &reject)
 {
     for (int i = 0; i < reject.getBytes().size(); i++)
     {

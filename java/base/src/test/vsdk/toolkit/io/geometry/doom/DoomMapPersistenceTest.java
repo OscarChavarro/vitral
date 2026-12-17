@@ -16,7 +16,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThingType;
-import vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable;
+import vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.PersistenceElement;
@@ -151,7 +151,7 @@ class DoomMapPersistenceTest
     static void expectRejectRoundTrip(TestLump lump, int sectorCount, String where) throws IOException
     {
         FilePersistenceElement in = FilePersistenceElement.ofBytes(lump.getData());
-        final DoomSectorSightTable reject = DoomMapPersistence.importReject(in, lump.getLength(), sectorCount);
+        final DoomSectorReachRejectionTable reject = DoomMapPersistence.importReject(in, lump.getLength(), sectorCount);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         FilePersistenceElement out = new FilePersistenceElement(bytes);
         DoomMapPersistence.exportReject(out, reject);
@@ -289,7 +289,7 @@ class DoomMapPersistenceTest
         expectEq(directory.getLump(marker + DoomMapPersistence.NODES_LUMP).getSize() /
             DoomMapPersistence.NODE_SIZE, map.getNodes().size());
         expectEq(directory.getLump(marker + DoomMapPersistence.REJECT_LUMP).getSize(),
-            map.getSectorSightTable().getBytes().size());
+            map.getSectorReachRejectionTable().getBytes().size());
     }
 
     @Test

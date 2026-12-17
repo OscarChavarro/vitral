@@ -43,7 +43,7 @@ class DoomMapPersistence
     static constexpr const char *POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     static constexpr const char *BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     static constexpr const char *BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
-    static constexpr const char *REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable";
+    static constexpr const char *REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
 
     static void check(int status, const char *what);
 
@@ -153,7 +153,7 @@ class DoomMapPersistence
     static java::ArrayList<DoomBspLeaf> importSubSectors(PersistenceElement &in, int length);
     static java::ArrayList<DoomBspNode> importNodes(PersistenceElement &in, int length);
     static DoomLineBlockGrid importBlockMap(PersistenceElement &in, int length);
-    static DoomSectorSightTable importReject(PersistenceElement &in, int length, int sectorCount);
+    static DoomSectorReachRejectionTable importReject(PersistenceElement &in, int length, int sectorCount);
 
     static void exportThings(PersistenceElement &out, const java::ArrayList<DoomMapThing> &things);
     static void exportVertices(PersistenceElement &out, const java::ArrayList<Vector2Di> &vertices);
@@ -164,7 +164,7 @@ class DoomMapPersistence
     static void exportSubSectors(PersistenceElement &out, const java::ArrayList<DoomBspLeaf> &subSectors);
     static void exportNodes(PersistenceElement &out, const java::ArrayList<DoomBspNode> &nodes);
     static void exportBlockMap(PersistenceElement &out, const DoomLineBlockGrid &blockMap);
-    static void exportReject(PersistenceElement &out, const DoomSectorSightTable &reject);
+    static void exportReject(PersistenceElement &out, const DoomSectorReachRejectionTable &reject);
 };
 
 #endif

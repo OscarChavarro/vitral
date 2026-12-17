@@ -132,7 +132,10 @@ class DoomMapSurfaces
     /**
     The surfaces of the sub sectors and the segs of a sector, or of all the other ones
     */
-    static DoomMapSurfaces ofSectors(const DoomMap &map, const DoomMapMedia &media, long sector, BOOLEAN inside);
+    static DoomMapSurfaces ofSectorSet(const DoomMap &map, const DoomMapMedia &media, const ArrayList<long> &sectors,
+                                       BOOLEAN inside);
+    static BOOLEAN isMarked(const ArrayList<BOOLEAN> &marked, long sector);
+    static ArrayList<long> listOf(long sector);
 
     /**
     The surfaces of the sub sectors of a list and the walls of their segs, or of all the other ones
@@ -183,6 +186,21 @@ class DoomMapSurfaces
     @param sector the index of the sector in DoomMap::getSectors()
     */
     static DoomMapSurfaces withoutSector(const DoomMap &map, const DoomMapMedia &media, long sector);
+
+    /**
+    The surfaces of some sectors of a map, as it is: what ofSector gives for
+    each one, such as the two sectors of a cell of the REJECT matrix
+    (DoomSectorReachPair)
+    @param sectors indexes in DoomMap::getSectors()
+    */
+    static DoomMapSurfaces ofSectors(const DoomMap &map, const DoomMapMedia &media, const ArrayList<long> &sectors);
+
+    /**
+    The surfaces of a map, as it is, but those that ofSectors gives for some sectors
+    @param sectors indexes in DoomMap::getSectors()
+    */
+    static DoomMapSurfaces withoutSectors(const DoomMap &map, const DoomMapMedia &media,
+                                          const ArrayList<long> &sectors);
 
     /**
     The surfaces of some sub sectors of a map, as it is: the floor and the

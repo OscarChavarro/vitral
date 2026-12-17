@@ -249,7 +249,7 @@ public class DoomMapSurfaces
     */
     public static DoomMapSurfaces ofSector(DoomMap map, DoomMapMedia media, int sector)
     {
-        return ofSectors(map, media, sector, true);
+        return ofSectorSet(map, media, listOf(sector), true);
     }
 
     /**
@@ -258,7 +258,27 @@ public class DoomMapSurfaces
     */
     public static DoomMapSurfaces withoutSector(DoomMap map, DoomMapMedia media, int sector)
     {
-        return ofSectors(map, media, sector, false);
+        return ofSectorSet(map, media, listOf(sector), false);
+    }
+
+    /**
+    The surfaces of some sectors of a map, as it is: what ofSector gives for
+    each one, such as the two sectors of a cell of the REJECT matrix
+    (DoomSectorReachPair)
+    @param sectors indexes in DoomMap.getSectors()
+    */
+    public static DoomMapSurfaces ofSectors(DoomMap map, DoomMapMedia media, ArrayList<Integer> sectors)
+    {
+        return ofSectorSet(map, media, sectors, true);
+    }
+
+    /**
+    The surfaces of a map, as it is, but those that ofSectors gives for some sectors
+    @param sectors indexes in DoomMap.getSectors()
+    */
+    public static DoomMapSurfaces withoutSectors(DoomMap map, DoomMapMedia media, ArrayList<Integer> sectors)
+    {
+        return ofSectorSet(map, media, sectors, false);
     }
 
     /**
@@ -309,22 +329,42 @@ public class DoomMapSurfaces
     /**
     The surfaces of the sub sectors and the segs of a sector, or of all the other ones
     */
-    private static DoomMapSurfaces ofSectors(DoomMap map, DoomMapMedia media, int sector, boolean inside)
+    private static DoomMapSurfaces ofSectorSet(DoomMap map, DoomMapMedia media, ArrayList<Integer> sectors,
+                                               boolean inside)
     {
+        final boolean[] marked = new boolean[map.getSectors().size()];
+        for ( int i = 0; i < sectors.size(); i++ ) {
+            final int sector = sectors.get(i);
+            if ( sector >= 0 && sector < marked.length ) {
+                marked[sector] = true;
+            }
+        }
         ArrayList<Integer> subSectors = new ArrayList<Integer>();
         for ( int i = 0; i < map.getLeaves().size(); i++ ) {
-            if ( (map.getLeafSector(i) == sector) == inside ) {
+            if ( isMarked(marked, map.getLeafSector(i)) == inside ) {
                 subSectors.add(i);
             }
         }
         ArrayList<Integer> segs = new ArrayList<Integer>();
         for ( int i = 0; i < map.getLineSegments().size(); i++ ) {
-            if ( (map.getLineSegmentFrontSector(i) == sector) == inside ) {
+            if ( isMarked(marked, map.getLineSegmentFrontSector(i)) == inside ) {
                 segs.add(i);
             }
         }
         return new DoomMapSurfaces(map, media, new DoomMapDynamicState(map), new DoomBspLeafPolygons(map),
             subSectors, segs);
+    }
+
+    private static boolean isMarked(boolean[] marked, int sector)
+    {
+        return sector >= 0 && sector < marked.length && marked[sector];
+    }
+
+    private static ArrayList<Integer> listOf(int sector)
+    {
+        ArrayList<Integer> sectors = new ArrayList<Integer>();
+        sectors.add(sector);
+        return sectors;
     }
 
     public int getSurfaceCount()

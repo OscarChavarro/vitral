@@ -44,6 +44,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
+| `wad.contents.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
@@ -101,6 +102,8 @@ export class DoomViewerElementPath {
     private static readonly LEAVES = "subSectors";
     private static readonly LEAVES_TYPE = "DoomBspLeaf[]";
     private static readonly LEAF = /^subSector\[(\d{1,9})\]$/;
+    private static readonly REJECT = "reject";
+    private static readonly REJECT_TYPE = "DoomSectorReachRejectionTable";
 
     private constructor() {}
 
@@ -167,6 +170,26 @@ export class DoomViewerElementPath {
             segments[0] !== self.ROOT ||
             segments[1] !== self.CONTENTS ||
             type !== self.TEXT_SCREEN_TYPE
+        ) {
+            return null;
+        }
+        return segments[2]!;
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lump of the map whose REJECT matrix the path names, or null when it names none
+    */
+    public static sectorReachRejectionOf(elementName: string, type: string): string | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length !== 4 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            segments[3] !== self.REJECT ||
+            type !== self.REJECT_TYPE
         ) {
             return null;
         }

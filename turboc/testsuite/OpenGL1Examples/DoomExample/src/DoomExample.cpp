@@ -155,7 +155,14 @@ in the upper right corner and the span of the line segment framed on it;
 selecting the whole array draws every line segment over the whole map. A
 click asks the host for the line segment of the side where the pointer is,
 near a line, in the plan view, and for the one of the wall under the pointer
-at the eyes of the player. Any other
+at the eyes of the player. Selecting the REJECT matrix of a map (`reject`, of
+type `DoomSectorReachRejectionTable`) shows the cell of `setSectorReachPair`,
+a pair of sectors, when the host chose one in that map
+(`DoomMapViewer::selectSectorReach`): both sectors with their surfaces among
+the wires of the map from above, the sight line between their centers in
+yellow with their numbers, and in the upper left corner the two sectors and
+what the bit of the pair says; with no cell chosen it shows the wires of the
+whole map. Any other
 selection removes them, and stops the demo. A map (its lump, such as
 `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
@@ -233,6 +240,11 @@ private:
     // The palette A of the light maps: a palette of a lump of palettes
     String colorMapPaletteLump;
     long colorMapPaletteIndex;
+    // The cell of the REJECT matrix of a map chosen by the host, while hasSectorReachPair
+    String sectorReachPairLump;
+    long sectorReachPairFrom;
+    long sectorReachPairTo;
+    BOOLEAN hasSectorReachPair;
     const RGBColorPalette *hudOriginal;
     const DoomColorMap *hudColorMap;
     String textScreenLump;
@@ -264,7 +276,8 @@ public:
         commandQueue(), poller(NULL), lastPollMilliseconds(0), listener(NULL), requestWriter(NULL),
         directory(NULL), requested(FALSE), requestElementName(), requestType(), paletteLump(), palettes(),
         hudPalette(NULL), hudName(), hudColor(-1), colorMapLump(), colorMaps(NULL), colorMapPaletteLump("PLAYPAL"),
-        colorMapPaletteIndex(0), hudOriginal(NULL), hudColorMap(NULL), textScreenLump(), textScreen(NULL),
+        colorMapPaletteIndex(0), sectorReachPairLump(), sectorReachPairFrom(-1), sectorReachPairTo(-1),
+        hasSectorReachPair(FALSE), hudOriginal(NULL), hudColorMap(NULL), textScreenLump(), textScreen(NULL),
         textScreenShown(FALSE), vgaFont(NULL), demoLumps(), demos(), width(WINDOW_WIDTH),
         height(WINDOW_HEIGHT), pressed(FALSE), pressedX(0), pressedY(0)
     {
@@ -298,6 +311,21 @@ public:
     {
         colorMapPaletteLump = lump;
         colorMapPaletteIndex = palette;
+        applyRequest();
+    }
+
+    /**
+    Chooses the cell of the REJECT matrix of a map that its selection shows: a pair of different sectors.
+    @param lump the name of the lump of the map, such as `"E1M1"`
+    @param from the sector where the monster is, the row of the cell
+    @param to the sector of its target, the column of the cell
+    */
+    void setSectorReachPair(const String &lump, long from, long to)
+    {
+        sectorReachPairLump = lump;
+        sectorReachPairFrom = from;
+        sectorReachPairTo = to;
+        hasSectorReachPair = TRUE;
         applyRequest();
     }
 
@@ -579,6 +607,7 @@ private:
         DoomViewerNodeSelection *selectedNodes = NULL;
         DoomViewerLeafSelection *selectedLeaves = NULL;
         DoomViewerLineSegmentSelection *selectedLineSegments = NULL;
+        String reach;
 
         applyPalette();
         applyColorMap();
@@ -591,6 +620,7 @@ private:
             selectedNodes = DoomViewerElementPath::nodeOf(requestElementName, requestType);
             selectedLeaves = DoomViewerElementPath::leafOf(requestElementName, requestType);
             selectedLineSegments = DoomViewerElementPath::lineSegmentOf(requestElementName, requestType);
+            reach = DoomViewerElementPath::sectorReachRejectionOf(requestElementName, requestType);
         }
         if ( selectedVertices == NULL ) {
             viewer->unselectAllVertices();
@@ -612,10 +642,13 @@ private:
         if ( selectedLineSegments == NULL ) {
             viewer->unselectAllLineSegments();
         }
+        if ( reach.isEmpty() ) {
+            viewer->unselectAllSectorReach();
+        }
         applyDemo();
         applyMap(selectedVertices != NULL || selectedLines != NULL || selectedLineSides != NULL ||
                  selectedSectors != NULL || selectedNodes != NULL || selectedLeaves != NULL ||
-                 selectedLineSegments != NULL);
+                 selectedLineSegments != NULL || !reach.isEmpty());
         applyThings();
         if ( selectedVertices != NULL ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -644,6 +677,14 @@ private:
         if ( selectedLineSegments != NULL ) {
             viewer->selectLineSegments(selectedLineSegments->getLump(), selectedLineSegments->getLineSegment());
             delete selectedLineSegments;
+        }
+        if ( !reach.isEmpty() ) {
+            if ( hasSectorReachPair && sectorReachPairLump.equals(reach) ) {
+                viewer->selectSectorReach(reach, sectorReachPairFrom, sectorReachPairTo);
+            }
+            else {
+                viewer->selectSectorReach(reach, -1, -1);
+            }
         }
         updateTitle();
         glutPostRedisplay();

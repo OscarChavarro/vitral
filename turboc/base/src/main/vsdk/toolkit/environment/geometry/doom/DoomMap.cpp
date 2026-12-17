@@ -4,7 +4,7 @@
 
 DoomMap::DoomMap()
     : name(), skyBackground(), vertices(), sectors(), lineSides(), lines(), lineSegments(), leaves(), nodes(),
-      lineBlockGrid(), sectorSightTable()
+      lineBlockGrid(), sectorReachRejectionTable()
 {
 }
 
@@ -13,10 +13,11 @@ DoomMap::DoomMap(const String &inName, const DoomSkyBackground &inSkyBackground,
                  const ArrayList<DoomLineSide> &inLineSides, const ArrayList<DoomLine> &inLines,
                  const ArrayList<DoomBspLineSegment> &inLineSegments,
                  const ArrayList<DoomBspLeaf> &inLeaves, const ArrayList<DoomBspNode> &inNodes,
-                 const DoomLineBlockGrid &inLineBlockGrid, const DoomSectorSightTable &inSectorSightTable)
+                 const DoomLineBlockGrid &inLineBlockGrid,
+                 const DoomSectorReachRejectionTable &inSectorReachRejectionTable)
     : name(inName), skyBackground(inSkyBackground), vertices(inVertices), sectors(inSectors), lineSides(inLineSides),
       lines(inLines), lineSegments(inLineSegments), leaves(inLeaves), nodes(inNodes), lineBlockGrid(inLineBlockGrid),
-      sectorSightTable(inSectorSightTable)
+      sectorReachRejectionTable(inSectorReachRejectionTable)
 {
 }
 

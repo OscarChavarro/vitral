@@ -61,7 +61,7 @@ class DoomBspLeafPolygonsTest
         ArrayList<Short> blockWords = new ArrayList<Short>();
         ArrayList<Integer> rejectBytes = new ArrayList<Integer>();
         return new DoomMap("TEST", new DoomSkyBackground("F_SKY1", "SKY1"), vertices, sectors, sides, lines, segs,
-            subSectors, nodes, new DoomLineBlockGrid(blockWords), new DoomSectorSightTable(2, rejectBytes));
+            subSectors, nodes, new DoomLineBlockGrid(blockWords), new DoomSectorReachRejectionTable(2, rejectBytes));
     }
 
     /**

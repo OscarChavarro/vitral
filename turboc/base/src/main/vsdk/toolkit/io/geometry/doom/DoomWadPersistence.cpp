@@ -292,7 +292,7 @@ BOOLEAN DoomWadPersistence::importMapLumps(PersistenceElement &wad, const WadDir
     ArrayList<DoomBspLeaf> subSectors;
     ArrayList<DoomBspNode> nodes;
     ArrayList<DoomSector> sectors;
-    DoomSectorSightTable reject;
+    DoomSectorReachRejectionTable reject;
     DoomLineBlockGrid blockMap;
 
     PersistenceLabel *geometryLabel;

@@ -17,7 +17,7 @@ import { DoomMapDynamicState } from "vsdk/toolkit/environment/geometry/doom/Doom
 import { DoomMapThing } from "vsdk/toolkit/environment/geometry/doom/DoomMapThing.js";
 import { DoomMapThingType } from "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.js";
 import { DoomSector } from "vsdk/toolkit/environment/geometry/doom/DoomSector.js";
-import { DoomSectorSightTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
+import { DoomSectorReachRejectionTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.js";
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
 import { SceneWalker } from "vsdk/toolkit/environment/scene/SceneWalker.js";
 import { WalkCommand } from "vsdk/toolkit/environment/scene/WalkCommand.js";
@@ -137,7 +137,7 @@ describe("DoomSceneWalkerTest", () => {
             subSectors,
             nodes,
             blockMapOf(vertices, lines, 9, 9),
-            new DoomSectorSightTable(2, rejectBytes),
+            new DoomSectorReachRejectionTable(2, rejectBytes),
         );
     };
 

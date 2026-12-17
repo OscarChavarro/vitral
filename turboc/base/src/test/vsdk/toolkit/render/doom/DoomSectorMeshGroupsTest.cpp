@@ -31,7 +31,7 @@ DoomMap DoomSectorMeshGroupsTest::fourSectors()
                    ArrayList<Vector2Di>(), sectors, ArrayList<DoomLineSide>(), ArrayList<DoomLine>(),
                    ArrayList<DoomBspLineSegment>(), ArrayList<DoomBspLeaf>(),
                    ArrayList<DoomBspNode>(), DoomLineBlockGrid(ArrayList<short>()),
-                   DoomSectorSightTable(4, ArrayList<unsigned char>()));
+                   DoomSectorReachRejectionTable(4, ArrayList<unsigned char>()));
 }
 
 ArrayList<BOOLEAN> DoomSectorMeshGroupsTest::movable(BOOLEAN a, BOOLEAN b, BOOLEAN c, BOOLEAN d)

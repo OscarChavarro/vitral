@@ -24,7 +24,11 @@ const char *const DoomMapPersistence::NODE_TYPE = "vsdk.toolkit.environment.geom
 const char *const DoomMapPersistence::POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
 const char *const DoomMapPersistence::BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
 const char *const DoomMapPersistence::BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
-const char *const DoomMapPersistence::REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable";
+const char *const DoomMapPersistence::REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
+
+// C++ port note: the most bytes of one call to PersistenceElement::readBytes,
+// whose count is an int (of 16 bits on Turbo C++ 3.0)
+static const int READ_PIECE = 0x4000;
 
 BOOLEAN DoomMapPersistence::check(int status, const char *what, String *outProblem)
 {
@@ -287,7 +291,7 @@ BOOLEAN DoomMapPersistence::importMap(PersistenceElement &wad, const WadDirector
     ArrayList<DoomBspLeaf> subSectors;
     ArrayList<DoomBspNode> nodes;
     ArrayList<DoomSector> sectors;
-    DoomSectorSightTable reject;
+    DoomSectorReachRejectionTable reject;
     DoomLineBlockGrid blockMap;
 
     if (!checkMap(directory, marker, outProblem))
@@ -621,24 +625,34 @@ BOOLEAN DoomMapPersistence::importBlockMap(PersistenceElement &in, long length, 
 }
 
 BOOLEAN DoomMapPersistence::importReject(PersistenceElement &in, long length, long sectorCount,
-                                         DoomSectorSightTable *outReject, String *outProblem)
+                                         DoomSectorReachRejectionTable *outReject, String *outProblem)
 {
-    ArrayList<unsigned char> bytes(length);
-    PersistenceLabel *label = in.startLabel(REJECT_TYPE, "reject");
+    const long count = length < 0 ? 0 : length;
+    ArrayList<unsigned char> bytes(count);
+    PersistenceLabel *label;
     long i;
+    long done;
+    int status;
 
-    for (i = 0; i < length; i++)
+    for (i = 0; i < count; i++)
     {
-        int value = 0;
+        bytes.add(0);
+    }
+    // The bits are one matrix, not records: one read of the whole lump (C++ port note: in pieces of READ_PIECE)
+    label = in.startLabel(REJECT_TYPE, "reject");
+    status = PERSISTENCE_OK;
+    for (done = 0; status == PERSISTENCE_OK && done < count; done += READ_PIECE)
+    {
+        const long piece = count - done < READ_PIECE ? count - done : READ_PIECE;
 
-        if (!check(in.readUInt8(&value), "read a map lump", outProblem))
-        {
-            return FALSE;
-        }
-        bytes.add((unsigned char)value);
+        status = in.readBytes(&bytes.get(done), 0, (int)piece);
     }
     in.endLabel(label);
-    *outReject = DoomSectorSightTable(sectorCount, bytes);
+    if (!check(status, "read a map lump", outProblem))
+    {
+        return FALSE;
+    }
+    *outReject = DoomSectorReachRejectionTable(sectorCount, bytes);
     return TRUE;
 }
 
@@ -812,7 +826,7 @@ BOOLEAN DoomMapPersistence::exportBlockMap(PersistenceElement &out, const DoomLi
     return TRUE;
 }
 
-BOOLEAN DoomMapPersistence::exportReject(PersistenceElement &out, const DoomSectorSightTable &reject,
+BOOLEAN DoomMapPersistence::exportReject(PersistenceElement &out, const DoomSectorReachRejectionTable &reject,
                                          String *outProblem)
 {
     long i;

@@ -159,22 +159,48 @@ DoomMapSurfaces DoomMapSurfaces::ofLineSegment(const DoomMap &map, const DoomMap
 
 DoomMapSurfaces DoomMapSurfaces::ofSector(const DoomMap &map, const DoomMapMedia &media, long sector)
 {
-    return ofSectors(map, media, sector, TRUE);
+    return ofSectorSet(map, media, listOf(sector), TRUE);
 }
 
 DoomMapSurfaces DoomMapSurfaces::withoutSector(const DoomMap &map, const DoomMapMedia &media, long sector)
 {
-    return ofSectors(map, media, sector, FALSE);
+    return ofSectorSet(map, media, listOf(sector), FALSE);
 }
 
-DoomMapSurfaces DoomMapSurfaces::ofSectors(const DoomMap &map, const DoomMapMedia &media, long sector,
-                                           BOOLEAN inside)
+DoomMapSurfaces DoomMapSurfaces::ofSectors(const DoomMap &map, const DoomMapMedia &media,
+                                           const ArrayList<long> &sectors)
+{
+    return ofSectorSet(map, media, sectors, TRUE);
+}
+
+DoomMapSurfaces DoomMapSurfaces::withoutSectors(const DoomMap &map, const DoomMapMedia &media,
+                                                const ArrayList<long> &sectors)
+{
+    return ofSectorSet(map, media, sectors, FALSE);
+}
+
+DoomMapSurfaces DoomMapSurfaces::ofSectorSet(const DoomMap &map, const DoomMapMedia &media,
+                                             const ArrayList<long> &sectors, BOOLEAN inside)
 {
     long i;
+    const long count = map.getSectors().size();
+    ArrayList<BOOLEAN> marked;
+    for (i = 0; i < count; i++)
+    {
+        marked.add(FALSE);
+    }
+    for (i = 0; i < sectors.size(); i++)
+    {
+        const long sector = sectors.get(i);
+        if (sector >= 0 && sector < count)
+        {
+            marked.set(sector, TRUE);
+        }
+    }
     ArrayList<long> subSectors;
     for (i = 0; i < ((long)(map.getLeaves().size())); i++)
     {
-        if ((map.getLeafSector(i) == sector) == inside)
+        if (isMarked(marked, map.getLeafSector(i)) == inside)
         {
             subSectors.add(i);
         }
@@ -182,7 +208,7 @@ DoomMapSurfaces DoomMapSurfaces::ofSectors(const DoomMap &map, const DoomMapMedi
     ArrayList<long> segs;
     for (i = 0; i < ((long)(map.getLineSegments().size())); i++)
     {
-        if ((map.getLineSegmentFrontSector(i) == sector) == inside)
+        if (isMarked(marked, map.getLineSegmentFrontSector(i)) == inside)
         {
             segs.add(i);
         }
@@ -190,6 +216,18 @@ DoomMapSurfaces DoomMapSurfaces::ofSectors(const DoomMap &map, const DoomMapMedi
     const DoomMapDynamicState state(map);
     const DoomBspLeafPolygons polygons(map);
     return DoomMapSurfaces(map, media, state, polygons, subSectors, segs);
+}
+
+BOOLEAN DoomMapSurfaces::isMarked(const ArrayList<BOOLEAN> &marked, long sector)
+{
+    return sector >= 0 && sector < marked.size() && marked.get(sector);
+}
+
+ArrayList<long> DoomMapSurfaces::listOf(long sector)
+{
+    ArrayList<long> sectors;
+    sectors.add(sector);
+    return sectors;
 }
 
 DoomMapSurfaces DoomMapSurfaces::ofLeaves(const DoomMap &map, const DoomMapMedia &media,

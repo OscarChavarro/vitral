@@ -98,7 +98,7 @@ DoomMap DoomBspLeafPolygonsTest::twoRooms()
     ArrayList<unsigned char> rejectBytes;
     return DoomMap(String("TEST"), DoomSkyBackground(String("F_SKY1"), String("SKY1")), vertices,
                    sectors, sides, lines, segs, subSectors, nodes, DoomLineBlockGrid(blockWords),
-                   DoomSectorSightTable(2, rejectBytes));
+                   DoomSectorReachRejectionTable(2, rejectBytes));
 }
 
 double DoomBspLeafPolygonsTest::signedArea(const ArrayList<Vector2Dd> &polygon)

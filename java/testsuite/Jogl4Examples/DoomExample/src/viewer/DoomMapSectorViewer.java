@@ -219,9 +219,10 @@ public class DoomMapSectorViewer
     }
 
     /**
-    The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else
+    The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else, which the viewer of
+    the REJECT matrix also gives to its two sectors
     */
-    private static RendererConfiguration surfacesOf(RendererConfiguration quality)
+    public static RendererConfiguration surfacesOf(RendererConfiguration quality)
     {
         final RendererConfiguration surfaces = new RendererConfiguration();
         surfaces.clone(quality);

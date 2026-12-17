@@ -744,6 +744,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp
     src/main/vsdk/toolkit/media/VgaFont.cpp
     src/main/vsdk/toolkit/io/image/VgaFontPersistence.cpp
     src/main/vsdk/toolkit/render/raster/VgaTextScreenDump.cpp
@@ -809,6 +811,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomSectorReachPair.cpp
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.cpp
@@ -1384,6 +1387,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomBspNodePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspTreeLayoutTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspTreePainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomSectorReachPairPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainterTest.cpp
     src/test/vsdk/toolkit/io/image/VgaFontPersistenceTest.cpp
     src/test/vsdk/toolkit/render/raster/VgaTextScreenDumpTest.cpp
     src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp
@@ -1418,7 +1423,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest.cpp
-    src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorReachPairTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTableTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp

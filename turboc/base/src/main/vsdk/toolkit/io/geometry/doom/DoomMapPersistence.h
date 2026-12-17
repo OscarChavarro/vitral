@@ -168,7 +168,7 @@ class DoomMapPersistence
     static BOOLEAN importBlockMap(PersistenceElement &in, long length, DoomLineBlockGrid *outBlockMap,
                                   String *outProblem);
     static BOOLEAN importReject(PersistenceElement &in, long length, long sectorCount,
-                                DoomSectorSightTable *outReject, String *outProblem);
+                                DoomSectorReachRejectionTable *outReject, String *outProblem);
 
     static BOOLEAN exportThings(PersistenceElement &out, const ArrayList<DoomMapThing> &things, String *outProblem);
     static BOOLEAN exportVertices(PersistenceElement &out, const ArrayList<Vector2Di> &vertices, String *outProblem);
@@ -181,7 +181,8 @@ class DoomMapPersistence
                                     String *outProblem);
     static BOOLEAN exportNodes(PersistenceElement &out, const ArrayList<DoomBspNode> &nodes, String *outProblem);
     static BOOLEAN exportBlockMap(PersistenceElement &out, const DoomLineBlockGrid &blockMap, String *outProblem);
-    static BOOLEAN exportReject(PersistenceElement &out, const DoomSectorSightTable &reject, String *outProblem);
+    static BOOLEAN exportReject(PersistenceElement &out, const DoomSectorReachRejectionTable &reject,
+                                String *outProblem);
 };
 
 #endif

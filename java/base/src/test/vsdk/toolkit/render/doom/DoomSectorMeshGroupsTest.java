@@ -14,7 +14,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
 import vsdk.toolkit.environment.geometry.doom.DoomSector;
-import vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable;
+import vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
@@ -40,7 +40,7 @@ class DoomSectorMeshGroupsTest
             new ArrayList<Vector2Di>(), sectors, new ArrayList<DoomLineSide>(), new ArrayList<DoomLine>(),
             new ArrayList<DoomBspLineSegment>(), new ArrayList<DoomBspLeaf>(),
             new ArrayList<DoomBspNode>(), new DoomLineBlockGrid(new ArrayList<Short>()),
-            new DoomSectorSightTable(4, new ArrayList<Integer>()));
+            new DoomSectorReachRejectionTable(4, new ArrayList<Integer>()));
     }
 
     static ArrayList<Boolean> movable(boolean a, boolean b, boolean c, boolean d)

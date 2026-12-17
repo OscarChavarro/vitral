@@ -32,6 +32,7 @@ import { WebGLRendererConfigurationShaderSelector } from "../../../render/webgl/
 import { WebGLDoomLineSideElevationRenderer } from "../../../render/webgl/WebGLDoomLineSideElevationRenderer.js";
 import { WebGLDoomBspLeafRenderer } from "../../../render/webgl/WebGLDoomBspLeafRenderer.js";
 import { WebGLDoomBspLineSegmentElevationRenderer } from "../../../render/webgl/WebGLDoomBspLineSegmentElevationRenderer.js";
+import { WebGLDoomSectorReachPairRenderer } from "../../../render/webgl/WebGLDoomSectorReachPairRenderer.js";
 import { WebGLDoomBspNodeRenderer } from "../../../render/webgl/WebGLDoomBspNodeRenderer.js";
 import { WebGLDoomSectorFlatsRenderer } from "../../../render/webgl/WebGLDoomSectorFlatsRenderer.js";
 import { WebGLDoomMapThingRenderer } from "../../../render/webgl/WebGLDoomMapThingRenderer.js";
@@ -42,6 +43,7 @@ import { DoomMapLineViewer } from "./DoomMapLineViewer.js";
 import { DoomMapScene } from "./DoomMapScene.js";
 import { DoomMapLeafViewer } from "./DoomMapLeafViewer.js";
 import { DoomMapLineSegmentViewer } from "./DoomMapLineSegmentViewer.js";
+import { DoomMapSectorReachViewer } from "./DoomMapSectorReachViewer.js";
 import { DoomMapNodeViewer } from "./DoomMapNodeViewer.js";
 import { DoomMapSectorViewer } from "./DoomMapSectorViewer.js";
 import { DoomMapThingViewer } from "./DoomMapThingViewer.js";
@@ -61,15 +63,15 @@ interface DoomMapViewerDemo {
 }
 
 /**
- * What the viewer goes back to when none of its vertices, lines, their sides, sectors, nodes, leaves or line segments
- * are selected any more
+ * What the viewer goes back to when none of its vertices, lines, their sides, sectors, nodes, leaves or line segments,
+ * nor its REJECT matrix, are selected any more
  */
 interface DoomMapViewerBeforePlan {
     readonly quality: RendererConfiguration;
     readonly mode: number;
     /**
      * What the plan view was entered for: `PLAN_OF_VERTICES`, `PLAN_OF_LINES`, `PLAN_OF_LINE_SIDES`, `PLAN_OF_SECTORS`
-     * `PLAN_OF_NODES`, `PLAN_OF_LEAVES` or `PLAN_OF_LINE_SEGMENTS`
+     * `PLAN_OF_NODES`, `PLAN_OF_LEAVES`, `PLAN_OF_LINE_SEGMENTS` or `PLAN_OF_SECTOR_REACH`
      */
     readonly plan: number;
 }
@@ -199,11 +201,19 @@ interface DoomMapViewerBeforePlan {
  * near a line, in the plan view, and the one of the wall that is seen at the
  * eyes of the player.
  *
+ * `selectSectorReach` shows a cell of the REJECT matrix of the map, a pair of
+ * sectors (`DoomMapSectorReachViewer`), in the same plan view and with the same
+ * configuration as the sectors: both sectors with their surfaces among the
+ * wires of the rest of the map, the sight line from the center of the first one
+ * to the center of the second one, yellow, with their numbers at its ends, and
+ * in the upper left corner the two sectors and what the bit of the pair says.
+ * The view frames both sectors; with the matrix alone it frames the whole map.
+ *
  * The configuration of the plan view is set only when it is entered: what the
  * user changes then with the function keys (the surfaces, the textures) stays
  * while other elements of the same kind are selected. Vertices, lines, sides,
- * sectors, nodes, leaves and line segments have each their own. The sides, the sectors, the nodes, the leaves and
- * the line segments also keep the mode: the plan view is entered in the free mode, and the eyes
+ * sectors, nodes, leaves, line segments and the cells of the REJECT matrix have each their own. The sides, the
+ * sectors, the nodes, the leaves, the line segments and the cells of the REJECT matrix also keep the mode: the plan view is entered in the free mode, and the eyes
  * of the player (Tab) stay while other elements of the same kind are selected.
  *
  * The liquids and the walls that change or scroll in the game do it here too,
@@ -229,6 +239,7 @@ export class DoomMapViewer {
     private static readonly PLAN_OF_NODES = 4;
     private static readonly PLAN_OF_LEAVES = 5;
     private static readonly PLAN_OF_LINE_SEGMENTS = 6;
+    private static readonly PLAN_OF_SECTOR_REACH = 7;
 
     /** The distance a key moves the camera, in map units */
     private static readonly CAMERA_STEP = 32.0;
@@ -263,6 +274,8 @@ export class DoomMapViewer {
     private readonly leaves: DoomMapLeafViewer;
     /** The selected line segments, inside their leaves, with the wall of one in the HUD */
     private readonly segs: DoomMapLineSegmentViewer;
+    /** The REJECT matrix, with the two sectors of its chosen cell */
+    private readonly reach: DoomMapSectorReachViewer;
     /** The wall of the selected side of a line, seen from the front in the HUD, or null */
     private elevation: DoomLineSideElevation | null;
     private readonly elevationRenderer: WebGLDoomLineSideElevationRenderer;
@@ -326,6 +339,7 @@ export class DoomMapViewer {
         this.nodes = new DoomMapNodeViewer();
         this.leaves = new DoomMapLeafViewer();
         this.segs = new DoomMapLineSegmentViewer();
+        this.reach = new DoomMapSectorReachViewer();
         this.elevation = null;
         this.elevationRenderer = new WebGLDoomLineSideElevationRenderer({
             createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
@@ -587,6 +601,7 @@ export class DoomMapViewer {
         this.leaves.unselectAll();
         this.elevation = null;
         this.segs.unselectAll();
+        this.reach.unselectAll();
         this.enterThePlan(DoomMapViewer.PLAN_OF_VERTICES);
         if (vertex < 0) {
             this.vertices.selectAllVertices();
@@ -624,6 +639,7 @@ export class DoomMapViewer {
         this.enterThePlan(DoomMapViewer.PLAN_OF_LINES);
         this.elevation = null;
         this.segs.unselectAll();
+        this.reach.unselectAll();
         if (line < 0) {
             this.lines.selectAllLines();
         } else {
@@ -677,6 +693,7 @@ export class DoomMapViewer {
             !this.enterThePlan(DoomMapViewer.PLAN_OF_LINE_SIDES) && this.mode === DoomMapViewer.GAME_MODE;
         this.elevation = null;
         this.segs.unselectAll();
+        this.reach.unselectAll();
         if (lineSide < 0) {
             this.lines.selectAllLineSides();
         } else {
@@ -740,6 +757,7 @@ export class DoomMapViewer {
         this.leaves.unselectAll();
         this.elevation = null;
         this.segs.unselectAll();
+        this.reach.unselectAll();
         const staysAtTheEyes =
             !this.enterThePlan(DoomMapViewer.PLAN_OF_SECTORS) && this.mode === DoomMapViewer.GAME_MODE;
         if (sector < 0) {
@@ -781,6 +799,7 @@ export class DoomMapViewer {
         this.leaves.unselectAll();
         this.elevation = null;
         this.segs.unselectAll();
+        this.reach.unselectAll();
         const staysAtTheEyes = !this.enterThePlan(DoomMapViewer.PLAN_OF_NODES) && this.mode === DoomMapViewer.GAME_MODE;
         if (node < 0) {
             this.nodes.selectAllNodes();
@@ -822,6 +841,7 @@ export class DoomMapViewer {
         this.nodes.unselectAll();
         this.elevation = null;
         this.segs.unselectAll();
+        this.reach.unselectAll();
         const staysAtTheEyes =
             !this.enterThePlan(DoomMapViewer.PLAN_OF_LEAVES) && this.mode === DoomMapViewer.GAME_MODE;
         if (leaf < 0) {
@@ -879,6 +899,7 @@ export class DoomMapViewer {
         this.nodes.unselectAll();
         this.leaves.unselectAll();
         this.elevation = null;
+        this.reach.unselectAll();
         const staysAtTheEyes =
             !this.enterThePlan(DoomMapViewer.PLAN_OF_LINE_SEGMENTS) && this.mode === DoomMapViewer.GAME_MODE;
         if (lineSegment < 0) {
@@ -889,6 +910,45 @@ export class DoomMapViewer {
         if (!this.segs.hasSelection()) {
             this.leaveThePlan();
             return false;
+        }
+        if (!staysAtTheEyes) {
+            this.setMode(DoomMapViewer.FREE_MODE);
+        }
+        return true;
+    }
+
+    /**
+     * Shows a cell of the REJECT matrix of the map with a name, from above, over
+     * the wires of the map: the two sectors of the cell with their surfaces and
+     * the sight line between their centers, framing both, or the matrix alone,
+     * framing the whole map, with -1; nothing when it is not the map shown.
+     * Selecting again what is selected leaves the view as it is, and selecting
+     * other cells at the eyes of the player stays there
+     * @param from the sector where the monster is, the row of the cell, or -1 for none
+     * @param to the sector of its target, the column of the cell, or -1 for none
+     * @return whether the matrix is shown
+     */
+    selectSectorReach(mapName: string, from: number, to: number): boolean {
+        if (this.indexOfMap(mapName) !== this.current || this.demo !== null) {
+            this.leaveThePlan();
+            return false;
+        }
+        if (this.reach.isSelected(from, to)) {
+            return true;
+        }
+        this.vertices.unselectAllVertices();
+        this.lines.unselectAll();
+        this.sectors.unselectAll();
+        this.nodes.unselectAll();
+        this.leaves.unselectAll();
+        this.elevation = null;
+        this.segs.unselectAll();
+        const staysAtTheEyes =
+            !this.enterThePlan(DoomMapViewer.PLAN_OF_SECTOR_REACH) && this.mode === DoomMapViewer.GAME_MODE;
+        if (from < 0 || to < 0) {
+            this.reach.selectTable();
+        } else {
+            this.reach.selectPair(from, to);
         }
         if (!staysAtTheEyes) {
             this.setMode(DoomMapViewer.FREE_MODE);
@@ -1004,9 +1064,16 @@ export class DoomMapViewer {
         }
     }
 
+    /** Removes the REJECT matrix shown, and goes back to the configuration and the mode before it */
+    unselectAllSectorReach(): void {
+        if (this.reach.hasSelection()) {
+            this.leaveThePlan();
+        }
+    }
+
     /**
-     * Whether vertices, lines, sides, sectors, nodes, leaves or line segments of the map are shown, alone and from
-     * above
+     * Whether vertices, lines, sides, sectors, nodes, leaves, line segments or the REJECT matrix of the map are
+     * shown, alone and from above
      */
     private isInThePlan(): boolean {
         return (
@@ -1015,7 +1082,8 @@ export class DoomMapViewer {
             this.sectors.hasSelection() ||
             this.nodes.hasSelection() ||
             this.leaves.hasSelection() ||
-            this.segs.hasSelection()
+            this.segs.hasSelection() ||
+            this.reach.hasSelection()
         );
     }
 
@@ -1024,8 +1092,8 @@ export class DoomMapViewer {
      * the configuration of the renderer only what the plan view of a kind shows:
      * the points for the vertices, the points and the wires for the lines, the
      * surfaces for the sides of the lines, and the wires for the sectors (whose
-     * selected sector has its surfaces anyway), for the nodes, for the leaves and for the line segments. In the plan
-     * view of the same kind it
+     * selected sector has its surfaces anyway), for the nodes, for the leaves, for the line segments and for the REJECT
+     * matrix (whose two sectors have their surfaces anyway). In the plan view of the same kind it
      * leaves the configuration as the user has it
      * @return whether the plan view of the kind was entered now, from another one or from outside the plan view
      */
@@ -1045,7 +1113,8 @@ export class DoomMapViewer {
                 plan === DoomMapViewer.PLAN_OF_SECTORS ||
                 plan === DoomMapViewer.PLAN_OF_NODES ||
                 plan === DoomMapViewer.PLAN_OF_LEAVES ||
-                plan === DoomMapViewer.PLAN_OF_LINE_SEGMENTS,
+                plan === DoomMapViewer.PLAN_OF_LINE_SEGMENTS ||
+                plan === DoomMapViewer.PLAN_OF_SECTOR_REACH,
         );
         this.quality.setSurfaces(plan === DoomMapViewer.PLAN_OF_LINE_SIDES);
         this.quality.setBoundingVolume(false);
@@ -1080,6 +1149,7 @@ export class DoomMapViewer {
         this.leaves.unselectAll();
         this.elevation = null;
         this.segs.unselectAll();
+        this.reach.unselectAll();
         this.quality.clone(before.quality);
         this.mode = before.mode;
         return true;
@@ -1203,7 +1273,8 @@ export class DoomMapViewer {
             this.sectors.hasScrollingSurfaces() ||
             this.nodes.hasScrollingSurfaces() ||
             this.leaves.hasScrollingSurfaces() ||
-            this.segs.hasScrollingSurfaces()
+            this.segs.hasScrollingSurfaces() ||
+            this.reach.hasScrollingSurfaces()
         ) {
             return true;
         }
@@ -1224,7 +1295,8 @@ export class DoomMapViewer {
             this.sectors.hasAnimatedImages() ||
             this.nodes.hasAnimatedImages() ||
             this.leaves.hasAnimatedImages() ||
-            this.segs.hasAnimatedImages()
+            this.segs.hasAnimatedImages() ||
+            this.reach.hasAnimatedImages()
         ) {
             return true;
         }
@@ -1273,6 +1345,7 @@ export class DoomMapViewer {
         this.nodes.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         this.leaves.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         this.segs.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
+        this.reach.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         this.startThePlayer();
         if (this.mode === DoomMapViewer.GAME_MODE) {
             this.lookAsThePlayer();
@@ -1306,6 +1379,8 @@ export class DoomMapViewer {
                 this.leaves.lookFromAbove(this.camera, minimum, maximum);
             } else if (this.segs.hasSelection()) {
                 this.segs.lookFromAbove(this.camera, minimum, maximum);
+            } else if (this.reach.hasSelection()) {
+                this.reach.lookFromAbove(this.camera, minimum, maximum);
             } else {
                 this.vertices.lookFromAbove(this.camera, minimum, maximum);
             }
@@ -1391,6 +1466,7 @@ export class DoomMapViewer {
         await WebGLDoomBspNodeRenderer.prepare(gl);
         await WebGLDoomBspLeafRenderer.prepare(gl);
         await WebGLDoomBspLineSegmentElevationRenderer.prepare(gl);
+        await WebGLDoomSectorReachPairRenderer.prepare(gl);
         const shadingTypes: readonly number[] = [
             RendererConfiguration.SHADING_TYPE_NOLIGHT,
             RendererConfiguration.SHADING_TYPE_FLAT,
@@ -1422,6 +1498,8 @@ export class DoomMapViewer {
                 await this.leaves.drawMap(gl, this.camera, this.quality, this.animationTic);
             } else if (this.segs.drawsTheMap()) {
                 await this.segs.drawMap(gl, this.camera, this.quality, this.animationTic);
+            } else if (this.reach.drawsTheMap()) {
+                await this.reach.drawMap(gl, this.camera, this.quality, this.animationTic);
             } else {
                 await this.scene!.drawWithoutSky(gl, this.camera, this.quality);
             }
@@ -1430,6 +1508,8 @@ export class DoomMapViewer {
             await this.nodes.draw(gl, this.camera);
             await this.leaves.draw(gl, this.camera);
             await this.segs.draw(gl, this.camera, free);
+            await this.reach.draw(gl, this.camera);
+            await this.reach.drawHud(gl, this.camera.getViewportXSize(), this.camera.getViewportYSize());
             await this.segs.drawHud(
                 gl,
                 this.scene!.getRenderer().getImages(),
@@ -1489,6 +1569,7 @@ export class DoomMapViewer {
             this.nodes.dispose(gl);
             this.leaves.dispose(gl);
             this.segs.dispose(gl);
+            this.reach.dispose(gl);
             this.elevationRenderer.release(gl);
             this.flatsRenderer.release(gl);
             this.drawn = false;

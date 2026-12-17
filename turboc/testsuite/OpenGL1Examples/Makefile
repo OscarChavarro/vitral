@@ -40,6 +40,7 @@ DOOMEXAMPLE_OBJECTS = \
     buildmk/DoomExample/src/viewer/DoomMapLeafViewer.o \
     buildmk/DoomExample/src/viewer/DoomMapLineSegmentViewer.o \
     buildmk/DoomExample/src/viewer/DoomMapNodeViewer.o \
+    buildmk/DoomExample/src/viewer/DoomMapSectorReachViewer.o \
     buildmk/DoomExample/src/viewer/DoomMapSectorViewer.o \
     buildmk/DoomExample/src/viewer/DoomMapThingViewer.o \
     buildmk/DoomExample/src/viewer/DoomMapVertexViewer.o \

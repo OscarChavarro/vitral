@@ -11,7 +11,7 @@ import { DoomLineSide } from "../../../environment/geometry/doom/DoomLineSide.js
 import { DoomMap } from "../../../environment/geometry/doom/DoomMap.js";
 import { DoomMapThing } from "../../../environment/geometry/doom/DoomMapThing.js";
 import { DoomSector } from "../../../environment/geometry/doom/DoomSector.js";
-import { DoomSectorSightTable } from "../../../environment/geometry/doom/DoomSectorSightTable.js";
+import { DoomSectorReachRejectionTable } from "../../../environment/geometry/doom/DoomSectorReachRejectionTable.js";
 import type { DoomSkyBackground } from "../../../environment/geometry/doom/DoomSkyBackground.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 import type { WadDirectory } from "./wad/WadDirectory.js";
@@ -55,7 +55,7 @@ export class DoomMapPersistence {
     private static readonly POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static readonly BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     private static readonly BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
-    private static readonly REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable";
+    private static readonly REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
 
     // Sizes of the records, in bytes
     public static readonly VERTEX_SIZE = 4;
@@ -543,15 +543,24 @@ export class DoomMapPersistence {
         return new DoomLineBlockGrid(words);
     }
 
-    public static importReject(input: PersistenceElement, length: number, sectorCount: number): DoomSectorSightTable {
-        const bytes = new ArrayList<number>(length > 0 ? length : 0);
+    public static importReject(
+        input: PersistenceElement,
+        length: number,
+        sectorCount: number,
+    ): DoomSectorReachRejectionTable {
+        // The bits are one matrix, not records: one read of the whole lump
+        const bits = new Uint8Array(Math.max(0, length));
         const label = input.startLabel(DoomMapPersistence.REJECT_TYPE, "reject");
-        for (let i = 0; i < length; i++) {
-            const value = DoomMapPersistence.check(() => input.readUInt8(), "read a map lump");
-            bytes.add(value & 0xff);
+        try {
+            DoomMapPersistence.check(() => input.readBytes(bits, 0, bits.length), "read a map lump");
+        } finally {
+            input.endLabel(label);
         }
-        input.endLabel(label);
-        return new DoomSectorSightTable(sectorCount, bytes);
+        const bytes = new ArrayList<number>(bits.length);
+        for (let i = 0; i < bits.length; i++) {
+            bytes.add(bits[i]!);
+        }
+        return new DoomSectorReachRejectionTable(sectorCount, bytes);
     }
 
     public static exportThings(out: PersistenceElement, things: ArrayList<DoomMapThing>): void {
@@ -649,7 +658,7 @@ export class DoomMapPersistence {
         }
     }
 
-    public static exportReject(out: PersistenceElement, reject: DoomSectorSightTable): void {
+    public static exportReject(out: PersistenceElement, reject: DoomSectorReachRejectionTable): void {
         for (let i = 0; i < reject.getBytes().size(); i++) {
             const value = reject.getBytes().get(i);
             DoomMapPersistence.check(() => out.writeInt8(value), "write a map lump");

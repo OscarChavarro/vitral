@@ -124,7 +124,7 @@ DoomMap DoomSceneWalkerTest::hall(int eastFloor, int eastCeiling)
     java::ArrayList<unsigned char> rejectBytes;
     return DoomMap(java::String("HALL"), DoomSkyBackground(java::String("F_SKY1"), java::String("SKY1")), vertices,
                    sectors, sides, lines, segs, subSectors, nodes, blockMapOf(vertices, lines, 9, 9),
-                   DoomSectorSightTable(2, rejectBytes));
+                   DoomSectorReachRejectionTable(2, rejectBytes));
 }
 
 java::ArrayList<DoomMapThing> DoomSceneWalkerTest::playerAt(int x, int y, int angle)

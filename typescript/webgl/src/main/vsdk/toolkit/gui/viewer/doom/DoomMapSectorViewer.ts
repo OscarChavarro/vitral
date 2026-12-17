@@ -191,8 +191,11 @@ export class DoomMapSectorViewer {
         await this.rest.draw(gl, camera, quality, tic);
     }
 
-    /** The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else */
-    private static surfacesOf(quality: RendererConfiguration): RendererConfiguration {
+    /**
+    The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else, which the viewer of
+    the REJECT matrix also gives to its two sectors
+    */
+    public static surfacesOf(quality: RendererConfiguration): RendererConfiguration {
         const surfaces = quality.clone();
         surfaces.setSurfaces(true);
         surfaces.setWires(false);

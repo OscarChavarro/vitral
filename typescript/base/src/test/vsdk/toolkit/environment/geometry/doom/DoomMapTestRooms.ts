@@ -9,7 +9,7 @@ import { DoomLineBlockGrid } from "vsdk/toolkit/environment/geometry/doom/DoomLi
 import { DoomLineSide } from "vsdk/toolkit/environment/geometry/doom/DoomLineSide.js";
 import { DoomMap } from "vsdk/toolkit/environment/geometry/doom/DoomMap.js";
 import { DoomSector } from "vsdk/toolkit/environment/geometry/doom/DoomSector.js";
-import { DoomSectorSightTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
+import { DoomSectorReachRejectionTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.js";
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
 
 /**
@@ -75,6 +75,6 @@ export function twoRooms(): DoomMap {
         subSectors,
         nodes,
         new DoomLineBlockGrid(blockWords),
-        new DoomSectorSightTable(2, rejectBytes),
+        new DoomSectorReachRejectionTable(2, rejectBytes),
     );
 }

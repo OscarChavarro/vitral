@@ -129,7 +129,10 @@ class DoomMapSurfaces
     /**
     The surfaces of the sub sectors and the segs of a sector, or of all the other ones
     */
-    static DoomMapSurfaces ofSectors(const DoomMap &map, const DoomMapMedia &media, int sector, bool inside);
+    static DoomMapSurfaces ofSectorSet(const DoomMap &map, const DoomMapMedia &media,
+                                       const java::ArrayList<int> &sectors, bool inside);
+    static bool isMarked(const java::ArrayList<bool> &marked, int sector);
+    static java::ArrayList<int> listOf(int sector);
     static DoomMapSurfaces ofLeafSet(const DoomMap &map, const DoomMapMedia &media, const java::ArrayList<int> &leaves,
                                      bool inside);
 
@@ -171,6 +174,20 @@ class DoomMapSurfaces
     @param sector the index of the sector in DoomMap::getSectors()
     */
     static DoomMapSurfaces withoutSector(const DoomMap &map, const DoomMapMedia &media, int sector);
+    /**
+    The surfaces of some sectors of a map, as it is: what ofSector gives for
+    each one, such as the two sectors of a cell of the REJECT matrix
+    (DoomSectorReachPair)
+    @param sectors indexes in DoomMap::getSectors()
+    */
+    static DoomMapSurfaces ofSectors(const DoomMap &map, const DoomMapMedia &media,
+                                     const java::ArrayList<int> &sectors);
+    /**
+    The surfaces of a map, as it is, but those that ofSectors gives for some sectors
+    @param sectors indexes in DoomMap::getSectors()
+    */
+    static DoomMapSurfaces withoutSectors(const DoomMap &map, const DoomMapMedia &media,
+                                          const java::ArrayList<int> &sectors);
     /**
     The surfaces of some sub sectors of a map, as it is: the floor and the
     ceiling of each one and the walls of its segs, such as the leaves of a

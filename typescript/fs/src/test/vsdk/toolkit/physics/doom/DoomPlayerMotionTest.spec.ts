@@ -16,7 +16,7 @@ import { DoomMap } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/Doo
 import { DoomMapDynamicState } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState";
 import { DoomPlanarGeometry } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry";
 import { DoomSector } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSector";
-import { DoomSectorSightTable } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable";
+import { DoomSectorReachRejectionTable } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable";
 import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground";
 import { WalkCommand } from "@vitral/base/vsdk/toolkit/environment/scene/WalkCommand";
 import { DoomMapPersistence } from "@vitral/base/vsdk/toolkit/io/geometry/doom/DoomMapPersistence";
@@ -154,7 +154,7 @@ describe("DoomPlayerMotionTest", () => {
             subSectors,
             nodes,
             blockMapOf(vertices, lines, 9, 9),
-            new DoomSectorSightTable(2, rejectBytes),
+            new DoomSectorReachRejectionTable(2, rejectBytes),
         );
     };
 

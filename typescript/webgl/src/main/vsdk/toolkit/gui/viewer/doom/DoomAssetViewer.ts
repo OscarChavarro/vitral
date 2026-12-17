@@ -50,6 +50,13 @@ interface DoomViewerColorMapPalette {
     readonly palette: number;
 }
 
+/** The cell of the REJECT matrix of a map that the host chose: a pair of sectors. */
+interface DoomViewerSectorReachPair {
+    readonly lump: string;
+    readonly from: number;
+    readonly to: number;
+}
+
 /** The last selection the host sent. */
 interface DoomViewerRequest {
     readonly elementName: string;
@@ -131,7 +138,14 @@ with the wall of the side of its line in the upper right corner and the span
 of the line segment framed on it; selecting the whole array draws every line
 segment over the whole map. A click asks the host for the line segment of the
 side where the pointer is, near a line, in the plan view, and for the one of
-the wall under the pointer at the eyes of the player.
+the wall under the pointer at the eyes of the player. Selecting the REJECT
+matrix of a map (`reject`, of type `DoomSectorReachRejectionTable`) shows the
+cell of `setSectorReachPair`, a pair of sectors, when the host chose one in
+that map (`DoomMapViewer.selectSectorReach`): both sectors with their surfaces
+among the wires of the map from above, the sight line between their centers in
+yellow with their numbers, and in the upper left corner the two sectors and
+what the bit of the pair says; with no cell chosen it shows the wires of the
+whole map.
 Selecting a demo (a lump of type `DoomDemo`, or its array of
 commands) plays it with `DoomMapViewer.playDemo`: the map of the demo, at the
 eyes of the player, which walks with the commands of the demo (Tab goes to
@@ -175,6 +189,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     private paletteHud: DoomViewerPaletteHud | null = null;
     private readonly colorMaps = new Map<string, DoomColorMaps>();
     private colorMapPalette: DoomViewerColorMapPalette = { lump: "PLAYPAL", palette: 0 };
+    /** The cell of the REJECT matrix chosen by the host, or null */
+    private sectorReachPair: DoomViewerSectorReachPair | null = null;
     private colorMapHud: DoomViewerColorMapHud | null = null;
     private readonly textScreens = new Map<string, VgaTextScreenDump>();
     private textScreen: VgaTextScreenDump | null = null;
@@ -299,6 +315,17 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.applyRequest();
     }
 
+    /**
+    Chooses the cell of the REJECT matrix of a map that its selection shows: a pair of different sectors.
+    @param lump the name of the lump of the map, such as `"E1M1"`
+    @param from the sector where the monster is, the row of the cell
+    @param to the sector of its target, the column of the cell
+    */
+    public setSectorReachPair(lump: string, from: number, to: number): void {
+        this.sectorReachPair = { lump, from, to };
+        this.applyRequest();
+    }
+
     public dispose(): void {
         this.disposed = true;
         if (this.animationFrame !== null) {
@@ -402,6 +429,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (lineSegments === null) {
             this.viewer!.unselectAllLineSegments();
         }
+        const reach =
+            request === null ? null : DoomViewerElementPath.sectorReachRejectionOf(request.elementName, request.type);
+        if (reach === null) {
+            this.viewer!.unselectAllSectorReach();
+        }
         this.applyDemo(request);
         this.applyMap(
             request,
@@ -411,7 +443,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 sectors !== null ||
                 nodes !== null ||
                 leaves !== null ||
-                lineSegments !== null,
+                lineSegments !== null ||
+                reach !== null,
         );
         this.applyThings(request);
         if (vertices !== null) {
@@ -434,6 +467,14 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         if (lineSegments !== null) {
             this.viewer!.selectLineSegments(lineSegments.getLump(), lineSegments.getLineSegment());
+        }
+        if (reach !== null) {
+            const pair = this.sectorReachPair;
+            if (pair !== null && pair.lump === reach) {
+                this.viewer!.selectSectorReach(reach, pair.from, pair.to);
+            } else {
+                this.viewer!.selectSectorReach(reach, -1, -1);
+            }
         }
         this.updateTitle();
         this.draw();

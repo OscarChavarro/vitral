@@ -133,7 +133,7 @@ DoomMap DoomPlayerMotionTest::hall(long eastFloor, long eastCeiling)
     ArrayList<unsigned char> rejectBytes;
     return DoomMap(String("HALL"), DoomSkyBackground(String("F_SKY1"), String("SKY1")), vertices,
                    sectors, sides, lines, segs, subSectors, nodes, blockMapOf(vertices, lines, 9, 9),
-                   DoomSectorSightTable(2, rejectBytes));
+                   DoomSectorReachRejectionTable(2, rejectBytes));
 }
 
 double DoomPlayerMotionTest::units(fixed_t value)

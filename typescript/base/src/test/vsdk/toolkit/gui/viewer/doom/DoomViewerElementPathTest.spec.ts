@@ -304,6 +304,31 @@ describe("DoomViewerElementPathTest", () => {
         expect(selection.getNode()).toBe(237);
     });
 
+    it("given_rejectPaths_when_parsed_then_onlyTheMatrixItselfNamesItsMap", () => {
+        // Arrange
+        const reject = "wad.contents.E1M1.reject";
+
+        // Action
+        const lump = DoomViewerElementPath.sectorReachRejectionOf(reject, "DoomSectorReachRejectionTable");
+
+        // Assert
+        expect(lump).toBe("E1M1");
+        expect(DoomViewerElementPath.sectorReachRejectionOf(reject, "bytes")).toBeNull();
+        expect(
+            DoomViewerElementPath.sectorReachRejectionOf(
+                "wad.contents.E1M1.reject.bits",
+                "DoomSectorReachRejectionTable",
+            ),
+        ).toBeNull();
+        expect(
+            DoomViewerElementPath.sectorReachRejectionOf(
+                "wad.contents.E1M1.Geometry.reject",
+                "DoomSectorReachRejectionTable",
+            ),
+        ).toBeNull();
+        expect(DoomViewerElementPath.sectorOf(reject, "DoomSectorReachRejectionTable")).toBeNull();
+    });
+
     it("given_leafPaths_when_parsed_then_lumpAndLeafAreFound", () => {
         // Arrange
         const leaves = "wad.contents.E1M1.Bsp2D.subSectors";

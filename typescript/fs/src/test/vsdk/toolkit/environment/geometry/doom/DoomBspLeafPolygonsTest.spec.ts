@@ -13,7 +13,7 @@ import { DoomLineBlockGrid } from "@vitral/base/vsdk/toolkit/environment/geometr
 import { DoomLineSide } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomLineSide";
 import { DoomMap } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomMap";
 import { DoomSector } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSector";
-import { DoomSectorSightTable } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable";
+import { DoomSectorReachRejectionTable } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable";
 import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground";
 import { DoomMapPersistence } from "@vitral/base/vsdk/toolkit/io/geometry/doom/DoomMapPersistence";
 import { WadArchivePersistence } from "@vitral/base/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence";
@@ -80,7 +80,7 @@ describe("DoomBspLeafPolygonsTest", () => {
             subSectors,
             nodes,
             new DoomLineBlockGrid(blockWords),
-            new DoomSectorSightTable(2, rejectBytes),
+            new DoomSectorReachRejectionTable(2, rejectBytes),
         );
     };
 

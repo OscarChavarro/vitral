@@ -36,6 +36,8 @@ const char* const DoomViewerElementPath::LINE_SEGMENTS = "segs";
 const char* const DoomViewerElementPath::LINE_SEGMENTS_TYPE = "DoomBspLineSegment[]";
 const char* const DoomViewerElementPath::LEAVES = "subSectors";
 const char* const DoomViewerElementPath::LEAVES_TYPE = "DoomBspLeaf[]";
+const char* const DoomViewerElementPath::REJECT = "reject";
+const char* const DoomViewerElementPath::REJECT_TYPE = "DoomSectorReachRejectionTable";
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const String& elementName, const String& type)
@@ -101,6 +103,19 @@ String DoomViewerElementPath::textScreenOf(const String& elementName,
     split(elementName, &segments);
     if ( segments.size() != 3 || !isInsideALump(segments) ||
          !type.equals(TEXT_SCREEN_TYPE) ) {
+        return String();
+    }
+    return segments.get(2);
+}
+
+String DoomViewerElementPath::sectorReachRejectionOf(const String& elementName,
+                                                     const String& type)
+{
+    ArrayList<String> segments;
+
+    split(elementName, &segments);
+    if ( segments.size() != 4 || !isInsideALump(segments) ||
+         !segments.get(3).equals(REJECT) || !type.equals(REJECT_TYPE) ) {
         return String();
     }
     return segments.get(2);

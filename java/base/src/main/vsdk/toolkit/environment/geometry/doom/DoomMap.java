@@ -30,13 +30,13 @@ public class DoomMap
     private final ArrayList<DoomBspLeaf> leaves;
     private final ArrayList<DoomBspNode> nodes;
     private final DoomLineBlockGrid lineBlockGrid;
-    private final DoomSectorSightTable sectorSightTable;
+    private final DoomSectorReachRejectionTable sectorReachRejectionTable;
 
     public DoomMap(String inName, DoomSkyBackground inSkyBackground, ArrayList<Vector2Di> inVertices,
                    ArrayList<DoomSector> inSectors, ArrayList<DoomLineSide> inLineSides, ArrayList<DoomLine> inLines,
                    ArrayList<DoomBspLineSegment> inLineSegments, ArrayList<DoomBspLeaf> inLeaves,
                    ArrayList<DoomBspNode> inNodes, DoomLineBlockGrid inLineBlockGrid,
-                   DoomSectorSightTable inSectorSightTable)
+                   DoomSectorReachRejectionTable inSectorReachRejectionTable)
     {
         name = inName;
         skyBackground = inSkyBackground;
@@ -48,7 +48,7 @@ public class DoomMap
         leaves = new ArrayList<DoomBspLeaf>(inLeaves);
         nodes = new ArrayList<DoomBspNode>(inNodes);
         lineBlockGrid = inLineBlockGrid;
-        sectorSightTable = inSectorSightTable;
+        sectorReachRejectionTable = inSectorReachRejectionTable;
     }
 
     /**
@@ -126,9 +126,9 @@ public class DoomMap
         return lineBlockGrid;
     }
 
-    public DoomSectorSightTable getSectorSightTable()
+    public DoomSectorReachRejectionTable getSectorReachRejectionTable()
     {
-        return sectorSightTable;
+        return sectorReachRejectionTable;
     }
 
     /**

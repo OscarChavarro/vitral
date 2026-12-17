@@ -30,7 +30,7 @@ DoomMap DoomSectorMeshGroupsTest::fourSectors()
                    java::ArrayList<Vector2Di>(), sectors, java::ArrayList<DoomLineSide>(), java::ArrayList<DoomLine>(),
                    java::ArrayList<DoomBspLineSegment>(), java::ArrayList<DoomBspLeaf>(),
                    java::ArrayList<DoomBspNode>(), DoomLineBlockGrid(java::ArrayList<short>()),
-                   DoomSectorSightTable(4, java::ArrayList<unsigned char>()));
+                   DoomSectorReachRejectionTable(4, java::ArrayList<unsigned char>()));
 }
 
 java::ArrayList<bool> DoomSectorMeshGroupsTest::movable(bool a, bool b, bool c, bool d)

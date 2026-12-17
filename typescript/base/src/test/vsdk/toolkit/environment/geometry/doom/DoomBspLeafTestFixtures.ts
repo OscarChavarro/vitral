@@ -11,7 +11,7 @@ import { DoomLineSide } from "vsdk/toolkit/environment/geometry/doom/DoomLineSid
 import { DoomLineSideIndex } from "vsdk/toolkit/environment/geometry/doom/DoomLineSideIndex.js";
 import { DoomMap } from "vsdk/toolkit/environment/geometry/doom/DoomMap.js";
 import { DoomSector } from "vsdk/toolkit/environment/geometry/doom/DoomSector.js";
-import { DoomSectorSightTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
+import { DoomSectorReachRejectionTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.js";
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
 
 /**
@@ -72,7 +72,7 @@ export function splitRoom(): DoomMap {
         subSectors,
         nodes,
         new DoomLineBlockGrid(new ArrayList<number>()),
-        new DoomSectorSightTable(1, new ArrayList<number>()),
+        new DoomSectorReachRejectionTable(1, new ArrayList<number>()),
     );
 }
 
@@ -108,6 +108,6 @@ export function splitLines(): DoomMap {
         room.getLeaves(),
         room.getNodes(),
         new DoomLineBlockGrid(new ArrayList<number>()),
-        new DoomSectorSightTable(1, new ArrayList<number>()),
+        new DoomSectorReachRejectionTable(1, new ArrayList<number>()),
     );
 }

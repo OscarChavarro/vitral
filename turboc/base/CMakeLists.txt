@@ -789,6 +789,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomSectorReachPair.cpp
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp
     src/main/vsdk/toolkit/environment/scene/WalkCommandSource.cpp
@@ -855,6 +856,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp
+    src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp
 )
 
 if(WITH_FREETYPE)

@@ -310,7 +310,7 @@ describe("DoomMapPersistenceTest", () => {
         );
         expectEq(
             directory.getLump(marker + DoomMapPersistence.REJECT_LUMP).getSize(),
-            map.getSectorSightTable().getBytes().size(),
+            map.getSectorReachRejectionTable().getBytes().size(),
         );
     });
 

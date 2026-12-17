@@ -18,7 +18,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomSector;
-import vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable;
+import vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.geometry.doom.DoomMapPersistence;
@@ -136,7 +136,7 @@ class DoomMapSurfacesTest
         ArrayList<Short> blockWords = new ArrayList<Short>();
         ArrayList<Integer> rejectBytes = new ArrayList<Integer>();
         return new DoomMap("TEST", new DoomSkyBackground("F_SKY1", "SKY1"), vertices, sectors, sides, lines, segs,
-            subSectors, nodes, new DoomLineBlockGrid(blockWords), new DoomSectorSightTable(2, rejectBytes));
+            subSectors, nodes, new DoomLineBlockGrid(blockWords), new DoomSectorReachRejectionTable(2, rejectBytes));
     }
 
     /**
@@ -206,6 +206,32 @@ class DoomMapSurfacesTest
         expectDoubleEq(16.0, surfacesOf(withoutRight, "FLOOR").get(0).getVertices().get(0).z(), "floor");
         expectEq(4, withoutLeft.getSurfaceCount());
         expectEq(1, surfacesOf(withoutLeft, "LOW").size());
+    }
+
+    @Test
+    void given_twoRooms_when_surfacesOfSomeSectors_then_theyAreThoseOfEachSectorAndTheRestIsWithout()
+    {
+        // Arrange
+        final DoomMap map = rooms(0, "-", 0, false);
+        final DoomMapMedia images = media();
+        ArrayList<Integer> right = new ArrayList<Integer>();
+        right.add(0);
+        ArrayList<Integer> both = new ArrayList<Integer>();
+        both.add(1);
+        both.add(0);
+        both.add(7);
+
+        // Action
+        final DoomMapSurfaces ofRight = DoomMapSurfaces.ofSectors(map, images, right);
+        final DoomMapSurfaces ofBoth = DoomMapSurfaces.ofSectors(map, images, both);
+        final DoomMapSurfaces withoutRight = DoomMapSurfaces.withoutSectors(map, images, right);
+        final DoomMapSurfaces withoutBoth = DoomMapSurfaces.withoutSectors(map, images, both);
+
+        // Assert: as ofSector and withoutSector for one sector; a sector out of the map is ignored
+        expectEq(4, ofRight.getSurfaceCount());
+        expectEq(6, ofBoth.getSurfaceCount());
+        expectEq(2, withoutRight.getSurfaceCount());
+        expectEq(0, withoutBoth.getSurfaceCount());
     }
 
     @Test

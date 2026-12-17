@@ -13,7 +13,7 @@ import { DoomLineBlockGrid } from "vsdk/toolkit/environment/geometry/doom/DoomLi
 import { DoomLineSide } from "vsdk/toolkit/environment/geometry/doom/DoomLineSide.js";
 import { DoomMap } from "vsdk/toolkit/environment/geometry/doom/DoomMap.js";
 import { DoomSector } from "vsdk/toolkit/environment/geometry/doom/DoomSector.js";
-import { DoomSectorSightTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
+import { DoomSectorReachRejectionTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.js";
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
 import { splitLines } from "./DoomBspLeafTestFixtures.js";
 import { twoRooms } from "./DoomMapTestRooms.js";
@@ -68,7 +68,7 @@ describe("DoomMapTest", () => {
         expectEq(map.getLeaves().get(1).getFirstLineSegment(), 1);
         expectEq(map.getNodes().size(), 1);
         expectEq(map.getLineBlockGrid().getColumns(), 1);
-        expectEq(map.getSectorSightTable().getSectorCount(), 2);
+        expectEq(map.getSectorReachRejectionTable().getSectorCount(), 2);
     });
 
     it("SectorsOfSegsAndSubSectors", () => {
@@ -103,7 +103,7 @@ describe("DoomMapTest", () => {
             new ArrayList<DoomBspLeaf>(),
             new ArrayList<DoomBspNode>(),
             new DoomLineBlockGrid(),
-            new DoomSectorSightTable(),
+            new DoomSectorReachRejectionTable(),
         );
 
         // Assert
@@ -134,7 +134,7 @@ describe("DoomMapTest", () => {
             new ArrayList<DoomBspLeaf>(),
             new ArrayList<DoomBspNode>(),
             new DoomLineBlockGrid(),
-            new DoomSectorSightTable(),
+            new DoomSectorReachRejectionTable(),
         );
 
         // Assert
@@ -162,7 +162,7 @@ describe("DoomMapTest", () => {
             new ArrayList<DoomBspLeaf>(),
             new ArrayList<DoomBspNode>(),
             new DoomLineBlockGrid(),
-            new DoomSectorSightTable(),
+            new DoomSectorReachRejectionTable(),
         );
 
         // Assert

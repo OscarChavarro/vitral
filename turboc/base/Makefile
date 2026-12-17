@@ -736,6 +736,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapThingType.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.cpp \
     src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp \
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomSectorReachPair.cpp \
     src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp \
     src/main/vsdk/toolkit/environment/scene/WalkCommand.cpp \
     src/main/vsdk/toolkit/environment/scene/WalkCommandSource.cpp \
@@ -801,7 +802,9 @@ SOURCES = \
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp \
-    src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp
+    src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp
 
 ifdef WITH_FREETYPE
 SOURCES += src/main/vsdk/toolkit/io/geometry/Freetype2FontReader.cpp

@@ -19,6 +19,7 @@
 #include "viewer/DoomMapLeafViewer.h"
 #include "viewer/DoomMapLineSegmentViewer.h"
 #include "viewer/DoomMapNodeViewer.h"
+#include "viewer/DoomMapSectorReachViewer.h"
 #include "viewer/DoomMapSectorViewer.h"
 #include "viewer/DoomMapThingViewer.h"
 #include "viewer/DoomMapVertexViewer.h"
@@ -154,13 +155,22 @@ framed with its surfaces and every line segment over it.
 near a line, in the plan view, and the one of the wall that is seen at the
 eyes of the player.
 
+`selectSectorReach` shows a cell of the REJECT matrix of the map, a pair of
+sectors (`DoomMapSectorReachViewer`), in the same plan view and with the same
+configuration as the sectors: both sectors with their surfaces among the
+wires of the rest of the map, the sight line from the center of the first one
+to the center of the second one, yellow, with their numbers at its ends, and
+in the upper left corner the two sectors and what the bit of the pair says.
+The view frames both sectors; with the matrix alone it frames the whole map.
+
 The configuration of the plan view is set only when it is entered: what the
 user changes then with the function keys (the surfaces, the textures) stays
 while other elements of the same kind are selected. Vertices, lines, sides,
-sectors, nodes, leaves and line segments have each their own. The sides, the
-sectors, the nodes, the leaves and the line segments also keep the mode: the
-plan view is entered in the free mode, and the eyes of the player (Tab) stay
-while other elements of the same kind are selected.
+sectors, nodes, leaves, line segments and the cells of the REJECT matrix have
+each their own. The sides, the sectors, the nodes, the leaves, the line
+segments and the cells of the REJECT matrix also keep the mode: the plan view
+is entered in the free mode, and the eyes of the player (Tab) stay while
+other elements of the same kind are selected.
 
 The liquids and the walls that change or scroll in the game do it here too,
 with the tics of the clock that the host gives to `tick`; when nothing else
@@ -446,6 +456,26 @@ public:
     void unselectAllLineSegments();
 
     /**
+    Shows a cell of the REJECT matrix of the map with a name, from above,
+    over the wires of the map: the two sectors of the cell with their
+    surfaces and the sight line between their centers, framing both, or the
+    matrix alone, framing the whole map, with -1; nothing when it is not the
+    map shown. Selecting again what is selected leaves the view as it is, and
+    selecting other cells at the eyes of the player stays there
+    @param from the sector where the monster is, the row of the cell, or -1
+    for none
+    @param to the sector of its target, the column of the cell, or -1 for none
+    @return whether the matrix is shown
+    */
+    BOOLEAN selectSectorReach(const String& mapName, long from, long to);
+
+    /**
+    Removes the REJECT matrix shown, and goes back to the configuration and
+    the mode before it
+    */
+    void unselectAllSectorReach();
+
+    /**
     The name of the map shown
     */
     const String& getMapName() const;
@@ -547,7 +577,7 @@ private:
     /// The kinds of the plan view, each one with its own configuration
     enum {
         PLAN_OF_VERTICES = 0, PLAN_OF_LINES = 1, PLAN_OF_LINE_SIDES = 2, PLAN_OF_SECTORS = 3, PLAN_OF_NODES = 4,
-        PLAN_OF_LEAVES = 5, PLAN_OF_LINE_SEGMENTS = 6
+        PLAN_OF_LEAVES = 5, PLAN_OF_LINE_SEGMENTS = 6, PLAN_OF_SECTOR_REACH = 7
     };
 
     /// The distance a key moves the camera, in map units
@@ -593,14 +623,16 @@ private:
     /// The selected line segments, inside their leaves, with the wall of one in the HUD, after the provider of its
     /// labels
     DoomMapLineSegmentViewer segs;
+    /// The REJECT matrix, with the two sectors of its chosen cell, after the provider of its labels
+    DoomMapSectorReachViewer reach;
     /// The tic of the animations of the images, from the clock of the host
     long animationTic;
     /// What the viewer goes back to when none of its vertices, lines, their sides, sectors, nodes, leaves or line
-    /// segments are selected any more, while hasBeforePlan
+    /// segments, nor its REJECT matrix, are selected any more, while hasBeforePlan
     RendererConfiguration qualityBeforePlan;
     long modeBeforePlan;
     /// What the plan view was entered for: PLAN_OF_VERTICES, PLAN_OF_LINES, PLAN_OF_LINE_SIDES, PLAN_OF_SECTORS,
-    /// PLAN_OF_NODES, PLAN_OF_LEAVES or PLAN_OF_LINE_SEGMENTS
+    /// PLAN_OF_NODES, PLAN_OF_LEAVES, PLAN_OF_LINE_SEGMENTS or PLAN_OF_SECTOR_REACH
     long planBeforePlan;
     BOOLEAN hasBeforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then
@@ -618,17 +650,18 @@ private:
     BOOLEAN show(long index);
     void startThePlayer();
     void lookAtTheWholeMap();
-    /// Whether vertices, lines, sides, sectors, nodes, leaves or line segments of the map are shown, alone and from
-    /// above
+    /// Whether vertices, lines, sides, sectors, nodes, leaves, line segments or the REJECT matrix of the map are
+    /// shown, alone and from above
     BOOLEAN isInThePlan() const;
     /**
     Keeps the configuration and the mode to go back to, and leaves in the
     configuration of the renderer only what the plan view of a kind shows: the
     points for the vertices, the points and the wires for the lines, the
     surfaces for the sides of the lines, and the wires for the sectors (whose
-    selected sector has its surfaces anyway), for the nodes, for the leaves
-    and for the line segments. In the plan view of the same kind it leaves
-    the configuration as the user has it
+    selected sector has its surfaces anyway), for the nodes, for the leaves,
+    for the line segments and for the REJECT matrix (whose two sectors have
+    their surfaces anyway). In the plan view of the same kind it leaves the
+    configuration as the user has it
     @return whether the plan view of the kind was entered now, from another one
     or from outside the plan view
     */
@@ -640,19 +673,19 @@ private:
     BOOLEAN showsImages() const;
     /// The parts of the wall in the HUD, of the selected side or of the side of the selected line segment, or NULL
     const ArrayList<DoomLineSideElevationPart>* partsOfTheHud() const;
-    /// Whether a wall that scrolls is seen, in the map, in its selected sector, node, leaf or line segment or in the
-    /// HUD
+    /// Whether a wall that scrolls is seen, in the map, in its selected sector, node, leaf, line segment or pair of
+    /// sectors or in the HUD
     BOOLEAN hasScrollingImages() const;
-    /// Whether an image made of several frames is seen, in the map, in its selected sector, node, leaf or line segment
-    /// or in the HUD
+    /// Whether an image made of several frames is seen, in the map, in its selected sector, node, leaf, line segment
+    /// or pair of sectors or in the HUD
     BOOLEAN hasAnimatedImages() const;
-    /// Removes the vertices, the lines, their sides, the sectors, the nodes, the leaves or the line segments shown, and
-    /// places the camera of the mode before them
+    /// Removes the vertices, the lines, their sides, the sectors, the nodes, the leaves, the line segments or the
+    /// REJECT matrix shown, and places the camera of the mode before them
     void leaveThePlan();
     /**
     Removes the vertices, the lines, their sides, the sectors, the nodes, the
-    leaves or the line segments shown, with the configuration and the mode
-    before them, without placing the camera
+    leaves, the line segments or the REJECT matrix shown, with the
+    configuration and the mode before them, without placing the camera
     @return whether there were any shown
     */
     BOOLEAN forgetThePlan();

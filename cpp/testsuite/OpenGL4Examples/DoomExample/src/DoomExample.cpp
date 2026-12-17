@@ -146,7 +146,14 @@ in the upper right corner and the span of the line segment framed on it; the
 whole array draws every line segment over the whole map. A click asks the
 host for the line segment of the side where the pointer is, near a line, in
 the plan view, and for the one of the wall under the pointer at the eyes of
-the player.
+the player. Selecting the REJECT matrix of a map (`reject`, of type
+`DoomSectorReachRejectionTable`) shows the cell of `setSectorReachPair`, a
+pair of sectors, when the host chose one in that map
+(`DoomMapViewer::selectSectorReach`): both sectors with their surfaces among
+the wires of the map from above, the sight line between their centers in
+yellow with their numbers, and in the upper left corner the two sectors and
+what the bit of the pair says; with no cell chosen it shows the wires of the
+whole map.
 The arrays of the geometry of a map are in its group `Geometry`
 (`wad.contents.E1M1.Geometry.vertices`) and those of its BSP in its group
 `Bsp2D` (`wad.contents.E1M1.Bsp2D.nodes`).
@@ -189,7 +196,8 @@ public:
           textScreenRenderer(), commandQueue(), poller(nullptr), listener(nullptr), lastPollMilliseconds(0),
           directory(nullptr), hasRequest(false), requestElement(), requestType(), paletteLumps(),
           hudPalette(nullptr), hudName(), hudColor(-1), colorMapLumps(), colorMapPaletteLump("PLAYPAL"),
-          colorMapPalette(0), hudOriginal(nullptr), hudMap(nullptr), textScreenLumps(), textScreen(nullptr),
+          colorMapPalette(0), hasSectorReachPair(false), sectorReachLump(), sectorReachFrom(-1), sectorReachTo(-1),
+          hudOriginal(nullptr), hudMap(nullptr), textScreenLumps(), textScreen(nullptr),
           vgaFont(nullptr), vgaFontRead(false), demoLumps(), title(), width(WINDOW_WIDTH),
           height(WINDOW_HEIGHT), redraw(true), pressed(false), pressedX(0.0), pressedY(0.0)
     {
@@ -268,6 +276,21 @@ public:
     {
         colorMapPaletteLump = lump;
         colorMapPalette = palette;
+        applyRequest();
+    }
+
+    /**
+    Chooses the cell of the REJECT matrix of a map that its selection shows: a pair of different sectors.
+    @param lump the name of the lump of the map, such as `"E1M1"`
+    @param from the sector where the monster is, the row of the cell
+    @param to the sector of its target, the column of the cell
+    */
+    void setSectorReachPair(const java::String& lump, int from, int to)
+    {
+        hasSectorReachPair = true;
+        sectorReachLump = lump;
+        sectorReachFrom = from;
+        sectorReachTo = to;
         applyRequest();
     }
 
@@ -360,6 +383,11 @@ private:
     /// The palette A of the light maps: a palette of a lump of palettes
     java::String colorMapPaletteLump;
     int colorMapPalette;
+    /// The cell of the REJECT matrix chosen by the host, when hasSectorReachPair: a map and a pair of sectors
+    bool hasSectorReachPair;
+    java::String sectorReachLump;
+    int sectorReachFrom;
+    int sectorReachTo;
     const RGBColorPalette* hudOriginal;
     const DoomColorMap* hudMap;
     java::ArrayList<TextScreenLump*> textScreenLumps;
@@ -462,10 +490,15 @@ private:
         if ( selectedLineSegments == nullptr ) {
             viewer->unselectAllLineSegments();
         }
+        const java::String reach = hasRequest ?
+            DoomViewerElementPath::sectorReachRejectionOf(requestElement, requestType) : java::String();
+        if ( reach.isEmpty() ) {
+            viewer->unselectAllSectorReach();
+        }
         applyDemo();
         applyMap(selectedVertices != nullptr || selectedLines != nullptr || selectedSides != nullptr ||
                  selectedSectors != nullptr || selectedNodes != nullptr || selectedLeaves != nullptr ||
-                 selectedLineSegments != nullptr);
+                 selectedLineSegments != nullptr || !reach.isEmpty());
         applyThings();
         if ( selectedVertices != nullptr ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -494,6 +527,14 @@ private:
         if ( selectedLineSegments != nullptr ) {
             viewer->selectLineSegments(selectedLineSegments->getLump(), selectedLineSegments->getLineSegment());
             delete selectedLineSegments;
+        }
+        if ( !reach.isEmpty() ) {
+            if ( hasSectorReachPair && sectorReachLump.equals(reach) ) {
+                viewer->selectSectorReach(reach, sectorReachFrom, sectorReachTo);
+            }
+            else {
+                viewer->selectSectorReach(reach, -1, -1);
+            }
         }
         updateTitle();
     }

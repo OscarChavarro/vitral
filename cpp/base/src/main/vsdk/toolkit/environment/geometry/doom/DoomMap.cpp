@@ -16,10 +16,11 @@ DoomMap::DoomMap(const java::String &inName, const DoomSkyBackground &inSkyBackg
                  const java::ArrayList<DoomLineSide> &inLineSides, const java::ArrayList<DoomLine> &inLines,
                  const java::ArrayList<DoomBspLineSegment> &inLineSegments,
                  const java::ArrayList<DoomBspLeaf> &inLeaves, const java::ArrayList<DoomBspNode> &inNodes,
-                 const DoomLineBlockGrid &inLineBlockGrid, const DoomSectorSightTable &inSectorSightTable)
+                 const DoomLineBlockGrid &inLineBlockGrid,
+                 const DoomSectorReachRejectionTable &inSectorReachRejectionTable)
     : name(inName), skyBackground(inSkyBackground), vertices(inVertices), sectors(inSectors), lineSides(inLineSides),
       lines(inLines), lineSegments(inLineSegments), leaves(inLeaves), nodes(inNodes), lineBlockGrid(inLineBlockGrid),
-      sectorSightTable(inSectorSightTable)
+      sectorReachRejectionTable(inSectorReachRejectionTable)
 {
 }
 

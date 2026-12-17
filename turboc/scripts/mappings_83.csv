@@ -3128,7 +3128,7 @@ base/src/main/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.h,BASE/
 base/src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOOPLAGE.CPP,DoomPlanarGeometry.cpp,DOOPLAGE.CPP
 base/src/main/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOOPLAGE.H,DoomPlanarGeometry.h,DOOPLAGE.H
 base/src/main/vsdk/toolkit/environment/geometry/doom/DoomSector.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOOMSECT.H,DoomSector.h,DOOMSECT.H
-base/src/main/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOSESITA.H,DoomSectorSightTable.h,DOSESITA.H
+base/src/main/vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOSERRTA.H,DoomSectorReachRejectionTable.h,DOSERRTA.H
 base/src/main/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOOSKYBA.H,DoomSkyBackground.h,DOOSKYBA.H
 base/src/main/vsdk/toolkit/environment/scene/SceneWalker.cpp,BASE/SRC/MAIN/V/T/ENVI/SCENE/SCENWALK.CPP,SceneWalker.cpp,SCENWALK.CPP
 base/src/main/vsdk/toolkit/environment/scene/SceneWalker.h,BASE/SRC/MAIN/V/T/ENVI/SCENE/SCENWALK.H,SceneWalker.h,SCENWALK.H
@@ -3274,7 +3274,7 @@ base/src/test/vsdk/toolkit/environment/geometry/doom/DoomMapTest.cpp,BASE/SRC/TE
 base/src/test/vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOMATTTE.CPP,DoomMapThingTypeTest.cpp,DOMATTTE.CPP
 base/src/test/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOMAVCTE.CPP,DoomMapVertexColumnTest.cpp,DOMAVCTE.CPP
 base/src/test/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOPLGETE.CPP,DoomPlanarGeometryTest.cpp,DOPLGETE.CPP
-base/src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOSESTTE.CPP,DoomSectorSightTableTest.cpp,DOSESTTE.CPP
+base/src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTableTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOSRRTTE.CPP,DoomSectorReachRejectionTableTest.cpp,DOSRRTTE.CPP
 base/src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp,BASE/SRC/TEST/V/T/ENVI/SCENE/DOOM/DOMASUTE.CPP,DoomMapSurfacesTest.cpp,DOMASUTE.CPP
 base/src/test/vsdk/toolkit/gui/CameraControllerWalkerTest.cpp,BASE/SRC/TEST/V/T/GUI/CACOWATE.CPP,CameraControllerWalkerTest.cpp,CACOWATE.CPP
 base/src/test/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPickerTest.cpp,BASE/SRC/TEST/V/T/GUI/VIEWER/DOOM/DOMAVPTE.CPP,DoomMapVertexPickerTest.cpp,DOMAVPTE.CPP
@@ -3533,3 +3533,16 @@ opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomBspLineSegmentElevationR
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomBspLineSegmentElevationRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DBLSE.H,OpenGL1DoomBspLineSegmentElevationRenderer.h,OG1DBLSE.H
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapLineSegmentViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMALISV.CPP,DoomMapLineSegmentViewer.cpp,DOMALISV.CPP
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapLineSegmentViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMALISV.H,DoomMapLineSegmentViewer.h,DOMALISV.H
+base/src/main/vsdk/toolkit/environment/geometry/doom/DoomSectorReachPair.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOSEREPA.CPP,DoomSectorReachPair.cpp,DOSEREPA.CPP
+base/src/main/vsdk/toolkit/environment/geometry/doom/DoomSectorReachPair.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOSEREPA.H,DoomSectorReachPair.h,DOSEREPA.H
+base/src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOSEREPP.CPP,DoomSectorReachPairPainter.cpp,DOSEREPP.CPP
+base/src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.h,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOSEREPP.H,DoomSectorReachPairPainter.h,DOSEREPP.H
+base/src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOSERRTP.CPP,DoomSectorReachRejectionTablePainter.cpp,DOSERRTP.CPP
+base/src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.h,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOSERRTP.H,DoomSectorReachRejectionTablePainter.h,DOSERRTP.H
+base/src/test/vsdk/toolkit/environment/geometry/doom/DoomSectorReachPairTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/DOOM/DOSERPTE.CPP,DoomSectorReachPairTest.cpp,DOSERPTE.CPP
+base/src/test/vsdk/toolkit/render/doom/DoomSectorReachPairPainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/DOOM/DOSRPPTE.CPP,DoomSectorReachPairPainterTest.cpp,DOSRPPTE.CPP
+base/src/test/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/DOOM/DSRRTPTE.CPP,DoomSectorReachRejectionTablePainterTest.cpp,DSRRTPTE.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomSectorReachPairRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DSRPR.CPP,OpenGL1DoomSectorReachPairRenderer.cpp,OG1DSRPR.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomSectorReachPairRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DSRPR.H,OpenGL1DoomSectorReachPairRenderer.h,OG1DSRPR.H
+testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapSectorReachViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMASERV.CPP,DoomMapSectorReachViewer.cpp,DOMASERV.CPP
+testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapSectorReachViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMASERV.H,DoomMapSectorReachViewer.h,DOMASERV.H

@@ -8,7 +8,7 @@ import type { DoomLine } from "./DoomLine.js";
 import type { DoomLineBlockGrid } from "./DoomLineBlockGrid.js";
 import type { DoomLineSide } from "./DoomLineSide.js";
 import type { DoomSector } from "./DoomSector.js";
-import type { DoomSectorSightTable } from "./DoomSectorSightTable.js";
+import type { DoomSectorReachRejectionTable } from "./DoomSectorReachRejectionTable.js";
 import type { DoomSkyBackground } from "./DoomSkyBackground.js";
 
 /**
@@ -38,7 +38,7 @@ export class DoomMap {
     private readonly leaves: ArrayList<DoomBspLeaf>;
     private readonly nodes: ArrayList<DoomBspNode>;
     private readonly lineBlockGrid: DoomLineBlockGrid;
-    private readonly sectorSightTable: DoomSectorSightTable;
+    private readonly sectorReachRejectionTable: DoomSectorReachRejectionTable;
 
     public constructor(
         inName: string,
@@ -51,7 +51,7 @@ export class DoomMap {
         inLeaves: ArrayList<DoomBspLeaf>,
         inNodes: ArrayList<DoomBspNode>,
         inLineBlockGrid: DoomLineBlockGrid,
-        inSectorSightTable: DoomSectorSightTable,
+        inSectorReachRejectionTable: DoomSectorReachRejectionTable,
     ) {
         this.name = inName;
         this.skyBackground = inSkyBackground;
@@ -63,7 +63,7 @@ export class DoomMap {
         this.leaves = new ArrayList<DoomBspLeaf>(inLeaves);
         this.nodes = new ArrayList<DoomBspNode>(inNodes);
         this.lineBlockGrid = inLineBlockGrid;
-        this.sectorSightTable = inSectorSightTable;
+        this.sectorReachRejectionTable = inSectorReachRejectionTable;
     }
 
     /**
@@ -130,8 +130,8 @@ export class DoomMap {
         return this.lineBlockGrid;
     }
 
-    public getSectorSightTable(): DoomSectorSightTable {
-        return this.sectorSightTable;
+    public getSectorReachRejectionTable(): DoomSectorReachRejectionTable {
+        return this.sectorReachRejectionTable;
     }
 
     /**

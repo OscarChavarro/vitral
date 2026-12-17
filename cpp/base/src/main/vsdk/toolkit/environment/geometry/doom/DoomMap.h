@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLine.h"
-#include "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomSector.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLineSide.h"
@@ -38,7 +38,7 @@ class DoomMap
     java::ArrayList<DoomBspLeaf> leaves;
     java::ArrayList<DoomBspNode> nodes;
     DoomLineBlockGrid lineBlockGrid;
-    DoomSectorSightTable sectorSightTable;
+    DoomSectorReachRejectionTable sectorReachRejectionTable;
 
   public:
     // The index of no sector
@@ -49,7 +49,7 @@ class DoomMap
             const java::ArrayList<DoomLineSide> &inLineSides, const java::ArrayList<DoomLine> &inLines,
             const java::ArrayList<DoomBspLineSegment> &inLineSegments, const java::ArrayList<DoomBspLeaf> &inLeaves,
             const java::ArrayList<DoomBspNode> &inNodes, const DoomLineBlockGrid &inLineBlockGrid,
-            const DoomSectorSightTable &inSectorSightTable);
+            const DoomSectorReachRejectionTable &inSectorReachRejectionTable);
 
     const java::String &getName() const;
     const DoomSkyBackground &getSkyBackground() const;
@@ -65,7 +65,7 @@ class DoomMap
     const java::ArrayList<DoomBspLeaf> &getLeaves() const;
     const java::ArrayList<DoomBspNode> &getNodes() const;
     const DoomLineBlockGrid &getLineBlockGrid() const;
-    const DoomSectorSightTable &getSectorSightTable() const;
+    const DoomSectorReachRejectionTable &getSectorReachRejectionTable() const;
 
     /**
     The sector of the front side (0) or of the back side (1) of a line, or NO_SECTOR when it has not that side
@@ -156,9 +156,9 @@ inline const DoomLineBlockGrid &DoomMap::getLineBlockGrid() const
     return lineBlockGrid;
 }
 
-inline const DoomSectorSightTable &DoomMap::getSectorSightTable() const
+inline const DoomSectorReachRejectionTable &DoomMap::getSectorReachRejectionTable() const
 {
-    return sectorSightTable;
+    return sectorReachRejectionTable;
 }
 
 #endif

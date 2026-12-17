@@ -150,7 +150,7 @@ void DoomMapPersistenceTest::expectRoundTrip(const TestLump &lump, T (*import)(P
 void DoomMapPersistenceTest::expectRejectRoundTrip(const TestLump &lump, int sectorCount, const java::String &where)
 {
     FilePersistenceElement *in = FilePersistenceElement::ofBytes(lump.getData(), lump.getLength());
-    const DoomSectorSightTable reject = DoomMapPersistence::importReject(*in, lump.getLength(), sectorCount);
+    const DoomSectorReachRejectionTable reject = DoomMapPersistence::importReject(*in, lump.getLength(), sectorCount);
     delete in;
     java::ByteArrayOutputStream bytes;
     FilePersistenceElement out(&bytes);
@@ -285,7 +285,7 @@ TEST_F(DoomMapPersistenceTest, ReadsAMapOfAWadFile)
     EXPECT_EQ(directory.getLump(marker + DoomMapPersistence::NODES_LUMP).getSize() / DoomMapPersistence::NODE_SIZE,
               map.getNodes().size());
     EXPECT_EQ(directory.getLump(marker + DoomMapPersistence::REJECT_LUMP).getSize(),
-              map.getSectorSightTable().getBytes().size());
+              map.getSectorReachRejectionTable().getBytes().size());
 }
 
 TEST_F(DoomMapPersistenceTest, TheNodesOfEveryMapAreATreeWithTheLastNodeAsRoot)

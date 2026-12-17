@@ -61,7 +61,7 @@ DoomMap DoomMapTest::twoRooms()
     rejectBytes.add(0x06);
     return DoomMap(String("E1M1"), DoomSkyBackground(String("F_SKY1"), String("SKY1")), vertices,
                    sectors, sides, lines, segs, subSectors, nodes, DoomLineBlockGrid(blockWords),
-                   DoomSectorSightTable(2, rejectBytes));
+                   DoomSectorReachRejectionTable(2, rejectBytes));
 }
 
 TEST_F(DoomMapTest, TheLeafOfALineSegmentIsTheOneWhoseRangeHasIt)
@@ -113,7 +113,7 @@ TEST_F(DoomMapTest, KeepsTheLists)
     EXPECT_EQ(map.getLeaves().get(1).getFirstLineSegment(), 1);
     EXPECT_EQ(map.getNodes().size(), 1);
     EXPECT_EQ(map.getLineBlockGrid().getColumns(), 1);
-    EXPECT_EQ(map.getSectorSightTable().getSectorCount(), 2);
+    EXPECT_EQ(map.getSectorReachRejectionTable().getSectorCount(), 2);
 }
 
 TEST_F(DoomMapTest, SectorsOfSegsAndSubSectors)
@@ -141,7 +141,7 @@ TEST_F(DoomMapTest, OneSidedLineHasNoBackSector)
     segs.add(DoomBspLineSegment(0, 1, 0, 0, 0, 0));
     const DoomMap map(String("MAP01"), DoomSkyBackground(), ArrayList<Vector2Di>(),
                       ArrayList<DoomSector>(), sides, lines, segs, ArrayList<DoomBspLeaf>(),
-                      ArrayList<DoomBspNode>(), DoomLineBlockGrid(), DoomSectorSightTable());
+                      ArrayList<DoomBspNode>(), DoomLineBlockGrid(), DoomSectorReachRejectionTable());
 
     // Assert
     EXPECT_EQ(map.getLineSegmentFrontSector(0), 0);
@@ -165,7 +165,7 @@ TEST_F(DoomMapTest, SubSectorAtWithoutNodes)
     const DoomMap map(String("MAP01"), DoomSkyBackground(), ArrayList<Vector2Di>(),
                       ArrayList<DoomSector>(), ArrayList<DoomLineSide>(), ArrayList<DoomLine>(),
                       ArrayList<DoomBspLineSegment>(), ArrayList<DoomBspLeaf>(),
-                      ArrayList<DoomBspNode>(), DoomLineBlockGrid(), DoomSectorSightTable());
+                      ArrayList<DoomBspNode>(), DoomLineBlockGrid(), DoomSectorReachRejectionTable());
 
     // Assert
     EXPECT_EQ(map.leafAt(Vector2Di(1000, -1000)), 0);
@@ -186,7 +186,7 @@ TEST_F(DoomMapTest, VertexBoundsWithoutVertices)
     const DoomMap map(String("MAP01"), DoomSkyBackground(), ArrayList<Vector2Di>(),
                       ArrayList<DoomSector>(), ArrayList<DoomLineSide>(), ArrayList<DoomLine>(),
                       ArrayList<DoomBspLineSegment>(), ArrayList<DoomBspLeaf>(),
-                      ArrayList<DoomBspNode>(), DoomLineBlockGrid(), DoomSectorSightTable());
+                      ArrayList<DoomBspNode>(), DoomLineBlockGrid(), DoomSectorReachRejectionTable());
 
     // Assert
     EXPECT_EQ(map.calculateVertexBounds(), Bounds2Di());

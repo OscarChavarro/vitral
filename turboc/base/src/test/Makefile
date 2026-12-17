@@ -123,7 +123,8 @@ TESTS = \
     vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest \
     vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest \
     vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest \
-    vsdk/toolkit/environment/geometry/doom/DoomSectorSightTableTest \
+    vsdk/toolkit/environment/geometry/doom/DoomSectorReachPairTest \
+    vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTableTest \
     vsdk/toolkit/environment/geometry/element/GeometryBoundsTest \
     vsdk/toolkit/environment/geometry/element/PlanarFaceTest \
     vsdk/toolkit/environment/geometry/element/RayCrossingTest \
@@ -420,6 +421,8 @@ TESTS = \
     vsdk/toolkit/render/doom/DoomMapVertexPainterTest \
     vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest \
     vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \
+    vsdk/toolkit/render/doom/DoomSectorReachPairPainterTest \
+    vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainterTest \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \
     vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest \

@@ -35,6 +35,8 @@ constexpr const char* DoomViewerElementPath::LINE_SEGMENTS;
 constexpr const char* DoomViewerElementPath::LINE_SEGMENTS_TYPE;
 constexpr const char* DoomViewerElementPath::LEAVES;
 constexpr const char* DoomViewerElementPath::LEAVES_TYPE;
+constexpr const char* DoomViewerElementPath::REJECT;
+constexpr const char* DoomViewerElementPath::REJECT_TYPE;
 constexpr int DoomViewerElementPath::MAXIMUM_DIGITS;
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
@@ -85,6 +87,17 @@ java::String DoomViewerElementPath::textScreenOf(
     const java::ArrayList<java::String> segments = split(elementName);
     if ( segments.size() != 3 || !isInALump(segments) ||
          !type.equals(TEXT_SCREEN_TYPE) ) {
+        return java::String();
+    }
+    return segments.get(2);
+}
+
+java::String DoomViewerElementPath::sectorReachRejectionOf(
+    const java::String& elementName, const java::String& type)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( segments.size() != 4 || !isInALump(segments) ||
+         !segments.get(3).equals(REJECT) || !type.equals(REJECT_TYPE) ) {
         return java::String();
     }
     return segments.get(2);

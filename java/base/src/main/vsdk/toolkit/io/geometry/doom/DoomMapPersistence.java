@@ -15,7 +15,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomLineSide;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
 import vsdk.toolkit.environment.geometry.doom.DoomSector;
-import vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable;
+import vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.PersistenceLabel;
@@ -81,7 +81,7 @@ public final class DoomMapPersistence
     private static final String POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static final String BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     private static final String BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
-    private static final String REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorSightTable";
+    private static final String REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
 
     /**
     An operation of the element that fails with an IOException
@@ -339,7 +339,7 @@ public final class DoomMapPersistence
 
         final WadLump rejectLump = directory.getLump(marker + REJECT_LUMP);
         check(() -> wad.seek(rejectLump.getPosition()), "seek a map lump");
-        final DoomSectorSightTable reject = importReject(wad, rejectLump.getSize(), sectors.size());
+        final DoomSectorReachRejectionTable reject = importReject(wad, rejectLump.getSize(), sectors.size());
 
         final DoomLineBlockGrid blockMap =
             importLump(wad, directory.getLump(marker + BLOCK_MAP_LUMP), DoomMapPersistence::importBlockMap);
@@ -527,17 +527,23 @@ public final class DoomMapPersistence
         return new DoomLineBlockGrid(words);
     }
 
-    public static DoomSectorSightTable importReject(PersistenceElement in, int length, int sectorCount)
+    public static DoomSectorReachRejectionTable importReject(PersistenceElement in, int length, int sectorCount)
         throws IOException
     {
-        ArrayList<Integer> bytes = new ArrayList<Integer>();
+        // The bits are one matrix, not records: one read of the whole lump
+        final byte[] bits = new byte[Math.max(0, length)];
         PersistenceLabel label = in.startLabel(REJECT_TYPE, "reject");
-        for ( int i = 0; i < length; i++ ) {
-            final int value = check(() -> in.readUInt8(), "read a map lump");
-            bytes.add(value & 0xFF);
+        try {
+            check(() -> in.readBytes(bits, 0, bits.length), "read a map lump");
         }
-        in.endLabel(label);
-        return new DoomSectorSightTable(sectorCount, bytes);
+        finally {
+            in.endLabel(label);
+        }
+        ArrayList<Integer> bytes = new ArrayList<Integer>(bits.length);
+        for ( int i = 0; i < bits.length; i++ ) {
+            bytes.add(bits[i] & 0xFF);
+        }
+        return new DoomSectorReachRejectionTable(sectorCount, bytes);
     }
 
     public static void exportThings(PersistenceElement out, ArrayList<DoomMapThing> things) throws IOException
@@ -645,7 +651,7 @@ public final class DoomMapPersistence
         }
     }
 
-    public static void exportReject(PersistenceElement out, DoomSectorSightTable reject) throws IOException
+    public static void exportReject(PersistenceElement out, DoomSectorReachRejectionTable reject) throws IOException
     {
         for ( int i = 0; i < reject.getBytes().size(); i++ ) {
             final int value = reject.getBytes().get(i);

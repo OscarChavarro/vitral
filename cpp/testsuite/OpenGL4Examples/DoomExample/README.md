@@ -206,6 +206,26 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   player (Tab) a click on a visible wall selects its seg
   (`DoomMapWallPicker::pickLineSegment`), and it stays there while other
   segs are selected.
+- The REJECT matrix of a map (`wad.contents.E1M1.reject`, type
+  `DoomSectorReachRejectionTable`), when it is the map shown
+  (`DoomMapViewer::selectSectorReach`, with `DoomMapSectorReachViewer`): the
+  matrix is one element alone, whose cell, a pair of sectors
+  (`DoomSectorReachPair`), the host chooses apart with `setSectorReachPair`
+  (the lump of the map, the sector where a monster is and the sector of its
+  target), as hexViewer draws the matrix with
+  `DoomSectorReachRejectionTablePainter`. With a cell of that map chosen,
+  both sectors are drawn with their surfaces (`DoomMapSurfaces::ofSectors`)
+  among the wires of the rest of the map, from above, as the sectors; the
+  sight line from the center of the first one to the center of the second
+  one, yellow, with their numbers at its ends; and in the upper left corner
+  the two sectors and what the bit of the pair says
+  (`Reject: sector 12 to sector 30`, `bit 1: rejected, the sight is not
+  checked` in red, `bit 0: the sight is checked` in green, or a gray row when
+  the lump has no bit for the pair; `DoomSectorReachPairPainter`,
+  `OpenGL4DoomSectorReachPairRenderer`); the view frames both sectors with
+  256 map units around them. With no cell chosen it shows the wires of the
+  whole map. Tab goes to the eyes of the player, where it stays while other
+  cells are chosen.
 - The flats and the wall textures that the game animates change every 8 tics
   (the nukage of E1M1), and the walls of the front side of a line with the
   special 48 scroll one texel to the left in each tic, in the map and in the

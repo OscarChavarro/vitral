@@ -39,7 +39,7 @@ DoomMap DoomBspLeafTestFixtures::splitRoom()
     ArrayList<unsigned char> rejectBytes;
     return DoomMap(String("TEST"), DoomSkyBackground(String("F_SKY1"), String("SKY1")), vertices,
                    sectors, sides, lines, segs, subSectors, nodes, DoomLineBlockGrid(blockWords),
-                   DoomSectorSightTable(1, rejectBytes));
+                   DoomSectorReachRejectionTable(1, rejectBytes));
 }
 
 DoomMap DoomBspLeafTestFixtures::splitLines()
@@ -66,5 +66,5 @@ DoomMap DoomBspLeafTestFixtures::splitLines()
     ArrayList<unsigned char> rejectBytes;
     return DoomMap(String("TEST"), DoomSkyBackground(String("F_SKY1"), String("SKY1")), room.getVertices(),
                    room.getSectors(), room.getLineSides(), lines, segs, room.getLeaves(), room.getNodes(),
-                   DoomLineBlockGrid(blockWords), DoomSectorSightTable(1, rejectBytes));
+                   DoomLineBlockGrid(blockWords), DoomSectorReachRejectionTable(1, rejectBytes));
 }

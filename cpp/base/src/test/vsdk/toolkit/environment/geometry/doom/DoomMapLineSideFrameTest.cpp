@@ -73,7 +73,7 @@ TEST(DoomMapLineSideFrameTest, given_sideSharedByTwoLinesAndLineWithoutSides_whe
     lines.add(DoomLine(5, 4, 0, 0, 0, 1, none));
     const DoomMap map(rooms.getName(), rooms.getSkyBackground(), rooms.getVertices(), rooms.getSectors(),
                       rooms.getLineSides(), lines, rooms.getLineSegments(), rooms.getLeaves(), rooms.getNodes(),
-                      rooms.getLineBlockGrid(), rooms.getSectorSightTable());
+                      rooms.getLineBlockGrid(), rooms.getSectorReachRejectionTable());
 
     // Action
     const java::ArrayList<DoomMapLineSideFrame> frames = DoomMapLineSideFrame::framesOf(map);

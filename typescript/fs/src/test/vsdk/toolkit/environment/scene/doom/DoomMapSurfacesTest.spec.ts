@@ -87,6 +87,30 @@ describe("DoomMapSurfacesTest", () => {
         expectEq(1, surfacesOf(withoutLeft, "LOW").size());
     });
 
+    it("given_twoRooms_when_surfacesOfSomeSectors_then_theyAreThoseOfEachSectorAndTheRestIsWithout", () => {
+        // Arrange
+        const map = rooms(0, "-", 0, false);
+        const images = media();
+        const right = new ArrayList<number>();
+        right.add(0);
+        const both = new ArrayList<number>();
+        both.add(1);
+        both.add(0);
+        both.add(7);
+
+        // Action
+        const ofRight = DoomMapSurfaces.ofSectors(map, images, right);
+        const ofBoth = DoomMapSurfaces.ofSectors(map, images, both);
+        const withoutRight = DoomMapSurfaces.withoutSectors(map, images, right);
+        const withoutBoth = DoomMapSurfaces.withoutSectors(map, images, both);
+
+        // Assert: as ofSector and withoutSector for one sector; a sector out of the map is ignored
+        expectEq(4, ofRight.getSurfaceCount());
+        expectEq(6, ofBoth.getSurfaceCount());
+        expectEq(2, withoutRight.getSurfaceCount());
+        expectEq(0, withoutBoth.getSurfaceCount());
+    });
+
     it("TheSurfacesOfSomeLeavesAreTheirFlatsAndTheWallsOfTheirSegs", () => {
         // Arrange: the leaf 0 is the right room, with the seg that faces it
         const map = rooms(0, "-", 0, false);

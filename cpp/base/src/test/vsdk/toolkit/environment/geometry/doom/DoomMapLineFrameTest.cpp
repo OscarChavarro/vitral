@@ -38,7 +38,7 @@ TEST(DoomMapLineFrameTest, given_lineWithoutSides_when_framesMade_then_atTheHeig
     lines.add(DoomLine(0, 5, 0, 0, 0, noSide, noSide));
     const DoomMap map(rooms.getName(), rooms.getSkyBackground(), rooms.getVertices(), rooms.getSectors(),
                       rooms.getLineSides(), lines, rooms.getLineSegments(), rooms.getLeaves(), rooms.getNodes(),
-                      rooms.getLineBlockGrid(), rooms.getSectorSightTable());
+                      rooms.getLineBlockGrid(), rooms.getSectorReachRejectionTable());
 
     // Action
     const DoomMapLineFrame frame = DoomMapLineFrame::framesOf(map).get(1);

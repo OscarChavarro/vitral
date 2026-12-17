@@ -47,11 +47,6 @@ class DoomMapSectorViewer
     /// The renderers of a selection before, owned, whose GPU copies are released with the next frame
     ArrayList<OpenGL1DoomSurfaceListRenderer *> stale;
 
-    /**
-    The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else
-    */
-    static void surfacesOf(const RendererConfiguration &quality, RendererConfiguration *outSurfaces);
-
     void releaseStale();
 
     DoomMapSectorViewer(const DoomMapSectorViewer &other);
@@ -126,6 +121,12 @@ class DoomMapSectorViewer
     @param tic the tic of the animations of the images, from 0
     */
     void draw(Camera *camera, const RendererConfiguration *quality, long tic);
+
+    /**
+    The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else, which the viewer of
+    the REJECT matrix also gives to its two sectors
+    */
+    static void surfacesOf(const RendererConfiguration &quality, RendererConfiguration *outSurfaces);
 
     /**
     Releases the GPU objects. PRE: the OpenGL context that drew the sectors is current.

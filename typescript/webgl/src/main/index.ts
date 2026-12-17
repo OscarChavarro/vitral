@@ -17,6 +17,7 @@ export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomM
 export { WebGLDoomBspNodeRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspNodeRenderer.js";
 export { WebGLDoomBspLeafRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspLeafRenderer.js";
 export { WebGLDoomBspLineSegmentElevationRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspLineSegmentElevationRenderer.js";
+export { WebGLDoomSectorReachPairRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomSectorReachPairRenderer.js";
 export { WebGLDoomMapVertexRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapVertexRenderer.js";
 export { WebGLVgaTextScreenDumpRenderer } from "./vsdk/toolkit/render/webgl/WebGLVgaTextScreenDumpRenderer.js";
 export { WebGLRGBColorPaletteRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBColorPaletteRenderer.js";

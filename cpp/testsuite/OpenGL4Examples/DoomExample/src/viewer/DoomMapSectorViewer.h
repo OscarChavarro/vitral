@@ -47,10 +47,6 @@ class DoomMapSectorViewer
     /// The renderers of a selection before, whose GPU copies are released with the next frame
     java::ArrayList<OpenGL4DoomSurfaceListRenderer *> stale;
 
-    /**
-    The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else
-    */
-    static RendererConfiguration surfacesOf(const RendererConfiguration &quality);
     void releaseStale();
 
     DoomMapSectorViewer(const DoomMapSectorViewer &other);
@@ -59,6 +55,12 @@ class DoomMapSectorViewer
   public:
     DoomMapSectorViewer();
     ~DoomMapSectorViewer();
+
+    /**
+    The configuration of a sector alone: the one of the viewer, with its surfaces and nothing else, which the viewer of
+    the REJECT matrix also gives to its two sectors
+    */
+    static RendererConfiguration surfacesOf(const RendererConfiguration &quality);
 
     /**
     Takes the sectors of a map, none of them selected. The map, its media and its images must outlive the selection

@@ -169,7 +169,14 @@ wall of the side of its line in the upper right corner and the span of the
 line segment framed on it; the whole array draws every line segment over the
 whole map. A click asks the host for the line segment of the side where the
 pointer is, near a line, in the plan view, and for the one of the wall under
-the pointer at the eyes of the player. Any other selection removes them,
+the pointer at the eyes of the player. The REJECT matrix of a map (`reject`,
+of type `DoomSectorReachRejectionTable`) shows the cell of
+`setSectorReachPair`, a pair of sectors, when the host chose one in that map
+(`DoomMapViewer.selectSectorReach`): both sectors with their surfaces among
+the wires of the map from above, the sight line between their centers in
+yellow with their numbers, and in the upper left corner the two sectors and
+what the bit of the pair says; with no cell chosen it shows the wires of the
+whole map. Any other selection removes them,
 and stops the demo. The palettes, light maps, screens of text and demos are
 read once for each lump. The commands go through `getCommandQueue()` and are
 applied once per frame, in `display`, where the OpenGL context is current.
@@ -214,6 +221,14 @@ public class DoomExample implements
     }
 
     /**
+    The cell of the REJECT matrix of a map that the host chose: a pair of
+    sectors
+    */
+    private record DoomViewerSectorReachPair(String lump, int from, int to)
+    {
+    }
+
+    /**
     Reads a lump that starts at the position of `in`
     */
     private interface LumpReader<T>
@@ -244,6 +259,8 @@ public class DoomExample implements
     private int hudColor;
     private String colorMapPaletteLump;
     private int colorMapPalette;
+    /// The cell of the REJECT matrix chosen by the host, or null
+    private DoomViewerSectorReachPair sectorReachPair;
     private RGBColorPalette hudColorMapOriginal;
     private DoomColorMap hudColorMap;
     private VgaTextScreenDump hudTextScreen;
@@ -280,6 +297,7 @@ public class DoomExample implements
         hudColor = -1;
         colorMapPaletteLump = "PLAYPAL";
         colorMapPalette = 0;
+        sectorReachPair = null;
         hudColorMapOriginal = null;
         hudColorMap = null;
         hudTextScreen = null;
@@ -336,6 +354,22 @@ public class DoomExample implements
     }
 
     /**
+    Chooses the cell of the REJECT matrix of a map that its selection shows,
+    a pair of different sectors, shown in the next frame.
+    @param lump the name of the lump of the map, such as `"E1M1"`
+    @param from the sector where the monster is, the row of the cell
+    @param to the sector of its target, the column of the cell
+    */
+    public void setSectorReachPair(String lump, int from, int to)
+    {
+        sectorReachPair = new DoomViewerSectorReachPair(lump, from, to);
+        requestPending = true;
+        if ( canvas != null ) {
+            canvas.repaint();
+        }
+    }
+
+    /**
     Shows what the last selection names.
     PRE: the OpenGL context is current, as a demo may change the map
     */
@@ -379,10 +413,15 @@ public class DoomExample implements
         if ( selectedLineSegments == null ) {
             viewer.unselectAllLineSegments();
         }
+        final String selectedReach = request == null ? null :
+            DoomViewerElementPath.sectorReachRejectionOf(request.elementName(), request.type());
+        if ( selectedReach == null ) {
+            viewer.unselectAllSectorReach();
+        }
         applyDemo(gl);
         applyMap(gl, selectedVertices != null || selectedLines != null || selectedLineSides != null ||
             selectedSectors != null || selectedNodes != null || selectedLeaves != null ||
-            selectedLineSegments != null);
+            selectedLineSegments != null || selectedReach != null);
         applyThings();
         if ( selectedVertices != null ) {
             viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
@@ -404,6 +443,15 @@ public class DoomExample implements
         }
         if ( selectedLineSegments != null ) {
             viewer.selectLineSegments(selectedLineSegments.getLump(), selectedLineSegments.getLineSegment());
+        }
+        if ( selectedReach != null ) {
+            final DoomViewerSectorReachPair pair = sectorReachPair;
+            if ( pair != null && pair.lump().equals(selectedReach) ) {
+                viewer.selectSectorReach(selectedReach, pair.from(), pair.to());
+            }
+            else {
+                viewer.selectSectorReach(selectedReach, -1, -1);
+            }
         }
         updateTitle();
     }

@@ -108,6 +108,32 @@ TEST_F(DoomMapSurfacesTest, TheMapWithoutASectorHasAllTheOtherSurfaces)
     delete images;
 }
 
+TEST_F(DoomMapSurfacesTest, given_twoRooms_when_surfacesOfSomeSectors_then_theyAreThoseOfEachSectorAndTheRestIsWithout)
+{
+    // Arrange
+    const DoomMap map = rooms(0, "-", 0, FALSE);
+    DoomMapMedia *images = media();
+    ArrayList<long> right;
+    right.add(0);
+    ArrayList<long> both;
+    both.add(1);
+    both.add(0);
+    both.add(7);
+
+    // Action
+    const DoomMapSurfaces ofRight = DoomMapSurfaces::ofSectors(map, *images, right);
+    const DoomMapSurfaces ofBoth = DoomMapSurfaces::ofSectors(map, *images, both);
+    const DoomMapSurfaces withoutRight = DoomMapSurfaces::withoutSectors(map, *images, right);
+    const DoomMapSurfaces withoutBoth = DoomMapSurfaces::withoutSectors(map, *images, both);
+
+    // Assert: as ofSector and withoutSector for one sector; a sector out of the map is ignored
+    EXPECT_EQ(4, ofRight.getSurfaceCount());
+    EXPECT_EQ(6, ofBoth.getSurfaceCount());
+    EXPECT_EQ(2, withoutRight.getSurfaceCount());
+    EXPECT_EQ(0, withoutBoth.getSurfaceCount());
+    delete images;
+}
+
 TEST_F(DoomMapSurfacesTest, TheSurfacesOfSomeLeavesAreTheirFlatsAndTheWallsOfTheirSegs)
 {
     // Arrange: the leaf 0 is the right room, with the seg that faces it

@@ -8,7 +8,7 @@ import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectFalse;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
 
-class DoomSectorSightTableTest
+class DoomSectorReachRejectionTableTest
 {
     @Test
     void bitOfEachPair()
@@ -17,14 +17,14 @@ class DoomSectorSightTableTest
         ArrayList<Integer> bytes = new ArrayList<Integer>();
         bytes.add(0x02);
         bytes.add(0x01);
-        final DoomSectorSightTable reject = new DoomSectorSightTable(3, bytes);
+        final DoomSectorReachRejectionTable reject = new DoomSectorReachRejectionTable(3, bytes);
 
         // Assert
         expectEq(reject.getNeededBytes(), 2);
-        expectTrue(reject.isSightBlocked(0, 1));
-        expectFalse(reject.isSightBlocked(1, 0));
-        expectTrue(reject.isSightBlocked(2, 2));
-        expectFalse(reject.isSightBlocked(2, 1));
+        expectTrue(reject.isRejected(0, 1));
+        expectFalse(reject.isRejected(1, 0));
+        expectTrue(reject.isRejected(2, 2));
+        expectFalse(reject.isRejected(2, 1));
     }
 
     @Test
@@ -33,7 +33,7 @@ class DoomSectorSightTableTest
         // Arrange: 3 sectors need 2 bytes; the lump has 1
         ArrayList<Integer> bytes = new ArrayList<Integer>();
         bytes.add(0xff);
-        final DoomSectorSightTable reject = new DoomSectorSightTable(3, bytes);
+        final DoomSectorReachRejectionTable reject = new DoomSectorReachRejectionTable(3, bytes);
 
         // Assert
         expectTrue(reject.covers(2, 1));

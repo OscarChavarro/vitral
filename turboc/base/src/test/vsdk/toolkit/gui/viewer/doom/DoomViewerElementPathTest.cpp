@@ -381,6 +381,24 @@ TEST(DoomViewerElementPathTest, given_node_when_pathMade_then_nodeOfGivesItBack)
     delete selection;
 }
 
+TEST(DoomViewerElementPathTest, given_rejectPaths_when_parsed_then_onlyTheMatrixItselfNamesItsMap)
+{
+    // Arrange
+    const char* reject = "wad.contents.E1M1.reject";
+
+    // Action
+    const String lump = DoomViewerElementPath::sectorReachRejectionOf(reject, "DoomSectorReachRejectionTable");
+
+    // Assert
+    EXPECT_STREQ(lump.c_str(), "E1M1");
+    EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf(reject, "bytes").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf("wad.contents.E1M1.reject.bits",
+        "DoomSectorReachRejectionTable").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf("wad.contents.E1M1.Geometry.reject",
+        "DoomSectorReachRejectionTable").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::sectorOf(reject, "DoomSectorReachRejectionTable") == NULL);
+}
+
 TEST(DoomViewerElementPathTest, given_leafPaths_when_parsed_then_lumpAndLeafAreFound)
 {
     // Arrange

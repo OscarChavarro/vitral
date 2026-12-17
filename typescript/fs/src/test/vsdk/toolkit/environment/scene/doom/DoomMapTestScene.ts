@@ -12,7 +12,7 @@ import { DoomLineFlag } from "@vitral/base/vsdk/toolkit/environment/geometry/doo
 import { DoomLineSide } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomLineSide";
 import { DoomMap } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomMap";
 import { DoomSector } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSector";
-import { DoomSectorSightTable } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable";
+import { DoomSectorReachRejectionTable } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable";
 import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground";
 import { DoomMapMedia } from "@vitral/base/vsdk/toolkit/media/doom/DoomMapMedia";
 import { DoomPicture } from "@vitral/base/vsdk/toolkit/media/doom/DoomPicture";
@@ -120,6 +120,6 @@ export function rooms(flags: number, middle: string, rowOffset: number, skyAbove
         subSectors,
         nodes,
         new DoomLineBlockGrid(blockWords),
-        new DoomSectorSightTable(2, rejectBytes),
+        new DoomSectorReachRejectionTable(2, rejectBytes),
     );
 }

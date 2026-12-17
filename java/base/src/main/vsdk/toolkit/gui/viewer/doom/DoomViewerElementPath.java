@@ -35,6 +35,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
+| `wad.contents.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
@@ -93,6 +94,8 @@ public final class DoomViewerElementPath
     private static final String LEAVES = "subSectors";
     private static final String LEAVES_TYPE = "DoomBspLeaf[]";
     private static final Pattern LEAF = Pattern.compile("^subSector\\[(\\d{1,9})\\]$");
+    private static final String REJECT = "reject";
+    private static final String REJECT_TYPE = "DoomSectorReachRejectionTable";
 
     private DoomViewerElementPath()
     {
@@ -158,6 +161,21 @@ public final class DoomViewerElementPath
         final String[] segments = elementName.split("\\.", -1);
         if ( segments.length != 3 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
              !type.equals(TEXT_SCREEN_TYPE) ) {
+            return null;
+        }
+        return segments[2];
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lump of the map whose REJECT matrix the path names, or null when it names none
+    */
+    public static String sectorReachRejectionOf(String elementName, String type)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length != 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[3].equals(REJECT) || !type.equals(REJECT_TYPE) ) {
             return null;
         }
         return segments[2];

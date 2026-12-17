@@ -12,7 +12,7 @@ import { DoomLineSide } from "vsdk/toolkit/environment/geometry/doom/DoomLineSid
 import { DoomMap } from "vsdk/toolkit/environment/geometry/doom/DoomMap.js";
 import { DoomMapDynamicState } from "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.js";
 import { DoomSector } from "vsdk/toolkit/environment/geometry/doom/DoomSector.js";
-import { DoomSectorSightTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
+import { DoomSectorReachRejectionTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.js";
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
 import { FixedPointDefs } from "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
 import { DoomSectorMeshGroups } from "vsdk/toolkit/render/doom/DoomSectorMeshGroups.js";
@@ -42,7 +42,7 @@ describe("DoomSectorMeshGroupsTest", () => {
             new ArrayList<DoomBspLeaf>(),
             new ArrayList<DoomBspNode>(),
             new DoomLineBlockGrid(new ArrayList<number>()),
-            new DoomSectorSightTable(4, new ArrayList<number>()),
+            new DoomSectorReachRejectionTable(4, new ArrayList<number>()),
         );
     };
 

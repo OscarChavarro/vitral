@@ -47,6 +47,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
+| `wad.contents.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
@@ -61,8 +62,9 @@ what it shows while the user selects other elements of the same lump.
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath`.
 C++ port notes: the segments are matched by hand, not with
 `java::util::regex`, which the minimalistic kernel does not have; the
-selections are new objects owned by the caller, `textScreenOf` and
-`lumpOf` give an empty string where Java gives null, and
+selections are new objects owned by the caller, `textScreenOf`,
+`sectorReachRejectionOf` and `lumpOf` give an empty string where Java gives
+null, and
 `segmentsOfGroupedArray` an empty list.
 */
 class DoomViewerElementPath {
@@ -102,6 +104,8 @@ private:
     static constexpr const char* LINE_SEGMENTS_TYPE = "DoomBspLineSegment[]";
     static constexpr const char* LEAVES = "subSectors";
     static constexpr const char* LEAVES_TYPE = "DoomBspLeaf[]";
+    static constexpr const char* REJECT = "reject";
+    static constexpr const char* REJECT_TYPE = "DoomSectorReachRejectionTable";
     static constexpr int MAXIMUM_DIGITS = 9;
 
 public:
@@ -131,6 +135,15 @@ public:
     */
     static java::String textScreenOf(const java::String& elementName,
                                      const java::String& type);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lump of the map whose REJECT matrix the path names, or an
+    empty string when it names none
+    */
+    static java::String sectorReachRejectionOf(const java::String& elementName,
+                                               const java::String& type);
 
     /**
     @param elementName an element path

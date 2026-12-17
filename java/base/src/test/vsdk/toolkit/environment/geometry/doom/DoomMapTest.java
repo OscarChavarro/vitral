@@ -61,7 +61,7 @@ class DoomMapTest
         ArrayList<Integer> rejectBytes = new ArrayList<Integer>();
         rejectBytes.add(0x06);
         return new DoomMap("E1M1", new DoomSkyBackground("F_SKY1", "SKY1"), vertices, sectors, sides, lines, segs,
-            subSectors, nodes, new DoomLineBlockGrid(blockWords), new DoomSectorSightTable(2, rejectBytes));
+            subSectors, nodes, new DoomLineBlockGrid(blockWords), new DoomSectorReachRejectionTable(2, rejectBytes));
     }
 
     @Test
@@ -116,7 +116,7 @@ class DoomMapTest
         expectEq(map.getLeaves().get(1).getFirstLineSegment(), 1);
         expectEq(map.getNodes().size(), 1);
         expectEq(map.getLineBlockGrid().getColumns(), 1);
-        expectEq(map.getSectorSightTable().getSectorCount(), 2);
+        expectEq(map.getSectorReachRejectionTable().getSectorCount(), 2);
     }
 
     @Test
@@ -146,7 +146,7 @@ class DoomMapTest
         segs.add(new DoomBspLineSegment(0, 1, 0, 0, 0, 0));
         final DoomMap map = new DoomMap("MAP01", new DoomSkyBackground(), new ArrayList<Vector2Di>(),
             new ArrayList<DoomSector>(), sides, lines, segs, new ArrayList<DoomBspLeaf>(),
-            new ArrayList<DoomBspNode>(), new DoomLineBlockGrid(), new DoomSectorSightTable());
+            new ArrayList<DoomBspNode>(), new DoomLineBlockGrid(), new DoomSectorReachRejectionTable());
 
         // Assert
         expectEq(map.getLineSegmentFrontSector(0), 0);
@@ -172,7 +172,7 @@ class DoomMapTest
         final DoomMap map = new DoomMap("MAP01", new DoomSkyBackground(), new ArrayList<Vector2Di>(),
             new ArrayList<DoomSector>(), new ArrayList<DoomLineSide>(), new ArrayList<DoomLine>(),
             new ArrayList<DoomBspLineSegment>(), new ArrayList<DoomBspLeaf>(),
-            new ArrayList<DoomBspNode>(), new DoomLineBlockGrid(), new DoomSectorSightTable());
+            new ArrayList<DoomBspNode>(), new DoomLineBlockGrid(), new DoomSectorReachRejectionTable());
 
         // Assert
         expectEq(map.leafAt(new Vector2Di(1000, -1000)), 0);
@@ -195,7 +195,7 @@ class DoomMapTest
         final DoomMap map = new DoomMap("MAP01", new DoomSkyBackground(), new ArrayList<Vector2Di>(),
             new ArrayList<DoomSector>(), new ArrayList<DoomLineSide>(), new ArrayList<DoomLine>(),
             new ArrayList<DoomBspLineSegment>(), new ArrayList<DoomBspLeaf>(),
-            new ArrayList<DoomBspNode>(), new DoomLineBlockGrid(), new DoomSectorSightTable());
+            new ArrayList<DoomBspNode>(), new DoomLineBlockGrid(), new DoomSectorReachRejectionTable());
 
         // Assert
         expectEq(map.calculateVertexBounds(), new Bounds2Di());

@@ -217,6 +217,20 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   picks the seg of the wall under the pointer; the click appends a
   `selectElementRequested` line to the file of `--requests`. The eyes of the
   player stay while other segs are selected.
+- The REJECT matrix of a map (`wad.contents.E1M1.reject`, type
+  `DoomSectorReachRejectionTable`), when it is the map shown
+  (`DoomMapViewer::selectSectorReach`): with the cell that the host chose in
+  that map with `setSectorReachPair` (a pair of sectors: the sector where a
+  monster is and the sector of its target), both sectors with their surfaces,
+  among the wires of the rest of the map, from above, and the sight line from
+  the center of the first one to the center of the second one in yellow, with
+  their numbers at its ends (`DoomSectorReachPair`,
+  `DoomMapSectorReachViewer`); in the upper left corner the two sectors and
+  what the bit of the pair says (`Reject: sector 12 to sector 30`, `bit 1:
+  rejected, the sight is not checked`; `DoomSectorReachPairPainter`,
+  `OpenGL1DoomSectorReachPairRenderer`). The view frames both sectors with
+  256 map units around them; with no cell chosen it frames the wires of the
+  whole map. The eyes of the player stay while other cells are selected.
 - A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
   inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps
@@ -227,11 +241,12 @@ Any other selection removes what was drawn over the map.
 The configuration of the renderer of the plan view is set only when a kind of
 element is entered (the points for the vertices, the wires and the points for
 the lines, the surfaces for the sides, the wires for the sectors, the nodes,
-the leaves and the segs): what the function keys change then stays while
-other elements of the same kind are selected, also in another map, and the
-configuration and the mode before the plan view come back when the selection
-is removed. The sides, the sectors, the nodes, the leaves and the segs also
-keep the mode: their plan view is entered in the
+the leaves, the segs and the REJECT matrix): what the function keys change
+then stays while other elements of the same kind are selected, also in
+another map, and the configuration and the mode before the plan view come
+back when the selection is removed. The sides, the sectors, the nodes, the
+leaves, the segs and the cells of the REJECT matrix also keep the mode: their
+plan view is entered in the
 free mode, and the eyes of the player stay while other elements of the same
 kind are selected.
 

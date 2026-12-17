@@ -124,7 +124,7 @@ export class DoomMapSurfaces {
     @param sector the index of the sector in DoomMap.getSectors()
     */
     public static ofSector(map: DoomMap, media: DoomMapMedia, sector: number): DoomMapSurfaces {
-        return DoomMapSurfaces.ofSectors(map, media, sector, true);
+        return DoomMapSurfaces.ofSectorSet(map, media, DoomMapSurfaces.listOf(sector), true);
     }
 
     /**
@@ -132,7 +132,25 @@ export class DoomMapSurfaces {
     @param sector the index of the sector in DoomMap.getSectors()
     */
     public static withoutSector(map: DoomMap, media: DoomMapMedia, sector: number): DoomMapSurfaces {
-        return DoomMapSurfaces.ofSectors(map, media, sector, false);
+        return DoomMapSurfaces.ofSectorSet(map, media, DoomMapSurfaces.listOf(sector), false);
+    }
+
+    /**
+    The surfaces of some sectors of a map, as it is: what ofSector gives for
+    each one, such as the two sectors of a cell of the REJECT matrix
+    (DoomSectorReachPair)
+    @param sectors indexes in DoomMap.getSectors()
+    */
+    public static ofSectors(map: DoomMap, media: DoomMapMedia, sectors: ArrayList<number>): DoomMapSurfaces {
+        return DoomMapSurfaces.ofSectorSet(map, media, sectors, true);
+    }
+
+    /**
+    The surfaces of a map, as it is, but those that ofSectors gives for some sectors
+    @param sectors indexes in DoomMap.getSectors()
+    */
+    public static withoutSectors(map: DoomMap, media: DoomMapMedia, sectors: ArrayList<number>): DoomMapSurfaces {
+        return DoomMapSurfaces.ofSectorSet(map, media, sectors, false);
     }
 
     /**
@@ -188,18 +206,29 @@ export class DoomMapSurfaces {
     }
 
     /**
-    The surfaces of the sub sectors and the segs of a sector, or of all the other ones
+    The surfaces of the sub sectors and the segs of some sectors, or of all the other ones
     */
-    private static ofSectors(map: DoomMap, media: DoomMapMedia, sector: number, inside: boolean): DoomMapSurfaces {
+    private static ofSectorSet(
+        map: DoomMap,
+        media: DoomMapMedia,
+        sectors: ArrayList<number>,
+        inside: boolean,
+    ): DoomMapSurfaces {
+        const marked = new Array<boolean>(map.getSectors().size()).fill(false);
+        for (const sector of sectors) {
+            if (sector >= 0 && sector < marked.length) {
+                marked[sector] = true;
+            }
+        }
         const subSectors = new ArrayList<number>();
         for (let i = 0; i < map.getLeaves().size(); i++) {
-            if ((map.getLeafSector(i) === sector) === inside) {
+            if (DoomMapSurfaces.isMarked(marked, map.getLeafSector(i)) === inside) {
                 subSectors.add(i);
             }
         }
         const segs = new ArrayList<number>();
         for (let i = 0; i < map.getLineSegments().size(); i++) {
-            if ((map.getLineSegmentFrontSector(i) === sector) === inside) {
+            if (DoomMapSurfaces.isMarked(marked, map.getLineSegmentFrontSector(i)) === inside) {
                 segs.add(i);
             }
         }
@@ -211,6 +240,16 @@ export class DoomMapSurfaces {
             subSectors,
             segs,
         );
+    }
+
+    private static isMarked(marked: readonly boolean[], sector: number): boolean {
+        return sector >= 0 && sector < marked.length && marked[sector]!;
+    }
+
+    private static listOf(sector: number): ArrayList<number> {
+        const sectors = new ArrayList<number>();
+        sectors.add(sector);
+        return sectors;
     }
 
     public getSurfaceCount(): number {

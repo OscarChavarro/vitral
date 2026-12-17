@@ -44,7 +44,7 @@ inline DoomMap twoRooms()
     rejectBytes.add(0x06);
     return DoomMap(java::String("E1M1"), DoomSkyBackground(java::String("F_SKY1"), java::String("SKY1")), vertices,
                    sectors, sides, lines, segs, subSectors, nodes, DoomLineBlockGrid(blockWords),
-                   DoomSectorSightTable(2, rejectBytes));
+                   DoomSectorReachRejectionTable(2, rejectBytes));
 }
 
 #endif

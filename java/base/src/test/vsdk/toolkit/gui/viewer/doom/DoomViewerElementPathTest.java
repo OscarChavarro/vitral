@@ -339,6 +339,25 @@ class DoomViewerElementPathTest
     }
 
     @Test
+    void given_rejectPaths_when_parsed_then_onlyTheMatrixItselfNamesItsMap()
+    {
+        // Arrange
+        String reject = "wad.contents.E1M1.reject";
+
+        // Action
+        String lump = DoomViewerElementPath.sectorReachRejectionOf(reject, "DoomSectorReachRejectionTable");
+
+        // Assert
+        assertThat(lump).isEqualTo("E1M1");
+        assertThat(DoomViewerElementPath.sectorReachRejectionOf(reject, "bytes")).isNull();
+        assertThat(DoomViewerElementPath.sectorReachRejectionOf("wad.contents.E1M1.reject.bits",
+            "DoomSectorReachRejectionTable")).isNull();
+        assertThat(DoomViewerElementPath.sectorReachRejectionOf("wad.contents.E1M1.Geometry.reject",
+            "DoomSectorReachRejectionTable")).isNull();
+        assertThat(DoomViewerElementPath.sectorOf(reject, "DoomSectorReachRejectionTable")).isNull();
+    }
+
+    @Test
     void given_leafPaths_when_parsed_then_lumpAndLeafAreFound()
     {
         // Arrange

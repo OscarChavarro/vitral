@@ -945,7 +945,8 @@ export { DoomMapThingType } from "./vsdk/toolkit/environment/geometry/doom/DoomM
 export { DoomMapVertexColumn } from "./vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.js";
 export { DoomPlanarGeometry } from "./vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.js";
 export { DoomSector } from "./vsdk/toolkit/environment/geometry/doom/DoomSector.js";
-export { DoomSectorSightTable } from "./vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.js";
+export { DoomSectorReachRejectionTable } from "./vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.js";
+export { DoomSectorReachPair } from "./vsdk/toolkit/environment/geometry/doom/DoomSectorReachPair.js";
 export { DoomSkyBackground } from "./vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
 export { SceneWalker } from "./vsdk/toolkit/environment/scene/SceneWalker.js";
 export { WalkCommand } from "./vsdk/toolkit/environment/scene/WalkCommand.js";
@@ -1024,6 +1025,8 @@ export { DoomBspNodePainter } from "./vsdk/toolkit/render/doom/DoomBspNodePainte
 export { DoomBspLeafPainter } from "./vsdk/toolkit/render/doom/DoomBspLeafPainter.js";
 export { DoomBspTreeLayout } from "./vsdk/toolkit/render/doom/DoomBspTreeLayout.js";
 export { DoomBspTreePainter } from "./vsdk/toolkit/render/doom/DoomBspTreePainter.js";
+export { DoomSectorReachPairPainter } from "./vsdk/toolkit/render/doom/DoomSectorReachPairPainter.js";
+export { DoomSectorReachRejectionTablePainter } from "./vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.js";
 export { DoomMapLinePainter } from "./vsdk/toolkit/render/doom/DoomMapLinePainter.js";
 export { DoomMapThingPainter } from "./vsdk/toolkit/render/doom/DoomMapThingPainter.js";
 export { DoomMapThingShape } from "./vsdk/toolkit/render/doom/DoomMapThingShape.js";

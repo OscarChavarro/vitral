@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLine.h"
-#include "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomSector.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLineSide.h"
@@ -38,7 +38,7 @@ class DoomMap
     ArrayList<DoomBspLeaf> leaves;
     ArrayList<DoomBspNode> nodes;
     DoomLineBlockGrid lineBlockGrid;
-    DoomSectorSightTable sectorSightTable;
+    DoomSectorReachRejectionTable sectorReachRejectionTable;
 
   public:
     // The index of no sector
@@ -56,7 +56,7 @@ class DoomMap
             const ArrayList<DoomLineSide> &inLineSides, const ArrayList<DoomLine> &inLines,
             const ArrayList<DoomBspLineSegment> &inLineSegments, const ArrayList<DoomBspLeaf> &inLeaves,
             const ArrayList<DoomBspNode> &inNodes, const DoomLineBlockGrid &inLineBlockGrid,
-            const DoomSectorSightTable &inSectorSightTable);
+            const DoomSectorReachRejectionTable &inSectorReachRejectionTable);
 
     const String &getName() const;
     const DoomSkyBackground &getSkyBackground() const;
@@ -68,7 +68,7 @@ class DoomMap
     const ArrayList<DoomBspLeaf> &getLeaves() const;
     const ArrayList<DoomBspNode> &getNodes() const;
     const DoomLineBlockGrid &getLineBlockGrid() const;
-    const DoomSectorSightTable &getSectorSightTable() const;
+    const DoomSectorReachRejectionTable &getSectorReachRejectionTable() const;
 
     /**
     The smallest box that holds all the vertices of the map, or an empty box at the origin for a map without vertices
@@ -164,9 +164,9 @@ inline const DoomLineBlockGrid &DoomMap::getLineBlockGrid() const
     return lineBlockGrid;
 }
 
-inline const DoomSectorSightTable &DoomMap::getSectorSightTable() const
+inline const DoomSectorReachRejectionTable &DoomMap::getSectorReachRejectionTable() const
 {
-    return sectorSightTable;
+    return sectorReachRejectionTable;
 }
 
 #endif

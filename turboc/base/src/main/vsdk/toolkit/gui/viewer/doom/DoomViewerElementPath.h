@@ -48,6 +48,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
+| `wad.contents.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
@@ -60,8 +61,8 @@ what it shows while the user selects other elements of the same lump.
 
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath`.
 C++ port notes: the segments are matched by hand, not with a regular
-expression, as in the cpp port; the lumps that `textScreenOf` and `lumpOf`
-give are empty where Java gives null.
+expression, as in the cpp port; the lumps that `textScreenOf`,
+`sectorReachRejectionOf` and `lumpOf` give are empty where Java gives null.
 */
 class DoomViewerElementPath {
 public:
@@ -100,6 +101,8 @@ private:
     static const char* const LINE_SEGMENTS_TYPE;
     static const char* const LEAVES;
     static const char* const LEAVES_TYPE;
+    static const char* const REJECT;
+    static const char* const REJECT_TYPE;
     enum { MAXIMUM_DIGITS = 9 };
 
 public:
@@ -128,6 +131,15 @@ public:
     names no screen
     */
     static String textScreenOf(const String& elementName, const String& type);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return the lump of the map whose REJECT matrix the path names, or empty
+    when it names none
+    */
+    static String sectorReachRejectionOf(const String& elementName,
+                                         const String& type);
 
     /**
     @param elementName an element path

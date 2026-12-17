@@ -1,30 +1,30 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
-#include "vsdk/toolkit/environment/geometry/doom/DoomSectorSightTable.h"
+#include "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.h"
 
-TEST(DoomSectorSightTableTest, BitOfEachPair)
+TEST(DoomSectorReachRejectionTableTest, BitOfEachPair)
 {
     // Arrange: 3 sectors, 9 bits; pairs (0, 1) and (2, 2) rejected
     ArrayList<unsigned char> bytes;
     bytes.add(0x02);
     bytes.add(0x01);
-    const DoomSectorSightTable reject(3, bytes);
+    const DoomSectorReachRejectionTable reject(3, bytes);
 
     // Assert
     EXPECT_EQ(reject.getNeededBytes(), 2);
-    EXPECT_TRUE(reject.isSightBlocked(0, 1));
-    EXPECT_FALSE(reject.isSightBlocked(1, 0));
-    EXPECT_TRUE(reject.isSightBlocked(2, 2));
-    EXPECT_FALSE(reject.isSightBlocked(2, 1));
+    EXPECT_TRUE(reject.isRejected(0, 1));
+    EXPECT_FALSE(reject.isRejected(1, 0));
+    EXPECT_TRUE(reject.isRejected(2, 2));
+    EXPECT_FALSE(reject.isRejected(2, 1));
 }
 
-TEST(DoomSectorSightTableTest, ShortLumpDoesNotCoverEveryPair)
+TEST(DoomSectorReachRejectionTableTest, ShortLumpDoesNotCoverEveryPair)
 {
     // Arrange: 3 sectors need 2 bytes; the lump has 1
     ArrayList<unsigned char> bytes;
     bytes.add(0xff);
-    const DoomSectorSightTable reject(3, bytes);
+    const DoomSectorReachRejectionTable reject(3, bytes);
 
     // Assert
     EXPECT_TRUE(reject.covers(2, 1));

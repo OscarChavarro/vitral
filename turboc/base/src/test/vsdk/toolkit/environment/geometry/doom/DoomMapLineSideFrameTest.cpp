@@ -77,7 +77,7 @@ TEST(DoomMapLineSideFrameTest,
     lines.add(DoomLine(5, 4, 0, 0, 0, 1, DoomLineSideIndex::NO_SIDE));
     const DoomMap map(rooms.getName(), rooms.getSkyBackground(), rooms.getVertices(), rooms.getSectors(),
                       rooms.getLineSides(), lines, rooms.getLineSegments(), rooms.getLeaves(), rooms.getNodes(),
-                      rooms.getLineBlockGrid(), rooms.getSectorSightTable());
+                      rooms.getLineBlockGrid(), rooms.getSectorReachRejectionTable());
 
     // Action
     const ArrayList<DoomMapLineSideFrame> frames = DoomMapLineSideFrame::framesOf(map);
