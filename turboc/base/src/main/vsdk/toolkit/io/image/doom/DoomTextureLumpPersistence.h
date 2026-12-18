@@ -19,8 +19,11 @@ in (DoomPictureAnimationRange). The frames of an animation of the flats are the 
 in the order of the directory, as DoomMapMediaPersistence takes them; those of an animation of the walls are the wall
 textures from its first to its last in the order of TEXTURE1 and TEXTURE2, and a patch takes part in it when one of
 them has it: its frames are then the patches at the same place of each of those textures, the last lump of each name,
-as the engine finds a patch. A lump that is not a flat or a patch of the walls, or that can not be read, throws
-java::IOException.
+as the engine finds a patch. A sprite has the frames of its sprite seen from its angle (DoomTextureLump): for each
+letter of the sprite, the lump of angle 0 or the one of that angle, the last one in the directory when a name is
+repeated, as the engine replaces a sprite; a picture that is the second of its name (TROOA2A8 from the angle 8) is
+mirrored, with its left offset taken from its right side. A lump that is not a flat, a patch of the walls or a sprite,
+or that can not be read, throws java::IOException.
 
 C++ port of Java's `vsdk.toolkit.io.image.doom.DoomTextureLumpPersistence`.
 C++ port notes: without exceptions (Turbo C++ 3.0), an operation that fails
@@ -32,6 +35,9 @@ findDefinition), where Java makes maps of them.
 class DoomTextureLumpPersistence
 {
   private:
+    /// The letters that the frame of a sprite may have
+    enum { LETTERS = 256 };
+
     DoomTextureLumpPersistence();
 
     static BOOLEAN seekLump(PersistenceElement &wad, const WadDirectory &directory, long lump, long *outSize,
@@ -58,6 +64,19 @@ class DoomTextureLumpPersistence
                                                 const DoomPictureAnimationRange &range,
                                                 const ArrayList<DoomTextureDefinition> &definitions, long first,
                                                 long last, long own, long place, String *outProblem);
+
+    /**
+    The angle of a pair of the name of a sprite (the digit after its letter), or -1 when it is not one
+    */
+    static int angleAt(const String &name, int place);
+
+    static DoomTextureLump *importSprite(PersistenceElement &wad, const WadDirectory &directory,
+                                         const ArrayList<long> &kinds, long lump, String *outProblem);
+
+    /**
+    A picture mirrored from left to right, with its left offset taken from its right side
+    */
+    static DoomPicture mirrored(const DoomPicture &picture);
 
   public:
     /**

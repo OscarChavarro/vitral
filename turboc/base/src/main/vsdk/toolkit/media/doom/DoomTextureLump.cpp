@@ -7,7 +7,17 @@ DoomTextureLump::DoomTextureLump(const String &inName, long inKind, long inByteS
                                  const ArrayList<String> &inFrameNames, const ArrayList<String> &inFrameTextures,
                                  const ArrayList<DoomPicture> &inFrames, long inOwnFrame)
     : name(inName), kind(inKind), byteSize(inByteSize), animationName(inAnimationName), frameNames(inFrameNames),
-      frameTextures(inFrameTextures), frames(inFrames), ownFrame(inOwnFrame), none()
+      frameTextures(inFrameTextures), frames(inFrames), ownFrame(inOwnFrame), angle(0), frameMirrored(), none()
+{
+}
+
+DoomTextureLump::DoomTextureLump(const String &inName, long inKind, long inByteSize, const String &inAnimationName,
+                                 const ArrayList<String> &inFrameNames, const ArrayList<String> &inFrameTextures,
+                                 const ArrayList<DoomPicture> &inFrames, long inOwnFrame, long inAngle,
+                                 const ArrayList<BOOLEAN> &inFrameMirrored)
+    : name(inName), kind(inKind), byteSize(inByteSize), animationName(inAnimationName), frameNames(inFrameNames),
+      frameTextures(inFrameTextures), frames(inFrames), ownFrame(inOwnFrame), angle(inAngle),
+      frameMirrored(inFrameMirrored), none()
 {
 }
 
@@ -26,7 +36,10 @@ String DoomTextureLump::getKindName() const
     if ( kind == FLAT ) {
         return String("FLAT");
     }
-    return String("WALL PATCH");
+    if ( kind == WALL_PATCH ) {
+        return String("WALL PATCH");
+    }
+    return String("SPRITE");
 }
 
 long DoomTextureLump::getByteSize() const
@@ -88,6 +101,27 @@ String DoomTextureLump::getFrameTexture(long frame) const
         return frameTextures.get(frame);
     }
     return String("");
+}
+
+long DoomTextureLump::getAngle() const
+{
+    return angle;
+}
+
+BOOLEAN DoomTextureLump::isFrameMirrored(long frame) const
+{
+    return frame < frameMirrored.size() && frameMirrored.get(frame);
+}
+
+String DoomTextureLump::getFrameLetter(long frame) const
+{
+    const String &frameName = frameNames.get(frame);
+    const int place = isFrameMirrored(frame) ? 6 : 4;
+
+    if ( kind != SPRITE || frameName.length() <= place ) {
+        return String("");
+    }
+    return frameName.substring(place, place + 1);
 }
 
 long DoomTextureLump::getFrameAt(long tic) const

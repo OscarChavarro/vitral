@@ -52,4 +52,23 @@ TEST(DoomTextureLumpTest, AnAnimatedPatchKnowsTheWallTextureOfEachFrame)
     EXPECT_STREQ("WALL57_4", texture.getFrameName(2).c_str());
 }
 
+TEST(DoomTextureLumpTest, ASpriteKnowsItsAngleAndTheLetterAndTheMirrorOfEachFrame)
+{
+    // Arrange
+    const DoomTextureLump sprite = DoomTextureLumpTestTextures::animatedSprite();
+    const DoomTextureLump flat = DoomTextureLumpTestTextures::animatedFlat();
+
+    // Action and assert
+    EXPECT_STREQ("SPRITE", sprite.getKindName().c_str());
+    EXPECT_TRUE(sprite.isAnimated());
+    EXPECT_EQ(8, sprite.getAngle());
+    EXPECT_TRUE(sprite.isFrameMirrored(0));
+    EXPECT_FALSE(sprite.isFrameMirrored(1));
+    EXPECT_STREQ("A", sprite.getFrameLetter(0).c_str());
+    EXPECT_STREQ("E", sprite.getFrameLetter(1).c_str());
+    EXPECT_EQ(0, flat.getAngle());
+    EXPECT_STREQ("", flat.getFrameLetter(0).c_str());
+    EXPECT_FALSE(flat.isFrameMirrored(0));
+}
+
 VITRAL_TEST_MAIN()

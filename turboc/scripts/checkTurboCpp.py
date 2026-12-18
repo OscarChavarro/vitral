@@ -189,10 +189,11 @@ def check_inline_constructors(path, text):
 
 def default_files():
     port = Path(__file__).resolve().parent.parent
-    listed = subprocess.run(["git", "ls-files", *DEFAULT_ROOTS], cwd=port, capture_output=True, text=True,
-                            check=True).stdout.split()
+    listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", *DEFAULT_ROOTS], cwd=port,
+                            check=True, capture_output=True, text=True).stdout.split()
     return [str(port / name) for name in listed
-            if name.endswith((".cpp", ".h", ".txx")) and not any(part in name for part in EXCLUDED)]
+            if name.endswith((".cpp", ".h", ".txx")) and not any(part in name for part in EXCLUDED)
+            and (port / name).is_file()]
 
 
 def main():

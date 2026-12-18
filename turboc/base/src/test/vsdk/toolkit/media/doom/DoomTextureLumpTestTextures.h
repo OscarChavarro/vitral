@@ -17,6 +17,11 @@ class DoomTextureLumpTestTextures {
     static DoomPicture pictureOf(long width, long height);
 
     /**
+    An opaque picture of a size and offsets, of color 0
+    */
+    static DoomPicture pictureOf(long width, long height, long leftOffset, long topOffset);
+
+    /**
     NUKAGE2, the second of the three flats of 4 x 4 of the animation NUKAGE
     */
     static DoomTextureLump animatedFlat();
@@ -30,6 +35,12 @@ class DoomTextureLumpTestTextures {
     A patch of the walls of a size that takes part in no animation
     */
     static DoomTextureLump stillWallPatch(long width, long height);
+
+    /**
+    SARGE8, a sprite of 2 x 3 with its origin at (1, 3), seen from the angle 8 with the frame A of SARGA2A8, mirrored,
+    of 4 x 6 with its origin at (1, 5)
+    */
+    static DoomTextureLump animatedSprite();
 };
 
 #endif

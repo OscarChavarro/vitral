@@ -1,0 +1,140 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/VitralTest.h"
+
+#include "java/lang/String.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
+#include "vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.h"
+#include "vsdk/toolkit/media/music/GeneralMidi.h"
+#include "vsdk/toolkit/media/music/synthesis/FmInstrument.h"
+#include "vsdk/toolkit/media/music/synthesis/FmInstrumentBank.h"
+#include "vsdk/toolkit/media/music/synthesis/FmVoice.h"
+#include "vsdk/toolkit/media/music/synthesis/OplRegisters.h"
+
+/**
+The tests of DmxInstrumentBankPersistence, with their helpers.
+*/
+class DmxInstrumentBankPersistenceTest
+{
+  protected:
+    enum { COUNT = GeneralMidi::PROGRAMS + DmxInstrumentBankPersistence::PERCUSSIONS };
+
+    /**
+    A GENMIDI lump with a header: the instrument i has the flags i % 8, its fine tuning and its fixed note are i,
+    the bytes of its voices count from i, the offset of the notes of its first voice is -i and its name is "I" and
+    i; the lump has size bytes, or all of them when size is negative
+    */
+    static ArrayList<unsigned char> lumpOf(const char *header, long size);
+
+    static FmInstrumentBank *read(const ArrayList<unsigned char> &bytes);
+};
+
+ArrayList<unsigned char> DmxInstrumentBankPersistenceTest::lumpOf(const char *header, long size)
+{
+    long i;
+    int voice;
+    long k;
+    ArrayList<unsigned char> bytes;
+    for (i = 0; i < DmxInstrumentBankPersistence::HEADER_SIZE; i++)
+    {
+        bytes.add((unsigned char)(header[i]));
+    }
+    for (i = 0; i < COUNT; i++)
+    {
+        bytes.add((unsigned char)(i % 8));
+        bytes.add(0);
+        bytes.add((unsigned char)i);
+        bytes.add((unsigned char)i);
+        for (voice = 0; voice < 2; voice++)
+        {
+            for (k = 0; k < 14; k++)
+            {
+                bytes.add((unsigned char)((i + k) & 0xFF));
+            }
+            const int offset = voice == 0 ? -(int)i : 0;
+            bytes.add((unsigned char)(offset & 0xFF));
+            bytes.add((unsigned char)((offset >> 8) & 0xFF));
+        }
+    }
+    for (i = 0; i < COUNT; i++)
+    {
+        String name("I");
+        name += String::valueOf(i);
+        for (k = 0; k < DmxInstrumentBankPersistence::NAME_SIZE; k++)
+        {
+            bytes.add((unsigned char)(k < name.length() ? name.charAt((int)k) : 0));
+        }
+    }
+    while (size >= 0 && bytes.size() > size)
+    {
+        bytes.remove((long)bytes.size() - 1);
+    }
+    return bytes;
+}
+
+FmInstrumentBank *DmxInstrumentBankPersistenceTest::read(const ArrayList<unsigned char> &bytes)
+{
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&bytes.get(0), (int)bytes.size());
+    String problem;
+    FmInstrumentBank *bank = DmxInstrumentBankPersistence::importInstrumentBank(*in, bytes.size(), &problem);
+    delete in;
+    return bank;
+}
+
+TEST_F(DmxInstrumentBankPersistenceTest, ReadsTheInstrumentsTheirVoicesAndTheirNames)
+{
+    // Arrange
+    const ArrayList<unsigned char> bytes = lumpOf("#OPL_II#", -1);
+
+    // Action
+    FmInstrumentBank *bank = read(bytes);
+
+    // Assert: the program 5, with a fixed note, the program 2, without it, and the percussion of the key 37 (the
+    // instrument 130), which has none either
+    ASSERT_NE(NULL, bank);
+    EXPECT_EQ(GeneralMidi::PROGRAMS, bank->getProgramCount());
+    EXPECT_EQ(DmxInstrumentBankPersistence::PERCUSSIONS, bank->getPercussionCount());
+    const FmInstrument &program = bank->getProgram(5);
+    const FmVoice &voice = program.getFirstVoice();
+    EXPECT_TRUE(program.hasFixedKey());
+    EXPECT_TRUE(program.isDoubleVoice());
+    EXPECT_EQ(5, program.getFixedKey());
+    EXPECT_NEAR((5 - 128) / 64.0, program.getDetune(), 1.0e-9);
+    EXPECT_EQ(5, OplRegisters::flagsOf(voice.getModulator()));
+    EXPECT_EQ(6, OplRegisters::attackAndDecayOf(voice.getModulator()));
+    EXPECT_EQ(7, OplRegisters::sustainAndReleaseOf(voice.getModulator()));
+    EXPECT_EQ(0, OplRegisters::waveformOf(voice.getModulator()));
+    EXPECT_EQ(10, OplRegisters::levelsOf(voice.getModulator()));
+    EXPECT_EQ(11, OplRegisters::connectionOf(voice));
+    EXPECT_EQ(0, OplRegisters::levelsOf(voice.getCarrier()));
+    EXPECT_EQ(12, voice.getKeyOffset());
+    EXPECT_STREQ("I5", program.getName().c_str());
+    EXPECT_FALSE(bank->getProgram(2).hasFixedKey());
+    EXPECT_FALSE(bank->getProgram(2).isDoubleVoice());
+    EXPECT_EQ(10, bank->getProgram(2).getFirstVoice().getKeyOffset());
+    EXPECT_EQ(12, bank->getProgram(2).getSecondVoice().getKeyOffset());
+    EXPECT_TRUE(bank->hasPercussion(36));
+    EXPECT_FALSE(bank->hasPercussion(34));
+    EXPECT_FALSE(bank->hasPercussion(82));
+    EXPECT_STREQ("I130", bank->getPercussion(37).getName().c_str());
+    EXPECT_EQ(60, bank->getPercussion(37).getFixedKey());
+    EXPECT_EQ(12 - 130, bank->getPercussion(37).getFirstVoice().getKeyOffset());
+    delete bank;
+}
+
+TEST_F(DmxInstrumentBankPersistenceTest, DoesNotReadAnotherHeaderNorACutLump)
+{
+    // Arrange
+    const ArrayList<unsigned char> other = lumpOf("#OPL_I#!", -1);
+    const ArrayList<unsigned char> cut = lumpOf("#OPL_II#", lumpOf("#OPL_II#", -1).size() - 1);
+
+    // Action
+    FmInstrumentBank *fromOther = read(other);
+    FmInstrumentBank *fromCut = read(cut);
+
+    // Assert
+    EXPECT_EQ(NULL, fromOther);
+    EXPECT_EQ(NULL, fromCut);
+}
+
+VITRAL_TEST_MAIN()

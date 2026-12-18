@@ -19,7 +19,9 @@ Places a DoomTextureLump in the HUD of a viewport, over what the viewport shows:
 - BIG: the same picture, enlarged by the largest whole factor that fits in the room at the left of that column (the
   upper left corner stays free for what the viewport writes there), with that factor under it.
 
-The pictures and the lines of the column are aligned at its right side.
+The pictures and the lines of the column are aligned at its right side. A sprite also has a cyan cross at its origin
+in BIG and in ANIMATION (the point of the thing on the floor, where the offsets of the picture put it), and the frames
+of its animation are placed by their origins, which stays still, as the engine places them over the thing.
 
 An adapter draws the pictures as textured rectangles, without interpolation, at calculateRectangle (the frame of
 ANIMATION is the one of getFrameAt of the lump), and then the list of paint: the white frame of each picture and the
@@ -40,9 +42,18 @@ public:
     enum { FONT_SIZE = 18 };
     enum { LINE_HEIGHT = 26 };
     static const double FRAME_WIDTH;
+    /// Half the length of the arms of the cross at the origin of a sprite, in pixels
+    static const double ORIGIN_ARM;
 
 private:
     DoomTextureLumpPainter();
+
+    static String getOffsetsLabel(const DoomTextureLump& texture);
+
+    /**
+    The lines of a sprite after its size
+    */
+    static void addSpriteLabels(ArrayList<String>& labels, const DoomTextureLump& texture);
 
     static double widestLabel(const ArrayList<String>& labels,
                               const InputGizmo2DPainter::TextMeasurer* measurer);
@@ -59,6 +70,25 @@ private:
     */
     static long getAnimationWidth(const DoomTextureLump& texture,
                                   const InputGizmo2DPainter::TextMeasurer* measurer);
+
+    /**
+    The box of all the frames of a sprite placed by their origins
+    @param outBounds receives the distance from its left side to the origin and from its top to the origin, its width
+    and its height
+    */
+    static void getSpriteBounds(const DoomTextureLump& texture, long outBounds[4]);
+
+    /**
+    The origin of the frames of the animation of a sprite in the viewport, so that the box of all its frames is at the
+    right side of the column, under the lines of ANIMATION
+    @param outOrigin receives its x and its y
+    */
+    static void getAnimationOrigin(const DoomTextureLump& texture, int viewportWidth, long outOrigin[2]);
+
+    /**
+    Adds a cyan cross at a point
+    */
+    static void addOrigin(Gizmo2DDrawList* out, double x, double y);
 
     /**
     The width of the column at the right: MINI and ANIMATION with their lines
@@ -92,13 +122,16 @@ private:
 public:
     /**
     The lines over the picture at its own size, such as "NUKAGE2", "Type: FLAT", "64 x 64 pixels, 4096 bytes" and
-    "Frame 2 of 3 of the animation NUKAGE"
+    "Frame 2 of 3 of the animation NUKAGE"; for a sprite, such as "TROOA2A8", "Type: SPRITE",
+    "41 x 57 pixels, 1432 bytes", "Sprite TROO, frame A, angle 2 and angle 8 mirrored", "Offsets: left 19, top 52" and
+    "Frame 1 of 21 of TROO from the angle 2"
     */
     static ArrayList<String> getLabels(const DoomTextureLump& texture);
 
     /**
     The lines over a frame of the animation, such as "Animation NUKAGE: 3 frames of 8 tics" and "Frame 3: NUKAGE3"
-    (and "of SLADRIP3", the wall texture of the frame, for a patch)
+    (and "of SLADRIP3", the wall texture of the frame, for a patch); for a sprite, such as
+    "Sprite TROO from the angle 2: 21 frames of 8 tics" and "Frame C: TROOC2C8" (and " mirrored")
     @param frame the frame shown
     */
     static ArrayList<String> getAnimationLabels(const DoomTextureLump& texture, long frame);

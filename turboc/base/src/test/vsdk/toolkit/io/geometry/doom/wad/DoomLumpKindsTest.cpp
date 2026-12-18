@@ -11,17 +11,17 @@
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.h"
-#include "vsdk/toolkit/io/music/DmxGusPatchTablePersistence.h"
-#include "vsdk/toolkit/io/music/DmxInstrumentBankPersistence.h"
-#include "vsdk/toolkit/io/music/MusPersistence.h"
+#include "vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistence.h"
+#include "vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.h"
+#include "vsdk/toolkit/io/music/doom/MusPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxSoundPersistence.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
-#include "vsdk/toolkit/media/music/DmxGusPatchTable.h"
-#include "vsdk/toolkit/media/music/DmxInstrumentBank.h"
 #include "vsdk/toolkit/media/music/MidiSequence.h"
+#include "vsdk/toolkit/media/music/synthesis/FmInstrumentBank.h"
+#include "vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.h"
 #include "vsdk/toolkit/media/sound/PcSpeakerSound.h"
 #include "vsdk/toolkit/media/sound/PcmSound.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/DoomTestWads.h"
@@ -125,7 +125,9 @@ BOOLEAN DoomLumpKindsTest::readLump(PersistenceElement &wad, const WadDirectory 
         case DoomLumpKinds::INSTRUMENT_BANK:
             return exists(DmxInstrumentBankPersistence::importInstrumentBank(wad, size, &problem));
         case DoomLumpKinds::GUS_PATCHES:
-            return exists(DmxGusPatchTablePersistence::importPatchTable(wad, size, &problem));
+            return exists(DmxGusPatchMapPersistence::importPatchMap(wad, size,
+                                                                    DmxGusPatchMapPersistence::WHOLE_MEMORY,
+                                                                    &problem));
         default:
             return FALSE;
     }

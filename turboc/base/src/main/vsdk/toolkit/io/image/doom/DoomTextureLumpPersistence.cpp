@@ -55,9 +55,12 @@ DoomTextureLump *DoomTextureLumpPersistence::importTextureLump(PersistenceElemen
     if ( kind == DoomLumpKinds::WALL_PATCH ) {
         return importWallPatch(wad, directory, lump, outProblem);
     }
+    if ( kind == DoomLumpKinds::SPRITE ) {
+        return importSprite(wad, directory, kinds, lump, outProblem);
+    }
     *outProblem = "DoomTextureLumpPersistence: lump ";
     *outProblem += String::valueOf(lump);
-    *outProblem += " is not a flat or a patch of the walls";
+    *outProblem += " is not a flat, a patch of the walls or a sprite";
     return NULL;
 }
 
@@ -183,4 +186,113 @@ DoomTextureLump *DoomTextureLumpPersistence::importWallAnimation(
     return new DoomTextureLump(directory.getLump(lump).getName(), DoomTextureLump::WALL_PATCH,
                                directory.getLump(lump).getSize(), String(range.name()), names, textures, frames,
                                own);
+}
+
+int DoomTextureLumpPersistence::angleAt(const String &name, int place)
+{
+    char digit;
+
+    if ( name.length() <= place + 1 ) {
+        return -1;
+    }
+    digit = name.charAt(place + 1);
+    return digit >= '0' && digit <= '8' ? digit - '0' : -1;
+}
+
+DoomTextureLump *DoomTextureLumpPersistence::importSprite(PersistenceElement &wad, const WadDirectory &directory,
+                                                          const ArrayList<long> &kinds, long lump,
+                                                          String *outProblem)
+{
+    const String name = directory.getLump(lump).getName();
+    const long size = directory.getLump(lump).getSize();
+    const int ownAngle = angleAt(name, 4);
+    ArrayList<String> names;
+    ArrayList<DoomPicture> frames;
+    ArrayList<BOOLEAN> framesMirrored;
+    // For each letter, the lump drawn from the angle, or -1, and whether it is the second picture of its name
+    ArrayList<long> chosenLumps;
+    ArrayList<BOOLEAN> chosenMirrors;
+    DoomPicture picture;
+    String sprite;
+    int angle = ownAngle;
+    int letter;
+    int place;
+    long own = 0;
+    long i;
+
+    if ( name.length() < 6 || ownAngle < 0 ) {
+        names.add(name);
+        if ( !importPicture(wad, directory, lump, FALSE, &picture, outProblem) ) {
+            return NULL;
+        }
+        frames.add(picture);
+        framesMirrored.add(FALSE);
+        return new DoomTextureLump(name, DoomTextureLump::SPRITE, size, String(""), names, ArrayList<String>(),
+                                   frames, 0, 0, framesMirrored);
+    }
+    sprite = name.substring(0, 4);
+    if ( ownAngle == 0 ) {
+        angle = 1;
+    }
+    for ( letter = 0; letter < LETTERS; letter++ ) {
+        chosenLumps.add(-1);
+        chosenMirrors.add(FALSE);
+    }
+    for ( i = 0; i < directory.getLumpCount(); i++ ) {
+        const String other = directory.getLump(i).getName();
+        if ( kinds.get(i) != DoomLumpKinds::SPRITE || other.length() < 6 || !other.startsWith(sprite.c_str()) ) {
+            continue;
+        }
+        for ( place = 4; place + 1 < other.length() && place <= 6; place += 2 ) {
+            const int otherAngle = angleAt(other, place);
+            if ( otherAngle == 0 || otherAngle == angle ) {
+                letter = (unsigned char)other.charAt(place);
+                chosenLumps.set(letter, i);
+                chosenMirrors.set(letter, place == 6);
+            }
+        }
+    }
+    letter = (unsigned char)name.charAt(4);
+    chosenLumps.set(letter, lump);
+    chosenMirrors.set(letter, FALSE);
+    for ( letter = 0; letter < LETTERS; letter++ ) {
+        const long frameLump = chosenLumps.get(letter);
+        const BOOLEAN mirror = chosenMirrors.get(letter);
+
+        if ( frameLump < 0 ) {
+            continue;
+        }
+        if ( frameLump == lump && !mirror ) {
+            own = frames.size();
+        }
+        names.add(directory.getLump(frameLump).getName());
+        if ( !importPicture(wad, directory, frameLump, FALSE, &picture, outProblem) ) {
+            return NULL;
+        }
+        if ( mirror ) {
+            picture = mirrored(picture);
+        }
+        frames.add(picture);
+        framesMirrored.add(mirror);
+    }
+    return new DoomTextureLump(name, DoomTextureLump::SPRITE, size, sprite, names, ArrayList<String>(), frames, own,
+                               angle, framesMirrored);
+}
+
+DoomPicture DoomTextureLumpPersistence::mirrored(const DoomPicture &picture)
+{
+    const long width = picture.getWidth();
+    const long height = picture.getHeight();
+    ArrayList<unsigned char> indexes;
+    ArrayList<unsigned char> opaque;
+    long x;
+    long y;
+
+    for ( y = 0; y < height; y++ ) {
+        for ( x = width - 1; x >= 0; x-- ) {
+            indexes.add((unsigned char)picture.getIndex(x, y));
+            opaque.add((unsigned char)(picture.isOpaque(x, y) ? 1 : 0));
+        }
+    }
+    return DoomPicture(width, height, width - picture.getLeftOffset(), picture.getTopOffset(), indexes, opaque);
 }

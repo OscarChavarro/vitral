@@ -727,6 +727,16 @@ BOOLEAN DoomMapViewer::isDemoPaused() const
     return demo != NULL && demo->paused;
 }
 
+BOOLEAN DoomMapViewer::isDemoPlaying() const
+{
+    return demo != NULL && !demo->paused && !demo->playback.isFinished();
+}
+
+double DoomMapViewer::getDemoSeconds() const
+{
+    return demo == NULL ? 0.0 : (double)demo->playback.getTic() / DoomPlayerMotion::TICS_PER_SECOND;
+}
+
 void DoomMapViewer::stopDemo()
 {
     long previousMode;

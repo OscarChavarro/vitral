@@ -106,6 +106,21 @@ void Gizmo2DDrawList::addOverlayRectangle(double x, double y, double width,
         String(), 0, Alignment::LOWER_LEFT));
 }
 
+void Gizmo2DDrawList::addOverlayPolygon(const double* x, const double* y,
+    int vertexCount, const ColorRgb& color)
+{
+    ArrayList<double> xs;
+    ArrayList<double> ys;
+    int i;
+
+    for ( i = 0; i < vertexCount; i++ ) {
+        xs.add(x[i]);
+        ys.add(y[i]);
+    }
+    primitives.add(Primitive(Kind::POLYGON, xs, ys, color, 1.0, 0, 0, TRUE,
+        String(), 0, Alignment::LOWER_LEFT));
+}
+
 void Gizmo2DDrawList::addOverlayLabel(double x, double y, const String& text,
     const ColorRgb& color, int fontSize, Alignment alignment)
 {

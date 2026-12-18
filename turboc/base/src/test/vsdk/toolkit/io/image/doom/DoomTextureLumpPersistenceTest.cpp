@@ -125,6 +125,68 @@ TEST_F(DoomTextureLumpPersistenceTest, AStillFlatHasOnlyItself)
     delete texture;
 }
 
+TEST_F(DoomTextureLumpPersistenceTest, ASpriteHasTheFramesOfItsSpriteSeenFromItsAngle)
+{
+    // Arrange and action
+    String problem;
+    DoomTextureLump *sprite = importTexture("TROOA2A8", &problem);
+    DoomTextureLump *death = importTexture("TROOI0", &problem);
+    if ( sprite == NULL && problem.isEmpty() ) {
+        VITRAL_SKIP(DoomTestWads::notFound("doom.wad").c_str());
+    }
+
+    // Assert: the frames A to H from the angle 2 and I to U, of every angle; I0 is seen from the front
+    ASSERT_TRUE(sprite != NULL && death != NULL);
+    EXPECT_EQ(DoomTextureLump::SPRITE, sprite->getKind());
+    EXPECT_TRUE(sprite->isAnimated());
+    EXPECT_STREQ("TROO", sprite->getAnimationName().c_str());
+    EXPECT_EQ(2, sprite->getAngle());
+    ASSERT_EQ(21, sprite->getFrameCount());
+    EXPECT_EQ(0, sprite->getOwnFrame());
+    EXPECT_STREQ("TROOB2B8", sprite->getFrameName(1).c_str());
+    EXPECT_STREQ("TROOI0", sprite->getFrameName(8).c_str());
+    EXPECT_STREQ("U", sprite->getFrameLetter(20).c_str());
+    EXPECT_EQ(40, sprite->getWidth());
+    EXPECT_EQ(55, sprite->getHeight());
+    EXPECT_EQ(17, sprite->getPicture().getLeftOffset());
+    EXPECT_EQ(50, sprite->getPicture().getTopOffset());
+    EXPECT_EQ(1564, sprite->getByteSize());
+    EXPECT_EQ(1, death->getAngle());
+    EXPECT_EQ(8, death->getOwnFrame());
+    EXPECT_STREQ("TROOA1", death->getFrameName(0).c_str());
+    delete sprite;
+    delete death;
+}
+
+TEST_F(DoomTextureLumpPersistenceTest, ASpriteFromTheSecondAngleOfANameHasItsPictureMirrored)
+{
+    // Arrange and action: SARGE8, whose frames A to D are the second pictures of SARGA2A8 to SARGD2D8
+    String problem;
+    DoomTextureLump *sprite = importTexture("SARGE8", &problem);
+    DoomTextureLump *front = importTexture("SARGA2A8", &problem);
+    if ( sprite == NULL && problem.isEmpty() ) {
+        VITRAL_SKIP(DoomTestWads::notFound("doom.wad").c_str());
+    }
+
+    // Assert: the picture of 59 texels with its origin at 29 is mirrored with its origin at 59 - 29
+    ASSERT_TRUE(sprite != NULL && front != NULL);
+    EXPECT_EQ(8, sprite->getAngle());
+    ASSERT_EQ(14, sprite->getFrameCount());
+    EXPECT_EQ(4, sprite->getOwnFrame());
+    EXPECT_STREQ("SARGA2A8", sprite->getFrameName(0).c_str());
+    EXPECT_STREQ("A", sprite->getFrameLetter(0).c_str());
+    EXPECT_TRUE(sprite->isFrameMirrored(0));
+    EXPECT_FALSE(sprite->isFrameMirrored(4));
+    EXPECT_EQ(30, sprite->getFrame(0).getLeftOffset());
+    const int y = (int)(front->getHeight() / 2);
+    int x;
+    for ( x = 0; x < front->getWidth(); x++ ) {
+        EXPECT_EQ(front->getPicture().isOpaque(x, y), sprite->getFrame(0).isOpaque(front->getWidth() - 1 - x, y));
+    }
+    delete sprite;
+    delete front;
+}
+
 TEST_F(DoomTextureLumpPersistenceTest, ALumpThatIsNotATextureIsRefused)
 {
     // Arrange

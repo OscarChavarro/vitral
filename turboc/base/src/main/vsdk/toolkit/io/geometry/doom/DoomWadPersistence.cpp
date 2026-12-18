@@ -15,9 +15,9 @@
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.h"
-#include "vsdk/toolkit/io/music/DmxGusPatchTablePersistence.h"
-#include "vsdk/toolkit/io/music/DmxInstrumentBankPersistence.h"
-#include "vsdk/toolkit/io/music/MusPersistence.h"
+#include "vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistence.h"
+#include "vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.h"
+#include "vsdk/toolkit/io/music/doom/MusPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxSoundPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
@@ -25,9 +25,9 @@
 #include "vsdk/toolkit/media/doom/DoomPicture.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
 #include "vsdk/toolkit/media/doom/DoomTextureDefinition.h"
-#include "vsdk/toolkit/media/music/DmxGusPatchTable.h"
-#include "vsdk/toolkit/media/music/DmxInstrumentBank.h"
 #include "vsdk/toolkit/media/music/MidiSequence.h"
+#include "vsdk/toolkit/media/music/synthesis/FmInstrumentBank.h"
+#include "vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.h"
 #include "vsdk/toolkit/media/sound/PcSpeakerSound.h"
 #include "vsdk/toolkit/media/sound/PcmSound.h"
 #include "vsdk/toolkit/physics/doom/DoomDemo.h"
@@ -44,11 +44,18 @@ const char *const DoomWadPersistence::BSP_2D = "Bsp2D";
 const char *const DoomWadPersistence::LEVELS_TYPE = "maps";
 const char *const DoomWadPersistence::FLAT_TEXTURES_TYPE = "flats";
 const char *const DoomWadPersistence::WALL_TEXTURES_TYPE = "wallPatches";
+const char *const DoomWadPersistence::SPRITES_TYPE = "sprites";
+const char *const DoomWadPersistence::DEMOS_TYPE = "demos";
 const char *const DoomWadPersistence::SOUNDS_TYPE = "sounds";
+const char *const DoomWadPersistence::MIDI_TYPE = "songs";
+const char *const DoomWadPersistence::MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
 const char *const DoomWadPersistence::LEVELS = "Levels";
 const char *const DoomWadPersistence::FLAT_TEXTURES = "FlatTextures";
 const char *const DoomWadPersistence::WALL_TEXTURES = "WallTextures";
+const char *const DoomWadPersistence::SPRITES = "Sprites";
+const char *const DoomWadPersistence::DEMOS = "Demos";
 const char *const DoomWadPersistence::SOUNDS = "Sounds";
+const char *const DoomWadPersistence::MIDI = "MIDI";
 
 BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblem)
 {
@@ -182,9 +189,15 @@ const char *DoomWadPersistence::folderOf(long kind)
         return FLAT_TEXTURES;
     case DoomLumpKinds::WALL_PATCH:
         return WALL_TEXTURES;
+    case DoomLumpKinds::SPRITE:
+        return SPRITES;
+    case DoomLumpKinds::DEMO:
+        return DEMOS;
     case DoomLumpKinds::SOUND:
     case DoomLumpKinds::PC_SPEAKER_SOUND:
         return SOUNDS;
+    case DoomLumpKinds::MUSIC:
+        return MIDI;
     default:
         return NULL;
     }
@@ -198,9 +211,15 @@ const char *DoomWadPersistence::folderType(long kind)
         return LEVELS_TYPE;
     case DoomLumpKinds::FLAT:
         return FLAT_TEXTURES_TYPE;
+    case DoomLumpKinds::SPRITE:
+        return SPRITES_TYPE;
+    case DoomLumpKinds::DEMO:
+        return DEMOS_TYPE;
     case DoomLumpKinds::SOUND:
     case DoomLumpKinds::PC_SPEAKER_SOUND:
         return SOUNDS_TYPE;
+    case DoomLumpKinds::MUSIC:
+        return MIDI_TYPE;
     default:
         return WALL_TEXTURES_TYPE;
     }
@@ -227,6 +246,8 @@ String DoomWadPersistence::labelType(long kind)
         return TEXT_SCREEN_TYPE;
     case DoomLumpKinds::DEMO:
         return DEMO_TYPE;
+    case DoomLumpKinds::MUSIC:
+        return MUSIC_TYPE;
     default:
         return DoomLumpKinds::getName(kind);
     }
@@ -328,14 +349,15 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     }
     case DoomLumpKinds::INSTRUMENT_BANK:
     {
-        DmxInstrumentBank *bank = DmxInstrumentBankPersistence::importInstrumentBank(wad, size, outProblem);
+        FmInstrumentBank *bank = DmxInstrumentBankPersistence::importInstrumentBank(wad, size, outProblem);
         imported = bank != NULL;
         delete bank;
         break;
     }
     case DoomLumpKinds::GUS_PATCHES:
     {
-        DmxGusPatchTable *patches = DmxGusPatchTablePersistence::importPatchTable(wad, size, outProblem);
+        SampledInstrumentMap *patches = DmxGusPatchMapPersistence::importPatchMap(
+            wad, size, DmxGusPatchMapPersistence::WHOLE_MEMORY, outProblem);
         imported = patches != NULL;
         delete patches;
         break;

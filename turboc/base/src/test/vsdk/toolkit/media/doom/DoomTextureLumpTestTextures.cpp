@@ -5,6 +5,11 @@
 
 DoomPicture DoomTextureLumpTestTextures::pictureOf(long width, long height)
 {
+    return pictureOf(width, height, 0, 0);
+}
+
+DoomPicture DoomTextureLumpTestTextures::pictureOf(long width, long height, long leftOffset, long topOffset)
+{
     ArrayList<unsigned char> indexes;
     ArrayList<unsigned char> opaque;
     long i;
@@ -13,7 +18,7 @@ DoomPicture DoomTextureLumpTestTextures::pictureOf(long width, long height)
         indexes.add(0);
         opaque.add(1);
     }
-    return DoomPicture(width, height, 0, 0, indexes, opaque);
+    return DoomPicture(width, height, leftOffset, topOffset, indexes, opaque);
 }
 
 DoomTextureLump DoomTextureLumpTestTextures::animatedFlat()
@@ -61,4 +66,20 @@ DoomTextureLump DoomTextureLumpTestTextures::stillWallPatch(long width, long hei
     frames.add(pictureOf(width, height));
     return DoomTextureLump(String("DOOR2_1"), DoomTextureLump::WALL_PATCH, 4360, String(""), names,
                            ArrayList<String>(), frames, 0);
+}
+
+DoomTextureLump DoomTextureLumpTestTextures::animatedSprite()
+{
+    ArrayList<String> names;
+    ArrayList<DoomPicture> frames;
+    ArrayList<BOOLEAN> mirrored;
+
+    names.add(String("SARGA2A8"));
+    names.add(String("SARGE8"));
+    frames.add(pictureOf(4, 6, 1, 5));
+    frames.add(pictureOf(2, 3, 1, 3));
+    mirrored.add(TRUE);
+    mirrored.add(FALSE);
+    return DoomTextureLump(String("SARGE8"), DoomTextureLump::SPRITE, 500, String("SARG"), names,
+                           ArrayList<String>(), frames, 1, 8, mirrored);
 }

@@ -14,6 +14,13 @@ its name, its size in bytes and its picture. When it takes part in an animation 
 of its own among them: a flat is a frame of the animations of the flats, and a patch is the patch at the same place of
 each wall texture of an animation of the walls (WALL57_2 of SLADRIP1, WALL57_3 of SLADRIP2, WALL57_4 of SLADRIP3).
 
+A sprite (a lump between S_START and S_END) is named by its sprite, its frame and its angle (TROOA2: the sprite TROO,
+frame A, seen from the angle 2; angle 0 for every angle), and maybe by a second frame and angle that the engine draws
+with the same picture mirrored (TROOA2A8: the frame A from the angle 8). Its frames are those of its sprite seen from
+its angle (the angle 1, from the front, for a lump of angle 0), in the order of their letters, each one the lump that
+the engine draws from that angle (the one of angle 0, or the one of that angle, mirrored when it is the second of its
+name), so that they go through all the poses of the thing as it would be seen from there.
+
 C++ port of Java's `vsdk.toolkit.media.doom.DoomTextureLump`.
 C++ port note: getPicture gives an empty picture of its own (`none`) when
 the frame of the lump is not there, where Java gives a new one.
@@ -22,6 +29,7 @@ class DoomTextureLump {
   public:
     enum { FLAT = 0 };
     enum { WALL_PATCH = 1 };
+    enum { SPRITE = 2 };
 
   private:
     String name;
@@ -32,6 +40,8 @@ class DoomTextureLump {
     ArrayList<String> frameTextures;
     ArrayList<DoomPicture> frames;
     long ownFrame;
+    long angle;
+    ArrayList<BOOLEAN> frameMirrored;
     DoomPicture none;
 
   public:
@@ -49,11 +59,30 @@ class DoomTextureLump {
                     const ArrayList<String> &inFrameNames, const ArrayList<String> &inFrameTextures,
                     const ArrayList<DoomPicture> &inFrames, long inOwnFrame);
 
+    /**
+    @param inName the name of the lump
+    @param inKind FLAT, WALL_PATCH or SPRITE
+    @param inByteSize the size of the lump, in bytes
+    @param inAnimationName the name of the animation (DoomPictureAnimationRange::name()), the name of the sprite
+    (TROO) for a sprite, or "" for none
+    @param inFrameNames the name of the lump of each frame; its own name alone without an animation
+    @param inFrameTextures the wall texture of each frame, for a patch of an animation of the walls; empty otherwise
+    @param inFrames the picture of each frame, as many as inFrameNames, already mirrored where inFrameMirrored says so
+    @param inOwnFrame the frame of the lump itself
+    @param inAngle the angle a sprite is seen from in its frames, from 1 to 8; 0 for a flat or a patch
+    @param inFrameMirrored whether the picture of each frame of a sprite is its lump mirrored; empty otherwise
+    */
+    DoomTextureLump(const String &inName, long inKind, long inByteSize, const String &inAnimationName,
+                    const ArrayList<String> &inFrameNames,
+                    const ArrayList<String> &inFrameTextures,
+                    const ArrayList<DoomPicture> &inFrames, long inOwnFrame, long inAngle,
+                    const ArrayList<BOOLEAN> &inFrameMirrored);
+
     const String &getName() const;
     long getKind() const;
 
     /**
-    The kind as the HUD tells it: "FLAT" or "WALL PATCH"
+    The kind as the HUD tells it: "FLAT", "WALL PATCH" or "SPRITE"
     */
     String getKindName() const;
 
@@ -82,6 +111,22 @@ class DoomTextureLump {
     The wall texture of a frame, for a patch of an animation of the walls, or ""
     */
     String getFrameTexture(long frame) const;
+
+    /**
+    The angle a sprite is seen from in its frames, from 1 to 8; 0 for a flat or a patch
+    */
+    long getAngle() const;
+
+    /**
+    Whether the picture of a frame of a sprite is its lump mirrored (TROOA2A8 seen from the angle 8)
+    */
+    BOOLEAN isFrameMirrored(long frame) const;
+
+    /**
+    The letter of the frame of a sprite (A for TROOA2A8, or for TROOA2A8 mirrored), or "" for a flat, a patch or a
+    lump whose name does not tell it
+    */
+    String getFrameLetter(long frame) const;
 
     /**
     The frame shown at a tic of the animation, from 0: the animation starts at the lump itself and goes to the next

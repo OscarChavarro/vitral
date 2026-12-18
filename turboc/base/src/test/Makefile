@@ -268,6 +268,7 @@ TESTS = \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest \
     vsdk/toolkit/gui/RendererConfigurationControllerTest \
     vsdk/toolkit/gui/HudIconTest \
+    vsdk/toolkit/gui/music/pianoroll/PianoRollTest \
     vsdk/toolkit/gui/TextVisualConfigurationTest \
     vsdk/toolkit/gui/ViewportWindowTest \
     vsdk/toolkit/gui/ViewportWindowSetManagerTest \
@@ -383,10 +384,10 @@ TESTS = \
     vsdk/toolkit/io/image/doom/DoomTextScreenPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextureLumpPersistenceTest \
-    vsdk/toolkit/io/music/DmxGusPatchTablePersistenceTest \
-    vsdk/toolkit/io/music/DmxInstrumentBankPersistenceTest \
     vsdk/toolkit/io/music/MidiPersistenceTest \
-    vsdk/toolkit/io/music/MusPersistenceTest \
+    vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistenceTest \
+    vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistenceTest \
+    vsdk/toolkit/io/music/doom/MusPersistenceTest \
     vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest \
     vsdk/toolkit/io/sound/DmxSoundPersistenceTest \
     vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistenceTest \
@@ -395,9 +396,18 @@ TESTS = \
     vsdk/toolkit/media/doom/DoomSkyFacesTest \
     vsdk/toolkit/media/doom/DoomTextureDefinitionTest \
     vsdk/toolkit/media/doom/DoomTextureLumpTest \
+    vsdk/toolkit/media/doom/DoomMapSongTest \
+    vsdk/toolkit/media/music/MidiAccompanimentTest \
+    vsdk/toolkit/media/music/MidiPlayerTest \
+    vsdk/toolkit/media/music/MidiPortSynthesizerTest \
+    vsdk/toolkit/media/music/MidiSequenceTest \
+    vsdk/toolkit/media/music/synthesis/FmSynthesizerTest \
     vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest \
+    vsdk/toolkit/media/sound/PcmSoundConverterTest \
     vsdk/toolkit/media/sound/PcmSoundPlayerTest \
+    vsdk/toolkit/media/sound/PcmSoundTest \
     vsdk/toolkit/media/sound/SilentPcmSoundOutputTest \
+    vsdk/toolkit/media/sound/SoundMixerTest \
     vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest \
     vsdk/toolkit/physics/doom/DoomDemoPlaybackTest \
     vsdk/toolkit/physics/doom/DoomPlayerMotionTest \

@@ -78,12 +78,14 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (`OpenGL1VgaTextScreenDumpRenderer`, which draws the image with
   `glDrawPixels` and `glPixelZoom`: the textures of OpenGL 1 are scaled to
   powers of two).
-- A texture: a flat (`wad.contents.FlatTextures.NUKAGE2`) or a patch of the
-  walls (`wad.contents.WallTextures.WALL57_3`), or anything inside it: drawn
+- A texture: a flat (`wad.contents.FlatTextures.NUKAGE2`), a patch of the
+  walls (`wad.contents.WallTextures.WALL57_3`) or a sprite
+  (`wad.contents.Sprites.TROOA2A8`), or anything inside it: drawn
   over whatever the window shows, in the colors of the first palette of
   PLAYPAL, at its own size in the upper right corner under its name, its
   kind and its size in pixels and in bytes; when it takes part in an
-  animation of the engine (NUKAGE, SLADRIP...), its animation under it,
+  animation of the engine (NUKAGE, SLADRIP..., or the frames of a sprite
+  seen from its angle, placed by their origin), its animation under it,
   playing at 35 tics per second with its frames; and the same picture
   enlarged by the largest whole factor that fits in the rest of the window,
   at the left (`DoomTextureLumpPersistence`, `DoomTextureLumpPainter`,
@@ -97,15 +99,15 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   name of the lump, its format, the position, the duration and the state.
   This port has no audio devices yet, so the sound is played in silence
   (`SilentPcmSoundOutput`). Any other selection removes the bar.
-- A demo (`wad.contents.DEMO1`, type `DoomDemo`, or its commands
-  `wad.contents.DEMO1.commands`, type `DoomTicCommand[]`): the map of the
+- A demo (`wad.contents.Demos.DEMO1`, type `DoomDemo`, or its commands
+  `wad.contents.Demos.DEMO1.commands`, type `DoomTicCommand[]`): the map of the
   demo, at the eyes of the player, which walks with the commands of the demo
   at 35 tics per second, with the demo and its tic in the title. Only the
   walk is played (no monsters, weapons or doors, so it drifts from the
   game). Tab goes to the free camera, where the yellow arrow walks with the
   player, and back; at the eyes of the player only Tab and the keys of the
   renderer act. One of its commands
-  (`wad.contents.DEMO1.commands.command[42]`, type `DoomTicCommand`) pauses
+  (`wad.contents.Demos.DEMO1.commands.command[42]`, type `DoomTicCommand`) pauses
   it after the tic of that command, with `(paused)` in the title: going from
   command to command moves the player tic by tic, forward or back. The demo,
   its commands or another element of the same demo go on from there; any
@@ -300,5 +302,5 @@ line). For example:
 
 ```text
 ./run.sh --commands /tmp/commands.ndjson --requests /tmp/requests.ndjson
-echo '{"command":"selectElement","elementName":"wad.contents.DEMO1","type":"DoomDemo"}' >> /tmp/commands.ndjson
+echo '{"command":"selectElement","elementName":"wad.contents.Demos.DEMO1","type":"DoomDemo"}' >> /tmp/commands.ndjson
 ```

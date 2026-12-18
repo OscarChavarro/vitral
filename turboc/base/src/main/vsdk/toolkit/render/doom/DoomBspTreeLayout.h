@@ -44,9 +44,6 @@ class DoomBspTreeLayout
     enum { NO_BOX = -1 };
 
   private:
-    static const double GOLDEN_ANGLE;
-    static const double SATURATION;
-    static const double LIGHTNESS;
 
     // The boxes, in the order of the levels: the index, whether it is a leaf, its parent and where it is
     ArrayList<long> elements;
@@ -78,8 +75,6 @@ class DoomBspTreeLayout
     */
     static void withTop(const ArrayList<double> &belowLefts, const ArrayList<double> &belowRights, double half,
                         ArrayList<double> *outLefts, ArrayList<double> *outRights);
-
-    static double channel(double p, double q, double hue);
 
   public:
     explicit DoomBspTreeLayout(const DoomBspTree &tree);

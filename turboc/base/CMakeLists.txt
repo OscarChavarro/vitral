@@ -106,6 +106,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp
     src/main/vsdk/toolkit/common/color/Cie.cpp
+    src/main/vsdk/toolkit/common/color/PastelColors.cpp
     src/main/vsdk/toolkit/common/color/toneMapping/ToneMap.cpp
     src/main/vsdk/toolkit/common/color/toneMapping/ToneMappingContext.cpp
     src/main/vsdk/toolkit/common/color/toneMapping/WardToneMap.cpp
@@ -645,6 +646,15 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPicker.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapWallPicker.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/MidiPianoRollTracks.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/PianoRoll.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollBox.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollController.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollMarker.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollNote.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollPart.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollTrack.cpp
+    src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollValues.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.cpp
     src/main/vsdk/toolkit/gui/gizmo/Gizmo.cpp
@@ -818,10 +828,12 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.cpp
-    src/main/vsdk/toolkit/io/music/DmxGusPatchTablePersistence.cpp
-    src/main/vsdk/toolkit/io/music/DmxInstrumentBankPersistence.cpp
     src/main/vsdk/toolkit/io/music/MidiPersistence.cpp
-    src/main/vsdk/toolkit/io/music/MusPersistence.cpp
+    src/main/vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistence.cpp
+    src/main/vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.cpp
+    src/main/vsdk/toolkit/io/music/doom/MusHeader.cpp
+    src/main/vsdk/toolkit/io/music/doom/MusPersistence.cpp
+    src/main/vsdk/toolkit/io/music/doom/MusScore.cpp
     src/main/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.cpp
     src/main/vsdk/toolkit/io/sound/DmxSoundPersistence.cpp
     src/main/vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistence.cpp
@@ -837,17 +849,41 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/doom/DoomTextureDefinition.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextureLump.cpp
     src/main/vsdk/toolkit/media/doom/DoomSoundLump.cpp
-    src/main/vsdk/toolkit/media/music/DmxGusPatch.cpp
-    src/main/vsdk/toolkit/media/music/DmxGusPatchTable.cpp
-    src/main/vsdk/toolkit/media/music/DmxInstrument.cpp
-    src/main/vsdk/toolkit/media/music/DmxInstrumentBank.cpp
+    src/main/vsdk/toolkit/media/doom/DoomMapSong.cpp
     src/main/vsdk/toolkit/media/music/MidiSequence.cpp
+    src/main/vsdk/toolkit/media/music/GeneralMidi.cpp
+    src/main/vsdk/toolkit/media/music/MidiAccompaniment.cpp
+    src/main/vsdk/toolkit/media/music/MidiDeviceOutput.cpp
+    src/main/vsdk/toolkit/media/music/MidiEvent.cpp
+    src/main/vsdk/toolkit/media/music/MidiEventCommand.cpp
+    src/main/vsdk/toolkit/media/music/MidiEventController.cpp
+    src/main/vsdk/toolkit/media/music/MidiEventMetaType.cpp
+    src/main/vsdk/toolkit/media/music/MidiNote.cpp
+    src/main/vsdk/toolkit/media/music/MidiPlayer.cpp
+    src/main/vsdk/toolkit/media/music/MidiPortSynthesizer.cpp
+    src/main/vsdk/toolkit/media/music/MidiSequencer.cpp
+    src/main/vsdk/toolkit/media/music/MidiTempoMap.cpp
+    src/main/vsdk/toolkit/media/music/MidiTrack.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmEnvelope.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmInstrument.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmInstrumentBank.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmOperator.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizer.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizerOperator.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizerVoice.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmVoice.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/OplRegisters.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.cpp
     src/main/vsdk/toolkit/media/sound/PcmSound.cpp
+    src/main/vsdk/toolkit/media/sound/PcmSoundConverter.cpp
     src/main/vsdk/toolkit/media/sound/PcmSoundOutput.cpp
     src/main/vsdk/toolkit/media/sound/PcmSoundPlayer.cpp
     src/main/vsdk/toolkit/media/sound/SilentPcmSoundOutput.cpp
+    src/main/vsdk/toolkit/media/sound/SoundDevice.cpp
+    src/main/vsdk/toolkit/media/sound/SoundMixer.cpp
+    src/main/vsdk/toolkit/media/sound/SoundSource.cpp
     src/main/vsdk/toolkit/media/sound/Audio.cpp
     src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp
@@ -861,6 +897,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
+    src/main/vsdk/toolkit/render/music/PianoRollPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomLineBlockGridPainter.cpp

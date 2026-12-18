@@ -19,6 +19,7 @@ repo_root=$(CDPATH= cd -- "$port_root/.." && pwd)
 stage_root=$(mktemp -d /tmp/vitralfull-stage.XXXXXX)
 mkdir -p "$stage_root/TURBOC" "$stage_root/etc" "$stage_root/iso"
 (cd "$repo_root" && git ls-files -co --exclude-standard turboc) | sed 's|^turboc/||' |
+    (cd "$port_root" && while IFS= read -r file; do [ ! -f "$file" ] || printf '%s\n' "$file"; done) |
     (cd "$port_root" && cpio -pdm --quiet "$stage_root/TURBOC")
 (cd "$repo_root" && git ls-files etc) | grep -v '^etc/portMachines/' | sed 's|^etc/||' |
     (cd "$repo_root/etc" && cpio -pdm --quiet "$stage_root/etc")

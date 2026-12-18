@@ -72,9 +72,9 @@ class PersistenceEvent {
     long length;
     /// For seeks, the new position; -1 otherwise
     long targetOffset;
-    /// Whether `value` holds the decoded value (values are captured)
+    /// Whether `value` holds the decoded value (values are captured) or the text of a label
     BOOLEAN hasValue;
-    /// The decoded value as text, empty for bytes
+    /// The decoded value as text, empty for bytes; for label ends, the text of the label (`PersistenceLabel::setText`)
     String value;
     /// For label starts and ends, the label; -1 otherwise
     int labelId;
