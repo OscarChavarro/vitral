@@ -55,6 +55,10 @@ export class DoomMapPersistence {
     private static readonly POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static readonly BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     private static readonly BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
+    private static readonly BLOCK_MAP_HEADER_TYPE = "blockMapHeader";
+    private static readonly BLOCK_MAP_OFFSETS_TYPE = "blockMapOffsets";
+    private static readonly BLOCK_MAP_LISTS_TYPE = "blockMapLists";
+    private static readonly BLOCK_MAP_LIST_TYPE = "blockMapList";
     private static readonly REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
 
     // Sizes of the records, in bytes
@@ -532,13 +536,56 @@ export class DoomMapPersistence {
         return nodes;
     }
 
+    /**
+    The BLOCKMAP lump in its three parts (DoomLineBlockGrid): the header, with
+    the origin of the grid and its size in blocks; the offsets, one per block;
+    and the lists of lines, each one up to its LIST_END. A lump shorter than a
+    header is only words
+    */
     public static importBlockMap(input: PersistenceElement, length: number): DoomLineBlockGrid {
+        const self = DoomMapPersistence;
         const count = Math.trunc(length / 2);
         const words = new ArrayList<number>(count);
-        const label = input.startLabel(DoomMapPersistence.BLOCK_MAP_TYPE, "blockMap");
-        for (let i = 0; i < count; i++) {
-            words.add((DoomMapPersistence.readShort(input) << 16) >> 16);
+        const label = input.startLabel(self.BLOCK_MAP_TYPE, "blockMap");
+        if (count < DoomLineBlockGrid.HEADER_WORDS) {
+            for (let i = 0; i < count; i++) {
+                const word = self.readShort(input);
+                words.add(word);
+            }
+            input.endLabel(label);
+            return new DoomLineBlockGrid(words);
         }
+
+        const headerLabel = input.startLabel(self.BLOCK_MAP_HEADER_TYPE, "header");
+        const origin = self.readPoint(input, "origin");
+        const columns = self.readShort(input);
+        const rows = self.readShort(input);
+        input.endLabel(headerLabel);
+        words.add(origin.x());
+        words.add(origin.y());
+        words.add(columns);
+        words.add(rows);
+
+        const blockCount = Math.min(Math.max(0, columns) * Math.max(0, rows), count - DoomLineBlockGrid.HEADER_WORDS);
+        const offsetsLabel = input.startLabel(self.BLOCK_MAP_OFFSETS_TYPE, "offsets");
+        for (let i = 0; i < blockCount; i++) {
+            const offset = self.readShort(input);
+            words.add(offset);
+        }
+        input.endLabel(offsetsLabel);
+
+        const listsLabel = input.startLabel(self.BLOCK_MAP_LISTS_TYPE, "lists");
+        while (words.size() < count) {
+            const listLabel = input.startLabel(self.BLOCK_MAP_LIST_TYPE, "list");
+            let ended = false;
+            while (!ended && words.size() < count) {
+                const line = self.readShort(input);
+                words.add(line);
+                ended = line === DoomLineBlockGrid.LIST_END;
+            }
+            input.endLabel(listLabel);
+        }
+        input.endLabel(listsLabel);
         input.endLabel(label);
         return new DoomLineBlockGrid(words);
     }

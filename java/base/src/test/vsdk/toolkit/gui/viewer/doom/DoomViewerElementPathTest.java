@@ -357,6 +357,38 @@ class DoomViewerElementPathTest
         assertThat(DoomViewerElementPath.sectorOf(reject, "DoomSectorReachRejectionTable")).isNull();
     }
 
+    private static String blockGridOf(String path, String type)
+    {
+        final DoomViewerBlockGridSelection selection = DoomViewerElementPath.blockGridOf(path, type);
+        return selection == null ? null : selection.getLump() + " " + selection.getBlock() + " " +
+            selection.getList() + " " + selection.getWord();
+    }
+
+    @Test
+    void given_blockMapPaths_when_parsed_then_theGridABlockOrAListIsFound()
+    {
+        // Arrange
+        final String blockMap = "wad.contents.E1M1.blockMap";
+
+        // Assert: the lump, its parts and the header (deeper too) are the whole grid
+        assertThat(blockGridOf(blockMap, "DoomLineBlockGrid")).isEqualTo("E1M1 -1 -1 -1");
+        assertThat(blockGridOf(blockMap, "bytes")).isNull();
+        assertThat(blockGridOf(blockMap + ".header", "blockMapHeader")).isEqualTo("E1M1 -1 -1 -1");
+        assertThat(blockGridOf(blockMap + ".header.origin.x", "")).isEqualTo("E1M1 -1 -1 -1");
+        assertThat(blockGridOf(blockMap + ".offsets", "blockMapOffsets")).isEqualTo("E1M1 -1 -1 -1");
+        assertThat(blockGridOf(blockMap + ".lists", "blockMapLists")).isEqualTo("E1M1 -1 -1 -1");
+        // An offset is its block; a list is the list, and a word of it the list with the word
+        assertThat(blockGridOf(blockMap + ".offsets.offset[37]", "")).isEqualTo("E1M1 37 -1 -1");
+        assertThat(blockGridOf(blockMap + ".lists.list[5]", "blockMapList")).isEqualTo("E1M1 -1 5 -1");
+        assertThat(blockGridOf(blockMap + ".lists.list[5].line[2]", "")).isEqualTo("E1M1 -1 5 2");
+        // Anything else of the lump is nothing
+        assertThat(blockGridOf(blockMap + ".offsets.list[5]", "")).isNull();
+        assertThat(blockGridOf(blockMap + ".lists.offset[5]", "")).isNull();
+        assertThat(blockGridOf(blockMap + ".lists.list[5].word[2]", "")).isNull();
+        assertThat(blockGridOf(blockMap + ".words", "")).isNull();
+        assertThat(blockGridOf("wad.contents.E1M1.reject", "DoomSectorReachRejectionTable")).isNull();
+    }
+
     @Test
     void given_leafPaths_when_parsed_then_lumpAndLeafAreFound()
     {

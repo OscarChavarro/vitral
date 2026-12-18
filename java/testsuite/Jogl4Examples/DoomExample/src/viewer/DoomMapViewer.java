@@ -173,11 +173,20 @@ to the center of the second one, yellow, with their numbers at its ends, and
 in the upper left corner the two sectors and what the bit of the pair says.
 The view frames both sectors; with the matrix alone it frames the whole map.
 
+`selectBlockGrid` shows the BLOCKMAP of the map (`DoomMapBlockGridViewer`)
+in the same plan view, over the wires of the map: the grid of blocks of 128
+map units with its origin, and the lines of every list, yellow the two sided
+ones and red the one sided ones; or the block of an offset, or the blocks of
+a list, veiled and framed in cyan, with the lines of their list, thick and
+numbered, and the line of a selected word of the list in white. The HUD says
+the size of the grid, or the blocks, their list and its lines.
+
 The configuration of the plan view is set only when it is entered: what the
 user changes then with the function keys (the surfaces, the textures) stays
 while other elements of the same kind are selected. Vertices, lines, sides,
-sectors, nodes, leaves, line segments and the cells of the REJECT matrix have each their own. The sides, the
-sectors, the nodes, the leaves, the line segments and the cells of the REJECT matrix also keep the mode: the plan view is entered in the free mode, and the eyes
+sectors, nodes, leaves, line segments, the cells of the REJECT matrix and the BLOCKMAP have each their own. The
+sides, the sectors, the nodes, the leaves, the line segments, the cells of the REJECT matrix and the BLOCKMAP also
+keep the mode: the plan view is entered in the free mode, and the eyes
 of the player (Tab) stay while other elements of the same kind are selected.
 
 The liquids and the walls that change or scroll in the game do it here too,
@@ -213,11 +222,12 @@ public class DoomMapViewer
 
     /**
     What the viewer goes back to when none of its vertices, lines, their
-    sides, sectors, nodes, leaves or line segments, nor its REJECT matrix, are
-    selected any more
+    sides, sectors, nodes, leaves or line segments, nor its REJECT matrix or
+    its BLOCKMAP, are selected any more
     @param plan what the plan view was entered for: `PLAN_OF_VERTICES`,
     `PLAN_OF_LINES`, `PLAN_OF_LINE_SIDES`, `PLAN_OF_SECTORS`, `PLAN_OF_NODES`,
-    `PLAN_OF_LEAVES`, `PLAN_OF_LINE_SEGMENTS` or `PLAN_OF_SECTOR_REACH`
+    `PLAN_OF_LEAVES`, `PLAN_OF_LINE_SEGMENTS`, `PLAN_OF_SECTOR_REACH` or
+    `PLAN_OF_BLOCK_GRID`
     */
     private record DoomMapViewerBeforePlan(RendererConfiguration quality, int mode, int plan)
     {
@@ -236,6 +246,7 @@ public class DoomMapViewer
     private static final int PLAN_OF_LEAVES = 5;
     private static final int PLAN_OF_LINE_SEGMENTS = 6;
     private static final int PLAN_OF_SECTOR_REACH = 7;
+    private static final int PLAN_OF_BLOCK_GRID = 8;
 
     /// The distance a key moves the camera, in map units
     private static final double CAMERA_STEP = 32.0;
@@ -270,6 +281,8 @@ public class DoomMapViewer
     private final DoomMapLineSegmentViewer segs;
     /// The REJECT matrix, with the two sectors of its chosen cell
     private final DoomMapSectorReachViewer reach;
+    /// The BLOCKMAP, with its selected blocks and their lines
+    private final DoomMapBlockGridViewer blockGrid;
     /// The wall of the selected side of a line, seen from the front in the HUD, or null
     private DoomLineSideElevation elevation;
     private final Jogl4DoomLineSideElevationRenderer elevationRenderer;
@@ -323,6 +336,7 @@ public class DoomMapViewer
         leaves = new DoomMapLeafViewer();
         segs = new DoomMapLineSegmentViewer();
         reach = new DoomMapSectorReachViewer();
+        blockGrid = new DoomMapBlockGridViewer();
         elevation = null;
         elevationRenderer = new Jogl4DoomLineSideElevationRenderer(AwtSystem::calculateLabelImage);
         flatsRenderer = new Jogl4DoomSectorFlatsRenderer(AwtSystem::calculateLabelImage);
@@ -585,6 +599,7 @@ public class DoomMapViewer
         elevation = null;
         segs.unselectAll();
         reach.unselectAll();
+        blockGrid.unselectAll();
         enterThePlan(PLAN_OF_VERTICES);
         if ( vertex < 0 ) {
             vertices.selectAllVertices();
@@ -621,6 +636,7 @@ public class DoomMapViewer
         elevation = null;
         segs.unselectAll();
         reach.unselectAll();
+        blockGrid.unselectAll();
         if ( line < 0 ) {
             lines.selectAllLines();
         }
@@ -673,6 +689,7 @@ public class DoomMapViewer
         elevation = null;
         segs.unselectAll();
         reach.unselectAll();
+        blockGrid.unselectAll();
         if ( lineSide < 0 ) {
             lines.selectAllLineSides();
         }
@@ -736,6 +753,7 @@ public class DoomMapViewer
         elevation = null;
         segs.unselectAll();
         reach.unselectAll();
+        blockGrid.unselectAll();
         final boolean staysAtTheEyes = !enterThePlan(PLAN_OF_SECTORS) && mode == GAME_MODE;
         if ( sector < 0 ) {
             sectors.selectAllSectors();
@@ -775,6 +793,7 @@ public class DoomMapViewer
         elevation = null;
         segs.unselectAll();
         reach.unselectAll();
+        blockGrid.unselectAll();
         final boolean staysAtTheEyes = !enterThePlan(PLAN_OF_NODES) && mode == GAME_MODE;
         if ( node < 0 ) {
             nodes.selectAllNodes();
@@ -815,6 +834,7 @@ public class DoomMapViewer
         elevation = null;
         segs.unselectAll();
         reach.unselectAll();
+        blockGrid.unselectAll();
         final boolean staysAtTheEyes = !enterThePlan(PLAN_OF_LEAVES) && mode == GAME_MODE;
         if ( leaf < 0 ) {
             leaves.selectAllLeaves();
@@ -856,6 +876,7 @@ public class DoomMapViewer
         leaves.unselectAll();
         elevation = null;
         reach.unselectAll();
+        blockGrid.unselectAll();
         final boolean staysAtTheEyes = !enterThePlan(PLAN_OF_LINE_SEGMENTS) && mode == GAME_MODE;
         if ( lineSegment < 0 ) {
             segs.selectAllLineSegments();
@@ -893,6 +914,7 @@ public class DoomMapViewer
         if ( reach.isSelected(from, to) ) {
             return true;
         }
+        blockGrid.unselectAll();
         vertices.unselectAllVertices();
         lines.unselectAll();
         sectors.unselectAll();
@@ -907,6 +929,44 @@ public class DoomMapViewer
         else {
             reach.selectPair(from, to);
         }
+        if ( !staysAtTheEyes ) {
+            setMode(FREE_MODE);
+        }
+        return true;
+    }
+
+    /**
+    Shows the BLOCKMAP of the map with a name, from above, over the wires of
+    the map: the whole grid with the lines of every list (block and list -1),
+    the block of an offset or the blocks of a list with the lines of their
+    list, framing them, and the line of a word of the list in white; nothing
+    when it is not the map shown. Selecting again what is selected leaves the
+    view as it is, and selecting other parts of the grid at the eyes of the
+    player stays there
+    @param block the block of a selected offset, or -1
+    @param list the index of a selected list, in the order of the lump, or -1
+    @param word the index of a selected word of the list, from its head, or -1
+    @return whether the grid is shown
+    */
+    public boolean selectBlockGrid(String mapName, int block, int list, int word)
+    {
+        if ( indexOfMap(mapName) != current || demo != null ) {
+            leaveThePlan();
+            return false;
+        }
+        if ( blockGrid.isSelected(block, list, word) ) {
+            return true;
+        }
+        vertices.unselectAllVertices();
+        lines.unselectAll();
+        sectors.unselectAll();
+        nodes.unselectAll();
+        leaves.unselectAll();
+        elevation = null;
+        segs.unselectAll();
+        reach.unselectAll();
+        final boolean staysAtTheEyes = !enterThePlan(PLAN_OF_BLOCK_GRID) && mode == GAME_MODE;
+        blockGrid.select(block, list, word);
         if ( !staysAtTheEyes ) {
             setMode(FREE_MODE);
         }
@@ -1077,13 +1137,24 @@ public class DoomMapViewer
     }
 
     /**
-    Whether vertices, lines, sides, sectors, nodes, leaves, line segments or
-    the REJECT matrix of the map are shown, alone and from above
+    Removes the BLOCKMAP shown, and goes back to the configuration and the
+    mode before it
+    */
+    public void unselectAllBlockGrid()
+    {
+        if ( blockGrid.hasSelection() ) {
+            leaveThePlan();
+        }
+    }
+
+    /**
+    Whether vertices, lines, sides, sectors, nodes, leaves, line segments, the
+    REJECT matrix or the BLOCKMAP of the map are shown, alone and from above
     */
     private boolean isInThePlan()
     {
         return vertices.hasSelection() || lines.hasSelection() || sectors.hasSelection() || nodes.hasSelection() ||
-            leaves.hasSelection() || segs.hasSelection() || reach.hasSelection();
+            leaves.hasSelection() || segs.hasSelection() || reach.hasSelection() || blockGrid.hasSelection();
     }
 
     /**
@@ -1113,7 +1184,8 @@ public class DoomMapViewer
         }
         quality.setPoints(plan == PLAN_OF_VERTICES || plan == PLAN_OF_LINES);
         quality.setWires(plan == PLAN_OF_LINES || plan == PLAN_OF_SECTORS || plan == PLAN_OF_NODES ||
-            plan == PLAN_OF_LEAVES || plan == PLAN_OF_LINE_SEGMENTS || plan == PLAN_OF_SECTOR_REACH);
+            plan == PLAN_OF_LEAVES || plan == PLAN_OF_LINE_SEGMENTS || plan == PLAN_OF_SECTOR_REACH ||
+            plan == PLAN_OF_BLOCK_GRID);
         quality.setSurfaces(plan == PLAN_OF_LINE_SIDES);
         quality.setBoundingVolume(false);
         quality.setNormals(false);
@@ -1152,6 +1224,7 @@ public class DoomMapViewer
         elevation = null;
         segs.unselectAll();
         reach.unselectAll();
+        blockGrid.unselectAll();
         quality.clone(beforePlan.quality());
         mode = beforePlan.mode();
         beforePlan = null;
@@ -1356,6 +1429,7 @@ public class DoomMapViewer
         leaves.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         segs.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
         reach.setMap(next.getMap(), next.getMedia(), next.getRenderer().getImages());
+        blockGrid.setMap(next.getMap());
         startThePlayer();
         if ( mode == GAME_MODE ) {
             lookAsThePlayer();
@@ -1401,6 +1475,9 @@ public class DoomMapViewer
             }
             else if ( reach.hasSelection() ) {
                 reach.lookFromAbove(camera, minimum, maximum);
+            }
+            else if ( blockGrid.hasSelection() ) {
+                blockGrid.lookFromAbove(camera, minimum, maximum);
             }
             else {
                 vertices.lookFromAbove(camera, minimum, maximum);
@@ -1518,6 +1595,8 @@ public class DoomMapViewer
             segs.draw(gl, camera, free);
             reach.draw(gl, camera);
             reach.drawHud(gl, (int)camera.getViewportXSize(), (int)camera.getViewportYSize());
+            blockGrid.draw(gl, camera);
+            blockGrid.drawHud(gl, (int)camera.getViewportXSize(), (int)camera.getViewportYSize());
             segs.drawHud(gl, scene.getRenderer().getImages(), animationTic, (int)camera.getViewportXSize(),
                 (int)camera.getViewportYSize());
             if ( elevation != null ) {
@@ -1562,6 +1641,7 @@ public class DoomMapViewer
             leaves.dispose(gl);
             segs.dispose(gl);
             reach.dispose(gl);
+            blockGrid.dispose(gl);
             elevationRenderer.disposeGlResources(gl);
             flatsRenderer.disposeGlResources(gl);
             drawn = false;

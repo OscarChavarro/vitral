@@ -38,6 +38,11 @@ const char* const DoomViewerElementPath::LEAVES = "subSectors";
 const char* const DoomViewerElementPath::LEAVES_TYPE = "DoomBspLeaf[]";
 const char* const DoomViewerElementPath::REJECT = "reject";
 const char* const DoomViewerElementPath::REJECT_TYPE = "DoomSectorReachRejectionTable";
+const char* const DoomViewerElementPath::BLOCK_MAP = "blockMap";
+const char* const DoomViewerElementPath::BLOCK_MAP_TYPE = "DoomLineBlockGrid";
+const char* const DoomViewerElementPath::BLOCK_MAP_HEADER = "header";
+const char* const DoomViewerElementPath::BLOCK_MAP_OFFSETS = "offsets";
+const char* const DoomViewerElementPath::BLOCK_MAP_LISTS = "lists";
 
 DoomViewerPaletteSelection* DoomViewerElementPath::paletteOf(
     const String& elementName, const String& type)
@@ -119,6 +124,55 @@ String DoomViewerElementPath::sectorReachRejectionOf(const String& elementName,
         return String();
     }
     return segments.get(2);
+}
+
+DoomViewerBlockGridSelection* DoomViewerElementPath::blockGridOf(
+    const String& elementName, const String& type)
+{
+    ArrayList<String> segments;
+    long offset;
+    long list;
+    long word = -1;
+
+    split(elementName, &segments);
+    if ( segments.size() < 4 || !isInsideALump(segments) ||
+         !segments.get(3).equals(BLOCK_MAP) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() == 4 ) {
+        if ( !type.equals(BLOCK_MAP_TYPE) ) {
+            return NULL;
+        }
+        return new DoomViewerBlockGridSelection(lump, -1, -1, -1);
+    }
+    const String& part = segments.get(4);
+    if ( part.equals(BLOCK_MAP_HEADER) ||
+         (segments.size() == 5 && (part.equals(BLOCK_MAP_OFFSETS) ||
+                                   part.equals(BLOCK_MAP_LISTS))) ) {
+        return new DoomViewerBlockGridSelection(lump, -1, -1, -1);
+    }
+    if ( part.equals(BLOCK_MAP_OFFSETS) ) {
+        offset = indexOf(segments.get(5), "offset");
+        if ( offset < 0 ) {
+            return NULL;
+        }
+        return new DoomViewerBlockGridSelection(lump, offset, -1, -1);
+    }
+    if ( !part.equals(BLOCK_MAP_LISTS) ) {
+        return NULL;
+    }
+    list = indexOf(segments.get(5), "list");
+    if ( list < 0 ) {
+        return NULL;
+    }
+    if ( segments.size() > 6 ) {
+        word = indexOf(segments.get(6), "line");
+        if ( word < 0 ) {
+            return NULL;
+        }
+    }
+    return new DoomViewerBlockGridSelection(lump, -1, list, word);
 }
 
 DoomViewerDemoSelection* DoomViewerElementPath::demoOf(

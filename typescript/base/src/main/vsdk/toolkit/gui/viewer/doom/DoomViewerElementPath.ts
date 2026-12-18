@@ -1,3 +1,4 @@
+import { DoomViewerBlockGridSelection } from "./DoomViewerBlockGridSelection.js";
 import { DoomViewerColorMapSelection } from "./DoomViewerColorMapSelection.js";
 import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
 import { DoomViewerLineSideSelection } from "./DoomViewerLineSideSelection.js";
@@ -45,6 +46,10 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 | `wad.contents.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
+| `wad.contents.<map>.blockMap`, with type `DoomLineBlockGrid`, and its `header`, `offsets` and `lists` | the whole BLOCKMAP of the map |
+| `wad.contents.<map>.blockMap.offsets.offset[k]` | the block k of the BLOCKMAP of the map |
+| `wad.contents.<map>.blockMap.lists.list[j]` | the list j of the BLOCKMAP of the map, with the blocks that point to it |
+| `wad.contents.<map>.blockMap.lists.list[j].line[i]` | the list j, with its word i |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
@@ -104,6 +109,14 @@ export class DoomViewerElementPath {
     private static readonly LEAF = /^subSector\[(\d{1,9})\]$/;
     private static readonly REJECT = "reject";
     private static readonly REJECT_TYPE = "DoomSectorReachRejectionTable";
+    private static readonly BLOCK_MAP = "blockMap";
+    private static readonly BLOCK_MAP_TYPE = "DoomLineBlockGrid";
+    private static readonly BLOCK_MAP_HEADER = "header";
+    private static readonly BLOCK_MAP_OFFSETS = "offsets";
+    private static readonly BLOCK_MAP_LISTS = "lists";
+    private static readonly BLOCK_MAP_OFFSET = /^offset\[(\d{1,9})\]$/;
+    private static readonly BLOCK_MAP_LIST = /^list\[(\d{1,9})\]$/;
+    private static readonly BLOCK_MAP_LINE = /^line\[(\d{1,9})\]$/;
 
     private constructor() {}
 
@@ -194,6 +207,56 @@ export class DoomViewerElementPath {
             return null;
         }
         return segments[2]!;
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return what the path names of the BLOCKMAP of a map, or null when it names nothing of it: the whole grid for the
+    lump, its header (or deeper), its offsets or its lists; a block for an offset; a list, and maybe one of its words,
+    for a list or deeper
+    */
+    public static blockGridOf(elementName: string, type: string): DoomViewerBlockGridSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length < 4 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            segments[3] !== self.BLOCK_MAP
+        ) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length === 4) {
+            return type === self.BLOCK_MAP_TYPE ? new DoomViewerBlockGridSelection(lump, -1, -1, -1) : null;
+        }
+        if (
+            segments[4] === self.BLOCK_MAP_HEADER ||
+            (segments.length === 5 && (segments[4] === self.BLOCK_MAP_OFFSETS || segments[4] === self.BLOCK_MAP_LISTS))
+        ) {
+            return new DoomViewerBlockGridSelection(lump, -1, -1, -1);
+        }
+        if (segments[4] === self.BLOCK_MAP_OFFSETS) {
+            const offset = self.BLOCK_MAP_OFFSET.exec(segments[5]!);
+            return offset === null ? null : new DoomViewerBlockGridSelection(lump, Number(offset[1]), -1, -1);
+        }
+        if (segments[4] !== self.BLOCK_MAP_LISTS) {
+            return null;
+        }
+        const list = self.BLOCK_MAP_LIST.exec(segments[5]!);
+        if (list === null) {
+            return null;
+        }
+        let word = -1;
+        if (segments.length > 6) {
+            const line = self.BLOCK_MAP_LINE.exec(segments[6]!);
+            if (line === null) {
+                return null;
+            }
+            word = Number(line[1]);
+        }
+        return new DoomViewerBlockGridSelection(lump, -1, Number(list[1]), word);
     }
 
     /**

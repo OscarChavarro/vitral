@@ -31,6 +31,7 @@ const int DoomMapViewer::PLAN_OF_NODES;
 const int DoomMapViewer::PLAN_OF_LEAVES;
 const int DoomMapViewer::PLAN_OF_LINE_SEGMENTS;
 const int DoomMapViewer::PLAN_OF_SECTOR_REACH;
+const int DoomMapViewer::PLAN_OF_BLOCK_GRID;
 
 DoomMapViewer::DoomMapViewer(const java::String &wadPath,
                              const java::String &mapName, const java::String &inSkyFlat,
@@ -39,7 +40,7 @@ DoomMapViewer::DoomMapViewer(const java::String &wadPath,
       maps(), skyFlat(inSkyFlat), skyTexture(inSkyTexture), current(0),
       mode(GAME_MODE), camera(), controller(&camera), walker(nullptr), gameController(nullptr), quality(),
       qualityController(&quality), scene(nullptr), things(), vertices(), lines(), sectors(), nodes(), leaves(),
-      segs(), reach(), elevation(nullptr), labelImageProvider(), elevationRenderer(&labelImageProvider),
+      segs(), reach(), blockGrid(), elevation(nullptr), labelImageProvider(), elevationRenderer(&labelImageProvider),
       flatsRenderer(&labelImageProvider), animationTic(0),
       qualityBeforePlan(), modeBeforePlan(GAME_MODE), planKind(PLAN_OF_VERTICES), hasBeforePlan(false),
       planFramed(false), drawn(false), demo(nullptr)
@@ -266,6 +267,7 @@ bool DoomMapViewer::selectVertices(const java::String& mapName, int vertex)
     releaseElevation();
     segs.unselectAll();
     reach.unselectAll();
+    blockGrid.unselectAll();
     enterThePlan(PLAN_OF_VERTICES);
     if ( vertex < 0 ) {
         vertices.selectAllVertices();
@@ -302,6 +304,7 @@ bool DoomMapViewer::selectLines(const java::String& mapName, int line)
     releaseElevation();
     segs.unselectAll();
     reach.unselectAll();
+    blockGrid.unselectAll();
     if ( line < 0 ) {
         lines.selectAllLines();
     }
@@ -337,6 +340,7 @@ bool DoomMapViewer::selectLineSides(const java::String& mapName, int lineSide)
     releaseElevation();
     segs.unselectAll();
     reach.unselectAll();
+    blockGrid.unselectAll();
     if ( lineSide < 0 ) {
         lines.selectAllLineSides();
     }
@@ -381,6 +385,7 @@ bool DoomMapViewer::selectSectors(const java::String& mapName, int sector)
     releaseElevation();
     segs.unselectAll();
     reach.unselectAll();
+    blockGrid.unselectAll();
     const bool staysAtTheEyes = !enterThePlan(PLAN_OF_SECTORS) && mode == GAME_MODE;
     if ( sector < 0 ) {
         sectors.selectAllSectors();
@@ -410,6 +415,7 @@ bool DoomMapViewer::selectNodes(const java::String& mapName, int node)
     releaseElevation();
     segs.unselectAll();
     reach.unselectAll();
+    blockGrid.unselectAll();
     const bool staysAtTheEyes = !enterThePlan(PLAN_OF_NODES) && mode == GAME_MODE;
     if ( node < 0 ) {
         nodes.selectAllNodes();
@@ -439,6 +445,7 @@ bool DoomMapViewer::selectLeaves(const java::String& mapName, int leaf)
     releaseElevation();
     segs.unselectAll();
     reach.unselectAll();
+    blockGrid.unselectAll();
     const bool staysAtTheEyes = !enterThePlan(PLAN_OF_LEAVES) && mode == GAME_MODE;
     if ( leaf < 0 ) {
         leaves.selectAllLeaves();
@@ -477,6 +484,7 @@ bool DoomMapViewer::selectLineSegments(const java::String& mapName, int lineSegm
     leaves.unselectAll();
     releaseElevation();
     reach.unselectAll();
+    blockGrid.unselectAll();
     const bool staysAtTheEyes = !enterThePlan(PLAN_OF_LINE_SEGMENTS) && mode == GAME_MODE;
     if ( lineSegment < 0 ) {
         segs.selectAllLineSegments();
@@ -511,6 +519,7 @@ bool DoomMapViewer::selectSectorReach(const java::String& mapName, int from, int
     if ( reach.isSelected(from, to) ) {
         return true;
     }
+    blockGrid.unselectAll();
     vertices.unselectAllVertices();
     lines.unselectAll();
     sectors.unselectAll();
@@ -525,6 +534,31 @@ bool DoomMapViewer::selectSectorReach(const java::String& mapName, int from, int
     else {
         reach.selectPair(from, to);
     }
+    if ( !staysAtTheEyes ) {
+        setMode(FREE_MODE);
+    }
+    return true;
+}
+
+bool DoomMapViewer::selectBlockGrid(const java::String& mapName, int block, int list, int word)
+{
+    if ( indexOfMap(mapName) != current || demo != nullptr ) {
+        leaveThePlan();
+        return false;
+    }
+    if ( blockGrid.isSelected(block, list, word) ) {
+        return true;
+    }
+    vertices.unselectAllVertices();
+    lines.unselectAll();
+    sectors.unselectAll();
+    nodes.unselectAll();
+    leaves.unselectAll();
+    releaseElevation();
+    segs.unselectAll();
+    reach.unselectAll();
+    const bool staysAtTheEyes = !enterThePlan(PLAN_OF_BLOCK_GRID) && mode == GAME_MODE;
+    blockGrid.select(block, list, word);
     if ( !staysAtTheEyes ) {
         setMode(FREE_MODE);
     }
@@ -600,10 +634,17 @@ void DoomMapViewer::unselectAllSectorReach()
     }
 }
 
+void DoomMapViewer::unselectAllBlockGrid()
+{
+    if ( blockGrid.hasSelection() ) {
+        leaveThePlan();
+    }
+}
+
 bool DoomMapViewer::isInThePlan() const
 {
     return vertices.hasSelection() || lines.hasSelection() || sectors.hasSelection() || nodes.hasSelection() ||
-        leaves.hasSelection() || segs.hasSelection() || reach.hasSelection();
+        leaves.hasSelection() || segs.hasSelection() || reach.hasSelection() || blockGrid.hasSelection();
 }
 
 bool DoomMapViewer::enterThePlan(int plan)
@@ -619,7 +660,8 @@ bool DoomMapViewer::enterThePlan(int plan)
     planKind = plan;
     quality.setPoints(plan == PLAN_OF_VERTICES || plan == PLAN_OF_LINES);
     quality.setWires(plan == PLAN_OF_LINES || plan == PLAN_OF_SECTORS || plan == PLAN_OF_NODES ||
-        plan == PLAN_OF_LEAVES || plan == PLAN_OF_LINE_SEGMENTS || plan == PLAN_OF_SECTOR_REACH);
+        plan == PLAN_OF_LEAVES || plan == PLAN_OF_LINE_SEGMENTS || plan == PLAN_OF_SECTOR_REACH ||
+        plan == PLAN_OF_BLOCK_GRID);
     quality.setSurfaces(plan == PLAN_OF_LINE_SIDES);
     quality.setBoundingVolume(false);
     quality.setNormals(false);
@@ -649,6 +691,7 @@ bool DoomMapViewer::forgetThePlan()
     releaseElevation();
     segs.unselectAll();
     reach.unselectAll();
+    blockGrid.unselectAll();
     quality.cloneFrom(qualityBeforePlan);
     mode = modeBeforePlan;
     return true;
@@ -820,6 +863,7 @@ void DoomMapViewer::show(int index)
     leaves.setMap(next->getMap(), next->getMedia(), next->getRenderer().getImages());
     segs.setMap(next->getMap(), next->getMedia(), next->getRenderer().getImages());
     reach.setMap(next->getMap(), next->getMedia(), next->getRenderer().getImages());
+    blockGrid.setMap(next->getMap());
     startThePlayer();
     if ( mode == GAME_MODE ) {
         lookAsThePlayer();
@@ -866,6 +910,9 @@ void DoomMapViewer::lookAtTheWholeMap()
         }
         else if ( reach.hasSelection() ) {
             reach.lookFromAbove(&camera, minimum, maximum);
+        }
+        else if ( blockGrid.hasSelection() ) {
+            blockGrid.lookFromAbove(&camera, minimum, maximum);
         }
         else {
             vertices.lookFromAbove(&camera, minimum, maximum);
@@ -995,6 +1042,8 @@ void DoomMapViewer::display()
         segs.draw(&camera, free);
         reach.draw(&camera);
         reach.drawHud(static_cast<int>(camera.getViewportXSize()), static_cast<int>(camera.getViewportYSize()));
+        blockGrid.draw(&camera);
+        blockGrid.drawHud(static_cast<int>(camera.getViewportXSize()), static_cast<int>(camera.getViewportYSize()));
         segs.drawHud(scene->getRenderer().getImages(), animationTic, static_cast<int>(camera.getViewportXSize()),
             static_cast<int>(camera.getViewportYSize()));
         if ( elevation != nullptr ) {
@@ -1039,6 +1088,7 @@ void DoomMapViewer::dispose()
         leaves.dispose();
         segs.dispose();
         reach.dispose();
+        blockGrid.dispose();
         elevationRenderer.disposeGlResources();
         flatsRenderer.disposeGlResources();
         drawn = false;

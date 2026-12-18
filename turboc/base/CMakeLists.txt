@@ -781,6 +781,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspNode.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLine.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomBspTree.cpp
+    src/main/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMap.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.cpp
     src/main/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.cpp
@@ -850,6 +851,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomLineBlockGridPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomLineSideElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapLinePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp

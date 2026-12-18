@@ -41,6 +41,7 @@ import vsdk.toolkit.gui.controllers.GuiViewerCommandQueue;
 import vsdk.toolkit.gui.controllers.GuiViewerController;
 import vsdk.toolkit.gui.controllers.GuiViewerListener;
 import vsdk.toolkit.gui.controllers.GuiViewerRequestFileWriter;
+import vsdk.toolkit.gui.viewer.doom.DoomViewerBlockGridSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerColorMapSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerDemoSelection;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath;
@@ -176,7 +177,11 @@ of type `DoomSectorReachRejectionTable`) shows the cell of
 the wires of the map from above, the sight line between their centers in
 yellow with their numbers, and in the upper left corner the two sectors and
 what the bit of the pair says; with no cell chosen it shows the wires of the
-whole map. Any other selection removes them,
+whole map. The BLOCKMAP of a map (`blockMap`, of type `DoomLineBlockGrid`, its
+`header`, `offsets` or `lists`) shows its grid over the wires of the map from
+above, with the lines of every list; an `offset[k]` shows the block k, and a
+`list[j]` (or one of its words) the blocks that point to it, with the lines of
+the list (`DoomMapViewer.selectBlockGrid`). Any other selection removes them,
 and stops the demo. The palettes, light maps, screens of text and demos are
 read once for each lump. The commands go through `getCommandQueue()` and are
 applied once per frame, in `display`, where the OpenGL context is current.
@@ -418,10 +423,15 @@ public class DoomExample implements
         if ( selectedReach == null ) {
             viewer.unselectAllSectorReach();
         }
+        final DoomViewerBlockGridSelection selectedBlockGrid = request == null ? null :
+            DoomViewerElementPath.blockGridOf(request.elementName(), request.type());
+        if ( selectedBlockGrid == null ) {
+            viewer.unselectAllBlockGrid();
+        }
         applyDemo(gl);
         applyMap(gl, selectedVertices != null || selectedLines != null || selectedLineSides != null ||
             selectedSectors != null || selectedNodes != null || selectedLeaves != null ||
-            selectedLineSegments != null || selectedReach != null);
+            selectedLineSegments != null || selectedReach != null || selectedBlockGrid != null);
         applyThings();
         if ( selectedVertices != null ) {
             viewer.selectVertices(selectedVertices.getLump(), selectedVertices.getVertex());
@@ -452,6 +462,10 @@ public class DoomExample implements
             else {
                 viewer.selectSectorReach(selectedReach, -1, -1);
             }
+        }
+        if ( selectedBlockGrid != null ) {
+            viewer.selectBlockGrid(selectedBlockGrid.getLump(), selectedBlockGrid.getBlock(),
+                selectedBlockGrid.getList(), selectedBlockGrid.getWord());
         }
         updateTitle();
     }

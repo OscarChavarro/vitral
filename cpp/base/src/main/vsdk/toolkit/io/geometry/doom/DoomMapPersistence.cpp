@@ -1,6 +1,7 @@
 #include <cstring>
 
 #include "java/io/IOException.h"
+#include "java/lang/Math.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
@@ -25,6 +26,10 @@ constexpr const char *DoomMapPersistence::NODE_TYPE;
 constexpr const char *DoomMapPersistence::POINT_TYPE;
 constexpr const char *DoomMapPersistence::BOUNDS_TYPE;
 constexpr const char *DoomMapPersistence::BLOCK_MAP_TYPE;
+constexpr const char *DoomMapPersistence::BLOCK_MAP_HEADER_TYPE;
+constexpr const char *DoomMapPersistence::BLOCK_MAP_OFFSETS_TYPE;
+constexpr const char *DoomMapPersistence::BLOCK_MAP_LISTS_TYPE;
+constexpr const char *DoomMapPersistence::BLOCK_MAP_LIST_TYPE;
 constexpr const char *DoomMapPersistence::REJECT_TYPE;
 
 constexpr int DoomMapPersistence::VERTEX_SIZE;
@@ -427,10 +432,51 @@ DoomLineBlockGrid DoomMapPersistence::importBlockMap(PersistenceElement &in, int
     const int count = length / 2;
     java::ArrayList<short> words(count);
     PersistenceLabel *label = in.startLabel(BLOCK_MAP_TYPE, "blockMap");
-    for (int i = 0; i < count; i++)
+    if (count < DoomLineBlockGrid::HEADER_WORDS)
     {
-        words.add(static_cast<short>(readShort(in)));
+        for (int i = 0; i < count; i++)
+        {
+            const int word = readShort(in);
+            words.add(static_cast<short>(word));
+        }
+        in.endLabel(label);
+        return DoomLineBlockGrid(words);
     }
+
+    PersistenceLabel *headerLabel = in.startLabel(BLOCK_MAP_HEADER_TYPE, "header");
+    const Vector2Di origin = readPoint(in, "origin");
+    const int columns = readShort(in);
+    const int rows = readShort(in);
+    in.endLabel(headerLabel);
+    words.add(static_cast<short>(origin.x()));
+    words.add(static_cast<short>(origin.y()));
+    words.add(static_cast<short>(columns));
+    words.add(static_cast<short>(rows));
+
+    const int blockCount = java::Math::min(java::Math::max(0, columns) * java::Math::max(0, rows),
+                                           count - DoomLineBlockGrid::HEADER_WORDS);
+    PersistenceLabel *offsetsLabel = in.startLabel(BLOCK_MAP_OFFSETS_TYPE, "offsets");
+    for (int i = 0; i < blockCount; i++)
+    {
+        const int offset = readShort(in);
+        words.add(static_cast<short>(offset));
+    }
+    in.endLabel(offsetsLabel);
+
+    PersistenceLabel *listsLabel = in.startLabel(BLOCK_MAP_LISTS_TYPE, "lists");
+    while (words.size() < count)
+    {
+        PersistenceLabel *listLabel = in.startLabel(BLOCK_MAP_LIST_TYPE, "list");
+        bool ended = false;
+        while (!ended && words.size() < count)
+        {
+            const int line = readShort(in);
+            words.add(static_cast<short>(line));
+            ended = line == DoomLineBlockGrid::LIST_END;
+        }
+        in.endLabel(listLabel);
+    }
+    in.endLabel(listsLabel);
     in.endLabel(label);
     return DoomLineBlockGrid(words);
 }

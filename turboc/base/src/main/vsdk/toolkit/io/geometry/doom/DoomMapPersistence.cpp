@@ -24,6 +24,10 @@ const char *const DoomMapPersistence::NODE_TYPE = "vsdk.toolkit.environment.geom
 const char *const DoomMapPersistence::POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
 const char *const DoomMapPersistence::BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
 const char *const DoomMapPersistence::BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
+const char *const DoomMapPersistence::BLOCK_MAP_HEADER_TYPE = "blockMapHeader";
+const char *const DoomMapPersistence::BLOCK_MAP_OFFSETS_TYPE = "blockMapOffsets";
+const char *const DoomMapPersistence::BLOCK_MAP_LISTS_TYPE = "blockMapLists";
+const char *const DoomMapPersistence::BLOCK_MAP_LIST_TYPE = "blockMapList";
 const char *const DoomMapPersistence::REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
 
 // C++ port note: the most bytes of one call to PersistenceElement::readBytes,
@@ -607,18 +611,75 @@ BOOLEAN DoomMapPersistence::importBlockMap(PersistenceElement &in, long length, 
     const long count = length / 2;
     ArrayList<short> words(count);
     PersistenceLabel *label = in.startLabel(BLOCK_MAP_TYPE, "blockMap");
+    PersistenceLabel *partLabel;
+    Vector2Di origin;
+    long columns;
+    long rows;
+    long blockCount;
+    long word;
     long i;
 
-    for (i = 0; i < count; i++)
+    if (count < DoomLineBlockGrid::HEADER_WORDS)
     {
-        long word;
+        for (i = 0; i < count; i++)
+        {
+            if (!readShort(in, &word, outProblem))
+            {
+                return FALSE;
+            }
+            words.add((short)word);
+        }
+        in.endLabel(label);
+        *outBlockMap = DoomLineBlockGrid(words);
+        return TRUE;
+    }
 
+    partLabel = in.startLabel(BLOCK_MAP_HEADER_TYPE, "header");
+    if (!readPoint(in, "origin", &origin, outProblem) || !readShort(in, &columns, outProblem) ||
+        !readShort(in, &rows, outProblem))
+    {
+        return FALSE;
+    }
+    in.endLabel(partLabel);
+    words.add((short)origin.x());
+    words.add((short)origin.y());
+    words.add((short)columns);
+    words.add((short)rows);
+
+    // C++ port note: columns x rows may not fit in the int of 16 bits of Turbo C++ 3.0
+    blockCount = (columns < 0 ? 0 : columns) * (rows < 0 ? 0 : rows);
+    if (blockCount > count - DoomLineBlockGrid::HEADER_WORDS)
+    {
+        blockCount = count - DoomLineBlockGrid::HEADER_WORDS;
+    }
+    partLabel = in.startLabel(BLOCK_MAP_OFFSETS_TYPE, "offsets");
+    for (i = 0; i < blockCount; i++)
+    {
         if (!readShort(in, &word, outProblem))
         {
             return FALSE;
         }
         words.add((short)word);
     }
+    in.endLabel(partLabel);
+
+    partLabel = in.startLabel(BLOCK_MAP_LISTS_TYPE, "lists");
+    while (words.size() < count)
+    {
+        PersistenceLabel *listLabel = in.startLabel(BLOCK_MAP_LIST_TYPE, "list");
+        BOOLEAN ended = FALSE;
+        while (!ended && words.size() < count)
+        {
+            if (!readShort(in, &word, outProblem))
+            {
+                return FALSE;
+            }
+            words.add((short)word);
+            ended = word == DoomLineBlockGrid::LIST_END;
+        }
+        in.endLabel(listLabel);
+    }
+    in.endLabel(partLabel);
     in.endLabel(label);
     *outBlockMap = DoomLineBlockGrid(words);
     return TRUE;

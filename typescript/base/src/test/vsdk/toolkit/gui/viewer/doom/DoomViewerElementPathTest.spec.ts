@@ -329,6 +329,41 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.sectorOf(reject, "DoomSectorReachRejectionTable")).toBeNull();
     });
 
+    it("given_blockMapPaths_when_parsed_then_theGridABlockOrAListIsFound", () => {
+        // Arrange
+        const blockMap = "wad.contents.E1M1.blockMap";
+        const blockGridOf = (path: string, type: string): string | null => {
+            const selection = DoomViewerElementPath.blockGridOf(path, type);
+            return selection === null
+                ? null
+                : selection.getLump() +
+                      " " +
+                      String(selection.getBlock()) +
+                      " " +
+                      String(selection.getList()) +
+                      " " +
+                      String(selection.getWord());
+        };
+
+        // Assert: the lump, its parts and the header (deeper too) are the whole grid
+        expect(blockGridOf(blockMap, "DoomLineBlockGrid")).toBe("E1M1 -1 -1 -1");
+        expect(blockGridOf(blockMap, "bytes")).toBeNull();
+        expect(blockGridOf(blockMap + ".header", "blockMapHeader")).toBe("E1M1 -1 -1 -1");
+        expect(blockGridOf(blockMap + ".header.origin.x", "")).toBe("E1M1 -1 -1 -1");
+        expect(blockGridOf(blockMap + ".offsets", "blockMapOffsets")).toBe("E1M1 -1 -1 -1");
+        expect(blockGridOf(blockMap + ".lists", "blockMapLists")).toBe("E1M1 -1 -1 -1");
+        // An offset is its block; a list is the list, and a word of it the list with the word
+        expect(blockGridOf(blockMap + ".offsets.offset[37]", "")).toBe("E1M1 37 -1 -1");
+        expect(blockGridOf(blockMap + ".lists.list[5]", "blockMapList")).toBe("E1M1 -1 5 -1");
+        expect(blockGridOf(blockMap + ".lists.list[5].line[2]", "")).toBe("E1M1 -1 5 2");
+        // Anything else of the lump is nothing
+        expect(blockGridOf(blockMap + ".offsets.list[5]", "")).toBeNull();
+        expect(blockGridOf(blockMap + ".lists.offset[5]", "")).toBeNull();
+        expect(blockGridOf(blockMap + ".lists.list[5].word[2]", "")).toBeNull();
+        expect(blockGridOf(blockMap + ".words", "")).toBeNull();
+        expect(blockGridOf("wad.contents.E1M1.reject", "DoomSectorReachRejectionTable")).toBeNull();
+    });
+
     it("given_leafPaths_when_parsed_then_lumpAndLeafAreFound", () => {
         // Arrange
         const leaves = "wad.contents.E1M1.Bsp2D.subSectors";

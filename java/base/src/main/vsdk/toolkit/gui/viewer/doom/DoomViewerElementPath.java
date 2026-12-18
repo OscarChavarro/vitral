@@ -36,6 +36,10 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 | `wad.contents.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
+| `wad.contents.<map>.blockMap`, with type `DoomLineBlockGrid`, and its `header`, `offsets` and `lists` | the whole BLOCKMAP of the map |
+| `wad.contents.<map>.blockMap.offsets.offset[k]` | the block k of the BLOCKMAP of the map |
+| `wad.contents.<map>.blockMap.lists.list[j]` | the list j of the BLOCKMAP of the map, with the blocks that point to it |
+| `wad.contents.<map>.blockMap.lists.list[j].line[i]` | the list j, with its word i |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
@@ -96,6 +100,14 @@ public final class DoomViewerElementPath
     private static final Pattern LEAF = Pattern.compile("^subSector\\[(\\d{1,9})\\]$");
     private static final String REJECT = "reject";
     private static final String REJECT_TYPE = "DoomSectorReachRejectionTable";
+    private static final String BLOCK_MAP = "blockMap";
+    private static final String BLOCK_MAP_TYPE = "DoomLineBlockGrid";
+    private static final String BLOCK_MAP_HEADER = "header";
+    private static final String BLOCK_MAP_OFFSETS = "offsets";
+    private static final String BLOCK_MAP_LISTS = "lists";
+    private static final Pattern BLOCK_MAP_OFFSET = Pattern.compile("^offset\\[(\\d{1,9})\\]$");
+    private static final Pattern BLOCK_MAP_LIST = Pattern.compile("^list\\[(\\d{1,9})\\]$");
+    private static final Pattern BLOCK_MAP_LINE = Pattern.compile("^line\\[(\\d{1,9})\\]$");
 
     private DoomViewerElementPath()
     {
@@ -179,6 +191,51 @@ public final class DoomViewerElementPath
             return null;
         }
         return segments[2];
+    }
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return what the path names of the BLOCKMAP of a map, or null when it names nothing of it: the whole grid for the
+    lump, its header (or deeper), its offsets or its lists; a block for an offset; a list, and maybe one of its words,
+    for a list or deeper
+    */
+    public static DoomViewerBlockGridSelection blockGridOf(String elementName, String type)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[3].equals(BLOCK_MAP) ) {
+            return null;
+        }
+        final String lump = segments[2];
+        if ( segments.length == 4 ) {
+            return type.equals(BLOCK_MAP_TYPE) ? new DoomViewerBlockGridSelection(lump, -1, -1, -1) : null;
+        }
+        if ( segments[4].equals(BLOCK_MAP_HEADER) ||
+             (segments.length == 5 && (segments[4].equals(BLOCK_MAP_OFFSETS) || segments[4].equals(BLOCK_MAP_LISTS))) ) {
+            return new DoomViewerBlockGridSelection(lump, -1, -1, -1);
+        }
+        if ( segments[4].equals(BLOCK_MAP_OFFSETS) ) {
+            final Matcher offset = BLOCK_MAP_OFFSET.matcher(segments[5]);
+            return offset.matches() ?
+                new DoomViewerBlockGridSelection(lump, Integer.parseInt(offset.group(1)), -1, -1) : null;
+        }
+        if ( !segments[4].equals(BLOCK_MAP_LISTS) ) {
+            return null;
+        }
+        final Matcher list = BLOCK_MAP_LIST.matcher(segments[5]);
+        if ( !list.matches() ) {
+            return null;
+        }
+        int word = -1;
+        if ( segments.length > 6 ) {
+            final Matcher line = BLOCK_MAP_LINE.matcher(segments[6]);
+            if ( !line.matches() ) {
+                return null;
+            }
+            word = Integer.parseInt(line.group(1));
+        }
+        return new DoomViewerBlockGridSelection(lump, -1, Integer.parseInt(list.group(1)), word);
     }
 
     /**

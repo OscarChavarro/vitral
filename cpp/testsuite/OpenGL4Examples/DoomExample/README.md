@@ -226,6 +226,24 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   256 map units around them. With no cell chosen it shows the wires of the
   whole map. Tab goes to the eyes of the player, where it stays while other
   cells are chosen.
+- The BLOCKMAP of a map (`wad.contents.E1M1.blockMap`, type
+  `DoomLineBlockGrid`, or its `header`, `offsets` or `lists`), when it is the
+  map shown (`DoomMapViewer::selectBlockGrid`, with
+  `DoomMapBlockGridViewer`): over the wires of the map, from above, the grid
+  of blocks of 128 map units, a thin gray line between its blocks with a
+  white border and a white square at its origin (`origin (-776, -4872)`),
+  and the lines of every list, yellow the two sided ones and red the one
+  sided ones, which stop every body; the view frames the whole grid. An
+  offset (`blockMap.offsets.offset[37]`) shows its block, veiled and framed
+  in cyan with its number, and a list (`blockMap.lists.list[5]`) the blocks
+  that point to it, with the lines of the list, thick and numbered; a word of
+  a list (`blockMap.lists.list[5].line[2]`) draws its line in white (the head
+  of a list, a 0, is read by the engine as the line 0). The view frames the
+  blocks with 384 map units around them, and the upper left corner says the
+  size of the grid, or the blocks, their list, its one sided and two sided
+  lines and the selected word (`DoomLineBlockGridPainter`,
+  `OpenGL4DoomLineBlockGridRenderer`). Tab goes to the eyes of the player,
+  where it stays while other parts of the grid are selected.
 - The flats and the wall textures that the game animates change every 8 tics
   (the nukage of E1M1), and the walls of the front side of a line with the
   special 48 scroll one texel to the left in each tic, in the map and in the

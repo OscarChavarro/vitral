@@ -813,6 +813,7 @@ export { DoomViewerDemoSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomView
 export { DoomViewerThingSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.js";
 export { DoomViewerLineSideSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.js";
 export { DoomViewerSectorSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.js";
+export { DoomViewerBlockGridSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerBlockGridSelection.js";
 export { DoomViewerNodeSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.js";
 export { DoomViewerLeafSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.js";
 export { DoomViewerLineSegmentSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerLineSegmentSelection.js";
@@ -1026,6 +1027,7 @@ export { DoomBspLeafPainter } from "./vsdk/toolkit/render/doom/DoomBspLeafPainte
 export { DoomBspTreeLayout } from "./vsdk/toolkit/render/doom/DoomBspTreeLayout.js";
 export { DoomBspTreePainter } from "./vsdk/toolkit/render/doom/DoomBspTreePainter.js";
 export { DoomSectorReachPairPainter } from "./vsdk/toolkit/render/doom/DoomSectorReachPairPainter.js";
+export { DoomLineBlockGridPainter } from "./vsdk/toolkit/render/doom/DoomLineBlockGridPainter.js";
 export { DoomSectorReachRejectionTablePainter } from "./vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.js";
 export { DoomMapLinePainter } from "./vsdk/toolkit/render/doom/DoomMapLinePainter.js";
 export { DoomMapThingPainter } from "./vsdk/toolkit/render/doom/DoomMapThingPainter.js";

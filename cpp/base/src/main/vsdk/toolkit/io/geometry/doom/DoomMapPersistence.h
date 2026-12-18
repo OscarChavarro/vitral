@@ -43,6 +43,10 @@ class DoomMapPersistence
     static constexpr const char *POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     static constexpr const char *BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     static constexpr const char *BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
+    static constexpr const char *BLOCK_MAP_HEADER_TYPE = "blockMapHeader";
+    static constexpr const char *BLOCK_MAP_OFFSETS_TYPE = "blockMapOffsets";
+    static constexpr const char *BLOCK_MAP_LISTS_TYPE = "blockMapLists";
+    static constexpr const char *BLOCK_MAP_LIST_TYPE = "blockMapList";
     static constexpr const char *REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
 
     static void check(int status, const char *what);
@@ -152,6 +156,12 @@ class DoomMapPersistence
     static java::ArrayList<DoomBspLineSegment> importSegs(PersistenceElement &in, int length);
     static java::ArrayList<DoomBspLeaf> importSubSectors(PersistenceElement &in, int length);
     static java::ArrayList<DoomBspNode> importNodes(PersistenceElement &in, int length);
+    /**
+    The BLOCKMAP lump in its three parts (DoomLineBlockGrid): the header, with
+    the origin of the grid and its size in blocks; the offsets, one per block;
+    and the lists of lines, each one up to its LIST_END. A lump shorter than a
+    header is only words
+    */
     static DoomLineBlockGrid importBlockMap(PersistenceElement &in, int length);
     static DoomSectorReachRejectionTable importReject(PersistenceElement &in, int length, int sectorCount);
 

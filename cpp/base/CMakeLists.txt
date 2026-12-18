@@ -744,6 +744,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomLineBlockGridPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp
     src/main/vsdk/toolkit/media/VgaFont.cpp
@@ -1387,6 +1388,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomBspNodePainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspTreeLayoutTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspTreePainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomLineBlockGridPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorReachPairPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainterTest.cpp
     src/test/vsdk/toolkit/io/image/VgaFontPersistenceTest.cpp

@@ -231,6 +231,21 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `OpenGL1DoomSectorReachPairRenderer`). The view frames both sectors with
   256 map units around them; with no cell chosen it frames the wires of the
   whole map. The eyes of the player stay while other cells are selected.
+- The BLOCKMAP of a map (`wad.contents.E1M1.blockMap`, type
+  `DoomLineBlockGrid`, or its `header`, `offsets` or `lists`), when it is the
+  map shown (`DoomMapViewer::selectBlockGrid`): over the wires of the map,
+  from above, the grid of blocks of 128 map units, gray between the blocks
+  and white at its border, with a white square at its origin (`origin (x,
+  y)`), and the lines of every list, yellow the two sided ones and red the one
+  sided ones, which stop every body; an `offset[k]` shows the block k, and a
+  `list[j]` the blocks that point to it, veiled and framed in cyan with their
+  numbers, with the lines of the list thick and numbered, and a word of the
+  list (`list[j].line[i]`) its line in white (`DoomLineBlockGridPainter`,
+  `OpenGL1DoomLineBlockGridRenderer`, `DoomMapBlockGridViewer`). In the upper
+  left corner the size of the grid, or the blocks, their list and its lines.
+  The view frames the whole grid, or the selected blocks with 384 map units
+  around them. The eyes of the player stay while other parts of the grid are
+  selected.
 - A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
   inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps
@@ -241,11 +256,11 @@ Any other selection removes what was drawn over the map.
 The configuration of the renderer of the plan view is set only when a kind of
 element is entered (the points for the vertices, the wires and the points for
 the lines, the surfaces for the sides, the wires for the sectors, the nodes,
-the leaves, the segs and the REJECT matrix): what the function keys change
+the leaves, the segs, the REJECT matrix and the BLOCKMAP): what the function keys change
 then stays while other elements of the same kind are selected, also in
 another map, and the configuration and the mode before the plan view come
 back when the selection is removed. The sides, the sectors, the nodes, the
-leaves, the segs and the cells of the REJECT matrix also keep the mode: their
+leaves, the segs, the cells of the REJECT matrix and the BLOCKMAP also keep the mode: their
 plan view is entered in the
 free mode, and the eyes of the player stay while other elements of the same
 kind are selected.

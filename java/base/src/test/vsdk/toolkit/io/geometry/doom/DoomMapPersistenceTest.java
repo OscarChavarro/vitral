@@ -442,4 +442,51 @@ class DoomMapPersistenceTest
         expectEq(original.size(), (long)bytes.size());
         expectEq(0, compareBytes(new TestLump("", original).getData(), 0, bytes.toByteArray(), original.size()));
     }
+
+    private static byte[] wordBytes(short[] words, int extraBytes)
+    {
+        byte[] data = new byte[words.length * 2 + extraBytes];
+        for ( int i = 0; i < words.length; i++ ) {
+            data[2 * i] = (byte)(words[i] & 0xFF);
+            data[2 * i + 1] = (byte)((words[i] >> 8) & 0xFF);
+        }
+        return data;
+    }
+
+    @Test
+    void given_blockMapLump_when_imported_then_itsHeaderOffsetsAndListsAreItsWords() throws IOException
+    {
+        // Arrange: 2 x 1 blocks, two lists, the last one without its end, and an odd byte
+        final short[] words = { -776, -4872, 2, 1, 6, 10, 0, 0, 1, -1, 0, 1 };
+        final byte[] data = wordBytes(words, 1);
+        FilePersistenceElement in = FilePersistenceElement.ofBytes(data);
+
+        // Action
+        final DoomLineBlockGrid grid = DoomMapPersistence.importBlockMap(in, data.length);
+
+        // Assert
+        expectEq(grid.getWords().size(), words.length);
+        for ( int i = 0; i < words.length; i++ ) {
+            expectEq((int)grid.getWords().get(i), (int)words[i]);
+        }
+        expectEq(grid.getOrigin(), new Vector2Di(-776, -4872));
+        expectEq(grid.getListStarts().size(), 2);
+    }
+
+    @Test
+    void given_lumpShorterThanAHeader_when_imported_then_itsWordsAreKept() throws IOException
+    {
+        // Arrange
+        final short[] words = { 5, -1, 7 };
+        final byte[] data = wordBytes(words, 0);
+
+        // Action
+        final DoomLineBlockGrid grid =
+            DoomMapPersistence.importBlockMap(FilePersistenceElement.ofBytes(data), data.length);
+
+        // Assert
+        expectFalse(grid.hasHeader());
+        expectEq(grid.getWords().size(), 3);
+        expectEq((int)grid.getWords().get(1), -1);
+    }
 }

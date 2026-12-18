@@ -3546,3 +3546,12 @@ opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomSectorReachPairRenderer.
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomSectorReachPairRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DSRPR.H,OpenGL1DoomSectorReachPairRenderer.h,OG1DSRPR.H
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapSectorReachViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMASERV.CPP,DoomMapSectorReachViewer.cpp,DOMASERV.CPP
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapSectorReachViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMASERV.H,DoomMapSectorReachViewer.h,DOMASERV.H
+base/src/main/vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/DOOM/DOLIBLGR.CPP,DoomLineBlockGrid.cpp,DOLIBLGR.CPP
+base/src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerBlockGridSelection.h,BASE/SRC/MAIN/V/T/GUI/VIEWER/DOOM/DOVIBLGS.H,DoomViewerBlockGridSelection.h,DOVIBLGS.H
+base/src/main/vsdk/toolkit/render/doom/DoomLineBlockGridPainter.cpp,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOLIBLGP.CPP,DoomLineBlockGridPainter.cpp,DOLIBLGP.CPP
+base/src/main/vsdk/toolkit/render/doom/DoomLineBlockGridPainter.h,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOLIBLGP.H,DoomLineBlockGridPainter.h,DOLIBLGP.H
+base/src/test/vsdk/toolkit/render/doom/DoomLineBlockGridPainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/DOOM/DOLBGPTE.CPP,DoomLineBlockGridPainterTest.cpp,DOLBGPTE.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomLineBlockGridRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DLBGR.CPP,OpenGL1DoomLineBlockGridRenderer.cpp,OG1DLBGR.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomLineBlockGridRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DLBGR.H,OpenGL1DoomLineBlockGridRenderer.h,OG1DLBGR.H
+testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapBlockGridViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMABLGV.CPP,DoomMapBlockGridViewer.cpp,DOMABLGV.CPP
+testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapBlockGridViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMABLGV.H,DoomMapBlockGridViewer.h,DOMABLGV.H

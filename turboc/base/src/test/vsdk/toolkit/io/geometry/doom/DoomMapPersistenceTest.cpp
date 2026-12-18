@@ -497,4 +497,66 @@ TEST_F(DoomMapPersistenceTest, ReadsAndWritesTheThingsOfAMap)
     EXPECT_EQ(0, memcmp(&original.get(0), bytes.toByteArray(), original.size()));
 }
 
+static ArrayList<unsigned char> wordBytes(const short *words, long count, long extraBytes)
+{
+    ArrayList<unsigned char> data;
+    long i;
+
+    for (i = 0; i < count; i++)
+    {
+        data.add((unsigned char)(words[i] & 0xFF));
+        data.add((unsigned char)((words[i] >> 8) & 0xFF));
+    }
+    for (i = 0; i < extraBytes; i++)
+    {
+        data.add(0);
+    }
+    return data;
+}
+
+TEST_F(DoomMapPersistenceTest, given_blockMapLump_when_imported_then_itsHeaderOffsetsAndListsAreItsWords)
+{
+    // Arrange: 2 x 1 blocks, two lists, the last one without its end, and an odd byte
+    const short words[] = { -776, -4872, 2, 1, 6, 10, 0, 0, 1, -1, 0, 1 };
+    const long count = 12;
+    const ArrayList<unsigned char> data = wordBytes(words, count, 1);
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&data.get(0), (int)data.size());
+
+    // Action
+    String problem;
+    DoomLineBlockGrid grid;
+    const BOOLEAN imported = DoomMapPersistence::importBlockMap(*in, data.size(), &grid, &problem);
+    delete in;
+
+    // Assert
+    ASSERT_TRUE(imported);
+    ASSERT_EQ(grid.getWords().size(), count);
+    for (long i = 0; i < count; i++)
+    {
+        EXPECT_EQ((long)grid.getWords().get(i), (long)words[i]);
+    }
+    EXPECT_EQ(grid.getOrigin(), Vector2Di(-776, -4872));
+    EXPECT_EQ(grid.getListStarts().size(), 2);
+}
+
+TEST_F(DoomMapPersistenceTest, given_lumpShorterThanAHeader_when_imported_then_itsWordsAreKept)
+{
+    // Arrange
+    const short words[] = { 5, -1, 7 };
+    const ArrayList<unsigned char> data = wordBytes(words, 3, 0);
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&data.get(0), (int)data.size());
+
+    // Action
+    String problem;
+    DoomLineBlockGrid grid;
+    const BOOLEAN imported = DoomMapPersistence::importBlockMap(*in, data.size(), &grid, &problem);
+    delete in;
+
+    // Assert
+    ASSERT_TRUE(imported);
+    EXPECT_FALSE(grid.hasHeader());
+    EXPECT_EQ(grid.getWords().size(), 3);
+    EXPECT_EQ((long)grid.getWords().get(1), -1);
+}
+
 VITRAL_TEST_MAIN()

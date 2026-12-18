@@ -81,6 +81,10 @@ public final class DoomMapPersistence
     private static final String POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
     private static final String BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
     private static final String BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
+    private static final String BLOCK_MAP_HEADER_TYPE = "blockMapHeader";
+    private static final String BLOCK_MAP_OFFSETS_TYPE = "blockMapOffsets";
+    private static final String BLOCK_MAP_LISTS_TYPE = "blockMapLists";
+    private static final String BLOCK_MAP_LIST_TYPE = "blockMapList";
     private static final String REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
 
     /**
@@ -515,14 +519,57 @@ public final class DoomMapPersistence
         return nodes;
     }
 
+    /**
+    The BLOCKMAP lump in its three parts (DoomLineBlockGrid): the header, with
+    the origin of the grid and its size in blocks; the offsets, one per block;
+    and the lists of lines, each one up to its LIST_END. A lump shorter than a
+    header is only words
+    */
     public static DoomLineBlockGrid importBlockMap(PersistenceElement in, int length) throws IOException
     {
         final int count = length / 2;
         ArrayList<Short> words = new ArrayList<Short>();
         PersistenceLabel label = in.startLabel(BLOCK_MAP_TYPE, "blockMap");
-        for ( int i = 0; i < count; i++ ) {
-            words.add((short)readShort(in));
+        if ( count < DoomLineBlockGrid.HEADER_WORDS ) {
+            for ( int i = 0; i < count; i++ ) {
+                final int word = readShort(in);
+                words.add((short)word);
+            }
+            in.endLabel(label);
+            return new DoomLineBlockGrid(words);
         }
+
+        PersistenceLabel headerLabel = in.startLabel(BLOCK_MAP_HEADER_TYPE, "header");
+        final Vector2Di origin = readPoint(in, "origin");
+        final int columns = readShort(in);
+        final int rows = readShort(in);
+        in.endLabel(headerLabel);
+        words.add((short)origin.x());
+        words.add((short)origin.y());
+        words.add((short)columns);
+        words.add((short)rows);
+
+        final int blockCount =
+            Math.min(Math.max(0, columns) * Math.max(0, rows), count - DoomLineBlockGrid.HEADER_WORDS);
+        PersistenceLabel offsetsLabel = in.startLabel(BLOCK_MAP_OFFSETS_TYPE, "offsets");
+        for ( int i = 0; i < blockCount; i++ ) {
+            final int offset = readShort(in);
+            words.add((short)offset);
+        }
+        in.endLabel(offsetsLabel);
+
+        PersistenceLabel listsLabel = in.startLabel(BLOCK_MAP_LISTS_TYPE, "lists");
+        while ( words.size() < count ) {
+            PersistenceLabel listLabel = in.startLabel(BLOCK_MAP_LIST_TYPE, "list");
+            boolean ended = false;
+            while ( !ended && words.size() < count ) {
+                final int line = readShort(in);
+                words.add((short)line);
+                ended = line == DoomLineBlockGrid.LIST_END;
+            }
+            in.endLabel(listLabel);
+        }
+        in.endLabel(listsLabel);
         in.endLabel(label);
         return new DoomLineBlockGrid(words);
     }

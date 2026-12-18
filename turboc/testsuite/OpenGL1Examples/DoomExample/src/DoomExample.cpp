@@ -22,6 +22,7 @@
 #include "vsdk/toolkit/gui/controllers/GuiViewerController.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerListener.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerBlockGridSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
@@ -162,7 +163,12 @@ a pair of sectors, when the host chose one in that map
 the wires of the map from above, the sight line between their centers in
 yellow with their numbers, and in the upper left corner the two sectors and
 what the bit of the pair says; with no cell chosen it shows the wires of the
-whole map. Any other
+whole map. Selecting the BLOCKMAP of a map (`blockMap`, of type
+`DoomLineBlockGrid`, its `header`, `offsets` or `lists`) shows its grid over
+the wires of the map from above, with the lines of every list; an `offset[k]`
+shows the block k, and a `list[j]` (or one of its words) the blocks that
+point to it, with the lines of the list (`DoomMapViewer::selectBlockGrid`).
+Any other
 selection removes them, and stops the demo. A map (its lump, such as
 `wad.contents.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
@@ -608,6 +614,7 @@ private:
         DoomViewerLeafSelection *selectedLeaves = NULL;
         DoomViewerLineSegmentSelection *selectedLineSegments = NULL;
         String reach;
+        DoomViewerBlockGridSelection *blockGrid = NULL;
 
         applyPalette();
         applyColorMap();
@@ -621,6 +628,7 @@ private:
             selectedLeaves = DoomViewerElementPath::leafOf(requestElementName, requestType);
             selectedLineSegments = DoomViewerElementPath::lineSegmentOf(requestElementName, requestType);
             reach = DoomViewerElementPath::sectorReachRejectionOf(requestElementName, requestType);
+            blockGrid = DoomViewerElementPath::blockGridOf(requestElementName, requestType);
         }
         if ( selectedVertices == NULL ) {
             viewer->unselectAllVertices();
@@ -645,10 +653,13 @@ private:
         if ( reach.isEmpty() ) {
             viewer->unselectAllSectorReach();
         }
+        if ( blockGrid == NULL ) {
+            viewer->unselectAllBlockGrid();
+        }
         applyDemo();
         applyMap(selectedVertices != NULL || selectedLines != NULL || selectedLineSides != NULL ||
                  selectedSectors != NULL || selectedNodes != NULL || selectedLeaves != NULL ||
-                 selectedLineSegments != NULL || !reach.isEmpty());
+                 selectedLineSegments != NULL || !reach.isEmpty() || blockGrid != NULL);
         applyThings();
         if ( selectedVertices != NULL ) {
             viewer->selectVertices(selectedVertices->getLump(), selectedVertices->getVertex());
@@ -685,6 +696,11 @@ private:
             else {
                 viewer->selectSectorReach(reach, -1, -1);
             }
+        }
+        if ( blockGrid != NULL ) {
+            viewer->selectBlockGrid(blockGrid->getLump(), blockGrid->getBlock(), blockGrid->getList(),
+                                    blockGrid->getWord());
+            delete blockGrid;
         }
         updateTitle();
         glutPostRedisplay();

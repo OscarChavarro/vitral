@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerBlockGridSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.h"
@@ -49,6 +50,10 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
 | `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
 | `wad.contents.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
+| `wad.contents.<map>.blockMap`, with type `DoomLineBlockGrid`, and its `header`, `offsets` and `lists` | the whole BLOCKMAP of the map |
+| `wad.contents.<map>.blockMap.offsets.offset[k]` | the block k of the BLOCKMAP of the map |
+| `wad.contents.<map>.blockMap.lists.list[j]` | the list j of the BLOCKMAP of the map, with the blocks that point to it |
+| `wad.contents.<map>.blockMap.lists.list[j].line[i]` | the list j, with its word i |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
@@ -103,6 +108,11 @@ private:
     static const char* const LEAVES_TYPE;
     static const char* const REJECT;
     static const char* const REJECT_TYPE;
+    static const char* const BLOCK_MAP;
+    static const char* const BLOCK_MAP_TYPE;
+    static const char* const BLOCK_MAP_HEADER;
+    static const char* const BLOCK_MAP_OFFSETS;
+    static const char* const BLOCK_MAP_LISTS;
     enum { MAXIMUM_DIGITS = 9 };
 
 public:
@@ -140,6 +150,17 @@ public:
     */
     static String sectorReachRejectionOf(const String& elementName,
                                          const String& type);
+
+    /**
+    @param elementName an element path
+    @param type the type of the element given by the host
+    @return what the path names of the BLOCKMAP of a map, owned by the
+    caller, or NULL when it names nothing of it: the whole grid for the lump,
+    its header (or deeper), its offsets or its lists; a block for an offset;
+    a list, and maybe one of its words, for a list or deeper
+    */
+    static DoomViewerBlockGridSelection* blockGridOf(const String& elementName,
+                                                     const String& type);
 
     /**
     @param elementName an element path

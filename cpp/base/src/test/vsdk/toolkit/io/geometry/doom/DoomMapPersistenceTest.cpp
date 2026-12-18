@@ -454,3 +454,61 @@ TEST_F(DoomMapPersistenceTest, ReadsAndWritesTheThingsOfAMap)
     ASSERT_EQ(original.size(), static_cast<long>(bytes.size()));
     EXPECT_EQ(0, memcmp(&original.get(0), bytes.toByteArray(), original.size()));
 }
+
+namespace {
+
+java::ArrayList<unsigned char> wordBytes(const short *words, int wordCount, int extraBytes)
+{
+    java::ArrayList<unsigned char> data;
+    for (int i = 0; i < wordCount; i++)
+    {
+        data.add(static_cast<unsigned char>(words[i] & 0xFF));
+        data.add(static_cast<unsigned char>((words[i] >> 8) & 0xFF));
+    }
+    for (int i = 0; i < extraBytes; i++)
+    {
+        data.add(0);
+    }
+    return data;
+}
+
+}
+
+TEST_F(DoomMapPersistenceTest, given_blockMapLump_when_imported_then_itsHeaderOffsetsAndListsAreItsWords)
+{
+    // Arrange: 2 x 1 blocks, two lists, the last one without its end, and an odd byte
+    const short words[] = { -776, -4872, 2, 1, 6, 10, 0, 0, 1, -1, 0, 1 };
+    const int wordCount = 12;
+    const java::ArrayList<unsigned char> data = wordBytes(words, wordCount, 1);
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&data.get(0), static_cast<int>(data.size()));
+
+    // Action
+    const DoomLineBlockGrid grid = DoomMapPersistence::importBlockMap(*in, static_cast<int>(data.size()));
+    delete in;
+
+    // Assert
+    ASSERT_EQ(grid.getWords().size(), wordCount);
+    for (int i = 0; i < wordCount; i++)
+    {
+        EXPECT_EQ(static_cast<int>(grid.getWords().get(i)), static_cast<int>(words[i]));
+    }
+    EXPECT_EQ(grid.getOrigin(), Vector2Di(-776, -4872));
+    EXPECT_EQ(grid.getListStarts().size(), 2);
+}
+
+TEST_F(DoomMapPersistenceTest, given_lumpShorterThanAHeader_when_imported_then_itsWordsAreKept)
+{
+    // Arrange
+    const short words[] = { 5, -1, 7 };
+    const java::ArrayList<unsigned char> data = wordBytes(words, 3, 0);
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&data.get(0), static_cast<int>(data.size()));
+
+    // Action
+    const DoomLineBlockGrid grid = DoomMapPersistence::importBlockMap(*in, static_cast<int>(data.size()));
+    delete in;
+
+    // Assert
+    EXPECT_FALSE(grid.hasHeader());
+    EXPECT_EQ(grid.getWords().size(), 3);
+    EXPECT_EQ(static_cast<int>(grid.getWords().get(1)), -1);
+}

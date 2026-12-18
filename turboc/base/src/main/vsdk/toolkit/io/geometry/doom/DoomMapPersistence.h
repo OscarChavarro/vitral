@@ -50,6 +50,10 @@ class DoomMapPersistence
     static const char *const POINT_TYPE;
     static const char *const BOUNDS_TYPE;
     static const char *const BLOCK_MAP_TYPE;
+    static const char *const BLOCK_MAP_HEADER_TYPE;
+    static const char *const BLOCK_MAP_OFFSETS_TYPE;
+    static const char *const BLOCK_MAP_LISTS_TYPE;
+    static const char *const BLOCK_MAP_LIST_TYPE;
     static const char *const REJECT_TYPE;
 
     static BOOLEAN check(int status, const char *what, String *outProblem);
@@ -165,6 +169,12 @@ class DoomMapPersistence
                                     String *outProblem);
     static BOOLEAN importNodes(PersistenceElement &in, long length, ArrayList<DoomBspNode> *outNodes,
                                String *outProblem);
+    /**
+    The BLOCKMAP lump in its three parts (DoomLineBlockGrid): the header, with
+    the origin of the grid and its size in blocks; the offsets, one per block;
+    and the lists of lines, each one up to its LIST_END. A lump shorter than a
+    header is only words
+    */
     static BOOLEAN importBlockMap(PersistenceElement &in, long length, DoomLineBlockGrid *outBlockMap,
                                   String *outProblem);
     static BOOLEAN importReject(PersistenceElement &in, long length, long sectorCount,

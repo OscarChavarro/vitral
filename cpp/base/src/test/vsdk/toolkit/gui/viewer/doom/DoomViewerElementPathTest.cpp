@@ -2,6 +2,7 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerBlockGridSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.h"
@@ -27,6 +28,19 @@ java::String parse(const char* elementName, const char* type)
     java::String text = selection->getLump() + " " +
         java::String::valueOf(static_cast<long>(selection->getPalette())) + " " +
         java::String::valueOf(static_cast<long>(selection->getColor()));
+    delete selection;
+    return text;
+}
+
+/// The lump, block, list and word of the BLOCKMAP selection of a path, or "null"
+java::String blockGridOf(const java::String& elementName, const char* type)
+{
+    DoomViewerBlockGridSelection* selection = DoomViewerElementPath::blockGridOf(elementName, type);
+    if ( selection == nullptr ) {
+        return "null";
+    }
+    java::String text = selection->getLump() + " " + java::String::valueOf(selection->getBlock()) + " " +
+        java::String::valueOf(selection->getList()) + " " + java::String::valueOf(selection->getWord());
     delete selection;
     return text;
 }
@@ -425,6 +439,30 @@ TEST(DoomViewerElementPathTest, given_rejectPaths_when_parsed_then_onlyTheMatrix
     EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf("wad.contents.E1M1.Geometry.reject",
         "DoomSectorReachRejectionTable").isEmpty());
     EXPECT_EQ(DoomViewerElementPath::sectorOf(reject, "DoomSectorReachRejectionTable"), nullptr);
+}
+
+TEST(DoomViewerElementPathTest, given_blockMapPaths_when_parsed_then_theGridABlockOrAListIsFound)
+{
+    // Arrange
+    const java::String blockMap("wad.contents.E1M1.blockMap");
+
+    // Assert: the lump, its parts and the header (deeper too) are the whole grid
+    EXPECT_STREQ(blockGridOf(blockMap, "DoomLineBlockGrid").c_str(), "E1M1 -1 -1 -1");
+    EXPECT_STREQ(blockGridOf(blockMap, "bytes").c_str(), "null");
+    EXPECT_STREQ(blockGridOf(blockMap + ".header", "blockMapHeader").c_str(), "E1M1 -1 -1 -1");
+    EXPECT_STREQ(blockGridOf(blockMap + ".header.origin.x", "").c_str(), "E1M1 -1 -1 -1");
+    EXPECT_STREQ(blockGridOf(blockMap + ".offsets", "blockMapOffsets").c_str(), "E1M1 -1 -1 -1");
+    EXPECT_STREQ(blockGridOf(blockMap + ".lists", "blockMapLists").c_str(), "E1M1 -1 -1 -1");
+    // An offset is its block; a list is the list, and a word of it the list with the word
+    EXPECT_STREQ(blockGridOf(blockMap + ".offsets.offset[37]", "").c_str(), "E1M1 37 -1 -1");
+    EXPECT_STREQ(blockGridOf(blockMap + ".lists.list[5]", "blockMapList").c_str(), "E1M1 -1 5 -1");
+    EXPECT_STREQ(blockGridOf(blockMap + ".lists.list[5].line[2]", "").c_str(), "E1M1 -1 5 2");
+    // Anything else of the lump is nothing
+    EXPECT_STREQ(blockGridOf(blockMap + ".offsets.list[5]", "").c_str(), "null");
+    EXPECT_STREQ(blockGridOf(blockMap + ".lists.offset[5]", "").c_str(), "null");
+    EXPECT_STREQ(blockGridOf(blockMap + ".lists.list[5].word[2]", "").c_str(), "null");
+    EXPECT_STREQ(blockGridOf(blockMap + ".words", "").c_str(), "null");
+    EXPECT_STREQ(blockGridOf("wad.contents.E1M1.reject", "DoomSectorReachRejectionTable").c_str(), "null");
 }
 
 TEST(DoomViewerElementPathTest, given_leafPaths_when_parsed_then_lumpAndLeafAreFound)

@@ -15,6 +15,7 @@
 #include "vsdk/toolkit/physics/doom/DoomDemoPlayback.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomLineSideElevationRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomSectorFlatsRenderer.h"
+#include "viewer/DoomMapBlockGridViewer.h"
 #include "viewer/DoomMapLineViewer.h"
 #include "viewer/DoomMapLeafViewer.h"
 #include "viewer/DoomMapLineSegmentViewer.h"
@@ -162,6 +163,14 @@ wires of the rest of the map, the sight line from the center of the first one
 to the center of the second one, yellow, with their numbers at its ends, and
 in the upper left corner the two sectors and what the bit of the pair says.
 The view frames both sectors; with the matrix alone it frames the whole map.
+
+`selectBlockGrid` shows the BLOCKMAP of the map (`DoomMapBlockGridViewer`)
+in the same plan view, over the wires of the map: the grid of blocks of 128
+map units with its origin, and the lines of every list, yellow the two sided
+ones and red the one sided ones; or the block of an offset, or the blocks of
+a list, veiled and framed in cyan, with the lines of their list, thick and
+numbered, and the line of a selected word of the list in white. The HUD says
+the size of the grid, or the blocks, their list and its lines.
 
 The configuration of the plan view is set only when it is entered: what the
 user changes then with the function keys (the surfaces, the textures) stays
@@ -476,6 +485,27 @@ public:
     void unselectAllSectorReach();
 
     /**
+    Shows the BLOCKMAP of the map with a name, from above, over the wires of
+    the map: the whole grid with the lines of every list (block and list -1),
+    the block of an offset or the blocks of a list with the lines of their
+    list, framing them, and the line of a word of the list in white; nothing
+    when it is not the map shown. Selecting again what is selected leaves the
+    view as it is, and selecting other parts of the grid at the eyes of the
+    player stays there
+    @param block the block of a selected offset, or -1
+    @param list the index of a selected list, in the order of the lump, or -1
+    @param word the index of a selected word of the list, from its head, or -1
+    @return whether the grid is shown
+    */
+    BOOLEAN selectBlockGrid(const String& mapName, long block, long list, long word);
+
+    /**
+    Removes the BLOCKMAP shown, and goes back to the configuration and the
+    mode before it
+    */
+    void unselectAllBlockGrid();
+
+    /**
     The name of the map shown
     */
     const String& getMapName() const;
@@ -577,7 +607,7 @@ private:
     /// The kinds of the plan view, each one with its own configuration
     enum {
         PLAN_OF_VERTICES = 0, PLAN_OF_LINES = 1, PLAN_OF_LINE_SIDES = 2, PLAN_OF_SECTORS = 3, PLAN_OF_NODES = 4,
-        PLAN_OF_LEAVES = 5, PLAN_OF_LINE_SEGMENTS = 6, PLAN_OF_SECTOR_REACH = 7
+        PLAN_OF_LEAVES = 5, PLAN_OF_LINE_SEGMENTS = 6, PLAN_OF_SECTOR_REACH = 7, PLAN_OF_BLOCK_GRID = 8
     };
 
     /// The distance a key moves the camera, in map units
@@ -625,14 +655,16 @@ private:
     DoomMapLineSegmentViewer segs;
     /// The REJECT matrix, with the two sectors of its chosen cell, after the provider of its labels
     DoomMapSectorReachViewer reach;
+    /// The BLOCKMAP, with its selected blocks and their lines, after the provider of its labels
+    DoomMapBlockGridViewer blockGrid;
     /// The tic of the animations of the images, from the clock of the host
     long animationTic;
     /// What the viewer goes back to when none of its vertices, lines, their sides, sectors, nodes, leaves or line
-    /// segments, nor its REJECT matrix, are selected any more, while hasBeforePlan
+    /// segments, nor its REJECT matrix or its BLOCKMAP, are selected any more, while hasBeforePlan
     RendererConfiguration qualityBeforePlan;
     long modeBeforePlan;
     /// What the plan view was entered for: PLAN_OF_VERTICES, PLAN_OF_LINES, PLAN_OF_LINE_SIDES, PLAN_OF_SECTORS,
-    /// PLAN_OF_NODES, PLAN_OF_LEAVES, PLAN_OF_LINE_SEGMENTS or PLAN_OF_SECTOR_REACH
+    /// PLAN_OF_NODES, PLAN_OF_LEAVES, PLAN_OF_LINE_SEGMENTS, PLAN_OF_SECTOR_REACH or PLAN_OF_BLOCK_GRID
     long planBeforePlan;
     BOOLEAN hasBeforePlan;
     /// Whether the plan view is as it was framed: the camera was not moved since then

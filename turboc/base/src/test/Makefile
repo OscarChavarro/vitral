@@ -415,6 +415,7 @@ TESTS = \
     vsdk/toolkit/render/doom/DoomBspTreeLayoutTest \
     vsdk/toolkit/render/doom/DoomBspTreePainterTest \
     vsdk/toolkit/render/doom/DoomColorMapPainterTest \
+    vsdk/toolkit/render/doom/DoomLineBlockGridPainterTest \
     vsdk/toolkit/render/doom/DoomLineSideElevationPainterTest \
     vsdk/toolkit/render/doom/DoomMapLinePainterTest \
     vsdk/toolkit/render/doom/DoomMapThingPainterTest \
