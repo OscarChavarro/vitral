@@ -226,6 +226,23 @@ export class WebSystem {
     }
 
     /**
+    `toVitralMouseEvent` in pixels of the surface of a canvas, which has
+    `devicePixelRatio` of them for each pixel of the page: the ones of what
+    is placed in the surface itself, such as a HUD.
+    @param event DOM mouse event
+    @param canvas the canvas
+    @return the vitral event
+    */
+    public static toVitralSurfaceMouseEvent(event: MouseEvent, canvas: HTMLCanvasElement): VitralMouseEvent {
+        const evsdk: VitralMouseEvent = WebSystem.toVitralMouseEvent(event, canvas);
+        const rect: DOMRect = canvas.getBoundingClientRect();
+
+        evsdk.setX(Math.round(((event.clientX - rect.left) * canvas.width) / Math.max(1, rect.width)));
+        evsdk.setY(Math.round(((event.clientY - rect.top) * canvas.height) / Math.max(1, rect.height)));
+        return evsdk;
+    }
+
+    /**
     Java's `AwtSystem.awt2vsdkEvent(java.awt.event.MouseWheelEvent)`. AWT
     reports whole notches (`getWheelRotation`, positive towards the user);
     the DOM reports a distance, whose sign is the notch direction.

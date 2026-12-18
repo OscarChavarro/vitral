@@ -619,6 +619,7 @@ export { BoundingBoxPainter } from "./vsdk/toolkit/render/BoundingBoxPainter.js"
 export { PolyhedralBoundedSolidDebugPainter } from "./vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainter.js";
 export { Polygon2DPainter } from "./vsdk/toolkit/render/Polygon2DPainter.js";
 export { RGBColorPalettePainter } from "./vsdk/toolkit/render/RGBColorPalettePainter.js";
+export { MediaPlayerBarPainter } from "./vsdk/toolkit/render/MediaPlayerBarPainter.js";
 export { SimpleCorridorSample } from "./vsdk/toolkit/fixtures/SimpleCorridorSample.js";
 export { Md2FrameBuilder } from "./vsdk/toolkit/render/Md2FrameBuilder.js";
 export { GeometryTessellator } from "./vsdk/toolkit/render/GeometryTessellator.js";
@@ -833,6 +834,8 @@ export { CameraControllerOrbiter } from "./vsdk/toolkit/gui/CameraControllerOrbi
 export { CameraControllerGoogleEarth } from "./vsdk/toolkit/gui/CameraControllerGoogleEarth.js";
 export { TextVisualConfiguration } from "./vsdk/toolkit/gui/TextVisualConfiguration.js";
 export { HudIcon, type HudIconImageImporter } from "./vsdk/toolkit/gui/HudIcon.js";
+export { MediaPlayerBar } from "./vsdk/toolkit/gui/media/MediaPlayerBar.js";
+export { MediaPlayerBarController } from "./vsdk/toolkit/gui/media/MediaPlayerBarController.js";
 export { ViewportWindow } from "./vsdk/toolkit/gui/ViewportWindow.js";
 export { ViewportWindowSetManager } from "./vsdk/toolkit/gui/ViewportWindowSetManager.js";
 export { InformationDialog } from "./vsdk/toolkit/gui/dialog/InformationDialog.js";
@@ -983,8 +986,10 @@ export { DmxInstrumentBankPersistence } from "./vsdk/toolkit/io/music/DmxInstrum
 export { MidiPersistence } from "./vsdk/toolkit/io/music/MidiPersistence.js";
 export { MusPersistence } from "./vsdk/toolkit/io/music/MusPersistence.js";
 export { _MusPersistenceConversion } from "./vsdk/toolkit/io/music/_MusPersistenceConversion.js";
+export { AudioCompressedPersistence } from "./vsdk/toolkit/io/sound/AudioCompressedPersistence.js";
 export { DmxPcSpeakerPersistence } from "./vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.js";
 export { DmxSoundPersistence } from "./vsdk/toolkit/io/sound/DmxSoundPersistence.js";
+export { WavPersistence } from "./vsdk/toolkit/io/sound/WavPersistence.js";
 export { DoomColorMap } from "./vsdk/toolkit/media/doom/DoomColorMap.js";
 export { DoomColorMaps } from "./vsdk/toolkit/media/doom/DoomColorMaps.js";
 export { DoomMapMedia } from "./vsdk/toolkit/media/doom/DoomMapMedia.js";
@@ -1004,8 +1009,16 @@ export { DmxInstrumentBank } from "./vsdk/toolkit/media/music/DmxInstrumentBank.
 export { DmxOplOperator } from "./vsdk/toolkit/media/music/DmxOplOperator.js";
 export { DmxOplVoice } from "./vsdk/toolkit/media/music/DmxOplVoice.js";
 export { MidiSequence } from "./vsdk/toolkit/media/music/MidiSequence.js";
+export { Audio } from "./vsdk/toolkit/media/sound/Audio.js";
+export { AudioCompressed } from "./vsdk/toolkit/media/sound/AudioCompressed.js";
+export type { AudioDecoder } from "./vsdk/toolkit/media/sound/AudioDecoder.js";
 export { PcSpeakerSound } from "./vsdk/toolkit/media/sound/PcSpeakerSound.js";
 export { PcmSound } from "./vsdk/toolkit/media/sound/PcmSound.js";
+export type { PcmSoundOutput } from "./vsdk/toolkit/media/sound/PcmSoundOutput.js";
+export { PcmSoundPlayer } from "./vsdk/toolkit/media/sound/PcmSoundPlayer.js";
+export type { SoundDevice } from "./vsdk/toolkit/media/sound/SoundDevice.js";
+export type { SoundSource } from "./vsdk/toolkit/media/sound/SoundSource.js";
+export { StreamedPcmSoundOutput } from "./vsdk/toolkit/media/sound/StreamedPcmSoundOutput.js";
 export { FixedPoint } from "./vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.js";
 export { FixedPointDefs } from "./vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
 export { LookUpTableTrigonometric } from "./vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.js";

@@ -13,6 +13,8 @@ export { WebGLDoomColorMapRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoom
 export { WebGLDoomLineSideElevationRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomLineSideElevationRenderer.js";
 export { WebGLDoomSectorFlatsRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomSectorFlatsRenderer.js";
 export { WebGLDoomTextureLumpRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomTextureLumpRenderer.js";
+export { WebGLMediaPlayerBarRenderer } from "./vsdk/toolkit/render/webgl/WebGLMediaPlayerBarRenderer.js";
+export { WebAudioPcmSoundOutput } from "./vsdk/toolkit/media/sound/WebAudioPcmSoundOutput.js";
 export { WebGLDoomMapThingRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingRenderer.js";
 export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapLineRenderer.js";
 export { WebGLDoomBspNodeRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspNodeRenderer.js";
