@@ -295,6 +295,13 @@ Vfs::open(const char *cwd, const char *path, int flags, OpenFile *&out) {
     if (!file) {
         return -Err::NOMEM;
     }
+    if (node.charDevice) {
+        r = node.charDevice->open();
+        if (r < 0) {
+            delete file;
+            return r;
+        }
+    }
     file->inode = node;
     file->flags = flags;
     String::copy(file->path, canonical, sizeof(file->path));
@@ -307,6 +314,9 @@ void
 Vfs::close(OpenFile *file) {
     if (!file) {
         return;
+    }
+    if (file->inode.charDevice) {
+        file->inode.charDevice->close();
     }
     LockGuard guard(vfsLock);
     if (file->inode.fs && file->inode.fs->users) {

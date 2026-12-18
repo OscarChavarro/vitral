@@ -73,6 +73,7 @@ set(SOURCES_KERNEL src/main/os/kernel/KernelMain.cpp src/main/os/kernel/Multiboo
                   src/main/os/acpi/Acpi.cpp src/main/os/kernel/Interrupts.cpp src/main/os/kernel/Pic.cpp src/main/os/kernel/Clock.cpp
                   src/main/os/kernel/Panic.cpp src/main/os/kernel/Reboot.cpp src/main/os/kernel/Consoles.cpp src/main/os/drivers/video/virtualConsole/VirtualConsole.cpp
                   src/main/os/drivers/keyboard/Keyboard.cpp
+                  src/main/os/drivers/audio/DspDevice.cpp src/main/os/drivers/audio/ac97/Ac97.cpp
                   src/main/os/drivers/char/CharDevice.cpp src/main/os/drivers/char/CharDevices.cpp src/main/os/drivers/hid/MouseDevice.cpp src/main/os/drivers/hid/psmouse/PsMouse.cpp
                   src/main/os/drivers/char/uart/Uart.cpp src/main/os/drivers/char/uart/SerialTty.cpp
                   src/main/programs/mode/ModeCommand.cpp src/main/programs/chvt/ChvtCommand.cpp
@@ -90,6 +91,7 @@ set(SOURCES_KERNEL src/main/os/kernel/KernelMain.cpp src/main/os/kernel/Multiboo
                   src/main/programs/top/Top.cpp src/main/programs/shell/Shell.cpp src/main/programs/vga/VgaProgram.cpp
                   src/main/programs/vitralRasterizer/VitralRasterizerProgram.cpp src/main/programs/vitralRaytracer/VitralRaytracerProgram.cpp
                   src/main/programs/sceneEditor/SceneEditorProgram.cpp
+                  src/main/programs/audioTest/AudioTestProgram.cpp
                   src/main/os/drivers/video/svga/Svgalib.cpp src/main/os/drivers/video/svga/SvgalibMouseContext.cpp
                   src/main/os/drivers/tty/Tty.cpp src/main/os/drivers/tty/VirtualConsoleTty.cpp
                   src/main/os/drivers/tty/ControllingTty.cpp src/main/lib/readline/Readline.cpp
@@ -239,10 +241,10 @@ target_include_directories(objsRaytracer SYSTEM PRIVATE ${LIB_INCLUDES})
 target_include_directories(objsRaytracer PRIVATE src/main/lib/svgalib src/main/lib/readline/include
                            ${CMAKE_SOURCE_DIR}/src/main ${VITRAL_BASE_DIR}/src ${VITRAL_BASE_DIR}/src/main)
 
-# Test programs (tests/): pthreadtest, a portable POSIX threads self-test (when its sources are present), and
-# exceptiontest, the self-test of C++ exception handling in vitralStdC++. They are NOT part of the kernel image (they
+# Test programs (tests/): pthreadtest, a portable POSIX threads self-test (when its sources are present),
+# exceptiontest, the self-test of C++ exception handling in vitralStdC++, and soundtest, the one of /dev/dsp. They are NOT part of the kernel image (they
 # would show up in top and make the binary bigger): configure with -DBUILD_TESTS=ON to build them in.
-option(BUILD_TESTS "Include the test programs (pthreadtest, exceptiontest) in the kernel image" OFF)
+option(BUILD_TESTS "Include the test programs (pthreadtest, exceptiontest, soundtest) in the kernel image" OFF)
 set(TEST_OBJECTS "")
 if(BUILD_TESTS)
   if(EXISTS ${CMAKE_SOURCE_DIR}/tests/pthreadtest/pthreadtest.cpp)
@@ -262,6 +264,12 @@ if(BUILD_TESTS)
   target_sources(objsKernel PRIVATE tests/exceptionTest/ExceptionTestProgram.cpp)
   target_include_directories(objsKernel PRIVATE ${CMAKE_SOURCE_DIR})
   list(APPEND TEST_OBJECTS $<TARGET_OBJECTS:objsExceptionTest>)
+  add_library(objsSoundTest OBJECT tests/soundTest/SoundTest.cpp)
+  target_compile_options(objsSoundTest PRIVATE ${LIB_FLAGS})
+  target_compile_definitions(objsSoundTest PRIVATE main=soundTestMain)
+  target_include_directories(objsSoundTest SYSTEM PRIVATE ${LIB_INCLUDES})
+  target_sources(objsKernel PRIVATE tests/soundTest/SoundTestProgram.cpp)
+  list(APPEND TEST_OBJECTS $<TARGET_OBJECTS:objsSoundTest>)
 endif()
 
 # vga: a svgalib client that reads its palette files with the Vitral base library, so it is compiled like the
@@ -311,6 +319,24 @@ target_include_directories(objsSceneEditor PRIVATE src/main/lib/svgalib src/main
                            ${CMAKE_SOURCE_DIR}/src/main ${VITRAL_BASE_DIR}/src ${VITRAL_BASE_DIR}/src/main
                            ${VITRAL_SVGALIB_DIR}/src/main)
 
+# audiotest: the note synthesizer of the examples of Vitral, compiled from where it lives, on the sound device of OSS
+# (cpp/oss), which here is /dev/dsp. Compiled like vga; only its main is renamed.
+set(VITRAL_OSS_DIR "${CMAKE_SOURCE_DIR}/../oss" CACHE PATH "Vitral C++ OSS sound device")
+set(AUDIO_NOTE_SYNTH_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../testsuite/OfflineExamples/AudioNoteSynth/src"
+    CACHE PATH "Vitral C++ note synthesizer example")
+add_library(objsSound OBJECT ${AUDIO_NOTE_SYNTH_SOURCE_DIR}/AudioNoteSynth.cpp
+            ${AUDIO_NOTE_SYNTH_SOURCE_DIR}/AudioNoteSynthOptions.cpp
+            ${AUDIO_NOTE_SYNTH_SOURCE_DIR}/NoteSynthesizer.cpp
+            ${VITRAL_OSS_DIR}/src/main/vsdk/toolkit/media/sound/oss/OssSoundDevice.cpp
+)
+target_compile_options(objsSound PRIVATE ${LIB_FLAGS})
+set_source_files_properties(${AUDIO_NOTE_SYNTH_SOURCE_DIR}/AudioNoteSynth.cpp PROPERTIES
+  COMPILE_DEFINITIONS main=audioTestMain)
+target_compile_definitions(objsSound PRIVATE VITRAL_WITH_POSIX_THREADS)
+target_include_directories(objsSound SYSTEM PRIVATE ${LIB_INCLUDES})
+target_include_directories(objsSound PRIVATE ${VITRAL_BASE_DIR}/src ${VITRAL_BASE_DIR}/src/main
+                           ${VITRAL_OSS_DIR}/src/main)
+
 set(SOURCES_BASE "")
 set(BASE_OBJECTS "")
 if(EXISTS "${VITRAL_BASE_DIR}/src/main")
@@ -333,7 +359,7 @@ else()
 endif()
 
 # ---- The kernel (kernel64 or kernel32): flat image linked at 1 MB, appended to the disk after stage 2 ----
-add_executable(${KERNEL_NAME}.elf $<TARGET_OBJECTS:objsKernel> $<TARGET_OBJECTS:objsLib> $<TARGET_OBJECTS:objsPortable> $<TARGET_OBJECTS:objsRasterizer> $<TARGET_OBJECTS:objsRaytracer> ${TEST_OBJECTS} $<TARGET_OBJECTS:objsVga> $<TARGET_OBJECTS:objsSceneEditor> ${BASE_OBJECTS})
+add_executable(${KERNEL_NAME}.elf $<TARGET_OBJECTS:objsKernel> $<TARGET_OBJECTS:objsLib> $<TARGET_OBJECTS:objsPortable> $<TARGET_OBJECTS:objsRasterizer> $<TARGET_OBJECTS:objsRaytracer> ${TEST_OBJECTS} $<TARGET_OBJECTS:objsVga> $<TARGET_OBJECTS:objsSceneEditor> $<TARGET_OBJECTS:objsSound> ${BASE_OBJECTS})
 set_target_properties(${KERNEL_NAME}.elf PROPERTIES LINKER_LANGUAGE CXX)
 target_link_options(${KERNEL_NAME}.elf PRIVATE
   ${ARCH_LINK_FLAGS} -fuse-ld=${BM_FUSE_LD} -nostdlib -static
@@ -343,7 +369,7 @@ set_target_properties(${KERNEL_NAME}.elf PROPERTIES LINK_DEPENDS ${LINKER_SCRIPT
 # Links every object of the base library (no section garbage collection) to prove that nothing is
 # unresolved. Not part of the image.
 if(SOURCES_BASE)
-  add_executable(base_check.elf EXCLUDE_FROM_ALL $<TARGET_OBJECTS:objsKernel> $<TARGET_OBJECTS:objsLib> $<TARGET_OBJECTS:objsPortable> $<TARGET_OBJECTS:objsRasterizer> $<TARGET_OBJECTS:objsRaytracer> ${TEST_OBJECTS} $<TARGET_OBJECTS:objsVga> $<TARGET_OBJECTS:objsSceneEditor> ${BASE_OBJECTS})
+  add_executable(base_check.elf EXCLUDE_FROM_ALL $<TARGET_OBJECTS:objsKernel> $<TARGET_OBJECTS:objsLib> $<TARGET_OBJECTS:objsPortable> $<TARGET_OBJECTS:objsRasterizer> $<TARGET_OBJECTS:objsRaytracer> ${TEST_OBJECTS} $<TARGET_OBJECTS:objsVga> $<TARGET_OBJECTS:objsSceneEditor> $<TARGET_OBJECTS:objsSound> ${BASE_OBJECTS})
   set_target_properties(base_check.elf PROPERTIES LINKER_LANGUAGE CXX LINK_DEPENDS ${LINKER_SCRIPT_KERNEL})
   target_link_options(base_check.elf PRIVATE
     ${ARCH_LINK_FLAGS} -fuse-ld=${BM_FUSE_LD} -nostdlib -static

@@ -11,6 +11,9 @@
 # Serial port: COM1, where the kernel copies its log, is written to com1.log in the build directory (QEMU_SERIAL_LOG
 # names another file); QEMU_SERIAL replaces the whole -serial backend (e.g. stdio, or /dev/ttyS0 for a real port).
 # Without -serial, QEMU's graphical displays give COM1 a virtual console that may drain too slowly for the kernel.
+# Sound: an AC'97 card. QEMU_AUDIO=auto (default) plays on the host (Core Audio on macOS; on Linux PulseAudio or PipeWire
+# when its socket exists, or else ALSA), wav:FILE writes what the guest plays to a wave file instead, another name is
+# the one of a QEMU audio backend, and none has no card.
 # run_qemu <qemu-binary> <cpu> <build-dir> [extra cmake -D options...]
 #   Builds into <build-dir>, assembles boot.img and boots it, unless -n was given to the script.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -63,6 +66,7 @@ launch_qemu() {
     local vga=(-vga std)
     [[ -n "${QEMU_VGA[*]+x}" ]] && vga=("${QEMU_VGA[@]}")
     qemu_network
+    qemu_audio
     local nic=(${NET_NIC[@]+"${NET_NIC[@]}"}) runner=(${NET_RUNNER[@]+"${NET_RUNNER[@]}"})
     local display=cocoa
     if "$qemu" -display help 2>&1 | grep -qx sdl; then display=sdl; fi
@@ -70,7 +74,7 @@ launch_qemu() {
     [[ "$display" == "cocoa" ]] && display_opts="cocoa,zoom-to-fit=on"  # content follows the window size
 
     ${runner[@]+"${runner[@]}"} "$qemu" -machine pc -cpu "$cpu" -m "${QEMU_RAM:-512}" ${QEMU_EXTRA[@]+"${QEMU_EXTRA[@]}"} \
-        "${vga[@]}" ${nic[@]+"${nic[@]}"} -display "$display_opts" -serial "$serial" "$@" &
+        "${vga[@]}" ${nic[@]+"${nic[@]}"} ${AUDIO_CARD[@]+"${AUDIO_CARD[@]}"} -display "$display_opts" -serial "$serial" "$@" &
     local qemu_pid=$!
     trap 'kill "$qemu_pid" 2>/dev/null' INT TERM
     if [[ "$display" == "cocoa" ]]; then
@@ -82,6 +86,25 @@ launch_qemu() {
     wait "$qemu_pid" || status=$?
     ${NET_CLEANUP[@]+"${NET_CLEANUP[@]}"}
     return $status
+}
+
+# qemu_audio
+# Sets the array AUDIO_CARD (QEMU's sound card options), from QEMU_AUDIO.
+qemu_audio() {
+    AUDIO_CARD=()
+    local backend="${QEMU_AUDIO:-auto}"
+    case "$backend" in
+        none) return 0 ;;
+        auto)
+            backend=alsa
+            if [[ "$(uname)" == "Darwin" ]]; then
+                backend=coreaudio
+            elif [[ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native" ]]; then
+                backend=pa
+            fi ;;
+        wav:*) backend="wav,path=${backend#wav:}" ;;
+    esac
+    AUDIO_CARD=(-audiodev "$backend,id=sound0" -device AC97,audiodev=sound0)
 }
 
 # qemu_network

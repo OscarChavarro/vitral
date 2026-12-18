@@ -292,6 +292,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/gizmo/InfinitePlaneGizmo.cpp
     src/main/vsdk/toolkit/gui/gizmo/RayGizmo.cpp
     src/main/vsdk/toolkit/gui/gizmo/RayGizmoInteractionTechniques.cpp
+    src/main/vsdk/toolkit/gui/media/MediaPlayerBar.cpp
+    src/main/vsdk/toolkit/gui/media/MediaPlayerBarController.cpp
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.cpp
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2InfinitePlaneGizmoMapper.cpp
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2RayGizmoMapper.cpp
@@ -733,6 +735,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainter.cpp
     src/main/vsdk/toolkit/render/Polygon2DPainter.cpp
     src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp
+    src/main/vsdk/toolkit/render/MediaPlayerBarPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomLineSideElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapLinePainter.cpp
@@ -840,8 +843,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/music/DmxInstrumentBankPersistence.cpp
     src/main/vsdk/toolkit/io/music/MidiPersistence.cpp
     src/main/vsdk/toolkit/io/music/MusPersistence.cpp
+    src/main/vsdk/toolkit/io/sound/AudioCompressedPersistence.cpp
     src/main/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.cpp
     src/main/vsdk/toolkit/io/sound/DmxSoundPersistence.cpp
+    src/main/vsdk/toolkit/io/sound/WavPersistence.cpp
     src/main/vsdk/toolkit/media/doom/DoomColorMaps.cpp
     src/main/vsdk/toolkit/media/doom/DoomMapMedia.cpp
     src/main/vsdk/toolkit/media/doom/DoomPicture.cpp
@@ -857,8 +862,18 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/music/DmxInstrument.cpp
     src/main/vsdk/toolkit/media/music/DmxInstrumentBank.cpp
     src/main/vsdk/toolkit/media/music/MidiSequence.cpp
+    src/main/vsdk/toolkit/media/sound/Audio.cpp
+    src/main/vsdk/toolkit/media/sound/AudioCompressed.cpp
+    src/main/vsdk/toolkit/media/sound/AudioDecoder.cpp
+    src/main/vsdk/toolkit/media/sound/BlockingSoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
     src/main/vsdk/toolkit/media/sound/PcmSound.cpp
+    src/main/vsdk/toolkit/media/sound/PcmSoundOutput.cpp
+    src/main/vsdk/toolkit/media/sound/PcmSoundPlayer.cpp
+    src/main/vsdk/toolkit/media/sound/SilentPcmSoundOutput.cpp
+    src/main/vsdk/toolkit/media/sound/SoundDevice.cpp
+    src/main/vsdk/toolkit/media/sound/SoundSource.cpp
+    src/main/vsdk/toolkit/media/sound/StreamedPcmSoundOutput.cpp
     src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp
     src/main/vsdk/toolkit/physics/doom/DoomDemo.cpp
@@ -1456,11 +1471,21 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/music/MusPersistenceTest.cpp
     src/test/vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest.cpp
     src/test/vsdk/toolkit/io/sound/DmxSoundPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/sound/WavPersistenceTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomPictureAnimationTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomPictureTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomSkyFacesTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomTextureDefinitionTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomTextureLumpTest.cpp
+    src/test/vsdk/toolkit/gui/media/MediaPlayerBarControllerTest.cpp
+    src/test/vsdk/toolkit/gui/media/MediaPlayerBarTest.cpp
+    src/test/vsdk/toolkit/render/MediaPlayerBarPainterTest.cpp
+    src/test/vsdk/toolkit/media/sound/AudioCompressedTest.cpp
+    src/test/vsdk/toolkit/media/sound/BlockingSoundDeviceTest.cpp
+    src/test/vsdk/toolkit/media/sound/PcmSoundPlayerTest.cpp
+    src/test/vsdk/toolkit/media/sound/PcmSoundTest.cpp
+    src/test/vsdk/toolkit/media/sound/SilentPcmSoundOutputTest.cpp
+    src/test/vsdk/toolkit/media/sound/StreamedPcmSoundOutputTest.cpp
     src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest.cpp
     src/test/vsdk/toolkit/physics/doom/DoomDemoPlaybackTest.cpp
     src/test/vsdk/toolkit/physics/doom/DoomPlayerMotionTest.cpp

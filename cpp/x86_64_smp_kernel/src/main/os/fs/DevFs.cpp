@@ -167,7 +167,7 @@ DevFs::poll(Inode &file, int events) {
     if (!file.charDevice) {
         return Filesystem::poll(file, events);
     }
-    int ready = events & PollEvent::OUT;
+    int ready = (events & PollEvent::OUT) && file.charDevice->writable() ? PollEvent::OUT : 0;
     if ((events & PollEvent::IN) && file.charDevice->readable()) {
         ready |= PollEvent::IN;
     }

@@ -395,6 +395,13 @@ Scheduler::tick(TrapFrame *frame) {
 }
 
 TrapFrame *
+Scheduler::wakePolling(TrapFrame *frame) {
+    LockGuard guard(lock);
+    wakeSleepers(Clock::nanoseconds() + POLL_STEP_NS);
+    return switchFrom(cpuIndex(), frame);
+}
+
+TrapFrame *
 Scheduler::yield(TrapFrame *frame) {
     LockGuard guard(lock);
     return switchFrom(cpuIndex(), frame);

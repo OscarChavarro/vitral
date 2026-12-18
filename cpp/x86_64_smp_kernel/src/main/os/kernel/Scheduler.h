@@ -34,6 +34,10 @@ public:
     static bool isRunning() { return running; }
 
     static TrapFrame *tick(TrapFrame *frame);
+    // From the interrupt of a device that a process may be polling, when only the PIT would wake it: those that sleep
+    // for a step of poll() go on now, without waiting for the rest of it.
+    static constexpr uint64_t POLL_STEP_NS = 1000000;
+    static TrapFrame *wakePolling(TrapFrame *frame);
     static TrapFrame *yield(TrapFrame *frame);
     static TrapFrame *sleep(TrapFrame *frame, uint64_t nanoseconds);
     static TrapFrame *exit(TrapFrame *frame, int code);

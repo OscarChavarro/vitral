@@ -114,12 +114,30 @@ if(X11_FOUND)
 else()
   message(STATUS "vitral_xlib disabled: install the Xlib development files to build it")
 endif()
+# Sound backends of the base library (vsdk/toolkit/media/sound), one per
+# platform: the target vitral_audio is the one of this platform.
+if(APPLE)
+  add_subdirectory(coreaudio)
+elseif(UNIX)
+  find_package(ALSA QUIET)
+  if(ALSA_FOUND)
+    add_subdirectory(alsa)
+  else()
+    message(STATUS "vitral_alsa disabled: install the ALSA development files (libasound2-dev) to build it")
+  endif()
+  # OSS is the sound of the BSDs and of the minimalistic kernel; on Linux it is only built, after ALSA.
+  include(CheckIncludeFileCXX)
+  check_include_file_cxx(sys/soundcard.h VITRAL_HAVE_SOUNDCARD_H)
+  if(VITRAL_HAVE_SOUNDCARD_H)
+    add_subdirectory(oss)
+  endif()
+endif()
 add_subdirectory(testsuite)
 
 # Build the libraries and unit tests without compiling the interactive demos.
 if(VITRAL_BUILD_TESTS)
   add_custom_target(vitral_unit_tests)
-  foreach(_module base glut glfw opengl1 opengl4 gtk4 xt xm xaw xlib)
+  foreach(_module base glut glfw opengl1 opengl4 gtk4 xt xm xaw xlib alsa oss coreaudio)
     if(TARGET vitral_${_module})
       add_dependencies(vitral_unit_tests vitral_${_module})
       # Instrumented and ordinary builds must not overwrite each other's

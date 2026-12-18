@@ -21,8 +21,8 @@ public:
     static bool registerHandler(unsigned vector, Handler handler);
     static void unregisterHandler(unsigned vector);
     // PCI devices may share a PIC line with each other and with the device that registerHandler() gave the vector to.
-    // Each shared handler checks its own device and returns the frame unchanged; all of them run on every interrupt
-    // of the line, after the registered handler.
+    // Each shared handler checks its own device and returns the frame unchanged, or the one of Scheduler::wakePolling();
+    // all of them run on every interrupt of the line, after the registered handler.
     static bool addSharedIrqHandler(unsigned irq, Handler handler);
 
     static void enable() { asm volatile("sti" : : : "memory"); }

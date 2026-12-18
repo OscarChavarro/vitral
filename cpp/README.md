@@ -24,6 +24,9 @@ The C++ port includes:
   bump mapping), plain X11 drawing (`xlib/`) and SVGALIB (`svgalib/`)
 - **Window systems and GUI toolkits**: GLFW (`glfw/`), GLUT (`glut/`),
   GTK 4 (`gtk4/`), Xt (`xt/`) with Motif (`xm/`) or Athena (`xaw/`)
+- **Sound** (`doc/audio.md`): ALSA on Linux (`alsa/`), Core Audio on macOS
+  (`coreaudio/`) and OSS (`oss/`, the minimalistic kernel), behind the `SoundDevice` of `base/`; the CMake target
+  `vitral_audio` is the one of the platform
 - **Minimalistic kernel** (`x86_64_smp_kernel/`): a small preemptive SMP
   kernel for i386 and x86_64 that runs the raytracer and the scene editor
   over `base/` without an operating system (see its README)
@@ -211,6 +214,17 @@ sudo apt-get install libgtk-4-dev pkg-config
 
 The current GTK target supports GTK 4.6 or newer.  Newer GTK APIs must remain
 behind version checks so the Ubuntu 22.04 baseline (GTK 4.6.9) keeps working.
+
+### Optional: sound
+
+The sound library of Linux (`vitral_alsa`) and the program that plays sound
+(`AudioNoteSynth` in `testsuite/OfflineExamples`) need the ALSA headers; without
+them they are skipped with a message. macOS needs nothing: Core Audio is part
+of the system.
+
+```bash
+sudo apt-get install libasound2-dev
+```
 
 ### Optional: OpenCV and OCCT
 

@@ -15,6 +15,7 @@
 #include "programs/dmesg/DmesgCommand.h"
 #include "programs/reboot/RebootCommand.h"
 #include "programs/nvidia/NvidiaCommand.h"
+#include "programs/audioTest/AudioTestProgram.h"
 
 static const Program programsMainFunctionsIndex[] __attribute__((section(".programs"), used)) = {
     {"date", &DateCommand::main, false},
@@ -32,5 +33,6 @@ static const Program programsMainFunctionsIndex[] __attribute__((section(".progr
     {"reboot", &RebootCommand::main},
     {"mode", &ModeCommand::main, false},
     {"chvt", &ChvtCommand::main, false},
-    {"nvidia", &NvidiaCommand::main, false}
+    {"nvidia", &NvidiaCommand::main, false},
+    {"audiotest", &AudioTestProgram::main}
 };

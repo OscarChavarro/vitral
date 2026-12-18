@@ -1,3 +1,4 @@
+#include "drivers/audio/ac97/Ac97.h"
 #include "drivers/block/BlockDevice.h"
 #include "drivers/char/uart/SerialTty.h"
 #include "drivers/char/uart/Uart.h"
@@ -100,6 +101,9 @@ kernelMain() {
     kprintf("Real time clock: %s %s %2u %02u:%02u:%02u UTC %d%s\n", Calendar::weekdayName(now.weekday),
              Calendar::monthName(now.month), now.day, now.hour, now.minute, now.second, now.year,
              WallClock::fromRtc() ? "" : " (RTC not usable)");
+    if (!Ac97::init()) {
+        kprintf("Sound: no supported sound card found\n");
+    }
     BlockDevices::init();
     Vfs::init();
     kprintf("Block devices: /dev/loop0 (%u KB), mounted on /media/ramdisk\n",
