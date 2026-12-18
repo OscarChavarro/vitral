@@ -49,6 +49,19 @@ PcmSound *PcmSound::ofChannels(const java::ArrayList<const PcmSound *> &tracks)
     return new PcmSound(rate, count, bits, bytes);
 }
 
+PcmSound *PcmSound::ofSamples(int sampleRate, int channels, const java::ArrayList<short> &samples)
+{
+    java::ArrayList<unsigned char> bytes;
+    bytes.ensureCapacity(2 * samples.size());
+    for (long int i = 0; i < samples.size(); i++)
+    {
+        const int value = samples.get(i);
+        bytes.add(static_cast<unsigned char>(value & 0xFF));
+        bytes.add(static_cast<unsigned char>((value >> 8) & 0xFF));
+    }
+    return new PcmSound(sampleRate, channels, 16, bytes);
+}
+
 PcmSound *PcmSound::extractChannel(int channel) const
 {
     const int width = bitsPerSample / 8;

@@ -241,6 +241,16 @@ public:
     bool isDemoPaused() const;
 
     /**
+    Whether the player walks with a demo, which is not paused and has not ended
+    */
+    bool isDemoPlaying() const;
+
+    /**
+    The seconds from the start of the demo shown to its tic, or 0
+    */
+    double getDemoSeconds() const;
+
+    /**
     Stops the demo that plays, if any, and goes back to the mode of the
     camera before it
     */

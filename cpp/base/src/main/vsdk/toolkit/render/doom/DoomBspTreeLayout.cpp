@@ -1,9 +1,8 @@
 #include "vsdk/toolkit/render/doom/DoomBspTreeLayout.h"
 
-#include <cmath>
-
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
+#include "vsdk/toolkit/common/color/PastelColors.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspTree.h"
 
@@ -14,9 +13,6 @@ constexpr double DoomBspTreeLayout::LEAF_HEIGHT;
 constexpr double DoomBspTreeLayout::LEVEL_HEIGHT;
 constexpr double DoomBspTreeLayout::GAP;
 constexpr int DoomBspTreeLayout::NO_BOX;
-constexpr double DoomBspTreeLayout::GOLDEN_ANGLE;
-constexpr double DoomBspTreeLayout::SATURATION;
-constexpr double DoomBspTreeLayout::LIGHTNESS;
 
 DoomBspTreeLayout::DoomBspTreeLayout(const DoomBspTree& tree)
     : elements(), leaves(), parents(), depths(), boxOfNode(), centers(),
@@ -281,31 +277,5 @@ void DoomBspTreeLayout::calculateBounds(double outBounds[4]) const
 
 ColorRgb DoomBspTreeLayout::colorOf(int order)
 {
-    const double hue = std::fmod(order * GOLDEN_ANGLE, 360.0) / 360.0;
-    const double q = LIGHTNESS < 0.5 ? LIGHTNESS * (1.0 + SATURATION) :
-        LIGHTNESS + SATURATION - LIGHTNESS * SATURATION;
-    const double p = 2.0 * LIGHTNESS - q;
-    return ColorRgb(channel(p, q, hue + 1.0 / 3.0), channel(p, q, hue),
-        channel(p, q, hue - 1.0 / 3.0));
-}
-
-double DoomBspTreeLayout::channel(double p, double q, double hue)
-{
-    double t = hue;
-    if ( t < 0.0 ) {
-        t += 1.0;
-    }
-    if ( t > 1.0 ) {
-        t -= 1.0;
-    }
-    if ( t < 1.0 / 6.0 ) {
-        return p + (q - p) * 6.0 * t;
-    }
-    if ( t < 1.0 / 2.0 ) {
-        return q;
-    }
-    if ( t < 2.0 / 3.0 ) {
-        return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
-    }
-    return p;
+    return PastelColors::colorOf(0.0, order);
 }

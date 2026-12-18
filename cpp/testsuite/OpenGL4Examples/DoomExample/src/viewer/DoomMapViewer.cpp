@@ -202,6 +202,16 @@ bool DoomMapViewer::isDemoPaused() const
     return demo != nullptr && demo->paused;
 }
 
+bool DoomMapViewer::isDemoPlaying() const
+{
+    return demo != nullptr && !demo->paused && !demo->playback->isFinished();
+}
+
+double DoomMapViewer::getDemoSeconds() const
+{
+    return demo == nullptr ? 0.0 : static_cast<double>(demo->playback->getTic()) / DoomPlayerMotion::TICS_PER_SECOND;
+}
+
 void DoomMapViewer::stopDemo()
 {
     if ( demo == nullptr ) {

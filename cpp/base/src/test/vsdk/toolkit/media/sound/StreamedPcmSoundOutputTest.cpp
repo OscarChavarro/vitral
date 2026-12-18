@@ -4,6 +4,9 @@
 #include "vsdk/toolkit/media/sound/SoundTestBytes.h"
 #include "vsdk/toolkit/media/sound/StreamedPcmSoundOutput.h"
 
+namespace
+{
+
 /**
 A device without a thread, which the test asks for samples, of a fixed format,
 0 to take the one asked for
@@ -86,6 +89,8 @@ class FakeSoundDevice : public SoundDevice
         return framesPerPeriod;
     }
 };
+
+} // namespace
 
 /**
 The samples that `StreamedPcmSoundOutput` gives to a device of each format, and its clock.

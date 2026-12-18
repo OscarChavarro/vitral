@@ -42,6 +42,12 @@ class PcmSound : public Audio
     static PcmSound *ofChannels(const java::ArrayList<const PcmSound *> &tracks);
 
     /**
+    A sound of 16 bits made of its samples, one for each channel in each
+    frame, owned by the caller
+    */
+    static PcmSound *ofSamples(int sampleRate, int channels, const java::ArrayList<short> &samples);
+
+    /**
     One channel, from 0, as a mono sound, owned by the caller
     */
     PcmSound *extractChannel(int channel) const;

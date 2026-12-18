@@ -166,8 +166,8 @@ TEST(DoomViewerElementPathTest, given_lumpOfTextScreen_when_parsed_then_itsLump)
 TEST(DoomViewerElementPathTest, given_demoAndItsCommands_when_parsed_then_theDemoFromTheCommand)
 {
     // Arrange
-    const char* lump = "wad.contents.DEMO1";
-    const char* field = "wad.contents.DEMO1.commands.command[42].forwardMove";
+    const char* lump = "wad.contents.Demos.DEMO1";
+    const char* field = "wad.contents.Demos.DEMO1.commands.command[42].forwardMove";
 
     // Action
     DoomViewerDemoSelection* whole = DoomViewerElementPath::demoOf(lump, "DoomDemo");
@@ -183,15 +183,15 @@ TEST(DoomViewerElementPathTest, given_demoAndItsCommands_when_parsed_then_theDem
     delete whole;
     delete command;
     EXPECT_FALSE(namesADemo(lump, "bytes"));
-    EXPECT_FALSE(namesADemo("wad.contents.DEMO1.skill", "uint8"));
-    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.DEMO1.skill").c_str(), "DEMO1");
+    EXPECT_FALSE(namesADemo("wad.contents.Demos.DEMO1.skill", "uint8"));
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.Demos.DEMO1.skill").c_str(), "DEMO1");
     EXPECT_TRUE(DoomViewerElementPath::lumpOf("wad.header").isEmpty());
 }
 
 TEST(DoomViewerElementPathTest, given_commandsArray_when_parsed_then_theDemoPlaying)
 {
     // Arrange
-    const char* commands = "wad.contents.DEMO1.commands";
+    const char* commands = "wad.contents.Demos.DEMO1.commands";
 
     // Action
     DoomViewerDemoSelection* selection = DoomViewerElementPath::demoOf(commands, "DoomTicCommand[]");
@@ -202,7 +202,7 @@ TEST(DoomViewerElementPathTest, given_commandsArray_when_parsed_then_theDemoPlay
     EXPECT_EQ(selection->getCommand(), -1);
     delete selection;
     EXPECT_FALSE(namesADemo(commands, "bytes"));
-    EXPECT_FALSE(namesADemo("wad.contents.DEMO1.endMarker", "DoomTicCommand[]"));
+    EXPECT_FALSE(namesADemo("wad.contents.Demos.DEMO1.endMarker", "DoomTicCommand[]"));
 }
 
 TEST(DoomViewerElementPathTest, given_thingsOfAMap_when_parsed_then_allTheThingsOrOne)
@@ -571,11 +571,14 @@ TEST(DoomViewerElementPathTest, given_pathsInFolders_when_parsed_then_theirLumps
 
 TEST(DoomViewerElementPathTest, given_pathsOfTextures_when_parsed_then_theLumpOfTheTexture)
 {
-    // Action and assert: a flat, a patch of the walls or anything inside them; nothing else
+    // Action and assert: a flat, a patch of the walls, a sprite or anything inside them; nothing else
     EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.FlatTextures.NUKAGE2").c_str(), "NUKAGE2");
     EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.WallTextures.WALL57_3.column[4]").c_str(),
                  "WALL57_3");
+    EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.Sprites.TROOA2A8").c_str(), "TROOA2A8");
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.Sprites.TROOA2A8.column[3]").c_str(), "TROOA2A8");
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.FlatTextures").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Sprites").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.PLAYPAL").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Levels.E1M1").isEmpty());
 }
@@ -593,6 +596,35 @@ TEST(DoomViewerElementPathTest, given_pathsOfSounds_when_parsed_then_theLumpOfTh
     EXPECT_TRUE(DoomViewerElementPath::lumpOf("wad.contents.Sounds").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.Sounds").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.DSPISTOL").isEmpty());
-    EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.FlatTextures.NUKAGE1").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.Sprites.TROOA2A8").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Sounds.DSPISTOL").isEmpty());
+}
+
+TEST(DoomViewerElementPathTest, given_pathsOfMusics_when_parsed_then_theLumpAndTheEvent)
+{
+    // Action
+    DoomViewerMusicSelection* whole = DoomViewerElementPath::musicOf("wad.contents.MIDI.D_E1M1");
+    DoomViewerMusicSelection* event =
+        DoomViewerElementPath::musicOf("wad.contents.MIDI.D_E1M1[1].track.event[12].key");
+    DoomViewerMusicSelection* header =
+        DoomViewerElementPath::musicOf("wad.contents.MIDI.D_E1M1.header.instruments");
+
+    // Assert
+    ASSERT_NE(whole, nullptr);
+    ASSERT_NE(event, nullptr);
+    ASSERT_NE(header, nullptr);
+    EXPECT_STREQ(whole->getLump().c_str(), "D_E1M1");
+    EXPECT_EQ(whole->getEvent(), -1);
+    EXPECT_STREQ(event->getLump().c_str(), "D_E1M1");
+    EXPECT_EQ(event->getEvent(), 12);
+    EXPECT_STREQ(DoomViewerElementPath::pathOfMusicEvent(event->getPath(), 12).c_str(),
+                 "wad.contents.MIDI.D_E1M1[1].track.event[12]");
+    EXPECT_EQ(header->getEvent(), -1);
+    delete whole;
+    delete event;
+    delete header;
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.MIDI.D_E1M1.track").c_str(), "D_E1M1");
+    EXPECT_TRUE(DoomViewerElementPath::lumpOf("wad.contents.MIDI").isEmpty());
+    EXPECT_EQ(DoomViewerElementPath::musicOf("wad.contents.MIDI"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::musicOf("wad.contents.Sounds.DSPISTOL"), nullptr);
 }

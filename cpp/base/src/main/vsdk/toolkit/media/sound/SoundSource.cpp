@@ -3,3 +3,8 @@
 SoundSource::~SoundSource()
 {
 }
+
+bool SoundSource::isLive() const
+{
+    return false;
+}

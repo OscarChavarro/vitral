@@ -10,6 +10,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSegmentSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSideSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerMusicSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h"
@@ -29,12 +30,15 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>`, with type `DoomColorMaps` | the first light map of the lump |
 | `wad.contents.<lump>.colorMap[k]` | the light map k of the lump |
 | `wad.contents.<lump>`, with type `DoomTextScreen` | the screen of text of the lump (ENDOOM) |
-| `wad.contents.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
-| `wad.contents.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
-| `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
+| `wad.contents.Demos.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
+| `wad.contents.Demos.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
+| `wad.contents.Demos.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.FlatTextures.<lump>` or deeper | the flat of the lump, in the HUD |
 | `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
+| `wad.contents.Sprites.<lump>` or deeper | the sprite of the lump, in the HUD |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
+| `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
+| `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
 | `wad.contents.Levels.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.Levels.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.Levels.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
@@ -64,8 +68,9 @@ a line, a side, a sector, a node, a line segment or a leaf (its fields)
 selects the thing, the vertex, the line, the side, the sector, the node, the
 line segment or the leaf; any other
 path selects nothing.
-The maps are in the folder `Levels` of `contents`, and the flats and the
-patches of the walls in `FlatTextures` and `WallTextures`
+The maps are in the folder `Levels` of `contents`, the flats and the
+patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
+`Sprites`, the demos in `Demos`, the sounds in `Sounds`, and the musics in `MIDI`
 (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
 selects other elements of the same lump.
@@ -87,13 +92,18 @@ public:
     static constexpr const char* NODE_TYPE = "DoomBspNode";
     static constexpr const char* LEAF_TYPE = "DoomBspLeaf";
     static constexpr const char* LINE_SEGMENT_TYPE = "DoomBspLineSegment";
+    static constexpr const char* MUSIC_EVENT_TYPE = "MidiEvent";
 
 private:
     static constexpr const char* CONTENTS = "contents";
     static constexpr const char* LEVELS = "Levels";
     static constexpr const char* FLAT_TEXTURES = "FlatTextures";
     static constexpr const char* WALL_TEXTURES = "WallTextures";
+    static constexpr const char* SPRITES = "Sprites";
+    static constexpr const char* DEMOS = "Demos";
     static constexpr const char* SOUNDS = "Sounds";
+    static constexpr const char* MIDI = "MIDI";
+    static constexpr const char* MUSIC_TRACK = "track";
     static constexpr const char* GEOMETRY = "Geometry";
     static constexpr const char* BSP_2D = "Bsp2D";
     static constexpr const char* PALETTES_TYPE = "RGBColorPalette[]";
@@ -158,9 +168,10 @@ public:
     /**
     @param elementName an element path
     @return the lump of the texture the path names: a flat
-    (`wad.contents.FlatTextures.<lump>`) or a patch of the walls
-    (`wad.contents.WallTextures.<lump>`), or anything inside it; an empty
-    string for any other path
+    (`wad.contents.FlatTextures.<lump>`), a patch of the walls
+    (`wad.contents.WallTextures.<lump>`) or a sprite
+    (`wad.contents.Sprites.<lump>`), or anything inside it; an empty string
+    for any other path
     */
     static java::String textureLumpOf(const java::String& elementName);
 
@@ -173,6 +184,25 @@ public:
     have the same name (`wad.contents.Sounds.DSPISTOL[1]`), gives its name.
     */
     static java::String soundOf(const java::String& elementName);
+
+    /**
+    @param elementName an element path
+    @return the music the path names (`wad.contents.MIDI.<lump>` or anything
+    inside it), with the event of the lump when the path is inside one, owned
+    by the caller; nullptr for any other path
+    */
+    static DoomViewerMusicSelection* musicOf(const java::String& elementName);
+
+    /**
+    The converse of musicOf, for a viewer that asks its host to select the
+    event the user picked.
+    @param musicPath the element path of the lump
+    (DoomViewerMusicSelection::getPath)
+    @param event the index of the event among the events of the lump
+    @return the element path of the event, whose type is MUSIC_EVENT_TYPE
+    */
+    static java::String pathOfMusicEvent(const java::String& musicPath,
+                                         int event);
 
     /**
     @param elementName an element path
@@ -371,6 +401,20 @@ private:
     any other path
     */
     static java::ArrayList<java::String> mapSegmentsOf(const java::String& elementName);
+
+    /**
+    The segments of a path inside a lump of a folder
+    (`wad.contents.<folder>.<lump>` or deeper) without the folder, so that the
+    lump is the third one; none for any other path
+    */
+    static java::ArrayList<java::String> folderSegmentsOf(
+        const java::String& elementName, const char* folder);
+
+    /**
+    The name of a lump, also when the host names it with its index in its
+    folder (`DSPISTOL[1]`)
+    */
+    static java::String withoutIndex(const java::String& segment);
 
     static java::ArrayList<java::String> withoutSegment(
         const java::ArrayList<java::String>& segments, int index);

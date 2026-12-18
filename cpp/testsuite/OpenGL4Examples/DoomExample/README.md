@@ -74,14 +74,16 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   as the VGA shows it, with the 8 x 16 font of the IBM VGA
   (`etc/fonts/ibmVga8x16.f16`), centered and scaled by the largest whole
   factor that fits in the window, with the nearest pixel.
-- A texture, a flat of `FlatTextures` or a patch of the walls of
-  `WallTextures` (`wad.contents.FlatTextures.NUKAGE2`,
-  `wad.contents.WallTextures.WALL57_3`, or anything inside them): drawn over
+- A texture, a flat of `FlatTextures`, a patch of the walls of
+  `WallTextures` or a sprite of `Sprites` (`wad.contents.FlatTextures.NUKAGE2`,
+  `wad.contents.WallTextures.WALL57_3`, `wad.contents.Sprites.TROOA2A8`, or
+  anything inside them): drawn over
   whatever the window shows, in the colors of the first palette of PLAYPAL,
   at its own size in the upper right corner, under its name, its kind and its
   size in pixels and in bytes; when it takes part in an animation of the
   engine its animation under it, playing at 35 tics per second with its
-  frames; and the same picture enlarged by the largest whole factor that fits
+  frames (for a sprite, the frames of its sprite seen from its angle, placed
+  by their origin); and the same picture enlarged by the largest whole factor that fits
   in the rest of the window, at the left.
 - A sound (`wad.contents.Sounds.DSPISTOL`, digitized, or
   `wad.contents.Sounds.DPPISTOL`, of the PC speaker, or anything inside
@@ -93,15 +95,15 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   It plays through the audio library of the platform (`vitral_audio`, see
   `doc/audio.md`); without one, it goes on in silence
   (`SilentPcmSoundOutput`). Any other selection removes the bar.
-- A demo (`wad.contents.DEMO1`, type `DoomDemo`, or its array of commands
-  `wad.contents.DEMO1.commands`, type `DoomTicCommand[]`): the map of the
+- A demo (`wad.contents.Demos.DEMO1`, type `DoomDemo`, or its array of commands
+  `wad.contents.Demos.DEMO1.commands`, type `DoomTicCommand[]`): the map of the
   demo, at the eyes of the player, which walks with the commands of the demo
   at 35 tics per second, with the demo and its tic in the title. Only the
   walk is played (no monsters, weapons or doors, so it drifts from the
   game). Tab goes to the free camera, where the yellow arrow walks with the
   player, and back; at the eyes of the player only Tab and the keys of the
   renderer act. One of its commands
-  (`wad.contents.DEMO1.commands.command[42]`, type `DoomTicCommand`) pauses
+  (`wad.contents.Demos.DEMO1.commands.command[42]`, type `DoomTicCommand`) pauses
   it after the tic of that command, with "(paused)" in the title, so that
   going from command to command moves the player tic by tic, forward or
   back. The demo, its commands or another element of the same demo go on
@@ -281,5 +283,5 @@ line). For example:
 
 ```text
 ./run.sh --commands /tmp/commands.ndjson --requests /tmp/requests.ndjson
-echo '{"command":"selectElement","elementName":"wad.contents.DEMO1","type":"DoomDemo"}' >> /tmp/commands.ndjson
+echo '{"command":"selectElement","elementName":"wad.contents.Demos.DEMO1","type":"DoomDemo"}' >> /tmp/commands.ndjson
 ```

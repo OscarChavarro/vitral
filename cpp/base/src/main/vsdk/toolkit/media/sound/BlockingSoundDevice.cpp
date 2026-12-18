@@ -87,7 +87,7 @@ void BlockingSoundDevice::run()
 {
     const long long start = java::System::nanoTime();
     const long long buffered = static_cast<long long>(BUFFERED_PERIODS) * framesPerPeriod;
-    const long long allowed = waitsWhenFull() ? MOST_NANOSECONDS_AHEAD : 0;
+    const long long allowed = waitsWhenFull() && !source->isLive() ? MOST_NANOSECONDS_AHEAD : 0;
     long long framesWritten = 0;
     while (isOpen())
     {

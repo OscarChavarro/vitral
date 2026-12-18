@@ -81,7 +81,9 @@ class BlockingSoundDevice : public SoundDevice, public java::Runnable
     while the line is full: the line may take much more than its buffer when it
     starts, as the sound servers do, and it must be given without a pause. The
     thread sleeps when it is ahead of the clock by more than the buffer and
-    MOST_NANOSECONDS_AHEAD, or only the buffer when the line does not wait.
+    MOST_NANOSECONDS_AHEAD, or only the buffer when the line does not wait or
+    the source is live: what a sound server takes before it waits is then heard
+    later.
     */
     void run() override;
 };

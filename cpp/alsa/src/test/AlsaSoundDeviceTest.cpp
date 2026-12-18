@@ -50,6 +50,26 @@ TEST_F(AlsaSoundDeviceTest, playsASoundToItsEndAtTheSpeedOfTheClock)
     EXPECT_FALSE(device.isOpen());
 }
 
+/**
+The device that writes the samples in a file takes them without waiting
+*/
+TEST_F(AlsaSoundDeviceTest, writesAFileAtTheSpeedOfTheClock)
+{
+    const PcmSound sound = silenceOf(5000);
+    AlsaSoundDevice device("file:FILE=/dev/null,FORMAT=raw");
+    StreamedPcmSoundOutput output(sound, device);
+    PcmSoundPlayer player(sound, output);
+
+    const long long start = java::System::nanoTime();
+    ASSERT_TRUE(player.play());
+    java::Thread::sleep(200);
+    const double position = player.getPosition();
+    const double elapsed = static_cast<double>(java::System::nanoTime() - start) / 1.0e9;
+
+    EXPECT_LE(position, elapsed + 0.02);
+    player.dispose();
+}
+
 TEST_F(AlsaSoundDeviceTest, pausesAndGoesOnOpeningTheDeviceAgain)
 {
     const PcmSound sound = silenceOf(10000);

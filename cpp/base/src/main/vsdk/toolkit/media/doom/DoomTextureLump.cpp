@@ -4,6 +4,7 @@
 
 constexpr int DoomTextureLump::FLAT;
 constexpr int DoomTextureLump::WALL_PATCH;
+constexpr int DoomTextureLump::SPRITE;
 
 DoomTextureLump::DoomTextureLump(const java::String &inName, int inKind, int inByteSize,
                                  const java::String &inAnimationName,
@@ -11,7 +12,19 @@ DoomTextureLump::DoomTextureLump(const java::String &inName, int inKind, int inB
                                  const java::ArrayList<java::String> &inFrameTextures,
                                  const java::ArrayList<DoomPicture> &inFrames, int inOwnFrame)
     : name(inName), kind(inKind), byteSize(inByteSize), animationName(inAnimationName), frameNames(inFrameNames),
-      frameTextures(inFrameTextures), frames(inFrames), ownFrame(inOwnFrame), none()
+      frameTextures(inFrameTextures), frames(inFrames), ownFrame(inOwnFrame), angle(0), frameMirrored(), none()
+{
+}
+
+DoomTextureLump::DoomTextureLump(const java::String &inName, int inKind, int inByteSize,
+                                 const java::String &inAnimationName,
+                                 const java::ArrayList<java::String> &inFrameNames,
+                                 const java::ArrayList<java::String> &inFrameTextures,
+                                 const java::ArrayList<DoomPicture> &inFrames, int inOwnFrame, int inAngle,
+                                 const java::ArrayList<bool> &inFrameMirrored)
+    : name(inName), kind(inKind), byteSize(inByteSize), animationName(inAnimationName), frameNames(inFrameNames),
+      frameTextures(inFrameTextures), frames(inFrames), ownFrame(inOwnFrame), angle(inAngle),
+      frameMirrored(inFrameMirrored), none()
 {
 }
 
@@ -27,7 +40,7 @@ int DoomTextureLump::getKind() const
 
 java::String DoomTextureLump::getKindName() const
 {
-    return kind == FLAT ? "FLAT" : "WALL PATCH";
+    return kind == FLAT ? "FLAT" : kind == WALL_PATCH ? "WALL PATCH" : "SPRITE";
 }
 
 int DoomTextureLump::getByteSize() const
@@ -83,6 +96,23 @@ const java::String &DoomTextureLump::getFrameName(int frame) const
 java::String DoomTextureLump::getFrameTexture(int frame) const
 {
     return frame < frameTextures.size() ? frameTextures.get(frame) : java::String("");
+}
+
+int DoomTextureLump::getAngle() const
+{
+    return angle;
+}
+
+bool DoomTextureLump::isFrameMirrored(int frame) const
+{
+    return frame < frameMirrored.size() && frameMirrored.get(frame);
+}
+
+java::String DoomTextureLump::getFrameLetter(int frame) const
+{
+    const java::String &frameName = frameNames.get(frame);
+    const int place = isFrameMirrored(frame) ? 6 : 4;
+    return kind == SPRITE && frameName.length() > place ? frameName.substring(place, place + 1) : java::String("");
 }
 
 int DoomTextureLump::getFrameAt(long long tic) const

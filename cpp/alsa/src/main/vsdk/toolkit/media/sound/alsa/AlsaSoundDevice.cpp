@@ -115,9 +115,16 @@ void AlsaSoundDevice::closeLine()
     }
 }
 
+// The device null takes every sample at once, and so does file, which writes
+// them in a file, over null (`file:FILE=a.raw,FORMAT=raw`)
 bool AlsaSoundDevice::waitsWhenFull() const
 {
-    return handle == nullptr || snd_pcm_type(handle) != SND_PCM_TYPE_NULL;
+    if (handle == nullptr)
+    {
+        return true;
+    }
+    const snd_pcm_type_t type = snd_pcm_type(handle);
+    return type != SND_PCM_TYPE_NULL && type != SND_PCM_TYPE_FILE;
 }
 
 SoundDevice *NativeSoundDevice::create()

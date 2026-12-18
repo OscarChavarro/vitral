@@ -83,3 +83,18 @@ TEST(PcmSoundTest, doesNotJoinSoundsOfDifferentFormats)
     tracks.add(&fast);
     EXPECT_THROW(PcmSound::ofChannels(tracks), java::IllegalArgumentException);
 }
+
+TEST(PcmSoundTest, isMadeOfItsSamplesOf16Bits)
+{
+    java::ArrayList<short> samples;
+    samples.add(1);
+    samples.add(-2);
+    const PcmSound *sound = PcmSound::ofSamples(8000, 2, samples);
+
+    EXPECT_EQ(8000, sound->getSampleRate());
+    EXPECT_EQ(2, sound->getChannels());
+    EXPECT_EQ(16, sound->getBitsPerSample());
+    EXPECT_EQ(1, sound->getFrameCount());
+    expectBytes({1, 0, 0xFE, 0xFF}, *sound);
+    delete sound;
+}

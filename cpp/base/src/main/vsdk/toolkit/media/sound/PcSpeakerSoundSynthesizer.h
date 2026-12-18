@@ -51,6 +51,12 @@ class PcSpeakerSoundSynthesizer
     static int samplesPerTone(int sampleRate);
 
     /**
+    The sample of the square wave of a frequency: its sample phaseOffset,
+    counted from the last change of the frequency; 0 for the frequency 0
+    */
+    static int squareWaveAt(long long phaseOffset, int frequency, int sampleRate);
+
+    /**
     The sound at a positive sample rate, owned by the caller: mono, signed
     samples of 16 bits, one run of samplesPerTone(sampleRate) samples for each
     tone

@@ -10,11 +10,16 @@ constexpr const char* DoomViewerElementPath::SECTOR_TYPE;
 constexpr const char* DoomViewerElementPath::NODE_TYPE;
 constexpr const char* DoomViewerElementPath::LEAF_TYPE;
 constexpr const char* DoomViewerElementPath::LINE_SEGMENT_TYPE;
+constexpr const char* DoomViewerElementPath::MUSIC_EVENT_TYPE;
 constexpr const char* DoomViewerElementPath::CONTENTS;
 constexpr const char* DoomViewerElementPath::LEVELS;
 constexpr const char* DoomViewerElementPath::FLAT_TEXTURES;
 constexpr const char* DoomViewerElementPath::WALL_TEXTURES;
+constexpr const char* DoomViewerElementPath::SPRITES;
+constexpr const char* DoomViewerElementPath::DEMOS;
 constexpr const char* DoomViewerElementPath::SOUNDS;
+constexpr const char* DoomViewerElementPath::MIDI;
+constexpr const char* DoomViewerElementPath::MUSIC_TRACK;
 constexpr const char* DoomViewerElementPath::GEOMETRY;
 constexpr const char* DoomViewerElementPath::BSP_2D;
 constexpr const char* DoomViewerElementPath::PALETTES_TYPE;
@@ -107,7 +112,8 @@ java::String DoomViewerElementPath::textureLumpOf(
     const java::ArrayList<java::String> segments = split(elementName);
     if ( segments.size() < 4 || !isInALump(segments) ||
          (!segments.get(2).equals(FLAT_TEXTURES) &&
-          !segments.get(2).equals(WALL_TEXTURES)) ) {
+          !segments.get(2).equals(WALL_TEXTURES) &&
+          !segments.get(2).equals(SPRITES)) ) {
         return java::String();
     }
     return segments.get(3);
@@ -115,15 +121,32 @@ java::String DoomViewerElementPath::textureLumpOf(
 
 java::String DoomViewerElementPath::soundOf(const java::String& elementName)
 {
-    const java::ArrayList<java::String> segments = split(elementName);
-    if ( segments.size() < 4 || !isInALump(segments) ||
-         !segments.get(2).equals(SOUNDS) ) {
-        return java::String();
+    const java::ArrayList<java::String> segments =
+        folderSegmentsOf(elementName, SOUNDS);
+    return segments.isEmpty() ? java::String() : withoutIndex(segments.get(2));
+}
+
+DoomViewerMusicSelection* DoomViewerElementPath::musicOf(
+    const java::String& elementName)
+{
+    const java::ArrayList<java::String> segments =
+        folderSegmentsOf(elementName, MIDI);
+    if ( segments.isEmpty() ) {
+        return nullptr;
     }
-    const java::String lump = segments.get(3);
-    const int bracket = lump.indexOf("[");
-    return bracket > 0 && indexOf(lump, lump.substring(0, bracket).c_str()) >= 0 ?
-        lump.substring(0, bracket) : lump;
+    const java::String path = java::String(ROOT) + "." + CONTENTS + "." +
+        MIDI + "." + segments.get(2);
+    const int event = segments.size() > 4 && segments.get(3).equals(MUSIC_TRACK) ?
+        indexOf(segments.get(4), "event") : -1;
+    return new DoomViewerMusicSelection(path, withoutIndex(segments.get(2)),
+                                        event);
+}
+
+java::String DoomViewerElementPath::pathOfMusicEvent(
+    const java::String& musicPath, int event)
+{
+    return musicPath + "." + MUSIC_TRACK + ".event[" +
+        java::String::valueOf(event) + "]";
 }
 
 java::String DoomViewerElementPath::sectorReachRejectionOf(
@@ -180,8 +203,9 @@ DoomViewerBlockGridSelection* DoomViewerElementPath::blockGridOf(
 DoomViewerDemoSelection* DoomViewerElementPath::demoOf(
     const java::String& elementName, const java::String& type)
 {
-    const java::ArrayList<java::String> segments = split(elementName);
-    if ( !isInALump(segments) ) {
+    const java::ArrayList<java::String> segments =
+        folderSegmentsOf(elementName, DEMOS);
+    if ( segments.isEmpty() ) {
         return nullptr;
     }
     const java::String& lump = segments.get(2);
@@ -408,7 +432,9 @@ java::String DoomViewerElementPath::mapPathOf(const java::String& lump)
 bool DoomViewerElementPath::isFolder(const java::String& segment)
 {
     return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) ||
-        segment.equals(WALL_TEXTURES) || segment.equals(SOUNDS);
+        segment.equals(WALL_TEXTURES) || segment.equals(SPRITES) ||
+        segment.equals(DEMOS) || segment.equals(SOUNDS) ||
+        segment.equals(MIDI);
 }
 
 java::ArrayList<java::String> DoomViewerElementPath::segmentsOf(
@@ -425,12 +451,28 @@ java::ArrayList<java::String> DoomViewerElementPath::segmentsOf(
 java::ArrayList<java::String> DoomViewerElementPath::mapSegmentsOf(
     const java::String& elementName)
 {
+    return folderSegmentsOf(elementName, LEVELS);
+}
+
+java::ArrayList<java::String> DoomViewerElementPath::folderSegmentsOf(
+    const java::String& elementName, const char* folder)
+{
     const java::ArrayList<java::String> segments = split(elementName);
     if ( segments.size() < 4 || !isInALump(segments) ||
-         !segments.get(2).equals(LEVELS) ) {
+         !segments.get(2).equals(folder) ) {
         return java::ArrayList<java::String>();
     }
     return withoutSegment(segments, 2);
+}
+
+java::String DoomViewerElementPath::withoutIndex(const java::String& segment)
+{
+    const int bracket = segment.indexOf("[");
+    if ( bracket <= 0 ) {
+        return segment;
+    }
+    const java::String name = segment.substring(0, bracket);
+    return indexOf(segment, name.c_str()) >= 0 ? name : segment;
 }
 
 java::ArrayList<java::String> DoomViewerElementPath::withoutSegment(

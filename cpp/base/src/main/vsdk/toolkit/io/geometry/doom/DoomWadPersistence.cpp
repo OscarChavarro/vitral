@@ -14,17 +14,17 @@
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.h"
-#include "vsdk/toolkit/io/music/DmxGusPatchTablePersistence.h"
-#include "vsdk/toolkit/io/music/DmxInstrumentBankPersistence.h"
-#include "vsdk/toolkit/io/music/MusPersistence.h"
+#include "vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistence.h"
+#include "vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.h"
+#include "vsdk/toolkit/io/music/doom/MusPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxSoundPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
-#include "vsdk/toolkit/media/music/DmxGusPatchTable.h"
-#include "vsdk/toolkit/media/music/DmxInstrumentBank.h"
 #include "vsdk/toolkit/media/music/MidiSequence.h"
+#include "vsdk/toolkit/media/music/synthesis/FmInstrumentBank.h"
+#include "vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.h"
 #include "vsdk/toolkit/media/sound/PcSpeakerSound.h"
 #include "vsdk/toolkit/media/sound/PcmSound.h"
 
@@ -39,12 +39,19 @@ constexpr const char *DoomWadPersistence::GEOMETRY;
 constexpr const char *DoomWadPersistence::LEVELS_TYPE;
 constexpr const char *DoomWadPersistence::FLAT_TEXTURES_TYPE;
 constexpr const char *DoomWadPersistence::WALL_TEXTURES_TYPE;
+constexpr const char *DoomWadPersistence::SPRITES_TYPE;
+constexpr const char *DoomWadPersistence::DEMOS_TYPE;
 constexpr const char *DoomWadPersistence::SOUNDS_TYPE;
+constexpr const char *DoomWadPersistence::MIDI_TYPE;
+constexpr const char *DoomWadPersistence::MUSIC_TYPE;
 constexpr const char *DoomWadPersistence::BSP_2D;
 constexpr const char *DoomWadPersistence::LEVELS;
 constexpr const char *DoomWadPersistence::FLAT_TEXTURES;
 constexpr const char *DoomWadPersistence::WALL_TEXTURES;
+constexpr const char *DoomWadPersistence::SPRITES;
+constexpr const char *DoomWadPersistence::DEMOS;
 constexpr const char *DoomWadPersistence::SOUNDS;
+constexpr const char *DoomWadPersistence::MIDI;
 
 void DoomWadPersistence::seek(PersistenceElement &wad, int position)
 {
@@ -143,9 +150,15 @@ java::String DoomWadPersistence::folderOf(int kind)
         return FLAT_TEXTURES;
     case DoomLumpKinds::WALL_PATCH:
         return WALL_TEXTURES;
+    case DoomLumpKinds::SPRITE:
+        return SPRITES;
+    case DoomLumpKinds::DEMO:
+        return DEMOS;
     case DoomLumpKinds::SOUND:
     case DoomLumpKinds::PC_SPEAKER_SOUND:
         return SOUNDS;
+    case DoomLumpKinds::MUSIC:
+        return MIDI;
     default:
         return java::String();
     }
@@ -159,9 +172,15 @@ java::String DoomWadPersistence::folderType(int kind)
         return LEVELS_TYPE;
     case DoomLumpKinds::FLAT:
         return FLAT_TEXTURES_TYPE;
+    case DoomLumpKinds::SPRITE:
+        return SPRITES_TYPE;
+    case DoomLumpKinds::DEMO:
+        return DEMOS_TYPE;
     case DoomLumpKinds::SOUND:
     case DoomLumpKinds::PC_SPEAKER_SOUND:
         return SOUNDS_TYPE;
+    case DoomLumpKinds::MUSIC:
+        return MIDI_TYPE;
     default:
         return WALL_TEXTURES_TYPE;
     }
@@ -192,6 +211,8 @@ java::String DoomWadPersistence::labelType(int kind)
         return TEXT_SCREEN_TYPE;
     case DoomLumpKinds::DEMO:
         return DEMO_TYPE;
+    case DoomLumpKinds::MUSIC:
+        return MUSIC_TYPE;
     default:
         return DoomLumpKinds::getName(kind);
     }
@@ -253,7 +274,7 @@ void DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory 
         delete DmxInstrumentBankPersistence::importInstrumentBank(wad, size);
         break;
     case DoomLumpKinds::GUS_PATCHES:
-        delete DmxGusPatchTablePersistence::importPatchTable(wad, size);
+        delete DmxGusPatchMapPersistence::importPatchMap(wad, size, DmxGusPatchMapPersistence::WHOLE_MEMORY);
         break;
     default:
         DoomPicturePersistence::importPicture(wad, size);

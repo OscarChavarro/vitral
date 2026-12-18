@@ -98,3 +98,14 @@ TEST_F(PcSpeakerSoundSynthesizerTest, resetsThePhaseWhenTheFrequencyChanges)
     EXPECT_EQ(0x2000, sampleAt(separated, 98 + 11));
     EXPECT_EQ(-0x2000, sampleAt(separated, 98 + 20));
 }
+
+TEST_F(PcSpeakerSoundSynthesizerTest, givesASampleOfTheSquareWave)
+{
+    EXPECT_EQ(0x2000, PcSpeakerSoundSynthesizer::squareWaveAt(0, 175, RATE));
+    EXPECT_EQ(0x2000, PcSpeakerSoundSynthesizer::squareWaveAt(19, 175, RATE));
+    EXPECT_EQ(-0x2000, PcSpeakerSoundSynthesizer::squareWaveAt(20, 175, RATE));
+    EXPECT_EQ(0x2000, PcSpeakerSoundSynthesizer::squareWaveAt(40, 175, RATE));
+    EXPECT_EQ(0, PcSpeakerSoundSynthesizer::squareWaveAt(20, 0, RATE));
+    // More than 32 bits while it is counted
+    EXPECT_EQ(0x2000, PcSpeakerSoundSynthesizer::squareWaveAt(4000000000LL, 175, RATE));
+}

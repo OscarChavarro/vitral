@@ -5,7 +5,10 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/music/MidiPersistence.h"
+#include "vsdk/toolkit/media/music/MidiEvent.h"
+#include "vsdk/toolkit/media/music/MidiEventCommand.h"
 #include "vsdk/toolkit/media/music/MidiSequence.h"
+#include "vsdk/toolkit/media/music/MidiTrack.h"
 
 /**
 The tests of MidiPersistence, with their helpers.
@@ -48,11 +51,14 @@ MidiSequence *MidiPersistenceTest::read(const java::ArrayList<unsigned char> &by
 TEST_F(MidiPersistenceTest, WritesAndReadsTheTracks)
 {
     // Arrange
-    java::ArrayList<java::ArrayList<unsigned char>> tracks;
-    const unsigned char first[] = { 0x00, 0x90, 0x3C, 0x64, 0x00, 0xFF, 0x2F, 0x00 };
-    const unsigned char second[] = { 0x00, 0xFF, 0x2F, 0x00 };
-    tracks.add(bytesOf(first, sizeof(first)));
-    tracks.add(bytesOf(second, sizeof(second)));
+    java::ArrayList<MidiTrack> tracks;
+    MidiTrack first;
+    first.addEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_ON, 2, 0x3C, 0x64));
+    first.addEvent(MidiEvent::ofMeta(300, MidiEventMetaType::END_OF_TRACK, java::ArrayList<int>()));
+    MidiTrack second;
+    second.addEvent(MidiEvent::ofMeta(0, MidiEventMetaType::END_OF_TRACK, java::ArrayList<int>()));
+    tracks.add(first);
+    tracks.add(second);
     const MidiSequence sequence(MidiSequence::SIMULTANEOUS_TRACKS, 96, tracks);
     java::ByteArrayOutputStream bytes;
     FilePersistenceElement *out = new FilePersistenceElement(&bytes);
@@ -64,7 +70,7 @@ TEST_F(MidiPersistenceTest, WritesAndReadsTheTracks)
     MidiSequence *read_ = read(written);
 
     // Assert: the header and two chunks, and the same sequence back
-    ASSERT_EQ(14 + 8 + 8 + 8 + 4, static_cast<int>(written.size()));
+    ASSERT_EQ(14 + 8 + 9 + 8 + 4, static_cast<int>(written.size()));
     EXPECT_EQ('M', written.get(0));
     EXPECT_EQ('d', written.get(3));
     EXPECT_EQ(1, written.get(9));
@@ -74,9 +80,11 @@ TEST_F(MidiPersistenceTest, WritesAndReadsTheTracks)
     EXPECT_EQ(MidiSequence::SIMULTANEOUS_TRACKS, read_->getFormat());
     EXPECT_EQ(96, read_->getDivision());
     ASSERT_EQ(2, read_->getTrackCount());
-    ASSERT_EQ(8, static_cast<int>(read_->getTrack(0).size()));
-    EXPECT_EQ(0x64, read_->getTrack(0).get(3));
-    ASSERT_EQ(4, static_cast<int>(read_->getTrack(1).size()));
+    ASSERT_EQ(2, read_->getTrack(0).getEventCount());
+    EXPECT_EQ(2, read_->getTrack(0).getEvent(0).getChannel());
+    EXPECT_EQ(0x64, read_->getTrack(0).getEvent(0).getData(1));
+    EXPECT_EQ(300, read_->getTrack(0).getLastTick());
+    EXPECT_EQ(1, read_->getTrack(1).getEventCount());
     delete read_;
 }
 
@@ -95,7 +103,35 @@ TEST_F(MidiPersistenceTest, SkipsALongerHeaderAndTheChunksOfOtherTypes)
     EXPECT_EQ(MidiSequence::ONE_TRACK, sequence->getFormat());
     EXPECT_EQ(70, sequence->getDivision());
     ASSERT_EQ(1, sequence->getTrackCount());
-    EXPECT_EQ(0xFF, sequence->getTrack(0).get(1));
+    EXPECT_TRUE(sequence->getTrack(0).getEvent(0).getCommand() == MidiEventCommand::META);
+    delete sequence;
+}
+
+TEST_F(MidiPersistenceTest, ReadsTheRunningStatusTheMetaEventsAndTheExclusiveOnes)
+{
+    // Arrange: a name, a tempo, an exclusive message, two notes with one status, a program and the end
+    const unsigned char data[] = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 96,
+                                   'M', 'T', 'r', 'k', 0, 0, 0, 34,
+                                   0, 0xFF, 0x03, 2, 'H', 'i', 0, 0xFF, 0x51, 3, 0x07, 0xA1, 0x20,
+                                   0, 0xF0, 2, 0x43, 0xF7, 0, 0x91, 60, 100, 0x60, 60, 0,
+                                   0, 0xC1, 30, 0, 0xFF, 0x2F, 0, 9, 9 };
+
+    // Action
+    MidiSequence *sequence = read(bytesOf(data, sizeof(data)));
+
+    // Assert
+    ASSERT_NE(nullptr, sequence);
+    const MidiTrack &track = sequence->getTrack(0);
+    ASSERT_EQ(7, track.getEventCount());
+    EXPECT_STREQ("Hi", track.getName().c_str());
+    EXPECT_EQ(500000, track.getEvent(1).getTempo());
+    EXPECT_TRUE(track.getEvent(2).getCommand() == MidiEventCommand::SYSTEM_EXCLUSIVE);
+    EXPECT_EQ(2, track.getEvent(2).getDataCount());
+    EXPECT_TRUE(track.getEvent(3).isKeyPress());
+    EXPECT_TRUE(track.getEvent(4).isKeyRelease());
+    EXPECT_EQ(96, track.getEvent(4).getTick());
+    EXPECT_EQ(1, track.getEvent(5).getDataCount());
+    EXPECT_STREQ("channel 2: program 30 Distortion Guitar", track.getEvent(5).describe().c_str());
     delete sequence;
 }
 

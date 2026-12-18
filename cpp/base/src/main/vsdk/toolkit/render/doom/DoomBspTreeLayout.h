@@ -43,10 +43,6 @@ public:
     static constexpr int NO_BOX = -1;
 
 private:
-    static constexpr double GOLDEN_ANGLE = 137.508;
-    static constexpr double SATURATION = 0.65;
-    static constexpr double LIGHTNESS = 0.75;
-
     // The boxes, in the order of the levels: the index, whether it is a leaf, its parent and where it is
     java::ArrayList<int> elements;
     java::ArrayList<bool> leaves;
@@ -84,8 +80,6 @@ private:
                         const java::ArrayList<double>& rights, double half,
                         java::ArrayList<double>* outLefts,
                         java::ArrayList<double>* outRights);
-
-    static double channel(double p, double q, double hue);
 
 public:
     explicit DoomBspTreeLayout(const DoomBspTree& tree);

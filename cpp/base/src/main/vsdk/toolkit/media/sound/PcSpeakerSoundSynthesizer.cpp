@@ -37,10 +37,19 @@ int PcSpeakerSoundSynthesizer::samplesPerTone(int sampleRate)
     return (TONE_MILLISECONDS * sampleRate) / 1000;
 }
 
+int PcSpeakerSoundSynthesizer::squareWaveAt(long long phaseOffset, int frequency, int sampleRate)
+{
+    if (frequency == 0)
+    {
+        return 0;
+    }
+    return (phaseOffset * frequency * 2) / sampleRate % 2 == 0 ? SQUARE_WAVE_AMPLITUDE : -SQUARE_WAVE_AMPLITUDE;
+}
+
 PcmSound *PcSpeakerSoundSynthesizer::toPcmSound(const PcSpeakerSound &sound, int sampleRate)
 {
     const int perTone = samplesPerTone(sampleRate);
-    java::ArrayList<unsigned char> data;
+    java::ArrayList<short> samples;
     int currentFrequency = 0;
     long long phaseOffset = 0;
     for (int i = 0; i < sound.getLength(); i++)
@@ -53,16 +62,9 @@ PcmSound *PcSpeakerSoundSynthesizer::toPcmSound(const PcSpeakerSound &sound, int
         }
         for (int j = 0; j < perTone; j++)
         {
-            int value = 0;
-            if (currentFrequency != 0)
-            {
-                const long long frac = (phaseOffset * currentFrequency * 2) / sampleRate;
-                value = frac % 2 == 0 ? SQUARE_WAVE_AMPLITUDE : -SQUARE_WAVE_AMPLITUDE;
-                phaseOffset++;
-            }
-            data.add(static_cast<unsigned char>(value & 0xFF));
-            data.add(static_cast<unsigned char>((value >> 8) & 0xFF));
+            samples.add(static_cast<short>(squareWaveAt(phaseOffset, currentFrequency, sampleRate)));
+            phaseOffset++;
         }
     }
-    return new PcmSound(sampleRate, 1, BITS_PER_SAMPLE, data);
+    return PcmSound::ofSamples(sampleRate, 1, samples);
 }

@@ -5,6 +5,11 @@
 
 DoomPicture DoomTextureLumpTestTextures::pictureOf(int width, int height)
 {
+    return pictureOf(width, height, 0, 0);
+}
+
+DoomPicture DoomTextureLumpTestTextures::pictureOf(int width, int height, int leftOffset, int topOffset)
+{
     java::ArrayList<unsigned char> indexes;
     java::ArrayList<unsigned char> opaque;
     for (int i = 0; i < width * height; i++)
@@ -12,7 +17,7 @@ DoomPicture DoomTextureLumpTestTextures::pictureOf(int width, int height)
         indexes.add(0);
         opaque.add(1);
     }
-    return DoomPicture(width, height, 0, 0, indexes, opaque);
+    return DoomPicture(width, height, leftOffset, topOffset, indexes, opaque);
 }
 
 DoomTextureLump DoomTextureLumpTestTextures::animatedFlat()
@@ -50,4 +55,19 @@ DoomTextureLump DoomTextureLumpTestTextures::stillWallPatch(int width, int heigh
     frames.add(pictureOf(width, height));
     return DoomTextureLump("DOOR2_1", DoomTextureLump::WALL_PATCH, 4360, "", names, java::ArrayList<java::String>(),
                            frames, 0);
+}
+
+DoomTextureLump DoomTextureLumpTestTextures::animatedSprite()
+{
+    java::ArrayList<java::String> names;
+    names.add("SARGA2A8");
+    names.add("SARGE8");
+    java::ArrayList<DoomPicture> frames;
+    frames.add(pictureOf(4, 6, 1, 5));
+    frames.add(pictureOf(2, 3, 1, 3));
+    java::ArrayList<bool> mirrored;
+    mirrored.add(true);
+    mirrored.add(false);
+    return DoomTextureLump("SARGE8", DoomTextureLump::SPRITE, 500, "SARG", names, java::ArrayList<java::String>(),
+                           frames, 1, 8, mirrored);
 }

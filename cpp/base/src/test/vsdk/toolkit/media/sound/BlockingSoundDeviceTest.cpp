@@ -70,6 +70,15 @@ class OnesSource : public SoundSource
     }
 };
 
+class LiveSource : public OnesSource
+{
+  public:
+    bool isLive() const override
+    {
+        return true;
+    }
+};
+
 /**
 The thread of a `BlockingSoundDevice` over lines that take the samples without waiting.
 */
@@ -115,6 +124,27 @@ TEST(BlockingSoundDeviceTest, givesWithoutAPauseWhatALineTakesWhenItStarts)
     const double written = static_cast<double>(line.framesWritten.get());
     EXPECT_GT(written, elapsed * 1000.0 + 3 * 10);
     EXPECT_LE(written, elapsed * 1000.0 + 1000.0 + 3 * 10);
+}
+
+/**
+The sounds of a game: what the line would take before it waits is not given,
+because it would be heard later
+*/
+TEST(BlockingSoundDeviceTest, asksALiveSourceAsLateAsItCan)
+{
+    LiveSource live;
+    CountingLine line(1000000000LL, true);
+
+    const long long start = java::System::nanoTime();
+    ASSERT_TRUE(line.open(1000, 1, 10, &live));
+    for (int i = 0; i < 10000 && line.framesWritten.get() < 60; i++)
+    {
+        java::Thread::sleep(1);
+    }
+    line.close();
+    const double elapsed = static_cast<double>(java::System::nanoTime() - start) / 1.0e9;
+
+    EXPECT_LE(static_cast<double>(line.framesWritten.get()), elapsed * 1000.0 + 3 * 10);
 }
 
 TEST(BlockingSoundDeviceTest, isNotOpenWhenTheLineFails)
