@@ -78,6 +78,16 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (`OpenGL1VgaTextScreenDumpRenderer`, which draws the image with
   `glDrawPixels` and `glPixelZoom`: the textures of OpenGL 1 are scaled to
   powers of two).
+- A texture: a flat (`wad.contents.FlatTextures.NUKAGE2`) or a patch of the
+  walls (`wad.contents.WallTextures.WALL57_3`), or anything inside it: drawn
+  over whatever the window shows, in the colors of the first palette of
+  PLAYPAL, at its own size in the upper right corner under its name, its
+  kind and its size in pixels and in bytes; when it takes part in an
+  animation of the engine (NUKAGE, SLADRIP...), its animation under it,
+  playing at 35 tics per second with its frames; and the same picture
+  enlarged by the largest whole factor that fits in the rest of the window,
+  at the left (`DoomTextureLumpPersistence`, `DoomTextureLumpPainter`,
+  `OpenGL1DoomTextureLumpRenderer`).
 - A demo (`wad.contents.DEMO1`, type `DoomDemo`, or its commands
   `wad.contents.DEMO1.commands`, type `DoomTicCommand[]`): the map of the
   demo, at the eyes of the player, which walks with the commands of the demo
@@ -91,16 +101,16 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   command to command moves the player tic by tic, forward or back. The demo,
   its commands or another element of the same demo go on from there; any
   other selection stops it and goes back to the mode before it.
-- The things of a map (`wad.contents.E1M1.things`, type `DoomMapThing[]`),
-  or one of them (`wad.contents.E1M1.things.thing[3]`, or one of its
+- The things of a map (`wad.contents.Levels.E1M1.things`, type `DoomMapThing[]`),
+  or one of them (`wad.contents.Levels.E1M1.things.thing[3]`, or one of its
   fields): all of them, or that one, in the scene of the map, when it is the
   map shown (`DoomMapViewer::selectThings`): blocks of the shape and the
   color of their category (yellow arrows for the starts of the players, red
   arrows for the monsters, cyan stars for the destinations of the
   teleports...), standing on the floor and facing their angle
   (`OpenGL1DoomMapThingRenderer`), in both modes of the camera.
-- The vertices of a map (`wad.contents.E1M1.Geometry.vertices`, type `Vector2Di[]`),
-  or one of them (`wad.contents.E1M1.Geometry.vertices.vertex[43]`, or one of its
+- The vertices of a map (`wad.contents.Levels.E1M1.Geometry.vertices`, type `Vector2Di[]`),
+  or one of them (`wad.contents.Levels.E1M1.Geometry.vertices.vertex[43]`, or one of its
   fields), when it is the map shown (`DoomMapViewer::selectVertices`): the
   map only as its vertices, red over black, from above with an orthogonal
   camera that frames the whole map or the selected vertex with what is around
@@ -110,8 +120,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (without it, the window selects the vertex); near a vertex that only the 3D
   model has, it writes a note beside it. Tab goes to the eyes of the player
   and back, and Home frames the view again.
-- The lines of a map (`wad.contents.E1M1.Geometry.lineDefs`, type `DoomLine[]`), or
-  one of them (`wad.contents.E1M1.Geometry.lineDefs.lineDef[308]`, or one of its
+- The lines of a map (`wad.contents.Levels.E1M1.Geometry.lineDefs`, type `DoomLine[]`), or
+  one of them (`wad.contents.Levels.E1M1.Geometry.lineDefs.lineDef[308]`, or one of its
   fields), when it is the map shown (`DoomMapViewer::selectLines`): the same
   view from above, where the edges of the 3D model are white lines, its
   vertices red points, and each selected line is a yellow frame with a line at
@@ -121,8 +131,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `selectElementRequested` line to the file of `--requests` (without it, the
   window selects the line); near an edge that only the 3D model has, it writes
   a note beside it. Tab and Home act as with the vertices.
-- The sides of the lines of a map (`wad.contents.E1M1.Geometry.sideDefs`, type
-  `DoomLineSide[]`), or one of them (`wad.contents.E1M1.Geometry.sideDefs.sideDef[161]`,
+- The sides of the lines of a map (`wad.contents.Levels.E1M1.Geometry.sideDefs`, type
+  `DoomLineSide[]`), or one of them (`wad.contents.Levels.E1M1.Geometry.sideDefs.sideDef[161]`,
   or one of its fields), when it is the map shown
   (`DoomMapViewer::selectLineSides`): the same view from above, over the
   surfaces of the map without its wires and points, where each side is an
@@ -144,8 +154,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   wall of the corner are still drawn and a click picks the side of the wall
   under the pointer (none over a floor, a ceiling or the sky). The eyes of the
   player stay while other sides are selected, by any gesture.
-- The sectors of a map (`wad.contents.E1M1.Geometry.sectors`, type `DoomSector[]`), or
-  one of them (`wad.contents.E1M1.Geometry.sectors.sector[29]`, or one of its fields),
+- The sectors of a map (`wad.contents.Levels.E1M1.Geometry.sectors`, type `DoomSector[]`), or
+  one of them (`wad.contents.Levels.E1M1.Geometry.sectors.sector[29]`, or one of its fields),
   when it is the map shown (`DoomMapViewer::selectSectors`): the same view from
   above, where the map is only the wires of its 3D model. One sector alone is
   drawn with its surfaces (its floor, its ceiling and the walls that face it)
@@ -159,8 +169,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   eyes of the player (Tab), and appends a `selectElementRequested` line to the
   file of `--requests`. The eyes of the player stay while other sectors are
   selected.
-- The nodes of the BSP of a map (`wad.contents.E1M1.Bsp2D.nodes`, type
-  `DoomBspNode[]`), or one of them (`wad.contents.E1M1.Bsp2D.nodes.node[0]`, or one
+- The nodes of the BSP of a map (`wad.contents.Levels.E1M1.Bsp2D.nodes`, type
+  `DoomBspNode[]`), or one of them (`wad.contents.Levels.E1M1.Bsp2D.nodes.node[0]`, or one
   of its fields), when it is the map shown (`DoomMapViewer::selectNodes`): the
   same view from above, over the wires of the map, with the sub sectors of the
   subtree of the node drawn with their surfaces and textures
@@ -176,8 +186,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (`237 (root)` in E1M1). The eyes of the player stay while other nodes are
   selected.
 - The leaves of the BSP of a map, its sub sectors
-  (`wad.contents.E1M1.Bsp2D.subSectors`, type `DoomBspLeaf[]`), or one of them
-  (`wad.contents.E1M1.Bsp2D.subSectors.subSector[59]`, or one of its fields),
+  (`wad.contents.Levels.E1M1.Bsp2D.subSectors`, type `DoomBspLeaf[]`), or one of them
+  (`wad.contents.Levels.E1M1.Bsp2D.subSectors.subSector[59]`, or one of its fields),
   when it is the map shown (`DoomMapViewer::selectLeaves`): the same view from
   above, over the wires of the map, with the leaf drawn with its surfaces and
   textures (`DoomMapSurfaces::ofLeaves`), and over it its convex polygon on the
@@ -195,8 +205,8 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   player (Tab), and appends a `selectElementRequested` line to the file of
   `--requests`. The eyes of the player stay while other leaves are selected.
 - The line segments of the BSP of a map, its segs
-  (`wad.contents.E1M1.Bsp2D.segs`, type `DoomBspLineSegment[]`), or one of
-  them (`wad.contents.E1M1.Bsp2D.segs.seg[391]`, or one of its fields), when it
+  (`wad.contents.Levels.E1M1.Bsp2D.segs`, type `DoomBspLineSegment[]`), or one of
+  them (`wad.contents.Levels.E1M1.Bsp2D.segs.seg[391]`, or one of its fields), when it
   is the map shown (`DoomMapViewer::selectLineSegments`): the seg inside its
   leaf, drawn as the leaves are, with the row of the seg in white in the table
   of the leaf, and over it the seg as an oriented edge
@@ -217,7 +227,7 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   picks the seg of the wall under the pointer; the click appends a
   `selectElementRequested` line to the file of `--requests`. The eyes of the
   player stay while other segs are selected.
-- The REJECT matrix of a map (`wad.contents.E1M1.reject`, type
+- The REJECT matrix of a map (`wad.contents.Levels.E1M1.reject`, type
   `DoomSectorReachRejectionTable`), when it is the map shown
   (`DoomMapViewer::selectSectorReach`): with the cell that the host chose in
   that map with `setSectorReachPair` (a pair of sectors: the sector where a
@@ -231,7 +241,7 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `OpenGL1DoomSectorReachPairRenderer`). The view frames both sectors with
   256 map units around them; with no cell chosen it frames the wires of the
   whole map. The eyes of the player stay while other cells are selected.
-- The BLOCKMAP of a map (`wad.contents.E1M1.blockMap`, type
+- The BLOCKMAP of a map (`wad.contents.Levels.E1M1.blockMap`, type
   `DoomLineBlockGrid`, or its `header`, `offsets` or `lists`), when it is the
   map shown (`DoomMapViewer::selectBlockGrid`): over the wires of the map,
   from above, the grid of blocks of 128 map units, gray between the blocks
@@ -246,8 +256,9 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   The view frames the whole grid, or the selected blocks with 384 map units
   around them. The eyes of the player stay while other parts of the grid are
   selected.
-- A map (its lump, such as `wad.contents.E1M3`, type `map`, or any element
-  inside it, such as `wad.contents.E1M5.things.thing[3]`): that map, unless
+- A map (its lump, such as `wad.contents.Levels.E1M3`, type `map`, in the
+  folder `Levels` of `contents`, or any element
+  inside it, such as `wad.contents.Levels.E1M5.things.thing[3]`): that map, unless
   a demo plays (`DoomMapViewer::showMapNamed`); any other selection keeps
   the map shown.
 

@@ -50,6 +50,7 @@ HELPER_SOURCES = \
     vsdk/toolkit/environment/scene/csg/UncertifiedTestBody.cpp \
     vsdk/toolkit/environment/scene/doom/DoomMapTestScene.cpp \
     vsdk/toolkit/io/geometry/mgf/MgfReaderTestSupport.cpp \
+    vsdk/toolkit/media/doom/DoomTextureLumpTestTextures.cpp \
     vsdk/toolkit/processing/TessellationMeshCheck.cpp
 
 TESTS = \
@@ -378,6 +379,7 @@ TESTS = \
     vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextScreenPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest \
+    vsdk/toolkit/io/image/doom/DoomTextureLumpPersistenceTest \
     vsdk/toolkit/io/music/DmxGusPatchTablePersistenceTest \
     vsdk/toolkit/io/music/DmxInstrumentBankPersistenceTest \
     vsdk/toolkit/io/music/MidiPersistenceTest \
@@ -388,6 +390,7 @@ TESTS = \
     vsdk/toolkit/media/doom/DoomPictureTest \
     vsdk/toolkit/media/doom/DoomSkyFacesTest \
     vsdk/toolkit/media/doom/DoomTextureDefinitionTest \
+    vsdk/toolkit/media/doom/DoomTextureLumpTest \
     vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest \
     vsdk/toolkit/physics/doom/DoomDemoPlaybackTest \
     vsdk/toolkit/physics/doom/DoomPlayerMotionTest \
@@ -424,6 +427,7 @@ TESTS = \
     vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \
     vsdk/toolkit/render/doom/DoomSectorReachPairPainterTest \
     vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainterTest \
+    vsdk/toolkit/render/doom/DoomTextureLumpPainterTest \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \
     vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest \

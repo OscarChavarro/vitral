@@ -3555,3 +3555,16 @@ opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomLineBlockGridRenderer.cp
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomLineBlockGridRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DLBGR.H,OpenGL1DoomLineBlockGridRenderer.h,OG1DLBGR.H
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapBlockGridViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMABLGV.CPP,DoomMapBlockGridViewer.cpp,DOMABLGV.CPP
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapBlockGridViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMABLGV.H,DoomMapBlockGridViewer.h,DOMABLGV.H
+base/src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.cpp,BASE/SRC/MAIN/V/T/IO/IMAGE/DOOM/DOTELUPE.CPP,DoomTextureLumpPersistence.cpp,DOTELUPE.CPP
+base/src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.h,BASE/SRC/MAIN/V/T/IO/IMAGE/DOOM/DOTELUPE.H,DoomTextureLumpPersistence.h,DOTELUPE.H
+base/src/main/vsdk/toolkit/media/doom/DoomTextureLump.cpp,BASE/SRC/MAIN/V/T/MEDIA/DOOM/DOOTEXLU.CPP,DoomTextureLump.cpp,DOOTEXLU.CPP
+base/src/main/vsdk/toolkit/media/doom/DoomTextureLump.h,BASE/SRC/MAIN/V/T/MEDIA/DOOM/DOOTEXLU.H,DoomTextureLump.h,DOOTEXLU.H
+base/src/main/vsdk/toolkit/render/doom/DoomTextureLumpPainter.cpp,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOTELUPA.CPP,DoomTextureLumpPainter.cpp,DOTELUPA.CPP
+base/src/main/vsdk/toolkit/render/doom/DoomTextureLumpPainter.h,BASE/SRC/MAIN/V/T/RENDER/DOOM/DOTELUPA.H,DoomTextureLumpPainter.h,DOTELUPA.H
+base/src/test/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistenceTest.cpp,BASE/SRC/TEST/V/T/IO/IMAGE/DOOM/DOTELPTE.CPP,DoomTextureLumpPersistenceTest.cpp,DOTELPTE.CPP
+base/src/test/vsdk/toolkit/media/doom/DoomTextureLumpTest.cpp,BASE/SRC/TEST/V/T/MEDIA/DOOM/DOTELUTE.CPP,DoomTextureLumpTest.cpp,DOTELUTE.CPP
+base/src/test/vsdk/toolkit/media/doom/DoomTextureLumpTestTextures.cpp,BASE/SRC/TEST/V/T/MEDIA/DOOM/DOTELUTT.CPP,DoomTextureLumpTestTextures.cpp,DOTELUTT.CPP
+base/src/test/vsdk/toolkit/media/doom/DoomTextureLumpTestTextures.h,BASE/SRC/TEST/V/T/MEDIA/DOOM/DOTELUTT.H,DoomTextureLumpTestTextures.h,DOTELUTT.H
+base/src/test/vsdk/toolkit/render/doom/DoomTextureLumpPainterTest.cpp,BASE/SRC/TEST/V/T/RENDER/DOOM/DOTELPTE.CPP,DoomTextureLumpPainterTest.cpp,DOTELPTE.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomTextureLumpRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1DTLR.CPP,OpenGL1DoomTextureLumpRenderer.cpp,OPG1DTLR.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomTextureLumpRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OPG1DTLR.H,OpenGL1DoomTextureLumpRenderer.h,OPG1DTLR.H

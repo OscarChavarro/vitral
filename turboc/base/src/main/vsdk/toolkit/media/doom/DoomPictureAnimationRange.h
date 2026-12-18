@@ -12,7 +12,8 @@ A WAD has only the ones of its episodes.
 C++ port note: a C++98 replacement of Java's enumeration
 `vsdk.toolkit.media.doom.DoomPictureAnimationRange`, which keeps the
 `DoomPictureAnimationRange::NUKAGE` syntax; the constants go from 0 to
-COUNT - 1, and their fields are in a table of the .cpp file.
+COUNT - 1, and their fields are in a table of the .cpp file; `name` is the
+one of Java's enum.
 */
 class DoomPictureAnimationRange {
   public:
@@ -49,6 +50,11 @@ class DoomPictureAnimationRange {
 
     DoomPictureAnimationRange(Value v) : value(v) {}
     operator Value() const { return value; }
+
+    /**
+    @return the name of the constant (i.e. "NUKAGE"), as Java's `name()`
+    */
+    const char *name() const;
 
     /**
     Whether its pictures are flats or wall textures

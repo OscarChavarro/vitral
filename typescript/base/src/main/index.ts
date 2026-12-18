@@ -972,6 +972,7 @@ export { ImagePersistencePcx } from "./vsdk/toolkit/io/image/ImagePersistencePcx
 export { DoomColorMapPersistence } from "./vsdk/toolkit/io/image/doom/DoomColorMapPersistence.js";
 export { DoomLumpBytes } from "./vsdk/toolkit/io/image/doom/DoomLumpBytes.js";
 export { DoomMapMediaPersistence } from "./vsdk/toolkit/io/image/doom/DoomMapMediaPersistence.js";
+export { DoomTextureLumpPersistence } from "./vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.js";
 export { DoomPalettePersistence } from "./vsdk/toolkit/io/image/doom/DoomPalettePersistence.js";
 export { DoomPicturePersistence } from "./vsdk/toolkit/io/image/doom/DoomPicturePersistence.js";
 export { DoomSpriteFramesPersistence } from "./vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistence.js";
@@ -994,6 +995,7 @@ export { DoomPictureAnimationRange } from "./vsdk/toolkit/media/doom/DoomPicture
 export { DoomSkyFaces } from "./vsdk/toolkit/media/doom/DoomSkyFaces.js";
 export { DoomSpriteFrames } from "./vsdk/toolkit/media/doom/DoomSpriteFrames.js";
 export { DoomTextScreen } from "./vsdk/toolkit/media/doom/DoomTextScreen.js";
+export { DoomTextureLump } from "./vsdk/toolkit/media/doom/DoomTextureLump.js";
 export { DoomTextureDefinition } from "./vsdk/toolkit/media/doom/DoomTextureDefinition.js";
 export { DmxGusPatch } from "./vsdk/toolkit/media/music/DmxGusPatch.js";
 export { DmxGusPatchTable } from "./vsdk/toolkit/media/music/DmxGusPatchTable.js";
@@ -1022,6 +1024,7 @@ export { DoomColorMapPainter } from "./vsdk/toolkit/render/doom/DoomColorMapPain
 export { DoomLineSideElevationPainter } from "./vsdk/toolkit/render/doom/DoomLineSideElevationPainter.js";
 export { DoomBspLineSegmentElevationPainter } from "./vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.js";
 export { DoomSectorFlatsPainter } from "./vsdk/toolkit/render/doom/DoomSectorFlatsPainter.js";
+export { DoomTextureLumpPainter } from "./vsdk/toolkit/render/doom/DoomTextureLumpPainter.js";
 export { DoomBspNodePainter } from "./vsdk/toolkit/render/doom/DoomBspNodePainter.js";
 export { DoomBspLeafPainter } from "./vsdk/toolkit/render/doom/DoomBspLeafPainter.js";
 export { DoomBspTreeLayout } from "./vsdk/toolkit/render/doom/DoomBspTreeLayout.js";

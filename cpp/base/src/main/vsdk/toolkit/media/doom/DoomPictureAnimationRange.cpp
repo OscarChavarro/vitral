@@ -3,34 +3,35 @@
 namespace {
 
 struct DoomPictureAnimationRangeFields {
+    const char* name;
     bool flat;
     const char* firstName;
     const char* lastName;
 };
 
 const DoomPictureAnimationRangeFields FIELDS[DoomPictureAnimationRangeUtil::COUNT] = {
-    { true, "NUKAGE1", "NUKAGE3" },
-    { true, "FWATER1", "FWATER4" },
-    { true, "SWATER1", "SWATER4" },
-    { true, "LAVA1", "LAVA4" },
-    { true, "BLOOD1", "BLOOD3" },
-    { true, "RROCK05", "RROCK08" },
-    { true, "SLIME01", "SLIME04" },
-    { true, "SLIME05", "SLIME08" },
-    { true, "SLIME09", "SLIME12" },
-    { false, "BLODGR1", "BLODGR4" },
-    { false, "SLADRIP1", "SLADRIP3" },
-    { false, "BLODRIP1", "BLODRIP4" },
-    { false, "FIREWALA", "FIREWALL" },
-    { false, "GSTFONT1", "GSTFONT3" },
-    { false, "FIRELAV3", "FIRELAVA" },
-    { false, "FIREMAG1", "FIREMAG3" },
-    { false, "FIREBLU1", "FIREBLU2" },
-    { false, "ROCKRED1", "ROCKRED3" },
-    { false, "BFALL1", "BFALL4" },
-    { false, "SFALL1", "SFALL4" },
-    { false, "WFALL1", "WFALL4" },
-    { false, "DBRAIN1", "DBRAIN4" }
+    { "NUKAGE", true, "NUKAGE1", "NUKAGE3" },
+    { "FWATER", true, "FWATER1", "FWATER4" },
+    { "SWATER", true, "SWATER1", "SWATER4" },
+    { "LAVA", true, "LAVA1", "LAVA4" },
+    { "BLOOD", true, "BLOOD1", "BLOOD3" },
+    { "RROCK", true, "RROCK05", "RROCK08" },
+    { "SLIME_WATER", true, "SLIME01", "SLIME04" },
+    { "SLIME_BROWN", true, "SLIME05", "SLIME08" },
+    { "SLIME_ROCK", true, "SLIME09", "SLIME12" },
+    { "BLODGR", false, "BLODGR1", "BLODGR4" },
+    { "SLADRIP", false, "SLADRIP1", "SLADRIP3" },
+    { "BLODRIP", false, "BLODRIP1", "BLODRIP4" },
+    { "FIREWALL", false, "FIREWALA", "FIREWALL" },
+    { "GSTFONT", false, "GSTFONT1", "GSTFONT3" },
+    { "FIRELAVA", false, "FIRELAV3", "FIRELAVA" },
+    { "FIREMAG", false, "FIREMAG1", "FIREMAG3" },
+    { "FIREBLU", false, "FIREBLU1", "FIREBLU2" },
+    { "ROCKRED", false, "ROCKRED1", "ROCKRED3" },
+    { "BFALL", false, "BFALL1", "BFALL4" },
+    { "SFALL", false, "SFALL1", "SFALL4" },
+    { "WFALL", false, "WFALL1", "WFALL4" },
+    { "DBRAIN", false, "DBRAIN1", "DBRAIN4" }
 };
 
 const DoomPictureAnimationRange VALUES[DoomPictureAnimationRangeUtil::COUNT] = {
@@ -81,4 +82,9 @@ const char* DoomPictureAnimationRangeUtil::getLastName(DoomPictureAnimationRange
 const DoomPictureAnimationRange* DoomPictureAnimationRangeUtil::values()
 {
     return VALUES;
+}
+
+const char* DoomPictureAnimationRangeUtil::name(DoomPictureAnimationRange range)
+{
+    return FIELDS[static_cast<int>(range)].name;
 }

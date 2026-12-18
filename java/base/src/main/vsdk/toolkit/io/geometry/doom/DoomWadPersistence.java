@@ -32,10 +32,18 @@ of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence; inside it,
 LINEDEFS, SIDEDEFS, VERTEXES and SECTORS are grouped in a label named
-GEOMETRY, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
-in one named BSP_2D. SECTORS is read with the geometry, before the BSP that
-is before it in the file, so the range of GEOMETRY holds that of BSP_2D. PNAMES is read
+Geometry, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
+in one named Bsp2D. SECTORS is read with the geometry, before the BSP that
+is before it in the file, so the range of Geometry holds that of Bsp2D. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
+
+The lumps of contents are put in folders by their kind, which the directory
+tells without reading the maps: the maps in a label named Levels, the flats
+(between F_START and F_END) in one named FlatTextures, and the patches of the
+walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
+together into the textures of the walls, in one named WallTextures. The other
+lumps are directly in contents. The lumps of a folder are read one after the
+other, in the order of the directory, when the first of them comes.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
@@ -52,6 +60,12 @@ public final class DoomWadPersistence
     private static final String BSP_2D_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspTree";
     public static final String GEOMETRY = "Geometry";
     public static final String BSP_2D = "Bsp2D";
+    private static final String LEVELS_TYPE = "maps";
+    private static final String FLAT_TEXTURES_TYPE = "flats";
+    private static final String WALL_TEXTURES_TYPE = "wallPatches";
+    public static final String LEVELS = "Levels";
+    public static final String FLAT_TEXTURES = "FlatTextures";
+    public static final String WALL_TEXTURES = "WallTextures";
 
     private DoomWadPersistence()
     {
@@ -79,26 +93,104 @@ public final class DoomWadPersistence
         }
 
         ArrayList<String> patchNames = new ArrayList<String>();
+        ArrayList<String> foldersRead = new ArrayList<String>();
         PersistenceLabel contentsLabel = wad.startLabel(CONTENTS_TYPE, "contents");
         for ( int k = 0; k < order.size(); k++ ) {
             final int index = order.get(k);
             final int kind = kinds.get(index);
-            final WadLump lump = directory.getLump(index);
-            if ( kind == DoomLumpKinds.MARKER || kind == DoomLumpKinds.MAP_DATA ||
-                 (kind != DoomLumpKinds.MAP && lump.getSize() <= 0) ) {
+            final String folder = folderOf(kind);
+            if ( !isRead(directory, kinds, index) || foldersRead.contains(folder) ) {
                 continue;
             }
-            PersistenceLabel label = wad.startLabel(labelType(kind), lump.getName());
-            try {
-                importLump(wad, directory, index, kind, patchNames);
+            // One label per entry of contents, opened here, so that each entry is an iteration of this loop
+            PersistenceLabel label = wad.startLabel(folder == null ? labelType(kind) : folderType(kind),
+                folder == null ? directory.getLump(index).getName() : folder);
+            if ( folder == null ) {
+                tryImportLump(wad, directory, index, kind, patchNames);
             }
-            catch ( IOException e ) {
-                // The lump stays as what was read of it
+            else {
+                foldersRead.add(folder);
+                importFolder(wad, directory, kinds, index, folder, patchNames);
             }
             wad.endLabel(label);
         }
         wad.endLabel(contentsLabel);
         return directory;
+    }
+
+    /**
+    The lumps of a folder, from the first one, each one inside a label named
+    as the lump
+    */
+    private static void importFolder(PersistenceElement wad, WadDirectory directory, ArrayList<Integer> kinds,
+                                     int first, String folder, ArrayList<String> patchNames) throws IOException
+    {
+        for ( int i = first; i < directory.getLumpCount(); i++ ) {
+            if ( isRead(directory, kinds, i) && folder.equals(folderOf(kinds.get(i))) ) {
+                PersistenceLabel label = wad.startLabel(labelType(kinds.get(i)), directory.getLump(i).getName());
+                tryImportLump(wad, directory, i, kinds.get(i), patchNames);
+                wad.endLabel(label);
+            }
+        }
+    }
+
+    /**
+    Whether a lump is read: markers, the lumps of a map (read with its marker)
+    and empty lumps are not
+    */
+    private static boolean isRead(WadDirectory directory, ArrayList<Integer> kinds, int index)
+    {
+        final int kind = kinds.get(index);
+        return kind != DoomLumpKinds.MARKER && kind != DoomLumpKinds.MAP_DATA &&
+            (kind == DoomLumpKinds.MAP || directory.getLump(index).getSize() > 0);
+    }
+
+    /**
+    The folder of contents where the lumps of a kind are put, or null for the
+    lumps that are directly in contents
+    */
+    private static String folderOf(int kind)
+    {
+        switch ( kind ) {
+            case DoomLumpKinds.MAP:
+                return LEVELS;
+            case DoomLumpKinds.FLAT:
+                return FLAT_TEXTURES;
+            case DoomLumpKinds.WALL_PATCH:
+                return WALL_TEXTURES;
+            default:
+                return null;
+        }
+    }
+
+    /**
+    The type of the label of the folder of a kind: what its lumps are
+    */
+    private static String folderType(int kind)
+    {
+        switch ( kind ) {
+            case DoomLumpKinds.MAP:
+                return LEVELS_TYPE;
+            case DoomLumpKinds.FLAT:
+                return FLAT_TEXTURES_TYPE;
+            default:
+                return WALL_TEXTURES_TYPE;
+        }
+    }
+
+    /**
+    The contents of a lump; a lump that its reader refuses stays as what was
+    read of it
+    */
+    private static void tryImportLump(PersistenceElement wad, WadDirectory directory, int index, int kind,
+                                      ArrayList<String> patchNames)
+    {
+        try {
+            importLump(wad, directory, index, kind, patchNames);
+        }
+        catch ( IOException e ) {
+            // The lump stays as what was read of it
+        }
     }
 
     /**

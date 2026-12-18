@@ -18,10 +18,18 @@ of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence; inside it,
 LINEDEFS, SIDEDEFS, VERTEXES and SECTORS are grouped in a label named
-GEOMETRY, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
-in one named BSP_2D. SECTORS is read with the geometry, before the BSP that
-is before it in the file, so the range of GEOMETRY holds that of BSP_2D. PNAMES is read
+Geometry, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
+in one named Bsp2D. SECTORS is read with the geometry, before the BSP that
+is before it in the file, so the range of Geometry holds that of Bsp2D. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
+
+The lumps of contents are put in folders by their kind, which the directory
+tells without reading the maps: the maps in a label named Levels, the flats
+(between F_START and F_END) in one named FlatTextures, and the patches of the
+walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
+together into the textures of the walls, in one named WallTextures. The other
+lumps are directly in contents. The lumps of a folder are read one after the
+other, in the order of the directory, when the first of them comes.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
@@ -42,6 +50,9 @@ class DoomWadPersistence
     static const char *const TEXT_SCREEN_TYPE;
     static const char *const GEOMETRY_TYPE;
     static const char *const BSP_2D_TYPE;
+    static const char *const LEVELS_TYPE;
+    static const char *const FLAT_TEXTURES_TYPE;
+    static const char *const WALL_TEXTURES_TYPE;
 
     DoomWadPersistence();
 
@@ -49,6 +60,37 @@ class DoomWadPersistence
     C++ port note: the seek of the element, FALSE with the problem when it fails
     */
     static BOOLEAN seek(PersistenceElement &wad, long position, String *outProblem);
+
+    /**
+    The lumps of a folder, from the first one, each one inside a label named
+    as the lump
+    */
+    static void importFolder(PersistenceElement &wad, const WadDirectory &directory, const ArrayList<long> &kinds,
+                             long first, const char *folder, ArrayList<String> &patchNames);
+
+    /**
+    Whether a lump is read: markers, the lumps of a map (read with its marker)
+    and empty lumps are not
+    */
+    static BOOLEAN isRead(const WadDirectory &directory, const ArrayList<long> &kinds, long index);
+
+    /**
+    The folder of contents where the lumps of a kind are put, or NULL for the
+    lumps that are directly in contents
+    */
+    static const char *folderOf(long kind);
+
+    /**
+    The type of the label of the folder of a kind: what its lumps are
+    */
+    static const char *folderType(long kind);
+
+    /**
+    The contents of a lump; a lump that its reader refuses stays as what was
+    read of it
+    */
+    static void tryImportLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
+                              ArrayList<String> &patchNames);
 
     /**
     The type of the label of a lump: the class of what its reader gives, or the name of its kind
@@ -76,6 +118,9 @@ class DoomWadPersistence
   public:
     static const char *const GEOMETRY;
     static const char *const BSP_2D;
+    static const char *const LEVELS;
+    static const char *const FLAT_TEXTURES;
+    static const char *const WALL_TEXTURES;
 
     /**
     Reads the file and gives its directory

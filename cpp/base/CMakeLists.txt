@@ -739,6 +739,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomTextureLumpPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
@@ -834,6 +835,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.cpp
     src/main/vsdk/toolkit/io/music/DmxGusPatchTablePersistence.cpp
     src/main/vsdk/toolkit/io/music/DmxInstrumentBankPersistence.cpp
     src/main/vsdk/toolkit/io/music/MidiPersistence.cpp
@@ -849,6 +851,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/doom/DoomSpriteFrames.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextScreen.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextureDefinition.cpp
+    src/main/vsdk/toolkit/media/doom/DoomTextureLump.cpp
     src/main/vsdk/toolkit/media/music/DmxGusPatch.cpp
     src/main/vsdk/toolkit/media/music/DmxGusPatchTable.cpp
     src/main/vsdk/toolkit/media/music/DmxInstrument.cpp
@@ -1024,6 +1027,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidTestFixtures.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidVolumeOracle.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.cpp
+    src/test/vsdk/toolkit/media/doom/DoomTextureLumpTestTextures.cpp
   )
   add_executable(vitral_base_tests
     src/test/vsdk/toolkit/common/linealAlgebra/Bounds2DiTest.cpp
@@ -1383,6 +1387,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomTextureLumpPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspLeafPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspNodePainterTest.cpp
@@ -1444,6 +1449,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/doom/DoomTextScreenPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistenceTest.cpp
     src/test/vsdk/toolkit/io/music/DmxGusPatchTablePersistenceTest.cpp
     src/test/vsdk/toolkit/io/music/DmxInstrumentBankPersistenceTest.cpp
     src/test/vsdk/toolkit/io/music/MidiPersistenceTest.cpp
@@ -1454,6 +1460,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/doom/DoomPictureTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomSkyFacesTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomTextureDefinitionTest.cpp
+    src/test/vsdk/toolkit/media/doom/DoomTextureLumpTest.cpp
     src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest.cpp
     src/test/vsdk/toolkit/physics/doom/DoomDemoPlaybackTest.cpp
     src/test/vsdk/toolkit/physics/doom/DoomPlayerMotionTest.cpp

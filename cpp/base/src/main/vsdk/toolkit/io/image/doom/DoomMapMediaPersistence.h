@@ -34,12 +34,6 @@ class DoomMapMediaPersistence
     static void addName(java::ArrayList<java::String> &names, const java::String &name);
 
     /**
-    The definitions of TEXTURE1 and then of TEXTURE2, when the WAD has them
-    */
-    static java::ArrayList<DoomTextureDefinition> importDefinitions(PersistenceElement &wad,
-                                                                    const WadDirectory &directory);
-
-    /**
     The texture of the name, composed from its patches; empty when it is not defined
     */
     static DoomPicture importTexture(PersistenceElement &wad, const WadDirectory &directory,
@@ -71,6 +65,12 @@ class DoomMapMediaPersistence
                                   java::ArrayList<java::String> &flatNames);
 
   public:
+    /**
+    The definitions of TEXTURE1 and then of TEXTURE2, when the WAD has them
+    */
+    static java::ArrayList<DoomTextureDefinition> importDefinitions(PersistenceElement &wad,
+                                                                    const WadDirectory &directory);
+
     /**
     The index of the last lump of each name, in upper case, between the markers of the flats: the flats of the
     directory, found in one pass

@@ -17,17 +17,27 @@ of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence; inside it,
 LINEDEFS, SIDEDEFS, VERTEXES and SECTORS are grouped in a label named
-GEOMETRY, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
-in one named BSP_2D. SECTORS is read with the geometry, before the BSP that
-is before it in the file, so the range of GEOMETRY holds that of BSP_2D. PNAMES is read
+Geometry, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
+in one named Bsp2D. SECTORS is read with the geometry, before the BSP that
+is before it in the file, so the range of Geometry holds that of Bsp2D. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
+
+The lumps of contents are put in folders by their kind, which the directory
+tells without reading the maps: the maps in a label named Levels, the flats
+(between F_START and F_END) in one named FlatTextures, and the patches of the
+walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
+together into the textures of the walls, in one named WallTextures. The other
+lumps are directly in contents. The lumps of a folder are read one after the
+other, in the order of the directory, when the first of them comes.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
 throw java::IOException.
 
-C++ port note: what the readers give is released at once, as only the
-reading of the bytes matters here.
+C++ port of Java's `vsdk.toolkit.io.geometry.doom.DoomWadPersistence`.
+C++ port notes: what the readers give is released at once, as only the
+reading of the bytes matters here; `folderOf` gives an empty string where
+Java gives null.
 */
 class DoomWadPersistence
 {
@@ -39,6 +49,9 @@ class DoomWadPersistence
     static constexpr const char *TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
     static constexpr const char *GEOMETRY_TYPE = "mapGeometry";
     static constexpr const char *BSP_2D_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspTree";
+    static constexpr const char *LEVELS_TYPE = "maps";
+    static constexpr const char *FLAT_TEXTURES_TYPE = "flats";
+    static constexpr const char *WALL_TEXTURES_TYPE = "wallPatches";
 
     DoomWadPersistence();
 
@@ -47,6 +60,38 @@ class DoomWadPersistence
     when it fails, as the Java element does
     */
     static void seek(PersistenceElement &wad, int position);
+    /**
+    The lumps of a folder, from the first one, each one inside a label named
+    as the lump
+    */
+    static void importFolder(PersistenceElement &wad, const WadDirectory &directory,
+                             const java::ArrayList<int> &kinds, int first, const java::String &folder,
+                             java::ArrayList<java::String> &patchNames);
+
+    /**
+    Whether a lump is read: markers, the lumps of a map (read with its marker)
+    and empty lumps are not
+    */
+    static bool isRead(const WadDirectory &directory, const java::ArrayList<int> &kinds, int index);
+
+    /**
+    The folder of contents where the lumps of a kind are put, or an empty
+    string for the lumps that are directly in contents
+    */
+    static java::String folderOf(int kind);
+
+    /**
+    The type of the label of the folder of a kind: what its lumps are
+    */
+    static java::String folderType(int kind);
+
+    /**
+    The contents of a lump; a lump that its reader refuses stays as what was
+    read of it
+    */
+    static void tryImportLump(PersistenceElement &wad, const WadDirectory &directory, int index, int kind,
+                              java::ArrayList<java::String> &patchNames);
+
     /**
     The type of the label of a lump: the class of what its reader gives, or the name of its kind
     */
@@ -71,6 +116,9 @@ class DoomWadPersistence
   public:
     static constexpr const char *GEOMETRY = "Geometry";
     static constexpr const char *BSP_2D = "Bsp2D";
+    static constexpr const char *LEVELS = "Levels";
+    static constexpr const char *FLAT_TEXTURES = "FlatTextures";
+    static constexpr const char *WALL_TEXTURES = "WallTextures";
 
     /**
     Reads the file and returns its directory

@@ -73,6 +73,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomLineBlockGridRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomBspNodeRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomSectorFlatsRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomTextureLumpRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapLineRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapThingRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapVertexRenderer.cpp

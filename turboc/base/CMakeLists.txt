@@ -814,6 +814,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.cpp
     src/main/vsdk/toolkit/io/music/DmxGusPatchTablePersistence.cpp
     src/main/vsdk/toolkit/io/music/DmxInstrumentBankPersistence.cpp
     src/main/vsdk/toolkit/io/music/MidiPersistence.cpp
@@ -830,6 +831,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/doom/DoomSpriteFrames.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextScreen.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextureDefinition.cpp
+    src/main/vsdk/toolkit/media/doom/DoomTextureLump.cpp
     src/main/vsdk/toolkit/media/music/DmxGusPatch.cpp
     src/main/vsdk/toolkit/media/music/DmxGusPatchTable.cpp
     src/main/vsdk/toolkit/media/music/DmxInstrument.cpp
@@ -860,6 +862,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomTextureLumpPainter.cpp
 )
 
 if(WITH_FREETYPE)

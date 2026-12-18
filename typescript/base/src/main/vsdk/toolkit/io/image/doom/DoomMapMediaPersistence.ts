@@ -59,7 +59,7 @@ export class DoomMapMediaPersistence {
     /**
     The definitions of TEXTURE1 and then of TEXTURE2, when the WAD has them
     */
-    private static importDefinitions(
+    public static importDefinitions(
         wad: PersistenceElement,
         directory: WadDirectory,
     ): ArrayList<DoomTextureDefinition> {

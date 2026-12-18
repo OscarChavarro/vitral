@@ -65,8 +65,8 @@ public final class DoomMapMediaPersistence
     /**
     The definitions of TEXTURE1 and then of TEXTURE2, when the WAD has them
     */
-    private static ArrayList<DoomTextureDefinition> importDefinitions(PersistenceElement wad,
-                                                                      WadDirectory directory) throws IOException
+    public static ArrayList<DoomTextureDefinition> importDefinitions(PersistenceElement wad,
+                                                                     WadDirectory directory) throws IOException
     {
         ArrayList<DoomTextureDefinition> definitions = new ArrayList<DoomTextureDefinition>();
         final int pnames = directory.findLump("PNAMES");

@@ -8,7 +8,7 @@ picture; its frames are all the pictures between them in the order of the WAD, s
 A WAD has only the ones of its episodes.
 
 C++ port of Java's `vsdk.toolkit.media.doom.DoomPictureAnimationRange`.
-C++ port note: the Java enum fields, `TICS_PER_FRAME` and the array `values()` are the members of
+C++ port note: the Java enum fields, `TICS_PER_FRAME`, the array `values()` and `name()` are the members of
 `DoomPictureAnimationRangeUtil` (the convention of the C++ port for Java enums, see `DoomMapThingTypeUtil`).
 */
 enum class DoomPictureAnimationRange {
@@ -55,6 +55,12 @@ public:
     @return the COUNT constants, in the order of Java's `values()`
     */
     static const DoomPictureAnimationRange* values();
+
+    /**
+    @return the name of the Java enum constant (i.e. "NUKAGE"), as Java's
+    `DoomPictureAnimationRange.name()`
+    */
+    static const char* name(DoomPictureAnimationRange range);
 
 private:
     DoomPictureAnimationRangeUtil();

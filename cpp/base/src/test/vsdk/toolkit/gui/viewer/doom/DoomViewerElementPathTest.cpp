@@ -111,7 +111,7 @@ TEST(DoomViewerElementPathTest, given_otherPaths_when_parsed_then_nothing)
 {
     // 1. Arrange
     const char* paths[] = {
-        "wad", "wad.header", "md2.contents.PLAYPAL.palette[0]", "wad.contents.E1M1.things[3]",
+        "wad", "wad.header", "md2.contents.PLAYPAL.palette[0]", "wad.contents.Levels.E1M1.things[3]",
         "wad.contents.PLAYPAL.palette[x]", "wad.contents.PLAYPAL.palette[0].pixel[1]",
         "wad.contents.PLAYPAL.palette[99999999999]"
     };
@@ -208,8 +208,8 @@ TEST(DoomViewerElementPathTest, given_commandsArray_when_parsed_then_theDemoPlay
 TEST(DoomViewerElementPathTest, given_thingsOfAMap_when_parsed_then_allTheThingsOrOne)
 {
     // Arrange
-    const char* things = "wad.contents.E1M1.things";
-    const char* field = "wad.contents.E1M1.things.thing[7].angle";
+    const char* things = "wad.contents.Levels.E1M1.things";
+    const char* field = "wad.contents.Levels.E1M1.things.thing[7].angle";
 
     // Action
     DoomViewerThingSelection* all = DoomViewerElementPath::thingOf(things, "DoomMapThing[]");
@@ -225,16 +225,16 @@ TEST(DoomViewerElementPathTest, given_thingsOfAMap_when_parsed_then_allTheThings
     delete all;
     delete one;
     EXPECT_FALSE(namesThings(things, "DoomMap"));
-    EXPECT_FALSE(namesThings("wad.contents.E1M1", "DoomMapThing[]"));
-    EXPECT_FALSE(namesThings("wad.contents.E1M1.Geometry.vertices.vertex[7]", "Vector2Di"));
+    EXPECT_FALSE(namesThings("wad.contents.Levels.E1M1", "DoomMapThing[]"));
+    EXPECT_FALSE(namesThings("wad.contents.Levels.E1M1.Geometry.vertices.vertex[7]", "Vector2Di"));
     EXPECT_STREQ(DoomViewerElementPath::lumpOf(field).c_str(), "E1M1");
 }
 
 TEST(DoomViewerElementPathTest, given_verticesOfAMap_when_parsed_then_allTheVerticesOrOne)
 {
     // Arrange
-    const char* vertices = "wad.contents.E1M1.Geometry.vertices";
-    const char* field = "wad.contents.E1M1.Geometry.vertices.vertex[7].x";
+    const char* vertices = "wad.contents.Levels.E1M1.Geometry.vertices";
+    const char* field = "wad.contents.Levels.E1M1.Geometry.vertices.vertex[7].x";
 
     // Action
     DoomViewerVertexSelection* all = DoomViewerElementPath::vertexOf(vertices, "Vector2Di[]");
@@ -250,17 +250,17 @@ TEST(DoomViewerElementPathTest, given_verticesOfAMap_when_parsed_then_allTheVert
     delete all;
     delete one;
     EXPECT_EQ(DoomViewerElementPath::vertexOf(vertices, "DoomMap"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.E1M1", "Vector2Di[]"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.E1M1.Bsp2D.vertices.vertex[7]", "Vector2Di"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.Levels.E1M1", "Vector2Di[]"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.Levels.E1M1.things.thing[7]", "DoomMapThing"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.Levels.E1M1.vertices.vertex[7]", "Vector2Di"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.Levels.E1M1.Bsp2D.vertices.vertex[7]", "Vector2Di"), nullptr);
 }
 
 TEST(DoomViewerElementPathTest, given_linePaths_when_parsed_then_mapAndLine)
 {
     // Arrange
-    const char* lines = "wad.contents.E1M1.Geometry.lineDefs";
-    const char* field = "wad.contents.E1M1.Geometry.lineDefs.lineDef[7].flags";
+    const char* lines = "wad.contents.Levels.E1M1.Geometry.lineDefs";
+    const char* field = "wad.contents.Levels.E1M1.Geometry.lineDefs.lineDef[7].flags";
 
     // Action
     DoomViewerLineSelection* all = DoomViewerElementPath::lineOf(lines, "DoomLine[]");
@@ -276,7 +276,7 @@ TEST(DoomViewerElementPathTest, given_linePaths_when_parsed_then_mapAndLine)
     delete all;
     delete one;
     EXPECT_EQ(DoomViewerElementPath::lineOf(lines, "DoomMap"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::lineOf("wad.contents.E1M1.Geometry.vertices.vertex[7]", "Vector2Di"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::lineOf("wad.contents.Levels.E1M1.Geometry.vertices.vertex[7]", "Vector2Di"), nullptr);
     EXPECT_EQ(DoomViewerElementPath::vertexOf(field, "int16"), nullptr);
 }
 
@@ -287,7 +287,7 @@ TEST(DoomViewerElementPathTest, given_line_when_pathMade_then_lineOfGivesItBack)
     DoomViewerLineSelection* selection = DoomViewerElementPath::lineOf(path, DoomViewerElementPath::LINE_TYPE);
 
     // Assert
-    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.Geometry.lineDefs.lineDef[7]");
+    EXPECT_STREQ(path.c_str(), "wad.contents.Levels.E1M1.Geometry.lineDefs.lineDef[7]");
     ASSERT_NE(selection, nullptr);
     EXPECT_EQ(selection->getLine(), 7);
     delete selection;
@@ -301,7 +301,7 @@ TEST(DoomViewerElementPathTest, given_vertex_when_pathMade_then_vertexOfGivesItB
         DoomViewerElementPath::vertexOf(path, DoomViewerElementPath::VERTEX_TYPE);
 
     // Assert
-    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.Geometry.vertices.vertex[7]");
+    EXPECT_STREQ(path.c_str(), "wad.contents.Levels.E1M1.Geometry.vertices.vertex[7]");
     ASSERT_NE(selection, nullptr);
     EXPECT_STREQ(selection->getLump().c_str(), "E1M1");
     EXPECT_EQ(selection->getVertex(), 7);
@@ -311,8 +311,8 @@ TEST(DoomViewerElementPathTest, given_vertex_when_pathMade_then_vertexOfGivesItB
 TEST(DoomViewerElementPathTest, given_lineSidePaths_when_parsed_then_mapAndSide)
 {
     // Arrange
-    const char* sides = "wad.contents.E1M1.Geometry.sideDefs";
-    const char* field = "wad.contents.E1M1.Geometry.sideDefs.sideDef[7].sector";
+    const char* sides = "wad.contents.Levels.E1M1.Geometry.sideDefs";
+    const char* field = "wad.contents.Levels.E1M1.Geometry.sideDefs.sideDef[7].sector";
 
     // Action
     DoomViewerLineSideSelection* all = DoomViewerElementPath::lineSideOf(sides, "DoomLineSide[]");
@@ -328,7 +328,7 @@ TEST(DoomViewerElementPathTest, given_lineSidePaths_when_parsed_then_mapAndSide)
     delete all;
     delete one;
     EXPECT_EQ(DoomViewerElementPath::lineSideOf(sides, "DoomMap"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::lineSideOf("wad.contents.E1M1.Geometry.lineDefs.lineDef[7]", "DoomLine"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::lineSideOf("wad.contents.Levels.E1M1.Geometry.lineDefs.lineDef[7]", "DoomLine"), nullptr);
     EXPECT_EQ(DoomViewerElementPath::lineOf(field, "int16"), nullptr);
 }
 
@@ -340,7 +340,7 @@ TEST(DoomViewerElementPathTest, given_lineSide_when_pathMade_then_lineSideOfGive
         DoomViewerElementPath::lineSideOf(path, DoomViewerElementPath::LINE_SIDE_TYPE);
 
     // Assert
-    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.Geometry.sideDefs.sideDef[7]");
+    EXPECT_STREQ(path.c_str(), "wad.contents.Levels.E1M1.Geometry.sideDefs.sideDef[7]");
     ASSERT_NE(selection, nullptr);
     EXPECT_EQ(selection->getLineSide(), 7);
     delete selection;
@@ -349,8 +349,8 @@ TEST(DoomViewerElementPathTest, given_lineSide_when_pathMade_then_lineSideOfGive
 TEST(DoomViewerElementPathTest, given_sectorPaths_when_parsed_then_mapAndSector)
 {
     // Arrange
-    const char* sectors = "wad.contents.E1M1.Geometry.sectors";
-    const char* field = "wad.contents.E1M1.Geometry.sectors.sector[12].floorFlat";
+    const char* sectors = "wad.contents.Levels.E1M1.Geometry.sectors";
+    const char* field = "wad.contents.Levels.E1M1.Geometry.sectors.sector[12].floorFlat";
 
     // Action
     DoomViewerSectorSelection* all = DoomViewerElementPath::sectorOf(sectors, "DoomSector[]");
@@ -366,7 +366,7 @@ TEST(DoomViewerElementPathTest, given_sectorPaths_when_parsed_then_mapAndSector)
     delete all;
     delete one;
     EXPECT_EQ(DoomViewerElementPath::sectorOf(sectors, "DoomMap"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::sectorOf("wad.contents.E1M1.Geometry.sideDefs.sideDef[12]", "DoomLineSide"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::sectorOf("wad.contents.Levels.E1M1.Geometry.sideDefs.sideDef[12]", "DoomLineSide"), nullptr);
     EXPECT_EQ(DoomViewerElementPath::lineSideOf(field, "string"), nullptr);
 }
 
@@ -378,7 +378,7 @@ TEST(DoomViewerElementPathTest, given_sector_when_pathMade_then_sectorOfGivesItB
         DoomViewerElementPath::sectorOf(path, DoomViewerElementPath::SECTOR_TYPE);
 
     // Assert
-    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.Geometry.sectors.sector[12]");
+    EXPECT_STREQ(path.c_str(), "wad.contents.Levels.E1M1.Geometry.sectors.sector[12]");
     ASSERT_NE(selection, nullptr);
     EXPECT_EQ(selection->getSector(), 12);
     delete selection;
@@ -387,8 +387,8 @@ TEST(DoomViewerElementPathTest, given_sector_when_pathMade_then_sectorOfGivesItB
 TEST(DoomViewerElementPathTest, given_nodePaths_when_parsed_then_mapAndNode)
 {
     // Arrange
-    const char* nodes = "wad.contents.E1M1.Bsp2D.nodes";
-    const char* field = "wad.contents.E1M1.Bsp2D.nodes.node[237].partitionOrigin.x";
+    const char* nodes = "wad.contents.Levels.E1M1.Bsp2D.nodes";
+    const char* field = "wad.contents.Levels.E1M1.Bsp2D.nodes.node[237].partitionOrigin.x";
 
     // Action
     DoomViewerNodeSelection* all = DoomViewerElementPath::nodeOf(nodes, "DoomBspNode[]");
@@ -404,8 +404,8 @@ TEST(DoomViewerElementPathTest, given_nodePaths_when_parsed_then_mapAndNode)
     delete all;
     delete one;
     EXPECT_EQ(DoomViewerElementPath::nodeOf(nodes, "DoomMap"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::nodeOf("wad.contents.E1M1.Geometry.sectors.sector[12]", "DoomSector"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::nodeOf("wad.contents.E1M1.nodes.node[56]", "DoomBspNode"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::nodeOf("wad.contents.Levels.E1M1.Geometry.sectors.sector[12]", "DoomSector"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::nodeOf("wad.contents.Levels.E1M1.nodes.node[56]", "DoomBspNode"), nullptr);
     EXPECT_EQ(DoomViewerElementPath::sectorOf(field, "int16"), nullptr);
 }
 
@@ -417,7 +417,7 @@ TEST(DoomViewerElementPathTest, given_node_when_pathMade_then_nodeOfGivesItBack)
         DoomViewerElementPath::nodeOf(path, DoomViewerElementPath::NODE_TYPE);
 
     // Assert
-    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.Bsp2D.nodes.node[237]");
+    EXPECT_STREQ(path.c_str(), "wad.contents.Levels.E1M1.Bsp2D.nodes.node[237]");
     ASSERT_NE(selection, nullptr);
     EXPECT_EQ(selection->getNode(), 237);
     delete selection;
@@ -426,7 +426,7 @@ TEST(DoomViewerElementPathTest, given_node_when_pathMade_then_nodeOfGivesItBack)
 TEST(DoomViewerElementPathTest, given_rejectPaths_when_parsed_then_onlyTheMatrixItselfNamesItsMap)
 {
     // Arrange
-    const char* reject = "wad.contents.E1M1.reject";
+    const char* reject = "wad.contents.Levels.E1M1.reject";
 
     // Action
     const java::String lump = DoomViewerElementPath::sectorReachRejectionOf(reject, "DoomSectorReachRejectionTable");
@@ -434,9 +434,9 @@ TEST(DoomViewerElementPathTest, given_rejectPaths_when_parsed_then_onlyTheMatrix
     // Assert
     EXPECT_STREQ(lump.c_str(), "E1M1");
     EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf(reject, "bytes").isEmpty());
-    EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf("wad.contents.E1M1.reject.bits",
+    EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf("wad.contents.Levels.E1M1.reject.bits",
         "DoomSectorReachRejectionTable").isEmpty());
-    EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf("wad.contents.E1M1.Geometry.reject",
+    EXPECT_TRUE(DoomViewerElementPath::sectorReachRejectionOf("wad.contents.Levels.E1M1.Geometry.reject",
         "DoomSectorReachRejectionTable").isEmpty());
     EXPECT_EQ(DoomViewerElementPath::sectorOf(reject, "DoomSectorReachRejectionTable"), nullptr);
 }
@@ -444,7 +444,7 @@ TEST(DoomViewerElementPathTest, given_rejectPaths_when_parsed_then_onlyTheMatrix
 TEST(DoomViewerElementPathTest, given_blockMapPaths_when_parsed_then_theGridABlockOrAListIsFound)
 {
     // Arrange
-    const java::String blockMap("wad.contents.E1M1.blockMap");
+    const java::String blockMap("wad.contents.Levels.E1M1.blockMap");
 
     // Assert: the lump, its parts and the header (deeper too) are the whole grid
     EXPECT_STREQ(blockGridOf(blockMap, "DoomLineBlockGrid").c_str(), "E1M1 -1 -1 -1");
@@ -462,14 +462,14 @@ TEST(DoomViewerElementPathTest, given_blockMapPaths_when_parsed_then_theGridABlo
     EXPECT_STREQ(blockGridOf(blockMap + ".lists.offset[5]", "").c_str(), "null");
     EXPECT_STREQ(blockGridOf(blockMap + ".lists.list[5].word[2]", "").c_str(), "null");
     EXPECT_STREQ(blockGridOf(blockMap + ".words", "").c_str(), "null");
-    EXPECT_STREQ(blockGridOf("wad.contents.E1M1.reject", "DoomSectorReachRejectionTable").c_str(), "null");
+    EXPECT_STREQ(blockGridOf("wad.contents.Levels.E1M1.reject", "DoomSectorReachRejectionTable").c_str(), "null");
 }
 
 TEST(DoomViewerElementPathTest, given_leafPaths_when_parsed_then_lumpAndLeafAreFound)
 {
     // Arrange
-    const char* leaves = "wad.contents.E1M1.Bsp2D.subSectors";
-    const char* field = "wad.contents.E1M1.Bsp2D.subSectors.subSector[59].firstSeg";
+    const char* leaves = "wad.contents.Levels.E1M1.Bsp2D.subSectors";
+    const char* field = "wad.contents.Levels.E1M1.Bsp2D.subSectors.subSector[59].firstSeg";
 
     // Action
     DoomViewerLeafSelection* all = DoomViewerElementPath::leafOf(leaves, "DoomBspLeaf[]");
@@ -485,15 +485,15 @@ TEST(DoomViewerElementPathTest, given_leafPaths_when_parsed_then_lumpAndLeafAreF
     delete all;
     delete one;
     EXPECT_EQ(DoomViewerElementPath::leafOf(leaves, "DoomMap"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::leafOf("wad.contents.E1M1.Bsp2D.nodes.node[56]", "DoomBspNode"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::leafOf("wad.contents.Levels.E1M1.Bsp2D.nodes.node[56]", "DoomBspNode"), nullptr);
     EXPECT_EQ(DoomViewerElementPath::nodeOf(field, "int16"), nullptr);
 }
 
 TEST(DoomViewerElementPathTest, given_lineSegmentPaths_when_parsed_then_lumpAndLineSegmentAreFound)
 {
     // Arrange
-    const char* segs = "wad.contents.E1M1.Bsp2D.segs";
-    const char* field = "wad.contents.E1M1.Bsp2D.segs.seg[202].offset";
+    const char* segs = "wad.contents.Levels.E1M1.Bsp2D.segs";
+    const char* field = "wad.contents.Levels.E1M1.Bsp2D.segs.seg[202].offset";
 
     // Action
     DoomViewerLineSegmentSelection* all =
@@ -511,9 +511,9 @@ TEST(DoomViewerElementPathTest, given_lineSegmentPaths_when_parsed_then_lumpAndL
     delete all;
     delete one;
     EXPECT_EQ(DoomViewerElementPath::lineSegmentOf(segs, "DoomMap"), nullptr);
-    EXPECT_EQ(DoomViewerElementPath::lineSegmentOf("wad.contents.E1M1.segs.seg[202]", "DoomBspLineSegment"),
+    EXPECT_EQ(DoomViewerElementPath::lineSegmentOf("wad.contents.Levels.E1M1.segs.seg[202]", "DoomBspLineSegment"),
               nullptr);
-    EXPECT_EQ(DoomViewerElementPath::lineSegmentOf("wad.contents.E1M1.Bsp2D.subSectors.subSector[2]",
+    EXPECT_EQ(DoomViewerElementPath::lineSegmentOf("wad.contents.Levels.E1M1.Bsp2D.subSectors.subSector[2]",
                                                    "DoomBspLeaf"),
               nullptr);
 }
@@ -526,7 +526,7 @@ TEST(DoomViewerElementPathTest, given_lineSegment_when_pathMade_then_lineSegment
         DoomViewerElementPath::lineSegmentOf(path, DoomViewerElementPath::LINE_SEGMENT_TYPE);
 
     // Assert
-    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.Bsp2D.segs.seg[202]");
+    EXPECT_STREQ(path.c_str(), "wad.contents.Levels.E1M1.Bsp2D.segs.seg[202]");
     ASSERT_NE(selection, nullptr);
     EXPECT_STREQ(selection->getLump().c_str(), "E1M1");
     EXPECT_EQ(selection->getLineSegment(), 202);
@@ -541,8 +541,41 @@ TEST(DoomViewerElementPathTest, given_leaf_when_pathMade_then_leafOfGivesItBack)
         DoomViewerElementPath::leafOf(path, DoomViewerElementPath::LEAF_TYPE);
 
     // Assert
-    EXPECT_STREQ(path.c_str(), "wad.contents.E1M1.Bsp2D.subSectors.subSector[59]");
+    EXPECT_STREQ(path.c_str(), "wad.contents.Levels.E1M1.Bsp2D.subSectors.subSector[59]");
     ASSERT_NE(selection, nullptr);
     EXPECT_EQ(selection->getLeaf(), 59);
     delete selection;
+}
+
+TEST(DoomViewerElementPathTest, given_pathsInFolders_when_parsed_then_theirLumpsWithoutTheFolder)
+{
+    // Arrange
+    const char* map = "wad.contents.Levels.E1M3";
+    const char* flat = "wad.contents.FlatTextures.FLOOR4_8";
+    const char* wallPatch = "wad.contents.WallTextures.DOOR2_1";
+
+    // Action
+    const java::String mapLump = DoomViewerElementPath::lumpOf(map);
+    const java::String flatLump = DoomViewerElementPath::lumpOf(flat);
+    const java::String wallPatchLump = DoomViewerElementPath::lumpOf(wallPatch);
+
+    // Assert
+    EXPECT_STREQ(mapLump.c_str(), "E1M3");
+    EXPECT_STREQ(flatLump.c_str(), "FLOOR4_8");
+    EXPECT_STREQ(wallPatchLump.c_str(), "DOOR2_1");
+    EXPECT_TRUE(DoomViewerElementPath::lumpOf("wad.contents.Levels").isEmpty());
+    EXPECT_FALSE(namesThings("wad.contents.E1M1.things", "DoomMapThing[]"));
+    EXPECT_EQ(DoomViewerElementPath::vertexOf("wad.contents.E1M1.Geometry.vertices", "Vector2Di[]"), nullptr);
+    EXPECT_FALSE(namesThings("wad.contents.FlatTextures.E1M1.things", "DoomMapThing[]"));
+}
+
+TEST(DoomViewerElementPathTest, given_pathsOfTextures_when_parsed_then_theLumpOfTheTexture)
+{
+    // Action and assert: a flat, a patch of the walls or anything inside them; nothing else
+    EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.FlatTextures.NUKAGE2").c_str(), "NUKAGE2");
+    EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.WallTextures.WALL57_3.column[4]").c_str(),
+                 "WALL57_3");
+    EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.FlatTextures").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.PLAYPAL").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Levels.E1M1").isEmpty());
 }

@@ -27,10 +27,18 @@ of what its reader gives (RGBColorPalette[] for PLAYPAL, DoomColorMaps), or
 else the name of its kind ("map", "flat"...). A map is its marker and the lumps
 that follow it, read with the readers of DoomMapPersistence; inside it,
 LINEDEFS, SIDEDEFS, VERTEXES and SECTORS are grouped in a label named
-GEOMETRY, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
-in one named BSP_2D. SECTORS is read with the geometry, before the BSP that
-is before it in the file, so the range of GEOMETRY holds that of BSP_2D. PNAMES is read
+Geometry, and SEGS, SSECTORS and NODES, the 2D BSP of the map (DoomBspTree),
+in one named Bsp2D. SECTORS is read with the geometry, before the BSP that
+is before it in the file, so the range of Geometry holds that of Bsp2D. PNAMES is read
 before the other lumps, since the texture definitions name its patches.
+
+The lumps of contents are put in folders by their kind, which the directory
+tells without reading the maps: the maps in a label named Levels, the flats
+(between F_START and F_END) in one named FlatTextures, and the patches of the
+walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
+together into the textures of the walls, in one named WallTextures. The other
+lumps are directly in contents. The lumps of a folder are read one after the
+other, in the order of the directory, when the first of them comes.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
@@ -46,6 +54,12 @@ export class DoomWadPersistence {
     private static readonly BSP_2D_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspTree";
     public static readonly GEOMETRY = "Geometry";
     public static readonly BSP_2D = "Bsp2D";
+    private static readonly LEVELS_TYPE = "maps";
+    private static readonly FLAT_TEXTURES_TYPE = "flats";
+    private static readonly WALL_TEXTURES_TYPE = "wallPatches";
+    public static readonly LEVELS = "Levels";
+    public static readonly FLAT_TEXTURES = "FlatTextures";
+    public static readonly WALL_TEXTURES = "WallTextures";
 
     private constructor() {}
 
@@ -70,31 +84,125 @@ export class DoomWadPersistence {
         }
 
         const patchNames = new ArrayList<string>();
+        const foldersRead = new ArrayList<string>();
         const contentsLabel = wad.startLabel(DoomWadPersistence.CONTENTS_TYPE, "contents");
         for (let k = 0; k < order.size(); k++) {
             const index = order.get(k);
             const kind = kinds.get(index);
-            const lump = directory.getLump(index);
+            const folder = DoomWadPersistence.folderOf(kind);
             if (
-                kind === DoomLumpKinds.MARKER ||
-                kind === DoomLumpKinds.MAP_DATA ||
-                (kind !== DoomLumpKinds.MAP && lump.getSize() <= 0)
+                !DoomWadPersistence.isRead(directory, kinds, index) ||
+                (folder !== null && foldersRead.contains(folder))
             ) {
                 continue;
             }
-            const label = wad.startLabel(DoomWadPersistence.labelType(kind), lump.getName());
-            try {
-                DoomWadPersistence.importLump(wad, directory, index, kind, patchNames);
-            } catch (e) {
-                if (!(e instanceof IOException)) {
-                    throw e;
-                }
-                // The lump stays as what was read of it
+            // One label per entry of contents, opened here, so that each entry is an iteration of this loop
+            const label = wad.startLabel(
+                folder === null ? DoomWadPersistence.labelType(kind) : DoomWadPersistence.folderType(kind),
+                folder === null ? directory.getLump(index).getName() : folder,
+            );
+            if (folder === null) {
+                DoomWadPersistence.tryImportLump(wad, directory, index, kind, patchNames);
+            } else {
+                foldersRead.add(folder);
+                DoomWadPersistence.importFolder(wad, directory, kinds, index, folder, patchNames);
             }
             wad.endLabel(label);
         }
         wad.endLabel(contentsLabel);
         return directory;
+    }
+
+    /**
+    The lumps of a folder, from the first one, each one inside a label named
+    as the lump
+    */
+    private static importFolder(
+        wad: PersistenceElement,
+        directory: WadDirectory,
+        kinds: ArrayList<number>,
+        first: number,
+        folder: string,
+        patchNames: ArrayList<string>,
+    ): void {
+        for (let i = first; i < directory.getLumpCount(); i++) {
+            if (
+                DoomWadPersistence.isRead(directory, kinds, i) &&
+                folder === DoomWadPersistence.folderOf(kinds.get(i))
+            ) {
+                const label = wad.startLabel(
+                    DoomWadPersistence.labelType(kinds.get(i)),
+                    directory.getLump(i).getName(),
+                );
+                DoomWadPersistence.tryImportLump(wad, directory, i, kinds.get(i), patchNames);
+                wad.endLabel(label);
+            }
+        }
+    }
+
+    /**
+    Whether a lump is read: markers, the lumps of a map (read with its marker)
+    and empty lumps are not
+    */
+    private static isRead(directory: WadDirectory, kinds: ArrayList<number>, index: number): boolean {
+        const kind = kinds.get(index);
+        return (
+            kind !== DoomLumpKinds.MARKER &&
+            kind !== DoomLumpKinds.MAP_DATA &&
+            (kind === DoomLumpKinds.MAP || directory.getLump(index).getSize() > 0)
+        );
+    }
+
+    /**
+    The folder of contents where the lumps of a kind are put, or null for the
+    lumps that are directly in contents
+    */
+    private static folderOf(kind: number): string | null {
+        switch (kind) {
+            case DoomLumpKinds.MAP:
+                return DoomWadPersistence.LEVELS;
+            case DoomLumpKinds.FLAT:
+                return DoomWadPersistence.FLAT_TEXTURES;
+            case DoomLumpKinds.WALL_PATCH:
+                return DoomWadPersistence.WALL_TEXTURES;
+            default:
+                return null;
+        }
+    }
+
+    /**
+    The type of the label of the folder of a kind: what its lumps are
+    */
+    private static folderType(kind: number): string {
+        switch (kind) {
+            case DoomLumpKinds.MAP:
+                return DoomWadPersistence.LEVELS_TYPE;
+            case DoomLumpKinds.FLAT:
+                return DoomWadPersistence.FLAT_TEXTURES_TYPE;
+            default:
+                return DoomWadPersistence.WALL_TEXTURES_TYPE;
+        }
+    }
+
+    /**
+    The contents of a lump; a lump that its reader refuses stays as what was
+    read of it
+    */
+    private static tryImportLump(
+        wad: PersistenceElement,
+        directory: WadDirectory,
+        index: number,
+        kind: number,
+        patchNames: ArrayList<string>,
+    ): void {
+        try {
+            DoomWadPersistence.importLump(wad, directory, index, kind, patchNames);
+        } catch (e) {
+            if (!(e instanceof IOException)) {
+                throw e;
+            }
+            // The lump stays as what was read of it
+        }
     }
 
     /**

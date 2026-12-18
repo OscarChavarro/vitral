@@ -7,7 +7,10 @@ import {
     type DoomDemo,
     DoomDemoPersistence,
     DoomPalettePersistence,
+    DoomPlayerMotion,
     DoomTextScreenPersistence,
+    type DoomTextureLump,
+    DoomTextureLumpPersistence,
     DoomViewerElementPath,
     FilePersistenceElement,
     GuiViewerController,
@@ -23,6 +26,7 @@ import {
     type WadDirectory,
 } from "@vitral/base";
 import { WebGLDoomColorMapRenderer } from "../../../render/webgl/WebGLDoomColorMapRenderer.js";
+import { WebGLDoomTextureLumpRenderer } from "../../../render/webgl/WebGLDoomTextureLumpRenderer.js";
 import { WebGLRGBColorPaletteRenderer } from "../../../render/webgl/WebGLRGBColorPaletteRenderer.js";
 import { WebGLVgaTextScreenDumpRenderer } from "../../../render/webgl/WebGLVgaTextScreenDumpRenderer.js";
 import { WebSystem } from "../../WebSystem.js";
@@ -71,7 +75,7 @@ does: it gives it a WebGL2 `<canvas>` that it creates inside the host
 element, its key and mouse events and its frames, while the camera walks.
 
 It starts with the free camera over the whole first map. Selecting a map
-(its lump, such as `wad.contents.E1M3`, or any element inside it) shows that
+(its lump, such as `wad.contents.Levels.E1M3`, or any element inside it) shows that
 map (`DoomMapViewer.showMapNamed`), unless a demo plays. The keys are those
 of `DoomMapViewer`: Tab goes to the eyes of the player and back, Page Down
 and Page Up change the map, the function keys change the configuration of
@@ -90,7 +94,15 @@ screen of text as the VGA shows it, with `WebGLVgaTextScreenDumpRenderer`:
 the image of its `VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
 (`etc/fonts/ibmVga8x16.f16`, fetched from `VGA_FONT_URL` the first time),
 scaled by the largest whole factor that fits in the view and with the
-nearest pixel. Selecting the things of a map (its array `things`, of type
+nearest pixel. Selecting a texture, a flat of `FlatTextures` or a patch of
+the walls of `WallTextures` (its lump or anything inside it), draws it over
+whatever the view shows, with `WebGLDoomTextureLumpRenderer` in the colors of
+the first palette of PLAYPAL: at its own size in the upper right corner,
+under its name, its kind and its size in pixels and in bytes, when it takes
+part in an animation of the engine its animation under it, playing at 35 tics
+per second with its frames (`DoomTextureLumpPersistence`), and the same
+picture enlarged by the largest whole factor that fits in the rest of the
+view, at the left. Selecting the things of a map (its array `things`, of type
 `DoomMapThing[]`) shows all of them in its scene, and selecting one of them
 (`thing[k]` or one of its fields) shows only that one
 (`DoomMapViewer.selectThings`): blocks of the shape and the color of their
@@ -211,6 +223,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     private readonly paletteRenderer = new WebGLRGBColorPaletteRenderer(this.labelImageProvider);
     private readonly colorMapRenderer = new WebGLDoomColorMapRenderer(this.labelImageProvider);
     private readonly textScreenRenderer = new WebGLVgaTextScreenDumpRenderer();
+    private readonly textureLumps = new Map<string, DoomTextureLump | null>();
+    private textureLump: DoomTextureLump | null = null;
+    /** The step of the animation of the texture drawn last, to draw again when it changes */
+    private textureLumpStep = -1;
+    private readonly textureLumpRenderer = new WebGLDoomTextureLumpRenderer(this.labelImageProvider);
 
     public async attach(host: HTMLElement): Promise<void> {
         const canvas = document.createElement("canvas");
@@ -287,6 +304,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.palettes.clear();
         this.colorMaps.clear();
         this.textScreens.clear();
+        this.textureLumps.clear();
         this.demos.clear();
         context.reportStatus(null);
         this.applyRequest();
@@ -349,10 +367,13 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.colorMapHud = null;
         this.textScreens.clear();
         this.textScreen = null;
+        this.textureLumps.clear();
+        this.textureLump = null;
         this.demos.clear();
         this.listener = null;
         if (this.gl !== null && !this.gl.isContextLost()) {
             this.textScreenRenderer.disposeGlResources(this.gl);
+            this.textureLumpRenderer.release(this.gl);
         }
         this.gl = null;
         this.canvas?.remove();
@@ -372,6 +393,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 WebGLRGBColorPaletteRenderer.prepare(gl),
                 WebGLDoomColorMapRenderer.prepare(gl),
                 WebGLVgaTextScreenDumpRenderer.prepare(gl),
+                WebGLDoomTextureLumpRenderer.prepare(gl),
             ]).then(() => {});
         }
         return this.prepared;
@@ -405,6 +427,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (this.textScreen !== null) {
             this.loadVgaFont();
         }
+        this.textureLump = request === null ? null : this.textureLumpOf(request);
         const vertices = request === null ? null : DoomViewerElementPath.vertexOf(request.elementName, request.type);
         if (vertices === null) {
             this.viewer!.unselectAllVertices();
@@ -605,6 +628,44 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.reportStatus(DoomAssetViewer.messageOf(error, "The screen of text could not be read"));
             return null;
         }
+    }
+
+    /** The texture that a selection names, a flat or a patch of the walls; null for none. */
+    private textureLumpOf(request: DoomViewerRequest): DoomTextureLump | null {
+        const lumpName = DoomViewerElementPath.textureLumpOf(request.elementName);
+        if (lumpName === null) {
+            return null;
+        }
+        const cached = this.textureLumps.get(lumpName);
+        if (cached !== undefined) {
+            return cached;
+        }
+        let texture: DoomTextureLump | null = null;
+        try {
+            if (this.directory === null) {
+                this.directory = WadArchivePersistence.importDirectory(this.wad!);
+            }
+            const index = this.directory.findLump(lumpName);
+            texture = index < 0 ? null : DoomTextureLumpPersistence.importTextureLump(this.wad!, this.directory, index);
+            this.palettesOf("PLAYPAL");
+        } catch (error) {
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The texture could not be read"));
+        }
+        this.textureLumps.set(lumpName, texture);
+        return texture;
+    }
+
+    /** The step of the animation of the texture shown at a time, in seconds; -1 without an animated texture */
+    private textureLumpStepAt(currentTime: number): number {
+        const texture = this.textureLump;
+        if (texture === null || !texture.isAnimated()) {
+            return -1;
+        }
+        return texture.getFrameAt(DoomAssetViewer.ticOf(currentTime));
+    }
+
+    private static ticOf(currentTime: number): number {
+        return Math.floor(currentTime * DoomPlayerMotion.TICS_PER_SECOND);
     }
 
     /** Fetches the font of the screens of text once, and draws when it arrives. */
@@ -886,9 +947,10 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
 
     /** While the viewer is animated, draws again when there is something new to see. */
     private waitForTheNextFrame(): void {
+        const textureAnimated = this.textureLump !== null && this.textureLump.isAnimated();
         if (
             this.viewer === null ||
-            !this.viewer.isAnimated() ||
+            (!this.viewer.isAnimated() && !textureAnimated) ||
             this.animationFrame !== null ||
             this.disposed ||
             this.gl === null ||
@@ -898,7 +960,12 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
         this.animationFrame = requestAnimationFrame(() => {
             this.animationFrame = null;
-            if (this.viewer !== null && this.viewer.isFrameDue(performance.now() / 1000.0)) {
+            const now = performance.now() / 1000.0;
+            if (
+                this.viewer !== null &&
+                ((this.viewer.isAnimated() && this.viewer.isFrameDue(now)) ||
+                    this.textureLumpStepAt(now) !== this.textureLumpStep)
+            ) {
                 this.draw();
             } else {
                 this.waitForTheNextFrame();
@@ -939,6 +1006,20 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const vgaFont = this.vgaFont;
         if (textScreen !== null && vgaFont !== null) {
             await this.textScreenRenderer.draw(gl, textScreen, vgaFont, 0, 0, width, height);
+        }
+        const textureLump = this.textureLump;
+        const palettes = textureLump === null ? null : this.palettesOf("PLAYPAL");
+        const now = performance.now() / 1000.0;
+        this.textureLumpStep = this.textureLumpStepAt(now);
+        if (textureLump !== null && palettes !== null && palettes.size() > 0) {
+            await this.textureLumpRenderer.draw(
+                gl,
+                textureLump,
+                palettes.get(0),
+                DoomAssetViewer.ticOf(now),
+                width,
+                height,
+            );
         }
     }
 

@@ -64,14 +64,18 @@ import vsdk.toolkit.io.image.VgaFontPersistence;
 import vsdk.toolkit.io.image.doom.DoomColorMapPersistence;
 import vsdk.toolkit.io.image.doom.DoomPalettePersistence;
 import vsdk.toolkit.io.image.doom.DoomTextScreenPersistence;
+import vsdk.toolkit.io.image.doom.DoomTextureLumpPersistence;
 import vsdk.toolkit.media.RGBColorPalette;
 import vsdk.toolkit.media.VgaFont;
 import vsdk.toolkit.media.doom.DoomColorMap;
 import vsdk.toolkit.media.doom.DoomColorMaps;
+import vsdk.toolkit.media.doom.DoomTextureLump;
 import vsdk.toolkit.physics.doom.DoomDemo;
+import vsdk.toolkit.physics.doom.DoomPlayerMotion;
 import vsdk.toolkit.render.jogl.Jogl4DoomColorMapRenderer;
 import vsdk.toolkit.render.jogl.Jogl4RGBColorPaletteRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
+import vsdk.toolkit.render.jogl.Jogl4DoomTextureLumpRenderer;
 import vsdk.toolkit.render.jogl.Jogl4VgaTextScreenDumpRenderer;
 import vsdk.toolkit.render.raster.VgaTextScreenDump;
 
@@ -102,8 +106,8 @@ As a `GuiViewerController`, the window shows the elements its host selects
 (the paths of `DoomViewerElementPath`, where the arrays of the geometry of
 a map, `vertices`, `lineDefs`, `sideDefs` and `sectors`, are in its group
 `Geometry`, and those of its BSP, `segs`, `subSectors` and `nodes`, in its
-group `Bsp2D`: `wad.contents.E1M1.Bsp2D.nodes.node[237]`). A map (its lump,
-such as `wad.contents.E1M3`, or any element inside it) is shown
+group `Bsp2D`: `wad.contents.Levels.E1M1.Bsp2D.nodes.node[237]`). A map (its lump,
+such as `wad.contents.Levels.E1M3`, or any element inside it) is shown
 (`DoomMapViewer.showMapNamed`), unless a demo plays. A palette of PLAYPAL, or one of its
 colors, is drawn over the map by `Jogl4RGBColorPaletteRenderer`, with two
 white triangles pointing to the selected color. COLORMAP, or one of its
@@ -114,7 +118,15 @@ type `DoomTextScreen`) is drawn as the VGA shows it by
 `Jogl4VgaTextScreenDumpRenderer`: the image of its `VgaTextScreenDump` with
 the 8 x 16 font of the IBM VGA (`etc/fonts/ibmVga8x16.f16`, read the first
 time), scaled by the largest whole factor that fits in the window and with
-the nearest pixel. A demo (a lump of type `DoomDemo`, or its array of
+the nearest pixel. A texture, a flat of `FlatTextures` or a patch of the
+walls of `WallTextures` (its lump or anything inside it), is drawn over the
+window by `Jogl4DoomTextureLumpRenderer`, in the colors of the first palette
+of PLAYPAL: at its own size in the upper right corner, under its name, its
+kind and its size in pixels and in bytes, when it takes part in an animation
+of the engine its animation under it, playing at 35 tics per second with its
+frames (`DoomTextureLumpPersistence`), and the same picture enlarged by the
+largest whole factor that fits in the rest of the window, at the left. A demo
+(a lump of type `DoomDemo`, or its array of
 commands) is played by `DoomMapViewer.playDemo`, with its tic in the title of
 the window; one of its commands pauses it after the tic of that command
 (`DoomMapViewer.pauseDemoAt`), so that going from command to command moves
@@ -250,9 +262,12 @@ public class DoomExample implements
     private final Jogl4RGBColorPaletteRenderer paletteRenderer;
     private final Jogl4DoomColorMapRenderer colorMapRenderer;
     private final Jogl4VgaTextScreenDumpRenderer textScreenRenderer;
+    private final Jogl4DoomTextureLumpRenderer textureLumpRenderer;
     private final Map<String, ArrayList<RGBColorPalette>> palettes;
     private final Map<String, DoomColorMaps> colorMaps;
     private final Map<String, VgaTextScreenDump> textScreens;
+    /// The texture of each lump read, null for a lump that could not be read as one
+    private final Map<String, DoomTextureLump> textureLumps;
     /// The demo of each lump read, null for a lump that is not a demo of Doom
     private final Map<String, DoomDemo> demos;
     private WadDirectory directory;
@@ -269,6 +284,9 @@ public class DoomExample implements
     private RGBColorPalette hudColorMapOriginal;
     private DoomColorMap hudColorMap;
     private VgaTextScreenDump hudTextScreen;
+    private DoomTextureLump hudTextureLump;
+    /// The step of the animation of the texture drawn last, to draw again when it changes
+    private int textureLumpStep;
     private VgaFont vgaFont;
     private GuiViewerListener listener;
     /// Where the main button was pressed, until the pointer goes away from there, or null
@@ -290,9 +308,11 @@ public class DoomExample implements
         paletteRenderer = new Jogl4RGBColorPaletteRenderer(AwtSystem::calculateLabelImage);
         colorMapRenderer = new Jogl4DoomColorMapRenderer(AwtSystem::calculateLabelImage);
         textScreenRenderer = new Jogl4VgaTextScreenDumpRenderer();
+        textureLumpRenderer = new Jogl4DoomTextureLumpRenderer(AwtSystem::calculateLabelImage);
         palettes = new HashMap<String, ArrayList<RGBColorPalette>>();
         colorMaps = new HashMap<String, DoomColorMaps>();
         textScreens = new HashMap<String, VgaTextScreenDump>();
+        textureLumps = new HashMap<String, DoomTextureLump>();
         demos = new HashMap<String, DoomDemo>();
         directory = null;
         request = null;
@@ -306,6 +326,8 @@ public class DoomExample implements
         hudColorMapOriginal = null;
         hudColorMap = null;
         hudTextScreen = null;
+        hudTextureLump = null;
+        textureLumpStep = -1;
         vgaFont = null;
         listener = null;
         pressed = null;
@@ -384,6 +406,7 @@ public class DoomExample implements
         applyPalette();
         applyColorMap();
         applyTextScreen();
+        applyTextureLump();
         DoomViewerVertexSelection selectedVertices = request == null ? null :
             DoomViewerElementPath.vertexOf(request.elementName(), request.type());
         if ( selectedVertices == null ) {
@@ -545,6 +568,63 @@ public class DoomExample implements
         if ( hudTextScreen != null && vgaFont == null ) {
             loadVgaFont();
         }
+    }
+
+    /**
+    The texture that the selection names, a flat or a patch of the walls, and the palettes to draw it
+    */
+    private void applyTextureLump()
+    {
+        hudTextureLump = null;
+        String lumpName = request == null ? null : DoomViewerElementPath.textureLumpOf(request.elementName());
+        if ( lumpName == null ) {
+            return;
+        }
+        try {
+            if ( !textureLumps.containsKey(lumpName) ) {
+                textureLumps.put(lumpName, readTextureLump(lumpName));
+            }
+            hudTextureLump = textureLumps.get(lumpName);
+            palettesOf("PLAYPAL");
+        }
+        catch ( IOException e ) {
+            textureLumps.put(lumpName, null);
+            reportError("The texture could not be read: " + e.getMessage());
+        }
+    }
+
+    /**
+    Reads a texture of the WAD, which needs the whole WAD for its animation; null when the WAD has no such lump
+    */
+    private DoomTextureLump readTextureLump(String lumpName) throws IOException
+    {
+        FilePersistenceElement wad = new FilePersistenceElement(new File(wadFile));
+        try {
+            if ( directory == null ) {
+                directory = WadArchivePersistence.importDirectory(wad);
+            }
+            final int index = directory.findLump(lumpName);
+            return index < 0 ? null : DoomTextureLumpPersistence.importTextureLump(wad, directory, index);
+        }
+        finally {
+            wad.close();
+        }
+    }
+
+    /**
+    The step of the animation of the texture shown at a time, in seconds; -1 without an animated texture
+    */
+    private int textureLumpStepAt(double time)
+    {
+        if ( hudTextureLump == null || !hudTextureLump.isAnimated() ) {
+            return -1;
+        }
+        return hudTextureLump.getFrameAt(ticOf(time));
+    }
+
+    private static long ticOf(double time)
+    {
+        return (long)Math.floor(time * DoomPlayerMotion.TICS_PER_SECOND);
     }
 
     /**
@@ -845,9 +925,12 @@ public class DoomExample implements
         instance.canvas.requestFocusInWindow();
 
         // In GAME_MODE the player moves with the time: a frame at least
-        // each tic of the engine. Else, a frame when the images seen change
+        // each tic of the engine. Else, a frame when the images seen change,
+        // also the frame of the animation of the texture in the HUD
         instance.timer = new Timer((int)(1000.0 / FRAMES_PER_SECOND), (e) -> {
-            if ( instance.viewer.isAnimated() && instance.viewer.isFrameDue(instance.currentTime()) ) {
+            final double now = instance.currentTime();
+            if ( (instance.viewer.isAnimated() && instance.viewer.isFrameDue(now)) ||
+                 instance.textureLumpStepAt(now) != instance.textureLumpStep ) {
                 instance.canvas.repaint();
             }
         });
@@ -908,6 +991,12 @@ public class DoomExample implements
         if ( hudTextScreen != null && vgaFont != null ) {
             textScreenRenderer.draw(gl, hudTextScreen, vgaFont, 0, 0, width, height);
         }
+        final double now = currentTime();
+        textureLumpStep = textureLumpStepAt(now);
+        final ArrayList<RGBColorPalette> playPal = hudTextureLump == null ? null : palettes.get("PLAYPAL");
+        if ( playPal != null && !playPal.isEmpty() ) {
+            textureLumpRenderer.draw(gl, hudTextureLump, playPal.get(0), ticOf(now), width, height);
+        }
     }
 
     @Override
@@ -921,6 +1010,7 @@ public class DoomExample implements
         paletteRenderer.disposeGlResources(drawable.getGL().getGL4());
         colorMapRenderer.disposeGlResources(drawable.getGL().getGL4());
         textScreenRenderer.disposeGlResources(drawable.getGL().getGL4());
+        textureLumpRenderer.disposeGlResources(drawable.getGL().getGL4());
         viewer.dispose(drawable.getGL().getGL4());
     }
 

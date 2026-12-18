@@ -19,27 +19,29 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
 | `wad.contents.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
-| `wad.contents.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
-| `wad.contents.<map>.things.thing[k]` | the thing k of the map |
-| `wad.contents.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
-| `wad.contents.<map>.Geometry.vertices.vertex[k]` | the vertex k of the map |
-| `wad.contents.<map>.Geometry.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
-| `wad.contents.<map>.Geometry.lineDefs.lineDef[k]` | the line k of the map |
-| `wad.contents.<map>.Geometry.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
-| `wad.contents.<map>.Geometry.sideDefs.sideDef[k]` | the side k of the lines of the map |
-| `wad.contents.<map>.Geometry.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
-| `wad.contents.<map>.Geometry.sectors.sector[k]` | the sector k of the map |
-| `wad.contents.<map>.Bsp2D.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
-| `wad.contents.<map>.Bsp2D.nodes.node[k]` | the node k of the BSP of the map |
-| `wad.contents.<map>.Bsp2D.segs`, with type `DoomBspLineSegment[]` | all the line segments of the BSP of the map (line segment -1) |
-| `wad.contents.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
-| `wad.contents.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
-| `wad.contents.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
-| `wad.contents.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
-| `wad.contents.<map>.blockMap`, with type `DoomLineBlockGrid`, and its `header`, `offsets` and `lists` | the whole BLOCKMAP of the map |
-| `wad.contents.<map>.blockMap.offsets.offset[k]` | the block k of the BLOCKMAP of the map |
-| `wad.contents.<map>.blockMap.lists.list[j]` | the list j of the BLOCKMAP of the map, with the blocks that point to it |
-| `wad.contents.<map>.blockMap.lists.list[j].line[i]` | the list j, with its word i |
+| `wad.contents.FlatTextures.<lump>` or deeper | the flat of the lump, in the HUD |
+| `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
+| `wad.contents.Levels.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
+| `wad.contents.Levels.<map>.things.thing[k]` | the thing k of the map |
+| `wad.contents.Levels.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
+| `wad.contents.Levels.<map>.Geometry.vertices.vertex[k]` | the vertex k of the map |
+| `wad.contents.Levels.<map>.Geometry.lineDefs`, with type `DoomLine[]` | all the lines of the map (line -1) |
+| `wad.contents.Levels.<map>.Geometry.lineDefs.lineDef[k]` | the line k of the map |
+| `wad.contents.Levels.<map>.Geometry.sideDefs`, with type `DoomLineSide[]` | all the sides of the lines of the map (side -1) |
+| `wad.contents.Levels.<map>.Geometry.sideDefs.sideDef[k]` | the side k of the lines of the map |
+| `wad.contents.Levels.<map>.Geometry.sectors`, with type `DoomSector[]` | all the sectors of the map (sector -1) |
+| `wad.contents.Levels.<map>.Geometry.sectors.sector[k]` | the sector k of the map |
+| `wad.contents.Levels.<map>.Bsp2D.nodes`, with type `DoomBspNode[]` | all the nodes of the BSP of the map (node -1) |
+| `wad.contents.Levels.<map>.Bsp2D.nodes.node[k]` | the node k of the BSP of the map |
+| `wad.contents.Levels.<map>.Bsp2D.segs`, with type `DoomBspLineSegment[]` | all the line segments of the BSP of the map (line segment -1) |
+| `wad.contents.Levels.<map>.Bsp2D.segs.seg[k]` | the line segment k of the BSP of the map |
+| `wad.contents.Levels.<map>.Bsp2D.subSectors`, with type `DoomBspLeaf[]` | all the leaves of the BSP of the map (leaf -1) |
+| `wad.contents.Levels.<map>.Bsp2D.subSectors.subSector[k]` | the leaf k of the BSP of the map |
+| `wad.contents.Levels.<map>.reject`, with type `DoomSectorReachRejectionTable` | the REJECT matrix of the map, one element alone (its cell is chosen apart) |
+| `wad.contents.Levels.<map>.blockMap`, with type `DoomLineBlockGrid`, and its `header`, `offsets` and `lists` | the whole BLOCKMAP of the map |
+| `wad.contents.Levels.<map>.blockMap.offsets.offset[k]` | the block k of the BLOCKMAP of the map |
+| `wad.contents.Levels.<map>.blockMap.lists.list[j]` | the list j of the BLOCKMAP of the map, with the blocks that point to it |
+| `wad.contents.Levels.<map>.blockMap.lists.list[j].line[i]` | the list j, with its word i |
 
 A path that goes deeper than a color (its `red`, `green` or `blue`) selects
 that color, one deeper than a light map selects the map, one deeper than a
@@ -48,8 +50,11 @@ a line, a side, a sector, a node, a line segment or a leaf (its fields)
 selects the thing, the vertex, the line, the side, the sector, the node, the
 line segment or the leaf; any other
 path selects nothing.
-lumpOf gives the lump of any path inside a lump, so that a viewer may keep
-what it shows while the user selects other elements of the same lump.
+The maps are in the folder `Levels` of `contents`, and the flats and the
+patches of the walls in `FlatTextures` and `WallTextures`
+(`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
+of one in a folder, so that a viewer may keep what it shows while the user
+selects other elements of the same lump.
 */
 public final class DoomViewerElementPath
 {
@@ -62,6 +67,9 @@ public final class DoomViewerElementPath
     public static final String LEAF_TYPE = "DoomBspLeaf";
     public static final String LINE_SEGMENT_TYPE = "DoomBspLineSegment";
     private static final String CONTENTS = "contents";
+    private static final String LEVELS = "Levels";
+    private static final String FLAT_TEXTURES = "FlatTextures";
+    private static final String WALL_TEXTURES = "WallTextures";
     private static final String GEOMETRY = "Geometry";
     private static final String BSP_2D = "Bsp2D";
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
@@ -180,12 +188,27 @@ public final class DoomViewerElementPath
 
     /**
     @param elementName an element path
+    @return the lump of the texture the path names: a flat (`wad.contents.FlatTextures.<lump>`) or a patch of the
+    walls (`wad.contents.WallTextures.<lump>`), or anything inside it; null for any other path
+    */
+    public static String textureLumpOf(String elementName)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             (!segments[2].equals(FLAT_TEXTURES) && !segments[2].equals(WALL_TEXTURES)) ) {
+            return null;
+        }
+        return segments[3];
+    }
+
+    /**
+    @param elementName an element path
     @param type the type of the element given by the host
     @return the lump of the map whose REJECT matrix the path names, or null when it names none
     */
     public static String sectorReachRejectionOf(String elementName, String type)
     {
-        final String[] segments = elementName.split("\\.", -1);
+        final String[] segments = mapSegmentsOf(elementName);
         if ( segments.length != 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
              !segments[3].equals(REJECT) || !type.equals(REJECT_TYPE) ) {
             return null;
@@ -202,7 +225,7 @@ public final class DoomViewerElementPath
     */
     public static DoomViewerBlockGridSelection blockGridOf(String elementName, String type)
     {
-        final String[] segments = elementName.split("\\.", -1);
+        final String[] segments = mapSegmentsOf(elementName);
         if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
              !segments[3].equals(BLOCK_MAP) ) {
             return null;
@@ -270,7 +293,7 @@ public final class DoomViewerElementPath
     */
     public static DoomViewerThingSelection thingOf(String elementName, String type)
     {
-        final String[] segments = elementName.split("\\.", -1);
+        final String[] segments = mapSegmentsOf(elementName);
         if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
              !segments[3].equals(THINGS) ) {
             return null;
@@ -310,7 +333,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfVertex(String lump, int vertex)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." + VERTICES + ".vertex[" + vertex + "]";
+        return mapPathOf(lump) + "." + GEOMETRY + "." + VERTICES + ".vertex[" + vertex + "]";
     }
 
     /**
@@ -340,7 +363,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfLine(String lump, int line)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." + LINES + ".lineDef[" + line + "]";
+        return mapPathOf(lump) + "." + GEOMETRY + "." + LINES + ".lineDef[" + line + "]";
     }
 
     /**
@@ -370,7 +393,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfLineSide(String lump, int lineSide)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." + LINE_SIDES + ".sideDef[" + lineSide + "]";
+        return mapPathOf(lump) + "." + GEOMETRY + "." + LINE_SIDES + ".sideDef[" + lineSide + "]";
     }
 
     /**
@@ -400,7 +423,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfSector(String lump, int sector)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." + SECTORS + ".sector[" + sector + "]";
+        return mapPathOf(lump) + "." + GEOMETRY + "." + SECTORS + ".sector[" + sector + "]";
     }
 
     /**
@@ -430,7 +453,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfNode(String lump, int node)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + BSP_2D + "." + NODES + ".node[" + node + "]";
+        return mapPathOf(lump) + "." + BSP_2D + "." + NODES + ".node[" + node + "]";
     }
 
     /**
@@ -461,7 +484,7 @@ public final class DoomViewerElementPath
     */
     public static String pathOfLineSegment(String lump, int lineSegment)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + BSP_2D + "." + LINE_SEGMENTS + ".seg[" + lineSegment + "]";
+        return mapPathOf(lump) + "." + BSP_2D + "." + LINE_SEGMENTS + ".seg[" + lineSegment + "]";
     }
 
     /**
@@ -491,39 +514,87 @@ public final class DoomViewerElementPath
     */
     public static String pathOfLeaf(String lump, int leaf)
     {
-        return ROOT + "." + CONTENTS + "." + lump + "." + BSP_2D + "." + LEAVES + ".subSector[" + leaf + "]";
+        return mapPathOf(lump) + "." + BSP_2D + "." + LEAVES + ".subSector[" + leaf + "]";
     }
 
     /**
     @param elementName an element path
-    @return the lump of a path inside a lump (`wad.contents.<lump>` or deeper),
-    or null for any other path
+    @return the lump of a path inside a lump (`wad.contents.<lump>`,
+    `wad.contents.<folder>.<lump>` or deeper), or null for any other path
     */
     public static String lumpOf(String elementName)
     {
-        final String[] segments = elementName.split("\\.", -1);
-        if ( segments.length < 3 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ) {
+        final String[] segments = segmentsOf(elementName);
+        if ( segments.length < 3 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             isFolder(segments[2]) ) {
             return null;
         }
         return segments[2];
     }
 
     /**
+    The path of the lump of a map, in the folder `Levels`
+    */
+    private static String mapPathOf(String lump)
+    {
+        return ROOT + "." + CONTENTS + "." + LEVELS + "." + lump;
+    }
+
+    private static boolean isFolder(String segment)
+    {
+        return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) || segment.equals(WALL_TEXTURES);
+    }
+
+    /**
+    The segments of a path without its folder when it is inside a lump of a
+    folder (`wad.contents.<folder>.<lump>` or deeper), so that the lump is the
+    third one; the path split as it is otherwise
+    */
+    private static String[] segmentsOf(String elementName)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !isFolder(segments[2]) ) {
+            return segments;
+        }
+        return withoutSegment(segments, 2);
+    }
+
+    /**
+    The segments of a path inside a map (`wad.contents.Levels.<map>` or
+    deeper) without the folder, so that the lump is the third one; none for
+    any other path
+    */
+    private static String[] mapSegmentsOf(String elementName)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[2].equals(LEVELS) ) {
+            return new String[0];
+        }
+        return withoutSegment(segments, 2);
+    }
+
+    private static String[] withoutSegment(String[] segments, int index)
+    {
+        final String[] without = new String[segments.length - 1];
+        System.arraycopy(segments, 0, without, 0, index);
+        System.arraycopy(segments, index + 1, without, index, segments.length - index - 1);
+        return without;
+    }
+
+    /**
     The segments of the path of an array of a map that DoomWadPersistence
-    puts in a group of the map (`wad.contents.<map>.<group>.<array>` or
-    deeper), without the group, so that the lump is the third one and the
-    array the fourth; null for any other path
+    puts in a group of the map (`wad.contents.Levels.<map>.<group>.<array>`
+    or deeper), without the folder and the group, so that the lump is the
+    third one and the array the fourth; null for any other path
     */
     private static String[] segmentsOfGroupedArray(String elementName, String group, String array)
     {
-        final String[] segments = elementName.split("\\.", -1);
-        if ( segments.length < 5 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
-             !segments[3].equals(group) || !segments[4].equals(array) ) {
+        final String[] segments = mapSegmentsOf(elementName);
+        if ( segments.length < 5 || !segments[3].equals(group) || !segments[4].equals(array) ) {
             return null;
         }
-        final String[] withoutGroup = new String[segments.length - 1];
-        System.arraycopy(segments, 0, withoutGroup, 0, 3);
-        System.arraycopy(segments, 4, withoutGroup, 3, segments.length - 4);
-        return withoutGroup;
+        return withoutSegment(segments, 3);
     }
 }

@@ -1,0 +1,363 @@
+import { ArrayList } from "../../../../java/util/ArrayList.js";
+import { ColorRgb } from "../../common/color/ColorRgb.js";
+import { DoomPictureAnimationRange } from "../../media/doom/DoomPictureAnimationRange.js";
+import { DoomTextureLump } from "../../media/doom/DoomTextureLump.js";
+import { Gizmo2DDrawList } from "../gizmo/Gizmo2DDrawList.js";
+import type { InputGizmo2DPainter } from "../gizmo/InputGizmo2DPainter.js";
+
+/**
+Port of `vsdk.toolkit.render.doom.DoomTextureLumpPainter`.
+
+Places a DoomTextureLump in the HUD of a viewport, over what the viewport shows:
+
+- MINI: its picture at its own size (a texel is a pixel), in the upper right corner, under the white lines that tell
+  its name, its kind, its size in pixels and in bytes and, when it is animated, its frame in its animation;
+- ANIMATION: only when it is animated, its animation under MINI, in the same column, at its own size, playing from the
+  picture of the lump as the engine does, under the lines that tell the animation and the frame shown;
+- BIG: the same picture, enlarged by the largest whole factor that fits in the room at the left of that column (the
+  upper left corner stays free for what the viewport writes there), with that factor under it.
+
+The pictures and the lines of the column are aligned at its right side.
+
+An adapter draws the pictures as textured rectangles, without interpolation, at calculateRectangle (the frame of
+ANIMATION is the one of getFrameAt of the lump), and then the list of paint: the white frame of each picture and the
+labels over black.
+*/
+export class DoomTextureLumpPainter {
+    public static readonly MINI = 0;
+    public static readonly BIG = 1;
+    public static readonly ANIMATION = 2;
+    /** The distance from the pictures and the labels to the sides of the viewport, in pixels */
+    public static readonly MARGIN = 24;
+    /** The distance between the columns of the corners and the enlarged picture, in pixels */
+    public static readonly GAP = 24;
+    public static readonly FONT_SIZE = 18;
+    public static readonly LINE_HEIGHT = 26;
+    public static readonly FRAME_WIDTH = 2.0;
+    private static readonly WHITE = new ColorRgb(1.0, 1.0, 1.0);
+    private static readonly BLACK = new ColorRgb(0.0, 0.0, 0.0);
+
+    private constructor() {}
+
+    /**
+    The lines over the picture at its own size, such as "NUKAGE2", "Type: FLAT", "64 x 64 pixels, 4096 bytes" and
+    "Frame 2 of 3 of the animation NUKAGE"
+    */
+    public static getLabels(texture: DoomTextureLump): ArrayList<string> {
+        const labels = new ArrayList<string>();
+        labels.add(texture.getName());
+        labels.add("Type: " + texture.getKindName());
+        labels.add(texture.getWidth() + " x " + texture.getHeight() + " pixels, " + texture.getByteSize() + " bytes");
+        if (texture.isAnimated()) {
+            labels.add(
+                "Frame " +
+                    (texture.getOwnFrame() + 1) +
+                    " of " +
+                    texture.getFrameCount() +
+                    " of the animation " +
+                    texture.getAnimationName(),
+            );
+            const wallTexture = texture.getFrameTexture(texture.getOwnFrame());
+            if (wallTexture.length > 0) {
+                labels.add("Patch of the wall texture " + wallTexture);
+            }
+        }
+        return labels;
+    }
+
+    /**
+    The lines over a frame of the animation, such as "Animation NUKAGE: 3 frames of 8 tics" and "Frame 3: NUKAGE3"
+    (and "of SLADRIP3", the wall texture of the frame, for a patch)
+    @param frame the frame shown
+    */
+    public static getAnimationLabels(texture: DoomTextureLump, frame: number): ArrayList<string> {
+        const labels = new ArrayList<string>();
+        labels.add(
+            "Animation " +
+                texture.getAnimationName() +
+                ": " +
+                texture.getFrameCount() +
+                " frames of " +
+                DoomPictureAnimationRange.TICS_PER_FRAME +
+                " tics",
+        );
+        const wallTexture = texture.getFrameTexture(frame);
+        labels.add(
+            "Frame " +
+                (frame + 1) +
+                ": " +
+                texture.getFrameName(frame) +
+                (wallTexture.length > 0 ? " of " + wallTexture : ""),
+        );
+        return labels;
+    }
+
+    /**
+    The label under the enlarged picture, such as "Scale 12:1"
+    */
+    public static getScaleLabel(scale: number): string {
+        return "Scale " + scale + ":1";
+    }
+
+    private static widestLabel(labels: ArrayList<string>, measurer: InputGizmo2DPainter.TextMeasurer): number {
+        let width = 0.0;
+        for (let i = 0; i < labels.size(); i++) {
+            width = Math.max(width, measurer.getTextWidth(labels.get(i), DoomTextureLumpPainter.FONT_SIZE));
+        }
+        return width;
+    }
+
+    /**
+    The width of MINI and its lines: the picture at its own size or its widest line
+    */
+    private static getMiniWidth(texture: DoomTextureLump, measurer: InputGizmo2DPainter.TextMeasurer): number {
+        return Math.ceil(
+            Math.max(
+                texture.getWidth(),
+                DoomTextureLumpPainter.widestLabel(DoomTextureLumpPainter.getLabels(texture), measurer),
+            ),
+        );
+    }
+
+    /**
+    The width of ANIMATION and its lines: its widest frame or line, over all the frames, so that it does not change
+    while the animation plays; 0 without an animation
+    */
+    private static getAnimationWidth(texture: DoomTextureLump, measurer: InputGizmo2DPainter.TextMeasurer): number {
+        if (!texture.isAnimated()) {
+            return 0;
+        }
+        let width = 0.0;
+        for (let frame = 0; frame < texture.getFrameCount(); frame++) {
+            width = Math.max(
+                width,
+                texture.getFrame(frame).getWidth(),
+                DoomTextureLumpPainter.widestLabel(DoomTextureLumpPainter.getAnimationLabels(texture, frame), measurer),
+            );
+        }
+        return Math.ceil(width);
+    }
+
+    /**
+    The width of the column at the right: MINI and ANIMATION with their lines
+    */
+    private static getColumnWidth(texture: DoomTextureLump, measurer: InputGizmo2DPainter.TextMeasurer): number {
+        return Math.max(
+            DoomTextureLumpPainter.getMiniWidth(texture, measurer),
+            DoomTextureLumpPainter.getAnimationWidth(texture, measurer),
+        );
+    }
+
+    /**
+    The top of the lines of ANIMATION, under MINI
+    */
+    private static getAnimationTop(texture: DoomTextureLump): number {
+        return (
+            DoomTextureLumpPainter.MARGIN +
+            DoomTextureLumpPainter.getLabels(texture).size() * DoomTextureLumpPainter.LINE_HEIGHT +
+            texture.getHeight() +
+            DoomTextureLumpPainter.GAP
+        );
+    }
+
+    /**
+    The whole factor that the enlarged picture has: the largest one that fits in the room at the left of the column, at
+    least 1
+    */
+    public static getScale(
+        texture: DoomTextureLump,
+        viewportWidth: number,
+        viewportHeight: number,
+        measurer: InputGizmo2DPainter.TextMeasurer,
+    ): number {
+        const room = DoomTextureLumpPainter.getRoom(texture, viewportWidth, viewportHeight, measurer);
+        if (texture.getWidth() <= 0 || texture.getHeight() <= 0) {
+            return 1;
+        }
+        const scale = Math.floor(
+            Math.min((room[2] - room[0]) / texture.getWidth(), (room[3] - room[1]) / texture.getHeight()),
+        );
+        return Math.max(1, scale);
+    }
+
+    /**
+    The room of the enlarged picture: left, top, right and bottom, in pixels from the upper left corner of the viewport
+    */
+    private static getRoom(
+        texture: DoomTextureLump,
+        viewportWidth: number,
+        viewportHeight: number,
+        measurer: InputGizmo2DPainter.TextMeasurer,
+    ): [number, number, number, number] {
+        const margin = DoomTextureLumpPainter.MARGIN;
+        const gap = DoomTextureLumpPainter.GAP;
+        const left = margin;
+        const right = viewportWidth - margin - DoomTextureLumpPainter.getColumnWidth(texture, measurer) - gap;
+        const bottom = viewportHeight - margin - DoomTextureLumpPainter.LINE_HEIGHT;
+        return [left, margin, Math.max(left, right), Math.max(margin, bottom)];
+    }
+
+    /**
+    The place of a picture in the viewport: left, top, right and bottom, in whole pixels from its upper left corner
+    @param image MINI, BIG or ANIMATION
+    @param tic the tic of the animation, from 0
+    */
+    public static calculateRectangle(
+        texture: DoomTextureLump,
+        image: number,
+        tic: number,
+        viewportWidth: number,
+        viewportHeight: number,
+        measurer: InputGizmo2DPainter.TextMeasurer,
+    ): [number, number, number, number] {
+        const margin = DoomTextureLumpPainter.MARGIN;
+        const lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
+        const width = texture.getWidth();
+        const height = texture.getHeight();
+        const right = viewportWidth - margin;
+        if (image === DoomTextureLumpPainter.MINI) {
+            const top = margin + DoomTextureLumpPainter.getLabels(texture).size() * lineHeight;
+            return [right - width, top, right, top + height];
+        }
+        if (image === DoomTextureLumpPainter.ANIMATION) {
+            const frame = texture.getFrame(texture.getFrameAt(tic));
+            const top = DoomTextureLumpPainter.getAnimationTop(texture) + 2 * lineHeight;
+            return [right - frame.getWidth(), top, right, top + frame.getHeight()];
+        }
+        const room = DoomTextureLumpPainter.getRoom(texture, viewportWidth, viewportHeight, measurer);
+        const scale = DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurer);
+        const left = Math.round(room[0] + Math.max(0, room[2] - room[0] - scale * width) / 2.0);
+        const top = Math.round(room[1] + Math.max(0, room[3] - room[1] - scale * height) / 2.0);
+        return [left, top, left + scale * width, top + scale * height];
+    }
+
+    /**
+    Adds a line of text over black, at its left or right side
+    */
+    private static addLabel(
+        out: Gizmo2DDrawList,
+        text: string,
+        x: number,
+        top: number,
+        alignRight: boolean,
+        measurer: InputGizmo2DPainter.TextMeasurer,
+    ): void {
+        const width = measurer.getTextWidth(text, DoomTextureLumpPainter.FONT_SIZE);
+        const left = alignRight ? x - width : x;
+        const lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
+        out.addOverlayRectangle(left - 4.0, top + 2.0, width + 8.0, lineHeight - 4.0, DoomTextureLumpPainter.BLACK);
+        out.addOverlayLabel(
+            left + width / 2.0,
+            top + lineHeight / 2.0,
+            text,
+            DoomTextureLumpPainter.WHITE,
+            DoomTextureLumpPainter.FONT_SIZE,
+            Gizmo2DDrawList.Alignment.CENTER,
+        );
+    }
+
+    /**
+    Adds a white frame just outside a rectangle
+    */
+    private static addFrame(out: Gizmo2DDrawList, r: [number, number, number, number]): void {
+        const d = DoomTextureLumpPainter.FRAME_WIDTH / 2.0;
+        const color = DoomTextureLumpPainter.WHITE;
+        const width = DoomTextureLumpPainter.FRAME_WIDTH;
+        out.addOverlayLine(r[0] - d, r[1] - d, r[2] + d, r[1] - d, color, width);
+        out.addOverlayLine(r[2] + d, r[1] - d, r[2] + d, r[3] + d, color, width);
+        out.addOverlayLine(r[2] + d, r[3] + d, r[0] - d, r[3] + d, color, width);
+        out.addOverlayLine(r[0] - d, r[3] + d, r[0] - d, r[1] - d, color, width);
+    }
+
+    /**
+    Adds the frames of the pictures and the labels
+    @param tic the tic of the animation, from 0
+    @param measurer measures the text as the backend draws it, to put it over black
+    */
+    public static paint(
+        out: Gizmo2DDrawList,
+        texture: DoomTextureLump,
+        tic: number,
+        viewportWidth: number,
+        viewportHeight: number,
+        measurer: InputGizmo2DPainter.TextMeasurer,
+    ): void {
+        const margin = DoomTextureLumpPainter.MARGIN;
+        const lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
+        const labels = DoomTextureLumpPainter.getLabels(texture);
+        for (let i = 0; i < labels.size(); i++) {
+            DoomTextureLumpPainter.addLabel(
+                out,
+                labels.get(i),
+                viewportWidth - margin,
+                margin + i * lineHeight,
+                true,
+                measurer,
+            );
+        }
+        if (texture.getWidth() <= 0 || texture.getHeight() <= 0) {
+            return;
+        }
+        DoomTextureLumpPainter.addFrame(
+            out,
+            DoomTextureLumpPainter.calculateRectangle(
+                texture,
+                DoomTextureLumpPainter.MINI,
+                tic,
+                viewportWidth,
+                viewportHeight,
+                measurer,
+            ),
+        );
+        const big = DoomTextureLumpPainter.calculateRectangle(
+            texture,
+            DoomTextureLumpPainter.BIG,
+            tic,
+            viewportWidth,
+            viewportHeight,
+            measurer,
+        );
+        DoomTextureLumpPainter.addFrame(out, big);
+        const scaleLabel = DoomTextureLumpPainter.getScaleLabel(
+            DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurer),
+        );
+        const scaleWidth = measurer.getTextWidth(scaleLabel, DoomTextureLumpPainter.FONT_SIZE);
+        DoomTextureLumpPainter.addLabel(
+            out,
+            scaleLabel,
+            (big[0] + big[2] - scaleWidth) / 2.0,
+            big[3] + 4.0,
+            false,
+            measurer,
+        );
+        if (!texture.isAnimated()) {
+            return;
+        }
+        const frame = texture.getFrameAt(tic);
+        const animationLabels = DoomTextureLumpPainter.getAnimationLabels(texture, frame);
+        const animationTop = DoomTextureLumpPainter.getAnimationTop(texture);
+        for (let i = 0; i < animationLabels.size(); i++) {
+            DoomTextureLumpPainter.addLabel(
+                out,
+                animationLabels.get(i),
+                viewportWidth - margin,
+                animationTop + i * lineHeight,
+                true,
+                measurer,
+            );
+        }
+        if (texture.getFrame(frame).getWidth() > 0) {
+            DoomTextureLumpPainter.addFrame(
+                out,
+                DoomTextureLumpPainter.calculateRectangle(
+                    texture,
+                    DoomTextureLumpPainter.ANIMATION,
+                    tic,
+                    viewportWidth,
+                    viewportHeight,
+                    measurer,
+                ),
+            );
+        }
+    }
+}

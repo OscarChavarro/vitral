@@ -57,7 +57,7 @@ class DoomViewerElementPathTest
     {
         // 1. Arrange
         String[] paths = {
-            "wad", "wad.header", "md2.contents.PLAYPAL.palette[0]", "wad.contents.E1M1.things[3]",
+            "wad", "wad.header", "md2.contents.PLAYPAL.palette[0]", "wad.contents.Levels.E1M1.things[3]",
             "wad.contents.PLAYPAL.palette[x]", "wad.contents.PLAYPAL.palette[0].pixel[1]",
             "wad.contents.PLAYPAL.palette[99999999999]"
         };
@@ -149,8 +149,8 @@ class DoomViewerElementPathTest
     void given_thingsOfAMap_when_parsed_then_allTheThingsOrOne()
     {
         // Arrange
-        String things = "wad.contents.E1M1.things";
-        String field = "wad.contents.E1M1.things.thing[7].angle";
+        String things = "wad.contents.Levels.E1M1.things";
+        String field = "wad.contents.Levels.E1M1.things.thing[7].angle";
 
         // Action
         DoomViewerThingSelection all = DoomViewerElementPath.thingOf(things, "DoomMapThing[]");
@@ -162,8 +162,8 @@ class DoomViewerElementPathTest
         assertThat(one.getLump()).isEqualTo("E1M1");
         assertThat(one.getThing()).isEqualTo(7);
         assertThat(DoomViewerElementPath.thingOf(things, "DoomMap")).isNull();
-        assertThat(DoomViewerElementPath.thingOf("wad.contents.E1M1", "DoomMapThing[]")).isNull();
-        assertThat(DoomViewerElementPath.thingOf("wad.contents.E1M1.Geometry.vertices.vertex[7]", "Vector2Di")).isNull();
+        assertThat(DoomViewerElementPath.thingOf("wad.contents.Levels.E1M1", "DoomMapThing[]")).isNull();
+        assertThat(DoomViewerElementPath.thingOf("wad.contents.Levels.E1M1.Geometry.vertices.vertex[7]", "Vector2Di")).isNull();
         assertThat(DoomViewerElementPath.lumpOf(field)).isEqualTo("E1M1");
     }
 
@@ -171,8 +171,8 @@ class DoomViewerElementPathTest
     void given_verticesOfAMap_when_parsed_then_allTheVerticesOrOne()
     {
         // Arrange
-        String vertices = "wad.contents.E1M1.Geometry.vertices";
-        String field = "wad.contents.E1M1.Geometry.vertices.vertex[7].x";
+        String vertices = "wad.contents.Levels.E1M1.Geometry.vertices";
+        String field = "wad.contents.Levels.E1M1.Geometry.vertices.vertex[7].x";
 
         // Action
         DoomViewerVertexSelection all = DoomViewerElementPath.vertexOf(vertices, "Vector2Di[]");
@@ -184,18 +184,18 @@ class DoomViewerElementPathTest
         assertThat(one.getLump()).isEqualTo("E1M1");
         assertThat(one.getVertex()).isEqualTo(7);
         assertThat(DoomViewerElementPath.vertexOf(vertices, "DoomMap")).isNull();
-        assertThat(DoomViewerElementPath.vertexOf("wad.contents.E1M1", "Vector2Di[]")).isNull();
-        assertThat(DoomViewerElementPath.vertexOf("wad.contents.E1M1.things.thing[7]", "DoomMapThing")).isNull();
-        assertThat(DoomViewerElementPath.vertexOf("wad.contents.E1M1.vertices.vertex[7]", "Vector2Di")).isNull();
-        assertThat(DoomViewerElementPath.vertexOf("wad.contents.E1M1.Bsp2D.vertices.vertex[7]", "Vector2Di")).isNull();
+        assertThat(DoomViewerElementPath.vertexOf("wad.contents.Levels.E1M1", "Vector2Di[]")).isNull();
+        assertThat(DoomViewerElementPath.vertexOf("wad.contents.Levels.E1M1.things.thing[7]", "DoomMapThing")).isNull();
+        assertThat(DoomViewerElementPath.vertexOf("wad.contents.Levels.E1M1.vertices.vertex[7]", "Vector2Di")).isNull();
+        assertThat(DoomViewerElementPath.vertexOf("wad.contents.Levels.E1M1.Bsp2D.vertices.vertex[7]", "Vector2Di")).isNull();
     }
 
     @Test
     void given_linePaths_when_parsed_then_mapAndLine()
     {
         // Arrange
-        String lines = "wad.contents.E1M1.Geometry.lineDefs";
-        String field = "wad.contents.E1M1.Geometry.lineDefs.lineDef[7].flags";
+        String lines = "wad.contents.Levels.E1M1.Geometry.lineDefs";
+        String field = "wad.contents.Levels.E1M1.Geometry.lineDefs.lineDef[7].flags";
 
         // Action
         DoomViewerLineSelection all = DoomViewerElementPath.lineOf(lines, "DoomLine[]");
@@ -207,7 +207,7 @@ class DoomViewerElementPathTest
         assertThat(one.getLump()).isEqualTo("E1M1");
         assertThat(one.getLine()).isEqualTo(7);
         assertThat(DoomViewerElementPath.lineOf(lines, "DoomMap")).isNull();
-        assertThat(DoomViewerElementPath.lineOf("wad.contents.E1M1.Geometry.vertices.vertex[7]", "Vector2Di")).isNull();
+        assertThat(DoomViewerElementPath.lineOf("wad.contents.Levels.E1M1.Geometry.vertices.vertex[7]", "Vector2Di")).isNull();
         assertThat(DoomViewerElementPath.vertexOf(field, "int16")).isNull();
     }
 
@@ -219,7 +219,7 @@ class DoomViewerElementPathTest
         DoomViewerLineSelection selection = DoomViewerElementPath.lineOf(path, DoomViewerElementPath.LINE_TYPE);
 
         // Assert
-        assertThat(path).isEqualTo("wad.contents.E1M1.Geometry.lineDefs.lineDef[7]");
+        assertThat(path).isEqualTo("wad.contents.Levels.E1M1.Geometry.lineDefs.lineDef[7]");
         assertThat(selection.getLine()).isEqualTo(7);
     }
 
@@ -232,7 +232,7 @@ class DoomViewerElementPathTest
             DoomViewerElementPath.vertexOf(path, DoomViewerElementPath.VERTEX_TYPE);
 
         // Assert
-        assertThat(path).isEqualTo("wad.contents.E1M1.Geometry.vertices.vertex[7]");
+        assertThat(path).isEqualTo("wad.contents.Levels.E1M1.Geometry.vertices.vertex[7]");
         assertThat(selection.getLump()).isEqualTo("E1M1");
         assertThat(selection.getVertex()).isEqualTo(7);
     }
@@ -241,8 +241,8 @@ class DoomViewerElementPathTest
     void given_lineSidePaths_when_parsed_then_mapAndSide()
     {
         // Arrange
-        String sides = "wad.contents.E1M1.Geometry.sideDefs";
-        String field = "wad.contents.E1M1.Geometry.sideDefs.sideDef[7].sector";
+        String sides = "wad.contents.Levels.E1M1.Geometry.sideDefs";
+        String field = "wad.contents.Levels.E1M1.Geometry.sideDefs.sideDef[7].sector";
 
         // Action
         DoomViewerLineSideSelection all = DoomViewerElementPath.lineSideOf(sides, "DoomLineSide[]");
@@ -254,7 +254,7 @@ class DoomViewerElementPathTest
         assertThat(one.getLump()).isEqualTo("E1M1");
         assertThat(one.getLineSide()).isEqualTo(7);
         assertThat(DoomViewerElementPath.lineSideOf(sides, "DoomMap")).isNull();
-        assertThat(DoomViewerElementPath.lineSideOf("wad.contents.E1M1.Geometry.lineDefs.lineDef[7]", "DoomLine")).isNull();
+        assertThat(DoomViewerElementPath.lineSideOf("wad.contents.Levels.E1M1.Geometry.lineDefs.lineDef[7]", "DoomLine")).isNull();
         assertThat(DoomViewerElementPath.lineOf(field, "int16")).isNull();
     }
 
@@ -267,7 +267,7 @@ class DoomViewerElementPathTest
             DoomViewerElementPath.lineSideOf(path, DoomViewerElementPath.LINE_SIDE_TYPE);
 
         // Assert
-        assertThat(path).isEqualTo("wad.contents.E1M1.Geometry.sideDefs.sideDef[7]");
+        assertThat(path).isEqualTo("wad.contents.Levels.E1M1.Geometry.sideDefs.sideDef[7]");
         assertThat(selection.getLineSide()).isEqualTo(7);
     }
 
@@ -275,8 +275,8 @@ class DoomViewerElementPathTest
     void given_sectorPaths_when_parsed_then_mapAndSector()
     {
         // Arrange
-        String sectors = "wad.contents.E1M1.Geometry.sectors";
-        String field = "wad.contents.E1M1.Geometry.sectors.sector[12].floorFlat";
+        String sectors = "wad.contents.Levels.E1M1.Geometry.sectors";
+        String field = "wad.contents.Levels.E1M1.Geometry.sectors.sector[12].floorFlat";
 
         // Action
         DoomViewerSectorSelection all = DoomViewerElementPath.sectorOf(sectors, "DoomSector[]");
@@ -288,7 +288,7 @@ class DoomViewerElementPathTest
         assertThat(one.getLump()).isEqualTo("E1M1");
         assertThat(one.getSector()).isEqualTo(12);
         assertThat(DoomViewerElementPath.sectorOf(sectors, "DoomMap")).isNull();
-        assertThat(DoomViewerElementPath.sectorOf("wad.contents.E1M1.Geometry.sideDefs.sideDef[12]", "DoomLineSide")).isNull();
+        assertThat(DoomViewerElementPath.sectorOf("wad.contents.Levels.E1M1.Geometry.sideDefs.sideDef[12]", "DoomLineSide")).isNull();
         assertThat(DoomViewerElementPath.lineSideOf(field, "string")).isNull();
     }
 
@@ -300,7 +300,7 @@ class DoomViewerElementPathTest
         DoomViewerSectorSelection selection = DoomViewerElementPath.sectorOf(path, DoomViewerElementPath.SECTOR_TYPE);
 
         // Assert
-        assertThat(path).isEqualTo("wad.contents.E1M1.Geometry.sectors.sector[12]");
+        assertThat(path).isEqualTo("wad.contents.Levels.E1M1.Geometry.sectors.sector[12]");
         assertThat(selection.getSector()).isEqualTo(12);
     }
 
@@ -308,8 +308,8 @@ class DoomViewerElementPathTest
     void given_nodePaths_when_parsed_then_mapAndNode()
     {
         // Arrange
-        String nodes = "wad.contents.E1M1.Bsp2D.nodes";
-        String field = "wad.contents.E1M1.Bsp2D.nodes.node[237].partitionOrigin.x";
+        String nodes = "wad.contents.Levels.E1M1.Bsp2D.nodes";
+        String field = "wad.contents.Levels.E1M1.Bsp2D.nodes.node[237].partitionOrigin.x";
 
         // Action
         DoomViewerNodeSelection all = DoomViewerElementPath.nodeOf(nodes, "DoomBspNode[]");
@@ -321,8 +321,8 @@ class DoomViewerElementPathTest
         assertThat(one.getLump()).isEqualTo("E1M1");
         assertThat(one.getNode()).isEqualTo(237);
         assertThat(DoomViewerElementPath.nodeOf(nodes, "DoomMap")).isNull();
-        assertThat(DoomViewerElementPath.nodeOf("wad.contents.E1M1.Geometry.sectors.sector[12]", "DoomSector")).isNull();
-        assertThat(DoomViewerElementPath.nodeOf("wad.contents.E1M1.nodes.node[56]", "DoomBspNode")).isNull();
+        assertThat(DoomViewerElementPath.nodeOf("wad.contents.Levels.E1M1.Geometry.sectors.sector[12]", "DoomSector")).isNull();
+        assertThat(DoomViewerElementPath.nodeOf("wad.contents.Levels.E1M1.nodes.node[56]", "DoomBspNode")).isNull();
         assertThat(DoomViewerElementPath.sectorOf(field, "int16")).isNull();
     }
 
@@ -334,7 +334,7 @@ class DoomViewerElementPathTest
         DoomViewerNodeSelection selection = DoomViewerElementPath.nodeOf(path, DoomViewerElementPath.NODE_TYPE);
 
         // Assert
-        assertThat(path).isEqualTo("wad.contents.E1M1.Bsp2D.nodes.node[237]");
+        assertThat(path).isEqualTo("wad.contents.Levels.E1M1.Bsp2D.nodes.node[237]");
         assertThat(selection.getNode()).isEqualTo(237);
     }
 
@@ -342,7 +342,7 @@ class DoomViewerElementPathTest
     void given_rejectPaths_when_parsed_then_onlyTheMatrixItselfNamesItsMap()
     {
         // Arrange
-        String reject = "wad.contents.E1M1.reject";
+        String reject = "wad.contents.Levels.E1M1.reject";
 
         // Action
         String lump = DoomViewerElementPath.sectorReachRejectionOf(reject, "DoomSectorReachRejectionTable");
@@ -350,9 +350,9 @@ class DoomViewerElementPathTest
         // Assert
         assertThat(lump).isEqualTo("E1M1");
         assertThat(DoomViewerElementPath.sectorReachRejectionOf(reject, "bytes")).isNull();
-        assertThat(DoomViewerElementPath.sectorReachRejectionOf("wad.contents.E1M1.reject.bits",
+        assertThat(DoomViewerElementPath.sectorReachRejectionOf("wad.contents.Levels.E1M1.reject.bits",
             "DoomSectorReachRejectionTable")).isNull();
-        assertThat(DoomViewerElementPath.sectorReachRejectionOf("wad.contents.E1M1.Geometry.reject",
+        assertThat(DoomViewerElementPath.sectorReachRejectionOf("wad.contents.Levels.E1M1.Geometry.reject",
             "DoomSectorReachRejectionTable")).isNull();
         assertThat(DoomViewerElementPath.sectorOf(reject, "DoomSectorReachRejectionTable")).isNull();
     }
@@ -368,7 +368,7 @@ class DoomViewerElementPathTest
     void given_blockMapPaths_when_parsed_then_theGridABlockOrAListIsFound()
     {
         // Arrange
-        final String blockMap = "wad.contents.E1M1.blockMap";
+        final String blockMap = "wad.contents.Levels.E1M1.blockMap";
 
         // Assert: the lump, its parts and the header (deeper too) are the whole grid
         assertThat(blockGridOf(blockMap, "DoomLineBlockGrid")).isEqualTo("E1M1 -1 -1 -1");
@@ -386,15 +386,15 @@ class DoomViewerElementPathTest
         assertThat(blockGridOf(blockMap + ".lists.offset[5]", "")).isNull();
         assertThat(blockGridOf(blockMap + ".lists.list[5].word[2]", "")).isNull();
         assertThat(blockGridOf(blockMap + ".words", "")).isNull();
-        assertThat(blockGridOf("wad.contents.E1M1.reject", "DoomSectorReachRejectionTable")).isNull();
+        assertThat(blockGridOf("wad.contents.Levels.E1M1.reject", "DoomSectorReachRejectionTable")).isNull();
     }
 
     @Test
     void given_leafPaths_when_parsed_then_lumpAndLeafAreFound()
     {
         // Arrange
-        String leaves = "wad.contents.E1M1.Bsp2D.subSectors";
-        String field = "wad.contents.E1M1.Bsp2D.subSectors.subSector[59].firstSeg";
+        String leaves = "wad.contents.Levels.E1M1.Bsp2D.subSectors";
+        String field = "wad.contents.Levels.E1M1.Bsp2D.subSectors.subSector[59].firstSeg";
 
         // Action
         DoomViewerLeafSelection all = DoomViewerElementPath.leafOf(leaves, "DoomBspLeaf[]");
@@ -406,7 +406,7 @@ class DoomViewerElementPathTest
         assertThat(one.getLump()).isEqualTo("E1M1");
         assertThat(one.getLeaf()).isEqualTo(59);
         assertThat(DoomViewerElementPath.leafOf(leaves, "DoomMap")).isNull();
-        assertThat(DoomViewerElementPath.leafOf("wad.contents.E1M1.Bsp2D.nodes.node[56]", "DoomBspNode")).isNull();
+        assertThat(DoomViewerElementPath.leafOf("wad.contents.Levels.E1M1.Bsp2D.nodes.node[56]", "DoomBspNode")).isNull();
         assertThat(DoomViewerElementPath.nodeOf(field, "int16")).isNull();
     }
 
@@ -414,8 +414,8 @@ class DoomViewerElementPathTest
     void given_lineSegmentPaths_when_parsed_then_lumpAndLineSegmentAreFound()
     {
         // Arrange
-        String segs = "wad.contents.E1M1.Bsp2D.segs";
-        String field = "wad.contents.E1M1.Bsp2D.segs.seg[202].offset";
+        String segs = "wad.contents.Levels.E1M1.Bsp2D.segs";
+        String field = "wad.contents.Levels.E1M1.Bsp2D.segs.seg[202].offset";
 
         // Action
         DoomViewerLineSegmentSelection all = DoomViewerElementPath.lineSegmentOf(segs, "DoomBspLineSegment[]");
@@ -427,9 +427,9 @@ class DoomViewerElementPathTest
         assertThat(one.getLump()).isEqualTo("E1M1");
         assertThat(one.getLineSegment()).isEqualTo(202);
         assertThat(DoomViewerElementPath.lineSegmentOf(segs, "DoomMap")).isNull();
-        assertThat(DoomViewerElementPath.lineSegmentOf("wad.contents.E1M1.segs.seg[202]", "DoomBspLineSegment"))
+        assertThat(DoomViewerElementPath.lineSegmentOf("wad.contents.Levels.E1M1.segs.seg[202]", "DoomBspLineSegment"))
             .isNull();
-        assertThat(DoomViewerElementPath.lineSegmentOf("wad.contents.E1M1.Bsp2D.subSectors.subSector[2]",
+        assertThat(DoomViewerElementPath.lineSegmentOf("wad.contents.Levels.E1M1.Bsp2D.subSectors.subSector[2]",
             "DoomBspLeaf")).isNull();
     }
 
@@ -442,7 +442,7 @@ class DoomViewerElementPathTest
             DoomViewerElementPath.lineSegmentOf(path, DoomViewerElementPath.LINE_SEGMENT_TYPE);
 
         // Assert
-        assertThat(path).isEqualTo("wad.contents.E1M1.Bsp2D.segs.seg[202]");
+        assertThat(path).isEqualTo("wad.contents.Levels.E1M1.Bsp2D.segs.seg[202]");
         assertThat(selection.getLump()).isEqualTo("E1M1");
         assertThat(selection.getLineSegment()).isEqualTo(202);
     }
@@ -455,7 +455,42 @@ class DoomViewerElementPathTest
         DoomViewerLeafSelection selection = DoomViewerElementPath.leafOf(path, DoomViewerElementPath.LEAF_TYPE);
 
         // Assert
-        assertThat(path).isEqualTo("wad.contents.E1M1.Bsp2D.subSectors.subSector[59]");
+        assertThat(path).isEqualTo("wad.contents.Levels.E1M1.Bsp2D.subSectors.subSector[59]");
         assertThat(selection.getLeaf()).isEqualTo(59);
+    }
+
+    @Test
+    void given_pathsInFolders_when_parsed_then_theirLumpsWithoutTheFolder()
+    {
+        // Arrange
+        final String map = "wad.contents.Levels.E1M3";
+        final String flat = "wad.contents.FlatTextures.FLOOR4_8";
+        final String wallPatch = "wad.contents.WallTextures.DOOR2_1";
+
+        // Action
+        final String mapLump = DoomViewerElementPath.lumpOf(map);
+        final String flatLump = DoomViewerElementPath.lumpOf(flat);
+        final String wallPatchLump = DoomViewerElementPath.lumpOf(wallPatch);
+
+        // Assert
+        assertThat(mapLump).isEqualTo("E1M3");
+        assertThat(flatLump).isEqualTo("FLOOR4_8");
+        assertThat(wallPatchLump).isEqualTo("DOOR2_1");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.Levels")).isNull();
+        assertThat(DoomViewerElementPath.thingOf("wad.contents.E1M1.things", "DoomMapThing[]")).isNull();
+        assertThat(DoomViewerElementPath.vertexOf("wad.contents.E1M1.Geometry.vertices", "Vector2Di[]")).isNull();
+        assertThat(DoomViewerElementPath.thingOf("wad.contents.FlatTextures.E1M1.things", "DoomMapThing[]")).isNull();
+    }
+
+    @Test
+    void given_pathsOfTextures_when_parsed_then_theLumpOfTheTexture()
+    {
+        // Action and assert: a flat, a patch of the walls or anything inside them; nothing else
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures.NUKAGE2")).isEqualTo("NUKAGE2");
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.WallTextures.WALL57_3.column[4]"))
+            .isEqualTo("WALL57_3");
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures")).isNull();
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.PLAYPAL")).isNull();
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Levels.E1M1")).isNull();
     }
 }

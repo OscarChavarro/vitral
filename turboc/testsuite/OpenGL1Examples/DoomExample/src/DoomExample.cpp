@@ -45,12 +45,16 @@
 #include "vsdk/toolkit/io/image/doom/DoomColorMapPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
+#include "vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/VgaFont.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
+#include "vsdk/toolkit/media/doom/DoomTextureLump.h"
 #include "vsdk/toolkit/physics/doom/DoomDemo.h"
+#include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomColorMapRenderer.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1DoomTextureLumpRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBColorPaletteRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1VgaTextScreenDumpRenderer.h"
 #include "vsdk/toolkit/render/raster/VgaTextScreenDump.h"
@@ -87,7 +91,9 @@ window system options, `WindowSystemOptions`.)
   the file (`GuiViewerRequestFileWriter`).
 
 As a `GuiViewerController`, the window shows the elements its host selects
-(the paths of `DoomViewerElementPath`): a palette of PLAYPAL, or one of its
+(the paths of `DoomViewerElementPath`, where the maps are in the folder
+`Levels` of `contents`: `wad.contents.Levels.E1M1.Bsp2D.nodes.node[237]`): a
+palette of PLAYPAL, or one of its
 colors, is drawn over the map by `OpenGL1RGBColorPaletteRenderer`, with two
 white triangles that point to the selected color. COLORMAP, or one of its
 light maps, is drawn by `OpenGL1DoomColorMapRenderer`: a palette A and the
@@ -97,7 +103,15 @@ another. ENDOOM (a lump of type `DoomTextScreen`) is drawn as the VGA shows
 it by `OpenGL1VgaTextScreenDumpRenderer`: the image of its
 `VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
 (`etc/fonts/ibmVga8x16.f16`, read the first time), scaled by the largest
-whole factor that fits in the window and with the nearest pixel. The things
+whole factor that fits in the window and with the nearest pixel. A texture,
+a flat of `FlatTextures` or a patch of the walls of `WallTextures` (its lump
+or anything inside it), is drawn over whatever the window shows by
+`OpenGL1DoomTextureLumpRenderer`, in the colors of the first palette of
+PLAYPAL: at its own size in the upper right corner, under its name, its kind
+and its size in pixels and in bytes, when it takes part in an animation of
+the engine its animation under it, playing at 35 tics per second with its
+frames (`DoomTextureLumpPersistence`), and the same picture enlarged by the
+largest whole factor that fits in the rest of the window, at the left. The things
 of a map (its array `things`, of type `DoomMapThing[]`) are shown in its
 scene, and one of them (`thing[k]` or one of its fields) alone
 (`DoomMapViewer::selectThings`): blocks of the shape and the color of their
@@ -170,7 +184,7 @@ shows the block k, and a `list[j]` (or one of its words) the blocks that
 point to it, with the lines of the list (`DoomMapViewer::selectBlockGrid`).
 Any other
 selection removes them, and stops the demo. A map (its lump, such as
-`wad.contents.E1M3`, or any element inside it) is shown
+`wad.contents.Levels.E1M3`, or any element inside it) is shown
 (`DoomMapViewer::showMapNamed`), unless a demo plays.
 
 The player walks on the map, without a game: no weapon, no doors that open,
@@ -224,6 +238,7 @@ private:
     OpenGL1RGBColorPaletteRenderer paletteRenderer;
     OpenGL1DoomColorMapRenderer colorMapRenderer;
     OpenGL1VgaTextScreenDumpRenderer textScreenRenderer;
+    OpenGL1DoomTextureLumpRenderer textureLumpRenderer;
     GuiViewerCommandQueue commandQueue;
     GuiViewerCommandFilePoller *poller;
     int lastPollMilliseconds;
@@ -257,6 +272,12 @@ private:
     VgaTextScreenDump *textScreen;
     BOOLEAN textScreenShown;
     VgaFont *vgaFont;
+    // C++ port note: Java keeps the textures of every lump read; here, the one read last
+    String textureLumpName;
+    DoomTextureLump *textureLump;
+    BOOLEAN textureLumpShown;
+    /// The step of the animation of the texture drawn last, to draw again when it changes
+    long textureLumpStep;
     // The demos of every lump read (NULL for one that is not a demo of Doom),
     // which live while their play lasts
     ArrayList<String> demoLumps;
@@ -279,12 +300,13 @@ public:
     explicit DoomExampleApp(BOOLEAN inTitleFollowsViewer):
         viewer(NULL), titleFollowsViewer(inTitleFollowsViewer), wadFile(), labelImageProvider(),
         paletteRenderer(&labelImageProvider), colorMapRenderer(&labelImageProvider), textScreenRenderer(),
-        commandQueue(), poller(NULL), lastPollMilliseconds(0), listener(NULL), requestWriter(NULL),
+        textureLumpRenderer(&labelImageProvider), commandQueue(), poller(NULL), lastPollMilliseconds(0), listener(NULL), requestWriter(NULL),
         directory(NULL), requested(FALSE), requestElementName(), requestType(), paletteLump(), palettes(),
         hudPalette(NULL), hudName(), hudColor(-1), colorMapLump(), colorMaps(NULL), colorMapPaletteLump("PLAYPAL"),
         colorMapPaletteIndex(0), sectorReachPairLump(), sectorReachPairFrom(-1), sectorReachPairTo(-1),
         hasSectorReachPair(FALSE), hudOriginal(NULL), hudColorMap(NULL), textScreenLump(), textScreen(NULL),
-        textScreenShown(FALSE), vgaFont(NULL), demoLumps(), demos(), width(WINDOW_WIDTH),
+        textScreenShown(FALSE), vgaFont(NULL), textureLumpName(), textureLump(NULL), textureLumpShown(FALSE),
+        textureLumpStep(-1), demoLumps(), demos(), width(WINDOW_WIDTH),
         height(WINDOW_HEIGHT), pressed(FALSE), pressedX(0), pressedY(0)
     {
     }
@@ -354,6 +376,7 @@ public:
         delete colorMaps;
         delete textScreen;
         delete vgaFont;
+        delete textureLump;
         for ( k = 0; k < demos.size(); k++ ) {
             delete demos.get(k);
         }
@@ -414,6 +437,7 @@ public:
         if ( textScreenShown && vgaFont != NULL ) {
             textScreenRenderer.draw(textScreen, vgaFont, 0, 0, width, height);
         }
+        drawTextureLump();
         glutSwapBuffers();
     }
 
@@ -452,6 +476,9 @@ public:
                 viewer->tick(time);
                 glutPostRedisplay();
             }
+        }
+        if ( textureLumpStepAt(glutGet(GLUT_ELAPSED_TIME) / 1000.0) != textureLumpStep ) {
+            glutPostRedisplay();
         }
     }
 
@@ -532,6 +559,7 @@ public:
         paletteRenderer.disposeGlResources();
         colorMapRenderer.disposeGlResources();
         textScreenRenderer.disposeGlResources();
+        textureLumpRenderer.disposeGlResources();
         viewer->dispose();
         delete viewer;
         viewer = NULL;
@@ -619,6 +647,7 @@ private:
         applyPalette();
         applyColorMap();
         applyTextScreen();
+        applyTextureLump();
         if ( requested ) {
             selectedVertices = DoomViewerElementPath::vertexOf(requestElementName, requestType);
             selectedLines = DoomViewerElementPath::lineOf(requestElementName, requestType);
@@ -784,6 +813,63 @@ private:
         if ( textScreenShown && vgaFont == NULL && !readVgaFont(&problem) ) {
             reportError(String("The VGA font could not be read: ") + problem);
         }
+    }
+
+    /**
+    The texture that the selection names, a flat or a patch of the walls, and
+    the palettes of PLAYPAL to draw it
+    */
+    void applyTextureLump()
+    {
+        String lumpName;
+        String problem;
+
+        textureLumpShown = FALSE;
+        if ( requested ) {
+            lumpName = DoomViewerElementPath::textureLumpOf(requestElementName);
+        }
+        if ( lumpName.isEmpty() ) {
+            return;
+        }
+        if ( !readTextureLump(lumpName, &problem) ) {
+            reportError(String("The texture could not be read: ") + problem);
+            return;
+        }
+        textureLumpShown = textureLump != NULL && textureLumpName.equals(lumpName);
+        if ( textureLumpShown && !readPalettes("PLAYPAL", &problem) ) {
+            reportError(String("The palette could not be read: ") + problem);
+        }
+    }
+
+    /**
+    Draws the texture of the selection last, over the scene, in the colors of
+    the first palette of PLAYPAL
+    */
+    void drawTextureLump()
+    {
+        const double time = glutGet(GLUT_ELAPSED_TIME) / 1000.0;
+
+        textureLumpStep = textureLumpStepAt(time);
+        if ( textureLumpShown && paletteLump.equals("PLAYPAL") && palettes.size() > 0 ) {
+            textureLumpRenderer.draw(*textureLump, *palettes.get(0), ticOf(time), width, height);
+        }
+    }
+
+    /**
+    The step of the animation of the texture shown at a time, in seconds; -1
+    without an animated texture
+    */
+    long textureLumpStepAt(double time) const
+    {
+        if ( !textureLumpShown || !textureLump->isAnimated() ) {
+            return -1;
+        }
+        return textureLump->getFrameAt(ticOf(time));
+    }
+
+    static long ticOf(double time)
+    {
+        return (long)(time * DoomPlayerMotion::TICS_PER_SECOND);
     }
 
     /**
@@ -1041,6 +1127,37 @@ private:
         delete textScreen;
         textScreen = dump;
         textScreenLump = lumpName;
+        return TRUE;
+    }
+
+    /**
+    Reads the texture of a lump, unless it is the one read last; none when
+    the WAD has no such lump. FALSE, with the problem, when it can not be
+    read.
+    */
+    BOOLEAN readTextureLump(const String &lumpName, String *outProblem)
+    {
+        FilePersistenceElement *wad;
+        DoomTextureLump *imported;
+        long size = 0;
+
+        if ( textureLump != NULL && textureLumpName.equals(lumpName) ) {
+            return TRUE;
+        }
+        wad = openLump(lumpName, &size, outProblem);
+        if ( wad == NULL ) {
+            return outProblem->isEmpty();
+        }
+        imported = DoomTextureLumpPersistence::importTextureLump(*wad, *directory, directory->findLump(lumpName),
+                                                                 outProblem);
+        closeWad(wad);
+        if ( imported == NULL ) {
+            return FALSE;
+        }
+        textureLumpRenderer.disposeGlResources();
+        delete textureLump;
+        textureLump = imported;
+        textureLumpName = lumpName;
         return TRUE;
     }
 

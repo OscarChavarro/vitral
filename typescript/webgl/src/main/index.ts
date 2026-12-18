@@ -12,6 +12,7 @@ export { WebGLRGBImageUncompressedRenderer } from "./vsdk/toolkit/render/webgl/W
 export { WebGLDoomColorMapRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomColorMapRenderer.js";
 export { WebGLDoomLineSideElevationRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomLineSideElevationRenderer.js";
 export { WebGLDoomSectorFlatsRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomSectorFlatsRenderer.js";
+export { WebGLDoomTextureLumpRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomTextureLumpRenderer.js";
 export { WebGLDoomMapThingRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingRenderer.js";
 export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapLineRenderer.js";
 export { WebGLDoomBspNodeRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspNodeRenderer.js";

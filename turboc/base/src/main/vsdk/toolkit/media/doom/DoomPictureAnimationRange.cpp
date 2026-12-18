@@ -5,6 +5,7 @@
 The fields of a constant of DoomPictureAnimationRange
 */
 struct DoomPictureAnimationRangeFields {
+    const char *name;
     BOOLEAN flat;
     const char *firstName;
     const char *lastName;
@@ -12,29 +13,34 @@ struct DoomPictureAnimationRangeFields {
 
 /// The fields of each constant, in the order of the constants
 static const DoomPictureAnimationRangeFields FIELDS[DoomPictureAnimationRange::COUNT] = {
-    { TRUE, "NUKAGE1", "NUKAGE3" },
-    { TRUE, "FWATER1", "FWATER4" },
-    { TRUE, "SWATER1", "SWATER4" },
-    { TRUE, "LAVA1", "LAVA4" },
-    { TRUE, "BLOOD1", "BLOOD3" },
-    { TRUE, "RROCK05", "RROCK08" },
-    { TRUE, "SLIME01", "SLIME04" },
-    { TRUE, "SLIME05", "SLIME08" },
-    { TRUE, "SLIME09", "SLIME12" },
-    { FALSE, "BLODGR1", "BLODGR4" },
-    { FALSE, "SLADRIP1", "SLADRIP3" },
-    { FALSE, "BLODRIP1", "BLODRIP4" },
-    { FALSE, "FIREWALA", "FIREWALL" },
-    { FALSE, "GSTFONT1", "GSTFONT3" },
-    { FALSE, "FIRELAV3", "FIRELAVA" },
-    { FALSE, "FIREMAG1", "FIREMAG3" },
-    { FALSE, "FIREBLU1", "FIREBLU2" },
-    { FALSE, "ROCKRED1", "ROCKRED3" },
-    { FALSE, "BFALL1", "BFALL4" },
-    { FALSE, "SFALL1", "SFALL4" },
-    { FALSE, "WFALL1", "WFALL4" },
-    { FALSE, "DBRAIN1", "DBRAIN4" }
+    { "NUKAGE", TRUE, "NUKAGE1", "NUKAGE3" },
+    { "FWATER", TRUE, "FWATER1", "FWATER4" },
+    { "SWATER", TRUE, "SWATER1", "SWATER4" },
+    { "LAVA", TRUE, "LAVA1", "LAVA4" },
+    { "BLOOD", TRUE, "BLOOD1", "BLOOD3" },
+    { "RROCK", TRUE, "RROCK05", "RROCK08" },
+    { "SLIME_WATER", TRUE, "SLIME01", "SLIME04" },
+    { "SLIME_BROWN", TRUE, "SLIME05", "SLIME08" },
+    { "SLIME_ROCK", TRUE, "SLIME09", "SLIME12" },
+    { "BLODGR", FALSE, "BLODGR1", "BLODGR4" },
+    { "SLADRIP", FALSE, "SLADRIP1", "SLADRIP3" },
+    { "BLODRIP", FALSE, "BLODRIP1", "BLODRIP4" },
+    { "FIREWALL", FALSE, "FIREWALA", "FIREWALL" },
+    { "GSTFONT", FALSE, "GSTFONT1", "GSTFONT3" },
+    { "FIRELAVA", FALSE, "FIRELAV3", "FIRELAVA" },
+    { "FIREMAG", FALSE, "FIREMAG1", "FIREMAG3" },
+    { "FIREBLU", FALSE, "FIREBLU1", "FIREBLU2" },
+    { "ROCKRED", FALSE, "ROCKRED1", "ROCKRED3" },
+    { "BFALL", FALSE, "BFALL1", "BFALL4" },
+    { "SFALL", FALSE, "SFALL1", "SFALL4" },
+    { "WFALL", FALSE, "WFALL1", "WFALL4" },
+    { "DBRAIN", FALSE, "DBRAIN1", "DBRAIN4" }
 };
+
+const char *DoomPictureAnimationRange::name() const
+{
+    return FIELDS[value].name;
+}
 
 BOOLEAN DoomPictureAnimationRange::isFlat() const
 {

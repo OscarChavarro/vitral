@@ -63,6 +63,7 @@ set(VITRAL_OPENGL1_SOURCES
     src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomMapVertexRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomSectorFlatsRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomSectorReachPairRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomTextureLumpRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBColorPaletteRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1VgaTextScreenDumpRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1RGBImageUncompressedRenderer.cpp

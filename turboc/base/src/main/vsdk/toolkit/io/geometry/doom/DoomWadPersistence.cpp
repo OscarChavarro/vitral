@@ -41,6 +41,12 @@ const char *const DoomWadPersistence::GEOMETRY_TYPE = "mapGeometry";
 const char *const DoomWadPersistence::BSP_2D_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspTree";
 const char *const DoomWadPersistence::GEOMETRY = "Geometry";
 const char *const DoomWadPersistence::BSP_2D = "Bsp2D";
+const char *const DoomWadPersistence::LEVELS_TYPE = "maps";
+const char *const DoomWadPersistence::FLAT_TEXTURES_TYPE = "flats";
+const char *const DoomWadPersistence::WALL_TEXTURES_TYPE = "wallPatches";
+const char *const DoomWadPersistence::LEVELS = "Levels";
+const char *const DoomWadPersistence::FLAT_TEXTURES = "FlatTextures";
+const char *const DoomWadPersistence::WALL_TEXTURES = "WallTextures";
 
 BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblem)
 {
@@ -91,29 +97,114 @@ BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *out
     }
 
     ArrayList<String> patchNames;
+    ArrayList<String> foldersRead;
     contentsLabel = wad.startLabel(CONTENTS_TYPE, "contents");
     for (k = 0; k < order.size(); k++)
     {
         const long index = order.get(k);
         const long kind = kinds.get(index);
-        const WadLump &lump = directory.getLump(index);
+        const char *const folder = folderOf(kind);
         PersistenceLabel *label;
-        String lumpProblem;
+        String type;
+        String name;
 
-        if (kind == DoomLumpKinds::MARKER || kind == DoomLumpKinds::MAP_DATA ||
-            (kind != DoomLumpKinds::MAP && lump.getSize() <= 0))
+        if (!isRead(directory, kinds, index) || (folder != NULL && foldersRead.contains(String(folder))))
         {
             continue;
         }
-        const String type = labelType(kind);
-        label = wad.startLabel(type.c_str(), lump.getName().c_str());
-        // A lump that fails stays as what was read of it
-        importLump(wad, directory, index, kind, patchNames, &lumpProblem);
+        // C++ port note: the type and the name of the label are chosen before, without class temporaries in a
+        // conditional expression (Turbo C++ 3.0)
+        if (folder == NULL)
+        {
+            type = labelType(kind);
+            name = directory.getLump(index).getName();
+        }
+        else
+        {
+            type = folderType(kind);
+            name = folder;
+        }
+        // One label per entry of contents, opened here, so that each entry is an iteration of this loop
+        label = wad.startLabel(type.c_str(), name.c_str());
+        if (folder == NULL)
+        {
+            tryImportLump(wad, directory, index, kind, patchNames);
+        }
+        else
+        {
+            foldersRead.add(String(folder));
+            importFolder(wad, directory, kinds, index, folder, patchNames);
+        }
         wad.endLabel(label);
     }
     wad.endLabel(contentsLabel);
     *outDirectory = directory;
     return TRUE;
+}
+
+void DoomWadPersistence::importFolder(PersistenceElement &wad, const WadDirectory &directory,
+                                      const ArrayList<long> &kinds, long first, const char *folder,
+                                      ArrayList<String> &patchNames)
+{
+    long i;
+
+    for (i = first; i < directory.getLumpCount(); i++)
+    {
+        const char *const lumpFolder = folderOf(kinds.get(i));
+
+        if (isRead(directory, kinds, i) && lumpFolder != NULL && String(folder).equals(lumpFolder))
+        {
+            const String type = labelType(kinds.get(i));
+            PersistenceLabel *label = wad.startLabel(type.c_str(), directory.getLump(i).getName().c_str());
+            tryImportLump(wad, directory, i, kinds.get(i), patchNames);
+            wad.endLabel(label);
+        }
+    }
+}
+
+BOOLEAN DoomWadPersistence::isRead(const WadDirectory &directory, const ArrayList<long> &kinds, long index)
+{
+    const long kind = kinds.get(index);
+
+    return kind != DoomLumpKinds::MARKER && kind != DoomLumpKinds::MAP_DATA &&
+           (kind == DoomLumpKinds::MAP || directory.getLump(index).getSize() > 0);
+}
+
+const char *DoomWadPersistence::folderOf(long kind)
+{
+    switch (kind)
+    {
+    case DoomLumpKinds::MAP:
+        return LEVELS;
+    case DoomLumpKinds::FLAT:
+        return FLAT_TEXTURES;
+    case DoomLumpKinds::WALL_PATCH:
+        return WALL_TEXTURES;
+    default:
+        return NULL;
+    }
+}
+
+const char *DoomWadPersistence::folderType(long kind)
+{
+    switch (kind)
+    {
+    case DoomLumpKinds::MAP:
+        return LEVELS_TYPE;
+    case DoomLumpKinds::FLAT:
+        return FLAT_TEXTURES_TYPE;
+    default:
+        return WALL_TEXTURES_TYPE;
+    }
+}
+
+void DoomWadPersistence::tryImportLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
+                                       ArrayList<String> &patchNames)
+{
+    String lumpProblem;
+
+    // The lump stays as what was read of it
+    importLump(wad, directory, index, kind, patchNames, &lumpProblem);
 }
 
 String DoomWadPersistence::labelType(long kind)

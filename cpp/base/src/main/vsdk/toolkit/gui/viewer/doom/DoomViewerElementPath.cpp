@@ -11,6 +11,9 @@ constexpr const char* DoomViewerElementPath::NODE_TYPE;
 constexpr const char* DoomViewerElementPath::LEAF_TYPE;
 constexpr const char* DoomViewerElementPath::LINE_SEGMENT_TYPE;
 constexpr const char* DoomViewerElementPath::CONTENTS;
+constexpr const char* DoomViewerElementPath::LEVELS;
+constexpr const char* DoomViewerElementPath::FLAT_TEXTURES;
+constexpr const char* DoomViewerElementPath::WALL_TEXTURES;
 constexpr const char* DoomViewerElementPath::GEOMETRY;
 constexpr const char* DoomViewerElementPath::BSP_2D;
 constexpr const char* DoomViewerElementPath::PALETTES_TYPE;
@@ -97,10 +100,22 @@ java::String DoomViewerElementPath::textScreenOf(
     return segments.get(2);
 }
 
+java::String DoomViewerElementPath::textureLumpOf(
+    const java::String& elementName)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( segments.size() < 4 || !isInALump(segments) ||
+         (!segments.get(2).equals(FLAT_TEXTURES) &&
+          !segments.get(2).equals(WALL_TEXTURES)) ) {
+        return java::String();
+    }
+    return segments.get(3);
+}
+
 java::String DoomViewerElementPath::sectorReachRejectionOf(
     const java::String& elementName, const java::String& type)
 {
-    const java::ArrayList<java::String> segments = split(elementName);
+    const java::ArrayList<java::String> segments = mapSegmentsOf(elementName);
     if ( segments.size() != 4 || !isInALump(segments) ||
          !segments.get(3).equals(REJECT) || !type.equals(REJECT_TYPE) ) {
         return java::String();
@@ -111,7 +126,7 @@ java::String DoomViewerElementPath::sectorReachRejectionOf(
 DoomViewerBlockGridSelection* DoomViewerElementPath::blockGridOf(
     const java::String& elementName, const java::String& type)
 {
-    const java::ArrayList<java::String> segments = split(elementName);
+    const java::ArrayList<java::String> segments = mapSegmentsOf(elementName);
     if ( segments.size() < 4 || !isInALump(segments) ||
          !segments.get(3).equals(BLOCK_MAP) ) {
         return nullptr;
@@ -174,7 +189,7 @@ DoomViewerDemoSelection* DoomViewerElementPath::demoOf(
 DoomViewerThingSelection* DoomViewerElementPath::thingOf(
     const java::String& elementName, const java::String& type)
 {
-    const java::ArrayList<java::String> segments = split(elementName);
+    const java::ArrayList<java::String> segments = mapSegmentsOf(elementName);
     if ( segments.size() < 4 || !isInALump(segments) ||
          !segments.get(3).equals(THINGS) ) {
         return nullptr;
@@ -208,7 +223,7 @@ DoomViewerVertexSelection* DoomViewerElementPath::vertexOf(
 java::String DoomViewerElementPath::pathOfVertex(const java::String& lump,
                                                  int vertex)
 {
-    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." +
+    return mapPathOf(lump) + "." + GEOMETRY + "." +
         VERTICES +
         ".vertex[" + java::String::valueOf(vertex) + "]";
 }
@@ -233,7 +248,7 @@ DoomViewerLineSelection* DoomViewerElementPath::lineOf(
 java::String DoomViewerElementPath::pathOfLine(const java::String& lump,
                                                int line)
 {
-    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." +
+    return mapPathOf(lump) + "." + GEOMETRY + "." +
         LINES +
         ".lineDef[" + java::String::valueOf(line) + "]";
 }
@@ -258,7 +273,7 @@ DoomViewerLineSideSelection* DoomViewerElementPath::lineSideOf(
 java::String DoomViewerElementPath::pathOfLineSide(const java::String& lump,
                                                    int lineSide)
 {
-    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." +
+    return mapPathOf(lump) + "." + GEOMETRY + "." +
         LINE_SIDES +
         ".sideDef[" + java::String::valueOf(lineSide) + "]";
 }
@@ -283,7 +298,7 @@ DoomViewerSectorSelection* DoomViewerElementPath::sectorOf(
 java::String DoomViewerElementPath::pathOfSector(const java::String& lump,
                                                  int sector)
 {
-    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + GEOMETRY + "." +
+    return mapPathOf(lump) + "." + GEOMETRY + "." +
         SECTORS +
         ".sector[" + java::String::valueOf(sector) + "]";
 }
@@ -308,7 +323,7 @@ DoomViewerNodeSelection* DoomViewerElementPath::nodeOf(
 java::String DoomViewerElementPath::pathOfNode(const java::String& lump,
                                                int node)
 {
-    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + BSP_2D + "." +
+    return mapPathOf(lump) + "." + BSP_2D + "." +
         NODES +
         ".node[" + java::String::valueOf(node) + "]";
 }
@@ -334,7 +349,7 @@ DoomViewerLineSegmentSelection* DoomViewerElementPath::lineSegmentOf(
 java::String DoomViewerElementPath::pathOfLineSegment(const java::String& lump,
                                                       int lineSegment)
 {
-    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + BSP_2D + "." +
+    return mapPathOf(lump) + "." + BSP_2D + "." +
         LINE_SEGMENTS + ".seg[" + java::String::valueOf(lineSegment) + "]";
 }
 
@@ -358,17 +373,62 @@ DoomViewerLeafSelection* DoomViewerElementPath::leafOf(
 java::String DoomViewerElementPath::pathOfLeaf(const java::String& lump,
                                                int leaf)
 {
-    return java::String(ROOT) + "." + CONTENTS + "." + lump + "." + BSP_2D + "." +
+    return mapPathOf(lump) + "." + BSP_2D + "." +
         LEAVES + ".subSector[" + java::String::valueOf(leaf) + "]";
 }
 
 java::String DoomViewerElementPath::lumpOf(const java::String& elementName)
 {
-    const java::ArrayList<java::String> segments = split(elementName);
-    if ( !isInALump(segments) ) {
+    const java::ArrayList<java::String> segments = segmentsOf(elementName);
+    if ( !isInALump(segments) || isFolder(segments.get(2)) ) {
         return java::String();
     }
     return segments.get(2);
+}
+
+java::String DoomViewerElementPath::mapPathOf(const java::String& lump)
+{
+    return java::String(ROOT) + "." + CONTENTS + "." + LEVELS + "." + lump;
+}
+
+bool DoomViewerElementPath::isFolder(const java::String& segment)
+{
+    return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) ||
+        segment.equals(WALL_TEXTURES);
+}
+
+java::ArrayList<java::String> DoomViewerElementPath::segmentsOf(
+    const java::String& elementName)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( segments.size() < 4 || !isInALump(segments) ||
+         !isFolder(segments.get(2)) ) {
+        return segments;
+    }
+    return withoutSegment(segments, 2);
+}
+
+java::ArrayList<java::String> DoomViewerElementPath::mapSegmentsOf(
+    const java::String& elementName)
+{
+    const java::ArrayList<java::String> segments = split(elementName);
+    if ( segments.size() < 4 || !isInALump(segments) ||
+         !segments.get(2).equals(LEVELS) ) {
+        return java::ArrayList<java::String>();
+    }
+    return withoutSegment(segments, 2);
+}
+
+java::ArrayList<java::String> DoomViewerElementPath::withoutSegment(
+    const java::ArrayList<java::String>& segments, int index)
+{
+    java::ArrayList<java::String> without;
+    for ( int i = 0; i < segments.size(); i++ ) {
+        if ( i != index ) {
+            without.add(segments.get(i));
+        }
+    }
+    return without;
 }
 
 java::ArrayList<java::String> DoomViewerElementPath::split(
@@ -391,18 +451,12 @@ java::ArrayList<java::String> DoomViewerElementPath::split(
 java::ArrayList<java::String> DoomViewerElementPath::segmentsOfGroupedArray(
     const java::String& elementName, const char* group, const char* array)
 {
-    const java::ArrayList<java::String> segments = split(elementName);
-    java::ArrayList<java::String> withoutGroup;
-    if ( segments.size() < 5 || !isInALump(segments) ||
-         !segments.get(3).equals(group) || !segments.get(4).equals(array) ) {
-        return withoutGroup;
+    const java::ArrayList<java::String> segments = mapSegmentsOf(elementName);
+    if ( segments.size() < 5 || !segments.get(3).equals(group) ||
+         !segments.get(4).equals(array) ) {
+        return java::ArrayList<java::String>();
     }
-    for ( int i = 0; i < segments.size(); i++ ) {
-        if ( i != 3 ) {
-            withoutGroup.add(segments.get(i));
-        }
-    }
-    return withoutGroup;
+    return withoutSegment(segments, 3);
 }
 
 bool DoomViewerElementPath::isInALump(
