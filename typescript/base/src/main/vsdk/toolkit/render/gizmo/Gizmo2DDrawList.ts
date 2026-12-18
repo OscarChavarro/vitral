@@ -266,6 +266,30 @@ export class Gizmo2DDrawList {
     }
 
     /**
+    Adds an opaque screen space polygon (overlay), such as the sign of a button.
+    @param x horizontal positions of its vertices, in pixels
+    @param y vertical positions of its vertices, in pixels
+    @param color color to fill it with
+    */
+    public addOverlayPolygon(x: readonly number[], y: readonly number[], color: ColorRgb): void {
+        this.primitives.push(
+            new Gizmo2DDrawListPrimitive(
+                Gizmo2DDrawListKind.POLYGON,
+                x.slice(),
+                y.slice(),
+                color,
+                1.0,
+                0,
+                0,
+                true,
+                null,
+                0,
+                null,
+            ),
+        );
+    }
+
+    /**
     Adds a screen space text (overlay).
     @param x horizontal position, in pixels (see `alignment`)
     @param y vertical position, in pixels (see `alignment`)

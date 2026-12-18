@@ -48,8 +48,10 @@ describe("PercentageWheelWidgetControllerTest", () => {
         const wheel = wheelWithSectors(4);
         const controller = new PercentageWheelWidgetController(wheel);
         const positions = [
-            new Vector3Dd(-0.3, -0.3, 0), new Vector3Dd(0.3, -0.3, 0),
-            new Vector3Dd(0.3, 0.3, 0), new Vector3Dd(-0.3, 0.3, 0)
+            new Vector3Dd(-0.3, -0.3, 0),
+            new Vector3Dd(0.3, -0.3, 0),
+            new Vector3Dd(0.3, 0.3, 0),
+            new Vector3Dd(-0.3, 0.3, 0),
         ];
 
         for (let i = 0; i < positions.length; i++) {

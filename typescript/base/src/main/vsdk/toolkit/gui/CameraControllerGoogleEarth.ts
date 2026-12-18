@@ -140,7 +140,10 @@ export class CameraControllerGoogleEarth extends CameraController {
         }
         this.jumpStep = CameraControllerGoogleEarth.heightStep(height);
         const newHeight = height + direction * this.jumpStep;
-        if (newHeight < CameraControllerGoogleEarth.MINIMUM_HEIGHT || newHeight >= CameraControllerGoogleEarth.MAXIMUM_HEIGHT) {
+        if (
+            newHeight < CameraControllerGoogleEarth.MINIMUM_HEIGHT ||
+            newHeight >= CameraControllerGoogleEarth.MAXIMUM_HEIGHT
+        ) {
             return false;
         }
         this.changeHeight(direction * this.jumpStep);

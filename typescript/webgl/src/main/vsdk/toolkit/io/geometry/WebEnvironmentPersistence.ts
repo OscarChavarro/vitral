@@ -186,7 +186,13 @@ export class WebEnvironmentPersistence extends FilePersistenceElement {
         }
         if (!response.ok) {
             throw new IOException(
-                'VRML file "' + resourceUrl + '" cannot be read (HTTP ' + response.status + " " + response.statusText + ")",
+                'VRML file "' +
+                    resourceUrl +
+                    '" cannot be read (HTTP ' +
+                    response.status +
+                    " " +
+                    response.statusText +
+                    ")",
             );
         }
         return new Uint8Array(await response.arrayBuffer());
@@ -217,7 +223,13 @@ export class WebEnvironmentPersistence extends FilePersistenceElement {
         }
         const provider = new WebFetchedWrlResourceProvider(fetchResources);
         for (let pass = 0; fetchResources && pass < WebEnvironmentPersistence.MAXIMUM_FETCH_PASSES; pass++) {
-            WebEnvironmentPersistence.readWrl(inflated.bytes, resourceName, provider, new SimpleScene(), new ArrayList());
+            WebEnvironmentPersistence.readWrl(
+                inflated.bytes,
+                resourceName,
+                provider,
+                new SimpleScene(),
+                new ArrayList(),
+            );
             if (!(await provider.fetchRequested())) {
                 break;
             }
@@ -426,9 +438,7 @@ class WebFetchedWrlResourceProvider extends WrlResourceProvider {
             if (!response.ok) {
                 return null;
             }
-            const inflated = await WebFetchedWrlResourceProvider.inflated(
-                new Uint8Array(await response.arrayBuffer()),
-            );
+            const inflated = await WebFetchedWrlResourceProvider.inflated(new Uint8Array(await response.arrayBuffer()));
             return inflated.problem.length > 0 ? null : inflated.bytes;
         } catch {
             return null;

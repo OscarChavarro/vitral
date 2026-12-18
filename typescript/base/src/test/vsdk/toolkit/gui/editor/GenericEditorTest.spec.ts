@@ -83,14 +83,30 @@ class Counters extends Entity {
         this.getControlSpecifications().push("double");
     }
 
-    public getCount(): number { return this.count; }
-    public setCount(value: number): void { this.count = value; }
-    public getTotal(): number { return this.total; }
-    public setTotal(value: number): void { this.total = value; }
-    public getRatio(): number { return this.ratio; }
-    public setRatio(value: number): void { this.ratio = value; }
-    public getWeight(): number { return this.weight; }
-    public setWeight(value: number): void { this.weight = value; }
+    public getCount(): number {
+        return this.count;
+    }
+    public setCount(value: number): void {
+        this.count = value;
+    }
+    public getTotal(): number {
+        return this.total;
+    }
+    public setTotal(value: number): void {
+        this.total = value;
+    }
+    public getRatio(): number {
+        return this.ratio;
+    }
+    public setRatio(value: number): void {
+        this.ratio = value;
+    }
+    public getWeight(): number {
+        return this.weight;
+    }
+    public setWeight(value: number): void {
+        this.weight = value;
+    }
 }
 
 describe("GenericEditorTest", () => {

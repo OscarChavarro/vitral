@@ -19,8 +19,7 @@ function managerWithViews(n: number): ViewportWindowSetManager {
     return manager;
 }
 
-function assertRectangle(view: ViewportWindow, startX: number,
-    startY: number, sizeX: number, sizeY: number): void {
+function assertRectangle(view: ViewportWindow, startX: number, startY: number, sizeX: number, sizeY: number): void {
     expect(view.getViewportStartXPercent()).toBeCloseTo(startX, 12);
     expect(view.getViewportStartYPercent()).toBeCloseTo(startY, 12);
     expect(view.getViewportSizeXPercent()).toBeCloseTo(sizeX, 12);
@@ -70,8 +69,7 @@ describe("ViewportWindowSetManagerTest", () => {
             if (columns[i]!) {
                 assertRectangle(manager.getViews().get(0), 0, 0, 0.5, 1);
                 assertRectangle(manager.getViews().get(1), 0.5, 0, 0.5, 1);
-            }
-            else {
+            } else {
                 assertRectangle(manager.getViews().get(0), 0, 0.5, 1, 0.5);
                 assertRectangle(manager.getViews().get(1), 0, 0, 1, 0.5);
             }
@@ -106,10 +104,10 @@ describe("ViewportWindowSetManagerTest", () => {
         manager.updateLayout();
 
         // Assert
-        assertRectangle(manager.getViews().get(0), 0, 0, 1.0/3.0, 1.0/3.0);
-        assertRectangle(manager.getViews().get(1), 1.0/3.0, 0, 2.0/3.0, 1);
-        assertRectangle(manager.getViews().get(2), 0, 2.0/3.0, 1.0/3.0, 1.0/3.0);
-        assertRectangle(manager.getViews().get(3), 0, 1.0/3.0, 1.0/3.0, 1.0/3.0);
+        assertRectangle(manager.getViews().get(0), 0, 0, 1.0 / 3.0, 1.0 / 3.0);
+        assertRectangle(manager.getViews().get(1), 1.0 / 3.0, 0, 2.0 / 3.0, 1);
+        assertRectangle(manager.getViews().get(2), 0, 2.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0);
+        assertRectangle(manager.getViews().get(3), 0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0);
     });
 
     it("given_oneOrFiveViews_when_laidOut_then_theFirstViewCoversTheCanvas", () => {

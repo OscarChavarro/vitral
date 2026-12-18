@@ -464,7 +464,7 @@ export class MonitoredPersistenceElement implements PersistenceElement {
                 open.start,
                 this.currentPosition - open.start,
                 -1,
-                null,
+                open.label.getText(),
                 open.label.getId(),
                 this.parentLabelId(),
                 open.label.getTypeName(),

@@ -1,8 +1,8 @@
 # Audio
 
 How Vitral represents digitized sound, how it is played on each platform, how
-to add a compressed format or a platform, and the plan to move the audio of
-chocolate-doom to these libraries.
+to add a compressed format or a platform, and what chocolate-doom uses of these
+libraries.
 
 The audio follows the same separation as the images and the rendering: the
 models and all the logic are in `base`, which knows no audio technology, and
@@ -65,13 +65,71 @@ logic of the bar.
   after its last sample: a sound server holds more than the buffer of the
   device, and what it holds is lost when the device closes.
 - `SoundSource.fill` is the only method that the thread of a device calls. A
-  mixer of several sounds is another `SoundSource`.
+  mixer of several sounds is another `SoundSource` (`SoundMixer`, section 6).
 - The pace of a `BlockingSoundDevice` is the one of its line, which waits when
   it is full. Sound servers and QEMU take much more than the buffer at once when
   they start, so the thread does not hold the samples back; only a line that
-  never waits (`waitsWhenFull`, the device `null` of ALSA) follows the clock.
+  never waits (`waitsWhenFull`, the devices `null` and `file` of ALSA) follows
+  the clock, and in Java and C++ a live source too (section 6).
 - TypeScript has no `BlockingSoundDevice`: browsers have no threads that wait.
-  `SoundDevice` is there for an `AudioWorklet`, if a mixer needs one.
+  The music plays in the thread of the sound, with an `AudioWorklet` (below).
+
+### Music (`media/music`)
+
+In the four ports. What sounds needs a device: Java, C++ and TypeScript have
+them; Turbo C++ has the classes and their tests, without a device.
+
+```
+MidiPlayer ── MidiSequence        plays, pauses, stops and seeks; volume, panning, mute and solo of each channel
+   │
+MidiOutput ── MidiEngine          where it is heard, and what makes the sound of one sequence in a thread of its own
+   ├── MidiDeviceOutput(name, synthesizer, device) ── MidiSequencer, in the thread that the SoundDevice has
+   │      ├── FmSynthesizer                         the program makes the sound, with an FmInstrumentBank
+   │      └── MidiPortSynthesizer + MidiOutputPort  the messages go to a synthesizer out of the program
+   └── FmMidiOutput (@vitral/webgl) ── MidiWorkletEngine, in the thread of the sound of the browser
+MidiAccompaniment                 a music that goes with something that has its own time, as the demo of a game
+```
+
+- Threads. The player has only the state that the user changes; the sequencer
+  and the synthesizer are in the engine. In Java and C++ the thread is the one
+  of the device. In a browser `MidiWorkletProcessor` runs the same `MidiSequencer` and
+  `FmSynthesizer` inside an `AudioWorklet`, so a page that takes long to draw
+  does not cut the music. `AudioWorklet` is standard (Chrome 66, Firefox 76,
+  Safari 14.1), and needs HTTPS or `localhost`: a page of plain HTTP plays in
+  its main thread, with `WebAudioSoundDevice`. The position comes from the clock
+  of the `AudioContext`, which is one for all the musics and is suspended while
+  nothing plays. `MidiWorkletContext.prepare` opens it in the next gesture of the
+  user, as the browsers ask for.
+- A worklet is loaded from a URL of its own, and the bundlers of the pages do not
+  make one for a library. `npm run build` of `@vitral/webgl` ends with
+  `scripts/bundleWorklet.mjs`, which puts the processor and all it imports in
+  `dist/.../MidiWorkletCode.js`, as a text (esbuild). Running only `tsc` leaves
+  it empty, and then the music plays in the main thread.
+- The messages to a MIDI port are sent from the main thread of the page: the
+  browsers give the Web MIDI API only there. Safari has no Web MIDI; the
+  synthesizer of the page does not need it.
+
+- The models are MIDI and General MIDI (`MidiEvent`, `MidiTrack`,
+  `MidiSequence`, `MidiTempoMap`, `GeneralMidi`) and know no game.
+  `media/music/synthesis` has the sounds of the instruments: FM with two
+  operators (`FmInstrument`, `FmVoice`, `FmOperator`, in decibels, semitones
+  and stages of an envelope, not in registers; `OplRegisters` converts both
+  ways, with the eight waves of the OPL3, of which the OPL2 has the first four) and `SampledInstrumentMap`, the file of each instrument of a set of
+  samples.
+- `io/music/MidiPersistence` reads and writes standard MIDI files.
+  `io/music/doom` is the conversion layer of DMX: MUS to `MidiSequence`,
+  GENMIDI to `FmInstrumentBank`, DMXGUS to `SampledInstrumentMap`. The music
+  of another game needs only its own readers.
+- A `MidiOutputPort` takes a message and the time when it sounds. In a browser
+  it is `WebMidiOutputPort` (`@vitral/webgl`), made by `WebMidiOutputs`, which
+  asks for the permission; the Web MIDI API exists only in a page served with
+  HTTPS or from `localhost`. Its device is `WebSilentSoundDevice`: a timer in a
+  worker, which asks for the frames without sounding, so that the messages go
+  out also while the page is hidden.
+- `gui/music/pianoroll` shows any music as a piano roll (`PianoRoll`, over
+  generic tracks; `MidiPianoRollTracks` makes them from a `MidiSequence`), and
+  `render/music/PianoRollPainter` gives what to draw. `HtmlPianoRollView` is
+  its canvas.
 
 ## 3. Libraries per platform
 
@@ -120,7 +178,7 @@ sustain and a fade, and plays it.
 
 - Linux: played on the sound card and on the device `null`; its tests use the
   latter, which needs no card.
-- macOS: written from the device of chocolate-doom and checked only against
+- macOS: written from the former device of chocolate-doom and checked only against
   the declarations of its API on Linux. It has to be built, tested and heard
   on a Mac.
 - OSS: played in the minimal kernel over QEMU. On Linux, which has no
@@ -168,43 +226,69 @@ Steps for the first one:
 3. A long piece of music should not be decoded whole: add a `SoundSource` that
    decodes while it sounds. The layers of section 2 stay as they are.
 
-## 6. Plan: the audio of chocolate-doom on these libraries
+## 6. chocolate-doom, the consumer of the C++ port
 
-Not started. chocolate-doom has its own layer in `idBase/src/main/media/sound`,
-from which the devices of Vitral were written. Its classes have other names,
-so both live together while the change is made, except `WavPersistence`.
+Done on 2026-12-18. chocolate-doom had its own layer in
+`idBase/src/main/media/sound`, from which the devices of Vitral were written.
+It is gone, and `idBase` links `vitral_audio` (`alsa/` and `coreaudio/` are
+copied next to `base/`, from the same commit).
 
-| chocolate-doom | Vitral | What changes |
-|---|---|---|
-| `AudioDevice` | `SoundDevice` | `open` also takes the channels; chocolate-doom asks for 2 |
-| `AudioSource.mix(int16_t*, frames)` adds | `SoundSource.fill(short*, frames)` writes | `AudioMixer` becomes a `SoundSource` whose `fill` clears the frames and mixes |
-| `NativeAudioDevice` | `NativeSoundDevice::create` | The owner deletes the device |
-| `AlsaAudioDevice` | `AlsaSoundDevice` (`vitral_alsa`) | Deleted |
-| `CoreAudioDevice` | `CoreAudioSoundDevice` (`vitral_coreaudio`) | Deleted |
-| `WavPersistence::write` | `WavPersistence::exportWav` | Same class name: its own is deleted in the same step, with its test and its use in `AudioFiles.cpp` |
-| `AudioMixer`, `OplMixer`, `PcSoundMixer`, the music | none | Stay: they have the arithmetic of SDL_mixer |
+| It was in chocolate-doom | It is in Vitral |
+|---|---|
+| `AudioDevice`, `NativeAudioDevice` | `SoundDevice`, `NativeSoundDevice::create` |
+| `AlsaAudioDevice`, `CoreAudioDevice` | `AlsaSoundDevice`, `CoreAudioSoundDevice` |
+| `AudioSource.mix`, which added | `SoundSource.fill`, which writes every frame |
+| `AudioMixer` | `SoundMixer` |
+| `WavPersistence` of `idBase` | `WavPersistence` |
+| The table of divisors and the square wave of the PC speaker | `PcSpeakerSoundSynthesizer` (`frequencyOf`, `squareWaveAt`) |
+| The 16 bit buffers of its effects | `PcmSound` (`ofSamples`) |
+| The linear conversion of `LevelSounds` | `PcmSoundConverter` |
 
-Steps:
+`SoundMixer`, `PcmSoundConverter`, `SoundSource.isLive`, `PcmSound.ofSamples`
+and `PcSpeakerSoundSynthesizer.squareWaveAt` are in the four ports. The mixer
+of TypeScript has no `lock` nor `unlock`, as its device asks in the same
+thread, and each source says if it is live, as interfaces have no defaults
+there. Turbo C++ has the interfaces `SoundDevice` and `SoundSource` and no
+device yet, so nothing opens its mixer but its tests.
 
-1. Sync `base/` with the audio classes of Vitral, and copy `alsa/` and
-   `coreaudio/` next to `glfw/` and `opengl4/`, from the same commit. The sync
-   can not bring `WavPersistence` before the one of `idBase` is gone.
-2. `cmake/Platform.cmake`: the platform adds the subdirectory and links
-   `vitral_audio` in place of `ALSA::ALSA` and of the two frameworks.
-3. `AudioMixer` takes a `SoundDevice` and is a `SoundSource`. `AudioSystem`,
-   `MixerSound`, `LevelAudio` (`DoomPreviewLevels`) make the device with
-   `NativeSoundDevice::create`.
-4. Check that the device gives what the game asked for: two channels, and the
-   sample rate that `AudioMixer` reads back. `AlsaSoundDevice` takes the
-   nearest channels of the card, where `AlsaAudioDevice` required two.
-5. Delete the devices of `idBase`, and update `doc/externalLibraries.md`,
-   `doc/macPortPlan.md` and `doc/architectureLevels.md`.
-6. The differences to hear: none is expected, since the loop, the periods (2)
-   and the recovery of ALSA are the same. `BlockingSoundDevice` adds a wait
-   only when a device takes the samples faster than the clock.
+chocolate-doom keeps what is of the games: the conversion of the effects with
+libsamplerate and the filter of Chocolate Doom, their cache, the OPL,
+FluidSynth, WildMIDI and the decoders of Ogg Vorbis and FLAC.
 
-Later, if it is worth it: `PcSoundMixer` on `PcSpeakerSoundSynthesizer`, and
-`OggMusicDecoder` as the `AudioDecoder` of section 5.
+Its music uses the models of Vitral too (2026-12-18):
+
+| It was in chocolate-doom | It is in Vitral |
+|---|---|
+| Its MIDI model and its reader (`media/sample/midi`, `MidiFilePersistence`) | `MidiSequence`, `MidiPersistence` |
+| The instruments of DMX in the registers of the chip | `FmInstrumentBank`; `OplRegisters` gives the registers to its emulated chip |
+| The choice of the GUS patches by the memory of the card, in `GusConf` | `SampledInstrumentMap`, read by `DmxGusPatchMapPersistence` |
+| The songs of the maps in `DoomPreviewLevels` | `DoomMapSong` |
+
+It keeps its own sequencer of the OPL (`OplMidiSequencer`) and its chip: they
+follow DMX (the voices that each version of the game takes away, its tables of
+volumes and frequencies), and `FmSynthesizer` is not an emulation of it.
+
+- **`SoundMixer`** is a `SoundSource` that owns its `SoundDevice`. It has 16
+  channels with a panning each, one music and any number of effects, and the
+  arithmetic of SDL_mixer 2.0.4: the music first, each channel through its
+  panning, then the effects, added with saturation. It mixes in stereo, and
+  spreads it over the channels that the device has.
+- **`PcmSoundConverter`** converts bits, rate and channels by linear
+  interpolation, a frame at a time (`StreamedPcmSoundOutput`) or a whole sound.
+- **Live sources** (`SoundSource.isLive`, true in `SoundMixer`). A server takes
+  about one second at once when it starts. That is good for a sound made
+  beforehand, whose start is not lost, and bad for a game, which would hear
+  each shot late. A `BlockingSoundDevice` lets a live source get only its
+  buffer ahead of the clock: 10 to 21 ms at 44100 Hz with periods of 1024
+  frames, where it was about 60 ms.
+- The devices of ALSA that write a file (`AUDIODEV=file:...`) never wait, as
+  `null`, and follow the clock too.
+
+Differences: the PC speaker saturates where it wrapped around before, and the
+device writes no message when it can not be opened (the caller does).
+Core Audio is still to be built and heard on a Mac.
+
+Later, if it is worth it: `OggMusicDecoder` as the `AudioDecoder` of section 5.
 
 ## 7. Sound in the minimal kernel
 
@@ -246,5 +330,8 @@ Pending: Intel HDA, for the real machines of the last 20 years (another
   `DoomExample` of Java, over `JavaSoundDevice`. The bar is in the `base` of
   the four ports, and `@vitral/webgl`, `opengl4` and `opengl1` (C++ and
   Turbo C++) draw it.
-- `turboc`: `WavPersistence` and a device. Its `DoomExample` shows the bar
+- A MIDI port out of the program (`MidiOutputPort`) exists only in browsers:
+  Java (`javax.sound.midi`) and C++ (ALSA sequencer, CoreMIDI) have no adapter.
+- `turboc`: `WavPersistence`, `StreamedPcmSoundOutput`, `BlockingSoundDevice`
+  and a device. Its `DoomExample` shows the bar
   and plays in silence (`SilentPcmSoundOutput`).

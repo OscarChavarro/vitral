@@ -6,9 +6,9 @@ import { DoomPalettePersistence } from "../../image/doom/DoomPalettePersistence.
 import { DoomPicturePersistence } from "../../image/doom/DoomPicturePersistence.js";
 import { DoomTextScreenPersistence } from "../../image/doom/DoomTextScreenPersistence.js";
 import { DoomTextureDefinitionPersistence } from "../../image/doom/DoomTextureDefinitionPersistence.js";
-import { DmxGusPatchTablePersistence } from "../../music/DmxGusPatchTablePersistence.js";
-import { DmxInstrumentBankPersistence } from "../../music/DmxInstrumentBankPersistence.js";
-import { MusPersistence } from "../../music/MusPersistence.js";
+import { DmxGusPatchMapPersistence } from "../../music/doom/DmxGusPatchMapPersistence.js";
+import { DmxInstrumentBankPersistence } from "../../music/doom/DmxInstrumentBankPersistence.js";
+import { MusPersistence } from "../../music/doom/MusPersistence.js";
 import { DmxPcSpeakerPersistence } from "../../sound/DmxPcSpeakerPersistence.js";
 import { DmxSoundPersistence } from "../../sound/DmxSoundPersistence.js";
 import { DoomDemoPersistence } from "./DoomDemoPersistence.js";
@@ -38,8 +38,9 @@ tells without reading the maps: the maps in a label named Levels, the flats
 walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
 together into the textures of the walls, in one named WallTextures, the
 sprites (between S_START and S_END) in one named Sprites, the demos in one
-named Demos, and the sounds, the digitized ones (DS*) and those of the PC
-speaker (DP*), in one named Sounds. The other lumps are directly in contents.
+named Demos, the sounds, the digitized ones (DS*) and those of the PC
+speaker (DP*), in one named Sounds, and the music (D_*), which is read as the
+events of MIDI, in one named MIDI. The other lumps are directly in contents.
 The lumps of a folder are read one after the other, in the order of the
 directory, when the first of them comes, so a folder need not be contiguous in
 the file: in DOOM.WAD the music (D_*) lies between runs of sounds, as Geometry
@@ -65,12 +66,15 @@ export class DoomWadPersistence {
     private static readonly SPRITES_TYPE = "sprites";
     private static readonly DEMOS_TYPE = "demos";
     private static readonly SOUNDS_TYPE = "sounds";
+    private static readonly MIDI_TYPE = "songs";
+    private static readonly MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
     public static readonly LEVELS = "Levels";
     public static readonly FLAT_TEXTURES = "FlatTextures";
     public static readonly WALL_TEXTURES = "WallTextures";
     public static readonly SPRITES = "Sprites";
     public static readonly DEMOS = "Demos";
     public static readonly SOUNDS = "Sounds";
+    public static readonly MIDI = "MIDI";
 
     private constructor() {}
 
@@ -183,6 +187,8 @@ export class DoomWadPersistence {
             case DoomLumpKinds.SOUND:
             case DoomLumpKinds.PC_SPEAKER_SOUND:
                 return DoomWadPersistence.SOUNDS;
+            case DoomLumpKinds.MUSIC:
+                return DoomWadPersistence.MIDI;
             default:
                 return null;
         }
@@ -204,6 +210,8 @@ export class DoomWadPersistence {
             case DoomLumpKinds.SOUND:
             case DoomLumpKinds.PC_SPEAKER_SOUND:
                 return DoomWadPersistence.SOUNDS_TYPE;
+            case DoomLumpKinds.MUSIC:
+                return DoomWadPersistence.MIDI_TYPE;
             default:
                 return DoomWadPersistence.WALL_TEXTURES_TYPE;
         }
@@ -243,6 +251,8 @@ export class DoomWadPersistence {
                 return DoomWadPersistence.TEXT_SCREEN_TYPE;
             case DoomLumpKinds.DEMO:
                 return DoomWadPersistence.DEMO_TYPE;
+            case DoomLumpKinds.MUSIC:
+                return DoomWadPersistence.MUSIC_TYPE;
             default:
                 return DoomLumpKinds.getName(kind);
         }
@@ -300,7 +310,7 @@ export class DoomWadPersistence {
                 DmxInstrumentBankPersistence.importInstrumentBank(wad, size);
                 break;
             case DoomLumpKinds.GUS_PATCHES:
-                DmxGusPatchTablePersistence.importPatchTable(wad, size);
+                DmxGusPatchMapPersistence.importPatchMap(wad, size, DmxGusPatchMapPersistence.WHOLE_MEMORY);
                 break;
             default:
                 DoomPicturePersistence.importPicture(wad, size);

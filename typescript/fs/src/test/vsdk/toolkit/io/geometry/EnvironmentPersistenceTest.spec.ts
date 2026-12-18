@@ -206,12 +206,19 @@ describe("EnvironmentPersistenceTest", () => {
     it("given_vrmlFileWithAnError_when_importing_then_throwsWithItsLineAndLeavesTheSceneAsItWas", () => {
         // 1. Arrange: a scene with one body; errors/unknownNode.wrl has an error on line 3
         const scene = new SimpleScene();
-        EnvironmentPersistence.importEnvironment(new File(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earthPixel.wrl"), scene);
+        EnvironmentPersistence.importEnvironment(
+            new File(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/earthPixel.wrl"),
+            scene,
+        );
         expect(scene.getSimpleBodies().size()).toBe(1);
         const messages = new ArrayList<string>();
 
         // Action
-        const problem = importProblem(VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/errors/unknownNode.wrl", scene, messages);
+        const problem = importProblem(
+            VITRAL_REPOSITORY_ROOT + "/etc/geometry/vrml/errors/unknownNode.wrl",
+            scene,
+            messages,
+        );
 
         // Assert
         expect(problem).toContain("line 3: error: unknown node type Teapot");

@@ -15,6 +15,12 @@ export { WebGLDoomSectorFlatsRenderer } from "./vsdk/toolkit/render/webgl/WebGLD
 export { WebGLDoomTextureLumpRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomTextureLumpRenderer.js";
 export { WebGLMediaPlayerBarRenderer } from "./vsdk/toolkit/render/webgl/WebGLMediaPlayerBarRenderer.js";
 export { WebAudioPcmSoundOutput } from "./vsdk/toolkit/media/sound/WebAudioPcmSoundOutput.js";
+export { WebAudioSoundDevice } from "./vsdk/toolkit/media/sound/WebAudioSoundDevice.js";
+export { WebSilentSoundDevice } from "./vsdk/toolkit/media/sound/WebSilentSoundDevice.js";
+export { FmMidiOutput } from "./vsdk/toolkit/media/music/FmMidiOutput.js";
+export { WebMidiOutputPort } from "./vsdk/toolkit/media/music/WebMidiOutputPort.js";
+export { WebMidiOutputs } from "./vsdk/toolkit/media/music/WebMidiOutputs.js";
+export { HtmlPianoRollView } from "./vsdk/toolkit/gui/music/pianoroll/HtmlPianoRollView.js";
 export { WebGLDoomMapThingRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingRenderer.js";
 export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapLineRenderer.js";
 export { WebGLDoomBspNodeRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspNodeRenderer.js";

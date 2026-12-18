@@ -1,4 +1,5 @@
 import type { PcmSound } from "./PcmSound.js";
+import { PcmSoundConverter } from "./PcmSoundConverter.js";
 import type { PcmSoundOutput } from "./PcmSoundOutput.js";
 import type { SoundDevice } from "./SoundDevice.js";
 import type { SoundSource } from "./SoundSource.js";
@@ -8,14 +9,7 @@ Port of `vsdk.toolkit.media.sound.StreamedPcmSoundOutput`.
 
 Plays one `PcmSound` on a `SoundDevice`: the device is opened near the format
 of the sound when it starts, and asks this source for the samples, which are
-converted to the real format of the device.
-
-- The bits: the device takes 16 bits; a sample of 8 or 16 bits is exact.
-- The sample rate: when the device has another one, each sample is
-  interpolated between the two nearest ones of the sound.
-- The channels: a mono sound goes to every channel of the device, a mono
-  device has the mean of the channels of the sound, and otherwise each channel
-  goes to its own, the ones that the sound does not have being silent.
+converted to the real format of the device (`PcmSoundConverter`).
 
 After the sound there is silence, until the device is closed with `stop`: it
 is heard whole because it ends PERIODS_OF_SILENCE periods after its last
@@ -28,8 +22,6 @@ export class StreamedPcmSoundOutput implements PcmSoundOutput, SoundSource {
     public static readonly PERIODS_AHEAD = 2;
     /** The periods of silence after the sound, before it ends */
     public static readonly PERIODS_OF_SILENCE = 5;
-
-    private static readonly SAMPLE_RANGE = 32768.0;
 
     private readonly sound: PcmSound;
     private readonly device: SoundDevice;
@@ -94,45 +86,14 @@ export class StreamedPcmSoundOutput implements PcmSoundOutput, SoundSource {
         for (let i = 0; i < frames; i++) {
             const frame = this.firstFrame + (given + i) * step;
             for (let channel = 0; channel < channels; channel++) {
-                samples[at] = StreamedPcmSoundOutput.toInt16(this.sampleAt(frame, channel, channels));
+                samples[at] = PcmSoundConverter.sampleAt(this.sound, frame, channel, channels);
                 at++;
             }
         }
         this.framesGiven += frames;
     }
 
-    private static toInt16(value: number): number {
-        const range = StreamedPcmSoundOutput.SAMPLE_RANGE;
-        return Math.max(-range, Math.min(range - 1.0, Math.floor(value * range + 0.5)));
-    }
-
-    /** The sample of a channel of the device at a frame of the sound, maybe between two of them; 0 after the end */
-    private sampleAt(frame: number, channel: number, deviceChannels: number): number {
-        const count = this.sound.getFrameCount();
-        const before = Math.floor(frame);
-        if (before >= count) {
-            return 0.0;
-        }
-        const part = frame - before;
-        const value = this.channelSample(before, channel, deviceChannels);
-        if (part <= 0.0 || before + 1 >= count) {
-            return value;
-        }
-        return value + part * (this.channelSample(before + 1, channel, deviceChannels) - value);
-    }
-
-    private channelSample(frame: number, channel: number, deviceChannels: number): number {
-        const channels = this.sound.getChannels();
-        if (channels === 1) {
-            return this.sound.getSample(frame, 0);
-        }
-        if (deviceChannels === 1) {
-            let sum = 0.0;
-            for (let i = 0; i < channels; i++) {
-                sum += this.sound.getSample(frame, i);
-            }
-            return sum / channels;
-        }
-        return channel < channels ? this.sound.getSample(frame, channel) : 0.0;
+    public isLive(): boolean {
+        return false;
     }
 }

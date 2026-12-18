@@ -24,7 +24,7 @@ The fields appear in this order. Optional fields are left out when they do not a
 | `offset` | integer | always | First byte touched. For `SEEK`: the position before the seek. For `LABEL_END`: the start of the label |
 | `length` | integer | always | Bytes touched. 0 for `SEEK`, `LABEL_START` and `CLOSE`. For `LABEL_END`: the bytes of the whole label. For `ERROR`: the bytes consumed before the failure |
 | `targetOffset` | integer | `SEEK` only | The new position |
-| `value` | string | when values are captured | The decoded value as text, cut at 64 characters; empty for `BYTES`. Integers in decimal, booleans `true`/`false` |
+| `value` | string | when values are captured | The decoded value as text, cut at 64 characters; empty for `BYTES`. Integers in decimal, booleans `true`/`false`. For `LABEL_END`, whether values are captured or not: the text that the reader gave to the label (`PersistenceLabel.setText`), or none |
 | `labelId` | integer | always | For `LABEL_START` and `LABEL_END`: the label, numbered 0, 1, 2... per monitor. -1 otherwise |
 | `parentLabelId` | integer | always | The innermost label open around the event, or -1 |
 | `labelType`, `labelName` | string | `LABEL_START`, `LABEL_END` | The type of the labeled entity (a qualified Java class name such as `vsdk.toolkit.common.linealAlgebra.Vector3Dd`, or a name of the file format such as `Md2Frame`) and its role (`"position"`) |

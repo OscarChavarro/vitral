@@ -72,6 +72,16 @@ export class PcmSound extends Audio {
         return new PcmSound(rate, count, bits, bytes);
     }
 
+    /** A sound of 16 bits made of its samples, one for each channel in each frame */
+    public static ofSamples(sampleRate: number, channels: number, samples: Int16Array): PcmSound {
+        const bytes = new Uint8Array(2 * samples.length);
+        for (let i = 0; i < samples.length; i++) {
+            bytes[2 * i] = samples[i]! & 0xff;
+            bytes[2 * i + 1] = (samples[i]! >> 8) & 0xff;
+        }
+        return new PcmSound(sampleRate, channels, 16, bytes);
+    }
+
     private static silenceOf(bits: number): number {
         return bits <= 8 ? 128 : 0;
     }

@@ -1,11 +1,15 @@
 // Translation of cpp/base/src/test/vsdk/toolkit/io/music/MidiPersistenceTest.cpp
 import { describe, it } from "vitest";
-import { expectEq, expectNe, expectThrow } from "../../GTestAssertions.js";
+import { expectEq, expectNe, expectThrow, expectTrue } from "../../GTestAssertions.js";
 import { ByteArrayOutputStream } from "java/io/ByteArrayOutputStream.js";
 import { IOException } from "java/io/IOException.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
 import { MidiPersistence } from "vsdk/toolkit/io/music/MidiPersistence.js";
+import { MidiEvent } from "vsdk/toolkit/media/music/MidiEvent.js";
+import { MidiEventCommand } from "vsdk/toolkit/media/music/MidiEventCommand.js";
+import { MidiEventMetaType } from "vsdk/toolkit/media/music/MidiEventMetaType.js";
+import { MidiTrack } from "vsdk/toolkit/media/music/MidiTrack.js";
 import { MidiSequence } from "vsdk/toolkit/media/music/MidiSequence.js";
 
 /**
@@ -31,11 +35,14 @@ describe("MidiPersistenceTest", () => {
 
     it("WritesAndReadsTheTracks", () => {
         // Arrange
-        const tracks = new ArrayList<ArrayList<number>>();
-        const first = [0x00, 0x90, 0x3c, 0x64, 0x00, 0xff, 0x2f, 0x00];
-        const second = [0x00, 0xff, 0x2f, 0x00];
-        tracks.add(bytesOf(first, first.length));
-        tracks.add(bytesOf(second, second.length));
+        const tracks = new ArrayList<MidiTrack>();
+        const first = new MidiTrack();
+        first.addEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_ON, 2, 0x3c, 0x64));
+        first.addEvent(MidiEvent.ofMeta(300, MidiEventMetaType.END_OF_TRACK, []));
+        const second = new MidiTrack();
+        second.addEvent(MidiEvent.ofMeta(0, MidiEventMetaType.END_OF_TRACK, []));
+        tracks.add(first);
+        tracks.add(second);
         const sequence = new MidiSequence(MidiSequence.SIMULTANEOUS_TRACKS, 96, tracks);
         const bytes = new ByteArrayOutputStream();
         const out = new FilePersistenceElement(bytes);
@@ -46,7 +53,7 @@ describe("MidiPersistenceTest", () => {
         const read_ = read(written);
 
         // Assert: the header and two chunks, and the same sequence back
-        expectEq(14 + 8 + 8 + 8 + 4, written.size());
+        expectEq(14 + 8 + 9 + 8 + 4, written.size());
         expectEq(c("M"), written.get(0));
         expectEq(c("d"), written.get(3));
         expectEq(1, written.get(9));
@@ -56,9 +63,11 @@ describe("MidiPersistenceTest", () => {
         expectEq(MidiSequence.SIMULTANEOUS_TRACKS, read_!.getFormat());
         expectEq(96, read_!.getDivision());
         expectEq(2, read_!.getTrackCount());
-        expectEq(8, read_!.getTrack(0).size());
-        expectEq(0x64, read_!.getTrack(0).get(3));
-        expectEq(4, read_!.getTrack(1).size());
+        expectEq(2, read_!.getTrack(0).getEventCount());
+        expectEq(2, read_!.getTrack(0).getEvent(0).getChannel());
+        expectEq(0x64, read_!.getTrack(0).getEvent(0).getData(1));
+        expectEq(300, read_!.getTrack(0).getLastTick());
+        expectEq(1, read_!.getTrack(1).getEventCount());
     });
 
     it("SkipsALongerHeaderAndTheChunksOfOtherTypes", () => {
@@ -112,7 +121,78 @@ describe("MidiPersistenceTest", () => {
         expectEq(MidiSequence.ONE_TRACK, sequence!.getFormat());
         expectEq(70, sequence!.getDivision());
         expectEq(1, sequence!.getTrackCount());
-        expectEq(0xff, sequence!.getTrack(0).get(1));
+        expectEq(MidiEventCommand.META, sequence!.getTrack(0).getEvent(0).getCommand());
+    });
+
+    it("ReadsTheRunningStatusTheMetaEventsAndTheExclusiveOnes", () => {
+        // Arrange: a name, a tempo, an exclusive message, two notes with one status, a program and the end
+        const data = [
+            ...[..."MThd"].map(c),
+            0,
+            0,
+            0,
+            6,
+            0,
+            0,
+            0,
+            1,
+            0,
+            96,
+            ...[..."MTrk"].map(c),
+            0,
+            0,
+            0,
+            34,
+            0,
+            0xff,
+            0x03,
+            2,
+            c("H"),
+            c("i"),
+            0,
+            0xff,
+            0x51,
+            3,
+            0x07,
+            0xa1,
+            0x20,
+            0,
+            0xf0,
+            2,
+            0x43,
+            0xf7,
+            0,
+            0x91,
+            60,
+            100,
+            0x60,
+            60,
+            0,
+            0,
+            0xc1,
+            30,
+            0,
+            0xff,
+            0x2f,
+            0,
+            9,
+            9,
+        ];
+
+        // Action
+        const track = read(bytesOf(data, data.length))!.getTrack(0);
+
+        // Assert
+        expectEq(7, track.getEventCount());
+        expectEq("Hi", track.getName());
+        expectEq(500000, track.getEvent(1).getTempo());
+        expectEq(MidiEventCommand.SYSTEM_EXCLUSIVE, track.getEvent(2).getCommand());
+        expectEq(2, track.getEvent(2).getDataCount());
+        expectTrue(track.getEvent(3).isKeyPress());
+        expectTrue(track.getEvent(4).isKeyRelease());
+        expectEq(96, track.getEvent(4).getTick());
+        expectEq(1, track.getEvent(5).getDataCount());
+        expectEq("channel 2: program 30 Distortion Guitar", track.getEvent(5).describe());
     });
 
     it("RejectsWhatIsNotAMidiFileAndATrackPastTheEnd", () => {

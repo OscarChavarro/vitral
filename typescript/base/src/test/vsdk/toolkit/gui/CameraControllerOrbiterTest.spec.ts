@@ -105,8 +105,7 @@ describe("CameraControllerOrbiterTest", () => {
 
         // Action
         const byKey = controller.processKeyPressedEvent(key(KeyEvent.KEY_LEFT));
-        const drag = controller.processMouseDraggedEvent(
-            mouse(15, 10, MouseEvent.BUTTON1_DOWN_MASK));
+        const drag = controller.processMouseDraggedEvent(mouse(15, 10, MouseEvent.BUTTON1_DOWN_MASK));
 
         // Assert
         expect(byKey).toBe(false);
@@ -122,8 +121,7 @@ describe("CameraControllerOrbiterTest", () => {
         controller.processMousePressedEvent(mouse(10, 10, 0));
 
         // Action
-        const orbited = controller.processMouseDraggedEvent(
-            mouse(15, 10, MouseEvent.BUTTON1_DOWN_MASK));
+        const orbited = controller.processMouseDraggedEvent(mouse(15, 10, MouseEvent.BUTTON1_DOWN_MASK));
 
         // Assert
         expect(orbited).toBe(true);
@@ -219,8 +217,7 @@ describe("CameraControllerOrbiterTest", () => {
         controller.processMousePressedEvent(mouse(10, 10, 0));
 
         // Action
-        const moved = controller.processMouseDraggedEvent(
-            mouse(14, 13, MouseEvent.BUTTON2_DOWN_MASK));
+        const moved = controller.processMouseDraggedEvent(mouse(14, 13, MouseEvent.BUTTON2_DOWN_MASK));
 
         // Assert
         expect(moved).toBe(true);
@@ -228,8 +225,7 @@ describe("CameraControllerOrbiterTest", () => {
         assertVector(controller.getPointOfInterest(), 0.2, 5, 0.85);
 
         // Action
-        const advanced = controller.processMouseDraggedEvent(
-            mouse(14, 14, MouseEvent.BUTTON3_DOWN_MASK));
+        const advanced = controller.processMouseDraggedEvent(mouse(14, 14, MouseEvent.BUTTON3_DOWN_MASK));
         const withoutButton = controller.processMouseDraggedEvent(mouse(20, 20, 0));
 
         // Assert

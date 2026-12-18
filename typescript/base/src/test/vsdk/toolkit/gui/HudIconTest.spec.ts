@@ -65,8 +65,7 @@ describe("HudIconTest", () => {
         expect(icon.getY()).toBe(20);
         expect(icon.getKeyEvent()).toBe(KeyEvent.KEY_A);
         expect(icon.getImage()).toBeNull();
-        expect(icon.toString()).toBe(
-            "ICON -> x:10 y: 20 xSize: 30 ySize: 40 img: null keyEvent: KEY_A\n");
+        expect(icon.toString()).toBe("ICON -> x:10 y: 20 xSize: 30 ySize: 40 img: null keyEvent: KEY_A\n");
     });
 
     it("given_missingImageFile_when_creatingTheIcon_then_hasNoImage", () => {
@@ -97,10 +96,8 @@ describe("HudIconTest", () => {
         expect(fromImage.getImage()).not.toBeNull();
         expect(fromImage.getImage()!.getXSize()).toBe(2);
         expect(fromImage.getImage()!.getYSize()).toBe(1);
-        expect(fromImage.toString()).toBe(
-            "ICON -> x:10 y: 20 xSize: 2 ySize: 1 img: LOADED keyEvent: KEY_A\n");
-        expect(wide.toString()).toBe(
-            "ICON -> x:10 y: 20 xSize: 30 ySize: 1 img: LOADED keyEvent: KEY_A\n");
+        expect(fromImage.toString()).toBe("ICON -> x:10 y: 20 xSize: 2 ySize: 1 img: LOADED keyEvent: KEY_A\n");
+        expect(wide.toString()).toBe("ICON -> x:10 y: 20 xSize: 30 ySize: 1 img: LOADED keyEvent: KEY_A\n");
     });
 
     it("given_icon_when_testingPoints_then_itsBordersAreInside", () => {
@@ -185,8 +182,10 @@ describe("HudIconTest", () => {
         const tag = icon.getMapTag("http://host/key?");
 
         // Assert
-        expect(tag).toBe("    <AREA SHAPE=\"rect\" COORDS=\"10, 20, 40, 60\" " +
-            "HREF=\"http://host/key?KEY_A\" style=\"cursor: default;\"/>");
+        expect(tag).toBe(
+            '    <AREA SHAPE="rect" COORDS="10, 20, 40, 60" ' +
+                'HREF="http://host/key?KEY_A" style="cursor: default;"/>',
+        );
     });
 
     it("given_icon_when_drawingOverAnImage_then_writesOnlyItsOpaquePixels", () => {

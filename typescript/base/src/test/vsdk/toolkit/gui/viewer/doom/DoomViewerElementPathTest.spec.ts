@@ -487,4 +487,25 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.soundOf("wad.contents.Sprites.TROOA2A8")).toBeNull();
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.Sounds.DSPISTOL")).toBeNull();
     });
+
+    it("given_pathsOfMusics_when_parsed_then_theLumpAndTheEvent", () => {
+        // Action
+        const whole = DoomViewerElementPath.musicOf("wad.contents.MIDI.D_E1M1")!;
+        const event = DoomViewerElementPath.musicOf("wad.contents.MIDI.D_E1M1[1].track.event[12].key")!;
+        const header = DoomViewerElementPath.musicOf("wad.contents.MIDI.D_E1M1.header.instruments")!;
+
+        // Assert
+        expect(whole.getLump()).toBe("D_E1M1");
+        expect(whole.getEvent()).toBe(-1);
+        expect(event.getLump()).toBe("D_E1M1");
+        expect(event.getEvent()).toBe(12);
+        expect(DoomViewerElementPath.pathOfMusicEvent(event.getPath(), 12)).toBe(
+            "wad.contents.MIDI.D_E1M1[1].track.event[12]",
+        );
+        expect(header.getEvent()).toBe(-1);
+        expect(DoomViewerElementPath.lumpOf("wad.contents.MIDI.D_E1M1.track")).toBe("D_E1M1");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.MIDI")).toBeNull();
+        expect(DoomViewerElementPath.musicOf("wad.contents.MIDI")).toBeNull();
+        expect(DoomViewerElementPath.musicOf("wad.contents.Sounds.DSPISTOL")).toBeNull();
+    });
 });

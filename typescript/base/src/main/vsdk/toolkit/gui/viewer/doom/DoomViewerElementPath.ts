@@ -5,6 +5,7 @@ import { DoomViewerLineSideSelection } from "./DoomViewerLineSideSelection.js";
 import { DoomViewerLineSegmentSelection } from "./DoomViewerLineSegmentSelection.js";
 import { DoomViewerLineSelection } from "./DoomViewerLineSelection.js";
 import { DoomViewerLeafSelection } from "./DoomViewerLeafSelection.js";
+import { DoomViewerMusicSelection } from "./DoomViewerMusicSelection.js";
 import { DoomViewerNodeSelection } from "./DoomViewerNodeSelection.js";
 import { DoomViewerPaletteSelection } from "./DoomViewerPaletteSelection.js";
 import { DoomViewerSectorSelection } from "./DoomViewerSectorSelection.js";
@@ -33,6 +34,8 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
 | `wad.contents.Sprites.<lump>` or deeper | the sprite of the lump, in the HUD |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
+| `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
+| `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
 | `wad.contents.Levels.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.Levels.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.Levels.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
@@ -64,7 +67,7 @@ line segment or the leaf; any other
 path selects nothing.
 The maps are in the folder `Levels` of `contents`, the flats and the
 patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
-`Sprites`, the demos in `Demos`, and the sounds in `Sounds`
+`Sprites`, the demos in `Demos`, the sounds in `Sounds`, and the musics in `MIDI`
 (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
 selects other elements of the same lump.
@@ -78,6 +81,7 @@ export class DoomViewerElementPath {
     public static readonly NODE_TYPE = "DoomBspNode";
     public static readonly LEAF_TYPE = "DoomBspLeaf";
     public static readonly LINE_SEGMENT_TYPE = "DoomBspLineSegment";
+    public static readonly MUSIC_EVENT_TYPE = "MidiEvent";
     private static readonly CONTENTS = "contents";
     private static readonly LEVELS = "Levels";
     private static readonly FLAT_TEXTURES = "FlatTextures";
@@ -85,6 +89,9 @@ export class DoomViewerElementPath {
     private static readonly SPRITES = "Sprites";
     private static readonly DEMOS = "Demos";
     private static readonly SOUNDS = "Sounds";
+    private static readonly MIDI = "MIDI";
+    private static readonly MUSIC_TRACK = "track";
+    private static readonly MUSIC_EVENT = /^event\[(\d{1,9})\]$/;
     private static readonly GEOMETRY = "Geometry";
     private static readonly BSP_2D = "Bsp2D";
     private static readonly PALETTES_TYPE = "RGBColorPalette[]";
@@ -238,6 +245,39 @@ export class DoomViewerElementPath {
         }
         const indexed = self.INDEXED_LUMP.exec(segments[2]!);
         return indexed !== null ? indexed[1]! : segments[2]!;
+    }
+
+    /**
+    @param elementName an element path
+    @return the music the path names (`wad.contents.MIDI.<lump>` or anything inside it), with the event of the lump when
+    the path names one; null for any other path. The lump may have its index in the folder, as in soundOf.
+    */
+    public static musicOf(elementName: string): DoomViewerMusicSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = self.folderSegmentsOf(elementName, self.MIDI);
+        if (segments.length < 3) {
+            return null;
+        }
+        const indexed = self.INDEXED_LUMP.exec(segments[2]!);
+        const lump = indexed !== null ? indexed[1]! : segments[2]!;
+        const path = self.ROOT + "." + self.CONTENTS + "." + self.MIDI + "." + segments[2]!;
+        if (segments.length > 4 && segments[3] === self.MUSIC_TRACK) {
+            const event = self.MUSIC_EVENT.exec(segments[4]!);
+            if (event !== null) {
+                return new DoomViewerMusicSelection(path, lump, parseInt(event[1]!, 10));
+            }
+        }
+        return new DoomViewerMusicSelection(path, lump, -1);
+    }
+
+    /**
+    The converse of musicOf, for a viewer that asks its host to select the event the user picked.
+    @param musicPath the element path of the lump (DoomViewerMusicSelection.getPath)
+    @param event the index of the event among the events of the lump
+    @return the element path of the event, whose type is MUSIC_EVENT_TYPE
+    */
+    public static pathOfMusicEvent(musicPath: string, event: number): string {
+        return musicPath + "." + DoomViewerElementPath.MUSIC_TRACK + ".event[" + event + "]";
     }
 
     /**
@@ -610,7 +650,8 @@ export class DoomViewerElementPath {
             segment === self.WALL_TEXTURES ||
             segment === self.SPRITES ||
             segment === self.DEMOS ||
-            segment === self.SOUNDS
+            segment === self.SOUNDS ||
+            segment === self.MIDI
         );
     }
 

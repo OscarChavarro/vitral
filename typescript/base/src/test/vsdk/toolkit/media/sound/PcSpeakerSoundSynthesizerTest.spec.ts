@@ -93,4 +93,14 @@ describe("PcSpeakerSoundSynthesizerTest", () => {
         expectEq(0x2000, sampleAt(fromSeparated, 98 + 11));
         expectEq(-0x2000, sampleAt(fromSeparated, 98 + 20));
     });
+
+    it("givesASampleOfTheSquareWave", () => {
+        expectEq(0x2000, PcSpeakerSoundSynthesizer.squareWaveAt(0, 175, RATE));
+        expectEq(0x2000, PcSpeakerSoundSynthesizer.squareWaveAt(19, 175, RATE));
+        expectEq(-0x2000, PcSpeakerSoundSynthesizer.squareWaveAt(20, 175, RATE));
+        expectEq(0x2000, PcSpeakerSoundSynthesizer.squareWaveAt(40, 175, RATE));
+        expectEq(0, PcSpeakerSoundSynthesizer.squareWaveAt(20, 0, RATE));
+        // More than 32 bits while it is counted
+        expectEq(0x2000, PcSpeakerSoundSynthesizer.squareWaveAt(4000000000, 175, RATE));
+    });
 });

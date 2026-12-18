@@ -410,7 +410,12 @@ export class Scene {
 
     const bodiesBefore: number = this.scene.getSimpleBodies().size();
     if (file.path !== null) {
-      await WebEnvironmentPersistence.importEnvironment(file.path, this.scene, createPlyWorker, messages);
+      await WebEnvironmentPersistence.importEnvironment(
+        file.path,
+        this.scene,
+        createPlyWorker,
+        messages,
+      );
     } else {
       await WebEnvironmentPersistence.importEnvironmentFromBytes(
         file.name,

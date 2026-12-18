@@ -1,4 +1,5 @@
-import { ColorRgb } from "../../common/color/ColorRgb.js";
+import type { ColorRgb } from "../../common/color/ColorRgb.js";
+import { PastelColors } from "../../common/color/PastelColors.js";
 import { DoomBspNode } from "../../environment/geometry/doom/DoomBspNode.js";
 import { DoomBspTree } from "../../environment/geometry/doom/DoomBspTree.js";
 
@@ -32,9 +33,6 @@ export class DoomBspTreeLayout {
     public static readonly LEVEL_HEIGHT = 48.0;
     public static readonly GAP = 6.0;
     public static readonly NO_BOX = -1;
-    private static readonly GOLDEN_ANGLE = 137.508;
-    private static readonly SATURATION = 0.65;
-    private static readonly LIGHTNESS = 0.75;
 
     // The boxes, in the order of the levels: the index, whether it is a leaf, its parent and where it is
     private readonly elements: number[] = [];
@@ -294,37 +292,6 @@ export class DoomBspTreeLayout {
     The color of the box in a place of the order of the levels: the hue goes round by the golden angle from red
     */
     public static colorOf(order: number): ColorRgb {
-        const self = DoomBspTreeLayout;
-        const hue = ((order * self.GOLDEN_ANGLE) % 360.0) / 360.0;
-        const q =
-            self.LIGHTNESS < 0.5
-                ? self.LIGHTNESS * (1.0 + self.SATURATION)
-                : self.LIGHTNESS + self.SATURATION - self.LIGHTNESS * self.SATURATION;
-        const p = 2.0 * self.LIGHTNESS - q;
-        return new ColorRgb(
-            self.channel(p, q, hue + 1.0 / 3.0),
-            self.channel(p, q, hue),
-            self.channel(p, q, hue - 1.0 / 3.0),
-        );
-    }
-
-    private static channel(p: number, q: number, hue: number): number {
-        let t = hue;
-        if (t < 0.0) {
-            t += 1.0;
-        }
-        if (t > 1.0) {
-            t -= 1.0;
-        }
-        if (t < 1.0 / 6.0) {
-            return p + (q - p) * 6.0 * t;
-        }
-        if (t < 1.0 / 2.0) {
-            return q;
-        }
-        if (t < 2.0 / 3.0) {
-            return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
-        }
-        return p;
+        return PastelColors.colorOf(0.0, order);
     }
 }

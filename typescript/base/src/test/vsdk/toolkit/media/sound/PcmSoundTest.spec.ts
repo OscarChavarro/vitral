@@ -51,4 +51,14 @@ describe("PcmSoundTest", () => {
         tracks.add(soundOf(11025, 1, 8, 10));
         expect(() => PcmSound.ofChannels(tracks)).toThrow(IllegalArgumentException);
     });
+
+    it("isMadeOfItsSamplesOf16Bits", () => {
+        const sound = PcmSound.ofSamples(8000, 2, Int16Array.of(1, -2));
+
+        expect(sound.getSampleRate()).toBe(8000);
+        expect(sound.getChannels()).toBe(2);
+        expect(sound.getBitsPerSample()).toBe(16);
+        expect(sound.getFrameCount()).toBe(1);
+        expect([...sound.getData()]).toEqual([1, 0, 0xfe, 0xff]);
+    });
 });

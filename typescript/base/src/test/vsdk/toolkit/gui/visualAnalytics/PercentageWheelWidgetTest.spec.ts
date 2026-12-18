@@ -36,8 +36,7 @@ describe("PercentageWheelWidgetTest", () => {
         expect(wheel.getSectorForegroundColor().getR()).toBe(1.0);
         expect(wheel.getSectorForegroundColor().getG()).toBe(1.0);
         expect(wheel.getSectorForegroundColor().getB()).toBe(0.0);
-        expect(Math.abs(wheel.getWheelBackgroundColor().getR() - 43.0 / 256.0))
-            .toBeLessThanOrEqual(EPSILON);
+        expect(Math.abs(wheel.getWheelBackgroundColor().getR() - 43.0 / 256.0)).toBeLessThanOrEqual(EPSILON);
     });
 
     it("given_changedWheel_when_readingIt_then_givesTheNewValues", () => {

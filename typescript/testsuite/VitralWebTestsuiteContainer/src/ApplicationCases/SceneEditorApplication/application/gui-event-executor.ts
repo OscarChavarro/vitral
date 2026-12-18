@@ -635,7 +635,10 @@ export class GuiEventExecutor extends CommandListener {
    * @return false if the file can not be read or has an error
    * @throws Error on a failure that is not a reading error of the file
    */
-  async importObjects(file: ChosenFile, messages: ArrayList<string> | null = null): Promise<boolean> {
+  async importObjects(
+    file: ChosenFile,
+    messages: ArrayList<string> | null = null,
+  ): Promise<boolean> {
     if ('ray' === FileSuffixFilter.getSuffix(file.name)) {
       await this.importMitScene(file);
       return true;

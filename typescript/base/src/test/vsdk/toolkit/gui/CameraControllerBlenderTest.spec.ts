@@ -179,10 +179,11 @@ describe("CameraControllerBlenderTest", () => {
             controller.processMouseClickedEvent(mouse(1, 1, 0)),
             controller.processMouseMovedEvent(mouse(2, 2, 0)),
             controller.processMouseDraggedEvent(mouse(3, 3, MouseEvent.BUTTON1_DOWN_MASK)),
-            controller.processMouseWheelEvent(wheel)];
+            controller.processMouseWheelEvent(wheel),
+        ];
 
         // Assert
-        for (let i = 0; i < results.length; i++ ) {
+        for (let i = 0; i < results.length; i++) {
             expect(results[i]).toBe(false);
         }
         expect(camera.toString()).toBe(before);

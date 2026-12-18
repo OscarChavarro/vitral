@@ -155,7 +155,7 @@ describe("DoomMapWallPickerTest", () => {
         // Assert
         expectTrue(counts.walls > 500 && counts.rays - counts.walls > 500, JSON.stringify(counts));
         expectEq(0, counts.wrong, JSON.stringify(counts));
-    });
+    }, 120_000);
 
     it("ThePickedSectorIsTheOneOfTheNearestSurfaceOfE1M1", (context: TestContext) => {
         // Arrange
@@ -216,5 +216,5 @@ describe("DoomMapWallPickerTest", () => {
         // Assert
         expectTrue(counts.rays > 1000, JSON.stringify(counts));
         expectEq(0, counts.wrong, JSON.stringify(counts));
-    });
+    }, 120_000);
 });

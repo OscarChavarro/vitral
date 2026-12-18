@@ -84,7 +84,7 @@ describe("CameraControllerGoogleEarthTest", () => {
         const heights = [12.5, 9.5e23, 0, -5];
         const clicks = [-1, 1, -1, 1];
 
-        for (let i = 0; i < heights.length; i++ ) {
+        for (let i = 0; i < heights.length; i++) {
             const camera = cameraAt(heights[i]);
             const controller = new CameraControllerGoogleEarth(camera);
 
@@ -99,8 +99,7 @@ describe("CameraControllerGoogleEarthTest", () => {
 
         // Action
         const camera = cameraAt(13);
-        const lowered = new CameraControllerGoogleEarth(camera)
-            .processKeyPressedEvent(key(KeyEvent.KEY_z));
+        const lowered = new CameraControllerGoogleEarth(camera).processKeyPressedEvent(key(KeyEvent.KEY_z));
 
         // Assert
         expect(lowered).toBe(true);
@@ -185,8 +184,7 @@ describe("CameraControllerGoogleEarthTest", () => {
         controller.processMousePressedEvent(mouse(160, 160, MouseEvent.BUTTON1_DOWN_MASK));
 
         // Action
-        const dragged = controller.processMouseDraggedEvent(
-            mouse(170, 165, MouseEvent.BUTTON1_DOWN_MASK));
+        const dragged = controller.processMouseDraggedEvent(mouse(170, 165, MouseEvent.BUTTON1_DOWN_MASK));
         const moved = camera.getPosition();
 
         // Assert

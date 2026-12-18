@@ -92,7 +92,7 @@ describe("CameraControllerAquynzaTest", () => {
         expect(camera.getFront().z()).toBeLessThan(0);
 
         // Action
-        for (let i = 0; i < 30; i++ ) {
+        for (let i = 0; i < 30; i++) {
             controller.processKeyPressedEvent(key(KeyEvent.KEY_UP));
         }
 
@@ -100,7 +100,7 @@ describe("CameraControllerAquynzaTest", () => {
         assertVector(camera.getFront(), 0, 0, -1);
 
         // Action
-        for (let i = 0; i < 60; i++ ) {
+        for (let i = 0; i < 60; i++) {
             controller.processKeyPressedEvent(key(KeyEvent.KEY_DOWN));
         }
 
@@ -113,7 +113,7 @@ describe("CameraControllerAquynzaTest", () => {
         const fovs = [100, 60, 20, 10, 3];
         const degrees = [10, 5, 2.5, 1, 0.1];
 
-        for (let i = 0; i < fovs.length; i++ ) {
+        for (let i = 0; i < fovs.length; i++) {
             const camera = new Camera();
             camera.setFov(fovs[i]);
             const controller = new CameraControllerAquynza(camera);
@@ -154,7 +154,7 @@ describe("CameraControllerAquynzaTest", () => {
         const keys = [KeyEvent.KEY_x, KeyEvent.KEY_Y, KeyEvent.KEY_z];
 
         // Action
-        for (let i = 0; i < keys.length; i++ ) {
+        for (let i = 0; i < keys.length; i++) {
             expect(controller.processKeyPressedEvent(key(keys[i]))).toBe(true);
         }
 
@@ -220,14 +220,11 @@ describe("CameraControllerAquynzaTest", () => {
         // 1. Arrange
         const camera = new Camera();
         const controller = new CameraControllerAquynza(camera);
-        const distances = [0.0005, 0.005, 0.05, 0.5, 5, 50, 500, 5000,
-            50000, 500000, 5000000, 20000000];
-        const farther = [0.0006, 0.006, 0.06, 0.6, 6, 60, 600, 6000,
-            60000, 600000, 10000000, 10000000];
-        const closer = [0.0004, 0.004, 0.04, 0.4, 4, 40, 400, 4000,
-            40000, 400000, 4000000, 10000000];
+        const distances = [0.0005, 0.005, 0.05, 0.5, 5, 50, 500, 5000, 50000, 500000, 5000000, 20000000];
+        const farther = [0.0006, 0.006, 0.06, 0.6, 6, 60, 600, 6000, 60000, 600000, 10000000, 10000000];
+        const closer = [0.0004, 0.004, 0.04, 0.4, 4, 40, 400, 4000, 40000, 400000, 4000000, 10000000];
 
-        for (let i = 0; i < distances.length; i++ ) {
+        for (let i = 0; i < distances.length; i++) {
             // Action
             camera.setNearPlaneDistance(distances[i]);
             controller.processKeyPressedEvent(key(KeyEvent.KEY_N));
@@ -294,8 +291,7 @@ describe("CameraControllerAquynzaTest", () => {
         controller.processMousePressedEvent(mouse(10, 10, 0));
 
         // Action
-        const moved = controller.processMouseDraggedEvent(
-            mouse(14, 13, MouseEvent.BUTTON2_DOWN_MASK));
+        const moved = controller.processMouseDraggedEvent(mouse(14, 13, MouseEvent.BUTTON2_DOWN_MASK));
 
         // Assert
         expect(moved).toBe(true);
@@ -303,8 +299,7 @@ describe("CameraControllerAquynzaTest", () => {
         assertVector(camera.getFocusedPosition(), 0.2, 5, 0.85);
 
         // Action
-        controller.processMouseDraggedEvent(
-            mouse(114, 13, MouseEvent.BUTTON2_DOWN_MASK));
+        controller.processMouseDraggedEvent(mouse(114, 13, MouseEvent.BUTTON2_DOWN_MASK));
 
         // Assert
         assertVector(camera.getPosition(), 0.45, -5, 0.85);

@@ -19,9 +19,21 @@ describe("SplitMix64SequenceTest", () => {
         // 1. Arrange
         const sequences = [0x00000000, 0x00000001, 0xdeadbeef];
         const expected = [
-            [[0x000000, 0x00000000], [0x0ad242, 0xc3a20160], [0x1b7a47, 0x12e74562]],
-            [[0x1b0416, 0xfd22161f], [0x020dc2, 0x364447ed], [0x1e58d2, 0x49cfbfda]],
-            [[0x1b6dbf, 0x72fcdbdd], [0x0bb19f, 0x429498fd], [0x139f23, 0x333038b4]],
+            [
+                [0x000000, 0x00000000],
+                [0x0ad242, 0xc3a20160],
+                [0x1b7a47, 0x12e74562],
+            ],
+            [
+                [0x1b0416, 0xfd22161f],
+                [0x020dc2, 0x364447ed],
+                [0x1e58d2, 0x49cfbfda],
+            ],
+            [
+                [0x1b6dbf, 0x72fcdbdd],
+                [0x0bb19f, 0x429498fd],
+                [0x139f23, 0x333038b4],
+            ],
         ];
 
         for (let s = 0; s < 3; s++) {

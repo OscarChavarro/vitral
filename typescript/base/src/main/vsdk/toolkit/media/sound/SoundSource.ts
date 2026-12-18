@@ -11,4 +11,15 @@ export interface SoundSource {
     the silence.
     */
     fill(samples: Int16Array, frames: number): void;
+
+    /**
+    Whether what it gives depends on what happens while it is heard, as the
+    sounds of a game: it is asked as late as possible, so that they are heard
+    soon. A sound that is known whole is not live: the device may take as much
+    of it as it wants when it starts, so that nothing is lost.
+
+    TypeScript port note: an interface has no default here, so each source
+    says it.
+    */
+    isLive(): boolean;
 }

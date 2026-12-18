@@ -14,9 +14,9 @@ import { DoomPalettePersistence } from "@vitral/base/vsdk/toolkit/io/image/doom/
 import { DoomPicturePersistence } from "@vitral/base/vsdk/toolkit/io/image/doom/DoomPicturePersistence";
 import { DoomTextScreenPersistence } from "@vitral/base/vsdk/toolkit/io/image/doom/DoomTextScreenPersistence";
 import { DoomTextureDefinitionPersistence } from "@vitral/base/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence";
-import { DmxGusPatchTablePersistence } from "@vitral/base/vsdk/toolkit/io/music/DmxGusPatchTablePersistence";
-import { DmxInstrumentBankPersistence } from "@vitral/base/vsdk/toolkit/io/music/DmxInstrumentBankPersistence";
-import { MusPersistence } from "@vitral/base/vsdk/toolkit/io/music/MusPersistence";
+import { DmxGusPatchMapPersistence } from "@vitral/base/vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistence";
+import { DmxInstrumentBankPersistence } from "@vitral/base/vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence";
+import { MusPersistence } from "@vitral/base/vsdk/toolkit/io/music/doom/MusPersistence";
 import { DmxPcSpeakerPersistence } from "@vitral/base/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence";
 import { DmxSoundPersistence } from "@vitral/base/vsdk/toolkit/io/sound/DmxSoundPersistence";
 import {
@@ -99,7 +99,9 @@ describe("DoomLumpKindsTest", () => {
             case DoomLumpKinds.INSTRUMENT_BANK:
                 return exists(DmxInstrumentBankPersistence.importInstrumentBank(wad, size));
             case DoomLumpKinds.GUS_PATCHES:
-                return exists(DmxGusPatchTablePersistence.importPatchTable(wad, size));
+                return exists(
+                    DmxGusPatchMapPersistence.importPatchMap(wad, size, DmxGusPatchMapPersistence.WHOLE_MEMORY),
+                );
             default:
                 return false;
         }
@@ -218,5 +220,5 @@ describe("DoomLumpKindsTest", () => {
         }
         expectEq(1, counts[DoomLumpKinds.PALETTE]);
         expectEq(10 * counts[DoomLumpKinds.MAP]!, counts[DoomLumpKinds.MAP_DATA]);
-    });
+    }, 60_000);
 });

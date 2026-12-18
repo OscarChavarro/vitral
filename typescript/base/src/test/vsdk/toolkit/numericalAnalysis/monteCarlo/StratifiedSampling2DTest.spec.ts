@@ -126,8 +126,7 @@ describe("StratifiedSampling2DTest", () => {
             if (k < 9) {
                 expect(x1[0]).toBe(((k % 3) + u1) / 3.0);
                 expect(x2[0]).toBe((Math.trunc(k / 3) + u2) / 3.0);
-            }
-            else {
+            } else {
                 expect(x1[0]).toBe(u1);
                 expect(x2[0]).toBe(u2);
             }

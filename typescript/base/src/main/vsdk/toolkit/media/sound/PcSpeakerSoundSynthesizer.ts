@@ -62,13 +62,25 @@ export class PcSpeakerSoundSynthesizer {
     }
 
     /**
+    The sample of the square wave of a frequency: its sample phaseOffset,
+    counted from the last change of the frequency; 0 for the frequency 0
+    */
+    public static squareWaveAt(phaseOffset: number, frequency: number, sampleRate: number): number {
+        if (frequency === 0) {
+            return 0;
+        }
+        const amplitude = PcSpeakerSoundSynthesizer.SQUARE_WAVE_AMPLITUDE;
+        return Math.floor((phaseOffset * frequency * 2) / sampleRate) % 2 === 0 ? amplitude : -amplitude;
+    }
+
+    /**
     The sound at a positive sample rate: mono, signed samples of 16 bits, one
     run of samplesPerTone(sampleRate) samples for each tone
     */
     public static toPcmSound(sound: PcSpeakerSound, sampleRate: number): PcmSound {
         const self = PcSpeakerSoundSynthesizer;
         const perTone = self.samplesPerTone(sampleRate);
-        const data = new Uint8Array(2 * perTone * sound.getLength());
+        const samples = new Int16Array(perTone * sound.getLength());
         let at = 0;
         let currentFrequency = 0;
         let phaseOffset = 0;
@@ -79,17 +91,11 @@ export class PcSpeakerSoundSynthesizer {
                 phaseOffset = 0;
             }
             for (let j = 0; j < perTone; j++) {
-                let value = 0;
-                if (currentFrequency !== 0) {
-                    const frac = Math.floor((phaseOffset * currentFrequency * 2) / sampleRate);
-                    value = frac % 2 === 0 ? self.SQUARE_WAVE_AMPLITUDE : -self.SQUARE_WAVE_AMPLITUDE;
-                    phaseOffset++;
-                }
-                data[at] = value & 0xff;
-                data[at + 1] = (value >> 8) & 0xff;
-                at += 2;
+                samples[at] = self.squareWaveAt(phaseOffset, currentFrequency, sampleRate);
+                phaseOffset++;
+                at++;
             }
         }
-        return new PcmSound(sampleRate, 1, self.BITS_PER_SAMPLE, data);
+        return PcmSound.ofSamples(sampleRate, 1, samples);
     }
 }
