@@ -3,6 +3,8 @@ package vsdk.toolkit.io.image.doom;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
 
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.geometry.doom.wad.DoomLumpKinds;
@@ -20,8 +22,11 @@ in (DoomPictureAnimationRange). The frames of an animation of the flats are the 
 in the order of the directory, as DoomMapMediaPersistence takes them; those of an animation of the walls are the wall
 textures from its first to its last in the order of TEXTURE1 and TEXTURE2, and a patch takes part in it when one of
 them has it: its frames are then the patches at the same place of each of those textures, the last lump of each name,
-as the engine finds a patch. A lump that is not a flat or a patch of the walls, or that can not be read, throws
-IOException.
+as the engine finds a patch. A sprite has the frames of its sprite seen from its angle (DoomTextureLump): for each
+letter of the sprite, the lump of angle 0 or the one of that angle, the last one in the directory when a name is
+repeated, as the engine replaces a sprite; a picture that is the second of its name (TROOA2A8 from the angle 8) is
+mirrored, with its left offset taken from its right side. A lump that is not a flat, a patch of the walls or a sprite,
+or that can not be read, throws IOException.
 */
 public final class DoomTextureLumpPersistence
 {
@@ -70,7 +75,11 @@ public final class DoomTextureLumpPersistence
         if ( kind == DoomLumpKinds.WALL_PATCH ) {
             return importWallPatch(wad, directory, lump);
         }
-        throw new IOException("DoomTextureLumpPersistence: lump " + lump + " is not a flat or a patch of the walls");
+        if ( kind == DoomLumpKinds.SPRITE ) {
+            return importSprite(wad, directory, kinds, lump);
+        }
+        throw new IOException("DoomTextureLumpPersistence: lump " + lump +
+            " is not a flat, a patch of the walls or a sprite");
     }
 
     private static DoomTextureLump importFlat(PersistenceElement wad, WadDirectory directory,
@@ -170,5 +179,87 @@ public final class DoomTextureLumpPersistence
         }
         return new DoomTextureLump(directory.getLump(lump).getName(), DoomTextureLump.WALL_PATCH,
             directory.getLump(lump).getSize(), range.name(), names, textures, frames, own);
+    }
+
+    /**
+    The angle of a pair of the name of a sprite (the digit after its letter), or -1 when it is not one
+    */
+    private static int angleAt(String name, int place)
+    {
+        if ( name.length() <= place + 1 ) {
+            return -1;
+        }
+        final char digit = name.charAt(place + 1);
+        return digit >= '0' && digit <= '8' ? digit - '0' : -1;
+    }
+
+    private static DoomTextureLump importSprite(PersistenceElement wad, WadDirectory directory,
+                                                ArrayList<Integer> kinds, int lump) throws IOException
+    {
+        final String name = directory.getLump(lump).getName();
+        final int ownAngle = angleAt(name, 4);
+        if ( name.length() < 6 || ownAngle < 0 ) {
+            ArrayList<String> names = new ArrayList<String>();
+            names.add(name);
+            ArrayList<DoomPicture> frames = new ArrayList<DoomPicture>();
+            frames.add(importPicture(wad, directory, lump, false));
+            ArrayList<Boolean> mirrored = new ArrayList<Boolean>();
+            mirrored.add(false);
+            return new DoomTextureLump(name, DoomTextureLump.SPRITE, directory.getLump(lump).getSize(), "", names,
+                new ArrayList<String>(), frames, 0, 0, mirrored);
+        }
+        final String sprite = name.substring(0, 4);
+        final int angle = ownAngle == 0 ? 1 : ownAngle;
+        // For each letter, the lump drawn from the angle, and 1 when it is the second picture of its name
+        TreeMap<Character, int[]> chosen = new TreeMap<Character, int[]>();
+        for ( int i = 0; i < directory.getLumpCount(); i++ ) {
+            final String other = directory.getLump(i).getName();
+            if ( kinds.get(i) != DoomLumpKinds.SPRITE || other.length() < 6 || !other.startsWith(sprite) ) {
+                continue;
+            }
+            for ( int place = 4; place + 1 < other.length() && place <= 6; place += 2 ) {
+                final int otherAngle = angleAt(other, place);
+                if ( otherAngle == 0 || otherAngle == angle ) {
+                    chosen.put(other.charAt(place), new int[] { i, place == 6 ? 1 : 0 });
+                }
+            }
+        }
+        chosen.put(name.charAt(4), new int[] { lump, 0 });
+        ArrayList<String> names = new ArrayList<String>();
+        ArrayList<DoomPicture> frames = new ArrayList<DoomPicture>();
+        ArrayList<Boolean> mirrored = new ArrayList<Boolean>();
+        int own = 0;
+        for ( Map.Entry<Character, int[]> entry : chosen.entrySet() ) {
+            final int frameLump = entry.getValue()[0];
+            final boolean mirror = entry.getValue()[1] != 0;
+            if ( frameLump == lump && !mirror ) {
+                own = frames.size();
+            }
+            names.add(directory.getLump(frameLump).getName());
+            final DoomPicture picture = importPicture(wad, directory, frameLump, false);
+            frames.add(mirror ? mirrored(picture) : picture);
+            mirrored.add(mirror);
+        }
+        return new DoomTextureLump(name, DoomTextureLump.SPRITE, directory.getLump(lump).getSize(), sprite, names,
+            new ArrayList<String>(), frames, own, angle, mirrored);
+    }
+
+    /**
+    A picture mirrored from left to right, with its left offset taken from its right side
+    */
+    private static DoomPicture mirrored(DoomPicture picture)
+    {
+        final int width = picture.getWidth();
+        final int height = picture.getHeight();
+        ArrayList<Integer> indexes = new ArrayList<Integer>();
+        ArrayList<Integer> opaque = new ArrayList<Integer>();
+        for ( int y = 0; y < height; y++ ) {
+            for ( int x = width - 1; x >= 0; x-- ) {
+                indexes.add(picture.getIndex(x, y));
+                opaque.add(picture.isOpaque(x, y) ? 1 : 0);
+            }
+        }
+        return new DoomPicture(width, height, width - picture.getLeftOffset(), picture.getTopOffset(), indexes,
+            opaque);
     }
 }

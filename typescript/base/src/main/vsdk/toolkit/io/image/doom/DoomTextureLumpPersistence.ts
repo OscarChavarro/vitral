@@ -20,8 +20,11 @@ in (DoomPictureAnimationRange). The frames of an animation of the flats are the 
 in the order of the directory, as DoomMapMediaPersistence takes them; those of an animation of the walls are the wall
 textures from its first to its last in the order of TEXTURE1 and TEXTURE2, and a patch takes part in it when one of
 them has it: its frames are then the patches at the same place of each of those textures, the last lump of each name,
-as the engine finds a patch. A lump that is not a flat or a patch of the walls, or that can not be read, throws
-IOException.
+as the engine finds a patch. A sprite has the frames of its sprite seen from its angle (DoomTextureLump): for each
+letter of the sprite, the lump of angle 0 or the one of that angle, the last one in the directory when a name is
+repeated, as the engine replaces a sprite; a picture that is the second of its name (TROOA2A8 from the angle 8) is
+mirrored, with its left offset taken from its right side. A lump that is not a flat, a patch of the walls or a sprite,
+or that can not be read, throws IOException.
 */
 export class DoomTextureLumpPersistence {
     private constructor() {}
@@ -71,7 +74,12 @@ export class DoomTextureLumpPersistence {
         if (kind === DoomLumpKinds.WALL_PATCH) {
             return DoomTextureLumpPersistence.importWallPatch(wad, directory, lump);
         }
-        throw new IOException("DoomTextureLumpPersistence: lump " + lump + " is not a flat or a patch of the walls");
+        if (kind === DoomLumpKinds.SPRITE) {
+            return DoomTextureLumpPersistence.importSprite(wad, directory, kinds, lump);
+        }
+        throw new IOException(
+            "DoomTextureLumpPersistence: lump " + lump + " is not a flat, a patch of the walls or a sprite",
+        );
     }
 
     private static importFlat(
@@ -218,5 +226,107 @@ export class DoomTextureLumpPersistence {
             frames,
             own,
         );
+    }
+
+    /**
+    The angle of a pair of the name of a sprite (the digit after its letter), or -1 when it is not one
+    */
+    private static angleAt(name: string, place: number): number {
+        if (name.length <= place + 1) {
+            return -1;
+        }
+        const digit = name.charCodeAt(place + 1) - 48;
+        return digit >= 0 && digit <= 8 ? digit : -1;
+    }
+
+    private static importSprite(
+        wad: PersistenceElement,
+        directory: WadDirectory,
+        kinds: ArrayList<number>,
+        lump: number,
+    ): DoomTextureLump {
+        const self = DoomTextureLumpPersistence;
+        const name = directory.getLump(lump).getName();
+        const ownAngle = self.angleAt(name, 4);
+        if (name.length < 6 || ownAngle < 0) {
+            const names = new ArrayList<string>();
+            names.add(name);
+            const frames = new ArrayList<DoomPicture>();
+            frames.add(self.importPicture(wad, directory, lump, false));
+            const mirrored = new ArrayList<boolean>();
+            mirrored.add(false);
+            return new DoomTextureLump(
+                name,
+                DoomTextureLump.SPRITE,
+                directory.getLump(lump).getSize(),
+                "",
+                names,
+                new ArrayList<string>(),
+                frames,
+                0,
+                0,
+                mirrored,
+            );
+        }
+        const sprite = name.substring(0, 4);
+        const angle = ownAngle === 0 ? 1 : ownAngle;
+        // For each letter, the lump drawn from the angle, and whether it is the second picture of its name
+        const chosen = new Map<string, [number, boolean]>();
+        for (let i = 0; i < directory.getLumpCount(); i++) {
+            const other = directory.getLump(i).getName();
+            if (kinds.get(i) !== DoomLumpKinds.SPRITE || other.length < 6 || !other.startsWith(sprite)) {
+                continue;
+            }
+            for (let place = 4; place + 1 < other.length && place <= 6; place += 2) {
+                const otherAngle = self.angleAt(other, place);
+                if (otherAngle === 0 || otherAngle === angle) {
+                    chosen.set(other.charAt(place), [i, place === 6]);
+                }
+            }
+        }
+        chosen.set(name.charAt(4), [lump, false]);
+        const names = new ArrayList<string>();
+        const frames = new ArrayList<DoomPicture>();
+        const mirrored = new ArrayList<boolean>();
+        let own = 0;
+        for (const letter of [...chosen.keys()].sort()) {
+            const [frameLump, mirror] = chosen.get(letter)!;
+            if (frameLump === lump && !mirror) {
+                own = frames.size();
+            }
+            names.add(directory.getLump(frameLump).getName());
+            const picture = self.importPicture(wad, directory, frameLump, false);
+            frames.add(mirror ? self.mirrored(picture) : picture);
+            mirrored.add(mirror);
+        }
+        return new DoomTextureLump(
+            name,
+            DoomTextureLump.SPRITE,
+            directory.getLump(lump).getSize(),
+            sprite,
+            names,
+            new ArrayList<string>(),
+            frames,
+            own,
+            angle,
+            mirrored,
+        );
+    }
+
+    /**
+    A picture mirrored from left to right, with its left offset taken from its right side
+    */
+    private static mirrored(picture: DoomPicture): DoomPicture {
+        const width = picture.getWidth();
+        const height = picture.getHeight();
+        const indexes = new ArrayList<number>();
+        const opaque = new ArrayList<number>();
+        for (let y = 0; y < height; y++) {
+            for (let x = width - 1; x >= 0; x--) {
+                indexes.add(picture.getIndex(x, y));
+                opaque.add(picture.isOpaque(x, y) ? 1 : 0);
+            }
+        }
+        return new DoomPicture(width, height, width - picture.getLeftOffset(), picture.getTopOffset(), indexes, opaque);
     }
 }

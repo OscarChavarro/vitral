@@ -82,6 +82,57 @@ describe("DoomTextureLumpPersistenceTest", () => {
         expectEq("FLOOR4_8", texture.getFrameName(0));
     });
 
+    it("ASpriteHasTheFramesOfItsSpriteSeenFromItsAngle", (context: TestContext) => {
+        // Arrange and action
+        const sprite = importTexture("TROOA2A8");
+        const death = importTexture("TROOI0");
+        if (sprite === null || death === null) {
+            context.skip(DoomTestWads.notFound("doom.wad"));
+        }
+
+        // Assert: the frames A to H from the angle 2 and I to U, of every angle; I0 is seen from the front
+        expectEq(DoomTextureLump.SPRITE, sprite.getKind());
+        expectTrue(sprite.isAnimated());
+        expectEq("TROO", sprite.getAnimationName());
+        expectEq(2, sprite.getAngle());
+        expectEq(21, sprite.getFrameCount());
+        expectEq(0, sprite.getOwnFrame());
+        expectEq("TROOB2B8", sprite.getFrameName(1));
+        expectEq("TROOI0", sprite.getFrameName(8));
+        expectEq("U", sprite.getFrameLetter(20));
+        expectEq(40, sprite.getWidth());
+        expectEq(55, sprite.getHeight());
+        expectEq(17, sprite.getPicture().getLeftOffset());
+        expectEq(50, sprite.getPicture().getTopOffset());
+        expectEq(1564, sprite.getByteSize());
+        expectEq(1, death.getAngle());
+        expectEq(8, death.getOwnFrame());
+        expectEq("TROOA1", death.getFrameName(0));
+    });
+
+    it("ASpriteFromTheSecondAngleOfANameHasItsPictureMirrored", (context: TestContext) => {
+        // Arrange and action: SARGE8, whose frames A to D are the second pictures of SARGA2A8 to SARGD2D8
+        const sprite = importTexture("SARGE8");
+        const front = importTexture("SARGA2A8");
+        if (sprite === null || front === null) {
+            context.skip(DoomTestWads.notFound("doom.wad"));
+        }
+
+        // Assert: the picture of 59 texels with its origin at 29 is mirrored with its origin at 59 - 29
+        expectEq(8, sprite.getAngle());
+        expectEq(14, sprite.getFrameCount());
+        expectEq(4, sprite.getOwnFrame());
+        expectEq("SARGA2A8", sprite.getFrameName(0));
+        expectEq("A", sprite.getFrameLetter(0));
+        expectTrue(sprite.isFrameMirrored(0));
+        expectFalse(sprite.isFrameMirrored(4));
+        expectEq(30, sprite.getFrame(0).getLeftOffset());
+        const y = Math.floor(front.getHeight() / 2);
+        for (let x = 0; x < front.getWidth(); x++) {
+            expectEq(front.getPicture().isOpaque(x, y), sprite.getFrame(0).isOpaque(front.getWidth() - 1 - x, y));
+        }
+    });
+
     it("ALumpThatIsNotATextureIsRefused", (context: TestContext) => {
         // Arrange
         if (DoomTestWads.open(DoomTestWads.pathOf("doom.wad")) === null) {

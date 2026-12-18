@@ -11,10 +11,18 @@ its name, its size in bytes and its picture. When it takes part in an animation 
 (DoomPictureAnimationRange), it also has the pictures of all the frames of the animation, in their order, and the place
 of its own among them: a flat is a frame of the animations of the flats, and a patch is the patch at the same place of
 each wall texture of an animation of the walls (WALL57_2 of SLADRIP1, WALL57_3 of SLADRIP2, WALL57_4 of SLADRIP3).
+
+A sprite (a lump between S_START and S_END) is named by its sprite, its frame and its angle (TROOA2: the sprite TROO,
+frame A, seen from the angle 2; angle 0 for every angle), and maybe by a second frame and angle that the engine draws
+with the same picture mirrored (TROOA2A8: the frame A from the angle 8). Its frames are those of its sprite seen from
+its angle (the angle 1, from the front, for a lump of angle 0), in the order of their letters, each one the lump that
+the engine draws from that angle (the one of angle 0, or the one of that angle, mirrored when it is the second of its
+name), so that they go through all the poses of the thing as it would be seen from there.
 */
 export class DoomTextureLump {
     public static readonly FLAT = 0;
     public static readonly WALL_PATCH = 1;
+    public static readonly SPRITE = 2;
 
     private readonly name: string;
     private readonly kind: number;
@@ -24,16 +32,21 @@ export class DoomTextureLump {
     private readonly frameTextures: ArrayList<string>;
     private readonly frames: ArrayList<DoomPicture>;
     private readonly ownFrame: number;
+    private readonly angle: number;
+    private readonly frameMirrored: ArrayList<boolean>;
 
     /**
     @param inName the name of the lump
-    @param inKind FLAT or WALL_PATCH
+    @param inKind FLAT, WALL_PATCH or SPRITE
     @param inByteSize the size of the lump, in bytes
-    @param inAnimationName the name of the animation (DoomPictureAnimationRange.name()), or "" for none
+    @param inAnimationName the name of the animation (DoomPictureAnimationRange.name()), the name of the sprite (TROO)
+    for a sprite, or "" for none
     @param inFrameNames the name of the lump of each frame; its own name alone without an animation
     @param inFrameTextures the wall texture of each frame, for a patch of an animation of the walls; empty otherwise
-    @param inFrames the picture of each frame, as many as inFrameNames
+    @param inFrames the picture of each frame, as many as inFrameNames, already mirrored where inFrameMirrored says so
     @param inOwnFrame the frame of the lump itself
+    @param inAngle the angle a sprite is seen from in its frames, from 1 to 8; 0 for a flat or a patch
+    @param inFrameMirrored whether the picture of each frame of a sprite is its lump mirrored; empty otherwise
     */
     public constructor(
         inName: string,
@@ -44,6 +57,8 @@ export class DoomTextureLump {
         inFrameTextures: ArrayList<string>,
         inFrames: ArrayList<DoomPicture>,
         inOwnFrame: number,
+        inAngle = 0,
+        inFrameMirrored: ArrayList<boolean> = new ArrayList<boolean>(),
     ) {
         this.name = inName;
         this.kind = inKind;
@@ -53,6 +68,8 @@ export class DoomTextureLump {
         this.frameTextures = new ArrayList<string>(inFrameTextures);
         this.frames = new ArrayList<DoomPicture>(inFrames);
         this.ownFrame = inOwnFrame;
+        this.angle = inAngle;
+        this.frameMirrored = new ArrayList<boolean>(inFrameMirrored);
     }
 
     public getName(): string {
@@ -64,10 +81,13 @@ export class DoomTextureLump {
     }
 
     /**
-    The kind as the HUD tells it: "FLAT" or "WALL PATCH"
+    The kind as the HUD tells it: "FLAT", "WALL PATCH" or "SPRITE"
     */
     public getKindName(): string {
-        return this.kind === DoomTextureLump.FLAT ? "FLAT" : "WALL PATCH";
+        if (this.kind === DoomTextureLump.FLAT) {
+            return "FLAT";
+        }
+        return this.kind === DoomTextureLump.WALL_PATCH ? "WALL PATCH" : "SPRITE";
     }
 
     public getByteSize(): number {
@@ -123,6 +143,32 @@ export class DoomTextureLump {
     */
     public getFrameTexture(frame: number): string {
         return frame < this.frameTextures.size() ? this.frameTextures.get(frame) : "";
+    }
+
+    /**
+    The angle a sprite is seen from in its frames, from 1 to 8; 0 for a flat or a patch
+    */
+    public getAngle(): number {
+        return this.angle;
+    }
+
+    /**
+    Whether the picture of a frame of a sprite is its lump mirrored (TROOA2A8 seen from the angle 8)
+    */
+    public isFrameMirrored(frame: number): boolean {
+        return frame < this.frameMirrored.size() && this.frameMirrored.get(frame);
+    }
+
+    /**
+    The letter of the frame of a sprite (A for TROOA2A8, or for TROOA2A8 mirrored), or "" for a flat, a patch or a
+    lump whose name does not tell it
+    */
+    public getFrameLetter(frame: number): string {
+        const frameName = this.frameNames.get(frame);
+        const place = this.isFrameMirrored(frame) ? 6 : 4;
+        return this.kind === DoomTextureLump.SPRITE && frameName.length > place
+            ? frameName.substring(place, place + 1)
+            : "";
     }
 
     /**

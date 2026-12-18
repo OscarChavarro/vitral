@@ -99,8 +99,8 @@ describe("DoomViewerElementPathTest", () => {
 
     it("given_demoAndItsCommands_when_parsed_then_theDemoFromTheCommand", () => {
         // Arrange
-        const lump = "wad.contents.DEMO1";
-        const field = "wad.contents.DEMO1.commands.command[42].forwardMove";
+        const lump = "wad.contents.Demos.DEMO1";
+        const field = "wad.contents.Demos.DEMO1.commands.command[42].forwardMove";
 
         // Action
         const whole = DoomViewerElementPath.demoOf(lump, "DoomDemo")!;
@@ -112,14 +112,17 @@ describe("DoomViewerElementPathTest", () => {
         expect(command.getLump()).toBe("DEMO1");
         expect(command.getCommand()).toBe(42);
         expect(DoomViewerElementPath.demoOf(lump, "bytes")).toBeNull();
-        expect(DoomViewerElementPath.demoOf("wad.contents.DEMO1.skill", "uint8")).toBeNull();
-        expect(DoomViewerElementPath.lumpOf("wad.contents.DEMO1.skill")).toBe("DEMO1");
+        expect(DoomViewerElementPath.demoOf("wad.contents.Demos.DEMO1.skill", "uint8")).toBeNull();
+        expect(DoomViewerElementPath.demoOf("wad.contents.DEMO1", "DoomDemo")).toBeNull();
+        expect(DoomViewerElementPath.demoOf("wad.contents.Demos", "demos")).toBeNull();
+        expect(DoomViewerElementPath.lumpOf("wad.contents.Demos.DEMO1.skill")).toBe("DEMO1");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.Demos")).toBeNull();
         expect(DoomViewerElementPath.lumpOf("wad.header")).toBeNull();
     });
 
     it("given_commandsArray_when_parsed_then_theDemoPlaying", () => {
         // Arrange
-        const commands = "wad.contents.DEMO1.commands";
+        const commands = "wad.contents.Demos.DEMO1.commands";
 
         // Action
         const selection = DoomViewerElementPath.demoOf(commands, "DoomTicCommand[]")!;
@@ -128,7 +131,7 @@ describe("DoomViewerElementPathTest", () => {
         expect(selection.getLump()).toBe("DEMO1");
         expect(selection.getCommand()).toBe(-1);
         expect(DoomViewerElementPath.demoOf(commands, "bytes")).toBeNull();
-        expect(DoomViewerElementPath.demoOf("wad.contents.DEMO1.endMarker", "DoomTicCommand[]")).toBeNull();
+        expect(DoomViewerElementPath.demoOf("wad.contents.Demos.DEMO1.endMarker", "DoomTicCommand[]")).toBeNull();
     });
 
     it("given_thingsOfAMap_when_parsed_then_allTheThingsOrOne", () => {
@@ -462,7 +465,10 @@ describe("DoomViewerElementPathTest", () => {
         // Action and assert: a flat, a patch of the walls or anything inside them; nothing else
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures.NUKAGE2")).toBe("NUKAGE2");
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.WallTextures.WALL57_3.column[4]")).toBe("WALL57_3");
+        expect(DoomViewerElementPath.textureLumpOf("wad.contents.Sprites.TROOA2A8")).toBe("TROOA2A8");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.Sprites.TROOA2A8.column[3]")).toBe("TROOA2A8");
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures")).toBeNull();
+        expect(DoomViewerElementPath.textureLumpOf("wad.contents.Sprites")).toBeNull();
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.PLAYPAL")).toBeNull();
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.Levels.E1M1")).toBeNull();
     });

@@ -16,13 +16,21 @@ public final class DoomTextureLumpTestTextures
     */
     public static DoomPicture pictureOf(int width, int height)
     {
+        return pictureOf(width, height, 0, 0);
+    }
+
+    /**
+    An opaque picture of a size and offsets, of color 0
+    */
+    public static DoomPicture pictureOf(int width, int height, int leftOffset, int topOffset)
+    {
         ArrayList<Integer> indexes = new ArrayList<Integer>();
         ArrayList<Integer> opaque = new ArrayList<Integer>();
         for ( int i = 0; i < width * height; i++ ) {
             indexes.add(0);
             opaque.add(1);
         }
-        return new DoomPicture(width, height, 0, 0, indexes, opaque);
+        return new DoomPicture(width, height, leftOffset, topOffset, indexes, opaque);
     }
 
     /**
@@ -68,5 +76,24 @@ public final class DoomTextureLumpTestTextures
         frames.add(pictureOf(width, height));
         return new DoomTextureLump("DOOR2_1", DoomTextureLump.WALL_PATCH, 4360, "", names, new ArrayList<String>(),
             frames, 0);
+    }
+
+    /**
+    SARGE8, a sprite of 2 x 3 with its origin at (1, 3), seen from the angle 8 with the frame A of SARGA2A8, mirrored,
+    of 4 x 6 with its origin at (1, 5)
+    */
+    public static DoomTextureLump animatedSprite()
+    {
+        ArrayList<String> names = new ArrayList<String>();
+        names.add("SARGA2A8");
+        names.add("SARGE8");
+        ArrayList<DoomPicture> frames = new ArrayList<DoomPicture>();
+        frames.add(pictureOf(4, 6, 1, 5));
+        frames.add(pictureOf(2, 3, 1, 3));
+        ArrayList<Boolean> mirrored = new ArrayList<Boolean>();
+        mirrored.add(true);
+        mirrored.add(false);
+        return new DoomTextureLump("SARGE8", DoomTextureLump.SPRITE, 500, "SARG", names, new ArrayList<String>(),
+            frames, 1, 8, mirrored);
     }
 }

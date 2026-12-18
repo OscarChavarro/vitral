@@ -41,8 +41,9 @@ The lumps of contents are put in folders by their kind, which the directory
 tells without reading the maps: the maps in a label named Levels, the flats
 (between F_START and F_END) in one named FlatTextures, and the patches of the
 walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
-together into the textures of the walls, in one named WallTextures. The other
-lumps are directly in contents. The lumps of a folder are read one after the
+together into the textures of the walls, in one named WallTextures, the
+sprites (between S_START and S_END) in one named Sprites, and the demos in one
+named Demos. The other lumps are directly in contents. The lumps of a folder are read one after the
 other, in the order of the directory, when the first of them comes.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
@@ -63,9 +64,13 @@ public final class DoomWadPersistence
     private static final String LEVELS_TYPE = "maps";
     private static final String FLAT_TEXTURES_TYPE = "flats";
     private static final String WALL_TEXTURES_TYPE = "wallPatches";
+    private static final String SPRITES_TYPE = "sprites";
+    private static final String DEMOS_TYPE = "demos";
     public static final String LEVELS = "Levels";
     public static final String FLAT_TEXTURES = "FlatTextures";
     public static final String WALL_TEXTURES = "WallTextures";
+    public static final String SPRITES = "Sprites";
+    public static final String DEMOS = "Demos";
 
     private DoomWadPersistence()
     {
@@ -158,6 +163,10 @@ public final class DoomWadPersistence
                 return FLAT_TEXTURES;
             case DoomLumpKinds.WALL_PATCH:
                 return WALL_TEXTURES;
+            case DoomLumpKinds.SPRITE:
+                return SPRITES;
+            case DoomLumpKinds.DEMO:
+                return DEMOS;
             default:
                 return null;
         }
@@ -173,6 +182,10 @@ public final class DoomWadPersistence
                 return LEVELS_TYPE;
             case DoomLumpKinds.FLAT:
                 return FLAT_TEXTURES_TYPE;
+            case DoomLumpKinds.SPRITE:
+                return SPRITES_TYPE;
+            case DoomLumpKinds.DEMO:
+                return DEMOS_TYPE;
             default:
                 return WALL_TEXTURES_TYPE;
         }

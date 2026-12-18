@@ -111,8 +111,8 @@ class DoomViewerElementPathTest
     void given_demoAndItsCommands_when_parsed_then_theDemoFromTheCommand()
     {
         // Arrange
-        String lump = "wad.contents.DEMO1";
-        String field = "wad.contents.DEMO1.commands.command[42].forwardMove";
+        String lump = "wad.contents.Demos.DEMO1";
+        String field = "wad.contents.Demos.DEMO1.commands.command[42].forwardMove";
 
         // Action
         DoomViewerDemoSelection whole = DoomViewerElementPath.demoOf(lump, "DoomDemo");
@@ -124,8 +124,11 @@ class DoomViewerElementPathTest
         assertThat(command.getLump()).isEqualTo("DEMO1");
         assertThat(command.getCommand()).isEqualTo(42);
         assertThat(DoomViewerElementPath.demoOf(lump, "bytes")).isNull();
-        assertThat(DoomViewerElementPath.demoOf("wad.contents.DEMO1.skill", "uint8")).isNull();
-        assertThat(DoomViewerElementPath.lumpOf("wad.contents.DEMO1.skill")).isEqualTo("DEMO1");
+        assertThat(DoomViewerElementPath.demoOf("wad.contents.Demos.DEMO1.skill", "uint8")).isNull();
+        assertThat(DoomViewerElementPath.demoOf("wad.contents.DEMO1", "DoomDemo")).isNull();
+        assertThat(DoomViewerElementPath.demoOf("wad.contents.Demos", "demos")).isNull();
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.Demos.DEMO1.skill")).isEqualTo("DEMO1");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.Demos")).isNull();
         assertThat(DoomViewerElementPath.lumpOf("wad.header")).isNull();
     }
 
@@ -133,7 +136,7 @@ class DoomViewerElementPathTest
     void given_commandsArray_when_parsed_then_theDemoPlaying()
     {
         // Arrange
-        String commands = "wad.contents.DEMO1.commands";
+        String commands = "wad.contents.Demos.DEMO1.commands";
 
         // Action
         DoomViewerDemoSelection selection = DoomViewerElementPath.demoOf(commands, "DoomTicCommand[]");
@@ -142,7 +145,7 @@ class DoomViewerElementPathTest
         assertThat(selection.getLump()).isEqualTo("DEMO1");
         assertThat(selection.getCommand()).isEqualTo(-1);
         assertThat(DoomViewerElementPath.demoOf(commands, "bytes")).isNull();
-        assertThat(DoomViewerElementPath.demoOf("wad.contents.DEMO1.endMarker", "DoomTicCommand[]")).isNull();
+        assertThat(DoomViewerElementPath.demoOf("wad.contents.Demos.DEMO1.endMarker", "DoomTicCommand[]")).isNull();
     }
 
     @Test
@@ -485,11 +488,14 @@ class DoomViewerElementPathTest
     @Test
     void given_pathsOfTextures_when_parsed_then_theLumpOfTheTexture()
     {
-        // Action and assert: a flat, a patch of the walls or anything inside them; nothing else
+        // Action and assert: a flat, a patch of the walls, a sprite or anything inside them; nothing else
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures.NUKAGE2")).isEqualTo("NUKAGE2");
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.WallTextures.WALL57_3.column[4]"))
             .isEqualTo("WALL57_3");
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Sprites.TROOA2A8")).isEqualTo("TROOA2A8");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.Sprites.TROOA2A8.column[3]")).isEqualTo("TROOA2A8");
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures")).isNull();
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Sprites")).isNull();
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.PLAYPAL")).isNull();
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Levels.E1M1")).isNull();
     }

@@ -94,14 +94,16 @@ screen of text as the VGA shows it, with `WebGLVgaTextScreenDumpRenderer`:
 the image of its `VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
 (`etc/fonts/ibmVga8x16.f16`, fetched from `VGA_FONT_URL` the first time),
 scaled by the largest whole factor that fits in the view and with the
-nearest pixel. Selecting a texture, a flat of `FlatTextures` or a patch of
-the walls of `WallTextures` (its lump or anything inside it), draws it over
+nearest pixel. Selecting a texture, a flat of `FlatTextures`, a patch of
+the walls of `WallTextures` or a sprite of `Sprites` (its lump or anything
+inside it), draws it over
 whatever the view shows, with `WebGLDoomTextureLumpRenderer` in the colors of
 the first palette of PLAYPAL: at its own size in the upper right corner,
 under its name, its kind and its size in pixels and in bytes, when it takes
 part in an animation of the engine its animation under it, playing at 35 tics
-per second with its frames (`DoomTextureLumpPersistence`), and the same
-picture enlarged by the largest whole factor that fits in the rest of the
+per second with its frames (`DoomTextureLumpPersistence`; for a sprite, the
+frames of its sprite seen from its angle, placed by their origin), and the
+same picture enlarged by the largest whole factor that fits in the rest of the
 view, at the left. Selecting the things of a map (its array `things`, of type
 `DoomMapThing[]`) shows all of them in its scene, and selecting one of them
 (`thing[k]` or one of its fields) shows only that one

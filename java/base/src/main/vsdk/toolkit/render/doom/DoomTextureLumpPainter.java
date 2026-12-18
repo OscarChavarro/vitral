@@ -3,6 +3,7 @@ package vsdk.toolkit.render.doom;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.media.doom.DoomPicture;
 import vsdk.toolkit.media.doom.DoomPictureAnimationRange;
 import vsdk.toolkit.media.doom.DoomTextureLump;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
@@ -18,7 +19,9 @@ Places a DoomTextureLump in the HUD of a viewport, over what the viewport shows:
 - BIG: the same picture, enlarged by the largest whole factor that fits in the room at the left of that column (the
   upper left corner stays free for what the viewport writes there), with that factor under it.
 
-The pictures and the lines of the column are aligned at its right side.
+The pictures and the lines of the column are aligned at its right side. A sprite also has a cyan cross at its origin
+in BIG and in ANIMATION (the point of the thing on the floor, where the offsets of the picture put it), and the frames
+of its animation are placed by their origins, which stays still, as the engine places them over the thing.
 
 An adapter draws the pictures as textured rectangles, without interpolation, at calculateRectangle (the frame of
 ANIMATION is the one of getFrameAt of the lump), and then the list of paint: the white frame of each picture and the
@@ -38,6 +41,9 @@ public final class DoomTextureLumpPainter
     public static final double FRAME_WIDTH = 2.0;
     private static final ColorRgb WHITE = new ColorRgb(1.0, 1.0, 1.0);
     private static final ColorRgb BLACK = new ColorRgb(0.0, 0.0, 0.0);
+    private static final ColorRgb CYAN = new ColorRgb(0.0, 1.0, 1.0);
+    /** Half the length of the arms of the cross at the origin of a sprite, in pixels */
+    public static final double ORIGIN_ARM = 8.0;
 
     private DoomTextureLumpPainter()
     {
@@ -45,7 +51,9 @@ public final class DoomTextureLumpPainter
 
     /**
     The lines over the picture at its own size, such as "NUKAGE2", "Type: FLAT", "64 x 64 pixels, 4096 bytes" and
-    "Frame 2 of 3 of the animation NUKAGE"
+    "Frame 2 of 3 of the animation NUKAGE"; for a sprite, such as "TROOA2A8", "Type: SPRITE",
+    "41 x 57 pixels, 1432 bytes", "Sprite TROO, frame A, angle 2 and angle 8 mirrored", "Offsets: left 19, top 52" and
+    "Frame 1 of 21 of TROO from the angle 2"
     */
     public static ArrayList<String> getLabels(DoomTextureLump texture)
     {
@@ -53,6 +61,10 @@ public final class DoomTextureLumpPainter
         labels.add(texture.getName());
         labels.add("Type: " + texture.getKindName());
         labels.add(texture.getWidth() + " x " + texture.getHeight() + " pixels, " + texture.getByteSize() + " bytes");
+        if ( texture.getKind() == DoomTextureLump.SPRITE ) {
+            addSpriteLabels(labels, texture);
+            return labels;
+        }
         if ( texture.isAnimated() ) {
             labels.add("Frame " + (texture.getOwnFrame() + 1) + " of " + texture.getFrameCount() +
                 " of the animation " + texture.getAnimationName());
@@ -65,13 +77,46 @@ public final class DoomTextureLumpPainter
     }
 
     /**
+    The lines of a sprite after its size
+    */
+    private static void addSpriteLabels(ArrayList<String> labels, DoomTextureLump texture)
+    {
+        final String name = texture.getName();
+        if ( texture.getAnimationName().isEmpty() ) {
+            labels.add("Offsets: left " + texture.getPicture().getLeftOffset() + ", top " +
+                texture.getPicture().getTopOffset());
+            return;
+        }
+        final String angle = name.charAt(5) == '0' ? "every angle" : "angle " + name.charAt(5);
+        final String mirror = name.length() < 8 ? "" :
+            (name.charAt(6) == name.charAt(4) ? "" : "frame " + name.charAt(6) + ", ") + "angle " + name.charAt(7) +
+            " mirrored";
+        labels.add("Sprite " + texture.getAnimationName() + ", frame " + name.charAt(4) + ", " + angle +
+            (mirror.isEmpty() ? "" : " and " + mirror));
+        labels.add("Offsets: left " + texture.getPicture().getLeftOffset() + ", top " +
+            texture.getPicture().getTopOffset());
+        if ( texture.isAnimated() ) {
+            labels.add("Frame " + (texture.getOwnFrame() + 1) + " of " + texture.getFrameCount() + " of " +
+                texture.getAnimationName() + " from the angle " + texture.getAngle());
+        }
+    }
+
+    /**
     The lines over a frame of the animation, such as "Animation NUKAGE: 3 frames of 8 tics" and "Frame 3: NUKAGE3"
-    (and "of SLADRIP3", the wall texture of the frame, for a patch)
+    (and "of SLADRIP3", the wall texture of the frame, for a patch); for a sprite, such as
+    "Sprite TROO from the angle 2: 21 frames of 8 tics" and "Frame C: TROOC2C8" (and " mirrored")
     @param frame the frame shown
     */
     public static ArrayList<String> getAnimationLabels(DoomTextureLump texture, int frame)
     {
         ArrayList<String> labels = new ArrayList<String>();
+        if ( texture.getKind() == DoomTextureLump.SPRITE ) {
+            labels.add("Sprite " + texture.getAnimationName() + " from the angle " + texture.getAngle() + ": " +
+                texture.getFrameCount() + " frames of " + DoomPictureAnimationRange.TICS_PER_FRAME + " tics");
+            labels.add("Frame " + texture.getFrameLetter(frame) + ": " + texture.getFrameName(frame) +
+                (texture.isFrameMirrored(frame) ? " mirrored" : ""));
+            return labels;
+        }
         labels.add("Animation " + texture.getAnimationName() + ": " + texture.getFrameCount() + " frames of " +
             DoomPictureAnimationRange.TICS_PER_FRAME + " tics");
         final String wallTexture = texture.getFrameTexture(frame);
@@ -114,12 +159,32 @@ public final class DoomTextureLumpPainter
         if ( !texture.isAnimated() ) {
             return 0;
         }
-        double width = 0.0;
+        double width = texture.getKind() == DoomTextureLump.SPRITE ? getSpriteBounds(texture)[2] : 0.0;
         for ( int frame = 0; frame < texture.getFrameCount(); frame++ ) {
             width = Math.max(width, Math.max(texture.getFrame(frame).getWidth(),
                 widestLabel(getAnimationLabels(texture, frame), measurer)));
         }
         return (int)Math.ceil(width);
+    }
+
+    /**
+    The box of all the frames of a sprite placed by their origins: the distance from its left side to the origin and
+    from its top to the origin, its width and its height
+    */
+    private static int[] getSpriteBounds(DoomTextureLump texture)
+    {
+        int left = 0;
+        int right = 0;
+        int top = 0;
+        int bottom = 0;
+        for ( int frame = 0; frame < texture.getFrameCount(); frame++ ) {
+            final DoomPicture picture = texture.getFrame(frame);
+            left = Math.max(left, picture.getLeftOffset());
+            right = Math.max(right, picture.getWidth() - picture.getLeftOffset());
+            top = Math.max(top, picture.getTopOffset());
+            bottom = Math.max(bottom, picture.getHeight() - picture.getTopOffset());
+        }
+        return new int[] { left, top, left + right, top + bottom };
     }
 
     /**
@@ -181,6 +246,13 @@ public final class DoomTextureLumpPainter
             final int top = MARGIN + getLabels(texture).size() * LINE_HEIGHT;
             return new int[] { right - width, top, right, top + height };
         }
+        if ( image == ANIMATION && texture.getKind() == DoomTextureLump.SPRITE ) {
+            final DoomPicture picture = texture.getFrame(texture.getFrameAt(tic));
+            final int[] origin = getAnimationOrigin(texture, viewportWidth);
+            final int left = origin[0] - picture.getLeftOffset();
+            final int top = origin[1] - picture.getTopOffset();
+            return new int[] { left, top, left + picture.getWidth(), top + picture.getHeight() };
+        }
         if ( image == ANIMATION ) {
             final int frameWidth = texture.getFrame(texture.getFrameAt(tic)).getWidth();
             final int frameHeight = texture.getFrame(texture.getFrameAt(tic)).getHeight();
@@ -192,6 +264,26 @@ public final class DoomTextureLumpPainter
         final int left = (int)Math.round(room[0] + Math.max(0, room[2] - room[0] - scale * width) / 2.0);
         final int top = (int)Math.round(room[1] + Math.max(0, room[3] - room[1] - scale * height) / 2.0);
         return new int[] { left, top, left + scale * width, top + scale * height };
+    }
+
+    /**
+    The origin of the frames of the animation of a sprite in the viewport, so that the box of all its frames is at the
+    right side of the column, under the lines of ANIMATION
+    */
+    private static int[] getAnimationOrigin(DoomTextureLump texture, int viewportWidth)
+    {
+        final int[] bounds = getSpriteBounds(texture);
+        final int right = viewportWidth - MARGIN;
+        return new int[] { right - bounds[2] + bounds[0], getAnimationTop(texture) + 2 * LINE_HEIGHT + bounds[1] };
+    }
+
+    /**
+    Adds a cyan cross at a point
+    */
+    private static void addOrigin(Gizmo2DDrawList out, double x, double y)
+    {
+        out.addOverlayLine(x - ORIGIN_ARM, y, x + ORIGIN_ARM, y, CYAN, FRAME_WIDTH);
+        out.addOverlayLine(x, y - ORIGIN_ARM, x, y + ORIGIN_ARM, CYAN, FRAME_WIDTH);
     }
 
     /**
@@ -240,6 +332,12 @@ public final class DoomTextureLumpPainter
         final String scaleLabel = getScaleLabel(getScale(texture, viewportWidth, viewportHeight, measurer));
         final double scaleWidth = measurer.getTextWidth(scaleLabel, FONT_SIZE);
         addLabel(out, scaleLabel, (big[0] + big[2] - scaleWidth) / 2.0, big[3] + 4.0, false, measurer);
+        final boolean sprite = texture.getKind() == DoomTextureLump.SPRITE;
+        if ( sprite ) {
+            final int scale = getScale(texture, viewportWidth, viewportHeight, measurer);
+            addOrigin(out, big[0] + scale * texture.getPicture().getLeftOffset(),
+                big[1] + scale * texture.getPicture().getTopOffset());
+        }
         if ( !texture.isAnimated() ) {
             return;
         }
@@ -252,6 +350,10 @@ public final class DoomTextureLumpPainter
         }
         if ( texture.getFrame(frame).getWidth() > 0 ) {
             addFrame(out, calculateRectangle(texture, ANIMATION, tic, viewportWidth, viewportHeight, measurer));
+        }
+        if ( sprite ) {
+            final int[] origin = getAnimationOrigin(texture, viewportWidth);
+            addOrigin(out, origin[0], origin[1]);
         }
     }
 }

@@ -9,11 +9,19 @@ its name, its size in bytes and its picture. When it takes part in an animation 
 (DoomPictureAnimationRange), it also has the pictures of all the frames of the animation, in their order, and the place
 of its own among them: a flat is a frame of the animations of the flats, and a patch is the patch at the same place of
 each wall texture of an animation of the walls (WALL57_2 of SLADRIP1, WALL57_3 of SLADRIP2, WALL57_4 of SLADRIP3).
+
+A sprite (a lump between S_START and S_END) is named by its sprite, its frame and its angle (TROOA2: the sprite TROO,
+frame A, seen from the angle 2; angle 0 for every angle), and maybe by a second frame and angle that the engine draws
+with the same picture mirrored (TROOA2A8: the frame A from the angle 8). Its frames are those of its sprite seen from
+its angle (the angle 1, from the front, for a lump of angle 0), in the order of their letters, each one the lump that
+the engine draws from that angle (the one of angle 0, or the one of that angle, mirrored when it is the second of its
+name), so that they go through all the poses of the thing as it would be seen from there.
 */
 public class DoomTextureLump
 {
     public static final int FLAT = 0;
     public static final int WALL_PATCH = 1;
+    public static final int SPRITE = 2;
 
     private final String name;
     private final int kind;
@@ -23,6 +31,8 @@ public class DoomTextureLump
     private final ArrayList<String> frameTextures;
     private final ArrayList<DoomPicture> frames;
     private final int ownFrame;
+    private final int angle;
+    private final ArrayList<Boolean> frameMirrored;
 
     /**
     @param inName the name of the lump
@@ -38,6 +48,28 @@ public class DoomTextureLump
                            ArrayList<String> inFrameNames, ArrayList<String> inFrameTextures,
                            ArrayList<DoomPicture> inFrames, int inOwnFrame)
     {
+        this(inName, inKind, inByteSize, inAnimationName, inFrameNames, inFrameTextures, inFrames, inOwnFrame, 0,
+            new ArrayList<Boolean>());
+    }
+
+    /**
+    @param inName the name of the lump
+    @param inKind FLAT, WALL_PATCH or SPRITE
+    @param inByteSize the size of the lump, in bytes
+    @param inAnimationName the name of the animation (DoomPictureAnimationRange.name()), the name of the sprite (TROO)
+    for a sprite, or "" for none
+    @param inFrameNames the name of the lump of each frame; its own name alone without an animation
+    @param inFrameTextures the wall texture of each frame, for a patch of an animation of the walls; empty otherwise
+    @param inFrames the picture of each frame, as many as inFrameNames, already mirrored where inFrameMirrored says so
+    @param inOwnFrame the frame of the lump itself
+    @param inAngle the angle a sprite is seen from in its frames, from 1 to 8; 0 for a flat or a patch
+    @param inFrameMirrored whether the picture of each frame of a sprite is its lump mirrored; empty otherwise
+    */
+    public DoomTextureLump(String inName, int inKind, int inByteSize, String inAnimationName,
+                           ArrayList<String> inFrameNames, ArrayList<String> inFrameTextures,
+                           ArrayList<DoomPicture> inFrames, int inOwnFrame, int inAngle,
+                           ArrayList<Boolean> inFrameMirrored)
+    {
         name = inName;
         kind = inKind;
         byteSize = inByteSize;
@@ -46,6 +78,8 @@ public class DoomTextureLump
         frameTextures = new ArrayList<String>(inFrameTextures);
         frames = new ArrayList<DoomPicture>(inFrames);
         ownFrame = inOwnFrame;
+        angle = inAngle;
+        frameMirrored = new ArrayList<Boolean>(inFrameMirrored);
     }
 
     public String getName()
@@ -59,11 +93,11 @@ public class DoomTextureLump
     }
 
     /**
-    The kind as the HUD tells it: "FLAT" or "WALL PATCH"
+    The kind as the HUD tells it: "FLAT", "WALL PATCH" or "SPRITE"
     */
     public String getKindName()
     {
-        return kind == FLAT ? "FLAT" : "WALL PATCH";
+        return kind == FLAT ? "FLAT" : kind == WALL_PATCH ? "WALL PATCH" : "SPRITE";
     }
 
     public int getByteSize()
@@ -128,6 +162,33 @@ public class DoomTextureLump
     public String getFrameTexture(int frame)
     {
         return frame < frameTextures.size() ? frameTextures.get(frame) : "";
+    }
+
+    /**
+    The angle a sprite is seen from in its frames, from 1 to 8; 0 for a flat or a patch
+    */
+    public int getAngle()
+    {
+        return angle;
+    }
+
+    /**
+    Whether the picture of a frame of a sprite is its lump mirrored (TROOA2A8 seen from the angle 8)
+    */
+    public boolean isFrameMirrored(int frame)
+    {
+        return frame < frameMirrored.size() && frameMirrored.get(frame);
+    }
+
+    /**
+    The letter of the frame of a sprite (A for TROOA2A8, or for TROOA2A8 mirrored), or "" for a flat, a patch or a
+    lump whose name does not tell it
+    */
+    public String getFrameLetter(int frame)
+    {
+        final String frameName = frameNames.get(frame);
+        final int place = isFrameMirrored(frame) ? 6 : 4;
+        return kind == SPRITE && frameName.length() > place ? frameName.substring(place, place + 1) : "";
     }
 
     /**

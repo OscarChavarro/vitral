@@ -26,11 +26,12 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>`, with type `DoomColorMaps` | the first light map of the lump |
 | `wad.contents.<lump>.colorMap[k]` | the light map k of the lump |
 | `wad.contents.<lump>`, with type `DoomTextScreen` | the screen of text of the lump (ENDOOM) |
-| `wad.contents.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
-| `wad.contents.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
-| `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
+| `wad.contents.Demos.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
+| `wad.contents.Demos.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
+| `wad.contents.Demos.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.FlatTextures.<lump>` or deeper | the flat of the lump, in the HUD |
 | `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
+| `wad.contents.Sprites.<lump>` or deeper | the sprite of the lump, in the HUD |
 | `wad.contents.Levels.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.Levels.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.Levels.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
@@ -60,9 +61,9 @@ a line, a side, a sector, a node, a line segment or a leaf (its fields)
 selects the thing, the vertex, the line, the side, the sector, the node, the
 line segment or the leaf; any other
 path selects nothing.
-The maps are in the folder `Levels` of `contents`, and the flats and the
-patches of the walls in `FlatTextures` and `WallTextures`
-(`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
+The maps are in the folder `Levels` of `contents`, the flats and the
+patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
+`Sprites`, and the demos in `Demos` (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
 selects other elements of the same lump.
 */
@@ -79,6 +80,8 @@ export class DoomViewerElementPath {
     private static readonly LEVELS = "Levels";
     private static readonly FLAT_TEXTURES = "FlatTextures";
     private static readonly WALL_TEXTURES = "WallTextures";
+    private static readonly SPRITES = "Sprites";
+    private static readonly DEMOS = "Demos";
     private static readonly GEOMETRY = "Geometry";
     private static readonly BSP_2D = "Bsp2D";
     private static readonly PALETTES_TYPE = "RGBColorPalette[]";
@@ -199,8 +202,9 @@ export class DoomViewerElementPath {
 
     /**
     @param elementName an element path
-    @return the lump of the texture the path names: a flat (`wad.contents.FlatTextures.<lump>`) or a patch of the
-    walls (`wad.contents.WallTextures.<lump>`), or anything inside it; null for any other path
+    @return the lump of the texture the path names: a flat (`wad.contents.FlatTextures.<lump>`), a patch of the
+    walls (`wad.contents.WallTextures.<lump>`) or a sprite (`wad.contents.Sprites.<lump>`), or anything inside it;
+    null for any other path
     */
     public static textureLumpOf(elementName: string): string | null {
         const self = DoomViewerElementPath;
@@ -209,7 +213,7 @@ export class DoomViewerElementPath {
             segments.length < 4 ||
             segments[0] !== self.ROOT ||
             segments[1] !== self.CONTENTS ||
-            (segments[2] !== self.FLAT_TEXTURES && segments[2] !== self.WALL_TEXTURES)
+            (segments[2] !== self.FLAT_TEXTURES && segments[2] !== self.WALL_TEXTURES && segments[2] !== self.SPRITES)
         ) {
             return null;
         }
@@ -293,8 +297,8 @@ export class DoomViewerElementPath {
     */
     public static demoOf(elementName: string, type: string): DoomViewerDemoSelection | null {
         const self = DoomViewerElementPath;
-        const segments = elementName.split(".");
-        if (segments.length < 3 || segments[0] !== self.ROOT || segments[1] !== self.CONTENTS) {
+        const segments = self.folderSegmentsOf(elementName, self.DEMOS);
+        if (segments.length < 3) {
             return null;
         }
         const lump = segments[2]!;
@@ -580,7 +584,13 @@ export class DoomViewerElementPath {
 
     private static isFolder(segment: string): boolean {
         const self = DoomViewerElementPath;
-        return segment === self.LEVELS || segment === self.FLAT_TEXTURES || segment === self.WALL_TEXTURES;
+        return (
+            segment === self.LEVELS ||
+            segment === self.FLAT_TEXTURES ||
+            segment === self.WALL_TEXTURES ||
+            segment === self.SPRITES ||
+            segment === self.DEMOS
+        );
     }
 
     /**
@@ -608,13 +618,22 @@ export class DoomViewerElementPath {
     any other path
     */
     private static mapSegmentsOf(elementName: string): string[] {
+        return DoomViewerElementPath.folderSegmentsOf(elementName, DoomViewerElementPath.LEVELS);
+    }
+
+    /**
+    The segments of a path inside a lump of a folder
+    (`wad.contents.<folder>.<lump>` or deeper) without the folder, so that the
+    lump is the third one; none for any other path
+    */
+    private static folderSegmentsOf(elementName: string, folder: string): string[] {
         const self = DoomViewerElementPath;
         const segments = elementName.split(".");
         if (
             segments.length < 4 ||
             segments[0] !== self.ROOT ||
             segments[1] !== self.CONTENTS ||
-            segments[2] !== self.LEVELS
+            segments[2] !== folder
         ) {
             return [];
         }

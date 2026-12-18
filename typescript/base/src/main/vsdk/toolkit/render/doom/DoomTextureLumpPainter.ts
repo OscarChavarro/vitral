@@ -1,5 +1,6 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
+import type { DoomPicture } from "../../media/doom/DoomPicture.js";
 import { DoomPictureAnimationRange } from "../../media/doom/DoomPictureAnimationRange.js";
 import { DoomTextureLump } from "../../media/doom/DoomTextureLump.js";
 import { Gizmo2DDrawList } from "../gizmo/Gizmo2DDrawList.js";
@@ -17,7 +18,9 @@ Places a DoomTextureLump in the HUD of a viewport, over what the viewport shows:
 - BIG: the same picture, enlarged by the largest whole factor that fits in the room at the left of that column (the
   upper left corner stays free for what the viewport writes there), with that factor under it.
 
-The pictures and the lines of the column are aligned at its right side.
+The pictures and the lines of the column are aligned at its right side. A sprite also has a cyan cross at its origin
+in BIG and in ANIMATION (the point of the thing on the floor, where the offsets of the picture put it), and the frames
+of its animation are placed by their origins, which stays still, as the engine places them over the thing.
 
 An adapter draws the pictures as textured rectangles, without interpolation, at calculateRectangle (the frame of
 ANIMATION is the one of getFrameAt of the lump), and then the list of paint: the white frame of each picture and the
@@ -36,18 +39,27 @@ export class DoomTextureLumpPainter {
     public static readonly FRAME_WIDTH = 2.0;
     private static readonly WHITE = new ColorRgb(1.0, 1.0, 1.0);
     private static readonly BLACK = new ColorRgb(0.0, 0.0, 0.0);
+    private static readonly CYAN = new ColorRgb(0.0, 1.0, 1.0);
+    /** Half the length of the arms of the cross at the origin of a sprite, in pixels */
+    public static readonly ORIGIN_ARM = 8.0;
 
     private constructor() {}
 
     /**
     The lines over the picture at its own size, such as "NUKAGE2", "Type: FLAT", "64 x 64 pixels, 4096 bytes" and
-    "Frame 2 of 3 of the animation NUKAGE"
+    "Frame 2 of 3 of the animation NUKAGE"; for a sprite, such as "TROOA2A8", "Type: SPRITE",
+    "41 x 57 pixels, 1432 bytes", "Sprite TROO, frame A, angle 2 and angle 8 mirrored", "Offsets: left 19, top 52" and
+    "Frame 1 of 21 of TROO from the angle 2"
     */
     public static getLabels(texture: DoomTextureLump): ArrayList<string> {
         const labels = new ArrayList<string>();
         labels.add(texture.getName());
         labels.add("Type: " + texture.getKindName());
         labels.add(texture.getWidth() + " x " + texture.getHeight() + " pixels, " + texture.getByteSize() + " bytes");
+        if (texture.getKind() === DoomTextureLump.SPRITE) {
+            DoomTextureLumpPainter.addSpriteLabels(labels, texture);
+            return labels;
+        }
         if (texture.isAnimated()) {
             labels.add(
                 "Frame " +
@@ -66,12 +78,77 @@ export class DoomTextureLumpPainter {
     }
 
     /**
+    The lines of a sprite after its size
+    */
+    private static addSpriteLabels(labels: ArrayList<string>, texture: DoomTextureLump): void {
+        const name = texture.getName();
+        const offsets =
+            "Offsets: left " + texture.getPicture().getLeftOffset() + ", top " + texture.getPicture().getTopOffset();
+        if (texture.getAnimationName().length === 0) {
+            labels.add(offsets);
+            return;
+        }
+        const angle = name.charAt(5) === "0" ? "every angle" : "angle " + name.charAt(5);
+        const mirror =
+            name.length < 8
+                ? ""
+                : (name.charAt(6) === name.charAt(4) ? "" : "frame " + name.charAt(6) + ", ") +
+                  "angle " +
+                  name.charAt(7) +
+                  " mirrored";
+        labels.add(
+            "Sprite " +
+                texture.getAnimationName() +
+                ", frame " +
+                name.charAt(4) +
+                ", " +
+                angle +
+                (mirror.length === 0 ? "" : " and " + mirror),
+        );
+        labels.add(offsets);
+        if (texture.isAnimated()) {
+            labels.add(
+                "Frame " +
+                    (texture.getOwnFrame() + 1) +
+                    " of " +
+                    texture.getFrameCount() +
+                    " of " +
+                    texture.getAnimationName() +
+                    " from the angle " +
+                    texture.getAngle(),
+            );
+        }
+    }
+
+    /**
     The lines over a frame of the animation, such as "Animation NUKAGE: 3 frames of 8 tics" and "Frame 3: NUKAGE3"
-    (and "of SLADRIP3", the wall texture of the frame, for a patch)
+    (and "of SLADRIP3", the wall texture of the frame, for a patch); for a sprite, such as
+    "Sprite TROO from the angle 2: 21 frames of 8 tics" and "Frame C: TROOC2C8" (and " mirrored")
     @param frame the frame shown
     */
     public static getAnimationLabels(texture: DoomTextureLump, frame: number): ArrayList<string> {
         const labels = new ArrayList<string>();
+        if (texture.getKind() === DoomTextureLump.SPRITE) {
+            labels.add(
+                "Sprite " +
+                    texture.getAnimationName() +
+                    " from the angle " +
+                    texture.getAngle() +
+                    ": " +
+                    texture.getFrameCount() +
+                    " frames of " +
+                    DoomPictureAnimationRange.TICS_PER_FRAME +
+                    " tics",
+            );
+            labels.add(
+                "Frame " +
+                    texture.getFrameLetter(frame) +
+                    ": " +
+                    texture.getFrameName(frame) +
+                    (texture.isFrameMirrored(frame) ? " mirrored" : ""),
+            );
+            return labels;
+        }
         labels.add(
             "Animation " +
                 texture.getAnimationName() +
@@ -127,7 +204,8 @@ export class DoomTextureLumpPainter {
         if (!texture.isAnimated()) {
             return 0;
         }
-        let width = 0.0;
+        let width =
+            texture.getKind() === DoomTextureLump.SPRITE ? DoomTextureLumpPainter.getSpriteBounds(texture)[2] : 0.0;
         for (let frame = 0; frame < texture.getFrameCount(); frame++) {
             width = Math.max(
                 width,
@@ -136,6 +214,25 @@ export class DoomTextureLumpPainter {
             );
         }
         return Math.ceil(width);
+    }
+
+    /**
+    The box of all the frames of a sprite placed by their origins: the distance from its left side to the origin and
+    from its top to the origin, its width and its height
+    */
+    private static getSpriteBounds(texture: DoomTextureLump): [number, number, number, number] {
+        let left = 0;
+        let right = 0;
+        let top = 0;
+        let bottom = 0;
+        for (let frame = 0; frame < texture.getFrameCount(); frame++) {
+            const picture: DoomPicture = texture.getFrame(frame);
+            left = Math.max(left, picture.getLeftOffset());
+            right = Math.max(right, picture.getWidth() - picture.getLeftOffset());
+            top = Math.max(top, picture.getTopOffset());
+            bottom = Math.max(bottom, picture.getHeight() - picture.getTopOffset());
+        }
+        return [left, top, left + right, top + bottom];
     }
 
     /**
@@ -219,6 +316,13 @@ export class DoomTextureLumpPainter {
             const top = margin + DoomTextureLumpPainter.getLabels(texture).size() * lineHeight;
             return [right - width, top, right, top + height];
         }
+        if (image === DoomTextureLumpPainter.ANIMATION && texture.getKind() === DoomTextureLump.SPRITE) {
+            const picture = texture.getFrame(texture.getFrameAt(tic));
+            const origin = DoomTextureLumpPainter.getAnimationOrigin(texture, viewportWidth);
+            const left = origin[0] - picture.getLeftOffset();
+            const top = origin[1] - picture.getTopOffset();
+            return [left, top, left + picture.getWidth(), top + picture.getHeight()];
+        }
         if (image === DoomTextureLumpPainter.ANIMATION) {
             const frame = texture.getFrame(texture.getFrameAt(tic));
             const top = DoomTextureLumpPainter.getAnimationTop(texture) + 2 * lineHeight;
@@ -229,6 +333,28 @@ export class DoomTextureLumpPainter {
         const left = Math.round(room[0] + Math.max(0, room[2] - room[0] - scale * width) / 2.0);
         const top = Math.round(room[1] + Math.max(0, room[3] - room[1] - scale * height) / 2.0);
         return [left, top, left + scale * width, top + scale * height];
+    }
+
+    /**
+    The origin of the frames of the animation of a sprite in the viewport, so that the box of all its frames is at the
+    right side of the column, under the lines of ANIMATION
+    */
+    private static getAnimationOrigin(texture: DoomTextureLump, viewportWidth: number): [number, number] {
+        const bounds = DoomTextureLumpPainter.getSpriteBounds(texture);
+        const right = viewportWidth - DoomTextureLumpPainter.MARGIN;
+        return [
+            right - bounds[2] + bounds[0],
+            DoomTextureLumpPainter.getAnimationTop(texture) + 2 * DoomTextureLumpPainter.LINE_HEIGHT + bounds[1],
+        ];
+    }
+
+    /**
+    Adds a cyan cross at a point
+    */
+    private static addOrigin(out: Gizmo2DDrawList, x: number, y: number): void {
+        const self = DoomTextureLumpPainter;
+        out.addOverlayLine(x - self.ORIGIN_ARM, y, x + self.ORIGIN_ARM, y, self.CYAN, self.FRAME_WIDTH);
+        out.addOverlayLine(x, y - self.ORIGIN_ARM, x, y + self.ORIGIN_ARM, self.CYAN, self.FRAME_WIDTH);
     }
 
     /**
@@ -330,6 +456,15 @@ export class DoomTextureLumpPainter {
             false,
             measurer,
         );
+        const sprite = texture.getKind() === DoomTextureLump.SPRITE;
+        if (sprite) {
+            const scale = DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurer);
+            DoomTextureLumpPainter.addOrigin(
+                out,
+                big[0] + scale * texture.getPicture().getLeftOffset(),
+                big[1] + scale * texture.getPicture().getTopOffset(),
+            );
+        }
         if (!texture.isAnimated()) {
             return;
         }
@@ -358,6 +493,10 @@ export class DoomTextureLumpPainter {
                     measurer,
                 ),
             );
+        }
+        if (sprite) {
+            const origin = DoomTextureLumpPainter.getAnimationOrigin(texture, viewportWidth);
+            DoomTextureLumpPainter.addOrigin(out, origin[0], origin[1]);
         }
     }
 }

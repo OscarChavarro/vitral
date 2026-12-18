@@ -10,14 +10,14 @@ export class DoomTextureLumpTestTextures {
     /**
     An opaque picture of a size, of color 0
     */
-    public static pictureOf(width: number, height: number): DoomPicture {
+    public static pictureOf(width: number, height: number, leftOffset = 0, topOffset = 0): DoomPicture {
         const indexes = new ArrayList<number>();
         const opaque = new ArrayList<number>();
         for (let i = 0; i < width * height; i++) {
             indexes.add(0);
             opaque.add(1);
         }
-        return new DoomPicture(width, height, 0, 0, indexes, opaque);
+        return new DoomPicture(width, height, leftOffset, topOffset, indexes, opaque);
     }
 
     /**
@@ -74,6 +74,34 @@ export class DoomTextureLumpTestTextures {
             new ArrayList<string>(),
             frames,
             0,
+        );
+    }
+
+    /**
+    SARGE8, a sprite of 2 x 3 with its origin at (1, 3), seen from the angle 8 with the frame A of SARGA2A8, mirrored,
+    of 4 x 6 with its origin at (1, 5)
+    */
+    public static animatedSprite(): DoomTextureLump {
+        const names = new ArrayList<string>();
+        names.add("SARGA2A8");
+        names.add("SARGE8");
+        const frames = new ArrayList<DoomPicture>();
+        frames.add(DoomTextureLumpTestTextures.pictureOf(4, 6, 1, 5));
+        frames.add(DoomTextureLumpTestTextures.pictureOf(2, 3, 1, 3));
+        const mirrored = new ArrayList<boolean>();
+        mirrored.add(true);
+        mirrored.add(false);
+        return new DoomTextureLump(
+            "SARGE8",
+            DoomTextureLump.SPRITE,
+            500,
+            "SARG",
+            names,
+            new ArrayList<string>(),
+            frames,
+            1,
+            8,
+            mirrored,
         );
     }
 }

@@ -57,4 +57,24 @@ class DoomTextureLumpTest
         expectEq("SLADRIP2", texture.getFrameTexture(texture.getOwnFrame()));
         expectEq("WALL57_4", texture.getFrameName(2));
     }
+
+    @Test
+    void aSpriteKnowsItsAngleAndTheLetterAndTheMirrorOfEachFrame()
+    {
+        // Arrange
+        final DoomTextureLump sprite = DoomTextureLumpTestTextures.animatedSprite();
+        final DoomTextureLump flat = DoomTextureLumpTestTextures.animatedFlat();
+
+        // Action and assert
+        expectEq("SPRITE", sprite.getKindName());
+        expectTrue(sprite.isAnimated());
+        expectEq(8, sprite.getAngle());
+        expectTrue(sprite.isFrameMirrored(0));
+        expectFalse(sprite.isFrameMirrored(1));
+        expectEq("A", sprite.getFrameLetter(0));
+        expectEq("E", sprite.getFrameLetter(1));
+        expectEq(0, flat.getAngle());
+        expectEq("", flat.getFrameLetter(0));
+        expectFalse(flat.isFrameMirrored(0));
+    }
 }

@@ -118,14 +118,16 @@ type `DoomTextScreen`) is drawn as the VGA shows it by
 `Jogl4VgaTextScreenDumpRenderer`: the image of its `VgaTextScreenDump` with
 the 8 x 16 font of the IBM VGA (`etc/fonts/ibmVga8x16.f16`, read the first
 time), scaled by the largest whole factor that fits in the window and with
-the nearest pixel. A texture, a flat of `FlatTextures` or a patch of the
-walls of `WallTextures` (its lump or anything inside it), is drawn over the
+the nearest pixel. A texture, a flat of `FlatTextures`, a patch of the walls
+of `WallTextures` or a sprite of `Sprites` (its lump or anything inside it),
+is drawn over the
 window by `Jogl4DoomTextureLumpRenderer`, in the colors of the first palette
 of PLAYPAL: at its own size in the upper right corner, under its name, its
 kind and its size in pixels and in bytes, when it takes part in an animation
 of the engine its animation under it, playing at 35 tics per second with its
-frames (`DoomTextureLumpPersistence`), and the same picture enlarged by the
-largest whole factor that fits in the rest of the window, at the left. A demo
+frames (`DoomTextureLumpPersistence`; for a sprite, the frames of its sprite
+seen from its angle, placed by their origin), and the same picture enlarged by
+the largest whole factor that fits in the rest of the window, at the left. A demo
 (a lump of type `DoomDemo`, or its array of
 commands) is played by `DoomMapViewer.playDemo`, with its tic in the title of
 the window; one of its commands pauses it after the tic of that command
