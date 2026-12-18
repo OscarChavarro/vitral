@@ -15,6 +15,7 @@ const char* const DoomViewerElementPath::CONTENTS = "contents";
 const char* const DoomViewerElementPath::LEVELS = "Levels";
 const char* const DoomViewerElementPath::FLAT_TEXTURES = "FlatTextures";
 const char* const DoomViewerElementPath::WALL_TEXTURES = "WallTextures";
+const char* const DoomViewerElementPath::SOUNDS = "Sounds";
 const char* const DoomViewerElementPath::GEOMETRY = "Geometry";
 const char* const DoomViewerElementPath::BSP_2D = "Bsp2D";
 const char* const DoomViewerElementPath::PALETTES_TYPE = "RGBColorPalette[]";
@@ -127,6 +128,26 @@ String DoomViewerElementPath::textureLumpOf(const String& elementName)
         return String();
     }
     return segments.get(3);
+}
+
+String DoomViewerElementPath::soundOf(const String& elementName)
+{
+    ArrayList<String> segments;
+    String lump;
+    int bracket;
+
+    split(elementName, &segments);
+    if ( segments.size() < 4 || !isInsideALump(segments) ||
+         !segments.get(2).equals(SOUNDS) ) {
+        return String();
+    }
+    lump = segments.get(3);
+    bracket = lump.indexOf('[');
+    if ( bracket > 0 &&
+         indexOf(lump, lump.substring(0, bracket).c_str()) >= 0 ) {
+        return lump.substring(0, bracket);
+    }
+    return lump;
 }
 
 String DoomViewerElementPath::sectorReachRejectionOf(const String& elementName,
@@ -535,7 +556,7 @@ String DoomViewerElementPath::mapPathOf(const String& lump)
 BOOLEAN DoomViewerElementPath::isFolder(const String& segment)
 {
     return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) ||
-           segment.equals(WALL_TEXTURES);
+           segment.equals(WALL_TEXTURES) || segment.equals(SOUNDS);
 }
 
 void DoomViewerElementPath::segmentsOf(const String& elementName,

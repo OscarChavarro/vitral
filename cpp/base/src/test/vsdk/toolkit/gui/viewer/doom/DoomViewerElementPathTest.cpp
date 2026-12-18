@@ -579,3 +579,20 @@ TEST(DoomViewerElementPathTest, given_pathsOfTextures_when_parsed_then_theLumpOf
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.PLAYPAL").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Levels.E1M1").isEmpty());
 }
+
+TEST(DoomViewerElementPathTest, given_pathsOfSounds_when_parsed_then_theLumpOfTheSound)
+{
+    // Action and assert: a digitized sound, one of the PC speaker or anything inside them; nothing else
+    EXPECT_STREQ(DoomViewerElementPath::soundOf("wad.contents.Sounds.DSPISTOL").c_str(), "DSPISTOL");
+    EXPECT_STREQ(DoomViewerElementPath::soundOf("wad.contents.Sounds.DSPISTOL[1]").c_str(), "DSPISTOL");
+    EXPECT_STREQ(DoomViewerElementPath::soundOf("wad.contents.Sounds.DSPISTOL[1].samples").c_str(), "DSPISTOL");
+    EXPECT_STREQ(DoomViewerElementPath::soundOf("wad.contents.Sounds.DPPISTOL").c_str(), "DPPISTOL");
+    EXPECT_STREQ(DoomViewerElementPath::soundOf("wad.contents.Sounds.DSPISTOL.sound.samples").c_str(), "DSPISTOL");
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.Sounds.DSPISTOL.sound.sampleRate").c_str(),
+                 "DSPISTOL");
+    EXPECT_TRUE(DoomViewerElementPath::lumpOf("wad.contents.Sounds").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.Sounds").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.DSPISTOL").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.FlatTextures.NUKAGE1").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Sounds.DSPISTOL").isEmpty());
+}

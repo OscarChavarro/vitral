@@ -45,7 +45,8 @@ DOOMEXAMPLE_OBJECTS = \
     buildmk/DoomExample/src/viewer/DoomMapSectorViewer.o \
     buildmk/DoomExample/src/viewer/DoomMapThingViewer.o \
     buildmk/DoomExample/src/viewer/DoomMapVertexViewer.o \
-    buildmk/DoomExample/src/viewer/DoomMapViewer.o
+    buildmk/DoomExample/src/viewer/DoomMapViewer.o \
+    buildmk/DoomExample/src/viewer/DoomSoundBar.o
 
 IMAGEEXAMPLE_OBJECTS = \
     buildmk/ImageExample/src/ImageExample.o

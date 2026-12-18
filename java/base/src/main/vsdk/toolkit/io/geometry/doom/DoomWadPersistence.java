@@ -42,9 +42,13 @@ tells without reading the maps: the maps in a label named Levels, the flats
 (between F_START and F_END) in one named FlatTextures, and the patches of the
 walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
 together into the textures of the walls, in one named WallTextures, the
-sprites (between S_START and S_END) in one named Sprites, and the demos in one
-named Demos. The other lumps are directly in contents. The lumps of a folder are read one after the
-other, in the order of the directory, when the first of them comes.
+sprites (between S_START and S_END) in one named Sprites, the demos in one
+named Demos, and the sounds, the digitized ones (DS*) and those of the PC
+speaker (DP*), in one named Sounds. The other lumps are directly in contents.
+The lumps of a folder are read one after the other, in the order of the
+directory, when the first of them comes, so a folder need not be contiguous in
+the file: in DOOM.WAD the music (D_*) lies between runs of sounds, as Geometry
+holds Bsp2D.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
@@ -66,11 +70,13 @@ public final class DoomWadPersistence
     private static final String WALL_TEXTURES_TYPE = "wallPatches";
     private static final String SPRITES_TYPE = "sprites";
     private static final String DEMOS_TYPE = "demos";
+    private static final String SOUNDS_TYPE = "sounds";
     public static final String LEVELS = "Levels";
     public static final String FLAT_TEXTURES = "FlatTextures";
     public static final String WALL_TEXTURES = "WallTextures";
     public static final String SPRITES = "Sprites";
     public static final String DEMOS = "Demos";
+    public static final String SOUNDS = "Sounds";
 
     private DoomWadPersistence()
     {
@@ -167,6 +173,9 @@ public final class DoomWadPersistence
                 return SPRITES;
             case DoomLumpKinds.DEMO:
                 return DEMOS;
+            case DoomLumpKinds.SOUND:
+            case DoomLumpKinds.PC_SPEAKER_SOUND:
+                return SOUNDS;
             default:
                 return null;
         }
@@ -186,6 +195,9 @@ public final class DoomWadPersistence
                 return SPRITES_TYPE;
             case DoomLumpKinds.DEMO:
                 return DEMOS_TYPE;
+            case DoomLumpKinds.SOUND:
+            case DoomLumpKinds.PC_SPEAKER_SOUND:
+                return SOUNDS_TYPE;
             default:
                 return WALL_TEXTURES_TYPE;
         }

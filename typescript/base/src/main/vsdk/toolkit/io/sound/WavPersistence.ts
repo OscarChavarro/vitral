@@ -37,7 +37,7 @@ export class WavPersistence {
     */
     public static exportWav(out: PersistenceElement, sound: PcmSound): void {
         const self = WavPersistence;
-        const data = sound.toByteArray();
+        const data = sound.getData();
         const padding = data.length % 2;
         const blockAlign = sound.getChannels() * Math.trunc((sound.getBitsPerSample() + 7) / 8);
         self.writeTag(out, self.RIFF);

@@ -39,9 +39,11 @@
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.h"
+#include "vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/VgaFont.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
+#include "vsdk/toolkit/media/doom/DoomSoundLump.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
 #include "vsdk/toolkit/media/doom/DoomTextureLump.h"
 #include "vsdk/toolkit/physics/doom/DoomDemo.h"
@@ -56,6 +58,7 @@
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "options/DoomExampleOptions.h"
 #include "viewer/DoomMapViewer.h"
+#include "viewer/DoomSoundBar.h"
 
 /*
 A window that shows the maps of a WAD file with `DoomMapViewer`:
@@ -101,6 +104,14 @@ and its size in pixels and in bytes, when it takes part in an animation of
 the engine its animation under it, playing at 35 tics per second with its
 frames (`DoomTextureLumpPersistence`), and the same picture enlarged by the
 largest whole factor that fits in the rest of the window, at the left. A
+sound of `Sounds` (its lump or anything inside it), digitized or of the PC
+speaker, has at the bottom of the window the bar of a media player made in 3D
+(`MediaPlayerBar`, drawn by `OpenGL4MediaPlayerBarRenderer`): the button that
+plays and pauses, the timeline with its knob and the button that stops, with
+the name, the format, the position and the state at its right. The pointer
+over the bar is for the bar, and the sound is heard through the sound library
+of the platform (`vitral_audio`; in silence when VITRAL was built without
+one); any other selection removes the bar and stops the sound. A
 demo (a lump of type `DoomDemo`, or its array of commands) is played by
 `DoomMapViewer::playDemo`: the map of the demo, at the eyes of the player,
 which walks with the commands of the demo, with the demo and its tic in the
@@ -211,13 +222,14 @@ public:
                 bool inTitleFollowsViewer)
         : window(inWindow), viewer(inViewer), wadFile(inWadFile), titleFollowsViewer(inTitleFollowsViewer),
           labelImageProvider(), paletteRenderer(&labelImageProvider), colorMapRenderer(&labelImageProvider),
-          textScreenRenderer(), textureLumpRenderer(&labelImageProvider), commandQueue(), poller(nullptr), listener(nullptr), lastPollMilliseconds(0),
+          textScreenRenderer(), textureLumpRenderer(&labelImageProvider), soundBar(&labelImageProvider),
+          commandQueue(), poller(nullptr), listener(nullptr), lastPollMilliseconds(0),
           directory(nullptr), hasRequest(false), requestElement(), requestType(), paletteLumps(),
           hudPalette(nullptr), hudName(), hudColor(-1), colorMapLumps(), colorMapPaletteLump("PLAYPAL"),
           colorMapPalette(0), hasSectorReachPair(false), sectorReachLump(), sectorReachFrom(-1), sectorReachTo(-1),
           hudOriginal(nullptr), hudMap(nullptr), textScreenLumps(), textScreen(nullptr),
           vgaFont(nullptr), vgaFontRead(false), textureLumps(), textureLump(nullptr), textureLumpPalette(nullptr),
-          textureLumpStep(-1), demoLumps(), title(), width(WINDOW_WIDTH),
+          textureLumpStep(-1), soundLumps(), demoLumps(), title(), width(WINDOW_WIDTH),
           height(WINDOW_HEIGHT), redraw(true), pressed(false), pressedX(0.0), pressedY(0.0)
     {
         glfwSetWindowUserPointer(window, this);
@@ -250,6 +262,11 @@ public:
         for ( int k = 0; k < textureLumps.size(); k++ ) {
             delete textureLumps.get(k)->texture;
             delete textureLumps.get(k);
+        }
+        soundBar.showSound(nullptr);
+        for ( int k = 0; k < soundLumps.size(); k++ ) {
+            delete soundLumps.get(k)->sound;
+            delete soundLumps.get(k);
         }
         for ( int k = 0; k < demoLumps.size(); k++ ) {
             delete demoLumps.get(k)->demo;
@@ -326,14 +343,15 @@ public:
             readCommands();
             commandQueue.applyPending(this);
             if ( redraw || viewer->isFrameDue(glfwGetTime()) ||
-                 textureLumpStepAt(glfwGetTime()) != textureLumpStep ) {
+                 textureLumpStepAt(glfwGetTime()) != textureLumpStep || soundBar.getController()->isAnimated() ) {
                 redraw = false;
                 drawFrame();
             }
             // In GAME_MODE, and while a demo plays, the player moves with the
             // time: a frame at least each tic of the engine, as an animated
-            // texture does
-            if ( viewer->isAnimated() || (textureLump != nullptr && textureLump->isAnimated()) ) {
+            // texture does, and the bar of a sound that plays
+            if ( viewer->isAnimated() || (textureLump != nullptr && textureLump->isAnimated()) ||
+                 soundBar.getController()->isAnimated() ) {
                 glfwWaitEventsTimeout(1.0 / FRAMES_PER_SECOND);
             }
             else if ( poller != nullptr ) {
@@ -347,6 +365,7 @@ public:
         colorMapRenderer.disposeGlResources();
         textScreenRenderer.disposeGlResources();
         textureLumpRenderer.disposeGlResources();
+        soundBar.disposeGlResources();
         viewer->dispose();
     }
 
@@ -383,6 +402,12 @@ private:
         DoomTextureLump* texture;
     };
 
+    /// The sound of a lump, read once; null when DMX does not play it
+    struct SoundLump {
+        java::String lump;
+        DoomSoundLump* sound;
+    };
+
     /// The demo of a lump, read once; null when it is not a demo of Doom
     struct DemoLump {
         java::String lump;
@@ -398,6 +423,7 @@ private:
     OpenGL4DoomColorMapRenderer colorMapRenderer;
     OpenGL4VgaTextScreenDumpRenderer textScreenRenderer;
     OpenGL4DoomTextureLumpRenderer textureLumpRenderer;
+    DoomSoundBar soundBar;
     GuiViewerCommandQueue commandQueue;
     GuiViewerCommandFilePoller* poller;
     /// Where the requests of the user go, not owned, or null
@@ -433,6 +459,7 @@ private:
     const RGBColorPalette* textureLumpPalette;
     /// The step of the animation of the texture drawn last, to draw again when it changes
     int textureLumpStep;
+    java::ArrayList<SoundLump*> soundLumps;
     java::ArrayList<DemoLump*> demoLumps;
     java::String title;
     int width;
@@ -468,6 +495,7 @@ private:
         if ( textureLump != nullptr && textureLumpPalette != nullptr ) {
             textureLumpRenderer.draw(*textureLump, *textureLumpPalette, ticOf(now), width, height);
         }
+        soundBar.draw(width, height);
         glfwSwapBuffers(window);
     }
 
@@ -501,6 +529,7 @@ private:
             readVgaFont();
         }
         textureLump = hasRequest ? textureLumpOf(requestElement) : nullptr;
+        soundBar.showSound(hasRequest ? soundLumpOf(requestElement) : nullptr);
         DoomViewerVertexSelection* selectedVertices = hasRequest ?
             DoomViewerElementPath::vertexOf(requestElement, requestType) : nullptr;
         if ( selectedVertices == nullptr ) {
@@ -902,6 +931,43 @@ private:
         return texture;
     }
 
+    /// The sound that a selection names, digitized or of the PC speaker; null for none
+    const DoomSoundLump* soundLumpOf(const java::String& elementName)
+    {
+        const java::String lumpName = DoomViewerElementPath::soundOf(elementName);
+        if ( lumpName.isEmpty() ) {
+            return nullptr;
+        }
+        for ( int k = 0; k < soundLumps.size(); k++ ) {
+            if ( soundLumps.get(k)->lump.equals(lumpName) ) {
+                return soundLumps.get(k)->sound;
+            }
+        }
+        DoomSoundLump* sound = nullptr;
+        try {
+            int size = 0;
+            FilePersistenceElement* wad = openLump(lumpName, &size);
+            if ( wad != nullptr ) {
+                try {
+                    sound = DoomSoundLumpPersistence::importSoundLump(*wad, size, lumpName);
+                }
+                catch ( ... ) {
+                    closeWad(wad);
+                    throw;
+                }
+                closeWad(wad);
+            }
+        }
+        catch ( const java::IOException& e ) {
+            reportProblem("The sound could not be read", e);
+        }
+        SoundLump* read = new SoundLump();
+        read->lump = lumpName;
+        read->sound = sound;
+        soundLumps.add(read);
+        return sound;
+    }
+
     /// The step of the animation of the texture shown at a time, in seconds; -1 without an animated texture
     int textureLumpStepAt(double currentTime) const
     {
@@ -1010,6 +1076,18 @@ private:
         if ( dx * dx + dy * dy > CLICK_DISTANCE * CLICK_DISTANCE ) {
             pressed = false;
         }
+    }
+
+    /// An event of the window, in pixels of the frame buffer, where the bar of a sound is
+    MouseEvent onSurface(const MouseEvent& event, double windowX, double windowY)
+    {
+        int windowWidth = 1;
+        int windowHeight = 1;
+        glfwGetWindowSize(window, &windowWidth, &windowHeight);
+        MouseEvent scaled = event;
+        scaled.setX(static_cast<int>(windowX * width / java::Math::max(1, windowWidth)));
+        scaled.setY(static_cast<int>(windowY * height / java::Math::max(1, windowHeight)));
+        return scaled;
     }
 
     /**
@@ -1127,6 +1205,12 @@ private:
         double y = 0.0;
         glfwGetCursorPos(win, &x, &y);
         MouseEvent event = GlfwSystem::glfw2vsdkMouseEvent(button, action, x, y);
+        const MouseEvent onSurface = app->onSurface(event, x, y);
+        if ( action == GLFW_PRESS ? app->soundBar.getController()->processMousePressedEvent(onSurface) :
+             app->soundBar.getController()->processMouseReleasedEvent(onSurface) ) {
+            app->pressed = false;
+            return;
+        }
         if ( action == GLFW_PRESS ) {
             app->pressed = button == GLFW_MOUSE_BUTTON_LEFT;
             app->pressedX = x;
@@ -1160,6 +1244,11 @@ private:
             modifiers |= MouseEvent::BUTTON3_DOWN_MASK;
         }
         event.setModifiers(modifiers);
+        const MouseEvent onSurface = app->onSurface(event, x, y);
+        if ( modifiers != 0 ? app->soundBar.getController()->processMouseDraggedEvent(onSurface) :
+             app->soundBar.getController()->processMouseMovedEvent(onSurface) ) {
+            return;
+        }
         if ( modifiers != 0 ) {
             app->viewer->mouseDragged(event);
         }

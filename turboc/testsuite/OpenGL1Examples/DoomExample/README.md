@@ -88,6 +88,15 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   enlarged by the largest whole factor that fits in the rest of the window,
   at the left (`DoomTextureLumpPersistence`, `DoomTextureLumpPainter`,
   `OpenGL1DoomTextureLumpRenderer`).
+- A sound (`wad.contents.Sounds.DSPISTOL`, digitized, or
+  `wad.contents.Sounds.DPPISTOL`, of the PC speaker, or anything inside
+  them): at the bottom of the window, the bar of a media player made in 3D
+  (`MediaPlayerBar`, `OpenGL1MediaPlayerBarRenderer`): the button that plays,
+  which becomes the one that pauses while the sound plays, the timeline with
+  its knob, which can be dragged, and the button that stops; at its right the
+  name of the lump, its format, the position, the duration and the state.
+  This port has no audio devices yet, so the sound is played in silence
+  (`SilentPcmSoundOutput`). Any other selection removes the bar.
 - A demo (`wad.contents.DEMO1`, type `DoomDemo`, or its commands
   `wad.contents.DEMO1.commands`, type `DoomTicCommand[]`): the map of the
   demo, at the eyes of the player, which walks with the commands of the demo

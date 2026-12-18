@@ -39,9 +39,9 @@ describe("PcmSoundTest", () => {
         const joined = PcmSound.ofChannels(tracks);
 
         expect(joined.getChannels()).toBe(2);
-        expect([...joined.toByteArray()]).toEqual([10, 40, 20, 128, 30, 128]);
-        expect([...joined.extractChannel(0).toByteArray()]).toEqual([10, 20, 30]);
-        expect([...joined.extractChannel(1).toByteArray()]).toEqual([40, 128, 128]);
+        expect([...joined.getData()]).toEqual([10, 40, 20, 128, 30, 128]);
+        expect([...joined.extractChannel(0).getData()]).toEqual([10, 20, 30]);
+        expect([...joined.extractChannel(1).getData()]).toEqual([40, 128, 128]);
     });
 
     it("doesNotJoinSoundsOfDifferentFormats", () => {

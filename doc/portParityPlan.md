@@ -76,6 +76,7 @@ Everything `cpp` lacks, `turboc` lacks too; `turboc` lacks 13 more classes.
 | `jogl4` | `cpp/opengl1` | 10 |
 | `jogl4` | `turboc/opengl1` | 21 |
 | `awt` (15 classes) | `cpp` `xt`, `xm`, `xaw`, `gtk4`, `glfw`, `glut`, `xlib` | 8 |
+| `awt` (`JavaSoundDevice`) | sound: `cpp` `alsa`, `coreaudio`, `oss`; `typescript/webgl` (`WebAudioPcmSoundOutput`); none in `turboc`, which plays in silence (`doc/audio.md`) | 0 |
 | `awt` | `turboc` `xt`, `xm`, `xaw`, `glut` | 8 |
 | `awt` | `typescript/webgl` | 7 |
 | `jogl2` (65 classes) | none: 34 of its classes have no equivalent in `jogl4` nor in any port | 34 |
@@ -91,7 +92,7 @@ Everything `cpp` lacks, `turboc` lacks too; `turboc` lacks 13 more classes.
 
 | Group | java | cpp | turboc | typescript |
 |---|---|---|---|---|
-| Offline examples | 8 | 6 | 6 | 5 |
+| Offline examples | 9 | 7 | 6 | 5 |
 | GPU examples (Jogl4 / OpenGL 4 / OpenGL 1 / WebGL) | 8 | 7 | 4 | 8 |
 | Other applications (Android, CommandServer, SciVis, 3D model search) | 4 | 0 | 0 | 0 |
 | Jogl2 examples, techniques, benchmarks, VSDK examples, distributed examples | 12, 3, 2, 7, 1 | 0 | 0 | 0 |

@@ -28,6 +28,7 @@ add_executable(DoomExample
     src/viewer/DoomMapThingViewer.cpp
     src/viewer/DoomMapVertexViewer.cpp
     src/viewer/DoomMapViewer.cpp
+    src/viewer/DoomSoundBar.cpp
 )
 
 target_link_libraries(DoomExample ${VITRAL_OPENGL1_EXAMPLES_LIBRARIES})

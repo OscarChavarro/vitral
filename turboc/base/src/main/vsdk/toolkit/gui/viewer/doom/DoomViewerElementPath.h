@@ -35,6 +35,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.FlatTextures.<lump>` or deeper | the flat of the lump, in the HUD |
 | `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
+| `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.Levels.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.Levels.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.Levels.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
@@ -63,8 +64,8 @@ command of a demo selects the command, and one deeper than a thing, a vertex,
 a line, a side, a sector, a node, a line segment or a leaf (its fields)
 selects the thing, the vertex, the line, the side, the sector, the node, the
 line segment or the leaf; any other path selects nothing.
-The maps are in the folder `Levels` of `contents`, and the flats and the
-patches of the walls in `FlatTextures` and `WallTextures`
+The maps are in the folder `Levels` of `contents`, the flats and the patches
+of the walls in `FlatTextures` and `WallTextures`, and the sounds in `Sounds`
 (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
 selects other elements of the same lump.
@@ -72,7 +73,7 @@ selects other elements of the same lump.
 C++ port of Java's `vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath`.
 C++ port notes: the segments are matched by hand, not with a regular
 expression, as in the cpp port; the lumps that `textScreenOf`,
-`textureLumpOf`, `sectorReachRejectionOf` and `lumpOf` give are empty where
+`textureLumpOf`, `soundOf`, `sectorReachRejectionOf` and `lumpOf` give are empty where
 Java gives null, and the segments that Java's helpers return are output
 parameters.
 */
@@ -92,6 +93,7 @@ private:
     static const char* const LEVELS;
     static const char* const FLAT_TEXTURES;
     static const char* const WALL_TEXTURES;
+    static const char* const SOUNDS;
     static const char* const GEOMETRY;
     static const char* const BSP_2D;
     static const char* const PALETTES_TYPE;
@@ -160,6 +162,16 @@ public:
     any other path
     */
     static String textureLumpOf(const String& elementName);
+
+    /**
+    @param elementName an element path
+    @return the lump of the sound the path names
+    (`wad.contents.Sounds.<lump>`), digitized or of the PC speaker, or
+    anything inside it; empty for any other path. A lump named with its index
+    in the folder, as the hosts name the lumps of a folder where two have the
+    same name (`wad.contents.Sounds.DSPISTOL[1]`), gives its name.
+    */
+    static String soundOf(const String& elementName);
 
     /**
     @param elementName an element path

@@ -3,9 +3,8 @@ import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { DoomMapThingCategory } from "../../environment/geometry/doom/DoomMapThingCategory.js";
-import { PolyhedralBoundedSolid } from "../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
+import type { PolyhedralBoundedSolid } from "../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerConstructions } from "../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.js";
-import { PolyhedralBoundedSolidEulerOperators } from "../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 import { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
 import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import { DoomMapThingShape } from "./DoomMapThingShape.js";
@@ -241,20 +240,10 @@ export class DoomMapThingPainter {
     }
 
     /**
-    The block of an outline: the outline, counterclockwise seen from +Z, is a lamina of one face (vertex 1 with
-    `mvfs`, the next ones with `smev` and the face closed with `smef`), whose face 1 is swept up `thickness` units
+    The block of an outline, counterclockwise seen from +Z, `thickness` units high
     */
     public static createSolid(outline: ArrayList<Vector3Dd>, thickness: number): PolyhedralBoundedSolid {
-        const count = outline.size();
-        const block = new PolyhedralBoundedSolid();
-        PolyhedralBoundedSolidEulerOperators.mvfs(block, outline.get(0), 1, 1);
-        for (let i = 1; i < count; i++) {
-            PolyhedralBoundedSolidEulerOperators.smev(block, 1, i, i + 1, outline.get(i));
-        }
-        PolyhedralBoundedSolidEulerOperators.smef(block, 1, count, 1, 2);
-        const sweep = new Matrix4x4d().translation(0.0, 0.0, thickness);
-        PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(block, block.findFace(1), sweep);
-        return block;
+        return PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(outline, thickness);
     }
 
     /**

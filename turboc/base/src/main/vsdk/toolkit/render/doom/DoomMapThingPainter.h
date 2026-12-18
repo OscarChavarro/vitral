@@ -101,8 +101,7 @@ public:
     static ArrayList<Vector3Dd> createOutline(DoomMapThingShape shape, double size);
 
     /**
-    The block of an outline: the outline, counterclockwise seen from +Z, is a lamina of one face (vertex 1 with
-    `mvfs`, the next ones with `smev` and the face closed with `smef`), whose face 1 is swept up `thickness` units
+    The block of an outline, counterclockwise seen from +Z, `thickness` units high
     */
     static PolyhedralBoundedSolid* createSolid(const ArrayList<Vector3Dd>& outline, double thickness);
 

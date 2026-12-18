@@ -39,10 +39,12 @@ constexpr const char *DoomWadPersistence::GEOMETRY;
 constexpr const char *DoomWadPersistence::LEVELS_TYPE;
 constexpr const char *DoomWadPersistence::FLAT_TEXTURES_TYPE;
 constexpr const char *DoomWadPersistence::WALL_TEXTURES_TYPE;
+constexpr const char *DoomWadPersistence::SOUNDS_TYPE;
 constexpr const char *DoomWadPersistence::BSP_2D;
 constexpr const char *DoomWadPersistence::LEVELS;
 constexpr const char *DoomWadPersistence::FLAT_TEXTURES;
 constexpr const char *DoomWadPersistence::WALL_TEXTURES;
+constexpr const char *DoomWadPersistence::SOUNDS;
 
 void DoomWadPersistence::seek(PersistenceElement &wad, int position)
 {
@@ -141,6 +143,9 @@ java::String DoomWadPersistence::folderOf(int kind)
         return FLAT_TEXTURES;
     case DoomLumpKinds::WALL_PATCH:
         return WALL_TEXTURES;
+    case DoomLumpKinds::SOUND:
+    case DoomLumpKinds::PC_SPEAKER_SOUND:
+        return SOUNDS;
     default:
         return java::String();
     }
@@ -154,6 +159,9 @@ java::String DoomWadPersistence::folderType(int kind)
         return LEVELS_TYPE;
     case DoomLumpKinds::FLAT:
         return FLAT_TEXTURES_TYPE;
+    case DoomLumpKinds::SOUND:
+    case DoomLumpKinds::PC_SPEAKER_SOUND:
+        return SOUNDS_TYPE;
     default:
         return WALL_TEXTURES_TYPE;
     }

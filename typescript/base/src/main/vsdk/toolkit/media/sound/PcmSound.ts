@@ -1,5 +1,5 @@
 import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
-import { ArrayList } from "../../../../java/util/ArrayList.js";
+import type { ArrayList } from "../../../../java/util/ArrayList.js";
 import { Entity } from "../../common/Entity.js";
 import { Audio } from "./Audio.js";
 
@@ -12,7 +12,7 @@ each channel, one after the other. The samples of 8 bits are unsigned (128
 is the silence), and the wider ones (16, 24 and 32 bits) are signed and
 little endian.
 
-The bytes are as the devices and the files take them (`toByteArray`). Whoever
+The bytes are as the devices and the files take them (`getData`). Whoever
 needs numbers takes the samples from -1 to 1 (`getSample`,
 `getChannelSamples`), which do not depend on the bits of a sample. A sound
 of several tracks is made of mono ones with `ofChannels`, and
@@ -26,19 +26,14 @@ export class PcmSound extends Audio {
 
     /**
     data has whole frames: a multiple of channels * bitsPerSample / 8 bytes.
-    The sound keeps an Uint8Array without a copy, and copies an ArrayList.
+    The sound keeps the array, without a copy.
     */
-    public constructor(
-        inSampleRate: number,
-        inChannels: number,
-        inBitsPerSample: number,
-        inData: Uint8Array | ArrayList<number>,
-    ) {
+    public constructor(inSampleRate: number, inChannels: number, inBitsPerSample: number, inData: Uint8Array) {
         super();
         this.sampleRate = inSampleRate;
         this.channels = inChannels;
         this.bitsPerSample = inBitsPerSample;
-        this.data = inData instanceof Uint8Array ? inData : Uint8Array.from(inData);
+        this.data = inData;
     }
 
     /**
@@ -116,17 +111,8 @@ export class PcmSound extends Audio {
     }
 
     /** The bytes of the samples, the array of the sound itself */
-    public toByteArray(): Uint8Array {
+    public getData(): Uint8Array {
         return this.data;
-    }
-
-    /** A copy of the bytes of the samples */
-    public getData(): ArrayList<number> {
-        const values = new ArrayList<number>();
-        for (const value of this.data) {
-            values.add(value);
-        }
-        return values;
     }
 
     public override getSizeInBytes(): number {

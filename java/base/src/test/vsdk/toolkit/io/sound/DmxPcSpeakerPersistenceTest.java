@@ -2,12 +2,18 @@ package vsdk.toolkit.io.sound;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.MonitoredPersistenceElement;
+import vsdk.toolkit.io.PersistenceOperation;
 import vsdk.toolkit.media.sound.PcSpeakerSound;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectNe;
 
@@ -47,6 +53,39 @@ class DmxPcSpeakerPersistenceTest
         return DmxPcSpeakerPersistence.importSound(in, bytes.size());
     }
 
+    /**
+    The position after reading the lump, followed by bytes of another lump
+    */
+    static long positionAfter(ArrayList<Integer> bytes) throws IOException
+    {
+        ArrayList<Integer> file = new ArrayList<Integer>(bytes);
+        for ( int i = 0; i < 8; i++ ) {
+            file.add(0xEE);
+        }
+        FilePersistenceElement in = FilePersistenceElement.ofBytes(toArray(file));
+        DmxPcSpeakerPersistence.importSound(in, bytes.size());
+        return in.position();
+    }
+
+    /**
+    The labels started while reading the lump, indented by their depth, with their types and offsets
+    */
+    static List<String> labelsOf(ArrayList<Integer> bytes) throws IOException
+    {
+        List<String> labels = new ArrayList<String>();
+        Map<Integer, Integer> depths = new HashMap<Integer, Integer>();
+        MonitoredPersistenceElement in = new MonitoredPersistenceElement(
+            FilePersistenceElement.ofBytes(toArray(bytes)), e -> {
+                if ( e.operation() == PersistenceOperation.LABEL_START ) {
+                    final int depth = e.parentLabelId() < 0 ? 0 : depths.get(e.parentLabelId()) + 1;
+                    depths.put(e.labelId(), depth);
+                    labels.add("  ".repeat(depth) + e.labelName() + ":" + e.labelType() + "@" + e.offset());
+                }
+            });
+        DmxPcSpeakerPersistence.importSound(in, bytes.size());
+        return labels;
+    }
+
     @Test
     void readsTheDeclaredTones() throws IOException
     {
@@ -77,5 +116,55 @@ class DmxPcSpeakerPersistenceTest
         // Assert
         expectEq(null, fromDigitized);
         expectEq(null, fromCut);
+    }
+
+    @Test
+    void doesNotReadALumpShorterThanTheHeader() throws IOException
+    {
+        // Arrange: the format, without the number of tones
+        final ArrayList<Integer> bytes = new ArrayList<Integer>(lumpOf(0, 0, 0).subList(0, 2));
+
+        // Action
+        PcSpeakerSound sound = read(bytes);
+
+        // Assert
+        expectEq(null, sound);
+    }
+
+    @Test
+    void readsEveryByteOfTheLumpAndNoneAfterIt() throws IOException
+    {
+        // Arrange: a sound with extra bytes, one cut, one of another format, and a lump shorter than the header
+        final ArrayList<Integer> extra = lumpOf(0, 3, 5);
+        final ArrayList<Integer> cut = lumpOf(0, 6, 5);
+        final ArrayList<Integer> digitized = lumpOf(3, 3, 5);
+        final ArrayList<Integer> tiny = new ArrayList<Integer>(extra.subList(0, 3));
+
+        // Action
+        final long afterExtra = positionAfter(extra);
+        final long afterCut = positionAfter(cut);
+        final long afterDigitized = positionAfter(digitized);
+        final long afterTiny = positionAfter(tiny);
+
+        // Assert
+        expectEq((long)extra.size(), afterExtra);
+        expectEq((long)cut.size(), afterCut);
+        expectEq((long)digitized.size(), afterDigitized);
+        expectEq((long)tiny.size(), afterTiny);
+    }
+
+    @Test
+    void labelsEachFieldOfTheSound() throws IOException
+    {
+        // Arrange
+        final ArrayList<Integer> bytes = lumpOf(0, 3, 5);
+
+        // Action
+        List<String> labels = labelsOf(bytes);
+
+        // Assert: the header is read field by field, then the tones in one run
+        assertThat(labels).containsExactly(
+            "sound:vsdk.toolkit.media.sound.PcSpeakerSound@0",
+            "  tones:byte[]@4");
     }
 }

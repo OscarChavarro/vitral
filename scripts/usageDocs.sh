@@ -24,6 +24,8 @@ PROGRAMS=(
     "OfflineExamples/PolygonTriangulation/README.md|build/triangulatePolygon2D"
     "OfflineExamples/Rasterizer2DExample/README.md|build/Rasterizer2DExample"
     "OfflineExamples/RaytracingOfflineExample/README.md|build/RaytracingOfflineExample"
+    "OfflineExamples/AudioNoteSynth/README.md|build/AudioNoteSynth"
+    "OfflineExamples/SoundPlayerExample/README.md|build/SoundPlayerExample"
     "OfflineExamples/WireframeOfflineExample/README.md|build/WireframeOfflineExample"
     "OpenGL4Examples/CameraExample/README.md|build/CameraExample"
     "OpenGL4Examples/DoomExample/README.md|build/DoomExample"

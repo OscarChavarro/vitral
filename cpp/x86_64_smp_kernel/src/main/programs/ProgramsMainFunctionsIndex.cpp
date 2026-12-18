@@ -15,6 +15,7 @@
 #include "programs/dmesg/DmesgCommand.h"
 #include "programs/reboot/RebootCommand.h"
 #include "programs/nvidia/NvidiaCommand.h"
+#include "programs/playSound/PlaySoundProgram.h"
 #include "programs/audioTest/AudioTestProgram.h"
 
 static const Program programsMainFunctionsIndex[] __attribute__((section(".programs"), used)) = {
@@ -34,5 +35,6 @@ static const Program programsMainFunctionsIndex[] __attribute__((section(".progr
     {"mode", &ModeCommand::main, false},
     {"chvt", &ChvtCommand::main, false},
     {"nvidia", &NvidiaCommand::main, false},
+    {"playsound", &PlaySoundProgram::main, false},
     {"audiotest", &AudioTestProgram::main}
 };

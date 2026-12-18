@@ -34,6 +34,19 @@ if(NOT TARGET vitral_opengl4)
     add_subdirectory("${VITRAL_OPENGL4_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_opengl4")
 endif()
 
+# vitral_audio is the sound library of the platform (ALSA, Core Audio or OSS).
+# Without one the sounds of the WAD are played in silence.
+if(NOT TARGET vitral_audio)
+    if(APPLE)
+        add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../../coreaudio" "${CMAKE_CURRENT_BINARY_DIR}/vitral_coreaudio")
+    else()
+        find_package(ALSA QUIET)
+        if(ALSA_FOUND)
+            add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../../alsa" "${CMAKE_CURRENT_BINARY_DIR}/vitral_alsa")
+        endif()
+    endif()
+endif()
+
 add_executable(DoomExample
     src/DoomExample.cpp
     src/options/DoomExampleOptions.cpp
@@ -48,6 +61,7 @@ add_executable(DoomExample
     src/viewer/DoomMapThingViewer.cpp
     src/viewer/DoomMapVertexViewer.cpp
     src/viewer/DoomMapViewer.cpp
+    src/viewer/DoomSoundBar.cpp
 )
 
 target_include_directories(DoomExample PRIVATE
@@ -65,6 +79,11 @@ target_link_libraries(DoomExample PRIVATE
     vitral_glfw
     vitral_opengl4
 )
+
+if(TARGET vitral_audio)
+    target_link_libraries(DoomExample PRIVATE vitral_audio)
+    target_compile_definitions(DoomExample PRIVATE VITRAL_DOOM_EXAMPLE_HAS_AUDIO)
+endif()
 
 if(APPLE)
     target_compile_definitions(DoomExample PRIVATE GL_SILENCE_DEPRECATION)

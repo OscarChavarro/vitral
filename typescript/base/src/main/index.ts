@@ -990,6 +990,7 @@ export { AudioCompressedPersistence } from "./vsdk/toolkit/io/sound/AudioCompres
 export { DmxPcSpeakerPersistence } from "./vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.js";
 export { DmxSoundPersistence } from "./vsdk/toolkit/io/sound/DmxSoundPersistence.js";
 export { WavPersistence } from "./vsdk/toolkit/io/sound/WavPersistence.js";
+export { DoomSoundLumpPersistence } from "./vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistence.js";
 export { DoomColorMap } from "./vsdk/toolkit/media/doom/DoomColorMap.js";
 export { DoomColorMaps } from "./vsdk/toolkit/media/doom/DoomColorMaps.js";
 export { DoomMapMedia } from "./vsdk/toolkit/media/doom/DoomMapMedia.js";
@@ -1012,7 +1013,9 @@ export { MidiSequence } from "./vsdk/toolkit/media/music/MidiSequence.js";
 export { Audio } from "./vsdk/toolkit/media/sound/Audio.js";
 export { AudioCompressed } from "./vsdk/toolkit/media/sound/AudioCompressed.js";
 export type { AudioDecoder } from "./vsdk/toolkit/media/sound/AudioDecoder.js";
+export { DoomSoundLump } from "./vsdk/toolkit/media/doom/DoomSoundLump.js";
 export { PcSpeakerSound } from "./vsdk/toolkit/media/sound/PcSpeakerSound.js";
+export { PcSpeakerSoundSynthesizer } from "./vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.js";
 export { PcmSound } from "./vsdk/toolkit/media/sound/PcmSound.js";
 export type { PcmSoundOutput } from "./vsdk/toolkit/media/sound/PcmSoundOutput.js";
 export { PcmSoundPlayer } from "./vsdk/toolkit/media/sound/PcmSoundPlayer.js";

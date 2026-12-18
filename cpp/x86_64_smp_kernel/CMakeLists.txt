@@ -90,7 +90,7 @@ set(SOURCES_KERNEL src/main/os/kernel/KernelMain.cpp src/main/os/kernel/Multiboo
                   src/main/os/fs/DevFs.cpp src/main/os/fs/Fat.cpp src/main/os/fs/Vfs.cpp
                   src/main/programs/top/Top.cpp src/main/programs/shell/Shell.cpp src/main/programs/vga/VgaProgram.cpp
                   src/main/programs/vitralRasterizer/VitralRasterizerProgram.cpp src/main/programs/vitralRaytracer/VitralRaytracerProgram.cpp
-                  src/main/programs/sceneEditor/SceneEditorProgram.cpp
+                  src/main/programs/sceneEditor/SceneEditorProgram.cpp src/main/programs/playSound/PlaySoundProgram.cpp
                   src/main/programs/audioTest/AudioTestProgram.cpp
                   src/main/os/drivers/video/svga/Svgalib.cpp src/main/os/drivers/video/svga/SvgalibMouseContext.cpp
                   src/main/os/drivers/tty/Tty.cpp src/main/os/drivers/tty/VirtualConsoleTty.cpp
@@ -149,7 +149,7 @@ file(GLOB_RECURSE LOOP_ROOT_FILES CONFIGURE_DEPENDS "${LOOP_ROOT_DIR}/*" "${HTTP
 file(GLOB_RECURSE VITRAL_ETC_FILES CONFIGURE_DEPENDS
   "${VITRAL_ETC_DIR}/gui/*" "${VITRAL_ETC_DIR}/geometry/mitscenes/*.ray"
   "${VITRAL_ETC_DIR}/icons/*" "${VITRAL_ETC_DIR}/cubemaps/dorise1/*" "${VITRAL_ETC_DIR}/textures/*"
-  "${VITRAL_ETC_DIR}/geometry/vrml/*.wrl" "${VITRAL_ETC_DIR}/geometry/vrml/*.wrl.gz")
+  "${VITRAL_ETC_DIR}/sounds/*" "${VITRAL_ETC_DIR}/geometry/vrml/*.wrl" "${VITRAL_ETC_DIR}/geometry/vrml/*.wrl.gz")
 list(APPEND VITRAL_ETC_FILES "${VITRAL_ETC_DIR}/palettes/Cranes.gpl" "${VITRAL_ETC_DIR}/geometry/cow.obj"
   "${VITRAL_ETC_DIR}/geometry/cow.mtl" "${VITRAL_ETC_DIR}/bumpmaps/earth.bw")
 add_custom_command(OUTPUT loop.img
@@ -319,17 +319,23 @@ target_include_directories(objsSceneEditor PRIVATE src/main/lib/svgalib src/main
                            ${CMAKE_SOURCE_DIR}/src/main ${VITRAL_BASE_DIR}/src ${VITRAL_BASE_DIR}/src/main
                            ${VITRAL_SVGALIB_DIR}/src/main)
 
-# audiotest: the note synthesizer of the examples of Vitral, compiled from where it lives, on the sound device of OSS
-# (cpp/oss), which here is /dev/dsp. Compiled like vga; only its main is renamed.
+# playsound and audiotest: the sound player and the note synthesizer of the examples of Vitral, compiled from where they
+# live, on the sound device of OSS (cpp/oss), which here is /dev/dsp. Compiled like vga; only their mains are renamed.
 set(VITRAL_OSS_DIR "${CMAKE_SOURCE_DIR}/../oss" CACHE PATH "Vitral C++ OSS sound device")
+set(SOUND_PLAYER_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../testsuite/OfflineExamples/SoundPlayerExample/src"
+    CACHE PATH "Vitral C++ sound player example")
 set(AUDIO_NOTE_SYNTH_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../testsuite/OfflineExamples/AudioNoteSynth/src"
     CACHE PATH "Vitral C++ note synthesizer example")
-add_library(objsSound OBJECT ${AUDIO_NOTE_SYNTH_SOURCE_DIR}/AudioNoteSynth.cpp
+add_library(objsSound OBJECT ${SOUND_PLAYER_SOURCE_DIR}/SoundPlayerExample.cpp
+            ${SOUND_PLAYER_SOURCE_DIR}/SoundPlayerOptions.cpp
+            ${AUDIO_NOTE_SYNTH_SOURCE_DIR}/AudioNoteSynth.cpp
             ${AUDIO_NOTE_SYNTH_SOURCE_DIR}/AudioNoteSynthOptions.cpp
             ${AUDIO_NOTE_SYNTH_SOURCE_DIR}/NoteSynthesizer.cpp
             ${VITRAL_OSS_DIR}/src/main/vsdk/toolkit/media/sound/oss/OssSoundDevice.cpp
 )
 target_compile_options(objsSound PRIVATE ${LIB_FLAGS})
+set_source_files_properties(${SOUND_PLAYER_SOURCE_DIR}/SoundPlayerExample.cpp PROPERTIES
+  COMPILE_DEFINITIONS main=playSoundMain)
 set_source_files_properties(${AUDIO_NOTE_SYNTH_SOURCE_DIR}/AudioNoteSynth.cpp PROPERTIES
   COMPILE_DEFINITIONS main=audioTestMain)
 target_compile_definitions(objsSound PRIVATE VITRAL_WITH_POSIX_THREADS)

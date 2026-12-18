@@ -847,12 +847,14 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.cpp
     src/main/vsdk/toolkit/io/sound/DmxSoundPersistence.cpp
     src/main/vsdk/toolkit/io/sound/WavPersistence.cpp
+    src/main/vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistence.cpp
     src/main/vsdk/toolkit/media/doom/DoomColorMaps.cpp
     src/main/vsdk/toolkit/media/doom/DoomMapMedia.cpp
     src/main/vsdk/toolkit/media/doom/DoomPicture.cpp
     src/main/vsdk/toolkit/media/doom/DoomPictureAnimation.cpp
     src/main/vsdk/toolkit/media/doom/DoomPictureAnimationRange.cpp
     src/main/vsdk/toolkit/media/doom/DoomSkyFaces.cpp
+    src/main/vsdk/toolkit/media/doom/DoomSoundLump.cpp
     src/main/vsdk/toolkit/media/doom/DoomSpriteFrames.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextScreen.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextureDefinition.cpp
@@ -867,6 +869,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/AudioDecoder.cpp
     src/main/vsdk/toolkit/media/sound/BlockingSoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
+    src/main/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.cpp
     src/main/vsdk/toolkit/media/sound/PcmSound.cpp
     src/main/vsdk/toolkit/media/sound/PcmSoundOutput.cpp
     src/main/vsdk/toolkit/media/sound/PcmSoundPlayer.cpp
@@ -1472,6 +1475,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest.cpp
     src/test/vsdk/toolkit/io/sound/DmxSoundPersistenceTest.cpp
     src/test/vsdk/toolkit/io/sound/WavPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistenceTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomPictureAnimationTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomPictureTest.cpp
     src/test/vsdk/toolkit/media/doom/DoomSkyFacesTest.cpp
@@ -1482,6 +1486,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/MediaPlayerBarPainterTest.cpp
     src/test/vsdk/toolkit/media/sound/AudioCompressedTest.cpp
     src/test/vsdk/toolkit/media/sound/BlockingSoundDeviceTest.cpp
+    src/test/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest.cpp
     src/test/vsdk/toolkit/media/sound/PcmSoundPlayerTest.cpp
     src/test/vsdk/toolkit/media/sound/PcmSoundTest.cpp
     src/test/vsdk/toolkit/media/sound/SilentPcmSoundOutputTest.cpp

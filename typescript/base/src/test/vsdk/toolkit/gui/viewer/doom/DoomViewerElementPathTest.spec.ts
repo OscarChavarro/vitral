@@ -472,4 +472,19 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.PLAYPAL")).toBeNull();
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.Levels.E1M1")).toBeNull();
     });
+
+    it("given_pathsOfSounds_when_parsed_then_theLumpOfTheSound", () => {
+        // Action and assert: a digitized sound, one of the PC speaker or anything inside them; nothing else
+        expect(DoomViewerElementPath.soundOf("wad.contents.Sounds.DSPISTOL")).toBe("DSPISTOL");
+        expect(DoomViewerElementPath.soundOf("wad.contents.Sounds.DSPISTOL[1]")).toBe("DSPISTOL");
+        expect(DoomViewerElementPath.soundOf("wad.contents.Sounds.DSPISTOL[1].samples")).toBe("DSPISTOL");
+        expect(DoomViewerElementPath.soundOf("wad.contents.Sounds.DPPISTOL")).toBe("DPPISTOL");
+        expect(DoomViewerElementPath.soundOf("wad.contents.Sounds.DSPISTOL.sound.samples")).toBe("DSPISTOL");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.Sounds.DSPISTOL.sound.sampleRate")).toBe("DSPISTOL");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.Sounds")).toBeNull();
+        expect(DoomViewerElementPath.soundOf("wad.contents.Sounds")).toBeNull();
+        expect(DoomViewerElementPath.soundOf("wad.contents.DSPISTOL")).toBeNull();
+        expect(DoomViewerElementPath.soundOf("wad.contents.Sprites.TROOA2A8")).toBeNull();
+        expect(DoomViewerElementPath.textureLumpOf("wad.contents.Sounds.DSPISTOL")).toBeNull();
+    });
 });

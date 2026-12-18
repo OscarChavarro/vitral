@@ -389,11 +389,13 @@ TESTS = \
     vsdk/toolkit/io/music/MusPersistenceTest \
     vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest \
     vsdk/toolkit/io/sound/DmxSoundPersistenceTest \
+    vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistenceTest \
     vsdk/toolkit/media/doom/DoomPictureAnimationTest \
     vsdk/toolkit/media/doom/DoomPictureTest \
     vsdk/toolkit/media/doom/DoomSkyFacesTest \
     vsdk/toolkit/media/doom/DoomTextureDefinitionTest \
     vsdk/toolkit/media/doom/DoomTextureLumpTest \
+    vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest \
     vsdk/toolkit/media/sound/PcmSoundPlayerTest \
     vsdk/toolkit/media/sound/SilentPcmSoundOutputTest \
     vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest \

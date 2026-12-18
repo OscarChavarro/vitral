@@ -118,13 +118,13 @@ describe("WavPersistenceTest", () => {
         expectEq(44100, fromStereo!.getSampleRate());
         expectEq(2, fromStereo!.getChannels());
         expectEq(16, fromStereo!.getBitsPerSample());
-        expect(fromStereo!.toByteArray()).toEqual(stereo.toByteArray());
+        expect(fromStereo!.getData()).toEqual(stereo.getData());
         expectEq(stereoFile.length, stereoInput.position());
         expectNe(null, fromOdd);
         expectEq(11025, fromOdd!.getSampleRate());
         expectEq(1, fromOdd!.getChannels());
         expectEq(8, fromOdd!.getBitsPerSample());
-        expect(fromOdd!.toByteArray()).toEqual(odd.toByteArray());
+        expect(fromOdd!.getData()).toEqual(odd.getData());
         expectEq(oddFile.length, oddInput.position());
     });
 
@@ -140,8 +140,8 @@ describe("WavPersistenceTest", () => {
         expectNe(null, sound);
         expectEq(8000, sound!.getSampleRate());
         expectEq(2, sound!.getFrameCount());
-        expectEq(0x10, sound!.toByteArray()[0]!);
-        expectEq(0xf0, sound!.toByteArray()[1]!);
+        expectEq(0x10, sound!.getData()[0]!);
+        expectEq(0xf0, sound!.getData()[1]!);
         expectEq(file.length, input.position());
     });
 

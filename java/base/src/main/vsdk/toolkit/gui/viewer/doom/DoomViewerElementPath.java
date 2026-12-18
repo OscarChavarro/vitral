@@ -22,6 +22,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.FlatTextures.<lump>` or deeper | the flat of the lump, in the HUD |
 | `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
 | `wad.contents.Sprites.<lump>` or deeper | the sprite of the lump, in the HUD |
+| `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.Levels.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.Levels.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.Levels.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
@@ -53,7 +54,8 @@ line segment or the leaf; any other
 path selects nothing.
 The maps are in the folder `Levels` of `contents`, the flats and the
 patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
-`Sprites`, and the demos in `Demos` (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
+`Sprites`, the demos in `Demos`, and the sounds in `Sounds`
+(`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
 selects other elements of the same lump.
 */
@@ -73,9 +75,11 @@ public final class DoomViewerElementPath
     private static final String WALL_TEXTURES = "WallTextures";
     private static final String SPRITES = "Sprites";
     private static final String DEMOS = "Demos";
+    private static final String SOUNDS = "Sounds";
     private static final String GEOMETRY = "Geometry";
     private static final String BSP_2D = "Bsp2D";
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
+    private static final Pattern INDEXED_LUMP = Pattern.compile("^(.+)\\[\\d{1,9}\\]$");
     private static final Pattern PALETTE = Pattern.compile("^palette\\[(\\d{1,9})\\]$");
     private static final Pattern COLOR = Pattern.compile("^color\\[(\\d{1,9})\\]$");
     private static final String COLOR_MAPS_TYPE = "DoomColorMaps";
@@ -204,6 +208,22 @@ public final class DoomViewerElementPath
             return null;
         }
         return segments[3];
+    }
+
+    /**
+    @param elementName an element path
+    @return the lump of the sound the path names (`wad.contents.Sounds.<lump>`), digitized or of the PC speaker,
+    or anything inside it; null for any other path. A lump named with its index in the folder, as the hosts name
+    the lumps of a folder where two have the same name (`wad.contents.Sounds.DSPISTOL[1]`), gives its name.
+    */
+    public static String soundOf(String elementName)
+    {
+        final String[] segments = folderSegmentsOf(elementName, SOUNDS);
+        if ( segments.length < 3 ) {
+            return null;
+        }
+        final Matcher indexed = INDEXED_LUMP.matcher(segments[2]);
+        return indexed.matches() ? indexed.group(1) : segments[2];
     }
 
     /**
@@ -548,7 +568,7 @@ public final class DoomViewerElementPath
     private static boolean isFolder(String segment)
     {
         return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) || segment.equals(WALL_TEXTURES) ||
-            segment.equals(SPRITES) || segment.equals(DEMOS);
+            segment.equals(SPRITES) || segment.equals(DEMOS) || segment.equals(SOUNDS);
     }
 
     /**

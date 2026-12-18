@@ -1,8 +1,10 @@
 // Translation of cpp/base/src/test/vsdk/toolkit/io/sound/DmxPcSpeakerPersistenceTest.cpp
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { expectEq, expectNe } from "../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
+import { MonitoredPersistenceElement } from "vsdk/toolkit/io/MonitoredPersistenceElement.js";
+import { PersistenceOperation } from "vsdk/toolkit/io/PersistenceOperation.js";
 import { DmxPcSpeakerPersistence } from "vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.js";
 import type { PcSpeakerSound } from "vsdk/toolkit/media/sound/PcSpeakerSound.js";
 
@@ -31,6 +33,38 @@ describe("DmxPcSpeakerPersistenceTest", () => {
         return sound;
     };
 
+    /**
+    The position after reading the lump, followed by bytes of another lump
+    */
+    const positionAfter = (bytes: ArrayList<number>): number => {
+        const file = new ArrayList<number>(bytes);
+        for (let i = 0; i < 8; i++) {
+            file.add(0xee);
+        }
+        const input = FilePersistenceElement.ofBytes(Uint8Array.from(file));
+        DmxPcSpeakerPersistence.importSound(input, bytes.size());
+        return input.position();
+    };
+
+    /**
+    The labels started while reading the lump, indented by their depth, with their types and offsets
+    */
+    const labelsOf = (bytes: ArrayList<number>): string[] => {
+        const labels: string[] = [];
+        const depths = new Map<number, number>();
+        const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(Uint8Array.from(bytes)), (e) => {
+            if (e.operation === PersistenceOperation.LABEL_START) {
+                const depth = e.parentLabelId < 0 ? 0 : depths.get(e.parentLabelId)! + 1;
+                depths.set(e.labelId, depth);
+                labels.push(
+                    "  ".repeat(depth) + String(e.labelName) + ":" + String(e.labelType) + "@" + String(e.offset),
+                );
+            }
+        });
+        DmxPcSpeakerPersistence.importSound(input, bytes.size());
+        return labels;
+    };
+
     it("ReadsTheDeclaredTones", () => {
         // Arrange: 3 tones declared, 5 in the lump
         const bytes = lumpOf(0, 3, 5);
@@ -57,5 +91,47 @@ describe("DmxPcSpeakerPersistenceTest", () => {
         // Assert
         expectEq(null, fromDigitized);
         expectEq(null, fromCut);
+    });
+
+    it("DoesNotReadALumpShorterThanTheHeader", () => {
+        // Arrange: the format, without the number of tones
+        const bytes = new ArrayList<number>(lumpOf(0, 0, 0).toArray().slice(0, 2));
+
+        // Action
+        const sound = read(bytes);
+
+        // Assert
+        expectEq(null, sound);
+    });
+
+    it("ReadsEveryByteOfTheLumpAndNoneAfterIt", () => {
+        // Arrange: a sound with extra bytes, one cut, one of another format, and a lump shorter than the header
+        const extra = lumpOf(0, 3, 5);
+        const cut = lumpOf(0, 6, 5);
+        const digitized = lumpOf(3, 3, 5);
+        const tiny = new ArrayList<number>(extra.toArray().slice(0, 3));
+
+        // Action
+        const afterExtra = positionAfter(extra);
+        const afterCut = positionAfter(cut);
+        const afterDigitized = positionAfter(digitized);
+        const afterTiny = positionAfter(tiny);
+
+        // Assert
+        expectEq(extra.size(), afterExtra);
+        expectEq(cut.size(), afterCut);
+        expectEq(digitized.size(), afterDigitized);
+        expectEq(tiny.size(), afterTiny);
+    });
+
+    it("LabelsEachFieldOfTheSound", () => {
+        // Arrange
+        const bytes = lumpOf(0, 3, 5);
+
+        // Action
+        const labels = labelsOf(bytes);
+
+        // Assert: the header is read field by field, then the tones in one run
+        expect(labels).toEqual(["sound:vsdk.toolkit.media.sound.PcSpeakerSound@0", "  tones:byte[]@4"]);
     });
 });

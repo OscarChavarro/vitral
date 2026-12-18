@@ -10,7 +10,7 @@ each channel, one after the other. The samples of 8 bits are unsigned (128
 is the silence), and the wider ones (16, 24 and 32 bits) are signed and
 little endian.
 
-The bytes are as the devices and the files take them (`toByteArray`). Whoever
+The bytes are as the devices and the files take them (`getData`). Whoever
 needs numbers takes the samples from -1 to 1 (`getSample`,
 `getChannelSamples`), which do not depend on the bits of a sample. A sound
 of several tracks is made of mono ones with `ofChannels`, and
@@ -36,17 +36,6 @@ public class PcmSound extends Audio
         channels = inChannels;
         bitsPerSample = inBitsPerSample;
         data = inData;
-    }
-
-    /**
-    The same sound from a copy of its bytes, unsigned, from 0 to 255
-    */
-    public PcmSound(int inSampleRate, int inChannels, int inBitsPerSample, ArrayList<Integer> inData)
-    {
-        this(inSampleRate, inChannels, inBitsPerSample, new byte[inData.size()]);
-        for ( int i = 0; i < data.length; i++ ) {
-            data[i] = (byte)(int)inData.get(i);
-        }
     }
 
     /**
@@ -140,21 +129,9 @@ public class PcmSound extends Audio
     /**
     The bytes of the samples, the array of the sound itself
     */
-    public byte[] toByteArray()
+    public byte[] getData()
     {
         return data;
-    }
-
-    /**
-    A copy of the bytes of the samples, unsigned, from 0 to 255
-    */
-    public ArrayList<Integer> getData()
-    {
-        ArrayList<Integer> values = new ArrayList<Integer>(data.length);
-        for ( byte value : data ) {
-            values.add(value & 0xFF);
-        }
-        return values;
     }
 
     @Override

@@ -7,7 +7,6 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.h"
-#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.h"
 
 const double DoomMapThingPainter::LIFT = 2.0;
 const double DoomMapThingPainter::LIGHT_DISTANCE = 100.0;
@@ -200,20 +199,7 @@ void DoomMapThingPainter::addPolygon(ArrayList<Vector3Dd>* outline, int corners,
 
 PolyhedralBoundedSolid* DoomMapThingPainter::createSolid(const ArrayList<Vector3Dd>& outline, double thickness)
 {
-    const long count = ((long)(outline.size()));
-    PolyhedralBoundedSolid* block = new PolyhedralBoundedSolid();
-    long i;
-
-    PolyhedralBoundedSolidEulerOperators::mvfs(block, outline.get(0), 1, 1);
-    for ( i = 1; i < count; i++ ) {
-        PolyhedralBoundedSolidEulerOperators::smev(block, 1, (int)i, (int)(i + 1), outline.get(i));
-    }
-    PolyhedralBoundedSolidEulerOperators::smef(block, 1, (int)count, 1, 2);
-
-    Matrix4x4d sweep;
-    sweep = sweep.translation(0.0, 0.0, thickness);
-    PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(block, block->findFace(1), sweep);
-    return block;
+    return PolyhedralBoundedSolidEulerConstructions::createExtrudedLamina(outline, thickness);
 }
 
 Matrix4x4d DoomMapThingPainter::getModelMatrix(double x, double y, double z, double angle)

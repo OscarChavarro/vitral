@@ -237,6 +237,21 @@ that `DialogFormLayout.flattenFormElements` rejects; `XtTextEncoding` and
 
 Done in the four ports: `vsdk.toolkit.fixtures.SimpleCorridorSample`.
 
+### 9. Media player and audio
+
+- The states and the positions of the player, the conversion of the samples,
+  the thread of the devices and the clicks of the bar were in the adapters
+  (`WebAudioPcmSoundPlayer`, `JavaSoundPcmSoundPlayer`) and in
+  `DoomAssetViewer`.
+
+Done in Java and TypeScript: `PcmSoundPlayer`, `StreamedPcmSoundOutput`,
+`BlockingSoundDevice` (not in TypeScript, which has no threads that wait),
+`MediaPlayerBarController` and `DoomSoundLumpPersistence` in `base`; the
+adapters are `WebAudioPcmSoundOutput` and `JavaSoundDevice`. In C++ the
+classes of sound, with `AlsaSoundDevice` and `CoreAudioSoundDevice`. The
+bar and its renderers are also in C++ and Turbo C++, which plays in silence.
+Pending: its renderers for `jogl4` and `jogl2` (`doc/audio.md`, section 8).
+
 ## Procedure
 
 For each item, in this order:

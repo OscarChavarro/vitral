@@ -26,9 +26,12 @@ The lumps of contents are put in folders by their kind, which the directory
 tells without reading the maps: the maps in a label named Levels, the flats
 (between F_START and F_END) in one named FlatTextures, and the patches of the
 walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
-together into the textures of the walls, in one named WallTextures. The other
-lumps are directly in contents. The lumps of a folder are read one after the
-other, in the order of the directory, when the first of them comes.
+together into the textures of the walls, in one named WallTextures, and the
+sounds, the digitized ones (DS*) and those of the PC speaker (DP*), in one
+named Sounds. The other lumps are directly in contents. The lumps of a folder
+are read one after the other, in the order of the directory, when the first of
+them comes, so a folder need not be contiguous in the file: in DOOM.WAD the
+music (D_*) lies between runs of sounds, as Geometry holds Bsp2D.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
@@ -52,6 +55,7 @@ class DoomWadPersistence
     static constexpr const char *LEVELS_TYPE = "maps";
     static constexpr const char *FLAT_TEXTURES_TYPE = "flats";
     static constexpr const char *WALL_TEXTURES_TYPE = "wallPatches";
+    static constexpr const char *SOUNDS_TYPE = "sounds";
 
     DoomWadPersistence();
 
@@ -119,6 +123,7 @@ class DoomWadPersistence
     static constexpr const char *LEVELS = "Levels";
     static constexpr const char *FLAT_TEXTURES = "FlatTextures";
     static constexpr const char *WALL_TEXTURES = "WallTextures";
+    static constexpr const char *SOUNDS = "Sounds";
 
     /**
     Reads the file and returns its directory

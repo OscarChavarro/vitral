@@ -56,9 +56,9 @@ class PcmSoundTest
         PcmSound joined = PcmSound.ofChannels(tracks);
 
         assertThat(joined.getChannels()).isEqualTo(2);
-        assertThat(joined.toByteArray()).containsExactly(10, 40, 20, 128, 30, 128);
-        assertThat(joined.extractChannel(0).toByteArray()).containsExactly(10, 20, 30);
-        assertThat(joined.extractChannel(1).toByteArray()).containsExactly(40, 128, 128);
+        assertThat(joined.getData()).containsExactly(10, 40, 20, 128, 30, 128);
+        assertThat(joined.extractChannel(0).getData()).containsExactly(10, 20, 30);
+        assertThat(joined.extractChannel(1).getData()).containsExactly(40, 128, 128);
     }
 
     @Test

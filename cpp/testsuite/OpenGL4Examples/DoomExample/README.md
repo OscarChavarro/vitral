@@ -83,6 +83,16 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   engine its animation under it, playing at 35 tics per second with its
   frames; and the same picture enlarged by the largest whole factor that fits
   in the rest of the window, at the left.
+- A sound (`wad.contents.Sounds.DSPISTOL`, digitized, or
+  `wad.contents.Sounds.DPPISTOL`, of the PC speaker, or anything inside
+  them): at the bottom of the window, the bar of a media player made in 3D
+  (`MediaPlayerBar`, `OpenGL4MediaPlayerBarRenderer`): the button that plays,
+  which becomes the one that pauses while the sound plays, the timeline with
+  its knob, which can be dragged, and the button that stops; at its right the
+  name of the lump, its format, the position, the duration and the state.
+  It plays through the audio library of the platform (`vitral_audio`, see
+  `doc/audio.md`); without one, it goes on in silence
+  (`SilentPcmSoundOutput`). Any other selection removes the bar.
 - A demo (`wad.contents.DEMO1`, type `DoomDemo`, or its array of commands
   `wad.contents.DEMO1.commands`, type `DoomTicCommand[]`): the map of the
   demo, at the eyes of the player, which walks with the commands of the demo

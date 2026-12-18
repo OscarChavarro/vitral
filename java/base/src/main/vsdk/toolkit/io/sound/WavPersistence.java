@@ -45,7 +45,7 @@ public final class WavPersistence
     */
     public static void exportWav(PersistenceElement out, PcmSound sound) throws IOException
     {
-        final byte[] data = sound.toByteArray();
+        final byte[] data = sound.getData();
         final int padding = data.length % 2;
         final int blockAlign = sound.getChannels() * ((sound.getBitsPerSample() + 7) / 8);
         writeTag(out, RIFF);

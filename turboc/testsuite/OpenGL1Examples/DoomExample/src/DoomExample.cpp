@@ -46,11 +46,13 @@
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.h"
+#include "vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/VgaFont.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
 #include "vsdk/toolkit/media/doom/DoomTextureLump.h"
+#include "vsdk/toolkit/media/doom/DoomSoundLump.h"
 #include "vsdk/toolkit/physics/doom/DoomDemo.h"
 #include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomColorMapRenderer.h"
@@ -63,6 +65,7 @@
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "options/DoomExampleOptions.h"
 #include "viewer/DoomMapViewer.h"
+#include "viewer/DoomSoundBar.h"
 
 /*
 A window that shows the maps of a WAD file with `DoomMapViewer`:
@@ -111,7 +114,14 @@ PLAYPAL: at its own size in the upper right corner, under its name, its kind
 and its size in pixels and in bytes, when it takes part in an animation of
 the engine its animation under it, playing at 35 tics per second with its
 frames (`DoomTextureLumpPersistence`), and the same picture enlarged by the
-largest whole factor that fits in the rest of the window, at the left. The things
+largest whole factor that fits in the rest of the window, at the left. A
+sound of `Sounds` (its lump or anything inside it), digitized or of the PC
+speaker, has at the bottom of the window the bar of a media player made in 3D
+(`MediaPlayerBar`, drawn by `OpenGL1MediaPlayerBarRenderer`): the button that
+plays and pauses, the timeline with its knob and the button that stops, with
+the name, the format, the position and the state at its right. The pointer
+over the bar is for the bar. This port has no audio devices yet, so the sound
+is played in silence; any other selection removes the bar. The things
 of a map (its array `things`, of type `DoomMapThing[]`) are shown in its
 scene, and one of them (`thing[k]` or one of its fields) alone
 (`DoomMapViewer::selectThings`): blocks of the shape and the color of their
@@ -239,6 +249,7 @@ private:
     OpenGL1DoomColorMapRenderer colorMapRenderer;
     OpenGL1VgaTextScreenDumpRenderer textScreenRenderer;
     OpenGL1DoomTextureLumpRenderer textureLumpRenderer;
+    DoomSoundBar soundBar;
     GuiViewerCommandQueue commandQueue;
     GuiViewerCommandFilePoller *poller;
     int lastPollMilliseconds;
@@ -278,6 +289,9 @@ private:
     BOOLEAN textureLumpShown;
     /// The step of the animation of the texture drawn last, to draw again when it changes
     long textureLumpStep;
+    // C++ port note: Java keeps the sounds of every lump read; here, the one read last
+    String soundLumpName;
+    DoomSoundLump *soundLump;
     // The demos of every lump read (NULL for one that is not a demo of Doom),
     // which live while their play lasts
     ArrayList<String> demoLumps;
@@ -300,13 +314,13 @@ public:
     explicit DoomExampleApp(BOOLEAN inTitleFollowsViewer):
         viewer(NULL), titleFollowsViewer(inTitleFollowsViewer), wadFile(), labelImageProvider(),
         paletteRenderer(&labelImageProvider), colorMapRenderer(&labelImageProvider), textScreenRenderer(),
-        textureLumpRenderer(&labelImageProvider), commandQueue(), poller(NULL), lastPollMilliseconds(0), listener(NULL), requestWriter(NULL),
+        textureLumpRenderer(&labelImageProvider), soundBar(&labelImageProvider), commandQueue(), poller(NULL), lastPollMilliseconds(0), listener(NULL), requestWriter(NULL),
         directory(NULL), requested(FALSE), requestElementName(), requestType(), paletteLump(), palettes(),
         hudPalette(NULL), hudName(), hudColor(-1), colorMapLump(), colorMaps(NULL), colorMapPaletteLump("PLAYPAL"),
         colorMapPaletteIndex(0), sectorReachPairLump(), sectorReachPairFrom(-1), sectorReachPairTo(-1),
         hasSectorReachPair(FALSE), hudOriginal(NULL), hudColorMap(NULL), textScreenLump(), textScreen(NULL),
         textScreenShown(FALSE), vgaFont(NULL), textureLumpName(), textureLump(NULL), textureLumpShown(FALSE),
-        textureLumpStep(-1), demoLumps(), demos(), width(WINDOW_WIDTH),
+        textureLumpStep(-1), soundLumpName(), soundLump(NULL), demoLumps(), demos(), width(WINDOW_WIDTH),
         height(WINDOW_HEIGHT), pressed(FALSE), pressedX(0), pressedY(0)
     {
     }
@@ -377,6 +391,8 @@ public:
         delete textScreen;
         delete vgaFont;
         delete textureLump;
+        soundBar.showSound(NULL);
+        delete soundLump;
         for ( k = 0; k < demos.size(); k++ ) {
             delete demos.get(k);
         }
@@ -438,6 +454,7 @@ public:
             textScreenRenderer.draw(textScreen, vgaFont, 0, 0, width, height);
         }
         drawTextureLump();
+        soundBar.draw(width, height);
         glutSwapBuffers();
     }
 
@@ -477,7 +494,8 @@ public:
                 glutPostRedisplay();
             }
         }
-        if ( textureLumpStepAt(glutGet(GLUT_ELAPSED_TIME) / 1000.0) != textureLumpStep ) {
+        if ( textureLumpStepAt(glutGet(GLUT_ELAPSED_TIME) / 1000.0) != textureLumpStep ||
+             soundBar.getController()->isAnimated() ) {
             glutPostRedisplay();
         }
     }
@@ -519,6 +537,11 @@ public:
             return;
         }
         GlutSystem::updateMouseButtonsState(button, state);
+        if ( soundBarTakes(GlutSystem::glut2vsdkMouseEvent(button, state, x, y), state) ) {
+            pressed = FALSE;
+            glutPostRedisplay();
+            return;
+        }
         if ( state == GLUT_DOWN ) {
             pressed = button == GLUT_LEFT_BUTTON;
             pressedX = x;
@@ -544,6 +567,11 @@ public:
         MouseEvent event = GlutSystem::glut2vsdkMotionEvent(x, y);
 
         forgetThePressAwayFrom(x, y);
+        if ( dragged ? soundBar.getController()->processMouseDraggedEvent(event) :
+             soundBar.getController()->processMouseMovedEvent(event) ) {
+            glutPostRedisplay();
+            return;
+        }
         if ( dragged ) {
             event.setModifiers(GlutSystem::getMouseButtonsDownMask());
             viewer->mouseDragged(event);
@@ -560,6 +588,7 @@ public:
         colorMapRenderer.disposeGlResources();
         textScreenRenderer.disposeGlResources();
         textureLumpRenderer.disposeGlResources();
+        soundBar.disposeGlResources();
         viewer->dispose();
         delete viewer;
         viewer = NULL;
@@ -569,6 +598,13 @@ public:
     }
 
 private:
+    /// Gives a button pressed or released to the bar of a sound first, and tells if it was for it
+    BOOLEAN soundBarTakes(const MouseEvent &event, int state)
+    {
+        return state == GLUT_DOWN ? soundBar.getController()->processMousePressedEvent(event) :
+            soundBar.getController()->processMouseReleasedEvent(event);
+    }
+
     void forgetThePressAwayFrom(int x, int y)
     {
         const double dx = (double)x - pressedX;
@@ -648,6 +684,7 @@ private:
         applyColorMap();
         applyTextScreen();
         applyTextureLump();
+        applySound();
         if ( requested ) {
             selectedVertices = DoomViewerElementPath::vertexOf(requestElementName, requestType);
             selectedLines = DoomViewerElementPath::lineOf(requestElementName, requestType);
@@ -839,6 +876,25 @@ private:
         if ( textureLumpShown && !readPalettes("PLAYPAL", &problem) ) {
             reportError(String("The palette could not be read: ") + problem);
         }
+    }
+
+    /// The sound that the selection names, digitized or of the PC speaker, with its bar; none for another selection
+    void applySound()
+    {
+        String lumpName;
+        String problem;
+
+        if ( requested ) {
+            lumpName = DoomViewerElementPath::soundOf(requestElementName);
+        }
+        if ( lumpName.isEmpty() ) {
+            soundBar.showSound(NULL);
+            return;
+        }
+        if ( !readSoundLump(lumpName, &problem) ) {
+            reportError(String("The sound could not be read: ") + problem);
+        }
+        soundBar.showSound(soundLump != NULL && soundLumpName.equals(lumpName) ? soundLump : NULL);
     }
 
     /**
@@ -1128,6 +1184,31 @@ private:
         textScreen = dump;
         textScreenLump = lumpName;
         return TRUE;
+    }
+
+    /**
+    Reads the sound of a lump, unless it is the one read last; none when the
+    WAD has no such lump or DMX does not play it. FALSE, with the problem,
+    when it can not be read.
+    */
+    BOOLEAN readSoundLump(const String &lumpName, String *outProblem)
+    {
+        FilePersistenceElement *wad;
+        long size = 0;
+
+        if ( soundLump != NULL && soundLumpName.equals(lumpName) ) {
+            return TRUE;
+        }
+        wad = openLump(lumpName, &size, outProblem);
+        if ( wad == NULL ) {
+            return outProblem->isEmpty();
+        }
+        soundBar.showSound(NULL);
+        delete soundLump;
+        soundLump = DoomSoundLumpPersistence::importSoundLump(*wad, size, lumpName, outProblem);
+        soundLumpName = lumpName;
+        closeWad(wad);
+        return outProblem->isEmpty();
     }
 
     /**

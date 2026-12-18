@@ -217,8 +217,8 @@ behind version checks so the Ubuntu 22.04 baseline (GTK 4.6.9) keeps working.
 
 ### Optional: sound
 
-The sound library of Linux (`vitral_alsa`) and the program that plays sound
-(`AudioNoteSynth` in `testsuite/OfflineExamples`) need the ALSA headers; without
+The sound library of Linux (`vitral_alsa`) and the programs that play sound
+(`SoundPlayerExample` and `AudioNoteSynth` in `testsuite/OfflineExamples`) need the ALSA headers; without
 them they are skipped with a message. macOS needs nothing: Core Audio is part
 of the system.
 

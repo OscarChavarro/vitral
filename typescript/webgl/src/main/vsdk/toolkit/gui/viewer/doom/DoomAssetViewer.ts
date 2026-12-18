@@ -8,6 +8,8 @@ import {
     DoomDemoPersistence,
     DoomPalettePersistence,
     DoomPlayerMotion,
+    type DoomSoundLump,
+    DoomSoundLumpPersistence,
     DoomTextScreenPersistence,
     type DoomTextureLump,
     DoomTextureLumpPersistence,
@@ -17,6 +19,9 @@ import {
     type GuiViewerListener,
     KeyEvent,
     type LabelImageProvider,
+    MediaPlayerBar,
+    MediaPlayerBarController,
+    PcmSoundPlayer,
     type PersistenceElement,
     type RGBColorPalette,
     type VgaFont,
@@ -27,6 +32,8 @@ import {
 } from "@vitral/base";
 import { WebGLDoomColorMapRenderer } from "../../../render/webgl/WebGLDoomColorMapRenderer.js";
 import { WebGLDoomTextureLumpRenderer } from "../../../render/webgl/WebGLDoomTextureLumpRenderer.js";
+import { WebGLMediaPlayerBarRenderer } from "../../../render/webgl/WebGLMediaPlayerBarRenderer.js";
+import { WebAudioPcmSoundOutput } from "../../../media/sound/WebAudioPcmSoundOutput.js";
 import { WebGLRGBColorPaletteRenderer } from "../../../render/webgl/WebGLRGBColorPaletteRenderer.js";
 import { WebGLVgaTextScreenDumpRenderer } from "../../../render/webgl/WebGLVgaTextScreenDumpRenderer.js";
 import { WebSystem } from "../../WebSystem.js";
@@ -172,8 +179,20 @@ while the camera flies with the keys and the mouse, and back); selecting one
 of its commands pauses it after the tic of that command
 (`DoomMapViewer.pauseDemoAt`), so that going from command to command moves
 the player tic by tic, forward or back; selecting the demo, its commands or
-another element of the same lump goes on from there (`resumeDemo`). Any other
-selection removes them, and stops the demo.
+another element of the same lump goes on from there (`resumeDemo`). Selecting
+a sound of the folder `Sounds` (a lump DS*, digitized, or DP*, of the PC
+speaker, or anything inside it) shows at the bottom of the view the bar of a
+media player made in 3D (`MediaPlayerBar`, drawn with
+`WebGLMediaPlayerBarRenderer`) over the scene, without a background: a button
+that plays and becomes the one that pauses while the sound plays, a timeline
+with a knob and a stop button, blocks seen from their front a little from
+above and found under the pointer with the ray of the pointer, with the name,
+the format and the time of the sound at their right; dragging the knob moves
+the position, and the pointer out of the blocks goes to the scene. The
+bar, its gestures and its player are of `@vitral/base`
+(`MediaPlayerBarController`), and the sound plays in the page with the Web
+Audio API (`WebAudioPcmSoundOutput`). Any other selection removes them, stops
+the demo and the sound.
 
 The escape key in the viewer asks the host to select nothing, through the
 `GuiViewerListener` of `setGuiViewerListener`; without a listener it is left
@@ -187,6 +206,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     public static readonly VGA_FONT_URL = "/etc/fonts/ibmVga8x16.f16";
     /** How far the pointer goes between its press and its release in a click, in pixels of the page. */
     private static readonly CLICK_DISTANCE = 4;
+    public static readonly PC_SPEAKER_SAMPLE_RATE = 44100;
 
     private canvas: HTMLCanvasElement | null = null;
     private title: HTMLDivElement | null = null;
@@ -230,6 +250,12 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     /** The step of the animation of the texture drawn last, to draw again when it changes */
     private textureLumpStep = -1;
     private readonly textureLumpRenderer = new WebGLDoomTextureLumpRenderer(this.labelImageProvider);
+    /** The sounds of the lumps, read once, null for a lump that DMX does not play */
+    private readonly sounds = new Map<string, DoomSoundLump | null>();
+    /** The sound of the selection, played with the bar of the player, or null */
+    private sound: DoomSoundLump | null = null;
+    private readonly soundBar = new MediaPlayerBarController(new MediaPlayerBar());
+    private readonly soundBarRenderer = new WebGLMediaPlayerBarRenderer(this.labelImageProvider);
 
     public async attach(host: HTMLElement): Promise<void> {
         const canvas = document.createElement("canvas");
@@ -308,6 +334,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.textScreens.clear();
         this.textureLumps.clear();
         this.demos.clear();
+        this.sounds.clear();
+        this.showSound(null);
         context.reportStatus(null);
         this.applyRequest();
         this.updateTitle();
@@ -372,10 +400,13 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.textureLumps.clear();
         this.textureLump = null;
         this.demos.clear();
+        this.showSound(null);
+        this.sounds.clear();
         this.listener = null;
         if (this.gl !== null && !this.gl.isContextLost()) {
             this.textScreenRenderer.disposeGlResources(this.gl);
             this.textureLumpRenderer.release(this.gl);
+            this.soundBarRenderer.release(this.gl);
         }
         this.gl = null;
         this.canvas?.remove();
@@ -396,6 +427,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 WebGLDoomColorMapRenderer.prepare(gl),
                 WebGLVgaTextScreenDumpRenderer.prepare(gl),
                 WebGLDoomTextureLumpRenderer.prepare(gl),
+                WebGLMediaPlayerBarRenderer.prepare(gl),
             ]).then(() => {});
         }
         return this.prepared;
@@ -430,6 +462,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.loadVgaFont();
         }
         this.textureLump = request === null ? null : this.textureLumpOf(request);
+        const soundLump = request === null ? null : DoomViewerElementPath.soundOf(request.elementName);
+        this.showSound(soundLump === null ? null : this.soundOf(soundLump));
         const vertices = request === null ? null : DoomViewerElementPath.vertexOf(request.elementName, request.type);
         if (vertices === null) {
             this.viewer!.unselectAllVertices();
@@ -657,6 +691,37 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         return texture;
     }
 
+    /** The sound of a lump, read once; null when DMX does not play it. */
+    private soundOf(lumpName: string): DoomSoundLump | null {
+        const cached = this.sounds.get(lumpName);
+        if (cached !== undefined) {
+            return cached;
+        }
+        let sound: DoomSoundLump | null = null;
+        try {
+            const size = this.seekLump(lumpName);
+            sound = size < 0 ? null : DoomSoundLumpPersistence.importSoundLump(this.wad!, size, lumpName);
+        } catch (error) {
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The sound could not be read"));
+        }
+        this.sounds.set(lumpName, sound);
+        return sound;
+    }
+
+    /** Shows the bar of the player with a sound, stopped at its start; null hides it and stops the sound before. */
+    private showSound(lump: DoomSoundLump | null): void {
+        if (lump === this.sound) {
+            return;
+        }
+        this.sound = lump;
+        if (lump === null) {
+            this.soundBar.showPlayer(null, "");
+            return;
+        }
+        const sound = lump.getSound();
+        this.soundBar.showPlayer(new PcmSoundPlayer(sound, new WebAudioPcmSoundOutput(sound)), lump.describe());
+    }
+
     /** The step of the animation of the texture shown at a time, in seconds; -1 without an animated texture */
     private textureLumpStepAt(currentTime: number): number {
         const texture = this.textureLump;
@@ -814,12 +879,26 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const canvas = this.canvas!;
         canvas.focus({ preventScroll: true });
         canvas.setPointerCapture(event.pointerId);
+        if (this.soundBar.processMousePressedEvent(WebSystem.toVitralSurfaceMouseEvent(event, canvas))) {
+            this.pressed = null;
+            this.draw();
+            return;
+        }
         this.pressed = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
         this.viewer?.mousePressed(WebSystem.toVitralMouseEvent(event, canvas));
         this.draw();
     }
 
     private onPointerMove(event: PointerEvent): void {
+        const surfaceEvent = WebSystem.toVitralSurfaceMouseEvent(event, this.canvas!);
+        if (
+            event.buttons !== 0
+                ? this.soundBar.processMouseDraggedEvent(surfaceEvent)
+                : this.soundBar.processMouseMovedEvent(surfaceEvent)
+        ) {
+            this.draw();
+            return;
+        }
         if (this.viewer === null) {
             return;
         }
@@ -835,6 +914,13 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
 
     private onPointerUp(event: PointerEvent): void {
         const canvas = this.canvas!;
+        if (this.soundBar.processMouseReleasedEvent(WebSystem.toVitralSurfaceMouseEvent(event, canvas))) {
+            if (canvas.hasPointerCapture(event.pointerId)) {
+                canvas.releasePointerCapture(event.pointerId);
+            }
+            this.draw();
+            return;
+        }
         if (this.viewer !== null) {
             const mouseEvent = WebSystem.toVitralMouseEvent(event, canvas);
             this.viewer.mouseReleased(mouseEvent);
@@ -952,7 +1038,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const textureAnimated = this.textureLump !== null && this.textureLump.isAnimated();
         if (
             this.viewer === null ||
-            (!this.viewer.isAnimated() && !textureAnimated) ||
+            (!this.viewer.isAnimated() && !textureAnimated && !this.soundBar.isAnimated()) ||
             this.animationFrame !== null ||
             this.disposed ||
             this.gl === null ||
@@ -966,7 +1052,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             if (
                 this.viewer !== null &&
                 ((this.viewer.isAnimated() && this.viewer.isFrameDue(now)) ||
-                    this.textureLumpStepAt(now) !== this.textureLumpStep)
+                    this.textureLumpStepAt(now) !== this.textureLumpStep ||
+                    this.soundBar.isAnimated())
             ) {
                 this.draw();
             } else {
@@ -1022,6 +1109,12 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 width,
                 height,
             );
+        }
+        if (this.soundBar.getPlayer() !== null) {
+            const bar = this.soundBar.getBar();
+            bar.reshape(width, height);
+            this.soundBar.update();
+            await this.soundBarRenderer.draw(gl, bar, width, height);
         }
     }
 

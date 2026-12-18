@@ -499,4 +499,23 @@ class DoomViewerElementPathTest
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.PLAYPAL")).isNull();
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Levels.E1M1")).isNull();
     }
+
+    @Test
+    void given_pathsOfSounds_when_parsed_then_theLumpOfTheSound()
+    {
+        // Action and assert: a digitized sound, one of the PC speaker or anything inside them; nothing else
+        assertThat(DoomViewerElementPath.soundOf("wad.contents.Sounds.DSPISTOL")).isEqualTo("DSPISTOL");
+        assertThat(DoomViewerElementPath.soundOf("wad.contents.Sounds.DSPISTOL[1]")).isEqualTo("DSPISTOL");
+        assertThat(DoomViewerElementPath.soundOf("wad.contents.Sounds.DSPISTOL[1].samples")).isEqualTo("DSPISTOL");
+        assertThat(DoomViewerElementPath.soundOf("wad.contents.Sounds.DPPISTOL")).isEqualTo("DPPISTOL");
+        assertThat(DoomViewerElementPath.soundOf("wad.contents.Sounds.DSPISTOL.sound.samples"))
+            .isEqualTo("DSPISTOL");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.Sounds.DSPISTOL.sound.sampleRate"))
+            .isEqualTo("DSPISTOL");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.Sounds")).isNull();
+        assertThat(DoomViewerElementPath.soundOf("wad.contents.Sounds")).isNull();
+        assertThat(DoomViewerElementPath.soundOf("wad.contents.DSPISTOL")).isNull();
+        assertThat(DoomViewerElementPath.soundOf("wad.contents.Sprites.TROOA2A8")).isNull();
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Sounds.DSPISTOL")).isNull();
+    }
 }

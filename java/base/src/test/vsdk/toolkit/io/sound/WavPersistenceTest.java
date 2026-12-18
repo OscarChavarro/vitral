@@ -143,13 +143,13 @@ class WavPersistenceTest
         expectEq(44100, fromStereo.getSampleRate());
         expectEq(2, fromStereo.getChannels());
         expectEq(16, fromStereo.getBitsPerSample());
-        assertArrayEquals(stereo.toByteArray(), fromStereo.toByteArray());
+        assertArrayEquals(stereo.getData(), fromStereo.getData());
         expectEq((long)stereoFile.length, stereoIn.position());
         expectNe(null, fromOdd);
         expectEq(11025, fromOdd.getSampleRate());
         expectEq(1, fromOdd.getChannels());
         expectEq(8, fromOdd.getBitsPerSample());
-        assertArrayEquals(odd.toByteArray(), fromOdd.toByteArray());
+        assertArrayEquals(odd.getData(), fromOdd.getData());
         expectEq((long)oddFile.length, oddIn.position());
     }
 
@@ -167,8 +167,8 @@ class WavPersistenceTest
         expectNe(null, sound);
         expectEq(8000, sound.getSampleRate());
         expectEq(2, sound.getFrameCount());
-        expectEq(0x10, sound.toByteArray()[0] & 0xFF);
-        expectEq(0xF0, sound.toByteArray()[1] & 0xFF);
+        expectEq(0x10, sound.getData()[0] & 0xFF);
+        expectEq(0xF0, sound.getData()[1] & 0xFF);
         expectEq((long)file.length, in.position());
     }
 

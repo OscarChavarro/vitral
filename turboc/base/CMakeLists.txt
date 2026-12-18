@@ -824,6 +824,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/music/MusPersistence.cpp
     src/main/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.cpp
     src/main/vsdk/toolkit/io/sound/DmxSoundPersistence.cpp
+    src/main/vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistence.cpp
     src/main/vsdk/toolkit/media/doom/DoomColorMap.cpp
     src/main/vsdk/toolkit/media/doom/DoomColorMaps.cpp
     src/main/vsdk/toolkit/media/doom/DoomMapMedia.cpp
@@ -835,12 +836,14 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/doom/DoomTextScreen.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextureDefinition.cpp
     src/main/vsdk/toolkit/media/doom/DoomTextureLump.cpp
+    src/main/vsdk/toolkit/media/doom/DoomSoundLump.cpp
     src/main/vsdk/toolkit/media/music/DmxGusPatch.cpp
     src/main/vsdk/toolkit/media/music/DmxGusPatchTable.cpp
     src/main/vsdk/toolkit/media/music/DmxInstrument.cpp
     src/main/vsdk/toolkit/media/music/DmxInstrumentBank.cpp
     src/main/vsdk/toolkit/media/music/MidiSequence.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
+    src/main/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.cpp
     src/main/vsdk/toolkit/media/sound/PcmSound.cpp
     src/main/vsdk/toolkit/media/sound/PcmSoundOutput.cpp
     src/main/vsdk/toolkit/media/sound/PcmSoundPlayer.cpp

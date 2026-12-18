@@ -44,9 +44,11 @@ const char *const DoomWadPersistence::BSP_2D = "Bsp2D";
 const char *const DoomWadPersistence::LEVELS_TYPE = "maps";
 const char *const DoomWadPersistence::FLAT_TEXTURES_TYPE = "flats";
 const char *const DoomWadPersistence::WALL_TEXTURES_TYPE = "wallPatches";
+const char *const DoomWadPersistence::SOUNDS_TYPE = "sounds";
 const char *const DoomWadPersistence::LEVELS = "Levels";
 const char *const DoomWadPersistence::FLAT_TEXTURES = "FlatTextures";
 const char *const DoomWadPersistence::WALL_TEXTURES = "WallTextures";
+const char *const DoomWadPersistence::SOUNDS = "Sounds";
 
 BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblem)
 {
@@ -180,6 +182,9 @@ const char *DoomWadPersistence::folderOf(long kind)
         return FLAT_TEXTURES;
     case DoomLumpKinds::WALL_PATCH:
         return WALL_TEXTURES;
+    case DoomLumpKinds::SOUND:
+    case DoomLumpKinds::PC_SPEAKER_SOUND:
+        return SOUNDS;
     default:
         return NULL;
     }
@@ -193,6 +198,9 @@ const char *DoomWadPersistence::folderType(long kind)
         return LEVELS_TYPE;
     case DoomLumpKinds::FLAT:
         return FLAT_TEXTURES_TYPE;
+    case DoomLumpKinds::SOUND:
+    case DoomLumpKinds::PC_SPEAKER_SOUND:
+        return SOUNDS_TYPE;
     default:
         return WALL_TEXTURES_TYPE;
     }

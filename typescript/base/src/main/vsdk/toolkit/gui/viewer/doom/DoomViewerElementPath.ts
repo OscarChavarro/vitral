@@ -32,6 +32,7 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.FlatTextures.<lump>` or deeper | the flat of the lump, in the HUD |
 | `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
 | `wad.contents.Sprites.<lump>` or deeper | the sprite of the lump, in the HUD |
+| `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.Levels.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.Levels.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.Levels.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
@@ -63,7 +64,8 @@ line segment or the leaf; any other
 path selects nothing.
 The maps are in the folder `Levels` of `contents`, the flats and the
 patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
-`Sprites`, and the demos in `Demos` (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
+`Sprites`, the demos in `Demos`, and the sounds in `Sounds`
+(`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
 selects other elements of the same lump.
 */
@@ -82,9 +84,11 @@ export class DoomViewerElementPath {
     private static readonly WALL_TEXTURES = "WallTextures";
     private static readonly SPRITES = "Sprites";
     private static readonly DEMOS = "Demos";
+    private static readonly SOUNDS = "Sounds";
     private static readonly GEOMETRY = "Geometry";
     private static readonly BSP_2D = "Bsp2D";
     private static readonly PALETTES_TYPE = "RGBColorPalette[]";
+    private static readonly INDEXED_LUMP = /^(.+)\[\d{1,9}\]$/;
     private static readonly PALETTE = /^palette\[(\d{1,9})\]$/;
     private static readonly COLOR = /^color\[(\d{1,9})\]$/;
     private static readonly COLOR_MAPS_TYPE = "DoomColorMaps";
@@ -218,6 +222,22 @@ export class DoomViewerElementPath {
             return null;
         }
         return segments[3]!;
+    }
+
+    /**
+    @param elementName an element path
+    @return the lump of the sound the path names (`wad.contents.Sounds.<lump>`), digitized or of the PC speaker,
+    or anything inside it; null for any other path. A lump named with its index in the folder, as the hosts name
+    the lumps of a folder where two have the same name (`wad.contents.Sounds.DSPISTOL[1]`), gives its name.
+    */
+    public static soundOf(elementName: string): string | null {
+        const self = DoomViewerElementPath;
+        const segments = self.folderSegmentsOf(elementName, self.SOUNDS);
+        if (segments.length < 3) {
+            return null;
+        }
+        const indexed = self.INDEXED_LUMP.exec(segments[2]!);
+        return indexed !== null ? indexed[1]! : segments[2]!;
     }
 
     /**
@@ -589,7 +609,8 @@ export class DoomViewerElementPath {
             segment === self.FLAT_TEXTURES ||
             segment === self.WALL_TEXTURES ||
             segment === self.SPRITES ||
-            segment === self.DEMOS
+            segment === self.DEMOS ||
+            segment === self.SOUNDS
         );
     }
 
