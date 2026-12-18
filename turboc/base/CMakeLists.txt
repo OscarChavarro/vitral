@@ -412,6 +412,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainter.cpp
     src/main/vsdk/toolkit/render/Polygon2DPainter.cpp
     src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp
+    src/main/vsdk/toolkit/render/MediaPlayerBarPainter.cpp
     src/main/vsdk/toolkit/render/Md2FrameBuilder.cpp
     src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp
     src/main/vsdk/toolkit/render/raytracing/DepthBufferEncoder.cpp
@@ -609,6 +610,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/gizmo/GizmoSolidTessellator.cpp
     src/main/vsdk/toolkit/gui/gizmo/GizmoVertexArrayBuilder.cpp
     src/main/vsdk/toolkit/gui/gizmo/InputGizmo.cpp
+    src/main/vsdk/toolkit/gui/media/MediaPlayerBar.cpp
+    src/main/vsdk/toolkit/gui/media/MediaPlayerBarController.cpp
     src/main/vsdk/toolkit/gui/gizmo/InputGizmoValueChangeRules.cpp
     src/main/vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.cpp
     src/main/vsdk/toolkit/gui/gizmo/TranslateGizmo.cpp
@@ -839,6 +842,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/music/MidiSequence.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
     src/main/vsdk/toolkit/media/sound/PcmSound.cpp
+    src/main/vsdk/toolkit/media/sound/PcmSoundOutput.cpp
+    src/main/vsdk/toolkit/media/sound/PcmSoundPlayer.cpp
+    src/main/vsdk/toolkit/media/sound/SilentPcmSoundOutput.cpp
+    src/main/vsdk/toolkit/media/sound/Audio.cpp
     src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp
     src/main/vsdk/toolkit/physics/doom/DoomDemo.cpp

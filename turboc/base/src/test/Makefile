@@ -362,6 +362,9 @@ TESTS = \
     vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainterTest \
     vsdk/toolkit/render/Polygon2DPainterTest \
     vsdk/toolkit/render/RGBColorPalettePainterTest \
+    vsdk/toolkit/render/MediaPlayerBarPainterTest \
+    vsdk/toolkit/gui/media/MediaPlayerBarControllerTest \
+    vsdk/toolkit/gui/media/MediaPlayerBarTest \
     vsdk/toolkit/render/raster/VgaTextScreenDumpTest \
     vsdk/toolkit/render/Md2FrameBuilderTest \
     vsdk/toolkit/fixtures/SimpleCorridorSampleTest \
@@ -391,6 +394,8 @@ TESTS = \
     vsdk/toolkit/media/doom/DoomSkyFacesTest \
     vsdk/toolkit/media/doom/DoomTextureDefinitionTest \
     vsdk/toolkit/media/doom/DoomTextureLumpTest \
+    vsdk/toolkit/media/sound/PcmSoundPlayerTest \
+    vsdk/toolkit/media/sound/SilentPcmSoundOutputTest \
     vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest \
     vsdk/toolkit/physics/doom/DoomDemoPlaybackTest \
     vsdk/toolkit/physics/doom/DoomPlayerMotionTest \

@@ -140,8 +140,12 @@ MonitoredPersistenceElement::readText(int status, PersistenceDataType dataType, 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, dataType, PERSISTENCE_NOT_APPLICABLE, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = *text;
+    }
     report(PERSISTENCE_OP_READ, dataType, PERSISTENCE_NOT_APPLICABLE, start, innerPosition(start) - start,
-           valueCapture ? *text : String());
+           captured);
     return status;
 }
 
@@ -151,8 +155,9 @@ MonitoredPersistenceElement::writeText(int status, PersistenceDataType dataType,
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, dataType, PERSISTENCE_NOT_APPLICABLE, start);
     }
-    report(PERSISTENCE_OP_WRITE, dataType, PERSISTENCE_NOT_APPLICABLE, start,
-           (long)(text == NULL ? 0 : strlen(text)) + 1, String(text == NULL ? "" : text));
+    const char *written = text == NULL ? "" : text;
+    report(PERSISTENCE_OP_WRITE, dataType, PERSISTENCE_NOT_APPLICABLE, start, (long)strlen(written) + 1,
+           String(written));
     return status;
 }
 
@@ -234,8 +239,12 @@ MonitoredPersistenceElement::readInt8(int *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT8, PERSISTENCE_NOT_APPLICABLE, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT8, PERSISTENCE_NOT_APPLICABLE, start, 1,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -248,8 +257,12 @@ MonitoredPersistenceElement::readUInt8(int *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT8, PERSISTENCE_NOT_APPLICABLE, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT8, PERSISTENCE_NOT_APPLICABLE, start, 1,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -262,8 +275,12 @@ MonitoredPersistenceElement::readInt16LE(int *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT16, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT16, PERSISTENCE_LITTLE_ENDIAN, start, 2,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -276,8 +293,12 @@ MonitoredPersistenceElement::readInt16BE(int *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT16, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT16, PERSISTENCE_BIG_ENDIAN, start, 2,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -290,8 +311,12 @@ MonitoredPersistenceElement::readUInt16LE(long *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT16, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT16, PERSISTENCE_LITTLE_ENDIAN, start, 2,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -304,8 +329,12 @@ MonitoredPersistenceElement::readUInt16BE(long *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT16, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT16, PERSISTENCE_BIG_ENDIAN, start, 2,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -318,8 +347,12 @@ MonitoredPersistenceElement::readInt32LE(long *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT32, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT32, PERSISTENCE_LITTLE_ENDIAN, start, 4,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -332,8 +365,12 @@ MonitoredPersistenceElement::readInt32BE(long *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT32, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT32, PERSISTENCE_BIG_ENDIAN, start, 4,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -346,8 +383,12 @@ MonitoredPersistenceElement::readUInt32LE(unsigned long *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT32, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT32, PERSISTENCE_LITTLE_ENDIAN, start, 4,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -360,8 +401,12 @@ MonitoredPersistenceElement::readUInt32BE(unsigned long *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT32, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT32, PERSISTENCE_BIG_ENDIAN, start, 4,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -374,8 +419,12 @@ MonitoredPersistenceElement::readInt64LE(long long *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT64, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT64, PERSISTENCE_LITTLE_ENDIAN, start, 8,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -388,8 +437,12 @@ MonitoredPersistenceElement::readInt64BE(long long *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT64, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(*value);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT64, PERSISTENCE_BIG_ENDIAN, start, 8,
-           valueCapture ? String::valueOf(*value) : String());
+           captured);
     return status;
 }
 
@@ -402,8 +455,12 @@ MonitoredPersistenceElement::readFloat32LE(float *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT32, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = numberText(*value, 9);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FLOAT32, PERSISTENCE_LITTLE_ENDIAN, start, 4,
-           valueCapture ? numberText(*value, 9) : String());
+           captured);
     return status;
 }
 
@@ -416,8 +473,12 @@ MonitoredPersistenceElement::readFloat32BE(float *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT32, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = numberText(*value, 9);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FLOAT32, PERSISTENCE_BIG_ENDIAN, start, 4,
-           valueCapture ? numberText(*value, 9) : String());
+           captured);
     return status;
 }
 
@@ -430,8 +491,12 @@ MonitoredPersistenceElement::readFloat64LE(double *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT64, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = numberText(*value, 17);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FLOAT64, PERSISTENCE_LITTLE_ENDIAN, start, 8,
-           valueCapture ? numberText(*value, 17) : String());
+           captured);
     return status;
 }
 
@@ -444,8 +509,12 @@ MonitoredPersistenceElement::readFloat64BE(double *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT64, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = numberText(*value, 17);
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FLOAT64, PERSISTENCE_BIG_ENDIAN, start, 8,
-           valueCapture ? numberText(*value, 17) : String());
+           captured);
     return status;
 }
 
@@ -458,8 +527,12 @@ MonitoredPersistenceElement::readBoolean(BOOLEAN *value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_BOOLEAN, PERSISTENCE_NOT_APPLICABLE, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String(*value ? "true" : "false");
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_BOOLEAN, PERSISTENCE_NOT_APPLICABLE, start, 1,
-           valueCapture ? String(*value ? "true" : "false") : String());
+           captured);
     return status;
 }
 
@@ -485,8 +558,12 @@ MonitoredPersistenceElement::readFixedSizeAsciiString(int size, String *text)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FIXED_ASCII_STRING, PERSISTENCE_NOT_APPLICABLE, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = *text;
+    }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FIXED_ASCII_STRING, PERSISTENCE_NOT_APPLICABLE, start,
-           size > 0 ? size : 0, valueCapture ? *text : String());
+           size > 0 ? size : 0, captured);
     return status;
 }
 
@@ -542,8 +619,12 @@ MonitoredPersistenceElement::writeInt8(int value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT8, PERSISTENCE_NOT_APPLICABLE, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(value);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_INT8, PERSISTENCE_NOT_APPLICABLE, start, 1,
-           valueCapture ? String::valueOf(value) : String());
+           captured);
     return status;
 }
 
@@ -556,8 +637,12 @@ MonitoredPersistenceElement::writeInt16LE(int value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT16, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(value);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_INT16, PERSISTENCE_LITTLE_ENDIAN, start, 2,
-           valueCapture ? String::valueOf(value) : String());
+           captured);
     return status;
 }
 
@@ -570,8 +655,12 @@ MonitoredPersistenceElement::writeInt16BE(int value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT16, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(value);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_INT16, PERSISTENCE_BIG_ENDIAN, start, 2,
-           valueCapture ? String::valueOf(value) : String());
+           captured);
     return status;
 }
 
@@ -584,8 +673,12 @@ MonitoredPersistenceElement::writeInt32LE(long value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT32, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(value);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_INT32, PERSISTENCE_LITTLE_ENDIAN, start, 4,
-           valueCapture ? String::valueOf(value) : String());
+           captured);
     return status;
 }
 
@@ -598,8 +691,12 @@ MonitoredPersistenceElement::writeInt32BE(long value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT32, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(value);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_INT32, PERSISTENCE_BIG_ENDIAN, start, 4,
-           valueCapture ? String::valueOf(value) : String());
+           captured);
     return status;
 }
 
@@ -612,8 +709,12 @@ MonitoredPersistenceElement::writeInt64LE(long long value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT64, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(value);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_INT64, PERSISTENCE_LITTLE_ENDIAN, start, 8,
-           valueCapture ? String::valueOf(value) : String());
+           captured);
     return status;
 }
 
@@ -626,8 +727,12 @@ MonitoredPersistenceElement::writeInt64BE(long long value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT64, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String::valueOf(value);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_INT64, PERSISTENCE_BIG_ENDIAN, start, 8,
-           valueCapture ? String::valueOf(value) : String());
+           captured);
     return status;
 }
 
@@ -640,8 +745,12 @@ MonitoredPersistenceElement::writeFloat32LE(float value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT32, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = numberText(value, 9);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_FLOAT32, PERSISTENCE_LITTLE_ENDIAN, start, 4,
-           valueCapture ? numberText(value, 9) : String());
+           captured);
     return status;
 }
 
@@ -654,8 +763,12 @@ MonitoredPersistenceElement::writeFloat32BE(float value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT32, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = numberText(value, 9);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_FLOAT32, PERSISTENCE_BIG_ENDIAN, start, 4,
-           valueCapture ? numberText(value, 9) : String());
+           captured);
     return status;
 }
 
@@ -668,8 +781,12 @@ MonitoredPersistenceElement::writeFloat64LE(double value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT64, PERSISTENCE_LITTLE_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = numberText(value, 17);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_FLOAT64, PERSISTENCE_LITTLE_ENDIAN, start, 8,
-           valueCapture ? numberText(value, 17) : String());
+           captured);
     return status;
 }
 
@@ -682,8 +799,12 @@ MonitoredPersistenceElement::writeFloat64BE(double value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT64, PERSISTENCE_BIG_ENDIAN, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = numberText(value, 17);
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_FLOAT64, PERSISTENCE_BIG_ENDIAN, start, 8,
-           valueCapture ? numberText(value, 17) : String());
+           captured);
     return status;
 }
 
@@ -696,8 +817,12 @@ MonitoredPersistenceElement::writeBoolean(BOOLEAN value)
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_BOOLEAN, PERSISTENCE_NOT_APPLICABLE, start);
     }
+    String captured;
+    if ( valueCapture ) {
+        captured = String(value ? "true" : "false");
+    }
     report(PERSISTENCE_OP_WRITE, PERSISTENCE_BOOLEAN, PERSISTENCE_NOT_APPLICABLE, start, 1,
-           valueCapture ? String(value ? "true" : "false") : String());
+           captured);
     return status;
 }
 
