@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.music;
+package vsdk.toolkit.io.music.doom;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -6,29 +6,28 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.music.DmxGusPatchTable;
+import vsdk.toolkit.media.music.synthesis.SampledInstrumentMap;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectNe;
-import static vsdk.toolkit.GTestAssertions.expectTrue;
 
 /**
-The tests of DmxGusPatchTablePersistence, with their helpers.
+The tests of DmxGusPatchMapPersistence, with their helpers.
 */
-class DmxGusPatchTablePersistenceTest
+class DmxGusPatchMapPersistenceTest
 {
-    static DmxGusPatchTable read(String text)
+    static SampledInstrumentMap read(String text, int memory)
     {
         final byte[] bytes = text.getBytes(StandardCharsets.ISO_8859_1);
         FilePersistenceElement in = FilePersistenceElement.ofBytes(bytes);
-        DmxGusPatchTable table = null;
+        SampledInstrumentMap map = null;
         try {
-            table = DmxGusPatchTablePersistence.importPatchTable(in, bytes.length);
+            map = DmxGusPatchMapPersistence.importPatchMap(in, bytes.length, memory);
         }
         catch ( IOException e ) {
-            table = null;
+            map = null;
         }
-        return table;
+        return map;
     }
 
     @Test
@@ -39,22 +38,22 @@ class DmxGusPatchTablePersistenceTest
                             "\r\n" +
                             "0, 2, 1, 0, 0, acpiano # a comment\r\n" +
                             "1,2,3\r\n" +
+                            "2, 2, 1, 2, 2, eguitar\r\n" +
                             " 163 , 128, 129, 130, 163 , bdrum1";
 
         // Action
-        DmxGusPatchTable table = read(text);
+        SampledInstrumentMap small = read(text, 256);
+        SampledInstrumentMap large = read(text, 1024);
 
-        // Assert
-        expectNe(null, table);
-        expectEq(2, table.getCount());
-        expectEq(0, table.getPatch(0).getInstrument());
-        expectEq(2, table.getPatch(0).getPatch(0));
-        expectEq(1, table.getPatch(0).getPatch(1));
-        expectTrue(table.getPatch(0).getName().equals("acpiano"));
-        expectEq(163, table.getPatch(1).getPatch(3));
-        expectTrue(table.getPatch(1).getName().equals("bdrum1"));
-        expectEq(1, table.find(163));
-        expectEq(-1, table.find(5));
+        // Assert: the file of a patch is the one of the first line that has it
+        expectNe(null, small);
+        expectNe(null, large);
+        expectEq("acpiano", small.getProgramFile(0));
+        expectEq("", small.getProgramFile(1));
+        expectEq("acpiano", small.getProgramFile(2));
+        expectEq("eguitar", large.getProgramFile(2));
+        expectEq("bdrum1", large.getPercussionFile(35));
+        expectEq("", large.getPercussionFile(36));
     }
 
     @Test
@@ -66,11 +65,11 @@ class DmxGusPatchTablePersistenceTest
         FilePersistenceElement in = FilePersistenceElement.ofBytes(bytes);
 
         // Action
-        DmxGusPatchTable table = DmxGusPatchTablePersistence.importPatchTable(in, bytes.length);
+        SampledInstrumentMap map = DmxGusPatchMapPersistence.importPatchMap(in, bytes.length, 1024);
 
         // Assert
-        expectEq(1, table.getCount());
-        expectTrue(table.getPatch(0).getName().equals("acpiano"));
+        expectEq("acpiano", map.getProgramFile(0));
+        expectEq("", map.getProgramFile(1));
     }
 
     @Test
@@ -80,9 +79,9 @@ class DmxGusPatchTablePersistenceTest
         final String text = "0, 2, x, 0, 0, acpiano\n";
 
         // Action
-        DmxGusPatchTable table = read(text);
+        SampledInstrumentMap map = read(text, 1024);
 
         // Assert
-        expectEq(null, table);
+        expectEq(null, map);
     }
 }

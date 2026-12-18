@@ -70,4 +70,16 @@ class PcmSoundTest
         tracks.add(soundOf(11025, 1, 8, 10));
         assertThatThrownBy(() -> PcmSound.ofChannels(tracks)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void isMadeOfItsSamplesOf16Bits()
+    {
+        PcmSound sound = PcmSound.ofSamples(8000, 2, new short[] { 1, -2 });
+
+        assertThat(sound.getSampleRate()).isEqualTo(8000);
+        assertThat(sound.getChannels()).isEqualTo(2);
+        assertThat(sound.getBitsPerSample()).isEqualTo(16);
+        assertThat(sound.getFrameCount()).isEqualTo(1);
+        assertThat(sound.getData()).containsExactly(1, 0, 0xFE, 0xFF);
+    }
 }

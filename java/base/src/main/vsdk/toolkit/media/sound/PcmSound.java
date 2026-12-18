@@ -75,6 +75,19 @@ public class PcmSound extends Audio
         return new PcmSound(rate, count, bits, bytes);
     }
 
+    /**
+    A sound of 16 bits made of its samples, one for each channel in each frame
+    */
+    public static PcmSound ofSamples(int sampleRate, int channels, short[] samples)
+    {
+        final byte[] bytes = new byte[2 * samples.length];
+        for ( int i = 0; i < samples.length; i++ ) {
+            bytes[2 * i] = (byte)samples[i];
+            bytes[2 * i + 1] = (byte)(samples[i] >> 8);
+        }
+        return new PcmSound(sampleRate, channels, 16, bytes);
+    }
+
     private static byte silenceOf(int bits)
     {
         return bits <= 8 ? (byte)128 : 0;

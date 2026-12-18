@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.music;
+package vsdk.toolkit.io.music.doom;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -6,12 +6,16 @@ import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.music.DmxInstrument;
-import vsdk.toolkit.media.music.DmxInstrumentBank;
+import vsdk.toolkit.media.music.GeneralMidi;
+import vsdk.toolkit.media.music.synthesis.FmInstrument;
+import vsdk.toolkit.media.music.synthesis.FmInstrumentBank;
+import vsdk.toolkit.media.music.synthesis.FmVoice;
+import vsdk.toolkit.media.music.synthesis.OplRegisters;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectFalse;
 import static vsdk.toolkit.GTestAssertions.expectNe;
+import static vsdk.toolkit.GTestAssertions.expectNear;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
 
 /**
@@ -19,7 +23,7 @@ The tests of DmxInstrumentBankPersistence, with their helpers.
 */
 class DmxInstrumentBankPersistenceTest
 {
-    static final int COUNT = DmxInstrumentBank.PROGRAMS + DmxInstrumentBank.PERCUSSIONS;
+    static final int COUNT = GeneralMidi.PROGRAMS + DmxInstrumentBankPersistence.PERCUSSIONS;
 
     /**
     A GENMIDI lump with a header: the instrument i has the flags i % 8, its fine tuning and its fixed note are i,
@@ -67,10 +71,10 @@ class DmxInstrumentBankPersistenceTest
         return array;
     }
 
-    static DmxInstrumentBank read(ArrayList<Integer> bytes)
+    static FmInstrumentBank read(ArrayList<Integer> bytes)
     {
         FilePersistenceElement in = FilePersistenceElement.ofBytes(toArray(bytes));
-        DmxInstrumentBank bank = null;
+        FmInstrumentBank bank = null;
         try {
             bank = DmxInstrumentBankPersistence.importInstrumentBank(in, bytes.size());
         }
@@ -87,28 +91,38 @@ class DmxInstrumentBankPersistenceTest
         final ArrayList<Integer> bytes = lumpOf("#OPL_II#", -1);
 
         // Action
-        DmxInstrumentBank bank = read(bytes);
+        FmInstrumentBank bank = read(bytes);
 
-        // Assert: the program 5 and the percussion of the note 36 (the instrument 129)
+        // Assert: the program 5, with a fixed note, the program 2, without it, and the percussion of the key 37 (the
+        // instrument 130), which has none either
         expectNe(null, bank);
-        expectEq(COUNT, bank.getCount());
-        final DmxInstrument program = bank.getProgram(5);
-        expectEq(5, program.getFlags());
-        expectTrue(program.isFixedNote());
+        expectEq(GeneralMidi.PROGRAMS, bank.getProgramCount());
+        expectEq(DmxInstrumentBankPersistence.PERCUSSIONS, bank.getPercussionCount());
+        final FmInstrument program = bank.getProgram(5);
+        final FmVoice voice = program.getFirstVoice();
+        expectTrue(program.hasFixedKey());
         expectTrue(program.isDoubleVoice());
-        expectEq(5, program.getFineTuning());
-        expectEq(5, program.getFixedNote());
-        expectEq(5, program.getFirstVoice().getModulator().getTremolo());
-        expectEq(10, program.getFirstVoice().getModulator().getLevel());
-        expectEq(11, program.getFirstVoice().getFeedback());
-        expectEq(12, program.getFirstVoice().getCarrier().getTremolo());
-        expectEq(-5, program.getFirstVoice().getBaseNoteOffset());
-        expectEq(0, program.getSecondVoice().getBaseNoteOffset());
+        expectEq(5, program.getFixedKey());
+        expectNear((5 - 128) / 64.0, program.getDetune(), 1.0e-9);
+        expectEq(5, OplRegisters.flagsOf(voice.getModulator()));
+        expectEq(6, OplRegisters.attackAndDecayOf(voice.getModulator()));
+        expectEq(7, OplRegisters.sustainAndReleaseOf(voice.getModulator()));
+        expectEq(0, OplRegisters.waveformOf(voice.getModulator()));
+        expectEq(10, OplRegisters.levelsOf(voice.getModulator()));
+        expectEq(11, OplRegisters.connectionOf(voice));
+        expectEq(0, OplRegisters.levelsOf(voice.getCarrier()));
+        expectEq(12, voice.getKeyOffset());
         expectTrue(program.getName().equals("I5"));
+        expectFalse(bank.getProgram(2).hasFixedKey());
+        expectFalse(bank.getProgram(2).isDoubleVoice());
+        expectEq(10, bank.getProgram(2).getFirstVoice().getKeyOffset());
+        expectEq(12, bank.getProgram(2).getSecondVoice().getKeyOffset());
         expectTrue(bank.hasPercussion(36));
         expectFalse(bank.hasPercussion(34));
         expectFalse(bank.hasPercussion(82));
-        expectTrue(bank.getPercussion(36).getName().equals("I129"));
+        expectTrue(bank.getPercussion(37).getName().equals("I130"));
+        expectEq(60, bank.getPercussion(37).getFixedKey());
+        expectEq(12 - 130, bank.getPercussion(37).getFirstVoice().getKeyOffset());
     }
 
     @Test
@@ -119,8 +133,8 @@ class DmxInstrumentBankPersistenceTest
         final ArrayList<Integer> cut = lumpOf("#OPL_II#", lumpOf("#OPL_II#", -1).size() - 1);
 
         // Action
-        DmxInstrumentBank fromOther = read(other);
-        DmxInstrumentBank fromCut = read(cut);
+        FmInstrumentBank fromOther = read(other);
+        FmInstrumentBank fromCut = read(cut);
 
         // Assert
         expectEq(null, fromOther);

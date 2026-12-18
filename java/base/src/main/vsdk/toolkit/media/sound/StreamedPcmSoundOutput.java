@@ -5,14 +5,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
 Plays one `PcmSound` on a `SoundDevice`: the device is opened near the format
 of the sound when it starts, and asks this source for the samples, which are
-converted to the real format of the device.
-
-- The bits: the device takes 16 bits; a sample of 8 or 16 bits is exact.
-- The sample rate: when the device has another one, each sample is
-  interpolated between the two nearest ones of the sound.
-- The channels: a mono sound goes to every channel of the device, a mono
-  device has the mean of the channels of the sound, and otherwise each channel
-  goes to its own, the ones that the sound does not have being silent.
+converted to the real format of the device (`PcmSoundConverter`).
 
 After the sound there is silence, until the device is closed with `stop`: it
 is heard whole because it ends PERIODS_OF_SILENCE periods after its last
@@ -26,8 +19,6 @@ public class StreamedPcmSoundOutput implements PcmSoundOutput, SoundSource
     public static final int PERIODS_AHEAD = 2;
     /// The periods of silence after the sound, before it ends
     public static final int PERIODS_OF_SILENCE = 5;
-
-    private static final double SAMPLE_RANGE = 32768.0;
 
     private final PcmSound sound;
     private final SoundDevice device;
@@ -109,51 +100,10 @@ public class StreamedPcmSoundOutput implements PcmSoundOutput, SoundSource
         for ( int i = 0; i < frames; i++ ) {
             final double frame = firstFrame + (given + i) * step;
             for ( int channel = 0; channel < channels; channel++ ) {
-                samples[at] = toInt16(sampleAt(frame, channel, channels));
+                samples[at] = PcmSoundConverter.sampleAt(sound, frame, channel, channels);
                 at++;
             }
         }
         framesGiven.addAndGet(frames);
-    }
-
-    private static short toInt16(double value)
-    {
-        return (short)Math.max(-SAMPLE_RANGE, Math.min(SAMPLE_RANGE - 1.0, Math.floor(value * SAMPLE_RANGE + 0.5)));
-    }
-
-    /**
-    The sample of a channel of the device at a frame of the sound, maybe
-    between two of them; 0 after the end
-    */
-    private double sampleAt(double frame, int channel, int deviceChannels)
-    {
-        final int count = sound.getFrameCount();
-        final double whole = Math.floor(frame);
-        if ( whole >= count ) {
-            return 0.0;
-        }
-        final int before = (int)whole;
-        final double part = frame - whole;
-        final double value = channelSample(before, channel, deviceChannels);
-        if ( part <= 0.0 || before + 1 >= count ) {
-            return value;
-        }
-        return value + part * (channelSample(before + 1, channel, deviceChannels) - value);
-    }
-
-    private double channelSample(int frame, int channel, int deviceChannels)
-    {
-        final int channels = sound.getChannels();
-        if ( channels == 1 ) {
-            return sound.getSample(frame, 0);
-        }
-        if ( deviceChannels == 1 ) {
-            double sum = 0.0;
-            for ( int i = 0; i < channels; i++ ) {
-                sum += sound.getSample(frame, i);
-            }
-            return sum / channels;
-        }
-        return channel < channels ? sound.getSample(frame, channel) : 0.0;
     }
 }

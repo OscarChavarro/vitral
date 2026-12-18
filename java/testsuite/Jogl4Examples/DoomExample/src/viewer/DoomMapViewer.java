@@ -503,6 +503,22 @@ public class DoomMapViewer
     }
 
     /**
+    Whether the player walks with a demo, which is not paused and has not ended
+    */
+    public boolean isDemoPlaying()
+    {
+        return demo != null && !demo.paused && !demo.playback.isFinished();
+    }
+
+    /**
+    The seconds from the start of the demo shown to its tic, or 0
+    */
+    public double getDemoSeconds()
+    {
+        return demo == null ? 0.0 : (double)demo.playback.getTic() / DoomPlayerMotion.TICS_PER_SECOND;
+    }
+
+    /**
     Stops the demo that plays, if any, and goes back to the mode of the camera
     before it
     */

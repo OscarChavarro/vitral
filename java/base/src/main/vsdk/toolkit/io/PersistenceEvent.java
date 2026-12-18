@@ -12,7 +12,8 @@ Vitral port (`doc/persistenceEventFormat.md`).
 @param length the number of bytes touched; 0 for `SEEK` and labels
 @param targetOffset for `SEEK`, the new position; -1 otherwise
 @param value the decoded value as text, cut at `MAXIMUM_VALUE_LENGTH`
-characters, empty for `BYTES`; null when values are not captured
+characters, empty for `BYTES`; null when values are not captured. For
+`LABEL_END`, the text of the label (`PersistenceLabel.setText`), or null
 @param labelId for `LABEL_START` and `LABEL_END`, the label; -1 otherwise
 @param parentLabelId the innermost label open around the event, or -1
 @param labelType for `LABEL_START` and `LABEL_END`, the type of the label

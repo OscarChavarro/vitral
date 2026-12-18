@@ -17,9 +17,9 @@ import vsdk.toolkit.io.image.doom.DoomPalettePersistence;
 import vsdk.toolkit.io.image.doom.DoomPicturePersistence;
 import vsdk.toolkit.io.image.doom.DoomTextScreenPersistence;
 import vsdk.toolkit.io.image.doom.DoomTextureDefinitionPersistence;
-import vsdk.toolkit.io.music.DmxGusPatchTablePersistence;
-import vsdk.toolkit.io.music.DmxInstrumentBankPersistence;
-import vsdk.toolkit.io.music.MusPersistence;
+import vsdk.toolkit.io.music.doom.DmxGusPatchMapPersistence;
+import vsdk.toolkit.io.music.doom.DmxInstrumentBankPersistence;
+import vsdk.toolkit.io.music.doom.MusPersistence;
 import vsdk.toolkit.io.sound.DmxPcSpeakerPersistence;
 import vsdk.toolkit.io.sound.DmxSoundPersistence;
 
@@ -98,7 +98,8 @@ class DoomLumpKindsTest
           case DoomLumpKinds.INSTRUMENT_BANK:
             return exists(DmxInstrumentBankPersistence.importInstrumentBank(wad, size));
           case DoomLumpKinds.GUS_PATCHES:
-            return exists(DmxGusPatchTablePersistence.importPatchTable(wad, size));
+            return exists(DmxGusPatchMapPersistence.importPatchMap(wad, size,
+                DmxGusPatchMapPersistence.WHOLE_MEMORY));
           default:
             return false;
         }

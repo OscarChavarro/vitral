@@ -518,4 +518,28 @@ class DoomViewerElementPathTest
         assertThat(DoomViewerElementPath.soundOf("wad.contents.Sprites.TROOA2A8")).isNull();
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Sounds.DSPISTOL")).isNull();
     }
+
+    @Test
+    void given_pathsOfMusics_when_parsed_then_theLumpAndTheEvent()
+    {
+        // Action
+        final DoomViewerMusicSelection whole = DoomViewerElementPath.musicOf("wad.contents.MIDI.D_E1M1");
+        final DoomViewerMusicSelection event =
+            DoomViewerElementPath.musicOf("wad.contents.MIDI.D_E1M1[1].track.event[12].key");
+        final DoomViewerMusicSelection header =
+            DoomViewerElementPath.musicOf("wad.contents.MIDI.D_E1M1.header.instruments");
+
+        // Assert
+        assertThat(whole.getLump()).isEqualTo("D_E1M1");
+        assertThat(whole.getEvent()).isEqualTo(-1);
+        assertThat(event.getLump()).isEqualTo("D_E1M1");
+        assertThat(event.getEvent()).isEqualTo(12);
+        assertThat(DoomViewerElementPath.pathOfMusicEvent(event.getPath(), 12))
+            .isEqualTo("wad.contents.MIDI.D_E1M1[1].track.event[12]");
+        assertThat(header.getEvent()).isEqualTo(-1);
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.MIDI.D_E1M1.track")).isEqualTo("D_E1M1");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.MIDI")).isNull();
+        assertThat(DoomViewerElementPath.musicOf("wad.contents.MIDI")).isNull();
+        assertThat(DoomViewerElementPath.musicOf("wad.contents.Sounds.DSPISTOL")).isNull();
+    }
 }

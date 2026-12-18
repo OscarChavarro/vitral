@@ -23,6 +23,8 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
 | `wad.contents.Sprites.<lump>` or deeper | the sprite of the lump, in the HUD |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
+| `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
+| `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
 | `wad.contents.Levels.<map>.things`, with type `DoomMapThing[]` | all the things of the map (thing -1) |
 | `wad.contents.Levels.<map>.things.thing[k]` | the thing k of the map |
 | `wad.contents.Levels.<map>.Geometry.vertices`, with type `Vector2Di[]` | all the vertices of the map (vertex -1) |
@@ -54,7 +56,7 @@ line segment or the leaf; any other
 path selects nothing.
 The maps are in the folder `Levels` of `contents`, the flats and the
 patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
-`Sprites`, the demos in `Demos`, and the sounds in `Sounds`
+`Sprites`, the demos in `Demos`, the sounds in `Sounds`, and the musics in `MIDI`
 (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
 selects other elements of the same lump.
@@ -69,6 +71,7 @@ public final class DoomViewerElementPath
     public static final String NODE_TYPE = "DoomBspNode";
     public static final String LEAF_TYPE = "DoomBspLeaf";
     public static final String LINE_SEGMENT_TYPE = "DoomBspLineSegment";
+    public static final String MUSIC_EVENT_TYPE = "MidiEvent";
     private static final String CONTENTS = "contents";
     private static final String LEVELS = "Levels";
     private static final String FLAT_TEXTURES = "FlatTextures";
@@ -76,6 +79,9 @@ public final class DoomViewerElementPath
     private static final String SPRITES = "Sprites";
     private static final String DEMOS = "Demos";
     private static final String SOUNDS = "Sounds";
+    private static final String MIDI = "MIDI";
+    private static final String MUSIC_TRACK = "track";
+    private static final Pattern MUSIC_EVENT = Pattern.compile("^event\\[(\\d{1,9})\\]$");
     private static final String GEOMETRY = "Geometry";
     private static final String BSP_2D = "Bsp2D";
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
@@ -224,6 +230,40 @@ public final class DoomViewerElementPath
         }
         final Matcher indexed = INDEXED_LUMP.matcher(segments[2]);
         return indexed.matches() ? indexed.group(1) : segments[2];
+    }
+
+    /**
+    @param elementName an element path
+    @return the music the path names (`wad.contents.MIDI.<lump>` or anything inside it), with the event of the lump when
+    the path names one; null for any other path. The lump may have its index in the folder, as in soundOf.
+    */
+    public static DoomViewerMusicSelection musicOf(String elementName)
+    {
+        final String[] segments = folderSegmentsOf(elementName, MIDI);
+        if ( segments.length < 3 ) {
+            return null;
+        }
+        final Matcher indexed = INDEXED_LUMP.matcher(segments[2]);
+        final String lump = indexed.matches() ? indexed.group(1) : segments[2];
+        final String path = ROOT + "." + CONTENTS + "." + MIDI + "." + segments[2];
+        if ( segments.length > 4 && segments[3].equals(MUSIC_TRACK) ) {
+            final Matcher event = MUSIC_EVENT.matcher(segments[4]);
+            if ( event.matches() ) {
+                return new DoomViewerMusicSelection(path, lump, Integer.parseInt(event.group(1)));
+            }
+        }
+        return new DoomViewerMusicSelection(path, lump, -1);
+    }
+
+    /**
+    The converse of musicOf, for a viewer that asks its host to select the event the user picked.
+    @param musicPath the element path of the lump (DoomViewerMusicSelection.getPath)
+    @param event the index of the event among the events of the lump
+    @return the element path of the event, whose type is MUSIC_EVENT_TYPE
+    */
+    public static String pathOfMusicEvent(String musicPath, int event)
+    {
+        return musicPath + "." + MUSIC_TRACK + ".event[" + event + "]";
     }
 
     /**
@@ -568,7 +608,8 @@ public final class DoomViewerElementPath
     private static boolean isFolder(String segment)
     {
         return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) || segment.equals(WALL_TEXTURES) ||
-            segment.equals(SPRITES) || segment.equals(DEMOS) || segment.equals(SOUNDS);
+            segment.equals(SPRITES) || segment.equals(DEMOS) || segment.equals(SOUNDS) ||
+            segment.equals(MIDI);
     }
 
     /**

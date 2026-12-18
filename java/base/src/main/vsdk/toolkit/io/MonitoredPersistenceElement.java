@@ -601,7 +601,7 @@ public class MonitoredPersistenceElement implements PersistenceElement
 
         sink.accept(new PersistenceEvent(nextSequence++,
             PersistenceOperation.LABEL_END, PersistenceDataType.NONE, NA,
-            open.start(), currentPosition - open.start(), -1, null,
+            open.start(), currentPosition - open.start(), -1, label.getText(),
             label.getId(), parentLabelId(), label.getTypeName(),
             label.getName(), null, error));
     }
@@ -609,7 +609,8 @@ public class MonitoredPersistenceElement implements PersistenceElement
     /**
     Ends the label and the ones started after it. Labels that are not open
     in this element, such as `PersistenceLabel.NONE`, are ignored.
-    The `LABEL_END` event gives the range of the whole label.
+    The `LABEL_END` event gives the range of the whole label, and its text
+    as the value.
     */
     @Override
     public void endLabel(PersistenceLabel label)

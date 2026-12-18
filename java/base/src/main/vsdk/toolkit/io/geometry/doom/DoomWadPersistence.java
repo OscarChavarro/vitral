@@ -16,9 +16,9 @@ import vsdk.toolkit.io.image.doom.DoomPalettePersistence;
 import vsdk.toolkit.io.image.doom.DoomPicturePersistence;
 import vsdk.toolkit.io.image.doom.DoomTextScreenPersistence;
 import vsdk.toolkit.io.image.doom.DoomTextureDefinitionPersistence;
-import vsdk.toolkit.io.music.DmxGusPatchTablePersistence;
-import vsdk.toolkit.io.music.DmxInstrumentBankPersistence;
-import vsdk.toolkit.io.music.MusPersistence;
+import vsdk.toolkit.io.music.doom.DmxGusPatchMapPersistence;
+import vsdk.toolkit.io.music.doom.DmxInstrumentBankPersistence;
+import vsdk.toolkit.io.music.doom.MusPersistence;
 import vsdk.toolkit.io.sound.DmxPcSpeakerPersistence;
 import vsdk.toolkit.io.sound.DmxSoundPersistence;
 
@@ -43,8 +43,9 @@ tells without reading the maps: the maps in a label named Levels, the flats
 walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
 together into the textures of the walls, in one named WallTextures, the
 sprites (between S_START and S_END) in one named Sprites, the demos in one
-named Demos, and the sounds, the digitized ones (DS*) and those of the PC
-speaker (DP*), in one named Sounds. The other lumps are directly in contents.
+named Demos, the sounds, the digitized ones (DS*) and those of the PC
+speaker (DP*), in one named Sounds, and the music (D_*), which is read as the
+events of MIDI, in one named MIDI. The other lumps are directly in contents.
 The lumps of a folder are read one after the other, in the order of the
 directory, when the first of them comes, so a folder need not be contiguous in
 the file: in DOOM.WAD the music (D_*) lies between runs of sounds, as Geometry
@@ -71,12 +72,15 @@ public final class DoomWadPersistence
     private static final String SPRITES_TYPE = "sprites";
     private static final String DEMOS_TYPE = "demos";
     private static final String SOUNDS_TYPE = "sounds";
+    private static final String MIDI_TYPE = "songs";
+    private static final String MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
     public static final String LEVELS = "Levels";
     public static final String FLAT_TEXTURES = "FlatTextures";
     public static final String WALL_TEXTURES = "WallTextures";
     public static final String SPRITES = "Sprites";
     public static final String DEMOS = "Demos";
     public static final String SOUNDS = "Sounds";
+    public static final String MIDI = "MIDI";
 
     private DoomWadPersistence()
     {
@@ -176,6 +180,8 @@ public final class DoomWadPersistence
             case DoomLumpKinds.SOUND:
             case DoomLumpKinds.PC_SPEAKER_SOUND:
                 return SOUNDS;
+            case DoomLumpKinds.MUSIC:
+                return MIDI;
             default:
                 return null;
         }
@@ -198,6 +204,8 @@ public final class DoomWadPersistence
             case DoomLumpKinds.SOUND:
             case DoomLumpKinds.PC_SPEAKER_SOUND:
                 return SOUNDS_TYPE;
+            case DoomLumpKinds.MUSIC:
+                return MIDI_TYPE;
             default:
                 return WALL_TEXTURES_TYPE;
         }
@@ -232,6 +240,8 @@ public final class DoomWadPersistence
                 return TEXT_SCREEN_TYPE;
             case DoomLumpKinds.DEMO:
                 return DEMO_TYPE;
+            case DoomLumpKinds.MUSIC:
+                return MUSIC_TYPE;
             default:
                 return DoomLumpKinds.getName(kind);
         }
@@ -285,7 +295,7 @@ public final class DoomWadPersistence
                 DmxInstrumentBankPersistence.importInstrumentBank(wad, size);
                 break;
             case DoomLumpKinds.GUS_PATCHES:
-                DmxGusPatchTablePersistence.importPatchTable(wad, size);
+                DmxGusPatchMapPersistence.importPatchMap(wad, size, DmxGusPatchMapPersistence.WHOLE_MEMORY);
                 break;
             default:
                 DoomPicturePersistence.importPicture(wad, size);

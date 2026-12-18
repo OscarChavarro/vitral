@@ -67,13 +67,25 @@ public final class PcSpeakerSoundSynthesizer
     }
 
     /**
+    The sample of the square wave of a frequency: its sample phaseOffset,
+    counted from the last change of the frequency; 0 for the frequency 0
+    */
+    public static int squareWaveAt(long phaseOffset, int frequency, int sampleRate)
+    {
+        if ( frequency == 0 ) {
+            return 0;
+        }
+        return (phaseOffset * frequency * 2) / sampleRate % 2 == 0 ? SQUARE_WAVE_AMPLITUDE : -SQUARE_WAVE_AMPLITUDE;
+    }
+
+    /**
     The sound at a positive sample rate: mono, signed samples of 16 bits, one
     run of samplesPerTone(sampleRate) samples for each tone
     */
     public static PcmSound toPcmSound(PcSpeakerSound sound, int sampleRate)
     {
         final int perTone = samplesPerTone(sampleRate);
-        final byte[] data = new byte[2 * perTone * sound.getLength()];
+        final short[] samples = new short[perTone * sound.getLength()];
         int at = 0;
         int currentFrequency = 0;
         long phaseOffset = 0;
@@ -84,17 +96,11 @@ public final class PcSpeakerSoundSynthesizer
                 phaseOffset = 0;
             }
             for ( int j = 0; j < perTone; j++ ) {
-                int value = 0;
-                if ( currentFrequency != 0 ) {
-                    final long frac = (phaseOffset * currentFrequency * 2) / sampleRate;
-                    value = frac % 2 == 0 ? SQUARE_WAVE_AMPLITUDE : -SQUARE_WAVE_AMPLITUDE;
-                    phaseOffset++;
-                }
-                data[at] = (byte)value;
-                data[at + 1] = (byte)(value >> 8);
-                at += 2;
+                samples[at] = (short)squareWaveAt(phaseOffset, currentFrequency, sampleRate);
+                phaseOffset++;
+                at++;
             }
         }
-        return new PcmSound(sampleRate, 1, BITS_PER_SAMPLE, data);
+        return PcmSound.ofSamples(sampleRate, 1, samples);
     }
 }

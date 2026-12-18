@@ -126,13 +126,15 @@ public abstract class BlockingSoundDevice implements SoundDevice, Runnable
     while the line is full: the line may take much more than its buffer when it
     starts, as the sound servers do, and it must be given without a pause. The
     thread sleeps when it is ahead of the clock by more than the buffer and
-    MOST_NANOSECONDS_AHEAD, or only the buffer when the line does not wait.
+    MOST_NANOSECONDS_AHEAD, or only the buffer when the line does not wait or
+    the source is live: what a sound server takes before it waits is then heard
+    later.
     */
     @Override
     public void run()
     {
         final long start = System.nanoTime();
-        final long allowed = waitsWhenFull() ? MOST_NANOSECONDS_AHEAD : 0;
+        final long allowed = waitsWhenFull() && !source.isLive() ? MOST_NANOSECONDS_AHEAD : 0;
         long framesWritten = 0;
         while ( isOpen() ) {
             final long ahead = (framesWritten - (long)BUFFERED_PERIODS * framesPerPeriod) * NANOSECONDS / sampleRate -

@@ -12,4 +12,15 @@ public interface SoundSource
     device, and has to write every sample, 0 for the silence.
     */
     void fill(short[] samples, int frames);
+
+    /**
+    Whether what it gives depends on what happens while it is heard, as the
+    sounds of a game: it is asked as late as possible, so that they are heard
+    soon. A sound that is known whole is not live, the default: the device may
+    take as much of it as it wants when it starts, so that nothing is lost.
+    */
+    default boolean isLive()
+    {
+        return false;
+    }
 }

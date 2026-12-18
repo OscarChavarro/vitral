@@ -64,6 +64,25 @@ class BlockingSoundDeviceTest
         }
     }
 
+    /**
+    The sounds of a game: what the line would take before it waits is not given,
+    because it would be heard later
+    */
+    private static final class LiveSource implements SoundSource
+    {
+        @Override
+        public void fill(short[] samples, int frames)
+        {
+            fillWithOnes(samples, frames);
+        }
+
+        @Override
+        public boolean isLive()
+        {
+            return true;
+        }
+    }
+
     private static void waitFor(java.util.function.BooleanSupplier condition) throws InterruptedException
     {
         final long limit = System.nanoTime() + 10000000000L;
@@ -108,6 +127,20 @@ class BlockingSoundDeviceTest
         final double written = line.framesWritten.get();
         assertThat(written).isGreaterThan(elapsed * 1000.0 + 3 * 10);
         assertThat(written).isLessThanOrEqualTo(elapsed * 1000.0 + 1000.0 + 3 * 10);
+    }
+
+    @Test
+    void asksALiveSourceAsLateAsItCan() throws InterruptedException
+    {
+        CountingLine line = new CountingLine(Long.MAX_VALUE, true);
+
+        final long start = System.nanoTime();
+        assertThat(line.open(1000, 1, 10, new LiveSource())).isTrue();
+        waitFor(() -> line.framesWritten.get() >= 60);
+        line.close();
+        final double elapsed = (System.nanoTime() - start) / 1.0e9;
+
+        assertThat((double)line.framesWritten.get()).isLessThanOrEqualTo(elapsed * 1000.0 + 3 * 10);
     }
 
     @Test

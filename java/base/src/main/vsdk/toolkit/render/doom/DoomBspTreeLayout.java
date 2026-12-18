@@ -3,6 +3,7 @@ package vsdk.toolkit.render.doom;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.color.PastelColors;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
 import vsdk.toolkit.environment.geometry.doom.DoomBspTree;
 
@@ -35,9 +36,6 @@ public class DoomBspTreeLayout
     public static final double LEVEL_HEIGHT = 48.0;
     public static final double GAP = 6.0;
     public static final int NO_BOX = -1;
-    private static final double GOLDEN_ANGLE = 137.508;
-    private static final double SATURATION = 0.65;
-    private static final double LIGHTNESS = 0.75;
 
     // The boxes, in the order of the levels: the index, whether it is a leaf, its parent and where it is
     private final ArrayList<Integer> elements;
@@ -332,31 +330,6 @@ public class DoomBspTreeLayout
     */
     public static ColorRgb colorOf(int order)
     {
-        final double hue = (order * GOLDEN_ANGLE) % 360.0 / 360.0;
-        final double q = LIGHTNESS < 0.5 ? LIGHTNESS * (1.0 + SATURATION) :
-            LIGHTNESS + SATURATION - LIGHTNESS * SATURATION;
-        final double p = 2.0 * LIGHTNESS - q;
-        return new ColorRgb(channel(p, q, hue + 1.0 / 3.0), channel(p, q, hue), channel(p, q, hue - 1.0 / 3.0));
-    }
-
-    private static double channel(double p, double q, double hue)
-    {
-        double t = hue;
-        if ( t < 0.0 ) {
-            t += 1.0;
-        }
-        if ( t > 1.0 ) {
-            t -= 1.0;
-        }
-        if ( t < 1.0 / 6.0 ) {
-            return p + (q - p) * 6.0 * t;
-        }
-        if ( t < 1.0 / 2.0 ) {
-            return q;
-        }
-        if ( t < 2.0 / 3.0 ) {
-            return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
-        }
-        return p;
+        return PastelColors.colorOf(0.0, order);
     }
 }

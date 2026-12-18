@@ -1,111 +1,222 @@
 package vsdk.toolkit.io.music;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.PersistenceLabel;
-import vsdk.toolkit.io.image.doom.DoomLumpBytes;
+import vsdk.toolkit.media.music.GeneralMidi;
+import vsdk.toolkit.media.music.MidiEvent;
+import vsdk.toolkit.media.music.MidiEventCommand;
+import vsdk.toolkit.media.music.MidiEventMetaType;
 import vsdk.toolkit.media.music.MidiSequence;
+import vsdk.toolkit.media.music.MidiTrack;
 
 /**
 Reads and writes Standard MIDI Files: the MThd chunk (its length, format,
-number of tracks and division, big endian) and the MTrk chunks. The reader
-skips the chunks of other types and the bytes of a longer header.
+number of tracks and division, big endian) and the MTrk chunks, with their
+events. The reader skips the chunks of other types, the bytes of a longer
+header and what follows the end of a track, and takes the events that do not
+repeat the status of the one before (running status); the writer always
+writes it. Each event is read inside a label named event, whose text says
+what it is.
 */
 public final class MidiPersistence
 {
     public static final int HEADER_SIZE = 6;
     public static final int CHUNK_HEADER_SIZE = 8;
 
+    private static final int CHUNK_TYPE_SIZE = 4;
+    private static final int STATUS_BIT = 0x80;
+    private static final String SEQUENCE_TYPE = "vsdk.toolkit.media.music.MidiSequence";
+    private static final String TRACK_TYPE = "vsdk.toolkit.media.music.MidiTrack";
+    private static final String EVENT_TYPE = "vsdk.toolkit.media.music.MidiEvent";
+
     /**
-    A write of the element that fails with an IOException
+    The reading of the bytes of one MTrk chunk
     */
-    private interface Operation
+    private static class Chunk
     {
-        void run() throws IOException;
+        private final PersistenceElement source;
+        private long remaining;
+        private int tick;
+        /// The status of the last message of a channel, or 0
+        private int runningStatus;
+
+        Chunk(PersistenceElement inElement, long size)
+        {
+            source = inElement;
+            remaining = size;
+            tick = 0;
+            runningStatus = 0;
+        }
+
+        int readByte() throws IOException
+        {
+            if ( remaining <= 0 ) {
+                throw new IOException("MidiPersistence: a track ends inside an event");
+            }
+            remaining--;
+            return source.readUInt8();
+        }
     }
 
     private MidiPersistence()
     {
     }
 
-    private static int readUnsignedShortBE(DoomLumpBytes lump, int position) throws IOException
-    {
-        return (lump.readUnsignedByte(position) << 8) | lump.readUnsignedByte(position + 1);
-    }
-
-    /**
-    An unsigned 32 bits number, kept in a long
-    */
-    private static long readUnsignedIntBE(DoomLumpBytes lump, int position) throws IOException
-    {
-        return ((long)readUnsignedShortBE(lump, position) << 16) | (long)readUnsignedShortBE(lump, position + 2);
-    }
-
-    private static boolean isChunk(DoomLumpBytes lump, int position, String type) throws IOException
-    {
-        for ( int i = 0; i < 4; i++ ) {
-            if ( lump.readUnsignedByte(position + i) != (type.charAt(i) & 0xFF) ) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static void check(Operation operation) throws IOException
-    {
-        try {
-            operation.run();
-        }
-        catch ( IOException e ) {
-            throw new IOException("MidiPersistence: can not write the MIDI file", e);
-        }
-    }
-
-    private static void writeChunkHeader(PersistenceElement out, String type, int size) throws IOException
-    {
-        final byte[] bytes = type.getBytes(StandardCharsets.ISO_8859_1);
-        check(() -> out.writeBytes(bytes, 0, 4));
-        check(() -> out.writeInt32BE(size));
-    }
-
     /**
     The music of a file of length bytes. Throws IOException when it is not a Standard
-    MIDI File, when a chunk goes past its end, or when the lump can not be read.
+    MIDI File, when a chunk goes past its end, or when it can not be read.
     */
     public static MidiSequence importMidi(PersistenceElement in, int length) throws IOException
     {
-        final DoomLumpBytes lump = new DoomLumpBytes(in, length, "MidiPersistence",
-            "vsdk.toolkit.media.music.MidiSequence", "sequence");
-        if ( lump.size() < CHUNK_HEADER_SIZE + HEADER_SIZE || !isChunk(lump, 0, "MThd") ) {
-            lump.fail("not a Standard MIDI File");
+        PersistenceLabel label = in.startLabel(SEQUENCE_TYPE, "sequence");
+        try {
+            return importChunks(in, length);
         }
-        final long headerSize = readUnsignedIntBE(lump, 4);
-        if ( headerSize < HEADER_SIZE || headerSize > ((long)(lump.size() - CHUNK_HEADER_SIZE) & 0xFFFFFFFFL) ) {
-            lump.fail("the header goes past the end of the file");
+        finally {
+            in.endLabel(label);
         }
-        final int format = readUnsignedShortBE(lump, CHUNK_HEADER_SIZE);
-        final int trackCount = readUnsignedShortBE(lump, CHUNK_HEADER_SIZE + 2);
-        final int division = readUnsignedShortBE(lump, CHUNK_HEADER_SIZE + 4);
-        ArrayList<ArrayList<Integer>> tracks = new ArrayList<ArrayList<Integer>>();
-        int position = CHUNK_HEADER_SIZE + (int)headerSize;
-        while ( tracks.size() < trackCount && position + CHUNK_HEADER_SIZE <= lump.size() ) {
-            final long size = readUnsignedIntBE(lump, position + 4);
-            if ( size > ((long)(lump.size() - position - CHUNK_HEADER_SIZE) & 0xFFFFFFFFL) ) {
-                lump.fail("a chunk goes past the end of the file");
+    }
+
+    private static MidiSequence importChunks(PersistenceElement in, int length) throws IOException
+    {
+        if ( length < CHUNK_HEADER_SIZE + HEADER_SIZE ) {
+            throw new IOException("MidiPersistence: not a Standard MIDI File");
+        }
+        final String headerType = in.readFixedSizeAsciiString(CHUNK_TYPE_SIZE);
+        if ( !headerType.equals("MThd") ) {
+            throw new IOException("MidiPersistence: not a Standard MIDI File");
+        }
+        final long headerSize = in.readUInt32BE();
+        if ( headerSize < HEADER_SIZE || headerSize > length - CHUNK_HEADER_SIZE ) {
+            throw new IOException("MidiPersistence: the header goes past the end of the file");
+        }
+        final int format = in.readUInt16BE();
+        final int trackCount = in.readUInt16BE();
+        final int division = in.readUInt16BE();
+        if ( headerSize > HEADER_SIZE ) {
+            in.skip(headerSize - HEADER_SIZE);
+        }
+        ArrayList<MidiTrack> tracks = new ArrayList<MidiTrack>();
+        long remaining = length - CHUNK_HEADER_SIZE - headerSize;
+        while ( tracks.size() < trackCount && remaining >= CHUNK_HEADER_SIZE ) {
+            final String chunkType = in.readFixedSizeAsciiString(CHUNK_TYPE_SIZE);
+            final long size = in.readUInt32BE();
+            remaining -= CHUNK_HEADER_SIZE;
+            if ( size > remaining ) {
+                throw new IOException("MidiPersistence: a chunk goes past the end of the file");
             }
-            if ( isChunk(lump, position, "MTrk") ) {
-                ArrayList<Integer> track = new ArrayList<Integer>();
-                for ( int i = 0; i < (int)size; i++ ) {
-                    track.add(lump.readUnsignedByte(position + CHUNK_HEADER_SIZE + i));
-                }
-                tracks.add(track);
+            if ( chunkType.equals("MTrk") ) {
+                tracks.add(importTrack(in, size));
             }
-            position += CHUNK_HEADER_SIZE + (int)size;
+            else if ( size > 0 ) {
+                in.skip(size);
+            }
+            remaining -= size;
         }
         return new MidiSequence(format, division, tracks);
+    }
+
+    private static MidiTrack importTrack(PersistenceElement in, long size) throws IOException
+    {
+        final MidiTrack track = new MidiTrack();
+        final Chunk chunk = new Chunk(in, size);
+        boolean ended = false;
+        PersistenceLabel trackLabel = in.startLabel(TRACK_TYPE, "track");
+        try {
+            while ( chunk.remaining > 0 && !ended ) {
+                PersistenceLabel label = in.startLabel(EVENT_TYPE, "event");
+                try {
+                    final MidiEvent event = importEvent(chunk);
+                    track.addEvent(event);
+                    ended = event.getMetaType() == MidiEventMetaType.END_OF_TRACK;
+                    if ( label != PersistenceLabel.NONE ) {
+                        label.setText(event.describe());
+                    }
+                }
+                finally {
+                    in.endLabel(label);
+                }
+            }
+            if ( chunk.remaining > 0 ) {
+                in.skip(chunk.remaining);
+            }
+        }
+        finally {
+            in.endLabel(trackLabel);
+        }
+        return track;
+    }
+
+    private static MidiEvent importEvent(Chunk chunk) throws IOException
+    {
+        chunk.tick += importNumber(chunk);
+        final int status = chunk.readByte();
+        final MidiEventCommand statusCommand = MidiEventCommand.ofStatus(status);
+        if ( statusCommand == MidiEventCommand.META ) {
+            final int metaType = chunk.readByte();
+            return MidiEvent.ofMetaNumber(chunk.tick, metaType, importBytes(chunk));
+        }
+        if ( statusCommand == MidiEventCommand.SYSTEM_EXCLUSIVE ||
+             statusCommand == MidiEventCommand.SYSTEM_EXCLUSIVE_REST ) {
+            chunk.runningStatus = 0;
+            return MidiEvent.ofSystemExclusive(chunk.tick, statusCommand, importBytes(chunk));
+        }
+        if ( status >= MidiEventCommand.SYSTEM_EXCLUSIVE.getStatus() ) {
+            throw new IOException("MidiPersistence: an event that a file does not have");
+        }
+        final boolean repeated = status < STATUS_BIT;
+        if ( repeated && chunk.runningStatus == 0 ) {
+            throw new IOException("MidiPersistence: a track with data without an event");
+        }
+        if ( !repeated ) {
+            chunk.runningStatus = status;
+        }
+        // Without a status of its own, the byte read is already the first number
+        final MidiEventCommand command = MidiEventCommand.ofStatus(chunk.runningStatus);
+        final int channel = chunk.runningStatus & 0x0F;
+        final int first = repeated ? status : chunk.readByte();
+        int second = 0;
+        if ( command.getNumberCount() > 1 ) {
+            second = chunk.readByte();
+        }
+        return MidiEvent.ofChannel(chunk.tick, command, channel, first & GeneralMidi.LAST_VALUE,
+            second & GeneralMidi.LAST_VALUE);
+    }
+
+    /**
+    A number of variable length: 7 bits in each byte, from the high ones, the last one without its high bit
+    */
+    private static int importNumber(Chunk chunk) throws IOException
+    {
+        int number = 0;
+        boolean more = true;
+        while ( more ) {
+            final int digit = chunk.readByte();
+            number = (number << 7) | (digit & 0x7F);
+            more = (digit & 0x80) != 0;
+        }
+        return number;
+    }
+
+    private static int[] importBytes(Chunk chunk) throws IOException
+    {
+        final int size = importNumber(chunk);
+        if ( size < 0 || size > chunk.remaining ) {
+            throw new IOException("MidiPersistence: an event goes past the end of its track");
+        }
+        final byte[] bytes = new byte[size];
+        if ( size > 0 ) {
+            chunk.source.readBytes(bytes, 0, size);
+        }
+        chunk.remaining -= size;
+        final int[] values = new int[size];
+        for ( int i = 0; i < size; i++ ) {
+            values[i] = bytes[i] & 0xFF;
+        }
+        return values;
     }
 
     /**
@@ -113,22 +224,83 @@ public final class MidiPersistence
     */
     public static void exportMidi(MidiSequence sequence, PersistenceElement out) throws IOException
     {
-        PersistenceLabel label = out.startLabel("vsdk.toolkit.media.music.MidiSequence", "sequence");
-        writeChunkHeader(out, "MThd", HEADER_SIZE);
-        check(() -> out.writeInt16BE(sequence.getFormat()));
-        check(() -> out.writeInt16BE(sequence.getTrackCount()));
-        check(() -> out.writeInt16BE(sequence.getDivision()));
-        for ( int i = 0; i < sequence.getTrackCount(); i++ ) {
-            final ArrayList<Integer> track = sequence.getTrack(i);
-            writeChunkHeader(out, "MTrk", track.size());
-            if ( track.size() > 0 ) {
-                final byte[] bytes = new byte[track.size()];
-                for ( int k = 0; k < bytes.length; k++ ) {
-                    bytes[k] = (byte)(int)track.get(k);
-                }
-                check(() -> out.writeBytes(bytes, 0, bytes.length));
+        PersistenceLabel label = out.startLabel(SEQUENCE_TYPE, "sequence");
+        try {
+            writeChunk(out, "MThd", headerOf(sequence));
+            for ( int i = 0; i < sequence.getTrackCount(); i++ ) {
+                writeChunk(out, "MTrk", bytesOf(sequence.getTrack(i)));
             }
         }
-        out.endLabel(label);
+        catch ( IOException e ) {
+            throw new IOException("MidiPersistence: can not write the MIDI file", e);
+        }
+        finally {
+            out.endLabel(label);
+        }
+    }
+
+    private static ArrayList<Integer> headerOf(MidiSequence sequence)
+    {
+        ArrayList<Integer> bytes = new ArrayList<Integer>();
+        putShort(bytes, sequence.getFormat());
+        putShort(bytes, sequence.getTrackCount());
+        putShort(bytes, sequence.getDivision());
+        return bytes;
+    }
+
+    private static void putShort(ArrayList<Integer> bytes, int value)
+    {
+        bytes.add((value >> 8) & 0xFF);
+        bytes.add(value & 0xFF);
+    }
+
+    private static void writeChunk(PersistenceElement out, String type, ArrayList<Integer> bytes) throws IOException
+    {
+        final byte[] chunk = new byte[CHUNK_TYPE_SIZE + bytes.size()];
+        for ( int i = 0; i < CHUNK_TYPE_SIZE; i++ ) {
+            chunk[i] = (byte)type.charAt(i);
+        }
+        for ( int i = 0; i < bytes.size(); i++ ) {
+            chunk[CHUNK_TYPE_SIZE + i] = (byte)(int)bytes.get(i);
+        }
+        out.writeBytes(chunk, 0, CHUNK_TYPE_SIZE);
+        out.writeInt32BE(bytes.size());
+        if ( bytes.size() > 0 ) {
+            out.writeBytes(chunk, CHUNK_TYPE_SIZE, bytes.size());
+        }
+    }
+
+    private static ArrayList<Integer> bytesOf(MidiTrack track)
+    {
+        ArrayList<Integer> bytes = new ArrayList<Integer>();
+        int tick = 0;
+        for ( int i = 0; i < track.getEventCount(); i++ ) {
+            final MidiEvent event = track.getEvent(i);
+            putNumber(bytes, event.getTick() - tick);
+            tick = event.getTick();
+            bytes.add(event.getStatus());
+            if ( event.getCommand() == MidiEventCommand.META ) {
+                bytes.add(event.getMetaNumber());
+            }
+            if ( !event.isOfChannel() ) {
+                putNumber(bytes, event.getDataCount());
+            }
+            for ( int k = 0; k < event.getDataCount(); k++ ) {
+                bytes.add(event.getData(k));
+            }
+        }
+        return bytes;
+    }
+
+    private static void putNumber(ArrayList<Integer> bytes, int number)
+    {
+        int shift = 0;
+        while ( shift < 28 && (number >> (shift + 7)) != 0 ) {
+            shift += 7;
+        }
+        for ( ; shift > 0; shift -= 7 ) {
+            bytes.add(((number >> shift) & 0x7F) | 0x80);
+        }
+        bytes.add(number & 0x7F);
     }
 }
