@@ -30,10 +30,11 @@ hasColors(RGBColorPalette *palette, const char *expected)
 
     text[0] = '\0';
     for ( i = 0; i < palette->size() && length < 200; i++ ) {
-        const ColorRgb *color = palette->getColorAt(i);
+        ColorRgb *color = palette->getColorAt(i);
         sprintf(text + length, "%ld %ld %ld\n", toByte(color->getR()),
             toByte(color->getG()), toByte(color->getB()));
         length = (int)strlen(text);
+        delete color;
     }
     delete palette;
     return strcmp(text, expected) == 0 ? TRUE : FALSE;
@@ -72,7 +73,9 @@ TEST(RGBColorPalettePersistenceTest, given_gimpPalette_when_importing_then_reads
 
     // Action
     RGBColorPalette *palette = gimpPalette(text);
-    const double red = palette->getColorAt(2)->getR();
+    ColorRgb *color = palette->getColorAt(2);
+    const double red = color->getR();
+    delete color;
 
     // Assert
     EXPECT_TRUE(hasColors(palette, "255 0 0\n0 128 255\n51 102 153\n"));
@@ -97,7 +100,9 @@ TEST(RGBColorPalettePersistenceTest, given_rawBytes_when_importing_then_readsACo
 
     // Action
     RGBColorPalette *palette = RGBColorPalettePersistence::importRawPalette(source);
-    const double red = palette->getColorAt(0)->getR();
+    ColorRgb *color = palette->getColorAt(0);
+    const double red = color->getR();
+    delete color;
 
     // Assert
     EXPECT_TRUE(hasColors(palette, "255 0 51\n0 128 255\n"));

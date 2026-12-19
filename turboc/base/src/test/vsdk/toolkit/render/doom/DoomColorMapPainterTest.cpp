@@ -38,10 +38,12 @@ static DoomColorMap createMap()
     return DoomColorMap(indexes);
 }
 
-/// Whether a color of a palette is the one given
-static BOOLEAN isColor(const ColorRgb* color, double r, double g, double b)
+/// Whether a color that getColorAt gave is the one given; the color is deleted
+static BOOLEAN isColor(ColorRgb* color, double r, double g, double b)
 {
-    return color != NULL && color->distance(ColorRgb(r, g, b)) == 0.0;
+    const BOOLEAN same = color != NULL && color->distance(ColorRgb(r, g, b)) == 0.0;
+    delete color;
+    return same;
 }
 
 TEST(DoomColorMapPainterTest, given_paletteAndMap_when_remapped_then_eachColorTakesTheColorOfItsIndex)

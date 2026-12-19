@@ -43,9 +43,14 @@ DoomColorMap createMap()
     return DoomColorMap(indexes);
 }
 
+/**
+Whether a color that getColorAt gave is the expected one; the color is deleted
+*/
 bool sameColor(const ColorRgb* actual, const ColorRgb& expected)
 {
-    return actual != nullptr && actual->distance(expected) == 0.0;
+    const bool same = actual != nullptr && actual->distance(expected) == 0.0;
+    delete actual;
+    return same;
 }
 
 }

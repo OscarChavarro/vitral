@@ -65,6 +65,7 @@ inline RGBColorPalette *DoomColorMap::remap(const RGBColorPalette &palette) cons
     {
         const ColorRgb *color = palette.getColorAt(getIndex(i));
         remapped->setColorAt(i, color->r(), color->g(), color->b());
+        delete color;
     }
     return remapped;
 }

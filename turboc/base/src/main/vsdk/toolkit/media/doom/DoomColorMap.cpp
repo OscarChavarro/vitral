@@ -17,10 +17,11 @@ void DoomColorMap::remap(const RGBColorPalette &palette, RGBColorPalette *outRem
     outRemapped->init((int)indexes.size());
     for (i = 0; i < indexes.size(); i++)
     {
-        const ColorRgb *color = palette.getColorAt((int)getIndex(i));
+        ColorRgb *color = palette.getColorAt((int)getIndex(i));
         if (color != NULL)
         {
             outRemapped->setColorAt((int)i, color->r(), color->g(), color->b());
         }
+        delete color;
     }
 }

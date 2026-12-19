@@ -2,18 +2,21 @@
 
 #include "vsdk/toolkit/gui/cocoa/CocoaKeyboard.h"
 #include "vsdk/toolkit/gui/cocoa/CocoaSystem.h"
+#include "vsdk/toolkit/gui/cocoa/CocoaSystemShortcuts.h"
 #include "vsdk/toolkit/gui/window/cocoa/CocoaVideoDriver.h"
 #include "vsdk/toolkit/gui/window/NativeVideoDriver.h"
 #include "vsdk/toolkit/gui/window/VideoWindow.h"
 #include "vsdk/toolkit/gui/window/cocoa/CocoaWindowSurface.h"
 
 CocoaVideoDriver::CocoaVideoDriver()
-    : bridge(), cursorHidden(false), relativeMouse(false), pendingMotionX(0.0), pendingMotionY(0.0)
+    : bridge(), cursorHidden(false), relativeMouse(false), systemShortcuts(true), pendingMotionX(0.0),
+      pendingMotionY(0.0)
 {
 }
 
 CocoaVideoDriver::~CocoaVideoDriver()
 {
+    setSystemShortcuts(true);
     if (relativeMouse)
     {
         CGAssociateMouseAndMouseCursorPosition(true);
@@ -91,6 +94,7 @@ bool CocoaVideoDriver::createWindow(VideoWindow &video)
 
 void CocoaVideoDriver::destroyWindow(VideoWindow &video)
 {
+    setSystemShortcuts(true);
     bridge.destroy();
 }
 
@@ -222,6 +226,15 @@ void CocoaVideoDriver::windowChanged(VideoWindow &video)
     }
 }
 
+void CocoaVideoDriver::setSystemShortcuts(bool enabled)
+{
+    if (enabled != systemShortcuts)
+    {
+        CocoaSystemShortcuts::setEnabled(enabled);
+        systemShortcuts = enabled;
+    }
+}
+
 void CocoaVideoDriver::handleEvent(VideoWindow &video, const CocoaEvent &event)
 {
     switch (event.getType())
@@ -238,6 +251,7 @@ void CocoaVideoDriver::handleEvent(VideoWindow &video, const CocoaEvent &event)
             handleKey(video, event, false);
             break;
         case CocoaEvent::MODIFIERS:
+            setSystemShortcuts(!video.hasKeyboardFocus() || (event.getFlags() & CocoaEvent::FLAG_COMMAND) != 0);
             handleModifiers(video, event);
             break;
         case CocoaEvent::MOUSE_MOVED:
@@ -257,12 +271,14 @@ void CocoaVideoDriver::handleEvent(VideoWindow &video, const CocoaEvent &event)
             break;
         case CocoaEvent::FOCUS_GAINED:
             video.setKeyboardFocus(true);
+            setSystemShortcuts((event.getFlags() & CocoaEvent::FLAG_COMMAND) != 0);
             if (event.isInside())
             {
                 video.setMouseFocus(true);
             }
             break;
         case CocoaEvent::FOCUS_LOST:
+            setSystemShortcuts(true);
             if (video.hasKeyboardFocus())
             {
                 video.setKeyboardFocus(false);

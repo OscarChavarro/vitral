@@ -150,6 +150,7 @@ PaletteSet::loadFile(const char *name, int *pal) {
         pal[i * 3] = (int)(c->r() * 63 + 0.5);
         pal[i * 3 + 1] = (int)(c->g() * 63 + 0.5);
         pal[i * 3 + 2] = (int)(c->b() * 63 + 0.5);
+        delete c;
     }
     delete palette;
     return size > 0;

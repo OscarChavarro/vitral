@@ -12,7 +12,8 @@ endif()
 #
 #   vsdk/toolkit/gui/cocoa         the events of the keyboard and the mouse as the
 #                                  ones of Vitral (CocoaSystem), and the keys by
-#                                  their positions (CocoaKeyboard)
+#                                  their positions (CocoaKeyboard), and the
+#                                  shortcuts of the system (CocoaSystemShortcuts)
 #   vsdk/toolkit/gui/window/cocoa  the video driver and the message box of
 #                                  vsdk/toolkit/gui/window: the native window of the
 #                                  programs that draw their own pixels, such as a game
@@ -30,6 +31,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/build")
 add_library(vitral_cocoa SHARED
     src/main/vsdk/toolkit/gui/cocoa/CocoaKeyboard.cpp
     src/main/vsdk/toolkit/gui/cocoa/CocoaSystem.cpp
+    src/main/vsdk/toolkit/gui/cocoa/CocoaSystemShortcuts.cpp
     src/main/vsdk/toolkit/gui/window/cocoa/CocoaMessageBox.cpp
     src/main/vsdk/toolkit/gui/window/cocoa/CocoaVideoDriver.cpp
     src/main/vsdk/toolkit/gui/window/cocoa/CocoaWindowBridge.mm

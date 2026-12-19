@@ -51,8 +51,9 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
     out->addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, white,
         FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
     if ( selected ) {
-        const ColorRgb* color = palette->getColorAt(selectedColor);
+        ColorRgb* color = palette->getColorAt(selectedColor);
         const String code = colorCode(color != NULL ? *color : black);
+        delete color;
         const double right = left - BORDER_GAP - TRIANGLE_GAP - TRIANGLE_SIZE -
             CODE_GAP;
         out->addOverlayLabel(
@@ -93,15 +94,14 @@ void RGBColorPalettePainter::paintBar(Gizmo2DDrawList* out,
     for ( i = 0; i < count; i++ ) {
         const long y0 = Math::round(top + i * band);
         const long y1 = Math::round(top + (i + 1) * band);
-        const ColorRgb* color = palette->getColorAt(i);
+        ColorRgb* color = palette->getColorAt(i);
         double height = 1.0;
         if ( y1 - y0 > 1 ) {
             height = (double)(y1 - y0);
         }
-        if ( color == NULL ) {
-            color = &black;
-        }
-        out->addOverlayRectangle(left, (double)y0, barWidth, height, *color);
+        out->addOverlayRectangle(left, (double)y0, barWidth, height,
+            color != NULL ? *color : black);
+        delete color;
     }
     addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
         barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);

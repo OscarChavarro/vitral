@@ -12,6 +12,9 @@ virtual key codes of the Mac keyboards (CocoaKeyboard), with the characters of t
 separates the cursor from the mouse (CGAssociateMouseAndMouseCursorPosition) and gives the deltas of the events.
 The desktop full screen is a borderless window over the screen, with the menu bar and the Dock hidden; the modes of
 the displays do not change.
+
+While the window has the keyboard, the shortcuts of the system are off (CocoaSystemShortcuts), so that the arrows come
+while Control is down. They are on while the command key is down, so that Command and Tab always leaves the window.
 */
 class CocoaVideoDriver : public VideoDriver
 {
@@ -22,6 +25,7 @@ class CocoaVideoDriver : public VideoDriver
     CocoaWindowBridge bridge;
     bool cursorHidden;
     bool relativeMouse;
+    bool systemShortcuts;
     // The parts of a pixel of the relative motion that were not sent yet
     double pendingMotionX;
     double pendingMotionY;
@@ -35,6 +39,7 @@ class CocoaVideoDriver : public VideoDriver
     void handleMouseButton(VideoWindow &video, const CocoaEvent &event, bool pressed);
     void handleWheel(VideoWindow &video, const CocoaEvent &event);
     void windowChanged(VideoWindow &video);
+    void setSystemShortcuts(bool enabled);
 
   public:
     CocoaVideoDriver();

@@ -50,6 +50,7 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
     if ( selected ) {
         const ColorRgb* color = palette->getColorAt(selectedColor);
         const java::String code = colorCode(color != nullptr ? *color : black);
+        delete color;
         const double right = left - BORDER_GAP - TRIANGLE_GAP - TRIANGLE_SIZE -
             CODE_GAP;
         out->addOverlayLabel(
@@ -101,6 +102,7 @@ void RGBColorPalettePainter::paintBar(Gizmo2DDrawList* out,
         out->addOverlayRectangle(left, static_cast<double>(y0), barWidth,
             y1 - y0 > 1 ? static_cast<double>(y1 - y0) : 1.0,
             color != nullptr ? *color : black);
+        delete color;
     }
     addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
         barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);

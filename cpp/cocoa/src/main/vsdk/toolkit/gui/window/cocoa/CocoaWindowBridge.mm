@@ -123,7 +123,8 @@ The notifications of the window, and the item Quit of the menu, as events of the
     NSWindow *window = notification.object;
     const NSPoint point = [window mouseLocationOutsideOfEventStream];
     const bool inside = NSPointInRect(point, window.contentView.frame);
-    bridge->post(CocoaEvent(CocoaEvent::FOCUS_GAINED, true, inside, 0.0, 0.0, 0.0, 0.0, 0, false, 0, 0));
+    bridge->post(CocoaEvent(CocoaEvent::FOCUS_GAINED, true, inside, 0.0, 0.0, 0.0, 0.0, 0, false,
+                            static_cast<unsigned long>([NSEvent modifierFlags]), 0));
 }
 
 - (void)windowDidResignKey:(NSNotification *)notification
