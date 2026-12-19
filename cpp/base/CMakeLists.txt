@@ -262,6 +262,9 @@ set(VITRAL_BASE_SOURCES
     src/main/java/io/FileInputStream.cpp
     src/main/java/io/FileOutputStream.cpp
     src/main/java/io/RandomAccessFile.cpp
+    src/main/java/nio/Buffer.cpp
+    src/main/java/nio/ByteBuffer.cpp
+    src/main/java/nio/channels/DatagramChannel.cpp
     src/main/java/nio/channels/FileChannel.cpp
     src/main/java/io/ByteArrayInputStream.cpp
     src/main/java/io/ByteArrayOutputStream.cpp
@@ -279,10 +282,12 @@ set(VITRAL_BASE_SOURCES
     src/main/java/net/DatagramPacket.cpp
     src/main/java/net/DatagramSocket.cpp
     src/main/java/net/InetAddress.cpp
+    src/main/java/net/InetSocketAddress.cpp
     src/main/java/net/ServerSocket.cpp
     src/main/java/net/_SocketInputStream.cpp
     src/main/java/net/_SocketOutputStream.cpp
     src/main/java/net/Socket.cpp
+    src/main/java/net/StandardSocketOptions.cpp
     src/main/java/util/Formatter.cpp
     src/main/java/util/_CFormatter.cpp
     src/main/java/util/StringTokenizer.cpp
@@ -1150,6 +1155,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/lang/StringTest.cpp
     src/test/java/lang/ThreadTest.cpp
     src/test/java/net/DatagramSocketTest.cpp
+    src/test/java/nio/ByteBufferTest.cpp
+    src/test/java/nio/channels/DatagramChannelTest.cpp
     src/test/java/nio/file/FilesTest.cpp
     src/test/java/util/ArrayListTest.cpp
     src/test/java/util/FormatterTest.cpp

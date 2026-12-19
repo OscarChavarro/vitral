@@ -351,8 +351,9 @@ if(EXISTS "${VITRAL_BASE_DIR}/src/main")
   # Left out: the io/wrapper leftovers, what needs a library the kernel
   # does not have (FreeType), java.util.regex (POSIX <regex.h> is not in vitralLibC; nothing else in the base uses it),
   # ProcessBuilder (no child processes; only the wrappers left out use it), RandomAccessFile (no ftruncate; nothing
-  # else in the base uses it) and DatagramSocket (no sendto, recvfrom nor getsockname; nothing else in the base uses it).
-  list(FILTER SOURCES_BASE EXCLUDE REGEX "/src/main/(vsdk/toolkit/io/wrapper/(FileUncompressWrapper|Matrix2x2Printer|PipeInputStream|PipeOutputStream|Vector3DPrinter)\\.cpp|vsdk/toolkit/io/geometry/Freetype2FontReader\\.cpp|java/lang/ProcessBuilder\\.cpp|java/io/RandomAccessFile\\.cpp|java/net/DatagramSocket\\.cpp|java/util/regex/)")
+  # else in the base uses it), DatagramSocket and DatagramChannel (no sendto, recvfrom nor getsockname; nothing else in
+  # the base uses them).
+  list(FILTER SOURCES_BASE EXCLUDE REGEX "/src/main/(vsdk/toolkit/io/wrapper/(FileUncompressWrapper|Matrix2x2Printer|PipeInputStream|PipeOutputStream|Vector3DPrinter)\\.cpp|vsdk/toolkit/io/geometry/Freetype2FontReader\\.cpp|java/lang/ProcessBuilder\\.cpp|java/io/RandomAccessFile\\.cpp|java/net/DatagramSocket\\.cpp|java/nio/channels/DatagramChannel\\.cpp|java/util/regex/)")
   add_library(objsBase OBJECT ${SOURCES_BASE})
   target_compile_options(objsBase PRIVATE ${LIB_FLAGS} -w)
   target_compile_definitions(objsBase PRIVATE VITRAL_WITH_POSIX_THREADS VITRAL_WITH_ZLIB VITRAL_WITH_PNG VITRAL_WITH_JPEG
