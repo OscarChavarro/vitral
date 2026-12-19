@@ -25,6 +25,16 @@ class FmInstrumentBank
 
     const FmInstrument &getProgram(int program) const;
 
+    /**
+    The instruments of the programs and of the percussion
+    */
+    int getInstrumentCount() const;
+
+    /**
+    The programs come first, and then the percussion
+    */
+    const FmInstrument &getInstrument(int index) const;
+
     int getPercussionCount() const;
 
     bool hasPercussion(int key) const;

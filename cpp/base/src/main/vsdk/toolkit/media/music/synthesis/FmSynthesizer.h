@@ -8,7 +8,6 @@
 #include "vsdk/toolkit/media/music/synthesis/FmSynthesizerVoice.h"
 
 class FmInstrument;
-class FmVoice;
 class MidiEvent;
 
 /**
@@ -61,8 +60,7 @@ class FmSynthesizer : public MidiSynthesizer
 
     void startNote(int channel, int key, int velocity);
 
-    void startVoice(const FmInstrument &instrument, const FmVoice &data, int channel, int key, int velocity,
-                    double detune);
+    void startVoice(const FmInstrument &instrument, int index, int channel, int key, int velocity);
 
     /**
     A voice without a note, or else the one of the oldest released note, or of
@@ -83,6 +81,15 @@ class FmSynthesizer : public MidiSynthesizer
     The frequency of a pitch, in semitones from the key 0
     */
     static double frequencyOf(double pitch);
+
+    /**
+    The pitch, in semitones from the key 0, that a voice of an instrument gives
+    to a key: the fixed key of the instrument or the one of the note, with the
+    offset of the voice, in the octaves that the chips play, and with the detune
+    of the second voice
+    @param voice 0 for the first voice and 1 for the second one
+    */
+    static double pitchOf(const FmInstrument &instrument, int voice, int key);
 
     void reset(int inSampleRate) override;
 

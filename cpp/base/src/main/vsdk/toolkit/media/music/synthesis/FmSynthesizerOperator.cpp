@@ -29,10 +29,10 @@ constexpr double SAWTOOTH_OCTAVES = 32.0;
 constexpr double FmSynthesizerOperator::SILENCE;
 
 FmSynthesizerOperator::FmSynthesizerOperator()
-    : sampleRate(1.0), stage(FmEnvelopeStage::OFF), attenuation(SILENCE), level(0.0), scaling(0.0), sustainLevel(0.0),
-      stays(false), trembles(false), vibrates(false), multiplier(1.0), waveform(FmWaveform::SINE), attackRate(0),
-      decayRate(0), releaseRate(0), scalesRates(false), scale(0.0), rateOffset(0), phase(0.0), phaseStep(0.0),
-      gain(0.0), gainStep(0.0)
+    : sampleRate(1.0), stage(FmEnvelopeStage::OFF), attenuation(SILENCE), loss(SILENCE), level(0.0), scaling(0.0),
+      sustainLevel(0.0), stays(false), trembles(false), vibrates(false), multiplier(1.0), waveform(FmWaveform::SINE),
+      attackRate(0), decayRate(0), releaseRate(0), scalesRates(false), scale(0.0), rateOffset(0), phase(0.0),
+      phaseStep(0.0), gain(0.0), gainStep(0.0)
 {
 }
 
@@ -56,6 +56,7 @@ void FmSynthesizerOperator::start(const FmOperator &source, double inSampleRate,
     phase = 0.0;
     gain = 0.0;
     attenuation = SILENCE;
+    loss = SILENCE;
     stage = FmEnvelopeStage::ATTACK;
 }
 
@@ -92,8 +93,13 @@ void FmSynthesizerOperator::startBlock(int samples, double tremolo)
     advanceEnvelope(samples / sampleRate);
     const double decibels = attenuation + level + scaling + (trembles ? tremolo * TREMOLO_DEPTH : 0.0);
     const bool silent = stage == FmEnvelopeStage::OFF || decibels >= SILENCE;
-    const double target = silent ? 0.0 : java::Math::pow(10.0, -decibels / 20.0);
-    gainStep = (target - gain) / samples;
+    loss = silent ? SILENCE : decibels;
+    gainStep = (gainOf(loss) - gain) / samples;
+}
+
+double FmSynthesizerOperator::gainOf(double decibels)
+{
+    return decibels >= SILENCE ? 0.0 : java::Math::pow(10.0, -decibels / 20.0);
 }
 
 void FmSynthesizerOperator::advanceEnvelope(double seconds)
@@ -166,7 +172,7 @@ double FmSynthesizerOperator::speedOf(int rate, double secondsOfTheLowest) const
 double FmSynthesizerOperator::nextSample(double modulation, double vibrato)
 {
     const double turns = phase + modulation;
-    const double sample = waveOf(turns - java::Math::floor(turns)) * gain;
+    const double sample = waveOf(waveform, turns) * gain;
     phase += vibrates ? phaseStep * (1.0 + vibrato * VIBRATO_DEPTH) : phaseStep;
     if (phase >= 1.0)
     {
@@ -176,8 +182,9 @@ double FmSynthesizerOperator::nextSample(double modulation, double vibrato)
     return sample;
 }
 
-double FmSynthesizerOperator::waveOf(double turn) const
+double FmSynthesizerOperator::waveOf(FmWaveform waveform, double turns)
 {
+    const double turn = turns - java::Math::floor(turns);
     const double sine = java::Math::sin(2.0 * java::Math::PI * turn);
     switch (waveform)
     {

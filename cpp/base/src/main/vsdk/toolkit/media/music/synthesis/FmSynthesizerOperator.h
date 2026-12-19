@@ -26,6 +26,8 @@ class FmSynthesizerOperator
     double sampleRate;
     FmEnvelopeStage stage;
     double attenuation;
+    /// The decibels under the maximum in the block, with the ones of the level and of the pitch
+    double loss;
     /// The decibels of the level of the operator and of the pitch
     double level;
     double scaling;
@@ -63,8 +65,6 @@ class FmSynthesizerOperator
     */
     double speedOf(int rate, double secondsOfTheLowest) const;
 
-    double waveOf(double turn) const;
-
   public:
     FmSynthesizerOperator();
 
@@ -99,6 +99,23 @@ class FmSynthesizerOperator
     void startBlock(int samples, double tremolo);
 
     /**
+    The decibels under the maximum of the last block that was started, up to
+    SILENCE
+    */
+    double getLoss() const;
+
+    /**
+    The part of the maximum that some decibels under it leave
+    */
+    static double gainOf(double decibels);
+
+    /**
+    A wave at a moment, from -1 to 1
+    @param turns the periods from its start
+    */
+    static double waveOf(FmWaveform waveform, double turns);
+
+    /**
     The next sample, from -1 to 1
     @param modulation what another wave adds to the phase, in turns
     @param vibrato from -1 to 1, the moment of the vibrato of all the voices
@@ -109,6 +126,11 @@ class FmSynthesizerOperator
 inline double FmSynthesizerOperator::getLevel() const
 {
     return level;
+}
+
+inline double FmSynthesizerOperator::getLoss() const
+{
+    return loss;
 }
 
 #endif

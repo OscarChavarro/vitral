@@ -48,6 +48,11 @@ class FmInstrument
 
     const FmVoice &getSecondVoice() const;
 
+    /**
+    @param index 0 for the first voice and 1 for the second one
+    */
+    const FmVoice &getVoice(int index) const;
+
     bool isDoubleVoice() const;
 
     double getDetune() const;
@@ -71,6 +76,11 @@ inline const FmVoice &FmInstrument::getFirstVoice() const
 inline const FmVoice &FmInstrument::getSecondVoice() const
 {
     return secondVoice;
+}
+
+inline const FmVoice &FmInstrument::getVoice(int index) const
+{
+    return index == 0 ? firstVoice : secondVoice;
 }
 
 inline bool FmInstrument::isDoubleVoice() const

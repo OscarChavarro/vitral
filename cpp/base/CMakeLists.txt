@@ -295,6 +295,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/gizmo/RayGizmoInteractionTechniques.cpp
     src/main/vsdk/toolkit/gui/media/MediaPlayerBar.cpp
     src/main/vsdk/toolkit/gui/media/MediaPlayerBarController.cpp
+    src/main/vsdk/toolkit/gui/music/PianoKeyboard.cpp
+    src/main/vsdk/toolkit/gui/music/PianoTypingKeys.cpp
+    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentView.cpp
+    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewController.cpp
+    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPart.cpp
     src/main/vsdk/toolkit/gui/music/pianoroll/MidiPianoRollTracks.cpp
     src/main/vsdk/toolkit/gui/music/pianoroll/PianoRoll.cpp
     src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollBox.cpp
@@ -746,6 +751,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/Polygon2DPainter.cpp
     src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp
     src/main/vsdk/toolkit/render/MediaPlayerBarPainter.cpp
+    src/main/vsdk/toolkit/render/music/FmInstrumentViewPainter.cpp
     src/main/vsdk/toolkit/render/music/PianoRollPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomLineSideElevationPainter.cpp
@@ -883,6 +889,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/music/MidiEventCommand.cpp
     src/main/vsdk/toolkit/media/music/MidiEventController.cpp
     src/main/vsdk/toolkit/media/music/MidiEventMetaType.cpp
+    src/main/vsdk/toolkit/media/music/MidiLiveSynthesizer.cpp
     src/main/vsdk/toolkit/media/music/MidiNote.cpp
     src/main/vsdk/toolkit/media/music/MidiPlayer.cpp
     src/main/vsdk/toolkit/media/music/MidiPortSynthesizer.cpp
@@ -891,13 +898,18 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/music/MidiTempoMap.cpp
     src/main/vsdk/toolkit/media/music/MidiTrack.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmEnvelope.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmEnvelopeCurve.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmInstrument.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmInstrumentBank.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmInstrumentPart.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmOperator.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizer.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizerOperator.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizerVoice.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmVoice.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmVoiceMonitor.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/FmVoiceWave.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/OplRegisterText.cpp
     src/main/vsdk/toolkit/media/music/synthesis/OplRegisters.cpp
     src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.cpp
     src/main/vsdk/toolkit/media/sound/Audio.cpp
@@ -1525,13 +1537,16 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/doom/DoomTextureLumpTest.cpp
     src/test/vsdk/toolkit/gui/media/MediaPlayerBarControllerTest.cpp
     src/test/vsdk/toolkit/gui/media/MediaPlayerBarTest.cpp
+    src/test/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewTest.cpp
     src/test/vsdk/toolkit/gui/music/pianoroll/PianoRollTest.cpp
     src/test/vsdk/toolkit/render/MediaPlayerBarPainterTest.cpp
     src/test/vsdk/toolkit/media/music/MidiAccompanimentTest.cpp
+    src/test/vsdk/toolkit/media/music/MidiLiveSynthesizerTest.cpp
     src/test/vsdk/toolkit/media/music/MidiPlayerTest.cpp
     src/test/vsdk/toolkit/media/music/MidiPortSynthesizerTest.cpp
     src/test/vsdk/toolkit/media/music/MidiSequenceTest.cpp
     src/test/vsdk/toolkit/media/music/synthesis/FmSynthesizerTest.cpp
+    src/test/vsdk/toolkit/media/music/synthesis/FmVoiceWaveTest.cpp
     src/test/vsdk/toolkit/media/sound/AudioCompressedTest.cpp
     src/test/vsdk/toolkit/media/sound/BlockingSoundDeviceTest.cpp
     src/test/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest.cpp

@@ -641,6 +641,49 @@ TEST(DoomViewerElementPathTest, given_pathsOfSounds_when_parsed_then_theLumpOfTh
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Sounds.DSPISTOL").isEmpty());
 }
 
+TEST(DoomViewerElementPathTest, given_pathsOfInstruments_when_parsed_then_theInstrumentAndItsPart)
+{
+    // Arrange
+    const char* const wholePaths[4] = {"wad.contents.GENMIDI", "wad.contents.GENMIDI.header",
+                                       "wad.contents.GENMIDI.instruments", "wad.contents.GENMIDI.names"};
+    const java::String instrument = "wad.contents.GENMIDI.instruments.instrument[130]";
+    const java::String voice = instrument + ".voices.voice[1]";
+    const java::String partPaths[6] = {instrument,
+                                       voice,
+                                       voice + ".modulator",
+                                       voice + ".carrier.waveform",
+                                       voice + ".feedback",
+                                       voice + ".noteOffset"};
+
+    // Assert
+    for ( int i = 0; i < 4; i++ ) {
+        DoomViewerInstrumentSelection* selection = DoomViewerElementPath::instrumentOf(wholePaths[i]);
+        ASSERT_NE(selection, nullptr);
+        EXPECT_EQ(selection->getInstrument(), -1);
+        delete selection;
+    }
+    for ( int i = 0; i < 6; i++ ) {
+        DoomViewerInstrumentSelection* selection = DoomViewerElementPath::instrumentOf(partPaths[i]);
+        ASSERT_NE(selection, nullptr);
+        EXPECT_STREQ(selection->getLump().c_str(), "GENMIDI");
+        EXPECT_EQ(selection->getInstrument(), 130);
+        EXPECT_STREQ(DoomViewerElementPath::pathOfInstrument("GENMIDI", 130, selection->getPart()).c_str(),
+                     partPaths[i].c_str());
+        delete selection;
+    }
+    DoomViewerInstrumentSelection* named =
+        DoomViewerElementPath::instrumentOf("wad.contents.GENMIDI.names.instrumentName[7]");
+    DoomViewerInstrumentSelection* flags = DoomViewerElementPath::instrumentOf(instrument + ".flags");
+    ASSERT_NE(named, nullptr);
+    ASSERT_NE(flags, nullptr);
+    EXPECT_EQ(named->getInstrument(), 7);
+    EXPECT_EQ(flags->getInstrument(), 130);
+    EXPECT_EQ(DoomViewerElementPath::instrumentOf("wad.contents.MIDI.D_E1M1"), nullptr);
+    EXPECT_EQ(DoomViewerElementPath::instrumentOf("wad.contents.PLAYPAL"), nullptr);
+    delete named;
+    delete flags;
+}
+
 TEST(DoomViewerElementPathTest, given_pathsOfMusics_when_parsed_then_theLumpAndTheEvent)
 {
     // Action

@@ -1,14 +1,40 @@
 #include <gtest/gtest.h>
 
 #include "java/io/IOException.h"
+#include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
+#include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
+#include "vsdk/toolkit/io/PersistenceEvent.h"
+#include "vsdk/toolkit/io/PersistenceEventSink.h"
 #include "vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.h"
 #include "vsdk/toolkit/media/music/GeneralMidi.h"
 #include "vsdk/toolkit/media/music/synthesis/FmInstrument.h"
 #include "vsdk/toolkit/media/music/synthesis/FmInstrumentBank.h"
 #include "vsdk/toolkit/media/music/synthesis/FmVoice.h"
 #include "vsdk/toolkit/media/music/synthesis/OplRegisters.h"
+
+namespace
+{
+
+/**
+The texts of the labels of a reader
+*/
+class LabelTexts : public PersistenceEventSink
+{
+  public:
+    java::ArrayList<java::String> texts;
+
+    void accept(const PersistenceEvent &event) override
+    {
+        if (event.operation == PERSISTENCE_OP_LABEL_END && event.hasValue)
+        {
+            texts.add(event.labelName + "=" + event.value);
+        }
+    }
+};
+
+} // namespace
 
 /**
 The tests of DmxInstrumentBankPersistence, with their helpers.
@@ -139,4 +165,36 @@ TEST_F(DmxInstrumentBankPersistenceTest, DoesNotReadAnotherHeaderNorACutLump)
     // Assert
     EXPECT_EQ(nullptr, fromOther);
     EXPECT_EQ(nullptr, fromCut);
+}
+
+TEST_F(DmxInstrumentBankPersistenceTest, TellsWhatEachFieldIs)
+{
+    // Arrange
+    const java::ArrayList<unsigned char> bytes = lumpOf("#OPL_II#", -1);
+    LabelTexts labels;
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&bytes.get(0), static_cast<int>(bytes.size()));
+    MonitoredPersistenceElement *monitor = new MonitoredPersistenceElement(in, &labels);
+
+    // Action
+    delete DmxInstrumentBankPersistence::importInstrumentBank(*monitor, static_cast<int>(bytes.size()));
+
+    // Assert: the instrument 0 has three fields, two voices of two operators of six registers with the feedback and
+    // the offset, and the label of each voice and its own one
+    const int count = 3 + 2 * (2 * 6 + 2) + 2 + 1;
+    ASSERT_EQ(COUNT * count, static_cast<int>(labels.texts.size()));
+    EXPECT_STREQ("flags=0: one voice", labels.texts.get(0).c_str());
+    EXPECT_STREQ("fineTuning=0: -200 cents in the second voice", labels.texts.get(1).c_str());
+    EXPECT_STREQ("fixedNote=0: not used", labels.texts.get(2).c_str());
+    EXPECT_STREQ("tremoloVibrato=0x00: factor 0.5, not held", labels.texts.get(3).c_str());
+    EXPECT_STREQ("level=0x05: -3.75 dB", labels.texts.get(8).c_str());
+    EXPECT_STREQ("feedback=0x06: the modulator moves the carrier, feedback 3", labels.texts.get(9).c_str());
+    EXPECT_STREQ("level=0x0C: -9 dB, not used", labels.texts.get(15).c_str());
+    EXPECT_STREQ("noteOffset=0 semitones", labels.texts.get(16).c_str());
+    EXPECT_STREQ("voice=played", labels.texts.get(17).c_str());
+    EXPECT_STREQ("voice=not played", labels.texts.get(32).c_str());
+    EXPECT_STREQ("instrument=I0", labels.texts.get(33).c_str());
+    EXPECT_STREQ("flags=5: two voices, fixed note", labels.texts.get(5 * count).c_str());
+    EXPECT_STREQ("instrument=I130, percussion key 37", labels.texts.get(131 * count - 1).c_str());
+    delete monitor;
+    delete in;
 }

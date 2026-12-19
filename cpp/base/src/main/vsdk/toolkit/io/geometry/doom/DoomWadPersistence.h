@@ -80,6 +80,7 @@ class DoomWadPersistence
     static constexpr const char *PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
     static constexpr const char *TEXTURE_DEFINITIONS_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
     static constexpr const char *MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
+    static constexpr const char *INSTRUMENT_BANK_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrumentBank";
 
     DoomWadPersistence();
 

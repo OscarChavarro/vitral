@@ -50,6 +50,7 @@ constexpr const char *DoomWadPersistence::PATCHES_TYPE;
 constexpr const char *DoomWadPersistence::PATCH_NAMES_TYPE;
 constexpr const char *DoomWadPersistence::TEXTURE_DEFINITIONS_TYPE;
 constexpr const char *DoomWadPersistence::MUSIC_TYPE;
+constexpr const char *DoomWadPersistence::INSTRUMENT_BANK_TYPE;
 constexpr const char *DoomWadPersistence::BSP_2D;
 constexpr const char *DoomWadPersistence::LEVELS;
 constexpr const char *DoomWadPersistence::FLAT_TEXTURES;
@@ -245,6 +246,8 @@ java::String DoomWadPersistence::labelType(int kind)
         return DEMO_TYPE;
     case DoomLumpKinds::MUSIC:
         return MUSIC_TYPE;
+    case DoomLumpKinds::INSTRUMENT_BANK:
+        return INSTRUMENT_BANK_TYPE;
     case DoomLumpKinds::PATCH_NAMES:
         return PATCH_NAMES_TYPE;
     case DoomLumpKinds::TEXTURE_DEFINITIONS:
