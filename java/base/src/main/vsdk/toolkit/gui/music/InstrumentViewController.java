@@ -1,18 +1,16 @@
-package vsdk.toolkit.gui.music.fmsynthesis;
+package vsdk.toolkit.gui.music;
 
 import vsdk.toolkit.gui.Controller;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.MouseEvent;
-import vsdk.toolkit.gui.music.PianoTypingKeys;
 import vsdk.toolkit.gui.music.pianoroll.PianoRollBox;
 import vsdk.toolkit.media.music.GeneralMidi;
 import vsdk.toolkit.media.music.MidiEvent;
 import vsdk.toolkit.media.music.MidiEventCommand;
 import vsdk.toolkit.media.music.MidiLiveEngine;
-import vsdk.toolkit.media.music.synthesis.FmInstrumentPart;
 
 /**
-Joins an `FmInstrumentView` with the `MidiLiveEngine` that plays its notes: it takes the mouse and the keyboard events
+Joins an `InstrumentView` with the `MidiLiveEngine` that plays its notes: it takes the mouse and the keyboard events
 of the toolkit, in pixels of the surface, and plays, chooses or scrolls as the part that they touch. The program that
 has the surface only converts its events, and draws the view when a method gives true.
 
@@ -23,7 +21,7 @@ go to the instrument before and to the next one.
 Before each frame, `update` takes the moment of the note and the wave of what is heard to the view, and while
 `isAnimated` is true there is another frame to draw.
 */
-public class FmInstrumentViewController extends Controller
+public class InstrumentViewController extends Controller
 {
     private static final int VELOCITY = 110;
     private static final int PROGRAM_CHANNEL = 0;
@@ -34,10 +32,10 @@ public class FmInstrumentViewController extends Controller
     /// The seconds after a press in which its sound may be on its way
     private static final double LATENCY = 0.5;
 
-    private final FmInstrumentView view;
+    private final InstrumentView view;
     private final MidiLiveEngine engine;
-    private FmInstrumentViewListener listener;
-    private FmInstrumentViewPart pressed;
+    private InstrumentViewListener listener;
+    private InstrumentViewPart pressed;
     /// The key of the piano under the pointer that presses it, or -1
     private int pointedKey;
     /// The key of the piano that each key of the keyboard of the computer plays, or -1
@@ -50,14 +48,15 @@ public class FmInstrumentViewController extends Controller
     private boolean heard;
 
     /**
-    @param inEngine plays the notes, with a synthesizer of the bank of the view, or null for a view that is only seen
+    @param inEngine plays the notes, with a synthesizer that has the instruments of the view, or null for a view that is
+    only seen
     */
-    public FmInstrumentViewController(FmInstrumentView inView, MidiLiveEngine inEngine)
+    public InstrumentViewController(InstrumentView inView, MidiLiveEngine inEngine)
     {
         view = inView;
         engine = inEngine;
         listener = null;
-        pressed = FmInstrumentViewPart.of(FmInstrumentViewPartKind.NONE, -1);
+        pressed = InstrumentViewPart.of(InstrumentViewPartKind.NONE, -1);
         pointedKey = -1;
         typedKeys = new int[PianoTypingKeys.getSemitoneCount()];
         for ( int i = 0; i < typedKeys.length; i++ ) {
@@ -70,12 +69,12 @@ public class FmInstrumentViewController extends Controller
         heard = false;
     }
 
-    public FmInstrumentView getView()
+    public InstrumentView getView()
     {
         return view;
     }
 
-    public void setListener(FmInstrumentViewListener inListener)
+    public void setListener(InstrumentViewListener inListener)
     {
         listener = inListener;
     }
@@ -89,7 +88,7 @@ public class FmInstrumentViewController extends Controller
         final double passed = lastSecond < 0.0 ? 0.0 : Math.max(0.0, second - lastSecond);
         lastSecond = second;
         secondsSincePress += passed;
-        view.getMonitor().advance(passed);
+        view.advanceMonitor(passed);
         heard = false;
         if ( engine == null ) {
             return;
@@ -107,7 +106,7 @@ public class FmInstrumentViewController extends Controller
     */
     public boolean isAnimated()
     {
-        return heard || view.getMonitor().isActive() || secondsSincePress < LATENCY;
+        return heard || view.isMonitorActive() || secondsSincePress < LATENCY;
     }
 
     public void dispose()
@@ -174,14 +173,14 @@ public class FmInstrumentViewController extends Controller
     /**
     Shows an instrument, or a part of it, and tells the listener
     */
-    private void pick(int instrument, FmInstrumentPart part)
+    private void pick(int instrument, int element)
     {
-        if ( instrument < 0 || instrument >= view.getBank().getInstrumentCount() ) {
+        if ( instrument < 0 || instrument >= view.getInstrumentCount() ) {
             return;
         }
-        view.select(instrument, part);
+        view.selectElement(instrument, element);
         if ( listener != null ) {
-            listener.instrumentPartPicked(instrument, part);
+            listener.instrumentPartPicked(instrument, element);
         }
     }
 
@@ -189,7 +188,7 @@ public class FmInstrumentViewController extends Controller
     {
         final int row = view.getInstrumentIndex() - view.getListStart() + distance;
         if ( row >= 0 && row < view.getListSize() ) {
-            pick(view.getListStart() + row, FmInstrumentPart.ofInstrument());
+            pick(view.getListStart() + row, InstrumentView.WHOLE_INSTRUMENT);
         }
     }
 
@@ -201,11 +200,11 @@ public class FmInstrumentViewController extends Controller
             return false;
         }
         pressed = view.findPart(e.getX(), e.getY());
-        if ( pressed.getKind() == FmInstrumentViewPartKind.KEY ) {
+        if ( pressed.getKind() == InstrumentViewPartKind.KEY ) {
             pointedKey = pressed.getIndex();
             pressKey(pointedKey);
         }
-        else if ( pressed.getKind() == FmInstrumentViewPartKind.LIST_SCROLL ) {
+        else if ( pressed.getKind() == InstrumentViewPartKind.LIST_SCROLL ) {
             // The thumb is taken where it is pressed; a press out of it brings its middle to the pointer
             final PianoRollBox thumb = view.getListThumbBox();
             grip = thumb.contains(e.getX(), e.getY()) ? e.getY() - thumb.getY() : 0.5 * thumb.getHeight();
@@ -216,15 +215,15 @@ public class FmInstrumentViewController extends Controller
 
     public boolean processMouseDraggedEvent(MouseEvent e)
     {
-        if ( pressed.getKind() == FmInstrumentViewPartKind.LIST_SCROLL ) {
+        if ( pressed.getKind() == InstrumentViewPartKind.LIST_SCROLL ) {
             view.moveListThumb(e.getY() - grip);
             return true;
         }
-        if ( pressed.getKind() != FmInstrumentViewPartKind.KEY ) {
+        if ( pressed.getKind() != InstrumentViewPartKind.KEY ) {
             return false;
         }
-        final FmInstrumentViewPart part = view.findPart(e.getX(), e.getY());
-        final int key = part.getKind() == FmInstrumentViewPartKind.KEY ? part.getIndex() : -1;
+        final InstrumentViewPart part = view.findPart(e.getX(), e.getY());
+        final int key = part.getKind() == InstrumentViewPartKind.KEY ? part.getIndex() : -1;
         if ( key == pointedKey ) {
             return false;
         }
@@ -237,31 +236,31 @@ public class FmInstrumentViewController extends Controller
 
     public boolean processMouseReleasedEvent(MouseEvent e)
     {
-        final FmInstrumentViewPart part = pressed;
-        pressed = FmInstrumentViewPart.of(FmInstrumentViewPartKind.NONE, -1);
-        if ( part.getKind() == FmInstrumentViewPartKind.KEY ) {
+        final InstrumentViewPart part = pressed;
+        pressed = InstrumentViewPart.of(InstrumentViewPartKind.NONE, -1);
+        if ( part.getKind() == InstrumentViewPartKind.KEY ) {
             releaseKey(pointedKey);
             pointedKey = -1;
             return true;
         }
-        if ( part.getKind() == FmInstrumentViewPartKind.NONE || !view.findPart(e.getX(), e.getY()).isSameAs(part) ) {
+        if ( part.getKind() == InstrumentViewPartKind.NONE || !view.findPart(e.getX(), e.getY()).isSameAs(part) ) {
             return false;
         }
         click(part);
         return true;
     }
 
-    private void click(FmInstrumentViewPart part)
+    private void click(InstrumentViewPart part)
     {
         switch ( part.getKind() ) {
           case PROGRAMS:
             if ( view.isPercussion() ) {
-                pick(0, FmInstrumentPart.ofInstrument());
+                pick(0, InstrumentView.WHOLE_INSTRUMENT);
             }
             break;
           case PERCUSSIONS:
             if ( !view.isPercussion() ) {
-                pick(view.getBank().getProgramCount(), FmInstrumentPart.ofInstrument());
+                pick(view.getProgramCount(), InstrumentView.WHOLE_INSTRUMENT);
             }
             break;
           case PREVIOUS:
@@ -271,13 +270,13 @@ public class FmInstrumentViewController extends Controller
             pickNeighbor(1);
             break;
           case INSTRUMENT:
-            pick(part.getIndex(), FmInstrumentPart.ofInstrument());
+            pick(part.getIndex(), InstrumentView.WHOLE_INSTRUMENT);
             break;
-          case VOICE:
-            view.setVoice(part.getIndex());
+          case TAB:
+            view.setTab(part.getIndex());
             break;
           case DIAGRAM:
-            pick(view.getInstrumentIndex(), part.getElement());
+            pick(view.getInstrumentIndex(), part.getIndex());
             break;
           case OCTAVE_DOWN:
             view.moveTypingOctave(-1);
@@ -292,7 +291,7 @@ public class FmInstrumentViewController extends Controller
 
     public boolean processMouseMovedEvent(MouseEvent e)
     {
-        final FmInstrumentViewPart part = view.findPart(e.getX(), e.getY());
+        final InstrumentViewPart part = view.findPart(e.getX(), e.getY());
         if ( part.isSameAs(view.getHovered()) ) {
             return false;
         }

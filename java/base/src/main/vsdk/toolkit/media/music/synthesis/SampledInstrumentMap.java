@@ -1,6 +1,12 @@
 package vsdk.toolkit.media.music.synthesis;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import vsdk.toolkit.media.music.GeneralMidi;
+import vsdk.toolkit.media.music.MidiEvent;
+import vsdk.toolkit.media.music.MidiEventCommand;
+import vsdk.toolkit.media.music.MidiSequence;
 
 /**
 Which file of samples plays each instrument of General MIDI, for a synthesizer
@@ -49,5 +55,52 @@ public final class SampledInstrumentMap
     public void setPercussionFile(int key, String file)
     {
         percussionFiles[key] = file;
+    }
+
+    /**
+    Every file of the map, once
+    */
+    public ArrayList<String> getFiles()
+    {
+        final ArrayList<String> files = new ArrayList<String>();
+        for ( int i = 0; i < GeneralMidi.PROGRAMS; i++ ) {
+            addOnce(files, programFiles[i]);
+        }
+        for ( int i = 0; i < GeneralMidi.KEYS; i++ ) {
+            addOnce(files, percussionFiles[i]);
+        }
+        return files;
+    }
+
+    /**
+    The files of the instruments that a music plays, once
+    */
+    public ArrayList<String> getFilesOf(MidiSequence sequence)
+    {
+        final ArrayList<String> files = new ArrayList<String>();
+        final List<MidiEvent> events = sequence.getEventsInOrder();
+        final int[] programs = new int[GeneralMidi.CHANNELS];
+        for ( int i = 0; i < events.size(); i++ ) {
+            final MidiEvent event = events.get(i);
+            if ( !event.isOfChannel() ) {
+                continue;
+            }
+            final int channel = event.getChannel();
+            if ( event.getCommand() == MidiEventCommand.PROGRAM_CHANGE ) {
+                programs[channel] = event.getData(0);
+            }
+            else if ( event.isKeyPress() ) {
+                addOnce(files, channel == GeneralMidi.PERCUSSION_CHANNEL ? percussionFiles[event.getData(0)] :
+                    programFiles[programs[channel]]);
+            }
+        }
+        return files;
+    }
+
+    private static void addOnce(ArrayList<String> files, String file)
+    {
+        if ( !file.isEmpty() && !files.contains(file) ) {
+            files.add(file);
+        }
     }
 }

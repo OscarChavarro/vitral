@@ -69,7 +69,7 @@ final class OplSynthesizerVoice extends FmPlayedVoice
     }
 
     @Override
-    protected void releaseOperators()
+    protected void releaseSound()
     {
         writeToChannel(OplChip.KEY_AND_BLOCK, blockAndFrequency);
     }
@@ -82,7 +82,7 @@ final class OplSynthesizerVoice extends FmPlayedVoice
     {
         writeToOperator(OplChip.SUSTAIN_AND_RELEASE, false, FASTEST_RELEASE);
         writeToOperator(OplChip.SUSTAIN_AND_RELEASE, true, FASTEST_RELEASE);
-        releaseOperators();
+        releaseSound();
     }
 
     @Override

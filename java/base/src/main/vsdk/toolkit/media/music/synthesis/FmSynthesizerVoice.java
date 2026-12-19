@@ -91,7 +91,7 @@ public class FmSynthesizerVoice extends FmPlayedVoice
     }
 
     @Override
-    protected void releaseOperators()
+    protected void releaseSound()
     {
         modulator.release();
         carrier.release();

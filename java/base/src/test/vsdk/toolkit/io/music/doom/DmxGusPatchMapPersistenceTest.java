@@ -39,15 +39,23 @@ class DmxGusPatchMapPersistenceTest
                             "0, 2, 1, 0, 0, acpiano # a comment\r\n" +
                             "1,2,3\r\n" +
                             "2, 2, 1, 2, 2, eguitar\r\n" +
-                            " 163 , 128, 129, 130, 163 , bdrum1";
+                            " 163 , 128, 129, 130, 163 , bdrum1\r\n" +
+                            "155, 128, 128, 128, 128, highq\r\n" +
+                            "128, 128, 128, 128, 128, blank";
 
         // Action
         SampledInstrumentMap small = read(text, 256);
         SampledInstrumentMap large = read(text, 1024);
+        SampledInstrumentMap unlimited = read(text, DmxGusPatchMapPersistence.UNLIMITED_MEMORY);
 
         // Assert: the file of a patch is the one of the first line that has it
         expectNe(null, small);
         expectNe(null, large);
+        expectNe(null, unlimited);
+        expectEq("eguitar", unlimited.getProgramFile(2));
+        expectEq("bdrum1", unlimited.getPercussionFile(35));
+        expectEq("highq", unlimited.getPercussionFile(27));
+        expectEq("", unlimited.getPercussionFile(0));
         expectEq("acpiano", small.getProgramFile(0));
         expectEq("", small.getProgramFile(1));
         expectEq("acpiano", small.getProgramFile(2));

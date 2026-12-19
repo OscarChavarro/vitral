@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.MouseEvent;
+import vsdk.toolkit.gui.music.InstrumentViewController;
+import vsdk.toolkit.gui.music.InstrumentViewListener;
+import vsdk.toolkit.gui.music.InstrumentViewPartKind;
 import vsdk.toolkit.gui.music.PianoKeyboard;
 import vsdk.toolkit.gui.music.PianoTypingKeys;
 import vsdk.toolkit.gui.music.pianoroll.PianoRollBox;
@@ -29,7 +32,7 @@ import static vsdk.toolkit.GTestAssertions.expectNear;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
 
 /**
-The tests of FmInstrumentView, FmInstrumentViewController, FmInstrumentViewPainter, PianoKeyboard and PianoTypingKeys.
+The tests of FmInstrumentView, InstrumentViewController, FmInstrumentViewPainter, PianoKeyboard and PianoTypingKeys.
 */
 class FmInstrumentViewTest
 {
@@ -65,16 +68,16 @@ class FmInstrumentViewTest
         }
     }
 
-    private static final class LastPicked implements FmInstrumentViewListener
+    private static final class LastPicked implements InstrumentViewListener
     {
         int instrument = -1;
         FmInstrumentPart part = FmInstrumentPart.ofInstrument();
 
         @Override
-        public void instrumentPartPicked(int inInstrument, FmInstrumentPart inPart)
+        public void instrumentPartPicked(int inInstrument, int element)
         {
             instrument = inInstrument;
-            part = inPart;
+            part = FmInstrumentPart.ofNumber(element);
         }
     }
 
@@ -134,7 +137,7 @@ class FmInstrumentViewTest
         return e;
     }
 
-    private static void click(FmInstrumentViewController controller, PianoRollBox box)
+    private static void click(InstrumentViewController controller, PianoRollBox box)
     {
         controller.processMousePressedEvent(mouseIn(box));
         controller.processMouseReleasedEvent(mouseIn(box));
@@ -172,7 +175,7 @@ class FmInstrumentViewTest
         // Arrange
         final FmInstrumentView view = viewOf(900.0, 700.0);
         final ListeningEngine engine = new ListeningEngine();
-        final FmInstrumentViewController controller = new FmInstrumentViewController(view, engine);
+        final InstrumentViewController controller = new InstrumentViewController(view, engine);
         final PianoKeyboard keyboard = view.getKeyboard();
 
         // Action: the pointer goes from C4 to D4, and the keyboard plays a C3 that repeats
@@ -206,12 +209,12 @@ class FmInstrumentViewTest
         // Arrange
         final FmInstrumentView view = viewOf(900.0, 700.0);
         final ListeningEngine engine = new ListeningEngine();
-        final FmInstrumentViewController controller = new FmInstrumentViewController(view, engine);
+        final InstrumentViewController controller = new InstrumentViewController(view, engine);
         final LastPicked picked = new LastPicked();
         controller.setListener(picked);
 
         // Action: the keys out of the percussion do not sound
-        click(controller, view.getButtonBox(FmInstrumentViewPartKind.PERCUSSIONS));
+        click(controller, view.getButtonBox(InstrumentViewPartKind.PERCUSSIONS));
         final int first = picked.instrument;
         controller.processMousePressedEvent(mouseIn(view.getKeyboard().getKeyBox(38)));
         controller.processMouseReleasedEvent(mouseIn(view.getKeyboard().getKeyBox(38)));
@@ -232,7 +235,7 @@ class FmInstrumentViewTest
     {
         // Arrange
         final FmInstrumentView view = viewOf(900.0, 700.0);
-        final FmInstrumentViewController controller = new FmInstrumentViewController(view, null);
+        final InstrumentViewController controller = new InstrumentViewController(view, null);
         final LastPicked picked = new LastPicked();
         controller.setListener(picked);
 
@@ -249,7 +252,7 @@ class FmInstrumentViewTest
         final FmInstrumentPart offset = picked.part;
         click(controller, view.getFeedbackBox());
         final FmInstrumentPart feedback = picked.part;
-        click(controller, view.getVoiceButtonBox(1));
+        click(controller, view.getTabBox(1));
         click(controller, view.getWaveBox(FmInstrumentSection.MODULATOR));
 
         // Assert
@@ -271,7 +274,7 @@ class FmInstrumentViewTest
     {
         // Arrange
         final FmInstrumentView view = viewOf(900.0, 700.0);
-        final FmInstrumentViewController controller = new FmInstrumentViewController(view, null);
+        final InstrumentViewController controller = new InstrumentViewController(view, null);
 
         // Action
         view.select(100, FmInstrumentPart.ofInstrument());
@@ -298,7 +301,7 @@ class FmInstrumentViewTest
         // Arrange
         final FmInstrumentView view = viewOf(900.0, 700.0);
         final ListeningEngine engine = new ListeningEngine();
-        final FmInstrumentViewController controller = new FmInstrumentViewController(view, engine);
+        final InstrumentViewController controller = new InstrumentViewController(view, engine);
         controller.update(10.0);
         final boolean still = controller.isAnimated();
 

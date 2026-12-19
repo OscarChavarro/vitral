@@ -86,9 +86,11 @@ MidiOutput ── MidiEngine          where it is heard, and what makes the soun
    ├── MidiDeviceOutput(name, synthesizer, device) ── MidiSequencer, in the thread that the SoundDevice has
    │      ├── FmSynthesizer                         the program makes the sound, with an FmInstrumentBank
    │      ├── OplSynthesizer                        the same bank in an OplChip, the chip of the sound cards by software
+   │      ├── SampledSynthesizer (Java, C++)        recorded instruments, with a SampledInstrumentBank
    │      └── MidiPortSynthesizer + MidiOutputPort  the messages go to a synthesizer out of the program
    ├── FmMidiOutput (@vitral/webgl) ── MidiWorkletEngine, in the thread of the sound of the browser
-   └── OplMidiOutput (@vitral/webgl) ── OplWorkerEngine, in a worker of its own
+   ├── OplMidiOutput (@vitral/webgl) ── OplWorkerEngine, in a worker of its own
+   └── WaveTableMidiOutput (@vitral/webgl) ── WaveTableWorkerEngine, in a worker of its own, with FluidSynth
 MidiAccompaniment                 a music that goes with something that has its own time, as the demo of a game
 ```
 
@@ -124,7 +126,8 @@ MidiAccompaniment                 a music that goes with something that has its 
   make one for a library. `npm run build` of `@vitral/webgl` ends with
   `scripts/bundleWorklet.mjs`, which puts the processor and all it imports in
   `dist/.../MidiWorkletCode.js`, as a text (esbuild), and the worker of the OPL
-  in `OplWorkerCode.js`. Running only `tsc` leaves
+  in `OplWorkerCode.js` (the one of the wave tables, in
+  `WaveTableWorkerCode.js`). Running only `tsc` leaves
   it empty, and then the music plays in the main thread.
 - The messages to a MIDI port are sent from the main thread of the page: the
   browsers give the Web MIDI API only there. Safari has no Web MIDI; the
@@ -135,11 +138,12 @@ MidiAccompaniment                 a music that goes with something that has its 
   `media/music/synthesis` has the sounds of the instruments: FM with two
   operators (`FmInstrument`, `FmVoice`, `FmOperator`, in decibels, semitones
   and stages of an envelope, not in registers; `OplRegisters` converts both
-  ways, with the eight waves of the OPL3, of which the OPL2 has the first four) and `SampledInstrumentMap`, the file of each instrument of a set of
-  samples.
-- Two synthesizers play the same `FmInstrumentBank`. `FmNotes` has what is of
-  MIDI (programs, controllers, bends, which voice plays each note) and gives the
-  notes to the `FmPlayedVoice`s of each one. `FmSynthesizer` computes the waves
+  ways, with the eight waves of the OPL3, of which the OPL2 has the first four)
+  and the recorded ones (`SampledInstrument`, see "Wave tables" below).
+- `MidiNotes` has what is of MIDI in every synthesizer (programs, controllers,
+  bends, which voice plays each note) and gives the notes to its `PlayedVoice`s.
+- Two synthesizers play the same `FmInstrumentBank`, with the `FmNotes` and the
+  `FmPlayedVoice`s that they share. `FmSynthesizer` computes the waves
   with floating point numbers: 48 voices, any panning. `OplSynthesizer` writes
   the registers of an `OplChip`, an emulation of the YMF262 (OPL3), and of the
   YM3812 (OPL2) while its bit NEW is 0, with the integers of the chip at its
@@ -157,6 +161,42 @@ MidiAccompaniment                 a music that goes with something that has its 
   `io/music/doom` is the conversion layer of DMX: MUS to `MidiSequence`,
   GENMIDI to `FmInstrumentBank`, DMXGUS to `SampledInstrumentMap`. The music
   of another game needs only its own readers.
+- Wave tables (since 2026-12-19): the sound of each instrument is a recording, as
+  in the Gravis UltraSound.
+  - The model, in the four ports: a `SampledInstrumentMap` says the file of each
+    program and of each key of the percussion; a `SampledInstrumentBank` has the
+    `SampledInstrument`s of those files; each one has `SampledRegion`s, the
+    samples of a range of keys with their rate, pitch, loop, panning,
+    `SampledEnvelope`, and the `SampledOscillation`s of its tremolo and its
+    vibrato, in seconds, semitones and levels, not in registers.
+  - The reader, in the four ports: `io/music/GusPatchPersistence`, the `.pat`
+    files of the Gravis UltraSound. `DmxGusPatchMapPersistence` reads the map of
+    the games of DMX for the memory of a card, or with `UNLIMITED_MEMORY`, which
+    gives each instrument its own file. `SampledInstrumentMap.getFilesOf` names
+    the files that a music needs, so that only those are read.
+  - The sound: in Java and C++, `SampledSynthesizer` (`SampledNotes`,
+    `SampledSynthesizerVoice`), without any library. It has 64 voices at the rate
+    of the device, and does not imitate the memory of the card nor its rate, which
+    went down with more voices. Turbo C++ has the model and the reader only, as it
+    has no sound.
+  - In a browser, `WaveTableMidiOutput` plays them with FluidSynth as a
+    WebAssembly module (`FluidSynthSynthesizer`), in a worker. FluidSynth reads
+    SoundFont and not `.pat`, so it gets the regions that the reader of Vitral
+    gave; it does the channels, the resampling, the panning and the mix, and the
+    glue of the module moves the envelopes and the oscillations. The gain is the
+    one that sounds as loud as `SampledSynthesizer`.
+  - Vitral does not have that module. The host serves it
+    (`WaveTableMidiOutput.MODULE_URL`, `/wasm/fluidsynth/fluidsynth.js`); the one
+    of hexViewer is built by `typescript/webgl/scripts/buildFluidSynth.sh` (see
+    `waveTables.md`). The
+    samples arrive through an audio worklet, so the output is only in pages of
+    HTTPS or `localhost`.
+  - `WaveTablePatches` asks the host for each file when a music needs it
+    (`GusPatchPersistence.importFiles`); in `DoomAssetViewer` they are the
+    companions `soundPatches/<name>.pat` of the WAD. An instrument without its file
+    is silent.
+  - `etc/soundPatches` has the patches of the card, the work of Gravis and not of
+    this project: Vitral has no licence of its own for them.
 - A `MidiOutputPort` takes a message and the time when it sounds. In a browser
   it is `WebMidiOutputPort` (`@vitral/webgl`), made by `WebMidiOutputs`, which
   asks for the permission; the Web MIDI API exists only in a page served with
@@ -185,10 +225,28 @@ MidiAccompaniment                 a music that goes with something that has its 
   sends its wave to the page 43 times per second. The enumerations of the
   TypeScript port are objects, so a message to a worklet has the status byte
   of a command and not the command, which would be another object there.
+  `WaveTableLiveEngine` is the one of FluidSynth: the same worker of the songs,
+  with a `MidiLiveSynthesizer` over a `PcmStreamSoundDevice` that has 30 ms ahead,
+  and instruments that can come while it plays (`addInstrument`). Both engines
+  share `MidiLiveThreadEngine`.
+- Views of instruments (`gui/music`). `InstrumentView` has what they share, the
+  state and the places: the list of the programs and of the percussion, the bars,
+  the oscilloscope and the piano. `InstrumentViewController` has the events,
+  `InstrumentViewPainter` (`render/music`) what to draw, and `HtmlInstrumentView`
+  is the canvas of a page. A kind of synthesis adds its diagram; the parts that
+  the user picks go to `InstrumentViewListener` as numbers, which each kind turns
+  into its own (`FmInstrumentPart.ofNumber`, `SampledInstrumentPart.ofNumber`).
+- `gui/music/sampledsynthesis` shows a recorded instrument:
+  `SampledInstrumentView` and `SampledInstrumentViewPainter` have the regions over
+  the keyboard and, for one of them, its recording with its loop, its envelope,
+  its tremolo and its vibrato along a note, and the wave that the key gives. It
+  starts with the instruments that it gets and says which files it misses
+  (`getMissingFiles`), so that a host brings them later (`addInstrument`,
+  `refuseFile`). `SampledVoiceMonitor` (the place in the recording and the
+  envelope of the note that plays) and `SampledEnvelopeCurve` use the
+  `SampledEnvelopeState` of the synthesizer.
 - `gui/music/fmsynthesis` shows how an instrument of FM synthesis works and
-  plays it: `FmInstrumentView` has the state and the places,
-  `FmInstrumentViewController` the events, `FmInstrumentViewPainter`
-  (`render/music`) what to draw, and `HtmlFmInstrumentView` is its canvas. Its
+  plays it: `FmInstrumentView` and `FmInstrumentViewPainter`. Its
   waves are computed with the same functions as the sound
   (`FmSynthesizerOperator.waveOf` and `gainOf`,
   `FmSynthesizerVoice.feedbackOf`, `FmSynthesizer.pitchOf`): `FmVoiceWave` (a
@@ -319,7 +377,7 @@ device yet, so nothing opens its mixer but its tests.
 
 chocolate-doom keeps what is of the games: the conversion of the effects with
 libsamplerate and the filter of Chocolate Doom, their cache, FluidSynth,
-WildMIDI and the decoders of Ogg Vorbis and FLAC.
+WildMIDI (for the MIDI devices that are not the GUS) and the decoders of Ogg Vorbis and FLAC.
 
 Its music uses the models of Vitral too (2026-12-18):
 
@@ -328,6 +386,7 @@ Its music uses the models of Vitral too (2026-12-18):
 | Its MIDI model and its reader (`media/sample/midi`, `MidiFilePersistence`) | `MidiSequence`, `MidiPersistence` |
 | The instruments of DMX in the registers of the chip | `FmInstrumentBank`; `OplRegisters` gives the registers to its emulated chip |
 | The choice of the GUS patches by the memory of the card, in `GusConf` | `SampledInstrumentMap`, read by `DmxGusPatchMapPersistence` |
+| The sound of the GUS, by WildMIDI (since 2026-12-19) | `SampledSynthesizer`, `GusPatchPersistence`; `GusConf` is gone |
 | The songs of the maps in `DoomPreviewLevels` | `DoomMapSong` |
 | Its sequencer of the OPL, its control of the voices and its emulated chip (since 2026-12-19) | `MidiSequencer` (with `setLooping`), `OplSynthesizer` (as OPL2 or OPL3), `OplChip` |
 

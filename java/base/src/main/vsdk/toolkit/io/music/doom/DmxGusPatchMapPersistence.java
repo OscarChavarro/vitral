@@ -25,10 +25,15 @@ public final class DmxGusPatchMapPersistence
     public static final int FIELDS = 6;
     /// The memory of the cards with all the patches, in kilobytes
     public static final int WHOLE_MEMORY = 1024;
+    /// The memory of a synthesizer that is not a card: each instrument has its own patch
+    public static final int UNLIMITED_MEMORY = 0;
 
     private static final int MEMORY_STEP = 256;
     private static final int MEMORY_SIZES = 4;
     private static final int FIRST_PERCUSSION = 128;
+    /// The percussion of the driver of the card, which has more keys than the one of General MIDI
+    private static final int FIRST_PATCHED_KEY = 27;
+    private static final int LAST_PATCHED_KEY = 87;
     private static final int INSTRUMENTS = FIRST_PERCUSSION + GeneralMidi.KEYS;
 
     private DmxGusPatchMapPersistence()
@@ -55,7 +60,7 @@ public final class DmxGusPatchMapPersistence
 
     /**
     The map of the lump. Throws IOException when the lump can not be read or a number of a patch is not a number.
-    @param memory the memory of the card, in kilobytes
+    @param memory the memory of the card, in kilobytes, or UNLIMITED_MEMORY
     */
     public static SampledInstrumentMap importPatchMap(PersistenceElement in, int length, int memory) throws IOException
     {
@@ -99,24 +104,25 @@ public final class DmxGusPatchMapPersistence
         }
         final int instrument = numbers[0];
         final int patch = numbers[Math.max(1, Math.min(MEMORY_SIZES, memory / MEMORY_STEP))];
-        if ( !isOfGeneralMidi(instrument) || patch < 0 || patch >= INSTRUMENTS ) {
+        if ( !isInstrument(instrument) || patch < 0 || patch >= INSTRUMENTS ) {
             return;
         }
         if ( fileOfPatch[patch].length() == 0 ) {
             fileOfPatch[patch] = fields.get(FIELDS - 1);
         }
+        final String file = memory == UNLIMITED_MEMORY ? fields.get(FIELDS - 1) : fileOfPatch[patch];
         if ( instrument < FIRST_PERCUSSION ) {
-            map.setProgramFile(instrument, fileOfPatch[patch]);
+            map.setProgramFile(instrument, file);
         }
         else {
-            map.setPercussionFile(instrument - FIRST_PERCUSSION, fileOfPatch[patch]);
+            map.setPercussionFile(instrument - FIRST_PERCUSSION, file);
         }
     }
 
-    private static boolean isOfGeneralMidi(int instrument)
+    private static boolean isInstrument(int instrument)
     {
         final int key = instrument - FIRST_PERCUSSION;
         return instrument >= 0 && instrument < FIRST_PERCUSSION ||
-            key >= GeneralMidi.FIRST_PERCUSSION_KEY && key <= GeneralMidi.LAST_PERCUSSION_KEY;
+            key >= FIRST_PATCHED_KEY && key <= LAST_PATCHED_KEY;
     }
 }

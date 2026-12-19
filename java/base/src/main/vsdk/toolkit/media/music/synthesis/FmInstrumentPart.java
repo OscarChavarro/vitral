@@ -17,6 +17,9 @@ public final class FmInstrumentPart
     /// The registers of an operator
     public static final int FIELDS = 6;
 
+    /// No voice, and the two voices
+    private static final int PLACES_OF_VOICE = 3;
+
     private static final String[] FIELD_NAMES = {
         "tremoloVibrato", "attackDecay", "sustainRelease", "waveform", "scale", "level"
     };
@@ -57,6 +60,24 @@ public final class FmInstrumentPart
             }
         }
         return NONE;
+    }
+
+    /**
+    The part of a number of `getNumber`
+    */
+    public static FmInstrumentPart ofNumber(int number)
+    {
+        final int parts = number / (FIELDS + 1);
+        return new FmInstrumentPart(FmInstrumentSection.values()[parts / PLACES_OF_VOICE], parts % PLACES_OF_VOICE - 1,
+            number % (FIELDS + 1) - 1);
+    }
+
+    /**
+    A number for each part, which is 0 for the whole instrument
+    */
+    public int getNumber()
+    {
+        return (section.ordinal() * PLACES_OF_VOICE + voice + 1) * (FIELDS + 1) + field + 1;
     }
 
     public FmInstrumentSection getSection()

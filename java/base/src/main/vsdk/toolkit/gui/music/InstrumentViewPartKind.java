@@ -1,9 +1,9 @@
-package vsdk.toolkit.gui.music.fmsynthesis;
+package vsdk.toolkit.gui.music;
 
 /**
-The kinds of the parts of an `FmInstrumentView` that the pointer touches (`FmInstrumentViewPart`)
+The kinds of the parts of an `InstrumentView` that the pointer touches (`InstrumentViewPart`)
 */
-public enum FmInstrumentViewPartKind
+public enum InstrumentViewPartKind
 {
     NONE,
     // The bar of the instrument
@@ -11,7 +11,7 @@ public enum FmInstrumentViewPartKind
     PERCUSSIONS,
     PREVIOUS,
     NEXT,
-    VOICE,
+    TAB,
     // The list of instruments
     INSTRUMENT,
     LIST_SCROLL,
