@@ -12,7 +12,7 @@ export interface PianoRollListener {
 
     /**
     The user wants to hear the music in another output and the controller has
-    only one: the answer, later or never, is `PianoRollController.setOutputs` or
+    no more: the answer, later or never, is `PianoRollController.setOutputs` or
     `refuseOutputs`
     */
     outputsRequested(): void;

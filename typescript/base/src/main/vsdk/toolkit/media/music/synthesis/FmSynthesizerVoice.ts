@@ -1,27 +1,27 @@
+import { FmPlayedVoice } from "./FmPlayedVoice.js";
 import { FmSynthesizer } from "./FmSynthesizer.js";
 import { FmSynthesizerOperator } from "./FmSynthesizerOperator.js";
 import { FmVoice } from "./FmVoice.js";
+import { GeneralMidi } from "../GeneralMidi.js";
 
 /**
 Port of `vsdk.toolkit.media.music.synthesis.FmSynthesizerVoice`.
 
 A note of `FmSynthesizer`, played with one of the voices of its instrument
 */
-export class FmSynthesizerVoice {
+export class FmSynthesizerVoice extends FmPlayedVoice {
     /// The turns that a modulator at its maximum moves the phase of its carrier
     public static readonly MODULATION_DEPTH = 4.0;
+
     private readonly modulator: FmSynthesizerOperator;
     private readonly carrier: FmSynthesizerOperator;
     private active: boolean;
-    private released: boolean;
-    private channel: number;
-    private key: number;
-    private velocity: number;
-
+    private sampleRate: number;
+    private pan: number;
+    private audible: boolean;
     /// The semitones from the key to what sounds, without the bend
     private pitch: number;
     private feedback: number;
-
     /// Whether both operators are heard
     private added: boolean;
     private modulatorLevel: number;
@@ -29,17 +29,14 @@ export class FmSynthesizerVoice {
     private last: number;
     private lastButOne: number;
 
-    /// The order in which the notes started
-    private order: number;
-
     public constructor() {
+        super();
         this.modulator = new FmSynthesizerOperator();
         this.carrier = new FmSynthesizerOperator();
         this.active = false;
-        this.released = false;
-        this.channel = 0;
-        this.key = 0;
-        this.velocity = 0;
+        this.sampleRate = 1.0;
+        this.pan = GeneralMidi.CENTERED_PAN;
+        this.audible = true;
         this.pitch = 0.0;
         this.feedback = 0.0;
         this.added = false;
@@ -47,49 +44,34 @@ export class FmSynthesizerVoice {
         this.carrierLevel = 0.0;
         this.last = 0.0;
         this.lastButOne = 0.0;
-        this.order = 0;
     }
 
     /**
-    Starts a note
-    @param inPitch the key that sounds, with the part of a semitone of the tuning of the voice
-    @param bend the semitones of the pitch bend of the channel
+    The part of the sum of the last two samples of the modulator that moves its own phase, in turns: all of it with
+    the strongest feedback
     */
-    public start(
-        data: FmVoice,
-        inChannel: number,
-        inKey: number,
-        inVelocity: number,
-        inPitch: number,
-        bend: number,
-        sampleRate: number,
-        inOrder: number,
-    ): void {
+    public static feedbackOf(data: FmVoice): number {
+        return data.getFeedback() === 0 ? 0.0 : Math.pow(2.0, data.getFeedback() - FmVoice.LAST_FEEDBACK);
+    }
+
+    public setSampleRate(inSampleRate: number): void {
+        this.sampleRate = inSampleRate;
+    }
+
+    public start(data: FmVoice, inPitch: number, bend: number): void {
         this.active = true;
-        this.released = false;
-        this.channel = inChannel;
-        this.key = inKey;
-        this.velocity = inVelocity;
         this.pitch = inPitch;
-        this.order = inOrder;
         this.added = data.isAdditive();
-        // The strongest feedback moves the phase as much as the sum of the last two samples of the modulator
-        this.feedback = data.getFeedback() === 0 ? 0.0 : Math.pow(2.0, data.getFeedback() - FmVoice.LAST_FEEDBACK);
+        this.feedback = FmSynthesizerVoice.feedbackOf(data);
         this.last = 0.0;
         this.lastButOne = 0.0;
         const frequency = FmSynthesizer.frequencyOf(this.pitch + bend);
-        this.modulator.start(data.getModulator(), sampleRate, frequency);
-        this.carrier.start(data.getCarrier(), sampleRate, frequency);
+        this.modulator.start(data.getModulator(), this.sampleRate, frequency);
+        this.carrier.start(data.getCarrier(), this.sampleRate, frequency);
         this.modulatorLevel = this.modulator.getLevel();
         this.carrierLevel = this.carrier.getLevel();
     }
 
-    /**
-    The decibels that the velocity and the channel take from the note: from the
-    operators that are heard, since the level of a modulator is the color of the
-    sound. The modulator that is heard loses the greater of its level and this
-    loss, not both, as the sound driver of Doom does.
-    */
     public setLoss(decibels: number): void {
         this.carrier.setLevel(this.carrierLevel + decibels);
         if (this.added) {
@@ -103,8 +85,7 @@ export class FmSynthesizerVoice {
         this.carrier.setFrequency(frequency);
     }
 
-    public release(): void {
-        this.released = true;
+    public releaseOperators(): void {
         this.modulator.release();
         this.carrier.release();
     }
@@ -113,36 +94,29 @@ export class FmSynthesizerVoice {
         this.active = false;
     }
 
+    public setPlace(inPan: number, inAudible: boolean): void {
+        this.pan = inPan;
+        this.audible = inAudible;
+    }
+
     public isActive(): boolean {
         return this.active;
     }
 
-    public isReleased(): boolean {
-        return this.released;
+    public getPan(): number {
+        return this.pan;
     }
 
-    public getChannel(): number {
-        return this.channel;
-    }
-
-    public getKey(): number {
-        return this.key;
-    }
-
-    public getVelocity(): number {
-        return this.velocity;
-    }
-
-    public getOrder(): number {
-        return this.order;
+    public isAudible(): boolean {
+        return this.audible;
     }
 
     /**
     Adds a block of samples of the note to the ones of both sides
     */
     public addTo(
-        leftSide: Float64Array,
-        rightSide: Float64Array,
+        leftSide: number[],
+        rightSide: number[],
         samples: number,
         left: number,
         right: number,

@@ -15,8 +15,14 @@ panels, one under the other:
 - the mixer, with the volume, the pan, the mute and the solo of each track that
   the music uses, in one row that scrolls sideways when it does not fit;
 - the roll, under a bar that plays, pauses, stops and zooms: a ruler of the
-  time, the keys of the piano at the left, the notes, the other events under
-  them, and the scroll bars.
+  time, the keys of the piano, the notes, the other events beside them, and the
+  scroll bars.
+
+The roll has two layouts. In the horizontal one the piano is at the left, the
+time goes to the right, and what is heard is under a line that moves over the
+notes. In the vertical one the piano is at the bottom and the notes fall to it:
+what is heard is always what touches the piano, so the second at that side is
+the position of the music, and moving the notes moves the music.
 
 It decides where everything is, in pixels from the upper left corner of the
 surface, and what is under a point, and knows nothing about how the music is
@@ -31,6 +37,8 @@ public class PianoRoll
     public static final double STRIP_MAXIMUM_WIDTH = 260.0;
     public static final double ROLL_BAR_HEIGHT = 34.0;
     public static final double RULER_HEIGHT = 20.0;
+    /// The width of the ruler in the vertical layout
+    public static final double RULER_WIDTH = 44.0;
     public static final double MARKERS_HEIGHT = 22.0;
     public static final double SCROLL_SIZE = 12.0;
     public static final double PIANO_WIDTH = 48.0;
@@ -41,20 +49,37 @@ public class PianoRoll
     /// How far the pointer finds a marker, in pixels
     public static final double MARKER_REACH = 4.0;
 
+    private static final int KEYS_OF_OCTAVE = 12;
+    /// Where the front of each white key of an octave starts, in keys, and where the octave ends: its back is between
+    /// the ones of the black keys, and all the backs have the same width, as in a piano
+    private static final double[] WHITE_KEY_STARTS = { 0.0, 5.0 / 3.0, 10.0 / 3.0, 5.0, 6.75, 8.5, 10.25, 12.0 };
+    /// The white keys before each key of an octave
+    private static final int[] WHITE_KEYS_BEFORE = { 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6 };
+    /// The part of a white key that a black one has along it
+    private static final double BLACK_KEY_LENGTH = 0.62;
+    private static final double LONGEST_PIANO = 110.0;
+    private static final double SHORTEST_PIANO = 40.0;
+    /// The part of the roll that the piano takes in the vertical layout, between the two lengths
+    private static final double PIANO_PART = 0.28;
     private static final double BUTTON_HEIGHT = 24.0;
+    private static final double LAYOUT_BUTTON_WIDTH = 114.0;
+    /// The width from which the button of the layout has its name
+    private static final double NAMED_LAYOUT_WIDTH = 660.0;
     private static final double SMALL_BUTTON = 18.0;
     private static final double OUTPUT_LEFT = 505.0;
-    private static final double OUTPUT_WIDTH = 150.0;
+    private static final double OUTPUT_WIDTH = 260.0;
     /// The least width of the text that describes what is under the pointer, beside the output
     private static final double DESCRIPTION_WIDTH = 240.0;
     private static final double SLIDER_LABEL_WIDTH = 30.0;
     private static final double VALUE_WIDTH = 34.0;
     private static final double SLIDER_HEIGHT = 16.0;
     private static final double MINIMUM_THUMB = 24.0;
-    private static final double MINIMUM_KEY_HEIGHT = 3.0;
-    private static final double MAXIMUM_KEY_HEIGHT = 28.0;
-    private static final double INITIAL_SECOND_WIDTH = 60.0;
-    private static final double MAXIMUM_SECOND_WIDTH = 3000.0;
+    private static final double MINIMUM_KEY_SIZE = 3.0;
+    private static final double MAXIMUM_KEY_SIZE = 28.0;
+    /// The largest key that shows all the ones of the music in the horizontal layout
+    private static final double FITTED_KEY_SIZE = 16.0;
+    private static final double INITIAL_SECOND_SIZE = 60.0;
+    private static final double MAXIMUM_SECOND_SIZE = 3000.0;
     /// The place of what is heard in the view that follows it, from its left side
     private static final double FOLLOWED_PLACE = 0.3;
 
@@ -76,10 +101,13 @@ public class PianoRoll
     private final String title;
     private double width;
     private double height;
-    /// The pixels of a second and of a key
-    private double secondWidth;
-    private double keyHeight;
-    /// The second at the left side of the notes, and the pixels over their upper side from the highest key
+    /// Whether the notes fall to the piano
+    private boolean vertical;
+    /// The pixels of a second along the time, and of a key along the piano
+    private double secondSize;
+    private double keySize;
+    /// The second at the first side of the notes (the left one, or the one of the piano when they fall to it), and the
+    /// pixels of the keys before their first side (over them the highest keys, or at their left the lowest ones)
     private double firstSecond;
     private double keyScroll;
     private double mixerScroll;
@@ -91,6 +119,8 @@ public class PianoRoll
     /// The event shown as selected, or -1
     private int selectedEvent;
     private PianoRollPart hovered;
+    private double pointerX;
+    private double pointerY;
     /// Where the music is heard, empty when it is only seen, and why it is not heard elsewhere
     private String outputName;
     private String outputNotice;
@@ -106,8 +136,9 @@ public class PianoRoll
         title = inTitle;
         width = 0.0;
         height = 0.0;
-        secondWidth = INITIAL_SECOND_WIDTH;
-        keyHeight = MINIMUM_KEY_HEIGHT;
+        vertical = false;
+        secondSize = INITIAL_SECOND_SIZE;
+        keySize = MINIMUM_KEY_SIZE;
         firstSecond = 0.0;
         keyScroll = 0.0;
         mixerScroll = 0.0;
@@ -118,6 +149,8 @@ public class PianoRoll
         framed = false;
         selectedEvent = -1;
         hovered = new PianoRollPart(PianoRollPartKind.NONE, -1, -1);
+        pointerX = 0.0;
+        pointerY = 0.0;
         outputName = "";
         outputNotice = "";
         int used = 0;
@@ -186,17 +219,21 @@ public class PianoRoll
         position = inPosition;
         playing = inPlaying;
         paused = inPaused;
-        if ( playing && following ) {
-            setFirstSecond(position - FOLLOWED_PLACE * getNotesBox().getWidth() / secondWidth);
+        if ( vertical ) {
+            setFirstSecond(position);
+        }
+        else if ( playing && following ) {
+            setFirstSecond(position - FOLLOWED_PLACE * getTimeSpan());
         }
     }
 
     /**
-    Whether the roll moves with what is heard while it plays
+    Whether the roll moves with what is heard while it plays: in the vertical
+    layout it always does
     */
     public boolean isFollowing()
     {
-        return following;
+        return vertical || following;
     }
 
     public void setFollowing(boolean inFollowing)
@@ -220,7 +257,7 @@ public class PianoRoll
     }
 
     /**
-    Why the music is not heard in another output, said at its button
+    Why the music is not heard in another output, said at its button and where nothing else is said
     */
     public void setOutputNotice(String notice)
     {
@@ -244,7 +281,7 @@ public class PianoRoll
             for ( int k = 0; k < track.getNoteCount(); k++ ) {
                 if ( track.getNote(k).getEvent() == event ) {
                     track.setVisible(true);
-                    reveal(track.getNote(k).getStart());
+                    revealTime(track.getNote(k).getStart(), track.getNote(k).getEnd());
                     revealKey(track.getNote(k).getKey());
                     return;
                 }
@@ -264,18 +301,25 @@ public class PianoRoll
     */
     public void reveal(double time)
     {
-        final double span = getNotesBox().getWidth() / secondWidth;
-        if ( time < firstSecond || time > firstSecond + 0.95 * span ) {
-            setFirstSecond(time - 0.5 * span);
+        revealTime(time, time);
+    }
+
+    /**
+    A note that is seen in part stays where it is
+    */
+    private void revealTime(double start, double end)
+    {
+        final double span = getTimeSpan();
+        if ( end < firstSecond || start > firstSecond + 0.95 * span ) {
+            setFirstSecond(start - 0.5 * span);
         }
     }
 
     private void revealKey(int key)
     {
-        final PianoRollBox area = getNotesBox();
-        final double top = (KEY_COUNT - 1 - key) * keyHeight;
-        if ( top < keyScroll || top + keyHeight > keyScroll + area.getHeight() ) {
-            setKeyScroll(top - 0.5 * area.getHeight());
+        final double first = getKeysBefore(key) * keySize;
+        if ( first < keyScroll || first + keySize > keyScroll + getKeysLength() ) {
+            setKeyScroll(first - 0.5 * getKeysLength());
         }
     }
 
@@ -311,11 +355,85 @@ public class PianoRoll
         hovered = part;
     }
 
+    /**
+    Where the pointer is, for the text beside it
+    */
+    public void setPointer(double x, double y)
+    {
+        pointerX = x;
+        pointerY = y;
+    }
+
+    public double getPointerX()
+    {
+        return pointerX;
+    }
+
+    public double getPointerY()
+    {
+        return pointerY;
+    }
+
     //= The view ===============================================================
 
     /**
-    The size of the surface. The first time, the rows take the height that shows
-    every key of the music.
+    Whether the notes fall to the piano, at the bottom of the roll
+    */
+    public boolean isVertical()
+    {
+        return vertical;
+    }
+
+    /**
+    The other layout shows the moment that is heard, and all the keys of the
+    music
+    */
+    public void setVertical(boolean inVertical)
+    {
+        if ( vertical == inVertical ) {
+            return;
+        }
+        vertical = inVertical;
+        setSecondSize(secondSize);
+        setFirstSecond(vertical ? position : position - FOLLOWED_PLACE * getTimeSpan());
+        if ( framed ) {
+            fitKeys();
+        }
+    }
+
+    /**
+    The pixels of the notes along the time and along the keys
+    */
+    private double getTimeLength()
+    {
+        return vertical ? getNotesBox().getHeight() : getNotesBox().getWidth();
+    }
+
+    private double getKeysLength()
+    {
+        return vertical ? getNotesBox().getWidth() : getNotesBox().getHeight();
+    }
+
+    /**
+    The seconds that are seen
+    */
+    public double getTimeSpan()
+    {
+        return getTimeLength() / secondSize;
+    }
+
+    /**
+    The keys before one from the first side of the notes: the higher ones over
+    it, or the lower ones at its left
+    */
+    private int getKeysBefore(int key)
+    {
+        return vertical ? key : KEY_COUNT - 1 - key;
+    }
+
+    /**
+    The size of the surface. The first time, the keys take the size that shows
+    every one of the music.
     */
     public void reshape(double inWidth, double inHeight)
     {
@@ -325,9 +443,9 @@ public class PianoRoll
             framed = true;
             fitKeys();
         }
-        setSecondWidth(secondWidth);
+        setSecondSize(secondSize);
         setFirstSecond(firstSecond);
-        setKeyHeight(keyHeight);
+        setKeySize(keySize);
         setKeyScroll(keyScroll);
         setMixerScroll(mixerScroll);
     }
@@ -342,14 +460,14 @@ public class PianoRoll
         return height;
     }
 
-    public double getSecondWidth()
+    public double getSecondSize()
     {
-        return secondWidth;
+        return secondSize;
     }
 
-    public double getKeyHeight()
+    public double getKeySize()
     {
-        return keyHeight;
+        return keySize;
     }
 
     public double getFirstSecond()
@@ -362,8 +480,8 @@ public class PianoRoll
     */
     public void fit()
     {
-        setSecondWidth(0.0);
-        setFirstSecond(0.0);
+        setSecondSize(0.0);
+        setFirstSecond(vertical ? position : 0.0);
         fitKeys();
     }
 
@@ -385,31 +503,35 @@ public class PianoRoll
             lowest = 36;
             highest = 84;
         }
-        final double area = getNotesBox().getHeight();
-        setKeyHeight(Math.min(16.0, area / (highest - lowest + 3)));
-        final double middle = (KEY_COUNT - 0.5 * (highest + lowest + 1)) * keyHeight;
-        setKeyScroll(middle - 0.5 * area);
+        setKeySize(Math.min(vertical ? MAXIMUM_KEY_SIZE : FITTED_KEY_SIZE, getKeysLength() / (highest - lowest + 3)));
+        final double middle = 0.5 * (getKeysBefore(lowest) + getKeysBefore(highest) + 1) * keySize;
+        setKeyScroll(middle - 0.5 * getKeysLength());
     }
 
     /**
-    Zooms the time around a second that stays where it is
+    Zooms the time around a second that stays where it is: in the vertical layout,
+    the one that is heard
     */
     public void zoomTime(double factor, double around)
     {
-        final double place = (around - firstSecond) * secondWidth;
-        setSecondWidth(secondWidth * factor);
-        setFirstSecond(around - place / secondWidth);
+        if ( vertical ) {
+            setSecondSize(secondSize * factor);
+            return;
+        }
+        final double place = (around - firstSecond) * secondSize;
+        setSecondSize(secondSize * factor);
+        setFirstSecond(around - place / secondSize);
     }
 
     /**
     Zooms the keys around a point of the surface that stays where it is
     */
-    public void zoomKeys(double factor, double y)
+    public void zoomKeys(double factor, double x, double y)
     {
-        final double place = y - getNotesBox().getY();
-        final double key = (keyScroll + place) / keyHeight;
-        setKeyHeight(keyHeight * factor);
-        setKeyScroll(key * keyHeight - place);
+        final double place = vertical ? x - getNotesBox().getX() : y - getNotesBox().getY();
+        final double key = (keyScroll + place) / keySize;
+        setKeySize(keySize * factor);
+        setKeyScroll(key * keySize - place);
     }
 
     /**
@@ -417,14 +539,22 @@ public class PianoRoll
     */
     public void moveNotes(double dx, double dy)
     {
-        setFirstSecond(firstSecond - dx / secondWidth);
-        setKeyScroll(keyScroll - dy);
+        setFirstSecond(firstSecond + (vertical ? dy : -dx) / secondSize);
+        setKeyScroll(keyScroll - (vertical ? dx : dy));
     }
 
     public void setFirstSecond(double second)
     {
-        final double span = getNotesBox().getWidth() / secondWidth;
-        firstSecond = Math.max(0.0, Math.min(duration - span, second));
+        firstSecond = Math.max(0.0, Math.min(getLastFirstSecond(), second));
+    }
+
+    /**
+    The last second that the first side of the notes shows: the notes that fall
+    go on until the last one is in the piano
+    */
+    private double getLastFirstSecond()
+    {
+        return vertical ? duration : duration - getTimeSpan();
     }
 
     public void setMixerScroll(double pixels)
@@ -437,54 +567,127 @@ public class PianoRoll
         setMixerScroll(mixerScroll + pixels);
     }
 
-    private void setSecondWidth(double pixels)
+    private void setSecondSize(double pixels)
     {
-        final double whole = getNotesBox().getWidth() / Math.max(0.001, duration);
-        secondWidth = Math.max(Math.max(0.001, whole), Math.min(MAXIMUM_SECOND_WIDTH, pixels));
+        final double whole = getTimeLength() / Math.max(0.001, duration);
+        secondSize = Math.max(Math.max(0.001, whole), Math.min(MAXIMUM_SECOND_SIZE, pixels));
     }
 
-    private void setKeyHeight(double pixels)
+    private void setKeySize(double pixels)
     {
-        keyHeight = Math.max(Math.max(MINIMUM_KEY_HEIGHT, getNotesBox().getHeight() / KEY_COUNT),
-            Math.min(MAXIMUM_KEY_HEIGHT, pixels));
+        keySize = Math.max(Math.max(MINIMUM_KEY_SIZE, getKeysLength() / KEY_COUNT), Math.min(MAXIMUM_KEY_SIZE, pixels));
     }
 
     private void setKeyScroll(double pixels)
     {
-        keyScroll = Math.max(0.0, Math.min(KEY_COUNT * keyHeight - getNotesBox().getHeight(), pixels));
+        keyScroll = Math.max(0.0, Math.min(KEY_COUNT * keySize - getKeysLength(), pixels));
     }
 
     /**
-    The horizontal place of a second, and the second of a place
+    The place of a second along the time, which is an x, or a y when the notes
+    fall, and the second of a point
     */
-    public double getXOf(double second)
+    public double getPlaceOf(double second)
     {
-        return getNotesBox().getX() + (second - firstSecond) * secondWidth;
+        return vertical ? getNotesBox().getBottom() - (second - firstSecond) * secondSize :
+            getNotesBox().getX() + (second - firstSecond) * secondSize;
     }
 
-    public double getSecondAt(double x)
+    public double getSecondAt(double x, double y)
     {
-        return firstSecond + (x - getNotesBox().getX()) / secondWidth;
+        return firstSecond + (vertical ? getNotesBox().getBottom() - y : x - getNotesBox().getX()) / secondSize;
     }
 
     /**
-    The upper side of the row of a key, and the key of a place
+    The rectangle of a time in an area beside the notes or over them, which may be
+    out of it
     */
-    public double getYOf(int key)
+    public PianoRollBox getTimeBox(double start, double size, PianoRollBox area)
     {
-        return getNotesBox().getY() + (KEY_COUNT - 1 - key) * keyHeight - keyScroll;
+        return vertical ? new PianoRollBox(area.getX(), getPlaceOf(start) - size, area.getWidth(), size) :
+            new PianoRollBox(getPlaceOf(start), area.getY(), size, area.getHeight());
     }
 
-    public int getKeyAt(double y)
+    /**
+    The rectangle of a key in an area beside the notes or over them, which may be
+    out of it, and the key of a point
+    */
+    public PianoRollBox getKeyBox(int key, PianoRollBox area)
     {
-        return KEY_COUNT - 1 - (int)Math.floor((y - getNotesBox().getY() + keyScroll) / keyHeight);
+        final double before = getKeysBefore(key) * keySize - keyScroll;
+        return vertical ? new PianoRollBox(getNotesBox().getX() + before, area.getY(), keySize, area.getHeight()) :
+            new PianoRollBox(area.getX(), getNotesBox().getY() + before, area.getWidth(), keySize);
+    }
+
+    public int getKeyAt(double x, double y)
+    {
+        final double place = vertical ? x - getNotesBox().getX() : y - getNotesBox().getY();
+        final int before = (int)Math.floor((place + keyScroll) / keySize);
+        return vertical ? before : KEY_COUNT - 1 - before;
+    }
+
+    /**
+    The lowest key and the highest one that are seen
+    */
+    public int getLowestKey()
+    {
+        final PianoRollBox notes = getNotesBox();
+        return Math.max(0, getKeyAt(notes.getX(), notes.getBottom() - 0.5));
+    }
+
+    public int getHighestKey()
+    {
+        final PianoRollBox notes = getNotesBox();
+        return Math.min(KEY_COUNT - 1, getKeyAt(notes.getRight() - 0.5, notes.getY()));
+    }
+
+    /**
+    A key of the piano of the vertical layout, which may be out of it. The black
+    ones are as wide as the notes that fall to them, and are drawn over the
+    white ones; the notes of these fall to their part between the black ones.
+    */
+    public PianoRollBox getPianoKeyBox(int key)
+    {
+        final PianoRollBox piano = getBox(PianoRollPartKind.KEYS, -1);
+        if ( GeneralMidi.isBlackKey(key) ) {
+            final PianoRollBox back = getKeyBox(key, piano);
+            return new PianoRollBox(back.getX(), back.getY(), back.getWidth(), BLACK_KEY_LENGTH * back.getHeight());
+        }
+        final int white = WHITE_KEYS_BEFORE[key % KEYS_OF_OCTAVE];
+        final double left = getKeyBox(key - key % KEYS_OF_OCTAVE, piano).getX();
+        return new PianoRollBox(left + WHITE_KEY_STARTS[white] * keySize, piano.getY(),
+            (WHITE_KEY_STARTS[white + 1] - WHITE_KEY_STARTS[white]) * keySize, piano.getHeight());
+    }
+
+    /**
+    The key of the piano of the vertical layout at a point, or -1
+    */
+    private int findPianoKey(double x, double y)
+    {
+        final int back = getKeyAt(x, y);
+        int found = -1;
+        for ( int key = Math.max(0, back - 1); key <= Math.min(KEY_COUNT - 1, back + 1); key++ ) {
+            if ( (found < 0 || GeneralMidi.isBlackKey(key)) && getPianoKeyBox(key).contains(x, y) ) {
+                found = key;
+            }
+        }
+        return found;
     }
 
     //= Where the parts are ====================================================
 
     private double getTrackButtonWidth()
     {
-        return Math.max(16.0, Math.min(28.0, (width - 2.0 * 44.0 - 4.0 * GAP) / Math.max(1, tracks.size()) - 3.0));
+        final double bar = width - 2.0 * 44.0 - 5.0 * GAP - getLayoutButtonWidth();
+        return Math.max(16.0, Math.min(28.0, bar / Math.max(1, tracks.size()) - 3.0));
+    }
+
+    /**
+    The button of the layout is only its check box in a narrow roll
+    */
+    private double getLayoutButtonWidth()
+    {
+        return width < NAMED_LAYOUT_WIDTH ? BUTTON_HEIGHT : LAYOUT_BUTTON_WIDTH;
     }
 
     /**
@@ -575,10 +778,25 @@ public class PianoRoll
 
     public PianoRollBox getNotesBox()
     {
+        final double bar = getRollBarBox().getBottom();
+        if ( vertical ) {
+            final double bottom = height - SCROLL_SIZE - getPianoLength();
+            return new PianoRollBox(RULER_WIDTH, bar, Math.max(1.0, width - RULER_WIDTH - MARKERS_HEIGHT - SCROLL_SIZE),
+                Math.max(1.0, bottom - bar));
+        }
         final double left = getKeysWidth();
-        final double top = getRollBarBox().getBottom() + RULER_HEIGHT;
+        final double top = bar + RULER_HEIGHT;
         return new PianoRollBox(left, top, Math.max(1.0, width - left - SCROLL_SIZE),
             Math.max(1.0, height - top - MARKERS_HEIGHT - SCROLL_SIZE));
+    }
+
+    /**
+    The length of the white keys of the piano of the vertical layout
+    */
+    private double getPianoLength()
+    {
+        return Math.max(SHORTEST_PIANO, Math.min(LONGEST_PIANO,
+            PIANO_PART * (height - getRollBarBox().getBottom())));
     }
 
     /**
@@ -595,22 +813,20 @@ public class PianoRoll
             return barButton(0.0, GAP + 48.0, 44.0);
           case TRACK:
             return barButton(0.0, 2.0 * GAP + 96.0 + track * (getTrackButtonWidth() + 3.0), getTrackButtonWidth());
+          case VERTICAL_LAYOUT:
+            return barButton(0.0, width - GAP - getLayoutButtonWidth(), getLayoutButtonWidth());
           case MIXER:
             return getMixerPanelBox();
           case MIXER_SCROLL:
             return new PianoRollBox(0.0, TRACK_BAR_HEIGHT + STRIP_HEIGHT, width, isMixerScrolled() ? SCROLL_SIZE : 0.0);
-          case RULER:
-            return new PianoRollBox(notes.getX(), notes.getY() - RULER_HEIGHT, notes.getWidth(), RULER_HEIGHT);
-          case KEYS:
-            return new PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
           case NOTES:
             return notes;
+          case RULER:
+          case KEYS:
           case MARKERS:
-            return new PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), MARKERS_HEIGHT);
           case TIME_SCROLL:
-            return new PianoRollBox(notes.getX(), notes.getBottom() + MARKERS_HEIGHT, notes.getWidth(), SCROLL_SIZE);
           case KEY_SCROLL:
-            return new PianoRollBox(notes.getRight(), notes.getY(), SCROLL_SIZE, notes.getHeight());
+            return vertical ? getPartBesideFallingNotes(kind, notes) : getPartBesideNotes(kind, notes);
           case VOLUME:
           case PAN:
           case VOLUME_VALUE:
@@ -620,6 +836,38 @@ public class PianoRoll
             return getStripPartBox(kind, getStripBox(track));
           default:
             return getRollButtonBox(kind, getRollBarBox().getY());
+        }
+    }
+
+    private static PianoRollBox getPartBesideNotes(PianoRollPartKind kind, PianoRollBox notes)
+    {
+        switch ( kind ) {
+          case RULER:
+            return new PianoRollBox(notes.getX(), notes.getY() - RULER_HEIGHT, notes.getWidth(), RULER_HEIGHT);
+          case KEYS:
+            return new PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
+          case MARKERS:
+            return new PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), MARKERS_HEIGHT);
+          case TIME_SCROLL:
+            return new PianoRollBox(notes.getX(), notes.getBottom() + MARKERS_HEIGHT, notes.getWidth(), SCROLL_SIZE);
+          default:
+            return new PianoRollBox(notes.getRight(), notes.getY(), SCROLL_SIZE, notes.getHeight());
+        }
+    }
+
+    private PianoRollBox getPartBesideFallingNotes(PianoRollPartKind kind, PianoRollBox notes)
+    {
+        switch ( kind ) {
+          case RULER:
+            return new PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
+          case KEYS:
+            return new PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), getPianoLength());
+          case MARKERS:
+            return new PianoRollBox(notes.getRight(), notes.getY(), MARKERS_HEIGHT, notes.getHeight());
+          case TIME_SCROLL:
+            return new PianoRollBox(notes.getRight() + MARKERS_HEIGHT, notes.getY(), SCROLL_SIZE, notes.getHeight());
+          default:
+            return new PianoRollBox(notes.getX(), notes.getBottom() + getPianoLength(), notes.getWidth(), SCROLL_SIZE);
         }
     }
 
@@ -679,55 +927,65 @@ public class PianoRoll
     }
 
     /**
-    The part of a scroll bar (MIXER_SCROLL, TIME_SCROLL or KEY_SCROLL) that is
-    dragged, as large as the part of the whole that is seen
+    Whether a scroll bar (MIXER_SCROLL, TIME_SCROLL or KEY_SCROLL) is moved up and
+    down
+    */
+    public boolean isUpright(PianoRollPartKind kind)
+    {
+        return vertical ? kind == PianoRollPartKind.TIME_SCROLL : kind == PianoRollPartKind.KEY_SCROLL;
+    }
+
+    /**
+    The part of a scroll bar that is dragged, as large as the part of the whole
+    that is seen. The one of the time goes up with the music when the notes fall.
     */
     public PianoRollBox getThumbBox(PianoRollPartKind kind)
     {
         final PianoRollBox bar = getBox(kind, -1);
         switch ( kind ) {
           case MIXER_SCROLL:
-            return thumbAcross(bar, mixerScroll, width, getMixerWidth());
-          case TIME_SCROLL:
-            return thumbAcross(bar, firstSecond * secondWidth, bar.getWidth(), duration * secondWidth);
+            return thumbOf(bar, false, partOf(mixerScroll, getMixerWidth() - width),
+                width / Math.max(0.001, getMixerWidth()));
+          case TIME_SCROLL: {
+            final double part = partOf(firstSecond, getLastFirstSecond());
+            return thumbOf(bar, vertical, vertical ? 1.0 - part : part,
+                getTimeSpan() / Math.max(0.001, getLastFirstSecond() + getTimeSpan()));
+          }
           default: {
-            final double whole = KEY_COUNT * keyHeight;
-            final double size = Math.min(bar.getHeight(), Math.max(MINIMUM_THUMB,
-                bar.getHeight() * bar.getHeight() / whole));
-            final double free = whole - bar.getHeight();
-            final double top = free <= 0.0 ? 0.0 : keyScroll / free * (bar.getHeight() - size);
-            return new PianoRollBox(bar.getX(), bar.getY() + top, bar.getWidth(), size);
+            final double whole = KEY_COUNT * keySize;
+            return thumbOf(bar, !vertical, partOf(keyScroll, whole - getKeysLength()), getKeysLength() / whole);
           }
         }
     }
 
-    private static PianoRollBox thumbAcross(PianoRollBox bar, double first, double seen, double whole)
+    private static PianoRollBox thumbOf(PianoRollBox bar, boolean upright, double part, double seen)
     {
-        final double size = Math.min(bar.getWidth(), Math.max(MINIMUM_THUMB, bar.getWidth() * seen /
-            Math.max(0.001, whole)));
-        final double free = whole - seen;
-        final double left = free <= 0.0 ? 0.0 : first / free * (bar.getWidth() - size);
-        return new PianoRollBox(bar.getX() + left, bar.getY(), size, bar.getHeight());
+        final double length = upright ? bar.getHeight() : bar.getWidth();
+        final double size = Math.min(length, Math.max(MINIMUM_THUMB, length * seen));
+        final double before = part * (length - size);
+        return upright ? new PianoRollBox(bar.getX(), bar.getY() + before, bar.getWidth(), size) :
+            new PianoRollBox(bar.getX() + before, bar.getY(), size, bar.getHeight());
     }
 
     /**
-    Puts the first side of the thumb of a scroll bar in a place of the surface
+    Puts the first side of the thumb of a scroll bar in a place of the surface,
+    an x, or a y in the ones that are upright
     */
     public void moveThumb(PianoRollPartKind kind, double place)
     {
         final PianoRollBox bar = getBox(kind, -1);
         final PianoRollBox thumb = getThumbBox(kind);
+        final double part = isUpright(kind) ? partOf(place - bar.getY(), bar.getHeight() - thumb.getHeight()) :
+            partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth());
         switch ( kind ) {
           case MIXER_SCROLL:
-            setMixerScroll(partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth()) * (getMixerWidth() - width));
+            setMixerScroll(part * (getMixerWidth() - width));
             break;
           case TIME_SCROLL:
-            setFirstSecond(partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth()) *
-                (duration - bar.getWidth() / secondWidth));
+            setFirstSecond((vertical ? 1.0 - part : part) * getLastFirstSecond());
             break;
           default:
-            setKeyScroll(partOf(place - bar.getY(), bar.getHeight() - thumb.getHeight()) *
-                (KEY_COUNT * keyHeight - bar.getHeight()));
+            setKeyScroll(part * (KEY_COUNT * keySize - getKeysLength()));
             break;
         }
     }
@@ -752,8 +1010,8 @@ public class PianoRoll
     */
     public PianoRollBox getNoteBox(PianoRollNote note)
     {
-        return new PianoRollBox(getXOf(note.getStart()), getYOf(note.getKey()),
-            Math.max(2.0, (note.getEnd() - note.getStart()) * secondWidth), keyHeight);
+        return getTimeBox(note.getStart(), Math.max(2.0, (note.getEnd() - note.getStart()) * secondSize),
+            getKeyBox(note.getKey(), getNotesBox()));
     }
 
     //= What is under a point ==================================================
@@ -775,7 +1033,11 @@ public class PianoRoll
                 if ( kind == PianoRollPartKind.NOTES ) {
                     return findNote(x, y);
                 }
-                return kind == PianoRollPartKind.MARKERS ? findMarker(x) : new PianoRollPart(kind, -1, -1);
+                if ( kind == PianoRollPartKind.MARKERS ) {
+                    return findMarker(vertical ? y : x);
+                }
+                return new PianoRollPart(kind, -1,
+                    vertical && kind == PianoRollPartKind.KEYS ? findPianoKey(x, y) : -1);
             }
         }
         return new PianoRollPart(PianoRollPartKind.NONE, -1, -1);
@@ -783,6 +1045,9 @@ public class PianoRoll
 
     private PianoRollPart findTrackButton(double x, double y)
     {
+        if ( getBox(PianoRollPartKind.VERTICAL_LAYOUT, -1).contains(x, y) ) {
+            return new PianoRollPart(PianoRollPartKind.VERTICAL_LAYOUT, -1, -1);
+        }
         if ( getBox(PianoRollPartKind.SHOW_ALL, -1).contains(x, y) ) {
             return new PianoRollPart(PianoRollPartKind.SHOW_ALL, -1, -1);
         }
@@ -822,9 +1087,9 @@ public class PianoRoll
     */
     private PianoRollPart findNote(double x, double y)
     {
-        final double near = 2.0 / secondWidth;
-        final double second = getSecondAt(x);
-        final int key = getKeyAt(y);
+        final double near = 2.0 / secondSize;
+        final double second = getSecondAt(x, y);
+        final int key = getKeyAt(x, y);
         for ( int i = tracks.size() - 1; i >= 0; i-- ) {
             final PianoRollTrack track = tracks.get(i);
             if ( !track.isVisible() ) {
@@ -841,7 +1106,10 @@ public class PianoRoll
         return new PianoRollPart(PianoRollPartKind.NOTES, -1, -1);
     }
 
-    private PianoRollPart findMarker(double x)
+    /**
+    @param place along the time, as the one of `getPlaceOf`
+    */
+    private PianoRollPart findMarker(double place)
     {
         PianoRollPart found = new PianoRollPart(PianoRollPartKind.MARKERS, -1, -1);
         double best = MARKER_REACH;
@@ -851,7 +1119,7 @@ public class PianoRoll
                 continue;
             }
             for ( int k = 0; k < track.getMarkerCount(); k++ ) {
-                final double distance = Math.abs(getXOf(track.getMarker(k).getTime()) - x);
+                final double distance = Math.abs(getPlaceOf(track.getMarker(k).getTime()) - place);
                 if ( distance < best ) {
                     best = distance;
                     found = new PianoRollPart(PianoRollPartKind.MARKER, i, k);
@@ -906,14 +1174,50 @@ public class PianoRoll
           case FIT:
             return "show the whole music";
           case FOLLOW:
-            return "move the roll with the music while it plays";
+            return vertical ? "the notes that fall always follow the music" :
+                "move the roll with the music while it plays";
+          case VERTICAL_LAYOUT:
+            return vertical ? "show the piano at the left" : "show the notes falling to the piano";
           case RULER:
             return "go to a moment of the music";
           case OUTPUT:
             return outputNotice.length() > 0 ? outputNotice : "heard in " + outputName + ": click for another output";
           default:
+            return outputNotice;
+        }
+    }
+
+    /**
+    The text beside the pointer: in the vertical layout, where the keys have no
+    names, the name of the key of the note or of the piano under it, or else an
+    empty text
+    */
+    public String getPointerText()
+    {
+        if ( vertical && hovered.getKind() == PianoRollPartKind.NOTE ) {
+            final PianoRollTrack track = tracks.get(hovered.getTrack());
+            return getKeyName(track, track.getNote(hovered.getElement()).getKey());
+        }
+        if ( !vertical || hovered.getKind() != PianoRollPartKind.KEYS || hovered.getElement() < 0 ) {
             return "";
         }
+        final String note = GeneralMidi.getNoteName(hovered.getElement());
+        final String own = getOwnKeyName(hovered.getElement());
+        return own.length() == 0 ? note : note + ": " + own;
+    }
+
+    /**
+    The name that the first visible track with names of its own gives to a key, or
+    an empty text
+    */
+    public String getOwnKeyName(int key)
+    {
+        for ( int i = 0; i < tracks.size(); i++ ) {
+            if ( tracks.get(i).isVisible() && tracks.get(i).hasKeyNames() ) {
+                return tracks.get(i).getKeyName(key);
+            }
+        }
+        return "";
     }
 
     /**

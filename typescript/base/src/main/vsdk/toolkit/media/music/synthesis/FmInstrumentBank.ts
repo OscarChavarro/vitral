@@ -30,6 +30,22 @@ export class FmInstrumentBank {
         return this.programs.get(program);
     }
 
+    /**
+    The instruments of the programs and of the percussion
+    */
+    public getInstrumentCount(): number {
+        return this.programs.size() + this.percussions.size();
+    }
+
+    /**
+    The programs come first, and then the percussion
+    */
+    public getInstrument(index: number): FmInstrument {
+        return index < this.programs.size()
+            ? this.programs.get(index)
+            : this.percussions.get(index - this.programs.size());
+    }
+
     public getPercussionCount(): number {
         return this.percussions.size();
     }

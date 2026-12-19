@@ -18,7 +18,11 @@ constexpr double PIANO_WIDTH = PianoRoll::PIANO_WIDTH;
 /// The pixels between two marks of the ruler, at least
 constexpr double RULER_STEP = 64.0;
 /// The height of a key from which its name is drawn
-constexpr double NAMED_KEY_HEIGHT = 9.0;
+constexpr double NAMED_KEY_SIZE = 9.0;
+/// The size of a key from which the names of the notes are in the piano of the vertical layout
+constexpr double LETTERED_KEY_SIZE = 8.0;
+constexpr double POINTER_TEXT_HEIGHT = 20.0;
+constexpr double CHECK_SIZE = 14.0;
 const ColorRgb PANEL(0.16, 0.17, 0.20);
 const ColorRgb PANEL_LINE(0.28, 0.30, 0.35);
 const ColorRgb BUTTON(0.27, 0.29, 0.34);
@@ -48,21 +52,60 @@ void PianoRollPainter::paint(Gizmo2DDrawList &out, const PianoRoll &roll,
 {
     paintRows(out, roll);
     paintNotes(out, roll);
-    paintPosition(out, roll);
     paintMarkers(out, roll);
-    paintRuler(out, roll);
-    paintKeys(out, roll, measurer);
+    if (roll.isVertical())
+    {
+        paintUprightRuler(out, roll, measurer);
+        paintPiano(out, roll);
+    }
+    else
+    {
+        paintPosition(out, roll);
+        paintRuler(out, roll);
+        paintKeys(out, roll, measurer);
+    }
     paintScrollBar(out, roll, PianoRollPartKind::TIME_SCROLL);
     paintScrollBar(out, roll, PianoRollPartKind::KEY_SCROLL);
-    fill(out,
-         PianoRollBox(0.0, roll.getNotesBox().getBottom(), roll.getNotesBox().getX(),
-                      PianoRoll::MARKERS_HEIGHT + PianoRoll::SCROLL_SIZE),
-         PANEL);
-    addText(out, "events", PianoRoll::GAP, roll.getNotesBox().getBottom() + 0.5 * PianoRoll::MARKERS_HEIGHT, DIM_TEXT,
-            SMALL_FONT_SIZE, measurer);
+    paintCorners(out, roll, measurer);
     paintRollBar(out, roll, measurer);
     paintMixer(out, roll, measurer);
     paintTrackBar(out, roll, measurer);
+    paintPointerText(out, roll, measurer);
+}
+
+void PianoRollPainter::paintCorners(Gizmo2DDrawList &out, const PianoRoll &roll,
+                                    const InputGizmo2DPainter::TextMeasurer &measurer)
+{
+    const PianoRollBox notes = roll.getNotesBox();
+    fillArea(out, 0.0, notes.getBottom(), notes.getX(), roll.getHeight() - notes.getBottom(), PANEL);
+    if (!roll.isVertical())
+    {
+        addText(out, "events", PianoRoll::GAP, notes.getBottom() + 0.5 * PianoRoll::MARKERS_HEIGHT, DIM_TEXT,
+                SMALL_FONT_SIZE, measurer);
+        return;
+    }
+    const PianoRollBox corner = PianoRollBox(notes.getRight(), notes.getBottom(), roll.getWidth() - notes.getRight(),
+                                             roll.getHeight() - notes.getBottom());
+    fill(out, corner, PANEL);
+    addCenteredText(out, "events", PianoRollBox(corner.getX(), corner.getY() + 4.0, corner.getWidth(), 12.0), DIM_TEXT,
+                    SMALL_FONT_SIZE);
+}
+
+void PianoRollPainter::paintPointerText(Gizmo2DDrawList &out, const PianoRoll &roll,
+                                        const InputGizmo2DPainter::TextMeasurer &measurer)
+{
+    const java::String text = roll.getPointerText();
+    if (text.length() == 0)
+    {
+        return;
+    }
+    const double width = measurer.getTextWidth(text, FONT_SIZE) + 2.0 * PianoRoll::GAP;
+    const double left = java::Math::max(0.0, java::Math::min(roll.getWidth() - width, roll.getPointerX() + 10.0));
+    const double top = java::Math::max(0.0, roll.getPointerY() - POINTER_TEXT_HEIGHT - 6.0);
+    const PianoRollBox box = PianoRollBox(left, top, width, POINTER_TEXT_HEIGHT);
+    fill(out, box, DIM_TEXT);
+    fillArea(out, left + 1.0, top + 1.0, width - 2.0, POINTER_TEXT_HEIGHT - 2.0, PANEL);
+    addCenteredText(out, text, box, TEXT, FONT_SIZE);
 }
 
 void PianoRollPainter::fill(Gizmo2DDrawList &out, const PianoRollBox &box, const ColorRgb &color)
@@ -131,33 +174,40 @@ void PianoRollPainter::paintRows(Gizmo2DDrawList &out, const PianoRoll &roll)
 {
     const PianoRollBox area = roll.getNotesBox();
     fill(out, area, WHITE_ROW);
-    const int highest = java::Math::min(PianoRoll::KEY_COUNT - 1, roll.getKeyAt(area.getY()));
-    const int lowest = java::Math::max(0, roll.getKeyAt(area.getBottom() - 0.5));
-    for (int key = lowest; key <= highest; key++)
+    for (int key = roll.getLowestKey(); key <= roll.getHighestKey(); key++)
     {
-        const PianoRollBox row(area.getX(), roll.getYOf(key), area.getWidth(), roll.getKeyHeight());
+        const PianoRollBox row = roll.getKeyBox(key, area);
         if (GeneralMidi::isBlackKey(key))
         {
             fill(out, row.clipTo(area), BLACK_ROW);
         }
         if (key % 12 == 0)
         {
-            fill(out, PianoRollBox(area.getX(), row.getBottom() - 1.0, area.getWidth(), 1.0).clipTo(area), OCTAVE_LINE);
+            // Between each C and the key under it
+            fill(out,
+                 (roll.isVertical() ? PianoRollBox(row.getX(), row.getY(), 1.0, row.getHeight())
+                                    : PianoRollBox(row.getX(), row.getBottom() - 1.0, row.getWidth(), 1.0))
+                     .clipTo(area),
+                 OCTAVE_LINE);
         }
     }
     const double step = getRulerStep(roll);
-    for (int i = static_cast<int>(java::Math::ceil(roll.getFirstSecond() / step));
-         roll.getXOf(i * step) < area.getRight(); i++)
+    for (int i = static_cast<int>(java::Math::ceil(roll.getFirstSecond() / step)); i * step < getLastSecond(roll); i++)
     {
-        fill(out, PianoRollBox(roll.getXOf(i * step), area.getY(), 1.0, area.getHeight()).clipTo(area), GRID);
+        fill(out, roll.getTimeBox(i * step, 1.0, area).clipTo(area), GRID);
     }
+}
+
+double PianoRollPainter::getLastSecond(const PianoRoll &roll)
+{
+    return roll.getFirstSecond() + roll.getTimeSpan();
 }
 
 double PianoRollPainter::getRulerStep(const PianoRoll &roll)
 {
     for (int i = 0; i < STEP_COUNT; i++)
     {
-        if (STEPS[i] * roll.getSecondWidth() >= RULER_STEP)
+        if (STEPS[i] * roll.getSecondSize() >= RULER_STEP)
         {
             return STEPS[i];
         }
@@ -184,7 +234,7 @@ void PianoRollPainter::paintNotes(Gizmo2DDrawList &out, const PianoRoll &roll)
         for (int k = 0; k < track.getNoteCount(); k++)
         {
             const PianoRollNote &note = track.getNote(k);
-            if (roll.getXOf(note.getStart()) >= area.getRight())
+            if (note.getStart() >= getLastSecond(roll))
             {
                 break;
             }
@@ -210,21 +260,27 @@ void PianoRollPainter::paintNotes(Gizmo2DDrawList &out, const PianoRoll &roll)
                          .clipTo(area),
                      WHITE);
             }
-            // A line of the background tells apart two notes that touch each other
-            const double gap = whole.getWidth() > 4.0 ? 1.0 : 0.0;
-            fill(out,
-                 PianoRollBox(whole.getX(), whole.getY() + 0.5, whole.getWidth() - gap,
-                              whole.getHeight() - (whole.getHeight() > 4.0 ? 1.0 : 0.0))
-                     .clipTo(area),
-                 color);
+            fill(out, getNoteBody(roll, whole).clipTo(area), color);
         }
     }
+}
+
+PianoRollBox PianoRollPainter::getNoteBody(const PianoRoll &roll, const PianoRollBox &whole)
+{
+    if (roll.isVertical())
+    {
+        const double gap = whole.getHeight() > 4.0 ? 1.0 : 0.0;
+        return PianoRollBox(whole.getX() + 0.5, whole.getY() + gap,
+                            whole.getWidth() - (whole.getWidth() > 4.0 ? 1.0 : 0.0), whole.getHeight() - gap);
+    }
+    return PianoRollBox(whole.getX(), whole.getY() + 0.5, whole.getWidth() - (whole.getWidth() > 4.0 ? 1.0 : 0.0),
+                        whole.getHeight() - (whole.getHeight() > 4.0 ? 1.0 : 0.0));
 }
 
 void PianoRollPainter::paintPosition(Gizmo2DDrawList &out, const PianoRoll &roll)
 {
     const PianoRollBox area = roll.getNotesBox();
-    fill(out, PianoRollBox(roll.getXOf(roll.getPosition()) - 0.75, area.getY(), 1.5, area.getHeight()).clipTo(area),
+    fill(out, PianoRollBox(roll.getPlaceOf(roll.getPosition()) - 0.75, area.getY(), 1.5, area.getHeight()).clipTo(area),
          WHITE);
 }
 
@@ -232,7 +288,8 @@ void PianoRollPainter::paintMarkers(Gizmo2DDrawList &out, const PianoRoll &roll)
 {
     const PianoRollBox area = roll.getBox(PianoRollPartKind::MARKERS, -1);
     fill(out, area, BLACK_ROW);
-    fillArea(out, area.getX(), area.getY(), area.getWidth(), 1.0, PANEL_LINE);
+    fillArea(out, area.getX(), area.getY(), roll.isVertical() ? 1.0 : area.getWidth(),
+             roll.isVertical() ? area.getHeight() : 1.0, PANEL_LINE);
     for (int i = 0; i < roll.getTrackCount(); i++)
     {
         const PianoRollTrack &track = roll.getTrack(i);
@@ -242,16 +299,18 @@ void PianoRollPainter::paintMarkers(Gizmo2DDrawList &out, const PianoRoll &roll)
         }
         for (int k = 0; k < track.getMarkerCount(); k++)
         {
-            const double x = roll.getXOf(track.getMarker(k).getTime());
-            if (x > area.getRight())
+            if (track.getMarker(k).getTime() > getLastSecond(roll))
             {
                 break;
             }
+            const double place = roll.getPlaceOf(track.getMarker(k).getTime());
             const bool marked = track.getMarker(k).getEvent() == roll.getSelectedEvent() ||
                                 (isHovered(roll, PianoRollPartKind::MARKER, i) && roll.getHovered().getElement() == k);
             const double half = marked ? 2.5 : 1.0;
-            fill(out, PianoRollBox(x - half, area.getY() + 4.0, 2.0 * half, area.getHeight() - 7.0).clipTo(area),
-                 marked ? WHITE : track.getColor());
+            const PianoRollBox mark =
+                roll.isVertical() ? PianoRollBox(area.getX() + 4.0, place - half, area.getWidth() - 7.0, 2.0 * half)
+                                  : PianoRollBox(place - half, area.getY() + 4.0, 2.0 * half, area.getHeight() - 7.0);
+            fill(out, mark.clipTo(area), marked ? WHITE : track.getColor());
         }
     }
 }
@@ -261,10 +320,9 @@ void PianoRollPainter::paintRuler(Gizmo2DDrawList &out, const PianoRoll &roll)
     const PianoRollBox box = roll.getBox(PianoRollPartKind::RULER, -1);
     fillArea(out, 0.0, box.getY(), roll.getWidth(), box.getHeight(), PANEL);
     const double step = getRulerStep(roll);
-    for (int i = static_cast<int>(java::Math::ceil(roll.getFirstSecond() / step));
-         roll.getXOf(i * step) < box.getRight(); i++)
+    for (int i = static_cast<int>(java::Math::ceil(roll.getFirstSecond() / step)); i * step < getLastSecond(roll); i++)
     {
-        const double x = roll.getXOf(i * step);
+        const double x = roll.getPlaceOf(i * step);
         fillArea(out, x, box.getBottom() - 6.0, 1.0, 6.0, DIM_TEXT);
         // A text that the right side would cut is left out
         if (x + 40.0 < roll.getWidth())
@@ -273,12 +331,32 @@ void PianoRollPainter::paintRuler(Gizmo2DDrawList &out, const PianoRoll &roll)
                                 Gizmo2DDrawList::Alignment::LOWER_LEFT);
         }
     }
-    const double x = roll.getXOf(roll.getPosition());
+    const double x = roll.getPlaceOf(roll.getPosition());
     if (x >= box.getX() - 1.0 && x <= box.getRight())
     {
         const double signX[] = {x - 5.0, x + 5.0, x};
         const double signY[] = {box.getBottom() - 8.0, box.getBottom() - 8.0, box.getBottom()};
         out.addOverlayPolygon(signX, signY, 3, WHITE);
+    }
+}
+
+void PianoRollPainter::paintUprightRuler(Gizmo2DDrawList &out, const PianoRoll &roll,
+                                         const InputGizmo2DPainter::TextMeasurer &measurer)
+{
+    const PianoRollBox box = roll.getBox(PianoRollPartKind::RULER, -1);
+    fill(out, box, PANEL);
+    const double step = getRulerStep(roll);
+    for (int i = static_cast<int>(java::Math::ceil(roll.getFirstSecond() / step)); i * step < getLastSecond(roll); i++)
+    {
+        const double y = roll.getPlaceOf(i * step);
+        fill(out, PianoRollBox(box.getRight() - 6.0, y - 1.0, 6.0, 1.0).clipTo(box), DIM_TEXT);
+        // A text that the sides would cut is left out
+        if (y > box.getY() + 6.0 && y < box.getBottom() - 4.0)
+        {
+            const java::String text = getRulerText(i * step, step);
+            addText(out, text, box.getRight() - 9.0 - measurer.getTextWidth(text, SMALL_FONT_SIZE), y, DIM_TEXT,
+                    SMALL_FONT_SIZE, measurer);
+        }
     }
 }
 
@@ -295,11 +373,10 @@ void PianoRollPainter::paintKeys(Gizmo2DDrawList &out, const PianoRoll &roll,
     const double piano = area.getRight() - PIANO_WIDTH;
     fill(out, area, PANEL);
     fillArea(out, piano, area.getY(), PIANO_WIDTH, area.getHeight(), WHITE_KEY);
-    const int highest = java::Math::min(PianoRoll::KEY_COUNT - 1, roll.getKeyAt(area.getY()));
-    const int lowest = java::Math::max(0, roll.getKeyAt(area.getBottom() - 0.5));
-    for (int key = lowest; key <= highest; key++)
+    const PianoRollBox keys = PianoRollBox(piano, area.getY(), PIANO_WIDTH, area.getHeight());
+    for (int key = roll.getLowestKey(); key <= roll.getHighestKey(); key++)
     {
-        const PianoRollBox row(piano, roll.getYOf(key), PIANO_WIDTH, roll.getKeyHeight());
+        const PianoRollBox row = roll.getKeyBox(key, keys);
         const bool black = GeneralMidi::isBlackKey(key);
         const int track = findTrackHeard(roll, key);
         if (black || track >= 0)
@@ -324,24 +401,59 @@ void PianoRollPainter::paintKeys(Gizmo2DDrawList &out, const PianoRoll &roll,
             addText(out, name, area.getRight() - 3.0 - measurer.getTextWidth(name, SMALL_FONT_SIZE), middle, DARK_TEXT,
                     SMALL_FONT_SIZE, measurer);
         }
-        if (piano > 0.0 && roll.getKeyHeight() >= NAMED_KEY_HEIGHT)
+        if (piano > 0.0 && roll.getKeySize() >= NAMED_KEY_SIZE)
         {
-            addText(out, cut(getKeyName(roll, key), piano - 6.0, SMALL_FONT_SIZE, measurer), 4.0, middle, DIM_TEXT,
+            addText(out, cut(roll.getOwnKeyName(key), piano - 6.0, SMALL_FONT_SIZE, measurer), 4.0, middle, DIM_TEXT,
                     SMALL_FONT_SIZE, measurer);
         }
     }
 }
 
-java::String PianoRollPainter::getKeyName(const PianoRoll &roll, int key)
+void PianoRollPainter::paintPiano(Gizmo2DDrawList &out, const PianoRoll &roll)
 {
-    for (int i = 0; i < roll.getTrackCount(); i++)
+    const PianoRollBox area = roll.getBox(PianoRollPartKind::KEYS, -1);
+    const int highest = java::Math::min(PianoRoll::KEY_COUNT - 1, roll.getHighestKey() + 1);
+    fill(out, area, PANEL);
+    for (int pass = 0; pass < 2; pass++)
     {
-        if (roll.getTrack(i).isVisible() && roll.getTrack(i).hasKeyNames())
+        for (int key = java::Math::max(0, roll.getLowestKey() - 1); key <= highest; key++)
         {
-            return roll.getTrack(i).getKeyName(key);
+            if (GeneralMidi::isBlackKey(key) == (pass == 1))
+            {
+                paintPianoKey(out, roll, key, area);
+            }
         }
     }
-    return "";
+    fillArea(out, area.getX(), area.getY(), area.getWidth(), 1.0, PANEL_LINE);
+}
+
+void PianoRollPainter::paintPianoKey(Gizmo2DDrawList &out, const PianoRoll &roll, int key, const PianoRollBox &area)
+{
+    const PianoRollBox box = roll.getPianoKeyBox(key);
+    const bool black = GeneralMidi::isBlackKey(key);
+    const int track = findTrackHeard(roll, key);
+    ColorRgb color = black ? BLACK_KEY : WHITE_KEY;
+    if (track >= 0)
+    {
+        color = roll.getTrack(track).getColor();
+    }
+    else if (isHovered(roll, PianoRollPartKind::KEYS, -1) && roll.getHovered().getElement() == key)
+    {
+        color = mix(color, ACTIVE, 0.35);
+    }
+    fill(out, box.clipTo(area), color);
+    if (black)
+    {
+        return;
+    }
+    fill(out, PianoRollBox(box.getRight() - 1.0, box.getY(), 1.0, box.getHeight()).clipTo(area), FAINT_TEXT);
+    if (key % 12 == 0 && roll.getKeySize() >= LETTERED_KEY_SIZE && box.getX() >= area.getX() &&
+        box.getRight() <= area.getRight())
+    {
+        addCenteredText(out, GeneralMidi::getNoteName(key),
+                        PianoRollBox(box.getX(), box.getBottom() - 15.0, box.getWidth(), 12.0), DARK_TEXT,
+                        SMALL_FONT_SIZE);
+    }
 }
 
 int PianoRollPainter::findTrackHeard(const PianoRoll &roll, int key)
@@ -398,7 +510,15 @@ void PianoRollPainter::paintRollBar(Gizmo2DDrawList &out, const PianoRoll &roll,
     paintButton(out, roll, PianoRollPartKind::KEY_ZOOM_OUT, "-", false);
     paintButton(out, roll, PianoRollPartKind::KEY_ZOOM_IN, "+", false);
     paintButton(out, roll, PianoRollPartKind::FIT, "Fit", false);
-    paintButton(out, roll, PianoRollPartKind::FOLLOW, "Follow", roll.isFollowing());
+    if (roll.isVertical())
+    {
+        // The notes that fall always follow the music
+        addCenteredText(out, "Follow", roll.getBox(PianoRollPartKind::FOLLOW, -1), FAINT_TEXT, FONT_SIZE);
+    }
+    else
+    {
+        paintButton(out, roll, PianoRollPartKind::FOLLOW, "Follow", roll.isFollowing());
+    }
     const PianoRollBox output = roll.getBox(PianoRollPartKind::OUTPUT, -1);
     if (output.getWidth() > 0.0)
     {
@@ -459,9 +579,34 @@ void PianoRollPainter::paintTrackBar(Gizmo2DDrawList &out, const PianoRoll &roll
         addCenteredText(out, java::String::valueOf(track.getNumber()), box, text, FONT_SIZE);
         right = box.getRight();
     }
+    const PianoRollBox layout = roll.getBox(PianoRollPartKind::VERTICAL_LAYOUT, -1);
     const double left = right + 2.0 * PianoRoll::GAP;
-    addText(out, cut(roll.getTitle(), bar.getWidth() - left - PianoRoll::GAP, FONT_SIZE, measurer), left,
+    addText(out, cut(roll.getTitle(), layout.getX() - left - PianoRoll::GAP, FONT_SIZE, measurer), left,
             0.5 * bar.getHeight(), TEXT, FONT_SIZE, measurer);
+    paintLayoutCheck(out, roll, layout, measurer);
+}
+
+void PianoRollPainter::paintLayoutCheck(Gizmo2DDrawList &out, const PianoRoll &roll, const PianoRollBox &box,
+                                        const InputGizmo2DPainter::TextMeasurer &measurer)
+{
+    const double left = box.getRight() - CHECK_SIZE - 5.0;
+    const double top = box.getY() + 0.5 * (box.getHeight() - CHECK_SIZE);
+    const bool hovered = isHovered(roll, PianoRollPartKind::VERTICAL_LAYOUT, -1);
+    fill(out, box, PANEL);
+    if (box.getWidth() > 2.0 * box.getHeight())
+    {
+        const java::String name = "Vertical layout";
+        addText(out, name, left - PianoRoll::GAP - measurer.getTextWidth(name, FONT_SIZE),
+                box.getY() + 0.5 * box.getHeight(), hovered ? WHITE : TEXT, FONT_SIZE, measurer);
+    }
+    fillArea(out, left, top, CHECK_SIZE, CHECK_SIZE, roll.isVertical() ? ACTIVE : hovered ? TEXT : DIM_TEXT);
+    if (!roll.isVertical())
+    {
+        fillArea(out, left + 1.5, top + 1.5, CHECK_SIZE - 3.0, CHECK_SIZE - 3.0, EMPTY_BUTTON);
+        return;
+    }
+    out.addOverlayLine(left + 3.0, top + 7.0, left + 6.0, top + 10.5, DARK_TEXT, 2.0);
+    out.addOverlayLine(left + 6.0, top + 10.5, left + 11.5, top + 3.5, DARK_TEXT, 2.0);
 }
 
 void PianoRollPainter::paintMixer(Gizmo2DDrawList &out, const PianoRoll &roll,

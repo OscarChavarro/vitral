@@ -73,6 +73,32 @@ export interface MidiWorkletStart {
     readonly time: number;
 }
 
+/** The name of the processor of `MidiLiveWorkletProcessor`. */
+export const MIDI_LIVE_WORKLET_PROCESSOR = "vitral-midi-live";
+
+/** What the processor of the notes of the moment is made with. */
+export interface MidiLiveWorkletOptions {
+    readonly bank: MidiWorkletBank;
+}
+
+/** A message of a channel for now, or the end of the processor. */
+export type MidiLiveWorkletOrder =
+    | {
+          readonly kind: "event";
+          /** The number of the command: a command is an object, which would be another one in the other thread */
+          readonly status: number;
+          readonly channel: number;
+          readonly first: number;
+          readonly second: number;
+      }
+    | { readonly kind: "stop" };
+
+/** The last samples that the processor made, both sides joined. */
+export interface MidiLiveWorkletWave {
+    readonly sampleRate: number;
+    readonly samples: Float32Array;
+}
+
 /** The instruments of an `FmInstrumentBank` as plain data, and back. */
 export class MidiWorkletBanks {
     private constructor() {}

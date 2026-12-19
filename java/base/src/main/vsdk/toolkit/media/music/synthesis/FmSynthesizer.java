@@ -2,7 +2,6 @@ package vsdk.toolkit.media.music.synthesis;
 
 import vsdk.toolkit.media.music.GeneralMidi;
 import vsdk.toolkit.media.music.MidiEvent;
-import vsdk.toolkit.media.music.MidiEventController;
 import vsdk.toolkit.media.music.MidiSynthesizer;
 
 /**
@@ -27,8 +26,6 @@ public class FmSynthesizer implements MidiSynthesizer
     private static final double VOICE_GAIN = 0.2;
     private static final double TREMOLO_FREQUENCY = 3.7;
     private static final double VIBRATO_FREQUENCY = 6.1;
-    /// The decibels lost when a volume or a velocity is ten times lower
-    private static final double DECIBELS_PER_DECADE = 40.0;
     /// The frequency of the key 0
     private static final double FIRST_FREQUENCY = 8.1758;
     private static final int KEYS_OF_OCTAVE = 12;
@@ -36,42 +33,24 @@ public class FmSynthesizer implements MidiSynthesizer
     private static final int FIRST_KEY = 12;
     private static final int LAST_KEY = 107;
 
-    private final FmInstrumentBank bank;
     private final FmSynthesizerVoice[] voices;
-    private final int[] programs;
-    private final int[] volumes;
-    private final int[] expressions;
-    private final int[] pans;
-    /// The bend of each channel, in semitones
-    private final double[] bends;
-    private final boolean[] audible;
+    private final FmNotes notes;
     private final double[] leftSide;
     private final double[] rightSide;
     private double sampleRate;
     private double time;
-    private int notesStarted;
 
     public FmSynthesizer(FmInstrumentBank inBank)
     {
-        bank = inBank;
         voices = new FmSynthesizerVoice[VOICES];
         for ( int i = 0; i < VOICES; i++ ) {
             voices[i] = new FmSynthesizerVoice();
         }
-        programs = new int[GeneralMidi.CHANNELS];
-        volumes = new int[GeneralMidi.CHANNELS];
-        expressions = new int[GeneralMidi.CHANNELS];
-        pans = new int[GeneralMidi.CHANNELS];
-        bends = new double[GeneralMidi.CHANNELS];
-        audible = new boolean[GeneralMidi.CHANNELS];
-        for ( int i = 0; i < GeneralMidi.CHANNELS; i++ ) {
-            audible[i] = true;
-        }
+        notes = new FmNotes(inBank, voices);
         leftSide = new double[BLOCK];
         rightSide = new double[BLOCK];
         sampleRate = 44100.0;
         time = 0.0;
-        notesStarted = 0;
         reset(44100);
     }
 
@@ -107,161 +86,22 @@ public class FmSynthesizer implements MidiSynthesizer
     {
         sampleRate = inSampleRate;
         time = 0.0;
-        notesStarted = 0;
         for ( int i = 0; i < VOICES; i++ ) {
-            voices[i].silence();
+            voices[i].setSampleRate(inSampleRate);
         }
-        for ( int i = 0; i < GeneralMidi.CHANNELS; i++ ) {
-            programs[i] = 0;
-            volumes[i] = GeneralMidi.DEFAULT_VOLUME;
-            expressions[i] = GeneralMidi.FULL_EXPRESSION;
-            pans[i] = GeneralMidi.CENTERED_PAN;
-            bends[i] = 0.0;
-        }
+        notes.reset();
     }
 
     @Override
     public void setChannelAudible(int channel, boolean inAudible)
     {
-        audible[channel] = inAudible;
+        notes.setChannelAudible(channel, inAudible);
     }
 
     @Override
     public void processEvent(MidiEvent event)
     {
-        final int channel = event.getChannel();
-        if ( event.isKeyPress() ) {
-            startNote(channel, event.getData(0), event.getData(1));
-            return;
-        }
-        if ( event.isKeyRelease() ) {
-            releaseNotes(channel, event.getData(0));
-            return;
-        }
-        switch ( event.getCommand() ) {
-          case PROGRAM_CHANGE:
-            programs[channel] = event.getData(0);
-            break;
-          case CONTROL_CHANGE:
-            changeController(channel, event.getController(), event.getData(1));
-            break;
-          case PITCH_BEND:
-            bends[channel] = (double)(event.getBend() - GeneralMidi.CENTERED_BEND) * GeneralMidi.BEND_RANGE /
-                GeneralMidi.CENTERED_BEND;
-            for ( int i = 0; i < VOICES; i++ ) {
-                if ( voices[i].isActive() && voices[i].getChannel() == channel ) {
-                    voices[i].setBend(bends[channel]);
-                }
-            }
-            break;
-          default:
-            break;
-        }
-    }
-
-    private void changeController(int channel, MidiEventController controller, int value)
-    {
-        switch ( controller ) {
-          case VOLUME:
-            volumes[channel] = value;
-            changeLosses(channel);
-            break;
-          case EXPRESSION:
-            expressions[channel] = value;
-            changeLosses(channel);
-            break;
-          case PAN:
-            pans[channel] = value;
-            break;
-          case ALL_NOTES_OFF:
-            for ( int key = 0; key < GeneralMidi.KEYS; key++ ) {
-                releaseNotes(channel, key);
-            }
-            break;
-          case ALL_SOUNDS_OFF:
-            for ( int i = 0; i < VOICES; i++ ) {
-                if ( voices[i].getChannel() == channel ) {
-                    voices[i].silence();
-                }
-            }
-            break;
-          default:
-            break;
-        }
-    }
-
-    private void changeLosses(int channel)
-    {
-        for ( int i = 0; i < VOICES; i++ ) {
-            if ( voices[i].isActive() && voices[i].getChannel() == channel ) {
-                voices[i].setLoss(lossOf(channel, voices[i].getVelocity()));
-            }
-        }
-    }
-
-    /**
-    The decibels that a velocity, and the volume and the expression of a channel,
-    take from a note
-    */
-    private double lossOf(int channel, int velocity)
-    {
-        final double part = (double)velocity * volumes[channel] * expressions[channel] /
-            (GeneralMidi.LAST_VALUE * GeneralMidi.LAST_VALUE * GeneralMidi.LAST_VALUE);
-        return part <= 0.0 ? FmSynthesizerOperator.SILENCE :
-            Math.min(FmSynthesizerOperator.SILENCE, -DECIBELS_PER_DECADE * Math.log10(part));
-    }
-
-    private void startNote(int channel, int key, int velocity)
-    {
-        final boolean percussion = channel == GeneralMidi.PERCUSSION_CHANNEL;
-        if ( percussion && !bank.hasPercussion(key) ) {
-            return;
-        }
-        releaseNotes(channel, key);
-        final FmInstrument instrument = percussion ? bank.getPercussion(key) : bank.getProgram(programs[channel]);
-        startVoice(instrument, 0, channel, key, velocity);
-        if ( instrument.isDoubleVoice() ) {
-            startVoice(instrument, 1, channel, key, velocity);
-        }
-        notesStarted++;
-    }
-
-    private void startVoice(FmInstrument instrument, int index, int channel, int key, int velocity)
-    {
-        final FmSynthesizerVoice voice = findVoice();
-        voice.start(instrument.getVoice(index), channel, key, velocity, pitchOf(instrument, index, key),
-            bends[channel], sampleRate, notesStarted);
-        voice.setLoss(lossOf(channel, velocity));
-    }
-
-    /**
-    A voice without a note, or else the one of the oldest released note, or of
-    the oldest one
-    */
-    private FmSynthesizerVoice findVoice()
-    {
-        FmSynthesizerVoice found = voices[0];
-        for ( int i = 0; i < VOICES; i++ ) {
-            final FmSynthesizerVoice voice = voices[i];
-            if ( !voice.isActive() ) {
-                return voice;
-            }
-            if ( voice.isReleased() == found.isReleased() ? voice.getOrder() < found.getOrder() :
-                 voice.isReleased() ) {
-                found = voice;
-            }
-        }
-        return found;
-    }
-
-    private void releaseNotes(int channel, int key)
-    {
-        for ( int i = 0; i < VOICES; i++ ) {
-            final FmSynthesizerVoice voice = voices[i];
-            if ( voice.isActive() && !voice.isReleased() && voice.getChannel() == channel && voice.getKey() == key ) {
-                voice.release();
-            }
-        }
+        notes.processEvent(event);
     }
 
     @Override
@@ -283,10 +123,9 @@ public class FmSynthesizer implements MidiSynthesizer
         for ( int i = 0; i < VOICES; i++ ) {
             final FmSynthesizerVoice voice = voices[i];
             if ( voice.isActive() ) {
-                final int channel = voice.getChannel();
                 // The same power at any place between both sides
-                final double angle = 0.5 * Math.PI * pans[channel] / GeneralMidi.LAST_VALUE;
-                final double gain = audible[channel] ? VOICE_GAIN : 0.0;
+                final double angle = 0.5 * Math.PI * voice.getPan() / GeneralMidi.LAST_VALUE;
+                final double gain = voice.isAudible() ? VOICE_GAIN : 0.0;
                 voice.addTo(leftSide, rightSide, frames, gain * Math.cos(angle), gain * Math.sin(angle), tremolo,
                     vibrato);
             }

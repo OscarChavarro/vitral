@@ -407,6 +407,8 @@ TESTS = \
     vsdk/toolkit/media/music/MidiSequenceTest \
     vsdk/toolkit/media/music/synthesis/FmSynthesizerTest \
     vsdk/toolkit/media/music/synthesis/FmVoiceWaveTest \
+    vsdk/toolkit/media/music/synthesis/OplChipTest \
+    vsdk/toolkit/media/music/synthesis/OplSynthesizerTest \
     vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest \
     vsdk/toolkit/media/sound/PcmSoundConverterTest \
     vsdk/toolkit/media/sound/PcmSoundPlayerTest \

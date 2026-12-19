@@ -9,20 +9,37 @@
 namespace
 {
 
+constexpr int KEYS_OF_OCTAVE = 12;
+/// Where the front of each white key of an octave starts, in keys, and where the octave ends: its back is between
+/// the ones of the black keys, and all the backs have the same width, as in a piano
+const double WHITE_KEY_STARTS[] = {0.0, 5.0 / 3.0, 10.0 / 3.0, 5.0, 6.75, 8.5, 10.25, 12.0};
+/// The white keys before each key of an octave
+const int WHITE_KEYS_BEFORE[] = {0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6};
+/// The part of a white key that a black one has along it
+constexpr double BLACK_KEY_LENGTH = 0.62;
+constexpr double LONGEST_PIANO = 110.0;
+constexpr double SHORTEST_PIANO = 40.0;
+/// The part of the roll that the piano takes in the vertical layout, between the two lengths
+constexpr double PIANO_PART = 0.28;
 constexpr double BUTTON_HEIGHT = 24.0;
+constexpr double LAYOUT_BUTTON_WIDTH = 114.0;
+/// The width from which the button of the layout has its name
+constexpr double NAMED_LAYOUT_WIDTH = 660.0;
 constexpr double SMALL_BUTTON = 18.0;
 constexpr double OUTPUT_LEFT = 505.0;
-constexpr double OUTPUT_WIDTH = 150.0;
+constexpr double OUTPUT_WIDTH = 260.0;
 /// The least width of the text that describes what is under the pointer, beside the output
 constexpr double DESCRIPTION_WIDTH = 240.0;
 constexpr double SLIDER_LABEL_WIDTH = 30.0;
 constexpr double VALUE_WIDTH = 34.0;
 constexpr double SLIDER_HEIGHT = 16.0;
 constexpr double MINIMUM_THUMB = 24.0;
-constexpr double MINIMUM_KEY_HEIGHT = 3.0;
-constexpr double MAXIMUM_KEY_HEIGHT = 28.0;
-constexpr double INITIAL_SECOND_WIDTH = 60.0;
-constexpr double MAXIMUM_SECOND_WIDTH = 3000.0;
+constexpr double MINIMUM_KEY_SIZE = 3.0;
+constexpr double MAXIMUM_KEY_SIZE = 28.0;
+/// The largest key that shows all the ones of the music in the horizontal layout
+constexpr double FITTED_KEY_SIZE = 16.0;
+constexpr double INITIAL_SECOND_SIZE = 60.0;
+constexpr double MAXIMUM_SECOND_SIZE = 3000.0;
 /// The place of what is heard in the view that follows it, from its left side
 constexpr double FOLLOWED_PLACE = 0.3;
 constexpr int STRIP_PART_COUNT = 6;
@@ -46,6 +63,7 @@ constexpr double PianoRoll::STRIP_MINIMUM_WIDTH;
 constexpr double PianoRoll::STRIP_MAXIMUM_WIDTH;
 constexpr double PianoRoll::ROLL_BAR_HEIGHT;
 constexpr double PianoRoll::RULER_HEIGHT;
+constexpr double PianoRoll::RULER_WIDTH;
 constexpr double PianoRoll::MARKERS_HEIGHT;
 constexpr double PianoRoll::SCROLL_SIZE;
 constexpr double PianoRoll::PIANO_WIDTH;
@@ -56,10 +74,10 @@ constexpr double PianoRoll::MARKER_REACH;
 
 PianoRoll::PianoRoll(const java::ArrayList<PianoRollTrack> &inTracks, double inDuration, const java::String &inTitle,
                      double firstHue)
-    : tracks(inTracks), duration(inDuration), title(inTitle), width(0.0), height(0.0),
-      secondWidth(INITIAL_SECOND_WIDTH), keyHeight(MINIMUM_KEY_HEIGHT), firstSecond(0.0), keyScroll(0.0),
-      mixerScroll(0.0), position(0.0), playing(false), paused(false), following(true), framed(false), selectedEvent(-1),
-      hovered(PianoRollPartKind::NONE, -1, -1), outputName(""), outputNotice("")
+    : tracks(inTracks), duration(inDuration), title(inTitle), width(0.0), height(0.0), vertical(false),
+      secondSize(INITIAL_SECOND_SIZE), keySize(MINIMUM_KEY_SIZE), firstSecond(0.0), keyScroll(0.0), mixerScroll(0.0),
+      position(0.0), playing(false), paused(false), following(true), framed(false), selectedEvent(-1),
+      hovered(PianoRollPartKind::NONE, -1, -1), pointerX(0.0), pointerY(0.0), outputName(""), outputNotice("")
 {
     int used = 0;
     for (int i = 0; i < static_cast<int>(tracks.size()); i++)
@@ -94,10 +112,19 @@ void PianoRoll::setPlayback(double inPosition, bool inPlaying, bool inPaused)
     position = inPosition;
     playing = inPlaying;
     paused = inPaused;
-    if (playing && following)
+    if (vertical)
     {
-        setFirstSecond(position - FOLLOWED_PLACE * getNotesBox().getWidth() / secondWidth);
+        setFirstSecond(position);
     }
+    else if (playing && following)
+    {
+        setFirstSecond(position - FOLLOWED_PLACE * getTimeSpan());
+    }
+}
+
+bool PianoRoll::isFollowing() const
+{
+    return vertical || following;
 }
 
 void PianoRoll::setFollowing(bool inFollowing)
@@ -127,7 +154,7 @@ void PianoRoll::selectEvent(int event)
             if (track.getNote(k).getEvent() == event)
             {
                 track.setVisible(true);
-                reveal(track.getNote(k).getStart());
+                revealTime(track.getNote(k).getStart(), track.getNote(k).getEnd());
                 revealKey(track.getNote(k).getKey());
                 return;
             }
@@ -146,20 +173,24 @@ void PianoRoll::selectEvent(int event)
 
 void PianoRoll::reveal(double time)
 {
-    const double span = getNotesBox().getWidth() / secondWidth;
-    if (time < firstSecond || time > firstSecond + 0.95 * span)
+    revealTime(time, time);
+}
+
+void PianoRoll::revealTime(double start, double end)
+{
+    const double span = getTimeSpan();
+    if (end < firstSecond || start > firstSecond + 0.95 * span)
     {
-        setFirstSecond(time - 0.5 * span);
+        setFirstSecond(start - 0.5 * span);
     }
 }
 
 void PianoRoll::revealKey(int key)
 {
-    const PianoRollBox area = getNotesBox();
-    const double top = (KEY_COUNT - 1 - key) * keyHeight;
-    if (top < keyScroll || top + keyHeight > keyScroll + area.getHeight())
+    const double first = getKeysBefore(key) * keySize;
+    if (first < keyScroll || first + keySize > keyScroll + getKeysLength())
     {
-        setKeyScroll(top - 0.5 * area.getHeight());
+        setKeyScroll(first - 0.5 * getKeysLength());
     }
 }
 
@@ -186,6 +217,47 @@ void PianoRoll::setHovered(const PianoRollPart &part)
     hovered = part;
 }
 
+void PianoRoll::setPointer(double x, double y)
+{
+    pointerX = x;
+    pointerY = y;
+}
+
+void PianoRoll::setVertical(bool inVertical)
+{
+    if (vertical == inVertical)
+    {
+        return;
+    }
+    vertical = inVertical;
+    setSecondSize(secondSize);
+    setFirstSecond(vertical ? position : position - FOLLOWED_PLACE * getTimeSpan());
+    if (framed)
+    {
+        fitKeys();
+    }
+}
+
+double PianoRoll::getTimeLength() const
+{
+    return vertical ? getNotesBox().getHeight() : getNotesBox().getWidth();
+}
+
+double PianoRoll::getKeysLength() const
+{
+    return vertical ? getNotesBox().getWidth() : getNotesBox().getHeight();
+}
+
+double PianoRoll::getTimeSpan() const
+{
+    return getTimeLength() / secondSize;
+}
+
+int PianoRoll::getKeysBefore(int key) const
+{
+    return vertical ? key : KEY_COUNT - 1 - key;
+}
+
 void PianoRoll::reshape(double inWidth, double inHeight)
 {
     width = inWidth;
@@ -195,17 +267,17 @@ void PianoRoll::reshape(double inWidth, double inHeight)
         framed = true;
         fitKeys();
     }
-    setSecondWidth(secondWidth);
+    setSecondSize(secondSize);
     setFirstSecond(firstSecond);
-    setKeyHeight(keyHeight);
+    setKeySize(keySize);
     setKeyScroll(keyScroll);
     setMixerScroll(mixerScroll);
 }
 
 void PianoRoll::fit()
 {
-    setSecondWidth(0.0);
-    setFirstSecond(0.0);
+    setSecondSize(0.0);
+    setFirstSecond(vertical ? position : 0.0);
     fitKeys();
 }
 
@@ -231,37 +303,46 @@ void PianoRoll::fitKeys()
         lowest = 36;
         highest = 84;
     }
-    const double area = getNotesBox().getHeight();
-    setKeyHeight(java::Math::min(16.0, area / (highest - lowest + 3)));
-    const double middle = (KEY_COUNT - 0.5 * (highest + lowest + 1)) * keyHeight;
-    setKeyScroll(middle - 0.5 * area);
+    setKeySize(
+        java::Math::min(vertical ? MAXIMUM_KEY_SIZE : FITTED_KEY_SIZE, getKeysLength() / (highest - lowest + 3)));
+    const double middle = 0.5 * (getKeysBefore(lowest) + getKeysBefore(highest) + 1) * keySize;
+    setKeyScroll(middle - 0.5 * getKeysLength());
 }
 
 void PianoRoll::zoomTime(double factor, double around)
 {
-    const double place = (around - firstSecond) * secondWidth;
-    setSecondWidth(secondWidth * factor);
-    setFirstSecond(around - place / secondWidth);
+    if (vertical)
+    {
+        setSecondSize(secondSize * factor);
+        return;
+    }
+    const double place = (around - firstSecond) * secondSize;
+    setSecondSize(secondSize * factor);
+    setFirstSecond(around - place / secondSize);
 }
 
-void PianoRoll::zoomKeys(double factor, double y)
+void PianoRoll::zoomKeys(double factor, double x, double y)
 {
-    const double place = y - getNotesBox().getY();
-    const double key = (keyScroll + place) / keyHeight;
-    setKeyHeight(keyHeight * factor);
-    setKeyScroll(key * keyHeight - place);
+    const double place = vertical ? x - getNotesBox().getX() : y - getNotesBox().getY();
+    const double key = (keyScroll + place) / keySize;
+    setKeySize(keySize * factor);
+    setKeyScroll(key * keySize - place);
 }
 
 void PianoRoll::moveNotes(double dx, double dy)
 {
-    setFirstSecond(firstSecond - dx / secondWidth);
-    setKeyScroll(keyScroll - dy);
+    setFirstSecond(firstSecond + (vertical ? dy : -dx) / secondSize);
+    setKeyScroll(keyScroll - (vertical ? dx : dy));
 }
 
 void PianoRoll::setFirstSecond(double second)
 {
-    const double span = getNotesBox().getWidth() / secondWidth;
-    firstSecond = java::Math::max(0.0, java::Math::min(duration - span, second));
+    firstSecond = java::Math::max(0.0, java::Math::min(getLastFirstSecond(), second));
+}
+
+double PianoRoll::getLastFirstSecond() const
+{
+    return vertical ? duration : duration - getTimeSpan();
 }
 
 void PianoRoll::setMixerScroll(double pixels)
@@ -274,48 +355,104 @@ void PianoRoll::moveMixer(double pixels)
     setMixerScroll(mixerScroll + pixels);
 }
 
-void PianoRoll::setSecondWidth(double pixels)
+void PianoRoll::setSecondSize(double pixels)
 {
-    const double whole = getNotesBox().getWidth() / java::Math::max(0.001, duration);
-    secondWidth = java::Math::max(java::Math::max(0.001, whole), java::Math::min(MAXIMUM_SECOND_WIDTH, pixels));
+    const double whole = getTimeLength() / java::Math::max(0.001, duration);
+    secondSize = java::Math::max(java::Math::max(0.001, whole), java::Math::min(MAXIMUM_SECOND_SIZE, pixels));
 }
 
-void PianoRoll::setKeyHeight(double pixels)
+void PianoRoll::setKeySize(double pixels)
 {
-    keyHeight = java::Math::max(java::Math::max(MINIMUM_KEY_HEIGHT, getNotesBox().getHeight() / KEY_COUNT),
-                                java::Math::min(MAXIMUM_KEY_HEIGHT, pixels));
+    keySize = java::Math::max(java::Math::max(MINIMUM_KEY_SIZE, getKeysLength() / KEY_COUNT),
+                              java::Math::min(MAXIMUM_KEY_SIZE, pixels));
 }
 
 void PianoRoll::setKeyScroll(double pixels)
 {
-    keyScroll = java::Math::max(0.0, java::Math::min(KEY_COUNT * keyHeight - getNotesBox().getHeight(), pixels));
+    keyScroll = java::Math::max(0.0, java::Math::min(KEY_COUNT * keySize - getKeysLength(), pixels));
 }
 
-double PianoRoll::getXOf(double second) const
+double PianoRoll::getPlaceOf(double second) const
 {
-    return getNotesBox().getX() + (second - firstSecond) * secondWidth;
+    return vertical ? getNotesBox().getBottom() - (second - firstSecond) * secondSize
+                    : getNotesBox().getX() + (second - firstSecond) * secondSize;
 }
 
-double PianoRoll::getSecondAt(double x) const
+double PianoRoll::getSecondAt(double x, double y) const
 {
-    return firstSecond + (x - getNotesBox().getX()) / secondWidth;
+    return firstSecond + (vertical ? getNotesBox().getBottom() - y : x - getNotesBox().getX()) / secondSize;
 }
 
-double PianoRoll::getYOf(int key) const
+PianoRollBox PianoRoll::getTimeBox(double start, double size, const PianoRollBox &area) const
 {
-    return getNotesBox().getY() + (KEY_COUNT - 1 - key) * keyHeight - keyScroll;
+    return vertical ? PianoRollBox(area.getX(), getPlaceOf(start) - size, area.getWidth(), size)
+                    : PianoRollBox(getPlaceOf(start), area.getY(), size, area.getHeight());
 }
 
-int PianoRoll::getKeyAt(double y) const
+PianoRollBox PianoRoll::getKeyBox(int key, const PianoRollBox &area) const
 {
-    return KEY_COUNT - 1 - static_cast<int>(java::Math::floor((y - getNotesBox().getY() + keyScroll) / keyHeight));
+    const double before = getKeysBefore(key) * keySize - keyScroll;
+    return vertical ? PianoRollBox(getNotesBox().getX() + before, area.getY(), keySize, area.getHeight())
+                    : PianoRollBox(area.getX(), getNotesBox().getY() + before, area.getWidth(), keySize);
+}
+
+int PianoRoll::getKeyAt(double x, double y) const
+{
+    const double place = vertical ? x - getNotesBox().getX() : y - getNotesBox().getY();
+    const int before = static_cast<int>(java::Math::floor((place + keyScroll) / keySize));
+    return vertical ? before : KEY_COUNT - 1 - before;
+}
+
+int PianoRoll::getLowestKey() const
+{
+    const PianoRollBox notes = getNotesBox();
+    return java::Math::max(0, getKeyAt(notes.getX(), notes.getBottom() - 0.5));
+}
+
+int PianoRoll::getHighestKey() const
+{
+    const PianoRollBox notes = getNotesBox();
+    return java::Math::min(KEY_COUNT - 1, getKeyAt(notes.getRight() - 0.5, notes.getY()));
+}
+
+PianoRollBox PianoRoll::getPianoKeyBox(int key) const
+{
+    const PianoRollBox piano = getBox(PianoRollPartKind::KEYS, -1);
+    if (GeneralMidi::isBlackKey(key))
+    {
+        const PianoRollBox back = getKeyBox(key, piano);
+        return PianoRollBox(back.getX(), back.getY(), back.getWidth(), BLACK_KEY_LENGTH * back.getHeight());
+    }
+    const int white = WHITE_KEYS_BEFORE[key % KEYS_OF_OCTAVE];
+    const double left = getKeyBox(key - key % KEYS_OF_OCTAVE, piano).getX();
+    return PianoRollBox(left + WHITE_KEY_STARTS[white] * keySize, piano.getY(),
+                        (WHITE_KEY_STARTS[white + 1] - WHITE_KEY_STARTS[white]) * keySize, piano.getHeight());
+}
+
+int PianoRoll::findPianoKey(double x, double y) const
+{
+    const int back = getKeyAt(x, y);
+    int found = -1;
+    for (int key = java::Math::max(0, back - 1); key <= java::Math::min(KEY_COUNT - 1, back + 1); key++)
+    {
+        if ((found < 0 || GeneralMidi::isBlackKey(key)) && getPianoKeyBox(key).contains(x, y))
+        {
+            found = key;
+        }
+    }
+    return found;
 }
 
 double PianoRoll::getTrackButtonWidth() const
 {
-    return java::Math::max(
-        16.0, java::Math::min(
-                  28.0, (width - 2.0 * 44.0 - 4.0 * GAP) / java::Math::max(1, static_cast<int>(tracks.size())) - 3.0));
+    const double bar = width - 2.0 * 44.0 - 5.0 * GAP - getLayoutButtonWidth();
+    return java::Math::max(16.0,
+                           java::Math::min(28.0, bar / java::Math::max(1, static_cast<int>(tracks.size())) - 3.0));
+}
+
+double PianoRoll::getLayoutButtonWidth() const
+{
+    return width < NAMED_LAYOUT_WIDTH ? BUTTON_HEIGHT : LAYOUT_BUTTON_WIDTH;
 }
 
 int PianoRoll::getStripCount() const
@@ -395,10 +532,23 @@ double PianoRoll::getKeysWidth() const
 
 PianoRollBox PianoRoll::getNotesBox() const
 {
+    const double bar = getRollBarBox().getBottom();
+    if (vertical)
+    {
+        const double bottom = height - SCROLL_SIZE - getPianoLength();
+        return PianoRollBox(RULER_WIDTH, bar, java::Math::max(1.0, width - RULER_WIDTH - MARKERS_HEIGHT - SCROLL_SIZE),
+                            java::Math::max(1.0, bottom - bar));
+    }
     const double left = getKeysWidth();
-    const double top = getRollBarBox().getBottom() + RULER_HEIGHT;
+    const double top = bar + RULER_HEIGHT;
     return PianoRollBox(left, top, java::Math::max(1.0, width - left - SCROLL_SIZE),
                         java::Math::max(1.0, height - top - MARKERS_HEIGHT - SCROLL_SIZE));
+}
+
+double PianoRoll::getPianoLength() const
+{
+    return java::Math::max(SHORTEST_PIANO,
+                           java::Math::min(LONGEST_PIANO, PIANO_PART * (height - getRollBarBox().getBottom())));
 }
 
 PianoRollBox PianoRoll::getBox(PianoRollPartKind kind, int track) const
@@ -412,22 +562,20 @@ PianoRollBox PianoRoll::getBox(PianoRollPartKind kind, int track) const
         return barButton(0.0, GAP + 48.0, 44.0);
     case PianoRollPartKind::TRACK:
         return barButton(0.0, 2.0 * GAP + 96.0 + track * (getTrackButtonWidth() + 3.0), getTrackButtonWidth());
+    case PianoRollPartKind::VERTICAL_LAYOUT:
+        return barButton(0.0, width - GAP - getLayoutButtonWidth(), getLayoutButtonWidth());
     case PianoRollPartKind::MIXER:
         return getMixerPanelBox();
     case PianoRollPartKind::MIXER_SCROLL:
         return PianoRollBox(0.0, TRACK_BAR_HEIGHT + STRIP_HEIGHT, width, isMixerScrolled() ? SCROLL_SIZE : 0.0);
-    case PianoRollPartKind::RULER:
-        return PianoRollBox(notes.getX(), notes.getY() - RULER_HEIGHT, notes.getWidth(), RULER_HEIGHT);
-    case PianoRollPartKind::KEYS:
-        return PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
     case PianoRollPartKind::NOTES:
         return notes;
+    case PianoRollPartKind::RULER:
+    case PianoRollPartKind::KEYS:
     case PianoRollPartKind::MARKERS:
-        return PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), MARKERS_HEIGHT);
     case PianoRollPartKind::TIME_SCROLL:
-        return PianoRollBox(notes.getX(), notes.getBottom() + MARKERS_HEIGHT, notes.getWidth(), SCROLL_SIZE);
     case PianoRollPartKind::KEY_SCROLL:
-        return PianoRollBox(notes.getRight(), notes.getY(), SCROLL_SIZE, notes.getHeight());
+        return vertical ? getPartBesideFallingNotes(kind, notes) : getPartBesideNotes(kind, notes);
     case PianoRollPartKind::VOLUME:
     case PianoRollPartKind::PAN:
     case PianoRollPartKind::VOLUME_VALUE:
@@ -437,6 +585,40 @@ PianoRollBox PianoRoll::getBox(PianoRollPartKind kind, int track) const
         return getStripPartBox(kind, getStripBox(track));
     default:
         return getRollButtonBox(kind, getRollBarBox().getY());
+    }
+}
+
+PianoRollBox PianoRoll::getPartBesideNotes(PianoRollPartKind kind, const PianoRollBox &notes)
+{
+    switch (kind)
+    {
+    case PianoRollPartKind::RULER:
+        return PianoRollBox(notes.getX(), notes.getY() - RULER_HEIGHT, notes.getWidth(), RULER_HEIGHT);
+    case PianoRollPartKind::KEYS:
+        return PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
+    case PianoRollPartKind::MARKERS:
+        return PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), MARKERS_HEIGHT);
+    case PianoRollPartKind::TIME_SCROLL:
+        return PianoRollBox(notes.getX(), notes.getBottom() + MARKERS_HEIGHT, notes.getWidth(), SCROLL_SIZE);
+    default:
+        return PianoRollBox(notes.getRight(), notes.getY(), SCROLL_SIZE, notes.getHeight());
+    }
+}
+
+PianoRollBox PianoRoll::getPartBesideFallingNotes(PianoRollPartKind kind, const PianoRollBox &notes) const
+{
+    switch (kind)
+    {
+    case PianoRollPartKind::RULER:
+        return PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
+    case PianoRollPartKind::KEYS:
+        return PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), getPianoLength());
+    case PianoRollPartKind::MARKERS:
+        return PianoRollBox(notes.getRight(), notes.getY(), MARKERS_HEIGHT, notes.getHeight());
+    case PianoRollPartKind::TIME_SCROLL:
+        return PianoRollBox(notes.getRight() + MARKERS_HEIGHT, notes.getY(), SCROLL_SIZE, notes.getHeight());
+    default:
+        return PianoRollBox(notes.getX(), notes.getBottom() + getPianoLength(), notes.getWidth(), SCROLL_SIZE);
     }
 }
 
@@ -497,52 +679,58 @@ PianoRollBox PianoRoll::getStripPartBox(PianoRollPartKind kind, const PianoRollB
     }
 }
 
+bool PianoRoll::isUpright(PianoRollPartKind kind) const
+{
+    return vertical ? kind == PianoRollPartKind::TIME_SCROLL : kind == PianoRollPartKind::KEY_SCROLL;
+}
+
 PianoRollBox PianoRoll::getThumbBox(PianoRollPartKind kind) const
 {
     const PianoRollBox bar = getBox(kind, -1);
     switch (kind)
     {
     case PianoRollPartKind::MIXER_SCROLL:
-        return thumbAcross(bar, mixerScroll, width, getMixerWidth());
+        return thumbOf(bar, false, partOf(mixerScroll, getMixerWidth() - width),
+                       width / java::Math::max(0.001, getMixerWidth()));
     case PianoRollPartKind::TIME_SCROLL:
-        return thumbAcross(bar, firstSecond * secondWidth, bar.getWidth(), duration * secondWidth);
+    {
+        const double part = partOf(firstSecond, getLastFirstSecond());
+        return thumbOf(bar, vertical, vertical ? 1.0 - part : part,
+                       getTimeSpan() / java::Math::max(0.001, getLastFirstSecond() + getTimeSpan()));
+    }
     default:
     {
-        const double whole = KEY_COUNT * keyHeight;
-        const double size =
-            java::Math::min(bar.getHeight(), java::Math::max(MINIMUM_THUMB, bar.getHeight() * bar.getHeight() / whole));
-        const double free = whole - bar.getHeight();
-        const double top = free <= 0.0 ? 0.0 : keyScroll / free * (bar.getHeight() - size);
-        return PianoRollBox(bar.getX(), bar.getY() + top, bar.getWidth(), size);
+        const double whole = KEY_COUNT * keySize;
+        return thumbOf(bar, !vertical, partOf(keyScroll, whole - getKeysLength()), getKeysLength() / whole);
     }
     }
 }
 
-PianoRollBox PianoRoll::thumbAcross(const PianoRollBox &bar, double first, double seen, double whole)
+PianoRollBox PianoRoll::thumbOf(const PianoRollBox &bar, bool upright, double part, double seen)
 {
-    const double size = java::Math::min(
-        bar.getWidth(), java::Math::max(MINIMUM_THUMB, bar.getWidth() * seen / java::Math::max(0.001, whole)));
-    const double free = whole - seen;
-    const double left = free <= 0.0 ? 0.0 : first / free * (bar.getWidth() - size);
-    return PianoRollBox(bar.getX() + left, bar.getY(), size, bar.getHeight());
+    const double length = upright ? bar.getHeight() : bar.getWidth();
+    const double size = java::Math::min(length, java::Math::max(MINIMUM_THUMB, length * seen));
+    const double before = part * (length - size);
+    return upright ? PianoRollBox(bar.getX(), bar.getY() + before, bar.getWidth(), size)
+                   : PianoRollBox(bar.getX() + before, bar.getY(), size, bar.getHeight());
 }
 
 void PianoRoll::moveThumb(PianoRollPartKind kind, double place)
 {
     const PianoRollBox bar = getBox(kind, -1);
     const PianoRollBox thumb = getThumbBox(kind);
+    const double part = isUpright(kind) ? partOf(place - bar.getY(), bar.getHeight() - thumb.getHeight())
+                                        : partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth());
     switch (kind)
     {
     case PianoRollPartKind::MIXER_SCROLL:
-        setMixerScroll(partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth()) * (getMixerWidth() - width));
+        setMixerScroll(part * (getMixerWidth() - width));
         break;
     case PianoRollPartKind::TIME_SCROLL:
-        setFirstSecond(partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth()) *
-                       (duration - bar.getWidth() / secondWidth));
+        setFirstSecond((vertical ? 1.0 - part : part) * getLastFirstSecond());
         break;
     default:
-        setKeyScroll(partOf(place - bar.getY(), bar.getHeight() - thumb.getHeight()) *
-                     (KEY_COUNT * keyHeight - bar.getHeight()));
+        setKeyScroll(part * (KEY_COUNT * keySize - getKeysLength()));
         break;
     }
 }
@@ -560,8 +748,8 @@ int PianoRoll::getSliderValueAt(PianoRollPartKind kind, int track, double x) con
 
 PianoRollBox PianoRoll::getNoteBox(const PianoRollNote &note) const
 {
-    return PianoRollBox(getXOf(note.getStart()), getYOf(note.getKey()),
-                        java::Math::max(2.0, (note.getEnd() - note.getStart()) * secondWidth), keyHeight);
+    return getTimeBox(note.getStart(), java::Math::max(2.0, (note.getEnd() - note.getStart()) * secondSize),
+                      getKeyBox(note.getKey(), getNotesBox()));
 }
 
 PianoRollPart PianoRoll::findPart(double x, double y) const
@@ -583,7 +771,11 @@ PianoRollPart PianoRoll::findPart(double x, double y) const
             {
                 return findNote(x, y);
             }
-            return kind == PianoRollPartKind::MARKERS ? findMarker(x) : PianoRollPart(kind, -1, -1);
+            if (kind == PianoRollPartKind::MARKERS)
+            {
+                return findMarker(vertical ? y : x);
+            }
+            return PianoRollPart(kind, -1, vertical && kind == PianoRollPartKind::KEYS ? findPianoKey(x, y) : -1);
         }
     }
     return PianoRollPart(PianoRollPartKind::NONE, -1, -1);
@@ -591,6 +783,10 @@ PianoRollPart PianoRoll::findPart(double x, double y) const
 
 PianoRollPart PianoRoll::findTrackButton(double x, double y) const
 {
+    if (getBox(PianoRollPartKind::VERTICAL_LAYOUT, -1).contains(x, y))
+    {
+        return PianoRollPart(PianoRollPartKind::VERTICAL_LAYOUT, -1, -1);
+    }
     if (getBox(PianoRollPartKind::SHOW_ALL, -1).contains(x, y))
     {
         return PianoRollPart(PianoRollPartKind::SHOW_ALL, -1, -1);
@@ -635,9 +831,9 @@ PianoRollPart PianoRoll::findMixerPart(double x, double y) const
 
 PianoRollPart PianoRoll::findNote(double x, double y) const
 {
-    const double near = 2.0 / secondWidth;
-    const double second = getSecondAt(x);
-    const int key = getKeyAt(y);
+    const double near = 2.0 / secondSize;
+    const double second = getSecondAt(x, y);
+    const int key = getKeyAt(x, y);
     for (int i = static_cast<int>(tracks.size()) - 1; i >= 0; i--)
     {
         const PianoRollTrack &track = tracks.get(i);
@@ -658,7 +854,7 @@ PianoRollPart PianoRoll::findNote(double x, double y) const
     return PianoRollPart(PianoRollPartKind::NOTES, -1, -1);
 }
 
-PianoRollPart PianoRoll::findMarker(double x) const
+PianoRollPart PianoRoll::findMarker(double place) const
 {
     PianoRollPart found(PianoRollPartKind::MARKERS, -1, -1);
     double best = MARKER_REACH;
@@ -671,7 +867,7 @@ PianoRollPart PianoRoll::findMarker(double x) const
         }
         for (int k = 0; k < track.getMarkerCount(); k++)
         {
-            const double distance = java::Math::abs(getXOf(track.getMarker(k).getTime()) - x);
+            const double distance = java::Math::abs(getPlaceOf(track.getMarker(k).getTime()) - place);
             if (distance < best)
             {
                 best = distance;
@@ -728,15 +924,45 @@ java::String PianoRoll::describeButton(PianoRollPartKind kind) const
     case PianoRollPartKind::FIT:
         return "show the whole music";
     case PianoRollPartKind::FOLLOW:
-        return "move the roll with the music while it plays";
+        return vertical ? "the notes that fall always follow the music" : "move the roll with the music while it plays";
+    case PianoRollPartKind::VERTICAL_LAYOUT:
+        return vertical ? "show the piano at the left" : "show the notes falling to the piano";
     case PianoRollPartKind::RULER:
         return "go to a moment of the music";
     case PianoRollPartKind::OUTPUT:
         return outputNotice.length() > 0 ? outputNotice
                                          : java::String("heard in ") + outputName + ": click for another output";
     default:
+        return outputNotice;
+    }
+}
+
+java::String PianoRoll::getPointerText() const
+{
+    if (vertical && hovered.getKind() == PianoRollPartKind::NOTE)
+    {
+        const PianoRollTrack &track = tracks.get(hovered.getTrack());
+        return getKeyName(track, track.getNote(hovered.getElement()).getKey());
+    }
+    if (!vertical || hovered.getKind() != PianoRollPartKind::KEYS || hovered.getElement() < 0)
+    {
         return "";
     }
+    const java::String note = GeneralMidi::getNoteName(hovered.getElement());
+    const java::String own = getOwnKeyName(hovered.getElement());
+    return own.length() == 0 ? note : note + ": " + own;
+}
+
+java::String PianoRoll::getOwnKeyName(int key) const
+{
+    for (int i = 0; i < static_cast<int>(tracks.size()); i++)
+    {
+        if (tracks.get(i).isVisible() && tracks.get(i).hasKeyNames())
+        {
+            return tracks.get(i).getKeyName(key);
+        }
+    }
+    return "";
 }
 
 java::String PianoRoll::getKeyName(const PianoRollTrack &track, int key)

@@ -8,15 +8,15 @@
 class ColorRgb;
 class Gizmo2DDrawList;
 class PianoRoll;
-class PianoRollBox;
 class PianoRollNote;
 
 /**
 Draws a `PianoRoll` in a `Gizmo2DDrawList`, in pixels from the upper left
 corner of the surface, for any backend that draws those lists: the notes in
 the color of their track, paler the softer they are and darker when the track
-is not heard, what is heard under a white line, and over them the bars, the
-mixer, the piano, the ruler and the scroll bars.
+is not heard, what is heard under a white line (no line in the vertical layout,
+where it is what touches the piano), and over them the bars, the mixer, the
+piano, the ruler and the scroll bars.
 
 C++ port of Java's `vsdk.toolkit.render.music.PianoRollPainter`.
 */
@@ -24,6 +24,20 @@ class PianoRollPainter
 {
   private:
     PianoRollPainter();
+
+    /**
+    The places between the piano, the other events and the scroll bars, with the
+    name of these events
+    */
+    static void paintCorners(Gizmo2DDrawList &out, const PianoRoll &roll,
+                             const InputGizmo2DPainter::TextMeasurer &measurer);
+
+    /**
+    The name of the key under the pointer, in a box beside it that stays inside
+    the surface
+    */
+    static void paintPointerText(Gizmo2DDrawList &out, const PianoRoll &roll,
+                                 const InputGizmo2DPainter::TextMeasurer &measurer);
 
     //= Drawing ================================================================
     static void fill(Gizmo2DDrawList &out, const PianoRollBox &box, const ColorRgb &color);
@@ -55,17 +69,31 @@ class PianoRollPainter
     //= The roll ===============================================================
     static void paintRows(Gizmo2DDrawList &out, const PianoRoll &roll);
 
+    static double getLastSecond(const PianoRoll &roll);
+
     static double getRulerStep(const PianoRoll &roll);
 
     static bool isHeard(const PianoRoll &roll, const PianoRollNote &note);
 
     static void paintNotes(Gizmo2DDrawList &out, const PianoRoll &roll);
 
+    /**
+    The rectangle of a note without the line of the background that tells it apart
+    from the next one that touches it, and from the ones of the keys beside it
+    */
+    static PianoRollBox getNoteBody(const PianoRoll &roll, const PianoRollBox &whole);
+
     static void paintPosition(Gizmo2DDrawList &out, const PianoRoll &roll);
 
     static void paintMarkers(Gizmo2DDrawList &out, const PianoRoll &roll);
 
     static void paintRuler(Gizmo2DDrawList &out, const PianoRoll &roll);
+
+    /**
+    The ruler at the left of the notes that fall
+    */
+    static void paintUprightRuler(Gizmo2DDrawList &out, const PianoRoll &roll,
+                                  const InputGizmo2DPainter::TextMeasurer &measurer);
 
     static java::String getRulerText(double second, double step);
 
@@ -76,7 +104,14 @@ class PianoRollPainter
     static void paintKeys(Gizmo2DDrawList &out, const PianoRoll &roll,
                           const InputGizmo2DPainter::TextMeasurer &measurer);
 
-    static java::String getKeyName(const PianoRoll &roll, int key);
+    /**
+    The piano under the notes that fall, with the name of each C; the keys that are
+    heard have the color of their track, and the one under the pointer is lighter
+    or darker
+    */
+    static void paintPiano(Gizmo2DDrawList &out, const PianoRoll &roll);
+
+    static void paintPianoKey(Gizmo2DDrawList &out, const PianoRoll &roll, int key, const PianoRollBox &area);
 
     static int findTrackHeard(const PianoRoll &roll, int key);
 
@@ -93,6 +128,12 @@ class PianoRollPainter
     //= The tracks =============================================================
     static void paintTrackBar(Gizmo2DDrawList &out, const PianoRoll &roll,
                               const InputGizmo2DPainter::TextMeasurer &measurer);
+
+    /**
+    The check box of the vertical layout, after its name when there is place for it
+    */
+    static void paintLayoutCheck(Gizmo2DDrawList &out, const PianoRoll &roll, const PianoRollBox &box,
+                                 const InputGizmo2DPainter::TextMeasurer &measurer);
 
     static void paintMixer(Gizmo2DDrawList &out, const PianoRoll &roll,
                            const InputGizmo2DPainter::TextMeasurer &measurer);

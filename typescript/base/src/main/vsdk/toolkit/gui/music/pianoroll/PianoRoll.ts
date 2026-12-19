@@ -19,8 +19,14 @@ panels, one under the other:
 - the mixer, with the volume, the pan, the mute and the solo of each track that
   the music uses, in one row that scrolls sideways when it does not fit;
 - the roll, under a bar that plays, pauses, stops and zooms: a ruler of the
-  time, the keys of the piano at the left, the notes, the other events under
-  them, and the scroll bars.
+  time, the keys of the piano, the notes, the other events beside them, and the
+  scroll bars.
+
+The roll has two layouts. In the horizontal one the piano is at the left, the
+time goes to the right, and what is heard is under a line that moves over the
+notes. In the vertical one the piano is at the bottom and the notes fall to it:
+what is heard is always what touches the piano, so the second at that side is
+the position of the music, and moving the notes moves the music.
 
 It decides where everything is, in pixels from the upper left corner of the
 surface, and what is under a point, and knows nothing about how the music is
@@ -34,6 +40,8 @@ export class PianoRoll {
     public static readonly STRIP_MAXIMUM_WIDTH = 260.0;
     public static readonly ROLL_BAR_HEIGHT = 34.0;
     public static readonly RULER_HEIGHT = 20.0;
+    /// The width of the ruler in the vertical layout
+    public static readonly RULER_WIDTH = 44.0;
     public static readonly MARKERS_HEIGHT = 22.0;
     public static readonly SCROLL_SIZE = 12.0;
     public static readonly PIANO_WIDTH = 48.0;
@@ -45,10 +53,35 @@ export class PianoRoll {
 
     /// How far the pointer finds a marker, in pixels
     public static readonly MARKER_REACH = 4.0;
+
+    private static readonly KEYS_OF_OCTAVE = 12;
+    /// Where the front of each white key of an octave starts, in keys, and where the octave ends: its back is between
+    /// the ones of the black keys, and all the backs have the same width, as in a piano
+    private static readonly WHITE_KEY_STARTS: readonly number[] = [
+        0.0,
+        5.0 / 3.0,
+        10.0 / 3.0,
+        5.0,
+        6.75,
+        8.5,
+        10.25,
+        12.0,
+    ];
+    /// The white keys before each key of an octave
+    private static readonly WHITE_KEYS_BEFORE: readonly number[] = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6];
+    /// The part of a white key that a black one has along it
+    private static readonly BLACK_KEY_LENGTH = 0.62;
+    private static readonly LONGEST_PIANO = 110.0;
+    private static readonly SHORTEST_PIANO = 40.0;
+    /// The part of the roll that the piano takes in the vertical layout, between the two lengths
+    private static readonly PIANO_PART = 0.28;
     private static readonly BUTTON_HEIGHT = 24.0;
+    private static readonly LAYOUT_BUTTON_WIDTH = 114.0;
+    /// The width from which the button of the layout has its name
+    private static readonly NAMED_LAYOUT_WIDTH = 660.0;
     private static readonly SMALL_BUTTON = 18.0;
     private static readonly OUTPUT_LEFT = 505.0;
-    private static readonly OUTPUT_WIDTH = 150.0;
+    private static readonly OUTPUT_WIDTH = 260.0;
 
     /// The least width of the text that describes what is under the pointer, beside the output
     private static readonly DESCRIPTION_WIDTH = 240.0;
@@ -56,11 +89,12 @@ export class PianoRoll {
     private static readonly VALUE_WIDTH = 34.0;
     private static readonly SLIDER_HEIGHT = 16.0;
     private static readonly MINIMUM_THUMB = 24.0;
-    private static readonly MINIMUM_KEY_HEIGHT = 3.0;
-    private static readonly MAXIMUM_KEY_HEIGHT = 28.0;
-    private static readonly INITIAL_SECOND_WIDTH = 60.0;
-    private static readonly MAXIMUM_SECOND_WIDTH = 3000.0;
-
+    private static readonly MINIMUM_KEY_SIZE = 3.0;
+    private static readonly MAXIMUM_KEY_SIZE = 28.0;
+    /// The largest key that shows all the ones of the music in the horizontal layout
+    private static readonly FITTED_KEY_SIZE = 16.0;
+    private static readonly INITIAL_SECOND_SIZE = 60.0;
+    private static readonly MAXIMUM_SECOND_SIZE = 3000.0;
     /// The place of what is heard in the view that follows it, from its left side
     private static readonly FOLLOWED_PLACE = 0.3;
 
@@ -96,12 +130,13 @@ export class PianoRoll {
     private readonly title: string;
     private width: number;
     private height: number;
-
-    /// The pixels of a second and of a key
-    private secondWidth: number;
-    private keyHeight: number;
-
-    /// The second at the left side of the notes, and the pixels over their upper side from the highest key
+    /// Whether the notes fall to the piano
+    private vertical: boolean;
+    /// The pixels of a second along the time, and of a key along the piano
+    private secondSize: number;
+    private keySize: number;
+    /// The second at the first side of the notes (the left one, or the one of the piano when they fall to it), and the
+    /// pixels of the keys before their first side (over them the highest keys, or at their left the lowest ones)
     private firstSecond: number;
     private keyScroll: number;
     private mixerScroll: number;
@@ -114,7 +149,8 @@ export class PianoRoll {
     /// The event shown as selected, or -1
     private selectedEvent: number;
     private hovered: PianoRollPart;
-
+    private pointerX: number;
+    private pointerY: number;
     /// Where the music is heard, empty when it is only seen, and why it is not heard elsewhere
     private outputName: string;
     private outputNotice: string;
@@ -129,8 +165,9 @@ export class PianoRoll {
         this.title = inTitle;
         this.width = 0.0;
         this.height = 0.0;
-        this.secondWidth = PianoRoll.INITIAL_SECOND_WIDTH;
-        this.keyHeight = PianoRoll.MINIMUM_KEY_HEIGHT;
+        this.vertical = false;
+        this.secondSize = PianoRoll.INITIAL_SECOND_SIZE;
+        this.keySize = PianoRoll.MINIMUM_KEY_SIZE;
         this.firstSecond = 0.0;
         this.keyScroll = 0.0;
         this.mixerScroll = 0.0;
@@ -141,6 +178,8 @@ export class PianoRoll {
         this.framed = false;
         this.selectedEvent = -1;
         this.hovered = new PianoRollPart(PianoRollPartKind.NONE, -1, -1);
+        this.pointerX = 0.0;
+        this.pointerY = 0.0;
         this.outputName = "";
         this.outputNotice = "";
         let used = 0;
@@ -200,18 +239,19 @@ export class PianoRoll {
         this.position = inPosition;
         this.playing = inPlaying;
         this.paused = inPaused;
-        if (this.playing && this.following) {
-            this.setFirstSecond(
-                this.position - (PianoRoll.FOLLOWED_PLACE * this.getNotesBox().getWidth()) / this.secondWidth,
-            );
+        if (this.vertical) {
+            this.setFirstSecond(this.position);
+        } else if (this.playing && this.following) {
+            this.setFirstSecond(this.position - PianoRoll.FOLLOWED_PLACE * this.getTimeSpan());
         }
     }
 
     /**
-    Whether the roll moves with what is heard while it plays
+    Whether the roll moves with what is heard while it plays: in the vertical
+    layout it always does
     */
     public isFollowing(): boolean {
-        return this.following;
+        return this.vertical || this.following;
     }
 
     public setFollowing(inFollowing: boolean): void {
@@ -232,7 +272,7 @@ export class PianoRoll {
     }
 
     /**
-    Why the music is not heard in another output, said at its button
+    Why the music is not heard in another output, said at its button and where nothing else is said
     */
     public setOutputNotice(notice: string): void {
         this.outputNotice = notice;
@@ -253,7 +293,7 @@ export class PianoRoll {
             for (let k = 0; k < track.getNoteCount(); k++) {
                 if (track.getNote(k).getEvent() === event) {
                     track.setVisible(true);
-                    this.reveal(track.getNote(k).getStart());
+                    this.revealTime(track.getNote(k).getStart(), track.getNote(k).getEnd());
                     this.revealKey(track.getNote(k).getKey());
                     return;
                 }
@@ -272,17 +312,23 @@ export class PianoRoll {
     Brings a second to the view when it is out of it
     */
     public reveal(time: number): void {
-        const span = this.getNotesBox().getWidth() / this.secondWidth;
-        if (time < this.firstSecond || time > this.firstSecond + 0.95 * span) {
-            this.setFirstSecond(time - 0.5 * span);
+        this.revealTime(time, time);
+    }
+
+    /**
+    A note that is seen in part stays where it is
+    */
+    private revealTime(start: number, end: number): void {
+        const span = this.getTimeSpan();
+        if (end < this.firstSecond || start > this.firstSecond + 0.95 * span) {
+            this.setFirstSecond(start - 0.5 * span);
         }
     }
 
     private revealKey(key: number): void {
-        const area = this.getNotesBox();
-        const top = (PianoRoll.KEY_COUNT - 1 - key) * this.keyHeight;
-        if (top < this.keyScroll || top + this.keyHeight > this.keyScroll + area.getHeight()) {
-            this.setKeyScroll(top - 0.5 * area.getHeight());
+        const first = this.getKeysBefore(key) * this.keySize;
+        if (first < this.keyScroll || first + this.keySize > this.keyScroll + this.getKeysLength()) {
+            this.setKeyScroll(first - 0.5 * this.getKeysLength());
         }
     }
 
@@ -314,11 +360,78 @@ export class PianoRoll {
         this.hovered = part;
     }
 
+    /**
+    Where the pointer is, for the text beside it
+    */
+    public setPointer(x: number, y: number): void {
+        this.pointerX = x;
+        this.pointerY = y;
+    }
+
+    public getPointerX(): number {
+        return this.pointerX;
+    }
+
+    public getPointerY(): number {
+        return this.pointerY;
+    }
+
     //= The view ===============================================================
 
     /**
-    The size of the surface. The first time, the rows take the height that shows
-    every key of the music.
+    Whether the notes fall to the piano, at the bottom of the roll
+    */
+    public isVertical(): boolean {
+        return this.vertical;
+    }
+
+    /**
+    The other layout shows the moment that is heard, and all the keys of the
+    music
+    */
+    public setVertical(inVertical: boolean): void {
+        if (this.vertical === inVertical) {
+            return;
+        }
+        this.vertical = inVertical;
+        this.setSecondSize(this.secondSize);
+        this.setFirstSecond(
+            this.vertical ? this.position : this.position - PianoRoll.FOLLOWED_PLACE * this.getTimeSpan(),
+        );
+        if (this.framed) {
+            this.fitKeys();
+        }
+    }
+
+    /**
+    The pixels of the notes along the time and along the keys
+    */
+    private getTimeLength(): number {
+        return this.vertical ? this.getNotesBox().getHeight() : this.getNotesBox().getWidth();
+    }
+
+    private getKeysLength(): number {
+        return this.vertical ? this.getNotesBox().getWidth() : this.getNotesBox().getHeight();
+    }
+
+    /**
+    The seconds that are seen
+    */
+    public getTimeSpan(): number {
+        return this.getTimeLength() / this.secondSize;
+    }
+
+    /**
+    The keys before one from the first side of the notes: the higher ones over
+    it, or the lower ones at its left
+    */
+    private getKeysBefore(key: number): number {
+        return this.vertical ? key : PianoRoll.KEY_COUNT - 1 - key;
+    }
+
+    /**
+    The size of the surface. The first time, the keys take the size that shows
+    every one of the music.
     */
     public reshape(inWidth: number, inHeight: number): void {
         this.width = inWidth;
@@ -327,9 +440,9 @@ export class PianoRoll {
             this.framed = true;
             this.fitKeys();
         }
-        this.setSecondWidth(this.secondWidth);
+        this.setSecondSize(this.secondSize);
         this.setFirstSecond(this.firstSecond);
-        this.setKeyHeight(this.keyHeight);
+        this.setKeySize(this.keySize);
         this.setKeyScroll(this.keyScroll);
         this.setMixerScroll(this.mixerScroll);
     }
@@ -342,12 +455,12 @@ export class PianoRoll {
         return this.height;
     }
 
-    public getSecondWidth(): number {
-        return this.secondWidth;
+    public getSecondSize(): number {
+        return this.secondSize;
     }
 
-    public getKeyHeight(): number {
-        return this.keyHeight;
+    public getKeySize(): number {
+        return this.keySize;
     }
 
     public getFirstSecond(): number {
@@ -358,8 +471,8 @@ export class PianoRoll {
     Shows the whole music: all of its time and all of its keys
     */
     public fit(): void {
-        this.setSecondWidth(0.0);
-        this.setFirstSecond(0.0);
+        this.setSecondSize(0.0);
+        this.setFirstSecond(this.vertical ? this.position : 0.0);
         this.fitKeys();
     }
 
@@ -380,42 +493,58 @@ export class PianoRoll {
             lowest = 36;
             highest = 84;
         }
-        const area = this.getNotesBox().getHeight();
-        this.setKeyHeight(Math.min(16.0, area / (highest - lowest + 3)));
-        const middle = (PianoRoll.KEY_COUNT - 0.5 * (highest + lowest + 1)) * this.keyHeight;
-        this.setKeyScroll(middle - 0.5 * area);
+        this.setKeySize(
+            Math.min(
+                this.vertical ? PianoRoll.MAXIMUM_KEY_SIZE : PianoRoll.FITTED_KEY_SIZE,
+                this.getKeysLength() / (highest - lowest + 3),
+            ),
+        );
+        const middle = 0.5 * (this.getKeysBefore(lowest) + this.getKeysBefore(highest) + 1) * this.keySize;
+        this.setKeyScroll(middle - 0.5 * this.getKeysLength());
     }
 
     /**
-    Zooms the time around a second that stays where it is
+    Zooms the time around a second that stays where it is: in the vertical layout,
+    the one that is heard
     */
     public zoomTime(factor: number, around: number): void {
-        const place = (around - this.firstSecond) * this.secondWidth;
-        this.setSecondWidth(this.secondWidth * factor);
-        this.setFirstSecond(around - place / this.secondWidth);
+        if (this.vertical) {
+            this.setSecondSize(this.secondSize * factor);
+            return;
+        }
+        const place = (around - this.firstSecond) * this.secondSize;
+        this.setSecondSize(this.secondSize * factor);
+        this.setFirstSecond(around - place / this.secondSize);
     }
 
     /**
     Zooms the keys around a point of the surface that stays where it is
     */
-    public zoomKeys(factor: number, y: number): void {
-        const place = y - this.getNotesBox().getY();
-        const key = (this.keyScroll + place) / this.keyHeight;
-        this.setKeyHeight(this.keyHeight * factor);
-        this.setKeyScroll(key * this.keyHeight - place);
+    public zoomKeys(factor: number, x: number, y: number): void {
+        const place = this.vertical ? x - this.getNotesBox().getX() : y - this.getNotesBox().getY();
+        const key = (this.keyScroll + place) / this.keySize;
+        this.setKeySize(this.keySize * factor);
+        this.setKeyScroll(key * this.keySize - place);
     }
 
     /**
     Moves the notes some pixels, to the right and down
     */
     public moveNotes(dx: number, dy: number): void {
-        this.setFirstSecond(this.firstSecond - dx / this.secondWidth);
-        this.setKeyScroll(this.keyScroll - dy);
+        this.setFirstSecond(this.firstSecond + (this.vertical ? dy : -dx) / this.secondSize);
+        this.setKeyScroll(this.keyScroll - (this.vertical ? dx : dy));
     }
 
     public setFirstSecond(second: number): void {
-        const span = this.getNotesBox().getWidth() / this.secondWidth;
-        this.firstSecond = Math.max(0.0, Math.min(this.duration - span, second));
+        this.firstSecond = Math.max(0.0, Math.min(this.getLastFirstSecond(), second));
+    }
+
+    /**
+    The last second that the first side of the notes shows: the notes that fall
+    go on until the last one is in the piano
+    */
+    private getLastFirstSecond(): number {
+        return this.vertical ? this.duration : this.duration - this.getTimeSpan();
     }
 
     public setMixerScroll(pixels: number): void {
@@ -426,57 +555,130 @@ export class PianoRoll {
         this.setMixerScroll(this.mixerScroll + pixels);
     }
 
-    private setSecondWidth(pixels: number): void {
-        const whole = this.getNotesBox().getWidth() / Math.max(0.001, this.duration);
-        this.secondWidth = Math.max(Math.max(0.001, whole), Math.min(PianoRoll.MAXIMUM_SECOND_WIDTH, pixels));
+    private setSecondSize(pixels: number): void {
+        const whole = this.getTimeLength() / Math.max(0.001, this.duration);
+        this.secondSize = Math.max(Math.max(0.001, whole), Math.min(PianoRoll.MAXIMUM_SECOND_SIZE, pixels));
     }
 
-    private setKeyHeight(pixels: number): void {
-        this.keyHeight = Math.max(
-            Math.max(PianoRoll.MINIMUM_KEY_HEIGHT, this.getNotesBox().getHeight() / PianoRoll.KEY_COUNT),
-            Math.min(PianoRoll.MAXIMUM_KEY_HEIGHT, pixels),
+    private setKeySize(pixels: number): void {
+        this.keySize = Math.max(
+            Math.max(PianoRoll.MINIMUM_KEY_SIZE, this.getKeysLength() / PianoRoll.KEY_COUNT),
+            Math.min(PianoRoll.MAXIMUM_KEY_SIZE, pixels),
         );
     }
 
     private setKeyScroll(pixels: number): void {
-        this.keyScroll = Math.max(
-            0.0,
-            Math.min(PianoRoll.KEY_COUNT * this.keyHeight - this.getNotesBox().getHeight(), pixels),
-        );
+        this.keyScroll = Math.max(0.0, Math.min(PianoRoll.KEY_COUNT * this.keySize - this.getKeysLength(), pixels));
     }
 
     /**
-    The horizontal place of a second, and the second of a place
+    The place of a second along the time, which is an x, or a y when the notes
+    fall, and the second of a point
     */
-    public getXOf(second: number): number {
-        return this.getNotesBox().getX() + (second - this.firstSecond) * this.secondWidth;
+    public getPlaceOf(second: number): number {
+        return this.vertical
+            ? this.getNotesBox().getBottom() - (second - this.firstSecond) * this.secondSize
+            : this.getNotesBox().getX() + (second - this.firstSecond) * this.secondSize;
     }
 
-    public getSecondAt(x: number): number {
-        return this.firstSecond + (x - this.getNotesBox().getX()) / this.secondWidth;
-    }
-
-    /**
-    The upper side of the row of a key, and the key of a place
-    */
-    public getYOf(key: number): number {
-        return this.getNotesBox().getY() + (PianoRoll.KEY_COUNT - 1 - key) * this.keyHeight - this.keyScroll;
-    }
-
-    public getKeyAt(y: number): number {
+    public getSecondAt(x: number, y: number): number {
         return (
-            PianoRoll.KEY_COUNT -
-            1 -
-            Math.trunc(Math.floor((y - this.getNotesBox().getY() + this.keyScroll) / this.keyHeight))
+            this.firstSecond +
+            (this.vertical ? this.getNotesBox().getBottom() - y : x - this.getNotesBox().getX()) / this.secondSize
         );
+    }
+
+    /**
+    The rectangle of a time in an area beside the notes or over them, which may be
+    out of it
+    */
+    public getTimeBox(start: number, size: number, area: PianoRollBox): PianoRollBox {
+        return this.vertical
+            ? new PianoRollBox(area.getX(), this.getPlaceOf(start) - size, area.getWidth(), size)
+            : new PianoRollBox(this.getPlaceOf(start), area.getY(), size, area.getHeight());
+    }
+
+    /**
+    The rectangle of a key in an area beside the notes or over them, which may be
+    out of it, and the key of a point
+    */
+    public getKeyBox(key: number, area: PianoRollBox): PianoRollBox {
+        const before = this.getKeysBefore(key) * this.keySize - this.keyScroll;
+        return this.vertical
+            ? new PianoRollBox(this.getNotesBox().getX() + before, area.getY(), this.keySize, area.getHeight())
+            : new PianoRollBox(area.getX(), this.getNotesBox().getY() + before, area.getWidth(), this.keySize);
+    }
+
+    public getKeyAt(x: number, y: number): number {
+        const place = this.vertical ? x - this.getNotesBox().getX() : y - this.getNotesBox().getY();
+        const before = Math.floor((place + this.keyScroll) / this.keySize);
+        return this.vertical ? before : PianoRoll.KEY_COUNT - 1 - before;
+    }
+
+    /**
+    The lowest key and the highest one that are seen
+    */
+    public getLowestKey(): number {
+        const notes = this.getNotesBox();
+        return Math.max(0, this.getKeyAt(notes.getX(), notes.getBottom() - 0.5));
+    }
+
+    public getHighestKey(): number {
+        const notes = this.getNotesBox();
+        return Math.min(PianoRoll.KEY_COUNT - 1, this.getKeyAt(notes.getRight() - 0.5, notes.getY()));
+    }
+
+    /**
+    A key of the piano of the vertical layout, which may be out of it. The black
+    ones are as wide as the notes that fall to them, and are drawn over the
+    white ones; the notes of these fall to their part between the black ones.
+    */
+    public getPianoKeyBox(key: number): PianoRollBox {
+        const piano = this.getBox(PianoRollPartKind.KEYS, -1);
+        if (GeneralMidi.isBlackKey(key)) {
+            const back = this.getKeyBox(key, piano);
+            return new PianoRollBox(
+                back.getX(),
+                back.getY(),
+                back.getWidth(),
+                PianoRoll.BLACK_KEY_LENGTH * back.getHeight(),
+            );
+        }
+        const white = PianoRoll.WHITE_KEYS_BEFORE[key % PianoRoll.KEYS_OF_OCTAVE]!;
+        const left = this.getKeyBox(key - (key % PianoRoll.KEYS_OF_OCTAVE), piano).getX();
+        return new PianoRollBox(
+            left + PianoRoll.WHITE_KEY_STARTS[white]! * this.keySize,
+            piano.getY(),
+            (PianoRoll.WHITE_KEY_STARTS[white + 1]! - PianoRoll.WHITE_KEY_STARTS[white]!) * this.keySize,
+            piano.getHeight(),
+        );
+    }
+
+    /**
+    The key of the piano of the vertical layout at a point, or -1
+    */
+    private findPianoKey(x: number, y: number): number {
+        const back = this.getKeyAt(x, y);
+        let found = -1;
+        for (let key = Math.max(0, back - 1); key <= Math.min(PianoRoll.KEY_COUNT - 1, back + 1); key++) {
+            if ((found < 0 || GeneralMidi.isBlackKey(key)) && this.getPianoKeyBox(key).contains(x, y)) {
+                found = key;
+            }
+        }
+        return found;
     }
 
     //= Where the parts are ====================================================
     private getTrackButtonWidth(): number {
-        return Math.max(
-            16.0,
-            Math.min(28.0, (this.width - 2.0 * 44.0 - 4.0 * PianoRoll.GAP) / Math.max(1, this.tracks.size()) - 3.0),
-        );
+        const bar = this.width - 2.0 * 44.0 - 5.0 * PianoRoll.GAP - this.getLayoutButtonWidth();
+        return Math.max(16.0, Math.min(28.0, bar / Math.max(1, this.tracks.size()) - 3.0));
+    }
+
+    /**
+    The button of the layout is only its check box in a narrow roll
+    */
+    private getLayoutButtonWidth(): number {
+        return this.width < PianoRoll.NAMED_LAYOUT_WIDTH ? PianoRoll.BUTTON_HEIGHT : PianoRoll.LAYOUT_BUTTON_WIDTH;
     }
 
     /**
@@ -573,13 +775,33 @@ export class PianoRoll {
     }
 
     public getNotesBox(): PianoRollBox {
+        const bar = this.getRollBarBox().getBottom();
+        if (this.vertical) {
+            const bottom = this.height - PianoRoll.SCROLL_SIZE - this.getPianoLength();
+            return new PianoRollBox(
+                PianoRoll.RULER_WIDTH,
+                bar,
+                Math.max(1.0, this.width - PianoRoll.RULER_WIDTH - PianoRoll.MARKERS_HEIGHT - PianoRoll.SCROLL_SIZE),
+                Math.max(1.0, bottom - bar),
+            );
+        }
         const left = this.getKeysWidth();
-        const top = this.getRollBarBox().getBottom() + PianoRoll.RULER_HEIGHT;
+        const top = bar + PianoRoll.RULER_HEIGHT;
         return new PianoRollBox(
             left,
             top,
             Math.max(1.0, this.width - left - PianoRoll.SCROLL_SIZE),
             Math.max(1.0, this.height - top - PianoRoll.MARKERS_HEIGHT - PianoRoll.SCROLL_SIZE),
+        );
+    }
+
+    /**
+    The length of the white keys of the piano of the vertical layout
+    */
+    private getPianoLength(): number {
+        return Math.max(
+            PianoRoll.SHORTEST_PIANO,
+            Math.min(PianoRoll.LONGEST_PIANO, PianoRoll.PIANO_PART * (this.height - this.getRollBarBox().getBottom())),
         );
     }
 
@@ -600,6 +822,12 @@ export class PianoRoll {
                     2.0 * PianoRoll.GAP + 96.0 + track * (this.getTrackButtonWidth() + 3.0),
                     this.getTrackButtonWidth(),
                 );
+            case PianoRollPartKind.VERTICAL_LAYOUT:
+                return PianoRoll.barButton(
+                    0.0,
+                    this.width - PianoRoll.GAP - this.getLayoutButtonWidth(),
+                    this.getLayoutButtonWidth(),
+                );
             case PianoRollPartKind.MIXER:
                 return this.getMixerPanelBox();
             case PianoRollPartKind.MIXER_SCROLL:
@@ -609,28 +837,16 @@ export class PianoRoll {
                     this.width,
                     this.isMixerScrolled() ? PianoRoll.SCROLL_SIZE : 0.0,
                 );
-            case PianoRollPartKind.RULER:
-                return new PianoRollBox(
-                    notes.getX(),
-                    notes.getY() - PianoRoll.RULER_HEIGHT,
-                    notes.getWidth(),
-                    PianoRoll.RULER_HEIGHT,
-                );
-            case PianoRollPartKind.KEYS:
-                return new PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
             case PianoRollPartKind.NOTES:
                 return notes;
+            case PianoRollPartKind.RULER:
+            case PianoRollPartKind.KEYS:
             case PianoRollPartKind.MARKERS:
-                return new PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), PianoRoll.MARKERS_HEIGHT);
             case PianoRollPartKind.TIME_SCROLL:
-                return new PianoRollBox(
-                    notes.getX(),
-                    notes.getBottom() + PianoRoll.MARKERS_HEIGHT,
-                    notes.getWidth(),
-                    PianoRoll.SCROLL_SIZE,
-                );
             case PianoRollPartKind.KEY_SCROLL:
-                return new PianoRollBox(notes.getRight(), notes.getY(), PianoRoll.SCROLL_SIZE, notes.getHeight());
+                return this.vertical
+                    ? this.getPartBesideFallingNotes(kind, notes)
+                    : PianoRoll.getPartBesideNotes(kind, notes);
             case PianoRollPartKind.VOLUME:
             case PianoRollPartKind.PAN:
             case PianoRollPartKind.VOLUME_VALUE:
@@ -640,6 +856,56 @@ export class PianoRoll {
                 return PianoRoll.getStripPartBox(kind, this.getStripBox(track));
             default:
                 return this.getRollButtonBox(kind, this.getRollBarBox().getY());
+        }
+    }
+
+    private static getPartBesideNotes(kind: PianoRollPartKind, notes: PianoRollBox): PianoRollBox {
+        switch (kind) {
+            case PianoRollPartKind.RULER:
+                return new PianoRollBox(
+                    notes.getX(),
+                    notes.getY() - PianoRoll.RULER_HEIGHT,
+                    notes.getWidth(),
+                    PianoRoll.RULER_HEIGHT,
+                );
+            case PianoRollPartKind.KEYS:
+                return new PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
+            case PianoRollPartKind.MARKERS:
+                return new PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), PianoRoll.MARKERS_HEIGHT);
+            case PianoRollPartKind.TIME_SCROLL:
+                return new PianoRollBox(
+                    notes.getX(),
+                    notes.getBottom() + PianoRoll.MARKERS_HEIGHT,
+                    notes.getWidth(),
+                    PianoRoll.SCROLL_SIZE,
+                );
+            default:
+                return new PianoRollBox(notes.getRight(), notes.getY(), PianoRoll.SCROLL_SIZE, notes.getHeight());
+        }
+    }
+
+    private getPartBesideFallingNotes(kind: PianoRollPartKind, notes: PianoRollBox): PianoRollBox {
+        switch (kind) {
+            case PianoRollPartKind.RULER:
+                return new PianoRollBox(0.0, notes.getY(), notes.getX(), notes.getHeight());
+            case PianoRollPartKind.KEYS:
+                return new PianoRollBox(notes.getX(), notes.getBottom(), notes.getWidth(), this.getPianoLength());
+            case PianoRollPartKind.MARKERS:
+                return new PianoRollBox(notes.getRight(), notes.getY(), PianoRoll.MARKERS_HEIGHT, notes.getHeight());
+            case PianoRollPartKind.TIME_SCROLL:
+                return new PianoRollBox(
+                    notes.getRight() + PianoRoll.MARKERS_HEIGHT,
+                    notes.getY(),
+                    PianoRoll.SCROLL_SIZE,
+                    notes.getHeight(),
+                );
+            default:
+                return new PianoRollBox(
+                    notes.getX(),
+                    notes.getBottom() + this.getPianoLength(),
+                    notes.getWidth(),
+                    PianoRoll.SCROLL_SIZE,
+                );
         }
     }
 
@@ -724,68 +990,76 @@ export class PianoRoll {
     }
 
     /**
-    The part of a scroll bar (MIXER_SCROLL, TIME_SCROLL or KEY_SCROLL) that is
-    dragged, as large as the part of the whole that is seen
+    Whether a scroll bar (MIXER_SCROLL, TIME_SCROLL or KEY_SCROLL) is moved up and
+    down
+    */
+    public isUpright(kind: PianoRollPartKind): boolean {
+        return this.vertical ? kind === PianoRollPartKind.TIME_SCROLL : kind === PianoRollPartKind.KEY_SCROLL;
+    }
+
+    /**
+    The part of a scroll bar that is dragged, as large as the part of the whole
+    that is seen. The one of the time goes up with the music when the notes fall.
     */
     public getThumbBox(kind: PianoRollPartKind): PianoRollBox {
         const bar = this.getBox(kind, -1);
         switch (kind) {
             case PianoRollPartKind.MIXER_SCROLL:
-                return PianoRoll.thumbAcross(bar, this.mixerScroll, this.width, this.getMixerWidth());
-            case PianoRollPartKind.TIME_SCROLL:
-                return PianoRoll.thumbAcross(
+                return PianoRoll.thumbOf(
                     bar,
-                    this.firstSecond * this.secondWidth,
-                    bar.getWidth(),
-                    this.duration * this.secondWidth,
+                    false,
+                    PianoRoll.partOf(this.mixerScroll, this.getMixerWidth() - this.width),
+                    this.width / Math.max(0.001, this.getMixerWidth()),
                 );
+            case PianoRollPartKind.TIME_SCROLL: {
+                const part = PianoRoll.partOf(this.firstSecond, this.getLastFirstSecond());
+                return PianoRoll.thumbOf(
+                    bar,
+                    this.vertical,
+                    this.vertical ? 1.0 - part : part,
+                    this.getTimeSpan() / Math.max(0.001, this.getLastFirstSecond() + this.getTimeSpan()),
+                );
+            }
             default: {
-                const whole = PianoRoll.KEY_COUNT * this.keyHeight;
-                const size = Math.min(
-                    bar.getHeight(),
-                    Math.max(PianoRoll.MINIMUM_THUMB, (bar.getHeight() * bar.getHeight()) / whole),
+                const whole = PianoRoll.KEY_COUNT * this.keySize;
+                return PianoRoll.thumbOf(
+                    bar,
+                    !this.vertical,
+                    PianoRoll.partOf(this.keyScroll, whole - this.getKeysLength()),
+                    this.getKeysLength() / whole,
                 );
-                const free = whole - bar.getHeight();
-                const top = free <= 0.0 ? 0.0 : (this.keyScroll / free) * (bar.getHeight() - size);
-                return new PianoRollBox(bar.getX(), bar.getY() + top, bar.getWidth(), size);
             }
         }
     }
 
-    private static thumbAcross(bar: PianoRollBox, first: number, seen: number, whole: number): PianoRollBox {
-        const size = Math.min(
-            bar.getWidth(),
-            Math.max(PianoRoll.MINIMUM_THUMB, (bar.getWidth() * seen) / Math.max(0.001, whole)),
-        );
-        const free = whole - seen;
-        const left = free <= 0.0 ? 0.0 : (first / free) * (bar.getWidth() - size);
-        return new PianoRollBox(bar.getX() + left, bar.getY(), size, bar.getHeight());
+    private static thumbOf(bar: PianoRollBox, upright: boolean, part: number, seen: number): PianoRollBox {
+        const length = upright ? bar.getHeight() : bar.getWidth();
+        const size = Math.min(length, Math.max(PianoRoll.MINIMUM_THUMB, length * seen));
+        const before = part * (length - size);
+        return upright
+            ? new PianoRollBox(bar.getX(), bar.getY() + before, bar.getWidth(), size)
+            : new PianoRollBox(bar.getX() + before, bar.getY(), size, bar.getHeight());
     }
 
     /**
-    Puts the first side of the thumb of a scroll bar in a place of the surface
+    Puts the first side of the thumb of a scroll bar in a place of the surface,
+    an x, or a y in the ones that are upright
     */
     public moveThumb(kind: PianoRollPartKind, place: number): void {
         const bar = this.getBox(kind, -1);
         const thumb = this.getThumbBox(kind);
+        const part = this.isUpright(kind)
+            ? PianoRoll.partOf(place - bar.getY(), bar.getHeight() - thumb.getHeight())
+            : PianoRoll.partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth());
         switch (kind) {
             case PianoRollPartKind.MIXER_SCROLL:
-                this.setMixerScroll(
-                    PianoRoll.partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth()) *
-                        (this.getMixerWidth() - this.width),
-                );
+                this.setMixerScroll(part * (this.getMixerWidth() - this.width));
                 break;
             case PianoRollPartKind.TIME_SCROLL:
-                this.setFirstSecond(
-                    PianoRoll.partOf(place - bar.getX(), bar.getWidth() - thumb.getWidth()) *
-                        (this.duration - bar.getWidth() / this.secondWidth),
-                );
+                this.setFirstSecond((this.vertical ? 1.0 - part : part) * this.getLastFirstSecond());
                 break;
             default:
-                this.setKeyScroll(
-                    PianoRoll.partOf(place - bar.getY(), bar.getHeight() - thumb.getHeight()) *
-                        (PianoRoll.KEY_COUNT * this.keyHeight - bar.getHeight()),
-                );
+                this.setKeyScroll(part * (PianoRoll.KEY_COUNT * this.keySize - this.getKeysLength()));
                 break;
         }
     }
@@ -800,18 +1074,17 @@ export class PianoRoll {
     */
     public getSliderValueAt(kind: PianoRollPartKind, track: number, x: number): number {
         const box = this.getBox(kind, track);
-        return Math.trunc(Math.round(127.0 * PianoRoll.partOf(x - box.getX(), box.getWidth())));
+        return Math.round(127.0 * PianoRoll.partOf(x - box.getX(), box.getWidth()));
     }
 
     /**
     Where a note is drawn, which may be out of the box of the notes
     */
     public getNoteBox(note: PianoRollNote): PianoRollBox {
-        return new PianoRollBox(
-            this.getXOf(note.getStart()),
-            this.getYOf(note.getKey()),
-            Math.max(2.0, (note.getEnd() - note.getStart()) * this.secondWidth),
-            this.keyHeight,
+        return this.getTimeBox(
+            note.getStart(),
+            Math.max(2.0, (note.getEnd() - note.getStart()) * this.secondSize),
+            this.getKeyBox(note.getKey(), this.getNotesBox()),
         );
     }
 
@@ -833,13 +1106,23 @@ export class PianoRoll {
                 if (kind === PianoRollPartKind.NOTES) {
                     return this.findNote(x, y);
                 }
-                return kind === PianoRollPartKind.MARKERS ? this.findMarker(x) : new PianoRollPart(kind, -1, -1);
+                if (kind === PianoRollPartKind.MARKERS) {
+                    return this.findMarker(this.vertical ? y : x);
+                }
+                return new PianoRollPart(
+                    kind,
+                    -1,
+                    this.vertical && kind === PianoRollPartKind.KEYS ? this.findPianoKey(x, y) : -1,
+                );
             }
         }
         return new PianoRollPart(PianoRollPartKind.NONE, -1, -1);
     }
 
     private findTrackButton(x: number, y: number): PianoRollPart {
+        if (this.getBox(PianoRollPartKind.VERTICAL_LAYOUT, -1).contains(x, y)) {
+            return new PianoRollPart(PianoRollPartKind.VERTICAL_LAYOUT, -1, -1);
+        }
         if (this.getBox(PianoRollPartKind.SHOW_ALL, -1).contains(x, y)) {
             return new PianoRollPart(PianoRollPartKind.SHOW_ALL, -1, -1);
         }
@@ -877,9 +1160,9 @@ export class PianoRoll {
     thinner than 4 pixels are found from 2 pixels away
     */
     private findNote(x: number, y: number): PianoRollPart {
-        const near = 2.0 / this.secondWidth;
-        const second = this.getSecondAt(x);
-        const key = this.getKeyAt(y);
+        const near = 2.0 / this.secondSize;
+        const second = this.getSecondAt(x, y);
+        const key = this.getKeyAt(x, y);
         for (let i = this.tracks.size() - 1; i >= 0; i--) {
             const track = this.tracks.get(i);
             if (!track.isVisible()) {
@@ -899,7 +1182,10 @@ export class PianoRoll {
         return new PianoRollPart(PianoRollPartKind.NOTES, -1, -1);
     }
 
-    private findMarker(x: number): PianoRollPart {
+    /**
+    @param place along the time, as the one of `getPlaceOf`
+    */
+    private findMarker(place: number): PianoRollPart {
         let found = new PianoRollPart(PianoRollPartKind.MARKERS, -1, -1);
         let best = PianoRoll.MARKER_REACH;
         for (let i = 0; i < this.tracks.size(); i++) {
@@ -908,7 +1194,7 @@ export class PianoRoll {
                 continue;
             }
             for (let k = 0; k < track.getMarkerCount(); k++) {
-                const distance = Math.abs(this.getXOf(track.getMarker(k).getTime()) - x);
+                const distance = Math.abs(this.getPlaceOf(track.getMarker(k).getTime()) - place);
                 if (distance < best) {
                     best = distance;
                     found = new PianoRollPart(PianoRollPartKind.MARKER, i, k);
@@ -972,7 +1258,11 @@ export class PianoRoll {
             case PianoRollPartKind.FIT:
                 return "show the whole music";
             case PianoRollPartKind.FOLLOW:
-                return "move the roll with the music while it plays";
+                return this.vertical
+                    ? "the notes that fall always follow the music"
+                    : "move the roll with the music while it plays";
+            case PianoRollPartKind.VERTICAL_LAYOUT:
+                return this.vertical ? "show the piano at the left" : "show the notes falling to the piano";
             case PianoRollPartKind.RULER:
                 return "go to a moment of the music";
             case PianoRollPartKind.OUTPUT:
@@ -980,8 +1270,39 @@ export class PianoRoll {
                     ? this.outputNotice
                     : "heard in " + this.outputName + ": click for another output";
             default:
-                return "";
+                return this.outputNotice;
         }
+    }
+
+    /**
+    The text beside the pointer: in the vertical layout, where the keys have no
+    names, the name of the key of the note or of the piano under it, or else an
+    empty text
+    */
+    public getPointerText(): string {
+        if (this.vertical && this.hovered.getKind() === PianoRollPartKind.NOTE) {
+            const track = this.tracks.get(this.hovered.getTrack());
+            return PianoRoll.getKeyName(track, track.getNote(this.hovered.getElement()).getKey());
+        }
+        if (!this.vertical || this.hovered.getKind() !== PianoRollPartKind.KEYS || this.hovered.getElement() < 0) {
+            return "";
+        }
+        const note = GeneralMidi.getNoteName(this.hovered.getElement());
+        const own = this.getOwnKeyName(this.hovered.getElement());
+        return own.length === 0 ? note : note + ": " + own;
+    }
+
+    /**
+    The name that the first visible track with names of its own gives to a key, or
+    an empty text
+    */
+    public getOwnKeyName(key: number): string {
+        for (let i = 0; i < this.tracks.size(); i++) {
+            if (this.tracks.get(i).isVisible() && this.tracks.get(i).hasKeyNames()) {
+                return this.tracks.get(i).getKeyName(key);
+            }
+        }
+        return "";
     }
 
     /**

@@ -2,6 +2,7 @@
 #define __VSDK_FM_SYNTHESIZER_VOICE__
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/media/music/synthesis/FmPlayedVoice.h"
 #include "vsdk/toolkit/media/music/synthesis/FmSynthesizerOperator.h"
 
 class FmVoice;
@@ -11,7 +12,7 @@ A note of `FmSynthesizer`, played with one of the voices of its instrument
 
 C++ port of Java's `vsdk.toolkit.media.music.synthesis.FmSynthesizerVoice`.
 */
-class FmSynthesizerVoice
+class FmSynthesizerVoice : public FmPlayedVoice
 {
   public:
     /// The turns that a modulator at its maximum moves the phase of its carrier
@@ -21,10 +22,9 @@ class FmSynthesizerVoice
     FmSynthesizerOperator modulator;
     FmSynthesizerOperator carrier;
     BOOLEAN active;
-    BOOLEAN released;
-    int channel;
-    int key;
-    int velocity;
+    double sampleRate;
+    int pan;
+    BOOLEAN audible;
     /// The semitones from the key to what sounds, without the bend
     double pitch;
     double feedback;
@@ -34,8 +34,6 @@ class FmSynthesizerVoice
     double carrierLevel;
     double last;
     double lastButOne;
-    /// The order in which the notes started
-    long order;
 
   public:
     FmSynthesizerVoice();
@@ -46,39 +44,25 @@ class FmSynthesizerVoice
     */
     static double feedbackOf(const FmVoice &data);
 
-    /**
-    Starts a note
-    @param inPitch the key that sounds, with the part of a semitone of the tuning of the voice
-    @param bend the semitones of the pitch bend of the channel
-    */
-    void start(const FmVoice &data, int inChannel, int inKey, int inVelocity, double inPitch, double bend,
-               double sampleRate, long inOrder);
+    void setSampleRate(double inSampleRate);
 
-    /**
-    The decibels that the velocity and the channel take from the note: from the
-    operators that are heard, since the level of a modulator is the color of the
-    sound. The modulator that is heard loses the greater of its level and this
-    loss, not both, as the sound driver of Doom does.
-    */
-    void setLoss(double decibels);
+    virtual void start(const FmVoice &data, double inPitch, double bend);
 
-    void setBend(double bend);
+    virtual void setLoss(double decibels);
 
-    void release();
+    virtual void setBend(double bend);
 
-    void silence();
+    virtual void releaseOperators();
 
-    BOOLEAN isActive() const;
+    virtual void silence();
 
-    BOOLEAN isReleased() const;
+    virtual void setPlace(int inPan, BOOLEAN inAudible);
 
-    int getChannel() const;
+    virtual BOOLEAN isActive() const;
 
-    int getKey() const;
+    int getPan() const;
 
-    int getVelocity() const;
-
-    long getOrder() const;
+    BOOLEAN isAudible() const;
 
     /**
     Adds a block of samples of the note to the ones of both sides
@@ -92,29 +76,14 @@ inline BOOLEAN FmSynthesizerVoice::isActive() const
     return active;
 }
 
-inline BOOLEAN FmSynthesizerVoice::isReleased() const
+inline int FmSynthesizerVoice::getPan() const
 {
-    return released;
+    return pan;
 }
 
-inline int FmSynthesizerVoice::getChannel() const
+inline BOOLEAN FmSynthesizerVoice::isAudible() const
 {
-    return channel;
-}
-
-inline int FmSynthesizerVoice::getKey() const
-{
-    return key;
-}
-
-inline int FmSynthesizerVoice::getVelocity() const
-{
-    return velocity;
-}
-
-inline long FmSynthesizerVoice::getOrder() const
-{
-    return order;
+    return audible;
 }
 
 #endif

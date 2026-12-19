@@ -24,7 +24,10 @@ Dragging the notes moves them, and the wheel zooms the time around the pointer
 (the keys, with the control key or over the piano; elsewhere it scrolls). The
 space bar plays and pauses, Home stops at the start, the left and right arrows
 go a second back and forward, the up and down ones move the keys, and the minus
-and equals keys zoom.
+and equals keys zoom. In the vertical layout the up and down arrows are the ones
+of the time, and the left and right ones those of the keys; the notes that fall
+are the ones of the music that is heard, so dragging them, the wheel and the
+scroll bar of the time move the music.
 
 Before each frame, `update` takes the position of the player to the roll, and
 while `isAnimated` is true there is another frame to draw.
@@ -44,6 +47,8 @@ class PianoRollController : public Controller
     MidiPlayer *player;
     java::ArrayList<MidiOutput *> outputs;
     int selectedOutput;
+    /// Whether the listener may know other outputs
+    bool moreOutputs;
     PianoRollListener *listener;
     PianoRollPart pressed;
     double pressX;
@@ -54,7 +59,13 @@ class PianoRollController : public Controller
     double grip;
     bool moved;
     bool resumeAfterSeek;
+    /// Whether the pointer is over the surface
+    bool pointed;
 
+    /**
+    What the button of the output does, where the surface has no list of them: after the last one, the listener is asked
+    for other ones, or else the first one comes again
+    */
     void selectNextOutput();
 
     void stop();
@@ -62,10 +73,23 @@ class PianoRollController : public Controller
     void seek(double second);
 
     /**
+    In the vertical layout, the music goes to the second that the roll was moved
+    to
+    */
+    void moveMusicToTheRoll();
+
+    /**
+    What plays waits until the pointer leaves what moves it
+    */
+    void holdMusic();
+
+    /**
     The thumb is taken where it is pressed; a press out of it brings its middle
     to the pointer
     */
     void takeThumb(double x, double y);
+
+    void moveThumb(double x, double y);
 
     void moveSlider(double x);
 
@@ -73,13 +97,22 @@ class PianoRollController : public Controller
 
     void setPan(int track, int value);
 
-    void stopFollowing();
+    /**
+    The user moves the time: the roll does not follow the music anymore, or the
+    music follows the roll in the vertical layout
+    */
+    void takeTime();
 
     /**
     The notes move once the pointer is far from where it was pressed: before, it
     may be a click
     */
     void dragNotes(double x, double y, double dx, double dy);
+
+    /**
+    Moves the notes along the keys: down, or to the right when they fall
+    */
+    void moveKeys(double pixels);
 
     void click(const PianoRollPart &part);
 
@@ -100,7 +133,12 @@ class PianoRollController : public Controller
 
     void zoomKeys(double factor);
 
-    void scrollSideways(double pixels);
+    /**
+    @param pixels positive to what is heard later
+    */
+    void scrollTime(double pixels);
+
+    void moveInTime(double seconds);
 
   public:
     /**
@@ -126,14 +164,36 @@ class PianoRollController : public Controller
 
     int getOutputCount() const;
 
+    java::String getOutputName(int index) const;
+
     int getSelectedOutput() const;
 
     void selectOutput(int index);
 
     /**
+    Selects the note or the marker of an event of the music, and goes to it when
+    it is out of the view; what plays goes on
+    @param event -1 for none
+    */
+    void selectEvent(int event);
+
+    /**
     The outputs that the listener was asked for are not available
     */
     void refuseOutputs(const java::String &reason);
+
+    /**
+    Whether the listener may know other outputs than the ones that it gave: it is asked for them after the last one.
+    They are there until it is said otherwise or they are refused.
+    */
+    void setMoreOutputs(bool inMoreOutputs);
+
+    bool hasMoreOutputs() const;
+
+    /**
+    Asks the listener for other outputs
+    */
+    void requestOutputs();
 
     /**
     Takes the position and the state of the player to the roll
@@ -161,6 +221,11 @@ class PianoRollController : public Controller
     bool processMouseMovedEvent(const MouseEvent &e);
 
     /**
+    The pointer leaves the surface
+    */
+    bool processMouseExitedEvent();
+
+    /**
     The clicks of the event are positive towards the user
     */
     bool processMouseWheelEvent(const MouseEvent &e);
@@ -183,6 +248,11 @@ inline PianoRoll &PianoRollController::getRoll() const
 inline int PianoRollController::getSelectedOutput() const
 {
     return selectedOutput;
+}
+
+inline bool PianoRollController::hasMoreOutputs() const
+{
+    return moreOutputs;
 }
 
 #endif

@@ -44,6 +44,9 @@ export class FmSynthesizerOperator {
     private stage: FmEnvelopeStage;
     private attenuation: number;
 
+    /// The decibels under the maximum in the block, with the ones of the level and of the pitch
+    private loss: number;
+
     /// The decibels of the level of the operator and of the pitch
     private level: number;
     private scaling: number;
@@ -74,6 +77,7 @@ export class FmSynthesizerOperator {
         this.sampleRate = 1.0;
         this.stage = FmEnvelopeStage.OFF;
         this.attenuation = FmSynthesizerOperator.SILENCE;
+        this.loss = FmSynthesizerOperator.SILENCE;
         this.level = 0.0;
         this.scaling = 0.0;
         this.sustainLevel = 0.0;
@@ -116,6 +120,7 @@ export class FmSynthesizerOperator {
         this.phase = 0.0;
         this.gain = 0.0;
         this.attenuation = FmSynthesizerOperator.SILENCE;
+        this.loss = FmSynthesizerOperator.SILENCE;
         this.stage = FmEnvelopeStage.ATTACK;
     }
 
@@ -167,8 +172,22 @@ export class FmSynthesizerOperator {
             this.scaling +
             (this.trembles ? tremolo * FmSynthesizerOperator.TREMOLO_DEPTH : 0.0);
         const silent = this.stage === FmEnvelopeStage.OFF || decibels >= FmSynthesizerOperator.SILENCE;
-        const target = silent ? 0.0 : Math.pow(10.0, -decibels / 20.0);
-        this.gainStep = (target - this.gain) / samples;
+        this.loss = silent ? FmSynthesizerOperator.SILENCE : decibels;
+        this.gainStep = (FmSynthesizerOperator.gainOf(this.loss) - this.gain) / samples;
+    }
+
+    /**
+    The decibels under the maximum of the last block that was started, up to SILENCE
+    */
+    public getLoss(): number {
+        return this.loss;
+    }
+
+    /**
+    The part of the maximum that some decibels under it leave
+    */
+    public static gainOf(decibels: number): number {
+        return decibels >= FmSynthesizerOperator.SILENCE ? 0.0 : Math.pow(10.0, -decibels / 20.0);
     }
 
     private advanceEnvelope(seconds: number): void {
@@ -246,7 +265,7 @@ export class FmSynthesizerOperator {
     */
     public nextSample(modulation: number, vibrato: number): number {
         const turns = this.phase + modulation;
-        const sample = this.waveOf(turns - Math.floor(turns)) * this.gain;
+        const sample = FmSynthesizerOperator.waveOf(this.waveform, turns) * this.gain;
         this.phase += this.vibrates
             ? this.phaseStep * (1.0 + vibrato * FmSynthesizerOperator.VIBRATO_DEPTH)
             : this.phaseStep;
@@ -257,9 +276,14 @@ export class FmSynthesizerOperator {
         return sample;
     }
 
-    private waveOf(turn: number): number {
+    /**
+    A wave at a moment, from -1 to 1
+    @param turns the periods from its start
+    */
+    public static waveOf(waveform: FmWaveform, turns: number): number {
+        const turn = turns - Math.floor(turns);
         const sine = Math.sin(2.0 * Math.PI * turn);
-        switch (this.waveform) {
+        switch (waveform) {
             case FmWaveform.HALF_SINE:
                 return Math.max(0.0, sine);
             case FmWaveform.ABSOLUTE_SINE:

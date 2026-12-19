@@ -85,8 +85,10 @@ MidiPlayer ── MidiSequence        plays, pauses, stops and seeks; volume, pa
 MidiOutput ── MidiEngine          where it is heard, and what makes the sound of one sequence in a thread of its own
    ├── MidiDeviceOutput(name, synthesizer, device) ── MidiSequencer, in the thread that the SoundDevice has
    │      ├── FmSynthesizer                         the program makes the sound, with an FmInstrumentBank
+   │      ├── OplSynthesizer                        the same bank in an OplChip, the chip of the sound cards by software
    │      └── MidiPortSynthesizer + MidiOutputPort  the messages go to a synthesizer out of the program
-   └── FmMidiOutput (@vitral/webgl) ── MidiWorkletEngine, in the thread of the sound of the browser
+   ├── FmMidiOutput (@vitral/webgl) ── MidiWorkletEngine, in the thread of the sound of the browser
+   └── OplMidiOutput (@vitral/webgl) ── OplWorkerEngine, in a worker of its own
 MidiAccompaniment                 a music that goes with something that has its own time, as the demo of a game
 ```
 
@@ -100,10 +102,29 @@ MidiAccompaniment                 a music that goes with something that has its 
   of the `AudioContext`, which is one for all the musics and is suspended while
   nothing plays. `MidiWorkletContext.prepare` opens it in the next gesture of the
   user, as the browsers ask for.
+- A sequence can play again and again (`MidiSequencer.setLooping`, for the music
+  of a game): it starts again in the frame of its last event, with the
+  controllers as at the start, and the notes that sound fade over the new start,
+  as the synthesizer is not reset.
+- A synthesizer that takes more of a processor has a thread for itself. In Java
+  and C++ it is the one of its `SoundDevice`. In a browser `OplWorkerEngine`
+  starts a worker (`OplWorker`) that runs the `MidiSequencer` and the
+  `OplSynthesizer` over a `PcmStreamSoundDevice`, which sends the samples as
+  blocks of PCM, through a `MessagePort` of their own, to a
+  `PcmStreamWorkletProcessor` in the thread of the sound: the thread of the page
+  is not in the way. The processor holds 4 periods of 20 ms and gives back one
+  credit for each block heard; each block has the number of its stream, so after
+  a seek the ones before are not heard. If the blocks are late there is silence,
+  and the position goes on from where the sound does. `SharedArrayBuffer` is not
+  used: it asks the server for headers of isolation.
+- Several sounds at once: in a browser the `AudioContext` mixes all that is
+  connected to it, and the system mixes the contexts and the programs; inside one
+  `SoundDevice`, `SoundMixer` does it.
 - A worklet is loaded from a URL of its own, and the bundlers of the pages do not
   make one for a library. `npm run build` of `@vitral/webgl` ends with
   `scripts/bundleWorklet.mjs`, which puts the processor and all it imports in
-  `dist/.../MidiWorkletCode.js`, as a text (esbuild). Running only `tsc` leaves
+  `dist/.../MidiWorkletCode.js`, as a text (esbuild), and the worker of the OPL
+  in `OplWorkerCode.js`. Running only `tsc` leaves
   it empty, and then the music plays in the main thread.
 - The messages to a MIDI port are sent from the main thread of the page: the
   browsers give the Web MIDI API only there. Safari has no Web MIDI; the
@@ -116,6 +137,22 @@ MidiAccompaniment                 a music that goes with something that has its 
   and stages of an envelope, not in registers; `OplRegisters` converts both
   ways, with the eight waves of the OPL3, of which the OPL2 has the first four) and `SampledInstrumentMap`, the file of each instrument of a set of
   samples.
+- Two synthesizers play the same `FmInstrumentBank`. `FmNotes` has what is of
+  MIDI (programs, controllers, bends, which voice plays each note) and gives the
+  notes to the `FmPlayedVoice`s of each one. `FmSynthesizer` computes the waves
+  with floating point numbers: 48 voices, any panning. `OplSynthesizer` writes
+  the registers of an `OplChip`, an emulation of the YMF262 (OPL3), and of the
+  YM3812 (OPL2) while its bit NEW is 0, with the integers of the chip at its
+  49716 Hz: 18 channels, each one at the left, at the right or at both sides, and
+  the noise of its steps. Its second argument (`opl3`, true without it) chooses the
+  chip: an OPL2 has 9 channels, every one at both sides. The channels of four
+  operators, the five sounds of
+  percussion of the register 0xBD, the timers and the speech mode are left out:
+  the instruments of DMX do not use them. `OplChip` was written from the
+  behavior of the chip, and compared with the emulator of chocolate-doom (Nuked
+  OPL3) over 1000 random sequences of registers, with 120,000 samples each one:
+  every sample is the same. The four ports give the same samples of the chip. When the notes do not fit, the second voices of the
+  instruments are the first ones to go.
 - `io/music/MidiPersistence` reads and writes standard MIDI files.
   `io/music/doom` is the conversion layer of DMX: MUS to `MidiSequence`,
   GENMIDI to `FmInstrumentBank`, DMXGUS to `SampledInstrumentMap`. The music
@@ -129,7 +166,36 @@ MidiAccompaniment                 a music that goes with something that has its 
 - `gui/music/pianoroll` shows any music as a piano roll (`PianoRoll`, over
   generic tracks; `MidiPianoRollTracks` makes them from a `MidiSequence`), and
   `render/music/PianoRollPainter` gives what to draw. `HtmlPianoRollView` is
-  its canvas.
+  its canvas, with a `select` of the page over the button of the output; in the
+  surfaces without a list, as the ones of C++, that button goes from one output
+  to the next. It has two layouts (`setVertical`): the piano at the left and a
+  line that moves over the notes, or the piano at the bottom and the notes
+  falling to it. In the vertical one the second at the side of the piano is
+  always the position of the music (there is no line), so moving the notes
+  seeks, and the names of the keys are only in the text beside the pointer
+  (`getPointerText`). `getPlaceOf`, `getTimeBox` and `getKeyBox` give the places
+  in both, so that a painter does not ask for the layout.
+- Notes of the moment. `MidiLiveEngine` takes messages for now, instead of a
+  sequence, and gives back the last samples that were heard (`readWave`), for
+  an oscilloscope. `MidiLiveSynthesizer` is the one of a `MidiSynthesizer` and
+  a `SoundDevice`, which it opens with the first message;
+  `FmMidiOutput.createLiveEngine` gives the one of a browser:
+  `MidiLiveWorkletEngine`, whose processor (`MidiLiveWorkletProcessor`, in the
+  same worklet) runs a `MidiLiveSynthesizer` in the thread of the sound and
+  sends its wave to the page 43 times per second. The enumerations of the
+  TypeScript port are objects, so a message to a worklet has the status byte
+  of a command and not the command, which would be another object there.
+- `gui/music/fmsynthesis` shows how an instrument of FM synthesis works and
+  plays it: `FmInstrumentView` has the state and the places,
+  `FmInstrumentViewController` the events, `FmInstrumentViewPainter`
+  (`render/music`) what to draw, and `HtmlFmInstrumentView` is its canvas. Its
+  waves are computed with the same functions as the sound
+  (`FmSynthesizerOperator.waveOf` and `gainOf`,
+  `FmSynthesizerVoice.feedbackOf`, `FmSynthesizer.pitchOf`): `FmVoiceWave` (a
+  voice with its operators at a level), `FmEnvelopeCurve` (the envelope of a
+  note) and `FmVoiceMonitor` (the levels of the note that plays).
+  `PianoKeyboard` and `PianoTypingKeys` (`gui/music`) are a piano and the keys
+  of a computer that play it.
 
 ## 3. Libraries per platform
 
@@ -252,8 +318,8 @@ there. Turbo C++ has the interfaces `SoundDevice` and `SoundSource` and no
 device yet, so nothing opens its mixer but its tests.
 
 chocolate-doom keeps what is of the games: the conversion of the effects with
-libsamplerate and the filter of Chocolate Doom, their cache, the OPL,
-FluidSynth, WildMIDI and the decoders of Ogg Vorbis and FLAC.
+libsamplerate and the filter of Chocolate Doom, their cache, FluidSynth,
+WildMIDI and the decoders of Ogg Vorbis and FLAC.
 
 Its music uses the models of Vitral too (2026-12-18):
 
@@ -263,10 +329,12 @@ Its music uses the models of Vitral too (2026-12-18):
 | The instruments of DMX in the registers of the chip | `FmInstrumentBank`; `OplRegisters` gives the registers to its emulated chip |
 | The choice of the GUS patches by the memory of the card, in `GusConf` | `SampledInstrumentMap`, read by `DmxGusPatchMapPersistence` |
 | The songs of the maps in `DoomPreviewLevels` | `DoomMapSong` |
+| Its sequencer of the OPL, its control of the voices and its emulated chip (since 2026-12-19) | `MidiSequencer` (with `setLooping`), `OplSynthesizer` (as OPL2 or OPL3), `OplChip` |
 
-It keeps its own sequencer of the OPL (`OplMidiSequencer`) and its chip: they
-follow DMX (the voices that each version of the game takes away, its tables of
-volumes and frequencies), and `FmSynthesizer` is not an emulation of it.
+Its `OplMusic` only connects them to the game, and its `MixerSoundDevice` is the
+`SoundDevice` that makes the music an effect of the `SoundMixer`. What followed
+DMX and not MIDI is not there any more: which voices each version of the game
+takes away, and its tables of volumes and frequencies.
 
 - **`SoundMixer`** is a `SoundSource` that owns its `SoundDevice`. It has 16
   channels with a panning each, one music and any number of effects, and the

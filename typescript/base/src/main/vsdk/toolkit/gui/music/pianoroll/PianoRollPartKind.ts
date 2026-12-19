@@ -11,6 +11,8 @@ export enum PianoRollPartKind {
     SHOW_NONE,
 
     TRACK,
+
+    VERTICAL_LAYOUT,
     // The mixer
     VOLUME,
 

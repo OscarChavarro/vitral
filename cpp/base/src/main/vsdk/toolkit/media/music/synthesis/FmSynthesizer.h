@@ -1,13 +1,13 @@
 #ifndef __VSDK_FM_SYNTHESIZER__
 #define __VSDK_FM_SYNTHESIZER__
 
-#include "vsdk/toolkit/media/music/GeneralMidi.h"
-#include "vsdk/toolkit/media/music/MidiEventController.h"
 #include "vsdk/toolkit/media/music/MidiSynthesizer.h"
-#include "vsdk/toolkit/media/music/synthesis/FmInstrumentBank.h"
+#include "vsdk/toolkit/media/music/synthesis/FmNotes.h"
 #include "vsdk/toolkit/media/music/synthesis/FmSynthesizerVoice.h"
 
 class FmInstrument;
+class FmInstrumentBank;
+class FmPlayedVoice;
 class MidiEvent;
 
 /**
@@ -33,42 +33,14 @@ class FmSynthesizer : public MidiSynthesizer
     static constexpr int BLOCK = 32;
 
   private:
-    FmInstrumentBank bank;
     FmSynthesizerVoice voices[VOICES];
-    int programs[GeneralMidi::CHANNELS];
-    int volumes[GeneralMidi::CHANNELS];
-    int expressions[GeneralMidi::CHANNELS];
-    int pans[GeneralMidi::CHANNELS];
-    /// The bend of each channel, in semitones
-    double bends[GeneralMidi::CHANNELS];
-    bool audible[GeneralMidi::CHANNELS];
+    /// The same voices, as the notes take them
+    FmPlayedVoice *playedVoices[VOICES];
+    FmNotes notes;
     double leftSide[BLOCK];
     double rightSide[BLOCK];
     double sampleRate;
     double time;
-    int notesStarted;
-
-    void changeController(int channel, MidiEventController controller, int value);
-
-    void changeLosses(int channel);
-
-    /**
-    The decibels that a velocity, and the volume and the expression of a channel,
-    take from a note
-    */
-    double lossOf(int channel, int velocity) const;
-
-    void startNote(int channel, int key, int velocity);
-
-    void startVoice(const FmInstrument &instrument, int index, int channel, int key, int velocity);
-
-    /**
-    A voice without a note, or else the one of the oldest released note, or of
-    the oldest one
-    */
-    FmSynthesizerVoice &findVoice();
-
-    void releaseNotes(int channel, int key);
 
     void renderBlock(short *samples, int firstFrame, int frames);
 
@@ -76,6 +48,9 @@ class FmSynthesizer : public MidiSynthesizer
 
   public:
     explicit FmSynthesizer(const FmInstrumentBank &inBank);
+
+    FmSynthesizer(const FmSynthesizer &) = delete;
+    FmSynthesizer &operator=(const FmSynthesizer &) = delete;
 
     /**
     The frequency of a pitch, in semitones from the key 0

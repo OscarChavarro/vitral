@@ -18,10 +18,14 @@ import {
     type DoomTextureLump,
     DoomTextureLumpPersistence,
     DoomViewerElementPath,
+    type DoomViewerInstrumentSelection,
     type DoomViewerTextureSelection,
     type DoomViewerMusicSelection,
     FilePersistenceElement,
     type FmInstrumentBank,
+    FmInstrumentPart,
+    FmInstrumentView,
+    FmInstrumentViewController,
     GuiViewerController,
     type GuiViewerListener,
     KeyEvent,
@@ -52,10 +56,12 @@ import { WebGLDoomTextureLumpRenderer } from "../../../render/webgl/WebGLDoomTex
 import { WebGLMediaPlayerBarRenderer } from "../../../render/webgl/WebGLMediaPlayerBarRenderer.js";
 import { FmMidiOutput } from "../../../media/music/FmMidiOutput.js";
 import { MidiWorkletContext } from "../../../media/music/MidiWorkletContext.js";
+import { OplMidiOutput } from "../../../media/music/OplMidiOutput.js";
 import { WebMidiOutputs } from "../../../media/music/WebMidiOutputs.js";
 import { WebAudioPcmSoundOutput } from "../../../media/sound/WebAudioPcmSoundOutput.js";
 import { WebGLRGBColorPaletteRenderer } from "../../../render/webgl/WebGLRGBColorPaletteRenderer.js";
 import { WebGLVgaTextScreenDumpRenderer } from "../../../render/webgl/WebGLVgaTextScreenDumpRenderer.js";
+import { HtmlFmInstrumentView } from "../../music/fmsynthesis/HtmlFmInstrumentView.js";
 import { HtmlPianoRollView } from "../../music/pianoroll/HtmlPianoRollView.js";
 import { WebSystem } from "../../WebSystem.js";
 import type { AssetViewer, AssetViewerContext, AssetViewerModule } from "../AssetViewer.js";
@@ -94,9 +100,18 @@ interface DoomViewerMusic {
     readonly path: string;
     readonly score: MusScore;
     /** Where the page plays it, null without instruments in the WAD */
-    readonly synthesizer: MidiOutput | null;
+    readonly synthesizers: readonly MidiOutput[];
     readonly controller: PianoRollController;
     readonly view: HtmlPianoRollView;
+}
+
+/** The instruments of the FM synthesis, shown over the viewer of the maps. */
+interface DoomViewerInstruments {
+    readonly lump: string;
+    readonly controller: FmInstrumentViewController;
+    readonly view: HtmlFmInstrumentView;
+    /** The paths asked to the host whose selection did not come yet, from the oldest one */
+    asked: string[];
 }
 
 /** The song of the map of a demo, which is heard while the demo plays. */
@@ -243,10 +258,17 @@ the demo and the sound. Selecting a music of the folder `MIDI` (a lump D_*, or
 anything inside it) does not use the view of the maps, which waits under it: it
 shows the music as the roll of a pianola (`PianoRoll`, of `@vitral/base`, in the
 2D canvas of `HtmlPianoRollView`), played in the page with the instruments of
-the GENMIDI lump (`MidiPlayer` and `FmMidiOutput`, in the thread of the sound), or
+the GENMIDI lump (`MidiPlayer` and `FmMidiOutput`, in the thread of the sound), by the
+emulated chip of the sound cards with the same instruments (`OplMidiOutput`, in a worker), or
 by a synthesizer of the computer, through the Web MIDI API (`WebMidiOutputs`);
 selecting one of its events moves the roll to it, and a click on a note asks the
-host to select its event.
+host to select its event. Selecting the instruments of the FM synthesis (the lump
+GENMIDI, or anything inside it) covers the view of the maps the same way with the
+view of an instrument (`FmInstrumentView`, of `@vitral/base`, in the 2D canvas of
+`HtmlFmInstrumentView`): the diagram of its operators, and a piano that plays it
+under the wave of what is heard (`MidiLiveEngine`, in the thread of the sound);
+selecting an instrument, a voice or one of its fields shows it, and a click on one
+of them asks the host to select it.
 
 The escape key in the viewer asks the host to select nothing, through the
 `GuiViewerListener` of `setGuiViewerListener`; without a listener it is left
@@ -316,10 +338,12 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     /** The instruments of GENMIDI, read once, null when the WAD has none; undefined before it is read */
     private instruments: FmInstrumentBank | null | undefined = undefined;
     private music: DoomViewerMusic | null = null;
+    private shownInstruments: DoomViewerInstruments | null = null;
     private demoMusic: DoomViewerDemoMusic | null = null;
     private readonly midiOutputs = new WebMidiOutputs();
-    /** The output that the user chose for the musics before */
+    /** The output and the layout that the user chose for the musics before */
     private musicOutputName = "";
+    private musicFalls = false;
     private readonly soundBar = new MediaPlayerBarController(new MediaPlayerBar());
     private readonly soundBarRenderer = new WebGLMediaPlayerBarRenderer(this.labelImageProvider);
 
@@ -408,6 +432,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.sounds.clear();
         this.showSound(null);
         this.showMusic(null);
+        this.showInstruments(null);
         this.silenceTheDemo();
         this.instruments = undefined;
         context.reportStatus(null);
@@ -479,6 +504,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.showSound(null);
         this.sounds.clear();
         this.showMusic(null);
+        this.showInstruments(null);
         this.silenceTheDemo();
         this.listener = null;
         if (this.gl !== null && !this.gl.isContextLost()) {
@@ -548,6 +574,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const soundLump = request === null ? null : DoomViewerElementPath.soundOf(request.elementName);
         this.showSound(soundLump === null ? null : this.soundOf(soundLump));
         this.showMusic(request === null ? null : DoomViewerElementPath.musicOf(request.elementName));
+        this.showInstruments(request === null ? null : DoomViewerElementPath.instrumentOf(request.elementName));
         const vertices = request === null ? null : DoomViewerElementPath.vertexOf(request.elementName, request.type);
         if (vertices === null) {
             this.viewer!.unselectAllVertices();
@@ -817,6 +844,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (selection === null || this.music?.path !== selection.getPath()) {
             if (this.music !== null) {
                 this.musicOutputName = this.music.controller.getRoll().getOutputName();
+                this.musicFalls = this.music.controller.getRoll().isVertical();
                 this.music.view.dispose();
             }
             this.music = selection === null ? null : this.openMusic(selection);
@@ -826,7 +854,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             return;
         }
         const event = selection.getEvent();
-        music.controller.getRoll().selectEvent(event < 0 ? -1 : music.score.getMidiEventOf(event));
+        music.controller.selectEvent(event < 0 ? -1 : music.score.getMidiEventOf(event));
         music.view.draw();
     }
 
@@ -840,8 +868,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 return null;
             }
             const sequence = score.getSequence();
-            const synthesizer = this.synthesizerOfTheWad();
-            const player = synthesizer === null ? null : new MidiPlayer(sequence, synthesizer);
+            const synthesizers = this.synthesizersOfTheWad();
+            const player = synthesizers[0] === undefined ? null : new MidiPlayer(sequence, synthesizers[0]);
             const tracks = MidiPianoRollTracks.tracksOf(sequence);
             const duration = new MidiTempoMap(sequence).getSeconds(sequence.getLastTick());
             const controller = new PianoRollController(
@@ -861,15 +889,14 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 outputsRequested: () => void this.askForTheMidiOutputs(),
             });
             const view = new HtmlPianoRollView(host, controller);
-            view.getCanvas().addEventListener("keydown", (event) => {
-                if (event.key === "Escape" && this.listener !== null) {
-                    event.preventDefault();
-                    this.listener.unselectAllElementsRequested();
-                }
-            });
-            const music = { path: selection.getPath(), score, synthesizer, controller, view };
+            controller.getRoll().setVertical(this.musicFalls);
+            this.unselectWithTheEscapeKey(view.getCanvas());
+            const music = { path: selection.getPath(), score, synthesizers, controller, view };
             this.giveOutputsTo(music);
             this.selectOutputNamed(music, this.musicOutputName);
+            if (!this.midiOutputs.isOpen()) {
+                void this.midiOutputs.openWhenGranted(this.showMidiOutputs).then(this.showMidiOutputs);
+            }
             return music;
         } catch (error) {
             this.reportStatus(DoomAssetViewer.messageOf(error, "The music could not be read"));
@@ -877,14 +904,85 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
     }
 
-    /** The synthesizer of the page and the MIDI outputs connected now */
+    /**
+    Shows the instruments of the FM synthesis over the view of the maps, or goes to the one selected, and to its part, in
+    the view that is open; null removes it and stops its sound
+    */
+    private showInstruments(selection: DoomViewerInstrumentSelection | null): void {
+        if (selection === null) {
+            this.shownInstruments?.view.dispose();
+            this.shownInstruments = null;
+            return;
+        }
+        this.shownInstruments ??= this.openInstruments(selection.getLump());
+        const instruments = this.shownInstruments;
+        if (instruments === null || this.isLateSelection(instruments, this.request?.elementName ?? "")) {
+            return;
+        }
+        if (selection.getInstrument() >= 0) {
+            instruments.controller.getView().select(selection.getInstrument(), selection.getPart());
+        }
+        instruments.view.draw();
+    }
+
+    /**
+    Whether a selection of the host answers to something that the user picked in the view before the last pick: the view
+    is ahead of it, and its own selection comes later
+    */
+    private isLateSelection(instruments: DoomViewerInstruments, path: string): boolean {
+        const answered = instruments.asked.indexOf(path);
+        instruments.asked = answered < 0 ? [] : instruments.asked.slice(answered + 1);
+        return instruments.asked.length > 0;
+    }
+
+    private openInstruments(lump: string): DoomViewerInstruments | null {
+        const host = this.canvas?.parentElement ?? null;
+        let bank: FmInstrumentBank | null = null;
+        try {
+            bank = this.instrumentsOfTheWad();
+        } catch (error) {
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The instruments could not be read"));
+        }
+        if (bank === null || host === null) {
+            return null;
+        }
+        const controller = new FmInstrumentViewController(
+            new FmInstrumentView(bank, lump),
+            new FmMidiOutput(bank).createLiveEngine(),
+        );
+        const view = new HtmlFmInstrumentView(host, controller);
+        const instruments: DoomViewerInstruments = { lump, controller, view, asked: [] };
+        controller.setListener({
+            instrumentPartPicked: (instrument: number, part: FmInstrumentPart) => {
+                const path = DoomViewerElementPath.pathOfInstrument(lump, instrument, part);
+                if (this.request?.elementName !== path) {
+                    instruments.asked.push(path);
+                    this.requestElement(path, DoomViewerElementPath.INSTRUMENT_TYPE);
+                }
+            },
+        });
+        this.unselectWithTheEscapeKey(view.getCanvas());
+        return instruments;
+    }
+
+    private unselectWithTheEscapeKey(canvas: HTMLCanvasElement): void {
+        canvas.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && this.listener !== null) {
+                event.preventDefault();
+                this.listener.unselectAllElementsRequested();
+            }
+        });
+    }
+
+    /** The synthesizers of the page and the MIDI outputs connected now */
     private giveOutputsTo(music: DoomViewerMusic): void {
         const outputs = new ArrayList<MidiOutput>();
-        if (music.synthesizer !== null) {
-            outputs.add(music.synthesizer);
+        if (music.synthesizers.length > 0) {
+            music.synthesizers.forEach((output) => outputs.add(output));
             this.midiOutputs.list().forEach((output) => outputs.add(output));
         }
         music.controller.setOutputs(outputs);
+        music.controller.setMoreOutputs(!this.midiOutputs.isOpen());
     }
 
     private selectOutputNamed(music: DoomViewerMusic, name: string): void {
@@ -894,14 +992,16 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         }
     }
 
+    private readonly showMidiOutputs = (): void => {
+        if (this.music !== null && this.midiOutputs.isOpen()) {
+            this.giveOutputsTo(this.music);
+            this.music.view.draw();
+        }
+    };
+
     /** After the permission of the user, the music goes to the first MIDI output */
     private async askForTheMidiOutputs(): Promise<void> {
-        const refusal = await this.midiOutputs.open(() => {
-            if (this.music !== null) {
-                this.giveOutputsTo(this.music);
-                this.music.view.draw();
-            }
-        });
+        const refusal = await this.midiOutputs.open(this.showMidiOutputs);
         const music = this.music;
         if (music === null) {
             return;
@@ -909,8 +1009,10 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.giveOutputsTo(music);
         if (refusal !== null) {
             music.controller.refuseOutputs(refusal);
-        } else if (music.controller.getOutputCount() > 1) {
-            music.controller.selectOutput(1);
+            // The user may change the permission and ask again
+            music.controller.setMoreOutputs(true);
+        } else if (music.controller.getOutputCount() > music.synthesizers.length) {
+            music.controller.selectOutput(music.synthesizers.length);
         } else {
             music.controller.refuseOutputs("This computer has no MIDI output: connect one or start a synthesizer");
         }
@@ -943,7 +1045,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.demoMusic = null;
     }
 
-    /** The song of a map in the output that the user chose for the musics, or in the synthesizer of the page */
+    /** The song of a map in the output that the user chose for the musics, or in the first synthesizer of the page */
     private openDemoMusic(mapName: string): MidiAccompaniment | null {
         try {
             const song = DoomMapSong.lumpOf(mapName);
@@ -955,18 +1057,19 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             if (score === null) {
                 return null;
             }
-            const chosen = this.midiOutputs.list().find((output) => output.getName() === this.musicOutputName);
-            const output = chosen ?? this.synthesizerOfTheWad();
-            return output === null ? null : new MidiAccompaniment(new MidiPlayer(score.getSequence(), output));
+            const outputs = [...this.synthesizersOfTheWad(), ...this.midiOutputs.list()];
+            const output = outputs.find((candidate) => candidate.getName() === this.musicOutputName) ?? outputs[0];
+            return output === undefined ? null : new MidiAccompaniment(new MidiPlayer(score.getSequence(), output));
         } catch (error) {
             this.reportStatus(DoomAssetViewer.messageOf(error, "The music of the demo could not be read"));
             return null;
         }
     }
 
-    private synthesizerOfTheWad(): MidiOutput | null {
+    /** The ones made by software that play the instruments of the WAD */
+    private synthesizersOfTheWad(): MidiOutput[] {
         const bank = this.instrumentsOfTheWad();
-        return bank === null ? null : new FmMidiOutput(bank);
+        return bank === null ? [] : [new FmMidiOutput(bank), new OplMidiOutput(bank)];
     }
 
     private instrumentsOfTheWad(): FmInstrumentBank | null {
@@ -1319,7 +1422,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         const textureAnimated = this.textureLump !== null && this.textureLump.isAnimated();
         if (
             this.viewer === null ||
-            this.music !== null ||
+            this.isCovered() ||
             (!this.viewer.isAnimated() && !textureAnimated && !this.soundBar.isAnimated()) ||
             this.animationFrame !== null ||
             this.disposed ||
@@ -1344,11 +1447,16 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         });
     }
 
+    /** Whether a view of the page covers the one of the maps, which is not drawn then */
+    private isCovered(): boolean {
+        return this.music !== null || this.shownInstruments !== null;
+    }
+
     private async drawFrame(): Promise<void> {
         const gl = this.gl;
         const viewer = this.viewer;
         const canvas = this.canvas;
-        if (gl === null || viewer === null || canvas === null || gl.isContextLost() || this.music !== null) {
+        if (gl === null || viewer === null || canvas === null || gl.isContextLost() || this.isCovered()) {
             return;
         }
         const width = Math.max(1, Math.floor(canvas.clientWidth * window.devicePixelRatio));

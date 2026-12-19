@@ -2,8 +2,6 @@ import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersist
 import { MidiPersistence } from "@vitral/base/vsdk/toolkit/io/music/MidiPersistence";
 import { MidiSequencer } from "@vitral/base/vsdk/toolkit/media/music/MidiSequencer";
 import { FmSynthesizer } from "@vitral/base/vsdk/toolkit/media/music/synthesis/FmSynthesizer";
-import type { SoundDevice } from "@vitral/base/vsdk/toolkit/media/sound/SoundDevice";
-import type { SoundSource } from "@vitral/base/vsdk/toolkit/media/sound/SoundSource";
 import {
     MIDI_WORKLET_PROCESSOR,
     MidiWorkletBanks,
@@ -11,67 +9,24 @@ import {
     type MidiWorkletOrder,
     type MidiWorkletStart,
 } from "./MidiWorkletMessages.js";
+import { MidiWorkletSoundDevice } from "./MidiWorkletSoundDevice.js";
+import "../sound/PcmStreamWorkletProcessor.js";
+import "./MidiLiveWorkletProcessor.js";
 
 // What the thread of the sound gives, which the types of the pages do not have
 declare const currentTime: number;
-declare const sampleRate: number;
 declare function registerProcessor(name: string, processor: unknown): void;
 declare class AudioWorkletProcessor {
     readonly port: MessagePort;
-}
-
-/** The `SoundDevice` inside the thread of the sound: the processor gives it each block of frames to fill. */
-class MidiWorkletSoundDevice implements SoundDevice {
-    private static readonly BLOCK = 128;
-    private static readonly STEREO = 2;
-    private source: SoundSource | null = null;
-    private samples = new Int16Array(MidiWorkletSoundDevice.STEREO * MidiWorkletSoundDevice.BLOCK);
-
-    public open(_sampleRate: number, _channels: number, _framesPerPeriod: number, source: SoundSource): boolean {
-        this.source = source;
-        return true;
-    }
-
-    public close(): void {
-        this.source = null;
-    }
-
-    public isOpen(): boolean {
-        return this.source !== null;
-    }
-
-    public getSampleRate(): number {
-        return sampleRate;
-    }
-
-    public getChannels(): number {
-        return MidiWorkletSoundDevice.STEREO;
-    }
-
-    public getFramesPerPeriod(): number {
-        return MidiWorkletSoundDevice.BLOCK;
-    }
-
-    public fill(left: Float32Array, right: Float32Array): void {
-        if (this.source === null) {
-            return;
-        }
-        if (this.samples.length !== MidiWorkletSoundDevice.STEREO * left.length) {
-            this.samples = new Int16Array(MidiWorkletSoundDevice.STEREO * left.length);
-        }
-        this.source.fill(this.samples, left.length);
-        for (let i = 0; i < left.length; i++) {
-            left[i] = this.samples[2 * i]! / 32768.0;
-            right[i] = this.samples[2 * i + 1]! / 32768.0;
-        }
-    }
 }
 
 /**
 Plays a MIDI sequence with the `FmSynthesizer` in the thread of the sound of the Web Audio API, where the frames that
 the page takes long to draw are not heard. `MidiWorkletEngine` is its side in the page.
 
-This file is not imported by the page: `scripts/bundleWorklet.mjs` puts it, with all it needs, in `MidiWorkletCode`.
+This file is not imported by the page: `scripts/bundleWorklet.mjs` puts it, with all it needs, in `MidiWorkletCode`,
+and with it the other processors: the one of the notes of the moment, `MidiLiveWorkletProcessor`, and the one that plays
+what a worker makes, `PcmStreamWorkletProcessor`.
 */
 class MidiWorkletProcessor extends AudioWorkletProcessor {
     private readonly device = new MidiWorkletSoundDevice();

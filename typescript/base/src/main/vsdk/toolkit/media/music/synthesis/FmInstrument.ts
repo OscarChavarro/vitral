@@ -59,6 +59,13 @@ export class FmInstrument {
         return this.secondVoice;
     }
 
+    /**
+    @param index 0 for the first voice and 1 for the second one
+    */
+    public getVoice(index: number): FmVoice {
+        return index === 0 ? this.firstVoice : this.secondVoice;
+    }
+
     public isDoubleVoice(): boolean {
         return this.doubleVoice;
     }

@@ -25,7 +25,7 @@ The position comes from the clock of the sound, and does not depend on how often
 export class MidiWorkletEngine implements MidiEngine {
     private static readonly STEREO = 2;
 
-    private readonly options: MidiWorkletOptions;
+    protected readonly options: MidiWorkletOptions;
     /** The last change of each control of each channel, for the next processor */
     private readonly mixer = new Map<string, MidiWorkletMixerOrder>();
     private playing = false;
@@ -72,18 +72,22 @@ export class MidiWorkletEngine implements MidiEngine {
         }
     }
 
-    private createNode(context: AudioContext): AudioWorkletNode {
-        const node = new AudioWorkletNode(context, MIDI_WORKLET_PROCESSOR, {
+    /** What plays the music until `end`: it takes the orders of `send`, and `markStart` knows when they are heard. */
+    protected createNode(context: AudioContext): AudioWorkletNode {
+        const node = this.connectNode(context, MIDI_WORKLET_PROCESSOR);
+        node.port.onmessage = (event: MessageEvent) => {
+            const start = event.data as MidiWorkletStart;
+            this.markStart(start.play, start.time);
+        };
+        return node;
+    }
+
+    protected connectNode(context: AudioContext, processor: string): AudioWorkletNode {
+        const node = new AudioWorkletNode(context, processor, {
             numberOfInputs: 0,
             outputChannelCount: [MidiWorkletEngine.STEREO],
             processorOptions: this.options,
         });
-        node.port.onmessage = (event: MessageEvent) => {
-            const start = event.data as MidiWorkletStart;
-            if (start.play === this.plays) {
-                this.startTime = start.time;
-            }
-        };
         node.onprocessorerror = () => {
             if (this.node === node) {
                 this.stop();
@@ -93,12 +97,24 @@ export class MidiWorkletEngine implements MidiEngine {
         return node;
     }
 
+    /** The first frame of an order to play is heard at a time of the context. */
+    protected markStart(play: number, time: number): void {
+        if (play === this.plays) {
+            this.startTime = time;
+        }
+    }
+
     private sendPlay(): void {
         this.send({ kind: "play", second: this.second, play: this.plays });
     }
 
-    private send(order: MidiWorkletOrder): void {
+    protected send(order: MidiWorkletOrder): void {
         this.node?.port.postMessage(order);
+    }
+
+    /** The end of what `createNode` made. */
+    protected end(_node: AudioWorkletNode): void {
+        this.send({ kind: "stop" });
     }
 
     public stop(): void {
@@ -108,8 +124,10 @@ export class MidiWorkletEngine implements MidiEngine {
         this.second = this.getPosition();
         this.playing = false;
         this.startTime = null;
-        this.send({ kind: "stop" });
-        this.node?.disconnect();
+        if (this.node !== null) {
+            this.end(this.node);
+            this.node.disconnect();
+        }
         this.node = null;
         this.context = null;
         MidiWorkletContext.release();

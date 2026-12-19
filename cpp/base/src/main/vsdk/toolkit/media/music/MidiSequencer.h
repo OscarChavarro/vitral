@@ -19,6 +19,9 @@ while it plays: it is the source of its samples, and gives each event to the
 synthesizer at its frame. The notes that started before the position from which
 it plays are not heard.
 
+It can loop: the sequence starts again at its last event, in the same samples,
+and the notes that were released fade over its start.
+
 The thread of the device calls `fill`, so the music does not wait for what the
 thread of the player does.
 
@@ -45,9 +48,11 @@ class MidiSequencer : public MidiEngine, public SoundSource
     int pans[GeneralMidi::CHANNELS];
     bool audible[GeneralMidi::CHANNELS];
     bool playing;
+    bool looping;
     /// The first event that was not given to the synthesizer
     int nextEvent;
-    /// Where the samples given to the device start, in seconds, and their frames
+    /// Where the samples given to the device start, in seconds (before 0 when the sequence started again in them), and
+    /// their frames
     double start;
     long framesGiven;
     /// When the device asked for the last ones, in nanoseconds
@@ -58,7 +63,7 @@ class MidiSequencer : public MidiEngine, public SoundSource
     The samples given without the ones that wait in the device, and what passed
     since they were given, so that the position does not go from period to period
     */
-    double getHeardSeconds() const;
+    double getHeardPosition() const;
 
     void changeMixerValue(int channel, MidiEventController controller, int value, int defaultValue);
 
@@ -81,6 +86,13 @@ class MidiSequencer : public MidiEngine, public SoundSource
     has its own
     */
     void give(const MidiEvent &event);
+
+    /**
+    The first event is in a frame of the samples given, and the channels have the
+    values of General MIDI. The synthesizer is not reset, which would cut the notes
+    that fade.
+    */
+    void startAgain(long frame, int rate);
 
     double frameOf(int event, int rate) const;
 
@@ -107,6 +119,11 @@ class MidiSequencer : public MidiEngine, public SoundSource
     void setPan(int channel, int pan) override;
 
     void setAudible(int channel, bool inAudible) override;
+
+    /**
+    Whether the sequence starts again when it ends, without a silence between
+    */
+    void setLooping(bool inLooping);
 
     /**
     The next frames: the ones up to each event, and the event

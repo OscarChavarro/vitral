@@ -4,6 +4,8 @@ import { expectEq, expectFalse, expectNe, expectNear, expectTrue } from "../../.
 import { ArrayList } from "java/util/ArrayList.js";
 import { DmxInstrumentBankPersistence } from "vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.js";
 import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
+import { MonitoredPersistenceElement } from "vsdk/toolkit/io/MonitoredPersistenceElement.js";
+import { PersistenceOperation } from "vsdk/toolkit/io/PersistenceOperation.js";
 import type { FmInstrumentBank } from "vsdk/toolkit/media/music/synthesis/FmInstrumentBank.js";
 import { GeneralMidi } from "vsdk/toolkit/media/music/GeneralMidi.js";
 import { OplRegisters } from "vsdk/toolkit/media/music/synthesis/OplRegisters.js";
@@ -116,5 +118,37 @@ describe("DmxInstrumentBankPersistenceTest", () => {
         // Assert
         expectEq(null, fromOther);
         expectEq(null, fromCut);
+    });
+
+    it("tellsWhatEachFieldIs", () => {
+        // Arrange
+        const bytes = lumpOf("#OPL_II#", -1);
+        const texts = new ArrayList<string>();
+        const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(Uint8Array.from(bytes)), (e) => {
+            if (e.operation === PersistenceOperation.LABEL_END && e.value !== null) {
+                texts.add(String(e.labelName) + "=" + String(e.value));
+            }
+        });
+
+        // Action
+        DmxInstrumentBankPersistence.importInstrumentBank(input, bytes.size());
+
+        // Assert: the instrument 0 has three fields, two voices of two operators of six registers with the feedback
+        // and the offset, and the label of each voice and its own one
+        const count = 3 + 2 * (2 * 6 + 2) + 2 + 1;
+        expectEq(COUNT * count, texts.size());
+        expectEq("flags=0: one voice", texts.get(0));
+        expectEq("fineTuning=0: -200 cents in the second voice", texts.get(1));
+        expectEq("fixedNote=0: not used", texts.get(2));
+        expectEq("tremoloVibrato=0x00: factor 0.5, not held", texts.get(3));
+        expectEq("level=0x05: -3.75 dB", texts.get(8));
+        expectEq("feedback=0x06: the modulator moves the carrier, feedback 3", texts.get(9));
+        expectEq("level=0x0C: -9 dB, not used", texts.get(15));
+        expectEq("noteOffset=0 semitones", texts.get(16));
+        expectEq("voice=played", texts.get(17));
+        expectEq("voice=not played", texts.get(32));
+        expectEq("instrument=I0", texts.get(33));
+        expectEq("flags=5: two voices, fixed note", texts.get(5 * count));
+        expectEq("instrument=I130, percussion key 37", texts.get(131 * count - 1));
     });
 });

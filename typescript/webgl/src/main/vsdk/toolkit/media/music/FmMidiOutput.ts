@@ -2,11 +2,14 @@ import {
     type FmInstrumentBank,
     FmSynthesizer,
     type MidiEngine,
+    type MidiLiveEngine,
+    MidiLiveSynthesizer,
     type MidiOutput,
     MidiSequencer,
     type MidiSequence,
 } from "@vitral/base";
 import { WebAudioSoundDevice } from "../sound/WebAudioSoundDevice.js";
+import { MidiLiveWorkletEngine } from "./MidiLiveWorkletEngine.js";
 import { MidiWorkletContext } from "./MidiWorkletContext.js";
 import { MidiWorkletEngine } from "./MidiWorkletEngine.js";
 
@@ -28,5 +31,12 @@ export class FmMidiOutput implements MidiOutput {
         return MidiWorkletContext.isAvailable()
             ? new MidiWorkletEngine(sequence, this.bank)
             : new MidiSequencer(sequence, new FmSynthesizer(this.bank), new WebAudioSoundDevice());
+    }
+
+    /** What plays the notes of the moment in this output, silent yet */
+    public createLiveEngine(): MidiLiveEngine {
+        return MidiWorkletContext.isAvailable()
+            ? new MidiLiveWorkletEngine(this.bank)
+            : new MidiLiveSynthesizer(new FmSynthesizer(this.bank), new WebAudioSoundDevice());
     }
 }

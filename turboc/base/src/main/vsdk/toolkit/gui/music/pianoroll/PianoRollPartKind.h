@@ -19,6 +19,7 @@ class PianoRollPartKind
         SHOW_ALL,
         SHOW_NONE,
         TRACK,
+        VERTICAL_LAYOUT,
         VOLUME,
         PAN,
         VOLUME_VALUE,
@@ -47,7 +48,7 @@ class PianoRollPartKind
     };
 
     /// The number of constants, as the length of Java's `values()`
-    enum { COUNT = 29 };
+    enum { COUNT = 30 };
 
     PianoRollPartKind(Value v) : value(v)
     {

@@ -20,8 +20,10 @@ export { WebAudioPcmSoundOutput } from "./vsdk/toolkit/media/sound/WebAudioPcmSo
 export { WebAudioSoundDevice } from "./vsdk/toolkit/media/sound/WebAudioSoundDevice.js";
 export { WebSilentSoundDevice } from "./vsdk/toolkit/media/sound/WebSilentSoundDevice.js";
 export { FmMidiOutput } from "./vsdk/toolkit/media/music/FmMidiOutput.js";
+export { OplMidiOutput } from "./vsdk/toolkit/media/music/OplMidiOutput.js";
 export { WebMidiOutputPort } from "./vsdk/toolkit/media/music/WebMidiOutputPort.js";
 export { WebMidiOutputs } from "./vsdk/toolkit/media/music/WebMidiOutputs.js";
+export { HtmlFmInstrumentView } from "./vsdk/toolkit/gui/music/fmsynthesis/HtmlFmInstrumentView.js";
 export { HtmlPianoRollView } from "./vsdk/toolkit/gui/music/pianoroll/HtmlPianoRollView.js";
 export { WebGLDoomMapThingRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingRenderer.js";
 export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapLineRenderer.js";

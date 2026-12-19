@@ -12,6 +12,7 @@ enum class PianoRollPartKind
     SHOW_ALL,
     SHOW_NONE,
     TRACK,
+    VERTICAL_LAYOUT,
     VOLUME,
     PAN,
     VOLUME_VALUE,

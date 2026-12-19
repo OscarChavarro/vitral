@@ -34,6 +34,23 @@ export class WebMidiOutputs {
         return null;
     }
 
+    /** Asks for the access only when the user gave the permission before: the browser shows nothing. */
+    public async openWhenGranted(changed: () => void): Promise<void> {
+        try {
+            const permission = await navigator.permissions.query({ name: "midi" as PermissionName });
+            if (permission.state === "granted") {
+                await this.open(changed);
+            }
+        } catch {
+            // This browser does not know the permission
+        }
+    }
+
+    /** Whether the user gave the access. */
+    public isOpen(): boolean {
+        return this.access !== null;
+    }
+
     /** An output for each port connected now; two ports with the same name get a number. */
     public list(): MidiOutput[] {
         const names = new Map<string, number>();

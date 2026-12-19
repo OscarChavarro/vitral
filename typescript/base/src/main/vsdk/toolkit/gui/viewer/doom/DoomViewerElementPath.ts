@@ -4,6 +4,7 @@ import { DoomViewerDemoSelection } from "./DoomViewerDemoSelection.js";
 import { DoomViewerLineSideSelection } from "./DoomViewerLineSideSelection.js";
 import { DoomViewerLineSegmentSelection } from "./DoomViewerLineSegmentSelection.js";
 import { DoomViewerLineSelection } from "./DoomViewerLineSelection.js";
+import { DoomViewerInstrumentSelection } from "./DoomViewerInstrumentSelection.js";
 import { DoomViewerLeafSelection } from "./DoomViewerLeafSelection.js";
 import { DoomViewerMusicSelection } from "./DoomViewerMusicSelection.js";
 import { DoomViewerNodeSelection } from "./DoomViewerNodeSelection.js";
@@ -12,6 +13,8 @@ import { DoomViewerSectorSelection } from "./DoomViewerSectorSelection.js";
 import { DoomViewerTextureSelection } from "./DoomViewerTextureSelection.js";
 import { DoomViewerThingSelection } from "./DoomViewerThingSelection.js";
 import { DoomViewerVertexSelection } from "./DoomViewerVertexSelection.js";
+import { FmInstrumentPart } from "../../../media/music/synthesis/FmInstrumentPart.js";
+import { FmInstrumentSection } from "../../../media/music/synthesis/FmInstrumentSection.js";
 
 /**
 Port of `vsdk.toolkit.gui.viewer.doom.DoomViewerElementPath`.
@@ -40,6 +43,10 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.Patches.<lump>` of TEXTURE1 or TEXTURE2, and its `offsets` and `textures` | the first wall texture of the lump, with its patches, in the HUD |
 | `wad.contents.Patches.<lump>.textures.texture[k]` or deeper, and `wad.contents.Patches.<lump>.offsets.offset[k]` | the wall texture k of the lump, with its patches, in the HUD |
 | `wad.contents.Patches.<lump>.textures.texture[k].patches.patch[p]` or deeper | the wall texture k of the lump, with its patch p highlighted |
+| `wad.contents.GENMIDI`, and its `header`, `instruments` and `names` | the instruments of the lump (instrument -1) |
+| `wad.contents.GENMIDI.instruments.instrument[k]` or deeper, and `wad.contents.GENMIDI.names.instrumentName[k]` | the instrument k of the lump |
+| `wad.contents.GENMIDI.instruments.instrument[k].voices.voice[v]` | the voice v of the instrument k |
+| `wad.contents.GENMIDI.instruments.instrument[k].voices.voice[v].modulator` (or `carrier`, `feedback`, `noteOffset`), or a register inside it | that part of the voice v of the instrument k |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
 | `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
@@ -93,6 +100,7 @@ export class DoomViewerElementPath {
     public static readonly LEAF_TYPE = "DoomBspLeaf";
     public static readonly LINE_SEGMENT_TYPE = "DoomBspLineSegment";
     public static readonly MUSIC_EVENT_TYPE = "MidiEvent";
+    public static readonly INSTRUMENT_TYPE = "FmInstrument";
     private static readonly CONTENTS = "contents";
     private static readonly LEVELS = "Levels";
     private static readonly FLAT_TEXTURES = "FlatTextures";
@@ -114,6 +122,17 @@ export class DoomViewerElementPath {
     private static readonly MIDI = "MIDI";
     private static readonly MUSIC_TRACK = "track";
     private static readonly MUSIC_EVENT = /^event\[(\d{1,9})\]$/;
+    private static readonly INSTRUMENT_BANK = "GENMIDI";
+    private static readonly INSTRUMENTS = "instruments";
+    private static readonly INSTRUMENT = /^instrument\[(\d{1,9})\]$/;
+    private static readonly INSTRUMENT_NAMES = "names";
+    private static readonly INSTRUMENT_NAME = /^instrumentName\[(\d{1,9})\]$/;
+    private static readonly VOICES = "voices";
+    private static readonly VOICE = /^voice\[([01])\]$/;
+    private static readonly MODULATOR = "modulator";
+    private static readonly CARRIER = "carrier";
+    private static readonly FEEDBACK = "feedback";
+    private static readonly NOTE_OFFSET = "noteOffset";
     private static readonly GEOMETRY = "Geometry";
     private static readonly BSP_2D = "Bsp2D";
     private static readonly PALETTES_TYPE = "RGBColorPalette[]";
@@ -339,6 +358,100 @@ export class DoomViewerElementPath {
     */
     public static pathOfMusicEvent(musicPath: string, event: number): string {
         return musicPath + "." + DoomViewerElementPath.MUSIC_TRACK + ".event[" + event + "]";
+    }
+
+    /**
+    @param elementName an element path
+    @return the instrument of the FM synthesis the path names (`wad.contents.GENMIDI` or anything inside it), with the
+    part of it when the path goes into its voices; null for any other path
+    */
+    public static instrumentOf(elementName: string): DoomViewerInstrumentSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = elementName.split(".");
+        if (
+            segments.length < 3 ||
+            segments[0] !== self.ROOT ||
+            segments[1] !== self.CONTENTS ||
+            segments[2] !== self.INSTRUMENT_BANK
+        ) {
+            return null;
+        }
+        if (segments.length < 5) {
+            return new DoomViewerInstrumentSelection(segments[2], -1, FmInstrumentPart.ofInstrument());
+        }
+        const name = self.INSTRUMENT_NAME.exec(segments[4]!);
+        if (segments[3] === self.INSTRUMENT_NAMES && name !== null) {
+            return new DoomViewerInstrumentSelection(
+                segments[2],
+                parseInt(name[1]!, 10),
+                FmInstrumentPart.ofInstrument(),
+            );
+        }
+        const instrument = self.INSTRUMENT.exec(segments[4]!);
+        if (segments[3] !== self.INSTRUMENTS || instrument === null) {
+            return new DoomViewerInstrumentSelection(segments[2], -1, FmInstrumentPart.ofInstrument());
+        }
+        return new DoomViewerInstrumentSelection(
+            segments[2],
+            parseInt(instrument[1]!, 10),
+            self.instrumentPartOf(segments),
+        );
+    }
+
+    /**
+    The part that the segments after the one of the instrument name
+    */
+    private static instrumentPartOf(segments: string[]): FmInstrumentPart {
+        const self = DoomViewerElementPath;
+        const voice = self.VOICE.exec(segments[6] ?? "");
+        if (voice === null || segments[5] !== self.VOICES) {
+            return FmInstrumentPart.ofInstrument();
+        }
+        const index = parseInt(voice[1]!, 10);
+        const section = segments[7] ?? "";
+        const field = segments.length > 8 ? FmInstrumentPart.findField(segments[8]!) : FmInstrumentPart.NONE;
+        if (section === self.MODULATOR) {
+            return new FmInstrumentPart(FmInstrumentSection.MODULATOR, index, field);
+        }
+        if (section === self.CARRIER) {
+            return new FmInstrumentPart(FmInstrumentSection.CARRIER, index, field);
+        }
+        if (section === self.FEEDBACK) {
+            return new FmInstrumentPart(FmInstrumentSection.FEEDBACK, index, FmInstrumentPart.NONE);
+        }
+        return new FmInstrumentPart(
+            section === self.NOTE_OFFSET ? FmInstrumentSection.KEY_OFFSET : FmInstrumentSection.VOICE,
+            index,
+            FmInstrumentPart.NONE,
+        );
+    }
+
+    /**
+    The converse of instrumentOf, for a viewer that asks its host to select what the user picked.
+    @param lump the lump of the instruments
+    @param instrument the index of the instrument
+    @return the element path of the part
+    */
+    public static pathOfInstrument(lump: string, instrument: number, part: FmInstrumentPart): string {
+        const self = DoomViewerElementPath;
+        const path = `${self.ROOT}.${self.CONTENTS}.${lump}.${self.INSTRUMENTS}.instrument[${instrument}]`;
+        const voice = `${path}.${self.VOICES}.voice[${part.getVoice()}]`;
+        const field =
+            part.getField() === FmInstrumentPart.NONE ? "" : "." + FmInstrumentPart.getFieldName(part.getField());
+        switch (part.getSection()) {
+            case FmInstrumentSection.VOICE:
+                return voice;
+            case FmInstrumentSection.MODULATOR:
+                return voice + "." + self.MODULATOR + field;
+            case FmInstrumentSection.CARRIER:
+                return voice + "." + self.CARRIER + field;
+            case FmInstrumentSection.FEEDBACK:
+                return voice + "." + self.FEEDBACK;
+            case FmInstrumentSection.KEY_OFFSET:
+                return voice + "." + self.NOTE_OFFSET;
+            default:
+                return path;
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
+#include "vsdk/toolkit/media/music/GeneralMidi.h"
 #include "vsdk/toolkit/media/music/synthesis/FmSynthesizer.h"
 #include "vsdk/toolkit/media/music/synthesis/FmSynthesizerVoice.h"
 #include "vsdk/toolkit/media/music/synthesis/FmVoice.h"
@@ -7,8 +8,8 @@
 const double FmSynthesizerVoice::MODULATION_DEPTH = 4.0;
 
 FmSynthesizerVoice::FmSynthesizerVoice()
-    : modulator(), carrier(), active(FALSE), released(FALSE), channel(0), key(0), velocity(0), pitch(0.0),
-      feedback(0.0), added(FALSE), modulatorLevel(0.0), carrierLevel(0.0), last(0.0), lastButOne(0.0), order(0)
+    : modulator(), carrier(), active(FALSE), sampleRate(1.0), pan(GeneralMidi::CENTERED_PAN), audible(TRUE), pitch(0.0),
+      feedback(0.0), added(FALSE), modulatorLevel(0.0), carrierLevel(0.0), last(0.0), lastButOne(0.0)
 {
 }
 
@@ -17,16 +18,15 @@ double FmSynthesizerVoice::feedbackOf(const FmVoice &data)
     return data.getFeedback() == 0 ? 0.0 : Math::pow(2.0, data.getFeedback() - FmVoice::LAST_FEEDBACK);
 }
 
-void FmSynthesizerVoice::start(const FmVoice &data, int inChannel, int inKey, int inVelocity, double inPitch,
-                               double bend, double sampleRate, long inOrder)
+void FmSynthesizerVoice::setSampleRate(double inSampleRate)
+{
+    sampleRate = inSampleRate;
+}
+
+void FmSynthesizerVoice::start(const FmVoice &data, double inPitch, double bend)
 {
     active = TRUE;
-    released = FALSE;
-    channel = inChannel;
-    key = inKey;
-    velocity = inVelocity;
     pitch = inPitch;
-    order = inOrder;
     added = data.isAdditive();
     feedback = feedbackOf(data);
     last = 0.0;
@@ -54,9 +54,8 @@ void FmSynthesizerVoice::setBend(double bend)
     carrier.setFrequency(frequency);
 }
 
-void FmSynthesizerVoice::release()
+void FmSynthesizerVoice::releaseOperators()
 {
-    released = TRUE;
     modulator.release();
     carrier.release();
 }
@@ -64,6 +63,12 @@ void FmSynthesizerVoice::release()
 void FmSynthesizerVoice::silence()
 {
     active = FALSE;
+}
+
+void FmSynthesizerVoice::setPlace(int inPan, BOOLEAN inAudible)
+{
+    pan = inPan;
+    audible = inAudible;
 }
 
 void FmSynthesizerVoice::addTo(double *leftSide, double *rightSide, int samples, double left, double right,

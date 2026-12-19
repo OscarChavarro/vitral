@@ -85,6 +85,7 @@ export class DoomWadPersistence {
     private static readonly PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
     private static readonly TEXTURE_DEFINITIONS_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
     private static readonly MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
+    private static readonly INSTRUMENT_BANK_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrumentBank";
     public static readonly LEVELS = "Levels";
     public static readonly FLAT_TEXTURES = "FlatTextures";
     public static readonly WALL_TEXTURES = "WallTextures";
@@ -296,6 +297,8 @@ export class DoomWadPersistence {
                 return DoomWadPersistence.DEMO_TYPE;
             case DoomLumpKinds.MUSIC:
                 return DoomWadPersistence.MUSIC_TYPE;
+            case DoomLumpKinds.INSTRUMENT_BANK:
+                return DoomWadPersistence.INSTRUMENT_BANK_TYPE;
             case DoomLumpKinds.PATCH_NAMES:
                 return DoomWadPersistence.PATCH_NAMES_TYPE;
             case DoomLumpKinds.TEXTURE_DEFINITIONS:

@@ -1,10 +1,11 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { DoomLumpBytes } from "../../image/doom/DoomLumpBytes.js";
 import { FmInstrument } from "../../../media/music/synthesis/FmInstrument.js";
 import { FmInstrumentBank } from "../../../media/music/synthesis/FmInstrumentBank.js";
 import type { FmOperator } from "../../../media/music/synthesis/FmOperator.js";
 import type { FmVoice } from "../../../media/music/synthesis/FmVoice.js";
 import { GeneralMidi } from "../../../media/music/GeneralMidi.js";
+import { IOException } from "../../../../../java/io/IOException.js";
+import { OplRegisterText } from "../../../media/music/synthesis/OplRegisterText.js";
 import { OplRegisters } from "../../../media/music/synthesis/OplRegisters.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 
@@ -13,143 +14,263 @@ Port of `vsdk.toolkit.io.music.doom.DmxInstrumentBankPersistence`.
 
 Reads the instruments of the OPL music of DMX, the sound library of the Doom engine (the GENMIDI lump), as an
 `FmInstrumentBank`: the header "#OPL_II#", the instruments of the 128 programs and of the 47 keys of the percussion, in
-records of INSTRUMENT_SIZE bytes with little endian numbers, then their names, in records of NAME_SIZE characters.
+records of DmxInstrumentBankPersistence.INSTRUMENT_SIZE bytes with little endian numbers, then their names, in records of DmxInstrumentBankPersistence.NAME_SIZE characters.
 
 What is of DMX stays here, and the bank has it already applied: DMX plays the notes an octave over MIDI, does not use
-the level of the carriers, plays the key of PERCUSSION_NOTE in the percussion without a fixed note, and does not add
+the level of the carriers, plays the key of DmxInstrumentBankPersistence.PERCUSSION_NOTE in the percussion without a fixed note, and does not add
 the offset of the voices to the fixed notes.
+
+Each field is read on its own, inside the labels of its instrument, its voice and its operator, whose texts tell what
+the registers say (`OplRegisterText`).
 */
 export class DmxInstrumentBankPersistence {
     public static readonly HEADER_SIZE = 8;
     public static readonly INSTRUMENT_SIZE = 36;
     public static readonly NAME_SIZE = 32;
     public static readonly PERCUSSIONS = GeneralMidi.LAST_PERCUSSION_KEY - GeneralMidi.FIRST_PERCUSSION_KEY + 1;
-
     /// The semitones from a note of DMX to the key of MIDI that sounds
     public static readonly OCTAVE_OF_DMX = 12;
-
     /// The tuning of the second voice that is the same pitch as the first one, and its steps in a semitone
     public static readonly CENTERED_TUNING = 128;
     public static readonly TUNING_STEPS = 64.0;
 
-    // The size of an operator and of a voice in the records
-    private static readonly OPERATOR_SIZE = 6;
-    private static readonly VOICE_SIZE = 16;
-
     // The flags of the instruments that always play the same note, and of the ones that play their two voices
     private static readonly FIXED_NOTE = 0x0001;
     private static readonly DOUBLE_VOICE = 0x0004;
+    private static readonly VOICES = 2;
     private static readonly PERCUSSION_NOTE = 60;
-
     /// The bits of the scaling of the level in the register that it shares with the level
     private static readonly SCALING_BITS = 0xc0;
+    private static readonly HEADER = "#OPL_II#";
+    private static readonly INSTRUMENTS = GeneralMidi.PROGRAMS + DmxInstrumentBankPersistence.PERCUSSIONS;
+    private static readonly NAMES_POSITION =
+        DmxInstrumentBankPersistence.HEADER_SIZE +
+        DmxInstrumentBankPersistence.INSTRUMENTS * DmxInstrumentBankPersistence.INSTRUMENT_SIZE;
+
+    private static readonly BANK_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrumentBank";
+    private static readonly INSTRUMENTS_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrument[]";
+    private static readonly INSTRUMENT_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrument";
+    private static readonly VOICES_TYPE = "vsdk.toolkit.media.music.synthesis.FmVoice[]";
+    private static readonly VOICE_TYPE = "vsdk.toolkit.media.music.synthesis.FmVoice";
+    private static readonly OPERATOR_TYPE = "vsdk.toolkit.media.music.synthesis.FmOperator";
+    private static readonly NAMES_TYPE = "java.lang.String[]";
+    private static readonly REGISTER_TYPE = "oplRegister";
+    private static readonly FIELD_TYPE = "instrumentField";
 
     private constructor() {}
-
-    /**
-    An operator from its bytes: the register 0x20, the 0x60, the 0x80, the 0xE0, and the two parts of the 0x40, the
-    scaling and the level
-    @param hasLevel false for the carriers, whose level DMX does not use
-    */
-    private static readOperator(lump: DoomLumpBytes, position: number, hasLevel: boolean): FmOperator {
-        const scaling = lump.readUnsignedByte(position + 4) & DmxInstrumentBankPersistence.SCALING_BITS;
-        const level = hasLevel ? lump.readUnsignedByte(position + 5) & ~DmxInstrumentBankPersistence.SCALING_BITS : 0;
-        return OplRegisters.operatorOf(
-            lump.readUnsignedByte(position),
-            scaling | level,
-            lump.readUnsignedByte(position + 1),
-            lump.readUnsignedByte(position + 2),
-            lump.readUnsignedByte(position + 3),
-        );
-    }
-
-    /**
-    The modulator, the feedback, the carrier, a byte not used and the offset of the notes (16 bits, signed)
-    */
-    private static readVoice(lump: DoomLumpBytes, position: number, fixedNote: boolean): FmVoice {
-        const modulator = DmxInstrumentBankPersistence.readOperator(lump, position, true);
-        const carrier = DmxInstrumentBankPersistence.readOperator(
-            lump,
-            position + DmxInstrumentBankPersistence.OPERATOR_SIZE + 1,
-            false,
-        );
-        const noteOffset = fixedNote ? 0 : lump.readShort(position + DmxInstrumentBankPersistence.VOICE_SIZE - 2);
-        return OplRegisters.voiceOf(
-            modulator,
-            carrier,
-            lump.readUnsignedByte(position + DmxInstrumentBankPersistence.OPERATOR_SIZE),
-            noteOffset + DmxInstrumentBankPersistence.OCTAVE_OF_DMX,
-        );
-    }
-
-    /**
-    An instrument: its flags (16 bits), the fine tuning, the fixed note, and its two voices
-    */
-    private static readInstrument(
-        lump: DoomLumpBytes,
-        position: number,
-        name: string,
-        percussion: boolean,
-    ): FmInstrument {
-        const flags = lump.readShort(position);
-        const fixedNote = (flags & DmxInstrumentBankPersistence.FIXED_NOTE) !== 0;
-        let fixedKey = percussion ? DmxInstrumentBankPersistence.PERCUSSION_NOTE : FmInstrument.NO_FIXED_KEY;
-        if (fixedNote) {
-            fixedKey = lump.readUnsignedByte(position + 3);
-        }
-        return new FmInstrument(
-            name,
-            fixedKey,
-            DmxInstrumentBankPersistence.readVoice(lump, position + 4, fixedNote),
-            DmxInstrumentBankPersistence.readVoice(
-                lump,
-                position + 4 + DmxInstrumentBankPersistence.VOICE_SIZE,
-                fixedNote,
-            ),
-            (flags & DmxInstrumentBankPersistence.DOUBLE_VOICE) !== 0,
-            (lump.readUnsignedByte(position + 2) - DmxInstrumentBankPersistence.CENTERED_TUNING) /
-                DmxInstrumentBankPersistence.TUNING_STEPS,
-        );
-    }
 
     /**
     The instruments of a lump, or null when the lump does not start with the header. Throws
     IOException when the lump can not be read or is shorter than the instruments and their names.
     */
     public static importInstrumentBank(input: PersistenceElement, length: number): FmInstrumentBank | null {
-        const lump = new DoomLumpBytes(
-            input,
-            length,
-            "DmxInstrumentBankPersistence",
-            "vsdk.toolkit.media.music.synthesis.FmInstrumentBank",
-            "instruments",
-        );
-        const count = GeneralMidi.PROGRAMS + DmxInstrumentBankPersistence.PERCUSSIONS;
-        if (
-            lump.size() < DmxInstrumentBankPersistence.HEADER_SIZE ||
-            lump.readText(0, DmxInstrumentBankPersistence.HEADER_SIZE) !== "#OPL_II#"
-        ) {
+        if (length < DmxInstrumentBankPersistence.HEADER_SIZE) {
             return null;
         }
-        const names = DmxInstrumentBankPersistence.HEADER_SIZE + count * DmxInstrumentBankPersistence.INSTRUMENT_SIZE;
-        if (lump.size() < names + count * DmxInstrumentBankPersistence.NAME_SIZE) {
-            lump.fail("shorter than the instruments and their names");
+        const start = input.position();
+        const label = input.startLabel(DmxInstrumentBankPersistence.BANK_TYPE, "instrumentBank");
+        try {
+            const header = input.readFixedSizeAsciiString(DmxInstrumentBankPersistence.HEADER_SIZE);
+            if (header !== DmxInstrumentBankPersistence.HEADER) {
+                return null;
+            }
+            if (
+                length <
+                DmxInstrumentBankPersistence.NAMES_POSITION +
+                    DmxInstrumentBankPersistence.INSTRUMENTS * DmxInstrumentBankPersistence.NAME_SIZE
+            ) {
+                throw new IOException("DmxInstrumentBankPersistence: shorter than the instruments and their names");
+            }
+            // The names come last in the lump, and first here: the labels of the instruments have them
+            input.seek(start + DmxInstrumentBankPersistence.NAMES_POSITION);
+            const names = DmxInstrumentBankPersistence.importNames(input);
+            input.seek(start + DmxInstrumentBankPersistence.HEADER_SIZE);
+            return DmxInstrumentBankPersistence.importInstruments(input, names);
+        } finally {
+            input.endLabel(label);
         }
+    }
+
+    private static importNames(input: PersistenceElement): ArrayList<string> {
+        const names = new ArrayList<string>();
+        const namesLabel = input.startLabel(DmxInstrumentBankPersistence.NAMES_TYPE, "names");
+        try {
+            for (let i = 0; i < DmxInstrumentBankPersistence.INSTRUMENTS; i++) {
+                const instrumentName = input.readFixedSizeAsciiString(DmxInstrumentBankPersistence.NAME_SIZE);
+                names.add(instrumentName);
+            }
+        } finally {
+            input.endLabel(namesLabel);
+        }
+        return names;
+    }
+
+    private static importInstruments(input: PersistenceElement, names: ArrayList<string>): FmInstrumentBank {
         const programs = new ArrayList<FmInstrument>();
         const percussions = new ArrayList<FmInstrument>();
-        for (let i = 0; i < count; i++) {
-            const name = lump.readText(
-                names + i * DmxInstrumentBankPersistence.NAME_SIZE,
-                DmxInstrumentBankPersistence.NAME_SIZE,
-            );
-            const position =
-                DmxInstrumentBankPersistence.HEADER_SIZE + i * DmxInstrumentBankPersistence.INSTRUMENT_SIZE;
-            if (i < GeneralMidi.PROGRAMS) {
-                programs.add(DmxInstrumentBankPersistence.readInstrument(lump, position, name, false));
-            } else {
-                percussions.add(DmxInstrumentBankPersistence.readInstrument(lump, position, name, true));
+        const instrumentsLabel = input.startLabel(DmxInstrumentBankPersistence.INSTRUMENTS_TYPE, "instruments");
+        try {
+            for (let i = 0; i < DmxInstrumentBankPersistence.INSTRUMENTS; i++) {
+                const percussion = i >= GeneralMidi.PROGRAMS;
+                const percussionKey = percussion ? GeneralMidi.FIRST_PERCUSSION_KEY + i - GeneralMidi.PROGRAMS : -1;
+                const instrument = DmxInstrumentBankPersistence.importInstrument(input, names.get(i), percussionKey);
+                (percussion ? percussions : programs).add(instrument);
             }
+        } finally {
+            input.endLabel(instrumentsLabel);
         }
         return new FmInstrumentBank(programs, percussions, GeneralMidi.FIRST_PERCUSSION_KEY);
+    }
+
+    /**
+    The flags, the fine tuning, the fixed note and the two voices
+    @param percussionKey the key that plays it in the channel of the percussion, or -1 for a program
+    */
+    private static importInstrument(input: PersistenceElement, name: string, percussionKey: number): FmInstrument {
+        const instrumentLabel = input.startLabel(DmxInstrumentBankPersistence.INSTRUMENT_TYPE, "instrument");
+        try {
+            instrumentLabel.setText(name + (percussionKey >= 0 ? ", percussion key " + percussionKey : ""));
+            const flagsLabel = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "flags");
+            const flags = input.readUInt16LE();
+            flagsLabel.setText(DmxInstrumentBankPersistence.describeFlags(flags));
+            input.endLabel(flagsLabel);
+            const noteFixed = (flags & DmxInstrumentBankPersistence.FIXED_NOTE) !== 0;
+            const doubleVoice = (flags & DmxInstrumentBankPersistence.DOUBLE_VOICE) !== 0;
+
+            const fineTuningLabel = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "fineTuning");
+            const fineTuning = input.readUInt8();
+            const detune =
+                (fineTuning - DmxInstrumentBankPersistence.CENTERED_TUNING) / DmxInstrumentBankPersistence.TUNING_STEPS;
+            fineTuningLabel.setText(fineTuning + ": " + Math.round(100.0 * detune) + " cents in the second voice");
+            input.endLabel(fineTuningLabel);
+
+            const fixedNoteLabel = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "fixedNote");
+            const fixedNote = input.readUInt8();
+            fixedNoteLabel.setText(fixedNote + (noteFixed ? ": " + GeneralMidi.getNoteName(fixedNote) : ": not used"));
+            input.endLabel(fixedNoteLabel);
+
+            const voices = new ArrayList<FmVoice>();
+            const voicesLabel = input.startLabel(DmxInstrumentBankPersistence.VOICES_TYPE, "voices");
+            try {
+                for (let i = 0; i < DmxInstrumentBankPersistence.VOICES; i++) {
+                    const voice = DmxInstrumentBankPersistence.importVoice(input, noteFixed, i === 0 || doubleVoice);
+                    voices.add(voice);
+                }
+            } finally {
+                input.endLabel(voicesLabel);
+            }
+            return new FmInstrument(
+                name,
+                noteFixed
+                    ? fixedNote
+                    : percussionKey >= 0
+                      ? DmxInstrumentBankPersistence.PERCUSSION_NOTE
+                      : FmInstrument.NO_FIXED_KEY,
+                voices.get(0),
+                voices.get(1),
+                doubleVoice,
+                detune,
+            );
+        } finally {
+            input.endLabel(instrumentLabel);
+        }
+    }
+
+    private static describeFlags(flags: number): string {
+        return (
+            flags +
+            ": " +
+            ((flags & DmxInstrumentBankPersistence.DOUBLE_VOICE) !== 0 ? "two voices" : "one voice") +
+            ((flags & DmxInstrumentBankPersistence.FIXED_NOTE) !== 0 ? ", fixed note" : "")
+        );
+    }
+
+    /**
+    The modulator, the register of the feedback, the carrier, a byte not used and the offset of the notes
+    */
+    private static importVoice(input: PersistenceElement, fixedNote: boolean, played: boolean): FmVoice {
+        const voiceLabel = input.startLabel(DmxInstrumentBankPersistence.VOICE_TYPE, "voice");
+        try {
+            voiceLabel.setText(played ? "played" : "not played");
+            const modulator = DmxInstrumentBankPersistence.importOperator(input, "modulator", true);
+
+            const feedbackLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "feedback");
+            const feedback = input.readUInt8();
+            feedbackLabel.setText(OplRegisterText.withByte(feedback, OplRegisterText.describeConnection(feedback)));
+            input.endLabel(feedbackLabel);
+
+            const carrier = DmxInstrumentBankPersistence.importOperator(input, "carrier", false);
+            // A byte not used
+            input.readUInt8();
+
+            const noteOffsetLabel = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "noteOffset");
+            const noteOffset = input.readInt16LE();
+            noteOffsetLabel.setText(noteOffset + (fixedNote ? ": not used, the note is fixed" : " semitones"));
+            input.endLabel(noteOffsetLabel);
+            return OplRegisters.voiceOf(
+                modulator,
+                carrier,
+                feedback,
+                (fixedNote ? 0 : noteOffset) + DmxInstrumentBankPersistence.OCTAVE_OF_DMX,
+            );
+        } finally {
+            input.endLabel(voiceLabel);
+        }
+    }
+
+    /**
+    An operator from its bytes: the register 0x20, the 0x60, the 0x80, the 0xE0, and the two parts of the 0x40, the
+    scaling and the level
+    @param hasLevel false for the carriers, whose level DMX does not use
+    */
+    private static importOperator(input: PersistenceElement, name: string, hasLevel: boolean): FmOperator {
+        const operatorLabel = input.startLabel(DmxInstrumentBankPersistence.OPERATOR_TYPE, name);
+        try {
+            const flagsLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "tremoloVibrato");
+            const tremoloVibrato = input.readUInt8();
+            flagsLabel.setText(OplRegisterText.withByte(tremoloVibrato, OplRegisterText.describeFlags(tremoloVibrato)));
+            input.endLabel(flagsLabel);
+
+            const attackLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "attackDecay");
+            const attackDecay = input.readUInt8();
+            attackLabel.setText(
+                OplRegisterText.withByte(attackDecay, OplRegisterText.describeAttackAndDecay(attackDecay)),
+            );
+            input.endLabel(attackLabel);
+
+            const sustainLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "sustainRelease");
+            const sustainRelease = input.readUInt8();
+            sustainLabel.setText(
+                OplRegisterText.withByte(sustainRelease, OplRegisterText.describeSustainAndRelease(sustainRelease)),
+            );
+            input.endLabel(sustainLabel);
+
+            const waveformLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "waveform");
+            const waveform = input.readUInt8();
+            waveformLabel.setText(OplRegisterText.withByte(waveform, OplRegisterText.describeWaveform(waveform)));
+            input.endLabel(waveformLabel);
+
+            const scaleLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "scale");
+            const scale = input.readUInt8();
+            scaleLabel.setText(OplRegisterText.withByte(scale, OplRegisterText.describeScaling(scale)));
+            input.endLabel(scaleLabel);
+
+            const levelLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "level");
+            const level = input.readUInt8();
+            levelLabel.setText(
+                OplRegisterText.withByte(level, OplRegisterText.describeLevel(level) + (hasLevel ? "" : ", not used")),
+            );
+            input.endLabel(levelLabel);
+            return OplRegisters.operatorOf(
+                tremoloVibrato,
+                (scale & DmxInstrumentBankPersistence.SCALING_BITS) |
+                    (hasLevel ? level & ~DmxInstrumentBankPersistence.SCALING_BITS : 0),
+                attackDecay,
+                sustainRelease,
+                waveform,
+            );
+        } finally {
+            input.endLabel(operatorLabel);
+        }
     }
 }

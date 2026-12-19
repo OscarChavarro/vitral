@@ -15,8 +15,9 @@ import vsdk.toolkit.render.gizmo.InputGizmo2DPainter;
 Draws a `PianoRoll` in a `Gizmo2DDrawList`, in pixels from the upper left
 corner of the surface, for any backend that draws those lists: the notes in
 the color of their track, paler the softer they are and darker when the track
-is not heard, what is heard under a white line, and over them the bars, the
-mixer, the piano, the ruler and the scroll bars.
+is not heard, what is heard under a white line (no line in the vertical layout,
+where it is what touches the piano), and over them the bars, the mixer, the
+piano, the ruler and the scroll bars.
 */
 public final class PianoRollPainter
 {
@@ -26,7 +27,11 @@ public final class PianoRollPainter
     /// The pixels between two marks of the ruler, at least
     private static final double RULER_STEP = 64.0;
     /// The height of a key from which its name is drawn
-    private static final double NAMED_KEY_HEIGHT = 9.0;
+    private static final double NAMED_KEY_SIZE = 9.0;
+    /// The size of a key from which the names of the notes are in the piano of the vertical layout
+    private static final double LETTERED_KEY_SIZE = 8.0;
+    private static final double POINTER_TEXT_HEIGHT = 20.0;
+    private static final double CHECK_SIZE = 14.0;
 
     private static final ColorRgb PANEL = new ColorRgb(0.16, 0.17, 0.20);
     private static final ColorRgb PANEL_LINE = new ColorRgb(0.28, 0.30, 0.35);
@@ -60,19 +65,63 @@ public final class PianoRollPainter
     {
         paintRows(out, roll);
         paintNotes(out, roll);
-        paintPosition(out, roll);
         paintMarkers(out, roll);
-        paintRuler(out, roll);
-        paintKeys(out, roll, measurer);
+        if ( roll.isVertical() ) {
+            paintUprightRuler(out, roll, measurer);
+            paintPiano(out, roll);
+        }
+        else {
+            paintPosition(out, roll);
+            paintRuler(out, roll);
+            paintKeys(out, roll, measurer);
+        }
         paintScrollBar(out, roll, PianoRollPartKind.TIME_SCROLL);
         paintScrollBar(out, roll, PianoRollPartKind.KEY_SCROLL);
-        fill(out, new PianoRollBox(0.0, roll.getNotesBox().getBottom(), roll.getNotesBox().getX(),
-            PianoRoll.MARKERS_HEIGHT + PianoRoll.SCROLL_SIZE), PANEL);
-        addText(out, "events", PianoRoll.GAP, roll.getNotesBox().getBottom() + 0.5 * PianoRoll.MARKERS_HEIGHT,
-            DIM_TEXT, SMALL_FONT_SIZE, measurer);
+        paintCorners(out, roll, measurer);
         paintRollBar(out, roll, measurer);
         paintMixer(out, roll, measurer);
         paintTrackBar(out, roll, measurer);
+        paintPointerText(out, roll, measurer);
+    }
+
+    /**
+    The places between the piano, the other events and the scroll bars, with the
+    name of these events
+    */
+    private static void paintCorners(Gizmo2DDrawList out, PianoRoll roll, InputGizmo2DPainter.TextMeasurer measurer)
+    {
+        final PianoRollBox notes = roll.getNotesBox();
+        fillArea(out, 0.0, notes.getBottom(), notes.getX(), roll.getHeight() - notes.getBottom(), PANEL);
+        if ( !roll.isVertical() ) {
+            addText(out, "events", PianoRoll.GAP, notes.getBottom() + 0.5 * PianoRoll.MARKERS_HEIGHT, DIM_TEXT,
+                SMALL_FONT_SIZE, measurer);
+            return;
+        }
+        final PianoRollBox corner = new PianoRollBox(notes.getRight(), notes.getBottom(),
+            roll.getWidth() - notes.getRight(), roll.getHeight() - notes.getBottom());
+        fill(out, corner, PANEL);
+        addCenteredText(out, "events", new PianoRollBox(corner.getX(), corner.getY() + 4.0, corner.getWidth(), 12.0),
+            DIM_TEXT, SMALL_FONT_SIZE);
+    }
+
+    /**
+    The name of the key under the pointer, in a box beside it that stays inside
+    the surface
+    */
+    private static void paintPointerText(Gizmo2DDrawList out, PianoRoll roll,
+                                         InputGizmo2DPainter.TextMeasurer measurer)
+    {
+        final String text = roll.getPointerText();
+        if ( text.length() == 0 ) {
+            return;
+        }
+        final double width = measurer.getTextWidth(text, FONT_SIZE) + 2.0 * PianoRoll.GAP;
+        final double left = Math.max(0.0, Math.min(roll.getWidth() - width, roll.getPointerX() + 10.0));
+        final double top = Math.max(0.0, roll.getPointerY() - POINTER_TEXT_HEIGHT - 6.0);
+        final PianoRollBox box = new PianoRollBox(left, top, width, POINTER_TEXT_HEIGHT);
+        fill(out, box, DIM_TEXT);
+        fillArea(out, left + 1.0, top + 1.0, width - 2.0, POINTER_TEXT_HEIGHT - 2.0, PANEL);
+        addCenteredText(out, text, box, TEXT, FONT_SIZE);
     }
 
     //= Drawing ================================================================
@@ -146,29 +195,33 @@ public final class PianoRollPainter
     {
         final PianoRollBox area = roll.getNotesBox();
         fill(out, area, WHITE_ROW);
-        final int highest = Math.min(PianoRoll.KEY_COUNT - 1, roll.getKeyAt(area.getY()));
-        final int lowest = Math.max(0, roll.getKeyAt(area.getBottom() - 0.5));
-        for ( int key = lowest; key <= highest; key++ ) {
-            final PianoRollBox row = new PianoRollBox(area.getX(), roll.getYOf(key), area.getWidth(),
-                roll.getKeyHeight());
+        for ( int key = roll.getLowestKey(); key <= roll.getHighestKey(); key++ ) {
+            final PianoRollBox row = roll.getKeyBox(key, area);
             if ( GeneralMidi.isBlackKey(key) ) {
                 fill(out, row.clipTo(area), BLACK_ROW);
             }
             if ( key % 12 == 0 ) {
-                fill(out, new PianoRollBox(area.getX(), row.getBottom() - 1.0, area.getWidth(), 1.0).clipTo(area),
+                // Between each C and the key under it
+                fill(out, (roll.isVertical() ? new PianoRollBox(row.getX(), row.getY(), 1.0, row.getHeight()) :
+                    new PianoRollBox(row.getX(), row.getBottom() - 1.0, row.getWidth(), 1.0)).clipTo(area),
                     OCTAVE_LINE);
             }
         }
         final double step = getRulerStep(roll);
-        for ( int i = (int)Math.ceil(roll.getFirstSecond() / step); roll.getXOf(i * step) < area.getRight(); i++ ) {
-            fill(out, new PianoRollBox(roll.getXOf(i * step), area.getY(), 1.0, area.getHeight()).clipTo(area), GRID);
+        for ( int i = (int)Math.ceil(roll.getFirstSecond() / step); i * step < getLastSecond(roll); i++ ) {
+            fill(out, roll.getTimeBox(i * step, 1.0, area).clipTo(area), GRID);
         }
+    }
+
+    private static double getLastSecond(PianoRoll roll)
+    {
+        return roll.getFirstSecond() + roll.getTimeSpan();
     }
 
     private static double getRulerStep(PianoRoll roll)
     {
         for ( int i = 0; i < STEPS.length; i++ ) {
-            if ( STEPS[i] * roll.getSecondWidth() >= RULER_STEP ) {
+            if ( STEPS[i] * roll.getSecondSize() >= RULER_STEP ) {
                 return STEPS[i];
             }
         }
@@ -191,7 +244,7 @@ public final class PianoRollPainter
             final double strength = roll.isAudible(i) ? 1.0 : 0.35;
             for ( int k = 0; k < track.getNoteCount(); k++ ) {
                 final PianoRollNote note = track.getNote(k);
-                if ( roll.getXOf(note.getStart()) >= area.getRight() ) {
+                if ( note.getStart() >= getLastSecond(roll) ) {
                     break;
                 }
                 final PianoRollBox whole = roll.getNoteBox(note);
@@ -210,18 +263,31 @@ public final class PianoRollPainter
                     fill(out, new PianoRollBox(whole.getX() - 2.0, whole.getY() - 2.0, whole.getWidth() + 4.0,
                         whole.getHeight() + 4.0).clipTo(area), WHITE);
                 }
-                // A line of the background tells apart two notes that touch each other
-                final double gap = whole.getWidth() > 4.0 ? 1.0 : 0.0;
-                fill(out, new PianoRollBox(whole.getX(), whole.getY() + 0.5, whole.getWidth() - gap,
-                    whole.getHeight() - (whole.getHeight() > 4.0 ? 1.0 : 0.0)).clipTo(area), color);
+                fill(out, getNoteBody(roll, whole).clipTo(area), color);
             }
         }
+    }
+
+    /**
+    The rectangle of a note without the line of the background that tells it apart
+    from the next one that touches it, and from the ones of the keys beside it
+    */
+    private static PianoRollBox getNoteBody(PianoRoll roll, PianoRollBox whole)
+    {
+        if ( roll.isVertical() ) {
+            final double gap = whole.getHeight() > 4.0 ? 1.0 : 0.0;
+            return new PianoRollBox(whole.getX() + 0.5, whole.getY() + gap,
+                whole.getWidth() - (whole.getWidth() > 4.0 ? 1.0 : 0.0), whole.getHeight() - gap);
+        }
+        return new PianoRollBox(whole.getX(), whole.getY() + 0.5,
+            whole.getWidth() - (whole.getWidth() > 4.0 ? 1.0 : 0.0),
+            whole.getHeight() - (whole.getHeight() > 4.0 ? 1.0 : 0.0));
     }
 
     private static void paintPosition(Gizmo2DDrawList out, PianoRoll roll)
     {
         final PianoRollBox area = roll.getNotesBox();
-        fill(out, new PianoRollBox(roll.getXOf(roll.getPosition()) - 0.75, area.getY(), 1.5,
+        fill(out, new PianoRollBox(roll.getPlaceOf(roll.getPosition()) - 0.75, area.getY(), 1.5,
             area.getHeight()).clipTo(area), WHITE);
     }
 
@@ -229,22 +295,25 @@ public final class PianoRollPainter
     {
         final PianoRollBox area = roll.getBox(PianoRollPartKind.MARKERS, -1);
         fill(out, area, BLACK_ROW);
-        fillArea(out, area.getX(), area.getY(), area.getWidth(), 1.0, PANEL_LINE);
+        fillArea(out, area.getX(), area.getY(), roll.isVertical() ? 1.0 : area.getWidth(),
+            roll.isVertical() ? area.getHeight() : 1.0, PANEL_LINE);
         for ( int i = 0; i < roll.getTrackCount(); i++ ) {
             final PianoRollTrack track = roll.getTrack(i);
             if ( !track.isVisible() ) {
                 continue;
             }
             for ( int k = 0; k < track.getMarkerCount(); k++ ) {
-                final double x = roll.getXOf(track.getMarker(k).getTime());
-                if ( x > area.getRight() ) {
+                if ( track.getMarker(k).getTime() > getLastSecond(roll) ) {
                     break;
                 }
+                final double place = roll.getPlaceOf(track.getMarker(k).getTime());
                 final boolean marked = track.getMarker(k).getEvent() == roll.getSelectedEvent() ||
                     isHovered(roll, PianoRollPartKind.MARKER, i) && roll.getHovered().getElement() == k;
                 final double half = marked ? 2.5 : 1.0;
-                fill(out, new PianoRollBox(x - half, area.getY() + 4.0, 2.0 * half, area.getHeight() - 7.0)
-                    .clipTo(area), marked ? WHITE : track.getColor());
+                final PianoRollBox mark = roll.isVertical() ?
+                    new PianoRollBox(area.getX() + 4.0, place - half, area.getWidth() - 7.0, 2.0 * half) :
+                    new PianoRollBox(place - half, area.getY() + 4.0, 2.0 * half, area.getHeight() - 7.0);
+                fill(out, mark.clipTo(area), marked ? WHITE : track.getColor());
             }
         }
     }
@@ -254,8 +323,8 @@ public final class PianoRollPainter
         final PianoRollBox box = roll.getBox(PianoRollPartKind.RULER, -1);
         fillArea(out, 0.0, box.getY(), roll.getWidth(), box.getHeight(), PANEL);
         final double step = getRulerStep(roll);
-        for ( int i = (int)Math.ceil(roll.getFirstSecond() / step); roll.getXOf(i * step) < box.getRight(); i++ ) {
-            final double x = roll.getXOf(i * step);
+        for ( int i = (int)Math.ceil(roll.getFirstSecond() / step); i * step < getLastSecond(roll); i++ ) {
+            final double x = roll.getPlaceOf(i * step);
             fillArea(out, x, box.getBottom() - 6.0, 1.0, 6.0, DIM_TEXT);
             // A text that the right side would cut is left out
             if ( x + 40.0 < roll.getWidth() ) {
@@ -263,10 +332,31 @@ public final class PianoRollPainter
                     SMALL_FONT_SIZE, Gizmo2DDrawList.Alignment.LOWER_LEFT);
             }
         }
-        final double x = roll.getXOf(roll.getPosition());
+        final double x = roll.getPlaceOf(roll.getPosition());
         if ( x >= box.getX() - 1.0 && x <= box.getRight() ) {
             out.addOverlayPolygon(new double[] { x - 5.0, x + 5.0, x },
                 new double[] { box.getBottom() - 8.0, box.getBottom() - 8.0, box.getBottom() }, WHITE);
+        }
+    }
+
+    /**
+    The ruler at the left of the notes that fall
+    */
+    private static void paintUprightRuler(Gizmo2DDrawList out, PianoRoll roll,
+                                          InputGizmo2DPainter.TextMeasurer measurer)
+    {
+        final PianoRollBox box = roll.getBox(PianoRollPartKind.RULER, -1);
+        fill(out, box, PANEL);
+        final double step = getRulerStep(roll);
+        for ( int i = (int)Math.ceil(roll.getFirstSecond() / step); i * step < getLastSecond(roll); i++ ) {
+            final double y = roll.getPlaceOf(i * step);
+            fill(out, new PianoRollBox(box.getRight() - 6.0, y - 1.0, 6.0, 1.0).clipTo(box), DIM_TEXT);
+            // A text that the sides would cut is left out
+            if ( y > box.getY() + 6.0 && y < box.getBottom() - 4.0 ) {
+                final String text = getRulerText(i * step, step);
+                addText(out, text, box.getRight() - 9.0 - measurer.getTextWidth(text, SMALL_FONT_SIZE), y, DIM_TEXT,
+                    SMALL_FONT_SIZE, measurer);
+            }
         }
     }
 
@@ -286,10 +376,9 @@ public final class PianoRollPainter
         final double piano = area.getRight() - PIANO_WIDTH;
         fill(out, area, PANEL);
         fillArea(out, piano, area.getY(), PIANO_WIDTH, area.getHeight(), WHITE_KEY);
-        final int highest = Math.min(PianoRoll.KEY_COUNT - 1, roll.getKeyAt(area.getY()));
-        final int lowest = Math.max(0, roll.getKeyAt(area.getBottom() - 0.5));
-        for ( int key = lowest; key <= highest; key++ ) {
-            final PianoRollBox row = new PianoRollBox(piano, roll.getYOf(key), PIANO_WIDTH, roll.getKeyHeight());
+        final PianoRollBox keys = new PianoRollBox(piano, area.getY(), PIANO_WIDTH, area.getHeight());
+        for ( int key = roll.getLowestKey(); key <= roll.getHighestKey(); key++ ) {
+            final PianoRollBox row = roll.getKeyBox(key, keys);
             final boolean black = GeneralMidi.isBlackKey(key);
             final int track = findTrackHeard(roll, key);
             if ( black || track >= 0 ) {
@@ -308,21 +397,55 @@ public final class PianoRollPainter
                 addText(out, name, area.getRight() - 3.0 - measurer.getTextWidth(name, SMALL_FONT_SIZE), middle,
                     DARK_TEXT, SMALL_FONT_SIZE, measurer);
             }
-            if ( piano > 0.0 && roll.getKeyHeight() >= NAMED_KEY_HEIGHT ) {
-                addText(out, cut(getKeyName(roll, key), piano - 6.0, SMALL_FONT_SIZE, measurer), 4.0, middle, DIM_TEXT,
-                    SMALL_FONT_SIZE, measurer);
+            if ( piano > 0.0 && roll.getKeySize() >= NAMED_KEY_SIZE ) {
+                addText(out, cut(roll.getOwnKeyName(key), piano - 6.0, SMALL_FONT_SIZE, measurer), 4.0, middle,
+                    DIM_TEXT, SMALL_FONT_SIZE, measurer);
             }
         }
     }
 
-    private static String getKeyName(PianoRoll roll, int key)
+    /**
+    The piano under the notes that fall, with the name of each C; the keys that are
+    heard have the color of their track, and the one under the pointer is lighter
+    or darker
+    */
+    private static void paintPiano(Gizmo2DDrawList out, PianoRoll roll)
     {
-        for ( int i = 0; i < roll.getTrackCount(); i++ ) {
-            if ( roll.getTrack(i).isVisible() && roll.getTrack(i).hasKeyNames() ) {
-                return roll.getTrack(i).getKeyName(key);
+        final PianoRollBox area = roll.getBox(PianoRollPartKind.KEYS, -1);
+        final int highest = Math.min(PianoRoll.KEY_COUNT - 1, roll.getHighestKey() + 1);
+        fill(out, area, PANEL);
+        for ( int pass = 0; pass < 2; pass++ ) {
+            for ( int key = Math.max(0, roll.getLowestKey() - 1); key <= highest; key++ ) {
+                if ( GeneralMidi.isBlackKey(key) == (pass == 1) ) {
+                    paintPianoKey(out, roll, key, area);
+                }
             }
         }
-        return "";
+        fillArea(out, area.getX(), area.getY(), area.getWidth(), 1.0, PANEL_LINE);
+    }
+
+    private static void paintPianoKey(Gizmo2DDrawList out, PianoRoll roll, int key, PianoRollBox area)
+    {
+        final PianoRollBox box = roll.getPianoKeyBox(key);
+        final boolean black = GeneralMidi.isBlackKey(key);
+        final int track = findTrackHeard(roll, key);
+        ColorRgb color = black ? BLACK_KEY : WHITE_KEY;
+        if ( track >= 0 ) {
+            color = roll.getTrack(track).getColor();
+        }
+        else if ( isHovered(roll, PianoRollPartKind.KEYS, -1) && roll.getHovered().getElement() == key ) {
+            color = mix(color, ACTIVE, 0.35);
+        }
+        fill(out, box.clipTo(area), color);
+        if ( black ) {
+            return;
+        }
+        fill(out, new PianoRollBox(box.getRight() - 1.0, box.getY(), 1.0, box.getHeight()).clipTo(area), FAINT_TEXT);
+        if ( key % 12 == 0 && roll.getKeySize() >= LETTERED_KEY_SIZE && box.getX() >= area.getX() &&
+             box.getRight() <= area.getRight() ) {
+            addCenteredText(out, GeneralMidi.getNoteName(key), new PianoRollBox(box.getX(), box.getBottom() - 15.0,
+                box.getWidth(), 12.0), DARK_TEXT, SMALL_FONT_SIZE);
+        }
     }
 
     private static int findTrackHeard(PianoRoll roll, int key)
@@ -376,7 +499,13 @@ public final class PianoRollPainter
         paintButton(out, roll, PianoRollPartKind.KEY_ZOOM_OUT, "-", false);
         paintButton(out, roll, PianoRollPartKind.KEY_ZOOM_IN, "+", false);
         paintButton(out, roll, PianoRollPartKind.FIT, "Fit", false);
-        paintButton(out, roll, PianoRollPartKind.FOLLOW, "Follow", roll.isFollowing());
+        if ( roll.isVertical() ) {
+            // The notes that fall always follow the music
+            addCenteredText(out, "Follow", roll.getBox(PianoRollPartKind.FOLLOW, -1), FAINT_TEXT, FONT_SIZE);
+        }
+        else {
+            paintButton(out, roll, PianoRollPartKind.FOLLOW, "Follow", roll.isFollowing());
+        }
         final PianoRollBox output = roll.getBox(PianoRollPartKind.OUTPUT, -1);
         if ( output.getWidth() > 0.0 ) {
             paintButton(out, roll, PianoRollPartKind.OUTPUT,
@@ -430,9 +559,35 @@ public final class PianoRollPainter
             addCenteredText(out, String.valueOf(track.getNumber()), box, text, FONT_SIZE);
             right = box.getRight();
         }
+        final PianoRollBox layout = roll.getBox(PianoRollPartKind.VERTICAL_LAYOUT, -1);
         final double left = right + 2.0 * PianoRoll.GAP;
-        addText(out, cut(roll.getTitle(), bar.getWidth() - left - PianoRoll.GAP, FONT_SIZE, measurer), left,
+        addText(out, cut(roll.getTitle(), layout.getX() - left - PianoRoll.GAP, FONT_SIZE, measurer), left,
             0.5 * bar.getHeight(), TEXT, FONT_SIZE, measurer);
+        paintLayoutCheck(out, roll, layout, measurer);
+    }
+
+    /**
+    The check box of the vertical layout, after its name when there is place for it
+    */
+    private static void paintLayoutCheck(Gizmo2DDrawList out, PianoRoll roll, PianoRollBox box,
+                                         InputGizmo2DPainter.TextMeasurer measurer)
+    {
+        final double left = box.getRight() - CHECK_SIZE - 5.0;
+        final double top = box.getY() + 0.5 * (box.getHeight() - CHECK_SIZE);
+        final boolean hovered = isHovered(roll, PianoRollPartKind.VERTICAL_LAYOUT, -1);
+        fill(out, box, PANEL);
+        if ( box.getWidth() > 2.0 * box.getHeight() ) {
+            final String name = "Vertical layout";
+            addText(out, name, left - PianoRoll.GAP - measurer.getTextWidth(name, FONT_SIZE),
+                box.getY() + 0.5 * box.getHeight(), hovered ? WHITE : TEXT, FONT_SIZE, measurer);
+        }
+        fillArea(out, left, top, CHECK_SIZE, CHECK_SIZE, roll.isVertical() ? ACTIVE : hovered ? TEXT : DIM_TEXT);
+        if ( !roll.isVertical() ) {
+            fillArea(out, left + 1.5, top + 1.5, CHECK_SIZE - 3.0, CHECK_SIZE - 3.0, EMPTY_BUTTON);
+            return;
+        }
+        out.addOverlayLine(left + 3.0, top + 7.0, left + 6.0, top + 10.5, DARK_TEXT, 2.0);
+        out.addOverlayLine(left + 6.0, top + 10.5, left + 11.5, top + 3.5, DARK_TEXT, 2.0);
     }
 
     private static void paintMixer(Gizmo2DDrawList out, PianoRoll roll, InputGizmo2DPainter.TextMeasurer measurer)

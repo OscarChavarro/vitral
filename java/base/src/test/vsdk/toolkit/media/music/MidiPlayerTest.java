@@ -181,4 +181,31 @@ class MidiPlayerTest
         expectEq(3, second.heard.size());
         player.dispose();
     }
+
+    @Test
+    void theSequencerStartsAgainAtItsLastEventWhenItLoops()
+    {
+        // Arrange
+        final ListeningSynthesizer synthesizer = new ListeningSynthesizer();
+        final FakeSoundDevice device = new FakeSoundDevice(true);
+        final MidiSequencer sequencer = new MidiSequencer(sequence(), synthesizer, device);
+        sequencer.setLooping(true);
+
+        // Action: the last event is in the second 3
+        expectTrue(sequencer.play(0.0));
+        device.play(151);
+        final double end = sequencer.getPosition();
+        final int heardAtTheEnd = synthesizer.heard.size();
+        device.play(51);
+
+        // Assert: the channels have the values of General MIDI, and then the first events, in the same frame
+        expectEq(4 + 6 * GeneralMidi.CHANNELS + 2, heardAtTheEnd);
+        expectEq("132300 channel 1: note off C4", synthesizer.heard.get(3));
+        expectEq("132300 channel 1: volume 90", synthesizer.heard.get(heardAtTheEnd - 1));
+        expectEq(heardAtTheEnd + 1, synthesizer.heard.size());
+        expectEq("176400 channel 1: note on C4, velocity 100", synthesizer.heard.get(heardAtTheEnd));
+        expectNear(2.99, end, 0.011);
+        expectNear(1.01, sequencer.getPosition(), 0.011);
+        sequencer.stop();
+    }
 }

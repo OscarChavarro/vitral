@@ -20,7 +20,10 @@ Dragging the notes moves them, and the wheel zooms the time around the pointer
 (the keys, with the control key or over the piano; elsewhere it scrolls). The
 space bar plays and pauses, Home stops at the start, the left and right arrows
 go a second back and forward, the up and down ones move the keys, and the minus
-and equals keys zoom.
+and equals keys zoom. In the vertical layout the up and down arrows are the ones
+of the time, and the left and right ones those of the keys; the notes that fall
+are the ones of the music that is heard, so dragging them, the wheel and the
+scroll bar of the time move the music.
 
 Before each frame, `update` takes the position of the player to the roll, and
 while `isAnimated` is true there is another frame to draw.
@@ -37,6 +40,8 @@ public class PianoRollController extends Controller
     private final MidiPlayer player;
     private ArrayList<MidiOutput> outputs;
     private int selectedOutput;
+    /// Whether the listener may know other outputs
+    private boolean moreOutputs;
     private PianoRollListener listener;
     private PianoRollPart pressed;
     private double pressX;
@@ -47,6 +52,8 @@ public class PianoRollController extends Controller
     private double grip;
     private boolean moved;
     private boolean resumeAfterSeek;
+    /// Whether the pointer is over the surface
+    private boolean pointed;
 
     /**
     @param inPlayer plays the music of the roll, or null for a music that is
@@ -58,6 +65,7 @@ public class PianoRollController extends Controller
         player = inPlayer;
         outputs = new ArrayList<MidiOutput>();
         selectedOutput = -1;
+        moreOutputs = true;
         listener = null;
         pressed = new PianoRollPart(PianoRollPartKind.NONE, -1, -1);
         pressX = 0.0;
@@ -67,6 +75,7 @@ public class PianoRollController extends Controller
         grip = 0.0;
         moved = false;
         resumeAfterSeek = false;
+        pointed = false;
     }
 
     public PianoRoll getRoll()
@@ -113,6 +122,11 @@ public class PianoRollController extends Controller
         return outputs.size();
     }
 
+    public String getOutputName(int index)
+    {
+        return outputs.get(index).getName();
+    }
+
     public int getSelectedOutput()
     {
         return selectedOutput;
@@ -130,20 +144,65 @@ public class PianoRollController extends Controller
     }
 
     /**
+    Selects the note or the marker of an event of the music, and goes to it when
+    it is out of the view; what plays goes on
+    @param event -1 for none
+    */
+    public void selectEvent(int event)
+    {
+        roll.selectEvent(event);
+        if ( !roll.isPlaying() ) {
+            moveMusicToTheRoll();
+        }
+    }
+
+    /**
     The outputs that the listener was asked for are not available
     */
     public void refuseOutputs(String reason)
     {
+        moreOutputs = false;
         roll.setOutputNotice(reason);
     }
 
+    /**
+    Whether the listener may know other outputs than the ones that it gave: it is asked for them after the last one.
+    They are there until it is said otherwise or they are refused.
+    */
+    public void setMoreOutputs(boolean inMoreOutputs)
+    {
+        moreOutputs = inMoreOutputs;
+    }
+
+    public boolean hasMoreOutputs()
+    {
+        return moreOutputs;
+    }
+
+    /**
+    Asks the listener for other outputs
+    */
+    public void requestOutputs()
+    {
+        if ( listener != null ) {
+            listener.outputsRequested();
+        }
+    }
+
+    /**
+    What the button of the output does, where the surface has no list of them: after the last one, the listener is asked
+    for other ones, or else the first one comes again
+    */
     private void selectNextOutput()
     {
-        if ( outputs.size() > 1 ) {
-            selectOutput((selectedOutput + 1) % outputs.size());
+        if ( selectedOutput + 1 < outputs.size() ) {
+            selectOutput(selectedOutput + 1);
         }
-        else if ( listener != null ) {
-            listener.outputsRequested();
+        else if ( listener != null && (moreOutputs || outputs.size() < 2) ) {
+            requestOutputs();
+        }
+        else if ( outputs.size() > 1 ) {
+            selectOutput(0);
         }
     }
 
@@ -158,6 +217,10 @@ public class PianoRollController extends Controller
         player.update();
         roll.setPlayback(player.getPosition(), player.getState() == MidiPlayerState.PLAYING,
             player.getState() == MidiPlayerState.PAUSED);
+        if ( pointed && roll.isPlaying() && pressed.getKind() == PianoRollPartKind.NONE ) {
+            // The notes move under a pointer that does not
+            roll.setHovered(roll.findPart(roll.getPointerX(), roll.getPointerY()));
+        }
     }
 
     /**
@@ -207,6 +270,32 @@ public class PianoRollController extends Controller
             player.seek(second);
             update();
         }
+        else if ( roll.isVertical() ) {
+            roll.setPlayback(second, false, false);
+        }
+    }
+
+    /**
+    In the vertical layout, the music goes to the second that the roll was moved
+    to
+    */
+    private void moveMusicToTheRoll()
+    {
+        if ( roll.isVertical() && roll.getFirstSecond() != roll.getPosition() ) {
+            seek(roll.getFirstSecond());
+        }
+    }
+
+    /**
+    What plays waits until the pointer leaves what moves it
+    */
+    private void holdMusic()
+    {
+        if ( player != null && player.getState() == MidiPlayerState.PLAYING ) {
+            resumeAfterSeek = true;
+            player.pause();
+            update();
+        }
     }
 
     public boolean processMousePressedEvent(MouseEvent e)
@@ -226,11 +315,10 @@ public class PianoRollController extends Controller
             moveSlider(e.getX());
             break;
           case RULER:
-            resumeAfterSeek = player != null && player.getState() == MidiPlayerState.PLAYING;
-            if ( resumeAfterSeek ) {
-                player.pause();
+            if ( !roll.isVertical() ) {
+                holdMusic();
+                seek(roll.getSecondAt(e.getX(), e.getY()));
             }
-            seek(roll.getSecondAt(e.getX()));
             break;
           case MIXER_SCROLL:
           case TIME_SCROLL:
@@ -250,13 +338,19 @@ public class PianoRollController extends Controller
     private void takeThumb(double x, double y)
     {
         final PianoRollBox thumb = roll.getThumbBox(pressed.getKind());
-        final boolean vertical = pressed.getKind() == PianoRollPartKind.KEY_SCROLL;
-        final double place = vertical ? y : x;
-        final double first = vertical ? thumb.getY() : thumb.getX();
-        final double size = vertical ? thumb.getHeight() : thumb.getWidth();
+        final boolean upright = roll.isUpright(pressed.getKind());
+        final double place = upright ? y : x;
+        final double first = upright ? thumb.getY() : thumb.getX();
+        final double size = upright ? thumb.getHeight() : thumb.getWidth();
         grip = place >= first && place < first + size ? place - first : 0.5 * size;
-        stopFollowing();
-        roll.moveThumb(pressed.getKind(), place - grip);
+        takeTime();
+        moveThumb(x, y);
+    }
+
+    private void moveThumb(double x, double y)
+    {
+        roll.moveThumb(pressed.getKind(), (roll.isUpright(pressed.getKind()) ? y : x) - grip);
+        moveMusicToTheRoll();
     }
 
     private void moveSlider(double x)
@@ -286,10 +380,20 @@ public class PianoRollController extends Controller
         }
     }
 
-    private void stopFollowing()
+    /**
+    The user moves the time: the roll does not follow the music anymore, or the
+    music follows the roll in the vertical layout
+    */
+    private void takeTime()
     {
-        if ( pressed.getKind() != PianoRollPartKind.MIXER_SCROLL && pressed.getKind() != PianoRollPartKind.KEY_SCROLL &&
-             roll.isPlaying() ) {
+        if ( pressed.getKind() == PianoRollPartKind.MIXER_SCROLL ||
+             pressed.getKind() == PianoRollPartKind.KEY_SCROLL ) {
+            return;
+        }
+        if ( roll.isVertical() ) {
+            holdMusic();
+        }
+        else if ( roll.isPlaying() ) {
             roll.setFollowing(false);
         }
     }
@@ -298,6 +402,7 @@ public class PianoRollController extends Controller
     {
         final double dx = e.getX() - lastX;
         final double dy = e.getY() - lastY;
+        roll.setPointer(e.getX(), e.getY());
         switch ( pressed.getKind() ) {
           case NONE:
             return false;
@@ -306,20 +411,23 @@ public class PianoRollController extends Controller
             moveSlider(e.getX());
             break;
           case RULER:
-            seek(roll.getSecondAt(e.getX()));
+            if ( roll.isVertical() ) {
+                dragNotes(e.getX(), e.getY(), dx, dy);
+            }
+            else {
+                seek(roll.getSecondAt(e.getX(), e.getY()));
+            }
             break;
           case MIXER_SCROLL:
           case TIME_SCROLL:
-            roll.moveThumb(pressed.getKind(), e.getX() - grip);
-            break;
           case KEY_SCROLL:
-            roll.moveThumb(pressed.getKind(), e.getY() - grip);
+            moveThumb(e.getX(), e.getY());
             break;
           case MIXER:
             roll.moveMixer(-dx);
             break;
           case KEYS:
-            roll.moveNotes(0.0, dy);
+            moveKeys(roll.isVertical() ? dx : dy);
             break;
           case NOTES:
           case NOTE:
@@ -343,13 +451,23 @@ public class PianoRollController extends Controller
     {
         if ( moved ) {
             roll.moveNotes(dx, dy);
+            moveMusicToTheRoll();
             return;
         }
         if ( Math.abs(x - pressX) > CLICK_DISTANCE || Math.abs(y - pressY) > CLICK_DISTANCE ) {
             moved = true;
-            stopFollowing();
+            takeTime();
             roll.moveNotes(x - pressX, y - pressY);
+            moveMusicToTheRoll();
         }
+    }
+
+    /**
+    Moves the notes along the keys: down, or to the right when they fall
+    */
+    private void moveKeys(double pixels)
+    {
+        roll.moveNotes(roll.isVertical() ? pixels : 0.0, roll.isVertical() ? 0.0 : pixels);
     }
 
     public boolean processMouseReleasedEvent(MouseEvent e)
@@ -359,7 +477,7 @@ public class PianoRollController extends Controller
         if ( part.getKind() == PianoRollPartKind.NONE ) {
             return false;
         }
-        if ( part.getKind() == PianoRollPartKind.RULER && resumeAfterSeek ) {
+        if ( resumeAfterSeek ) {
             resumeAfterSeek = false;
             player.play();
             update();
@@ -378,6 +496,9 @@ public class PianoRollController extends Controller
             break;
           case SHOW_NONE:
             roll.showAll(false);
+            break;
+          case VERTICAL_LAYOUT:
+            roll.setVertical(!roll.isVertical());
             break;
           case PLAY:
             playOrPause();
@@ -401,7 +522,14 @@ public class PianoRollController extends Controller
             roll.fit();
             break;
           case FOLLOW:
-            roll.setFollowing(!roll.isFollowing());
+            if ( !roll.isVertical() ) {
+                roll.setFollowing(!roll.isFollowing());
+            }
+            break;
+          case RULER:
+            if ( roll.isVertical() ) {
+                seek(roll.getSecondAt(pressX, pressY));
+            }
             break;
           case OUTPUT:
             selectNextOutput();
@@ -471,25 +599,41 @@ public class PianoRollController extends Controller
     */
     private void zoomTime(double factor)
     {
-        final PianoRollBox notes = roll.getNotesBox();
-        final double x = roll.getXOf(roll.getPosition());
-        final boolean seen = x >= notes.getX() && x <= notes.getRight();
-        roll.zoomTime(factor, seen ? roll.getPosition() : roll.getSecondAt(notes.getX() + 0.5 * notes.getWidth()));
+        final double first = roll.getFirstSecond();
+        final double span = roll.getTimeSpan();
+        final boolean seen = roll.getPosition() >= first && roll.getPosition() <= first + span;
+        roll.zoomTime(factor, seen ? roll.getPosition() : first + 0.5 * span);
     }
 
     private void zoomKeys(double factor)
     {
         final PianoRollBox notes = roll.getNotesBox();
-        roll.zoomKeys(factor, notes.getY() + 0.5 * notes.getHeight());
+        roll.zoomKeys(factor, notes.getX() + 0.5 * notes.getWidth(), notes.getY() + 0.5 * notes.getHeight());
     }
 
     public boolean processMouseMovedEvent(MouseEvent e)
     {
         final PianoRollPart part = roll.findPart(e.getX(), e.getY());
+        pointed = true;
+        roll.setPointer(e.getX(), e.getY());
         if ( part.isSameAs(roll.getHovered()) ) {
-            return false;
+            // The text beside the pointer goes with it
+            return roll.getPointerText().length() > 0;
         }
         roll.setHovered(part);
+        return true;
+    }
+
+    /**
+    The pointer leaves the surface
+    */
+    public boolean processMouseExitedEvent()
+    {
+        pointed = false;
+        if ( roll.getHovered().getKind() == PianoRollPartKind.NONE ) {
+            return false;
+        }
+        roll.setHovered(new PianoRollPart(PianoRollPartKind.NONE, -1, -1));
         return true;
     }
 
@@ -507,23 +651,23 @@ public class PianoRollController extends Controller
           case NOTES:
           case NOTE:
             if ( (e.getModifiers() & MouseEvent.CTRL_DOWN_MASK) != 0 ) {
-                roll.zoomKeys(factor, e.getY());
+                roll.zoomKeys(factor, e.getX(), e.getY());
             }
             else {
-                roll.zoomTime(factor, roll.getSecondAt(e.getX()));
+                roll.zoomTime(factor, roll.getSecondAt(e.getX(), e.getY()));
             }
             return true;
           case KEYS:
-            roll.zoomKeys(factor, e.getY());
+            roll.zoomKeys(factor, e.getX(), e.getY());
             return true;
           case KEY_SCROLL:
-            roll.moveNotes(0.0, -WHEEL_SCROLL * e.getClicks());
+            moveKeys(-WHEEL_SCROLL * e.getClicks());
             return true;
           case RULER:
           case MARKERS:
           case MARKER:
           case TIME_SCROLL:
-            scrollSideways(WHEEL_SCROLL * e.getClicks());
+            scrollTime((roll.isVertical() ? -WHEEL_SCROLL : WHEEL_SCROLL) * e.getClicks());
             return true;
           default:
             if ( !roll.getMixerPanelBox().contains(e.getX(), e.getY()) ) {
@@ -544,18 +688,35 @@ public class PianoRollController extends Controller
         if ( roll.getMixerPanelBox().contains(0.0, y) ) {
             roll.moveMixer(pixels);
         }
+        else if ( roll.isVertical() ) {
+            moveKeys(-pixels);
+        }
         else {
-            scrollSideways(pixels);
+            scrollTime(pixels);
         }
         return true;
     }
 
-    private void scrollSideways(double pixels)
+    /**
+    @param pixels positive to what is heard later
+    */
+    private void scrollTime(double pixels)
     {
+        if ( roll.isVertical() ) {
+            roll.moveNotes(0.0, pixels);
+            moveMusicToTheRoll();
+            return;
+        }
         if ( roll.isPlaying() ) {
             roll.setFollowing(false);
         }
         roll.moveNotes(-pixels, 0.0);
+    }
+
+    private void moveInTime(double seconds)
+    {
+        seek(roll.getPosition() + seconds);
+        roll.reveal(roll.getPosition());
     }
 
     public boolean processKeyPressedEvent(KeyEvent e)
@@ -568,18 +729,36 @@ public class PianoRollController extends Controller
             stop();
             return true;
           case KeyEvent.KEY_LEFT:
-            seek(roll.getPosition() - 1.0);
-            roll.reveal(roll.getPosition());
+            if ( roll.isVertical() ) {
+                moveKeys(KEY_STEP);
+            }
+            else {
+                moveInTime(-1.0);
+            }
             return true;
           case KeyEvent.KEY_RIGHT:
-            seek(roll.getPosition() + 1.0);
-            roll.reveal(roll.getPosition());
+            if ( roll.isVertical() ) {
+                moveKeys(-KEY_STEP);
+            }
+            else {
+                moveInTime(1.0);
+            }
             return true;
           case KeyEvent.KEY_UP:
-            roll.moveNotes(0.0, KEY_STEP);
+            if ( roll.isVertical() ) {
+                moveInTime(1.0);
+            }
+            else {
+                moveKeys(KEY_STEP);
+            }
             return true;
           case KeyEvent.KEY_DOWN:
-            roll.moveNotes(0.0, -KEY_STEP);
+            if ( roll.isVertical() ) {
+                moveInTime(-1.0);
+            }
+            else {
+                moveKeys(-KEY_STEP);
+            }
             return true;
           case KeyEvent.KEY_MINUS:
             zoomTime(1.0 / ZOOM_STEP);

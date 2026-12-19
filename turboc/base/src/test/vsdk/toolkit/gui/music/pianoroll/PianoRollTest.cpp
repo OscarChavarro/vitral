@@ -124,6 +124,34 @@ static void clickOn(PianoRollController &controller, PianoRollPartKind kind, int
     click(controller, box.getX() + 0.5 * box.getWidth(), box.getY() + 0.5 * box.getHeight());
 }
 
+static void expectPaintsInside(const PianoRoll &roll)
+{
+    int i;
+    int k;
+
+    Gizmo2DDrawList list;
+    PianoRollPainter::paint(list, roll, WideText());
+    BOOLEAN inside = TRUE;
+    int polygons = 0;
+    const ArrayList<Gizmo2DDrawList::Primitive> primitives = list.getPrimitivesInDrawingOrder();
+    for (i = 0; i < primitives.size(); i++)
+    {
+        const Gizmo2DDrawList::Primitive &primitive = primitives.get(i);
+        if (primitive.getKind() != Gizmo2DDrawList::Kind::POLYGON)
+        {
+            continue;
+        }
+        polygons++;
+        for (k = 0; k < primitive.getNumberOfVertices(); k++)
+        {
+            inside = inside && primitive.getX(k) >= -1.0 && primitive.getX(k) <= roll.getWidth() + 1.0 &&
+                     primitive.getY(k) >= -1.0 && primitive.getY(k) <= roll.getHeight() + 1.0;
+        }
+    }
+    EXPECT_GT(polygons, 100);
+    EXPECT_TRUE(inside);
+}
+
 TEST(PianoRollTest, MakesATrackOfEachChannel)
 {
     // Action
@@ -161,8 +189,8 @@ TEST(PianoRollTest, PlacesItsPartsWithoutOverlaps)
     const PianoRollPart found = wide.findPart(note.getX() + 5.0, note.getY() + 0.5 * note.getHeight());
     EXPECT_TRUE(found.getKind() == PianoRollPartKind::NOTE);
     EXPECT_EQ(0, found.getTrack());
-    EXPECT_NEAR(wide.getSecondWidth(), note.getWidth(), 1.0e-9);
-    EXPECT_EQ(60, wide.getKeyAt(note.getY() + 0.5 * note.getHeight()));
+    EXPECT_NEAR(wide.getSecondSize(), note.getWidth(), 1.0e-9);
+    EXPECT_EQ(60, wide.getKeyAt(note.getX(), note.getY() + 0.5 * note.getHeight()));
     EXPECT_TRUE(wide.findPart(-5.0, -5.0).getKind() == PianoRollPartKind::NONE);
 }
 
@@ -172,16 +200,16 @@ TEST(PianoRollTest, ZoomsAroundTheSecondThatStays)
     PianoRoll roll = rollOf(1200.0);
     roll.zoomTime(4.0, 0.0);
     roll.setFirstSecond(8.0);
-    const double before = roll.getXOf(10.0);
+    const double before = roll.getPlaceOf(10.0);
 
     // Action
     roll.zoomTime(1.5, 10.0);
 
     // Assert
-    EXPECT_NEAR(before, roll.getXOf(10.0), 1.0e-6);
+    EXPECT_NEAR(before, roll.getPlaceOf(10.0), 1.0e-6);
     roll.fit();
     EXPECT_NEAR(0.0, roll.getFirstSecond(), 1.0e-9);
-    EXPECT_NEAR(roll.getNotesBox().getWidth(), 20.0 * roll.getSecondWidth(), 1.0e-6);
+    EXPECT_NEAR(roll.getNotesBox().getWidth(), 20.0 * roll.getSecondSize(), 1.0e-6);
 }
 
 TEST(PianoRollTest, PlaysMixesAndPicksWithTheMouse)
@@ -232,34 +260,138 @@ TEST(PianoRollTest, PlaysMixesAndPicksWithTheMouse)
 TEST(PianoRollTest, PaintsInsideTheSurface)
 {
     // Arrange
-    long i;
-    int k;
-    const PianoRoll roll = rollOf(700.0);
-    Gizmo2DDrawList list;
+    PianoRoll roll = rollOf(700.0);
+
+    // Action / Assert
+    expectPaintsInside(roll);
+}
+
+TEST(PianoRollTest, PaintsTheFallingNotesInsideTheSurface)
+{
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    roll.setVertical(TRUE);
+    roll.setPlayback(2.5, TRUE, FALSE);
+    roll.setPointer(699.0, 1.0);
+    roll.setHovered(PianoRollPart(PianoRollPartKind::KEYS, -1, 60));
+
+    // Action / Assert
+    expectPaintsInside(roll);
+    EXPECT_STREQ("C4: Hi Bongo", roll.getPointerText().c_str());
+}
+
+TEST(PianoRollTest, TheCheckBoxChangesTheLayout)
+{
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    PianoRollController controller(roll, NULL);
+
+    // Action / Assert
+    clickOn(controller, PianoRollPartKind::VERTICAL_LAYOUT, -1);
+    EXPECT_TRUE(roll.isVertical());
+    EXPECT_TRUE(roll.isFollowing());
+    clickOn(controller, PianoRollPartKind::VERTICAL_LAYOUT, -1);
+    EXPECT_FALSE(roll.isVertical());
+}
+
+TEST(PianoRollTest, TheNotesFallToTheirKeys)
+{
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    roll.setVertical(TRUE);
 
     // Action
-    PianoRollPainter::paint(list, roll, WideText());
+    roll.setPlayback(2.0, TRUE, FALSE);
 
     // Assert
-    BOOLEAN inside = TRUE;
-    int polygons = 0;
-    const ArrayList<Gizmo2DDrawList::Primitive> primitives = list.getPrimitivesInDrawingOrder();
-    for (i = 0; i < primitives.size(); i++)
+    const PianoRollBox note = roll.getNoteBox(roll.getTrack(0).getNote(0));
+    const PianoRollBox piano = roll.getBox(PianoRollPartKind::KEYS, -1);
+    EXPECT_NEAR(piano.getY(), note.getBottom(), 1.0e-6);
+    EXPECT_NEAR(roll.getSecondSize(), note.getHeight(), 1.0e-6);
+    const PianoRollPart heard = roll.findPart(note.getX() + 0.5 * note.getWidth(), piano.getBottom() - 3.0);
+    EXPECT_TRUE(heard.getKind() == PianoRollPartKind::KEYS);
+    EXPECT_EQ(60, heard.getElement());
+}
+
+TEST(PianoRollTest, TheKeysOfThePianoDoNotOverlap)
+{
+    int octave;
+    int i;
+
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    roll.setVertical(TRUE);
+
+    // Action / Assert
+    for (octave = 48; octave <= 60; octave += 12)
     {
-        const Gizmo2DDrawList::Primitive &primitive = primitives.get(i);
-        if (primitive.getKind() != Gizmo2DDrawList::Kind::POLYGON)
+        const int whites[] = {0, 2, 4, 5, 7, 9, 11, 12};
+        for (i = 0; i + 1 < 8; i++)
         {
-            continue;
-        }
-        polygons++;
-        for (k = 0; k < primitive.getNumberOfVertices(); k++)
-        {
-            inside = inside && primitive.getX(k) >= -1.0 && primitive.getX(k) <= 701.0 && primitive.getY(k) >= -1.0 &&
-                     primitive.getY(k) <= 601.0;
+            EXPECT_NEAR(roll.getPianoKeyBox(octave + whites[i]).getRight(),
+                        roll.getPianoKeyBox(octave + whites[i + 1]).getX(), 1.0e-6);
         }
     }
-    EXPECT_GT(polygons, 100);
-    EXPECT_TRUE(inside);
+    const PianoRollBox black = roll.getPianoKeyBox(61);
+    EXPECT_EQ(61, roll.findPart(black.getX() + 0.5 * black.getWidth(), black.getY() + 3.0).getElement());
+}
+
+TEST(PianoRollTest, DraggingTheFallingNotesMovesTheMusic)
+{
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    roll.setVertical(TRUE);
+    PianoRollController controller(roll, NULL);
+    const int x = (int)(roll.getNotesBox().getX()) + 3;
+    const int y = (int)(roll.getNotesBox().getY()) + 10;
+
+    // Action
+    controller.processMousePressedEvent(mouseAt(x, y));
+    controller.processMouseDraggedEvent(mouseAt(x, y + 100.0));
+    controller.processMouseReleasedEvent(mouseAt(x, y + 100.0));
+
+    // Assert
+    EXPECT_NEAR(100.0 / roll.getSecondSize(), roll.getPosition(), 1.0e-6);
+    EXPECT_NEAR(roll.getPosition(), roll.getFirstSecond(), 1.0e-6);
+    roll.moveThumb(PianoRollPartKind::TIME_SCROLL, 0.0);
+    EXPECT_NEAR(20.0, roll.getFirstSecond(), 1.0e-6);
+}
+
+TEST(PianoRollTest, TheNameOfADrumIsShownOnlyBesideThePointer)
+{
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    PianoRollController controller(roll, NULL);
+    roll.setVertical(TRUE);
+    roll.setPlayback(4.0, FALSE, FALSE);
+    const PianoRollBox drum = roll.getNoteBox(roll.getTrack(9).getNote(0));
+
+    // Action / Assert
+    EXPECT_STREQ("", roll.getPointerText().c_str());
+    EXPECT_TRUE(controller.processMouseMovedEvent(mouseAt(drum.getX() + 3.0, drum.getBottom() - 10.0)));
+    EXPECT_STREQ("Acoustic Snare", roll.getPointerText().c_str());
+    EXPECT_TRUE(controller.processMouseExitedEvent());
+    EXPECT_STREQ("", roll.getPointerText().c_str());
+    roll.setVertical(FALSE);
+    roll.setHovered(PianoRollPart(PianoRollPartKind::NOTE, 9, 0));
+    EXPECT_STREQ("", roll.getPointerText().c_str());
+}
+
+TEST(PianoRollTest, ASelectedEventIsSeenAmongTheFallingNotes)
+{
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    PianoRollController controller(roll, NULL);
+    roll.setVertical(TRUE);
+    roll.setPlayback(19.0, FALSE, FALSE);
+
+    // Action
+    controller.selectEvent(2);
+
+    // Assert
+    EXPECT_NEAR(roll.getPosition(), roll.getFirstSecond(), 1.0e-9);
+    EXPECT_TRUE(roll.getNoteBox(roll.getTrack(0).getNote(0)).getBottom() > roll.getNotesBox().getY());
+    EXPECT_TRUE(roll.getNoteBox(roll.getTrack(0).getNote(0)).getY() < roll.getNotesBox().getBottom());
 }
 
 TEST(PianoRollTest, AsksForTheOutputsAndGoesFromOneToAnother)
@@ -288,14 +420,28 @@ TEST(PianoRollTest, AsksForTheOutputsAndGoesFromOneToAnother)
     EXPECT_EQ(1, listener.requests);
     controller.refuseOutputs("not here");
     EXPECT_STREQ("not here", roll.describe(PianoRollPart(PianoRollPartKind::OUTPUT, -1, -1)).c_str());
+    EXPECT_STREQ("not here", roll.describe(PianoRollPart(PianoRollPartKind::NONE, -1, -1)).c_str());
+    EXPECT_STREQ("not here", roll.describe(PianoRollPart(PianoRollPartKind::MIXER, -1, -1)).c_str());
+    EXPECT_FALSE(controller.hasMoreOutputs());
     controller.setOutputs(all);
     EXPECT_EQ(0, controller.getSelectedOutput());
+    EXPECT_STREQ("port", controller.getOutputName(1).c_str());
     controller.playOrPause();
     clickOn(controller, PianoRollPartKind::OUTPUT, -1);
     EXPECT_STREQ("port", roll.getOutputName().c_str());
     EXPECT_FALSE(inner.isOpen());
     EXPECT_TRUE(port.isOpen());
     EXPECT_EQ(1, listener.requests);
+    // After the last one, the listener is asked while it may know others, and then the first one comes
+    controller.setMoreOutputs(TRUE);
+    clickOn(controller, PianoRollPartKind::OUTPUT, -1);
+    EXPECT_EQ(2, listener.requests);
+    EXPECT_STREQ("port", roll.getOutputName().c_str());
+    controller.setMoreOutputs(FALSE);
+    clickOn(controller, PianoRollPartKind::OUTPUT, -1);
+    EXPECT_STREQ("inner", roll.getOutputName().c_str());
+    clickOn(controller, PianoRollPartKind::OUTPUT, -1);
+    EXPECT_EQ(2, listener.requests);
     // The port is disconnected
     controller.setOutputs(outputs);
     EXPECT_STREQ("inner", roll.getOutputName().c_str());

@@ -23,9 +23,9 @@ const Class *PianoRollController::getClass() const
 }
 
 PianoRollController::PianoRollController(PianoRoll &inRoll, MidiPlayer *inPlayer)
-    : roll(inRoll), player(inPlayer), outputs(), selectedOutput(-1), listener(NULL),
+    : roll(inRoll), player(inPlayer), outputs(), selectedOutput(-1), moreOutputs(TRUE), listener(NULL),
       pressed(PianoRollPartKind::NONE, -1, -1), pressX(0.0), pressY(0.0), lastX(0.0), lastY(0.0), grip(0.0),
-      moved(FALSE), resumeAfterSeek(FALSE)
+      moved(FALSE), resumeAfterSeek(FALSE), pointed(FALSE)
 {
 }
 
@@ -66,6 +66,11 @@ long PianoRollController::getOutputCount() const
     return outputs.size();
 }
 
+String PianoRollController::getOutputName(long index) const
+{
+    return outputs.get(index)->getName();
+}
+
 void PianoRollController::selectOutput(long index)
 {
     if (player == NULL)
@@ -78,20 +83,47 @@ void PianoRollController::selectOutput(long index)
     update();
 }
 
+void PianoRollController::selectEvent(long event)
+{
+    roll.selectEvent(event);
+    if (!roll.isPlaying())
+    {
+        moveMusicToTheRoll();
+    }
+}
+
 void PianoRollController::refuseOutputs(const String &reason)
 {
+    moreOutputs = FALSE;
     roll.setOutputNotice(reason);
+}
+
+void PianoRollController::setMoreOutputs(BOOLEAN inMoreOutputs)
+{
+    moreOutputs = inMoreOutputs;
+}
+
+void PianoRollController::requestOutputs()
+{
+    if (listener != NULL)
+    {
+        listener->outputsRequested();
+    }
 }
 
 void PianoRollController::selectNextOutput()
 {
-    if (outputs.size() > 1)
+    if (selectedOutput + 1 < outputs.size())
     {
-        selectOutput((selectedOutput + 1) % outputs.size());
+        selectOutput(selectedOutput + 1);
     }
-    else if (listener != NULL)
+    else if (listener != NULL && (moreOutputs || outputs.size() < 2))
     {
-        listener->outputsRequested();
+        requestOutputs();
+    }
+    else if (outputs.size() > 1)
+    {
+        selectOutput(0);
     }
 }
 
@@ -104,6 +136,11 @@ void PianoRollController::update()
     player->update();
     roll.setPlayback(player->getPosition(), player->getState() == MidiPlayerState::PLAYING,
                      player->getState() == MidiPlayerState::PAUSED);
+    if (pointed && roll.isPlaying() && pressed.getKind() == PianoRollPartKind::NONE)
+    {
+        // The notes move under a pointer that does not
+        roll.setHovered(roll.findPart(roll.getPointerX(), roll.getPointerY()));
+    }
 }
 
 BOOLEAN PianoRollController::isAnimated() const
@@ -153,6 +190,28 @@ void PianoRollController::seek(double second)
         player->seek(second);
         update();
     }
+    else if (roll.isVertical())
+    {
+        roll.setPlayback(second, FALSE, FALSE);
+    }
+}
+
+void PianoRollController::moveMusicToTheRoll()
+{
+    if (roll.isVertical() && roll.getFirstSecond() != roll.getPosition())
+    {
+        seek(roll.getFirstSecond());
+    }
+}
+
+void PianoRollController::holdMusic()
+{
+    if (player != NULL && player->getState() == MidiPlayerState::PLAYING)
+    {
+        resumeAfterSeek = TRUE;
+        player->pause();
+        update();
+    }
 }
 
 BOOLEAN PianoRollController::processMousePressedEvent(const MouseEvent &e)
@@ -174,12 +233,11 @@ BOOLEAN PianoRollController::processMousePressedEvent(const MouseEvent &e)
         moveSlider(e.getX());
         break;
     case PianoRollPartKind::RULER:
-        resumeAfterSeek = player != NULL && player->getState() == MidiPlayerState::PLAYING;
-        if (resumeAfterSeek)
+        if (!roll.isVertical())
         {
-            player->pause();
+            holdMusic();
+            seek(roll.getSecondAt(e.getX(), e.getY()));
         }
-        seek(roll.getSecondAt(e.getX()));
         break;
     case PianoRollPartKind::MIXER_SCROLL:
     case PianoRollPartKind::TIME_SCROLL:
@@ -195,13 +253,19 @@ BOOLEAN PianoRollController::processMousePressedEvent(const MouseEvent &e)
 void PianoRollController::takeThumb(double x, double y)
 {
     const PianoRollBox thumb = roll.getThumbBox(pressed.getKind());
-    const BOOLEAN vertical = pressed.getKind() == PianoRollPartKind::KEY_SCROLL;
-    const double place = vertical ? y : x;
-    const double first = vertical ? thumb.getY() : thumb.getX();
-    const double size = vertical ? thumb.getHeight() : thumb.getWidth();
+    const BOOLEAN upright = roll.isUpright(pressed.getKind());
+    const double place = upright ? y : x;
+    const double first = upright ? thumb.getY() : thumb.getX();
+    const double size = upright ? thumb.getHeight() : thumb.getWidth();
     grip = place >= first && place < first + size ? place - first : 0.5 * size;
-    stopFollowing();
-    roll.moveThumb(pressed.getKind(), place - grip);
+    takeTime();
+    moveThumb(x, y);
+}
+
+void PianoRollController::moveThumb(double x, double y)
+{
+    roll.moveThumb(pressed.getKind(), (roll.isUpright(pressed.getKind()) ? y : x) - grip);
+    moveMusicToTheRoll();
 }
 
 void PianoRollController::moveSlider(double x)
@@ -235,10 +299,17 @@ void PianoRollController::setPan(int track, int value)
     }
 }
 
-void PianoRollController::stopFollowing()
+void PianoRollController::takeTime()
 {
-    if (pressed.getKind() != PianoRollPartKind::MIXER_SCROLL && pressed.getKind() != PianoRollPartKind::KEY_SCROLL &&
-        roll.isPlaying())
+    if (pressed.getKind() == PianoRollPartKind::MIXER_SCROLL || pressed.getKind() == PianoRollPartKind::KEY_SCROLL)
+    {
+        return;
+    }
+    if (roll.isVertical())
+    {
+        holdMusic();
+    }
+    else if (roll.isPlaying())
     {
         roll.setFollowing(FALSE);
     }
@@ -248,6 +319,7 @@ BOOLEAN PianoRollController::processMouseDraggedEvent(const MouseEvent &e)
 {
     const double dx = e.getX() - lastX;
     const double dy = e.getY() - lastY;
+    roll.setPointer(e.getX(), e.getY());
     switch (pressed.getKind())
     {
     case PianoRollPartKind::NONE:
@@ -257,20 +329,25 @@ BOOLEAN PianoRollController::processMouseDraggedEvent(const MouseEvent &e)
         moveSlider(e.getX());
         break;
     case PianoRollPartKind::RULER:
-        seek(roll.getSecondAt(e.getX()));
+        if (roll.isVertical())
+        {
+            dragNotes(e.getX(), e.getY(), dx, dy);
+        }
+        else
+        {
+            seek(roll.getSecondAt(e.getX(), e.getY()));
+        }
         break;
     case PianoRollPartKind::MIXER_SCROLL:
     case PianoRollPartKind::TIME_SCROLL:
-        roll.moveThumb(pressed.getKind(), e.getX() - grip);
-        break;
     case PianoRollPartKind::KEY_SCROLL:
-        roll.moveThumb(pressed.getKind(), e.getY() - grip);
+        moveThumb(e.getX(), e.getY());
         break;
     case PianoRollPartKind::MIXER:
         roll.moveMixer(-dx);
         break;
     case PianoRollPartKind::KEYS:
-        roll.moveNotes(0.0, dy);
+        moveKeys(roll.isVertical() ? dx : dy);
         break;
     case PianoRollPartKind::NOTES:
     case PianoRollPartKind::NOTE:
@@ -291,14 +368,21 @@ void PianoRollController::dragNotes(double x, double y, double dx, double dy)
     if (moved)
     {
         roll.moveNotes(dx, dy);
+        moveMusicToTheRoll();
         return;
     }
     if (Math::abs(x - pressX) > CLICK_DISTANCE || Math::abs(y - pressY) > CLICK_DISTANCE)
     {
         moved = TRUE;
-        stopFollowing();
+        takeTime();
         roll.moveNotes(x - pressX, y - pressY);
+        moveMusicToTheRoll();
     }
+}
+
+void PianoRollController::moveKeys(double pixels)
+{
+    roll.moveNotes(roll.isVertical() ? pixels : 0.0, roll.isVertical() ? 0.0 : pixels);
 }
 
 BOOLEAN PianoRollController::processMouseReleasedEvent(const MouseEvent &e)
@@ -309,7 +393,7 @@ BOOLEAN PianoRollController::processMouseReleasedEvent(const MouseEvent &e)
     {
         return FALSE;
     }
-    if (part.getKind() == PianoRollPartKind::RULER && resumeAfterSeek)
+    if (resumeAfterSeek)
     {
         resumeAfterSeek = FALSE;
         player->play();
@@ -331,6 +415,9 @@ void PianoRollController::click(const PianoRollPart &part)
         break;
     case PianoRollPartKind::SHOW_NONE:
         roll.showAll(FALSE);
+        break;
+    case PianoRollPartKind::VERTICAL_LAYOUT:
+        roll.setVertical(!roll.isVertical());
         break;
     case PianoRollPartKind::PLAY:
         playOrPause();
@@ -354,7 +441,16 @@ void PianoRollController::click(const PianoRollPart &part)
         roll.fit();
         break;
     case PianoRollPartKind::FOLLOW:
-        roll.setFollowing(!roll.isFollowing());
+        if (!roll.isVertical())
+        {
+            roll.setFollowing(!roll.isFollowing());
+        }
+        break;
+    case PianoRollPartKind::RULER:
+        if (roll.isVertical())
+        {
+            seek(roll.getSecondAt(pressX, pressY));
+        }
         break;
     case PianoRollPartKind::OUTPUT:
         selectNextOutput();
@@ -422,26 +518,40 @@ void PianoRollController::pick(long event)
 
 void PianoRollController::zoomTime(double factor)
 {
-    const PianoRollBox notes = roll.getNotesBox();
-    const double x = roll.getXOf(roll.getPosition());
-    const BOOLEAN seen = x >= notes.getX() && x <= notes.getRight();
-    roll.zoomTime(factor, seen ? roll.getPosition() : roll.getSecondAt(notes.getX() + 0.5 * notes.getWidth()));
+    const double first = roll.getFirstSecond();
+    const double span = roll.getTimeSpan();
+    const BOOLEAN seen = roll.getPosition() >= first && roll.getPosition() <= first + span;
+    roll.zoomTime(factor, seen ? roll.getPosition() : first + 0.5 * span);
 }
 
 void PianoRollController::zoomKeys(double factor)
 {
     const PianoRollBox notes = roll.getNotesBox();
-    roll.zoomKeys(factor, notes.getY() + 0.5 * notes.getHeight());
+    roll.zoomKeys(factor, notes.getX() + 0.5 * notes.getWidth(), notes.getY() + 0.5 * notes.getHeight());
 }
 
 BOOLEAN PianoRollController::processMouseMovedEvent(const MouseEvent &e)
 {
     const PianoRollPart part = roll.findPart(e.getX(), e.getY());
+    pointed = TRUE;
+    roll.setPointer(e.getX(), e.getY());
     if (part.isSameAs(roll.getHovered()))
+    {
+        // The text beside the pointer goes with it
+        return roll.getPointerText().length() > 0;
+    }
+    roll.setHovered(part);
+    return TRUE;
+}
+
+BOOLEAN PianoRollController::processMouseExitedEvent()
+{
+    pointed = FALSE;
+    if (roll.getHovered().getKind() == PianoRollPartKind::NONE)
     {
         return FALSE;
     }
-    roll.setHovered(part);
+    roll.setHovered(PianoRollPart(PianoRollPartKind::NONE, -1, -1));
     return TRUE;
 }
 
@@ -459,24 +569,24 @@ BOOLEAN PianoRollController::processMouseWheelEvent(const MouseEvent &e)
     case PianoRollPartKind::NOTE:
         if ((e.getModifiers() & MouseEvent::CTRL_DOWN_MASK) != 0)
         {
-            roll.zoomKeys(factor, e.getY());
+            roll.zoomKeys(factor, e.getX(), e.getY());
         }
         else
         {
-            roll.zoomTime(factor, roll.getSecondAt(e.getX()));
+            roll.zoomTime(factor, roll.getSecondAt(e.getX(), e.getY()));
         }
         return TRUE;
     case PianoRollPartKind::KEYS:
-        roll.zoomKeys(factor, e.getY());
+        roll.zoomKeys(factor, e.getX(), e.getY());
         return TRUE;
     case PianoRollPartKind::KEY_SCROLL:
-        roll.moveNotes(0.0, -WHEEL_SCROLL * e.getClicks());
+        moveKeys(-WHEEL_SCROLL * e.getClicks());
         return TRUE;
     case PianoRollPartKind::RULER:
     case PianoRollPartKind::MARKERS:
     case PianoRollPartKind::MARKER:
     case PianoRollPartKind::TIME_SCROLL:
-        scrollSideways(WHEEL_SCROLL * e.getClicks());
+        scrollTime((roll.isVertical() ? -WHEEL_SCROLL : WHEEL_SCROLL) * e.getClicks());
         return TRUE;
     default:
         if (!roll.getMixerPanelBox().contains(e.getX(), e.getY()))
@@ -494,20 +604,36 @@ BOOLEAN PianoRollController::processSidewaysWheel(double y, double pixels)
     {
         roll.moveMixer(pixels);
     }
+    else if (roll.isVertical())
+    {
+        moveKeys(-pixels);
+    }
     else
     {
-        scrollSideways(pixels);
+        scrollTime(pixels);
     }
     return TRUE;
 }
 
-void PianoRollController::scrollSideways(double pixels)
+void PianoRollController::scrollTime(double pixels)
 {
+    if (roll.isVertical())
+    {
+        roll.moveNotes(0.0, pixels);
+        moveMusicToTheRoll();
+        return;
+    }
     if (roll.isPlaying())
     {
         roll.setFollowing(FALSE);
     }
     roll.moveNotes(-pixels, 0.0);
+}
+
+void PianoRollController::moveInTime(double seconds)
+{
+    seek(roll.getPosition() + seconds);
+    roll.reveal(roll.getPosition());
 }
 
 BOOLEAN PianoRollController::processKeyPressedEvent(const KeyEvent &e)
@@ -521,18 +647,44 @@ BOOLEAN PianoRollController::processKeyPressedEvent(const KeyEvent &e)
         stop();
         return TRUE;
     case KeyEvent::KEY_LEFT:
-        seek(roll.getPosition() - 1.0);
-        roll.reveal(roll.getPosition());
+        if (roll.isVertical())
+        {
+            moveKeys(KEY_STEP);
+        }
+        else
+        {
+            moveInTime(-1.0);
+        }
         return TRUE;
     case KeyEvent::KEY_RIGHT:
-        seek(roll.getPosition() + 1.0);
-        roll.reveal(roll.getPosition());
+        if (roll.isVertical())
+        {
+            moveKeys(-KEY_STEP);
+        }
+        else
+        {
+            moveInTime(1.0);
+        }
         return TRUE;
     case KeyEvent::KEY_UP:
-        roll.moveNotes(0.0, KEY_STEP);
+        if (roll.isVertical())
+        {
+            moveInTime(1.0);
+        }
+        else
+        {
+            moveKeys(KEY_STEP);
+        }
         return TRUE;
     case KeyEvent::KEY_DOWN:
-        roll.moveNotes(0.0, -KEY_STEP);
+        if (roll.isVertical())
+        {
+            moveInTime(-1.0);
+        }
+        else
+        {
+            moveKeys(-KEY_STEP);
+        }
         return TRUE;
     case KeyEvent::KEY_MINUS:
         zoomTime(1.0 / ZOOM_STEP);

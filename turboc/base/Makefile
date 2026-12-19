@@ -823,15 +823,22 @@ SOURCES = \
     src/main/vsdk/toolkit/media/music/synthesis/FmInstrument.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmInstrumentBank.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmInstrumentPart.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/FmNotes.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmOperator.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/FmPlayedVoice.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizer.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizerOperator.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizerVoice.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmVoice.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmVoiceMonitor.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmVoiceWave.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/OplChip.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/OplOperator.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/OplRegisterText.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/OplRegisters.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/OplSynthesizer.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/OplSynthesizerVoice.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/OplWaveTable.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.cpp \
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp \
     src/main/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.cpp \

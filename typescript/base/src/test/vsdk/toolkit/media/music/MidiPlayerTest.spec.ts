@@ -9,6 +9,7 @@ import { MidiDeviceOutput } from "vsdk/toolkit/media/music/MidiDeviceOutput.js";
 import { MidiPlayer } from "vsdk/toolkit/media/music/MidiPlayer.js";
 import { MidiPlayerState } from "vsdk/toolkit/media/music/MidiPlayerState.js";
 import { MidiSequence } from "vsdk/toolkit/media/music/MidiSequence.js";
+import { MidiSequencer } from "vsdk/toolkit/media/music/MidiSequencer.js";
 import { MidiTrack } from "vsdk/toolkit/media/music/MidiTrack.js";
 import { GeneralMidi } from "vsdk/toolkit/media/music/GeneralMidi.js";
 import type { MidiSynthesizer } from "vsdk/toolkit/media/music/MidiSynthesizer.js";
@@ -165,5 +166,30 @@ describe("MidiPlayerTest", () => {
         secondDevice.play(52);
         expectEq(3, second.heard.size());
         player.dispose();
+    });
+
+    it("TheSequencerStartsAgainAtItsLastEventWhenItLoops", () => {
+        // Arrange
+        const synthesizer = new ListeningSynthesizer();
+        const device = new FakeSoundDevice(true);
+        const sequencer = new MidiSequencer(sequence(), synthesizer, device);
+        sequencer.setLooping(true);
+
+        // Action: the last event is in the second 3
+        expectTrue(sequencer.play(0.0));
+        device.play(151);
+        const end = sequencer.getPosition();
+        const heardAtTheEnd = synthesizer.heard.size();
+        device.play(51);
+
+        // Assert: the channels have the values of General MIDI, and then the first events, in the same frame
+        expectEq(4 + 6 * GeneralMidi.CHANNELS + 2, heardAtTheEnd);
+        expectEq("132300 channel 1: note off C4", synthesizer.heard.get(3));
+        expectEq("132300 channel 1: volume 90", synthesizer.heard.get(heardAtTheEnd - 1));
+        expectEq(heardAtTheEnd + 1, synthesizer.heard.size());
+        expectEq("176400 channel 1: note on C4, velocity 100", synthesizer.heard.get(heardAtTheEnd));
+        expectNear(2.99, end, 0.011);
+        expectNear(1.01, sequencer.getPosition(), 0.011);
+        sequencer.stop();
     });
 });

@@ -24,7 +24,10 @@ Dragging the notes moves them, and the wheel zooms the time around the pointer
 (the keys, with the control key or over the piano; elsewhere it scrolls). The
 space bar plays and pauses, Home stops at the start, the left and right arrows
 go a second back and forward, the up and down ones move the keys, and the minus
-and equals keys zoom.
+and equals keys zoom. In the vertical layout the up and down arrows are the ones
+of the time, and the left and right ones those of the keys; the notes that fall
+are the ones of the music that is heard, so dragging them, the wheel and the
+scroll bar of the time move the music.
 
 Before each frame, `update` takes the position of the player to the roll, and
 while `isAnimated` is true there is another frame to draw.
@@ -39,6 +42,9 @@ export class PianoRollController extends Controller {
     private readonly player: MidiPlayer | null;
     private outputs: ArrayList<MidiOutput>;
     private selectedOutput: number;
+
+    /// Whether the listener may know other outputs
+    private moreOutputs: boolean;
     private listener: PianoRollListener | null;
     private pressed: PianoRollPart;
     private pressX: number;
@@ -50,6 +56,8 @@ export class PianoRollController extends Controller {
     private grip: number;
     private moved: boolean;
     private resumeAfterSeek: boolean;
+    /// Whether the pointer is over the surface
+    private pointed: boolean;
 
     /**
     @param inPlayer plays the music of the roll, or null for a music that is
@@ -61,6 +69,7 @@ export class PianoRollController extends Controller {
         this.player = inPlayer;
         this.outputs = new ArrayList<MidiOutput>();
         this.selectedOutput = -1;
+        this.moreOutputs = true;
         this.listener = null;
         this.pressed = new PianoRollPart(PianoRollPartKind.NONE, -1, -1);
         this.pressX = 0.0;
@@ -70,6 +79,7 @@ export class PianoRollController extends Controller {
         this.grip = 0.0;
         this.moved = false;
         this.resumeAfterSeek = false;
+        this.pointed = false;
     }
 
     public getRoll(): PianoRoll {
@@ -110,6 +120,10 @@ export class PianoRollController extends Controller {
         return this.outputs.size();
     }
 
+    public getOutputName(index: number): string {
+        return this.outputs.get(index).getName();
+    }
+
     public getSelectedOutput(): number {
         return this.selectedOutput;
     }
@@ -125,17 +139,57 @@ export class PianoRollController extends Controller {
     }
 
     /**
+    Selects the note or the marker of an event of the music, and goes to it when
+    it is out of the view; what plays goes on
+    @param event -1 for none
+    */
+    public selectEvent(event: number): void {
+        this.roll.selectEvent(event);
+        if (!this.roll.isPlaying()) {
+            this.moveMusicToTheRoll();
+        }
+    }
+
+    /**
     The outputs that the listener was asked for are not available
     */
     public refuseOutputs(reason: string): void {
+        this.moreOutputs = false;
         this.roll.setOutputNotice(reason);
     }
 
-    private selectNextOutput(): void {
-        if (this.outputs.size() > 1) {
-            this.selectOutput((this.selectedOutput + 1) % this.outputs.size());
-        } else if (this.listener !== null) {
+    /**
+    Whether the listener may know other outputs than the ones that it gave: it is asked for them after the last one.
+    They are there until it is said otherwise or they are refused.
+    */
+    public setMoreOutputs(inMoreOutputs: boolean): void {
+        this.moreOutputs = inMoreOutputs;
+    }
+
+    public hasMoreOutputs(): boolean {
+        return this.moreOutputs;
+    }
+
+    /**
+    Asks the listener for other outputs
+    */
+    public requestOutputs(): void {
+        if (this.listener !== null) {
             this.listener.outputsRequested();
+        }
+    }
+
+    /**
+    What the button of the output does, where the surface has no list of them: after the last one, the listener is asked
+    for other ones, or else the first one comes again
+    */
+    private selectNextOutput(): void {
+        if (this.selectedOutput + 1 < this.outputs.size()) {
+            this.selectOutput(this.selectedOutput + 1);
+        } else if (this.listener !== null && (this.moreOutputs || this.outputs.size() < 2)) {
+            this.requestOutputs();
+        } else if (this.outputs.size() > 1) {
+            this.selectOutput(0);
         }
     }
 
@@ -152,6 +206,10 @@ export class PianoRollController extends Controller {
             this.player.getState() === MidiPlayerState.PLAYING,
             this.player.getState() === MidiPlayerState.PAUSED,
         );
+        if (this.pointed && this.roll.isPlaying() && this.pressed.getKind() === PianoRollPartKind.NONE) {
+            // The notes move under a pointer that does not
+            this.roll.setHovered(this.roll.findPart(this.roll.getPointerX(), this.roll.getPointerY()));
+        }
     }
 
     /**
@@ -194,6 +252,29 @@ export class PianoRollController extends Controller {
         if (this.player !== null) {
             this.player.seek(second);
             this.update();
+        } else if (this.roll.isVertical()) {
+            this.roll.setPlayback(second, false, false);
+        }
+    }
+
+    /**
+    In the vertical layout, the music goes to the second that the roll was moved
+    to
+    */
+    private moveMusicToTheRoll(): void {
+        if (this.roll.isVertical() && this.roll.getFirstSecond() !== this.roll.getPosition()) {
+            this.seek(this.roll.getFirstSecond());
+        }
+    }
+
+    /**
+    What plays waits until the pointer leaves what moves it
+    */
+    private holdMusic(): void {
+        if (this.player !== null && this.player.getState() === MidiPlayerState.PLAYING) {
+            this.resumeAfterSeek = true;
+            this.player.pause();
+            this.update();
         }
     }
 
@@ -213,11 +294,10 @@ export class PianoRollController extends Controller {
                 this.moveSlider(e.getX());
                 break;
             case PianoRollPartKind.RULER:
-                this.resumeAfterSeek = this.player !== null && this.player.getState() === MidiPlayerState.PLAYING;
-                if (this.resumeAfterSeek) {
-                    this.player!.pause();
+                if (!this.roll.isVertical()) {
+                    this.holdMusic();
+                    this.seek(this.roll.getSecondAt(e.getX(), e.getY()));
                 }
-                this.seek(this.roll.getSecondAt(e.getX()));
                 break;
             case PianoRollPartKind.MIXER_SCROLL:
             case PianoRollPartKind.TIME_SCROLL:
@@ -236,13 +316,18 @@ export class PianoRollController extends Controller {
     */
     private takeThumb(x: number, y: number): void {
         const thumb = this.roll.getThumbBox(this.pressed.getKind());
-        const vertical = this.pressed.getKind() === PianoRollPartKind.KEY_SCROLL;
-        const place = vertical ? y : x;
-        const first = vertical ? thumb.getY() : thumb.getX();
-        const size = vertical ? thumb.getHeight() : thumb.getWidth();
+        const upright = this.roll.isUpright(this.pressed.getKind());
+        const place = upright ? y : x;
+        const first = upright ? thumb.getY() : thumb.getX();
+        const size = upright ? thumb.getHeight() : thumb.getWidth();
         this.grip = place >= first && place < first + size ? place - first : 0.5 * size;
-        this.stopFollowing();
-        this.roll.moveThumb(this.pressed.getKind(), place - this.grip);
+        this.takeTime();
+        this.moveThumb(x, y);
+    }
+
+    private moveThumb(x: number, y: number): void {
+        this.roll.moveThumb(this.pressed.getKind(), (this.roll.isUpright(this.pressed.getKind()) ? y : x) - this.grip);
+        this.moveMusicToTheRoll();
     }
 
     private moveSlider(x: number): void {
@@ -268,12 +353,20 @@ export class PianoRollController extends Controller {
         }
     }
 
-    private stopFollowing(): void {
+    /**
+    The user moves the time: the roll does not follow the music anymore, or the
+    music follows the roll in the vertical layout
+    */
+    private takeTime(): void {
         if (
-            this.pressed.getKind() !== PianoRollPartKind.MIXER_SCROLL &&
-            this.pressed.getKind() !== PianoRollPartKind.KEY_SCROLL &&
-            this.roll.isPlaying()
+            this.pressed.getKind() === PianoRollPartKind.MIXER_SCROLL ||
+            this.pressed.getKind() === PianoRollPartKind.KEY_SCROLL
         ) {
+            return;
+        }
+        if (this.roll.isVertical()) {
+            this.holdMusic();
+        } else if (this.roll.isPlaying()) {
             this.roll.setFollowing(false);
         }
     }
@@ -281,6 +374,7 @@ export class PianoRollController extends Controller {
     public processMouseDraggedEvent(e: MouseEvent): boolean {
         const dx = e.getX() - this.lastX;
         const dy = e.getY() - this.lastY;
+        this.roll.setPointer(e.getX(), e.getY());
         switch (this.pressed.getKind()) {
             case PianoRollPartKind.NONE:
                 return false;
@@ -289,20 +383,22 @@ export class PianoRollController extends Controller {
                 this.moveSlider(e.getX());
                 break;
             case PianoRollPartKind.RULER:
-                this.seek(this.roll.getSecondAt(e.getX()));
+                if (this.roll.isVertical()) {
+                    this.dragNotes(e.getX(), e.getY(), dx, dy);
+                } else {
+                    this.seek(this.roll.getSecondAt(e.getX(), e.getY()));
+                }
                 break;
             case PianoRollPartKind.MIXER_SCROLL:
             case PianoRollPartKind.TIME_SCROLL:
-                this.roll.moveThumb(this.pressed.getKind(), e.getX() - this.grip);
-                break;
             case PianoRollPartKind.KEY_SCROLL:
-                this.roll.moveThumb(this.pressed.getKind(), e.getY() - this.grip);
+                this.moveThumb(e.getX(), e.getY());
                 break;
             case PianoRollPartKind.MIXER:
                 this.roll.moveMixer(-dx);
                 break;
             case PianoRollPartKind.KEYS:
-                this.roll.moveNotes(0.0, dy);
+                this.moveKeys(this.roll.isVertical() ? dx : dy);
                 break;
             case PianoRollPartKind.NOTES:
             case PianoRollPartKind.NOTE:
@@ -325,6 +421,7 @@ export class PianoRollController extends Controller {
     private dragNotes(x: number, y: number, dx: number, dy: number): void {
         if (this.moved) {
             this.roll.moveNotes(dx, dy);
+            this.moveMusicToTheRoll();
             return;
         }
         if (
@@ -332,9 +429,17 @@ export class PianoRollController extends Controller {
             Math.abs(y - this.pressY) > PianoRollController.CLICK_DISTANCE
         ) {
             this.moved = true;
-            this.stopFollowing();
+            this.takeTime();
             this.roll.moveNotes(x - this.pressX, y - this.pressY);
+            this.moveMusicToTheRoll();
         }
+    }
+
+    /**
+    Moves the notes along the keys: down, or to the right when they fall
+    */
+    private moveKeys(pixels: number): void {
+        this.roll.moveNotes(this.roll.isVertical() ? pixels : 0.0, this.roll.isVertical() ? 0.0 : pixels);
     }
 
     public processMouseReleasedEvent(e: MouseEvent): boolean {
@@ -343,7 +448,7 @@ export class PianoRollController extends Controller {
         if (part.getKind() === PianoRollPartKind.NONE) {
             return false;
         }
-        if (part.getKind() === PianoRollPartKind.RULER && this.resumeAfterSeek) {
+        if (this.resumeAfterSeek) {
             this.resumeAfterSeek = false;
             this.player!.play();
             this.update();
@@ -361,6 +466,9 @@ export class PianoRollController extends Controller {
                 break;
             case PianoRollPartKind.SHOW_NONE:
                 this.roll.showAll(false);
+                break;
+            case PianoRollPartKind.VERTICAL_LAYOUT:
+                this.roll.setVertical(!this.roll.isVertical());
                 break;
             case PianoRollPartKind.PLAY:
                 this.playOrPause();
@@ -384,7 +492,14 @@ export class PianoRollController extends Controller {
                 this.roll.fit();
                 break;
             case PianoRollPartKind.FOLLOW:
-                this.roll.setFollowing(!this.roll.isFollowing());
+                if (!this.roll.isVertical()) {
+                    this.roll.setFollowing(!this.roll.isFollowing());
+                }
+                break;
+            case PianoRollPartKind.RULER:
+                if (this.roll.isVertical()) {
+                    this.seek(this.roll.getSecondAt(this.pressX, this.pressY));
+                }
                 break;
             case PianoRollPartKind.OUTPUT:
                 this.selectNextOutput();
@@ -450,26 +565,38 @@ export class PianoRollController extends Controller {
     of the notes
     */
     private zoomTime(factor: number): void {
-        const notes = this.roll.getNotesBox();
-        const x = this.roll.getXOf(this.roll.getPosition());
-        const seen = x >= notes.getX() && x <= notes.getRight();
-        this.roll.zoomTime(
-            factor,
-            seen ? this.roll.getPosition() : this.roll.getSecondAt(notes.getX() + 0.5 * notes.getWidth()),
-        );
+        const first = this.roll.getFirstSecond();
+        const span = this.roll.getTimeSpan();
+        const seen = this.roll.getPosition() >= first && this.roll.getPosition() <= first + span;
+        this.roll.zoomTime(factor, seen ? this.roll.getPosition() : first + 0.5 * span);
     }
 
     private zoomKeys(factor: number): void {
         const notes = this.roll.getNotesBox();
-        this.roll.zoomKeys(factor, notes.getY() + 0.5 * notes.getHeight());
+        this.roll.zoomKeys(factor, notes.getX() + 0.5 * notes.getWidth(), notes.getY() + 0.5 * notes.getHeight());
     }
 
     public processMouseMovedEvent(e: MouseEvent): boolean {
         const part = this.roll.findPart(e.getX(), e.getY());
+        this.pointed = true;
+        this.roll.setPointer(e.getX(), e.getY());
         if (part.isSameAs(this.roll.getHovered())) {
-            return false;
+            // The text beside the pointer goes with it
+            return this.roll.getPointerText().length > 0;
         }
         this.roll.setHovered(part);
+        return true;
+    }
+
+    /**
+    The pointer leaves the surface
+    */
+    public processMouseExitedEvent(): boolean {
+        this.pointed = false;
+        if (this.roll.getHovered().getKind() === PianoRollPartKind.NONE) {
+            return false;
+        }
+        this.roll.setHovered(new PianoRollPart(PianoRollPartKind.NONE, -1, -1));
         return true;
     }
 
@@ -486,22 +613,25 @@ export class PianoRollController extends Controller {
             case PianoRollPartKind.NOTES:
             case PianoRollPartKind.NOTE:
                 if ((e.getModifiers() & MouseEvent.CTRL_DOWN_MASK) !== 0) {
-                    this.roll.zoomKeys(factor, e.getY());
+                    this.roll.zoomKeys(factor, e.getX(), e.getY());
                 } else {
-                    this.roll.zoomTime(factor, this.roll.getSecondAt(e.getX()));
+                    this.roll.zoomTime(factor, this.roll.getSecondAt(e.getX(), e.getY()));
                 }
                 return true;
             case PianoRollPartKind.KEYS:
-                this.roll.zoomKeys(factor, e.getY());
+                this.roll.zoomKeys(factor, e.getX(), e.getY());
                 return true;
             case PianoRollPartKind.KEY_SCROLL:
-                this.roll.moveNotes(0.0, -PianoRollController.WHEEL_SCROLL * e.getClicks());
+                this.moveKeys(-PianoRollController.WHEEL_SCROLL * e.getClicks());
                 return true;
             case PianoRollPartKind.RULER:
             case PianoRollPartKind.MARKERS:
             case PianoRollPartKind.MARKER:
             case PianoRollPartKind.TIME_SCROLL:
-                this.scrollSideways(PianoRollController.WHEEL_SCROLL * e.getClicks());
+                this.scrollTime(
+                    (this.roll.isVertical() ? -PianoRollController.WHEEL_SCROLL : PianoRollController.WHEEL_SCROLL) *
+                        e.getClicks(),
+                );
                 return true;
             default:
                 if (!this.roll.getMixerPanelBox().contains(e.getX(), e.getY())) {
@@ -520,17 +650,32 @@ export class PianoRollController extends Controller {
     public processSidewaysWheel(y: number, pixels: number): boolean {
         if (this.roll.getMixerPanelBox().contains(0.0, y)) {
             this.roll.moveMixer(pixels);
+        } else if (this.roll.isVertical()) {
+            this.moveKeys(-pixels);
         } else {
-            this.scrollSideways(pixels);
+            this.scrollTime(pixels);
         }
         return true;
     }
 
-    private scrollSideways(pixels: number): void {
+    /**
+    @param pixels positive to what is heard later
+    */
+    private scrollTime(pixels: number): void {
+        if (this.roll.isVertical()) {
+            this.roll.moveNotes(0.0, pixels);
+            this.moveMusicToTheRoll();
+            return;
+        }
         if (this.roll.isPlaying()) {
             this.roll.setFollowing(false);
         }
         this.roll.moveNotes(-pixels, 0.0);
+    }
+
+    private moveInTime(seconds: number): void {
+        this.seek(this.roll.getPosition() + seconds);
+        this.roll.reveal(this.roll.getPosition());
     }
 
     public processKeyPressedEvent(e: KeyEvent): boolean {
@@ -542,18 +687,32 @@ export class PianoRollController extends Controller {
                 this.stop();
                 return true;
             case KeyEvent.KEY_LEFT:
-                this.seek(this.roll.getPosition() - 1.0);
-                this.roll.reveal(this.roll.getPosition());
+                if (this.roll.isVertical()) {
+                    this.moveKeys(PianoRollController.KEY_STEP);
+                } else {
+                    this.moveInTime(-1.0);
+                }
                 return true;
             case KeyEvent.KEY_RIGHT:
-                this.seek(this.roll.getPosition() + 1.0);
-                this.roll.reveal(this.roll.getPosition());
+                if (this.roll.isVertical()) {
+                    this.moveKeys(-PianoRollController.KEY_STEP);
+                } else {
+                    this.moveInTime(1.0);
+                }
                 return true;
             case KeyEvent.KEY_UP:
-                this.roll.moveNotes(0.0, PianoRollController.KEY_STEP);
+                if (this.roll.isVertical()) {
+                    this.moveInTime(1.0);
+                } else {
+                    this.moveKeys(PianoRollController.KEY_STEP);
+                }
                 return true;
             case KeyEvent.KEY_DOWN:
-                this.roll.moveNotes(0.0, -PianoRollController.KEY_STEP);
+                if (this.roll.isVertical()) {
+                    this.moveInTime(-1.0);
+                } else {
+                    this.moveKeys(-PianoRollController.KEY_STEP);
+                }
                 return true;
             case KeyEvent.KEY_MINUS:
                 this.zoomTime(1.0 / PianoRollController.ZOOM_STEP);

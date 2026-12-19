@@ -27,6 +27,7 @@ MidiSequencer::MidiSequencer(const MidiSequence &sequence, MidiSynthesizer &inSy
         audible[i] = TRUE;
     }
     playing = FALSE;
+    looping = FALSE;
     nextEvent = 0;
     start = 0.0;
     framesGiven = 0;
@@ -67,20 +68,29 @@ BOOLEAN MidiSequencer::isPlaying() const
 
 double MidiSequencer::getPosition() const
 {
-    return playing ? start + getHeardSeconds() : start;
+    return playing ? getHeardPosition() : start;
 }
 
-double MidiSequencer::getHeardSeconds() const
+double MidiSequencer::getHeardPosition() const
 {
     const ReentrantLockGuard guard(getMutex());
     if (framesGiven == 0)
     {
-        return 0.0;
+        return start;
     }
     const double rate = Math::max(1L, device.getSampleRate());
     const double period = device.getFramesPerPeriod() / rate;
     const double since = (System::currentTimeMillis() - lastFillTime) * 1.0e-3;
-    return Math::max(0.0, framesGiven / rate - PERIODS_AHEAD * period + Math::min(period, since));
+    const double position =
+        start + Math::max(0.0, framesGiven / rate - PERIODS_AHEAD * period + Math::min(period, since));
+    // The end of the sequence is heard yet when the samples given are of its start
+    return position < 0.0 ? position + times.get(times.size() - 1) : position;
+}
+
+void MidiSequencer::setLooping(BOOLEAN inLooping)
+{
+    const ReentrantLockGuard guard(getMutex());
+    looping = inLooping;
 }
 
 void MidiSequencer::setVolume(int channel, int volume)
@@ -202,6 +212,11 @@ void MidiSequencer::fill(short *samples, int frames)
             give(events.get(nextEvent));
             nextEvent++;
         }
+        if (looping && nextEvent > 0 && nextEvent == times.size() && times.get(nextEvent - 1) > 0.0)
+        {
+            startAgain(framesGiven + given, rate);
+            continue;
+        }
         long count = frames - given;
         if (nextEvent < times.size())
         {
@@ -212,6 +227,22 @@ void MidiSequencer::fill(short *samples, int frames)
     }
     framesGiven += frames;
     lastFillTime = System::currentTimeMillis();
+}
+
+void MidiSequencer::startAgain(long frame, long rate)
+{
+    int channel;
+    start = -(double)frame / rate;
+    nextEvent = 0;
+    for (channel = 0; channel < GeneralMidi::CHANNELS; channel++)
+    {
+        give(MidiEvent::ofController(0, channel, MidiEventController::ALL_NOTES_OFF, 0));
+        give(MidiEvent::ofController(0, channel, MidiEventController::VOLUME, GeneralMidi::DEFAULT_VOLUME));
+        give(MidiEvent::ofController(0, channel, MidiEventController::EXPRESSION, GeneralMidi::FULL_EXPRESSION));
+        give(MidiEvent::ofController(0, channel, MidiEventController::PAN, GeneralMidi::CENTERED_PAN));
+        give(MidiEvent::ofChannel(0, MidiEventCommand::PROGRAM_CHANGE, channel, 0, 0));
+        give(MidiEvent::ofChannel(0, MidiEventCommand::PITCH_BEND, channel, 0, GeneralMidi::CENTERED_BEND >> 7));
+    }
 }
 
 double MidiSequencer::frameOf(long event, long rate) const

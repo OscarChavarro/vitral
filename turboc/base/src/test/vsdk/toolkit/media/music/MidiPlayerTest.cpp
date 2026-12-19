@@ -10,6 +10,7 @@
 #include "vsdk/toolkit/media/music/MidiPlayer.h"
 #include "vsdk/toolkit/media/music/MidiPlayerState.h"
 #include "vsdk/toolkit/media/music/MidiSequence.h"
+#include "vsdk/toolkit/media/music/MidiSequencer.h"
 #include "vsdk/toolkit/media/music/MidiSynthesizer.h"
 #include "vsdk/toolkit/media/music/MidiTrack.h"
 
@@ -194,6 +195,32 @@ TEST(MidiPlayerTest, GoesOnInAnotherOutput)
     secondDevice.play(52);
     EXPECT_EQ(3, second.heard.size());
     player.dispose();
+}
+
+TEST(MidiPlayerTest, TheSequencerStartsAgainAtItsLastEventWhenItLoops)
+{
+    // Arrange
+    ListeningSynthesizer synthesizer;
+    FakeSoundDevice device(TRUE);
+    MidiSequencer sequencer(sequence(), synthesizer, device);
+    sequencer.setLooping(TRUE);
+
+    // Action: the last event is in the second 3
+    EXPECT_TRUE(sequencer.play(0.0));
+    device.play(151);
+    const double end = sequencer.getPosition();
+    const long heardAtTheEnd = synthesizer.heard.size();
+    device.play(51);
+
+    // Assert: the channels have the values of General MIDI, and then the first events, in the same frame
+    ASSERT_EQ(4 + 6 * GeneralMidi::CHANNELS + 2, heardAtTheEnd);
+    EXPECT_STREQ("132300 channel 1: note off C4", synthesizer.heard.get(3).c_str());
+    EXPECT_STREQ("132300 channel 1: volume 90", synthesizer.heard.get(heardAtTheEnd - 1).c_str());
+    ASSERT_EQ(heardAtTheEnd + 1, synthesizer.heard.size());
+    EXPECT_STREQ("176400 channel 1: note on C4, velocity 100", synthesizer.heard.get(heardAtTheEnd).c_str());
+    EXPECT_NEAR(2.99, end, 0.011);
+    EXPECT_NEAR(1.01, sequencer.getPosition(), 0.011);
+    sequencer.stop();
 }
 
 VITRAL_TEST_MAIN()

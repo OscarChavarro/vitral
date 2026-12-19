@@ -10,6 +10,7 @@ public enum PianoRollPartKind
     SHOW_ALL,
     SHOW_NONE,
     TRACK,
+    VERTICAL_LAYOUT,
     // The mixer
     VOLUME,
     PAN,

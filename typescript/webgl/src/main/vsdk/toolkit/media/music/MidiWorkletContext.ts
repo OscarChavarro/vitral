@@ -50,6 +50,8 @@ export class MidiWorkletContext {
                     window.removeEventListener(type, MidiWorkletContext.openInAGesture, { capture: true }),
                 );
                 MidiWorkletContext.suspendWhenUnused();
+                // The first note is heard sooner when the processors are there before it
+                MidiWorkletContext.prepareModule(context).catch(() => undefined);
             },
             () => undefined,
         );
@@ -66,9 +68,13 @@ export class MidiWorkletContext {
         const context = MidiWorkletContext.getContext();
         // It waits for a gesture when there was none, and the context goes on then
         context.resume().catch(() => undefined);
-        MidiWorkletContext.module ??= MidiWorkletContext.loadModule(context);
-        await MidiWorkletContext.module;
+        await MidiWorkletContext.prepareModule(context);
         return context;
+    }
+
+    private static prepareModule(context: AudioContext): Promise<void> {
+        MidiWorkletContext.module ??= MidiWorkletContext.loadModule(context);
+        return MidiWorkletContext.module;
     }
 
     public static release(): void {

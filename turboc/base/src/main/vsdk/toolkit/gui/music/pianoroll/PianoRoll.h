@@ -20,8 +20,14 @@ panels, one under the other:
 - the mixer, with the volume, the pan, the mute and the solo of each track that
   the music uses, in one row that scrolls sideways when it does not fit;
 - the roll, under a bar that plays, pauses, stops and zooms: a ruler of the
-  time, the keys of the piano at the left, the notes, the other events under
-  them, and the scroll bars.
+  time, the keys of the piano, the notes, the other events beside them, and the
+  scroll bars.
+
+The roll has two layouts. In the horizontal one the piano is at the left, the
+time goes to the right, and what is heard is under a line that moves over the
+notes. In the vertical one the piano is at the bottom and the notes fall to it:
+what is heard is always what touches the piano, so the second at that side is
+the position of the music, and moving the notes moves the music.
 
 It decides where everything is, in pixels from the upper left corner of the
 surface, and what is under a point, and knows nothing about how the music is
@@ -40,6 +46,8 @@ class PianoRoll
     static const double STRIP_MAXIMUM_WIDTH;
     static const double ROLL_BAR_HEIGHT;
     static const double RULER_HEIGHT;
+    /// The width of the ruler in the vertical layout
+    static const double RULER_WIDTH;
     static const double MARKERS_HEIGHT;
     static const double SCROLL_SIZE;
     static const double PIANO_WIDTH;
@@ -56,10 +64,13 @@ class PianoRoll
     String title;
     double width;
     double height;
-    /// The pixels of a second and of a key
-    double secondWidth;
-    double keyHeight;
-    /// The second at the left side of the notes, and the pixels over their upper side from the highest key
+    /// Whether the notes fall to the piano
+    BOOLEAN vertical;
+    /// The pixels of a second along the time, and of a key along the piano
+    double secondSize;
+    double keySize;
+    /// The second at the first side of the notes (the left one, or the one of the piano when they fall to it), and the
+    /// pixels of the keys before their first side (over them the highest keys, or at their left the lowest ones)
     double firstSecond;
     double keyScroll;
     double mixerScroll;
@@ -71,22 +82,58 @@ class PianoRoll
     /// The event shown as selected, or -1
     long selectedEvent;
     PianoRollPart hovered;
+    double pointerX;
+    double pointerY;
     /// Where the music is heard, empty when it is only seen, and why it is not heard elsewhere
     String outputName;
     String outputNotice;
 
+    /**
+    A note that is seen in part stays where it is
+    */
+    void revealTime(double start, double end);
+
     void revealKey(int key);
+
+    /**
+    The pixels of the notes along the time and along the keys
+    */
+    double getTimeLength() const;
+
+    double getKeysLength() const;
+
+    /**
+    The keys before one from the first side of the notes: the higher ones over
+    it, or the lower ones at its left
+    */
+    int getKeysBefore(int key) const;
 
     void fitKeys();
 
-    void setSecondWidth(double pixels);
+    /**
+    The last second that the first side of the notes shows: the notes that fall
+    go on until the last one is in the piano
+    */
+    double getLastFirstSecond() const;
 
-    void setKeyHeight(double pixels);
+    void setSecondSize(double pixels);
+
+    void setKeySize(double pixels);
 
     void setKeyScroll(double pixels);
 
+    /**
+    The key of the piano of the vertical layout at a point, or -1
+    */
+    int findPianoKey(double x, double y) const;
+
     //= Where the parts are ====================================================
     double getTrackButtonWidth() const;
+
+    /**
+    The button of the layout is only its check box in a narrow roll
+    */
+    double getLayoutButtonWidth() const;
 
     double getStripWidth() const;
 
@@ -98,13 +145,22 @@ class PianoRoll
 
     double getKeysWidth() const;
 
+    /**
+    The length of the white keys of the piano of the vertical layout
+    */
+    double getPianoLength() const;
+
+    static PianoRollBox getPartBesideNotes(PianoRollPartKind kind, const PianoRollBox &notes);
+
+    PianoRollBox getPartBesideFallingNotes(PianoRollPartKind kind, const PianoRollBox &notes) const;
+
     static PianoRollBox barButton(double top, double x, double buttonWidth);
 
     PianoRollBox getRollButtonBox(PianoRollPartKind kind, double top) const;
 
     static PianoRollBox getStripPartBox(PianoRollPartKind kind, const PianoRollBox &strip);
 
-    static PianoRollBox thumbAcross(const PianoRollBox &bar, double first, double seen, double whole);
+    static PianoRollBox thumbOf(const PianoRollBox &bar, BOOLEAN upright, double part, double seen);
 
     static double partOf(double place, double whole);
 
@@ -118,7 +174,10 @@ class PianoRoll
     */
     PianoRollPart findNote(double x, double y) const;
 
-    PianoRollPart findMarker(double x) const;
+    /**
+    @param place along the time, as the one of `getPlaceOf`
+    */
+    PianoRollPart findMarker(double place) const;
 
     String describeButton(PianoRollPartKind kind) const;
 
@@ -162,7 +221,8 @@ class PianoRoll
     void setPlayback(double inPosition, BOOLEAN inPlaying, BOOLEAN inPaused);
 
     /**
-    Whether the roll moves with what is heard while it plays
+    Whether the roll moves with what is heard while it plays: in the vertical
+    layout it always does
     */
     BOOLEAN isFollowing() const;
 
@@ -177,7 +237,7 @@ class PianoRoll
     void setOutputName(const String &name);
 
     /**
-    Why the music is not heard in another output, said at its button
+    Why the music is not heard in another output, said at its button and where nothing else is said
     */
     void setOutputNotice(const String &notice);
 
@@ -208,10 +268,35 @@ class PianoRoll
 
     void setHovered(const PianoRollPart &part);
 
+    /**
+    Where the pointer is, for the text beside it
+    */
+    void setPointer(double x, double y);
+
+    double getPointerX() const;
+
+    double getPointerY() const;
+
     //= The view ===============================================================
     /**
-    The size of the surface. The first time, the rows take the height that shows
-    every key of the music.
+    Whether the notes fall to the piano, at the bottom of the roll
+    */
+    BOOLEAN isVertical() const;
+
+    /**
+    The other layout shows the moment that is heard, and all the keys of the
+    music
+    */
+    void setVertical(BOOLEAN inVertical);
+
+    /**
+    The seconds that are seen
+    */
+    double getTimeSpan() const;
+
+    /**
+    The size of the surface. The first time, the keys take the size that shows
+    every one of the music.
     */
     void reshape(double inWidth, double inHeight);
 
@@ -219,9 +304,9 @@ class PianoRoll
 
     double getHeight() const;
 
-    double getSecondWidth() const;
+    double getSecondSize() const;
 
-    double getKeyHeight() const;
+    double getKeySize() const;
 
     double getFirstSecond() const;
 
@@ -231,14 +316,15 @@ class PianoRoll
     void fit();
 
     /**
-    Zooms the time around a second that stays where it is
+    Zooms the time around a second that stays where it is: in the vertical layout,
+    the one that is heard
     */
     void zoomTime(double factor, double around);
 
     /**
     Zooms the keys around a point of the surface that stays where it is
     */
-    void zoomKeys(double factor, double y);
+    void zoomKeys(double factor, double x, double y);
 
     /**
     Moves the notes some pixels, to the right and down
@@ -252,18 +338,40 @@ class PianoRoll
     void moveMixer(double pixels);
 
     /**
-    The horizontal place of a second, and the second of a place
+    The place of a second along the time, which is an x, or a y when the notes
+    fall, and the second of a point
     */
-    double getXOf(double second) const;
+    double getPlaceOf(double second) const;
 
-    double getSecondAt(double x) const;
+    double getSecondAt(double x, double y) const;
 
     /**
-    The upper side of the row of a key, and the key of a place
+    The rectangle of a time in an area beside the notes or over them, which may be
+    out of it
     */
-    double getYOf(int key) const;
+    PianoRollBox getTimeBox(double start, double size, const PianoRollBox &area) const;
 
-    int getKeyAt(double y) const;
+    /**
+    The rectangle of a key in an area beside the notes or over them, which may be
+    out of it, and the key of a point
+    */
+    PianoRollBox getKeyBox(int key, const PianoRollBox &area) const;
+
+    int getKeyAt(double x, double y) const;
+
+    /**
+    The lowest key and the highest one that are seen
+    */
+    int getLowestKey() const;
+
+    int getHighestKey() const;
+
+    /**
+    A key of the piano of the vertical layout, which may be out of it. The black
+    ones are as wide as the notes that fall to them, and are drawn over the
+    white ones; the notes of these fall to their part between the black ones.
+    */
+    PianoRollBox getPianoKeyBox(int key) const;
 
     /**
     The tracks that the mixer shows: the ones that the music uses
@@ -302,13 +410,20 @@ class PianoRoll
     PianoRollBox getBox(PianoRollPartKind kind, int track) const;
 
     /**
-    The part of a scroll bar (MIXER_SCROLL, TIME_SCROLL or KEY_SCROLL) that is
-    dragged, as large as the part of the whole that is seen
+    Whether a scroll bar (MIXER_SCROLL, TIME_SCROLL or KEY_SCROLL) is moved up and
+    down
+    */
+    BOOLEAN isUpright(PianoRollPartKind kind) const;
+
+    /**
+    The part of a scroll bar that is dragged, as large as the part of the whole
+    that is seen. The one of the time goes up with the music when the notes fall.
     */
     PianoRollBox getThumbBox(PianoRollPartKind kind) const;
 
     /**
-    Puts the first side of the thumb of a scroll bar in a place of the surface
+    Puts the first side of the thumb of a scroll bar in a place of the surface,
+    an x, or a y in the ones that are upright
     */
     void moveThumb(PianoRollPartKind kind, double place);
 
@@ -333,6 +448,19 @@ class PianoRoll
     What to say about the part under the pointer, or an empty text
     */
     String describe(const PianoRollPart &part) const;
+
+    /**
+    The text beside the pointer: in the vertical layout, where the keys have no
+    names, the name of the key of the note or of the piano under it, or else an
+    empty text
+    */
+    String getPointerText() const;
+
+    /**
+    The name that the first visible track with names of its own gives to a key, or
+    an empty text
+    */
+    String getOwnKeyName(int key) const;
 
     /**
     The name of a key in a track: the one that the track gives it, or its note
@@ -365,11 +493,6 @@ inline BOOLEAN PianoRoll::isPaused() const
     return paused;
 }
 
-inline BOOLEAN PianoRoll::isFollowing() const
-{
-    return following;
-}
-
 inline const String &PianoRoll::getOutputName() const
 {
     return outputName;
@@ -385,6 +508,21 @@ inline const PianoRollPart &PianoRoll::getHovered() const
     return hovered;
 }
 
+inline double PianoRoll::getPointerX() const
+{
+    return pointerX;
+}
+
+inline double PianoRoll::getPointerY() const
+{
+    return pointerY;
+}
+
+inline BOOLEAN PianoRoll::isVertical() const
+{
+    return vertical;
+}
+
 inline double PianoRoll::getWidth() const
 {
     return width;
@@ -395,14 +533,14 @@ inline double PianoRoll::getHeight() const
     return height;
 }
 
-inline double PianoRoll::getSecondWidth() const
+inline double PianoRoll::getSecondSize() const
 {
-    return secondWidth;
+    return secondSize;
 }
 
-inline double PianoRoll::getKeyHeight() const
+inline double PianoRoll::getKeySize() const
 {
-    return keyHeight;
+    return keySize;
 }
 
 inline double PianoRoll::getFirstSecond() const

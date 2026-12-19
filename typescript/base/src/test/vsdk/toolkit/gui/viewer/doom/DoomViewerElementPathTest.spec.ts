@@ -550,4 +550,34 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.lumpOf(lump + ".textures.texture[7]")).toBe("TEXTURE2");
         expect(DoomViewerElementPath.lumpOf("wad.contents.Patches")).toBeNull();
     });
+
+    it("given_pathsOfInstruments_when_parsed_then_theInstrumentAndItsPart", () => {
+        // Arrange
+        const lump = "wad.contents.GENMIDI";
+        const voice = lump + ".instruments.instrument[130].voices.voice[1]";
+        const wholePaths = [lump, lump + ".header", lump + ".instruments", lump + ".names"];
+        const partPaths = [
+            lump + ".instruments.instrument[130]",
+            voice,
+            voice + ".modulator",
+            voice + ".carrier.waveform",
+            voice + ".feedback",
+            voice + ".noteOffset",
+        ];
+
+        // Assert
+        for (const path of wholePaths) {
+            expect(DoomViewerElementPath.instrumentOf(path)!.getInstrument()).toBe(-1);
+        }
+        for (const path of partPaths) {
+            const selection = DoomViewerElementPath.instrumentOf(path)!;
+            expect(selection.getLump()).toBe("GENMIDI");
+            expect(selection.getInstrument()).toBe(130);
+            expect(DoomViewerElementPath.pathOfInstrument("GENMIDI", 130, selection.getPart())).toBe(path);
+        }
+        expect(DoomViewerElementPath.instrumentOf(lump + ".names.instrumentName[7]")!.getInstrument()).toBe(7);
+        expect(DoomViewerElementPath.instrumentOf(partPaths[0]! + ".flags")!.getInstrument()).toBe(130);
+        expect(DoomViewerElementPath.instrumentOf("wad.contents.MIDI.D_E1M1")).toBeNull();
+        expect(DoomViewerElementPath.instrumentOf("wad.contents.PLAYPAL")).toBeNull();
+    });
 });

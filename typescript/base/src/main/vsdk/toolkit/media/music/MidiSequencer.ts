@@ -2,6 +2,7 @@ import type { ArrayList } from "../../../../java/util/ArrayList.js";
 import { GeneralMidi } from "./GeneralMidi.js";
 import type { MidiEngine } from "./MidiEngine.js";
 import { MidiEvent } from "./MidiEvent.js";
+import { MidiEventCommand } from "./MidiEventCommand.js";
 import { MidiEventController } from "./MidiEventController.js";
 import { MidiPlayer } from "./MidiPlayer.js";
 import type { MidiSequence } from "./MidiSequence.js";
@@ -17,6 +18,9 @@ The `MidiEngine` of a `MidiSynthesizer` and a `SoundDevice`, which it opens
 while it plays: it is the source of its samples, and gives each event to the
 synthesizer at its frame. The notes that started before the position from which
 it plays are not heard.
+
+It can loop: the sequence starts again at its last event, in the same samples,
+and the notes that were released fade over its start.
 
 The thread of the device calls `fill`, so the music does not wait for what the
 thread of the player does.
@@ -40,11 +44,13 @@ export class MidiSequencer implements MidiEngine, SoundSource {
     private readonly pans: number[];
     private readonly audible: boolean[];
     private playing: boolean;
+    private looping: boolean;
 
     /// The first event that was not given to the synthesizer
     private nextEvent: number;
 
-    /// Where the samples given to the device start, in seconds, and their frames
+    /// Where the samples given to the device start, in seconds (before 0 when the sequence started again in them), and
+    /// their frames
     private start: number;
     private framesGiven: number;
 
@@ -67,6 +73,7 @@ export class MidiSequencer implements MidiEngine, SoundSource {
         this.pans = new Array<number>(GeneralMidi.CHANNELS).fill(MidiPlayer.OF_THE_SEQUENCE);
         this.audible = new Array<boolean>(GeneralMidi.CHANNELS).fill(true);
         this.playing = false;
+        this.looping = false;
         this.nextEvent = 0;
         this.start = 0.0;
         this.framesGiven = 0;
@@ -105,21 +112,32 @@ export class MidiSequencer implements MidiEngine, SoundSource {
     }
 
     public getPosition(): number {
-        return this.playing ? this.start + this.getHeardSeconds() : this.start;
+        return this.playing ? this.getHeardPosition() : this.start;
     }
 
     /**
     The samples given without the ones that wait in the device, and what passed
     since they were given, so that the position does not go from period to period
     */
-    private getHeardSeconds(): number {
+    private getHeardPosition(): number {
         if (this.framesGiven === 0) {
-            return 0.0;
+            return this.start;
         }
         const rate = Math.max(1, this.device.getSampleRate());
         const period = this.device.getFramesPerPeriod() / rate;
         const since = (performance.now() - this.lastFillTime) * 0.001;
-        return Math.max(0.0, this.framesGiven / rate - MidiSequencer.PERIODS_AHEAD * period + Math.min(period, since));
+        const position =
+            this.start +
+            Math.max(0.0, this.framesGiven / rate - MidiSequencer.PERIODS_AHEAD * period + Math.min(period, since));
+        // The end of the sequence is heard yet when the samples given are of its start
+        return position < 0.0 ? position + this.times[this.times.length - 1]! : position;
+    }
+
+    /**
+    Whether the sequence starts again when it ends, without a silence between
+    */
+    public setLooping(inLooping: boolean): void {
+        this.looping = inLooping;
     }
 
     public setVolume(channel: number, volume: number): void {
@@ -238,6 +256,15 @@ export class MidiSequencer implements MidiEngine, SoundSource {
                 this.give(this.events.get(this.nextEvent));
                 this.nextEvent++;
             }
+            if (
+                this.looping &&
+                this.nextEvent > 0 &&
+                this.nextEvent === this.times.length &&
+                this.times[this.nextEvent - 1]! > 0.0
+            ) {
+                this.startAgain(this.framesGiven + given, rate);
+                continue;
+            }
             let count = frames - given;
             if (this.nextEvent < this.times.length) {
                 count = Math.trunc(Math.min(count, this.frameOf(this.nextEvent, rate) - this.framesGiven - given));
@@ -247,6 +274,24 @@ export class MidiSequencer implements MidiEngine, SoundSource {
         }
         this.framesGiven += frames;
         this.lastFillTime = performance.now();
+    }
+
+    /**
+    The first event is in a frame of the samples given, and the channels have the
+    values of General MIDI. The synthesizer is not reset, which would cut the notes
+    that fade.
+    */
+    private startAgain(frame: number, rate: number): void {
+        this.start = -frame / rate;
+        this.nextEvent = 0;
+        for (let channel = 0; channel < GeneralMidi.CHANNELS; channel++) {
+            this.give(MidiEvent.ofController(0, channel, MidiEventController.ALL_NOTES_OFF, 0));
+            this.give(MidiEvent.ofController(0, channel, MidiEventController.VOLUME, GeneralMidi.DEFAULT_VOLUME));
+            this.give(MidiEvent.ofController(0, channel, MidiEventController.EXPRESSION, GeneralMidi.FULL_EXPRESSION));
+            this.give(MidiEvent.ofController(0, channel, MidiEventController.PAN, GeneralMidi.CENTERED_PAN));
+            this.give(MidiEvent.ofChannel(0, MidiEventCommand.PROGRAM_CHANGE, channel, 0, 0));
+            this.give(MidiEvent.ofChannel(0, MidiEventCommand.PITCH_BEND, channel, 0, GeneralMidi.CENTERED_BEND >> 7));
+        }
     }
 
     private frameOf(event: number, rate: number): number {

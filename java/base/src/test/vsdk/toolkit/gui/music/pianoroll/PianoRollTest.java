@@ -172,8 +172,8 @@ class PianoRollTest
         final PianoRollPart found = wide.findPart(note.getX() + 5.0, note.getY() + 0.5 * note.getHeight());
         expectTrue(found.getKind() == PianoRollPartKind.NOTE);
         expectEq(0, found.getTrack());
-        expectNear(wide.getSecondWidth(), note.getWidth(), 1.0e-9);
-        expectEq(60, wide.getKeyAt(note.getY() + 0.5 * note.getHeight()));
+        expectNear(wide.getSecondSize(), note.getWidth(), 1.0e-9);
+        expectEq(60, wide.getKeyAt(note.getX(), note.getY() + 0.5 * note.getHeight()));
         expectTrue(wide.findPart(-5.0, -5.0).getKind() == PianoRollPartKind.NONE);
     }
 
@@ -184,16 +184,16 @@ class PianoRollTest
         final PianoRoll roll = rollOf(1200.0);
         roll.zoomTime(4.0, 0.0);
         roll.setFirstSecond(8.0);
-        final double before = roll.getXOf(10.0);
+        final double before = roll.getPlaceOf(10.0);
 
         // Action
         roll.zoomTime(1.5, 10.0);
 
         // Assert
-        expectNear(before, roll.getXOf(10.0), 1.0e-6);
+        expectNear(before, roll.getPlaceOf(10.0), 1.0e-6);
         roll.fit();
         expectNear(0.0, roll.getFirstSecond(), 1.0e-9);
-        expectNear(roll.getNotesBox().getWidth(), 20.0 * roll.getSecondWidth(), 1.0e-6);
+        expectNear(roll.getNotesBox().getWidth(), 20.0 * roll.getSecondSize(), 1.0e-6);
     }
 
     @Test
@@ -240,17 +240,10 @@ class PianoRollTest
         controller.dispose();
     }
 
-    @Test
-    void paintsInsideTheSurface()
+    private static void expectPaintsInside(PianoRoll roll)
     {
-        // Arrange
-        final PianoRoll roll = rollOf(700.0);
         final Gizmo2DDrawList list = new Gizmo2DDrawList();
-
-        // Action
         PianoRollPainter.paint(list, roll, new WideText());
-
-        // Assert
         boolean inside = true;
         int polygons = 0;
         final List<Gizmo2DDrawList.Primitive> primitives = list.getPrimitivesInDrawingOrder();
@@ -261,12 +254,152 @@ class PianoRollTest
             }
             polygons++;
             for ( int k = 0; k < primitive.getNumberOfVertices(); k++ ) {
-                inside = inside && primitive.getX(k) >= -1.0 && primitive.getX(k) <= 701.0 &&
-                    primitive.getY(k) >= -1.0 && primitive.getY(k) <= 601.0;
+                inside = inside && primitive.getX(k) >= -1.0 && primitive.getX(k) <= roll.getWidth() + 1.0 &&
+                    primitive.getY(k) >= -1.0 && primitive.getY(k) <= roll.getHeight() + 1.0;
             }
         }
         expectGt(polygons, 100);
         expectTrue(inside);
+    }
+
+    @Test
+    void paintsInsideTheSurface()
+    {
+        // Arrange
+        final PianoRoll roll = rollOf(700.0);
+
+        // Action / Assert
+        expectPaintsInside(roll);
+    }
+
+    @Test
+    void paintsTheFallingNotesInsideTheSurface()
+    {
+        // Arrange
+        final PianoRoll roll = rollOf(700.0);
+        roll.setVertical(true);
+        roll.setPlayback(2.5, true, false);
+        roll.setPointer(699.0, 1.0);
+        roll.setHovered(new PianoRollPart(PianoRollPartKind.KEYS, -1, 60));
+
+        // Action / Assert
+        expectPaintsInside(roll);
+        expectEq("C4: Hi Bongo", roll.getPointerText());
+    }
+
+    @Test
+    void theCheckBoxChangesTheLayout()
+    {
+        // Arrange
+        final PianoRoll roll = rollOf(700.0);
+        final PianoRollController controller = new PianoRollController(roll, null);
+
+        // Action / Assert
+        clickOn(controller, PianoRollPartKind.VERTICAL_LAYOUT, -1);
+        expectTrue(roll.isVertical());
+        expectTrue(roll.isFollowing());
+        clickOn(controller, PianoRollPartKind.VERTICAL_LAYOUT, -1);
+        expectFalse(roll.isVertical());
+    }
+
+    @Test
+    void theNotesFallToTheirKeys()
+    {
+        // Arrange
+        final PianoRoll roll = rollOf(700.0);
+        roll.setVertical(true);
+
+        // Action
+        roll.setPlayback(2.0, true, false);
+
+        // Assert
+        final PianoRollBox note = roll.getNoteBox(roll.getTrack(0).getNote(0));
+        final PianoRollBox piano = roll.getBox(PianoRollPartKind.KEYS, -1);
+        expectNear(piano.getY(), note.getBottom(), 1.0e-6);
+        expectNear(roll.getSecondSize(), note.getHeight(), 1.0e-6);
+        final PianoRollPart heard = roll.findPart(note.getX() + 0.5 * note.getWidth(), piano.getBottom() - 3.0);
+        expectEq(PianoRollPartKind.KEYS, heard.getKind());
+        expectEq(60, heard.getElement());
+    }
+
+    @Test
+    void theKeysOfThePianoDoNotOverlap()
+    {
+        // Arrange
+        final PianoRoll roll = rollOf(700.0);
+        roll.setVertical(true);
+
+        // Action / Assert
+        for ( int octave = 48; octave <= 60; octave += 12 ) {
+            final int[] whites = { 0, 2, 4, 5, 7, 9, 11, 12 };
+            for ( int i = 0; i + 1 < whites.length; i++ ) {
+                expectNear(roll.getPianoKeyBox(octave + whites[i]).getRight(),
+                    roll.getPianoKeyBox(octave + whites[i + 1]).getX(), 1.0e-6);
+            }
+        }
+        final PianoRollBox black = roll.getPianoKeyBox(61);
+        expectEq(61, roll.findPart(black.getX() + 0.5 * black.getWidth(), black.getY() + 3.0).getElement());
+    }
+
+    @Test
+    void draggingTheFallingNotesMovesTheMusic()
+    {
+        // Arrange
+        final PianoRoll roll = rollOf(700.0);
+        roll.setVertical(true);
+        final PianoRollController controller = new PianoRollController(roll, null);
+        final int x = (int)roll.getNotesBox().getX() + 3;
+        final int y = (int)roll.getNotesBox().getY() + 10;
+
+        // Action
+        controller.processMousePressedEvent(mouseAt(x, y));
+        controller.processMouseDraggedEvent(mouseAt(x, y + 100.0));
+        controller.processMouseReleasedEvent(mouseAt(x, y + 100.0));
+
+        // Assert
+        expectNear(100.0 / roll.getSecondSize(), roll.getPosition(), 1.0e-6);
+        expectNear(roll.getPosition(), roll.getFirstSecond(), 1.0e-6);
+        roll.moveThumb(PianoRollPartKind.TIME_SCROLL, 0.0);
+        expectNear(20.0, roll.getFirstSecond(), 1.0e-6);
+    }
+
+    @Test
+    void theNameOfADrumIsShownOnlyBesideThePointer()
+    {
+        // Arrange
+        final PianoRoll roll = rollOf(700.0);
+        final PianoRollController controller = new PianoRollController(roll, null);
+        roll.setVertical(true);
+        roll.setPlayback(4.0, false, false);
+        final PianoRollBox drum = roll.getNoteBox(roll.getTrack(9).getNote(0));
+
+        // Action / Assert
+        expectEq("", roll.getPointerText());
+        expectTrue(controller.processMouseMovedEvent(mouseAt(drum.getX() + 3.0, drum.getBottom() - 10.0)));
+        expectEq("Acoustic Snare", roll.getPointerText());
+        expectTrue(controller.processMouseExitedEvent());
+        expectEq("", roll.getPointerText());
+        roll.setVertical(false);
+        roll.setHovered(new PianoRollPart(PianoRollPartKind.NOTE, 9, 0));
+        expectEq("", roll.getPointerText());
+    }
+
+    @Test
+    void aSelectedEventIsSeenAmongTheFallingNotes()
+    {
+        // Arrange
+        final PianoRoll roll = rollOf(700.0);
+        final PianoRollController controller = new PianoRollController(roll, null);
+        roll.setVertical(true);
+        roll.setPlayback(19.0, false, false);
+
+        // Action
+        controller.selectEvent(2);
+
+        // Assert
+        expectNear(roll.getPosition(), roll.getFirstSecond(), 1.0e-9);
+        expectTrue(roll.getNoteBox(roll.getTrack(0).getNote(0)).getBottom() > roll.getNotesBox().getY());
+        expectTrue(roll.getNoteBox(roll.getTrack(0).getNote(0)).getY() < roll.getNotesBox().getBottom());
     }
 
     private static MidiOutput outputOf(String name, FakeSoundDevice device)
@@ -297,14 +430,28 @@ class PianoRollTest
         expectEq(1, listener.requests);
         controller.refuseOutputs("not here");
         expectEq("not here", roll.describe(new PianoRollPart(PianoRollPartKind.OUTPUT, -1, -1)));
+        expectEq("not here", roll.describe(new PianoRollPart(PianoRollPartKind.NONE, -1, -1)));
+        expectEq("not here", roll.describe(new PianoRollPart(PianoRollPartKind.MIXER, -1, -1)));
+        expectFalse(controller.hasMoreOutputs());
         controller.setOutputs(all);
         expectEq(0, controller.getSelectedOutput());
+        expectEq("port", controller.getOutputName(1));
         controller.playOrPause();
         clickOn(controller, PianoRollPartKind.OUTPUT, -1);
         expectEq("port", roll.getOutputName());
         expectFalse(inner.isOpen());
         expectTrue(port.isOpen());
         expectEq(1, listener.requests);
+        // After the last one, the listener is asked while it may know others, and then the first one comes
+        controller.setMoreOutputs(true);
+        clickOn(controller, PianoRollPartKind.OUTPUT, -1);
+        expectEq(2, listener.requests);
+        expectEq("port", roll.getOutputName());
+        controller.setMoreOutputs(false);
+        clickOn(controller, PianoRollPartKind.OUTPUT, -1);
+        expectEq("inner", roll.getOutputName());
+        clickOn(controller, PianoRollPartKind.OUTPUT, -1);
+        expectEq(2, listener.requests);
         // The port is disconnected
         controller.setOutputs(outputs);
         expectEq("inner", roll.getOutputName());
