@@ -84,6 +84,9 @@ describe("DoomLumpKindsTest", () => {
             case DoomLumpKinds.SPRITE:
             case DoomLumpKinds.WALL_PATCH:
             case DoomLumpKinds.PICTURE:
+            case DoomLumpKinds.HUD_PICTURE:
+            case DoomLumpKinds.GUI_PICTURE:
+            case DoomLumpKinds.FONT_PICTURE:
                 return !DoomPicturePersistence.importPicture(wad, size).isEmpty();
             case DoomLumpKinds.SOUND:
                 return exists(DmxSoundPersistence.importSound(wad, size));
@@ -136,6 +139,20 @@ describe("DoomLumpKindsTest", () => {
             "COLORMAP",
             "TEXTURE2",
             "PNAMES",
+            "STBAR",
+            "M_DOOM",
+            "WIMAP0",
+            "END0",
+            "ENDPIC",
+            "STCFN065",
+            "CREDIT",
+            "HELP1",
+            "INTERPIC",
+            "VICTORY2",
+            "PFUB1",
+            "PFUB2",
+            "AMMNUM0",
+            "BRDR_TL",
         ];
         const count = names.length;
         const directory = directoryOf(names, count);
@@ -162,7 +179,7 @@ describe("DoomLumpKindsTest", () => {
             DoomLumpKinds.PC_SPEAKER_SOUND,
             DoomLumpKinds.MUSIC,
             DoomLumpKinds.PICTURE,
-            DoomLumpKinds.PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
             DoomLumpKinds.MAP,
             DoomLumpKinds.MAP_DATA,
             DoomLumpKinds.INSTRUMENT_BANK,
@@ -171,6 +188,20 @@ describe("DoomLumpKindsTest", () => {
             DoomLumpKinds.COLOR_MAPS,
             DoomLumpKinds.TEXTURE_DEFINITIONS,
             DoomLumpKinds.PATCH_NAMES,
+            DoomLumpKinds.HUD_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.FONT_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
+            DoomLumpKinds.GUI_PICTURE,
         ];
         expectEq(count, kinds.size());
         for (let i = 0; i < count; i++) {
@@ -213,11 +244,14 @@ describe("DoomLumpKindsTest", () => {
         }
         input.close();
 
-        // Assert: the IWAD of Doom has lumps of every kind, all of them read
+        // Assert: the IWAD of Doom has lumps of every kind but pictures without a kind of their own, all of them read
         expectTrue(notRead.length === 0, notRead);
         for (let kind = 0; kind < DoomLumpKinds.KINDS; kind++) {
-            expectGt(counts[kind]!, 0, DoomLumpKinds.getName(kind));
+            if (kind !== DoomLumpKinds.PICTURE) {
+                expectGt(counts[kind]!, 0, DoomLumpKinds.getName(kind));
+            }
         }
+        expectEq(0, counts[DoomLumpKinds.PICTURE]);
         expectEq(1, counts[DoomLumpKinds.PALETTE]);
         expectEq(10 * counts[DoomLumpKinds.MAP]!, counts[DoomLumpKinds.MAP_DATA]);
     }, 60_000);

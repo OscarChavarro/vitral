@@ -4,6 +4,7 @@
 
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/media/doom/DoomPicture.h"
 #include "vsdk/toolkit/media/doom/DoomTextureLump.h"
 #include "vsdk/toolkit/render/LabelImageCache.h"
@@ -63,11 +64,43 @@ void OpenGL1DoomTextureLumpRenderer::draw(const DoomTextureLump& inTexture,
     frameRenderer.draw(list, 0, 0, viewportWidth, viewportHeight, 0, 0);
 }
 
+int OpenGL1DoomTextureLumpRenderer::powerOfTwoFor(int size)
+{
+    int power = 1;
+
+    while ( power < size ) {
+        power *= 2;
+    }
+    return power;
+}
+
+RGBImageUncompressed* OpenGL1DoomTextureLumpRenderer::enlargeToPowersOfTwo(
+    const RGBImageUncompressed& image)
+{
+    const int width = powerOfTwoFor(image.getXSize());
+    const int height = powerOfTwoFor(image.getYSize());
+    const int top = height - image.getYSize();
+    RGBImageUncompressed* enlarged = new RGBImageUncompressed();
+    RGBPixel pixel;
+    int x;
+    int y;
+
+    enlarged->init(width, height);
+    for ( y = 0; y < image.getYSize(); y++ ) {
+        for ( x = 0; x < image.getXSize(); x++ ) {
+            image.getPixelRgb(x, y, &pixel);
+            enlarged->putPixel(x, top + y, &pixel);
+        }
+    }
+    return enlarged;
+}
+
 RGBImageUncompressed* OpenGL1DoomTextureLumpRenderer::imageOf(
     const DoomPicture& picture)
 {
     long i;
     RGBImageUncompressed* image;
+    RGBImageUncompressed* exported;
 
     if ( picture.isEmpty() || palette == NULL ) {
         return NULL;
@@ -77,7 +110,9 @@ RGBImageUncompressed* OpenGL1DoomTextureLumpRenderer::imageOf(
             return images.get(i);
         }
     }
-    image = picture.exportToRgbImage(*palette);
+    exported = picture.exportToRgbImage(*palette);
+    image = enlargeToPowersOfTwo(*exported);
+    delete exported;
     pictures.add(&picture);
     images.add(image);
     return image;
@@ -107,13 +142,17 @@ void OpenGL1DoomTextureLumpRenderer::drawPicture(const DoomPicture& picture,
     const float positions[18] = {
         x0, y1, 0, x1, y1, 0, x1, y0, 0, x0, y1, 0, x1, y0, 0, x0, y0, 0
     };
-    const float uvs[12] = {
-        0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1
-    };
 
     if ( textureId < 0 ) {
         return;
     }
+    // The part of the texture that has the picture
+    const float u = (float)picture.getWidth() / (float)image->getXSize();
+    const float v = (float)picture.getHeight() / (float)image->getYSize();
+    const float uvs[12] = {
+        0, 0, u, 0, u, v, 0, 0, u, v, 0, v
+    };
+
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glDisable(GL_DEPTH_TEST);

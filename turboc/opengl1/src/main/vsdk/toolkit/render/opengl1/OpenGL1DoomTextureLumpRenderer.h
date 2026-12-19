@@ -25,9 +25,10 @@ interpolation, in the colors of a palette, black where they are transparent.
 The viewport starts at the lower left corner of the surface.
 
 C++ port note: counterpart, for the fixed function pipeline, of the
-`WebGLDoomTextureLumpRenderer` of the TypeScript port. An image whose sides
-are not powers of two was scaled when VITRAL uploaded it (OpenGL 1 has no
-other textures), so the texels drawn are those of the scaled image. The RGB
+`WebGLDoomTextureLumpRenderer` of the TypeScript port. The sides of the
+textures of OpenGL 1 are powers of two, and VITRAL scales any other image when
+it uploads it: here each picture is put, without scaling it, in the lower left
+corner of an image of those sides, and only that corner is drawn. The RGB
 image of each picture is kept, for the address of the picture: release them
 (disposeGlResources) before the texture is deleted.
 */
@@ -48,7 +49,20 @@ private:
         const OpenGL1DoomTextureLumpRenderer& other);
 
     /**
-    The RGB image of a picture of the texture, made once; NULL for an empty
+    The smallest power of two that is not less than a size
+    */
+    static int powerOfTwoFor(int size);
+
+    /**
+    An image with its sides enlarged to powers of two, with the given one in
+    its lower left corner and black in the rest; owned by the caller
+    */
+    static RGBImageUncompressed* enlargeToPowersOfTwo(
+        const RGBImageUncompressed& image);
+
+    /**
+    The RGB image of a picture of the texture, made once, with the picture in
+    its lower left corner and sides that are powers of two; NULL for an empty
     picture
     */
     RGBImageUncompressed* imageOf(const DoomPicture& picture);

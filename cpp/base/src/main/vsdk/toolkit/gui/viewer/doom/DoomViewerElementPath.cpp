@@ -16,6 +16,9 @@ constexpr const char* DoomViewerElementPath::LEVELS;
 constexpr const char* DoomViewerElementPath::FLAT_TEXTURES;
 constexpr const char* DoomViewerElementPath::WALL_TEXTURES;
 constexpr const char* DoomViewerElementPath::SPRITES;
+constexpr const char* DoomViewerElementPath::HUD;
+constexpr const char* DoomViewerElementPath::GUI;
+constexpr const char* DoomViewerElementPath::FONT;
 constexpr const char* DoomViewerElementPath::DEMOS;
 constexpr const char* DoomViewerElementPath::SOUNDS;
 constexpr const char* DoomViewerElementPath::MIDI;
@@ -99,11 +102,11 @@ java::String DoomViewerElementPath::textScreenOf(
     const java::String& elementName, const java::String& type)
 {
     const java::ArrayList<java::String> segments = split(elementName);
-    if ( segments.size() != 3 || !isInALump(segments) ||
-         !type.equals(TEXT_SCREEN_TYPE) ) {
+    if ( segments.size() != 4 || !isInALump(segments) ||
+         !segments.get(2).equals(GUI) || !type.equals(TEXT_SCREEN_TYPE) ) {
         return java::String();
     }
-    return segments.get(2);
+    return segments.get(3);
 }
 
 java::String DoomViewerElementPath::textureLumpOf(
@@ -113,7 +116,9 @@ java::String DoomViewerElementPath::textureLumpOf(
     if ( segments.size() < 4 || !isInALump(segments) ||
          (!segments.get(2).equals(FLAT_TEXTURES) &&
           !segments.get(2).equals(WALL_TEXTURES) &&
-          !segments.get(2).equals(SPRITES)) ) {
+          !segments.get(2).equals(SPRITES) &&
+          !segments.get(2).equals(HUD) && !segments.get(2).equals(GUI) &&
+          !segments.get(2).equals(FONT)) ) {
         return java::String();
     }
     return segments.get(3);
@@ -433,6 +438,8 @@ bool DoomViewerElementPath::isFolder(const java::String& segment)
 {
     return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) ||
         segment.equals(WALL_TEXTURES) || segment.equals(SPRITES) ||
+        segment.equals(HUD) || segment.equals(GUI) ||
+        segment.equals(FONT) ||
         segment.equals(DEMOS) || segment.equals(SOUNDS) ||
         segment.equals(MIDI);
 }

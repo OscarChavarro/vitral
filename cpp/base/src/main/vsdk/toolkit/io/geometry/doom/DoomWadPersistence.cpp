@@ -40,6 +40,9 @@ constexpr const char *DoomWadPersistence::LEVELS_TYPE;
 constexpr const char *DoomWadPersistence::FLAT_TEXTURES_TYPE;
 constexpr const char *DoomWadPersistence::WALL_TEXTURES_TYPE;
 constexpr const char *DoomWadPersistence::SPRITES_TYPE;
+constexpr const char *DoomWadPersistence::HUD_TYPE;
+constexpr const char *DoomWadPersistence::GUI_TYPE;
+constexpr const char *DoomWadPersistence::FONT_TYPE;
 constexpr const char *DoomWadPersistence::DEMOS_TYPE;
 constexpr const char *DoomWadPersistence::SOUNDS_TYPE;
 constexpr const char *DoomWadPersistence::MIDI_TYPE;
@@ -49,6 +52,9 @@ constexpr const char *DoomWadPersistence::LEVELS;
 constexpr const char *DoomWadPersistence::FLAT_TEXTURES;
 constexpr const char *DoomWadPersistence::WALL_TEXTURES;
 constexpr const char *DoomWadPersistence::SPRITES;
+constexpr const char *DoomWadPersistence::HUD;
+constexpr const char *DoomWadPersistence::GUI;
+constexpr const char *DoomWadPersistence::FONT;
 constexpr const char *DoomWadPersistence::DEMOS;
 constexpr const char *DoomWadPersistence::SOUNDS;
 constexpr const char *DoomWadPersistence::MIDI;
@@ -152,6 +158,13 @@ java::String DoomWadPersistence::folderOf(int kind)
         return WALL_TEXTURES;
     case DoomLumpKinds::SPRITE:
         return SPRITES;
+    case DoomLumpKinds::HUD_PICTURE:
+        return HUD;
+    case DoomLumpKinds::TEXT_SCREEN:
+    case DoomLumpKinds::GUI_PICTURE:
+        return GUI;
+    case DoomLumpKinds::FONT_PICTURE:
+        return FONT;
     case DoomLumpKinds::DEMO:
         return DEMOS;
     case DoomLumpKinds::SOUND:
@@ -174,6 +187,13 @@ java::String DoomWadPersistence::folderType(int kind)
         return FLAT_TEXTURES_TYPE;
     case DoomLumpKinds::SPRITE:
         return SPRITES_TYPE;
+    case DoomLumpKinds::HUD_PICTURE:
+        return HUD_TYPE;
+    case DoomLumpKinds::TEXT_SCREEN:
+    case DoomLumpKinds::GUI_PICTURE:
+        return GUI_TYPE;
+    case DoomLumpKinds::FONT_PICTURE:
+        return FONT_TYPE;
     case DoomLumpKinds::DEMO:
         return DEMOS_TYPE;
     case DoomLumpKinds::SOUND:

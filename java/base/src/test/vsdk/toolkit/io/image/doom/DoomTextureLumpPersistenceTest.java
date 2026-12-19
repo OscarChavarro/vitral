@@ -98,6 +98,26 @@ class DoomTextureLumpPersistenceTest
     }
 
     @Test
+    void aPictureOfTheHudHasOnlyItselfAndItsOffsets() throws IOException
+    {
+        // Arrange and action: the face of the player with all the health, looking ahead
+        final DoomTextureLump texture = importTexture("STFST01");
+        if ( texture == null ) {
+            Assumptions.abort(DoomTestWads.notFound("doom.wad"));
+        }
+
+        // Assert
+        expectEq(DoomTextureLump.HUD, texture.getKind());
+        expectFalse(texture.isAnimated());
+        expectEq(1, texture.getFrameCount());
+        expectEq("STFST01", texture.getFrameName(0));
+        expectEq(24, texture.getWidth());
+        expectEq(29, texture.getHeight());
+        expectEq(-5, texture.getPicture().getLeftOffset());
+        expectEq(-2, texture.getPicture().getTopOffset());
+    }
+
+    @Test
     void aSpriteHasTheFramesOfItsSpriteSeenFromItsAngle() throws IOException
     {
         // Arrange and action

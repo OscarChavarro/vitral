@@ -5,8 +5,12 @@ import type { WadDirectory } from "./WadDirectory.js";
 What each lump of a WAD of Doom holds, from its name and its place in the directory, so that each one is read by its
 reader: the maps (a lump named as the map, then the lumps of the map), the flats, sprites and patches of walls
 between their markers (F_START and F_END, S_START and S_END, P_START and P_END, and the ones inside them as F1_START),
-and the other lumps by their names. The lumps of Doom that none of these names are pictures in the format of the
-patches (the screens, the menus, the status bar, the fonts).
+and the other lumps by their names: the ones that start with STCFN are the characters of the font of the messages, the
+other ones that start with ST the pictures of the HUD (the status bar with its digits, keys and faces), and the ones
+that start with M_, WI, END (but ENDOOM, a screen of text), AMMNUM or BRDR those of the GUI (the menus, the screens
+between two maps, the ones of the end of the game, the small digits of the ammunition, and the border of the view when
+it is smaller than the screen), and so are the title and the other screens of the game (GUI_SCREEN_NAMES). Any other
+lump is taken as a picture too, in the format of the patches.
 */
 export class DoomLumpKinds {
     public static readonly MARKER = 0;
@@ -27,7 +31,10 @@ export class DoomLumpKinds {
     public static readonly DEMO = 15;
     public static readonly INSTRUMENT_BANK = 16;
     public static readonly GUS_PATCHES = 17;
-    public static readonly KINDS = 18;
+    public static readonly HUD_PICTURE = 18;
+    public static readonly GUI_PICTURE = 19;
+    public static readonly FONT_PICTURE = 20;
+    public static readonly KINDS = 21;
 
     /// The lumps that follow the lump of a map
     private static readonly MAP_DATA_COUNT = 10;
@@ -42,6 +49,16 @@ export class DoomLumpKinds {
         "SECTORS",
         "REJECT",
         "BLOCKMAP",
+    ];
+    /// The pictures of the whole screen that belong to the GUI
+    private static readonly GUI_SCREEN_NAMES = [
+        "TITLEPIC",
+        "CREDIT",
+        "HELP1",
+        "INTERPIC",
+        "VICTORY2",
+        "PFUB1",
+        "PFUB2",
     ];
     private static readonly KIND_NAMES: readonly string[] = [
         "marker",
@@ -62,6 +79,9 @@ export class DoomLumpKinds {
         "demo",
         "instrumentBank",
         "gusPatches",
+        "hudPicture",
+        "guiPicture",
+        "fontPicture",
     ];
 
     private static isDigit(c: string): boolean {
@@ -131,6 +151,22 @@ export class DoomLumpKinds {
         }
         if (name.startsWith("D_")) {
             return DoomLumpKinds.MUSIC;
+        }
+        if (name.startsWith("STCFN")) {
+            return DoomLumpKinds.FONT_PICTURE;
+        }
+        if (name.startsWith("ST")) {
+            return DoomLumpKinds.HUD_PICTURE;
+        }
+        if (
+            name.startsWith("M_") ||
+            name.startsWith("WI") ||
+            name.startsWith("END") ||
+            name.startsWith("AMMNUM") ||
+            name.startsWith("BRDR") ||
+            DoomLumpKinds.GUI_SCREEN_NAMES.includes(name)
+        ) {
+            return DoomLumpKinds.GUI_PICTURE;
         }
         return DoomLumpKinds.PICTURE;
     }

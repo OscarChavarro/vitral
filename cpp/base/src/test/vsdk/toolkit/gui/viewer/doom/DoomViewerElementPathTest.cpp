@@ -150,7 +150,7 @@ TEST(DoomViewerElementPathTest, given_lumpOfLightMapsAndMap_when_parsed_then_the
 TEST(DoomViewerElementPathTest, given_lumpOfTextScreen_when_parsed_then_itsLump)
 {
     // Arrange
-    const char* lump = "wad.contents.ENDOOM";
+    const char* lump = "wad.contents.GUI.ENDOOM";
 
     // Action
     java::String screen = DoomViewerElementPath::textScreenOf(lump, "DoomTextScreen");
@@ -158,8 +158,13 @@ TEST(DoomViewerElementPathTest, given_lumpOfTextScreen_when_parsed_then_itsLump)
     // Assert
     EXPECT_STREQ(screen.c_str(), "ENDOOM");
     EXPECT_TRUE(DoomViewerElementPath::textScreenOf(lump, "textScreen").isEmpty());
-    EXPECT_TRUE(DoomViewerElementPath::textScreenOf("wad.contents.ENDOOM.cell[0]", "DoomTextScreen").isEmpty());
-    EXPECT_TRUE(DoomViewerElementPath::textScreenOf("map.contents.ENDOOM", "DoomTextScreen").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textScreenOf("wad.contents.GUI.ENDOOM.cell[0]", "DoomTextScreen").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textScreenOf("map.contents.GUI.ENDOOM", "DoomTextScreen").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textScreenOf("wad.contents.ENDOOM", "DoomTextScreen").isEmpty());
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.GUI.ENDOOM").c_str(), "ENDOOM");
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.HUD.STFST01.column[3]").c_str(), "STFST01");
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.FONT.STCFN065").c_str(), "STCFN065");
+    EXPECT_TRUE(DoomViewerElementPath::lumpOf("wad.contents.GUI").isEmpty());
     EXPECT_FALSE(namesAColorMap(lump, "DoomTextScreen"));
 }
 
@@ -571,14 +576,19 @@ TEST(DoomViewerElementPathTest, given_pathsInFolders_when_parsed_then_theirLumps
 
 TEST(DoomViewerElementPathTest, given_pathsOfTextures_when_parsed_then_theLumpOfTheTexture)
 {
-    // Action and assert: a flat, a patch of the walls, a sprite or anything inside them; nothing else
+    // Action and assert: a flat, a patch of the walls, a sprite, a picture of the HUD or the GUI, a character of
+    // the font, or anything inside them; nothing else
     EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.FlatTextures.NUKAGE2").c_str(), "NUKAGE2");
     EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.WallTextures.WALL57_3.column[4]").c_str(),
                  "WALL57_3");
     EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.Sprites.TROOA2A8").c_str(), "TROOA2A8");
     EXPECT_STREQ(DoomViewerElementPath::lumpOf("wad.contents.Sprites.TROOA2A8.column[3]").c_str(), "TROOA2A8");
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.FlatTextures").isEmpty());
+    EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.HUD.STFST01.column[3]").c_str(), "STFST01");
+    EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.GUI.WIMAP0").c_str(), "WIMAP0");
+    EXPECT_STREQ(DoomViewerElementPath::textureLumpOf("wad.contents.FONT.STCFN065").c_str(), "STCFN065");
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Sprites").isEmpty());
+    EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.HUD").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.PLAYPAL").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Levels.E1M1").isEmpty());
 }

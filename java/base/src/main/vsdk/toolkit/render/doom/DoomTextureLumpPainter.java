@@ -53,7 +53,9 @@ public final class DoomTextureLumpPainter
     The lines over the picture at its own size, such as "NUKAGE2", "Type: FLAT", "64 x 64 pixels, 4096 bytes" and
     "Frame 2 of 3 of the animation NUKAGE"; for a sprite, such as "TROOA2A8", "Type: SPRITE",
     "41 x 57 pixels, 1432 bytes", "Sprite TROO, frame A, angle 2 and angle 8 mirrored", "Offsets: left 19, top 52" and
-    "Frame 1 of 21 of TROO from the angle 2"
+    "Frame 1 of 21 of TROO from the angle 2"; for a picture of the HUD, the GUI or the font, such as
+    "STFST01", "Type: HUD", "24 x 29 pixels, 808 bytes" and "Offsets: left -5, top -2", which the game takes from the
+    place where it draws it
     */
     public static ArrayList<String> getLabels(DoomTextureLump texture)
     {
@@ -64,6 +66,10 @@ public final class DoomTextureLumpPainter
         if ( texture.getKind() == DoomTextureLump.SPRITE ) {
             addSpriteLabels(labels, texture);
             return labels;
+        }
+        final int kind = texture.getKind();
+        if ( kind == DoomTextureLump.HUD || kind == DoomTextureLump.GUI || kind == DoomTextureLump.FONT ) {
+            labels.add(getOffsetsLabel(texture));
         }
         if ( texture.isAnimated() ) {
             labels.add("Frame " + (texture.getOwnFrame() + 1) + " of " + texture.getFrameCount() +
@@ -76,6 +82,12 @@ public final class DoomTextureLumpPainter
         return labels;
     }
 
+    private static String getOffsetsLabel(DoomTextureLump texture)
+    {
+        final DoomPicture picture = texture.getPicture();
+        return "Offsets: left " + picture.getLeftOffset() + ", top " + picture.getTopOffset();
+    }
+
     /**
     The lines of a sprite after its size
     */
@@ -83,8 +95,7 @@ public final class DoomTextureLumpPainter
     {
         final String name = texture.getName();
         if ( texture.getAnimationName().isEmpty() ) {
-            labels.add("Offsets: left " + texture.getPicture().getLeftOffset() + ", top " +
-                texture.getPicture().getTopOffset());
+            labels.add(getOffsetsLabel(texture));
             return;
         }
         final String angle = name.charAt(5) == '0' ? "every angle" : "angle " + name.charAt(5);
@@ -93,8 +104,7 @@ public final class DoomTextureLumpPainter
             " mirrored";
         labels.add("Sprite " + texture.getAnimationName() + ", frame " + name.charAt(4) + ", " + angle +
             (mirror.isEmpty() ? "" : " and " + mirror));
-        labels.add("Offsets: left " + texture.getPicture().getLeftOffset() + ", top " +
-            texture.getPicture().getTopOffset());
+        labels.add(getOffsetsLabel(texture));
         if ( texture.isAnimated() ) {
             labels.add("Frame " + (texture.getOwnFrame() + 1) + " of " + texture.getFrameCount() + " of " +
                 texture.getAnimationName() + " from the angle " + texture.getAngle());

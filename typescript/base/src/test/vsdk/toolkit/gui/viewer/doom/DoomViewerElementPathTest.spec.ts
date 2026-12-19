@@ -84,7 +84,7 @@ describe("DoomViewerElementPathTest", () => {
 
     it("given_lumpOfTextScreen_when_parsed_then_itsLump", () => {
         // Arrange
-        const lump = "wad.contents.ENDOOM";
+        const lump = "wad.contents.GUI.ENDOOM";
 
         // Action
         const screen = DoomViewerElementPath.textScreenOf(lump, "DoomTextScreen");
@@ -92,8 +92,13 @@ describe("DoomViewerElementPathTest", () => {
         // Assert
         expect(screen).toBe("ENDOOM");
         expect(DoomViewerElementPath.textScreenOf(lump, "textScreen")).toBeNull();
-        expect(DoomViewerElementPath.textScreenOf("wad.contents.ENDOOM.cell[0]", "DoomTextScreen")).toBeNull();
-        expect(DoomViewerElementPath.textScreenOf("map.contents.ENDOOM", "DoomTextScreen")).toBeNull();
+        expect(DoomViewerElementPath.textScreenOf("wad.contents.GUI.ENDOOM.cell[0]", "DoomTextScreen")).toBeNull();
+        expect(DoomViewerElementPath.textScreenOf("map.contents.GUI.ENDOOM", "DoomTextScreen")).toBeNull();
+        expect(DoomViewerElementPath.textScreenOf("wad.contents.ENDOOM", "DoomTextScreen")).toBeNull();
+        expect(DoomViewerElementPath.lumpOf("wad.contents.GUI.ENDOOM")).toBe("ENDOOM");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.HUD.STFST01.column[3]")).toBe("STFST01");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.FONT.STCFN065")).toBe("STCFN065");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.GUI")).toBeNull();
         expect(DoomViewerElementPath.colorMapOf(lump, "DoomTextScreen")).toBeNull();
     });
 
@@ -462,13 +467,18 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.thingOf("wad.contents.FlatTextures.E1M1.things", "DoomMapThing[]")).toBeNull();
     });
     it("given_pathsOfTextures_when_parsed_then_theLumpOfTheTexture", () => {
-        // Action and assert: a flat, a patch of the walls or anything inside them; nothing else
+        // Action and assert: a flat, a patch of the walls, a sprite, a picture of the HUD or the GUI, a character of
+        // the font, or anything inside them; nothing else
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures.NUKAGE2")).toBe("NUKAGE2");
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.WallTextures.WALL57_3.column[4]")).toBe("WALL57_3");
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.Sprites.TROOA2A8")).toBe("TROOA2A8");
         expect(DoomViewerElementPath.lumpOf("wad.contents.Sprites.TROOA2A8.column[3]")).toBe("TROOA2A8");
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures")).toBeNull();
+        expect(DoomViewerElementPath.textureLumpOf("wad.contents.HUD.STFST01.column[3]")).toBe("STFST01");
+        expect(DoomViewerElementPath.textureLumpOf("wad.contents.GUI.WIMAP0")).toBe("WIMAP0");
+        expect(DoomViewerElementPath.textureLumpOf("wad.contents.FONT.STCFN065")).toBe("STCFN065");
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.Sprites")).toBeNull();
+        expect(DoomViewerElementPath.textureLumpOf("wad.contents.HUD")).toBeNull();
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.PLAYPAL")).toBeNull();
         expect(DoomViewerElementPath.textureLumpOf("wad.contents.Levels.E1M1")).toBeNull();
     });

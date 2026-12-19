@@ -71,7 +71,7 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `DoomColorMaps`, `wad.contents.COLORMAP.colorMap[32]`): the palette A (the
   first palette of PLAYPAL) and, at its right, the palette B that the map
   gives it, with "A ⇨ B" over them (`OpenGL1DoomColorMapRenderer`).
-- ENDOOM (`wad.contents.ENDOOM`, type `DoomTextScreen`): its screen of text
+- ENDOOM (`wad.contents.GUI.ENDOOM`, type `DoomTextScreen`): its screen of text
   as the VGA shows it, with the 8 x 16 font of the IBM VGA
   (`etc/fonts/ibmVga8x16.f16`), centered and scaled by the largest whole
   factor that fits in the window, with the nearest pixel
@@ -79,8 +79,11 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   `glDrawPixels` and `glPixelZoom`: the textures of OpenGL 1 are scaled to
   powers of two).
 - A texture: a flat (`wad.contents.FlatTextures.NUKAGE2`), a patch of the
-  walls (`wad.contents.WallTextures.WALL57_3`) or a sprite
-  (`wad.contents.Sprites.TROOA2A8`), or anything inside it: drawn
+  walls (`wad.contents.WallTextures.WALL57_3`), a sprite
+  (`wad.contents.Sprites.TROOA2A8`), a picture of the HUD or the GUI of the
+  game (`wad.contents.HUD.STFST01`, `wad.contents.GUI.M_DOOM`) or a character
+  of the font of the messages (`wad.contents.FONT.STCFN065`), or anything
+  inside it: drawn
   over whatever the window shows, in the colors of the first palette of
   PLAYPAL, at its own size in the upper right corner under its name, its
   kind and its size in pixels and in bytes; when it takes part in an

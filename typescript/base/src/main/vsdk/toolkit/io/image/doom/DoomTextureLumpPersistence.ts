@@ -23,8 +23,9 @@ them has it: its frames are then the patches at the same place of each of those 
 as the engine finds a patch. A sprite has the frames of its sprite seen from its angle (DoomTextureLump): for each
 letter of the sprite, the lump of angle 0 or the one of that angle, the last one in the directory when a name is
 repeated, as the engine replaces a sprite; a picture that is the second of its name (TROOA2A8 from the angle 8) is
-mirrored, with its left offset taken from its right side. A lump that is not a flat, a patch of the walls or a sprite,
-or that can not be read, throws IOException.
+mirrored, with its left offset taken from its right side. A picture of the HUD or the GUI and a
+character of the font of the messages have only themselves. A lump that is none of these, or that can not be read,
+throws IOException.
 */
 export class DoomTextureLumpPersistence {
     private constructor() {}
@@ -77,8 +78,47 @@ export class DoomTextureLumpPersistence {
         if (kind === DoomLumpKinds.SPRITE) {
             return DoomTextureLumpPersistence.importSprite(wad, directory, kinds, lump);
         }
+        if (kind === DoomLumpKinds.HUD_PICTURE) {
+            return DoomTextureLumpPersistence.importStillTexture(wad, directory, lump, DoomTextureLump.HUD);
+        }
+        if (kind === DoomLumpKinds.GUI_PICTURE) {
+            return DoomTextureLumpPersistence.importStillTexture(wad, directory, lump, DoomTextureLump.GUI);
+        }
+        if (kind === DoomLumpKinds.FONT_PICTURE) {
+            return DoomTextureLumpPersistence.importStillTexture(wad, directory, lump, DoomTextureLump.FONT);
+        }
         throw new IOException(
-            "DoomTextureLumpPersistence: lump " + lump + " is not a flat, a patch of the walls or a sprite",
+            "DoomTextureLumpPersistence: lump " +
+                lump +
+                " is not a picture of a texture, a sprite, the HUD, the GUI or a font",
+        );
+    }
+
+    /**
+    A texture without an animation: its only frame is the picture of the lump
+    @param kind the kind of the DoomTextureLump
+    */
+    private static importStillTexture(
+        wad: PersistenceElement,
+        directory: WadDirectory,
+        lump: number,
+        kind: number,
+    ): DoomTextureLump {
+        const name = directory.getLump(lump).getName();
+        const names = new ArrayList<string>();
+        names.add(name);
+        const frames = new ArrayList<DoomPicture>();
+        const flat = kind === DoomTextureLump.FLAT;
+        frames.add(DoomTextureLumpPersistence.importPicture(wad, directory, lump, flat));
+        return new DoomTextureLump(
+            name,
+            kind,
+            directory.getLump(lump).getSize(),
+            "",
+            names,
+            new ArrayList<string>(),
+            frames,
+            0,
         );
     }
 
@@ -122,18 +162,7 @@ export class DoomTextureLumpPersistence {
                 own,
             );
         }
-        names.add(name);
-        frames.add(DoomTextureLumpPersistence.importPicture(wad, directory, lump, true));
-        return new DoomTextureLump(
-            name,
-            DoomTextureLump.FLAT,
-            directory.getLump(lump).getSize(),
-            "",
-            names,
-            new ArrayList<string>(),
-            frames,
-            0,
-        );
+        return DoomTextureLumpPersistence.importStillTexture(wad, directory, lump, DoomTextureLump.FLAT);
     }
 
     private static importWallPatch(wad: PersistenceElement, directory: WadDirectory, lump: number): DoomTextureLump {
@@ -173,20 +202,7 @@ export class DoomTextureLumpPersistence {
                 }
             }
         }
-        const names = new ArrayList<string>();
-        names.add(name);
-        const frames = new ArrayList<DoomPicture>();
-        frames.add(DoomTextureLumpPersistence.importPicture(wad, directory, lump, false));
-        return new DoomTextureLump(
-            name,
-            DoomTextureLump.WALL_PATCH,
-            directory.getLump(lump).getSize(),
-            "",
-            names,
-            new ArrayList<string>(),
-            frames,
-            0,
-        );
+        return DoomTextureLumpPersistence.importStillTexture(wad, directory, lump, DoomTextureLump.WALL_PATCH);
     }
 
     /**

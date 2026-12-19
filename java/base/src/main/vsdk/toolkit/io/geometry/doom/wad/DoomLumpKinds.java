@@ -6,8 +6,12 @@ import java.util.ArrayList;
 What each lump of a WAD of Doom holds, from its name and its place in the directory, so that each one is read by its
 reader: the maps (a lump named as the map, then the lumps of the map), the flats, sprites and patches of walls
 between their markers (F_START and F_END, S_START and S_END, P_START and P_END, and the ones inside them as F1_START),
-and the other lumps by their names. The lumps of Doom that none of these names are pictures in the format of the
-patches (the screens, the menus, the status bar, the fonts).
+and the other lumps by their names: the ones that start with STCFN are the characters of the font of the messages, the
+other ones that start with ST the pictures of the HUD (the status bar with its digits, keys and faces), and the ones
+that start with M_, WI, END (but ENDOOM, a screen of text), AMMNUM or BRDR those of the GUI (the menus, the screens
+between two maps, the ones of the end of the game, the small digits of the ammunition, and the border of the view when
+it is smaller than the screen), and so are the title and the other screens of the game (GUI_SCREEN_NAMES). Any other
+lump is taken as a picture too, in the format of the patches.
 */
 public final class DoomLumpKinds
 {
@@ -29,16 +33,24 @@ public final class DoomLumpKinds
     public static final int DEMO = 15;
     public static final int INSTRUMENT_BANK = 16;
     public static final int GUS_PATCHES = 17;
-    public static final int KINDS = 18;
+    public static final int HUD_PICTURE = 18;
+    public static final int GUI_PICTURE = 19;
+    public static final int FONT_PICTURE = 20;
+    public static final int KINDS = 21;
 
     /// The lumps that follow the lump of a map
     private static final int MAP_DATA_COUNT = 10;
     private static final String[] MAP_DATA_NAMES = {
         "THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES", "SEGS", "SSECTORS", "NODES", "SECTORS", "REJECT", "BLOCKMAP"
     };
+    /// The pictures of the whole screen that belong to the GUI
+    private static final String[] GUI_SCREEN_NAMES = {
+        "TITLEPIC", "CREDIT", "HELP1", "INTERPIC", "VICTORY2", "PFUB1", "PFUB2"
+    };
     private static final String[] KIND_NAMES = {
         "marker", "map", "mapData", "palette", "colorMaps", "textScreen", "textureDefinitions", "patchNames", "flat",
-        "sprite", "wallPatch", "picture", "sound", "pcSpeakerSound", "music", "demo", "instrumentBank", "gusPatches"
+        "sprite", "wallPatch", "picture", "sound", "pcSpeakerSound", "music", "demo", "instrumentBank", "gusPatches",
+        "hudPicture", "guiPicture", "fontPicture"
     };
 
     private DoomLumpKinds()
@@ -111,6 +123,21 @@ public final class DoomLumpKinds
         }
         if ( name.startsWith("D_") ) {
             return MUSIC;
+        }
+        if ( name.startsWith("STCFN") ) {
+            return FONT_PICTURE;
+        }
+        if ( name.startsWith("ST") ) {
+            return HUD_PICTURE;
+        }
+        if ( name.startsWith("M_") || name.startsWith("WI") || name.startsWith("END") ||
+             name.startsWith("AMMNUM") || name.startsWith("BRDR") ) {
+            return GUI_PICTURE;
+        }
+        for ( int i = 0; i < GUI_SCREEN_NAMES.length; i++ ) {
+            if ( name.equals(GUI_SCREEN_NAMES[i]) ) {
+                return GUI_PICTURE;
+            }
         }
         return PICTURE;
     }

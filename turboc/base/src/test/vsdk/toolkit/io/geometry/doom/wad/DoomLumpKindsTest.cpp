@@ -109,6 +109,9 @@ BOOLEAN DoomLumpKindsTest::readLump(PersistenceElement &wad, const WadDirectory 
         case DoomLumpKinds::SPRITE:
         case DoomLumpKinds::WALL_PATCH:
         case DoomLumpKinds::PICTURE:
+        case DoomLumpKinds::HUD_PICTURE:
+        case DoomLumpKinds::GUI_PICTURE:
+        case DoomLumpKinds::FONT_PICTURE:
             return DoomPicturePersistence::importPicture(wad, size, &picture, &problem) && !picture.isEmpty();
         case DoomLumpKinds::SOUND:
             return exists(DmxSoundPersistence::importSound(wad, size, &problem));
@@ -139,7 +142,9 @@ TEST_F(DoomLumpKindsTest, ClassifiesTheLumpsByTheirNamesAndTheirPlaces)
     const char *const names[] = { "PLAYPAL", "E1M1", "THINGS", "BLOCKMAP", "DEMO1", "F_START", "F1_START",
                                   "FLOOR0_1", "F1_END", "F_END", "S_START", "TROOA1", "S_END", "DSPISTOL",
                                   "DPPISTOL", "D_E1M1", "THINGS", "TITLEPIC", "MAP01", "SEGS", "GENMIDI",
-                                  "DMXGUS", "ENDOOM", "COLORMAP", "TEXTURE2", "PNAMES" };
+                                  "DMXGUS", "ENDOOM", "COLORMAP", "TEXTURE2", "PNAMES", "STBAR",
+                                  "M_DOOM", "WIMAP0", "END0", "ENDPIC", "STCFN065", "CREDIT", "HELP1",
+                                  "INTERPIC", "VICTORY2", "PFUB1", "PFUB2", "AMMNUM0", "BRDR_TL" };
     const long count = sizeof(names) / sizeof(names[0]);
     const WadDirectory directory = directoryOf(names, count);
 
@@ -152,10 +157,15 @@ TEST_F(DoomLumpKindsTest, ClassifiesTheLumpsByTheirNamesAndTheirPlaces)
                              DoomLumpKinds::MARKER, DoomLumpKinds::FLAT, DoomLumpKinds::MARKER,
                              DoomLumpKinds::MARKER, DoomLumpKinds::MARKER, DoomLumpKinds::SPRITE,
                              DoomLumpKinds::MARKER, DoomLumpKinds::SOUND, DoomLumpKinds::PC_SPEAKER_SOUND,
-                             DoomLumpKinds::MUSIC, DoomLumpKinds::PICTURE, DoomLumpKinds::PICTURE,
+                             DoomLumpKinds::MUSIC, DoomLumpKinds::PICTURE, DoomLumpKinds::GUI_PICTURE,
                              DoomLumpKinds::MAP, DoomLumpKinds::MAP_DATA, DoomLumpKinds::INSTRUMENT_BANK,
                              DoomLumpKinds::GUS_PATCHES, DoomLumpKinds::TEXT_SCREEN, DoomLumpKinds::COLOR_MAPS,
-                             DoomLumpKinds::TEXTURE_DEFINITIONS, DoomLumpKinds::PATCH_NAMES };
+                             DoomLumpKinds::TEXTURE_DEFINITIONS, DoomLumpKinds::PATCH_NAMES,
+                             DoomLumpKinds::HUD_PICTURE, DoomLumpKinds::GUI_PICTURE, DoomLumpKinds::GUI_PICTURE,
+                             DoomLumpKinds::GUI_PICTURE, DoomLumpKinds::GUI_PICTURE, DoomLumpKinds::FONT_PICTURE,
+                             DoomLumpKinds::GUI_PICTURE, DoomLumpKinds::GUI_PICTURE, DoomLumpKinds::GUI_PICTURE,
+                             DoomLumpKinds::GUI_PICTURE, DoomLumpKinds::GUI_PICTURE, DoomLumpKinds::GUI_PICTURE,
+                             DoomLumpKinds::GUI_PICTURE, DoomLumpKinds::GUI_PICTURE };
     ASSERT_EQ(count, kinds.size());
     for (long i = 0; i < count; i++)
     {
@@ -206,18 +216,19 @@ TEST_F(DoomLumpKindsTest, EveryLumpOfTheIwadOfDoomIsReadByTheReaderOfItsKind)
     in->close();
     delete in;
 
-    // Assert: the IWAD of Doom has lumps of every kind, all of them read
+    // Assert: the IWAD of Doom has lumps of every kind but pictures without a kind of their own, all of them read
     if (!EXPECT_TRUE(notRead.isEmpty()))
     {
         printf("%s\n", notRead.c_str());
     }
     for (long kind = 0; kind < DoomLumpKinds::KINDS; kind++)
     {
-        if (!EXPECT_GT(counts[kind], 0))
+        if (kind != DoomLumpKinds::PICTURE && !EXPECT_GT(counts[kind], 0))
         {
             printf("%s\n", DoomLumpKinds::getName(kind).c_str());
         }
     }
+    EXPECT_EQ(0, counts[DoomLumpKinds::PICTURE]);
     EXPECT_EQ(1, counts[DoomLumpKinds::PALETTE]);
     EXPECT_EQ(10 * counts[DoomLumpKinds::MAP], counts[DoomLumpKinds::MAP_DATA]);
 }

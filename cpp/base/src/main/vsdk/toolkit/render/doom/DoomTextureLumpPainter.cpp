@@ -28,6 +28,10 @@ java::ArrayList<java::String> DoomTextureLumpPainter::getLabels(const DoomTextur
         addSpriteLabels(labels, texture);
         return labels;
     }
+    if ( texture.getKind() == DoomTextureLump::HUD || texture.getKind() == DoomTextureLump::GUI ||
+         texture.getKind() == DoomTextureLump::FONT ) {
+        labels.add(getOffsetsLabel(texture));
+    }
     if ( texture.isAnimated() ) {
         labels.add(java::String("Frame ") + java::String::valueOf(texture.getOwnFrame() + 1) + " of " +
                    java::String::valueOf(texture.getFrameCount()) + " of the animation " +

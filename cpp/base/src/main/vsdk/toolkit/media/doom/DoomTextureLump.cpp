@@ -5,6 +5,9 @@
 constexpr int DoomTextureLump::FLAT;
 constexpr int DoomTextureLump::WALL_PATCH;
 constexpr int DoomTextureLump::SPRITE;
+constexpr int DoomTextureLump::HUD;
+constexpr int DoomTextureLump::GUI;
+constexpr int DoomTextureLump::FONT;
 
 DoomTextureLump::DoomTextureLump(const java::String &inName, int inKind, int inByteSize,
                                  const java::String &inAnimationName,
@@ -40,7 +43,8 @@ int DoomTextureLump::getKind() const
 
 java::String DoomTextureLump::getKindName() const
 {
-    return kind == FLAT ? "FLAT" : kind == WALL_PATCH ? "WALL PATCH" : "SPRITE";
+    return kind == FLAT ? "FLAT" : kind == WALL_PATCH ? "WALL PATCH" : kind == SPRITE ? "SPRITE" :
+        kind == HUD ? "HUD" : kind == GUI ? "GUI" : "FONT";
 }
 
 int DoomTextureLump::getByteSize() const

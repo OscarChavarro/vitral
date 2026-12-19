@@ -140,6 +140,26 @@ class DoomTextureLumpPainterTest
     }
 
     @Test
+    void theLabelsOfAPictureOfTheHudTellItsOffsets()
+    {
+        // Arrange
+        ArrayList<String> names = new ArrayList<String>();
+        names.add("STFST01");
+        ArrayList<DoomPicture> frames = new ArrayList<DoomPicture>();
+        frames.add(DoomTextureLumpTestTextures.pictureOf(24, 29, -5, -2));
+        final DoomTextureLump face = new DoomTextureLump("STFST01", DoomTextureLump.HUD, 808, "", names,
+            new ArrayList<String>(), frames, 0);
+
+        // Action
+        final ArrayList<String> labels = DoomTextureLumpPainter.getLabels(face);
+
+        // Assert
+        expectEq(4, labels.size());
+        expectEq("Type: HUD", labels.get(1));
+        expectEq("Offsets: left -5, top -2", labels.get(3));
+    }
+
+    @Test
     void theFramesOfASpriteStandOnTheirOriginWhichHasACyanCross()
     {
         // Arrange: the box of both frames goes from 1 to the left of the origin to 3 to its right, and from 5 above

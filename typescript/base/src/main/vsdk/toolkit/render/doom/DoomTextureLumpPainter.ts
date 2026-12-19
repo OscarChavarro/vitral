@@ -49,7 +49,9 @@ export class DoomTextureLumpPainter {
     The lines over the picture at its own size, such as "NUKAGE2", "Type: FLAT", "64 x 64 pixels, 4096 bytes" and
     "Frame 2 of 3 of the animation NUKAGE"; for a sprite, such as "TROOA2A8", "Type: SPRITE",
     "41 x 57 pixels, 1432 bytes", "Sprite TROO, frame A, angle 2 and angle 8 mirrored", "Offsets: left 19, top 52" and
-    "Frame 1 of 21 of TROO from the angle 2"
+    "Frame 1 of 21 of TROO from the angle 2"; for a picture of the HUD, the GUI or the font, such as
+    "STFST01", "Type: HUD", "24 x 29 pixels, 808 bytes" and "Offsets: left -5, top -2", which the game takes from the
+    place where it draws it
     */
     public static getLabels(texture: DoomTextureLump): ArrayList<string> {
         const labels = new ArrayList<string>();
@@ -59,6 +61,10 @@ export class DoomTextureLumpPainter {
         if (texture.getKind() === DoomTextureLump.SPRITE) {
             DoomTextureLumpPainter.addSpriteLabels(labels, texture);
             return labels;
+        }
+        const kind = texture.getKind();
+        if (kind === DoomTextureLump.HUD || kind === DoomTextureLump.GUI || kind === DoomTextureLump.FONT) {
+            labels.add(DoomTextureLumpPainter.getOffsetsLabel(texture));
         }
         if (texture.isAnimated()) {
             labels.add(
@@ -77,13 +83,17 @@ export class DoomTextureLumpPainter {
         return labels;
     }
 
+    private static getOffsetsLabel(texture: DoomTextureLump): string {
+        const picture = texture.getPicture();
+        return "Offsets: left " + picture.getLeftOffset() + ", top " + picture.getTopOffset();
+    }
+
     /**
     The lines of a sprite after its size
     */
     private static addSpriteLabels(labels: ArrayList<string>, texture: DoomTextureLump): void {
         const name = texture.getName();
-        const offsets =
-            "Offsets: left " + texture.getPicture().getLeftOffset() + ", top " + texture.getPicture().getTopOffset();
+        const offsets = DoomTextureLumpPainter.getOffsetsLabel(texture);
         if (texture.getAnimationName().length === 0) {
             labels.add(offsets);
             return;

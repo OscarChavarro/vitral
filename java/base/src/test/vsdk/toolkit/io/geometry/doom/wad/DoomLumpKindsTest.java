@@ -83,6 +83,9 @@ class DoomLumpKindsTest
           case DoomLumpKinds.SPRITE:
           case DoomLumpKinds.WALL_PATCH:
           case DoomLumpKinds.PICTURE:
+          case DoomLumpKinds.HUD_PICTURE:
+          case DoomLumpKinds.GUI_PICTURE:
+          case DoomLumpKinds.FONT_PICTURE:
             return !DoomPicturePersistence.importPicture(wad, size).isEmpty();
           case DoomLumpKinds.SOUND:
             return exists(DmxSoundPersistence.importSound(wad, size));
@@ -112,7 +115,10 @@ class DoomLumpKindsTest
         final String[] names = { "PLAYPAL", "E1M1", "THINGS", "BLOCKMAP", "DEMO1", "F_START", "F1_START",
                                  "FLOOR0_1", "F1_END", "F_END", "S_START", "TROOA1", "S_END", "DSPISTOL",
                                  "DPPISTOL", "D_E1M1", "THINGS", "TITLEPIC", "MAP01", "SEGS", "GENMIDI",
-                                 "DMXGUS", "ENDOOM", "COLORMAP", "TEXTURE2", "PNAMES" };
+                                 "DMXGUS", "ENDOOM", "COLORMAP", "TEXTURE2", "PNAMES", "STBAR",
+                                 "M_DOOM", "WIMAP0", "END0", "ENDPIC", "STCFN065",
+                                 "CREDIT", "HELP1", "INTERPIC", "VICTORY2",
+                                 "PFUB1", "PFUB2", "AMMNUM0", "BRDR_TL" };
         final int count = names.length;
         final WadDirectory directory = directoryOf(names, count);
 
@@ -125,10 +131,15 @@ class DoomLumpKindsTest
                                  DoomLumpKinds.MARKER, DoomLumpKinds.FLAT, DoomLumpKinds.MARKER,
                                  DoomLumpKinds.MARKER, DoomLumpKinds.MARKER, DoomLumpKinds.SPRITE,
                                  DoomLumpKinds.MARKER, DoomLumpKinds.SOUND, DoomLumpKinds.PC_SPEAKER_SOUND,
-                                 DoomLumpKinds.MUSIC, DoomLumpKinds.PICTURE, DoomLumpKinds.PICTURE,
+                                 DoomLumpKinds.MUSIC, DoomLumpKinds.PICTURE, DoomLumpKinds.GUI_PICTURE,
                                  DoomLumpKinds.MAP, DoomLumpKinds.MAP_DATA, DoomLumpKinds.INSTRUMENT_BANK,
                                  DoomLumpKinds.GUS_PATCHES, DoomLumpKinds.TEXT_SCREEN, DoomLumpKinds.COLOR_MAPS,
-                                 DoomLumpKinds.TEXTURE_DEFINITIONS, DoomLumpKinds.PATCH_NAMES };
+                                 DoomLumpKinds.TEXTURE_DEFINITIONS, DoomLumpKinds.PATCH_NAMES,
+                                 DoomLumpKinds.HUD_PICTURE, DoomLumpKinds.GUI_PICTURE, DoomLumpKinds.GUI_PICTURE,
+                                 DoomLumpKinds.GUI_PICTURE, DoomLumpKinds.GUI_PICTURE, DoomLumpKinds.FONT_PICTURE,
+                                 DoomLumpKinds.GUI_PICTURE, DoomLumpKinds.GUI_PICTURE, DoomLumpKinds.GUI_PICTURE,
+                                 DoomLumpKinds.GUI_PICTURE, DoomLumpKinds.GUI_PICTURE, DoomLumpKinds.GUI_PICTURE,
+                                 DoomLumpKinds.GUI_PICTURE, DoomLumpKinds.GUI_PICTURE };
         expectEq(count, kinds.size());
         for ( int i = 0; i < count; i++ ) {
             expectEq(expected[i], kinds.get(i), names[i] + " is " + DoomLumpKinds.getName(kinds.get(i)));
@@ -172,11 +183,14 @@ class DoomLumpKindsTest
         }
         in.close();
 
-        // Assert: the IWAD of Doom has lumps of every kind, all of them read
+        // Assert: the IWAD of Doom has lumps of every kind but pictures without a kind of their own, all of them read
         expectTrue(notRead.length() == 0, notRead.toString());
         for ( int kind = 0; kind < DoomLumpKinds.KINDS; kind++ ) {
-            expectGt(counts[kind], 0, DoomLumpKinds.getName(kind));
+            if ( kind != DoomLumpKinds.PICTURE ) {
+                expectGt(counts[kind], 0, DoomLumpKinds.getName(kind));
+            }
         }
+        expectEq(0, counts[DoomLumpKinds.PICTURE]);
         expectEq(1, counts[DoomLumpKinds.PALETTE]);
         expectEq(10 * counts[DoomLumpKinds.MAP], counts[DoomLumpKinds.MAP_DATA]);
     }

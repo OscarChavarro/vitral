@@ -136,8 +136,9 @@ the image of its `VgaTextScreenDump` with the 8 x 16 font of the IBM VGA
 (`etc/fonts/ibmVga8x16.f16`, fetched from `VGA_FONT_URL` the first time),
 scaled by the largest whole factor that fits in the view and with the
 nearest pixel. Selecting a texture, a flat of `FlatTextures`, a patch of
-the walls of `WallTextures` or a sprite of `Sprites` (its lump or anything
-inside it), draws it over
+the walls of `WallTextures`, a sprite of `Sprites`, a picture of the HUD
+or the GUI of the game, of `HUD` or `GUI`, or a character of the font of the
+messages, of `FONT` (its lump or anything inside it), draws it over
 whatever the view shows, with `WebGLDoomTextureLumpRenderer` in the colors of
 the first palette of PLAYPAL: at its own size in the upper right corner,
 under its name, its kind and its size in pixels and in bytes, when it takes
@@ -732,7 +733,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     /** The texture that a selection names, a flat or a patch of the walls; null for none. */
     private textureLumpOf(request: DoomViewerRequest): DoomTextureLump | null {
         const lumpName = DoomViewerElementPath.textureLumpOf(request.elementName);
-        if (lumpName === null) {
+        if (lumpName === null || DoomViewerElementPath.textScreenOf(request.elementName, request.type) !== null) {
             return null;
         }
         const cached = this.textureLumps.get(lumpName);

@@ -141,6 +141,25 @@ TEST(DoomTextureLumpPainterTest, TheLabelsOfASpriteTellItsFrameItsAngleAndItsOff
     EXPECT_STREQ("Offsets: left 17, top 50", stillLabels.get(4).c_str());
 }
 
+TEST(DoomTextureLumpPainterTest, TheLabelsOfAPictureOfTheHudTellItsOffsets)
+{
+    // Arrange
+    ArrayList<String> names;
+    names.add(String("STFST01"));
+    ArrayList<DoomPicture> frames;
+    frames.add(DoomTextureLumpTestTextures::pictureOf(24, 29, -5, -2));
+    const DoomTextureLump face(String("STFST01"), DoomTextureLump::HUD, 808, String(""), names,
+                               ArrayList<String>(), frames, 0);
+
+    // Action
+    const ArrayList<String> labels = DoomTextureLumpPainter::getLabels(face);
+
+    // Assert
+    ASSERT_EQ(4, labels.size());
+    EXPECT_STREQ("Type: HUD", labels.get(1).c_str());
+    EXPECT_STREQ("Offsets: left -5, top -2", labels.get(3).c_str());
+}
+
 TEST(DoomTextureLumpPainterTest, TheFramesOfASpriteStandOnTheirOriginWhichHasACyanCross)
 {
     // Arrange: the box of both frames goes from 1 to the left of the origin to 3 to its right, and from 5 above

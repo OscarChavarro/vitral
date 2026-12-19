@@ -21,8 +21,9 @@ them has it: its frames are then the patches at the same place of each of those 
 as the engine finds a patch. A sprite has the frames of its sprite seen from its angle (DoomTextureLump): for each
 letter of the sprite, the lump of angle 0 or the one of that angle, the last one in the directory when a name is
 repeated, as the engine replaces a sprite; a picture that is the second of its name (TROOA2A8 from the angle 8) is
-mirrored, with its left offset taken from its right side. A lump that is not a flat, a patch of the walls or a sprite,
-or that can not be read, throws java::IOException.
+mirrored, with its left offset taken from its right side. A picture of the HUD or the GUI and a
+character of the font of the messages have only themselves. A lump that is none of these, or that can not be read,
+throws java::IOException.
 
 C++ port of Java's `vsdk.toolkit.io.image.doom.DoomTextureLumpPersistence`.
 C++ port note: the texture is a new object owned by the caller.
@@ -41,6 +42,13 @@ class DoomTextureLumpPersistence
     The picture of a lump of a kind; an empty one for a lump that is not there
     */
     static DoomPicture importPicture(PersistenceElement &wad, const WadDirectory &directory, int lump, bool flat);
+
+    /**
+    A texture without an animation: its only frame is the picture of the lump
+    @param kind the kind of the DoomTextureLump
+    */
+    static DoomTextureLump *importStillTexture(PersistenceElement &wad, const WadDirectory &directory, int lump,
+                                               int kind);
 
     static DoomTextureLump *importFlat(PersistenceElement &wad, const WadDirectory &directory,
                                        const java::ArrayList<int> &kinds, int lump);

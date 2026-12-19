@@ -17,6 +17,9 @@ const char* const DoomViewerElementPath::LEVELS = "Levels";
 const char* const DoomViewerElementPath::FLAT_TEXTURES = "FlatTextures";
 const char* const DoomViewerElementPath::WALL_TEXTURES = "WallTextures";
 const char* const DoomViewerElementPath::SPRITES = "Sprites";
+const char* const DoomViewerElementPath::HUD = "HUD";
+const char* const DoomViewerElementPath::GUI = "GUI";
+const char* const DoomViewerElementPath::FONT = "FONT";
 const char* const DoomViewerElementPath::DEMOS = "Demos";
 const char* const DoomViewerElementPath::SOUNDS = "Sounds";
 const char* const DoomViewerElementPath::MIDI = "MIDI";
@@ -115,11 +118,11 @@ String DoomViewerElementPath::textScreenOf(const String& elementName,
     ArrayList<String> segments;
 
     split(elementName, &segments);
-    if ( segments.size() != 3 || !isInsideALump(segments) ||
-         !type.equals(TEXT_SCREEN_TYPE) ) {
+    if ( segments.size() != 4 || !isInsideALump(segments) ||
+         !segments.get(2).equals(GUI) || !type.equals(TEXT_SCREEN_TYPE) ) {
         return String();
     }
-    return segments.get(2);
+    return segments.get(3);
 }
 
 String DoomViewerElementPath::textureLumpOf(const String& elementName)
@@ -130,7 +133,9 @@ String DoomViewerElementPath::textureLumpOf(const String& elementName)
     if ( segments.size() < 4 || !isInsideALump(segments) ||
          (!segments.get(2).equals(FLAT_TEXTURES) &&
           !segments.get(2).equals(WALL_TEXTURES) &&
-          !segments.get(2).equals(SPRITES)) ) {
+          !segments.get(2).equals(SPRITES) &&
+          !segments.get(2).equals(HUD) && !segments.get(2).equals(GUI) &&
+          !segments.get(2).equals(FONT)) ) {
         return String();
     }
     return segments.get(3);
@@ -591,6 +596,8 @@ BOOLEAN DoomViewerElementPath::isFolder(const String& segment)
 {
     return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) ||
            segment.equals(WALL_TEXTURES) || segment.equals(SPRITES) ||
+           segment.equals(HUD) || segment.equals(GUI) ||
+           segment.equals(FONT) ||
            segment.equals(DEMOS) || segment.equals(SOUNDS) ||
            segment.equals(MIDI);
 }

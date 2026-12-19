@@ -10,8 +10,12 @@ class WadDirectory;
 What each lump of a WAD of Doom holds, from its name and its place in the directory, so that each one is read by its
 reader: the maps (a lump named as the map, then the lumps of the map), the flats, sprites and patches of walls
 between their markers (F_START and F_END, S_START and S_END, P_START and P_END, and the ones inside them as F1_START),
-and the other lumps by their names. The lumps of Doom that none of these names are pictures in the format of the
-patches (the screens, the menus, the status bar, the fonts).
+and the other lumps by their names: the ones that start with STCFN are the characters of the font of the messages, the
+other ones that start with ST the pictures of the HUD (the status bar with its digits, keys and faces), and the ones
+that start with M_, WI, END (but ENDOOM, a screen of text), AMMNUM or BRDR those of the GUI (the menus, the screens
+between two maps, the ones of the end of the game, the small digits of the ammunition, and the border of the view when
+it is smaller than the screen), and so are the title and the other screens of the game (GUI_SCREEN_NAMES). Any other
+lump is taken as a picture too, in the format of the patches.
 */
 class DoomLumpKinds
 {
@@ -34,7 +38,10 @@ class DoomLumpKinds
     static constexpr int DEMO = 15;
     static constexpr int INSTRUMENT_BANK = 16;
     static constexpr int GUS_PATCHES = 17;
-    static constexpr int KINDS = 18;
+    static constexpr int HUD_PICTURE = 18;
+    static constexpr int GUI_PICTURE = 19;
+    static constexpr int FONT_PICTURE = 20;
+    static constexpr int KINDS = 21;
 
   private:
     /// The lumps that follow the lump of a map
@@ -42,9 +49,15 @@ class DoomLumpKinds
     static constexpr const char *MAP_DATA_NAMES[MAP_DATA_COUNT] = {
         "THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES", "SEGS", "SSECTORS", "NODES", "SECTORS", "REJECT", "BLOCKMAP"
     };
+    /// The pictures of the whole screen that belong to the GUI
+    static constexpr int GUI_SCREEN_COUNT = 7;
+    static constexpr const char *GUI_SCREEN_NAMES[GUI_SCREEN_COUNT] = {
+        "TITLEPIC", "CREDIT", "HELP1", "INTERPIC", "VICTORY2", "PFUB1", "PFUB2"
+    };
     static constexpr const char *KIND_NAMES[KINDS] = {
         "marker", "map", "mapData", "palette", "colorMaps", "textScreen", "textureDefinitions", "patchNames", "flat",
-        "sprite", "wallPatch", "picture", "sound", "pcSpeakerSound", "music", "demo", "instrumentBank", "gusPatches"
+        "sprite", "wallPatch", "picture", "sound", "pcSpeakerSound", "music", "demo", "instrumentBank", "gusPatches",
+        "hudPicture", "guiPicture", "fontPicture"
     };
 
     static bool isMapName(const java::String &name);

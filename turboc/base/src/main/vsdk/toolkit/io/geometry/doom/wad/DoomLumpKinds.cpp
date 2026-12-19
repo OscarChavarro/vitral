@@ -4,9 +4,13 @@
 const char *const DoomLumpKinds::MAP_DATA_NAMES[MAP_DATA_COUNT] = {
     "THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES", "SEGS", "SSECTORS", "NODES", "SECTORS", "REJECT", "BLOCKMAP"
 };
+const char *const DoomLumpKinds::GUI_SCREEN_NAMES[GUI_SCREEN_COUNT] = {
+    "TITLEPIC", "CREDIT", "HELP1", "INTERPIC", "VICTORY2", "PFUB1", "PFUB2"
+};
 const char *const DoomLumpKinds::KIND_NAMES[KINDS] = {
     "marker", "map", "mapData", "palette", "colorMaps", "textScreen", "textureDefinitions", "patchNames", "flat",
-    "sprite", "wallPatch", "picture", "sound", "pcSpeakerSound", "music", "demo", "instrumentBank", "gusPatches"
+    "sprite", "wallPatch", "picture", "sound", "pcSpeakerSound", "music", "demo", "instrumentBank", "gusPatches",
+    "hudPicture", "guiPicture", "fontPicture"
 };
 
 BOOLEAN DoomLumpKinds::isDigit(char c)
@@ -89,6 +93,26 @@ long DoomLumpKinds::kindByName(const String &name)
     if (name.startsWith("D_"))
     {
         return MUSIC;
+    }
+    if (name.startsWith("STCFN"))
+    {
+        return FONT_PICTURE;
+    }
+    if (name.startsWith("ST"))
+    {
+        return HUD_PICTURE;
+    }
+    if (name.startsWith("M_") || name.startsWith("WI") || name.startsWith("END") || name.startsWith("AMMNUM") ||
+        name.startsWith("BRDR"))
+    {
+        return GUI_PICTURE;
+    }
+    for (long i = 0; i < GUI_SCREEN_COUNT; i++)
+    {
+        if (name.equals(GUI_SCREEN_NAMES[i]))
+        {
+            return GUI_PICTURE;
+        }
     }
     return PICTURE;
 }

@@ -94,7 +94,7 @@ class DoomViewerElementPathTest
     void given_lumpOfTextScreen_when_parsed_then_itsLump()
     {
         // Arrange
-        String lump = "wad.contents.ENDOOM";
+        String lump = "wad.contents.GUI.ENDOOM";
 
         // Action
         String screen = DoomViewerElementPath.textScreenOf(lump, "DoomTextScreen");
@@ -102,8 +102,13 @@ class DoomViewerElementPathTest
         // Assert
         assertThat(screen).isEqualTo("ENDOOM");
         assertThat(DoomViewerElementPath.textScreenOf(lump, "textScreen")).isNull();
-        assertThat(DoomViewerElementPath.textScreenOf("wad.contents.ENDOOM.cell[0]", "DoomTextScreen")).isNull();
-        assertThat(DoomViewerElementPath.textScreenOf("map.contents.ENDOOM", "DoomTextScreen")).isNull();
+        assertThat(DoomViewerElementPath.textScreenOf("wad.contents.GUI.ENDOOM.cell[0]", "DoomTextScreen")).isNull();
+        assertThat(DoomViewerElementPath.textScreenOf("map.contents.GUI.ENDOOM", "DoomTextScreen")).isNull();
+        assertThat(DoomViewerElementPath.textScreenOf("wad.contents.ENDOOM", "DoomTextScreen")).isNull();
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.GUI.ENDOOM")).isEqualTo("ENDOOM");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.HUD.STFST01.column[3]")).isEqualTo("STFST01");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.FONT.STCFN065")).isEqualTo("STCFN065");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.GUI")).isNull();
         assertThat(DoomViewerElementPath.colorMapOf(lump, "DoomTextScreen")).isNull();
     }
 
@@ -488,14 +493,19 @@ class DoomViewerElementPathTest
     @Test
     void given_pathsOfTextures_when_parsed_then_theLumpOfTheTexture()
     {
-        // Action and assert: a flat, a patch of the walls, a sprite or anything inside them; nothing else
+        // Action and assert: a flat, a patch of the walls, a sprite, a picture of the HUD or the GUI, a character of
+        // the font, or anything inside them; nothing else
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures.NUKAGE2")).isEqualTo("NUKAGE2");
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.WallTextures.WALL57_3.column[4]"))
             .isEqualTo("WALL57_3");
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Sprites.TROOA2A8")).isEqualTo("TROOA2A8");
         assertThat(DoomViewerElementPath.lumpOf("wad.contents.Sprites.TROOA2A8.column[3]")).isEqualTo("TROOA2A8");
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.FlatTextures")).isNull();
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.HUD.STFST01.column[3]")).isEqualTo("STFST01");
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.GUI.WIMAP0")).isEqualTo("WIMAP0");
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.FONT.STCFN065")).isEqualTo("STCFN065");
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Sprites")).isNull();
+        assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.HUD")).isNull();
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.PLAYPAL")).isNull();
         assertThat(DoomViewerElementPath.textureLumpOf("wad.contents.Levels.E1M1")).isNull();
     }

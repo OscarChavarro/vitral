@@ -19,9 +19,14 @@ constexpr int DoomLumpKinds::MUSIC;
 constexpr int DoomLumpKinds::DEMO;
 constexpr int DoomLumpKinds::INSTRUMENT_BANK;
 constexpr int DoomLumpKinds::GUS_PATCHES;
+constexpr int DoomLumpKinds::HUD_PICTURE;
+constexpr int DoomLumpKinds::GUI_PICTURE;
+constexpr int DoomLumpKinds::FONT_PICTURE;
 constexpr int DoomLumpKinds::KINDS;
 constexpr int DoomLumpKinds::MAP_DATA_COUNT;
 constexpr const char *DoomLumpKinds::MAP_DATA_NAMES[MAP_DATA_COUNT];
+constexpr int DoomLumpKinds::GUI_SCREEN_COUNT;
+constexpr const char *DoomLumpKinds::GUI_SCREEN_NAMES[GUI_SCREEN_COUNT];
 constexpr const char *DoomLumpKinds::KIND_NAMES[KINDS];
 
 bool DoomLumpKinds::isDigit(char c)
@@ -104,6 +109,26 @@ int DoomLumpKinds::kindByName(const java::String &name)
     if (name.startsWith("D_"))
     {
         return MUSIC;
+    }
+    if (name.startsWith("STCFN"))
+    {
+        return FONT_PICTURE;
+    }
+    if (name.startsWith("ST"))
+    {
+        return HUD_PICTURE;
+    }
+    if (name.startsWith("M_") || name.startsWith("WI") || name.startsWith("END") || name.startsWith("AMMNUM") ||
+        name.startsWith("BRDR"))
+    {
+        return GUI_PICTURE;
+    }
+    for (int i = 0; i < GUI_SCREEN_COUNT; i++)
+    {
+        if (name.equals(GUI_SCREEN_NAMES[i]))
+        {
+            return GUI_PICTURE;
+        }
     }
     return PICTURE;
 }

@@ -42,14 +42,22 @@ tells without reading the maps: the maps in a label named Levels, the flats
 (between F_START and F_END) in one named FlatTextures, and the patches of the
 walls (between P_START and P_END), the pieces that TEXTURE1 and TEXTURE2 put
 together into the textures of the walls, in one named WallTextures, the
-sprites (between S_START and S_END) in one named Sprites, the demos in one
-named Demos, the sounds, the digitized ones (DS*) and those of the PC
-speaker (DP*), in one named Sounds, and the music (D_*), which is read as the
-events of MIDI, in one named MIDI. The other lumps are directly in contents.
+sprites (between S_START and S_END) in one named Sprites, the pictures of the
+HUD (ST*: the status bar, its digits, keys and faces) in one named HUD, the
+characters of the font of the messages (STCFN*) in one named FONT, the
+pictures of the GUI (the menus, M_*, the screens between two maps, WI*, and
+the ones of the end of the game, END*, the digits of the ammunition, AMMNUM*,
+the border of the view, BRDR*, the title, TITLEPIC, and the other screens,
+CREDIT, HELP1, INTERPIC, VICTORY2, PFUB1 and PFUB2) and the screen of text that
+the game leaves at its end (ENDOOM) in one named GUI, the demos in one named
+Demos, the sounds, the digitized ones (DS*) and those of the PC speaker (DP*),
+in one named Sounds, and the music (D_*), which is read as the events of MIDI,
+in one named MIDI. The other lumps are directly in contents.
 The lumps of a folder are read one after the other, in the order of the
 directory, when the first of them comes, so a folder need not be contiguous in
-the file: in DOOM.WAD the music (D_*) lies between runs of sounds, as Geometry
-holds Bsp2D.
+the file: in DOOM.WAD the music (D_*) lies between runs of sounds, and the
+GUI, from ENDOOM to the last WI*, holds the maps, the sounds and the HUD, which
+holds the font, as Geometry holds Bsp2D.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
 refuses (a lump named as a picture that is not one, a map of Hexen) stays as
 what was read of it. The header and the directory that can not be read
@@ -70,6 +78,9 @@ public final class DoomWadPersistence
     private static final String FLAT_TEXTURES_TYPE = "flats";
     private static final String WALL_TEXTURES_TYPE = "wallPatches";
     private static final String SPRITES_TYPE = "sprites";
+    private static final String HUD_TYPE = "hudPictures";
+    private static final String GUI_TYPE = "guiPictures";
+    private static final String FONT_TYPE = "fontPictures";
     private static final String DEMOS_TYPE = "demos";
     private static final String SOUNDS_TYPE = "sounds";
     private static final String MIDI_TYPE = "songs";
@@ -78,6 +89,9 @@ public final class DoomWadPersistence
     public static final String FLAT_TEXTURES = "FlatTextures";
     public static final String WALL_TEXTURES = "WallTextures";
     public static final String SPRITES = "Sprites";
+    public static final String HUD = "HUD";
+    public static final String GUI = "GUI";
+    public static final String FONT = "FONT";
     public static final String DEMOS = "Demos";
     public static final String SOUNDS = "Sounds";
     public static final String MIDI = "MIDI";
@@ -175,6 +189,13 @@ public final class DoomWadPersistence
                 return WALL_TEXTURES;
             case DoomLumpKinds.SPRITE:
                 return SPRITES;
+            case DoomLumpKinds.HUD_PICTURE:
+                return HUD;
+            case DoomLumpKinds.TEXT_SCREEN:
+            case DoomLumpKinds.GUI_PICTURE:
+                return GUI;
+            case DoomLumpKinds.FONT_PICTURE:
+                return FONT;
             case DoomLumpKinds.DEMO:
                 return DEMOS;
             case DoomLumpKinds.SOUND:
@@ -199,6 +220,13 @@ public final class DoomWadPersistence
                 return FLAT_TEXTURES_TYPE;
             case DoomLumpKinds.SPRITE:
                 return SPRITES_TYPE;
+            case DoomLumpKinds.HUD_PICTURE:
+                return HUD_TYPE;
+            case DoomLumpKinds.TEXT_SCREEN:
+            case DoomLumpKinds.GUI_PICTURE:
+                return GUI_TYPE;
+            case DoomLumpKinds.FONT_PICTURE:
+                return FONT_TYPE;
             case DoomLumpKinds.DEMO:
                 return DEMOS_TYPE;
             case DoomLumpKinds.SOUND:

@@ -15,13 +15,16 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.<lump>.palette[k].color[i]` | the palette k, pointing to its color i |
 | `wad.contents.<lump>`, with type `DoomColorMaps` | the first light map of the lump |
 | `wad.contents.<lump>.colorMap[k]` | the light map k of the lump |
-| `wad.contents.<lump>`, with type `DoomTextScreen` | the screen of text of the lump (ENDOOM) |
+| `wad.contents.GUI.<lump>`, with type `DoomTextScreen` | the screen of text of the lump (ENDOOM) |
 | `wad.contents.Demos.<lump>`, with type `DoomDemo` | the demo of the lump, playing (command -1) |
 | `wad.contents.Demos.<lump>.commands`, with type `DoomTicCommand[]` | the demo of the lump, playing (command -1) |
 | `wad.contents.Demos.<lump>.commands.command[k]` | the demo of the lump, stopped at its command k |
 | `wad.contents.FlatTextures.<lump>` or deeper | the flat of the lump, in the HUD |
 | `wad.contents.WallTextures.<lump>` or deeper | the patch of the walls of the lump, in the HUD |
 | `wad.contents.Sprites.<lump>` or deeper | the sprite of the lump, in the HUD |
+| `wad.contents.HUD.<lump>` or deeper | the picture of the HUD of the game of the lump, in the HUD |
+| `wad.contents.GUI.<lump>`, any other type, or deeper | the picture of the GUI of the lump, in the HUD |
+| `wad.contents.FONT.<lump>` or deeper | the character of the font of the messages of the lump, in the HUD |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
 | `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
@@ -56,7 +59,10 @@ line segment or the leaf; any other
 path selects nothing.
 The maps are in the folder `Levels` of `contents`, the flats and the
 patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
-`Sprites`, the demos in `Demos`, the sounds in `Sounds`, and the musics in `MIDI`
+`Sprites`, the pictures of the HUD in `HUD` and those of the GUI in `GUI`, with
+the screen of text of the end (ENDOOM), the characters of the font of the
+messages in `FONT`, the demos in `Demos`, the sounds in `Sounds`, and the
+musics in `MIDI`
 (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
 selects other elements of the same lump.
@@ -77,6 +83,9 @@ public final class DoomViewerElementPath
     private static final String FLAT_TEXTURES = "FlatTextures";
     private static final String WALL_TEXTURES = "WallTextures";
     private static final String SPRITES = "Sprites";
+    private static final String HUD = "HUD";
+    private static final String GUI = "GUI";
+    private static final String FONT = "FONT";
     private static final String DEMOS = "Demos";
     private static final String SOUNDS = "Sounds";
     private static final String MIDI = "MIDI";
@@ -186,31 +195,34 @@ public final class DoomViewerElementPath
     /**
     @param elementName an element path
     @param type the type of the element given by the host
-    @return the lump of the screen of text the path names, or null when it
-    names no screen
+    @return the lump of the screen of text the path names
+    (`wad.contents.GUI.<lump>`), or null when it names no screen
     */
     public static String textScreenOf(String elementName, String type)
     {
         final String[] segments = elementName.split("\\.", -1);
-        if ( segments.length != 3 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
-             !type.equals(TEXT_SCREEN_TYPE) ) {
+        if ( segments.length != 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[2].equals(GUI) || !type.equals(TEXT_SCREEN_TYPE) ) {
             return null;
         }
-        return segments[2];
+        return segments[3];
     }
 
     /**
     @param elementName an element path
     @return the lump of the texture the path names: a flat (`wad.contents.FlatTextures.<lump>`), a patch of the
-    walls (`wad.contents.WallTextures.<lump>`) or a sprite (`wad.contents.Sprites.<lump>`), or anything inside it;
-    null for any other path
+    walls (`wad.contents.WallTextures.<lump>`), a sprite (`wad.contents.Sprites.<lump>`), a picture of the HUD or
+    the GUI (`wad.contents.HUD.<lump>`, `wad.contents.GUI.<lump>`) or a character of the font of the messages
+    (`wad.contents.FONT.<lump>`), or anything inside it; null for any other path. The screen of text of the GUI
+    has a path of these too: textScreenOf tells it by its type.
     */
     public static String textureLumpOf(String elementName)
     {
         final String[] segments = elementName.split("\\.", -1);
         if ( segments.length < 4 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
              (!segments[2].equals(FLAT_TEXTURES) && !segments[2].equals(WALL_TEXTURES) &&
-              !segments[2].equals(SPRITES)) ) {
+              !segments[2].equals(SPRITES) && !segments[2].equals(HUD) &&
+              !segments[2].equals(GUI) && !segments[2].equals(FONT)) ) {
             return null;
         }
         return segments[3];
@@ -608,8 +620,8 @@ public final class DoomViewerElementPath
     private static boolean isFolder(String segment)
     {
         return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) || segment.equals(WALL_TEXTURES) ||
-            segment.equals(SPRITES) || segment.equals(DEMOS) || segment.equals(SOUNDS) ||
-            segment.equals(MIDI);
+            segment.equals(SPRITES) || segment.equals(HUD) || segment.equals(GUI) || segment.equals(FONT) ||
+            segment.equals(DEMOS) || segment.equals(SOUNDS) || segment.equals(MIDI);
     }
 
     /**

@@ -45,6 +45,9 @@ const char *const DoomWadPersistence::LEVELS_TYPE = "maps";
 const char *const DoomWadPersistence::FLAT_TEXTURES_TYPE = "flats";
 const char *const DoomWadPersistence::WALL_TEXTURES_TYPE = "wallPatches";
 const char *const DoomWadPersistence::SPRITES_TYPE = "sprites";
+const char *const DoomWadPersistence::HUD_TYPE = "hudPictures";
+const char *const DoomWadPersistence::GUI_TYPE = "guiPictures";
+const char *const DoomWadPersistence::FONT_TYPE = "fontPictures";
 const char *const DoomWadPersistence::DEMOS_TYPE = "demos";
 const char *const DoomWadPersistence::SOUNDS_TYPE = "sounds";
 const char *const DoomWadPersistence::MIDI_TYPE = "songs";
@@ -53,6 +56,9 @@ const char *const DoomWadPersistence::LEVELS = "Levels";
 const char *const DoomWadPersistence::FLAT_TEXTURES = "FlatTextures";
 const char *const DoomWadPersistence::WALL_TEXTURES = "WallTextures";
 const char *const DoomWadPersistence::SPRITES = "Sprites";
+const char *const DoomWadPersistence::HUD = "HUD";
+const char *const DoomWadPersistence::GUI = "GUI";
+const char *const DoomWadPersistence::FONT = "FONT";
 const char *const DoomWadPersistence::DEMOS = "Demos";
 const char *const DoomWadPersistence::SOUNDS = "Sounds";
 const char *const DoomWadPersistence::MIDI = "MIDI";
@@ -191,6 +197,13 @@ const char *DoomWadPersistence::folderOf(long kind)
         return WALL_TEXTURES;
     case DoomLumpKinds::SPRITE:
         return SPRITES;
+    case DoomLumpKinds::HUD_PICTURE:
+        return HUD;
+    case DoomLumpKinds::TEXT_SCREEN:
+    case DoomLumpKinds::GUI_PICTURE:
+        return GUI;
+    case DoomLumpKinds::FONT_PICTURE:
+        return FONT;
     case DoomLumpKinds::DEMO:
         return DEMOS;
     case DoomLumpKinds::SOUND:
@@ -213,6 +226,13 @@ const char *DoomWadPersistence::folderType(long kind)
         return FLAT_TEXTURES_TYPE;
     case DoomLumpKinds::SPRITE:
         return SPRITES_TYPE;
+    case DoomLumpKinds::HUD_PICTURE:
+        return HUD_TYPE;
+    case DoomLumpKinds::TEXT_SCREEN:
+    case DoomLumpKinds::GUI_PICTURE:
+        return GUI_TYPE;
+    case DoomLumpKinds::FONT_PICTURE:
+        return FONT_TYPE;
     case DoomLumpKinds::DEMO:
         return DEMOS_TYPE;
     case DoomLumpKinds::SOUND:

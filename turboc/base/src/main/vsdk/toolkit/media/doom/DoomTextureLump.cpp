@@ -39,7 +39,16 @@ String DoomTextureLump::getKindName() const
     if ( kind == WALL_PATCH ) {
         return String("WALL PATCH");
     }
-    return String("SPRITE");
+    if ( kind == SPRITE ) {
+        return String("SPRITE");
+    }
+    if ( kind == HUD ) {
+        return String("HUD");
+    }
+    if ( kind == GUI ) {
+        return String("GUI");
+    }
+    return String("FONT");
 }
 
 long DoomTextureLump::getByteSize() const

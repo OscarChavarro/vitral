@@ -148,6 +148,32 @@ describe("DoomTextureLumpPainterTest", () => {
         expectEq("Offsets: left 17, top 50", stillLabels.get(4));
     });
 
+    it("TheLabelsOfAPictureOfTheHudTellItsOffsets", () => {
+        // Arrange
+        const names = new ArrayList<string>();
+        names.add("STFST01");
+        const frames = new ArrayList<DoomPicture>();
+        frames.add(DoomTextureLumpTestTextures.pictureOf(24, 29, -5, -2));
+        const face = new DoomTextureLump(
+            "STFST01",
+            DoomTextureLump.HUD,
+            808,
+            "",
+            names,
+            new ArrayList<string>(),
+            frames,
+            0,
+        );
+
+        // Action
+        const labels = DoomTextureLumpPainter.getLabels(face);
+
+        // Assert
+        expectEq(4, labels.size());
+        expectEq("Type: HUD", labels.get(1));
+        expectEq("Offsets: left -5, top -2", labels.get(3));
+    });
+
     it("TheFramesOfASpriteStandOnTheirOriginWhichHasACyanCross", () => {
         // Arrange: the box of both frames goes from 1 to the left of the origin to 3 to its right, and from 5 above
         // it to 1 under it; the lines of ANIMATION start under the six lines and the picture of the sprite, and the

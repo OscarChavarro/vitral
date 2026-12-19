@@ -82,6 +82,24 @@ describe("DoomTextureLumpPersistenceTest", () => {
         expectEq("FLOOR4_8", texture.getFrameName(0));
     });
 
+    it("APictureOfTheHudHasOnlyItselfAndItsOffsets", (context: TestContext) => {
+        // Arrange and action: the face of the player with all the health, looking ahead
+        const texture = importTexture("STFST01");
+        if (texture === null) {
+            context.skip(DoomTestWads.notFound("doom.wad"));
+        }
+
+        // Assert
+        expectEq(DoomTextureLump.HUD, texture.getKind());
+        expectFalse(texture.isAnimated());
+        expectEq(1, texture.getFrameCount());
+        expectEq("STFST01", texture.getFrameName(0));
+        expectEq(24, texture.getWidth());
+        expectEq(29, texture.getHeight());
+        expectEq(-5, texture.getPicture().getLeftOffset());
+        expectEq(-2, texture.getPicture().getTopOffset());
+    });
+
     it("ASpriteHasTheFramesOfItsSpriteSeenFromItsAngle", (context: TestContext) => {
         // Arrange and action
         const sprite = importTexture("TROOA2A8");

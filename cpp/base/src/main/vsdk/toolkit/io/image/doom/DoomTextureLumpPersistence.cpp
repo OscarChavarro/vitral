@@ -50,9 +50,33 @@ DoomTextureLump *DoomTextureLumpPersistence::importTextureLump(PersistenceElemen
     {
         return importSprite(wad, directory, kinds, lump);
     }
+    if (kind == DoomLumpKinds::HUD_PICTURE)
+    {
+        return importStillTexture(wad, directory, lump, DoomTextureLump::HUD);
+    }
+    if (kind == DoomLumpKinds::GUI_PICTURE)
+    {
+        return importStillTexture(wad, directory, lump, DoomTextureLump::GUI);
+    }
+    if (kind == DoomLumpKinds::FONT_PICTURE)
+    {
+        return importStillTexture(wad, directory, lump, DoomTextureLump::FONT);
+    }
     throw java::IOException(java::String("DoomTextureLumpPersistence: lump ") +
                             java::String::valueOf(static_cast<long>(lump)) +
-                            " is not a flat, a patch of the walls or a sprite");
+                            " is not a picture of a texture, a sprite, the HUD, the GUI or a font");
+}
+
+DoomTextureLump *DoomTextureLumpPersistence::importStillTexture(PersistenceElement &wad,
+                                                                const WadDirectory &directory, int lump, int kind)
+{
+    const java::String name = directory.getLump(lump).getName();
+    java::ArrayList<java::String> names;
+    names.add(name);
+    java::ArrayList<DoomPicture> frames;
+    frames.add(importPicture(wad, directory, lump, kind == DoomTextureLump::FLAT));
+    return new DoomTextureLump(name, kind, directory.getLump(lump).getSize(), "", names,
+                               java::ArrayList<java::String>(), frames, 0);
 }
 
 DoomTextureLump *DoomTextureLumpPersistence::importFlat(PersistenceElement &wad, const WadDirectory &directory,
@@ -91,10 +115,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importFlat(PersistenceElement &wad,
                                    DoomPictureAnimationRangeUtil::name(range), names,
                                    java::ArrayList<java::String>(), frames, own);
     }
-    names.add(name);
-    frames.add(importPicture(wad, directory, lump, true));
-    return new DoomTextureLump(name, DoomTextureLump::FLAT, directory.getLump(lump).getSize(), "", names,
-                               java::ArrayList<java::String>(), frames, 0);
+    return importStillTexture(wad, directory, lump, DoomTextureLump::FLAT);
 }
 
 DoomTextureLump *DoomTextureLumpPersistence::importWallPatch(PersistenceElement &wad, const WadDirectory &directory,
@@ -134,12 +155,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importWallPatch(PersistenceElement 
             }
         }
     }
-    java::ArrayList<java::String> names;
-    names.add(name);
-    java::ArrayList<DoomPicture> frames;
-    frames.add(importPicture(wad, directory, lump, false));
-    return new DoomTextureLump(name, DoomTextureLump::WALL_PATCH, directory.getLump(lump).getSize(), "", names,
-                               java::ArrayList<java::String>(), frames, 0);
+    return importStillTexture(wad, directory, lump, DoomTextureLump::WALL_PATCH);
 }
 
 DoomTextureLump *DoomTextureLumpPersistence::importWallAnimation(

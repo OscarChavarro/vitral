@@ -16,12 +16,21 @@ with the same picture mirrored (TROOA2A8: the frame A from the angle 8). Its fra
 its angle (the angle 1, from the front, for a lump of angle 0), in the order of their letters, each one the lump that
 the engine draws from that angle (the one of angle 0, or the one of that angle, mirrored when it is the second of its
 name), so that they go through all the poses of the thing as it would be seen from there.
+
+A picture of the HUD (a lump whose name starts with ST: the status bar, its digits, keys and faces), a picture of the
+GUI (M_ for the menus, WI for the screens between two maps, END for the ones of the end of the game, AMMNUM for the
+small digits, BRDR for the border of the view, and the title and the other screens, as DoomLumpKinds names them) and a
+character of the font of the messages (STCFN and its code in ASCII) have only themselves: which one is shown, and when,
+is in the code of the game.
 */
 public class DoomTextureLump
 {
     public static final int FLAT = 0;
     public static final int WALL_PATCH = 1;
     public static final int SPRITE = 2;
+    public static final int HUD = 3;
+    public static final int GUI = 4;
+    public static final int FONT = 5;
 
     private final String name;
     private final int kind;
@@ -36,7 +45,7 @@ public class DoomTextureLump
 
     /**
     @param inName the name of the lump
-    @param inKind FLAT or WALL_PATCH
+    @param inKind FLAT, WALL_PATCH, HUD, GUI or FONT
     @param inByteSize the size of the lump, in bytes
     @param inAnimationName the name of the animation (DoomPictureAnimationRange.name()), or "" for none
     @param inFrameNames the name of the lump of each frame; its own name alone without an animation
@@ -54,7 +63,7 @@ public class DoomTextureLump
 
     /**
     @param inName the name of the lump
-    @param inKind FLAT, WALL_PATCH or SPRITE
+    @param inKind FLAT, WALL_PATCH, SPRITE, HUD, GUI or FONT
     @param inByteSize the size of the lump, in bytes
     @param inAnimationName the name of the animation (DoomPictureAnimationRange.name()), the name of the sprite (TROO)
     for a sprite, or "" for none
@@ -93,11 +102,12 @@ public class DoomTextureLump
     }
 
     /**
-    The kind as the HUD tells it: "FLAT", "WALL PATCH" or "SPRITE"
+    The kind as the HUD tells it: "FLAT", "WALL PATCH", "SPRITE", "HUD", "GUI" or "FONT"
     */
     public String getKindName()
     {
-        return kind == FLAT ? "FLAT" : kind == WALL_PATCH ? "WALL PATCH" : "SPRITE";
+        return kind == FLAT ? "FLAT" : kind == WALL_PATCH ? "WALL PATCH" : kind == SPRITE ? "SPRITE" :
+            kind == HUD ? "HUD" : kind == GUI ? "GUI" : "FONT";
     }
 
     public int getByteSize()

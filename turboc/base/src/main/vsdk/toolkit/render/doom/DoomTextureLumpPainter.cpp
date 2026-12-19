@@ -30,6 +30,10 @@ ArrayList<String> DoomTextureLumpPainter::getLabels(const DoomTextureLump& textu
         addSpriteLabels(labels, texture);
         return labels;
     }
+    if ( texture.getKind() == DoomTextureLump::HUD || texture.getKind() == DoomTextureLump::GUI ||
+         texture.getKind() == DoomTextureLump::FONT ) {
+        labels.add(getOffsetsLabel(texture));
+    }
     if ( texture.isAnimated() ) {
         String frame("Frame ");
         frame += String::valueOf(texture.getOwnFrame() + 1);

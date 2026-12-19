@@ -96,8 +96,10 @@ one of PLAYPAL until the host chooses another. ENDOOM (a lump of type
 `OpenGL4VgaTextScreenDumpRenderer`: the image of its `VgaTextScreenDump` with
 the 8 x 16 font of the IBM VGA (`etc/fonts/ibmVga8x16.f16`), scaled by the
 largest whole factor that fits in the window and with the nearest pixel. A
-texture, a flat of `FlatTextures`, a patch of the walls of `WallTextures` or a
-sprite of `Sprites` (its lump or anything inside it), is drawn over whatever the window shows by
+texture, a flat of `FlatTextures`, a patch of the walls of `WallTextures`, a
+sprite of `Sprites`, a picture of the HUD or the GUI of the game, of `HUD` or
+`GUI`, or a character of the font of the messages, of `FONT` (its lump or
+anything inside it), is drawn over whatever the window shows by
 `OpenGL4DoomTextureLumpRenderer`, in the colors of the first palette of
 PLAYPAL: at its own size in the upper right corner, under its name, its kind
 and its size in pixels and in bytes, when it takes part in an animation of
@@ -529,7 +531,8 @@ private:
         if ( textScreen != nullptr ) {
             readVgaFont();
         }
-        textureLump = hasRequest ? textureLumpOf(requestElement) : nullptr;
+        textureLump = hasRequest && DoomViewerElementPath::textScreenOf(requestElement, requestType).isEmpty() ?
+            textureLumpOf(requestElement) : nullptr;
         soundBar.showSound(hasRequest ? soundLumpOf(requestElement) : nullptr);
         DoomViewerVertexSelection* selectedVertices = hasRequest ?
             DoomViewerElementPath::vertexOf(requestElement, requestType) : nullptr;
@@ -892,7 +895,7 @@ private:
         }
     }
 
-    /// The texture that a selection names, a flat or a patch of the walls; null for none
+    /// The texture that a selection names, or the picture of the HUD, the GUI or the font; null for none
     const DoomTextureLump* textureLumpOf(const java::String& elementName)
     {
         const java::String lumpName = DoomViewerElementPath::textureLumpOf(elementName);

@@ -21,6 +21,12 @@ its angle (the angle 1, from the front, for a lump of angle 0), in the order of 
 the engine draws from that angle (the one of angle 0, or the one of that angle, mirrored when it is the second of its
 name), so that they go through all the poses of the thing as it would be seen from there.
 
+A picture of the HUD (a lump whose name starts with ST: the status bar, its digits, keys and faces), a picture of the
+GUI (M_ for the menus, WI for the screens between two maps, END for the ones of the end of the game, AMMNUM for the
+small digits, BRDR for the border of the view, and the title and the other screens, as DoomLumpKinds names them) and a
+character of the font of the messages (STCFN and its code in ASCII) have only themselves: which one is shown, and when,
+is in the code of the game.
+
 C++ port of Java's `vsdk.toolkit.media.doom.DoomTextureLump`.
 C++ port note: getPicture gives an empty picture of its own (`none`) when
 the frame of the lump is not there, where Java gives a new one.
@@ -30,6 +36,9 @@ class DoomTextureLump {
     enum { FLAT = 0 };
     enum { WALL_PATCH = 1 };
     enum { SPRITE = 2 };
+    enum { HUD = 3 };
+    enum { GUI = 4 };
+    enum { FONT = 5 };
 
   private:
     String name;
@@ -47,7 +56,7 @@ class DoomTextureLump {
   public:
     /**
     @param inName the name of the lump
-    @param inKind FLAT or WALL_PATCH
+    @param inKind FLAT, WALL_PATCH, HUD, GUI or FONT
     @param inByteSize the size of the lump, in bytes
     @param inAnimationName the name of the animation (DoomPictureAnimationRange::name()), or "" for none
     @param inFrameNames the name of the lump of each frame; its own name alone without an animation
@@ -61,7 +70,7 @@ class DoomTextureLump {
 
     /**
     @param inName the name of the lump
-    @param inKind FLAT, WALL_PATCH or SPRITE
+    @param inKind FLAT, WALL_PATCH, SPRITE, HUD, GUI or FONT
     @param inByteSize the size of the lump, in bytes
     @param inAnimationName the name of the animation (DoomPictureAnimationRange::name()), the name of the sprite
     (TROO) for a sprite, or "" for none
@@ -82,7 +91,7 @@ class DoomTextureLump {
     long getKind() const;
 
     /**
-    The kind as the HUD tells it: "FLAT", "WALL PATCH" or "SPRITE"
+    The kind as the HUD tells it: "FLAT", "WALL PATCH", "SPRITE", "HUD", "GUI" or "FONT"
     */
     String getKindName() const;
 

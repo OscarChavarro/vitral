@@ -125,6 +125,28 @@ TEST_F(DoomTextureLumpPersistenceTest, AStillFlatHasOnlyItself)
     delete texture;
 }
 
+TEST_F(DoomTextureLumpPersistenceTest, APictureOfTheHudHasOnlyItselfAndItsOffsets)
+{
+    // Arrange and action: the face of the player with all the health, looking ahead
+    String problem;
+    DoomTextureLump *texture = importTexture("STFST01", &problem);
+    if ( texture == NULL && problem.isEmpty() ) {
+        VITRAL_SKIP(DoomTestWads::notFound("doom.wad").c_str());
+    }
+
+    // Assert
+    ASSERT_TRUE(texture != NULL);
+    EXPECT_EQ(DoomTextureLump::HUD, texture->getKind());
+    EXPECT_FALSE(texture->isAnimated());
+    EXPECT_EQ(1, texture->getFrameCount());
+    EXPECT_STREQ("STFST01", texture->getFrameName(0).c_str());
+    EXPECT_EQ(24, texture->getWidth());
+    EXPECT_EQ(29, texture->getHeight());
+    EXPECT_EQ(-5, texture->getPicture().getLeftOffset());
+    EXPECT_EQ(-2, texture->getPicture().getTopOffset());
+    delete texture;
+}
+
 TEST_F(DoomTextureLumpPersistenceTest, ASpriteHasTheFramesOfItsSpriteSeenFromItsAngle)
 {
     // Arrange and action
