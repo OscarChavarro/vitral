@@ -7,10 +7,10 @@ import { FmInstrumentBank } from "vsdk/toolkit/media/music/synthesis/FmInstrumen
 import { FmInstrumentPart } from "vsdk/toolkit/media/music/synthesis/FmInstrumentPart.js";
 import { FmInstrumentSection } from "vsdk/toolkit/media/music/synthesis/FmInstrumentSection.js";
 import { FmInstrumentView } from "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentView.js";
-import { FmInstrumentViewController } from "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewController.js";
-import type { FmInstrumentViewListener } from "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewListener.js";
+import { InstrumentViewController } from "vsdk/toolkit/gui/music/InstrumentViewController.js";
+import type { InstrumentViewListener } from "vsdk/toolkit/gui/music/InstrumentViewListener.js";
 import { FmInstrumentViewPainter } from "vsdk/toolkit/render/music/FmInstrumentViewPainter.js";
-import { FmInstrumentViewPartKind } from "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPartKind.js";
+import { InstrumentViewPartKind } from "vsdk/toolkit/gui/music/InstrumentViewPartKind.js";
 import { GeneralMidi } from "vsdk/toolkit/media/music/GeneralMidi.js";
 import { Gizmo2DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.js";
 import type { InputGizmo2DPainter } from "vsdk/toolkit/render/gizmo/InputGizmo2DPainter.js";
@@ -24,7 +24,7 @@ import { PianoRollBox } from "vsdk/toolkit/gui/music/pianoroll/PianoRollBox.js";
 import { PianoTypingKeys } from "vsdk/toolkit/gui/music/PianoTypingKeys.js";
 
 /**
-The tests of FmInstrumentView, FmInstrumentViewController, FmInstrumentViewPainter, PianoKeyboard and PianoTypingKeys.
+The tests of FmInstrumentView, InstrumentViewController, FmInstrumentViewPainter, PianoKeyboard and PianoTypingKeys.
 */
 class ListeningEngine implements MidiLiveEngine {
     public heard: ArrayList<string> = new ArrayList<string>();
@@ -48,13 +48,13 @@ class ListeningEngine implements MidiLiveEngine {
         return 44100;
     }
 }
-class LastPicked implements FmInstrumentViewListener {
+class LastPicked implements InstrumentViewListener {
     public instrument: number = -1;
     public part: FmInstrumentPart = FmInstrumentPart.ofInstrument();
 
-    public instrumentPartPicked(inInstrument: number, inPart: FmInstrumentPart): void {
+    public instrumentPartPicked(inInstrument: number, element: number): void {
         this.instrument = inInstrument;
-        this.part = inPart;
+        this.part = FmInstrumentPart.ofNumber(element);
     }
 }
 class FixedMeasurer implements InputGizmo2DPainter.TextMeasurer {
@@ -108,7 +108,7 @@ function keyOf(keycode: number): KeyEvent {
     return e;
 }
 
-function click(controller: FmInstrumentViewController, box: PianoRollBox): void {
+function click(controller: InstrumentViewController, box: PianoRollBox): void {
     controller.processMousePressedEvent(mouseIn(box));
     controller.processMouseReleasedEvent(mouseIn(box));
 }
@@ -142,7 +142,7 @@ describe("FmInstrumentViewTest", () => {
         // Arrange
         const view = viewOf(900.0, 700.0);
         const engine = new ListeningEngine();
-        const controller = new FmInstrumentViewController(view, engine);
+        const controller = new InstrumentViewController(view, engine);
         const keyboard = view.getKeyboard();
 
         // Action: the pointer goes from C4 to D4, and the keyboard plays a C3 that repeats
@@ -184,12 +184,12 @@ describe("FmInstrumentViewTest", () => {
         // Arrange
         const view = viewOf(900.0, 700.0);
         const engine = new ListeningEngine();
-        const controller = new FmInstrumentViewController(view, engine);
+        const controller = new InstrumentViewController(view, engine);
         const picked = new LastPicked();
         controller.setListener(picked);
 
         // Action: the keys out of the percussion do not sound
-        click(controller, view.getButtonBox(FmInstrumentViewPartKind.PERCUSSIONS));
+        click(controller, view.getButtonBox(InstrumentViewPartKind.PERCUSSIONS));
         const first = picked.instrument;
         controller.processMousePressedEvent(mouseIn(view.getKeyboard().getKeyBox(38)));
         controller.processMouseReleasedEvent(mouseIn(view.getKeyboard().getKeyBox(38)));
@@ -208,7 +208,7 @@ describe("FmInstrumentViewTest", () => {
     it("choosesInstrumentsAndTheirParts", () => {
         // Arrange
         const view = viewOf(900.0, 700.0);
-        const controller = new FmInstrumentViewController(view, null);
+        const controller = new InstrumentViewController(view, null);
         const picked = new LastPicked();
         controller.setListener(picked);
 
@@ -225,7 +225,7 @@ describe("FmInstrumentViewTest", () => {
         const offset = picked.part;
         click(controller, view.getFeedbackBox());
         const feedback = picked.part;
-        click(controller, view.getVoiceButtonBox(1));
+        click(controller, view.getTabBox(1));
         click(controller, view.getWaveBox(FmInstrumentSection.MODULATOR));
 
         // Assert
@@ -245,7 +245,7 @@ describe("FmInstrumentViewTest", () => {
     it("scrollsTheListToTheInstrumentShown", () => {
         // Arrange
         const view = viewOf(900.0, 700.0);
-        const controller = new FmInstrumentViewController(view, null);
+        const controller = new InstrumentViewController(view, null);
 
         // Action
         view.select(100, FmInstrumentPart.ofInstrument());
@@ -270,7 +270,7 @@ describe("FmInstrumentViewTest", () => {
         // Arrange
         const view = viewOf(900.0, 700.0);
         const engine = new ListeningEngine();
-        const controller = new FmInstrumentViewController(view, engine);
+        const controller = new InstrumentViewController(view, engine);
         controller.update(10.0);
         const still = controller.isAnimated();
 

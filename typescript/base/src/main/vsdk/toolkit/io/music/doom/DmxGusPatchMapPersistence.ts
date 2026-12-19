@@ -25,9 +25,15 @@ export class DmxGusPatchMapPersistence {
 
     /// The memory of the cards with all the patches, in kilobytes
     public static readonly WHOLE_MEMORY = 1024;
+
+    /// The memory of a synthesizer that is not a card: each instrument has its own patch
+    public static readonly UNLIMITED_MEMORY = 0;
     private static readonly MEMORY_STEP = 256;
     private static readonly MEMORY_SIZES = 4;
     private static readonly FIRST_PERCUSSION = 128;
+    /// The percussion of the driver of the card, which has more keys than the one of General MIDI
+    private static readonly FIRST_PATCHED_KEY = 27;
+    private static readonly LAST_PATCHED_KEY = 87;
     private static readonly INSTRUMENTS = DmxGusPatchMapPersistence.FIRST_PERCUSSION + GeneralMidi.KEYS;
 
     private constructor() {}
@@ -51,7 +57,7 @@ export class DmxGusPatchMapPersistence {
 
     /**
     The map of the lump. Throws IOException when the lump can not be read or a number of a patch is not a number.
-    @param memory the memory of the card, in kilobytes
+    @param memory the memory of the card, in kilobytes, or UNLIMITED_MEMORY
     */
     public static importPatchMap(input: PersistenceElement, length: number, memory: number): SampledInstrumentMap {
         const lump = new DoomLumpBytes(
@@ -111,7 +117,7 @@ export class DmxGusPatchMapPersistence {
                 )
             ]!;
         if (
-            !DmxGusPatchMapPersistence.isOfGeneralMidi(instrument) ||
+            !DmxGusPatchMapPersistence.isInstrument(instrument) ||
             patch < 0 ||
             patch >= DmxGusPatchMapPersistence.INSTRUMENTS
         ) {
@@ -120,18 +126,22 @@ export class DmxGusPatchMapPersistence {
         if (fileOfPatch[patch]!.length === 0) {
             fileOfPatch[patch] = fields.get(DmxGusPatchMapPersistence.FIELDS - 1);
         }
+        const file =
+            memory === DmxGusPatchMapPersistence.UNLIMITED_MEMORY
+                ? fields.get(DmxGusPatchMapPersistence.FIELDS - 1)
+                : fileOfPatch[patch]!;
         if (instrument < DmxGusPatchMapPersistence.FIRST_PERCUSSION) {
-            map.setProgramFile(instrument, fileOfPatch[patch]!);
+            map.setProgramFile(instrument, file);
         } else {
-            map.setPercussionFile(instrument - DmxGusPatchMapPersistence.FIRST_PERCUSSION, fileOfPatch[patch]!);
+            map.setPercussionFile(instrument - DmxGusPatchMapPersistence.FIRST_PERCUSSION, file);
         }
     }
 
-    private static isOfGeneralMidi(instrument: number): boolean {
+    private static isInstrument(instrument: number): boolean {
         const key = instrument - DmxGusPatchMapPersistence.FIRST_PERCUSSION;
         return (
             (instrument >= 0 && instrument < DmxGusPatchMapPersistence.FIRST_PERCUSSION) ||
-            (key >= GeneralMidi.FIRST_PERCUSSION_KEY && key <= GeneralMidi.LAST_PERCUSSION_KEY)
+            (key >= DmxGusPatchMapPersistence.FIRST_PATCHED_KEY && key <= DmxGusPatchMapPersistence.LAST_PATCHED_KEY)
         );
     }
 }

@@ -43,6 +43,14 @@ export interface AssetViewerContext {
     readonly signal: AbortSignal;
     /** Shows a message over the viewer, such as the progress of the load; null hides it. */
     reportStatus(message: string | null): void;
+    /**
+    The user went inside the viewer to another file of the folder of the primary one, which the viewer opened as a
+    companion and shows now. The host selects that file in its views and takes it as the primary one, and keeps the
+    viewer, which it does not load again. A host that can not change its file leaves this method out.
+    @param name the name of the file, without folders
+    @return false when the host has no such file, and then the primary one is still the one before
+    */
+    movePrimary?(name: string): boolean;
 }
 
 /**

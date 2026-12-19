@@ -2,6 +2,7 @@ import {
     ArrayList,
     type ColorRgb,
     type DoomColorMap,
+    DmxGusPatchMapPersistence,
     DmxInstrumentBankPersistence,
     DoomColorMapPersistence,
     type DoomColorMaps,
@@ -25,9 +26,10 @@ import {
     type FmInstrumentBank,
     FmInstrumentPart,
     FmInstrumentView,
-    FmInstrumentViewController,
+    FmInstrumentViewPainter,
     GuiViewerController,
     type GuiViewerListener,
+    InstrumentViewController,
     KeyEvent,
     type LabelImageProvider,
     MediaPlayerBar,
@@ -57,14 +59,16 @@ import { WebGLMediaPlayerBarRenderer } from "../../../render/webgl/WebGLMediaPla
 import { FmMidiOutput } from "../../../media/music/FmMidiOutput.js";
 import { MidiWorkletContext } from "../../../media/music/MidiWorkletContext.js";
 import { OplMidiOutput } from "../../../media/music/OplMidiOutput.js";
+import { WaveTableMidiOutput } from "../../../media/music/WaveTableMidiOutput.js";
+import { WaveTablePatches } from "../../../media/music/WaveTablePatches.js";
 import { WebMidiOutputs } from "../../../media/music/WebMidiOutputs.js";
 import { WebAudioPcmSoundOutput } from "../../../media/sound/WebAudioPcmSoundOutput.js";
 import { WebGLRGBColorPaletteRenderer } from "../../../render/webgl/WebGLRGBColorPaletteRenderer.js";
 import { WebGLVgaTextScreenDumpRenderer } from "../../../render/webgl/WebGLVgaTextScreenDumpRenderer.js";
-import { HtmlFmInstrumentView } from "../../music/fmsynthesis/HtmlFmInstrumentView.js";
+import { HtmlInstrumentView } from "../../music/HtmlInstrumentView.js";
 import { HtmlPianoRollView } from "../../music/pianoroll/HtmlPianoRollView.js";
 import { WebSystem } from "../../WebSystem.js";
-import type { AssetViewer, AssetViewerContext, AssetViewerModule } from "../AssetViewer.js";
+import type { AssetViewer, AssetViewerContext, AssetViewerModule, CompanionResolver } from "../AssetViewer.js";
 import { WebGLContextRecovery } from "../common/WebGLContextRecovery.js";
 import { DOOM_ASSET_VIEWER_DESCRIPTOR } from "./DoomAssetViewerDescriptor.js";
 import { DoomMapViewer } from "./DoomMapViewer.js";
@@ -108,8 +112,9 @@ interface DoomViewerMusic {
 /** The instruments of the FM synthesis, shown over the viewer of the maps. */
 interface DoomViewerInstruments {
     readonly lump: string;
-    readonly controller: FmInstrumentViewController;
-    readonly view: HtmlFmInstrumentView;
+    readonly controller: InstrumentViewController;
+    readonly view: HtmlInstrumentView;
+    readonly shown: FmInstrumentView;
     /** The paths asked to the host whose selection did not come yet, from the oldest one */
     asked: string[];
 }
@@ -259,13 +264,14 @@ anything inside it) does not use the view of the maps, which waits under it: it
 shows the music as the roll of a pianola (`PianoRoll`, of `@vitral/base`, in the
 2D canvas of `HtmlPianoRollView`), played in the page with the instruments of
 the GENMIDI lump (`MidiPlayer` and `FmMidiOutput`, in the thread of the sound), by the
-emulated chip of the sound cards with the same instruments (`OplMidiOutput`, in a worker), or
+emulated chip of the sound cards with the same instruments (`OplMidiOutput`, in a worker), by
+FluidSynth with the patches that DMXGUS names, companions of the WAD (`WaveTableMidiOutput`, in a worker), or
 by a synthesizer of the computer, through the Web MIDI API (`WebMidiOutputs`);
 selecting one of its events moves the roll to it, and a click on a note asks the
 host to select its event. Selecting the instruments of the FM synthesis (the lump
 GENMIDI, or anything inside it) covers the view of the maps the same way with the
 view of an instrument (`FmInstrumentView`, of `@vitral/base`, in the 2D canvas of
-`HtmlFmInstrumentView`): the diagram of its operators, and a piano that plays it
+`HtmlInstrumentView`): the diagram of its operators, and a piano that plays it
 under the wave of what is heard (`MidiLiveEngine`, in the thread of the sound);
 selecting an instrument, a voice or one of its fields shows it, and a click on one
 of them asks the host to select it.
@@ -278,6 +284,8 @@ The WAD is read from the primary `PersistenceElement` of the load context,
 which the viewer does not close.
 */
 export class DoomAssetViewer extends GuiViewerController implements AssetViewer {
+    /** The folder of the patches of the Gravis UltraSound, beside the WAD */
+    public static readonly SOUND_PATCH_FOLDER = "soundPatches/";
     /** Where the font of the screens of text is fetched from. */
     public static readonly VGA_FONT_URL = "/etc/fonts/ibmVga8x16.f16";
     /** How far the pointer goes between its press and its release in a click, in pixels of the page. */
@@ -341,6 +349,9 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     private shownInstruments: DoomViewerInstruments | null = null;
     private demoMusic: DoomViewerDemoMusic | null = null;
     private readonly midiOutputs = new WebMidiOutputs();
+    /** The patches of DMXGUS, null when the WAD has none; undefined before it is read */
+    private patches: WaveTablePatches | null | undefined;
+    private companions: CompanionResolver | null = null;
     /** The output and the layout that the user chose for the musics before */
     private musicOutputName = "";
     private musicFalls = false;
@@ -435,6 +446,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.showInstruments(null);
         this.silenceTheDemo();
         this.instruments = undefined;
+        this.patches = undefined;
+        this.companions = context.companions;
         context.reportStatus(null);
         this.applyRequest();
         this.updateTitle();
@@ -489,6 +502,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.viewer?.dispose(this.gl);
         this.viewer = null;
         this.wad = null;
+        this.companions = null;
         this.directory = null;
         this.palettes.clear();
         this.paletteHud = null;
@@ -905,8 +919,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     }
 
     /**
-    Shows the instruments of the FM synthesis over the view of the maps, or goes to the one selected, and to its part, in
-    the view that is open; null removes it and stops its sound
+    Shows the instruments of the FM synthesis over the view of the maps, or goes to the one selected, and to its part,
+    in the view that is open; null removes it and stops its sound
     */
     private showInstruments(selection: DoomViewerInstrumentSelection | null): void {
         if (selection === null) {
@@ -920,7 +934,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             return;
         }
         if (selection.getInstrument() >= 0) {
-            instruments.controller.getView().select(selection.getInstrument(), selection.getPart());
+            instruments.shown.select(selection.getInstrument(), selection.getPart());
         }
         instruments.view.draw();
     }
@@ -946,14 +960,18 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (bank === null || host === null) {
             return null;
         }
-        const controller = new FmInstrumentViewController(
-            new FmInstrumentView(bank, lump),
-            new FmMidiOutput(bank).createLiveEngine(),
+        const shown = new FmInstrumentView(bank, lump);
+        const controller = new InstrumentViewController(shown, new FmMidiOutput(bank).createLiveEngine());
+        const view = new HtmlInstrumentView(
+            host,
+            controller,
+            (list, measurer) => FmInstrumentViewPainter.paint(list, shown, measurer),
+            "FM instruments of " + lump,
         );
-        const view = new HtmlFmInstrumentView(host, controller);
-        const instruments: DoomViewerInstruments = { lump, controller, view, asked: [] };
+        const instruments: DoomViewerInstruments = { lump, controller, view, shown, asked: [] };
         controller.setListener({
-            instrumentPartPicked: (instrument: number, part: FmInstrumentPart) => {
+            instrumentPartPicked: (instrument: number, element: number) => {
+                const part = FmInstrumentPart.ofNumber(element);
                 const path = DoomViewerElementPath.pathOfInstrument(lump, instrument, part);
                 if (this.request?.elementName !== path) {
                     instruments.asked.push(path);
@@ -1069,7 +1087,38 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     /** The ones made by software that play the instruments of the WAD */
     private synthesizersOfTheWad(): MidiOutput[] {
         const bank = this.instrumentsOfTheWad();
-        return bank === null ? [] : [new FmMidiOutput(bank), new OplMidiOutput(bank)];
+        const outputs: MidiOutput[] = bank === null ? [] : [new FmMidiOutput(bank), new OplMidiOutput(bank)];
+        const patches = this.patchesOfTheWad();
+        if (patches !== null && WaveTableMidiOutput.isAvailable()) {
+            outputs.push(
+                new WaveTableMidiOutput(patches, (error) =>
+                    this.reportStatus(
+                        DoomAssetViewer.messageOf(error, "The sound patches of the music could not be read"),
+                    ),
+                ),
+            );
+        }
+        return outputs;
+    }
+
+    /** The patches that DMXGUS names, which are companions of the WAD; null when it has no such lump */
+    private patchesOfTheWad(): WaveTablePatches | null {
+        if (this.patches === undefined) {
+            const companions = this.companions;
+            const size = companions === null ? -1 : this.seekLump("DMXGUS");
+            this.patches =
+                size < 0
+                    ? null
+                    : new WaveTablePatches(
+                          DmxGusPatchMapPersistence.importPatchMap(
+                              this.wad!,
+                              size,
+                              DmxGusPatchMapPersistence.UNLIMITED_MEMORY,
+                          ),
+                          (fileName) => companions!.open("soundPatch", [DoomAssetViewer.SOUND_PATCH_FOLDER + fileName]),
+                      );
+        }
+        return this.patches;
     }
 
     private instrumentsOfTheWad(): FmInstrumentBank | null {

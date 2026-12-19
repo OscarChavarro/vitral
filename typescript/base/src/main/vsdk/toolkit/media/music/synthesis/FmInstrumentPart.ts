@@ -18,6 +18,9 @@ export class FmInstrumentPart {
     /// The registers of an operator
     public static readonly FIELDS = 6;
 
+    /// No voice, and the two voices
+    private static readonly PLACES_OF_VOICE = 3;
+
     private static readonly FIELD_NAMES = [
         "tremoloVibrato",
         "attackDecay",
@@ -32,8 +35,8 @@ export class FmInstrumentPart {
     private readonly field: number;
 
     /**
-    @param inVoice 0 or 1, or FmInstrumentPart.NONE for the whole instrument
-    @param inField the register of an operator, or FmInstrumentPart.NONE
+    @param inVoice 0 or 1, or NONE for the whole instrument
+    @param inField the register of an operator, or NONE
     */
     public constructor(inSection: FmInstrumentSection, inVoice: number, inField: number) {
         this.section = inSection;
@@ -50,15 +53,38 @@ export class FmInstrumentPart {
     }
 
     /**
-    The register with a name, or FmInstrumentPart.NONE
+    The register with a name, or NONE
     */
     public static findField(name: string): number {
         for (let i = 0; i < FmInstrumentPart.FIELDS; i++) {
-            if (FmInstrumentPart.FIELD_NAMES[i] === name) {
+            if (FmInstrumentPart.FIELD_NAMES[i]! === name) {
                 return i;
             }
         }
         return FmInstrumentPart.NONE;
+    }
+
+    /**
+    The part of a number of `getNumber`
+    */
+    public static ofNumber(number: number): FmInstrumentPart {
+        const parts = Math.trunc(number / (FmInstrumentPart.FIELDS + 1));
+        return new FmInstrumentPart(
+            Math.trunc(parts / FmInstrumentPart.PLACES_OF_VOICE),
+            (parts % FmInstrumentPart.PLACES_OF_VOICE) - 1,
+            (number % (FmInstrumentPart.FIELDS + 1)) - 1,
+        );
+    }
+
+    /**
+    A number for each part, which is 0 for the whole instrument
+    */
+    public getNumber(): number {
+        return (
+            (this.section * FmInstrumentPart.PLACES_OF_VOICE + this.voice + 1) * (FmInstrumentPart.FIELDS + 1) +
+            this.field +
+            1
+        );
     }
 
     public getSection(): FmInstrumentSection {

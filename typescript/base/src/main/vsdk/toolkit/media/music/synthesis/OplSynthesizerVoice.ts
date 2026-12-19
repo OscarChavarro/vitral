@@ -72,7 +72,7 @@ export class OplSynthesizerVoice extends FmPlayedVoice {
         this.writeToOperator(OplChip.WAVEFORM, carrier, OplRegisters.waveformOf(operator));
     }
 
-    public releaseOperators(): void {
+    public override releaseSound(): void {
         this.writeToChannel(OplChip.KEY_AND_BLOCK, this.blockAndFrequency);
     }
 
@@ -82,7 +82,7 @@ export class OplSynthesizerVoice extends FmPlayedVoice {
     public silence(): void {
         this.writeToOperator(OplChip.SUSTAIN_AND_RELEASE, false, OplSynthesizerVoice.FASTEST_RELEASE);
         this.writeToOperator(OplChip.SUSTAIN_AND_RELEASE, true, OplSynthesizerVoice.FASTEST_RELEASE);
-        this.releaseOperators();
+        this.releaseSound();
     }
 
     public isActive(): boolean {

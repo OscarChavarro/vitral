@@ -85,7 +85,7 @@ export class FmSynthesizerVoice extends FmPlayedVoice {
         this.carrier.setFrequency(frequency);
     }
 
-    public releaseOperators(): void {
+    public override releaseSound(): void {
         this.modulator.release();
         this.carrier.release();
     }

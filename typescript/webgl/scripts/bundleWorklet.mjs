@@ -1,5 +1,5 @@
-// Puts the processors of the audio worklet, and the worker of the OPL synthesizer, each one with all it imports, in one
-// script, as the text of dist/.../MidiWorkletCode.js and OplWorkerCode.js
+// Puts the processors of the audio worklet, and the workers of the OPL synthesizer and of FluidSynth, each one with all
+// it imports, in one script, as the text of dist/.../MidiWorkletCode.js, OplWorkerCode.js and WaveTableWorkerCode.js
 import { writeFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import { build } from "esbuild";
@@ -24,3 +24,4 @@ async function bundle(entry, target, constant, banner) {
 const clock = "globalThis.performance ??= { now: () => currentTime * 1000 };";
 await bundle("MidiWorkletProcessor.js", "MidiWorkletCode.js", "MIDI_WORKLET_CODE", clock);
 await bundle("OplWorker.js", "OplWorkerCode.js", "OPL_WORKER_CODE", "");
+await bundle("WaveTableWorker.js", "WaveTableWorkerCode.js", "WAVE_TABLE_WORKER_CODE", "");
