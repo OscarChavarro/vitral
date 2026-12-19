@@ -83,6 +83,25 @@ public class FmSynthesizer implements MidiSynthesizer
         return FIRST_FREQUENCY * Math.pow(2.0, pitch / KEYS_OF_OCTAVE);
     }
 
+    /**
+    The pitch, in semitones from the key 0, that a voice of an instrument gives to a key: the fixed key of the
+    instrument or the one of the note, with the offset of the voice, in the octaves that the chips play, and with the
+    detune of the second voice
+    @param voice 0 for the first voice and 1 for the second one
+    */
+    public static double pitchOf(FmInstrument instrument, int voice, int key)
+    {
+        int sounded = (instrument.hasFixedKey() ? instrument.getFixedKey() : key) +
+            instrument.getVoice(voice).getKeyOffset();
+        while ( sounded < FIRST_KEY ) {
+            sounded += KEYS_OF_OCTAVE;
+        }
+        while ( sounded > LAST_KEY ) {
+            sounded -= KEYS_OF_OCTAVE;
+        }
+        return sounded + (voice == 0 ? 0.0 : instrument.getDetune());
+    }
+
     @Override
     public void reset(int inSampleRate)
     {
@@ -200,24 +219,18 @@ public class FmSynthesizer implements MidiSynthesizer
         }
         releaseNotes(channel, key);
         final FmInstrument instrument = percussion ? bank.getPercussion(key) : bank.getProgram(programs[channel]);
-        startVoice(instrument, instrument.getFirstVoice(), channel, key, velocity, 0.0);
+        startVoice(instrument, 0, channel, key, velocity);
         if ( instrument.isDoubleVoice() ) {
-            startVoice(instrument, instrument.getSecondVoice(), channel, key, velocity, instrument.getDetune());
+            startVoice(instrument, 1, channel, key, velocity);
         }
         notesStarted++;
     }
 
-    private void startVoice(FmInstrument instrument, FmVoice data, int channel, int key, int velocity, double detune)
+    private void startVoice(FmInstrument instrument, int index, int channel, int key, int velocity)
     {
-        int sounded = (instrument.hasFixedKey() ? instrument.getFixedKey() : key) + data.getKeyOffset();
-        while ( sounded < FIRST_KEY ) {
-            sounded += KEYS_OF_OCTAVE;
-        }
-        while ( sounded > LAST_KEY ) {
-            sounded -= KEYS_OF_OCTAVE;
-        }
         final FmSynthesizerVoice voice = findVoice();
-        voice.start(data, channel, key, velocity, sounded + detune, bends[channel], sampleRate, notesStarted);
+        voice.start(instrument.getVoice(index), channel, key, velocity, pitchOf(instrument, index, key),
+            bends[channel], sampleRate, notesStarted);
         voice.setLoss(lossOf(channel, velocity));
     }
 

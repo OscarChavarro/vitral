@@ -47,6 +47,15 @@ public class FmSynthesizerVoice
     }
 
     /**
+    The part of the sum of the last two samples of the modulator that moves its own phase, in turns: all of it with
+    the strongest feedback
+    */
+    public static double feedbackOf(FmVoice data)
+    {
+        return data.getFeedback() == 0 ? 0.0 : Math.pow(2.0, data.getFeedback() - FmVoice.LAST_FEEDBACK);
+    }
+
+    /**
     Starts a note
     @param inPitch the key that sounds, with the part of a semitone of the tuning of the voice
     @param bend the semitones of the pitch bend of the channel
@@ -62,8 +71,7 @@ public class FmSynthesizerVoice
         pitch = inPitch;
         order = inOrder;
         added = data.isAdditive();
-        // The strongest feedback moves the phase as much as the sum of the last two samples of the modulator
-        feedback = data.getFeedback() == 0 ? 0.0 : Math.pow(2.0, data.getFeedback() - FmVoice.LAST_FEEDBACK);
+        feedback = feedbackOf(data);
         last = 0.0;
         lastButOne = 0.0;
         final double frequency = FmSynthesizer.frequencyOf(pitch + bend);

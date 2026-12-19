@@ -34,6 +34,8 @@ public class FmSynthesizerOperator
     private double sampleRate;
     private FmEnvelopeStage stage;
     private double attenuation;
+    /// The decibels under the maximum in the block, with the ones of the level and of the pitch
+    private double loss;
     /// The decibels of the level of the operator and of the pitch
     private double level;
     private double scaling;
@@ -62,6 +64,7 @@ public class FmSynthesizerOperator
         sampleRate = 1.0;
         stage = FmEnvelopeStage.OFF;
         attenuation = SILENCE;
+        loss = SILENCE;
         level = 0.0;
         scaling = 0.0;
         sustainLevel = 0.0;
@@ -105,6 +108,7 @@ public class FmSynthesizerOperator
         phase = 0.0;
         gain = 0.0;
         attenuation = SILENCE;
+        loss = SILENCE;
         stage = FmEnvelopeStage.ATTACK;
     }
 
@@ -158,8 +162,24 @@ public class FmSynthesizerOperator
         advanceEnvelope(samples / sampleRate);
         final double decibels = attenuation + level + scaling + (trembles ? tremolo * TREMOLO_DEPTH : 0.0);
         final boolean silent = stage == FmEnvelopeStage.OFF || decibels >= SILENCE;
-        final double target = silent ? 0.0 : Math.pow(10.0, -decibels / 20.0);
-        gainStep = (target - gain) / samples;
+        loss = silent ? SILENCE : decibels;
+        gainStep = (gainOf(loss) - gain) / samples;
+    }
+
+    /**
+    The decibels under the maximum of the last block that was started, up to SILENCE
+    */
+    public double getLoss()
+    {
+        return loss;
+    }
+
+    /**
+    The part of the maximum that some decibels under it leave
+    */
+    public static double gainOf(double decibels)
+    {
+        return decibels >= SILENCE ? 0.0 : Math.pow(10.0, -decibels / 20.0);
     }
 
     private void advanceEnvelope(double seconds)
@@ -234,7 +254,7 @@ public class FmSynthesizerOperator
     public double nextSample(double modulation, double vibrato)
     {
         final double turns = phase + modulation;
-        final double sample = waveOf(turns - Math.floor(turns)) * gain;
+        final double sample = waveOf(waveform, turns) * gain;
         phase += vibrates ? phaseStep * (1.0 + vibrato * VIBRATO_DEPTH) : phaseStep;
         if ( phase >= 1.0 ) {
             phase -= Math.floor(phase);
@@ -243,8 +263,13 @@ public class FmSynthesizerOperator
         return sample;
     }
 
-    private double waveOf(double turn)
+    /**
+    A wave at a moment, from -1 to 1
+    @param turns the periods from its start
+    */
+    public static double waveOf(FmWaveform waveform, double turns)
     {
+        final double turn = turns - Math.floor(turns);
         final double sine = Math.sin(2.0 * Math.PI * turn);
         switch ( waveform ) {
           case HALF_SINE:

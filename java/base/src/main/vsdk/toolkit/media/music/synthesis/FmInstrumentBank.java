@@ -30,6 +30,22 @@ public final class FmInstrumentBank
         return programs.get(program);
     }
 
+    /**
+    The instruments of the programs and of the percussion
+    */
+    public int getInstrumentCount()
+    {
+        return programs.size() + percussions.size();
+    }
+
+    /**
+    The programs come first, and then the percussion
+    */
+    public FmInstrument getInstrument(int index)
+    {
+        return index < programs.size() ? programs.get(index) : percussions.get(index - programs.size());
+    }
+
     public int getPercussionCount()
     {
         return percussions.size();

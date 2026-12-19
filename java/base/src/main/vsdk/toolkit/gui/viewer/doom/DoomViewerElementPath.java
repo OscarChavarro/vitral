@@ -3,6 +3,9 @@ package vsdk.toolkit.gui.viewer.doom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import vsdk.toolkit.media.music.synthesis.FmInstrumentPart;
+import vsdk.toolkit.media.music.synthesis.FmInstrumentSection;
+
 /**
 The element paths a viewer of the WAD files of the Doom engine understands
 (see `GuiViewerController`), for the overlay that
@@ -28,6 +31,10 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.Patches.<lump>` of TEXTURE1 or TEXTURE2, and its `offsets` and `textures` | the first wall texture of the lump, with its patches, in the HUD |
 | `wad.contents.Patches.<lump>.textures.texture[k]` or deeper, and `wad.contents.Patches.<lump>.offsets.offset[k]` | the wall texture k of the lump, with its patches, in the HUD |
 | `wad.contents.Patches.<lump>.textures.texture[k].patches.patch[p]` or deeper | the wall texture k of the lump, with its patch p highlighted |
+| `wad.contents.GENMIDI`, and its `header`, `instruments` and `names` | the instruments of the lump (instrument -1) |
+| `wad.contents.GENMIDI.instruments.instrument[k]` or deeper, and `wad.contents.GENMIDI.names.instrumentName[k]` | the instrument k of the lump |
+| `wad.contents.GENMIDI.instruments.instrument[k].voices.voice[v]` | the voice v of the instrument k |
+| `wad.contents.GENMIDI.instruments.instrument[k].voices.voice[v].modulator` (or `carrier`, `feedback`, `noteOffset`), or a register inside it | that part of the voice v of the instrument k |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
 | `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
@@ -82,6 +89,7 @@ public final class DoomViewerElementPath
     public static final String LEAF_TYPE = "DoomBspLeaf";
     public static final String LINE_SEGMENT_TYPE = "DoomBspLineSegment";
     public static final String MUSIC_EVENT_TYPE = "MidiEvent";
+    public static final String INSTRUMENT_TYPE = "FmInstrument";
     private static final String CONTENTS = "contents";
     private static final String LEVELS = "Levels";
     private static final String FLAT_TEXTURES = "FlatTextures";
@@ -103,6 +111,17 @@ public final class DoomViewerElementPath
     private static final String MIDI = "MIDI";
     private static final String MUSIC_TRACK = "track";
     private static final Pattern MUSIC_EVENT = Pattern.compile("^event\\[(\\d{1,9})\\]$");
+    private static final String INSTRUMENT_BANK = "GENMIDI";
+    private static final String INSTRUMENTS = "instruments";
+    private static final Pattern INSTRUMENT = Pattern.compile("^instrument\\[(\\d{1,9})\\]$");
+    private static final String INSTRUMENT_NAMES = "names";
+    private static final Pattern INSTRUMENT_NAME = Pattern.compile("^instrumentName\\[(\\d{1,9})\\]$");
+    private static final String VOICES = "voices";
+    private static final Pattern VOICE = Pattern.compile("^voice\\[([01])\\]$");
+    private static final String MODULATOR = "modulator";
+    private static final String CARRIER = "carrier";
+    private static final String FEEDBACK = "feedback";
+    private static final String NOTE_OFFSET = "noteOffset";
     private static final String GEOMETRY = "Geometry";
     private static final String BSP_2D = "Bsp2D";
     private static final String PALETTES_TYPE = "RGBColorPalette[]";
@@ -315,6 +334,87 @@ public final class DoomViewerElementPath
     public static String pathOfMusicEvent(String musicPath, int event)
     {
         return musicPath + "." + MUSIC_TRACK + ".event[" + event + "]";
+    }
+
+    /**
+    @param elementName an element path
+    @return the instrument of the FM synthesis the path names (`wad.contents.GENMIDI` or anything inside it), with the
+    part of it when the path goes into its voices; null for any other path
+    */
+    public static DoomViewerInstrumentSelection instrumentOf(String elementName)
+    {
+        final String[] segments = elementName.split("\\.", -1);
+        if ( segments.length < 3 || !segments[0].equals(ROOT) || !segments[1].equals(CONTENTS) ||
+             !segments[2].equals(INSTRUMENT_BANK) ) {
+            return null;
+        }
+        if ( segments.length < 5 ) {
+            return new DoomViewerInstrumentSelection(segments[2], -1, FmInstrumentPart.ofInstrument());
+        }
+        final Matcher name = INSTRUMENT_NAME.matcher(segments[4]);
+        if ( segments[3].equals(INSTRUMENT_NAMES) && name.matches() ) {
+            return new DoomViewerInstrumentSelection(segments[2], Integer.parseInt(name.group(1)),
+                FmInstrumentPart.ofInstrument());
+        }
+        final Matcher instrument = INSTRUMENT.matcher(segments[4]);
+        if ( !segments[3].equals(INSTRUMENTS) || !instrument.matches() ) {
+            return new DoomViewerInstrumentSelection(segments[2], -1, FmInstrumentPart.ofInstrument());
+        }
+        return new DoomViewerInstrumentSelection(segments[2], Integer.parseInt(instrument.group(1)),
+            instrumentPartOf(segments));
+    }
+
+    /**
+    The part that the segments after the one of the instrument name
+    */
+    private static FmInstrumentPart instrumentPartOf(String[] segments)
+    {
+        final Matcher voice = VOICE.matcher(segments.length > 6 ? segments[6] : "");
+        if ( !voice.matches() || !segments[5].equals(VOICES) ) {
+            return FmInstrumentPart.ofInstrument();
+        }
+        final int index = Integer.parseInt(voice.group(1));
+        final String section = segments.length > 7 ? segments[7] : "";
+        final int field = segments.length > 8 ? FmInstrumentPart.findField(segments[8]) : FmInstrumentPart.NONE;
+        if ( section.equals(MODULATOR) ) {
+            return new FmInstrumentPart(FmInstrumentSection.MODULATOR, index, field);
+        }
+        if ( section.equals(CARRIER) ) {
+            return new FmInstrumentPart(FmInstrumentSection.CARRIER, index, field);
+        }
+        if ( section.equals(FEEDBACK) ) {
+            return new FmInstrumentPart(FmInstrumentSection.FEEDBACK, index, FmInstrumentPart.NONE);
+        }
+        return new FmInstrumentPart(section.equals(NOTE_OFFSET) ? FmInstrumentSection.KEY_OFFSET :
+            FmInstrumentSection.VOICE, index, FmInstrumentPart.NONE);
+    }
+
+    /**
+    The converse of instrumentOf, for a viewer that asks its host to select what the user picked.
+    @param lump the lump of the instruments
+    @param instrument the index of the instrument
+    @return the element path of the part
+    */
+    public static String pathOfInstrument(String lump, int instrument, FmInstrumentPart part)
+    {
+        final String path = ROOT + "." + CONTENTS + "." + lump + "." + INSTRUMENTS + ".instrument[" + instrument + "]";
+        final String voice = path + "." + VOICES + ".voice[" + part.getVoice() + "]";
+        final String field = part.getField() == FmInstrumentPart.NONE ? "" :
+            "." + FmInstrumentPart.getFieldName(part.getField());
+        switch ( part.getSection() ) {
+          case VOICE:
+            return voice;
+          case MODULATOR:
+            return voice + "." + MODULATOR + field;
+          case CARRIER:
+            return voice + "." + CARRIER + field;
+          case FEEDBACK:
+            return voice + "." + FEEDBACK;
+          case KEY_OFFSET:
+            return voice + "." + NOTE_OFFSET;
+          default:
+            return path;
+        }
     }
 
     /**

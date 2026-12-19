@@ -91,6 +91,8 @@ public final class DoomWadPersistence
     private static final String PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
     private static final String TEXTURE_DEFINITIONS_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
     private static final String MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
+    private static final String INSTRUMENT_BANK_TYPE =
+        "vsdk.toolkit.media.music.synthesis.FmInstrumentBank";
     public static final String LEVELS = "Levels";
     public static final String FLAT_TEXTURES = "FlatTextures";
     public static final String WALL_TEXTURES = "WallTextures";
@@ -286,6 +288,8 @@ public final class DoomWadPersistence
                 return DEMO_TYPE;
             case DoomLumpKinds.MUSIC:
                 return MUSIC_TYPE;
+            case DoomLumpKinds.INSTRUMENT_BANK:
+                return INSTRUMENT_BANK_TYPE;
             case DoomLumpKinds.PATCH_NAMES:
                 return PATCH_NAMES_TYPE;
             case DoomLumpKinds.TEXTURE_DEFINITIONS:

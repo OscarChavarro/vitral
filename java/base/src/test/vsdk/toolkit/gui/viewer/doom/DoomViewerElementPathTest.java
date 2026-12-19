@@ -554,6 +554,32 @@ class DoomViewerElementPathTest
     }
 
     @Test
+    void given_pathsOfInstruments_when_parsed_then_theInstrumentAndItsPart()
+    {
+        // Arrange
+        final String lump = "wad.contents.GENMIDI";
+        final String voice = lump + ".instruments.instrument[130].voices.voice[1]";
+        final String[] wholePaths = { lump, lump + ".header", lump + ".instruments", lump + ".names" };
+        final String[] partPaths = { lump + ".instruments.instrument[130]", voice, voice + ".modulator",
+            voice + ".carrier.waveform", voice + ".feedback", voice + ".noteOffset" };
+
+        // Assert
+        for ( final String path : wholePaths ) {
+            assertThat(DoomViewerElementPath.instrumentOf(path).getInstrument()).isEqualTo(-1);
+        }
+        for ( final String path : partPaths ) {
+            final DoomViewerInstrumentSelection selection = DoomViewerElementPath.instrumentOf(path);
+            assertThat(selection.getLump()).isEqualTo("GENMIDI");
+            assertThat(selection.getInstrument()).isEqualTo(130);
+            assertThat(DoomViewerElementPath.pathOfInstrument("GENMIDI", 130, selection.getPart())).isEqualTo(path);
+        }
+        assertThat(DoomViewerElementPath.instrumentOf(lump + ".names.instrumentName[7]").getInstrument()).isEqualTo(7);
+        assertThat(DoomViewerElementPath.instrumentOf(partPaths[0] + ".flags").getInstrument()).isEqualTo(130);
+        assertThat(DoomViewerElementPath.instrumentOf("wad.contents.MIDI.D_E1M1")).isNull();
+        assertThat(DoomViewerElementPath.instrumentOf("wad.contents.PLAYPAL")).isNull();
+    }
+
+    @Test
     void given_pathsOfWallTextures_when_parsed_then_theLumpTheTextureAndThePatch()
     {
         // Arrange

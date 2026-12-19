@@ -59,6 +59,14 @@ public final class FmInstrument
         return secondVoice;
     }
 
+    /**
+    @param index 0 for the first voice and 1 for the second one
+    */
+    public FmVoice getVoice(int index)
+    {
+        return index == 0 ? firstVoice : secondVoice;
+    }
+
     public boolean isDoubleVoice()
     {
         return doubleVoice;
