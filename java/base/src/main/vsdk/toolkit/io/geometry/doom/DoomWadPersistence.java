@@ -21,6 +21,7 @@ import vsdk.toolkit.io.music.doom.DmxInstrumentBankPersistence;
 import vsdk.toolkit.io.music.doom.MusPersistence;
 import vsdk.toolkit.io.sound.DmxPcSpeakerPersistence;
 import vsdk.toolkit.io.sound.DmxSoundPersistence;
+import vsdk.toolkit.media.doom.DoomPatchNames;
 
 /**
 Reads a whole WAD file of the Doom engine: its header, the contents of every
@@ -52,9 +53,11 @@ CREDIT, HELP1, INTERPIC, VICTORY2, PFUB1 and PFUB2) and the screen of text that
 the game leaves at its end (ENDOOM) in one named GUI, the demos in one named
 Demos, the sounds, the digitized ones (DS*) and those of the PC speaker (DP*),
 in one named Sounds, and the music (D_*), which is read as the events of MIDI,
-in one named MIDI. The other lumps are directly in contents.
+in one named MIDI, and the tables that make the textures of the walls out of
+their patches (TEXTURE1, TEXTURE2 and PNAMES), in one named Patches. The other
+lumps are directly in contents.
 The lumps of a folder are read one after the other, in the order of the
-directory, when the first of them comes, so a folder need not be contiguous in
+directory (PNAMES before the others), when the first of them comes, so a folder need not be contiguous in
 the file: in DOOM.WAD the music (D_*) lies between runs of sounds, and the
 GUI, from ENDOOM to the last WI*, holds the maps, the sounds and the HUD, which
 holds the font, as Geometry holds Bsp2D.
@@ -84,6 +87,9 @@ public final class DoomWadPersistence
     private static final String DEMOS_TYPE = "demos";
     private static final String SOUNDS_TYPE = "sounds";
     private static final String MIDI_TYPE = "songs";
+    private static final String PATCHES_TYPE = "patchTables";
+    private static final String PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
+    private static final String TEXTURE_DEFINITIONS_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
     private static final String MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
     public static final String LEVELS = "Levels";
     public static final String FLAT_TEXTURES = "FlatTextures";
@@ -95,6 +101,7 @@ public final class DoomWadPersistence
     public static final String DEMOS = "Demos";
     public static final String SOUNDS = "Sounds";
     public static final String MIDI = "MIDI";
+    public static final String PATCHES = "Patches";
 
     private DoomWadPersistence()
     {
@@ -121,7 +128,7 @@ public final class DoomWadPersistence
             }
         }
 
-        ArrayList<String> patchNames = new ArrayList<String>();
+        DoomPatchNames patchNames = new DoomPatchNames();
         ArrayList<String> foldersRead = new ArrayList<String>();
         PersistenceLabel contentsLabel = wad.startLabel(CONTENTS_TYPE, "contents");
         for ( int k = 0; k < order.size(); k++ ) {
@@ -139,7 +146,7 @@ public final class DoomWadPersistence
             }
             else {
                 foldersRead.add(folder);
-                importFolder(wad, directory, kinds, index, folder, patchNames);
+                importFolder(wad, directory, kinds, order, k, patchNames);
             }
             wad.endLabel(label);
         }
@@ -148,13 +155,16 @@ public final class DoomWadPersistence
     }
 
     /**
-    The lumps of a folder, from the first one, each one inside a label named
+    The lumps of the folder of the lump that is at a place of the order, from it, each one inside a label named
     as the lump
     */
     private static void importFolder(PersistenceElement wad, WadDirectory directory, ArrayList<Integer> kinds,
-                                     int first, String folder, ArrayList<String> patchNames) throws IOException
+                                     ArrayList<Integer> order, int first, DoomPatchNames patchNames)
+        throws IOException
     {
-        for ( int i = first; i < directory.getLumpCount(); i++ ) {
+        final String folder = folderOf(kinds.get(order.get(first)));
+        for ( int k = first; k < order.size(); k++ ) {
+            final int i = order.get(k);
             if ( isRead(directory, kinds, i) && folder.equals(folderOf(kinds.get(i))) ) {
                 PersistenceLabel label = wad.startLabel(labelType(kinds.get(i)), directory.getLump(i).getName());
                 tryImportLump(wad, directory, i, kinds.get(i), patchNames);
@@ -203,6 +213,9 @@ public final class DoomWadPersistence
                 return SOUNDS;
             case DoomLumpKinds.MUSIC:
                 return MIDI;
+            case DoomLumpKinds.TEXTURE_DEFINITIONS:
+            case DoomLumpKinds.PATCH_NAMES:
+                return PATCHES;
             default:
                 return null;
         }
@@ -234,6 +247,9 @@ public final class DoomWadPersistence
                 return SOUNDS_TYPE;
             case DoomLumpKinds.MUSIC:
                 return MIDI_TYPE;
+            case DoomLumpKinds.TEXTURE_DEFINITIONS:
+            case DoomLumpKinds.PATCH_NAMES:
+                return PATCHES_TYPE;
             default:
                 return WALL_TEXTURES_TYPE;
         }
@@ -244,7 +260,7 @@ public final class DoomWadPersistence
     read of it
     */
     private static void tryImportLump(PersistenceElement wad, WadDirectory directory, int index, int kind,
-                                      ArrayList<String> patchNames)
+                                      DoomPatchNames patchNames)
     {
         try {
             importLump(wad, directory, index, kind, patchNames);
@@ -270,6 +286,10 @@ public final class DoomWadPersistence
                 return DEMO_TYPE;
             case DoomLumpKinds.MUSIC:
                 return MUSIC_TYPE;
+            case DoomLumpKinds.PATCH_NAMES:
+                return PATCH_NAMES_TYPE;
+            case DoomLumpKinds.TEXTURE_DEFINITIONS:
+                return TEXTURE_DEFINITIONS_TYPE;
             default:
                 return DoomLumpKinds.getName(kind);
         }
@@ -279,7 +299,7 @@ public final class DoomWadPersistence
     The contents of a lump, with the reader of its kind
     */
     private static void importLump(PersistenceElement wad, WadDirectory directory, int index, int kind,
-                                   ArrayList<String> patchNames) throws IOException
+                                   DoomPatchNames patchNames) throws IOException
     {
         final WadLump lump = directory.getLump(index);
         final int size = lump.getSize();

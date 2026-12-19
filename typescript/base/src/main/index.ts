@@ -831,6 +831,7 @@ export { DoomMapLinePick } from "./vsdk/toolkit/gui/viewer/doom/DoomMapLinePick.
 export { DoomMapLinePicker } from "./vsdk/toolkit/gui/viewer/doom/DoomMapLinePicker.js";
 export { DoomViewerElementPath } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.js";
 export { DoomViewerPaletteSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.js";
+export { DoomViewerTextureSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerTextureSelection.js";
 export { CameraController } from "./vsdk/toolkit/gui/CameraController.js";
 export { CameraControllerAquynza } from "./vsdk/toolkit/gui/CameraControllerAquynza.js";
 export { CameraControllerOrbiter } from "./vsdk/toolkit/gui/CameraControllerOrbiter.js";
@@ -989,6 +990,7 @@ export { ImagePersistencePcx } from "./vsdk/toolkit/io/image/ImagePersistencePcx
 export { DoomColorMapPersistence } from "./vsdk/toolkit/io/image/doom/DoomColorMapPersistence.js";
 export { DoomLumpBytes } from "./vsdk/toolkit/io/image/doom/DoomLumpBytes.js";
 export { DoomMapMediaPersistence } from "./vsdk/toolkit/io/image/doom/DoomMapMediaPersistence.js";
+export { DoomTextureCompositionPersistence } from "./vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistence.js";
 export { DoomTextureLumpPersistence } from "./vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.js";
 export { DoomPalettePersistence } from "./vsdk/toolkit/io/image/doom/DoomPalettePersistence.js";
 export { DoomPicturePersistence } from "./vsdk/toolkit/io/image/doom/DoomPicturePersistence.js";
@@ -1012,6 +1014,7 @@ export { DoomColorMap } from "./vsdk/toolkit/media/doom/DoomColorMap.js";
 export { DoomColorMaps } from "./vsdk/toolkit/media/doom/DoomColorMaps.js";
 export { DoomMapSong } from "./vsdk/toolkit/media/doom/DoomMapSong.js";
 export { DoomMapMedia } from "./vsdk/toolkit/media/doom/DoomMapMedia.js";
+export { DoomPatchNames } from "./vsdk/toolkit/media/doom/DoomPatchNames.js";
 export { DoomPatchPlacement } from "./vsdk/toolkit/media/doom/DoomPatchPlacement.js";
 export { DoomPicture } from "./vsdk/toolkit/media/doom/DoomPicture.js";
 export { DoomPictureAnimation } from "./vsdk/toolkit/media/doom/DoomPictureAnimation.js";
@@ -1019,6 +1022,7 @@ export { DoomPictureAnimationRange } from "./vsdk/toolkit/media/doom/DoomPicture
 export { DoomSkyFaces } from "./vsdk/toolkit/media/doom/DoomSkyFaces.js";
 export { DoomSpriteFrames } from "./vsdk/toolkit/media/doom/DoomSpriteFrames.js";
 export { DoomTextScreen } from "./vsdk/toolkit/media/doom/DoomTextScreen.js";
+export { DoomTextureComposition } from "./vsdk/toolkit/media/doom/DoomTextureComposition.js";
 export { DoomTextureLump } from "./vsdk/toolkit/media/doom/DoomTextureLump.js";
 export { DoomTextureDefinition } from "./vsdk/toolkit/media/doom/DoomTextureDefinition.js";
 export { GeneralMidi } from "./vsdk/toolkit/media/music/GeneralMidi.js";
@@ -1084,6 +1088,8 @@ export { DoomColorMapPainter } from "./vsdk/toolkit/render/doom/DoomColorMapPain
 export { DoomLineSideElevationPainter } from "./vsdk/toolkit/render/doom/DoomLineSideElevationPainter.js";
 export { DoomBspLineSegmentElevationPainter } from "./vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.js";
 export { DoomSectorFlatsPainter } from "./vsdk/toolkit/render/doom/DoomSectorFlatsPainter.js";
+export { DoomTextureCompositionLayout } from "./vsdk/toolkit/render/doom/DoomTextureCompositionLayout.js";
+export { DoomTextureCompositionPainter } from "./vsdk/toolkit/render/doom/DoomTextureCompositionPainter.js";
 export { DoomTextureLumpPainter } from "./vsdk/toolkit/render/doom/DoomTextureLumpPainter.js";
 export { DoomBspNodePainter } from "./vsdk/toolkit/render/doom/DoomBspNodePainter.js";
 export { DoomBspLeafPainter } from "./vsdk/toolkit/render/doom/DoomBspLeafPainter.js";

@@ -6,6 +6,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 
+class DoomPatchNames;
 class PersistenceElement;
 
 /**
@@ -38,10 +39,12 @@ CREDIT, HELP1, INTERPIC, VICTORY2, PFUB1 and PFUB2) and the screen of text that
 the game leaves at its end (ENDOOM) in one named GUI, the demos in one named
 Demos, the sounds, the digitized ones (DS*) and those of the PC speaker (DP*),
 in one named Sounds, and the music (D_*), which is read as the events of MIDI,
-in one named MIDI. The other lumps are directly in contents.
+in one named MIDI, and the tables that make the textures of the walls out of
+their patches (TEXTURE1, TEXTURE2 and PNAMES), in one named Patches. The other
+lumps are directly in contents.
 The lumps of a folder are read one after the other, in the order of the
-directory, when the first of them comes, so a folder need not be contiguous in
-the file: in DOOM.WAD the music (D_*) lies between runs of sounds, and the
+directory (PNAMES before the others), when the first of them comes, so a folder
+need not be contiguous in the file: in DOOM.WAD the music (D_*) lies between runs of sounds, and the
 GUI, from ENDOOM to the last WI*, holds the maps, the sounds and the HUD, which
 holds the font, as Geometry holds Bsp2D.
 Markers are not read, demos are read by DoomDemoPersistence, and a lump that its reader
@@ -74,6 +77,9 @@ class DoomWadPersistence
     static const char *const DEMOS_TYPE;
     static const char *const SOUNDS_TYPE;
     static const char *const MIDI_TYPE;
+    static const char *const PATCHES_TYPE;
+    static const char *const PATCH_NAMES_TYPE;
+    static const char *const TEXTURE_DEFINITIONS_TYPE;
     static const char *const MUSIC_TYPE;
 
     DoomWadPersistence();
@@ -84,11 +90,11 @@ class DoomWadPersistence
     static BOOLEAN seek(PersistenceElement &wad, long position, String *outProblem);
 
     /**
-    The lumps of a folder, from the first one, each one inside a label named
-    as the lump
+    The lumps of the folder of the lump that is at a place of the order, from
+    it, each one inside a label named as the lump
     */
     static void importFolder(PersistenceElement &wad, const WadDirectory &directory, const ArrayList<long> &kinds,
-                             long first, const char *folder, ArrayList<String> &patchNames);
+                             const ArrayList<long> &order, long first, DoomPatchNames &patchNames);
 
     /**
     Whether a lump is read: markers, the lumps of a map (read with its marker)
@@ -112,7 +118,7 @@ class DoomWadPersistence
     read of it
     */
     static void tryImportLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
-                              ArrayList<String> &patchNames);
+                              DoomPatchNames &patchNames);
 
     /**
     The type of the label of a lump: the class of what its reader gives, or the name of its kind
@@ -123,7 +129,7 @@ class DoomWadPersistence
     The contents of a lump, with the reader of its kind
     */
     static BOOLEAN importLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
-                              ArrayList<String> &patchNames, String *outProblem);
+                              DoomPatchNames &patchNames, String *outProblem);
 
     /**
     Seeks the lump that is at a distance from the marker of a map, and gives its size
@@ -150,6 +156,7 @@ class DoomWadPersistence
     static const char *const DEMOS;
     static const char *const SOUNDS;
     static const char *const MIDI;
+    static const char *const PATCHES;
 
     /**
     Reads the file and gives its directory

@@ -573,6 +573,39 @@ TEST(DoomViewerElementPathTest, given_pathsOfTextures_when_parsed_then_theLumpOf
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Levels.E1M1").isEmpty());
 }
 
+TEST(DoomViewerElementPathTest, given_pathsOfWallTextures_when_parsed_then_theLumpTheTextureAndThePatch)
+{
+    // Arrange
+    const char* const paths[] = { "wad.contents.Patches.TEXTURE2", "wad.contents.Patches.TEXTURE2.textures",
+        "wad.contents.Patches.TEXTURE2.offsets", "wad.contents.Patches.TEXTURE2.textureCount",
+        "wad.contents.Patches.TEXTURE2.offsets.offset[7]", "wad.contents.Patches.TEXTURE2.textures.texture[7]",
+        "wad.contents.Patches.TEXTURE2.textures.texture[7].width",
+        "wad.contents.Patches.TEXTURE2.textures.texture[7].patches",
+        "wad.contents.Patches.TEXTURE2.textures.texture[7].patches.patch[3]",
+        "wad.contents.Patches.TEXTURE2.textures.texture[7].patches.patch[3].patchIndex" };
+    const int textures[] = { 0, 0, 0, 0, 7, 7, 7, 7, 7, 7 };
+    const int patches[] = { -1, -1, -1, -1, -1, -1, -1, -1, 3, 3 };
+
+    int i;
+
+    for ( i = 0; i < 10; i++ ) {
+        // Action
+        DoomViewerTextureSelection* selection = DoomViewerElementPath::textureOf(paths[i]);
+
+        // Assert
+        ASSERT_TRUE(selection != NULL);
+        EXPECT_STREQ(selection->getLump().c_str(), "TEXTURE2");
+        EXPECT_EQ(selection->getTexture(), textures[i]);
+        EXPECT_EQ(selection->getPatch(), patches[i]);
+        delete selection;
+    }
+    EXPECT_TRUE(DoomViewerElementPath::textureOf("wad.contents.Patches.PNAMES.names.patchName[3]") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::textureOf("wad.contents.Patches") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::textureOf("wad.contents.WallTextures.WALL00_3") == NULL);
+    EXPECT_STREQ(DoomViewerElementPath::lumpOf(paths[5]).c_str(), "TEXTURE2");
+    EXPECT_TRUE(DoomViewerElementPath::lumpOf("wad.contents.Patches").isEmpty());
+}
+
 TEST(DoomViewerElementPathTest, given_pathsOfSounds_when_parsed_then_theLumpOfTheSound)
 {
     // Action and assert: a digitized sound, one of the PC speaker or anything inside them; nothing else

@@ -19,6 +19,7 @@ import { DmxInstrumentBankPersistence } from "@vitral/base/vsdk/toolkit/io/music
 import { MusPersistence } from "@vitral/base/vsdk/toolkit/io/music/doom/MusPersistence";
 import { DmxPcSpeakerPersistence } from "@vitral/base/vsdk/toolkit/io/sound/DmxPcSpeakerPersistence";
 import { DmxSoundPersistence } from "@vitral/base/vsdk/toolkit/io/sound/DmxSoundPersistence";
+import type { DoomPatchNames } from "@vitral/base/vsdk/toolkit/media/doom/DoomPatchNames";
 import {
     expectEq,
     expectGt,
@@ -56,7 +57,7 @@ describe("DoomLumpKindsTest", () => {
         directory: WadDirectory,
         index: number,
         kind: number,
-        patchNames: ArrayList<string>,
+        patchNames: DoomPatchNames,
     ): boolean => {
         const lump = directory.getLump(index);
         if (kind === DoomLumpKinds.MAP) {
@@ -78,7 +79,7 @@ describe("DoomLumpKindsTest", () => {
             case DoomLumpKinds.TEXTURE_DEFINITIONS:
                 return DoomTextureDefinitionPersistence.importTextureDefinitions(wad, size, patchNames).size() > 0;
             case DoomLumpKinds.PATCH_NAMES:
-                return DoomTextureDefinitionPersistence.importPatchNames(wad, size).size() > 0;
+                return DoomTextureDefinitionPersistence.importPatchNames(wad, size).getCount() > 0;
             case DoomLumpKinds.FLAT:
                 return !DoomPicturePersistence.importFlat(wad, size).isEmpty();
             case DoomLumpKinds.SPRITE:

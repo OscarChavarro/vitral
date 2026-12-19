@@ -9,6 +9,7 @@ import { DoomViewerMusicSelection } from "./DoomViewerMusicSelection.js";
 import { DoomViewerNodeSelection } from "./DoomViewerNodeSelection.js";
 import { DoomViewerPaletteSelection } from "./DoomViewerPaletteSelection.js";
 import { DoomViewerSectorSelection } from "./DoomViewerSectorSelection.js";
+import { DoomViewerTextureSelection } from "./DoomViewerTextureSelection.js";
 import { DoomViewerThingSelection } from "./DoomViewerThingSelection.js";
 import { DoomViewerVertexSelection } from "./DoomViewerVertexSelection.js";
 
@@ -36,6 +37,9 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.HUD.<lump>` or deeper | the picture of the HUD of the game of the lump, in the HUD |
 | `wad.contents.GUI.<lump>`, any other type, or deeper | the picture of the GUI of the lump, in the HUD |
 | `wad.contents.FONT.<lump>` or deeper | the character of the font of the messages of the lump, in the HUD |
+| `wad.contents.Patches.<lump>` of TEXTURE1 or TEXTURE2, and its `offsets` and `textures` | the first wall texture of the lump, with its patches, in the HUD |
+| `wad.contents.Patches.<lump>.textures.texture[k]` or deeper, and `wad.contents.Patches.<lump>.offsets.offset[k]` | the wall texture k of the lump, with its patches, in the HUD |
+| `wad.contents.Patches.<lump>.textures.texture[k].patches.patch[p]` or deeper | the wall texture k of the lump, with its patch p highlighted |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
 | `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
@@ -72,7 +76,8 @@ The maps are in the folder `Levels` of `contents`, the flats and the
 patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
 `Sprites`, the pictures of the HUD in `HUD` and those of the GUI in `GUI`, with
 the screen of text of the end (ENDOOM), the characters of the font of the
-messages in `FONT`, the demos in `Demos`, the sounds in `Sounds`, and the
+messages in `FONT`, the tables of the wall textures and of their patches in
+`Patches`, the demos in `Demos`, the sounds in `Sounds`, and the
 musics in `MIDI`
 (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
@@ -96,6 +101,14 @@ export class DoomViewerElementPath {
     private static readonly HUD = "HUD";
     private static readonly GUI = "GUI";
     private static readonly FONT = "FONT";
+    private static readonly PATCHES = "Patches";
+    private static readonly TEXTURES_LUMP = /^TEXTURE[12]$/;
+    private static readonly TEXTURES = "textures";
+    private static readonly TEXTURE = /^texture\[(\d{1,9})\]$/;
+    private static readonly TEXTURE_OFFSETS = "offsets";
+    private static readonly TEXTURE_OFFSET = /^offset\[(\d{1,9})\]$/;
+    private static readonly TEXTURE_PATCHES = "patches";
+    private static readonly TEXTURE_PATCH = /^patch\[(\d{1,9})\]$/;
     private static readonly DEMOS = "Demos";
     private static readonly SOUNDS = "Sounds";
     private static readonly MIDI = "MIDI";
@@ -246,6 +259,37 @@ export class DoomViewerElementPath {
             return null;
         }
         return segments[3]!;
+    }
+
+    /**
+    @param elementName an element path
+    @return the wall texture the path names, of the lump TEXTURE1 or TEXTURE2 of the folder `Patches`, with the patch
+    of it when the path names one, and the first one of the lump when it names none; null for any other path
+    */
+    public static textureOf(elementName: string): DoomViewerTextureSelection | null {
+        const self = DoomViewerElementPath;
+        const segments = self.folderSegmentsOf(elementName, self.PATCHES);
+        if (segments.length < 3 || !self.TEXTURES_LUMP.test(segments[2]!)) {
+            return null;
+        }
+        const lump = segments[2]!;
+        if (segments.length < 5) {
+            return new DoomViewerTextureSelection(lump, 0, -1);
+        }
+        const offset = self.TEXTURE_OFFSET.exec(segments[4]!);
+        if (segments[3] === self.TEXTURE_OFFSETS && offset !== null) {
+            return new DoomViewerTextureSelection(lump, Number(offset[1]), -1);
+        }
+        const texture = self.TEXTURE.exec(segments[4]!);
+        if (segments[3] !== self.TEXTURES || texture === null) {
+            return null;
+        }
+        const patch = self.TEXTURE_PATCH.exec(segments[6] ?? "");
+        return new DoomViewerTextureSelection(
+            lump,
+            Number(texture[1]),
+            patch !== null && segments[5] === self.TEXTURE_PATCHES ? Number(patch[1]) : -1,
+        );
     }
 
     /**
@@ -669,6 +713,7 @@ export class DoomViewerElementPath {
             segment === self.HUD ||
             segment === self.GUI ||
             segment === self.FONT ||
+            segment === self.PATCHES ||
             segment === self.DEMOS ||
             segment === self.SOUNDS ||
             segment === self.MIDI

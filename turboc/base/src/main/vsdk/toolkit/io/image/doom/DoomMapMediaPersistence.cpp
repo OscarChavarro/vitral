@@ -41,7 +41,7 @@ BOOLEAN DoomMapMediaPersistence::importDefinitions(PersistenceElement &wad, cons
                                                    String *outProblem)
 {
     ArrayList<DoomTextureDefinition> definitions;
-    ArrayList<String> patchNames;
+    DoomPatchNames patchNames;
     const long pnames = directory.findLump("PNAMES");
     const char *const lumps[] = { "TEXTURE1", "TEXTURE2" };
     long l;

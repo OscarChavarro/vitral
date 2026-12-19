@@ -46,6 +46,9 @@ constexpr const char *DoomWadPersistence::FONT_TYPE;
 constexpr const char *DoomWadPersistence::DEMOS_TYPE;
 constexpr const char *DoomWadPersistence::SOUNDS_TYPE;
 constexpr const char *DoomWadPersistence::MIDI_TYPE;
+constexpr const char *DoomWadPersistence::PATCHES_TYPE;
+constexpr const char *DoomWadPersistence::PATCH_NAMES_TYPE;
+constexpr const char *DoomWadPersistence::TEXTURE_DEFINITIONS_TYPE;
 constexpr const char *DoomWadPersistence::MUSIC_TYPE;
 constexpr const char *DoomWadPersistence::BSP_2D;
 constexpr const char *DoomWadPersistence::LEVELS;
@@ -58,6 +61,7 @@ constexpr const char *DoomWadPersistence::FONT;
 constexpr const char *DoomWadPersistence::DEMOS;
 constexpr const char *DoomWadPersistence::SOUNDS;
 constexpr const char *DoomWadPersistence::MIDI;
+constexpr const char *DoomWadPersistence::PATCHES;
 
 void DoomWadPersistence::seek(PersistenceElement &wad, int position)
 {
@@ -91,7 +95,7 @@ WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
         }
     }
 
-    java::ArrayList<java::String> patchNames;
+    DoomPatchNames patchNames;
     java::ArrayList<java::String> foldersRead;
     PersistenceLabel *contentsLabel = wad.startLabel(CONTENTS_TYPE, "contents");
     for (int k = 0; k < order.size(); k++)
@@ -115,7 +119,7 @@ WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
         else
         {
             foldersRead.add(folder);
-            importFolder(wad, directory, kinds, index, folder, patchNames);
+            importFolder(wad, directory, kinds, order, k, patchNames);
         }
         wad.endLabel(label);
     }
@@ -124,11 +128,13 @@ WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
 }
 
 void DoomWadPersistence::importFolder(PersistenceElement &wad, const WadDirectory &directory,
-                                      const java::ArrayList<int> &kinds, int first, const java::String &folder,
-                                      java::ArrayList<java::String> &patchNames)
+                                      const java::ArrayList<int> &kinds, const java::ArrayList<int> &order,
+                                      int first, DoomPatchNames &patchNames)
 {
-    for (int i = first; i < directory.getLumpCount(); i++)
+    const java::String folder = folderOf(kinds.get(order.get(first)));
+    for (int k = first; k < order.size(); k++)
     {
+        const int i = order.get(k);
         if (isRead(directory, kinds, i) && folder.equals(folderOf(kinds.get(i))))
         {
             const java::String type = labelType(kinds.get(i));
@@ -172,6 +178,9 @@ java::String DoomWadPersistence::folderOf(int kind)
         return SOUNDS;
     case DoomLumpKinds::MUSIC:
         return MIDI;
+    case DoomLumpKinds::TEXTURE_DEFINITIONS:
+    case DoomLumpKinds::PATCH_NAMES:
+        return PATCHES;
     default:
         return java::String();
     }
@@ -201,13 +210,16 @@ java::String DoomWadPersistence::folderType(int kind)
         return SOUNDS_TYPE;
     case DoomLumpKinds::MUSIC:
         return MIDI_TYPE;
+    case DoomLumpKinds::TEXTURE_DEFINITIONS:
+    case DoomLumpKinds::PATCH_NAMES:
+        return PATCHES_TYPE;
     default:
         return WALL_TEXTURES_TYPE;
     }
 }
 
 void DoomWadPersistence::tryImportLump(PersistenceElement &wad, const WadDirectory &directory, int index, int kind,
-                                       java::ArrayList<java::String> &patchNames)
+                                       DoomPatchNames &patchNames)
 {
     try
     {
@@ -233,13 +245,17 @@ java::String DoomWadPersistence::labelType(int kind)
         return DEMO_TYPE;
     case DoomLumpKinds::MUSIC:
         return MUSIC_TYPE;
+    case DoomLumpKinds::PATCH_NAMES:
+        return PATCH_NAMES_TYPE;
+    case DoomLumpKinds::TEXTURE_DEFINITIONS:
+        return TEXTURE_DEFINITIONS_TYPE;
     default:
         return DoomLumpKinds::getName(kind);
     }
 }
 
 void DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory &directory, int index, int kind,
-                                    java::ArrayList<java::String> &patchNames)
+                                    DoomPatchNames &patchNames)
 {
     const WadLump &lump = directory.getLump(index);
     const int size = lump.getSize();

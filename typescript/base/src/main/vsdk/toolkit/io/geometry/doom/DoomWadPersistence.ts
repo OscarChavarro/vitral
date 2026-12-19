@@ -1,5 +1,6 @@
 import { IOException } from "../../../../../java/io/IOException.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import { DoomPatchNames } from "../../../media/doom/DoomPatchNames.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 import { DoomColorMapPersistence } from "../../image/doom/DoomColorMapPersistence.js";
 import { DoomPalettePersistence } from "../../image/doom/DoomPalettePersistence.js";
@@ -47,9 +48,11 @@ CREDIT, HELP1, INTERPIC, VICTORY2, PFUB1 and PFUB2) and the screen of text that
 the game leaves at its end (ENDOOM) in one named GUI, the demos in one named
 Demos, the sounds, the digitized ones (DS*) and those of the PC speaker (DP*),
 in one named Sounds, and the music (D_*), which is read as the events of MIDI,
-in one named MIDI. The other lumps are directly in contents.
+in one named MIDI, and the tables that make the textures of the walls out of
+their patches (TEXTURE1, TEXTURE2 and PNAMES), in one named Patches. The other
+lumps are directly in contents.
 The lumps of a folder are read one after the other, in the order of the
-directory, when the first of them comes, so a folder need not be contiguous in
+directory (PNAMES before the others), when the first of them comes, so a folder need not be contiguous in
 the file: in DOOM.WAD the music (D_*) lies between runs of sounds, and the
 GUI, from ENDOOM to the last WI*, holds the maps, the sounds and the HUD, which
 holds the font, as Geometry holds Bsp2D.
@@ -78,6 +81,9 @@ export class DoomWadPersistence {
     private static readonly DEMOS_TYPE = "demos";
     private static readonly SOUNDS_TYPE = "sounds";
     private static readonly MIDI_TYPE = "songs";
+    private static readonly PATCHES_TYPE = "patchTables";
+    private static readonly PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
+    private static readonly TEXTURE_DEFINITIONS_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
     private static readonly MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
     public static readonly LEVELS = "Levels";
     public static readonly FLAT_TEXTURES = "FlatTextures";
@@ -89,6 +95,7 @@ export class DoomWadPersistence {
     public static readonly DEMOS = "Demos";
     public static readonly SOUNDS = "Sounds";
     public static readonly MIDI = "MIDI";
+    public static readonly PATCHES = "Patches";
 
     private constructor() {}
 
@@ -112,7 +119,7 @@ export class DoomWadPersistence {
             }
         }
 
-        const patchNames = new ArrayList<string>();
+        const patchNames = new DoomPatchNames();
         const foldersRead = new ArrayList<string>();
         const contentsLabel = wad.startLabel(DoomWadPersistence.CONTENTS_TYPE, "contents");
         for (let k = 0; k < order.size(); k++) {
@@ -134,7 +141,7 @@ export class DoomWadPersistence {
                 DoomWadPersistence.tryImportLump(wad, directory, index, kind, patchNames);
             } else {
                 foldersRead.add(folder);
-                DoomWadPersistence.importFolder(wad, directory, kinds, index, folder, patchNames);
+                DoomWadPersistence.importFolder(wad, directory, kinds, order, k, patchNames);
             }
             wad.endLabel(label);
         }
@@ -143,18 +150,20 @@ export class DoomWadPersistence {
     }
 
     /**
-    The lumps of a folder, from the first one, each one inside a label named
+    The lumps of the folder of the lump that is at a place of the order, from it, each one inside a label named
     as the lump
     */
     private static importFolder(
         wad: PersistenceElement,
         directory: WadDirectory,
         kinds: ArrayList<number>,
+        order: ArrayList<number>,
         first: number,
-        folder: string,
-        patchNames: ArrayList<string>,
+        patchNames: DoomPatchNames,
     ): void {
-        for (let i = first; i < directory.getLumpCount(); i++) {
+        const folder = DoomWadPersistence.folderOf(kinds.get(order.get(first)));
+        for (let k = first; k < order.size(); k++) {
+            const i = order.get(k);
             if (
                 DoomWadPersistence.isRead(directory, kinds, i) &&
                 folder === DoomWadPersistence.folderOf(kinds.get(i))
@@ -210,6 +219,9 @@ export class DoomWadPersistence {
                 return DoomWadPersistence.SOUNDS;
             case DoomLumpKinds.MUSIC:
                 return DoomWadPersistence.MIDI;
+            case DoomLumpKinds.TEXTURE_DEFINITIONS:
+            case DoomLumpKinds.PATCH_NAMES:
+                return DoomWadPersistence.PATCHES;
             default:
                 return null;
         }
@@ -240,6 +252,9 @@ export class DoomWadPersistence {
                 return DoomWadPersistence.SOUNDS_TYPE;
             case DoomLumpKinds.MUSIC:
                 return DoomWadPersistence.MIDI_TYPE;
+            case DoomLumpKinds.TEXTURE_DEFINITIONS:
+            case DoomLumpKinds.PATCH_NAMES:
+                return DoomWadPersistence.PATCHES_TYPE;
             default:
                 return DoomWadPersistence.WALL_TEXTURES_TYPE;
         }
@@ -254,7 +269,7 @@ export class DoomWadPersistence {
         directory: WadDirectory,
         index: number,
         kind: number,
-        patchNames: ArrayList<string>,
+        patchNames: DoomPatchNames,
     ): void {
         try {
             DoomWadPersistence.importLump(wad, directory, index, kind, patchNames);
@@ -281,6 +296,10 @@ export class DoomWadPersistence {
                 return DoomWadPersistence.DEMO_TYPE;
             case DoomLumpKinds.MUSIC:
                 return DoomWadPersistence.MUSIC_TYPE;
+            case DoomLumpKinds.PATCH_NAMES:
+                return DoomWadPersistence.PATCH_NAMES_TYPE;
+            case DoomLumpKinds.TEXTURE_DEFINITIONS:
+                return DoomWadPersistence.TEXTURE_DEFINITIONS_TYPE;
             default:
                 return DoomLumpKinds.getName(kind);
         }
@@ -294,7 +313,7 @@ export class DoomWadPersistence {
         directory: WadDirectory,
         index: number,
         kind: number,
-        patchNames: ArrayList<string>,
+        patchNames: DoomPatchNames,
     ): void {
         const lump = directory.getLump(index);
         const size = lump.getSize();

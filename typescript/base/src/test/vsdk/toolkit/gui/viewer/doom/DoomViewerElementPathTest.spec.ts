@@ -518,4 +518,36 @@ describe("DoomViewerElementPathTest", () => {
         expect(DoomViewerElementPath.musicOf("wad.contents.MIDI")).toBeNull();
         expect(DoomViewerElementPath.musicOf("wad.contents.Sounds.DSPISTOL")).toBeNull();
     });
+
+    it("given_pathsOfWallTextures_when_parsed_then_theLumpTheTextureAndThePatch", () => {
+        // Arrange
+        const lump = "wad.contents.Patches.TEXTURE2";
+        const paths: [string, number, number][] = [
+            [lump, 0, -1],
+            [lump + ".textures", 0, -1],
+            [lump + ".offsets", 0, -1],
+            [lump + ".textureCount", 0, -1],
+            [lump + ".offsets.offset[7]", 7, -1],
+            [lump + ".textures.texture[7]", 7, -1],
+            [lump + ".textures.texture[7].width", 7, -1],
+            [lump + ".textures.texture[7].patches", 7, -1],
+            [lump + ".textures.texture[7].patches.patch[3]", 7, 3],
+            [lump + ".textures.texture[7].patches.patch[3].patchIndex", 7, 3],
+        ];
+
+        for (const [path, texture, patch] of paths) {
+            // Action
+            const selection = DoomViewerElementPath.textureOf(path)!;
+
+            // Assert
+            expect(selection.getLump()).toBe("TEXTURE2");
+            expect(selection.getTexture()).toBe(texture);
+            expect(selection.getPatch()).toBe(patch);
+        }
+        expect(DoomViewerElementPath.textureOf("wad.contents.Patches.PNAMES.names.patchName[3]")).toBeNull();
+        expect(DoomViewerElementPath.textureOf("wad.contents.Patches")).toBeNull();
+        expect(DoomViewerElementPath.textureOf("wad.contents.WallTextures.WALL00_3")).toBeNull();
+        expect(DoomViewerElementPath.lumpOf(lump + ".textures.texture[7]")).toBe("TEXTURE2");
+        expect(DoomViewerElementPath.lumpOf("wad.contents.Patches")).toBeNull();
+    });
 });

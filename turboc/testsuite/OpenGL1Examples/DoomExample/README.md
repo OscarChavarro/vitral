@@ -93,6 +93,14 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   enlarged by the largest whole factor that fits in the rest of the window,
   at the left (`DoomTextureLumpPersistence`, `DoomTextureLumpPainter`,
   `OpenGL1DoomTextureLumpRenderer`).
+- A wall texture that TEXTURE1 or TEXTURE2 defines
+  (`wad.contents.Patches.TEXTURE1.textures.texture[1]` or anything inside it,
+  its `offset[1]`, or the lump for its first one) is drawn the same way: the
+  texture with each of its patches inside a frame of its color, and the
+  patches taken apart beside it or under it, with their names, their indexes
+  in PNAMES and their origins; a `patch[p]` of it has white and wider frames
+  (`DoomTextureCompositionPersistence`, `DoomTextureCompositionPainter`,
+  `OpenGL1DoomTextureCompositionRenderer`).
 - A sound (`wad.contents.Sounds.DSPISTOL`, digitized, or
   `wad.contents.Sounds.DPPISTOL`, of the PC speaker, or anything inside
   them): at the bottom of the window, the bar of a media player made in 3D

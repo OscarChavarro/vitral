@@ -41,7 +41,7 @@ java::ArrayList<DoomTextureDefinition> DoomMapMediaPersistence::importDefinition
         return definitions;
     }
     seekLump(wad, directory.getLump(pnames));
-    const java::ArrayList<java::String> patchNames =
+    const DoomPatchNames patchNames =
         DoomTextureDefinitionPersistence::importPatchNames(wad, directory.getLump(pnames).getSize());
     const char *const lumps[] = { "TEXTURE1", "TEXTURE2" };
     for (int l = 0; l < 2; l++)

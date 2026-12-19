@@ -25,6 +25,9 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.HUD.<lump>` or deeper | the picture of the HUD of the game of the lump, in the HUD |
 | `wad.contents.GUI.<lump>`, any other type, or deeper | the picture of the GUI of the lump, in the HUD |
 | `wad.contents.FONT.<lump>` or deeper | the character of the font of the messages of the lump, in the HUD |
+| `wad.contents.Patches.<lump>` of TEXTURE1 or TEXTURE2, and its `offsets` and `textures` | the first wall texture of the lump, with its patches, in the HUD |
+| `wad.contents.Patches.<lump>.textures.texture[k]` or deeper, and `wad.contents.Patches.<lump>.offsets.offset[k]` | the wall texture k of the lump, with its patches, in the HUD |
+| `wad.contents.Patches.<lump>.textures.texture[k].patches.patch[p]` or deeper | the wall texture k of the lump, with its patch p highlighted |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
 | `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
@@ -61,7 +64,8 @@ The maps are in the folder `Levels` of `contents`, the flats and the
 patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
 `Sprites`, the pictures of the HUD in `HUD` and those of the GUI in `GUI`, with
 the screen of text of the end (ENDOOM), the characters of the font of the
-messages in `FONT`, the demos in `Demos`, the sounds in `Sounds`, and the
+messages in `FONT`, the tables of the wall textures and of their patches in
+`Patches`, the demos in `Demos`, the sounds in `Sounds`, and the
 musics in `MIDI`
 (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
@@ -86,6 +90,14 @@ public final class DoomViewerElementPath
     private static final String HUD = "HUD";
     private static final String GUI = "GUI";
     private static final String FONT = "FONT";
+    private static final String PATCHES = "Patches";
+    private static final Pattern TEXTURES_LUMP = Pattern.compile("^TEXTURE[12]$");
+    private static final String TEXTURES = "textures";
+    private static final Pattern TEXTURE = Pattern.compile("^texture\\[(\\d{1,9})\\]$");
+    private static final String TEXTURE_OFFSETS = "offsets";
+    private static final Pattern TEXTURE_OFFSET = Pattern.compile("^offset\\[(\\d{1,9})\\]$");
+    private static final String TEXTURE_PATCHES = "patches";
+    private static final Pattern TEXTURE_PATCH = Pattern.compile("^patch\\[(\\d{1,9})\\]$");
     private static final String DEMOS = "Demos";
     private static final String SOUNDS = "Sounds";
     private static final String MIDI = "MIDI";
@@ -226,6 +238,33 @@ public final class DoomViewerElementPath
             return null;
         }
         return segments[3];
+    }
+
+    /**
+    @param elementName an element path
+    @return the wall texture the path names, of the lump TEXTURE1 or TEXTURE2 of the folder `Patches`, with the patch
+    of it when the path names one, and the first one of the lump when it names none; null for any other path
+    */
+    public static DoomViewerTextureSelection textureOf(String elementName)
+    {
+        final String[] segments = folderSegmentsOf(elementName, PATCHES);
+        if ( segments.length < 3 || !TEXTURES_LUMP.matcher(segments[2]).matches() ) {
+            return null;
+        }
+        if ( segments.length < 5 ) {
+            return new DoomViewerTextureSelection(segments[2], 0, -1);
+        }
+        final Matcher offset = TEXTURE_OFFSET.matcher(segments[4]);
+        if ( segments[3].equals(TEXTURE_OFFSETS) && offset.matches() ) {
+            return new DoomViewerTextureSelection(segments[2], Integer.parseInt(offset.group(1)), -1);
+        }
+        final Matcher texture = TEXTURE.matcher(segments[4]);
+        if ( !segments[3].equals(TEXTURES) || !texture.matches() ) {
+            return null;
+        }
+        final Matcher patch = TEXTURE_PATCH.matcher(segments.length > 6 ? segments[6] : "");
+        return new DoomViewerTextureSelection(segments[2], Integer.parseInt(texture.group(1)),
+            patch.matches() && segments[5].equals(TEXTURE_PATCHES) ? Integer.parseInt(patch.group(1)) : -1);
     }
 
     /**
@@ -621,7 +660,7 @@ public final class DoomViewerElementPath
     {
         return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) || segment.equals(WALL_TEXTURES) ||
             segment.equals(SPRITES) || segment.equals(HUD) || segment.equals(GUI) || segment.equals(FONT) ||
-            segment.equals(DEMOS) || segment.equals(SOUNDS) || segment.equals(MIDI);
+            segment.equals(PATCHES) || segment.equals(DEMOS) || segment.equals(SOUNDS) || segment.equals(MIDI);
     }
 
     /**

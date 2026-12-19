@@ -13,9 +13,12 @@ import {
     type DoomSoundLump,
     DoomSoundLumpPersistence,
     DoomTextScreenPersistence,
+    type DoomTextureComposition,
+    DoomTextureCompositionPersistence,
     type DoomTextureLump,
     DoomTextureLumpPersistence,
     DoomViewerElementPath,
+    type DoomViewerTextureSelection,
     type DoomViewerMusicSelection,
     FilePersistenceElement,
     type FmInstrumentBank,
@@ -44,6 +47,7 @@ import {
     type WadDirectory,
 } from "@vitral/base";
 import { WebGLDoomColorMapRenderer } from "../../../render/webgl/WebGLDoomColorMapRenderer.js";
+import { WebGLDoomTextureCompositionRenderer } from "../../../render/webgl/WebGLDoomTextureCompositionRenderer.js";
 import { WebGLDoomTextureLumpRenderer } from "../../../render/webgl/WebGLDoomTextureLumpRenderer.js";
 import { WebGLMediaPlayerBarRenderer } from "../../../render/webgl/WebGLMediaPlayerBarRenderer.js";
 import { FmMidiOutput } from "../../../media/music/FmMidiOutput.js";
@@ -146,7 +150,13 @@ part in an animation of the engine its animation under it, playing at 35 tics
 per second with its frames (`DoomTextureLumpPersistence`; for a sprite, the
 frames of its sprite seen from its angle, placed by their origin), and the
 same picture enlarged by the largest whole factor that fits in the rest of the
-view, at the left. Selecting the things of a map (its array `things`, of type
+view, at the left. Selecting one of the wall textures that TEXTURE1 and
+TEXTURE2 define, in `Patches` (`texture[k]` or anything inside it, its
+`offset[k]`, or the lump for its first one), draws it the same way with
+`WebGLDoomTextureCompositionRenderer`: the texture with each of its patches
+inside a frame of its color, and the patches taken apart beside it or under
+it, with their names, their indexes in PNAMES and their origins; a `patch[p]`
+of it has white and wider frames. Selecting the things of a map (its array `things`, of type
 `DoomMapThing[]`) shows all of them in its scene, and selecting one of them
 (`thing[k]` or one of its fields) shows only that one
 (`DoomMapViewer.selectThings`): blocks of the shape and the color of their
@@ -294,6 +304,11 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
     /** The step of the animation of the texture drawn last, to draw again when it changes */
     private textureLumpStep = -1;
     private readonly textureLumpRenderer = new WebGLDoomTextureLumpRenderer(this.labelImageProvider);
+    /** The wall textures of TEXTURE1 and TEXTURE2 by their lump and index, read once, null for one that fails */
+    private readonly textureCompositions = new Map<string, DoomTextureComposition | null>();
+    private textureComposition: DoomTextureComposition | null = null;
+    private selectedPatch = -1;
+    private readonly textureCompositionRenderer = new WebGLDoomTextureCompositionRenderer(this.labelImageProvider);
     /** The sounds of the lumps, read once, null for a lump that DMX does not play */
     private readonly sounds = new Map<string, DoomSoundLump | null>();
     /** The sound of the selection, played with the bar of the player, or null */
@@ -388,6 +403,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.colorMaps.clear();
         this.textScreens.clear();
         this.textureLumps.clear();
+        this.textureCompositions.clear();
         this.demos.clear();
         this.sounds.clear();
         this.showSound(null);
@@ -456,7 +472,9 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         this.textScreens.clear();
         this.textScreen = null;
         this.textureLumps.clear();
+        this.textureCompositions.clear();
         this.textureLump = null;
+        this.textureComposition = null;
         this.demos.clear();
         this.showSound(null);
         this.sounds.clear();
@@ -466,6 +484,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         if (this.gl !== null && !this.gl.isContextLost()) {
             this.textScreenRenderer.disposeGlResources(this.gl);
             this.textureLumpRenderer.release(this.gl);
+            this.textureCompositionRenderer.release(this.gl);
             this.soundBarRenderer.release(this.gl);
         }
         this.gl = null;
@@ -487,6 +506,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 WebGLDoomColorMapRenderer.prepare(gl),
                 WebGLVgaTextScreenDumpRenderer.prepare(gl),
                 WebGLDoomTextureLumpRenderer.prepare(gl),
+                WebGLDoomTextureCompositionRenderer.prepare(gl),
                 WebGLMediaPlayerBarRenderer.prepare(gl),
             ]).then(() => {});
         }
@@ -522,6 +542,9 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             this.loadVgaFont();
         }
         this.textureLump = request === null ? null : this.textureLumpOf(request);
+        const wallTexture = request === null ? null : DoomViewerElementPath.textureOf(request.elementName);
+        this.textureComposition = wallTexture === null ? null : this.textureCompositionOf(wallTexture);
+        this.selectedPatch = wallTexture === null ? -1 : wallTexture.getPatch();
         const soundLump = request === null ? null : DoomViewerElementPath.soundOf(request.elementName);
         this.showSound(soundLump === null ? null : this.soundOf(soundLump));
         this.showMusic(request === null ? null : DoomViewerElementPath.musicOf(request.elementName));
@@ -986,6 +1009,32 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
         });
     }
 
+    /** The wall texture that a selection names, with its patches; null when it can not be read. */
+    private textureCompositionOf(selection: DoomViewerTextureSelection): DoomTextureComposition | null {
+        const key = selection.getLump() + "[" + String(selection.getTexture()) + "]";
+        const cached = this.textureCompositions.get(key);
+        if (cached !== undefined) {
+            return cached;
+        }
+        let composition: DoomTextureComposition | null = null;
+        try {
+            if (this.directory === null) {
+                this.directory = WadArchivePersistence.importDirectory(this.wad!);
+            }
+            composition = DoomTextureCompositionPersistence.importComposition(
+                this.wad!,
+                this.directory,
+                selection.getLump(),
+                selection.getTexture(),
+            );
+            this.palettesOf("PLAYPAL");
+        } catch (error) {
+            this.reportStatus(DoomAssetViewer.messageOf(error, "The wall texture could not be read"));
+        }
+        this.textureCompositions.set(key, composition);
+        return composition;
+    }
+
     /**
     Moves the WAD to the start of a lump.
     @return the size of the lump, or -1 when the WAD has no such lump
@@ -1331,7 +1380,8 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
             await this.textScreenRenderer.draw(gl, textScreen, vgaFont, 0, 0, width, height);
         }
         const textureLump = this.textureLump;
-        const palettes = textureLump === null ? null : this.palettesOf("PLAYPAL");
+        const composition = this.textureComposition;
+        const palettes = textureLump === null && composition === null ? null : this.palettesOf("PLAYPAL");
         const now = performance.now() / 1000.0;
         this.textureLumpStep = this.textureLumpStepAt(now);
         if (textureLump !== null && palettes !== null && palettes.size() > 0) {
@@ -1340,6 +1390,16 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
                 textureLump,
                 palettes.get(0),
                 DoomAssetViewer.ticOf(now),
+                width,
+                height,
+            );
+        }
+        if (composition !== null && palettes !== null && palettes.size() > 0) {
+            await this.textureCompositionRenderer.draw(
+                gl,
+                composition,
+                palettes.get(0),
+                this.selectedPatch,
                 width,
                 height,
             );

@@ -39,7 +39,7 @@ class DoomLumpKindsTest
     names of the patches. The markers and the lumps of the maps are read by nothing.
     */
     static BOOLEAN readLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
-                         const ArrayList<String> &patchNames);
+                         const DoomPatchNames &patchNames);
 };
 
 /**
@@ -67,14 +67,14 @@ WadDirectory DoomLumpKindsTest::directoryOf(const char *const *names, long count
 }
 
 BOOLEAN DoomLumpKindsTest::readLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
-                                  const ArrayList<String> &patchNames)
+                                  const DoomPatchNames &patchNames)
 {
     const WadLump &lump = directory.getLump(index);
     // C++ port note: a reader that fails (an IOException of the cpp port)
     // reports the problem, and the lump is not read
     String problem;
     ArrayList<DoomTextureDefinition> definitions;
-    ArrayList<String> names;
+    DoomPatchNames names;
     DoomPicture picture;
 
     if (kind == DoomLumpKinds::MAP)
@@ -103,7 +103,7 @@ BOOLEAN DoomLumpKindsTest::readLump(PersistenceElement &wad, const WadDirectory 
                                                                               &problem) &&
                    definitions.size() > 0;
         case DoomLumpKinds::PATCH_NAMES:
-            return DoomTextureDefinitionPersistence::importPatchNames(wad, size, &names, &problem) && names.size() > 0;
+            return DoomTextureDefinitionPersistence::importPatchNames(wad, size, &names, &problem) && names.getCount() > 0;
         case DoomLumpKinds::FLAT:
             return DoomPicturePersistence::importFlat(wad, size, &picture, &problem) && !picture.isEmpty();
         case DoomLumpKinds::SPRITE:
@@ -191,7 +191,7 @@ TEST_F(DoomLumpKindsTest, EveryLumpOfTheIwadOfDoomIsReadByTheReaderOfItsKind)
     ASSERT_TRUE(WadArchivePersistence::importDirectory(*in, &directory, &problem));
     const WadLump &pnames = directory.getLump(directory.findLump("PNAMES"));
     in->seek(pnames.getPosition());
-    ArrayList<String> patchNames;
+    DoomPatchNames patchNames;
     ASSERT_TRUE(DoomTextureDefinitionPersistence::importPatchNames(*in, pnames.getSize(), &patchNames, &problem));
 
     // Action

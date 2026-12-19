@@ -51,6 +51,9 @@ const char *const DoomWadPersistence::FONT_TYPE = "fontPictures";
 const char *const DoomWadPersistence::DEMOS_TYPE = "demos";
 const char *const DoomWadPersistence::SOUNDS_TYPE = "sounds";
 const char *const DoomWadPersistence::MIDI_TYPE = "songs";
+const char *const DoomWadPersistence::PATCHES_TYPE = "patchTables";
+const char *const DoomWadPersistence::PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
+const char *const DoomWadPersistence::TEXTURE_DEFINITIONS_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
 const char *const DoomWadPersistence::MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
 const char *const DoomWadPersistence::LEVELS = "Levels";
 const char *const DoomWadPersistence::FLAT_TEXTURES = "FlatTextures";
@@ -62,6 +65,7 @@ const char *const DoomWadPersistence::FONT = "FONT";
 const char *const DoomWadPersistence::DEMOS = "Demos";
 const char *const DoomWadPersistence::SOUNDS = "Sounds";
 const char *const DoomWadPersistence::MIDI = "MIDI";
+const char *const DoomWadPersistence::PATCHES = "Patches";
 
 BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblem)
 {
@@ -111,7 +115,7 @@ BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *out
         }
     }
 
-    ArrayList<String> patchNames;
+    DoomPatchNames patchNames;
     ArrayList<String> foldersRead;
     contentsLabel = wad.startLabel(CONTENTS_TYPE, "contents");
     for (k = 0; k < order.size(); k++)
@@ -148,7 +152,7 @@ BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *out
         else
         {
             foldersRead.add(String(folder));
-            importFolder(wad, directory, kinds, index, folder, patchNames);
+            importFolder(wad, directory, kinds, order, k, patchNames);
         }
         wad.endLabel(label);
     }
@@ -158,13 +162,15 @@ BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *out
 }
 
 void DoomWadPersistence::importFolder(PersistenceElement &wad, const WadDirectory &directory,
-                                      const ArrayList<long> &kinds, long first, const char *folder,
-                                      ArrayList<String> &patchNames)
+                                      const ArrayList<long> &kinds, const ArrayList<long> &order,
+                                      long first, DoomPatchNames &patchNames)
 {
-    long i;
+    const char *const folder = folderOf(kinds.get(order.get(first)));
+    long k;
 
-    for (i = first; i < directory.getLumpCount(); i++)
+    for (k = first; k < order.size(); k++)
     {
+        const long i = order.get(k);
         const char *const lumpFolder = folderOf(kinds.get(i));
 
         if (isRead(directory, kinds, i) && lumpFolder != NULL && String(folder).equals(lumpFolder))
@@ -211,6 +217,9 @@ const char *DoomWadPersistence::folderOf(long kind)
         return SOUNDS;
     case DoomLumpKinds::MUSIC:
         return MIDI;
+    case DoomLumpKinds::TEXTURE_DEFINITIONS:
+    case DoomLumpKinds::PATCH_NAMES:
+        return PATCHES;
     default:
         return NULL;
     }
@@ -240,13 +249,16 @@ const char *DoomWadPersistence::folderType(long kind)
         return SOUNDS_TYPE;
     case DoomLumpKinds::MUSIC:
         return MIDI_TYPE;
+    case DoomLumpKinds::TEXTURE_DEFINITIONS:
+    case DoomLumpKinds::PATCH_NAMES:
+        return PATCHES_TYPE;
     default:
         return WALL_TEXTURES_TYPE;
     }
 }
 
 void DoomWadPersistence::tryImportLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
-                                       ArrayList<String> &patchNames)
+                                       DoomPatchNames &patchNames)
 {
     String lumpProblem;
 
@@ -268,13 +280,17 @@ String DoomWadPersistence::labelType(long kind)
         return DEMO_TYPE;
     case DoomLumpKinds::MUSIC:
         return MUSIC_TYPE;
+    case DoomLumpKinds::PATCH_NAMES:
+        return PATCH_NAMES_TYPE;
+    case DoomLumpKinds::TEXTURE_DEFINITIONS:
+        return TEXTURE_DEFINITIONS_TYPE;
     default:
         return DoomLumpKinds::getName(kind);
     }
 }
 
 BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
-                                       ArrayList<String> &patchNames, String *outProblem)
+                                       DoomPatchNames &patchNames, String *outProblem)
 {
     const WadLump &lump = directory.getLump(index);
     const long size = lump.getSize();
@@ -324,7 +340,7 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     }
     case DoomLumpKinds::PATCH_NAMES:
     {
-        ArrayList<String> names;
+        DoomPatchNames names;
         imported = DoomTextureDefinitionPersistence::importPatchNames(wad, size, &names, outProblem);
         if (imported)
         {

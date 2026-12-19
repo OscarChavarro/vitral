@@ -39,7 +39,7 @@ class DoomLumpKindsTest : public ::testing::Test
     names of the patches. The markers and the lumps of the maps are read by nothing.
     */
     static bool readLump(PersistenceElement &wad, const WadDirectory &directory, int index, int kind,
-                         const java::ArrayList<java::String> &patchNames);
+                         const DoomPatchNames &patchNames);
 
     /**
     Deletes the object and says whether there was one
@@ -67,7 +67,7 @@ bool DoomLumpKindsTest::exists(T *object)
 }
 
 bool DoomLumpKindsTest::readLump(PersistenceElement &wad, const WadDirectory &directory, int index, int kind,
-                                  const java::ArrayList<java::String> &patchNames)
+                                  const DoomPatchNames &patchNames)
 {
     const WadLump &lump = directory.getLump(index);
     if (kind == DoomLumpKinds::MAP)
@@ -92,7 +92,7 @@ bool DoomLumpKindsTest::readLump(PersistenceElement &wad, const WadDirectory &di
         case DoomLumpKinds::TEXTURE_DEFINITIONS:
             return DoomTextureDefinitionPersistence::importTextureDefinitions(wad, size, patchNames).size() > 0;
         case DoomLumpKinds::PATCH_NAMES:
-            return DoomTextureDefinitionPersistence::importPatchNames(wad, size).size() > 0;
+            return DoomTextureDefinitionPersistence::importPatchNames(wad, size).getCount() > 0;
         case DoomLumpKinds::FLAT:
             return !DoomPicturePersistence::importFlat(wad, size).isEmpty();
         case DoomLumpKinds::SPRITE:
@@ -174,7 +174,7 @@ TEST_F(DoomLumpKindsTest, EveryLumpOfTheIwadOfDoomIsReadByTheReaderOfItsKind)
     const WadDirectory directory = WadArchivePersistence::importDirectory(*in);
     const WadLump &pnames = directory.getLump(directory.findLump("PNAMES"));
     in->seek(pnames.getPosition());
-    const java::ArrayList<java::String> patchNames =
+    const DoomPatchNames patchNames =
         DoomTextureDefinitionPersistence::importPatchNames(*in, pnames.getSize());
 
     // Action

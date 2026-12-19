@@ -4,9 +4,70 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
+#include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/DoomTestWads.h"
+
+/// Writes each label with its name, its type or its text, and each read with its size and its place
+class ReadLog : public PersistenceEventSink
+{
+  private:
+    BOOLEAN types;
+
+  public:
+    String read;
+
+    explicit ReadLog(BOOLEAN inTypes) : types(inTypes), read()
+    {
+    }
+
+    virtual void accept(const PersistenceEvent &e)
+    {
+        // C++ port note: one String temporary per statement (gcc 2.7.2)
+        if (e.operation == PERSISTENCE_OP_LABEL_START)
+        {
+            read += e.labelName;
+            if (types)
+            {
+                read += ":";
+                read += e.labelType;
+                read += "@";
+                read += String::valueOf(e.offset);
+                read += " ";
+            }
+            else
+            {
+                read += "( ";
+            }
+        }
+        else if (e.operation == PERSISTENCE_OP_LABEL_END)
+        {
+            if (!types)
+            {
+                if (!e.value.isEmpty())
+                {
+                    read += "'";
+                    read += e.value;
+                    read += "' ";
+                }
+                read += ") ";
+            }
+        }
+        else if (e.operation == PERSISTENCE_OP_READ)
+        {
+            read += String::valueOf(e.length);
+            read += "@";
+            read += String::valueOf(e.offset);
+            read += " ";
+        }
+        else
+        {
+            read += PersistenceEvent::operationName(e.operation);
+            read += " ";
+        }
+    }
+};
 
 /**
 The tests of DoomTextureDefinitionPersistence, with their helpers.
@@ -26,8 +87,13 @@ class DoomTextureDefinitionPersistenceTest
     */
     static ArrayList<unsigned char> oneTexture(long patch);
 
+    /**
+    A TEXTURE1 of Strife with a texture of one patch and another of two: its records have no unused fields
+    */
+    static ArrayList<unsigned char> texturesOfStrife();
+
     static ArrayList<DoomTextureDefinition> importDefinitions(const ArrayList<unsigned char> &bytes, String *outProblem,
-                                                                    const ArrayList<String> &patchNames);
+                                                                    const DoomPatchNames &patchNames);
 
     /**
     The definition of the name in TEXTURE1 of a WAD file of the tests; its name is empty when the file is not there
@@ -74,9 +140,35 @@ ArrayList<unsigned char> DoomTextureDefinitionPersistenceTest::oneTexture(long p
     return bytes;
 }
 
+ArrayList<unsigned char> DoomTextureDefinitionPersistenceTest::texturesOfStrife()
+{
+    ArrayList<unsigned char> bytes;
+    long i;
+    long p;
+
+    addInt(bytes, 2);
+    addInt(bytes, 12);
+    addInt(bytes, 36);
+    for (i = 1; i <= 2; i++)
+    {
+        addName(bytes, i == 1 ? "BRKGRY01" : "BRKGRY02");
+        addInt(bytes, 0);
+        addShort(bytes, 64);
+        addShort(bytes, 128);
+        addShort(bytes, i);
+        for (p = 0; p < i; p++)
+        {
+            addShort(bytes, 8 * p);
+            addShort(bytes, 0);
+            addShort(bytes, p);
+        }
+    }
+    return bytes;
+}
+
 ArrayList<DoomTextureDefinition>
 DoomTextureDefinitionPersistenceTest::importDefinitions(const ArrayList<unsigned char> &bytes, String *outProblem,
-                                                         const ArrayList<String> &patchNames)
+                                                         const DoomPatchNames &patchNames)
 {
     // C++ port note: the problem of the reader (the IOException of the cpp
     // port) goes to outProblem
@@ -98,7 +190,7 @@ DoomTextureDefinition DoomTextureDefinitionPersistenceTest::findDefinition(const
     }
     String problem;
     WadDirectory directory;
-    ArrayList<String> names;
+    DoomPatchNames names;
     ArrayList<DoomTextureDefinition> definitions;
     if (WadArchivePersistence::importDirectory(*in, &directory, &problem))
     {
@@ -133,20 +225,68 @@ TEST_F(DoomTextureDefinitionPersistenceTest, ReadsTheNamesOfThePatches)
 
     // Action
     String problem;
-    ArrayList<String> names;
+    DoomPatchNames names;
     DoomTextureDefinitionPersistence::importPatchNames(*in, ((long)(bytes.size())), &names, &problem);
     delete in;
 
     // Assert
-    ASSERT_EQ(2, names.size());
-    EXPECT_STREQ("WALL00_1", names.get(0).c_str());
-    EXPECT_STREQ("DOOR2", names.get(1).c_str());
+    ASSERT_EQ(2, names.getCount());
+    EXPECT_STREQ("WALL00_1", names.getName(0).c_str());
+    EXPECT_STREQ("DOOR2", names.getName(1).c_str());
+}
+
+TEST_F(DoomTextureDefinitionPersistenceTest, LabelsTheCountAndTheNamesOfThePatches)
+{
+    // Arrange
+    ArrayList<unsigned char> bytes;
+    addInt(bytes, 2);
+    addName(bytes, "WALL00_1");
+    addName(bytes, "DOOR2");
+    FilePersistenceElement *file = FilePersistenceElement::ofBytes(&bytes.get(0), ((int)(bytes.size())));
+    ReadLog log(TRUE);
+    MonitoredPersistenceElement in(file, &log);
+
+    // Action
+    String problem;
+    DoomPatchNames names;
+    DoomTextureDefinitionPersistence::importPatchNames(in, ((long)(bytes.size())), &names, &problem);
+    delete file;
+
+    // Assert: the count alone, and then one read for each name
+    EXPECT_STREQ("patchNames:vsdk.toolkit.media.doom.DoomPatchNames@0 4@0 names:java.lang.String[]@4 8@4 8@12 ",
+                 log.read.c_str());
+}
+
+TEST_F(DoomTextureDefinitionPersistenceTest, ATableWithoutTheNamesThatItCountsIsNotRead)
+{
+    // Arrange: three names counted and one there, and a count that is no signed integer
+    const long counts[] = { 3, -1 };
+    int i;
+
+    for (i = 0; i < 2; i++)
+    {
+        ArrayList<unsigned char> bytes;
+        addInt(bytes, counts[i]);
+        addName(bytes, "WALL00_1");
+        FilePersistenceElement *in = FilePersistenceElement::ofBytes(&bytes.get(0), ((int)(bytes.size())));
+
+        // Action
+        String message;
+        DoomPatchNames names;
+        const BOOLEAN read =
+            DoomTextureDefinitionPersistence::importPatchNames(*in, ((long)(bytes.size())), &names, &message);
+        delete in;
+
+        // Assert
+        EXPECT_FALSE(read);
+        EXPECT_STREQ("DoomTextureDefinitionPersistence: the count of patch names is not valid", message.c_str());
+    }
 }
 
 TEST_F(DoomTextureDefinitionPersistenceTest, ReadsATextureAndItsPatches)
 {
     // Arrange
-    ArrayList<String> patchNames;
+    DoomPatchNames patchNames;
     patchNames.add("FIRST");
     patchNames.add("SECOND");
 
@@ -162,14 +302,80 @@ TEST_F(DoomTextureDefinitionPersistenceTest, ReadsATextureAndItsPatches)
     EXPECT_EQ(8, wall.getHeight());
     ASSERT_EQ(1, wall.getPatches().size());
     EXPECT_STREQ("SECOND", wall.getPatches().get(0).getPatchName().c_str());
+    EXPECT_EQ(1, wall.getPatches().get(0).getPatchIndex());
     EXPECT_EQ(-2, wall.getPatches().get(0).getOriginX());
     EXPECT_EQ(1, wall.getPatches().get(0).getOriginY());
+}
+
+TEST_F(DoomTextureDefinitionPersistenceTest, LabelsEachFieldAndTellsTheNameOfTheIndexOfAPatch)
+{
+    // Arrange
+    DoomPatchNames patchNames;
+    patchNames.add("FIRST");
+    patchNames.add("SECOND");
+    const ArrayList<unsigned char> bytes = oneTexture(1);
+    FilePersistenceElement *file = FilePersistenceElement::ofBytes(&bytes.get(0), ((int)(bytes.size())));
+    ReadLog log(FALSE);
+    MonitoredPersistenceElement in(file, &log);
+
+    // Action
+    String problem;
+    ArrayList<DoomTextureDefinition> definitions;
+    DoomTextureDefinitionPersistence::importTextureDefinitions(in, ((long)(bytes.size())), patchNames, &definitions,
+                                                               &problem);
+    delete file;
+
+    // Assert: every field is one read, and nothing is sought
+    EXPECT_STREQ("textureDefinitions( 4@0 offsets( 4@4 ) textures( texture( 8@8 4@16 2@20 2@22 4@24 2@28 "
+                 "patches( patch( 2@30 2@32 patchIndex( 2@34 '1: SECOND' ) 2@36 2@38 'SECOND at (-2, 1)' ) ) ) ) ) ",
+                 log.read.c_str());
+}
+
+TEST_F(DoomTextureDefinitionPersistenceTest, ReadsTheTexturesOfStrife)
+{
+    // Arrange
+    DoomPatchNames patchNames;
+    patchNames.add("FIRST");
+    patchNames.add("SECOND");
+
+    // Action
+    String problem;
+    const ArrayList<DoomTextureDefinition> definitions = importDefinitions(texturesOfStrife(), &problem, patchNames);
+
+    // Assert
+    ASSERT_EQ(2, definitions.size());
+    EXPECT_STREQ("BRKGRY02", definitions.get(1).getName().c_str());
+    EXPECT_EQ(128, definitions.get(1).getHeight());
+    ASSERT_EQ(2, definitions.get(1).getPatches().size());
+    EXPECT_EQ(8, definitions.get(1).getPatches().get(1).getOriginX());
+    EXPECT_STREQ("SECOND", definitions.get(1).getPatches().get(1).getPatchName().c_str());
+}
+
+TEST_F(DoomTextureDefinitionPersistenceTest, ATextureOrAPatchOutOfTheLumpIsNotRead)
+{
+    // Arrange: a texture after the end, and a texture with more patches than the lump
+    ArrayList<unsigned char> farTexture = oneTexture(0);
+    ArrayList<unsigned char> manyPatches = oneTexture(0);
+    farTexture.set(4, 40);
+    manyPatches.set(28, 2);
+    DoomPatchNames patchNames;
+    patchNames.add("FIRST");
+
+    // Action
+    String farMessage;
+    String manyMessage;
+    importDefinitions(farTexture, &farMessage, patchNames);
+    importDefinitions(manyPatches, &manyMessage, patchNames);
+
+    // Assert
+    EXPECT_STREQ("DoomTextureDefinitionPersistence: a texture is out of the lump", farMessage.c_str());
+    EXPECT_STREQ("DoomTextureDefinitionPersistence: a texture has patches out of the lump", manyMessage.c_str());
 }
 
 TEST_F(DoomTextureDefinitionPersistenceTest, ATextureWhosePatchIsNotInPnamesIsNotRead)
 {
     // Arrange
-    ArrayList<String> patchNames;
+    DoomPatchNames patchNames;
     patchNames.add("FIRST");
 
     // Action

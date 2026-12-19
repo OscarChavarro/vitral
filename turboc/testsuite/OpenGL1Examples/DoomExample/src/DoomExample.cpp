@@ -33,6 +33,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerTextureSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
@@ -45,17 +46,20 @@
 #include "vsdk/toolkit/io/image/doom/DoomColorMapPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.h"
+#include "vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.h"
 #include "vsdk/toolkit/io/sound/doom/DoomSoundLumpPersistence.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/VgaFont.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
+#include "vsdk/toolkit/media/doom/DoomTextureComposition.h"
 #include "vsdk/toolkit/media/doom/DoomTextureLump.h"
 #include "vsdk/toolkit/media/doom/DoomSoundLump.h"
 #include "vsdk/toolkit/physics/doom/DoomDemo.h"
 #include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomColorMapRenderer.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1DoomTextureCompositionRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomTextureLumpRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBColorPaletteRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1VgaTextScreenDumpRenderer.h"
@@ -118,6 +122,12 @@ the engine its animation under it, playing at 35 tics per second with its
 frames (`DoomTextureLumpPersistence`; for a sprite, the frames of its sprite
 seen from its angle, placed by their origin), and the same picture enlarged by the
 largest whole factor that fits in the rest of the window, at the left. A
+wall texture that TEXTURE1 or TEXTURE2 defines, in `Patches` (`texture[k]` or
+anything inside it, its `offset[k]`, or the lump for its first one), is drawn
+the same way by `OpenGL1DoomTextureCompositionRenderer`: the texture with each
+of its patches inside a frame of its color, and the patches taken apart beside
+it or under it, with their names, their indexes in PNAMES and their origins; a
+`patch[p]` of it has white and wider frames. A
 sound of `Sounds` (its lump or anything inside it), digitized or of the PC
 speaker, has at the bottom of the window the bar of a media player made in 3D
 (`MediaPlayerBar`, drawn by `OpenGL1MediaPlayerBarRenderer`): the button that
@@ -252,6 +262,7 @@ private:
     OpenGL1DoomColorMapRenderer colorMapRenderer;
     OpenGL1VgaTextScreenDumpRenderer textScreenRenderer;
     OpenGL1DoomTextureLumpRenderer textureLumpRenderer;
+    OpenGL1DoomTextureCompositionRenderer textureCompositionRenderer;
     DoomSoundBar soundBar;
     GuiViewerCommandQueue commandQueue;
     GuiViewerCommandFilePoller *poller;
@@ -292,6 +303,10 @@ private:
     BOOLEAN textureLumpShown;
     /// The step of the animation of the texture drawn last, to draw again when it changes
     long textureLumpStep;
+    // C++ port note: Java keeps the wall textures of TEXTURE1 and TEXTURE2 read; here, the one read last
+    DoomTextureComposition *textureComposition;
+    BOOLEAN textureCompositionShown;
+    long selectedPatch;
     // C++ port note: Java keeps the sounds of every lump read; here, the one read last
     String soundLumpName;
     DoomSoundLump *soundLump;
@@ -317,13 +332,16 @@ public:
     explicit DoomExampleApp(BOOLEAN inTitleFollowsViewer):
         viewer(NULL), titleFollowsViewer(inTitleFollowsViewer), wadFile(), labelImageProvider(),
         paletteRenderer(&labelImageProvider), colorMapRenderer(&labelImageProvider), textScreenRenderer(),
-        textureLumpRenderer(&labelImageProvider), soundBar(&labelImageProvider), commandQueue(), poller(NULL), lastPollMilliseconds(0), listener(NULL), requestWriter(NULL),
+        textureLumpRenderer(&labelImageProvider), textureCompositionRenderer(&labelImageProvider),
+        soundBar(&labelImageProvider), commandQueue(), poller(NULL), lastPollMilliseconds(0), listener(NULL),
+        requestWriter(NULL),
         directory(NULL), requested(FALSE), requestElementName(), requestType(), paletteLump(), palettes(),
         hudPalette(NULL), hudName(), hudColor(-1), colorMapLump(), colorMaps(NULL), colorMapPaletteLump("PLAYPAL"),
         colorMapPaletteIndex(0), sectorReachPairLump(), sectorReachPairFrom(-1), sectorReachPairTo(-1),
         hasSectorReachPair(FALSE), hudOriginal(NULL), hudColorMap(NULL), textScreenLump(), textScreen(NULL),
         textScreenShown(FALSE), vgaFont(NULL), textureLumpName(), textureLump(NULL), textureLumpShown(FALSE),
-        textureLumpStep(-1), soundLumpName(), soundLump(NULL), demoLumps(), demos(), width(WINDOW_WIDTH),
+        textureLumpStep(-1), textureComposition(NULL), textureCompositionShown(FALSE), selectedPatch(-1),
+        soundLumpName(), soundLump(NULL), demoLumps(), demos(), width(WINDOW_WIDTH),
         height(WINDOW_HEIGHT), pressed(FALSE), pressedX(0), pressedY(0)
     {
     }
@@ -394,6 +412,7 @@ public:
         delete textScreen;
         delete vgaFont;
         delete textureLump;
+        delete textureComposition;
         soundBar.showSound(NULL);
         delete soundLump;
         for ( k = 0; k < demos.size(); k++ ) {
@@ -457,6 +476,7 @@ public:
             textScreenRenderer.draw(textScreen, vgaFont, 0, 0, width, height);
         }
         drawTextureLump();
+        drawTextureComposition();
         soundBar.draw(width, height);
         glutSwapBuffers();
     }
@@ -591,6 +611,7 @@ public:
         colorMapRenderer.disposeGlResources();
         textScreenRenderer.disposeGlResources();
         textureLumpRenderer.disposeGlResources();
+        textureCompositionRenderer.disposeGlResources();
         soundBar.disposeGlResources();
         viewer->dispose();
         delete viewer;
@@ -687,6 +708,7 @@ private:
         applyColorMap();
         applyTextScreen();
         applyTextureLump();
+        applyTextureComposition();
         applySound();
         if ( requested ) {
             selectedVertices = DoomViewerElementPath::vertexOf(requestElementName, requestType);
@@ -881,6 +903,35 @@ private:
         }
     }
 
+    /**
+    The wall texture of TEXTURE1 or TEXTURE2 that the selection names, and the
+    palettes of PLAYPAL to draw it
+    */
+    void applyTextureComposition()
+    {
+        DoomViewerTextureSelection *selection = NULL;
+        String problem;
+
+        textureCompositionShown = FALSE;
+        selectedPatch = -1;
+        if ( requested ) {
+            selection = DoomViewerElementPath::textureOf(requestElementName);
+        }
+        if ( selection == NULL ) {
+            return;
+        }
+        textureCompositionShown = readTextureComposition(selection->getLump(), selection->getTexture(), &problem);
+        selectedPatch = selection->getPatch();
+        delete selection;
+        if ( !textureCompositionShown ) {
+            reportError(String("The wall texture could not be read: ") + problem);
+            return;
+        }
+        if ( !readPalettes("PLAYPAL", &problem) ) {
+            reportError(String("The palette could not be read: ") + problem);
+        }
+    }
+
     /// The sound that the selection names, digitized or of the PC speaker, with its bar; none for another selection
     void applySound()
     {
@@ -911,6 +962,17 @@ private:
         textureLumpStep = textureLumpStepAt(time);
         if ( textureLumpShown && paletteLump.equals("PLAYPAL") && palettes.size() > 0 ) {
             textureLumpRenderer.draw(*textureLump, *palettes.get(0), ticOf(time), width, height);
+        }
+    }
+
+    /**
+    Draws the wall texture of the selection with its patches, over the scene,
+    in the colors of the first palette of PLAYPAL
+    */
+    void drawTextureComposition()
+    {
+        if ( textureCompositionShown && paletteLump.equals("PLAYPAL") && palettes.size() > 0 ) {
+            textureCompositionRenderer.draw(*textureComposition, *palettes.get(0), selectedPatch, width, height);
         }
     }
 
@@ -1242,6 +1304,35 @@ private:
         delete textureLump;
         textureLump = imported;
         textureLumpName = lumpName;
+        return TRUE;
+    }
+
+    /**
+    Reads a wall texture of TEXTURE1 or TEXTURE2, unless it is the one read
+    last. FALSE, with the problem, when it can not be read.
+    */
+    BOOLEAN readTextureComposition(const String &lumpName, long index, String *outProblem)
+    {
+        FilePersistenceElement *wad;
+        DoomTextureComposition *imported;
+        long size = 0;
+
+        if ( textureComposition != NULL && textureComposition->getLump().equals(lumpName) &&
+             textureComposition->getIndex() == index ) {
+            return TRUE;
+        }
+        wad = openLump(lumpName, &size, outProblem);
+        if ( wad == NULL ) {
+            return FALSE;
+        }
+        imported = DoomTextureCompositionPersistence::importComposition(*wad, *directory, lumpName, index, outProblem);
+        closeWad(wad);
+        if ( imported == NULL ) {
+            return FALSE;
+        }
+        textureCompositionRenderer.disposeGlResources();
+        delete textureComposition;
+        textureComposition = imported;
         return TRUE;
     }
 

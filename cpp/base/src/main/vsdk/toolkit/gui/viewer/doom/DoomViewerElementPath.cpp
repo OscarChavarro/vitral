@@ -19,6 +19,10 @@ constexpr const char* DoomViewerElementPath::SPRITES;
 constexpr const char* DoomViewerElementPath::HUD;
 constexpr const char* DoomViewerElementPath::GUI;
 constexpr const char* DoomViewerElementPath::FONT;
+constexpr const char* DoomViewerElementPath::PATCHES;
+constexpr const char* DoomViewerElementPath::TEXTURES;
+constexpr const char* DoomViewerElementPath::TEXTURE_OFFSETS;
+constexpr const char* DoomViewerElementPath::TEXTURE_PATCHES;
 constexpr const char* DoomViewerElementPath::DEMOS;
 constexpr const char* DoomViewerElementPath::SOUNDS;
 constexpr const char* DoomViewerElementPath::MIDI;
@@ -122,6 +126,32 @@ java::String DoomViewerElementPath::textureLumpOf(
         return java::String();
     }
     return segments.get(3);
+}
+
+DoomViewerTextureSelection* DoomViewerElementPath::textureOf(
+    const java::String& elementName)
+{
+    const java::ArrayList<java::String> segments =
+        folderSegmentsOf(elementName, PATCHES);
+    if ( segments.size() < 3 || (!segments.get(2).equals("TEXTURE1") &&
+                                 !segments.get(2).equals("TEXTURE2")) ) {
+        return nullptr;
+    }
+    if ( segments.size() < 5 ) {
+        return new DoomViewerTextureSelection(segments.get(2), 0, -1);
+    }
+    const int offset = indexOf(segments.get(4), "offset");
+    if ( segments.get(3).equals(TEXTURE_OFFSETS) && offset >= 0 ) {
+        return new DoomViewerTextureSelection(segments.get(2), offset, -1);
+    }
+    const int texture = indexOf(segments.get(4), "texture");
+    if ( !segments.get(3).equals(TEXTURES) || texture < 0 ) {
+        return nullptr;
+    }
+    const int patch = segments.size() > 6 &&
+        segments.get(5).equals(TEXTURE_PATCHES) ?
+        indexOf(segments.get(6), "patch") : -1;
+    return new DoomViewerTextureSelection(segments.get(2), texture, patch);
 }
 
 java::String DoomViewerElementPath::soundOf(const java::String& elementName)
@@ -439,7 +469,7 @@ bool DoomViewerElementPath::isFolder(const java::String& segment)
     return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) ||
         segment.equals(WALL_TEXTURES) || segment.equals(SPRITES) ||
         segment.equals(HUD) || segment.equals(GUI) ||
-        segment.equals(FONT) ||
+        segment.equals(FONT) || segment.equals(PATCHES) ||
         segment.equals(DEMOS) || segment.equals(SOUNDS) ||
         segment.equals(MIDI);
 }

@@ -372,6 +372,7 @@ TESTS = \
     vsdk/toolkit/gui/CameraControllerWalkerTest \
     vsdk/toolkit/io/geometry/doom/DoomDemoPersistenceTest \
     vsdk/toolkit/io/geometry/doom/DoomMapPersistenceTest \
+    vsdk/toolkit/io/geometry/doom/DoomWadPersistenceTest \
     vsdk/toolkit/io/geometry/doom/wad/DoomLumpKindsTest \
     vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistenceTest \
     vsdk/toolkit/io/image/ImagePersistencePcxTest \
@@ -382,6 +383,7 @@ TESTS = \
     vsdk/toolkit/io/image/doom/DoomPicturePersistenceTest \
     vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextScreenPersistenceTest \
+    vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextureLumpPersistenceTest \
     vsdk/toolkit/io/music/MidiPersistenceTest \
@@ -444,6 +446,7 @@ TESTS = \
     vsdk/toolkit/render/doom/DoomSectorMeshGroupsTest \
     vsdk/toolkit/render/doom/DoomSectorReachPairPainterTest \
     vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainterTest \
+    vsdk/toolkit/render/doom/DoomTextureCompositionPainterTest \
     vsdk/toolkit/render/doom/DoomTextureLumpPainterTest \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \

@@ -1,15 +1,13 @@
 #ifndef __OPEN_GL_4_DOOM_TEXTURE_LUMP_RENDERER__
 #define __OPEN_GL_4_DOOM_TEXTURE_LUMP_RENDERER__
 
-#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4DoomPictureRenderer.h"
 #include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4Gizmo2DDrawListRenderer.h"
 
-class DoomPicture;
 class DoomTextureLump;
 class LabelImageProvider;
 class RGBColorPalette;
-class RGBImageUncompressed;
 
 /**
 Draws a `DoomTextureLump` over a viewport, as a HUD, where
@@ -28,20 +26,9 @@ class OpenGL4DoomTextureLumpRenderer {
 private:
     OpenGL4Gizmo2DDrawListRenderer frameRenderer;
     Gizmo2DDrawList list;
-    /// The texture and the palette of the images kept (not owned)
+    OpenGL4DoomPictureRenderer pictureRenderer;
+    /// The texture whose images are kept (not owned)
     const DoomTextureLump* texture;
-    const RGBColorPalette* palette;
-    /// The pictures of the texture whose RGB images are kept, and those images (owned), in the same order
-    java::ArrayList<const DoomPicture*> pictures;
-    java::ArrayList<RGBImageUncompressed*> images;
-
-    /**
-    The RGB image of a picture of the texture, made once; null for an empty picture
-    */
-    RGBImageUncompressed* imageOf(const DoomPicture& picture);
-    void drawPicture(const DoomPicture& picture, const int rectangle[4],
-                     int viewportWidth, int viewportHeight);
-    void releaseImages();
 
     OpenGL4DoomTextureLumpRenderer(const OpenGL4DoomTextureLumpRenderer& other);
     OpenGL4DoomTextureLumpRenderer& operator=(
@@ -52,7 +39,6 @@ public:
     @param provider rasterizer of the labels (not owned)
     */
     explicit OpenGL4DoomTextureLumpRenderer(LabelImageProvider* provider);
-    ~OpenGL4DoomTextureLumpRenderer();
 
     /**
     PRE: an OpenGL 4 context is current.

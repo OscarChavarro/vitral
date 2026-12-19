@@ -22,6 +22,7 @@ import vsdk.toolkit.io.music.doom.DmxInstrumentBankPersistence;
 import vsdk.toolkit.io.music.doom.MusPersistence;
 import vsdk.toolkit.io.sound.DmxPcSpeakerPersistence;
 import vsdk.toolkit.io.sound.DmxSoundPersistence;
+import vsdk.toolkit.media.doom.DoomPatchNames;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectGt;
@@ -54,7 +55,7 @@ class DoomLumpKindsTest
     names of the patches. The markers and the lumps of the maps are read by nothing.
     */
     static boolean readLump(PersistenceElement wad, WadDirectory directory, int index, int kind,
-                            ArrayList<String> patchNames) throws IOException
+                            DoomPatchNames patchNames) throws IOException
     {
         final WadLump lump = directory.getLump(index);
         if ( kind == DoomLumpKinds.MAP ) {
@@ -77,7 +78,7 @@ class DoomLumpKindsTest
           case DoomLumpKinds.TEXTURE_DEFINITIONS:
             return DoomTextureDefinitionPersistence.importTextureDefinitions(wad, size, patchNames).size() > 0;
           case DoomLumpKinds.PATCH_NAMES:
-            return DoomTextureDefinitionPersistence.importPatchNames(wad, size).size() > 0;
+            return DoomTextureDefinitionPersistence.importPatchNames(wad, size).getCount() > 0;
           case DoomLumpKinds.FLAT:
             return !DoomPicturePersistence.importFlat(wad, size).isEmpty();
           case DoomLumpKinds.SPRITE:
@@ -159,7 +160,7 @@ class DoomLumpKindsTest
         final WadDirectory directory = WadArchivePersistence.importDirectory(in);
         final WadLump pnames = directory.getLump(directory.findLump("PNAMES"));
         in.seek(pnames.getPosition());
-        final ArrayList<String> patchNames =
+        final DoomPatchNames patchNames =
             DoomTextureDefinitionPersistence.importPatchNames(in, pnames.getSize());
 
         // Action

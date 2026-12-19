@@ -552,4 +552,32 @@ class DoomViewerElementPathTest
         assertThat(DoomViewerElementPath.musicOf("wad.contents.MIDI")).isNull();
         assertThat(DoomViewerElementPath.musicOf("wad.contents.Sounds.DSPISTOL")).isNull();
     }
+
+    @Test
+    void given_pathsOfWallTextures_when_parsed_then_theLumpTheTextureAndThePatch()
+    {
+        // Arrange
+        final String lump = "wad.contents.Patches.TEXTURE2";
+        final String[] paths = { lump, lump + ".textures", lump + ".offsets", lump + ".textureCount",
+            lump + ".offsets.offset[7]", lump + ".textures.texture[7]", lump + ".textures.texture[7].width",
+            lump + ".textures.texture[7].patches", lump + ".textures.texture[7].patches.patch[3]",
+            lump + ".textures.texture[7].patches.patch[3].patchIndex" };
+        final int[] textures = { 0, 0, 0, 0, 7, 7, 7, 7, 7, 7 };
+        final int[] patches = { -1, -1, -1, -1, -1, -1, -1, -1, 3, 3 };
+
+        for ( int i = 0; i < paths.length; i++ ) {
+            // Action
+            final DoomViewerTextureSelection selection = DoomViewerElementPath.textureOf(paths[i]);
+
+            // Assert
+            assertThat(selection.getLump()).isEqualTo("TEXTURE2");
+            assertThat(selection.getTexture()).isEqualTo(textures[i]);
+            assertThat(selection.getPatch()).isEqualTo(patches[i]);
+        }
+        assertThat(DoomViewerElementPath.textureOf("wad.contents.Patches.PNAMES.names.patchName[3]")).isNull();
+        assertThat(DoomViewerElementPath.textureOf("wad.contents.Patches")).isNull();
+        assertThat(DoomViewerElementPath.textureOf("wad.contents.WallTextures.WALL00_3")).isNull();
+        assertThat(DoomViewerElementPath.lumpOf(paths[5])).isEqualTo("TEXTURE2");
+        assertThat(DoomViewerElementPath.lumpOf("wad.contents.Patches")).isNull();
+    }
 }

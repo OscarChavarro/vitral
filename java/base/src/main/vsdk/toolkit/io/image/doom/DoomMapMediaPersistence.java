@@ -11,6 +11,7 @@ import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.io.geometry.doom.wad.WadLump;
 import vsdk.toolkit.media.RGBColorPalette;
 import vsdk.toolkit.media.doom.DoomMapMedia;
+import vsdk.toolkit.media.doom.DoomPatchNames;
 import vsdk.toolkit.media.doom.DoomPicture;
 import vsdk.toolkit.media.doom.DoomPictureAnimation;
 import vsdk.toolkit.media.doom.DoomPictureAnimationRange;
@@ -74,7 +75,7 @@ public final class DoomMapMediaPersistence
             return definitions;
         }
         seekLump(wad, directory.getLump(pnames));
-        final ArrayList<String> patchNames =
+        final DoomPatchNames patchNames =
             DoomTextureDefinitionPersistence.importPatchNames(wad, directory.getLump(pnames).getSize());
         final String[] lumps = { "TEXTURE1", "TEXTURE2" };
         for ( int l = 0; l < 2; l++ ) {

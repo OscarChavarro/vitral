@@ -3,8 +3,11 @@ import { describe, it, type TestContext } from "vitest";
 import { IOException } from "@vitral/base/java/io/IOException";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersistenceElement";
+import { MonitoredPersistenceElement } from "@vitral/base/vsdk/toolkit/io/MonitoredPersistenceElement";
+import { PersistenceOperation } from "@vitral/base/vsdk/toolkit/io/PersistenceOperation";
 import { WadArchivePersistence } from "@vitral/base/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence";
 import { DoomTextureDefinitionPersistence } from "@vitral/base/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence";
+import { DoomPatchNames } from "@vitral/base/vsdk/toolkit/media/doom/DoomPatchNames";
 import { DoomPatchPlacement } from "@vitral/base/vsdk/toolkit/media/doom/DoomPatchPlacement";
 import { DoomTextureDefinition } from "@vitral/base/vsdk/toolkit/media/doom/DoomTextureDefinition";
 import { expectEq } from "../../../../../../../../base/src/test/vsdk/toolkit/GTestAssertions.js";
@@ -53,9 +56,32 @@ describe("DoomTextureDefinitionPersistenceTest", () => {
         return bytes;
     };
 
+    /**
+    A TEXTURE1 of Strife with a texture of one patch and another of two: its records have no unused fields
+    */
+    const texturesOfStrife = (): ArrayList<number> => {
+        const bytes = new ArrayList<number>();
+        addInt(bytes, 2);
+        addInt(bytes, 12);
+        addInt(bytes, 36);
+        for (let i = 1; i <= 2; i++) {
+            addName(bytes, "BRKGRY0" + i);
+            addInt(bytes, 0);
+            addShort(bytes, 64);
+            addShort(bytes, 128);
+            addShort(bytes, i);
+            for (let p = 0; p < i; p++) {
+                addShort(bytes, 8 * p);
+                addShort(bytes, 0);
+                addShort(bytes, p);
+            }
+        }
+        return bytes;
+    };
+
     const importDefinitions = (
         bytes: ArrayList<number>,
-        patchNames: ArrayList<string>,
+        patchNames: DoomPatchNames,
     ): ArrayList<DoomTextureDefinition> => {
         const input = FilePersistenceElement.ofBytes(Uint8Array.from(bytes));
         return DoomTextureDefinitionPersistence.importTextureDefinitions(input, bytes.size(), patchNames);
@@ -98,14 +124,62 @@ describe("DoomTextureDefinitionPersistenceTest", () => {
         const names = DoomTextureDefinitionPersistence.importPatchNames(input, bytes.size());
 
         // Assert
-        expectEq(2, names.size());
-        expectEq("WALL00_1", names.get(0));
-        expectEq("DOOR2", names.get(1));
+        expectEq(2, names.getCount());
+        expectEq("WALL00_1", names.getName(0));
+        expectEq("DOOR2", names.getName(1));
+    });
+
+    it("LabelsTheCountAndTheNamesOfThePatches", () => {
+        // Arrange
+        const bytes = new ArrayList<number>();
+        addInt(bytes, 2);
+        addName(bytes, "WALL00_1");
+        addName(bytes, "DOOR2");
+        let read = "";
+        const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(Uint8Array.from(bytes)), (e) => {
+            if (e.operation === PersistenceOperation.LABEL_START) {
+                read += `${String(e.labelName)}:${String(e.labelType)}@${String(e.offset)} `;
+            } else if (e.operation === PersistenceOperation.READ) {
+                read += `${String(e.length)}@${String(e.offset)} `;
+            }
+        });
+
+        // Action
+        DoomTextureDefinitionPersistence.importPatchNames(input, bytes.size());
+
+        // Assert: the count alone, and then one read for each name
+        expectEq("patchNames:vsdk.toolkit.media.doom.DoomPatchNames@0 4@0 names:java.lang.String[]@4 8@4 8@12 ", read);
+    });
+
+    it("ATableWithoutTheNamesThatItCountsIsNotRead", () => {
+        // Arrange: three names counted and one there, and a count that is no signed integer
+        const counts = [3, 0xffffffff];
+
+        for (const count of counts) {
+            const bytes = new ArrayList<number>();
+            addInt(bytes, count);
+            addName(bytes, "WALL00_1");
+            const input = FilePersistenceElement.ofBytes(Uint8Array.from(bytes));
+
+            // Action
+            let message = "";
+            try {
+                DoomTextureDefinitionPersistence.importPatchNames(input, bytes.size());
+            } catch (e) {
+                if (!(e instanceof IOException)) {
+                    throw e;
+                }
+                message = e.getMessage() ?? "";
+            }
+
+            // Assert
+            expectEq("DoomTextureDefinitionPersistence: the count of patch names is not valid", message);
+        }
     });
 
     it("ReadsATextureAndItsPatches", () => {
         // Arrange
-        const patchNames = new ArrayList<string>();
+        const patchNames = new DoomPatchNames();
         patchNames.add("FIRST");
         patchNames.add("SECOND");
 
@@ -120,13 +194,90 @@ describe("DoomTextureDefinitionPersistenceTest", () => {
         expectEq(8, wall.getHeight());
         expectEq(1, wall.getPatches().size());
         expectEq("SECOND", wall.getPatches().get(0).getPatchName());
+        expectEq(1, wall.getPatches().get(0).getPatchIndex());
         expectEq(-2, wall.getPatches().get(0).getOriginX());
         expectEq(1, wall.getPatches().get(0).getOriginY());
     });
 
+    it("LabelsEachFieldAndTellsTheNameOfTheIndexOfAPatch", () => {
+        // Arrange
+        const patchNames = new DoomPatchNames();
+        patchNames.add("FIRST");
+        patchNames.add("SECOND");
+        const bytes = oneTexture(1);
+        let read = "";
+        const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(Uint8Array.from(bytes)), (e) => {
+            if (e.operation === PersistenceOperation.LABEL_START) {
+                read += `${String(e.labelName)}( `;
+            } else if (e.operation === PersistenceOperation.LABEL_END) {
+                read += e.value === null || e.value === "" ? ") " : `'${String(e.value)}' ) `;
+            } else if (e.operation === PersistenceOperation.READ) {
+                read += `${String(e.length)}@${String(e.offset)} `;
+            } else {
+                read += `${String(e.operation)} `;
+            }
+        });
+
+        // Action
+        DoomTextureDefinitionPersistence.importTextureDefinitions(input, bytes.size(), patchNames);
+
+        // Assert: every field is one read, and nothing is sought
+        expectEq(
+            "textureDefinitions( 4@0 offsets( 4@4 ) textures( texture( 8@8 4@16 2@20 2@22 4@24 2@28 " +
+                "patches( patch( 2@30 2@32 patchIndex( 2@34 '1: SECOND' ) 2@36 2@38 'SECOND at (-2, 1)' ) ) ) ) ) ",
+            read,
+        );
+    });
+
+    it("ReadsTheTexturesOfStrife", () => {
+        // Arrange
+        const patchNames = new DoomPatchNames();
+        patchNames.add("FIRST");
+        patchNames.add("SECOND");
+
+        // Action
+        const definitions = importDefinitions(texturesOfStrife(), patchNames);
+
+        // Assert
+        expectEq(2, definitions.size());
+        expectEq("BRKGRY02", definitions.get(1).getName());
+        expectEq(128, definitions.get(1).getHeight());
+        expectEq(2, definitions.get(1).getPatches().size());
+        expectEq(8, definitions.get(1).getPatches().get(1).getOriginX());
+        expectEq("SECOND", definitions.get(1).getPatches().get(1).getPatchName());
+    });
+
+    it("ATextureOrAPatchOutOfTheLumpIsNotRead", () => {
+        // Arrange: a texture after the end, and a texture with more patches than the lump
+        const farTexture = oneTexture(0);
+        farTexture.set(4, 40);
+        const manyPatches = oneTexture(0);
+        manyPatches.set(28, 2);
+        const lumps = [farTexture, manyPatches];
+        const expected = ["a texture is out of the lump", "a texture has patches out of the lump"];
+        const patchNames = new DoomPatchNames();
+        patchNames.add("FIRST");
+
+        for (let i = 0; i < expected.length; i++) {
+            // Action
+            let message = "";
+            try {
+                importDefinitions(lumps[i]!, patchNames);
+            } catch (e) {
+                if (!(e instanceof IOException)) {
+                    throw e;
+                }
+                message = e.getMessage() ?? "";
+            }
+
+            // Assert
+            expectEq("DoomTextureDefinitionPersistence: " + expected[i]!, message);
+        }
+    });
+
     it("ATextureWhosePatchIsNotInPnamesIsNotRead", () => {
         // Arrange
-        const patchNames = new ArrayList<string>();
+        const patchNames = new DoomPatchNames();
         patchNames.add("FIRST");
 
         // Action

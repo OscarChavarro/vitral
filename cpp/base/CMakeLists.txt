@@ -753,6 +753,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomMapThingPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomMapVertexPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorFlatsPainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomTextureCompositionLayout.cpp
+    src/main/vsdk/toolkit/render/doom/DoomTextureCompositionPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomTextureLumpPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.cpp
@@ -848,6 +850,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/image/doom/DoomPicturePersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.cpp
+    src/main/vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.cpp
     src/main/vsdk/toolkit/io/music/MidiPersistence.cpp
@@ -1440,6 +1443,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorFlatsPainterTest.cpp
+    src/test/vsdk/toolkit/render/doom/DoomTextureCompositionPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomTextureLumpPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspLeafPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainterTest.cpp
@@ -1492,6 +1496,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/CameraControllerWalkerTest.cpp
     src/test/vsdk/toolkit/io/geometry/doom/DoomDemoPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/doom/DoomMapPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/geometry/doom/DoomWadPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/doom/wad/DoomLumpKindsTest.cpp
     src/test/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistencePcxTest.cpp
@@ -1501,6 +1506,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/image/doom/DoomPicturePersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/doom/DoomTextScreenPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistenceTest.cpp
     src/test/vsdk/toolkit/io/music/MidiPersistenceTest.cpp

@@ -14,6 +14,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerNodeSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerSectorSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerTextureSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerVertexSelection.h"
 
@@ -39,6 +40,9 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.HUD.<lump>` or deeper | the picture of the HUD of the game of the lump, in the HUD |
 | `wad.contents.GUI.<lump>`, any other type, or deeper | the picture of the GUI of the lump, in the HUD |
 | `wad.contents.FONT.<lump>` or deeper | the character of the font of the messages of the lump, in the HUD |
+| `wad.contents.Patches.<lump>` of TEXTURE1 or TEXTURE2, and its `offsets` and `textures` | the first wall texture of the lump, with its patches, in the HUD |
+| `wad.contents.Patches.<lump>.textures.texture[k]` or deeper, and `wad.contents.Patches.<lump>.offsets.offset[k]` | the wall texture k of the lump, with its patches, in the HUD |
+| `wad.contents.Patches.<lump>.textures.texture[k].patches.patch[p]` or deeper | the wall texture k of the lump, with its patch p highlighted |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
 | `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
@@ -75,7 +79,8 @@ The maps are in the folder `Levels` of `contents`, the flats and the
 patches of the walls in `FlatTextures` and `WallTextures`, the sprites in
 `Sprites`, the pictures of the HUD in `HUD` and those of the GUI in `GUI`, with
 the screen of text of the end (ENDOOM), the characters of the font of the
-messages in `FONT`, the demos in `Demos`, the sounds in `Sounds`, and the
+messages in `FONT`, the tables of the wall textures and of their patches in
+`Patches`, the demos in `Demos`, the sounds in `Sounds`, and the
 musics in `MIDI`
 (`DoomWadPersistence`). lumpOf gives the lump of any path inside a lump, also
 of one in a folder, so that a viewer may keep what it shows while the user
@@ -109,6 +114,10 @@ private:
     static constexpr const char* HUD = "HUD";
     static constexpr const char* GUI = "GUI";
     static constexpr const char* FONT = "FONT";
+    static constexpr const char* PATCHES = "Patches";
+    static constexpr const char* TEXTURES = "textures";
+    static constexpr const char* TEXTURE_OFFSETS = "offsets";
+    static constexpr const char* TEXTURE_PATCHES = "patches";
     static constexpr const char* DEMOS = "Demos";
     static constexpr const char* SOUNDS = "Sounds";
     static constexpr const char* MIDI = "MIDI";
@@ -187,6 +196,16 @@ public:
     of these too: textScreenOf tells it by its type.
     */
     static java::String textureLumpOf(const java::String& elementName);
+
+    /**
+    @param elementName an element path
+    @return the wall texture the path names, of the lump TEXTURE1 or TEXTURE2
+    of the folder `Patches`, with the patch of it when the path names one, and
+    the first one of the lump when it names none, owned by the caller; null
+    for any other path
+    */
+    static DoomViewerTextureSelection* textureOf(
+        const java::String& elementName);
 
     /**
     @param elementName an element path

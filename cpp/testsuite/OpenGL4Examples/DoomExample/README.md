@@ -88,6 +88,12 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   frames (for a sprite, the frames of its sprite seen from its angle, placed
   by their origin); and the same picture enlarged by the largest whole factor that fits
   in the rest of the window, at the left.
+- A wall texture that TEXTURE1 or TEXTURE2 defines
+  (`wad.contents.Patches.TEXTURE1.textures.texture[1]` or anything inside it,
+  its `offset[1]`, or the lump for its first one): drawn the same way, with
+  each of its patches inside a frame of its color, and the patches taken apart
+  beside it or under it, with their names, their indexes in PNAMES and their
+  origins; a `patch[p]` of it has white and wider frames.
 - A sound (`wad.contents.Sounds.DSPISTOL`, digitized, or
   `wad.contents.Sounds.DPPISTOL`, of the PC speaker, or anything inside
   them): at the bottom of the window, the bar of a media player made in 3D

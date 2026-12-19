@@ -773,6 +773,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/image/doom/DoomPicturePersistence.cpp \
     src/main/vsdk/toolkit/io/image/doom/DoomSpriteFramesPersistence.cpp \
     src/main/vsdk/toolkit/io/image/doom/DoomTextScreenPersistence.cpp \
+    src/main/vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistence.cpp \
     src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp \
     src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.cpp \
     src/main/vsdk/toolkit/io/music/MidiPersistence.cpp \
@@ -856,6 +857,8 @@ SOURCES = \
     src/main/vsdk/toolkit/render/doom/DoomSectorMeshGroups.cpp \
     src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomTextureCompositionLayout.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomTextureCompositionPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomTextureLumpPainter.cpp
 
 ifdef WITH_FREETYPE

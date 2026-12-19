@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 
 import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.PersistenceLabel;
+import vsdk.toolkit.media.doom.DoomPatchNames;
 import vsdk.toolkit.media.doom.DoomPatchPlacement;
 import vsdk.toolkit.media.doom.DoomTextureDefinition;
 
@@ -14,8 +16,10 @@ offset of each texture, and the textures). A texture has a name, a flag of
 masked, a width and a height, in Doom, Heretic and Hexen an unused int, a
 count of patches and the patches: the origin, the index in PNAMES and, but
 in Strife, two unused shorts. The format of Strife is recognized by the
-sizes of the records. A lump that does not follow it throws
-IOException.
+sizes of the records, the distances between the offsets. Each field is read
+on its own, inside the labels of the textures and the patches, whose texts
+tell the index of each patch with its name in PNAMES. A lump that does not
+follow the format throws IOException.
 */
 public final class DoomTextureDefinitionPersistence
 {
@@ -24,6 +28,18 @@ public final class DoomTextureDefinitionPersistence
     private static final int DOOM_PATCH_SIZE = 10;
     private static final int STRIFE_TEXTURE_SIZE = 18;
     private static final int STRIFE_PATCH_SIZE = 6;
+    private static final int COUNT_SIZE = 4;
+    private static final int OFFSET_SIZE = 4;
+    private static final int TEXTURE_NAME_SIZE = 8;
+
+    private static final String PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
+    private static final String NAMES_TYPE = "java.lang.String[]";
+    private static final String TEXTURES_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
+    private static final String TEXTURE_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition";
+    private static final String OFFSETS_TYPE = "textureOffsets";
+    private static final String PLACEMENTS_TYPE = "vsdk.toolkit.media.doom.DoomPatchPlacement[]";
+    private static final String PLACEMENT_TYPE = "vsdk.toolkit.media.doom.DoomPatchPlacement";
+    private static final String PATCH_INDEX_TYPE = "patchIndex";
 
     private DoomTextureDefinitionPersistence()
     {
@@ -31,68 +47,216 @@ public final class DoomTextureDefinitionPersistence
 
     /**
     Whether the textures follow each other with the given sizes of records
+    @param ends the offset of each texture but the first one and, optionally, the end of the last one
     */
-    private static boolean hasSizes(DoomLumpBytes lump, int count, int textureSize, int patchSize,
-                                    int countOffset) throws IOException
+    private static boolean hasSizes(ArrayList<Integer> ends, int firstOffset, int textureSize, int patchSize)
     {
-        for ( int i = 0; i + 1 < count; i++ ) {
-            final int position = lump.readInt(4 + 4 * i);
-            final int next = lump.readInt(4 + 4 * (i + 1));
-            if ( position < 0 || position + countOffset + 2 > lump.size() ||
-                 next - position != textureSize + patchSize * lump.readShort(position + countOffset) ) {
+        int offset = firstOffset;
+        for ( int i = 0; i < ends.size(); i++ ) {
+            final int patchesSize = ends.get(i) - offset - textureSize;
+            if ( patchesSize < 0 || patchesSize % patchSize != 0 ) {
                 return false;
             }
+            offset = ends.get(i);
         }
         return true;
     }
 
-    public static ArrayList<String> importPatchNames(PersistenceElement in, int length) throws IOException
+    /**
+    Whether the records of the textures have the sizes of Strife; those of Doom are taken when both ones fit
+    */
+    private static boolean isStrife(ArrayList<Integer> offsets, int length)
     {
-        final DoomLumpBytes lump = new DoomLumpBytes(in, length, "DoomTextureDefinitionPersistence",
-            "java.lang.String", "patch names");
-        final int count = lump.readInt(0);
-        if ( count < 0 || 4 + 8L * count > lump.size() ) {
-            lump.fail("the count of patch names is not valid");
+        if ( offsets.isEmpty() ) {
+            return false;
         }
-        ArrayList<String> names = new ArrayList<String>();
-        for ( int i = 0; i < count; i++ ) {
-            names.add(lump.readName(4 + 8 * i));
+        ArrayList<Integer> ends = new ArrayList<Integer>();
+        for ( int i = 1; i < offsets.size(); i++ ) {
+            ends.add(offsets.get(i));
         }
-        return names;
+        final int first = offsets.get(0);
+        if ( !hasSizes(ends, first, STRIFE_TEXTURE_SIZE, STRIFE_PATCH_SIZE) ) {
+            return false;
+        }
+        if ( !hasSizes(ends, first, DOOM_TEXTURE_SIZE, DOOM_PATCH_SIZE) ) {
+            return true;
+        }
+        // Both ones fit between the offsets: the end of the last texture, when nothing follows it, tells them apart
+        ends.add(length);
+        return hasSizes(ends, first, STRIFE_TEXTURE_SIZE, STRIFE_PATCH_SIZE) &&
+            !hasSizes(ends, first, DOOM_TEXTURE_SIZE, DOOM_PATCH_SIZE);
     }
 
+    private static void fail(String message) throws IOException
+    {
+        throw new IOException("DoomTextureDefinitionPersistence: " + message);
+    }
+
+    /**
+    The table of PNAMES, field by field; throws IOException for a lump that has not the names that it counts
+    */
+    public static DoomPatchNames importPatchNames(PersistenceElement in, int length) throws IOException
+    {
+        if ( length < COUNT_SIZE ) {
+            throw new IOException("DoomTextureDefinitionPersistence: the lump has no count of patch names");
+        }
+        DoomPatchNames patchNames = new DoomPatchNames();
+        boolean valid = false;
+        PersistenceLabel label = in.startLabel(PATCH_NAMES_TYPE, "patchNames");
+        try {
+            final long patchCount = in.readUInt32LE();
+            valid = patchCount <= (length - COUNT_SIZE) / DoomPatchNames.NAME_SIZE;
+            if ( valid ) {
+                PersistenceLabel namesLabel = in.startLabel(NAMES_TYPE, "names");
+                for ( long i = 0; i < patchCount; i++ ) {
+                    final String patchName = in.readFixedSizeAsciiString(DoomPatchNames.NAME_SIZE);
+                    patchNames.add(patchName);
+                }
+                in.endLabel(namesLabel);
+            }
+        }
+        catch ( IOException e ) {
+            throw new IOException("DoomTextureDefinitionPersistence: can not read the lump", e);
+        }
+        finally {
+            in.endLabel(label);
+        }
+        if ( !valid ) {
+            throw new IOException("DoomTextureDefinitionPersistence: the count of patch names is not valid");
+        }
+        return patchNames;
+    }
+
+    /**
+    The textures of a lump, field by field
+    @param patchNames the table of PNAMES, which gives the names of the patches
+    */
     public static ArrayList<DoomTextureDefinition> importTextureDefinitions(PersistenceElement in, int length,
-                                                                          ArrayList<String> patchNames)
+                                                                          DoomPatchNames patchNames)
         throws IOException
     {
-        final DoomLumpBytes lump = new DoomLumpBytes(in, length, "DoomTextureDefinitionPersistence",
-            "vsdk.toolkit.media.doom.DoomTextureDefinition", "textures");
-        final int count = lump.readInt(0);
-        if ( count < 0 || 4 + 4L * count > lump.size() ) {
-            lump.fail("the count of textures is not valid");
+        if ( length < COUNT_SIZE ) {
+            fail("the lump has no count of textures");
         }
-        // Doom, Heretic and Hexen have the count of patches at 20, Strife at 16
-        final boolean strife = !hasSizes(lump, count, DOOM_TEXTURE_SIZE, DOOM_PATCH_SIZE, 20) &&
-            hasSizes(lump, count, STRIFE_TEXTURE_SIZE, STRIFE_PATCH_SIZE, 16);
-        final int textureSize = strife ? STRIFE_TEXTURE_SIZE : DOOM_TEXTURE_SIZE;
-        final int patchSize = strife ? STRIFE_PATCH_SIZE : DOOM_PATCH_SIZE;
-        ArrayList<DoomTextureDefinition> textures = new ArrayList<DoomTextureDefinition>();
-        for ( int i = 0; i < count; i++ ) {
-            final int position = lump.readInt(4 + 4 * i);
-            final int patchCount = lump.readShort(position + textureSize - 2);
-            ArrayList<DoomPatchPlacement> patches = new ArrayList<DoomPatchPlacement>();
-            for ( int p = 0; p < patchCount; p++ ) {
-                final int record = position + textureSize + patchSize * p;
-                final int patch = lump.readShort(record + 4);
-                if ( patch < 0 || patch >= patchNames.size() ) {
-                    lump.fail("a texture refers to a patch that PNAMES has not");
-                }
-                patches.add(new DoomPatchPlacement(patchNames.get(patch), lump.readShort(record),
-                    lump.readShort(record + 2)));
+        final long start = in.position();
+        PersistenceLabel label = in.startLabel(TEXTURES_TYPE, "textureDefinitions");
+        try {
+            final int textureCount = in.readInt32LE();
+            if ( textureCount < 0 || textureCount > (length - COUNT_SIZE) / OFFSET_SIZE ) {
+                fail("the count of textures is not valid");
             }
-            textures.add(new DoomTextureDefinition(lump.readName(position), lump.readShort(position + 12),
-                lump.readShort(position + 14), patches));
+            ArrayList<Integer> offsets = new ArrayList<Integer>();
+            PersistenceLabel offsetsLabel = in.startLabel(OFFSETS_TYPE, "offsets");
+            try {
+                for ( int i = 0; i < textureCount; i++ ) {
+                    final int offset = in.readInt32LE();
+                    offsets.add(offset);
+                }
+            }
+            finally {
+                in.endLabel(offsetsLabel);
+            }
+            return importTextures(in, start, length, offsets, patchNames);
+        }
+        finally {
+            in.endLabel(label);
+        }
+    }
+
+    /**
+    @param start the position of the lump in the element
+    @param offsets the position of each texture in the lump
+    */
+    private static ArrayList<DoomTextureDefinition> importTextures(PersistenceElement in, long start, int length,
+                                                                   ArrayList<Integer> offsets,
+                                                                   DoomPatchNames patchNames) throws IOException
+    {
+        final boolean strife = isStrife(offsets, length);
+        final int textureSize = strife ? STRIFE_TEXTURE_SIZE : DOOM_TEXTURE_SIZE;
+        ArrayList<DoomTextureDefinition> textures = new ArrayList<DoomTextureDefinition>();
+        PersistenceLabel texturesLabel = in.startLabel(TEXTURES_TYPE, "textures");
+        try {
+            for ( int i = 0; i < offsets.size(); i++ ) {
+                final int offset = offsets.get(i);
+                if ( offset < 0 || offset > length - textureSize ) {
+                    fail("a texture is out of the lump");
+                }
+                if ( in.position() != start + offset ) {
+                    in.seek(start + offset);
+                }
+                PersistenceLabel textureLabel = in.startLabel(TEXTURE_TYPE, "texture");
+                try {
+                    textures.add(importTexture(in, length - offset - textureSize, strife, patchNames));
+                }
+                finally {
+                    in.endLabel(textureLabel);
+                }
+            }
+        }
+        finally {
+            in.endLabel(texturesLabel);
         }
         return textures;
+    }
+
+    /**
+    @param room the bytes of the lump after the fields of the texture, where its patches are
+    */
+    private static DoomTextureDefinition importTexture(PersistenceElement in, int room, boolean strife,
+                                                       DoomPatchNames patchNames) throws IOException
+    {
+        final String name = in.readFixedSizeAsciiString(TEXTURE_NAME_SIZE);
+        final int masked = in.readInt32LE();
+        final int width = in.readInt16LE();
+        final int height = in.readInt16LE();
+        if ( !strife ) {
+            final int columnDirectory = in.readInt32LE();
+        }
+        final int patchCount = in.readInt16LE();
+        if ( patchCount > room / (strife ? STRIFE_PATCH_SIZE : DOOM_PATCH_SIZE) ) {
+            fail("a texture has patches out of the lump");
+        }
+        return new DoomTextureDefinition(name, width, height, importPlacements(in, patchCount, strife, patchNames));
+    }
+
+    /**
+    The patches of a texture. Each one is read here, inside its label, whose text is its name and its place
+    */
+    private static ArrayList<DoomPatchPlacement> importPlacements(PersistenceElement in, int patchCount,
+                                                                  boolean strife, DoomPatchNames patchNames)
+        throws IOException
+    {
+        ArrayList<DoomPatchPlacement> patches = new ArrayList<DoomPatchPlacement>();
+        PersistenceLabel patchesLabel = in.startLabel(PLACEMENTS_TYPE, "patches");
+        try {
+            for ( int i = 0; i < patchCount; i++ ) {
+                PersistenceLabel patchLabel = in.startLabel(PLACEMENT_TYPE, "patch");
+                try {
+                    final int originX = in.readInt16LE();
+                    final int originY = in.readInt16LE();
+                    PersistenceLabel indexLabel = in.startLabel(PATCH_INDEX_TYPE, "patchIndex");
+                    final int patchIndex = in.readInt16LE();
+                    if ( patchIndex < 0 || patchIndex >= patchNames.getCount() ) {
+                        fail("a texture refers to a patch that PNAMES has not");
+                    }
+                    final String name = patchNames.getName(patchIndex);
+                    indexLabel.setText(patchIndex + ": " + name);
+                    in.endLabel(indexLabel);
+                    if ( !strife ) {
+                        final int stepDirection = in.readInt16LE();
+                        final int colorMap = in.readInt16LE();
+                    }
+                    patchLabel.setText(name + " at (" + originX + ", " + originY + ")");
+                    patches.add(new DoomPatchPlacement(name, originX, originY, patchIndex));
+                }
+                finally {
+                    in.endLabel(patchLabel);
+                }
+            }
+        }
+        finally {
+            in.endLabel(patchesLabel);
+        }
+        return patches;
     }
 }

@@ -20,6 +20,10 @@ const char* const DoomViewerElementPath::SPRITES = "Sprites";
 const char* const DoomViewerElementPath::HUD = "HUD";
 const char* const DoomViewerElementPath::GUI = "GUI";
 const char* const DoomViewerElementPath::FONT = "FONT";
+const char* const DoomViewerElementPath::PATCHES = "Patches";
+const char* const DoomViewerElementPath::TEXTURES = "textures";
+const char* const DoomViewerElementPath::TEXTURE_OFFSETS = "offsets";
+const char* const DoomViewerElementPath::TEXTURE_PATCHES = "patches";
 const char* const DoomViewerElementPath::DEMOS = "Demos";
 const char* const DoomViewerElementPath::SOUNDS = "Sounds";
 const char* const DoomViewerElementPath::MIDI = "MIDI";
@@ -139,6 +143,36 @@ String DoomViewerElementPath::textureLumpOf(const String& elementName)
         return String();
     }
     return segments.get(3);
+}
+
+DoomViewerTextureSelection* DoomViewerElementPath::textureOf(
+    const String& elementName)
+{
+    ArrayList<String> segments;
+    long offset;
+    long texture;
+    long patch = -1;
+
+    folderSegmentsOf(elementName, PATCHES, &segments);
+    if ( segments.size() < 3 || (!segments.get(2).equals("TEXTURE1") &&
+                                 !segments.get(2).equals("TEXTURE2")) ) {
+        return NULL;
+    }
+    if ( segments.size() < 5 ) {
+        return new DoomViewerTextureSelection(segments.get(2), 0, -1);
+    }
+    offset = indexOf(segments.get(4), "offset");
+    if ( segments.get(3).equals(TEXTURE_OFFSETS) && offset >= 0 ) {
+        return new DoomViewerTextureSelection(segments.get(2), offset, -1);
+    }
+    texture = indexOf(segments.get(4), "texture");
+    if ( !segments.get(3).equals(TEXTURES) || texture < 0 ) {
+        return NULL;
+    }
+    if ( segments.size() > 6 && segments.get(5).equals(TEXTURE_PATCHES) ) {
+        patch = indexOf(segments.get(6), "patch");
+    }
+    return new DoomViewerTextureSelection(segments.get(2), texture, patch);
 }
 
 String DoomViewerElementPath::soundOf(const String& elementName)
@@ -597,7 +631,7 @@ BOOLEAN DoomViewerElementPath::isFolder(const String& segment)
     return segment.equals(LEVELS) || segment.equals(FLAT_TEXTURES) ||
            segment.equals(WALL_TEXTURES) || segment.equals(SPRITES) ||
            segment.equals(HUD) || segment.equals(GUI) ||
-           segment.equals(FONT) ||
+           segment.equals(FONT) || segment.equals(PATCHES) ||
            segment.equals(DEMOS) || segment.equals(SOUNDS) ||
            segment.equals(MIDI);
 }

@@ -1,12 +1,14 @@
 #ifndef __VSDK_DOOM_TEXDEF_PERSIST__
 #define __VSDK_DOOM_TEXDEF_PERSIST__
 
+#include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/media/doom/DoomPatchNames.h"
 #include "vsdk/toolkit/media/doom/DoomTextureDefinition.h"
 
-class DoomLumpBytes;
 class PersistenceElement;
+class PersistenceLabel;
 
 /**
 Reads the names of the patches (PNAMES: a count and names of 8 characters)
@@ -15,9 +17,12 @@ offset of each texture, and the textures). A texture has a name, a flag of
 masked, a width and a height, in Doom, Heretic and Hexen an unused int, a
 count of patches and the patches: the origin, the index in PNAMES and, but
 in Strife, two unused shorts. The format of Strife is recognized by the
-sizes of the records. A lump that does not follow it throws
-java::IOException.
+sizes of the records, the distances between the offsets. Each field is read
+on its own, inside the labels of the textures and the patches, whose texts
+tell the index of each patch with its name in PNAMES. A lump that does not
+follow the format throws java::IOException.
 
+C++ port of Java's `vsdk.toolkit.io.image.doom.DoomTextureDefinitionPersistence`.
 C++ port note: without exceptions (Turbo C++ 3.0), a reader returns FALSE
 and writes the message of the IOException of the cpp port in `outProblem`.
 */
@@ -29,16 +34,93 @@ class DoomTextureDefinitionPersistence
     enum { DOOM_PATCH_SIZE = 10 };
     enum { STRIFE_TEXTURE_SIZE = 18 };
     enum { STRIFE_PATCH_SIZE = 6 };
+    enum { COUNT_SIZE = 4 };
+    enum { OFFSET_SIZE = 4 };
+    enum { TEXTURE_NAME_SIZE = 8 };
+
+    static const char *const PATCH_NAMES_TYPE;
+    static const char *const NAMES_TYPE;
+    static const char *const TEXTURES_TYPE;
+    static const char *const TEXTURE_TYPE;
+    static const char *const OFFSETS_TYPE;
+    static const char *const PLACEMENTS_TYPE;
+    static const char *const PLACEMENT_TYPE;
+    static const char *const PATCH_INDEX_TYPE;
+
+    DoomTextureDefinitionPersistence();
 
     /**
     Whether the textures follow each other with the given sizes of records
+    @param ends the offset of each texture but the first one and, optionally, the end of the last one
     */
-    static BOOLEAN hasSizes(const DoomLumpBytes &lump, long count, long textureSize, long patchSize, long countOffset);
+    static BOOLEAN hasSizes(const ArrayList<long> &ends, long firstOffset, long textureSize, long patchSize);
+
+    /**
+    Whether the records of the textures have the sizes of Strife; those of Doom are taken when both ones fit
+
+    C++ port note: with an offset out of the lump it is FALSE, so that the
+    distances between the offsets fit in a long of 32 bits; that lump is not
+    read anyway
+    */
+    static BOOLEAN isStrife(const ArrayList<long> &offsets, long length);
+
+    /**
+    Writes the problem and gives FALSE
+    */
+    static BOOLEAN fail(const char *message, String *outProblem);
+
+    /**
+    C++ port note: FALSE, with the problem, for a read of the element that failed
+    */
+    static BOOLEAN check(int status, String *outProblem);
+
+    static BOOLEAN importPatchNamesFields(PersistenceElement &in, long length, DoomPatchNames *outNames,
+                                          String *outProblem);
+
+    static BOOLEAN importTextureDefinitionsFields(PersistenceElement &in, long start, long length,
+                                                  const DoomPatchNames &patchNames,
+                                                  ArrayList<DoomTextureDefinition> *outTextures, String *outProblem);
+
+    /**
+    @param start the position of the lump in the element
+    @param offsets the position of each texture in the lump
+    */
+    static BOOLEAN importTextures(PersistenceElement &in, long start, long length, const ArrayList<long> &offsets,
+                                  const DoomPatchNames &patchNames, ArrayList<DoomTextureDefinition> *outTextures,
+                                  String *outProblem);
+
+    /**
+    @param room the bytes of the lump after the fields of the texture, where its patches are
+    */
+    static BOOLEAN importTexture(PersistenceElement &in, long room, BOOLEAN strife, const DoomPatchNames &patchNames,
+                                 DoomTextureDefinition *outTexture, String *outProblem);
+
+    /**
+    The patches of a texture. Each one is read inside its label, whose text is its name and its place
+    */
+    static BOOLEAN importPlacements(PersistenceElement &in, int patchCount, BOOLEAN strife,
+                                    const DoomPatchNames &patchNames, ArrayList<DoomPatchPlacement> *outPatches,
+                                    String *outProblem);
+
+    /**
+    C++ port note: the fields of a patch, read in the loop of importPlacements in the cpp port
+    */
+    static BOOLEAN importPlacement(PersistenceElement &in, PersistenceLabel *patchLabel, BOOLEAN strife,
+                                   const DoomPatchNames &patchNames, DoomPatchPlacement *outPatch,
+                                   String *outProblem);
 
   public:
-    static BOOLEAN importPatchNames(PersistenceElement &in, long length, ArrayList<String> *outNames,
+    /**
+    The table of PNAMES, field by field; FALSE for a lump that has not the names that it counts
+    */
+    static BOOLEAN importPatchNames(PersistenceElement &in, long length, DoomPatchNames *outNames,
                                     String *outProblem);
-    static BOOLEAN importTextureDefinitions(PersistenceElement &in, long length, const ArrayList<String> &patchNames,
+
+    /**
+    The textures of a lump, field by field
+    @param patchNames the table of PNAMES, which gives the names of the patches
+    */
+    static BOOLEAN importTextureDefinitions(PersistenceElement &in, long length, const DoomPatchNames &patchNames,
                                             ArrayList<DoomTextureDefinition> *outTextures, String *outProblem);
 };
 
