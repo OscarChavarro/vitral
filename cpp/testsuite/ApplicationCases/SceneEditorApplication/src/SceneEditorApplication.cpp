@@ -51,7 +51,7 @@
 #include "gui/xt/XtApplicationHost.h"
 #include "gui/xt/XtCollapsibleSection.h"
 #include "vsdk/toolkit/gui/XtEventQueue.h"
-#include "vsdk/toolkit/gui/XtSystem.h"
+#include "vsdk/toolkit/gui/xlib/XlibSystem.h"
 #include "vsdk/toolkit/gui/XFontSelection.h"
 #include "vsdk/toolkit/render/xlib/XlibColorPalette.h"
 #include "gui/xt/XtImageControlWindow.h"
@@ -1398,7 +1398,7 @@ private:
             break;
         case EnterNotify:
             if (sceneBridge != nullptr) {
-                sceneBridge->mouseEntered(XtSystem::xt2vsdkMouseEvent(*event));
+                sceneBridge->mouseEntered(XlibSystem::xlib2vsdkMouseEvent(*event));
             }
             break;
         case ButtonPress:
@@ -1412,13 +1412,12 @@ private:
             break;
         case KeyPress:
             if (sceneBridge != nullptr) {
-                keyPressed(XtSystem::xt2vsdkKeyEvent(event->xkey),
-                           XLookupKeysym(&event->xkey, 0), event->xkey.state);
+                keyPressed(XlibSystem::xlib2vsdkKeyEvent(event->xkey));
             }
             break;
         case KeyRelease:
-            if (sceneBridge != nullptr && !isAutoRepeatRelease(event->xkey)) {
-                sceneBridge->keyReleased(XtSystem::xt2vsdkKeyEvent(event->xkey));
+            if (sceneBridge != nullptr && !XlibSystem::isAutoRepeatRelease(event->xkey)) {
+                sceneBridge->keyReleased(XlibSystem::xlib2vsdkKeyEvent(event->xkey));
                 requestFrame();
             }
             break;
@@ -1431,33 +1430,17 @@ private:
     Delivers a key press to the interaction techniques, as
     `AwtDrawingAreaController.keyPressed`.
     @param event the vitral event
-    @param baseKeysym symbol of the key without modifiers
-    @param state X modifiers mask
     */
-    void keyPressed(const KeyEvent& event, KeySym baseKeysym, unsigned int state)
+    void keyPressed(const KeyEvent& event)
     {
         sceneBridge->keyPressed(event);
 
-        // Ctrl+Shift+F: the key identity is lost in the vitral event for
-        // control characters, so the chord is detected here
-        if ((state & ShiftMask) != 0 && (state & ControlMask) != 0 &&
-            baseKeysym == XK_f) {
+        // Ctrl+Shift+F
+        if ((event.modifierMask & KeyEvent::MASK_CTRL) != 0 &&
+            event.keycode == KeyEvent::KEY_F) {
             fullScreenGuiToggleRequested();
         }
         requestFrame();
-    }
-
-    /**
-    X repeats a held key as release / press pairs: the release of such a
-    pair is not reported, so the key is seen as held (as with AWT).
-    */
-    bool isAutoRepeatRelease(const XKeyEvent& release)
-    {
-        if (XEventsQueued(display, QueuedAfterReading) == 0) return false;
-        XEvent next;
-        XPeekEvent(display, &next);
-        return next.type == KeyPress && next.xkey.window == release.window &&
-            next.xkey.keycode == release.keycode && next.xkey.time == release.time;
     }
 
     bool consumedByPopupDismiss(PopupDismissClickFilter::MouseEventKind kind)
@@ -1468,8 +1451,8 @@ private:
     void processButtonPress(const XEvent& event)
     {
         if (sceneBridge == nullptr) return;
-        if (XtSystem::isWheelButton(event)) {
-            MouseEvent wheel = XtSystem::xt2vsdkWheelEvent(event);
+        if (XlibSystem::isWheelButton(event)) {
+            MouseEvent wheel = XlibSystem::xlib2vsdkWheelEvent(event);
             if (wheel.getClicks() != 0) {
                 sceneBridge->mouseWheel(wheel);
                 requestFrame();
@@ -1483,18 +1466,18 @@ private:
         pressX = event.xbutton.x;
         pressY = event.xbutton.y;
         pressMoved = false;
-        sceneBridge->mousePressed(XtSystem::xt2vsdkMouseEvent(event));
+        sceneBridge->mousePressed(XlibSystem::xlib2vsdkMouseEvent(event));
         requestFrame();
     }
 
     void processButtonRelease(const XEvent& event)
     {
-        if (sceneBridge == nullptr || XtSystem::isWheelButton(event)) return;
+        if (sceneBridge == nullptr || XlibSystem::isWheelButton(event)) return;
         if (consumedByPopupDismiss(PopupDismissClickFilter::MouseEventKind::RELEASE)) return;
         const bool clicked = event.xbutton.button == pressButton && !pressMoved;
         pressButton = 0;
         // The release may request the viewport menu, that grabs the pointer
-        sceneBridge->mouseReleased(XtSystem::xt2vsdkMouseEvent(event));
+        sceneBridge->mouseReleased(XlibSystem::xlib2vsdkMouseEvent(event));
         if (clicked &&
             !consumedByPopupDismiss(PopupDismissClickFilter::MouseEventKind::CLICK)) {
             const long long now = currentTimeMillis();
@@ -1508,7 +1491,7 @@ private:
             }
             lastClickButton = event.xbutton.button;
             lastClickTime = now;
-            MouseEvent click = XtSystem::xt2vsdkMouseEvent(event);
+            MouseEvent click = XlibSystem::xlib2vsdkMouseEvent(event);
             click.setClicks(clickCount);
             sceneBridge->mouseClicked(click);
         }
@@ -1527,13 +1510,13 @@ private:
         }
         const unsigned int buttons = Button1Mask | Button2Mask | Button3Mask;
         if ((event->xmotion.state & buttons) == 0) {
-            sceneBridge->mouseMoved(XtSystem::xt2vsdkMouseEvent(*event));
+            sceneBridge->mouseMoved(XlibSystem::xlib2vsdkMouseEvent(*event));
             return;
         }
         if (consumedByPopupDismiss(PopupDismissClickFilter::MouseEventKind::DRAG)) return;
         // As in AWT, a press followed by any motion is not a click
         if (event->xmotion.x != pressX || event->xmotion.y != pressY) pressMoved = true;
-        sceneBridge->mouseDragged(XtSystem::xt2vsdkMouseEvent(*event));
+        sceneBridge->mouseDragged(XlibSystem::xlib2vsdkMouseEvent(*event));
         requestFrame();
     }
 
@@ -2137,7 +2120,7 @@ private:
 
     /**
     As `AwtDrawingAreaController.injectKeyEvent`: the key is mapped as the
-    ones of the keyboard (see `XtSystem`), from its symbol.
+    ones of the keyboard (see `XlibSystem`), from its symbol.
     */
     void injectKeyEvent(const java::String& key, bool shift, bool ctrl) override
     {
@@ -2191,9 +2174,8 @@ private:
         }
         char text[2] = { keyChar, 0 };
         // Delivered directly: it does not depend on the focus of the window
-        keyPressed(XtSystem::xt2vsdkKeyEvent(keysym, baseKeysym, text,
-                                             keyChar != 0 ? 1 : 0, state),
-                   baseKeysym, state);
+        keyPressed(XlibSystem::xlib2vsdkKeyEvent(keysym, baseKeysym, text,
+                                                 keyChar != 0 ? 1 : 0, state));
     }
 
     bool projectToCanvas(Viewport* viewport, const Vector3Dd& point,

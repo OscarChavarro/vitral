@@ -9,12 +9,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
 endif()
 
 # Xt layer of the toolkit, the C++ counterpart of the Java `awt` module:
-# conversion of the X events to vitral ones (XtSystem), presentation of
-# images with Xlib (render/xlib) and the interfaces of the widget sets over
+# the options of the window system and the text labels (XtSystem), presentation
+# of images with Xlib (render/xlib) and the interfaces of the widget sets over
 # the Xt Intrinsics (XtWidgetSet, XtPanelWidgets, XtGuiRenderer), with the
 # Xt generic editor of entities built over them.
 #
-# It depends only on libX11 and libXt: the widget sets are the sibling
+# It depends only on libX11, libXt and vitral_xlib (the input events, XlibSystem),
+# which the widget sets and the applications get through it: the widget sets are the sibling
 # modules vitral_xaw (Athena) and vitral_xm (Motif). An application links
 # exactly one of them.
 
@@ -44,7 +45,7 @@ add_library(vitral_xt SHARED
 
 target_include_directories(vitral_xt PUBLIC src/main ${X11_INCLUDE_DIR})
 target_include_directories(vitral_xt PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../base/src/main)
-target_link_libraries(vitral_xt PUBLIC ${X11_Xt_LIB} ${X11_LIBRARIES})
+target_link_libraries(vitral_xt PUBLIC ${X11_Xt_LIB} ${X11_LIBRARIES} vitral_xlib)
 target_link_libraries(vitral_xt PRIVATE vitral_base)
 # Any symbol of a widget set used from this layer is a link error
 if(NOT APPLE)

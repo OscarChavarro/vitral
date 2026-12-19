@@ -7,8 +7,8 @@
 
 class XlibFramebuffer;
 
-// Keyboard and pointer input of the window of an XlibFramebuffer, translated to Vitral key and mouse events as
-// XtSystem does for Xt. Exposures are repaired from the back buffer without reporting them; a new window size is
+// Keyboard and pointer input of the window of an XlibFramebuffer, translated to Vitral key and mouse events by
+// XlibSystem. Exposures are repaired from the back buffer without reporting them; a new window size is
 // reported as a Resized event once the back buffer has that size. Consecutive pointer motions are merged, so that
 // a slow redraw does not fall behind the pointer, and the key releases of auto repeat are dropped. The window
 // manager's close request ends the input: waitEvent() returns false. Presses of the same button close in time and
@@ -42,10 +42,6 @@ private:
     int clicks;
 
     bool translate(XEvent &native, FramebufferEvent &event);
-    bool isAutoRepeat(const XEvent &release);
-    static KeyEvent keyEvent(XKeyEvent &native);
-    static int modifiers(unsigned int state);
-    static int buttonMask(unsigned int button);
 };
 
 #endif

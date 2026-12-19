@@ -100,19 +100,26 @@ if(GTK4_FOUND)
 else()
   message(STATUS "vitral_gtk4 disabled: install GTK 4.6 development files (brew install gtk4 pkg-config) to build it")
 endif()
+# Native window, keyboard and message box of macOS. It goes before xlib, so
+# that it is the target vitral_window of the platform.
+if(APPLE)
+  add_subdirectory(cocoa)
+endif()
+# Xlib layer (input events, keyboard, native window and the backend of the
+# framebuffer GUI): needs libX11 (XQuartz on macOS), and XRandR, XInput 2 and
+# XCB for the window. The Xt layer is built over it.
+find_package(X11 QUIET)
+if(X11_FOUND)
+  add_subdirectory(xlib)
+else()
+  message(STATUS "vitral_xlib disabled: install the Xlib development files to build it")
+endif()
 # Xt is the GUI of the X Window System: not available on macOS (XQuartz
 # lacks the OpenGL 4 GLX the applications using it need) nor Windows. Only
 # the chosen widget set over it is built.
 if(UNIX AND NOT APPLE)
   add_subdirectory(xt)
   add_subdirectory(${VITRAL_XT_WIDGET_SET})
-endif()
-# Xlib backend of the framebuffer GUI: needs only libX11 (XQuartz on macOS).
-find_package(X11 QUIET)
-if(X11_FOUND)
-  add_subdirectory(xlib)
-else()
-  message(STATUS "vitral_xlib disabled: install the Xlib development files to build it")
 endif()
 # Sound backends of the base library (vsdk/toolkit/media/sound), one per
 # platform: the target vitral_audio is the one of this platform.
@@ -137,7 +144,7 @@ add_subdirectory(testsuite)
 # Build the libraries and unit tests without compiling the interactive demos.
 if(VITRAL_BUILD_TESTS)
   add_custom_target(vitral_unit_tests)
-  foreach(_module base glut glfw opengl1 opengl4 gtk4 xt xm xaw xlib alsa oss coreaudio)
+  foreach(_module base glut glfw opengl1 opengl4 gtk4 xt xm xaw xlib cocoa alsa oss coreaudio)
     if(TARGET vitral_${_module})
       add_dependencies(vitral_unit_tests vitral_${_module})
       # Instrumented and ordinary builds must not overwrite each other's

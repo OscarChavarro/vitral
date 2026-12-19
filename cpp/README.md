@@ -25,6 +25,10 @@ The C++ port includes:
   keyboard by their positions, `XlibKeyboard`) and SVGALIB (`svgalib/`)
 - **Window systems and GUI toolkits**: GLFW (`glfw/`), GLUT (`glut/`),
   GTK 4 (`gtk4/`), Xt (`xt/`) with Motif (`xm/`) or Athena (`xaw/`)
+- **Native window** (`base/src/main/vsdk/toolkit/gui/window`, see its README),
+  for the programs that draw their own pixels: the X Window System (`xlib/`)
+  and macOS (`cocoa/`), behind the `VideoWindow` of `base/`; the CMake target
+  `vitral_window` is the one of the platform
 - **Sound** (`doc/audio.md`): ALSA on Linux (`alsa/`), Core Audio on macOS
   (`coreaudio/`) and OSS (`oss/`, the minimalistic kernel), behind the `SoundDevice` of `base/`; the CMake target
   `vitral_audio` is the one of the platform
@@ -259,10 +263,15 @@ is the recommended route when its CMake package configuration is needed.
 ### Optional: Xt GUI with Motif or Athena (Linux only)
 
 The `xt` module (`vitral_xt`) is the Xt layer of the toolkit, the C++
-counterpart of the Java `awt` module: conversion of X events to vitral ones
-(`XtSystem`), Xlib image renderers (`render/xlib`), the interfaces of the
-widget sets over the Xt Intrinsics (`XtWidgetSet`, `XtPanelWidgets`,
-`XtGuiRenderer`) and the Xt generic editor. It depends only on libXt.
+counterpart of the Java `awt` module: the options of the window system and the
+text labels (`XtSystem`), Xlib image renderers (`render/xlib`), the interfaces
+of the widget sets over the Xt Intrinsics (`XtWidgetSet`, `XtPanelWidgets`,
+`XtGuiRenderer`) and the Xt generic editor. It depends only on libXt and on the
+`xlib` module (`vitral_xlib`), whose `XlibSystem` converts the X events of the
+keyboard and the mouse to vitral ones: it needs only libX11, and the programs
+with their own window use it too, as the ones with Motif or Athena. On macOS,
+`CocoaSystem` of the `cocoa` module (`vitral_cocoa`) does the same with the
+events of AppKit.
 
 The widgets come from one of two sibling modules, which implement those
 interfaces and never use each other:

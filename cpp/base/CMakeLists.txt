@@ -801,6 +801,15 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferTextField.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferToolBar.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferSidePanel.cpp
+    src/main/vsdk/toolkit/gui/window/DummyVideoDriver.cpp
+    src/main/vsdk/toolkit/gui/window/PixelFormat.cpp
+    src/main/vsdk/toolkit/gui/window/VideoDisplay.cpp
+    src/main/vsdk/toolkit/gui/window/VideoDisplays.cpp
+    src/main/vsdk/toolkit/gui/window/VideoDriver.cpp
+    src/main/vsdk/toolkit/gui/window/VideoWindow.cpp
+    src/main/vsdk/toolkit/gui/window/WindowEvent.cpp
+    src/main/vsdk/toolkit/gui/window/WindowEventQueue.cpp
+    src/main/vsdk/toolkit/gui/window/WindowMouse.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetMenu.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetMenuElement.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetMenuItem.cpp
@@ -1330,6 +1339,10 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest.cpp
     src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest.cpp
     src/test/vsdk/toolkit/gui/KeyEventTest.cpp
+    src/test/vsdk/toolkit/gui/window/PixelFormatTest.cpp
+    src/test/vsdk/toolkit/gui/window/VideoDriverTest.cpp
+    src/test/vsdk/toolkit/gui/window/VideoWindowTest.cpp
+    src/test/vsdk/toolkit/gui/window/WindowEventQueueTest.cpp
     src/test/vsdk/toolkit/gui/HudIconTest.cpp
     src/test/vsdk/toolkit/gui/TextVisualConfigurationTest.cpp
     src/test/vsdk/toolkit/gui/ViewportWindowTest.cpp

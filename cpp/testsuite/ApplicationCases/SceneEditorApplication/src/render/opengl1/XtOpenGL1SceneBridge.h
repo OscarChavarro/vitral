@@ -31,7 +31,7 @@ interaction techniques (camera, selection and the translation, rotation and
 scale gizmos) and its OpenGL1 drawing-area renderer. Its implementation
 intentionally has no Xt dependency, avoiding the legacy Widget name
 collision in the port: the Xt side converts its events to vitral ones (see
-`XtSystem`) and presents what the interaction requests through the
+`XlibSystem`) and presents what the interaction requests through the
 `Listener`.
 
 Mouse events must have coordinates in canvas pixels, with origin at the

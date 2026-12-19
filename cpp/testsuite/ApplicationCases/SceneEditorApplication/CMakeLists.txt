@@ -130,6 +130,7 @@ unset(CMAKE_FIND_FRAMEWORK)
 
 set(VITRAL_BASE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../base")
 set(VITRAL_OPENGL_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../${SCENE_EDITOR_OPENGL}")
+set(VITRAL_XLIB_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../xlib")
 set(VITRAL_XT_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../xt")
 set(VITRAL_WIDGET_SET_DIR
     "${CMAKE_CURRENT_LIST_DIR}/../../../${VITRAL_XT_WIDGET_SET}")
@@ -144,6 +145,9 @@ endif()
 if(NOT TARGET vitral_${SCENE_EDITOR_OPENGL})
     add_subdirectory("${VITRAL_OPENGL_DIR}"
                      "${CMAKE_CURRENT_BINARY_DIR}/vitral_${SCENE_EDITOR_OPENGL}")
+endif()
+if(NOT SCENE_EDITOR_IS_GTK4 AND NOT TARGET vitral_xlib)
+    add_subdirectory("${VITRAL_XLIB_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_xlib")
 endif()
 if(NOT SCENE_EDITOR_IS_GTK4 AND NOT TARGET vitral_xt)
     add_subdirectory("${VITRAL_XT_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_xt")
@@ -166,7 +170,7 @@ if(SCENE_EDITOR_IS_GTK4)
         PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
 else()
     set_target_properties(
-        vitral_base vitral_xt vitral_${VITRAL_XT_WIDGET_SET}
+        vitral_base vitral_xlib vitral_xt vitral_${VITRAL_XT_WIDGET_SET}
         vitral_${SCENE_EDITOR_OPENGL}
         PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
 endif()

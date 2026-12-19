@@ -8,7 +8,7 @@
 The keys of the keyboard of an X server as the ones of Vitral, for the programs
 that bind their commands to the positions of the keys, such as a game: the code
 of a key is the one that it has on a US keyboard, whatever its layout is
-(XlibInput gives the code of the character instead), so that a key has the same
+(XlibSystem gives the code of the character instead), so that a key has the same
 code when it goes down and when it goes up.
 
 The position comes from the name that XKB gives to each key (<AD01> is the first
