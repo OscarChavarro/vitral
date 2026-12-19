@@ -53,7 +53,7 @@ void FmSynthesizerVoice::setBend(double bend)
     carrier.setFrequency(frequency);
 }
 
-void FmSynthesizerVoice::releaseOperators()
+void FmSynthesizerVoice::releaseSound()
 {
     modulator.release();
     carrier.release();

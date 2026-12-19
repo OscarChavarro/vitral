@@ -2,11 +2,8 @@
 #define __VSDK_FM_INSTRUMENT_VIEW__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/gui/music/PianoKeyboard.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPart.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPartKind.h"
+#include "vsdk/toolkit/gui/music/InstrumentView.h"
 #include "vsdk/toolkit/gui/music/pianoroll/PianoRollBox.h"
-#include "vsdk/toolkit/media/music/GeneralMidi.h"
 #include "vsdk/toolkit/media/music/synthesis/FmInstrumentPart.h"
 #include "vsdk/toolkit/media/music/synthesis/FmInstrumentSection.h"
 #include "vsdk/toolkit/media/music/synthesis/FmVoiceMonitor.h"
@@ -16,71 +13,29 @@ class FmInstrumentBank;
 class FmVoice;
 
 /**
-The state of a view that shows how an instrument of FM synthesis works and plays it. It has two halves:
-- the upper one has a list of the instruments of a bank, the programs or the percussion, and the diagram of a voice of
-  the one chosen: its modulator and its carrier, each one with its wave, its envelope and its registers, how the first
-  one moves its own phase and the one of the second one, and the wave that they make. While a note plays, the waves are
-  the ones of that moment of their envelopes.
-- the lower one has the wave of what is heard, and under it the piano that plays it.
-
-It decides where everything is, in pixels from the upper left corner of the surface, and what is under a point, and
-knows nothing about how the sound is made or how it is drawn: `FmInstrumentViewController` takes the events of the user
-to it, and `FmInstrumentViewPainter` gives what to draw.
+The `InstrumentView` of an `FmInstrumentBank`, which shows how an instrument of FM synthesis works: the diagram of a
+voice of the one chosen has its modulator and its carrier, each one with its wave, its envelope and its registers, how
+the first one moves its own phase and the one of the second one, and the wave that they make. While a note plays, the
+waves are the ones of that moment of their envelopes. The tabs choose the voice, and the elements of the diagram are the
+numbers of `FmInstrumentPart`. `FmInstrumentViewPainter` gives what to draw.
 
 C++ port of Java's `vsdk.toolkit.gui.music.fmsynthesis.FmInstrumentView`.
 C++ port note: the bank is not owned.
 */
-class FmInstrumentView
+class FmInstrumentView : public InstrumentView
 {
   public:
-    static constexpr double BAR_HEIGHT = 34.0;
-    static constexpr double ROW_HEIGHT = 18.0;
-    static constexpr double SCROLL_SIZE = 12.0;
-    static constexpr double GAP = 6.0;
-    static constexpr double TITLE_HEIGHT = 20.0;
-    /// The height of the register of an operator, or of a text of the sound
-    static constexpr double FIELD_HEIGHT = 16.0;
     /// The seconds that the envelopes are drawn with the key pressed, and after it is released
     static constexpr double PRESSED_SECONDS = 1.0;
     static constexpr double RELEASED_SECONDS = 0.6;
-    /// The samples of the wave of what is heard that are taken, and the ones that are drawn
-    static constexpr int WAVE_SAMPLES = 4096;
-    static constexpr int SHOWN_SAMPLES = 2048;
-    /// The key whose waves and envelopes are seen before any other one is played
-    static constexpr int FIRST_KEY = 60;
 
   private:
     const FmInstrumentBank &bank;
-    java::String title;
-    double width;
-    double height;
-    int instrumentIndex;
-    int voiceIndex;
+    int tab;
     FmInstrumentPart selected;
-    FmInstrumentViewPart hovered;
-    /// The first instrument seen in the list, among the programs or the percussions
-    int firstRow;
-    bool revealing;
-    /// The C that the first key of the keyboard of the computer plays
-    int typingOctave;
-    bool sounding[GeneralMidi::KEYS];
-    /// The last key played, whose note the diagram shows
-    int shownKey;
     FmVoiceMonitor monitor;
-    double wave[WAVE_SAMPLES];
-    int waveRate;
-
-    int getVisibleRows() const;
-
-    static PianoRollBox boxOf(double x, double y, double boxWidth, double boxHeight);
-
-    double getListWidth() const;
 
     double getArrowWidth() const;
-
-    double getPianoHeight() const;
-
-    FmInstrumentViewPart findElement(double x, double y) const;
 
     int findField(FmInstrumentSection section, double x, double y) const;
 
@@ -89,29 +44,58 @@ class FmInstrumentView
     */
     int registerOf(FmInstrumentSection section, int field) const;
 
-    java::String describeKey(int key) const;
+  protected:
+    void showInstrument() override;
 
-    java::String describeElement(const FmInstrumentPart &element) const;
+    void showElement(int element) override;
+
+    int findElement(double x, double y) const override;
+
+    java::String describeElement(int number) const override;
+
+    void startMonitor(int key) override;
+
+    void releaseMonitor() override;
 
   public:
     FmInstrumentView(const FmInstrumentBank &inBank, const java::String &inTitle);
 
-    //= What it shows ==========================================================
-    const FmInstrumentBank &getBank() const;
+    //= The instruments ========================================================
+    int getProgramCount() const override;
 
-    const java::String &getTitle() const;
+    int getPercussionCount() const override;
 
-    /**
-    The index of the instrument shown, the programs first and then the percussion
-    */
-    int getInstrumentIndex() const;
+    int getFirstPercussionKey() const override;
+
+    bool hasPercussion(int key) const override;
+
+    java::String getInstrumentName(int index) const override;
 
     const FmInstrument &getInstrument() const;
 
     /**
+    Shows an instrument, and the voice of the part selected in it
+    */
+    void select(int instrument, const FmInstrumentPart &part);
+
+    /**
+    The part of the instrument shown as selected
+    */
+    const FmInstrumentPart &getSelected() const;
+
+    //= The voices =============================================================
+    int getTabCount() const override;
+
+    java::String getTabText(int index) const override;
+
+    /**
     The voice shown: 0 for the first one and 1 for the second one
     */
-    int getVoiceIndex() const;
+    int getTab() const override;
+
+    void setTab(int inTab) override;
+
+    bool isTabPlayed(int index) const override;
 
     const FmVoice &getVoice() const;
 
@@ -120,72 +104,10 @@ class FmInstrumentView
     */
     bool isVoicePlayed() const;
 
-    /**
-    Whether the instrument shown is one of the percussion, which has one for each key
-    */
-    bool isPercussion() const;
-
-    /**
-    The key that plays an instrument of the percussion
-    */
-    int getPercussionKey() const;
-
-    /**
-    The part of the instrument shown as selected
-    */
-    const FmInstrumentPart &getSelected() const;
-
-    const FmInstrumentViewPart &getHovered() const;
-
-    void setHovered(const FmInstrumentViewPart &part);
-
-    /**
-    Shows an instrument, and the voice of the part selected in it
-    */
-    void select(int inInstrument, const FmInstrumentPart &part);
-
-    void setVoice(int index);
-
-    //= The list ===============================================================
-    /**
-    The index in the bank of the first instrument of the list, which has the programs or the percussions
-    */
-    int getListStart() const;
-
-    int getListSize() const;
-
-    int getFirstRow() const;
-
-    void setFirstRow(int row);
-
-    /**
-    The number of an instrument, its program or its key in the percussion, and its name
-    */
-    java::String getInstrumentText(int index) const;
-
     //= The notes ==============================================================
-    int getTypingOctave() const;
+    void advanceMonitor(double seconds) override;
 
-    void moveTypingOctave(int octaves);
-
-    /**
-    Whether a key plays something: all of them with a program, and the ones of the percussion
-    */
-    bool hasSound(int key) const;
-
-    bool isSounding(int key) const;
-
-    /**
-    A key is pressed: the diagram shows its note, and its instrument when it is one of the percussion
-    */
-    void pressKey(int key);
-
-    void releaseKey(int key);
-
-    /**
-    The key whose note the diagram shows
-    */
-    int getShownKey() const;
+    bool isMonitorActive() const override;
 
     FmVoiceMonitor &getMonitor();
 
@@ -196,65 +118,7 @@ class FmInstrumentView
     */
     double getPitch() const;
 
-    /**
-    The last samples of what is heard, from the oldest one, for who plays it to write them
-    */
-    double *getWave();
-
-    const double *getWave() const;
-
-    int getWaveRate() const;
-
-    void setWaveRate(int rate);
-
-    /**
-    The first sample of the wave that is drawn: one where it goes up through zero, so that a steady note stays still
-    */
-    int getFirstShownSample() const;
-
-    //= Where everything is ====================================================
-    void reshape(double inWidth, double inHeight);
-
-    double getWidth() const;
-
-    double getHeight() const;
-
-    /**
-    The limit of both halves
-    */
-    double getMiddle() const;
-
-    /**
-    The rows of the list
-    */
-    PianoRollBox getListBox() const;
-
-    PianoRollBox getListScrollBox() const;
-
-    PianoRollBox getListThumbBox() const;
-
-    /**
-    Takes the upper side of the thumb to a height
-    */
-    void moveListThumb(double y);
-
-    /**
-    The row of an instrument of the list, which may be out of it
-    */
-    PianoRollBox getRowBox(int index) const;
-
-    /**
-    The place of a button, of the bar of the instrument or of the one of the piano
-    */
-    PianoRollBox getButtonBox(FmInstrumentViewPartKind kind) const;
-
-    PianoRollBox getVoiceButtonBox(int index) const;
-
-    /**
-    The place of the diagram, with its arrows
-    */
-    PianoRollBox getDiagramBox() const;
-
+    //= Where the diagram is ===================================================
     /**
     The box of a column of the diagram: MODULATOR, CARRIER or, for the sound that both make, VOICE
     */
@@ -285,21 +149,6 @@ class FmInstrumentView
     */
     PianoRollBox getKeyOffsetBox() const;
 
-    /**
-    The plot of what is heard
-    */
-    PianoRollBox getSoundBox() const;
-
-    PianoKeyboard getKeyboard() const;
-
-    /**
-    The letter of the keyboard of the computer that plays a key, or an empty text
-    */
-    java::String getTypingLetter(int key) const;
-
-    //= What is under a point ==================================================
-    FmInstrumentViewPart findPart(double x, double y) const;
-
     //= Texts ==================================================================
     static java::String getFieldTitle(int field);
 
@@ -312,56 +161,11 @@ class FmInstrumentView
     The lines under the wave of the sound, up to the ones of an operator; the second one is the offset of the key
     */
     java::String getSoundText(int line) const;
-
-    /**
-    What is under the pointer, or how to play when there is nothing to tell
-    */
-    java::String describe() const;
 };
-
-inline const FmInstrumentBank &FmInstrumentView::getBank() const
-{
-    return bank;
-}
-
-inline const java::String &FmInstrumentView::getTitle() const
-{
-    return title;
-}
-
-inline int FmInstrumentView::getInstrumentIndex() const
-{
-    return instrumentIndex;
-}
-
-inline int FmInstrumentView::getVoiceIndex() const
-{
-    return voiceIndex;
-}
 
 inline const FmInstrumentPart &FmInstrumentView::getSelected() const
 {
     return selected;
-}
-
-inline const FmInstrumentViewPart &FmInstrumentView::getHovered() const
-{
-    return hovered;
-}
-
-inline int FmInstrumentView::getFirstRow() const
-{
-    return firstRow;
-}
-
-inline int FmInstrumentView::getTypingOctave() const
-{
-    return typingOctave;
-}
-
-inline int FmInstrumentView::getShownKey() const
-{
-    return shownKey;
 }
 
 inline FmVoiceMonitor &FmInstrumentView::getMonitor()
@@ -372,31 +176,6 @@ inline FmVoiceMonitor &FmInstrumentView::getMonitor()
 inline const FmVoiceMonitor &FmInstrumentView::getMonitor() const
 {
     return monitor;
-}
-
-inline double *FmInstrumentView::getWave()
-{
-    return wave;
-}
-
-inline const double *FmInstrumentView::getWave() const
-{
-    return wave;
-}
-
-inline int FmInstrumentView::getWaveRate() const
-{
-    return waveRate;
-}
-
-inline double FmInstrumentView::getWidth() const
-{
-    return width;
-}
-
-inline double FmInstrumentView::getHeight() const
-{
-    return height;
 }
 
 #endif

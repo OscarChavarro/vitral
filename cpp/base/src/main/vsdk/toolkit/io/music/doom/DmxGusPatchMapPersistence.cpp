@@ -9,9 +9,12 @@
 
 constexpr int DmxGusPatchMapPersistence::FIELDS;
 constexpr int DmxGusPatchMapPersistence::WHOLE_MEMORY;
+constexpr int DmxGusPatchMapPersistence::UNLIMITED_MEMORY;
 constexpr int DmxGusPatchMapPersistence::MEMORY_STEP;
 constexpr int DmxGusPatchMapPersistence::MEMORY_SIZES;
 constexpr int DmxGusPatchMapPersistence::FIRST_PERCUSSION;
+constexpr int DmxGusPatchMapPersistence::FIRST_PATCHED_KEY;
+constexpr int DmxGusPatchMapPersistence::LAST_PATCHED_KEY;
 constexpr int DmxGusPatchMapPersistence::INSTRUMENTS;
 
 java::ArrayList<java::String> DmxGusPatchMapPersistence::splitLine(const java::String &line)
@@ -76,7 +79,7 @@ void DmxGusPatchMapPersistence::addPatch(SampledInstrumentMap &map, java::String
     }
     const int instrument = numbers[0];
     const int patch = numbers[java::Math::max(1, java::Math::min(MEMORY_SIZES, memory / MEMORY_STEP))];
-    if (!isOfGeneralMidi(instrument) || patch < 0 || patch >= INSTRUMENTS)
+    if (!isInstrument(instrument) || patch < 0 || patch >= INSTRUMENTS)
     {
         return;
     }
@@ -84,19 +87,20 @@ void DmxGusPatchMapPersistence::addPatch(SampledInstrumentMap &map, java::String
     {
         fileOfPatch[patch] = fields.get(FIELDS - 1);
     }
+    const java::String &file = memory == UNLIMITED_MEMORY ? fields.get(FIELDS - 1) : fileOfPatch[patch];
     if (instrument < FIRST_PERCUSSION)
     {
-        map.setProgramFile(instrument, fileOfPatch[patch]);
+        map.setProgramFile(instrument, file);
     }
     else
     {
-        map.setPercussionFile(instrument - FIRST_PERCUSSION, fileOfPatch[patch]);
+        map.setPercussionFile(instrument - FIRST_PERCUSSION, file);
     }
 }
 
-bool DmxGusPatchMapPersistence::isOfGeneralMidi(int instrument)
+bool DmxGusPatchMapPersistence::isInstrument(int instrument)
 {
     const int key = instrument - FIRST_PERCUSSION;
     return (instrument >= 0 && instrument < FIRST_PERCUSSION) ||
-           (key >= GeneralMidi::FIRST_PERCUSSION_KEY && key <= GeneralMidi::LAST_PERCUSSION_KEY);
+           (key >= FIRST_PATCHED_KEY && key <= LAST_PATCHED_KEY);
 }

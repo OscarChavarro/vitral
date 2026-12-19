@@ -54,7 +54,7 @@ class OplSynthesizerVoice : public FmPlayedVoice
 
     void start(const FmVoice &inData, double inPitch, double bend) override;
 
-    void releaseOperators() override;
+    void releaseSound() override;
 
     /**
     It ends in some milliseconds, without a click

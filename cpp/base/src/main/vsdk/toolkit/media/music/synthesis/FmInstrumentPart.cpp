@@ -4,6 +4,8 @@
 namespace
 {
 
+/// No voice, and the two voices
+constexpr int PLACES_OF_VOICE = 3;
 const char *const FIELD_NAMES[] = {"tremoloVibrato", "attackDecay", "sustainRelease", "waveform", "scale", "level"};
 
 } // namespace
@@ -42,6 +44,18 @@ int FmInstrumentPart::findField(const java::String &name)
         }
     }
     return NONE;
+}
+
+FmInstrumentPart FmInstrumentPart::ofNumber(int number)
+{
+    const int parts = number / (FIELDS + 1);
+    return FmInstrumentPart(static_cast<FmInstrumentSection>(parts / PLACES_OF_VOICE), parts % PLACES_OF_VOICE - 1,
+                            number % (FIELDS + 1) - 1);
+}
+
+int FmInstrumentPart::getNumber() const
+{
+    return (static_cast<int>(section) * PLACES_OF_VOICE + voice + 1) * (FIELDS + 1) + field + 1;
 }
 
 bool FmInstrumentPart::isSection(FmInstrumentSection other, int inVoice) const

@@ -1,12 +1,12 @@
-#ifndef __VSDK_FM_INSTRUMENT_VIEW_PART_KIND__
-#define __VSDK_FM_INSTRUMENT_VIEW_PART_KIND__
+#ifndef __VSDK_INSTRUMENT_VIEW_PART_KIND__
+#define __VSDK_INSTRUMENT_VIEW_PART_KIND__
 
 /**
-The kinds of the parts of an `FmInstrumentView` that the pointer touches (`FmInstrumentViewPart`)
+The kinds of the parts of an `InstrumentView` that the pointer touches (`InstrumentViewPart`)
 
-C++ port of Java's `vsdk.toolkit.gui.music.fmsynthesis.FmInstrumentViewPartKind`.
+C++ port of Java's `vsdk.toolkit.gui.music.InstrumentViewPartKind`.
 */
-enum class FmInstrumentViewPartKind
+enum class InstrumentViewPartKind
 {
     NONE,
     // The bar of the instrument
@@ -14,7 +14,7 @@ enum class FmInstrumentViewPartKind
     PERCUSSIONS,
     PREVIOUS,
     NEXT,
-    VOICE,
+    TAB,
     // The list of instruments
     INSTRUMENT,
     LIST_SCROLL,

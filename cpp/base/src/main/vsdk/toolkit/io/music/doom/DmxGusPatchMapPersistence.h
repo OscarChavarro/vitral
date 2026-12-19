@@ -28,11 +28,16 @@ class DmxGusPatchMapPersistence
     static constexpr int FIELDS = 6;
     /// The memory of the cards with all the patches, in kilobytes
     static constexpr int WHOLE_MEMORY = 1024;
+    /// The memory of a synthesizer that is not a card: each instrument has its own patch
+    static constexpr int UNLIMITED_MEMORY = 0;
 
   private:
     static constexpr int MEMORY_STEP = 256;
     static constexpr int MEMORY_SIZES = 4;
     static constexpr int FIRST_PERCUSSION = 128;
+    /// The percussion of the driver of the card, which has more keys than the one of General MIDI
+    static constexpr int FIRST_PATCHED_KEY = 27;
+    static constexpr int LAST_PATCHED_KEY = 87;
     static constexpr int INSTRUMENTS = FIRST_PERCUSSION + GeneralMidi::KEYS;
 
     DmxGusPatchMapPersistence();
@@ -48,13 +53,13 @@ class DmxGusPatchMapPersistence
     static void addPatch(SampledInstrumentMap &map, java::String *fileOfPatch,
                          const java::ArrayList<java::String> &fields, int memory);
 
-    static bool isOfGeneralMidi(int instrument);
+    static bool isInstrument(int instrument);
 
   public:
     /**
     The map of the lump, owned by the caller. Throws java::IOException when the lump can not be read or a number of a
     patch is not a number.
-    @param memory the memory of the card, in kilobytes
+    @param memory the memory of the card, in kilobytes, or UNLIMITED_MEMORY
     */
     static SampledInstrumentMap *importPatchMap(PersistenceElement &in, int length, int memory);
 };

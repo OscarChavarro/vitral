@@ -297,9 +297,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/media/MediaPlayerBarController.cpp
     src/main/vsdk/toolkit/gui/music/PianoKeyboard.cpp
     src/main/vsdk/toolkit/gui/music/PianoTypingKeys.cpp
+    src/main/vsdk/toolkit/gui/music/InstrumentView.cpp
+    src/main/vsdk/toolkit/gui/music/InstrumentViewController.cpp
+    src/main/vsdk/toolkit/gui/music/InstrumentViewPart.cpp
     src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentView.cpp
-    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewController.cpp
-    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPart.cpp
+    src/main/vsdk/toolkit/gui/music/sampledsynthesis/SampledInstrumentView.cpp
     src/main/vsdk/toolkit/gui/music/pianoroll/MidiPianoRollTracks.cpp
     src/main/vsdk/toolkit/gui/music/pianoroll/PianoRoll.cpp
     src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollBox.cpp
@@ -474,6 +476,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriter.cpp
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.cpp
+    src/main/vsdk/toolkit/gui/viewer/gus/GusPatchElementPath.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapLinePick.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapLinePicker.cpp
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPick.cpp
@@ -752,6 +755,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp
     src/main/vsdk/toolkit/render/MediaPlayerBarPainter.cpp
     src/main/vsdk/toolkit/render/music/FmInstrumentViewPainter.cpp
+    src/main/vsdk/toolkit/render/music/InstrumentViewPainter.cpp
+    src/main/vsdk/toolkit/render/music/SampledInstrumentViewPainter.cpp
     src/main/vsdk/toolkit/render/music/PianoRollPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomLineSideElevationPainter.cpp
@@ -868,6 +873,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp
     src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.cpp
+    src/main/vsdk/toolkit/io/music/GusPatchPersistence.cpp
     src/main/vsdk/toolkit/io/music/MidiPersistence.cpp
     src/main/vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistence.cpp
     src/main/vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.cpp
@@ -920,6 +926,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/music/synthesis/FmVoice.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmVoiceMonitor.cpp
     src/main/vsdk/toolkit/media/music/synthesis/FmVoiceWave.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/MidiNotes.cpp
     src/main/vsdk/toolkit/media/music/synthesis/OplChip.cpp
     src/main/vsdk/toolkit/media/music/synthesis/OplOperator.cpp
     src/main/vsdk/toolkit/media/music/synthesis/OplRegisterText.cpp
@@ -927,7 +934,21 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/music/synthesis/OplSynthesizer.cpp
     src/main/vsdk/toolkit/media/music/synthesis/OplSynthesizerVoice.cpp
     src/main/vsdk/toolkit/media/music/synthesis/OplWaveTable.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/PlayedVoice.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledEnvelope.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledEnvelopeCurve.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledEnvelopeState.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledInstrument.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentBank.cpp
     src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentPart.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledNotes.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledOscillation.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledRegion.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledRegionText.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledSynthesizer.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledSynthesizerVoice.cpp
+    src/main/vsdk/toolkit/media/music/synthesis/SampledVoiceMonitor.cpp
     src/main/vsdk/toolkit/media/sound/Audio.cpp
     src/main/vsdk/toolkit/media/sound/AudioCompressed.cpp
     src/main/vsdk/toolkit/media/sound/AudioDecoder.cpp
@@ -1333,6 +1354,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/controllers/GuiViewerRequestFileWriterTest.cpp
     src/test/vsdk/toolkit/gui/controllers/GuiViewerRequestTest.cpp
     src/test/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPathTest.cpp
+    src/test/vsdk/toolkit/gui/viewer/gus/GusPatchElementPathTest.cpp
     src/test/vsdk/toolkit/gui/viewer/doom/DoomMapLinePickerTest.cpp
     src/test/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPickerTest.cpp
     src/test/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanViewTest.cpp
@@ -1541,6 +1563,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/music/GusPatchPersistenceTest.cpp
     src/test/vsdk/toolkit/io/music/MidiPersistenceTest.cpp
     src/test/vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistenceTest.cpp
     src/test/vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistenceTest.cpp
@@ -1558,6 +1581,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/media/MediaPlayerBarControllerTest.cpp
     src/test/vsdk/toolkit/gui/media/MediaPlayerBarTest.cpp
     src/test/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewTest.cpp
+    src/test/vsdk/toolkit/gui/music/sampledsynthesis/SampledInstrumentViewTest.cpp
     src/test/vsdk/toolkit/gui/music/pianoroll/PianoRollTest.cpp
     src/test/vsdk/toolkit/render/MediaPlayerBarPainterTest.cpp
     src/test/vsdk/toolkit/media/music/MidiAccompanimentTest.cpp
@@ -1569,6 +1593,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/music/synthesis/FmVoiceWaveTest.cpp
     src/test/vsdk/toolkit/media/music/synthesis/OplChipTest.cpp
     src/test/vsdk/toolkit/media/music/synthesis/OplSynthesizerTest.cpp
+    src/test/vsdk/toolkit/media/music/synthesis/SampledSynthesizerTest.cpp
     src/test/vsdk/toolkit/media/sound/AudioCompressedTest.cpp
     src/test/vsdk/toolkit/media/sound/BlockingSoundDeviceTest.cpp
     src/test/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest.cpp

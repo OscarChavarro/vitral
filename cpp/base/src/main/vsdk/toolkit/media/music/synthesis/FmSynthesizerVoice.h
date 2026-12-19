@@ -51,7 +51,7 @@ class FmSynthesizerVoice : public FmPlayedVoice
 
     void setBend(double bend) override;
 
-    void releaseOperators() override;
+    void releaseSound() override;
 
     void silence() override;
 

@@ -5,12 +5,12 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
+#include "vsdk/toolkit/gui/music/InstrumentViewController.h"
+#include "vsdk/toolkit/gui/music/InstrumentViewListener.h"
+#include "vsdk/toolkit/gui/music/InstrumentViewPartKind.h"
 #include "vsdk/toolkit/gui/music/PianoKeyboard.h"
 #include "vsdk/toolkit/gui/music/PianoTypingKeys.h"
 #include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentView.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewController.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewListener.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPartKind.h"
 #include "vsdk/toolkit/gui/music/pianoroll/PianoRollBox.h"
 #include "vsdk/toolkit/media/music/GeneralMidi.h"
 #include "vsdk/toolkit/media/music/MidiEvent.h"
@@ -27,7 +27,7 @@
 #include "vsdk/toolkit/render/music/FmInstrumentViewPainter.h"
 
 /*
-The tests of FmInstrumentView, FmInstrumentViewController, FmInstrumentViewPainter, PianoKeyboard and PianoTypingKeys.
+The tests of FmInstrumentView, InstrumentViewController, FmInstrumentViewPainter, PianoKeyboard and PianoTypingKeys.
 */
 
 namespace
@@ -67,7 +67,7 @@ class ListeningEngine : public MidiLiveEngine
     }
 };
 
-class LastPicked : public FmInstrumentViewListener
+class LastPicked : public InstrumentViewListener
 {
   public:
     int instrument;
@@ -77,10 +77,10 @@ class LastPicked : public FmInstrumentViewListener
     {
     }
 
-    void instrumentPartPicked(int inInstrument, const FmInstrumentPart &inPart) override
+    void instrumentPartPicked(int inInstrument, int element) override
     {
         instrument = inInstrument;
-        part = inPart;
+        part = FmInstrumentPart::ofNumber(element);
     }
 };
 
@@ -141,7 +141,7 @@ KeyEvent keyOf(int keycode)
     return e;
 }
 
-void click(FmInstrumentViewController &controller, const PianoRollBox &box)
+void click(InstrumentViewController &controller, const PianoRollBox &box)
 {
     controller.processMousePressedEvent(mouseIn(box));
     controller.processMouseReleasedEvent(mouseIn(box));
@@ -182,7 +182,7 @@ TEST(FmInstrumentViewTest, PlaysWithThePointerAndWithTheKeyboard)
     FmInstrumentView view(bank, "GENMIDI");
     view.reshape(900.0, 700.0);
     ListeningEngine engine;
-    FmInstrumentViewController controller(view, &engine);
+    InstrumentViewController controller(view, &engine);
     const PianoKeyboard keyboard = view.getKeyboard();
 
     // Action: the pointer goes from C4 to D4, and the keyboard plays a C3 that repeats
@@ -219,12 +219,12 @@ TEST(FmInstrumentViewTest, PlaysThePercussionAndShowsItsInstrument)
     FmInstrumentView view(bank, "GENMIDI");
     view.reshape(900.0, 700.0);
     ListeningEngine engine;
-    FmInstrumentViewController controller(view, &engine);
+    InstrumentViewController controller(view, &engine);
     LastPicked picked;
     controller.setListener(&picked);
 
     // Action: the keys out of the percussion do not sound
-    click(controller, view.getButtonBox(FmInstrumentViewPartKind::PERCUSSIONS));
+    click(controller, view.getButtonBox(InstrumentViewPartKind::PERCUSSIONS));
     const int first = picked.instrument;
     controller.processMousePressedEvent(mouseIn(view.getKeyboard().getKeyBox(38)));
     controller.processMouseReleasedEvent(mouseIn(view.getKeyboard().getKeyBox(38)));
@@ -246,7 +246,7 @@ TEST(FmInstrumentViewTest, ChoosesInstrumentsAndTheirParts)
     const FmInstrumentBank bank = bankOf();
     FmInstrumentView view(bank, "GENMIDI");
     view.reshape(900.0, 700.0);
-    FmInstrumentViewController controller(view, nullptr);
+    InstrumentViewController controller(view, nullptr);
     LastPicked picked;
     controller.setListener(&picked);
 
@@ -263,7 +263,7 @@ TEST(FmInstrumentViewTest, ChoosesInstrumentsAndTheirParts)
     const FmInstrumentPart offset = picked.part;
     click(controller, view.getFeedbackBox());
     const FmInstrumentPart feedback = picked.part;
-    click(controller, view.getVoiceButtonBox(1));
+    click(controller, view.getTabBox(1));
     click(controller, view.getWaveBox(FmInstrumentSection::MODULATOR));
 
     // Assert
@@ -286,7 +286,7 @@ TEST(FmInstrumentViewTest, ScrollsTheListToTheInstrumentShown)
     const FmInstrumentBank bank = bankOf();
     FmInstrumentView view(bank, "GENMIDI");
     view.reshape(900.0, 700.0);
-    FmInstrumentViewController controller(view, nullptr);
+    InstrumentViewController controller(view, nullptr);
 
     // Action
     view.select(100, FmInstrumentPart::ofInstrument());
@@ -314,7 +314,7 @@ TEST(FmInstrumentViewTest, GoesOnWhileTheNoteIsHeard)
     FmInstrumentView view(bank, "GENMIDI");
     view.reshape(900.0, 700.0);
     ListeningEngine engine;
-    FmInstrumentViewController controller(view, &engine);
+    InstrumentViewController controller(view, &engine);
     controller.update(10.0);
     const bool still = controller.isAnimated();
 
