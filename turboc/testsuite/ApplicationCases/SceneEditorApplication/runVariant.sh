@@ -69,6 +69,7 @@ if ! type cmake > /dev/null 2>&1; then
 fi
 
 for library in base/build/libvitral_base.so opengl1/build/libvitral_opengl1.so \
+               xlib/build/libvitral_xlib.so \
                xt/build/libvitral_xt.so $WIDGET_SET/build/libvitral_$WIDGET_SET.so; do
     if [ ! -f "$ROOT_DIR/$library" ]; then
         sh "$ROOT_DIR/scripts/compile.sh"
@@ -87,7 +88,7 @@ if [ "$BUILD_ONLY" = 1 ]; then
     exit 0
 fi
 
-LD_LIBRARY_PATH="$ROOT_DIR/base/build:$ROOT_DIR/opengl1/build:$ROOT_DIR/xt/build:$ROOT_DIR/$WIDGET_SET/build${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+LD_LIBRARY_PATH="$ROOT_DIR/base/build:$ROOT_DIR/opengl1/build:$ROOT_DIR/xlib/build:$ROOT_DIR/xt/build:$ROOT_DIR/$WIDGET_SET/build${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export LD_LIBRARY_PATH
 cd "$APP_DIR"
 exec "$APP_DIR/build/$VARIANT/SceneEditorApplication" "$@"

@@ -33,7 +33,7 @@ fixed function pipeline (`vitral_opengl1`):
 
 Motif and Athena never share a process. Each variant builds in
 `buildtc/<variant>/` and places its executable in `build/<variant>/`; it
-links the libraries of the turboc modules (`base`, `opengl1`, `xt` and
+links the libraries of the turboc modules (`base`, `opengl1`, `xlib`, `xt` and
 `xaw` or `xm`, built by `scripts/compile.sh`) from their `build/` folders.
 
 ## Build and run

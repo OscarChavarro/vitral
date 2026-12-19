@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the turboc port: the libraries in dependency order (base, opengl1,
-# glut and the Xt layer: xt, with its Athena and Motif widget sets xaw and
+# glut, xlib and the Xt layer: xt, with its Athena and Motif widget sets xaw and
 # xm), and then the testsuite projects of the port, so each one can be run
 # from its own folder with ./run.sh:
 #   - testsuite/OpenGL1Examples (CameraExample, ImageExample, MD2Example,
@@ -20,7 +20,7 @@ set -e
 
 ROOT_DIR=`dirname "$0"`
 ROOT_DIR=`cd "$ROOT_DIR/.." && pwd`
-MODULES="base dos opengl1 glut xt xaw xm"
+MODULES="base dos opengl1 glut xlib xt xaw xm"
 TESTSUITE_GROUPS="testsuite/OpenGL1Examples testsuite/_APITests testsuite/OfflineExamples"
 SCENE_EDITOR_DIR="testsuite/ApplicationCases/SceneEditorApplication"
 SCENE_EDITOR_VARIANTS="xm_opengl1 xaw_opengl1"

@@ -18,7 +18,7 @@ endif()
 #
 # Legacy C++98 port: must build with old toolchains (e.g. CMake 2.4 and
 # g++ 4.1 on Ubuntu 7.04), so only CMake 2.4 commands are used here.
-# Requires the base, opengl1, xt and xaw or xm libraries (see
+# Requires the base, opengl1, xlib, xt and xaw or xm libraries (see
 # scripts/compile.sh).
 set(SCENE_EDITOR_VARIANT "xm_opengl1" CACHE STRING
     "Variant: xm_opengl1 or xaw_opengl1")
@@ -185,12 +185,14 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${VITRAL_DIR}/base/src ${VITRAL_DIR}/base/src/main
     ${VITRAL_DIR}/opengl1/src/main
+    ${VITRAL_DIR}/xlib/src/main
     ${VITRAL_DIR}/xt/src/main
     ${VITRAL_DIR}/${VITRAL_XT_WIDGET_SET}/src/main
     ${OPENGL_INCLUDE_DIR} ${X11_INCLUDE_DIR})
 link_directories(
     ${VITRAL_DIR}/base/build ${VITRAL_DIR}/opengl1/build
-    ${VITRAL_DIR}/xt/build ${VITRAL_DIR}/${VITRAL_XT_WIDGET_SET}/build)
+    ${VITRAL_DIR}/xlib/build ${VITRAL_DIR}/xt/build
+    ${VITRAL_DIR}/${VITRAL_XT_WIDGET_SET}/build)
 
 add_executable(SceneEditorApplication ${SCENE_EDITOR_SOURCES})
 
@@ -198,6 +200,7 @@ add_executable(SceneEditorApplication ${SCENE_EDITOR_SOURCES})
 target_link_libraries(SceneEditorApplication
     ${SCENE_EDITOR_WIDGET_SET_LIBRARIES}
     vitral_xt
+    vitral_xlib
     vitral_opengl1
     vitral_base
     ${OPENGL_glu_LIBRARY} ${OPENGL_gl_LIBRARY}

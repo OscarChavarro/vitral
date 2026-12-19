@@ -76,6 +76,7 @@ Everything `cpp` lacks, `turboc` lacks too; `turboc` lacks 13 more classes.
 | `jogl4` | `cpp/opengl1` | 10 |
 | `jogl4` | `turboc/opengl1` | 21 |
 | `awt` (15 classes) | `cpp` `xt`, `xm`, `xaw`, `gtk4`, `glfw`, `glut`, `xlib` | 8 |
+| none | native window of `cpp` (`gui/window` in `base`, with `xlib` and `cocoa`), only for the programs in C++ that draw their own pixels | 0 |
 | `awt` (`JavaSoundDevice`) | sound: `cpp` `alsa`, `coreaudio`, `oss`; `typescript/webgl` (`WebAudioPcmSoundOutput`); none in `turboc`, which plays in silence (`doc/audio.md`) | 0 |
 | `awt` | `turboc` `xt`, `xm`, `xaw`, `glut` | 8 |
 | `awt` | `typescript/webgl` | 7 |

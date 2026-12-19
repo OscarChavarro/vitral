@@ -22,8 +22,9 @@ all:
 opengl1-library: all
 	cd opengl1 && $(MAKE)
 
-# Needs X11 (Xt, Xaw, Xmu) and OpenGL 1.1 or later
+# Needs X11 (Xlib, Xt, Xaw, Xmu) and OpenGL 1.1 or later
 scene-editor: opengl1-library
+	cd xlib && $(MAKE)
 	cd xt && $(MAKE)
 	cd xaw && $(MAKE)
 	cd testsuite/ApplicationCases/SceneEditorApplication && $(MAKE)
@@ -46,6 +47,7 @@ clean:
 	cd dos && $(MAKE) clean
 	cd testsuite/OfflineExamples && $(MAKE) clean
 	cd opengl1 && $(MAKE) clean
+	cd xlib && $(MAKE) clean
 	cd xt && $(MAKE) clean
 	cd xaw && $(MAKE) clean
 	cd xm && $(MAKE) clean

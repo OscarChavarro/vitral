@@ -3043,6 +3043,10 @@ xaw/src/main/vsdk/toolkit/gui/XawWidgetSet.cpp,XAW/SRC/MAIN/V/T/GUI/XAWWIDSE.CPP
 xaw/src/main/vsdk/toolkit/gui/XawWidgetSet.h,XAW/SRC/MAIN/V/T/GUI/XAWWIDSE.H,XawWidgetSet.h,XAWWIDSE.H
 xaw/src/main/vsdk/toolkit/render/xaw/XawGuiRenderer.cpp,XAW/SRC/MAIN/V/T/RENDER/XAW/XAWGUIRE.CPP,XawGuiRenderer.cpp,XAWGUIRE.CPP
 xaw/src/main/vsdk/toolkit/render/xaw/XawGuiRenderer.h,XAW/SRC/MAIN/V/T/RENDER/XAW/XAWGUIRE.H,XawGuiRenderer.h,XAWGUIRE.H
+xlib/CMakeLists.txt,XLIB/CMAKLI.TXT,CMakeLists.txt,CMAKLI.TXT
+xlib/Makefile,XLIB/MAKEFILE,Makefile,MAKEFILE
+xlib/src/main/vsdk/toolkit/gui/xlib/XlibSystem.cpp,XLIB/SRC/MAIN/V/T/GUI/XLIB/XLSYSTEM.CPP,XlibSystem.cpp,XLSYSTEM.CPP
+xlib/src/main/vsdk/toolkit/gui/xlib/XlibSystem.h,XLIB/SRC/MAIN/V/T/GUI/XLIB/XLSYSTEM.H,XlibSystem.h,XLSYSTEM.H
 xm/CMakeLists.txt,XM/CMAKLI.TXT,CMakeLists.txt,CMAKLI.TXT
 xm/Makefile,XM/MAKEFILE,Makefile,MAKEFILE
 xm/src/main/vsdk/toolkit/gui/XmIntrinsics.h,XM/SRC/MAIN/V/T/GUI/XMINTR.H,XmIntrinsics.h,XMINTR.H

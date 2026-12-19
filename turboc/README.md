@@ -15,7 +15,8 @@ The turboc port includes:
 - **Rendering backend**: OpenGL 1.2 fixed function pipeline without shaders
   (`opengl1/`) and GLUT (`glut/`); unlike the cpp port there is no OpenGL
   4.1 (`opengl4/`), GLFW nor GTK 4
-- **Xt GUI layer**: `xt/`, with the Motif (`xm/`) and Athena (`xaw/`)
+- **Xlib layer**: `xlib/`, the X events as vitral ones
+- **Xt GUI layer**: `xt/`, over it, with the Motif (`xm/`) and Athena (`xaw/`)
   widget sets
 - **DOS layers**: `dos/` (the services DOS lacks, the 286 protected mode
   loader) and `bgi/` (drawing through the Borland Graphics Interface)
@@ -404,8 +405,8 @@ fused multiply-add). On Alpha, `legacy.mk` also adds `-mieee`. Turbo C++
 3.0 (`-f87`) needs no flag.
 
 When OpenGL is found (`<GL/gl.h>` in `/usr/include`, `/usr/X11R6/include`
-or `$GL_DIR/include`), `compileWithMake.sh` also builds the opengl1, xt and
-xaw libraries and the Athena variant of SceneEditorApplication, run with
+or `$GL_DIR/include`), `compileWithMake.sh` also builds the opengl1, xlib, xt
+and xaw libraries and the Athena variant of SceneEditorApplication, run with
 `./runXawOpenGL1.sh` from its folder; with Motif (`<Xm/Xm.h>`, i.e. LessTif
 0.76 on Debian 1.1) the xm library and the Motif variant
 (`./runXmOpenGL1.sh`); and with GLUT (`<GL/glut.h>`, i.e. the one of Mesa
@@ -721,10 +722,13 @@ is the recommended route when its CMake package configuration is needed.
 ### Optional: Xt GUI with Motif or Athena (Linux only)
 
 The `xt` module (`vitral_xt`) is the Xt layer of the toolkit, the C++
-counterpart of the Java `awt` module: conversion of X events to vitral ones
-(`XtSystem`), Xlib image renderers (`render/xlib`), the interfaces of the
-widget sets over the Xt Intrinsics (`XtWidgetSet`, `XtPanelWidgets`,
-`XtGuiRenderer`) and the Xt generic editor. It depends only on libXt.
+counterpart of the Java `awt` module: the options of the window system and the
+text labels (`XtSystem`), Xlib image renderers (`render/xlib`), the interfaces
+of the widget sets over the Xt Intrinsics (`XtWidgetSet`, `XtPanelWidgets`,
+`XtGuiRenderer`) and the Xt generic editor. It depends only on libXt and on the
+`xlib` module (`vitral_xlib`), whose `XlibSystem` converts the X events of the
+keyboard and the mouse to vitral ones: it needs only libX11, and the programs
+with their own window use it too, as the ones with Motif or Athena.
 
 The widgets come from one of two sibling modules, which implement those
 interfaces and never use each other:
@@ -794,12 +798,12 @@ This allows you to defer building optional dependencies until needed.
 
 This is a legacy C++ port of the `cpp/` tree, aimed to build with old
 older toolchains. The `base`, `opengl1`, `glut`,
-`xt`, `xaw` and `xm` libraries are known to build on Ubuntu 7.04 (i686) with
+`xlib`, `xt`, `xaw` and `xm` libraries are known to build on Ubuntu 7.04 (i686) with
 CMake 2.4.6, g++ 4.1.2, Mesa 6.5.2, freeglut 2.4.0, libXt 1.0.5, libXaw7
 1.0.3 and Motif 2.2.3:
 
 ```bash
-scripts/compile.sh     # builds base, opengl1, glut, xt, xaw and xm, in that order,
+scripts/compile.sh     # builds base, opengl1, glut, xlib, xt, xaw and xm, in that order,
                        # and the testsuite projects of the port (OpenGL1Examples,
                        # _APITests, SceneEditorApplication), ready for ./run.sh
 scripts/clean.sh       # removes every <module>/buildtc and <module>/build
@@ -808,9 +812,9 @@ scripts/clean.sh       # removes every <module>/buildtc and <module>/build
 `compile.sh` forwards its arguments to each `cmake` call (e.g.
 `scripts/compile.sh -DWITH_JPEG=ON`). Intermediate files are written to
 `<module>/buildtc` and the libraries to `<module>/build/libvitral_*.so`;
-the other modules link against `base/build/libvitral_base.so`, and `xaw`
-(Athena) and `xm` (Motif) against `xt/build/libvitral_xt.so` too (an
-application links one of them). FreeType support is disabled by default
+the other modules link against `base/build/libvitral_base.so`, `xt` against
+`xlib/build/libvitral_xlib.so` too, and `xaw` (Athena) and `xm` (Motif)
+against `xt/build/libvitral_xt.so` (an application links one of them). FreeType support is disabled by default
 (`-DWITH_FREETYPE=ON` to enable it).
 
 The unit tests of `base` are not part of the CMake build, nor of the

@@ -3,7 +3,7 @@
 # keep both in sync. Variants: VARIANT=xaw_opengl1 (Athena, the default) or
 # VARIANT=xm_opengl1 (Motif, i.e. LessTif).
 #
-# Links against the static libraries of the port (base, opengl1, xt and
+# Links against the static libraries of the port (base, opengl1, xlib, xt and
 # xaw or xm, built by their own Makefiles), with the options of ../../../legacy.mk
 # (i.e. GL_DIR for an OpenGL implementation outside the system folders).
 # The executable is written to build/<variant>/, as the CMake build does, so
@@ -29,6 +29,7 @@ endif
 
 CXXFLAGS = $(OPTIMIZATION) $(WARNINGS) $(LEGACY_CXXFLAGS) $(EXTRA_CXXFLAGS) \
     -Isrc $(BASE_INCLUDES) -I$(VITRAL_DIR)/opengl1/src/main \
+    -I$(VITRAL_DIR)/xlib/src/main \
     -I$(VITRAL_DIR)/xt/src/main -I$(VITRAL_DIR)/$(WIDGET_SET)/src/main \
     $(GL_INCLUDES) $(X11_INCLUDES) $(X11_DEFINES) $(DEFINES)
 
@@ -117,6 +118,7 @@ SOURCES = \
 TOOLKIT_LIBRARIES = \
     $(VITRAL_DIR)/$(WIDGET_SET)/build/libvitral_$(WIDGET_SET).a \
     $(VITRAL_DIR)/xt/build/libvitral_xt.a \
+    $(VITRAL_DIR)/xlib/build/libvitral_xlib.a \
     $(VITRAL_DIR)/opengl1/build/libvitral_opengl1.a \
     $(BASE_LIBRARY)
 LIBS = $(filter-out $(BASE_LIBRARY),$(TOOLKIT_LIBRARIES)) $(BASE_LINK) \

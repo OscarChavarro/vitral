@@ -6,7 +6,7 @@
 #     (AlgebraicExpressionExample, ImageOfflineExample, PolygonTriangulation,
 #     Rasterizer2DExample, RaytracingOfflineExample, WireframeOfflineExample)
 #   - when OpenGL is found (<GL/gl.h> in /usr/include, /usr/X11R6/include or
-#     $GL_DIR/include, see findLegacyGlDir.sh), the opengl1, xt and xaw
+#     $GL_DIR/include, see findLegacyGlDir.sh), the opengl1, xlib, xt and xaw
 #     libraries and the Athena variant of
 #     testsuite/ApplicationCases/SceneEditorApplication
 #   - when Motif is found as well (<Xm/Xm.h>, i.e. LessTif), the xm library
@@ -75,6 +75,7 @@ if [ -f base/build/libvitral_base.a ]; then
     echo "=== Libraries:"
     for library in base/build/libvitral_base*.a \
                    dos/build/libvitral_dos.a opengl1/build/libvitral_opengl1.a \
+                   xlib/build/libvitral_xlib.a \
                    xt/build/libvitral_xt.a xaw/build/libvitral_xaw.a \
                    xm/build/libvitral_xm.a glut/build/libvitral_glut.a; do
         if [ -f "$library" ]; then
