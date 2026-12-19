@@ -17,6 +17,20 @@ const FmInstrument &FmInstrumentBank::getProgram(int program) const
     return programs.get(program);
 }
 
+long FmInstrumentBank::getInstrumentCount() const
+{
+    return programs.size() + percussions.size();
+}
+
+const FmInstrument &FmInstrumentBank::getInstrument(int index) const
+{
+    if (index < programs.size())
+    {
+        return programs.get(index);
+    }
+    return percussions.get(index - programs.size());
+}
+
 long FmInstrumentBank::getPercussionCount() const
 {
     return percussions.size();

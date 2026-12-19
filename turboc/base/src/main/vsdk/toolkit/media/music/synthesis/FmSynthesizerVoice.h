@@ -41,6 +41,12 @@ class FmSynthesizerVoice
     FmSynthesizerVoice();
 
     /**
+    The part of the sum of the last two samples of the modulator that moves its
+    own phase, in turns: all of it with the strongest feedback
+    */
+    static double feedbackOf(const FmVoice &data);
+
+    /**
     Starts a note
     @param inPitch the key that sounds, with the part of a semitone of the tuning of the voice
     @param bend the semitones of the pitch bend of the channel

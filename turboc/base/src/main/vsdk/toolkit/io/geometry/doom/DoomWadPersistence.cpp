@@ -55,6 +55,8 @@ const char *const DoomWadPersistence::PATCHES_TYPE = "patchTables";
 const char *const DoomWadPersistence::PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
 const char *const DoomWadPersistence::TEXTURE_DEFINITIONS_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
 const char *const DoomWadPersistence::MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
+const char *const DoomWadPersistence::INSTRUMENT_BANK_TYPE =
+    "vsdk.toolkit.media.music.synthesis.FmInstrumentBank";
 const char *const DoomWadPersistence::LEVELS = "Levels";
 const char *const DoomWadPersistence::FLAT_TEXTURES = "FlatTextures";
 const char *const DoomWadPersistence::WALL_TEXTURES = "WallTextures";
@@ -280,6 +282,8 @@ String DoomWadPersistence::labelType(long kind)
         return DEMO_TYPE;
     case DoomLumpKinds::MUSIC:
         return MUSIC_TYPE;
+    case DoomLumpKinds::INSTRUMENT_BANK:
+        return INSTRUMENT_BANK_TYPE;
     case DoomLumpKinds::PATCH_NAMES:
         return PATCH_NAMES_TYPE;
     case DoomLumpKinds::TEXTURE_DEFINITIONS:

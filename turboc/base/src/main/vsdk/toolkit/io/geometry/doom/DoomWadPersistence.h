@@ -81,6 +81,7 @@ class DoomWadPersistence
     static const char *const PATCH_NAMES_TYPE;
     static const char *const TEXTURE_DEFINITIONS_TYPE;
     static const char *const MUSIC_TYPE;
+    static const char *const INSTRUMENT_BANK_TYPE;
 
     DoomWadPersistence();
 

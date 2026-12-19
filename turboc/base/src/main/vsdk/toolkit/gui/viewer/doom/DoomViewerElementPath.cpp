@@ -12,6 +12,7 @@ const char* const DoomViewerElementPath::NODE_TYPE = "DoomBspNode";
 const char* const DoomViewerElementPath::LEAF_TYPE = "DoomBspLeaf";
 const char* const DoomViewerElementPath::LINE_SEGMENT_TYPE = "DoomBspLineSegment";
 const char* const DoomViewerElementPath::MUSIC_EVENT_TYPE = "MidiEvent";
+const char* const DoomViewerElementPath::INSTRUMENT_TYPE = "FmInstrument";
 const char* const DoomViewerElementPath::CONTENTS = "contents";
 const char* const DoomViewerElementPath::LEVELS = "Levels";
 const char* const DoomViewerElementPath::FLAT_TEXTURES = "FlatTextures";
@@ -28,6 +29,14 @@ const char* const DoomViewerElementPath::DEMOS = "Demos";
 const char* const DoomViewerElementPath::SOUNDS = "Sounds";
 const char* const DoomViewerElementPath::MIDI = "MIDI";
 const char* const DoomViewerElementPath::MUSIC_TRACK = "track";
+const char* const DoomViewerElementPath::INSTRUMENT_BANK = "GENMIDI";
+const char* const DoomViewerElementPath::INSTRUMENTS = "instruments";
+const char* const DoomViewerElementPath::INSTRUMENT_NAMES = "names";
+const char* const DoomViewerElementPath::VOICES = "voices";
+const char* const DoomViewerElementPath::MODULATOR = "modulator";
+const char* const DoomViewerElementPath::CARRIER = "carrier";
+const char* const DoomViewerElementPath::FEEDBACK = "feedback";
+const char* const DoomViewerElementPath::NOTE_OFFSET = "noteOffset";
 const char* const DoomViewerElementPath::GEOMETRY = "Geometry";
 const char* const DoomViewerElementPath::BSP_2D = "Bsp2D";
 const char* const DoomViewerElementPath::PALETTES_TYPE = "RGBColorPalette[]";
@@ -220,6 +229,122 @@ String DoomViewerElementPath::pathOfMusicEvent(const String& musicPath,
     path += ".event[";
     path += String::valueOf(event);
     path += "]";
+    return path;
+}
+
+DoomViewerInstrumentSelection* DoomViewerElementPath::instrumentOf(
+    const String& elementName)
+{
+    ArrayList<String> segments;
+    long instrument;
+
+    split(elementName, &segments);
+    if ( !isInsideALump(segments) || !segments.get(2).equals(INSTRUMENT_BANK) ) {
+        return NULL;
+    }
+    const String& lump = segments.get(2);
+    if ( segments.size() < 5 ) {
+        return new DoomViewerInstrumentSelection(
+            lump, -1, FmInstrumentPart::ofInstrument());
+    }
+    instrument = indexOf(segments.get(4), "instrumentName");
+    if ( segments.get(3).equals(INSTRUMENT_NAMES) && instrument >= 0 ) {
+        return new DoomViewerInstrumentSelection(
+            lump, (int)instrument, FmInstrumentPart::ofInstrument());
+    }
+    instrument = indexOf(segments.get(4), "instrument");
+    if ( !segments.get(3).equals(INSTRUMENTS) || instrument < 0 ) {
+        return new DoomViewerInstrumentSelection(
+            lump, -1, FmInstrumentPart::ofInstrument());
+    }
+    return new DoomViewerInstrumentSelection(lump, (int)instrument,
+                                             instrumentPartOf(segments));
+}
+
+FmInstrumentPart DoomViewerElementPath::instrumentPartOf(
+    const ArrayList<String>& segments)
+{
+    int index;
+    int field = FmInstrumentPart::NONE;
+    String section;
+
+    if ( segments.size() < 7 || !segments.get(5).equals(VOICES) ) {
+        return FmInstrumentPart::ofInstrument();
+    }
+    index = (int)indexOf(segments.get(6), "voice");
+    if ( index < 0 || index > 1 ) {
+        return FmInstrumentPart::ofInstrument();
+    }
+    if ( segments.size() > 7 ) {
+        section = segments.get(7);
+    }
+    if ( segments.size() > 8 ) {
+        field = FmInstrumentPart::findField(segments.get(8));
+    }
+    if ( section.equals(MODULATOR) ) {
+        return FmInstrumentPart(FmInstrumentSection::MODULATOR, index, field);
+    }
+    if ( section.equals(CARRIER) ) {
+        return FmInstrumentPart(FmInstrumentSection::CARRIER, index, field);
+    }
+    if ( section.equals(FEEDBACK) ) {
+        return FmInstrumentPart(FmInstrumentSection::FEEDBACK, index,
+                                FmInstrumentPart::NONE);
+    }
+    if ( section.equals(NOTE_OFFSET) ) {
+        return FmInstrumentPart(FmInstrumentSection::KEY_OFFSET, index,
+                                FmInstrumentPart::NONE);
+    }
+    return FmInstrumentPart(FmInstrumentSection::VOICE, index,
+                            FmInstrumentPart::NONE);
+}
+
+String DoomViewerElementPath::pathOfInstrument(
+    const String& lump, long instrument, const FmInstrumentPart& part)
+{
+    String path(ROOT);
+
+    path += ".";
+    path += CONTENTS;
+    path += ".";
+    path += lump;
+    path += ".";
+    path += INSTRUMENTS;
+    path += ".instrument[";
+    path += String::valueOf(instrument);
+    path += "]";
+    if ( part.getSection() == FmInstrumentSection::INSTRUMENT ) {
+        return path;
+    }
+    path += ".";
+    path += VOICES;
+    path += ".voice[";
+    path += String::valueOf(part.getVoice());
+    path += "]";
+    switch ( part.getSection() ) {
+      case FmInstrumentSection::MODULATOR:
+        path += ".";
+        path += MODULATOR;
+        break;
+      case FmInstrumentSection::CARRIER:
+        path += ".";
+        path += CARRIER;
+        break;
+      case FmInstrumentSection::FEEDBACK:
+        path += ".";
+        path += FEEDBACK;
+        return path;
+      case FmInstrumentSection::KEY_OFFSET:
+        path += ".";
+        path += NOTE_OFFSET;
+        return path;
+      default:
+        return path;
+    }
+    if ( part.getField() != FmInstrumentPart::NONE ) {
+        path += ".";
+        path += FmInstrumentPart::getFieldName(part.getField());
+    }
     return path;
 }
 

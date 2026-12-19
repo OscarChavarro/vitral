@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerBlockGridSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerInstrumentSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerMusicSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerThingSelection.h"
@@ -621,6 +622,50 @@ TEST(DoomViewerElementPathTest, given_pathsOfSounds_when_parsed_then_theLumpOfTh
     EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.DSPISTOL").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::soundOf("wad.contents.Sprites.TROOA2A8").isEmpty());
     EXPECT_TRUE(DoomViewerElementPath::textureLumpOf("wad.contents.Sounds.DSPISTOL").isEmpty());
+}
+
+TEST(DoomViewerElementPathTest, given_pathsOfInstruments_when_parsed_then_theInstrumentAndItsPart)
+{
+    // Arrange
+    const char* const wholePaths[4] = {"wad.contents.GENMIDI", "wad.contents.GENMIDI.header",
+                                       "wad.contents.GENMIDI.instruments", "wad.contents.GENMIDI.names"};
+    const char* const partPaths[6] = {
+        "wad.contents.GENMIDI.instruments.instrument[130]",
+        "wad.contents.GENMIDI.instruments.instrument[130].voices.voice[1]",
+        "wad.contents.GENMIDI.instruments.instrument[130].voices.voice[1].modulator",
+        "wad.contents.GENMIDI.instruments.instrument[130].voices.voice[1].carrier.waveform",
+        "wad.contents.GENMIDI.instruments.instrument[130].voices.voice[1].feedback",
+        "wad.contents.GENMIDI.instruments.instrument[130].voices.voice[1].noteOffset"};
+    int i;
+
+    // Assert
+    for ( i = 0; i < 4; i++ ) {
+        DoomViewerInstrumentSelection* selection = DoomViewerElementPath::instrumentOf(wholePaths[i]);
+        ASSERT_TRUE(selection != NULL);
+        EXPECT_EQ(selection->getInstrument(), -1);
+        delete selection;
+    }
+    for ( i = 0; i < 6; i++ ) {
+        DoomViewerInstrumentSelection* selection = DoomViewerElementPath::instrumentOf(partPaths[i]);
+        ASSERT_TRUE(selection != NULL);
+        EXPECT_STREQ(selection->getLump().c_str(), "GENMIDI");
+        EXPECT_EQ(selection->getInstrument(), 130);
+        EXPECT_STREQ(DoomViewerElementPath::pathOfInstrument("GENMIDI", 130, selection->getPart()).c_str(),
+                     partPaths[i]);
+        delete selection;
+    }
+    DoomViewerInstrumentSelection* named =
+        DoomViewerElementPath::instrumentOf("wad.contents.GENMIDI.names.instrumentName[7]");
+    DoomViewerInstrumentSelection* flags =
+        DoomViewerElementPath::instrumentOf("wad.contents.GENMIDI.instruments.instrument[130].flags");
+    ASSERT_TRUE(named != NULL);
+    ASSERT_TRUE(flags != NULL);
+    EXPECT_EQ(named->getInstrument(), 7);
+    EXPECT_EQ(flags->getInstrument(), 130);
+    EXPECT_TRUE(DoomViewerElementPath::instrumentOf("wad.contents.MIDI.D_E1M1") == NULL);
+    EXPECT_TRUE(DoomViewerElementPath::instrumentOf("wad.contents.PLAYPAL") == NULL);
+    delete named;
+    delete flags;
 }
 
 TEST(DoomViewerElementPathTest, given_pathsOfMusics_when_parsed_then_theLumpAndTheEvent)

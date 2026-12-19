@@ -1,0 +1,94 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
+#include "vsdk/toolkit/media/music/MidiEvent.h"
+#include "vsdk/toolkit/media/music/MidiLiveSynthesizer.h"
+#include "vsdk/toolkit/media/music/MidiSynthesizer.h"
+#include "vsdk/toolkit/media/sound/SoundDevice.h"
+
+const long MidiLiveSynthesizer::SAMPLE_RATE = 44100L;
+
+MidiLiveSynthesizer::MidiLiveSynthesizer(MidiSynthesizer &inSynthesizer, SoundDevice &inDevice)
+    : synthesizer(inSynthesizer), device(inDevice), nextFrame(0), sampleRate(SAMPLE_RATE), playing(FALSE)
+{
+    int i;
+
+    for (i = 0; i < WAVE_FRAMES; i++)
+    {
+        wave[i] = 0.0;
+    }
+}
+
+void MidiLiveSynthesizer::processEvent(const MidiEvent &event)
+{
+    if (!playing || !device.isOpen())
+    {
+        open();
+    }
+    give(event);
+}
+
+void MidiLiveSynthesizer::give(const MidiEvent &event)
+{
+    const ReentrantLockGuard guard(mutex);
+    synthesizer.processEvent(event);
+}
+
+void MidiLiveSynthesizer::open()
+{
+    synthesizer.reset(SAMPLE_RATE);
+    sampleRate = SAMPLE_RATE;
+    playing = device.open(SAMPLE_RATE, STEREO, (int)(SAMPLE_RATE / PERIODS_PER_SECOND), this);
+    // The rate of the device is known only after it is open
+    if (playing && device.getSampleRate() != SAMPLE_RATE)
+    {
+        changeRate(device.getSampleRate());
+    }
+}
+
+void MidiLiveSynthesizer::changeRate(long rate)
+{
+    const ReentrantLockGuard guard(mutex);
+    sampleRate = rate;
+    synthesizer.reset(rate);
+}
+
+void MidiLiveSynthesizer::stop()
+{
+    int i;
+
+    if (playing)
+    {
+        playing = FALSE;
+        device.close();
+        synthesizer.reset(SAMPLE_RATE);
+        for (i = 0; i < WAVE_FRAMES; i++)
+        {
+            wave[i] = 0.0;
+        }
+    }
+}
+
+void MidiLiveSynthesizer::fill(short *samples, int frames)
+{
+    int i;
+
+    const ReentrantLockGuard guard(mutex);
+    synthesizer.render(samples, 0, frames);
+    for (i = 0; i < frames; i++)
+    {
+        wave[nextFrame] = ((long)samples[2 * i] + samples[2 * i + 1]) / 65536.0;
+        nextFrame = (nextFrame + 1) % WAVE_FRAMES;
+    }
+}
+
+void MidiLiveSynthesizer::readWave(double *samples, int count)
+{
+    int i;
+
+    const ReentrantLockGuard guard(mutex);
+    for (i = 0; i < count; i++)
+    {
+        const int age = count - i;
+        samples[i] = age > WAVE_FRAMES ? 0.0 : wave[(nextFrame + WAVE_FRAMES - age) % WAVE_FRAMES];
+    }
+}

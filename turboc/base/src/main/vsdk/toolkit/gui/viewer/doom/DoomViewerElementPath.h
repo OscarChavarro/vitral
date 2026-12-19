@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerBlockGridSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerColorMapSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerDemoSelection.h"
+#include "vsdk/toolkit/gui/viewer/doom/DoomViewerInstrumentSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLeafSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSegmentSelection.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerLineSelection.h"
@@ -44,6 +45,10 @@ The element paths a viewer of the WAD files of the Doom engine understands
 | `wad.contents.Patches.<lump>` of TEXTURE1 or TEXTURE2, and its `offsets` and `textures` | the first wall texture of the lump, with its patches, in the HUD |
 | `wad.contents.Patches.<lump>.textures.texture[k]` or deeper, and `wad.contents.Patches.<lump>.offsets.offset[k]` | the wall texture k of the lump, with its patches, in the HUD |
 | `wad.contents.Patches.<lump>.textures.texture[k].patches.patch[p]` or deeper | the wall texture k of the lump, with its patch p highlighted |
+| `wad.contents.GENMIDI`, and its `header`, `instruments` and `names` | the instruments of the lump (instrument -1) |
+| `wad.contents.GENMIDI.instruments.instrument[k]` or deeper, and `wad.contents.GENMIDI.names.instrumentName[k]` | the instrument k of the lump |
+| `wad.contents.GENMIDI.instruments.instrument[k].voices.voice[v]` | the voice v of the instrument k |
+| `wad.contents.GENMIDI.instruments.instrument[k].voices.voice[v].modulator` (or `carrier`, `feedback`, `noteOffset`), or a register inside it | that part of the voice v of the instrument k |
 | `wad.contents.Sounds.<lump>` or deeper | the sound of the lump, digitized (DS*) or of the PC speaker (DP*) |
 | `wad.contents.MIDI.<lump>` or deeper | the music of the lump (D_*), no event of it (event -1) |
 | `wad.contents.MIDI.<lump>.track.event[k]` or deeper | the event k of the music of the lump |
@@ -104,6 +109,7 @@ public:
     static const char* const LEAF_TYPE;
     static const char* const LINE_SEGMENT_TYPE;
     static const char* const MUSIC_EVENT_TYPE;
+    static const char* const INSTRUMENT_TYPE;
 
 private:
     static const char* const CONTENTS;
@@ -122,6 +128,14 @@ private:
     static const char* const SOUNDS;
     static const char* const MIDI;
     static const char* const MUSIC_TRACK;
+    static const char* const INSTRUMENT_BANK;
+    static const char* const INSTRUMENTS;
+    static const char* const INSTRUMENT_NAMES;
+    static const char* const VOICES;
+    static const char* const MODULATOR;
+    static const char* const CARRIER;
+    static const char* const FEEDBACK;
+    static const char* const NOTE_OFFSET;
     static const char* const GEOMETRY;
     static const char* const BSP_2D;
     static const char* const PALETTES_TYPE;
@@ -231,6 +245,26 @@ public:
     @return the element path of the event, whose type is MUSIC_EVENT_TYPE
     */
     static String pathOfMusicEvent(const String& musicPath, long event);
+
+    /**
+    @param elementName an element path
+    @return the instrument of the FM synthesis the path names
+    (`wad.contents.GENMIDI` or anything inside it), with the part of it when
+    the path goes into its voices, owned by the caller; null for any other
+    path
+    */
+    static DoomViewerInstrumentSelection* instrumentOf(
+        const String& elementName);
+
+    /**
+    The converse of instrumentOf, for a viewer that asks its host to select
+    what the user picked.
+    @param lump the lump of the instruments
+    @param instrument the index of the instrument
+    @return the element path of the part
+    */
+    static String pathOfInstrument(const String& lump, long instrument,
+                                  const FmInstrumentPart& part);
 
     /**
     @param elementName an element path
@@ -475,6 +509,12 @@ private:
     MAXIMUM_DIGITS digits, or -1 when the segment is not one
     */
     static long indexOf(const String& segment, const char* name);
+
+    /**
+    The part that the segments after the one of the instrument name
+    */
+    static FmInstrumentPart instrumentPartOf(
+        const ArrayList<String>& segments);
 };
 
 #endif

@@ -268,6 +268,7 @@ TESTS = \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest \
     vsdk/toolkit/gui/RendererConfigurationControllerTest \
     vsdk/toolkit/gui/HudIconTest \
+    vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewTest \
     vsdk/toolkit/gui/music/pianoroll/PianoRollTest \
     vsdk/toolkit/gui/TextVisualConfigurationTest \
     vsdk/toolkit/gui/ViewportWindowTest \
@@ -400,10 +401,12 @@ TESTS = \
     vsdk/toolkit/media/doom/DoomTextureLumpTest \
     vsdk/toolkit/media/doom/DoomMapSongTest \
     vsdk/toolkit/media/music/MidiAccompanimentTest \
+    vsdk/toolkit/media/music/MidiLiveSynthesizerTest \
     vsdk/toolkit/media/music/MidiPlayerTest \
     vsdk/toolkit/media/music/MidiPortSynthesizerTest \
     vsdk/toolkit/media/music/MidiSequenceTest \
     vsdk/toolkit/media/music/synthesis/FmSynthesizerTest \
+    vsdk/toolkit/media/music/synthesis/FmVoiceWaveTest \
     vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest \
     vsdk/toolkit/media/sound/PcmSoundConverterTest \
     vsdk/toolkit/media/sound/PcmSoundPlayerTest \

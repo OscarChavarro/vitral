@@ -12,6 +12,11 @@ FmSynthesizerVoice::FmSynthesizerVoice()
 {
 }
 
+double FmSynthesizerVoice::feedbackOf(const FmVoice &data)
+{
+    return data.getFeedback() == 0 ? 0.0 : Math::pow(2.0, data.getFeedback() - FmVoice::LAST_FEEDBACK);
+}
+
 void FmSynthesizerVoice::start(const FmVoice &data, int inChannel, int inKey, int inVelocity, double inPitch,
                                double bend, double sampleRate, long inOrder)
 {
@@ -23,8 +28,7 @@ void FmSynthesizerVoice::start(const FmVoice &data, int inChannel, int inKey, in
     pitch = inPitch;
     order = inOrder;
     added = data.isAdditive();
-    // The strongest feedback moves the phase as much as the sum of the last two samples of the modulator
-    feedback = data.getFeedback() == 0 ? 0.0 : Math::pow(2.0, data.getFeedback() - FmVoice::LAST_FEEDBACK);
+    feedback = feedbackOf(data);
     last = 0.0;
     lastButOne = 0.0;
     const double frequency = FmSynthesizer::frequencyOf(pitch + bend);

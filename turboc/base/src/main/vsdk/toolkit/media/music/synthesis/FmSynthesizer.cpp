@@ -42,6 +42,25 @@ double FmSynthesizer::frequencyOf(double pitch)
     return FIRST_FREQUENCY * Math::pow(2.0, pitch / KEYS_OF_OCTAVE);
 }
 
+double FmSynthesizer::pitchOf(const FmInstrument &instrument, int voice, int key)
+{
+    int sounded = key;
+    if (instrument.hasFixedKey())
+    {
+        sounded = instrument.getFixedKey();
+    }
+    sounded += instrument.getVoice(voice).getKeyOffset();
+    while (sounded < FIRST_KEY)
+    {
+        sounded += KEYS_OF_OCTAVE;
+    }
+    while (sounded > LAST_KEY)
+    {
+        sounded -= KEYS_OF_OCTAVE;
+    }
+    return sounded + (voice == 0 ? 0.0 : instrument.getDetune());
+}
+
 void FmSynthesizer::reset(long inSampleRate)
 {
     long i;
@@ -174,33 +193,19 @@ void FmSynthesizer::startNote(int channel, int key, int velocity)
     }
     releaseNotes(channel, key);
     const FmInstrument &instrument = percussion ? bank.getPercussion(key) : bank.getProgram(programs[channel]);
-    startVoice(instrument, instrument.getFirstVoice(), channel, key, velocity, 0.0);
+    startVoice(instrument, 0, channel, key, velocity);
     if (instrument.isDoubleVoice())
     {
-        startVoice(instrument, instrument.getSecondVoice(), channel, key, velocity, instrument.getDetune());
+        startVoice(instrument, 1, channel, key, velocity);
     }
     notesStarted++;
 }
 
-void FmSynthesizer::startVoice(const FmInstrument &instrument, const FmVoice &data, int channel, int key, int velocity,
-                               double detune)
+void FmSynthesizer::startVoice(const FmInstrument &instrument, int index, int channel, int key, int velocity)
 {
-    int sounded = key;
-    if (instrument.hasFixedKey())
-    {
-        sounded = instrument.getFixedKey();
-    }
-    sounded += data.getKeyOffset();
-    while (sounded < FIRST_KEY)
-    {
-        sounded += KEYS_OF_OCTAVE;
-    }
-    while (sounded > LAST_KEY)
-    {
-        sounded -= KEYS_OF_OCTAVE;
-    }
     FmSynthesizerVoice &voice = findVoice();
-    voice.start(data, channel, key, velocity, sounded + detune, bends[channel], sampleRate, notesStarted);
+    voice.start(instrument.getVoice(index), channel, key, velocity, pitchOf(instrument, index, key), bends[channel],
+                sampleRate, notesStarted);
     voice.setLoss(lossOf(channel, velocity));
 }
 

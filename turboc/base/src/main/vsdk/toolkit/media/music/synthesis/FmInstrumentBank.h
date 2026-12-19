@@ -26,6 +26,16 @@ class FmInstrumentBank
 
     const FmInstrument &getProgram(int program) const;
 
+    /**
+    The instruments of the programs and of the percussion
+    */
+    long getInstrumentCount() const;
+
+    /**
+    The programs come first, and then the percussion
+    */
+    const FmInstrument &getInstrument(int index) const;
+
     long getPercussionCount() const;
 
     BOOLEAN hasPercussion(int key) const;

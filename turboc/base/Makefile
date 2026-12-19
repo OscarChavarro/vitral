@@ -594,6 +594,11 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPicker.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapWallPicker.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.cpp \
+    src/main/vsdk/toolkit/gui/music/PianoKeyboard.cpp \
+    src/main/vsdk/toolkit/gui/music/PianoTypingKeys.cpp \
+    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentView.cpp \
+    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewController.cpp \
+    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPart.cpp \
     src/main/vsdk/toolkit/gui/music/pianoroll/MidiPianoRollTracks.cpp \
     src/main/vsdk/toolkit/gui/music/pianoroll/PianoRoll.cpp \
     src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollBox.cpp \
@@ -806,6 +811,7 @@ SOURCES = \
     src/main/vsdk/toolkit/media/music/MidiEventCommand.cpp \
     src/main/vsdk/toolkit/media/music/MidiEventController.cpp \
     src/main/vsdk/toolkit/media/music/MidiEventMetaType.cpp \
+    src/main/vsdk/toolkit/media/music/MidiLiveSynthesizer.cpp \
     src/main/vsdk/toolkit/media/music/MidiNote.cpp \
     src/main/vsdk/toolkit/media/music/MidiPlayer.cpp \
     src/main/vsdk/toolkit/media/music/MidiPortSynthesizer.cpp \
@@ -813,13 +819,18 @@ SOURCES = \
     src/main/vsdk/toolkit/media/music/MidiTempoMap.cpp \
     src/main/vsdk/toolkit/media/music/MidiTrack.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmEnvelope.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/FmEnvelopeCurve.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmInstrument.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmInstrumentBank.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/FmInstrumentPart.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmOperator.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizer.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizerOperator.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmSynthesizerVoice.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmVoice.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/FmVoiceMonitor.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/FmVoiceWave.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/OplRegisterText.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/OplRegisters.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.cpp \
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp \
@@ -845,6 +856,7 @@ SOURCES = \
     src/main/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp \
+    src/main/vsdk/toolkit/render/music/FmInstrumentViewPainter.cpp \
     src/main/vsdk/toolkit/render/music/PianoRollPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp \
