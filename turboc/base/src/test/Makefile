@@ -262,6 +262,7 @@ TESTS = \
     vsdk/toolkit/gui/controllers/GuiViewerRequestTest \
     vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest \
     vsdk/toolkit/gui/viewer/doom/DoomViewerElementPathTest \
+    vsdk/toolkit/gui/viewer/gus/GusPatchElementPathTest \
     vsdk/toolkit/gui/viewer/doom/DoomMapLinePickerTest \
     vsdk/toolkit/gui/viewer/doom/DoomMapVertexPickerTest \
     vsdk/toolkit/gui/viewer/doom/DoomViewerPlanViewTest \
@@ -269,6 +270,7 @@ TESTS = \
     vsdk/toolkit/gui/RendererConfigurationControllerTest \
     vsdk/toolkit/gui/HudIconTest \
     vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewTest \
+    vsdk/toolkit/gui/music/sampledsynthesis/SampledInstrumentViewTest \
     vsdk/toolkit/gui/music/pianoroll/PianoRollTest \
     vsdk/toolkit/gui/TextVisualConfigurationTest \
     vsdk/toolkit/gui/ViewportWindowTest \
@@ -387,6 +389,7 @@ TESTS = \
     vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistenceTest \
     vsdk/toolkit/io/image/doom/DoomTextureLumpPersistenceTest \
+    vsdk/toolkit/io/music/GusPatchPersistenceTest \
     vsdk/toolkit/io/music/MidiPersistenceTest \
     vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistenceTest \
     vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistenceTest \
@@ -409,6 +412,7 @@ TESTS = \
     vsdk/toolkit/media/music/synthesis/FmVoiceWaveTest \
     vsdk/toolkit/media/music/synthesis/OplChipTest \
     vsdk/toolkit/media/music/synthesis/OplSynthesizerTest \
+    vsdk/toolkit/media/music/synthesis/SampledInstrumentTest \
     vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest \
     vsdk/toolkit/media/sound/PcmSoundConverterTest \
     vsdk/toolkit/media/sound/PcmSoundPlayerTest \

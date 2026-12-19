@@ -88,7 +88,7 @@ BOOLEAN DmxGusPatchMapPersistence::addPatch(SampledInstrumentMap &map, ArrayList
     }
     const int instrument = numbers[0];
     const int patch = numbers[Math::max(1, Math::min((int)MEMORY_SIZES, memory / MEMORY_STEP))];
-    if (!isOfGeneralMidi(instrument) || patch < 0 || patch >= INSTRUMENTS)
+    if (!isInstrument(instrument) || patch < 0 || patch >= INSTRUMENTS)
     {
         return TRUE;
     }
@@ -96,21 +96,26 @@ BOOLEAN DmxGusPatchMapPersistence::addPatch(SampledInstrumentMap &map, ArrayList
     {
         fileOfPatch.set(patch, fields.get(FIELDS - 1));
     }
+    String file = fileOfPatch.get(patch);
+    if (memory == UNLIMITED_MEMORY)
+    {
+        file = fields.get(FIELDS - 1);
+    }
     if (instrument < FIRST_PERCUSSION)
     {
-        map.setProgramFile(instrument, fileOfPatch.get(patch));
+        map.setProgramFile(instrument, file);
     }
     else
     {
-        map.setPercussionFile(instrument - FIRST_PERCUSSION, fileOfPatch.get(patch));
+        map.setPercussionFile(instrument - FIRST_PERCUSSION, file);
     }
     return TRUE;
 }
 
-BOOLEAN DmxGusPatchMapPersistence::isOfGeneralMidi(int instrument)
+BOOLEAN DmxGusPatchMapPersistence::isInstrument(int instrument)
 {
     const int key = instrument - FIRST_PERCUSSION;
 
     return (instrument >= 0 && instrument < FIRST_PERCUSSION) ||
-           (key >= GeneralMidi::FIRST_PERCUSSION_KEY && key <= GeneralMidi::LAST_PERCUSSION_KEY);
+           (key >= FIRST_PATCHED_KEY && key <= LAST_PATCHED_KEY);
 }

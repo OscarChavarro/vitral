@@ -1,21 +1,20 @@
-#ifndef __VSDK_FM_INSTR_VIEW_CTRL__
-#define __VSDK_FM_INSTR_VIEW_CTRL__
+#ifndef __VSDK_INSTR_VIEW_CTRL__
+#define __VSDK_INSTR_VIEW_CTRL__
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/Controller.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPart.h"
+#include "vsdk/toolkit/gui/music/InstrumentViewPart.h"
 #include "vsdk/toolkit/media/music/GeneralMidi.h"
 
-class FmInstrumentPart;
-class FmInstrumentView;
-class FmInstrumentViewListener;
+class InstrumentView;
+class InstrumentViewListener;
 class KeyEvent;
 class MidiLiveEngine;
 class MouseEvent;
 
 /**
-Joins an `FmInstrumentView` with the `MidiLiveEngine` that plays its notes: it takes the mouse and the keyboard events
+Joins an `InstrumentView` with the `MidiLiveEngine` that plays its notes: it takes the mouse and the keyboard events
 of the toolkit, in pixels of the surface, and plays, chooses or scrolls as the part that they touch. The program that
 has the surface only converts its events, and draws the view when a method gives TRUE.
 
@@ -26,21 +25,21 @@ go to the instrument before and to the next one.
 Before each frame, `update` takes the moment of the note and the wave of what is heard to the view, and while
 `isAnimated` is TRUE there is another frame to draw.
 
-C++ port of Java's `vsdk.toolkit.gui.music.fmsynthesis.FmInstrumentViewController`.
+C++ port of Java's `vsdk.toolkit.gui.music.InstrumentViewController`.
 C++ port note: the view, the engine (which may be null, for a view that is only seen) and the listener are not
 owned.
 */
-class FmInstrumentViewController : public Controller
+class InstrumentViewController : public Controller
 {
   public:
     static const Class CLASS;
     virtual const Class *getClass() const;
 
   private:
-    FmInstrumentView &view;
+    InstrumentView &view;
     MidiLiveEngine *engine;
-    FmInstrumentViewListener *listener;
-    FmInstrumentViewPart pressed;
+    InstrumentViewListener *listener;
+    InstrumentViewPart pressed;
     /// The key of the piano under the pointer that presses it, or -1
     int pointedKey;
     /// The key of the piano that each key of the keyboard of the computer plays, or -1
@@ -61,21 +60,22 @@ class FmInstrumentViewController : public Controller
     /**
     Shows an instrument, or a part of it, and tells the listener
     */
-    void pick(int instrument, const FmInstrumentPart &part);
+    void pick(int instrument, int element);
 
     void pickNeighbor(int distance);
 
-    void click(const FmInstrumentViewPart &part);
+    void click(const InstrumentViewPart &part);
 
   public:
     /**
-    @param inEngine plays the notes, with a synthesizer of the bank of the view, or null for a view that is only seen
+    @param inEngine plays the notes, with a synthesizer that has the instruments of the view, or null for a view
+    that is only seen
     */
-    FmInstrumentViewController(FmInstrumentView &inView, MidiLiveEngine *inEngine);
+    InstrumentViewController(InstrumentView &inView, MidiLiveEngine *inEngine);
 
-    FmInstrumentView &getView() const;
+    InstrumentView &getView() const;
 
-    void setListener(FmInstrumentViewListener *inListener);
+    void setListener(InstrumentViewListener *inListener);
 
     /**
     Takes the view to a moment
@@ -117,7 +117,7 @@ class FmInstrumentViewController : public Controller
     BOOLEAN processKeyReleasedEvent(const KeyEvent &e);
 };
 
-inline FmInstrumentView &FmInstrumentViewController::getView() const
+inline InstrumentView &InstrumentViewController::getView() const
 {
     return view;
 }

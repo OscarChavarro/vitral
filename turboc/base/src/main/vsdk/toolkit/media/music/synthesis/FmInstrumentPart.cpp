@@ -2,6 +2,8 @@
 #include "vsdk/toolkit/media/music/synthesis/FmInstrumentPart.h"
 #include "vsdk/toolkit/media/music/synthesis/FmInstrumentSection.h"
 
+/// No voice, and the two voices
+static const int PLACES_OF_VOICE = 3;
 static const char *const FIELD_NAMES[] = {"tremoloVibrato", "attackDecay", "sustainRelease",
                                           "waveform",       "scale",       "level"};
 
@@ -32,6 +34,18 @@ int FmInstrumentPart::findField(const String &name)
         }
     }
     return NONE;
+}
+
+FmInstrumentPart FmInstrumentPart::ofNumber(int number)
+{
+    const int parts = number / (FIELDS + 1);
+    return FmInstrumentPart((FmInstrumentSection::Value)(parts / PLACES_OF_VOICE), parts % PLACES_OF_VOICE - 1,
+                            number % (FIELDS + 1) - 1);
+}
+
+int FmInstrumentPart::getNumber() const
+{
+    return ((int)section * PLACES_OF_VOICE + voice + 1) * (FIELDS + 1) + field + 1;
 }
 
 BOOLEAN FmInstrumentPart::isSection(FmInstrumentSection other, int inVoice) const

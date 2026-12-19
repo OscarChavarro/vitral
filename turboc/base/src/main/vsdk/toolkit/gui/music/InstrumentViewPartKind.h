@@ -1,16 +1,16 @@
-#ifndef __VSDK_FM_INSTR_VIEW_PARTKIND__
-#define __VSDK_FM_INSTR_VIEW_PARTKIND__
+#ifndef __VSDK_INSTR_VIEW_PARTKIND__
+#define __VSDK_INSTR_VIEW_PARTKIND__
 
 #include "vsdk/toolkit/common/VSDK.h"
 
 /**
-The kinds of the parts of an `FmInstrumentView` that the pointer touches (`FmInstrumentViewPart`)
+The kinds of the parts of an `InstrumentView` that the pointer touches (`InstrumentViewPart`)
 
-C++ port of Java's `vsdk.toolkit.gui.music.fmsynthesis.FmInstrumentViewPartKind`.
+C++ port of Java's `vsdk.toolkit.gui.music.InstrumentViewPartKind`.
 C++ port note: a C++98 replacement of Java's enumeration, which keeps the
-`FmInstrumentViewPartKind::X` syntax.
+`InstrumentViewPartKind::X` syntax.
 */
-class FmInstrumentViewPartKind
+class InstrumentViewPartKind
 {
   public:
     enum Value
@@ -21,7 +21,7 @@ class FmInstrumentViewPartKind
         PERCUSSIONS,
         PREVIOUS,
         NEXT,
-        VOICE,
+        TAB,
         // The list of instruments
         INSTRUMENT,
         LIST_SCROLL,
@@ -37,7 +37,7 @@ class FmInstrumentViewPartKind
     /// The number of constants, as the length of Java's `values()`
     enum { COUNT = 13 };
 
-    FmInstrumentViewPartKind(Value v) : value(v)
+    InstrumentViewPartKind(Value v) : value(v)
     {
     }
 

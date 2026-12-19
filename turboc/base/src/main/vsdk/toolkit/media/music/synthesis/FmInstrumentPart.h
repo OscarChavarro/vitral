@@ -39,12 +39,22 @@ class FmInstrumentPart
 
     static FmInstrumentPart ofInstrument();
 
+    /**
+    The part of a number of `getNumber`
+    */
+    static FmInstrumentPart ofNumber(int number);
+
     static String getFieldName(int field);
 
     /**
     The register with a name, or NONE
     */
     static int findField(const String &name);
+
+    /**
+    A number for each part, which is 0 for the whole instrument
+    */
+    int getNumber() const;
 
     FmInstrumentSection getSection() const;
 

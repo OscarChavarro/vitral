@@ -3,7 +3,10 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/media/music/GeneralMidi.h"
+
+class MidiSequence;
 
 /**
 Which file of samples plays each instrument of General MIDI, for a synthesizer
@@ -18,6 +21,8 @@ class SampledInstrumentMap
   private:
     String programFiles[GeneralMidi::PROGRAMS];
     String percussionFiles[GeneralMidi::KEYS];
+
+    static void addOnce(ArrayList<String> &files, const String &file);
 
   public:
     /**
@@ -35,6 +40,16 @@ class SampledInstrumentMap
     const String &getPercussionFile(int key) const;
 
     void setPercussionFile(int key, const String &file);
+
+    /**
+    Every file of the map, once
+    */
+    ArrayList<String> getFiles() const;
+
+    /**
+    The files of the instruments that a music plays, once
+    */
+    ArrayList<String> getFilesOf(const MidiSequence &sequence) const;
 };
 
 #endif

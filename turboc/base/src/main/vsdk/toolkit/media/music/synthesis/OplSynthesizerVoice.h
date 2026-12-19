@@ -55,7 +55,7 @@ class OplSynthesizerVoice : public FmPlayedVoice
 
     virtual void start(const FmVoice &inData, double inPitch, double bend);
 
-    virtual void releaseOperators();
+    virtual void releaseSound();
 
     /**
     It ends in some milliseconds, without a click

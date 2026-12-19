@@ -2,19 +2,17 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
+#include "vsdk/toolkit/gui/music/InstrumentView.h"
+#include "vsdk/toolkit/gui/music/InstrumentViewController.h"
+#include "vsdk/toolkit/gui/music/InstrumentViewListener.h"
+#include "vsdk/toolkit/gui/music/InstrumentViewPart.h"
+#include "vsdk/toolkit/gui/music/InstrumentViewPartKind.h"
 #include "vsdk/toolkit/gui/music/PianoTypingKeys.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentView.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewController.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewListener.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPart.h"
-#include "vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPartKind.h"
 #include "vsdk/toolkit/gui/music/pianoroll/PianoRollBox.h"
 #include "vsdk/toolkit/media/music/GeneralMidi.h"
 #include "vsdk/toolkit/media/music/MidiEvent.h"
 #include "vsdk/toolkit/media/music/MidiEventCommand.h"
 #include "vsdk/toolkit/media/music/MidiLiveEngine.h"
-#include "vsdk/toolkit/media/music/synthesis/FmInstrumentBank.h"
-#include "vsdk/toolkit/media/music/synthesis/FmInstrumentPart.h"
 
 static const int VELOCITY = 110;
 static const int PROGRAM_CHANNEL = 0;
@@ -25,16 +23,16 @@ static const double SILENT_SAMPLE = 0.0005;
 /// The seconds after a press in which its sound may be on its way
 static const double LATENCY = 0.5;
 
-const Class FmInstrumentViewController::CLASS = {"FmInstrumentViewController", &Controller::CLASS};
+const Class InstrumentViewController::CLASS = {"InstrumentViewController", &Controller::CLASS};
 
-const Class *FmInstrumentViewController::getClass() const
+const Class *InstrumentViewController::getClass() const
 {
     return &CLASS;
 }
 
-FmInstrumentViewController::FmInstrumentViewController(FmInstrumentView &inView, MidiLiveEngine *inEngine)
+InstrumentViewController::InstrumentViewController(InstrumentView &inView, MidiLiveEngine *inEngine)
     : view(inView), engine(inEngine), listener(NULL),
-      pressed(FmInstrumentViewPart::of(FmInstrumentViewPartKind::NONE, -1)), pointedKey(-1), grip(0.0),
+      pressed(InstrumentViewPart::of(InstrumentViewPartKind::NONE, -1)), pointedKey(-1), grip(0.0),
       lastSecond(-1.0), secondsSincePress(LATENCY), heard(FALSE)
 {
     int i;
@@ -49,39 +47,39 @@ FmInstrumentViewController::FmInstrumentViewController(FmInstrumentView &inView,
     }
 }
 
-void FmInstrumentViewController::setListener(FmInstrumentViewListener *inListener)
+void InstrumentViewController::setListener(InstrumentViewListener *inListener)
 {
     listener = inListener;
 }
 
-void FmInstrumentViewController::update(double second)
+void InstrumentViewController::update(double second)
 {
     int i;
 
     const double passed = lastSecond < 0.0 ? 0.0 : Math::max(0.0, second - lastSecond);
     lastSecond = second;
     secondsSincePress += passed;
-    view.getMonitor().advance(passed);
+    view.advanceMonitor(passed);
     heard = FALSE;
     if (engine == NULL)
     {
         return;
     }
     double *wave = view.getWave();
-    engine->readWave(wave, FmInstrumentView::WAVE_SAMPLES);
+    engine->readWave(wave, InstrumentView::WAVE_SAMPLES);
     view.setWaveRate(engine->getSampleRate());
-    for (i = 0; i < FmInstrumentView::WAVE_SAMPLES; i++)
+    for (i = 0; i < InstrumentView::WAVE_SAMPLES; i++)
     {
         heard = heard || Math::abs(wave[i]) > SILENT_SAMPLE;
     }
 }
 
-BOOLEAN FmInstrumentViewController::isAnimated() const
+BOOLEAN InstrumentViewController::isAnimated() const
 {
-    return heard || view.getMonitor().isActive() || secondsSincePress < LATENCY;
+    return heard || view.isMonitorActive() || secondsSincePress < LATENCY;
 }
 
-void FmInstrumentViewController::dispose()
+void InstrumentViewController::dispose()
 {
     if (engine != NULL)
     {
@@ -89,7 +87,7 @@ void FmInstrumentViewController::dispose()
     }
 }
 
-void FmInstrumentViewController::pressKey(int key)
+void InstrumentViewController::pressKey(int key)
 {
     if (!view.hasSound(key) || view.isSounding(key))
     {
@@ -115,7 +113,7 @@ void FmInstrumentViewController::pressKey(int key)
     engine->processEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_ON, channels[key], key, VELOCITY));
 }
 
-void FmInstrumentViewController::releaseKey(int key)
+void InstrumentViewController::releaseKey(int key)
 {
     if (key < 0 || !view.isSounding(key))
     {
@@ -128,7 +126,7 @@ void FmInstrumentViewController::releaseKey(int key)
     }
 }
 
-BOOLEAN FmInstrumentViewController::releaseKeys()
+BOOLEAN InstrumentViewController::releaseKeys()
 {
     int key;
     int i;
@@ -147,41 +145,41 @@ BOOLEAN FmInstrumentViewController::releaseKeys()
     return released;
 }
 
-void FmInstrumentViewController::pick(int instrument, const FmInstrumentPart &part)
+void InstrumentViewController::pick(int instrument, int element)
 {
-    if (instrument < 0 || instrument >= (int)view.getBank().getInstrumentCount())
+    if (instrument < 0 || instrument >= view.getInstrumentCount())
     {
         return;
     }
-    view.select(instrument, part);
+    view.selectElement(instrument, element);
     if (listener != NULL)
     {
-        listener->instrumentPartPicked(instrument, part);
+        listener->instrumentPartPicked(instrument, element);
     }
 }
 
-void FmInstrumentViewController::pickNeighbor(int distance)
+void InstrumentViewController::pickNeighbor(int distance)
 {
     const int row = view.getInstrumentIndex() - view.getListStart() + distance;
     if (row >= 0 && row < view.getListSize())
     {
-        pick(view.getListStart() + row, FmInstrumentPart::ofInstrument());
+        pick(view.getListStart() + row, InstrumentView::WHOLE_INSTRUMENT);
     }
 }
 
-BOOLEAN FmInstrumentViewController::processMousePressedEvent(const MouseEvent &e)
+BOOLEAN InstrumentViewController::processMousePressedEvent(const MouseEvent &e)
 {
     if (e.getButton() != MouseEvent::BUTTON1)
     {
         return FALSE;
     }
     pressed = view.findPart(e.getX(), e.getY());
-    if (pressed.getKind() == FmInstrumentViewPartKind::KEY)
+    if (pressed.getKind() == InstrumentViewPartKind::KEY)
     {
         pointedKey = pressed.getIndex();
         pressKey(pointedKey);
     }
-    else if (pressed.getKind() == FmInstrumentViewPartKind::LIST_SCROLL)
+    else if (pressed.getKind() == InstrumentViewPartKind::LIST_SCROLL)
     {
         // The thumb is taken where it is pressed; a press out of it brings its middle to the pointer
         const PianoRollBox thumb = view.getListThumbBox();
@@ -191,19 +189,19 @@ BOOLEAN FmInstrumentViewController::processMousePressedEvent(const MouseEvent &e
     return TRUE;
 }
 
-BOOLEAN FmInstrumentViewController::processMouseDraggedEvent(const MouseEvent &e)
+BOOLEAN InstrumentViewController::processMouseDraggedEvent(const MouseEvent &e)
 {
-    if (pressed.getKind() == FmInstrumentViewPartKind::LIST_SCROLL)
+    if (pressed.getKind() == InstrumentViewPartKind::LIST_SCROLL)
     {
         view.moveListThumb(e.getY() - grip);
         return TRUE;
     }
-    if (pressed.getKind() != FmInstrumentViewPartKind::KEY)
+    if (pressed.getKind() != InstrumentViewPartKind::KEY)
     {
         return FALSE;
     }
-    const FmInstrumentViewPart part = view.findPart(e.getX(), e.getY());
-    const int key = part.getKind() == FmInstrumentViewPartKind::KEY ? part.getIndex() : -1;
+    const InstrumentViewPart part = view.findPart(e.getX(), e.getY());
+    const int key = part.getKind() == InstrumentViewPartKind::KEY ? part.getIndex() : -1;
     if (key == pointedKey)
     {
         return FALSE;
@@ -215,17 +213,17 @@ BOOLEAN FmInstrumentViewController::processMouseDraggedEvent(const MouseEvent &e
     return TRUE;
 }
 
-BOOLEAN FmInstrumentViewController::processMouseReleasedEvent(const MouseEvent &e)
+BOOLEAN InstrumentViewController::processMouseReleasedEvent(const MouseEvent &e)
 {
-    const FmInstrumentViewPart part = pressed;
-    pressed = FmInstrumentViewPart::of(FmInstrumentViewPartKind::NONE, -1);
-    if (part.getKind() == FmInstrumentViewPartKind::KEY)
+    const InstrumentViewPart part = pressed;
+    pressed = InstrumentViewPart::of(InstrumentViewPartKind::NONE, -1);
+    if (part.getKind() == InstrumentViewPartKind::KEY)
     {
         releaseKey(pointedKey);
         pointedKey = -1;
         return TRUE;
     }
-    if (part.getKind() == FmInstrumentViewPartKind::NONE || !view.findPart(e.getX(), e.getY()).isSameAs(part))
+    if (part.getKind() == InstrumentViewPartKind::NONE || !view.findPart(e.getX(), e.getY()).isSameAs(part))
     {
         return FALSE;
     }
@@ -233,41 +231,41 @@ BOOLEAN FmInstrumentViewController::processMouseReleasedEvent(const MouseEvent &
     return TRUE;
 }
 
-void FmInstrumentViewController::click(const FmInstrumentViewPart &part)
+void InstrumentViewController::click(const InstrumentViewPart &part)
 {
     switch (part.getKind())
     {
-    case FmInstrumentViewPartKind::PROGRAMS:
+    case InstrumentViewPartKind::PROGRAMS:
         if (view.isPercussion())
         {
-            pick(0, FmInstrumentPart::ofInstrument());
+            pick(0, InstrumentView::WHOLE_INSTRUMENT);
         }
         break;
-    case FmInstrumentViewPartKind::PERCUSSIONS:
+    case InstrumentViewPartKind::PERCUSSIONS:
         if (!view.isPercussion())
         {
-            pick((int)view.getBank().getProgramCount(), FmInstrumentPart::ofInstrument());
+            pick(view.getProgramCount(), InstrumentView::WHOLE_INSTRUMENT);
         }
         break;
-    case FmInstrumentViewPartKind::PREVIOUS:
+    case InstrumentViewPartKind::PREVIOUS:
         pickNeighbor(-1);
         break;
-    case FmInstrumentViewPartKind::NEXT:
+    case InstrumentViewPartKind::NEXT:
         pickNeighbor(1);
         break;
-    case FmInstrumentViewPartKind::INSTRUMENT:
-        pick(part.getIndex(), FmInstrumentPart::ofInstrument());
+    case InstrumentViewPartKind::INSTRUMENT:
+        pick(part.getIndex(), InstrumentView::WHOLE_INSTRUMENT);
         break;
-    case FmInstrumentViewPartKind::VOICE:
-        view.setVoice(part.getIndex());
+    case InstrumentViewPartKind::TAB:
+        view.setTab(part.getIndex());
         break;
-    case FmInstrumentViewPartKind::DIAGRAM:
-        pick(view.getInstrumentIndex(), part.getElement());
+    case InstrumentViewPartKind::DIAGRAM:
+        pick(view.getInstrumentIndex(), part.getIndex());
         break;
-    case FmInstrumentViewPartKind::OCTAVE_DOWN:
+    case InstrumentViewPartKind::OCTAVE_DOWN:
         view.moveTypingOctave(-1);
         break;
-    case FmInstrumentViewPartKind::OCTAVE_UP:
+    case InstrumentViewPartKind::OCTAVE_UP:
         view.moveTypingOctave(1);
         break;
     default:
@@ -275,9 +273,9 @@ void FmInstrumentViewController::click(const FmInstrumentViewPart &part)
     }
 }
 
-BOOLEAN FmInstrumentViewController::processMouseMovedEvent(const MouseEvent &e)
+BOOLEAN InstrumentViewController::processMouseMovedEvent(const MouseEvent &e)
 {
-    const FmInstrumentViewPart part = view.findPart(e.getX(), e.getY());
+    const InstrumentViewPart part = view.findPart(e.getX(), e.getY());
     if (part.isSameAs(view.getHovered()))
     {
         return FALSE;
@@ -286,7 +284,7 @@ BOOLEAN FmInstrumentViewController::processMouseMovedEvent(const MouseEvent &e)
     return TRUE;
 }
 
-BOOLEAN FmInstrumentViewController::processMouseWheelEvent(const MouseEvent &e)
+BOOLEAN InstrumentViewController::processMouseWheelEvent(const MouseEvent &e)
 {
     if (e.getClicks() == 0 || e.getY() >= view.getMiddle() || e.getX() >= view.getListScrollBox().getRight())
     {
@@ -296,7 +294,7 @@ BOOLEAN FmInstrumentViewController::processMouseWheelEvent(const MouseEvent &e)
     return TRUE;
 }
 
-BOOLEAN FmInstrumentViewController::processKeyPressedEvent(const KeyEvent &e)
+BOOLEAN InstrumentViewController::processKeyPressedEvent(const KeyEvent &e)
 {
     switch (e.keycode)
     {
@@ -332,7 +330,7 @@ BOOLEAN FmInstrumentViewController::processKeyPressedEvent(const KeyEvent &e)
     return TRUE;
 }
 
-BOOLEAN FmInstrumentViewController::processKeyReleasedEvent(const KeyEvent &e)
+BOOLEAN InstrumentViewController::processKeyReleasedEvent(const KeyEvent &e)
 {
     const int semitone = PianoTypingKeys::findSemitone(e);
     if (semitone < 0 || typedKeys.get(semitone) < 0)

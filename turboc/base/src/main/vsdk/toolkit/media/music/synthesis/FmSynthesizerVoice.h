@@ -52,7 +52,7 @@ class FmSynthesizerVoice : public FmPlayedVoice
 
     virtual void setBend(double bend);
 
-    virtual void releaseOperators();
+    virtual void releaseSound();
 
     virtual void silence();
 

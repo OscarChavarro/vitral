@@ -588,6 +588,7 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp \
     src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.cpp \
+    src/main/vsdk/toolkit/gui/viewer/gus/GusPatchElementPath.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapLinePick.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapLinePicker.cpp \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomMapVertexPick.cpp \
@@ -596,9 +597,11 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.cpp \
     src/main/vsdk/toolkit/gui/music/PianoKeyboard.cpp \
     src/main/vsdk/toolkit/gui/music/PianoTypingKeys.cpp \
+    src/main/vsdk/toolkit/gui/music/InstrumentView.cpp \
+    src/main/vsdk/toolkit/gui/music/InstrumentViewController.cpp \
+    src/main/vsdk/toolkit/gui/music/InstrumentViewPart.cpp \
     src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentView.cpp \
-    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewController.cpp \
-    src/main/vsdk/toolkit/gui/music/fmsynthesis/FmInstrumentViewPart.cpp \
+    src/main/vsdk/toolkit/gui/music/sampledsynthesis/SampledInstrumentView.cpp \
     src/main/vsdk/toolkit/gui/music/pianoroll/MidiPianoRollTracks.cpp \
     src/main/vsdk/toolkit/gui/music/pianoroll/PianoRoll.cpp \
     src/main/vsdk/toolkit/gui/music/pianoroll/PianoRollBox.cpp \
@@ -781,6 +784,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/image/doom/DoomTextureCompositionPersistence.cpp \
     src/main/vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.cpp \
     src/main/vsdk/toolkit/io/image/doom/DoomTextureLumpPersistence.cpp \
+    src/main/vsdk/toolkit/io/music/GusPatchPersistence.cpp \
     src/main/vsdk/toolkit/io/music/MidiPersistence.cpp \
     src/main/vsdk/toolkit/io/music/doom/DmxGusPatchMapPersistence.cpp \
     src/main/vsdk/toolkit/io/music/doom/DmxInstrumentBankPersistence.cpp \
@@ -832,6 +836,7 @@ SOURCES = \
     src/main/vsdk/toolkit/media/music/synthesis/FmVoice.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmVoiceMonitor.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/FmVoiceWave.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/MidiNotes.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/OplChip.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/OplOperator.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/OplRegisterText.cpp \
@@ -839,7 +844,18 @@ SOURCES = \
     src/main/vsdk/toolkit/media/music/synthesis/OplSynthesizer.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/OplSynthesizerVoice.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/OplWaveTable.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/PlayedVoice.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledEnvelope.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledEnvelopeCurve.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledEnvelopeState.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledInstrument.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentBank.cpp \
     src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledInstrumentPart.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledOscillation.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledRegion.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledRegionText.cpp \
+    src/main/vsdk/toolkit/media/music/synthesis/SampledVoiceMonitor.cpp \
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp \
     src/main/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.cpp \
     src/main/vsdk/toolkit/media/sound/PcmSound.cpp \
@@ -864,6 +880,8 @@ SOURCES = \
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp \
     src/main/vsdk/toolkit/render/music/FmInstrumentViewPainter.cpp \
+    src/main/vsdk/toolkit/render/music/InstrumentViewPainter.cpp \
+    src/main/vsdk/toolkit/render/music/SampledInstrumentViewPainter.cpp \
     src/main/vsdk/toolkit/render/music/PianoRollPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp \

@@ -31,11 +31,16 @@ class DmxGusPatchMapPersistence
     enum { FIELDS = 6 };
     /// The memory of the cards with all the patches, in kilobytes
     enum { WHOLE_MEMORY = 1024 };
+    /// The memory of a synthesizer that is not a card: each instrument has its own patch
+    enum { UNLIMITED_MEMORY = 0 };
 
   private:
     enum { MEMORY_STEP = 256 };
     enum { MEMORY_SIZES = 4 };
     enum { FIRST_PERCUSSION = 128 };
+    /// The percussion of the driver of the card, which has more keys than the one of General MIDI
+    enum { FIRST_PATCHED_KEY = 27 };
+    enum { LAST_PATCHED_KEY = 87 };
     enum { INSTRUMENTS = FIRST_PERCUSSION + GeneralMidi::KEYS };
 
     DmxGusPatchMapPersistence();
@@ -52,13 +57,13 @@ class DmxGusPatchMapPersistence
     static BOOLEAN addPatch(SampledInstrumentMap &map, ArrayList<String> &fileOfPatch, const ArrayList<String> &fields,
                             int memory);
 
-    static BOOLEAN isOfGeneralMidi(int instrument);
+    static BOOLEAN isInstrument(int instrument);
 
   public:
     /**
     The map of the lump, owned by the caller. Throws java::IOException when the lump can not be read or a number of a
     patch is not a number.
-    @param memory the memory of the card, in kilobytes
+    @param memory the memory of the card, in kilobytes, or UNLIMITED_MEMORY
     */
     static SampledInstrumentMap *importPatchMap(PersistenceElement &in, long length, int memory, String *outProblem);
 };

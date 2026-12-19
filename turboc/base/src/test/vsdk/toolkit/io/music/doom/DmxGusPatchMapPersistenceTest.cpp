@@ -35,16 +35,24 @@ TEST_F(DmxGusPatchMapPersistenceTest, ReadsTheLinesOfThePatches)
                        "0, 2, 1, 0, 0, acpiano # a comment\r\n"
                        "1,2,3\r\n"
                        "2, 2, 1, 2, 2, eguitar\r\n"
-                       " 163 , 128, 129, 130, 163 , bdrum1";
+                       " 163 , 128, 129, 130, 163 , bdrum1\r\n"
+                       "155, 128, 128, 128, 128, highq\r\n"
+                       "128, 128, 128, 128, 128, blank";
     const long length = (int)strlen(text);
 
     // Action
     SampledInstrumentMap *small = read(text, length, 256);
     SampledInstrumentMap *large = read(text, length, 1024);
+    SampledInstrumentMap *unlimited = read(text, length, DmxGusPatchMapPersistence::UNLIMITED_MEMORY);
 
     // Assert: the file of a patch is the one of the first line that has it
     ASSERT_NE(NULL, small);
     ASSERT_NE(NULL, large);
+    ASSERT_NE(NULL, unlimited);
+    EXPECT_STREQ("eguitar", unlimited->getProgramFile(2).c_str());
+    EXPECT_STREQ("bdrum1", unlimited->getPercussionFile(35).c_str());
+    EXPECT_STREQ("highq", unlimited->getPercussionFile(27).c_str());
+    EXPECT_STREQ("", unlimited->getPercussionFile(0).c_str());
     EXPECT_STREQ("acpiano", small->getProgramFile(0).c_str());
     EXPECT_STREQ("", small->getProgramFile(1).c_str());
     EXPECT_STREQ("acpiano", small->getProgramFile(2).c_str());
@@ -52,6 +60,7 @@ TEST_F(DmxGusPatchMapPersistenceTest, ReadsTheLinesOfThePatches)
     EXPECT_STREQ("bdrum1", large->getPercussionFile(35).c_str());
     EXPECT_STREQ("", large->getPercussionFile(36).c_str());
     delete small;
+    delete unlimited;
     delete large;
 }
 

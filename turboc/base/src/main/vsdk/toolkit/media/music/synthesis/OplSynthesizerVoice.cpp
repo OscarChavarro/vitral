@@ -48,7 +48,7 @@ void OplSynthesizerVoice::writeOperator(const FmOperator &source, BOOLEAN carrie
     writeToOperator(OplChip::WAVEFORM, carrier, OplRegisters::waveformOf(source));
 }
 
-void OplSynthesizerVoice::releaseOperators()
+void OplSynthesizerVoice::releaseSound()
 {
     writeToChannel(OplChip::KEY_AND_BLOCK, blockAndFrequency);
 }
@@ -57,7 +57,7 @@ void OplSynthesizerVoice::silence()
 {
     writeToOperator(OplChip::SUSTAIN_AND_RELEASE, FALSE, FASTEST_RELEASE);
     writeToOperator(OplChip::SUSTAIN_AND_RELEASE, TRUE, FASTEST_RELEASE);
-    releaseOperators();
+    releaseSound();
 }
 
 BOOLEAN OplSynthesizerVoice::isActive() const
