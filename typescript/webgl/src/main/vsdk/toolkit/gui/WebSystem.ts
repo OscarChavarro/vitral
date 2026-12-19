@@ -70,6 +70,17 @@ export class WebSystem {
         ["NumpadMultiply", "KEY_NUMASTERISK"],
         ["NumpadSubtract", "KEY_NUMMINUS"],
         ["NumpadAdd", "KEY_NUMPLUS"],
+        ["Semicolon", "KEY_SEMICOLON"],
+        ["Quote", "KEY_APOSTROPHE"],
+        ["Backquote", "KEY_GRAVE"],
+        ["BracketLeft", "KEY_LEFTBRACKET"],
+        ["BracketRight", "KEY_RIGHTBRACKET"],
+        ["Backslash", "KEY_BACKSLASH"],
+        ["IntlBackslash", "KEY_NONUSBACKSLASH"],
+        ["Slash", "KEY_SLASH"],
+        ["NumpadEqual", "KEY_NUMEQUALS"],
+        ["Pause", "KEY_PAUSE"],
+        ["ScrollLock", "KEY_SCROLLLOCK"],
     ]);
 
     public static web2vsdkKeyEvent(event: KeyboardEvent): WebKeyEvent {
@@ -407,6 +418,12 @@ export class WebSystem {
                 case "Control":
                     evsdk.keycode = KeyEvent.KEY_LCTRL;
                     break;
+                case "Pause":
+                    evsdk.keycode = KeyEvent.KEY_PAUSE;
+                    break;
+                case "ScrollLock":
+                    evsdk.keycode = KeyEvent.KEY_SCROLLLOCK;
+                    break;
                 default:
                     break;
             }
@@ -428,6 +445,27 @@ export class WebSystem {
                         break;
                     case " ":
                         evsdk.keycode = KeyEvent.KEY_SPACE;
+                        break;
+                    case ";":
+                        evsdk.keycode = KeyEvent.KEY_SEMICOLON;
+                        break;
+                    case "'":
+                        evsdk.keycode = KeyEvent.KEY_APOSTROPHE;
+                        break;
+                    case "`":
+                        evsdk.keycode = KeyEvent.KEY_GRAVE;
+                        break;
+                    case "[":
+                        evsdk.keycode = KeyEvent.KEY_LEFTBRACKET;
+                        break;
+                    case "]":
+                        evsdk.keycode = KeyEvent.KEY_RIGHTBRACKET;
+                        break;
+                    case "\\":
+                        evsdk.keycode = KeyEvent.KEY_BACKSLASH;
+                        break;
+                    case "/":
+                        evsdk.keycode = KeyEvent.KEY_SLASH;
                         break;
                     case "\n":
                         evsdk.keycode = KeyEvent.KEY_ENTER;

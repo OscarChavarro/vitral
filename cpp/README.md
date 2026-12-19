@@ -21,7 +21,8 @@ The C++ port includes:
 - **Rendering backends**: OpenGL 4.1 core with GLSL shaders (`opengl4/`),
   OpenGL 1.2 fixed function pipeline without shaders (`opengl1/`, a
   mechanical port of `opengl4/` without Phong / Cook-Torrance shading nor
-  bump mapping), plain X11 drawing (`xlib/`) and SVGALIB (`svgalib/`)
+  bump mapping), plain X11 drawing (`xlib/`, which also has the keys of the
+  keyboard by their positions, `XlibKeyboard`) and SVGALIB (`svgalib/`)
 - **Window systems and GUI toolkits**: GLFW (`glfw/`), GLUT (`glut/`),
   GTK 4 (`gtk4/`), Xt (`xt/`) with Motif (`xm/`) or Athena (`xaw/`)
 - **Sound** (`doc/audio.md`): ALSA on Linux (`alsa/`), Core Audio on macOS

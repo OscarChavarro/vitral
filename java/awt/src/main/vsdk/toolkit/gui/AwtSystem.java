@@ -262,6 +262,12 @@ public class AwtSystem extends PresentationElement
               case java.awt.event.KeyEvent.VK_F12:
                 evsdk.keycode = KeyEvent.KEY_F12;
                 break;
+              case java.awt.event.KeyEvent.VK_PAUSE:
+                evsdk.keycode = KeyEvent.KEY_PAUSE;
+                break;
+              case java.awt.event.KeyEvent.VK_SCROLL_LOCK:
+                evsdk.keycode = KeyEvent.KEY_SCROLLLOCK;
+                break;
               case java.awt.event.KeyEvent.VK_UP:
                 evsdk.keycode = KeyEvent.KEY_UP;
                 break;
@@ -490,6 +496,27 @@ public class AwtSystem extends PresentationElement
                 break;
               case ' ':
                 evsdk.keycode = KeyEvent.KEY_SPACE;
+                break;
+              case ';':
+                evsdk.keycode = KeyEvent.KEY_SEMICOLON;
+                break;
+              case '\'':
+                evsdk.keycode = KeyEvent.KEY_APOSTROPHE;
+                break;
+              case '`':
+                evsdk.keycode = KeyEvent.KEY_GRAVE;
+                break;
+              case '[':
+                evsdk.keycode = KeyEvent.KEY_LEFTBRACKET;
+                break;
+              case ']':
+                evsdk.keycode = KeyEvent.KEY_RIGHTBRACKET;
+                break;
+              case '\\':
+                evsdk.keycode = KeyEvent.KEY_BACKSLASH;
+                break;
+              case '/':
+                evsdk.keycode = KeyEvent.KEY_SLASH;
                 break;
               case '\n':
                 evsdk.keycode = KeyEvent.KEY_ENTER;

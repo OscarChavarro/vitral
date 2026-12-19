@@ -78,6 +78,16 @@ KeyEvent Gtk4System::keyEvent(guint keyval, GdkModifierType state)
         case GDK_KEY_equal: code = KeyEvent::KEY_EQUALS; break;
         case GDK_KEY_period: code = KeyEvent::KEY_PERIOD; break;
         case GDK_KEY_comma: code = KeyEvent::KEY_COMMA; break;
+        case GDK_KEY_semicolon: code = KeyEvent::KEY_SEMICOLON; break;
+        case GDK_KEY_apostrophe: code = KeyEvent::KEY_APOSTROPHE; break;
+        case GDK_KEY_grave: code = KeyEvent::KEY_GRAVE; break;
+        case GDK_KEY_bracketleft: code = KeyEvent::KEY_LEFTBRACKET; break;
+        case GDK_KEY_bracketright: code = KeyEvent::KEY_RIGHTBRACKET; break;
+        case GDK_KEY_backslash: code = KeyEvent::KEY_BACKSLASH; break;
+        case GDK_KEY_slash: code = KeyEvent::KEY_SLASH; break;
+        case GDK_KEY_KP_Equal: code = KeyEvent::KEY_NUMEQUALS; break;
+        case GDK_KEY_Pause: code = KeyEvent::KEY_PAUSE; break;
+        case GDK_KEY_Scroll_Lock: code = KeyEvent::KEY_SCROLLLOCK; break;
         case GDK_KEY_space: code = KeyEvent::KEY_SPACE; break;
         default: break;
         }

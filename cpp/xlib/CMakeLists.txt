@@ -11,7 +11,9 @@ endif()
 
 # Xlib backend of the framebuffer GUI of the base library
 # (vsdk/toolkit/gui/framebuffer): one top-level window drawn with Xlib
-# primitives and core fonts, and its keyboard and pointer input. It depends
+# primitives and core fonts, and its keyboard and pointer input; and the keys of
+# the keyboard by their positions (vsdk/toolkit/gui/xlib/XlibKeyboard), for the
+# programs that have a window of their own. It depends
 # only on libX11, as the svgalib backend depends only on svgalib: no Xt, no
 # widget set, no OpenGL. Where libXext has the MIT-SHM extension it is also
 # linked, so that images go through shared memory on local displays; without
@@ -28,6 +30,7 @@ add_library(vitral_xlib SHARED
     src/main/vsdk/toolkit/gui/framebuffer/xlib/XlibFramebuffer.cpp
     src/main/vsdk/toolkit/gui/framebuffer/xlib/XlibInput.cpp
     src/main/vsdk/toolkit/gui/framebuffer/xlib/XlibSharedImage.cpp
+    src/main/vsdk/toolkit/gui/xlib/XlibKeyboard.cpp
 )
 
 target_include_directories(vitral_xlib PUBLIC src/main ${X11_INCLUDE_DIR})
@@ -46,7 +49,7 @@ if(NOT APPLE)
 endif()
 
 if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
-    add_executable(vitral_xlib_tests src/test/XlibFramebufferTest.cpp)
+    add_executable(vitral_xlib_tests src/test/XlibFramebufferTest.cpp src/test/XlibKeyboardTest.cpp)
     target_link_libraries(vitral_xlib_tests PRIVATE vitral_xlib vitral_base GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(vitral_xlib_tests PROPERTIES LABELS graphics)

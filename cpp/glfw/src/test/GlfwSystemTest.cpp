@@ -92,6 +92,16 @@ TEST(GlfwSystemTest, SpecialKeysAndPunctuation)
         {GLFW_KEY_INSERT, KeyEvent::KEY_INSERT, 0}, {GLFW_KEY_DELETE, KeyEvent::KEY_DELETE, 0},
         {GLFW_KEY_SPACE, KeyEvent::KEY_SPACE, ' '}, {GLFW_KEY_PERIOD, KeyEvent::KEY_PERIOD, '.'},
         {GLFW_KEY_COMMA, KeyEvent::KEY_COMMA, ','}, {GLFW_KEY_MINUS, KeyEvent::KEY_MINUS, '-'},
+        {GLFW_KEY_SEMICOLON, KeyEvent::KEY_SEMICOLON, ';'},
+        {GLFW_KEY_APOSTROPHE, KeyEvent::KEY_APOSTROPHE, '\''},
+        {GLFW_KEY_GRAVE_ACCENT, KeyEvent::KEY_GRAVE, '`'},
+        {GLFW_KEY_LEFT_BRACKET, KeyEvent::KEY_LEFTBRACKET, '['},
+        {GLFW_KEY_RIGHT_BRACKET, KeyEvent::KEY_RIGHTBRACKET, ']'},
+        {GLFW_KEY_BACKSLASH, KeyEvent::KEY_BACKSLASH, '\\'},
+        {GLFW_KEY_WORLD_1, KeyEvent::KEY_NONUSBACKSLASH, '\\'},
+        {GLFW_KEY_SLASH, KeyEvent::KEY_SLASH, '/'},
+        {GLFW_KEY_PAUSE, KeyEvent::KEY_PAUSE, 0},
+        {GLFW_KEY_SCROLL_LOCK, KeyEvent::KEY_SCROLLLOCK, 0},
         {GLFW_KEY_EQUAL, KeyEvent::KEY_EQUALS, '='}, {GLFW_KEY_UNKNOWN, KeyEvent::KEY_NONE, 0}
     };
     for (const auto& key : keys) {

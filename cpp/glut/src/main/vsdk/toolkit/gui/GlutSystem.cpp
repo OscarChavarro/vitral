@@ -78,6 +78,13 @@ KeyEvent GlutSystem::glut2vsdkKeyEvent(unsigned char glutKey, int modifiers)
         case '.': event.keycode = KeyEvent::KEY_PERIOD; break;
         case '-': event.keycode = KeyEvent::KEY_MINUS; break;
         case '=': event.keycode = KeyEvent::KEY_EQUALS; break;
+        case ';': event.keycode = KeyEvent::KEY_SEMICOLON; break;
+        case '\'': event.keycode = KeyEvent::KEY_APOSTROPHE; break;
+        case '`': event.keycode = KeyEvent::KEY_GRAVE; break;
+        case '[': event.keycode = KeyEvent::KEY_LEFTBRACKET; break;
+        case ']': event.keycode = KeyEvent::KEY_RIGHTBRACKET; break;
+        case '\\': event.keycode = KeyEvent::KEY_BACKSLASH; break;
+        case '/': event.keycode = KeyEvent::KEY_SLASH; break;
         case 'A': case 'B': case 'C': case 'D': case 'E':
         case 'F': case 'G': case 'H': case 'I': case 'J':
         case 'K': case 'L': case 'M': case 'N': case 'O':

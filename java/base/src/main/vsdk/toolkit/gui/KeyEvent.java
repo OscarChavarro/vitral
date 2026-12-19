@@ -138,6 +138,17 @@ public class KeyEvent extends PresentationElement
     public static final int KEY_NUMPERIOD = 0x0075;
     public static final int KEY_EQUALS = 0x0076;
     public static final int KEY_MINUS = 0x0077;
+    public static final int KEY_SEMICOLON = 0x0078;
+    public static final int KEY_APOSTROPHE = 0x0079;
+    public static final int KEY_GRAVE = 0x007A;
+    public static final int KEY_LEFTBRACKET = 0x007B;
+    public static final int KEY_RIGHTBRACKET = 0x007C;
+    public static final int KEY_BACKSLASH = 0x007D;
+    public static final int KEY_NONUSBACKSLASH = 0x007E;
+    public static final int KEY_SLASH = 0x007F;
+    public static final int KEY_NUMEQUALS = 0x0080;
+    public static final int KEY_PAUSE = 0x0081;
+    public static final int KEY_SCROLLLOCK = 0x0082;
 
     public KeyEvent()
     {
@@ -148,7 +159,7 @@ public class KeyEvent extends PresentationElement
 
     /**
     The names of the keys, indexed by their codes (from KEY_NONE, 0, to
-    KEY_MINUS, without gaps).
+    KEY_SCROLLLOCK, without gaps).
     */
     private static final String[] KEY_NAMES = {
         "KEY_NONE", "KEY_A", "KEY_B", "KEY_C",
@@ -180,7 +191,11 @@ public class KeyEvent extends PresentationElement
         "KEY_LEFT", "KEY_RIGHT", "KEY_NUMSLASH", "KEY_NUMASTERISK",
         "KEY_NUMMINUS", "KEY_NUMPLUS", "KEY_NUMLOCK", "KEY_NUMENTER",
         "KEY_ENTER", "KEY_CAPSLOCK", "KEY_TAB", "KEY_COMMA",
-        "KEY_PERIOD", "KEY_NUMPERIOD", "KEY_EQUALS", "KEY_MINUS"
+        "KEY_PERIOD", "KEY_NUMPERIOD", "KEY_EQUALS", "KEY_MINUS",
+        "KEY_SEMICOLON", "KEY_APOSTROPHE", "KEY_GRAVE",
+        "KEY_LEFTBRACKET", "KEY_RIGHTBRACKET", "KEY_BACKSLASH",
+        "KEY_NONUSBACKSLASH", "KEY_SLASH", "KEY_NUMEQUALS",
+        "KEY_PAUSE", "KEY_SCROLLLOCK"
     };
 
     /**
@@ -193,5 +208,41 @@ public class KeyEvent extends PresentationElement
             return "KEY_NONE";
         }
         return KEY_NAMES[key];
+    }
+
+    /**
+    The character that a key writes on a US keyboard without modifiers (the
+    capital letter for the codes of the capital letters), for the events whose
+    code tells the position of the key and not the character of its layout.
+    @return the character, or KEY_NONE for a key that writes none and for the keys
+    of the numeric pad, which depend on the state of Num Lock
+    */
+    public static char getKeyCharacter(int key)
+    {
+        if ( key >= KEY_A && key <= KEY_Z ) {
+            return (char)('A' + (key - KEY_A));
+        }
+        if ( key >= KEY_a && key <= KEY_z ) {
+            return (char)('a' + (key - KEY_a));
+        }
+        if ( key >= KEY_0 && key <= KEY_9 ) {
+            return (char)('0' + (key - KEY_0));
+        }
+        switch ( key ) {
+          case KEY_SPACE: return ' ';
+          case KEY_COMMA: return ',';
+          case KEY_PERIOD: return '.';
+          case KEY_EQUALS: return '=';
+          case KEY_MINUS: return '-';
+          case KEY_SEMICOLON: return ';';
+          case KEY_APOSTROPHE: return '\'';
+          case KEY_GRAVE: return '`';
+          case KEY_LEFTBRACKET: return '[';
+          case KEY_RIGHTBRACKET: return ']';
+          case KEY_BACKSLASH: return '\\';
+          case KEY_NONUSBACKSLASH: return '\\';
+          case KEY_SLASH: return '/';
+          default: return KEY_NONE;
+        }
     }
 }

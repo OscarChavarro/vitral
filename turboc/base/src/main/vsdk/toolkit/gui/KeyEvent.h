@@ -141,7 +141,18 @@ public:
         KEY_PERIOD = 0x0074,
         KEY_NUMPERIOD = 0x0075,
         KEY_EQUALS = 0x0076,
-        KEY_MINUS = 0x0077
+        KEY_MINUS = 0x0077,
+        KEY_SEMICOLON = 0x0078,
+        KEY_APOSTROPHE = 0x0079,
+        KEY_GRAVE = 0x007A,
+        KEY_LEFTBRACKET = 0x007B,
+        KEY_RIGHTBRACKET = 0x007C,
+        KEY_BACKSLASH = 0x007D,
+        KEY_NONUSBACKSLASH = 0x007E,
+        KEY_SLASH = 0x007F,
+        KEY_NUMEQUALS = 0x0080,
+        KEY_PAUSE = 0x0081,
+        KEY_SCROLLLOCK = 0x0082
     };
 
     KeyEvent()
@@ -154,6 +165,7 @@ public:
     int modifierMask;
 
     static const char* getKeyName(int key);
+    static char getKeyCharacter(int key);
 };
 
 

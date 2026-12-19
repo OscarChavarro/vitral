@@ -58,14 +58,52 @@ describe("KeyEventTest", () => {
         const names = new Set<string>();
 
         // Action
-        for (let key = KeyEvent.KEY_NONE; key <= KeyEvent.KEY_MINUS; key++) {
+        for (let key = KeyEvent.KEY_NONE; key <= KeyEvent.KEY_SCROLLLOCK; key++) {
             names.add(KeyEvent.getKeyName(key));
         }
 
         // Assert
-        expect(names.size).toBe(KeyEvent.KEY_MINUS + 1);
-        expect(KeyEvent.getKeyName(KeyEvent.KEY_MINUS + 1)).toBe("KEY_NONE");
+        expect(names.size).toBe(KeyEvent.KEY_SCROLLLOCK + 1);
+        expect(KeyEvent.getKeyName(KeyEvent.KEY_SCROLLLOCK + 1)).toBe("KEY_NONE");
         expect(KeyEvent.getKeyName(-1)).toBe("KEY_NONE");
+    });
+
+    it("given_keyCodes_when_askingTheirCharacters_then_areTheOnesOfAUsKeyboard", () => {
+        // 1. Arrange
+        const keys: [number, string][] = [
+            [KeyEvent.KEY_A, "A"],
+            [KeyEvent.KEY_z, "z"],
+            [KeyEvent.KEY_7, "7"],
+            [KeyEvent.KEY_SPACE, " "],
+            [KeyEvent.KEY_SEMICOLON, ";"],
+            [KeyEvent.KEY_APOSTROPHE, "'"],
+            [KeyEvent.KEY_GRAVE, "`"],
+            [KeyEvent.KEY_LEFTBRACKET, "["],
+            [KeyEvent.KEY_RIGHTBRACKET, "]"],
+            [KeyEvent.KEY_BACKSLASH, "\\"],
+            [KeyEvent.KEY_NONUSBACKSLASH, "\\"],
+            [KeyEvent.KEY_SLASH, "/"],
+            [KeyEvent.KEY_MINUS, "-"],
+        ];
+        const keysWithout = [
+            KeyEvent.KEY_NONE,
+            KeyEvent.KEY_NUM7,
+            KeyEvent.KEY_NUMEQUALS,
+            KeyEvent.KEY_NUMSLASH,
+            KeyEvent.KEY_ENTER,
+            KeyEvent.KEY_PAUSE,
+            KeyEvent.KEY_SCROLLLOCK,
+            KeyEvent.KEY_F1,
+        ];
+
+        for (const [key, character] of keys) {
+            // Action / Assert
+            expect(KeyEvent.getKeyCharacter(key)).toBe(character.charCodeAt(0));
+        }
+        for (const key of keysWithout) {
+            // Action / Assert
+            expect(KeyEvent.getKeyCharacter(key)).toBe(KeyEvent.KEY_NONE);
+        }
     });
 
     it("given_modifierMasks_when_combined_then_eachOneIsItsOwnBit", () => {

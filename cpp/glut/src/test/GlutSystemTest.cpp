@@ -33,6 +33,13 @@ TEST(GlutSystemTest, ControlCharactersAndPunctuation)
         {27, KeyEvent::KEY_ESC}, {8, KeyEvent::KEY_BACKSPACE}, {9, KeyEvent::KEY_TAB},
         {10, KeyEvent::KEY_ENTER}, {13, KeyEvent::KEY_ENTER}, {' ', KeyEvent::KEY_SPACE},
         {',', KeyEvent::KEY_COMMA}, {'.', KeyEvent::KEY_PERIOD},
+        {';', KeyEvent::KEY_SEMICOLON},
+        {'\'', KeyEvent::KEY_APOSTROPHE},
+        {'`', KeyEvent::KEY_GRAVE},
+        {'[', KeyEvent::KEY_LEFTBRACKET},
+        {']', KeyEvent::KEY_RIGHTBRACKET},
+        {'\\', KeyEvent::KEY_BACKSLASH},
+        {'/', KeyEvent::KEY_SLASH},
         {'-', KeyEvent::KEY_MINUS}, {'=', KeyEvent::KEY_EQUALS}, {'?', KeyEvent::KEY_NONE}
     };
     for (const auto& key : keys) {

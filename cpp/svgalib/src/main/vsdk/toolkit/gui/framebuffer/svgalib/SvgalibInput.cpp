@@ -217,6 +217,20 @@ SvgalibInput::keyFor(int c) {
         return KeyEvent::KEY_EQUALS;
     case '-':
         return KeyEvent::KEY_MINUS;
+    case ';':
+        return KeyEvent::KEY_SEMICOLON;
+    case '\'':
+        return KeyEvent::KEY_APOSTROPHE;
+    case '`':
+        return KeyEvent::KEY_GRAVE;
+    case '[':
+        return KeyEvent::KEY_LEFTBRACKET;
+    case ']':
+        return KeyEvent::KEY_RIGHTBRACKET;
+    case '\\':
+        return KeyEvent::KEY_BACKSLASH;
+    case '/':
+        return KeyEvent::KEY_SLASH;
     case ESCAPE:
         return KeyEvent::KEY_ESC;
     default:

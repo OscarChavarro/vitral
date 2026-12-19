@@ -258,6 +258,46 @@ KeyEvent GlfwSystem::glfw2vsdkKeyEvent(int glfwKey, int glfwMods) {
             event.keycode = KeyEvent::KEY_EQUALS;
             event.unicodeId = '=';
             break;
+        case GLFW_KEY_SEMICOLON:
+            event.keycode = KeyEvent::KEY_SEMICOLON;
+            event.unicodeId = ';';
+            break;
+        case GLFW_KEY_APOSTROPHE:
+            event.keycode = KeyEvent::KEY_APOSTROPHE;
+            event.unicodeId = '\'';
+            break;
+        case GLFW_KEY_GRAVE_ACCENT:
+            event.keycode = KeyEvent::KEY_GRAVE;
+            event.unicodeId = '`';
+            break;
+        case GLFW_KEY_LEFT_BRACKET:
+            event.keycode = KeyEvent::KEY_LEFTBRACKET;
+            event.unicodeId = '[';
+            break;
+        case GLFW_KEY_RIGHT_BRACKET:
+            event.keycode = KeyEvent::KEY_RIGHTBRACKET;
+            event.unicodeId = ']';
+            break;
+        case GLFW_KEY_BACKSLASH:
+            event.keycode = KeyEvent::KEY_BACKSLASH;
+            event.unicodeId = '\\';
+            break;
+        case GLFW_KEY_WORLD_1:
+            event.keycode = KeyEvent::KEY_NONUSBACKSLASH;
+            event.unicodeId = '\\';
+            break;
+        case GLFW_KEY_SLASH:
+            event.keycode = KeyEvent::KEY_SLASH;
+            event.unicodeId = '/';
+            break;
+        case GLFW_KEY_PAUSE:
+            event.keycode = KeyEvent::KEY_PAUSE;
+            event.unicodeId = KeyEvent::KEY_NONE;
+            break;
+        case GLFW_KEY_SCROLL_LOCK:
+            event.keycode = KeyEvent::KEY_SCROLLLOCK;
+            event.unicodeId = KeyEvent::KEY_NONE;
+            break;
 
         case GLFW_KEY_F1:
             event.keycode = KeyEvent::KEY_F1;

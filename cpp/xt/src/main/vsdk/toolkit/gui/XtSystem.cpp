@@ -146,6 +146,8 @@ KeyEvent XtSystem::xt2vsdkKeyEvent(KeySym keysym, KeySym base,
       case XK_Caps_Lock: result.keycode = KeyEvent::KEY_CAPSLOCK; return result;
       case XK_Num_Lock: result.keycode = KeyEvent::KEY_NUMLOCK; return result;
       case XK_Print: result.keycode = KeyEvent::KEY_PRINTSCREEN; return result;
+      case XK_Pause: result.keycode = KeyEvent::KEY_PAUSE; return result;
+      case XK_Scroll_Lock: result.keycode = KeyEvent::KEY_SCROLLLOCK; return result;
       default: break;
     }
     if ( keysym >= XK_F1 && keysym <= XK_F12 ) {
@@ -181,11 +183,17 @@ KeyEvent XtSystem::xt2vsdkKeyEvent(KeySym keysym, KeySym base,
     else if ( c == ',' ) result.keycode = KeyEvent::KEY_COMMA;
     else if ( c == '.' ) result.keycode = keysym == XK_KP_Decimal ? KeyEvent::KEY_NUMPERIOD : KeyEvent::KEY_PERIOD;
     else if ( c == ' ' ) result.keycode = KeyEvent::KEY_SPACE;
-    else if ( c == '=' ) result.keycode = KeyEvent::KEY_EQUALS;
+    else if ( c == '=' ) result.keycode = keysym == XK_KP_Equal ? KeyEvent::KEY_NUMEQUALS : KeyEvent::KEY_EQUALS;
     else if ( c == '-' ) result.keycode = keysym == XK_KP_Subtract ? KeyEvent::KEY_NUMMINUS : KeyEvent::KEY_MINUS;
     else if ( c == '+' && keysym == XK_KP_Add ) result.keycode = KeyEvent::KEY_NUMPLUS;
     else if ( c == '*' && keysym == XK_KP_Multiply ) result.keycode = KeyEvent::KEY_NUMASTERISK;
-    else if ( c == '/' && keysym == XK_KP_Divide ) result.keycode = KeyEvent::KEY_NUMSLASH;
+    else if ( c == '/' ) result.keycode = keysym == XK_KP_Divide ? KeyEvent::KEY_NUMSLASH : KeyEvent::KEY_SLASH;
+    else if ( c == ';' ) result.keycode = KeyEvent::KEY_SEMICOLON;
+    else if ( c == '\'' ) result.keycode = KeyEvent::KEY_APOSTROPHE;
+    else if ( c == '`' ) result.keycode = KeyEvent::KEY_GRAVE;
+    else if ( c == '[' ) result.keycode = KeyEvent::KEY_LEFTBRACKET;
+    else if ( c == ']' ) result.keycode = KeyEvent::KEY_RIGHTBRACKET;
+    else if ( c == '\\' ) result.keycode = KeyEvent::KEY_BACKSLASH;
     return result;
 }
 

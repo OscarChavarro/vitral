@@ -144,6 +144,17 @@ export class KeyEvent extends PresentationElement {
     public static readonly KEY_NUMPERIOD = 0x0075;
     public static readonly KEY_EQUALS = 0x0076;
     public static readonly KEY_MINUS = 0x0077;
+    public static readonly KEY_SEMICOLON = 0x0078;
+    public static readonly KEY_APOSTROPHE = 0x0079;
+    public static readonly KEY_GRAVE = 0x007a;
+    public static readonly KEY_LEFTBRACKET = 0x007b;
+    public static readonly KEY_RIGHTBRACKET = 0x007c;
+    public static readonly KEY_BACKSLASH = 0x007d;
+    public static readonly KEY_NONUSBACKSLASH = 0x007e;
+    public static readonly KEY_SLASH = 0x007f;
+    public static readonly KEY_NUMEQUALS = 0x0080;
+    public static readonly KEY_PAUSE = 0x0081;
+    public static readonly KEY_SCROLLLOCK = 0x0082;
 
     public constructor() {
         super();
@@ -170,11 +181,60 @@ export class KeyEvent extends PresentationElement {
         }
         return KEY_NAMES[key] ?? "KEY_NONE";
     }
+
+    /**
+     * The character that a key writes on a US keyboard without modifiers (the
+     * capital letter for the codes of the capital letters), for the events whose
+     * code tells the position of the key and not the character of its layout.
+     * @return the code of the character, or KEY_NONE for a key that writes none and for the keys
+     * of the numeric pad, which depend on the state of Num Lock
+     */
+    public static getKeyCharacter(key: number): number {
+        if (key >= KeyEvent.KEY_A && key <= KeyEvent.KEY_Z) {
+            return 65 + (key - KeyEvent.KEY_A);
+        }
+        if (key >= KeyEvent.KEY_a && key <= KeyEvent.KEY_z) {
+            return 97 + (key - KeyEvent.KEY_a);
+        }
+        if (key >= KeyEvent.KEY_0 && key <= KeyEvent.KEY_9) {
+            return 48 + (key - KeyEvent.KEY_0);
+        }
+        switch (key) {
+            case KeyEvent.KEY_SPACE:
+                return 0x20; // space
+            case KeyEvent.KEY_COMMA:
+                return 0x2c; // ,
+            case KeyEvent.KEY_PERIOD:
+                return 0x2e; // .
+            case KeyEvent.KEY_EQUALS:
+                return 0x3d; // =
+            case KeyEvent.KEY_MINUS:
+                return 0x2d; // -
+            case KeyEvent.KEY_SEMICOLON:
+                return 0x3b; // ;
+            case KeyEvent.KEY_APOSTROPHE:
+                return 0x27; // '
+            case KeyEvent.KEY_GRAVE:
+                return 0x60; // `
+            case KeyEvent.KEY_LEFTBRACKET:
+                return 0x5b; // [
+            case KeyEvent.KEY_RIGHTBRACKET:
+                return 0x5d; // ]
+            case KeyEvent.KEY_BACKSLASH:
+                return 0x5c; // \
+            case KeyEvent.KEY_NONUSBACKSLASH:
+                return 0x5c; // \
+            case KeyEvent.KEY_SLASH:
+                return 0x2f; // /
+            default:
+                return KeyEvent.KEY_NONE;
+        }
+    }
 }
 
 /**
  * The names of the keys, indexed by their codes (from KEY_NONE, 0, to
- * KEY_MINUS, without gaps).
+ * KEY_SCROLLLOCK, without gaps).
  */
 const KEY_NAMES: readonly string[] = [
     "KEY_NONE",
@@ -297,4 +357,15 @@ const KEY_NAMES: readonly string[] = [
     "KEY_NUMPERIOD",
     "KEY_EQUALS",
     "KEY_MINUS",
+    "KEY_SEMICOLON",
+    "KEY_APOSTROPHE",
+    "KEY_GRAVE",
+    "KEY_LEFTBRACKET",
+    "KEY_RIGHTBRACKET",
+    "KEY_BACKSLASH",
+    "KEY_NONUSBACKSLASH",
+    "KEY_SLASH",
+    "KEY_NUMEQUALS",
+    "KEY_PAUSE",
+    "KEY_SCROLLLOCK",
 ];
