@@ -2,6 +2,7 @@
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineSampleOptions.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 
@@ -141,6 +142,34 @@ TEST(CommandLineParserTest, ChoiceListTakesCommaSeparatedNames) {
     EXPECT_EQ(program.general.with.getValueAt(1), 0);
     EXPECT_FALSE(program.general.with.containsValue(1));
     EXPECT_TRUE(hasMessageContaining(repeatedResult, "'lights' is given twice"));
+}
+
+TEST(CommandLineParserTest, FileListAddsAFileEachTime) {
+    // Arrange
+    SampleProgram program(false);
+    const char *arguments[] = {"--overlay", "b.png", "--width", "800", "--overlay=a b.png", "--overlay", "b.png",
+        "scene.mgf"};
+    SampleProgram withoutFiles(false);
+    const char *none[] = {"scene.mgf"};
+    SampleProgram withoutValue(false);
+    const char *missing[] = {"scene.mgf", "--overlay"};
+
+    // Act
+    const CommandLineParseResult result = parseSample(program, arguments, 8);
+    const CommandLineParseResult noneResult = parseSample(withoutFiles, none, 1);
+    const CommandLineParseResult missingResult = parseSample(withoutValue, missing, 2);
+
+    // Assert
+    EXPECT_EQ(result.getStatus(), CommandLineParseResult::OK);
+    EXPECT_TRUE(program.general.overlays.isGiven());
+    ASSERT_EQ(program.general.overlays.getValueListSize(), 3);
+    EXPECT_STREQ(program.general.overlays.getValueAt(0).c_str(), "b.png");
+    EXPECT_STREQ(program.general.overlays.getValueAt(1).c_str(), "a b.png");
+    EXPECT_STREQ(program.general.overlays.getValueAt(2).c_str(), "b.png");
+    EXPECT_EQ(noneResult.getStatus(), CommandLineParseResult::OK);
+    EXPECT_FALSE(withoutFiles.general.overlays.hasValue());
+    EXPECT_EQ(withoutFiles.general.overlays.getValueListSize(), 0);
+    EXPECT_TRUE(hasMessageContaining(missingResult, "option '--overlay' needs 1 value (FILE)"));
 }
 
 TEST(CommandLineParserTest, BadValuesAreErrors) {
@@ -518,4 +547,217 @@ TEST(CommandLineParserTest, RequiredOptionWithBadValueIsNotMissing) {
     EXPECT_EQ(result.getStatus(), CommandLineParseResult::ERROR_FOUND);
     EXPECT_EQ(result.getDiagnostics().getErrorCount(), 1);
     EXPECT_FALSE(hasMessageContaining(result, "missing required option"));
+}
+
+/**
+The options of a program written before this framework: a single dash, names
+that are numbers, optional values and lists of files
+*/
+class LegacyOptions : public CommandLineOptionGroup {
+  public:
+    FileOption wad;
+    FileListOption files;
+    Vector2DdOption warp;
+    IntegerOption turbo;
+    IntegerOption skill;
+    FlagOption quiet;
+    FlagOption doubleSize;
+
+    LegacyOptions():
+        CommandLineOptionGroup("legacy", "Legacy options"),
+        wad("wad", "Main file.", nullptr),
+        files("file", "Files to add."),
+        warp("warp", "EPISODE MAP", "Where to start.", Vector2Dd(1.0, 1.0)),
+        turbo("turbo", "PERCENT", "Speed of the player.", 100),
+        skill("skill", "N", "Skill.", 3),
+        quiet("quiet", "Write nothing.", false, false),
+        doubleSize("2", "Double size.", false, false)
+    {
+        CommandLineOption *const options[] = {&wad, &files, &warp, &turbo, &skill, &quiet, &doubleSize};
+        files.takeFilesUntilNextOption();
+        warp.setOptionalValues(1, "1");
+        turbo.setOptionalValues(0, "200");
+        for ( int i = 0; i < 7; i++ ) {
+            options[i]->setToolkitNative(false);
+            addOption(*options[i]);
+        }
+    }
+};
+
+/**
+One list of files, the last option that the configuration writes
+*/
+class OpenEndedOptions : public CommandLineOptionGroup {
+  public:
+    FileListOption files;
+
+    OpenEndedOptions():
+        CommandLineOptionGroup("files", "Files"),
+        files("file", "Files to add.")
+    {
+        files.setToolkitNative(false);
+        files.takeFilesUntilNextOption();
+        addOption(files);
+    }
+};
+
+CommandLineParseResult
+parseLegacy(CommandLineParser &parser, LegacyOptions &options, const char *const *arguments, int count) {
+    java::ArrayList<java::String> list;
+    for ( int i = 0; i < count; i++ ) {
+        list.add(java::String(arguments[i]));
+    }
+    parser.setOperandCount(0, CommandLineParser::UNLIMITED_OPERANDS);
+    parser.addGroup(options);
+    return parser.parse(list);
+}
+
+TEST(CommandLineParserTest, OptionalValuesEndAtTheNextOption) {
+    // Arrange
+    LegacyOptions oneValue;
+    CommandLineParser oneParser("legacy", "");
+    const char *one[] = {"-warp", "5", "-turbo", "-skill", "4"};
+    LegacyOptions allValues;
+    CommandLineParser allParser("legacy", "");
+    const char *all[] = {"-turbo", "-50", "-warp", "2", "-3", "rest"};
+    LegacyOptions atTheEnd;
+    CommandLineParser endParser("legacy", "");
+    const char *end[] = {"-turbo"};
+    LegacyOptions missing;
+    CommandLineParser missingParser("legacy", "");
+    const char *none[] = {"-warp"};
+
+    // Act
+    const CommandLineParseResult oneResult = parseLegacy(oneParser, oneValue, one, 5);
+    const CommandLineParseResult allResult = parseLegacy(allParser, allValues, all, 6);
+    const CommandLineParseResult endResult = parseLegacy(endParser, atTheEnd, end, 1);
+    const CommandLineParseResult missingResult = parseLegacy(missingParser, missing, none, 1);
+
+    // Assert
+    EXPECT_EQ(oneResult.getStatus(), CommandLineParseResult::OK);
+    EXPECT_EQ(oneValue.warp.getValue().x, 5.0);
+    EXPECT_EQ(oneValue.warp.getValue().y, 1.0);
+    EXPECT_EQ(oneValue.turbo.getValue(), 200);
+    EXPECT_EQ(oneValue.skill.getValue(), 4);
+    EXPECT_EQ(allResult.getStatus(), CommandLineParseResult::OK);
+    EXPECT_EQ(allValues.turbo.getValue(), -50);
+    EXPECT_EQ(allValues.warp.getValue().y, -3.0);
+    EXPECT_EQ(allResult.getOperandCount(), 1);
+    EXPECT_EQ(endResult.getStatus(), CommandLineParseResult::OK);
+    EXPECT_EQ(atTheEnd.turbo.getValue(), 200);
+    EXPECT_TRUE(hasMessageContaining(missingResult, "option '-warp' needs at least 1 value (EPISODE MAP)"));
+}
+
+TEST(CommandLineParserTest, OpenEndedFileListTakesFilesUpToTheNextOption) {
+    // Arrange
+    LegacyOptions options;
+    CommandLineParser parser("legacy", "");
+    const char *arguments[] = {"-file", "a.wad", "b.wad", "-2", "c.wad", "-file", "d.wad", "--", "e.wad"};
+
+    // Act
+    const CommandLineParseResult result = parseLegacy(parser, options, arguments, 9);
+
+    // Assert
+    EXPECT_EQ(result.getStatus(), CommandLineParseResult::OK);
+    ASSERT_EQ(options.files.getValueListSize(), 3);
+    EXPECT_STREQ(options.files.getValueAt(1).c_str(), "b.wad");
+    EXPECT_STREQ(options.files.getValueAt(2).c_str(), "d.wad");
+    EXPECT_TRUE(options.doubleSize.getValue());
+    EXPECT_EQ(result.getOperandCount(), 2);
+}
+
+TEST(CommandLineParserTest, FirstOccurrenceWins) {
+    // Arrange
+    LegacyOptions options;
+    CommandLineParser parser("legacy", "");
+    parser.setRepetitionPolicy(CommandLineParser::FIRST_OCCURRENCE_WINS);
+    const char *arguments[] = {"-skill", "2", "-file", "a.wad", "b.wad", "-quiet", "-skill", "4", "-quiet", "-file",
+        "c.wad", "d.wad"};
+    LegacyOptions lastOptions;
+    CommandLineParser lastParser("legacy", "");
+
+    // Act
+    const CommandLineParseResult result = parseLegacy(parser, options, arguments, 12);
+    const CommandLineParseResult lastResult = parseLegacy(lastParser, lastOptions, arguments, 12);
+
+    // Assert
+    EXPECT_EQ(result.getStatus(), CommandLineParseResult::OK);
+    EXPECT_EQ(options.skill.getValue(), 2);
+    EXPECT_EQ(options.files.getValueListSize(), 2);
+    EXPECT_EQ(result.getOperandCount(), 0);
+    EXPECT_EQ(result.getDiagnostics().size(), 2);
+    EXPECT_TRUE(hasMessageContaining(result, "option '-skill' is given several times: only the first one counts"));
+    EXPECT_EQ(lastOptions.skill.getValue(), 4);
+    EXPECT_EQ(lastOptions.files.getValueListSize(), 4);
+    EXPECT_EQ(lastResult.getDiagnostics().size(), 0);
+}
+
+TEST(CommandLineParserTest, CaseInsensitiveNamesOnlyWhenEnabled) {
+    // Arrange
+    LegacyOptions options;
+    CommandLineParser parser("legacy", "");
+    parser.enableCaseInsensitiveNames();
+    LegacyOptions exactOptions;
+    CommandLineParser exactParser("legacy", "");
+    const char *arguments[] = {"-WAD", "Doom.WAD", "-Skill", "5"};
+
+    // Act
+    const CommandLineParseResult result = parseLegacy(parser, options, arguments, 4);
+    const CommandLineParseResult exactResult = parseLegacy(exactParser, exactOptions, arguments, 4);
+
+    // Assert
+    EXPECT_EQ(result.getStatus(), CommandLineParseResult::OK);
+    EXPECT_STREQ(options.wad.getValue().c_str(), "Doom.WAD");
+    EXPECT_EQ(options.skill.getValue(), 5);
+    EXPECT_EQ(exactResult.getStatus(), CommandLineParseResult::ERROR_FOUND);
+}
+
+TEST(CommandLineParserTest, UnknownOptionsCanBeWarnings) {
+    // Arrange
+    LegacyOptions options;
+    CommandLineParser parser("legacy", "");
+    parser.setUnknownOptionPolicy(CommandLineParser::WARN_ABOUT_UNKNOWN_OPTIONS);
+    const char *arguments[] = {"-quite", "-skill", "1", "-3"};
+
+    // Act
+    const CommandLineParseResult result = parseLegacy(parser, options, arguments, 4);
+
+    // Assert: a number that is not the name of an option is an operand
+    EXPECT_EQ(result.getStatus(), CommandLineParseResult::OK);
+    EXPECT_EQ(result.getDiagnostics().getErrorCount(), 0);
+    EXPECT_TRUE(hasMessageContaining(result, "unknown option '-quite'; did you mean '-quiet'?"));
+    EXPECT_EQ(options.skill.getValue(), 1);
+    EXPECT_EQ(result.getOperandCount(), 1);
+}
+
+TEST(CommandLineParserTest, LegacyOptionsInTheHelpAndTheConfiguration) {
+    // Arrange
+    LegacyOptions options;
+    CommandLineParser parser("legacy", "");
+    const char *arguments[] = {"operand", "-file", "a b.wad", "c.wad"};
+    java::StringBuilder help;
+    java::StringBuilder configuration;
+    OpenEndedOptions filesOnly;
+    CommandLineParser filesParser("files", "");
+    filesParser.setOperandCount(0, 1);
+    filesParser.addGroup(filesOnly);
+    java::ArrayList<java::String> list;
+    for ( int i = 0; i < 4; i++ ) {
+        list.add(java::String(arguments[i]));
+    }
+
+    // Act
+    parseLegacy(parser, options, arguments, 4);
+    CommandLineHelpFormatter::appendHelp(parser, help);
+    const CommandLineParseResult result = filesParser.parse(list);
+    CommandLineHelpFormatter::appendConfiguration(filesParser, result, configuration);
+
+    // Assert
+    const java::String text = help.toString();
+    EXPECT_TRUE(text.contains(java::String("  -file FILE...\n")));
+    EXPECT_TRUE(text.contains(java::String("Takes every file up to the next option.\n")));
+    EXPECT_TRUE(text.contains(java::String("  -warp EPISODE [MAP]\n")));
+    EXPECT_TRUE(text.contains(java::String("  -turbo [PERCENT]\n")));
+    EXPECT_STREQ(configuration.toString().c_str(),
+        "files \\\n    -file 'a b.wad' c.wad \\\n    -- \\\n    operand\n");
 }

@@ -30,6 +30,7 @@ class SampleGeneralOptions extends CommandLineOptionGroup
     final FlagOption verbose;
     final FlagOption culling;
     final ChoiceListOption with;
+    final FileListOption overlays;
     final Vector3DdOption cameraPosition;
     final Vector2DdOption whitePoint;
     final ColorRgbOption background;
@@ -46,6 +47,7 @@ class SampleGeneralOptions extends CommandLineOptionGroup
         verbose = new FlagOption("verbose", "Write more messages on standard error.", false, false);
         culling = new FlagOption("backface-culling", "Skip the faces that look away from the camera.", true, true);
         with = new ChoiceListOption("with", "FEATURE,...", "Features to turn on, separated by commas.", FEATURES);
+        overlays = new FileListOption("overlay", "Image to draw over the result.");
         cameraPosition = new Vector3DdOption("camera-position", "X Y Z", "Position of the camera.",
             new Vector3Dd(10.0, 0.0, 0.0));
         whitePoint = new Vector2DdOption("white-point", "X Y", "CIE xy chromaticity of the white.",
@@ -65,6 +67,7 @@ class SampleGeneralOptions extends CommandLineOptionGroup
         addOption(verbose);
         addOption(culling);
         addOption(with);
+        addOption(overlays);
         addOption(cameraPosition);
         addOption(whitePoint);
         addOption(background);

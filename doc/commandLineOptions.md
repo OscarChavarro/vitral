@@ -27,6 +27,9 @@ ports produce the same texts byte for byte.
     `--camera-position=8.16,1.99,0.81`.
   - Values are taken by count, so a negative number is a value, not an
     option.
+- **Lists of files** repeat the option, once per file and in their order:
+  `--overlay a.png --overlay b.png`. There are no lists of files inside one
+  value, since a file name may hold any separator.
 - **Booleans** are flags: `--name` sets the value to true. `--no-name` sets it
   to false; it exists where the default is true, or where a script may need
   to say so. There are no `yes`/`no` values.
@@ -91,11 +94,12 @@ One concept has one spelling in every program:
 | `FlagOption(name, description, default, negatable)` | A boolean. A negatable flag also answers to `--no-<name>` |
 | `IntegerOption`, `LongOption`, `DoubleOption` | Numbers, with `setRange(min, max)` or `setMinimum(min)` (bounds included) |
 | `StringOption`, `FileOption` | Text. `FileOption` only changes the value name in the help to `FILE` |
+| `FileListOption(name, description)` | Files given by repeating the option: each time adds one (`getValueListSize`, `getValueAt`). The default is the empty list, the help says that it can be given several times, and `--print-configuration` writes it once per file |
 | `ChoiceOption(name, valueName, description, choices, count, default)` | One value from a table of `CommandLineChoice {name, value, description}`. The value is an `int` that the group turns into its enum |
 | `ChoiceListOption` | A comma-separated list of choices |
 | `Vector2DdOption`, `Vector3DdOption`, `ColorRgbOption` | Two or three numbers, with an optional range for every component. `ColorRgbOption` can be declared without a default value (`hasValue()`) |
 | `CommandLineOptionGroup(name, title)` | A named, titled list of options. The options are members of the subclass and are not owned by the group. `setRequirement(selector, value)` makes the group apply only when a choice option has that value |
-| `CommandLineParser(program, operandsUsage)` | Registry of the groups. Methods: `setDescription`, `setOperandCount(min, max)`, `setUnknownOptionPolicy`, `enablePrintConfiguration`, `enableSystemProperties`, `addGroup`, `parse(argc, argv)` or `parse(java::ArrayList<java::String>)`, and `reportOutcome` |
+| `CommandLineParser(program, operandsUsage)` | Registry of the groups. Methods: `setDescription`, `setOperandCount(min, max)`, `setUnknownOptionPolicy`, `setRepetitionPolicy`, `enableCaseInsensitiveNames`, `enablePrintConfiguration`, `enableSystemProperties`, `addGroup`, `parse(argc, argv)` or `parse(java::ArrayList<java::String>)`, and `reportOutcome` |
 | `CommandLineParseResult` | Status (`OK`, `HELP_REQUESTED`, `CONFIGURATION_REQUESTED`, `ERROR_FOUND`), diagnostics, operands, kept arguments and `writeRemainingArguments(&argc, argv)` |
 | `CommandLineDiagnostics` | Errors and warnings |
 | `CommandLineHelpFormatter` | Help text wrapped at 79 columns (`appendHelp`), the Markdown reference, and the `--print-configuration` text |
@@ -196,14 +200,38 @@ The parser reports declaration mistakes through `Logger` at `FATAL_ERROR`
 when the group is registered. Examples are two options with the same name,
 or a default value outside the range.
 
+### Command lines written before this framework
+
+A program whose users already have their own command lines (the games of
+chocolate-doom: `-iwad doom.wad -file a.wad b.wad -warp 1 1 -turbo -2`) keeps
+them with the extensions of this table. Each one is off until the program asks
+for it, so the other programs keep the rules of §1. New programs follow §1 and
+use none of them.
+
+| The old command line | What the program calls |
+|---|---|
+| Names with a single dash (`-iwad`) | `option.setToolkitNative(false)` on each one |
+| Names that are numbers (`-2`), or one letter | Nothing else: a single dash option of that name is found before the argument is taken as a number. Without such an option, `-2` is still an operand or a value |
+| Values that can be missing (`-turbo`, `-turbo 150`) | `option.setOptionalValues(minimum, implied)`: the values after the first `minimum` ones end at the next option, and each missing one takes the text `implied`. The help writes them between brackets: `-turbo [PERCENT]` |
+| Several files after one option (`-file a.wad b.wad`) | `FileListOption::takeFilesUntilNextOption()`. The help writes `-file FILE...`. `--print-configuration` writes the files after one option, and `--` before the operands when they would follow it |
+| The first one wins when an option is repeated | `parser.setRepetitionPolicy(FIRST_OCCURRENCE_WINS)`. The others are ignored, values included, with a warning |
+| Names in upper or lower case (`-IWAD`) | `parser.enableCaseInsensitiveNames()`, before `addGroup`. Values and one letter names stay exact |
+| Unknown options do not stop the program | `parser.setUnknownOptionPolicy(WARN_ABOUT_UNKNOWN_OPTIONS)`: a warning, with the nearest name |
+
+An optional value ends at the next option, known or not: an argument that
+starts with a dash and is not a number, or that is the name of an option
+(`-2`). A value that must be there is still taken by count.
+
 ## 4. Errors, warnings and exit codes
 
 - **Errors:** an unknown option (the message suggests the nearest name), a
   missing value, a value that does not parse, that is out of range or that is
   not a choice, a missing required option, and a missing or extra operand.
 - **Warning:** an option given in a group whose requirement is not met. The
-  option has no effect.
-- **Repeated option:** when an option is given twice, the last value wins.
+  option has no effect. The extensions of §3 add two more.
+- **Repeated option:** when an option is given twice, the last value wins
+  (unless the program asks for `FIRST_OCCURRENCE_WINS`). A `FileListOption`
+  keeps every one.
 - **What `reportOutcome` prints and returns:**
 
   | Outcome | Output | Exit code |
@@ -345,8 +373,8 @@ a silently ignored one.
   fields of the same name in the framework. A group or option subclass must
   not declare fields named `name`, `title`, `options`,
   `requirementSelector`, `requirementValue`, `shortName`, `valueCount`,
-  `valueNames`, `description`, `given`, `present`, `toolkitNative`,
-  `passedToToolkit` or `required`.
+  `minimumValueCount`, `impliedValue`, `valueNames`, `description`, `given`,
+  `present`, `toolkitNative`, `passedToToolkit` or `required`.
 - **Imports:** programs import the framework by its deep path
   (`@vitral/base/vsdk/toolkit/common/commandLineOptions/...`). It is not in
   the `index.ts` barrel of the base.

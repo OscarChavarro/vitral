@@ -37,6 +37,9 @@ General options:
         lights    Light sources
         shadows   Shadows
         textures  Textures
+  --overlay FILE
+      Image to draw over the result.
+        Can be given several times.
   --camera-position X Y Z
       Position of the camera. Default: 10.0 0.0 0.0.
   --white-point X Y

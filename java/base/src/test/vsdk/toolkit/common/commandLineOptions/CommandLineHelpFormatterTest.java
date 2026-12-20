@@ -63,7 +63,8 @@ class CommandLineHelpFormatterTest
         // Act
         CommandLineParseResult result = program.parse("--method", "path-tracing", "--width", "800", "--gamma",
             "2.2", "-o", "out file.png", "--no-backface-culling", "--with", "shadows,lights", "--camera-position",
-            "1", "-2.5", "1e-7", "--path-tracing-russian-roulette", "-display", ":0", "my scene.mgf");
+            "1", "-2.5", "1e-7", "--overlay", "logo.png", "--overlay=frame 2.png", "--path-tracing-russian-roulette",
+            "-display", ":0", "my scene.mgf");
         CommandLineHelpFormatter.appendConfiguration(program.parser, result, text);
 
         // Assert

@@ -26,6 +26,8 @@ Renders SCENE with the selected method. A sample of every kind of option, for th
   - `lights`: Light sources
   - `shadows`: Shadows
   - `textures`: Textures
+- `--overlay FILE`: Image to draw over the result.
+  - Can be given several times.
 - `--camera-position X Y Z`: Position of the camera. Default: 10.0 0.0 0.0.
 - `--white-point X Y`: CIE xy chromaticity of the white. Default: 0.3333 0.3333.
 - `--background-color R G B`: Color of the background. Default: 0.0 0.0 0.0.

@@ -77,6 +77,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/commandLineOptions/LongOption.cpp
     src/main/vsdk/toolkit/common/commandLineOptions/DoubleOption.cpp
     src/main/vsdk/toolkit/common/commandLineOptions/StringOption.cpp
+    src/main/vsdk/toolkit/common/commandLineOptions/FileListOption.cpp
     src/main/vsdk/toolkit/common/commandLineOptions/FileOption.cpp
     src/main/vsdk/toolkit/common/commandLineOptions/ChoiceOption.cpp
     src/main/vsdk/toolkit/common/commandLineOptions/ChoiceListOption.cpp

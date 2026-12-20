@@ -1,14 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { StringBuilder } from "java/lang/StringBuilder.js";
 import { System } from "java/lang/System.js";
 import { ChoiceOption } from "vsdk/toolkit/common/commandLineOptions/ChoiceOption.js";
 import { ColorRgbOption } from "vsdk/toolkit/common/commandLineOptions/ColorRgbOption.js";
 import { CommandLineChoice } from "vsdk/toolkit/common/commandLineOptions/CommandLineChoice.js";
+import { CommandLineHelpFormatter } from "vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.js";
 import { CommandLineOptionGroup } from "vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.js";
 import { CommandLineParseResult } from "vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.js";
 import { CommandLineParser } from "vsdk/toolkit/common/commandLineOptions/CommandLineParser.js";
 import { CommandLineValueParser } from "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.js";
 import { DoubleOption } from "vsdk/toolkit/common/commandLineOptions/DoubleOption.js";
+import { FileListOption } from "vsdk/toolkit/common/commandLineOptions/FileListOption.js";
+import { FileOption } from "vsdk/toolkit/common/commandLineOptions/FileOption.js";
+import { FlagOption } from "vsdk/toolkit/common/commandLineOptions/FlagOption.js";
 import { IntegerOption } from "vsdk/toolkit/common/commandLineOptions/IntegerOption.js";
+import { Vector2DdOption } from "vsdk/toolkit/common/commandLineOptions/Vector2DdOption.js";
+import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
 import { SampleGeneralOptions, SampleProgram, SampleWindowOptions } from "./CommandLineSampleOptions.js";
 
 /**
@@ -70,6 +77,55 @@ class RequiredOptions extends CommandLineOptionGroup {
     public hasBackground(): boolean {
         return this.background.hasValue();
     }
+}
+
+/**
+The options of a program written before this framework: a single dash, names
+that are numbers, optional values and lists of files
+*/
+class LegacyOptions extends CommandLineOptionGroup {
+    public readonly wad = new FileOption("wad", "Main file.", null);
+    public readonly files = new FileListOption("file", "Files to add.");
+    public readonly warp = new Vector2DdOption("warp", "EPISODE MAP", "Where to start.", new Vector2Dd(1.0, 1.0));
+    public readonly turbo = new IntegerOption("turbo", "PERCENT", "Speed of the player.", 100);
+    public readonly skill = new IntegerOption("skill", "N", "Skill.", 3);
+    public readonly quiet = new FlagOption("quiet", "Write nothing.", false, false);
+    public readonly doubleSize = new FlagOption("2", "Double size.", false, false);
+
+    public constructor() {
+        super("legacy", "Legacy options");
+        this.files.takeFilesUntilNextOption();
+        this.warp.setOptionalValues(1, "1");
+        this.turbo.setOptionalValues(0, "200");
+        const options = [this.wad, this.files, this.warp, this.turbo, this.skill, this.quiet, this.doubleSize];
+        for (const option of options) {
+            option.setToolkitNative(false);
+            this.addOption(option);
+        }
+    }
+}
+
+/**
+One list of files, the last option that the configuration writes
+*/
+class OpenEndedOptions extends CommandLineOptionGroup {
+    public constructor() {
+        super("files", "Files");
+        const files = new FileListOption("file", "Files to add.");
+        files.setToolkitNative(false);
+        files.takeFilesUntilNextOption();
+        this.addOption(files);
+    }
+}
+
+function parseLegacy(
+    parser: CommandLineParser,
+    options: LegacyOptions,
+    args: readonly string[],
+): CommandLineParseResult {
+    parser.setOperandCount(0, CommandLineParser.UNLIMITED_OPERANDS);
+    parser.addGroup(options);
+    return parser.parse(args);
 }
 
 describe("CommandLineParserTest", () => {
@@ -198,6 +254,32 @@ describe("CommandLineParserTest", () => {
         expect(features.getValueAt(1)).toBe(0);
         expect(features.containsValue(1)).toBe(false);
         expect(hasMessageContaining(repeatedResult, "'lights' is given twice")).toBe(true);
+    });
+
+    it("FileListAddsAFileEachTime", () => {
+        // Arrange
+        const program = new SampleProgram(false);
+        const withoutFiles = new SampleProgram(false);
+        const withoutValue = new SampleProgram(false);
+        const args = ["--overlay", "b.png", "--width", "800", "--overlay=a b.png", "--overlay", "b.png", "scene.mgf"];
+
+        // Act
+        const result = parseSample(program, args);
+        const noneResult = parseSample(withoutFiles, ["scene.mgf"]);
+        const missingResult = parseSample(withoutValue, ["scene.mgf", "--overlay"]);
+
+        // Assert
+        const overlays = program.getGeneral().getOverlays();
+        expect(result.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(overlays.isGiven()).toBe(true);
+        expect(overlays.getValueListSize()).toBe(3);
+        expect(overlays.getValueAt(0)).toBe("b.png");
+        expect(overlays.getValueAt(1)).toBe("a b.png");
+        expect(overlays.getValueAt(2)).toBe("b.png");
+        expect(noneResult.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(withoutFiles.getGeneral().getOverlays().hasValue()).toBe(false);
+        expect(withoutFiles.getGeneral().getOverlays().getValueListSize()).toBe(0);
+        expect(hasMessageContaining(missingResult, "option '--overlay' needs 1 value (FILE)")).toBe(true);
     });
 
     it("BadValuesAreErrors", () => {
@@ -470,6 +552,149 @@ describe("CommandLineParserTest", () => {
         expect(result.getStatus()).toBe(CommandLineParseResult.ERROR_FOUND);
         expect(result.getDiagnostics().getErrorCount()).toBe(1);
         expect(hasMessageContaining(result, "missing required option")).toBe(false);
+    });
+
+    it("OptionalValuesEndAtTheNextOption", () => {
+        // Arrange
+        const oneValue = new LegacyOptions();
+        const allValues = new LegacyOptions();
+        const atTheEnd = new LegacyOptions();
+        const missing = new LegacyOptions();
+
+        // Act
+        const oneResult = parseLegacy(new CommandLineParser("legacy", ""), oneValue, [
+            "-warp",
+            "5",
+            "-turbo",
+            "-skill",
+            "4",
+        ]);
+        const allResult = parseLegacy(new CommandLineParser("legacy", ""), allValues, [
+            "-turbo",
+            "-50",
+            "-warp",
+            "2",
+            "-3",
+            "rest",
+        ]);
+        const endResult = parseLegacy(new CommandLineParser("legacy", ""), atTheEnd, ["-turbo"]);
+        const missingResult = parseLegacy(new CommandLineParser("legacy", ""), missing, ["-warp"]);
+
+        // Assert
+        expect(oneResult.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(oneValue.warp.getValue().x).toBe(5.0);
+        expect(oneValue.warp.getValue().y).toBe(1.0);
+        expect(oneValue.turbo.getValue()).toBe(200);
+        expect(oneValue.skill.getValue()).toBe(4);
+        expect(allResult.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(allValues.turbo.getValue()).toBe(-50);
+        expect(allValues.warp.getValue().y).toBe(-3.0);
+        expect(allResult.getOperandCount()).toBe(1);
+        expect(endResult.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(atTheEnd.turbo.getValue()).toBe(200);
+        expect(hasMessageContaining(missingResult, "option '-warp' needs at least 1 value (EPISODE MAP)")).toBe(true);
+    });
+
+    it("OpenEndedFileListTakesFilesUpToTheNextOption", () => {
+        // Arrange
+        const options = new LegacyOptions();
+        const args = ["-file", "a.wad", "b.wad", "-2", "c.wad", "-file", "d.wad", "--", "e.wad"];
+
+        // Act
+        const result = parseLegacy(new CommandLineParser("legacy", ""), options, args);
+
+        // Assert
+        expect(result.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(options.files.getValueListSize()).toBe(3);
+        expect(options.files.getValueAt(1)).toBe("b.wad");
+        expect(options.files.getValueAt(2)).toBe("d.wad");
+        expect(options.doubleSize.getValue()).toBe(true);
+        expect(result.getOperandCount()).toBe(2);
+    });
+
+    it("FirstOccurrenceWins", () => {
+        // Arrange
+        const options = new LegacyOptions();
+        const lastOptions = new LegacyOptions();
+        const parser = new CommandLineParser("legacy", "");
+        parser.setRepetitionPolicy(CommandLineParser.FIRST_OCCURRENCE_WINS);
+        const args = "-skill 2 -file a.wad b.wad -quiet -skill 4 -quiet -file c.wad d.wad".split(" ");
+
+        // Act
+        const result = parseLegacy(parser, options, args);
+        const lastResult = parseLegacy(new CommandLineParser("legacy", ""), lastOptions, args);
+
+        // Assert
+        const message = "option '-skill' is given several times: only the first one counts";
+        expect(result.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(options.skill.getValue()).toBe(2);
+        expect(options.files.getValueListSize()).toBe(2);
+        expect(result.getOperandCount()).toBe(0);
+        expect(result.getDiagnostics().size()).toBe(2);
+        expect(hasMessageContaining(result, message)).toBe(true);
+        expect(lastOptions.skill.getValue()).toBe(4);
+        expect(lastOptions.files.getValueListSize()).toBe(4);
+        expect(lastResult.getDiagnostics().size()).toBe(0);
+    });
+
+    it("CaseInsensitiveNamesOnlyWhenEnabled", () => {
+        // Arrange
+        const options = new LegacyOptions();
+        const parser = new CommandLineParser("legacy", "");
+        parser.enableCaseInsensitiveNames();
+        const args = ["-WAD", "Doom.WAD", "-Skill", "5"];
+
+        // Act
+        const result = parseLegacy(parser, options, args);
+        const exactResult = parseLegacy(new CommandLineParser("legacy", ""), new LegacyOptions(), args);
+
+        // Assert
+        expect(result.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(options.wad.getValue()).toBe("Doom.WAD");
+        expect(options.skill.getValue()).toBe(5);
+        expect(exactResult.getStatus()).toBe(CommandLineParseResult.ERROR_FOUND);
+    });
+
+    it("UnknownOptionsCanBeWarnings", () => {
+        // Arrange
+        const options = new LegacyOptions();
+        const parser = new CommandLineParser("legacy", "");
+        parser.setUnknownOptionPolicy(CommandLineParser.WARN_ABOUT_UNKNOWN_OPTIONS);
+
+        // Act
+        const result = parseLegacy(parser, options, ["-quite", "-skill", "1", "-3"]);
+
+        // Assert: a number that is not the name of an option is an operand
+        expect(result.getStatus()).toBe(CommandLineParseResult.OK);
+        expect(result.getDiagnostics().getErrorCount()).toBe(0);
+        expect(hasMessageContaining(result, "unknown option '-quite'; did you mean '-quiet'?")).toBe(true);
+        expect(options.skill.getValue()).toBe(1);
+        expect(result.getOperandCount()).toBe(1);
+    });
+
+    it("LegacyOptionsInTheHelpAndTheConfiguration", () => {
+        // Arrange
+        const parser = new CommandLineParser("legacy", "");
+        const help = new StringBuilder();
+        const configuration = new StringBuilder();
+        const filesParser = new CommandLineParser("files", "");
+        filesParser.setOperandCount(0, 1);
+        filesParser.addGroup(new OpenEndedOptions());
+        const args = ["operand", "-file", "a b.wad", "c.wad"];
+
+        // Act
+        parseLegacy(parser, new LegacyOptions(), args);
+        CommandLineHelpFormatter.appendHelp(parser, help);
+        const result = filesParser.parse(args);
+        CommandLineHelpFormatter.appendConfiguration(filesParser, result, configuration);
+
+        // Assert
+        const text = help.toString();
+        expect(text).toContain("  -file FILE...\n");
+        expect(text).toContain("Takes every file up to the next option.\n");
+        expect(text).toContain("  -warp EPISODE [MAP]\n");
+        expect(text).toContain("  -turbo [PERCENT]\n");
+        expect(configuration.toString()).toBe("files \\\n    -file 'a b.wad' c.wad \\\n    -- \\\n    operand\n");
     });
 });
 

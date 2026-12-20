@@ -6,6 +6,7 @@ import { CommandLineChoice } from "vsdk/toolkit/common/commandLineOptions/Comman
 import { CommandLineOptionGroup } from "vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.js";
 import { CommandLineParser } from "vsdk/toolkit/common/commandLineOptions/CommandLineParser.js";
 import { DoubleOption } from "vsdk/toolkit/common/commandLineOptions/DoubleOption.js";
+import { FileListOption } from "vsdk/toolkit/common/commandLineOptions/FileListOption.js";
 import { FileOption } from "vsdk/toolkit/common/commandLineOptions/FileOption.js";
 import { FlagOption } from "vsdk/toolkit/common/commandLineOptions/FlagOption.js";
 import { IntegerOption } from "vsdk/toolkit/common/commandLineOptions/IntegerOption.js";
@@ -62,6 +63,7 @@ export class SampleGeneralOptions extends CommandLineOptionGroup {
         "Features to turn on, separated by commas.",
         SampleGeneralOptions.FEATURES,
     );
+    private readonly overlays = new FileListOption("overlay", "Image to draw over the result.");
     private readonly cameraPosition = new Vector3DdOption(
         "camera-position",
         "X Y Z",
@@ -96,6 +98,7 @@ export class SampleGeneralOptions extends CommandLineOptionGroup {
         this.addOption(this.verbose);
         this.addOption(this.culling);
         this.addOption(this.features);
+        this.addOption(this.overlays);
         this.addOption(this.cameraPosition);
         this.addOption(this.whitePoint);
         this.addOption(this.background);
@@ -124,6 +127,9 @@ export class SampleGeneralOptions extends CommandLineOptionGroup {
     }
     public getFeatures(): ChoiceListOption {
         return this.features;
+    }
+    public getOverlays(): FileListOption {
+        return this.overlays;
     }
     public getCameraPosition(): Vector3DdOption {
         return this.cameraPosition;

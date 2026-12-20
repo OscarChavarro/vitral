@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/DoubleOption.h"
+#include "vsdk/toolkit/common/commandLineOptions/FileListOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/FileOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/FlagOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/IntegerOption.h"
@@ -35,6 +36,7 @@ class SampleGeneralOptions : public CommandLineOptionGroup {
     FlagOption verbose;
     FlagOption culling;
     ChoiceListOption with;
+    FileListOption overlays;
     Vector3DdOption cameraPosition;
     Vector2DdOption whitePoint;
     ColorRgbOption background;
@@ -50,6 +52,7 @@ class SampleGeneralOptions : public CommandLineOptionGroup {
         verbose("verbose", "Write more messages on standard error.", false, false),
         culling("backface-culling", "Skip the faces that look away from the camera.", true, true),
         with("with", "FEATURE,...", "Features to turn on, separated by commas.", FEATURES, FEATURE_COUNT),
+        overlays("overlay", "Image to draw over the result."),
         cameraPosition("camera-position", "X Y Z", "Position of the camera.", Vector3Dd(10.0, 0.0, 0.0)),
         whitePoint("white-point", "X Y", "CIE xy chromaticity of the white.", Vector2Dd(0.3333, 0.3333)),
         background("background-color", "R G B", "Color of the background.", ColorRgb(0.0, 0.0, 0.0))
@@ -67,6 +70,7 @@ class SampleGeneralOptions : public CommandLineOptionGroup {
         addOption(verbose);
         addOption(culling);
         addOption(with);
+        addOption(overlays);
         addOption(cameraPosition);
         addOption(whitePoint);
         addOption(background);

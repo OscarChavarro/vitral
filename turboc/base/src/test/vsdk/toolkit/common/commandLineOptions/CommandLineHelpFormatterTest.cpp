@@ -69,11 +69,12 @@ TEST(CommandLineHelpFormatterTest, ConfigurationMatchesTheGolden) {
     SampleProgram program(FALSE);
     const char *arguments[] = {"--method", "path-tracing", "--width", "800", "--gamma", "2.2", "-o", "out file.png",
         "--no-backface-culling", "--with", "shadows,lights", "--camera-position", "1", "-2.5", "1e-7",
-        "--path-tracing-russian-roulette", "-display", ":0", "my scene.mgf"};
+        "--overlay", "logo.png", "--overlay=frame 2.png", "--path-tracing-russian-roulette", "-display", ":0",
+        "my scene.mgf"};
     StringBuilder text;
 
     // Act
-    const CommandLineParseResult result = parseSample(program, arguments, 19);
+    const CommandLineParseResult result = parseSample(program, arguments, 22);
     CommandLineHelpFormatter::appendConfiguration(program.parser, result, text);
 
     // Assert

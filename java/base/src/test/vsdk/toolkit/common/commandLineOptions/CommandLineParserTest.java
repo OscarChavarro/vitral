@@ -5,6 +5,8 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
+import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectFalse;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
@@ -140,6 +142,33 @@ class CommandLineParserTest
         expectEq(0, program.general.with.getValueAt(1));
         expectFalse(program.general.with.containsValue(1));
         expectTrue(hasMessageContaining(repeatedResult, "'lights' is given twice"));
+    }
+
+    @Test
+    void fileListAddsAFileEachTime()
+    {
+        // Arrange
+        SampleProgram program = new SampleProgram(false);
+        SampleProgram withoutFiles = new SampleProgram(false);
+        SampleProgram withoutValue = new SampleProgram(false);
+
+        // Act
+        CommandLineParseResult result = program.parse("--overlay", "b.png", "--width", "800", "--overlay=a b.png",
+            "--overlay", "b.png", "scene.mgf");
+        CommandLineParseResult noneResult = withoutFiles.parse("scene.mgf");
+        CommandLineParseResult missingResult = withoutValue.parse("scene.mgf", "--overlay");
+
+        // Assert
+        expectEq(CommandLineParseResult.ParseStatus.OK, result.getStatus());
+        expectTrue(program.general.overlays.isGiven());
+        assertThat(program.general.overlays.getValueListSize()).isEqualTo(3);
+        expectEq("b.png", program.general.overlays.getValueAt(0));
+        expectEq("a b.png", program.general.overlays.getValueAt(1));
+        expectEq("b.png", program.general.overlays.getValueAt(2));
+        expectEq(CommandLineParseResult.ParseStatus.OK, noneResult.getStatus());
+        expectFalse(withoutFiles.general.overlays.hasValue());
+        expectEq(0, withoutFiles.general.overlays.getValueListSize());
+        expectTrue(hasMessageContaining(missingResult, "option '--overlay' needs 1 value (FILE)"));
     }
 
     @Test
@@ -496,5 +525,204 @@ class CommandLineParserTest
         expectEq(CommandLineParseResult.ParseStatus.OK, result.getStatus());
         expectEq(33, program.general.width.getValue());
         expectEq("scene.mgf", result.getOperand(0));
+    }
+
+    /**
+    The options of a program written before this framework: a single dash,
+    names that are numbers, optional values and lists of files
+    */
+    private static final class LegacyOptions extends CommandLineOptionGroup
+    {
+        private final FileOption wad = new FileOption("wad", "Main file.", null);
+        private final FileListOption files = new FileListOption("file", "Files to add.");
+        private final Vector2DdOption warp =
+            new Vector2DdOption("warp", "EPISODE MAP", "Where to start.", new Vector2Dd(1.0, 1.0));
+        private final IntegerOption turbo = new IntegerOption("turbo", "PERCENT", "Speed of the player.", 100);
+        private final IntegerOption skill = new IntegerOption("skill", "N", "Skill.", 3);
+        private final FlagOption quiet = new FlagOption("quiet", "Write nothing.", false, false);
+        private final FlagOption doubleSize = new FlagOption("2", "Double size.", false, false);
+
+        private LegacyOptions()
+        {
+            super("legacy", "Legacy options");
+            files.takeFilesUntilNextOption();
+            warp.setOptionalValues(1, "1");
+            turbo.setOptionalValues(0, "200");
+            CommandLineOption[] options = {wad, files, warp, turbo, skill, quiet, doubleSize};
+            for ( CommandLineOption option : options ) {
+                option.setToolkitNative(false);
+                addOption(option);
+            }
+        }
+    }
+
+    /**
+    One list of files, the last option that the configuration writes
+    */
+    private static final class OpenEndedOptions extends CommandLineOptionGroup
+    {
+        private OpenEndedOptions()
+        {
+            super("files", "Files");
+            FileListOption files = new FileListOption("file", "Files to add.");
+            files.setToolkitNative(false);
+            files.takeFilesUntilNextOption();
+            addOption(files);
+        }
+    }
+
+    private static CommandLineParseResult parseLegacy(
+        CommandLineParser parser,
+        LegacyOptions options,
+        String... arguments)
+    {
+        parser.setOperandCount(0, CommandLineParser.getUnlimitedOperands());
+        parser.addGroup(options);
+        return parser.parse(arguments);
+    }
+
+    @Test
+    void optionalValuesEndAtTheNextOption()
+    {
+        // Arrange
+        LegacyOptions oneValue = new LegacyOptions();
+        LegacyOptions allValues = new LegacyOptions();
+        LegacyOptions atTheEnd = new LegacyOptions();
+        LegacyOptions missing = new LegacyOptions();
+
+        // Act
+        CommandLineParseResult oneResult = parseLegacy(new CommandLineParser("legacy", ""), oneValue,
+            "-warp", "5", "-turbo", "-skill", "4");
+        CommandLineParseResult allResult = parseLegacy(new CommandLineParser("legacy", ""), allValues,
+            "-turbo", "-50", "-warp", "2", "-3", "rest");
+        CommandLineParseResult endResult = parseLegacy(new CommandLineParser("legacy", ""), atTheEnd, "-turbo");
+        CommandLineParseResult missingResult = parseLegacy(new CommandLineParser("legacy", ""), missing, "-warp");
+
+        // Assert
+        expectEq(CommandLineParseResult.ParseStatus.OK, oneResult.getStatus());
+        expectEq(5.0, oneValue.warp.getValue().x());
+        expectEq(1.0, oneValue.warp.getValue().y());
+        expectEq(200, oneValue.turbo.getValue());
+        expectEq(4, oneValue.skill.getValue());
+        expectEq(CommandLineParseResult.ParseStatus.OK, allResult.getStatus());
+        expectEq(-50, allValues.turbo.getValue());
+        expectEq(-3.0, allValues.warp.getValue().y());
+        expectEq(1, allResult.getOperandCount());
+        expectEq(CommandLineParseResult.ParseStatus.OK, endResult.getStatus());
+        expectEq(200, atTheEnd.turbo.getValue());
+        expectTrue(hasMessageContaining(missingResult, "option '-warp' needs at least 1 value (EPISODE MAP)"));
+    }
+
+    @Test
+    void openEndedFileListTakesFilesUpToTheNextOption()
+    {
+        // Arrange
+        LegacyOptions options = new LegacyOptions();
+
+        // Act
+        CommandLineParseResult result = parseLegacy(new CommandLineParser("legacy", ""), options,
+            "-file", "a.wad", "b.wad", "-2", "c.wad", "-file", "d.wad", "--", "e.wad");
+
+        // Assert
+        expectEq(CommandLineParseResult.ParseStatus.OK, result.getStatus());
+        assertThat(options.files.getValueListSize()).isEqualTo(3);
+        expectEq("b.wad", options.files.getValueAt(1));
+        expectEq("d.wad", options.files.getValueAt(2));
+        expectTrue(options.doubleSize.getValue());
+        expectEq(2, result.getOperandCount());
+    }
+
+    @Test
+    void firstOccurrenceWins()
+    {
+        // Arrange
+        LegacyOptions options = new LegacyOptions();
+        LegacyOptions lastOptions = new LegacyOptions();
+        CommandLineParser parser = new CommandLineParser("legacy", "");
+        parser.setRepetitionPolicy(CommandLineParser.RepetitionPolicy.FIRST_OCCURRENCE_WINS);
+        String[] arguments = {"-skill", "2", "-file", "a.wad", "b.wad", "-quiet", "-skill", "4", "-quiet", "-file",
+            "c.wad", "d.wad"};
+
+        // Act
+        CommandLineParseResult result = parseLegacy(parser, options, arguments);
+        CommandLineParseResult lastResult = parseLegacy(new CommandLineParser("legacy", ""), lastOptions, arguments);
+
+        // Assert
+        expectEq(CommandLineParseResult.ParseStatus.OK, result.getStatus());
+        expectEq(2, options.skill.getValue());
+        expectEq(2, options.files.getValueListSize());
+        expectEq(0, result.getOperandCount());
+        expectEq(2, result.getDiagnostics().size());
+        expectTrue(hasMessageContaining(result, "option '-skill' is given several times: only the first one counts"));
+        expectEq(4, lastOptions.skill.getValue());
+        expectEq(4, lastOptions.files.getValueListSize());
+        expectEq(0, lastResult.getDiagnostics().size());
+    }
+
+    @Test
+    void caseInsensitiveNamesOnlyWhenEnabled()
+    {
+        // Arrange
+        LegacyOptions options = new LegacyOptions();
+        CommandLineParser parser = new CommandLineParser("legacy", "");
+        parser.enableCaseInsensitiveNames();
+        String[] arguments = {"-WAD", "Doom.WAD", "-Skill", "5"};
+
+        // Act
+        CommandLineParseResult result = parseLegacy(parser, options, arguments);
+        CommandLineParseResult exactResult =
+            parseLegacy(new CommandLineParser("legacy", ""), new LegacyOptions(), arguments);
+
+        // Assert
+        expectEq(CommandLineParseResult.ParseStatus.OK, result.getStatus());
+        expectEq("Doom.WAD", options.wad.getValue());
+        expectEq(5, options.skill.getValue());
+        expectEq(CommandLineParseResult.ParseStatus.ERROR_FOUND, exactResult.getStatus());
+    }
+
+    @Test
+    void unknownOptionsCanBeWarnings()
+    {
+        // Arrange
+        LegacyOptions options = new LegacyOptions();
+        CommandLineParser parser = new CommandLineParser("legacy", "");
+        parser.setUnknownOptionPolicy(CommandLineParser.UnknownOptionPolicy.WARN_ABOUT_UNKNOWN_OPTIONS);
+
+        // Act
+        CommandLineParseResult result = parseLegacy(parser, options, "-quite", "-skill", "1", "-3");
+
+        // Assert: a number that is not the name of an option is an operand
+        expectEq(CommandLineParseResult.ParseStatus.OK, result.getStatus());
+        expectEq(0, result.getDiagnostics().getErrorCount());
+        expectTrue(hasMessageContaining(result, "unknown option '-quite'; did you mean '-quiet'?"));
+        expectEq(1, options.skill.getValue());
+        expectEq(1, result.getOperandCount());
+    }
+
+    @Test
+    void legacyOptionsInTheHelpAndTheConfiguration()
+    {
+        // Arrange
+        CommandLineParser parser = new CommandLineParser("legacy", "");
+        StringBuilder help = new StringBuilder();
+        StringBuilder configuration = new StringBuilder();
+        CommandLineParser filesParser = new CommandLineParser("files", "");
+        filesParser.setOperandCount(0, 1);
+        filesParser.addGroup(new OpenEndedOptions());
+        String[] arguments = {"operand", "-file", "a b.wad", "c.wad"};
+
+        // Act
+        parseLegacy(parser, new LegacyOptions(), arguments);
+        CommandLineHelpFormatter.appendHelp(parser, help);
+        CommandLineParseResult result = filesParser.parse(arguments);
+        CommandLineHelpFormatter.appendConfiguration(filesParser, result, configuration);
+
+        // Assert
+        assertThat(help.toString())
+            .contains("  -file FILE...\n")
+            .contains("Takes every file up to the next option.\n")
+            .contains("  -warp EPISODE [MAP]\n")
+            .contains("  -turbo [PERCENT]\n");
+        expectEq("files \\\n    -file 'a b.wad' c.wad \\\n    -- \\\n    operand\n", configuration.toString());
     }
 }
