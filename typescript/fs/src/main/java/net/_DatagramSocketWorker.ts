@@ -4,7 +4,6 @@ import { Worker } from "node:worker_threads";
 import { _DatagramSocketMemory } from "./_DatagramSocketMemory.js";
 
 interface DatagramSocketWorkerData {
-    readonly port: number;
     readonly words: Int32Array;
     readonly output: Uint8Array;
     readonly queue: Uint8Array;
@@ -17,7 +16,8 @@ interface AsynchronousAtomics {
 }
 
 /**
-The thread that owns the UDP socket of a `DatagramSocket`. The operations of
+The thread that owns the UDP socket of a `DatagramSocket` or a
+`DatagramChannel`. The operations of
 Node sockets are asynchronous and the ones of Java block the calling thread, so
 they need a thread with its own event loop.
 */
@@ -25,9 +25,8 @@ export class _DatagramSocketWorker {
     private constructor() {}
 
     /** Starts the thread, which does not keep the process alive. */
-    public static start(port: number, memory: _DatagramSocketMemory): void {
+    public static start(memory: _DatagramSocketMemory): void {
         const workerData: DatagramSocketWorkerData = {
-            port,
             words: memory.words,
             output: memory.output,
             queue: memory.queue,
@@ -49,14 +48,10 @@ export class _DatagramSocketWorker {
     private static readonly run = (): void => {
         const { createSocket } = process.getBuiltinModule("node:dgram");
         const { workerData } = process.getBuiltinModule("node:worker_threads");
-        const { port, words, output, queue, layout } = workerData as DatagramSocketWorkerData;
+        const { words, output, queue, layout } = workerData as DatagramSocketWorkerData;
         const socket: Socket = createSocket("udp4");
-
-        const finishOpening = (state: number, error: number): void => {
-            Atomics.store(words, layout.ERROR_NUMBER, error);
-            Atomics.store(words, layout.STATE, state);
-            Atomics.notify(words, layout.STATE);
-        };
+        // The socket does not keep the thread alive until it is bound
+        const keepAlive: NodeJS.Timeout = setInterval((): void => {}, 0x7fffffff);
 
         const store = (data: Uint8Array, position: number): void => {
             const start: number = position % layout.QUEUE_CAPACITY;
@@ -91,13 +86,47 @@ export class _DatagramSocketWorker {
             Atomics.notify(words, layout.ANSWERS);
         };
 
+        const addressOf = (word: number): string => new Uint8Array(Int32Array.of(word).buffer).join(".");
+        const numberOf = (error: unknown): number => (error as NodeJS.ErrnoException).errno ?? -22;
+
+        const setBroadcast = (): void => {
+            try {
+                socket.setBroadcast(words[layout.BROADCAST] !== 0);
+                answer(0);
+            } catch (error) {
+                answer(numberOf(error));
+            }
+        };
+
+        const bind = (): void => {
+            const onError = (error: Error): void => {
+                socket.off("listening", onListening);
+                answer(numberOf(error));
+            };
+            const onListening = (): void => {
+                socket.off("error", onError);
+                // The errors of the operations go to their callbacks
+                socket.on("error", (): void => {});
+                const local = socket.address();
+                const address: Uint8Array = Uint8Array.from(local.address.split(".").map(Number));
+                Atomics.store(words, layout.LOCAL_ADDRESS, new Int32Array(address.buffer)[0]!);
+                Atomics.store(words, layout.LOCAL_PORT, local.port);
+                setBroadcast();
+            };
+            socket.once("error", onError);
+            socket.once("listening", onListening);
+            socket.bind(words[layout.TARGET_PORT]!, addressOf(words[layout.TARGET_ADDRESS]!));
+        };
+
         const send = (): void => {
             const data: Uint8Array = output.slice(0, words[layout.SEND_LENGTH]!);
-            const address: string = new Uint8Array(Int32Array.of(words[layout.SEND_ADDRESS]!).buffer).join(".");
             try {
-                socket.send(data, words[layout.SEND_PORT]!, address, (error: Error | null): void => {
-                    answer(error === null ? 0 : ((error as NodeJS.ErrnoException).errno ?? -22));
-                });
+                socket.send(
+                    data,
+                    words[layout.TARGET_PORT]!,
+                    addressOf(words[layout.TARGET_ADDRESS]!),
+                    (error: Error | null): void => answer(error === null ? 0 : numberOf(error)),
+                );
             } catch {
                 // The port 0 is the only argument that Node rejects: EINVAL in the system
                 answer(-22);
@@ -105,32 +134,32 @@ export class _DatagramSocketWorker {
         };
 
         const listen = async (): Promise<void> => {
-            let answered: number = Atomics.load(words, layout.ANSWERS);
+            let answered: number = 0;
             for (;;) {
                 await (Atomics as unknown as AsynchronousAtomics).waitAsync(words, layout.REQUESTS, answered).value;
                 if (Atomics.load(words, layout.REQUESTS) === answered) {
                     continue;
                 }
                 answered++;
-                if (words[layout.OPERATION] === layout.CLOSE) {
-                    socket.close((): void => answer(0));
-                    return;
+                switch (words[layout.OPERATION]) {
+                    case layout.BIND:
+                        bind();
+                        break;
+                    case layout.SEND:
+                        send();
+                        break;
+                    case layout.SET_BROADCAST:
+                        setBroadcast();
+                        break;
+                    default:
+                        clearInterval(keepAlive);
+                        socket.close((): void => answer(0));
+                        return;
                 }
-                send();
             }
         };
 
-        socket.once("error", (error: NodeJS.ErrnoException): void => finishOpening(layout.FAILED, error.errno ?? -22));
         socket.on("message", onDatagram);
-        socket.bind(port, "0.0.0.0", (): void => {
-            socket.removeAllListeners("error");
-            // The errors of the operations go to their callbacks
-            socket.on("error", (): void => {});
-            // As in Java, broadcast is enabled by default
-            socket.setBroadcast(true);
-            Atomics.store(words, layout.LOCAL_PORT, socket.address().port);
-            finishOpening(layout.OPEN, 0);
-            void listen();
-        });
+        void listen();
     };
 }

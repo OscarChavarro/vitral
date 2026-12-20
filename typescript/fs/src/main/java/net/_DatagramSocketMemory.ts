@@ -1,42 +1,43 @@
 /**
-Shared memory between the threads that use a `DatagramSocket` and the worker
-thread that owns the socket of Node (`_DatagramSocketWorker`): the state of the
+Shared memory between the threads that use a `DatagramSocket` or a
+`DatagramChannel` (through `_DatagramSocketHandle`) and the worker thread that owns the socket of Node (`_DatagramSocketWorker`): the state of the
 socket, the operation requested to the worker, and the datagrams that arrived.
 */
 export class _DatagramSocketMemory {
     public static readonly LAYOUT = {
         // Positions of the words. `LOCK` protects the state and the queue of
         // datagrams, and `ARRIVED` is the condition of the threads that wait
-        // for a change in them.
+        // for a change in them. Every word of a new socket is 0.
         LOCK: 0,
         ARRIVED: 1,
-        STATE: 2,
-        LOCAL_PORT: 3,
-        QUEUE_HEAD: 4,
-        QUEUE_SIZE: 5,
+        CLOSED: 2,
+        NON_BLOCKING: 3,
+        /** 0 until the socket is bound */
+        LOCAL_PORT: 4,
+        LOCAL_ADDRESS: 5,
+        QUEUE_HEAD: 6,
+        QUEUE_SIZE: 7,
+        RECEIVE_LOCK: 8,
         // The thread that takes `OPERATION_LOCK` writes the operation and its
         // arguments, increments `REQUESTS`, and waits until the worker writes
         // `ERROR_NUMBER` (0 if there is none, or the negative one of the
         // system) and increments `ANSWERS`.
-        OPERATION_LOCK: 6,
-        OPERATION: 7,
-        REQUESTS: 8,
-        ANSWERS: 9,
-        ERROR_NUMBER: 10,
-        SEND_LENGTH: 11,
-        SEND_ADDRESS: 12,
-        SEND_PORT: 13,
-        WORD_COUNT: 14,
-
-        // Values of `STATE`
-        OPENING: 0,
-        OPEN: 1,
-        FAILED: 2,
-        CLOSED: 3,
+        OPERATION_LOCK: 9,
+        OPERATION: 10,
+        REQUESTS: 11,
+        ANSWERS: 12,
+        ERROR_NUMBER: 13,
+        SEND_LENGTH: 14,
+        TARGET_ADDRESS: 15,
+        TARGET_PORT: 16,
+        BROADCAST: 17,
+        WORD_COUNT: 18,
 
         // Values of `OPERATION`
-        SEND: 1,
-        CLOSE: 2,
+        BIND: 1,
+        SEND: 2,
+        SET_BROADCAST: 3,
+        CLOSE: 4,
 
         /** Each datagram of the queue goes after its length, address and port, of 4 bytes each one. */
         HEADER_LENGTH: 12,

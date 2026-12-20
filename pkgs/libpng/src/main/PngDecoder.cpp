@@ -1,6 +1,7 @@
-// A PNG reader written for the least code: it reads what Vitral uses today, 8 bit, non interlaced gray, RGB and
-// RGBA images (PNG specification, ISO/IEC 15948), and rejects the rest. Ancillary chunks are skipped and chunk CRCs
-// are not checked (the zlib stream has its own checksum). The image data is inflated by Vitral's own zlib.
+// A PNG reader written for the least code: it reads what Vitral uses today, 8 bit, non interlaced gray, RGB, palette
+// and RGBA images (PNG specification, ISO/IEC 15948), and rejects the rest. Ancillary chunks are skipped, the
+// transparency of a palette among them, and chunk CRCs are not checked (the zlib stream has its own checksum). The
+// image data is inflated by Vitral's own zlib.
 #include "png.h"
 #include "PngStruct.h"
 #include <stdlib.h>
@@ -9,7 +10,8 @@
 
 const unsigned char PngDecoder::SIGNATURE[8] = {137, 'P', 'N', 'G', '\r', '\n', 26, '\n'};
 
-PngDecoder::PngDecoder() : width(0), height(0), colorType(0), channels(0), pixels(nullptr) {
+PngDecoder::PngDecoder() : width(0), height(0), colorType(0), channels(0), paletteColors(0), pixels(nullptr) {
+    memset(palette, 0, sizeof(palette));
 }
 
 PngDecoder::~PngDecoder() {
@@ -41,6 +43,12 @@ PngDecoder::getPixels() const {
     return pixels;
 }
 
+// The red, green and blue of 256 colors, black where the image has none, or null for an image without a palette
+const unsigned char *
+PngDecoder::getPalette() const {
+    return colorType == PNG_COLOR_TYPE_PALETTE ? palette : nullptr;
+}
+
 png_uint_32
 PngDecoder::readUint32(const unsigned char *bytes) {
     return (png_uint_32)bytes[0] << 24 | (png_uint_32)bytes[1] << 16 | (png_uint_32)bytes[2] << 8 | bytes[3];
@@ -54,10 +62,20 @@ PngDecoder::readHeader(const unsigned char *chunk, png_uint_32 length) {
     width = readUint32(chunk);
     height = readUint32(chunk + 4);
     colorType = chunk[9];
-    channels = colorType == PNG_COLOR_TYPE_GRAY ? 1 : colorType == PNG_COLOR_TYPE_RGB ? 3 :
-               colorType == PNG_COLOR_TYPE_RGB_ALPHA ? 4 : 0;
+    channels = colorType == PNG_COLOR_TYPE_GRAY || colorType == PNG_COLOR_TYPE_PALETTE ? 1 :
+               colorType == PNG_COLOR_TYPE_RGB ? 3 : colorType == PNG_COLOR_TYPE_RGB_ALPHA ? 4 : 0;
     bool supported = chunk[8] == 8 && channels != 0 && chunk[10] == 0 && chunk[11] == 0 && chunk[12] == 0;
     return supported && width != 0 && height != 0 && width <= MAXIMUM_IMAGE_BYTES / height / (size_t)(channels + 1);
+}
+
+bool
+PngDecoder::readPalette(const unsigned char *chunk, png_uint_32 length) {
+    if (length == 0 || length > sizeof(palette) || length % 3 != 0) {
+        return false;
+    }
+    memcpy(palette, chunk, length);
+    paletteColors = (int)(length / 3);
+    return true;
 }
 
 bool
@@ -89,6 +107,8 @@ PngDecoder::decode(const unsigned char *data, size_t size) {
                 memcpy(compressed + compressedSize, chunk, length);
                 compressedSize += length;
             }
+        } else if (memcmp(type, "PLTE", 4) == 0) {
+            valid = readPalette(chunk, length);
         } else if (memcmp(type, "IEND", 4) == 0) {
             ended = true;
         } else {
@@ -100,7 +120,7 @@ PngDecoder::decode(const unsigned char *data, size_t size) {
         position += 12 + (size_t)length;
     }
     bool decoded = false;
-    if (ended && compressed != nullptr) {
+    if (ended && compressed != nullptr && (colorType != PNG_COLOR_TYPE_PALETTE || paletteColors != 0)) {
         size_t filteredSize = (size_t)height * ((size_t)width * channels + 1);
         unsigned char *filtered = (unsigned char *)malloc(filteredSize);
         uLongf inflatedSize = filteredSize;
@@ -217,17 +237,21 @@ png_struct_def::readInfo() {
     return decoded;
 }
 
-// Rows are written with three channels, or four with the alpha of the image or an opaque filler; gray is expanded.
+// Rows are written with three channels, or four with the alpha of the image or an opaque filler; gray and
+// palette indexes are expanded.
 void
 png_struct_def::readImage(png_bytepp rows) const {
     const unsigned char *source = decoder.getPixels();
+    const unsigned char *palette = decoder.getPalette();
     int sourceChannels = decoder.getChannels();
     for (png_uint_32 y = 0; y < decoder.getHeight(); y++) {
         unsigned char *row = rows[y];
         for (png_uint_32 x = 0; x < decoder.getWidth(); x++) {
-            row[0] = source[0];
-            row[1] = source[sourceChannels == 1 ? 0 : 1];
-            row[2] = source[sourceChannels == 1 ? 0 : 2];
+            const unsigned char *color = palette != nullptr ? palette + 3 * (size_t)source[0] : source;
+            bool gray = palette == nullptr && sourceChannels == 1;
+            row[0] = color[0];
+            row[1] = color[gray ? 0 : 1];
+            row[2] = color[gray ? 0 : 2];
             if (channels == 4) {
                 row[3] = sourceChannels == 4 ? source[3] : 255;
             }

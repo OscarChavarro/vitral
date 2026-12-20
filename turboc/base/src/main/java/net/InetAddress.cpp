@@ -99,3 +99,10 @@ int InetAddress::hashCode() const
         ((unsigned int)address[2] << 8) | address[3];
     return (int)value;
 }
+
+BOOLEAN InetAddress::isSiteLocalAddress() const
+{
+    return address[0] == 10 ||
+        (address[0] == 172 && (address[1] & 0xF0) == 16) ||
+        (address[0] == 192 && address[1] == 168);
+}

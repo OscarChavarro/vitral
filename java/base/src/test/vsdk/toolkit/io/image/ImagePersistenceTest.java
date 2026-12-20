@@ -14,6 +14,7 @@ import vsdk.toolkit.media.IndexedColorImageUncompressed;
 import vsdk.toolkit.media.RGBAImageCompressed;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.media.RGBAPixel;
+import vsdk.toolkit.media.RGBColorPalette;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.media.RGBPixel;
 
@@ -365,6 +366,97 @@ class ImagePersistenceTest
         assertThat(gifExported).isFalse();
         assertThat(jpgExported).isFalse();
         assertThat(jpg).doesNotExist();
+        assertThat(stream.size()).isZero();
+    }
+
+    @Test
+    void given_indexedImage_when_exportingPng8bitIndexed_then_writesItsPaletteAndIndexes()
+        throws Exception
+    {
+        // 1. Arrange
+        // The color i is (10 i, 255 - i, 7); the index 200 is beyond the palette
+        RGBColorPalette palette = new RGBColorPalette();
+        palette.init(5);
+        for ( int i = 0; i < 5; i++ ) {
+            palette.setColorAt(i, 10 * i / 255.0, (255 - i) / 255.0, 7 / 255.0);
+        }
+        IndexedColorImageUncompressed image = new IndexedColorImageUncompressed(palette);
+        image.init(3, 2);
+        int[] indexes = {0, 1, 2, 3, 4, 200};
+        for ( int i = 0; i < 6; i++ ) {
+            image.putPixel(i % 3, i / 3, indexes[i]);
+        }
+        File png = temporary.resolve("indexed.png").toFile();
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+
+        // Action
+        boolean exportedToFile = ImagePersistence.exportPNG_8bitIndexed(png, image);
+        boolean exported = ImagePersistence.exportPNG_8bitIndexed(stream, image);
+        RGBImageUncompressed imported = ImagePersistence.importRGB(png);
+
+        // Assert
+        // The signature, IHDR (8 bits, color type 3), then PLTE with its 5 colors
+        byte[] data = stream.toByteArray();
+        assertThat(exportedToFile).isTrue();
+        assertThat(exported).isTrue();
+        assertThat(Files.readAllBytes(png.toPath())).isEqualTo(data);
+        assertThat(data[24]).isEqualTo((byte)8);
+        assertThat(data[25]).isEqualTo((byte)3);
+        assertThat(data[36]).isEqualTo((byte)15);
+        assertThat(new String(data, 37, 4, StandardCharsets.US_ASCII)).isEqualTo("PLTE");
+        for ( int i = 0; i < 5; i++ ) {
+            assertThat(Arrays.copyOfRange(data, 41 + 3 * i, 44 + 3 * i)).isEqualTo(bytes(10 * i, 255 - i, 7));
+        }
+        assertThat(imported.getXSize()).isEqualTo(3);
+        assertThat(imported.getYSize()).isEqualTo(2);
+        assertThat(rgb(imported, 0, 0)).isEqualTo("0 255 7");
+        assertThat(rgb(imported, 1, 0)).isEqualTo("10 254 7");
+        assertThat(rgb(imported, 2, 0)).isEqualTo("20 253 7");
+        assertThat(rgb(imported, 0, 1)).isEqualTo("30 252 7");
+        assertThat(rgb(imported, 1, 1)).isEqualTo("40 251 7");
+        assertThat(rgb(imported, 2, 1)).isEqualTo("40 251 7");
+    }
+
+    @Test
+    void given_grayPalettes_when_exportingPng8bitIndexed_then_keepsUpTo256Colors()
+    {
+        // 1. Arrange
+        // Without a palette, the image has the 256 gray levels; the other one has 300 colors
+        RGBColorPalette large = new RGBColorPalette();
+        large.init(300);
+        IndexedColorImageUncompressed[] images = {
+            new IndexedColorImageUncompressed(), new IndexedColorImageUncompressed(large)};
+
+        for ( IndexedColorImageUncompressed image : images ) {
+            image.init(1, 1);
+            ByteArrayOutputStream stream = new ByteArrayOutputStream();
+
+            // Action
+            boolean exported = ImagePersistence.exportPNG_8bitIndexed(stream, image);
+
+            // Assert
+            byte[] data = stream.toByteArray();
+            assertThat(exported).isTrue();
+            assertThat(data[25]).isEqualTo((byte)3);
+            assertThat((data[35] & 0xff) * 256 + (data[36] & 0xff)).isEqualTo(768);
+        }
+    }
+
+    @Test
+    void given_noPixelsOrColors_when_exportingPng8bitIndexed_then_writesNothing()
+    {
+        // 1. Arrange
+        IndexedColorImageUncompressed withoutPixels = new IndexedColorImageUncompressed();
+        RGBColorPalette empty = new RGBColorPalette();
+        empty.init(0);
+        IndexedColorImageUncompressed withoutColors = new IndexedColorImageUncompressed(empty);
+        withoutColors.init(1, 1);
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+
+        // Action and assert
+        assertThat(ImagePersistence.exportPNG_8bitIndexed(stream, null)).isFalse();
+        assertThat(ImagePersistence.exportPNG_8bitIndexed(stream, withoutPixels)).isFalse();
+        assertThat(ImagePersistence.exportPNG_8bitIndexed(stream, withoutColors)).isFalse();
         assertThat(stream.size()).isZero();
     }
 }

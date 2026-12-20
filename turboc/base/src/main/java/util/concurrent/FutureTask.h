@@ -4,8 +4,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/PosixThreads.h"
 
-#include "java/lang/Exception.h"
 #include "java/lang/Runnable.h"
+#include "java/lang/Throwable.h"
 #include "java/util/concurrent/Callable.h"
 #include "java/util/concurrent/ExecutorService.h"
 #include "java/util/concurrent/Future.h"
@@ -66,7 +66,7 @@ public:
             finish(&value, 0);
         }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
-        catch (const Exception& e) {
+        catch (const Throwable& e) {
             finish(0, e.getMessage().c_str());
         }
         catch (...) {

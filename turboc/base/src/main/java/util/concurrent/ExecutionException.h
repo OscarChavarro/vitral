@@ -4,14 +4,16 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Exception.h"
 #include "java/lang/String.h"
-#include "java/lang/System.h"
 
+/**
+Emulation of `java.util.concurrent.ExecutionException`: a task threw an
+exception.
+
+Deviation from Java: there is no cause; the message is the one that it had.
+*/
 class ExecutionException : public Exception {
 public:
-    explicit ExecutionException(const String& msg) : Exception(msg)
-    {
-        System::out.println(msg.c_str());
-    }
+    explicit ExecutionException(const String& msg) : Exception(msg) {}
     virtual ~ExecutionException() {}
 };
 

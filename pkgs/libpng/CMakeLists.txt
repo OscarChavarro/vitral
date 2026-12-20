@@ -1,9 +1,9 @@
 #===========================================================================
-#= Vitral's own libpng: reads PNG images (every color type, 8 and 16 bit, =
-#= no interlacing) and writes 8 bit RGB ones, with the subset of libpng's  =
-#= API that Vitral calls. Its functions are linked under vitral_ names, so =
-#= a program can hold it and the system's libpng at once. It inflates     =
-#= with Vitral's own zlib (../zlib).                                       =
+#= Vitral's own libpng: reads PNG images (8 bit gray, RGB, palette and    =
+#= RGBA, no interlacing) and writes 8 bit RGB and palette ones, with the  =
+#= subset of libpng's API that Vitral calls. Its functions are linked     =
+#= under vitral_ names, so a program can hold it and the system's libpng  =
+#= at once. It inflates with Vitral's own zlib (../zlib).                 =
 #===========================================================================
 
 cmake_minimum_required(VERSION 3.16)

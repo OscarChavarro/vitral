@@ -172,10 +172,15 @@ set(VITRAL_BASE_SOURCES
     src/main/java/io/StreamTokenizer.cpp
     src/main/java/nio/file/Files.cpp
     src/main/java/nio/file/Path.cpp
+    src/main/java/nio/Buffer.cpp
+    src/main/java/nio/ByteBuffer.cpp
+    src/main/java/nio/channels/DatagramChannel.cpp
     src/main/java/nio/channels/FileChannel.cpp
     src/main/java/net/DatagramPacket.cpp
     src/main/java/net/DatagramSocket.cpp
     src/main/java/net/InetAddress.cpp
+    src/main/java/net/InetSocketAddress.cpp
+    src/main/java/net/StandardSocketOptions.cpp
     src/main/java/net/ServerSocket.cpp
     src/main/java/net/_SocketInputStream.cpp
     src/main/java/net/_SocketOutputStream.cpp
@@ -918,6 +923,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/SilentPcmSoundOutput.cpp
     src/main/vsdk/toolkit/media/sound/SoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/SoundMixer.cpp
+    src/main/vsdk/toolkit/media/sound/VirtualSoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/SoundSource.cpp
     src/main/vsdk/toolkit/media/sound/Audio.cpp
     src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp

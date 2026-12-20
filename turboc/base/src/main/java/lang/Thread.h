@@ -8,6 +8,8 @@
 #include "java/lang/String.h"
 
 
+class ThreadGroup;
+
 /**
 Emulation of `java.lang.Thread` over POSIX threads: runs the `run` method of
 its target in a new thread of execution, once `start` is called.
@@ -20,6 +22,7 @@ class Thread {
   private:
     Runnable *target;
     String name;
+    long long stackSize;
     pthread_t thread;
     BOOLEAN joinable;
 
@@ -28,6 +31,14 @@ class Thread {
 
   public:
     explicit Thread(Runnable *target);
+
+    /**
+    @param group NULL: there are no groups of threads in the port
+    @param stackSize room in bytes for the stack of the thread, or 0 for the
+    one that the system gives
+    */
+    Thread(ThreadGroup *group, Runnable *target, const String &name, long long stackSize);
+
     ~Thread();
 
     void

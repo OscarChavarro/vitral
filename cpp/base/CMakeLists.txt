@@ -967,6 +967,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/SilentPcmSoundOutput.cpp
     src/main/vsdk/toolkit/media/sound/SoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/SoundMixer.cpp
+    src/main/vsdk/toolkit/media/sound/VirtualSoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/SoundSource.cpp
     src/main/vsdk/toolkit/media/sound/StreamedPcmSoundOutput.cpp
     src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp
@@ -1166,6 +1167,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/ObjectsTest.cpp
     src/test/java/util/TreeMapTest.cpp
     src/test/java/util/TreeSetTest.cpp
+    src/test/java/util/concurrent/ExecutorsTest.cpp
     src/test/java/util/concurrent/locks/ReentrantLockTest.cpp
     src/test/java/util/regex/PatternTest.cpp
     src/test/vsdk/toolkit/common/EntityTest.cpp

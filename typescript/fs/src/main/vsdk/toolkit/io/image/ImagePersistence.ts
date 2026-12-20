@@ -410,6 +410,41 @@ export class ImagePersistence extends ImagePersistenceBase {
 
     /**
     This method writes the contents of the specified image to a file in
+    PNG format with 8 bits per pixel and a palette (color type 3): the
+    indexes of the image and the first 256 colors of its color table.
+    Indexes beyond the palette take its last color, as in getPixelRgb.
+    No helper is needed.
+    @param fd
+    @param img
+    @return true if export was successful, false otherwise (also for an
+    image without pixels or without colors)
+    */
+    public static override exportPNG_8bitIndexed(os: OutputStream, img: IndexedColorImageUncompressed | null): boolean;
+    public static override exportPNG_8bitIndexed(fd: File, img: IndexedColorImageUncompressed | null): boolean;
+    public static override exportPNG_8bitIndexed(
+        target: OutputStream | File,
+        img: IndexedColorImageUncompressed | null,
+    ): boolean {
+        if (!(target instanceof File)) {
+            return ImagePersistenceBase.exportPNG_8bitIndexed(target, img);
+        }
+        if (img === null) {
+            return false;
+        }
+        try {
+            const fos = new FileOutputStream(target);
+            const writer = new BufferedOutputStream(fos);
+            const result = ImagePersistenceBase.exportPNG_8bitIndexed(writer, img);
+            writer.close();
+            fos.close();
+            return result;
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+    This method writes the contents of the specified image to a file in
     binary RGB PPM format (i.e. P6 PPM sub-format). Returns true if everything
     works fine, false if something fails, like a permission access denied
     or if storage device runs out of space.

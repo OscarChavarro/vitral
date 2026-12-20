@@ -9,6 +9,7 @@ class PngDecoder {
     PngDecoder(const PngDecoder &other);
     PngDecoder &operator=(const PngDecoder &other);
     bool readHeader(const unsigned char *chunk, png_uint_32 length);
+    bool readPalette(const unsigned char *chunk, png_uint_32 length);
     bool unfilter(const unsigned char *filtered);
     static png_uint_32 readUint32(const unsigned char *bytes);
     static int paeth(int left, int up, int upLeft);
@@ -20,6 +21,8 @@ class PngDecoder {
     png_uint_32 height;
     png_byte colorType;
     int channels;
+    unsigned char palette[3 * 256];
+    int paletteColors;
     unsigned char *pixels;
 
   public:
@@ -31,6 +34,7 @@ class PngDecoder {
     png_byte getColorType() const;
     int getChannels() const;
     const unsigned char *getPixels() const;
+    const unsigned char *getPalette() const;
 };
 
 class PngEncoder;

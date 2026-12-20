@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/nio/file/Path.h"
+#include "java/nio/file/StandardCopyOption.h"
 
 /**
 C++ port of the part of `java.nio.file.Files` used by VITRAL.
@@ -21,6 +22,38 @@ class Files {
     static BOOLEAN readString(const Path &path, String &outText);
 
     /**
+    Reads a whole file.
+    @param outLength the number of bytes of the file (C++ has no
+    `byte[].length`)
+    @return the bytes, in an array owned by the caller (`delete[]`), or NULL
+    if the file could not be read (Java throws IOException)
+    */
+    static unsigned char *readAllBytes(const Path &path, int *outLength);
+
+    /**
+    Writes the bytes as the whole content of a file, which is created if it
+    did not exist.
+    @return false if the file could not be created or written (Java throws
+    IOException)
+    */
+    static BOOLEAN write(const Path &path, const unsigned char *bytes, int length);
+
+    /**
+    Copies a file to another one, which must not exist.
+    Deviation from Java: directories are not copied (Java creates an empty
+    one), nor the permissions of the file.
+    @return false if `target` exists or the file could not be copied (Java
+    throws IOException)
+    */
+    static BOOLEAN copy(const Path &source, const Path &target);
+
+    /**
+    As the other `copy`, with the options of Java (one, as VITRAL has only
+    `REPLACE_EXISTING`).
+    */
+    static BOOLEAN copy(const Path &source, const Path &target, StandardCopyOption option);
+
+    /**
     Deletes a file, a symbolic link (not its target) or an empty directory.
     C++ has no `Files.delete` nor `File.delete`: `delete` is a reserved word.
     @param outError the message of the `IOException` that Java throws if the
@@ -32,6 +65,9 @@ class Files {
 
   private:
     Files();
+
+    // As in Java, the empty path is the current directory
+    static String systemName(const Path &path);
 };
 
 #endif

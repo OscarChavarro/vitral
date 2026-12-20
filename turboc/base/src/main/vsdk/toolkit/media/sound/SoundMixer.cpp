@@ -149,6 +149,11 @@ long SoundMixer::getSampleRate() const
     return isOpen() ? device->getSampleRate() : 0;
 }
 
+int SoundMixer::getFramesPerPeriod() const
+{
+    return isOpen() ? device->getFramesPerPeriod() : 0;
+}
+
 void SoundMixer::playChannel(int channel, const PcmSound &sound)
 {
     if (sound.getBitsPerSample() != 16 || sound.getChannels() < 1 || sound.getChannels() > STEREO)

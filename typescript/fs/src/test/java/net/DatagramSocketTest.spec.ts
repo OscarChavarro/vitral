@@ -64,6 +64,15 @@ class Receiver {
 }
 
 describe("DatagramSocketTest", () => {
+    it("addressesOfPrivateNetworks", () => {
+        // 1. Arrange
+        const isPrivate = (host: string): boolean => InetAddress.getByName(host).isSiteLocalAddress();
+
+        // Assert
+        expect(["10.0.0.1", "172.16.0.1", "172.31.255.1", "192.168.4.5"].every(isPrivate)).toBe(true);
+        expect(["172.15.0.1", "172.32.0.1", "192.167.0.1", "127.0.0.1", "8.8.8.8"].some(isPrivate)).toBe(false);
+    });
+
     it("addresses", () => {
         // 1. Arrange
         const bytes: Uint8Array = Uint8Array.of(10, 1, 2, 250);

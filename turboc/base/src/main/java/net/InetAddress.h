@@ -51,6 +51,10 @@ class InetAddress {
     /// @return true for 127.x.x.x
     BOOLEAN isLoopbackAddress() const { return address[0] == 127; }
 
+    /// @return TRUE for the addresses of private networks: 10.x.x.x,
+    /// 172.16.x.x to 172.31.x.x and 192.168.x.x
+    BOOLEAN isSiteLocalAddress() const;
+
     BOOLEAN equals(const InetAddress &other) const { return hashCode() == other.hashCode(); }
 
     /// @return the address as an integer, as `java.net.Inet4Address`

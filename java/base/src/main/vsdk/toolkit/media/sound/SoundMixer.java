@@ -212,6 +212,14 @@ public class SoundMixer implements SoundSource
     }
 
     /**
+    The frames of a period of the device, 0 when it is closed
+    */
+    public int getFramesPerPeriod()
+    {
+        return isOpen() ? device.getFramesPerPeriod() : 0;
+    }
+
+    /**
     Plays a sound from its start in a channel, instead of the one that it had.
     Throws IllegalArgumentException when it has not 16 bits, or one or two
     channels.

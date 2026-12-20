@@ -117,6 +117,11 @@ class SoundMixer : public SoundSource
     int getSampleRate() const;
 
     /**
+    The frames of a period of the device, 0 when it is closed
+    */
+    int getFramesPerPeriod() const;
+
+    /**
     Plays a sound from its start in a channel, instead of the one that it had.
     Throws java::IllegalArgumentException when it has not 16 bits, or one or
     two channels.

@@ -390,9 +390,9 @@ Its music uses the models of Vitral too (2026-12-18):
 | The songs of the maps in `DoomPreviewLevels` | `DoomMapSong` |
 | Its sequencer of the OPL, its control of the voices and its emulated chip (since 2026-12-19) | `MidiSequencer` (with `setLooping`), `OplSynthesizer` (as OPL2 or OPL3), `OplChip` |
 
-Its `OplMusic` only connects them to the game, and its `MixerSoundDevice` is the
-`SoundDevice` that makes the music an effect of the `SoundMixer`. What followed
-DMX and not MIDI is not there any more: which voices each version of the game
+Its `OplMusic` only connects them to the game, and `VirtualSoundDevice` (its
+`MixerSoundDevice` until 2026-12-20) makes the music an effect of the
+`SoundMixer`. What followed DMX and not MIDI is not there any more: which voices each version of the game
 takes away, and its tables of volumes and frequencies.
 
 - **`SoundMixer`** is a `SoundSource` that owns its `SoundDevice`. It has 16
@@ -400,6 +400,11 @@ takes away, and its tables of volumes and frequencies.
   arithmetic of SDL_mixer 2.0.4: the music first, each channel through its
   panning, then the effects, added with saturation. It mixes in stereo, and
   spreads it over the channels that the device has.
+- **`VirtualSoundDevice`** is a `SoundDevice` that is not a card: what its source
+  gives is an effect of a `SoundMixer` that is already open, with a volume of its
+  own. `MidiSequencer` opens a device for itself, so with this one it plays a song
+  in the same card as the sounds of a game. It is in the four ports; a program
+  with one source opens the device of its platform instead.
 - **`PcmSoundConverter`** converts bits, rate and channels by linear
   interpolation, a frame at a time (`StreamedPcmSoundOutput`) or a whole sound.
 - **Live sources** (`SoundSource.isLive`, true in `SoundMixer`). A server takes

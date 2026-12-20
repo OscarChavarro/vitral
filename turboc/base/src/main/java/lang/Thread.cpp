@@ -37,7 +37,12 @@ runThreadStartup(void *data)
 // `thread` is only read once `joinable` is set (gcc 2.7.2 rejects the
 // `thread()` initializer of a scalar pthread_t)
 Thread::Thread(Runnable *target) :
-    target(target), name("Thread"), joinable(FALSE)
+    target(target), name("Thread"), stackSize(0), joinable(FALSE)
+{
+}
+
+Thread::Thread(ThreadGroup * /*group*/, Runnable *target, const String &name, long long stackSize) :
+    target(target), name(name), stackSize(stackSize), joinable(FALSE)
 {
 }
 
@@ -70,8 +75,16 @@ Thread::start()
     startup->task = target;
     pthread_mutex_init(&startup->started, NULL);
     pthread_mutex_lock(&startup->started);
+    pthread_attr_t attributes;
+    pthread_attr_init(&attributes);
+    if ( stackSize > 0 ) {
+        // Ignored, as Java allows, when the system does not accept it
+        pthread_attr_setstacksize(&attributes, (size_t)stackSize);
+    }
     pthread_t newThread;
-    if ( pthread_create(&newThread, NULL, runThreadStartup, startup) != 0 ) {
+    const int error = pthread_create(&newThread, &attributes, runThreadStartup, startup);
+    pthread_attr_destroy(&attributes);
+    if ( error != 0 ) {
         pthread_mutex_unlock(&startup->started);
         pthread_mutex_destroy(&startup->started);
         delete startup;

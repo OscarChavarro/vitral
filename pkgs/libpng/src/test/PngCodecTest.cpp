@@ -117,8 +117,10 @@ void appendBytes(png_structp png, png_bytep data, png_size_t length) {
 void flushNothing(png_structp) {
 }
 
-// As ImagePersistence writes: 8 bit RGB, row by row, through a write function
-bool writePng(unsigned width, unsigned height, const unsigned char *pixels, std::vector<unsigned char> *bytes) {
+// As ImagePersistence writes: 8 bit RGB, or palette when colors is not negative, row by row, through a write function
+bool writePng(unsigned width, unsigned height, const unsigned char *pixels, std::vector<unsigned char> *bytes,
+              const png_color *palette = nullptr, int colors = -1) {
+    const size_t channels = colors < 0 ? 3 : 1;
     png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
     png_infop info = png_create_info_struct(png);
     if (setjmp(png_jmpbuf(png))) {
@@ -126,11 +128,14 @@ bool writePng(unsigned width, unsigned height, const unsigned char *pixels, std:
         return false;
     }
     png_set_write_fn(png, bytes, appendBytes, flushNothing);
-    png_set_IHDR(png, info, width, height, 8, PNG_COLOR_TYPE_RGB, PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT,
-                 PNG_FILTER_TYPE_DEFAULT);
+    png_set_IHDR(png, info, width, height, 8, colors < 0 ? PNG_COLOR_TYPE_RGB : PNG_COLOR_TYPE_PALETTE,
+                 PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
+    if (colors >= 0) {
+        png_set_PLTE(png, info, palette, colors);
+    }
     png_write_info(png, info);
     for (unsigned y = 0; y < height; y++) {
-        png_write_row(png, const_cast<png_bytep>(pixels + (size_t)y * width * 3));
+        png_write_row(png, const_cast<png_bytep>(pixels + (size_t)y * width * channels));
     }
     png_write_end(png, nullptr);
     png_destroy_write_struct(&png, &info);
@@ -198,6 +203,39 @@ TEST(PngCodecTest, readsBackWhatItWrites) {
         EXPECT_EQ(size[1], image.height);
         EXPECT_EQ(pixels, image.samples);
     }
+}
+
+TEST(PngCodecTest, readsBackThePaletteImagesItWrites) {
+    std::vector<png_color> palette(256);
+    for (unsigned i = 0; i < palette.size(); i++) {
+        palette[i] = {(png_byte)i, (png_byte)(255 - i), (png_byte)(i * 7)};
+    }
+    const int colors[] = {1, 5, 256};
+    for (int count : colors) {
+        std::vector<unsigned char> indexes = pattern(33, 17);
+        indexes.resize(33 * 17);
+        std::vector<unsigned char> expected;
+        for (unsigned char &index : indexes) {
+            index = (unsigned char)(index % count);
+            expected.push_back(palette[index].red);
+            expected.push_back(palette[index].green);
+            expected.push_back(palette[index].blue);
+        }
+        std::vector<unsigned char> bytes;
+        ASSERT_TRUE(writePng(33, 17, indexes.data(), &bytes, palette.data(), count));
+        DecodedImage image = readPngBytes(bytes);
+        ASSERT_TRUE(image.ok) << count;
+        EXPECT_EQ(PNG_COLOR_TYPE_PALETTE, image.colorType) << count;
+        EXPECT_EQ(expected, image.samples) << count;
+    }
+}
+
+TEST(PngCodecTest, rejectsPalettesWithoutColorsOrWithMoreThan256) {
+    const std::vector<png_color> palette(257);
+    const unsigned char indexes[4] = {0, 0, 0, 0};
+    std::vector<unsigned char> bytes;
+    EXPECT_FALSE(writePng(2, 2, indexes, &bytes, palette.data(), 0));
+    EXPECT_FALSE(writePng(2, 2, indexes, &bytes, palette.data(), 257));
 }
 
 // Every chunk of a written file, the empty IEND among them, has its CRC (computed here bit by bit)

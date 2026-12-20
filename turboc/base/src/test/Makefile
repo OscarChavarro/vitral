@@ -61,7 +61,10 @@ TESTS = \
     java/lang/ProcessBuilderTest \
     java/lang/StringBuilderTest \
     java/lang/StringTest \
+    java/lang/ThreadTest \
     java/net/DatagramSocketTest \
+    java/nio/ByteBufferTest \
+    java/nio/channels/DatagramChannelTest \
     java/nio/file/FilesTest \
     java/util/ArrayListTest \
     java/util/FormatterTest \
@@ -71,6 +74,7 @@ TESTS = \
     java/util/ObjectsTest \
     java/util/TreeMapTest \
     java/util/TreeSetTest \
+    java/util/concurrent/ExecutorsTest \
     java/util/concurrent/locks/ReentrantLockTest \
     vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatterTest \
     vsdk/toolkit/common/commandLineOptions/CommandLineParserTest \

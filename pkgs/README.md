@@ -112,11 +112,11 @@ compiles unchanged against either:
   deflate data (RFC 1951), in one call (`uncompress`) or in pieces
   (`inflateInit2`, `inflate`, `inflateReset`, `inflateEnd`), and the CRC-32
   and Adler-32 checksums. No compression.
-- `libpng`: reading of non interlaced PNG images of every color type, with
-  the transformations `ImagePersistence` asks for (to 8 bit RGB or RGBA),
-  and writing of 8 bit RGB ones (stored deflate blocks, so the files are
-  not compressed). Errors jump back to the caller's
-  `setjmp(png_jmpbuf(png))`.
+- `libpng`: reading of non interlaced PNG images of 8 bits, gray, RGB,
+  palette (without its transparency) or RGBA, with the transformations
+  `ImagePersistence` asks for (to 8 bit RGB or RGBA), and writing of 8 bit
+  RGB and 8 bit palette ones (stored deflate blocks, so the files are not
+  compressed). Errors jump back to the caller's `setjmp(png_jmpbuf(png))`.
 - `libjpeg`: reading of baseline JPEG images (ITU-T T.81 sequential DCT
   with Huffman codes, gray or YCbCr, any subsampling, restart markers),
   giving the samples libjpeg gives with its default settings (its slow

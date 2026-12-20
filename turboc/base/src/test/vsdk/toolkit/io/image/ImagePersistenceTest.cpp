@@ -4,14 +4,17 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
+#include "java/io/ByteArrayOutputStream.h"
 #include "java/io/File.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
+#include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAPixel.h"
 #include "vsdk/toolkit/media/RGBAImageCompressed.h"
+#include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 
@@ -309,6 +312,109 @@ TEST(ImagePersistenceTest, given_wrongDdsFiles_when_importing_then_givesNoImage)
         delete image;
         remove(path.c_str());
     }
+}
+
+TEST(ImagePersistenceTest, given_indexedImage_when_exportingPng8bitIndexed_then_writesItsPaletteAndIndexes)
+{
+    // 1. Arrange
+    // The color i is (10 i, 255 - i, 7); the index 200 is beyond the palette
+    static const int indexes[] = {0, 1, 2, 3, 4, 200};
+    RGBColorPalette *palette = new RGBColorPalette();
+    int i;
+    if ( !ImagePersistence::isPngExportAvailable() ) {
+        delete palette;
+        return;
+    }
+    palette->init(5);
+    for ( i = 0; i < 5; i++ ) {
+        palette->setColorAt(i, 10 * i / 255.0, (255 - i) / 255.0, 7 / 255.0);
+    }
+    IndexedColorImageUncompressed image(palette);
+    image.init(3, 2);
+    for ( i = 0; i < 6; i++ ) {
+        image.putPixel(i % 3, i / 3, (char)indexes[i]);
+    }
+    const String path = vitralTestTempDir() + "ipindex.png";
+    ByteArrayOutputStream os;
+
+    // Action
+    const BOOLEAN exportedToFile = ImagePersistence::exportPNG_8bitIndexed(File(path.c_str()), &image);
+    const BOOLEAN exported = ImagePersistence::exportPNG_8bitIndexed(os, &image);
+    RGBImageUncompressed *imported = ImagePersistence::importRGB(File(path.c_str()));
+    remove(path.c_str());
+
+    // Assert
+    // The signature, IHDR (8 bits, color type 3), then PLTE with its 5 colors
+    ASSERT_TRUE(exportedToFile);
+    ASSERT_TRUE(exported);
+    ASSERT_TRUE(os.size() > 60);
+    const unsigned char *bytes = os.toByteArray();
+    EXPECT_EQ(8, (int)bytes[24]);
+    EXPECT_EQ(3, (int)bytes[25]);
+    EXPECT_EQ(15, (int)bytes[36]);
+    EXPECT_EQ(0, memcmp("PLTE", bytes + 37, 4));
+    for ( i = 0; i < 5; i++ ) {
+        EXPECT_EQ(10 * i, (int)bytes[41 + 3 * i]);
+        EXPECT_EQ(255 - i, (int)bytes[42 + 3 * i]);
+        EXPECT_EQ(7, (int)bytes[43 + 3 * i]);
+    }
+    ASSERT_TRUE(imported != NULL);
+    ASSERT_EQ(3, imported->getXSize());
+    ASSERT_EQ(2, imported->getYSize());
+    EXPECT_TRUE(hasRgb(imported, 0, 0, 0, 255, 7));
+    EXPECT_TRUE(hasRgb(imported, 1, 0, 10, 254, 7));
+    EXPECT_TRUE(hasRgb(imported, 2, 0, 20, 253, 7));
+    EXPECT_TRUE(hasRgb(imported, 0, 1, 30, 252, 7));
+    EXPECT_TRUE(hasRgb(imported, 1, 1, 40, 251, 7));
+    EXPECT_TRUE(hasRgb(imported, 2, 1, 40, 251, 7));
+    delete imported;
+}
+
+TEST(ImagePersistenceTest, given_grayPalettes_when_exportingPng8bitIndexed_then_keepsUpTo256Colors)
+{
+    // 1. Arrange
+    // Without a palette, the image has the 256 gray levels; the other one has 300 colors
+    if ( !ImagePersistence::isPngExportAvailable() ) {
+        return;
+    }
+    IndexedColorImageUncompressed gray;
+    RGBColorPalette *large = new RGBColorPalette();
+    large->init(300);
+    IndexedColorImageUncompressed image(large);
+    int i;
+    gray.init(1, 1);
+    image.init(1, 1);
+
+    for ( i = 0; i < 2; i++ ) {
+        ByteArrayOutputStream os;
+
+        // Action
+        const BOOLEAN exported = ImagePersistence::exportPNG_8bitIndexed(os, i == 0 ? &gray : &image);
+
+        // Assert
+        ASSERT_TRUE(exported);
+        ASSERT_TRUE(os.size() > 41);
+        const unsigned char *bytes = os.toByteArray();
+        EXPECT_EQ(3, (int)bytes[25]);
+        EXPECT_EQ(768, bytes[35] * 256 + bytes[36]);
+    }
+}
+
+TEST(ImagePersistenceTest, given_noPixelsOrColors_when_exportingPng8bitIndexed_then_writesNothing)
+{
+    // 1. Arrange
+    IndexedColorImageUncompressed withoutPixels;
+    RGBColorPalette *empty = new RGBColorPalette();
+    empty->init(0);
+    IndexedColorImageUncompressed withoutColors(empty);
+    withoutColors.init(1, 1);
+    ByteArrayOutputStream os;
+
+    // Action and assert
+    EXPECT_FALSE(ImagePersistence::exportPNG_8bitIndexed(os, NULL));
+    EXPECT_FALSE(ImagePersistence::exportPNG_8bitIndexed(os, &withoutPixels));
+    EXPECT_FALSE(ImagePersistence::exportPNG_8bitIndexed(os, &withoutColors));
+    EXPECT_EQ(0, (int)os.size());
 }
 
 VITRAL_TEST_MAIN()

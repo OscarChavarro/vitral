@@ -8,6 +8,7 @@ import { IndexedColorImageUncompressed } from "@vitral/base/vsdk/toolkit/media/I
 import { RGBAImageCompressed } from "@vitral/base/vsdk/toolkit/media/RGBAImageCompressed";
 import type { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBAImageUncompressed";
 import { RGBAPixel } from "@vitral/base/vsdk/toolkit/media/RGBAPixel";
+import { RGBColorPalette } from "@vitral/base/vsdk/toolkit/media/RGBColorPalette";
 import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
 import { RGBPixel } from "@vitral/base/vsdk/toolkit/media/RGBPixel";
 import { File } from "../../../../../main/java/io/File.js";
@@ -328,6 +329,85 @@ describe("ImagePersistenceTest", () => {
         expect(gifExported).toBe(false);
         expect(jpgExported).toBe(false);
         expect(fs.existsSync(path.join(temporary, "image.jpg"))).toBe(false);
+        expect(stream.size()).toBe(0);
+    });
+
+    it("given_indexedImage_when_exportingPng8bitIndexed_then_writesItsPaletteAndIndexes", () => {
+        // 1. Arrange
+        // The color i is (10 i, 255 - i, 7); the index 200 is beyond the palette
+        const palette = new RGBColorPalette();
+        palette.init(5);
+        for (let i = 0; i < 5; i++) {
+            palette.setColorAt(i, (10 * i) / 255.0, (255 - i) / 255.0, 7 / 255.0);
+        }
+        const image = new IndexedColorImageUncompressed(palette);
+        image.init(3, 2);
+        [0, 1, 2, 3, 4, 200].forEach((index, i) => image.putPixel(i % 3, Math.trunc(i / 3), index));
+        const png = new File(path.join(temporary, "indexed.png"));
+        const stream = new ByteArrayOutputStream();
+
+        // Action
+        const exportedToFile = ImagePersistence.exportPNG_8bitIndexed(png, image);
+        const exported = ImagePersistence.exportPNG_8bitIndexed(stream, image);
+        const imported = ImagePersistence.importRGB<RGBImageUncompressed>(png);
+
+        // Assert
+        // The signature, IHDR (8 bits, color type 3), then PLTE with its 5 colors
+        const data = stream.toByteArray();
+        expect(exportedToFile).toBe(true);
+        expect(exported).toBe(true);
+        expect(new Uint8Array(fs.readFileSync(path.join(temporary, "indexed.png")))).toEqual(Uint8Array.from(data));
+        expect(data[24]).toBe(8);
+        expect(data[25]).toBe(3);
+        expect(data[36]).toBe(15);
+        expect(new TextDecoder("latin1").decode(Uint8Array.from(data).subarray(37, 41))).toBe("PLTE");
+        for (let i = 0; i < 5; i++) {
+            expect(Array.from(data.subarray(41 + 3 * i, 44 + 3 * i), (v) => v & 0xff)).toEqual([10 * i, 255 - i, 7]);
+        }
+        expect(imported.getXSize()).toBe(3);
+        expect(imported.getYSize()).toBe(2);
+        expect(rgb(imported, 0, 0)).toBe("0 255 7");
+        expect(rgb(imported, 1, 0)).toBe("10 254 7");
+        expect(rgb(imported, 2, 0)).toBe("20 253 7");
+        expect(rgb(imported, 0, 1)).toBe("30 252 7");
+        expect(rgb(imported, 1, 1)).toBe("40 251 7");
+        expect(rgb(imported, 2, 1)).toBe("40 251 7");
+    });
+
+    it("given_grayPalettes_when_exportingPng8bitIndexed_then_keepsUpTo256Colors", () => {
+        // 1. Arrange
+        // Without a palette, the image has the 256 gray levels; the other one has 300 colors
+        const large = new RGBColorPalette();
+        large.init(300);
+
+        for (const image of [new IndexedColorImageUncompressed(), new IndexedColorImageUncompressed(large)]) {
+            image.init(1, 1);
+            const stream = new ByteArrayOutputStream();
+
+            // Action
+            const exported = ImagePersistence.exportPNG_8bitIndexed(stream, image);
+
+            // Assert
+            const data = stream.toByteArray();
+            expect(exported).toBe(true);
+            expect(data[25]).toBe(3);
+            expect((data[35]! & 0xff) * 256 + (data[36]! & 0xff)).toBe(768);
+        }
+    });
+
+    it("given_noPixelsOrColors_when_exportingPng8bitIndexed_then_writesNothing", () => {
+        // 1. Arrange
+        const withoutPixels = new IndexedColorImageUncompressed();
+        const empty = new RGBColorPalette();
+        empty.init(0);
+        const withoutColors = new IndexedColorImageUncompressed(empty);
+        withoutColors.init(1, 1);
+        const stream = new ByteArrayOutputStream();
+
+        // Action and assert
+        expect(ImagePersistence.exportPNG_8bitIndexed(stream, null)).toBe(false);
+        expect(ImagePersistence.exportPNG_8bitIndexed(stream, withoutPixels)).toBe(false);
+        expect(ImagePersistence.exportPNG_8bitIndexed(stream, withoutColors)).toBe(false);
         expect(stream.size()).toBe(0);
     });
 });

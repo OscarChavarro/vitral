@@ -1,7 +1,3 @@
-import { getSystemErrorMap } from "node:util";
-
-import { SharedCondition } from "@vitral/base/java/concurrent/SharedCondition";
-import { SharedLock } from "@vitral/base/java/concurrent/SharedLock";
 import { CLOSEABLE, type Closeable } from "@vitral/base/java/io/Closeable";
 import { IllegalArgumentException } from "@vitral/base/java/lang/IllegalArgumentException";
 import { BindException } from "@vitral/base/java/net/BindException";
@@ -9,8 +5,8 @@ import { DatagramPacket } from "@vitral/base/java/net/DatagramPacket";
 import { InetAddress } from "@vitral/base/java/net/InetAddress";
 import { SocketException } from "@vitral/base/java/net/SocketException";
 
+import { _DatagramSocketHandle } from "./_DatagramSocketHandle.js";
 import { _DatagramSocketMemory } from "./_DatagramSocketMemory.js";
-import { _DatagramSocketWorker } from "./_DatagramSocketWorker.js";
 import { _NodeHostNameResolver } from "./_NodeHostNameResolver.js";
 
 const LAYOUT = _DatagramSocketMemory.LAYOUT;
@@ -32,12 +28,7 @@ Deviation from Java: IPv4 only.
 export class DatagramSocket implements Closeable {
     public static readonly [CLOSEABLE] = true;
 
-    private static readonly WAIT_MILLISECONDS: number = 1000;
-
-    private readonly memory: _DatagramSocketMemory;
-    private readonly lock: SharedLock;
-    private readonly arrived: SharedCondition;
-    private readonly operationLock: SharedLock;
+    private readonly handle: _DatagramSocketHandle;
 
     /**
     @param port local port, 0 (the default) for any free one; or the shared
@@ -47,51 +38,23 @@ export class DatagramSocket implements Closeable {
     @throws IllegalArgumentException if the port is not in 0..65535
     */
     public constructor(port: number | SharedArrayBuffer = 0) {
-        const period: number = DatagramSocket.WAIT_MILLISECONDS;
-        this.memory = new _DatagramSocketMemory(typeof port === "number" ? undefined : port);
-        this.lock = new SharedLock(this.memory.words, LAYOUT.LOCK, period);
-        this.arrived = new SharedCondition(this.memory.words, LAYOUT.ARRIVED, this.lock, period);
-        this.operationLock = new SharedLock(this.memory.words, LAYOUT.OPERATION_LOCK, period);
-        if (typeof port === "number") {
-            this.open(port);
+        if (typeof port !== "number") {
+            this.handle = new _DatagramSocketHandle(port);
+            return;
         }
-    }
-
-    private open(port: number): void {
         if (port < 0 || port > 0xffff) {
             throw new IllegalArgumentException("port out of range:" + port);
         }
-        const words: Int32Array = this.memory.words;
-        _DatagramSocketWorker.start(port, this.memory);
-        while (Atomics.load(words, LAYOUT.STATE) === LAYOUT.OPENING) {
-            Atomics.wait(words, LAYOUT.STATE, LAYOUT.OPENING);
+        this.handle = new _DatagramSocketHandle();
+        this.handle.operationLock.lock();
+        // As in Java, broadcast is enabled by default
+        this.handle.setBroadcast(true);
+        const error: number = this.handle.bind(InetAddress.getByAddress([0, 0, 0, 0]), port);
+        this.handle.operationLock.unlock();
+        if (error !== 0) {
+            this.close();
+            throw new BindException(_DatagramSocketHandle.messageOf(error));
         }
-        if (Atomics.load(words, LAYOUT.STATE) === LAYOUT.FAILED) {
-            throw new BindException(DatagramSocket.messageOf(Atomics.load(words, LAYOUT.ERROR_NUMBER)));
-        }
-    }
-
-    /** @return the message of the system for the negative error number */
-    private static messageOf(error: number): string {
-        const message: string = getSystemErrorMap().get(error)?.[1] ?? "unknown error";
-        return message.charAt(0).toUpperCase() + message.substring(1);
-    }
-
-    /**
-    Called with the operation lock taken. Blocks until the worker does the
-    operation.
-    @return 0, or the negative number of the error
-    */
-    private execute(operation: number): number {
-        const words: Int32Array = this.memory.words;
-        const answers: number = Atomics.load(words, LAYOUT.ANSWERS);
-        Atomics.store(words, LAYOUT.OPERATION, operation);
-        Atomics.add(words, LAYOUT.REQUESTS, 1);
-        Atomics.notify(words, LAYOUT.REQUESTS);
-        while (Atomics.load(words, LAYOUT.ANSWERS) === answers) {
-            Atomics.wait(words, LAYOUT.ANSWERS, answers);
-        }
-        return Atomics.load(words, LAYOUT.ERROR_NUMBER);
     }
 
     /**
@@ -112,25 +75,21 @@ export class DatagramSocket implements Closeable {
             throw new SocketException("Message too long");
         }
 
-        const words: Int32Array = this.memory.words;
         let error = 0;
-        this.operationLock.lock();
+        this.handle.operationLock.lock();
         // Another thread may have closed it
         const usable = !this.isClosed();
         if (usable) {
-            this.memory.output.set(packet.getData().subarray(packet.getOffset(), packet.getOffset() + length));
-            words[LAYOUT.SEND_LENGTH] = length;
-            words[LAYOUT.SEND_ADDRESS] = new Int32Array(address.getAddress().buffer)[0]!;
-            words[LAYOUT.SEND_PORT] = packet.getPort();
-            error = this.execute(LAYOUT.SEND);
+            const data: Uint8Array = packet.getData().subarray(packet.getOffset(), packet.getOffset() + length);
+            error = this.handle.send(data, address, packet.getPort());
         }
-        this.operationLock.unlock();
+        this.handle.operationLock.unlock();
 
         if (!usable) {
             throw new SocketException("Socket closed");
         }
         if (error !== 0) {
-            throw new SocketException(DatagramSocket.messageOf(error));
+            throw new SocketException(_DatagramSocketHandle.messageOf(error));
         }
     }
 
@@ -140,64 +99,38 @@ export class DatagramSocket implements Closeable {
     @throws SocketException if the socket is closed, also while it waits
     */
     public receive(packet: DatagramPacket): void {
-        const words: Int32Array = this.memory.words;
-        this.lock.lock();
-        while (!this.isClosed() && words[LAYOUT.QUEUE_SIZE] === 0) {
-            this.arrived.await();
+        this.handle.lock.lock();
+        while (!this.isClosed() && !this.handle.hasDatagram()) {
+            this.handle.arrived.await();
         }
         if (this.isClosed()) {
-            this.lock.unlock();
+            this.handle.lock.unlock();
             throw new SocketException("Socket closed");
         }
+        const room: Uint8Array = packet
+            .getData()
+            .subarray(packet.getOffset(), packet.getOffset() + packet._getBufferLength());
+        const datagram = this.handle.takeDatagram(room);
+        this.handle.lock.unlock();
 
-        const head: number = words[LAYOUT.QUEUE_HEAD]!;
-        const headerBytes: Uint8Array = new Uint8Array(LAYOUT.HEADER_LENGTH);
-        this.load(headerBytes, head);
-        const header: Int32Array = new Int32Array(headerBytes.buffer);
-        const length: number = header[0]!;
-        const received: number = Math.min(length, packet._getBufferLength());
-        this.load(
-            packet.getData().subarray(packet.getOffset(), packet.getOffset() + received),
-            head + headerBytes.length,
-        );
-        words[LAYOUT.QUEUE_HEAD] = (head + headerBytes.length + length) % LAYOUT.QUEUE_CAPACITY;
-        words[LAYOUT.QUEUE_SIZE] = words[LAYOUT.QUEUE_SIZE]! - headerBytes.length - length;
-        this.lock.unlock();
-
-        packet._setReceived(received, InetAddress.getByAddress(headerBytes.subarray(4, 8)), header[2]!);
-    }
-
-    /** Copies the bytes of the circular queue that start at the position. */
-    private load(target: Uint8Array, position: number): void {
-        const start: number = position % LAYOUT.QUEUE_CAPACITY;
-        const first: number = Math.min(target.length, LAYOUT.QUEUE_CAPACITY - start);
-        target.set(this.memory.queue.subarray(start, start + first));
-        target.set(this.memory.queue.subarray(0, target.length - first), first);
+        packet._setReceived(datagram.length, datagram.address, datagram.port);
     }
 
     /** @return the port of the socket, or -1 if it is closed */
     public getLocalPort(): number {
-        return this.isClosed() ? -1 : Atomics.load(this.memory.words, LAYOUT.LOCAL_PORT);
+        return this.isClosed() ? -1 : this.handle.getLocalPort();
     }
 
     public isClosed(): boolean {
-        return Atomics.load(this.memory.words, LAYOUT.STATE) === LAYOUT.CLOSED;
+        return this.handle.isClosed();
     }
 
     /** @return what another thread needs to use this socket */
     public getSharedMemory(): SharedArrayBuffer {
-        return this.memory.buffer;
+        return this.handle.getSharedMemory();
     }
 
     public close(): void {
-        this.operationLock.lock();
-        if (!this.isClosed()) {
-            this.lock.lock();
-            Atomics.store(this.memory.words, LAYOUT.STATE, LAYOUT.CLOSED);
-            this.arrived.signalAll();
-            this.lock.unlock();
-            this.execute(LAYOUT.CLOSE);
-        }
-        this.operationLock.unlock();
+        this.handle.close();
     }
 }

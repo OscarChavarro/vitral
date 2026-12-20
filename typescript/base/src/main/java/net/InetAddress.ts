@@ -100,6 +100,13 @@ export class InetAddress {
         return this.address[0] === 127;
     }
 
+    /** @return true for the private networks: 10.x.x.x, 172.16.x.x to 172.31.x.x and 192.168.x.x */
+    public isSiteLocalAddress(): boolean {
+        const first: number = this.address[0]!;
+        const second: number = this.address[1]!;
+        return first === 10 || (first === 172 && (second & 0xf0) === 16) || (first === 192 && second === 168);
+    }
+
     public equals(other: InetAddress): boolean {
         return this.hashCode() === other.hashCode();
     }

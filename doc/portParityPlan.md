@@ -32,6 +32,14 @@ the template `NiederreiterCore` of `cpp` is `NiederreiterCore32` /
 `NiederreiterCore64` in `java` and `typescript`. They add no gap: the gap
 counts of section 2 do not change (the Java total grows by these 16 classes).
 
+Update of 2026-12-20: the four ports write PNG images with 8 bits per pixel
+and a palette with `ImagePersistence.exportPNG_8bitIndexed`, over a file or a
+stream, with the same tests; `exportPNG` still writes 24 bits. `cpp` and
+`turboc` ask libpng for it (Vitral's own one has `png_set_PLTE`), and `java`
+and `typescript` write it with their `ImagePersistencePng.encodeIndexed8`,
+without any image helper: `javax.imageio` turns a palette of grays into a PNG
+of gray levels.
+
 ## 1. How the comparison was made
 
 - Production code only (`src/main` and the applications); tests are not

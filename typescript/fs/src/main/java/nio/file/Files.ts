@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import { IOException } from "@vitral/base/java/io/IOException";
 import type { Path } from "./Path.js";
+import { StandardCopyOption } from "./StandardCopyOption.js";
 
 /** Node-only TypeScript port of the part of `java.nio.file.Files` used by VITRAL. */
 export class Files {
@@ -23,6 +24,65 @@ export class Files {
             // Java's MalformedInputException
             throw new IOException(path.toString() + ": malformed input");
         }
+    }
+
+    /**
+    Reads a whole file.
+    @throws IOException if the file could not be read
+    */
+    public static readAllBytes(path: Path): Uint8Array {
+        try {
+            return new Uint8Array(fs.readFileSync(Files.systemName(path)));
+        } catch (error) {
+            throw Files.forNodeError(path, error);
+        }
+    }
+
+    /**
+    Writes the bytes as the whole content of a file, which is created if it
+    did not exist.
+    @return `path`
+    @throws IOException if the file could not be created or written
+    */
+    public static write(path: Path, bytes: Uint8Array): Path {
+        try {
+            fs.writeFileSync(Files.systemName(path), bytes);
+        } catch (error) {
+            throw Files.forNodeError(path, error);
+        }
+        return path;
+    }
+
+    /**
+    Copies a file to another one, which must not exist without
+    `StandardCopyOption.REPLACE_EXISTING`. Deviation from Java: directories
+    are not copied (Java creates an empty one).
+    @return `target`
+    @throws IOException if `target` exists or the file could not be copied
+    */
+    public static copy(source: Path, target: Path, ...options: StandardCopyOption[]): Path {
+        const sourceName = Files.systemName(source);
+        const targetName = Files.systemName(target);
+        try {
+            if (fs.statSync(sourceName).isDirectory()) {
+                throw new IOException(source.toString() + ": Is a directory");
+            }
+        } catch (error) {
+            throw error instanceof IOException ? error : Files.forNodeError(source, error);
+        }
+        if (sourceName === targetName) {
+            // As in Java, a file copied over itself does not change
+            return target;
+        }
+        if (options.includes(StandardCopyOption.REPLACE_EXISTING)) {
+            Files.deleteIfExists(target);
+        }
+        try {
+            fs.copyFileSync(sourceName, targetName, fs.constants.COPYFILE_EXCL);
+        } catch (error) {
+            throw Files.forNodeError(target, error);
+        }
+        return target;
     }
 
     /**
@@ -59,6 +119,7 @@ export class Files {
         switch ((error as { code?: string }).code) {
             case "ENOENT": // NoSuchFileException
             case "EACCES": // AccessDeniedException
+            case "EEXIST": // FileAlreadyExistsException
             case "ENOTEMPTY": // DirectoryNotEmptyException
                 return new IOException(name);
             case "EISDIR":

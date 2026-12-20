@@ -1,6 +1,7 @@
-// A PNG writer written for the least code: 8 bit RGB, non interlaced, every row with filter 0 (PNG specification,
-// ISO/IEC 15948). The zlib stream inside the IDAT chunks has only stored deflate blocks (RFC 1950 and 1951): the file
-// is as large as the image, but any PNG reader opens it. Each row goes out in its own IDAT chunk as it is given.
+// A PNG writer written for the least code: 8 bit RGB or palette, non interlaced, every row with filter 0 (PNG
+// specification, ISO/IEC 15948). The zlib stream inside the IDAT chunks has only stored deflate blocks (RFC 1950 and
+// 1951): the file is as large as the image, but any PNG reader opens it. Each row goes out in its own IDAT chunk as it
+// is given.
 #include "png.h"
 #include "PngStruct.h"
 #include <stdlib.h>
@@ -13,12 +14,15 @@ public:
     void setOutput(png_voidp output, png_rw_ptr write, png_flush_ptr flush);
     png_voidp getOutput() const;
     void setSize(png_uint_32 width, png_uint_32 height);
+    void setColorType(int colorType);
+    void setPalette(png_const_colorp palette, int colors);
     void writeHeader(png_structp png);
     void writeRow(png_structp png, const png_byte *row);
     void writeEnd(png_structp png);
 
 private:
     static const unsigned int MAXIMUM_STORED_BLOCK = 65535;
+    static const int MAXIMUM_PALETTE_COLORS = 256;
     static const unsigned char SIGNATURE[8];
 
     void writeChunk(png_structp png, const char *type, const unsigned char *data, size_t length);
@@ -29,12 +33,17 @@ private:
     png_flush_ptr flush;
     png_uint_32 width;
     png_uint_32 height;
+    int colorType;
+    unsigned char palette[3 * MAXIMUM_PALETTE_COLORS];
+    int paletteColors;
     unsigned long adler;
 };
 
 const unsigned char PngEncoder::SIGNATURE[8] = {137, 'P', 'N', 'G', '\r', '\n', 26, '\n'};
 
-PngEncoder::PngEncoder() : output(nullptr), write(nullptr), flush(nullptr), width(0), height(0), adler(1) {
+PngEncoder::PngEncoder()
+    : output(nullptr), write(nullptr), flush(nullptr), width(0), height(0), colorType(PNG_COLOR_TYPE_RGB),
+      paletteColors(0), adler(1) {
 }
 
 void
@@ -53,6 +62,22 @@ void
 PngEncoder::setSize(png_uint_32 width, png_uint_32 height) {
     this->width = width;
     this->height = height;
+}
+
+void
+PngEncoder::setColorType(int colorType) {
+    this->colorType = colorType;
+}
+
+// A size out of 1 to 256 leaves the image without a palette
+void
+PngEncoder::setPalette(png_const_colorp palette, int colors) {
+    paletteColors = colors >= 1 && colors <= MAXIMUM_PALETTE_COLORS ? colors : 0;
+    for (int i = 0; i < paletteColors; i++) {
+        this->palette[3 * i] = palette[i].red;
+        this->palette[3 * i + 1] = palette[i].green;
+        this->palette[3 * i + 2] = palette[i].blue;
+    }
 }
 
 void
@@ -84,16 +109,22 @@ PngEncoder::writeChunk(png_structp png, const char *type, const unsigned char *d
 
 void
 PngEncoder::writeHeader(png_structp png) {
+    if (colorType == PNG_COLOR_TYPE_PALETTE && paletteColors == 0) {
+        png->fail();
+    }
     write(png, (png_bytep)SIGNATURE, sizeof(SIGNATURE));
     unsigned char header[13];
     putUint32(header, width);
     putUint32(header + 4, height);
     header[8] = 8;
-    header[9] = PNG_COLOR_TYPE_RGB;
+    header[9] = (unsigned char)colorType;
     header[10] = 0;
     header[11] = 0;
     header[12] = 0;
     writeChunk(png, "IHDR", header, sizeof(header));
+    if (colorType == PNG_COLOR_TYPE_PALETTE) {
+        writeChunk(png, "PLTE", palette, 3 * (size_t)paletteColors);
+    }
     // The zlib header: deflate with a 32 KiB window, no dictionary, fastest level
     static const unsigned char zlibHeader[2] = {0x78, 0x01};
     writeChunk(png, "IDAT", zlibHeader, sizeof(zlibHeader));
@@ -102,7 +133,7 @@ PngEncoder::writeHeader(png_structp png) {
 // The filter byte and the row, as stored blocks
 void
 PngEncoder::writeRow(png_structp png, const png_byte *row) {
-    size_t rowBytes = (size_t)width * 3 + 1;
+    size_t rowBytes = (size_t)width * (colorType == PNG_COLOR_TYPE_PALETTE ? 1 : 3) + 1;
     size_t blocks = (rowBytes + MAXIMUM_STORED_BLOCK - 1) / MAXIMUM_STORED_BLOCK;
     unsigned char *data = (unsigned char *)malloc(rowBytes + 5 * blocks);
     if (data == nullptr) {
@@ -193,11 +224,18 @@ png_get_io_ptr(png_structp png) {
 void
 png_set_IHDR(png_structp png, png_infop, png_uint_32 width, png_uint_32 height, int bit_depth, int color_type,
              int interlace_method, int, int) {
-    if (width == 0 || height == 0 || bit_depth != 8 || color_type != PNG_COLOR_TYPE_RGB ||
+    if (width == 0 || height == 0 || bit_depth != 8 ||
+        (color_type != PNG_COLOR_TYPE_RGB && color_type != PNG_COLOR_TYPE_PALETTE) ||
         interlace_method != PNG_INTERLACE_NONE) {
         png->fail();
     }
     png->getEncoder()->setSize(width, height);
+    png->getEncoder()->setColorType(color_type);
+}
+
+void
+png_set_PLTE(png_structp png, png_infop, png_const_colorp palette, int num_palette) {
+    png->getEncoder()->setPalette(palette, num_palette);
 }
 
 void

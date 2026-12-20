@@ -1,9 +1,10 @@
 #ifndef __VITRAL_LIBPNG_PNG__
 #define __VITRAL_LIBPNG_PNG__
 
-// The part of the libpng API that Vitral's ImagePersistence calls. Only 8 bit, non interlaced gray, RGB and RGBA
-// images are read (png_read_info fails on any other), and 8 bit RGB images are written, without compression. The
-// symbols have a vitral_ prefix, so a program can also load the real libpng (a GUI toolkit does) without a clash.
+// The part of the libpng API that Vitral's ImagePersistence calls. Only 8 bit, non interlaced gray, RGB, palette and
+// RGBA images are read (png_read_info fails on any other), and 8 bit RGB and palette images are written, without
+// compression. The symbols have a vitral_ prefix, so a program can also load the real libpng (a GUI toolkit does)
+// without a clash.
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -14,6 +15,13 @@ typedef unsigned char png_byte;
 typedef png_byte *png_bytep;
 typedef png_bytep *png_bytepp;
 typedef void *png_voidp;
+struct png_color_struct {
+    png_byte red;
+    png_byte green;
+    png_byte blue;
+};
+typedef struct png_color_struct png_color;
+typedef const png_color *png_const_colorp;
 typedef struct png_struct_def *png_structp;
 typedef png_structp *png_structpp;
 typedef struct png_info_def *png_infop;
@@ -81,6 +89,8 @@ png_voidp png_get_io_ptr(png_structp png) __asm__("vitral_png_get_io_ptr");
 void png_set_IHDR(png_structp png, png_infop info, png_uint_32 width, png_uint_32 height, int bit_depth,
                   int color_type, int interlace_method, int compression_method, int filter_method)
     __asm__("vitral_png_set_IHDR");
+void png_set_PLTE(png_structp png, png_infop info, png_const_colorp palette, int num_palette)
+    __asm__("vitral_png_set_PLTE");
 void png_write_info(png_structp png, png_infop info) __asm__("vitral_png_write_info");
 void png_write_row(png_structp png, png_bytep row) __asm__("vitral_png_write_row");
 void png_write_end(png_structp png, png_infop info) __asm__("vitral_png_write_end");
