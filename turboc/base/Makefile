@@ -126,6 +126,8 @@ SOURCES = \
     src/main/java/nio/ByteBuffer.cpp \
     src/main/java/nio/channels/DatagramChannel.cpp \
     src/main/java/nio/channels/FileChannel.cpp \
+    src/main/java/security/MessageDigest.cpp \
+    src/main/java/security/_Sha1MessageDigest.cpp \
     src/main/java/net/DatagramPacket.cpp \
     src/main/java/net/DatagramSocket.cpp \
     src/main/java/net/InetAddress.cpp \

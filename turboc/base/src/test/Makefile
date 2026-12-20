@@ -66,6 +66,7 @@ TESTS = \
     java/nio/ByteBufferTest \
     java/nio/channels/DatagramChannelTest \
     java/nio/file/FilesTest \
+    java/security/MessageDigestTest \
     java/util/ArrayListTest \
     java/util/FormatterTest \
     java/util/HashMapTest \

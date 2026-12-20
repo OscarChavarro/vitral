@@ -268,6 +268,8 @@ set(VITRAL_BASE_SOURCES
     src/main/java/nio/ByteBuffer.cpp
     src/main/java/nio/channels/DatagramChannel.cpp
     src/main/java/nio/channels/FileChannel.cpp
+    src/main/java/security/MessageDigest.cpp
+    src/main/java/security/_Sha1MessageDigest.cpp
     src/main/java/io/ByteArrayInputStream.cpp
     src/main/java/io/ByteArrayOutputStream.cpp
     src/main/java/io/BufferedInputStream.cpp
@@ -1163,6 +1165,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/nio/ByteBufferTest.cpp
     src/test/java/nio/channels/DatagramChannelTest.cpp
     src/test/java/nio/file/FilesTest.cpp
+    src/test/java/security/MessageDigestTest.cpp
     src/test/java/util/ArrayListTest.cpp
     src/test/java/util/FormatterTest.cpp
     src/test/java/util/HashMapTest.cpp

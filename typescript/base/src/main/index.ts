@@ -107,6 +107,10 @@ export { AlreadyBoundException } from "./java/nio/channels/AlreadyBoundException
 export { AsynchronousCloseException } from "./java/nio/channels/AsynchronousCloseException.js";
 export { ClosedChannelException } from "./java/nio/channels/ClosedChannelException.js";
 export { FileChannel } from "./java/nio/channels/FileChannel.js";
+export { GeneralSecurityException } from "./java/security/GeneralSecurityException.js";
+export { NoSuchAlgorithmException } from "./java/security/NoSuchAlgorithmException.js";
+export { DigestException } from "./java/security/DigestException.js";
+export { MessageDigest } from "./java/security/MessageDigest.js";
 export { SocketException } from "./java/net/SocketException.js";
 export { BindException } from "./java/net/BindException.js";
 export { UnknownHostException } from "./java/net/UnknownHostException.js";
