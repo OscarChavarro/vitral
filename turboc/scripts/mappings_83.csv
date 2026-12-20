@@ -3828,3 +3828,7 @@ base/src/main/vsdk/toolkit/media/sound/VirtualSoundDevice.cpp,BASE/SRC/MAIN/V/T/
 base/src/main/vsdk/toolkit/media/sound/VirtualSoundDevice.h,BASE/SRC/MAIN/V/T/MEDIA/SOUND/VIRSOUDE.H,VirtualSoundDevice.h,VIRSOUDE.H
 base/src/main/vsdk/toolkit/common/commandLineOptions/FileListOption.cpp,BASE/SRC/MAIN/V/T/COMMON/CMDLNOPT/FILLISOP.CPP,FileListOption.cpp,FILLISOP.CPP
 base/src/main/vsdk/toolkit/common/commandLineOptions/FileListOption.h,BASE/SRC/MAIN/V/T/COMMON/CMDLNOPT/FILLISOP.H,FileListOption.h,FILLISOP.H
+base/src/main/vsdk/toolkit/common/logging/LogFile.cpp,BASE/SRC/MAIN/V/T/COMMON/LOGGING/LOGFILE.CPP,LogFile.cpp,LOGFILE.CPP
+base/src/main/vsdk/toolkit/common/logging/LogFile.h,BASE/SRC/MAIN/V/T/COMMON/LOGGING/LOGFILE.H,LogFile.h,LOGFILE.H
+base/src/test/vsdk/toolkit/common/logging/LogFileTest.cpp,BASE/SRC/TEST/V/T/COMMON/LOGGING/LOGFILTE.CPP,LogFileTest.cpp,LOGFILTE.CPP
+base/src/test/vsdk/toolkit/common/logging/LoggerTest.cpp,BASE/SRC/TEST/V/T/COMMON/LOGGING/LOGGERTE.CPP,LoggerTest.cpp,LOGGERTE.CPP

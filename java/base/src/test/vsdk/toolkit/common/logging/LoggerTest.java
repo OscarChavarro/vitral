@@ -41,6 +41,7 @@ class LoggerTest
         System.setErr(previousError);
         Logger.setWithSystemExit(previousSystemExit);
         Logger.setWithFatalExceptions(true);
+        Logger.setOutput(null);
     }
 
     private String report()
@@ -174,5 +175,52 @@ class LoggerTest
         assertThatCode(() -> Logger.reportMessageWithException(
             this, Logger.FATAL_ERROR, "LoggerTest.sample", "message", null))
             .doesNotThrowAnyException();
+    }
+
+    @Test
+    void given_noOutput_when_reportMessage_then_itGoesToStandardError()
+    {
+        // Action
+        Logger.reportMessage(this, Logger.WARNING, "LoggerTest.sample", "the default output");
+
+        // Assert
+        assertThat(Logger.getOutput()).isNull();
+        assertThat(report()).contains("the default output");
+    }
+
+    @Test
+    void given_openLog_when_reportMessageWithException_then_everyLineGoesToTheLog()
+    {
+        // 1. Arrange
+        final ByteArrayOutputStream file = new ByteArrayOutputStream();
+        final LogFile log = new LogFile();
+        log.open(file);
+        Logger.setOutput(log);
+
+        // Action
+        Logger.reportMessageWithException(this, Logger.ERROR, "LoggerTest.sample", "into the log",
+            new IOException("the cause"));
+
+        // Assert
+        final String text = file.toString(StandardCharsets.UTF_8);
+        assertThat(text).contains("into the log").contains("the cause").contains(LoggerTest.class.getName());
+        assertThat(text).endsWith("---------------------------------------------------------------------------\n");
+        assertThat(report()).isEmpty();
+    }
+
+    @Test
+    void given_closedLog_when_reportMessage_then_itGoesToStandardErrorAgain()
+    {
+        // 1. Arrange
+        final LogFile log = new LogFile();
+        log.open(new ByteArrayOutputStream());
+        Logger.setOutput(log);
+        log.close();
+
+        // Action
+        Logger.reportMessage(null, Logger.WARNING, "LoggerTest.sample", "after the log");
+
+        // Assert
+        assertThat(report()).contains("after the log");
     }
 }

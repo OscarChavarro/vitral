@@ -204,6 +204,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/EntityControlAccessor.cpp
     src/main/vsdk/toolkit/gui/editor/ControlSpecification.cpp
     src/main/vsdk/toolkit/gui/editor/GenericEditor.cpp
+    src/main/vsdk/toolkit/common/logging/LogFile.cpp
     src/main/vsdk/toolkit/common/logging/Logger.cpp
     src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
     src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp
@@ -1142,6 +1143,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/doom/DoomTextureLumpTestTextures.cpp
   )
   add_executable(vitral_base_tests
+    src/test/vsdk/toolkit/common/logging/LogFileTest.cpp
+    src/test/vsdk/toolkit/common/logging/LoggerTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Bounds2DiTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/ComplexTest.cpp
     src/test/vsdk/toolkit/common/memoryManagement/HeapArrayAllocatorTest.cpp

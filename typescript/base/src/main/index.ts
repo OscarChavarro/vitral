@@ -202,6 +202,7 @@ export { SimpleBackground } from "./vsdk/toolkit/environment/background/SimpleBa
 export { Camera, ClippedLine3DResult } from "./vsdk/toolkit/environment/camera/Camera.js";
 export { CameraSnapshot } from "./vsdk/toolkit/environment/camera/CameraSnapshot.js";
 export { CameraRaySampler } from "./vsdk/toolkit/environment/camera/CameraRaySampler.js";
+export { LogFile } from "./vsdk/toolkit/common/logging/LogFile.js";
 export { Logger } from "./vsdk/toolkit/common/logging/Logger.js";
 export { ArrayListOfBytes } from "./vsdk/toolkit/common/dataStructures/ArrayListOfBytes.js";
 export { ArrayListOfDoubles } from "./vsdk/toolkit/common/dataStructures/ArrayListOfDoubles.js";

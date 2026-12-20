@@ -45,6 +45,7 @@ SOURCES = \
     src/main/vsdk/toolkit/common/EntityControlAccessor.cpp \
     src/main/vsdk/toolkit/gui/editor/ControlSpecification.cpp \
     src/main/vsdk/toolkit/gui/editor/GenericEditor.cpp \
+    src/main/vsdk/toolkit/common/logging/LogFile.cpp \
     src/main/vsdk/toolkit/common/logging/Logger.cpp \
     src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp \
     src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp \

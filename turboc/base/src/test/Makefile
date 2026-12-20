@@ -78,6 +78,8 @@ TESTS = \
     java/util/concurrent/locks/ReentrantLockTest \
     vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatterTest \
     vsdk/toolkit/common/commandLineOptions/CommandLineParserTest \
+    vsdk/toolkit/common/logging/LogFileTest \
+    vsdk/toolkit/common/logging/LoggerTest \
     vsdk/toolkit/gui/WindowGeometryTest \
     vsdk/toolkit/gui/WindowSystemOptionsTest \
     vsdk/toolkit/common/color/toneMapping/ToneMapTest \

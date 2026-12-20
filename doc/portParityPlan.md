@@ -40,6 +40,15 @@ and `typescript` write it with their `ImagePersistencePng.encodeIndexed8`,
 without any image helper: `javax.imageio` turns a palette of grays into a PNG
 of gray levels.
 
+Update of 2026-12-20 (later): the four ports have `LogFile`
+(`vsdk/toolkit/common/logging`), a text written piece by piece in a file or in
+an output stream, which closes itself when a write fails, and
+`Logger.setOutput`, which sends the reports of `Logger` to one of them; by
+default (`null`) they still go to the standard error, as before. The
+TypeScript port has no file system: its `LogFile` only opens streams. The C++
+ports delete the stream that they make for a file name, and Turbo C++ 3.0,
+without exceptions, does not see a failed write.
+
 ## 1. How the comparison was made
 
 - Production code only (`src/main` and the applications); tests are not
